@@ -6,13 +6,13 @@ Jouez un morceau et Euterpes l'écrit. Ouvrez **Fichier ▸ Enregistrer depuis l
 2. Choisissez le **tempo**, le **chiffrage de mesure**, l'activation du **métronome**, le nombre de mesures de **décompte** et la valeur à laquelle **quantifier le rythme**.
 3. Appuyez sur **Démarrer**, jouez après le décompte, puis sur **Arrêter et créer la partition**.
 
-Le résultat s'ouvre comme nouvelle partition non enregistrée : enregistrez-la pour la conserver. Il est noté comme un MIDI importé. Les positions sont arrondies à la grille choisie, les notes simultanées deviennent des accords, le jeu à deux mains produit deux portées, les notes longues sont liées entre mesures, une note relâchée un peu tôt dure jusqu'à la suivante, les écarts plus longs deviennent des silences et l'armure est déduite des notes. La partition est du texte LilyPond simple : vous pouvez tout nettoyer à la main ou enregistrer de nouveau.
+Le résultat s'ouvre comme nouvelle partition non sauvegardée : sauvegardez-la pour la conserver. Il est noté comme un MIDI importé. Les positions sont arrondies à la grille choisie, les notes simultanées deviennent des accords, le jeu à deux mains produit deux portées, les notes longues sont liées entre mesures, une note relâchée un peu tôt (moins d'une croche avant la suivante, après les trois quarts de sa durée) dure jusqu'à la suivante, les écarts plus longs deviennent des silences et l'armure est déduite des notes. La partition est du texte LilyPond simple : vous pouvez tout nettoyer à la main ou enregistrer de nouveau.
 
 Sans métronome, il n'y a pas de décompte : la première note ouvre la première mesure, et le tempo choisi sert toujours de référence au rythme.
 
 ## Confidentialité et limites
 
-Le microphone est analysé pendant le jeu et jamais enregistré. Les notes jouées restent en mémoire seulement jusqu'à l'enregistrement de la partition. Une prise s'arrête après vingt minutes, et la partition l'indique.
+Le microphone est analysé pendant le jeu et jamais enregistré. Les notes jouées restent seulement en mémoire, jusqu'à ce que vous sauvegardiez la partition. Une prise s'arrête après vingt minutes, et la partition l'indique.
 
 ## Pas encore disponible
 

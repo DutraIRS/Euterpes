@@ -3,19 +3,27 @@
 ## Configuration
 
 ```
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-(Sous Linux et macOS : `.venv/bin/pip`.)
+(Sous Linux et macOS : `.venv/bin/python`.) Python 3.12 ou ultérieur. Tout s’installe dans `.venv` ; rien ne va dans le Python du système.
 
-Python 3.12 ou ultérieur. Tout s’installe dans `.venv` ; rien n’est installé dans Python système.
+Sous Linux, deux paquets système passent d’abord : les en-têtes ALSA, car `python-rtmidi` n’a pas de
+wheel Linux et se compile pendant l’installation, et PortAudio pour le son (Debian et Ubuntu :
+`sudo apt install libasound2-dev libportaudio2`). `bash packaging/build-linux.sh` construit le dossier
+de l’application, le `.tar.gz` et le `.deb` ; `packaging/make_appimage.sh` transforme le dossier en AppImage.
 
 ## Lancement
 
 ```
-.venv\Scripts\python -m euterpes
+.venv\Scripts\python -m euterpes            # the app
+.venv\Scripts\python -m euterpes piece.ly   # open a file
+.venv\Scripts\python -m euterpes --self-test
+.venv\Scripts\python -m euterpes.cli check piece.ly
 ```
+
+`--self-test` vérifie, sans fenêtre, que chaque partie s’importe et fonctionne. La construction l’exécute sur le programme empaqueté.
 
 ## Vérifications
 
@@ -28,27 +36,48 @@ Exécutez toutes ces vérifications avant chaque commit ; l’intégration conti
 .venv\Scripts\python -m mypy
 ```
 
-- pytest : tests unitaires, de propriétés (Hypothesis), de référence, d’architecture et de contrat, avec couverture des branches (seuil : 85 % au total, 90 % dans `core`).
-- ruff : analyse statique avec règles de docstrings et complexité maximale de 10 par fonction.
-- mypy : mode strict sur `euterpes/core` et `euterpes/services`.
+- **pytest** : tests unitaires, de propriétés (Hypothesis), de référence, d’architecture et de contrat, avec couverture des branches (seuil : 85 %). Les tests reflètent le paquet : `tests/core/test_model.py` pour `core/model.py`. Les constructeurs de partitions partagés sont dans `tests/builders.py` ; les substituts des ports, dans `tests/fakes.py`. Les tests d’interface s’exécutent hors écran.
+- **ruff** : analyse statique avec règles de docstrings (style Google) et complexité maximale de 10 par fonction.
+- **mypy** : mode strict sur `euterpes/core` et `euterpes/services`.
 
-Marqueurs : les tests `lilypond` ne s’exécutent que si LilyPond est installé ; les tests `hardware` nécessitent un véritable périphérique et ne s’exécutent qu’avec la sélection `-m hardware`.
+Marqueurs : `-m "not lilypond"` saute les tests qui ont besoin de LilyPond ; `-m hardware` n’exécute que les tests qui ont besoin d’un véritable périphérique.
 
-La source de la documentation se trouve dans `docs/` et le site statique Rational Web est généré à partir de ces pages Markdown. Régénérez-le avec `.venv\Scripts\python -m tools.build_site` ; incluez l’arborescence `website/` résultante dans les commits liés à la documentation ou au site. Ne modifiez pas le HTML généré à la main. Le workflow Pages déploie `website/` après l’avoir reconstruit. Les contributions doivent limiter leurs affirmations aux fonctions vérifiées dans le code et les tests ; le plan du projet n’est pas une liste de fonctions disponibles.
+`tests/test_architecture.py` fait respecter les couches. Exécutez-le après l’ajout de tout import.
 
-## Organisation
+### Vérifier dans la vraie fenêtre, pas seulement dans les tests
 
-Voir [architecture.md](architecture.md). La règle essentielle pour les nouveaux contributeurs : `core/` utilise uniquement la bibliothèque standard, et chaque couche ne peut importer que ce qu’autorise `tests/test_architecture.py`.
+Une suite au vert prouve peu de chose sur ce qu’une personne voit : beaucoup de tests d’interface vérifient des nombres, pas l’écran. Une fonctionnalité compte comme opérationnelle une fois qu’elle a été pilotée dans la vraie fenêtre et regardée.
 
-## Parcours d’un module
+- **Des captures hors écran lisibles** demandent à la fois `QT_QPA_PLATFORM=offscreen` et `QT_QPA_FONTDIR=C:/Windows/Fonts` ; sans la seconde, chaque lettre est un carré vide.
+- **Ne touchez jamais à vos propres préférences :** définissez `EUTERPES_SETTINGS_FILE=<scratch>/settings.ini` et `LOCALAPPDATA=<scratch>/local` avant d’importer Qt. La suite de tests et `tools/screenshots.py` le font déjà.
+- **Pilotez-la comme le ferait une personne :** construisez `MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())`, affichez-la et utilisez les clics et touches de `QTest` sur les vrais widgets. Faites avancer la lecture avec `clock.advance(dt)` et `window._tick()`. Relisez le texte de la session et ce qu’on a demandé à `RecordingSynth` de jouer, puis sauvegardez `window.grab()` et regardez-la.
+- **Essayez les cas limites :** deux portées, accords, silences, liaisons de prolongation, n-olets, la première et la dernière note, les modes page, défilement et suivi, le zoom, un autre thème, une grande pièce de la bibliothèque, Annuler et Rétablir.
 
-L’ajout d’une fonction touche généralement, dans l’ordre :
+## Ce qui est sur le disque
 
-1. `core/` — logique métier, avec ses tests unitaires et de propriétés.
-2. `services/` — cas d’utilisation qui la compose, avec des substituts dans les tests.
-3. `adapters/` — matériel réel ou programme externe, avec des tests de contrat face au substitut.
-4. `ui/` — widgets, testés en mode hors écran.
-5. `docs/` et `CHANGELOG.md`.
+Figé à la 0.9.0, la première bêta : chaque version ultérieure lit ces fichiers, et un changement demande une migration.
+`tests/test_formats.py` échoue quand l’un d’eux se casse.
+
+| Quoi | Où | Version |
+|---|---|---|
+| Une partition | un fichier `.ly` | celle de LilyPond |
+| Une pièce de la bibliothèque | `metadata.json` à côté de la partition, dans un dossier nommé d’après la pièce | `format`, 1 (un fichier sans ce champ vaut 1) ; les champs ajoutés par d’autres sont conservés |
+| Une séance enregistrée | `take.json` et `microphone.wav` | `format`, 1 |
+| Historique d’exercice | `practice-progress.json` | `version`, 1 ; le fichier d’une version ultérieure est laissé tel quel, un fichier illisible est renommé `.unreadable` |
+| Préférences | QSettings : les clés de `euterpes/settings.py` | aucune clé retirée ni changée de type |
+
+Les partitions, les métadonnées et l’historique d’exercice sont écrits avec `core.files.write_safely` : en entier ou
+pas du tout.
+
+## Outils
+
+| Outil | Rôle |
+|---|---|
+| `tools/screenshots.py <folder>` | Rend chaque page du vrai programme, en clair et en sombre, en fichiers PNG. |
+| `tools/build_site.py` (`python -m tools.build_site`) | Rend `docs/` et le site web dans `website/`. |
+| `tools/make_icon.py`, `make_smufl_subset.py` | L’icône et le sous-ensemble de la police musicale. |
+
+La documentation se trouve dans `docs/` ; les traductions dans `docs/locales/<code>/`. Le site est généré : ne modifiez pas le HTML généré à la main, et incluez le `website/` reconstruit dans les commits qui changent la documentation. Limitez les affirmations à ce que montrent le code et les tests.
 
 ## Construction des paquets Windows
 
@@ -56,4 +85,29 @@ L’ajout d’une fonction touche généralement, dans l’ordre :
 powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 ```
 
-Produit le dossier PyInstaller, l’archive zip portable, l’installateur Inno Setup et le paquet MSIX, chacun vérifié au moyen de `--self-test` du programme empaqueté.
+Cela exécute les tests, construit le dossier PyInstaller, l’archive zip portable (`dist\Euterpes-Portable.zip`) et l’installateur Inno Setup (`dist\Euterpes-Setup.exe`, qui demande Inno Setup 6), puis exécute le `--self-test` du programme empaqueté. `euterpes-cli.exe` est aussi livré à côté d’`Euterpes.exe`.
+
+## Tester l’installateur
+
+Après la construction :
+
+```
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -DeleteData
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
+```
+
+Le script ne touche jamais à votre propre Euterpes. Il construit un installateur de test à partir de `dist\Euterpes` sous un autre nom (*EuterpesProbe* : sa propre entrée de désinstallation, sa clé de réglages et son dossier de données), l’installe en silence dans un dossier temporaire, exécute l’autotest du programme installé avec ses réglages dans ce dossier, vérifie le raccourci du menu Démarrer et l’entrée de désinstallation, désinstalle, puis vérifie qu’il ne reste rien d’autre que ce qui devait rester. Avec `-DeleteData`, le désinstalleur supprime une bibliothèque jetable, les réglages de l’installateur de test et son dossier de données. Avec `-Interactive`, la désinstallation passe par les propres fenêtres du désinstalleur : `packaging\test_data_form.py` répond à « supprimer complètement ? », vérifie que le formulaire des données s’ouvre avec sa case décochée, la coche pour `-DeleteData`, appuie sur OK, sauvegarde l’image du formulaire et ferme le message final. Il envoie des messages de fenêtre et ne bouge jamais la souris, même si les fenêtres s’affichent un instant. À la fin, le script compare vos vrais réglages à une copie prise au début et échoue s’ils ont changé. Le journal et l’image du formulaire restent dans le dossier temporaire. `-Soundfont light|standard|best` teste aussi le téléchargement d’une soundfont.
+
+## Parcours d’un module
+
+L’ajout d’une fonctionnalité touche généralement, dans l’ordre :
+
+1. `core/` : la logique métier, avec des tests unitaires et de propriétés.
+2. `services/` : le cas d’utilisation qui la compose, avec des substituts dans les tests.
+3. `adapters/` : le matériel réel ou le programme, avec des tests de contrat face au substitut.
+4. `ui/` : les widgets, testés hors écran.
+5. `docs/` et `CHANGELOG.md`.
+
+Voir [Architecture](architecture.md).

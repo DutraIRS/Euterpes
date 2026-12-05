@@ -109,7 +109,9 @@ class StaffActions(QObject):
         self._screen.show_page(WRITE)
         self._editor.apply_edit(insert_staff(self._editor.toPlainText(), text))
         self._host.reread()
-        self._host.flash(_("Added a staff for {name}").format(name=_(instrument.name)))
+        # The name as the menu and the score's text show it: instrument names are not translated,
+        # and passing one through _() would borrow an unrelated string ("Piano" is the dynamic).
+        self._host.flash(_("Added a staff for {name}").format(name=instrument.name))
 
     def remove_staff(self, staff_number: int) -> None:
         """Take a staff out of the score's text, keeping the last one."""
@@ -133,7 +135,7 @@ class StaffActions(QObject):
         self._make(
             assign_instrument(text, staff_number, self._count(), instrument),
             _("That staff's instrument cannot be changed safely in this text."),
-            _("The staff now plays the {name}.").format(name=_(instrument.name)),
+            _("The staff now plays the {name}.").format(name=instrument.name),
         )
 
     def move_staff(self, staff_number: int, step: int) -> None:

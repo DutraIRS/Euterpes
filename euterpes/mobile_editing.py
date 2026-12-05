@@ -452,9 +452,11 @@ def instruments() -> str:
         }
         for staff in _current().score.staves
     ]
+    # Instrument names are shown as the desktop's menus and the score's text have them, not
+    # translated: through _() "Piano" would borrow the dynamic's translation.
     names = [item.name for item in INSTRUMENTS]
     return json.dumps(
-        {"instruments": names, "shown": [_(name) for name in names], "staves": staves},
+        {"instruments": names, "shown": names, "staves": staves},
         ensure_ascii=False,
     )
 
@@ -464,7 +466,7 @@ def add_instrument(name: str) -> str:
     opened = _current()
     staff = staff_text(by_name(name), opened.score, note_language(opened.text))
     text = insert_staff(opened.text, staff).apply(opened.text)
-    return _edited(opened, text, _("Added a staff for {name}").format(name=_(name)))
+    return _edited(opened, text, _("Added a staff for {name}").format(name=name))
 
 
 def change_instrument(staff: int, name: str) -> str:
@@ -474,7 +476,7 @@ def change_instrument(staff: int, name: str) -> str:
     if change is None:
         refusal = _("That staff's instrument cannot be changed safely in this text.")
         return _edited(opened, opened.text, refusal)
-    done = _("The staff now plays the {name}.").format(name=_(name))
+    done = _("The staff now plays the {name}.").format(name=name)
     return _edited(opened, change.apply(opened.text), done)
 
 
@@ -524,7 +526,7 @@ def range_check(staff: int, name: str = "") -> str:
         out_of_range_notes(checked, instrument),
         key=lambda pair: (pair[0].onset, pair[1].pitch.midi),
     )
-    shown = _(instrument.name)
+    shown = instrument.name  # untranslated, as the desktop's window has it
     if not found:
         message = _("Every note fits {instrument}'s range.").format(instrument=shown)
     elif len(found) == 1:

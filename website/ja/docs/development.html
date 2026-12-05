@@ -1,13 +1,17 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>開発 – Euterpes ドキュメント</title><meta name="description" content="（Linux と macOS の場合：.venv/bin/pip。）"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ja/docs/development.html"></head><body><div><a class="skip" href="#content">本文へスキップ</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="メイン"><ul class="nav"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 寄付</a></li><li><a class="nav-cta" href="../#download">ダウンロード</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">言語</span></summary><ul class="lang-switch-panel" aria-label="言語"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/development.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/development.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/development.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/development.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/development.html" lang="it" hreflang="it">Italiano</a></li><li><a href="development.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/development.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/development.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/development.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="テーマ" title="テーマ" data-label="テーマ" data-system="システム" data-light="ライト" data-dark="ダーク"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">テーマ</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="寄付"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">寄付</span></a><a class="hbtn cta" href="../#download">ダウンロード</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">メニュー</span></summary><ul class="menu-panel"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="ドキュメント"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">ドキュメント</span><span class="docs-menu-current">開発</span></span></summary><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html">音楽を書く</a></li><li><a href="score-text.html">楽譜テキストと編集</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html" aria-current="page">開発</a></li><li><a href="android.html">Android 版 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></details><div class="docs-list"><h2>ドキュメント</h2><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html">音楽を書く</a></li><li><a href="score-text.html">楽譜テキストと編集</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html" aria-current="page">開発</a></li><li><a href="android.html">Android 版 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></div></nav><main class="doc" id="content"><h1 id="開発">開発</h1>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>開発 – Euterpes ドキュメント</title><meta name="description" content="（Linux と macOS の場合：.venv/bin/python。）Python 3.12 以降が必要です。すべて .venv 内にインストールし、システムの Python には何も追加しません。"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ja/docs/development.html"></head><body><div><a class="skip" href="#content">本文へスキップ</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="メイン"><ul class="nav"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 寄付する</a></li><li><a class="nav-cta" href="../#download">ダウンロード</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">言語</span></summary><ul class="lang-switch-panel" aria-label="言語"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/development.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/development.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/development.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/development.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/development.html" lang="it" hreflang="it">Italiano</a></li><li><a href="development.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/development.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/development.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/development.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="テーマ" title="テーマ" data-label="テーマ" data-system="システム" data-light="ライト" data-dark="ダーク"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">テーマ</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="寄付する"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">寄付する</span></a><a class="hbtn cta" href="../#download">ダウンロード</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">メニュー</span></summary><ul class="menu-panel"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="ドキュメント"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">ドキュメント</span><span class="docs-menu-current">開発</span></span></summary><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html">音楽を書く</a></li><li><a href="score-text.html">楽譜テキスト</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html" aria-current="page">開発</a></li><li><a href="android.html">Android 版 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></details><div class="docs-list"><h2>ドキュメント</h2><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html">音楽を書く</a></li><li><a href="score-text.html">楽譜テキスト</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html" aria-current="page">開発</a></li><li><a href="android.html">Android 版 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></div></nav><main class="doc" id="content"><h1 id="開発">開発</h1>
 <h2 id="セットアッフ">セットアップ</h2>
-<pre><code>python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+<pre><code>py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
-<p>（Linux と macOS の場合：<code>.venv/bin/pip</code>。）</p>
-<p>Python 3.12 以降が必要です。すべて <code>.venv</code> 内にインストールし、システムの Python には何も追加しません。</p>
+<p>（Linux と macOS の場合：<code>.venv/bin/python</code>。）Python 3.12 以降が必要です。すべて <code>.venv</code> 内にインストールし、システムの Python には何も追加しません。</p>
+<p>Linux では、先に 2 つのシステムパッケージが必要です。<code>python-rtmidi</code> には Linux 用の wheel がなくインストール時にコンパイルされるため ALSA のヘッダーと、音を出すための PortAudio です（Debian と Ubuntu：<code>sudo apt install libasound2-dev libportaudio2</code>）。<code>bash packaging/build-linux.sh</code> はアプリのフォルダー、<code>.tar.gz</code>、<code>.deb</code> をビルドし、<code>packaging/make_appimage.sh</code> はそのフォルダーを AppImage にします。</p>
 <h2 id="実行">実行</h2>
-<pre><code>.venv\Scripts\python -m euterpes
+<pre><code>.venv\Scripts\python -m euterpes            # the app
+.venv\Scripts\python -m euterpes piece.ly   # open a file
+.venv\Scripts\python -m euterpes --self-test
+.venv\Scripts\python -m euterpes.cli check piece.ly
 </code></pre>
+<p><code>--self-test</code> は、ウィンドウを開かずに、すべての部分が import でき動作することを確認します。ビルドはパッケージ化したプログラムでこれを実行します。</p>
 <h2 id="チェック">チェック</h2>
 <p>各コミットの前に以下をすべて実行してください。CI でも同じ一式を実行します。</p>
 <pre><code>.venv\Scripts\python -m pytest
@@ -16,14 +20,95 @@
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li>pytest：ユニット、プロパティ（Hypothesis）、ゴールデン、アーキテクチャ、契約テスト。分岐カバレッジの基準は全体85%、<code>core</code> で90%です。</li>
-<li>ruff：docstring 規則と関数あたり複雑度上限10を含む静的チェック。</li>
-<li>mypy：<code>euterpes/core</code> と <code>euterpes/services</code> を厳格モードで検査。</li>
+<li><strong>pytest</strong>：ユニット、プロパティ（Hypothesis）、ゴールデン、アーキテクチャ、契約テスト。分岐カバレッジ付きで、基準は 85% です。テストはパッケージと同じ構成です（<code>core/model.py</code> には <code>tests/core/test_model.py</code>）。共通の楽譜ビルダーは <code>tests/builders.py</code>、ポートのフェイクは <code>tests/fakes.py</code> にあります。UI テストはオフスクリーンで実行します。</li>
+<li><strong>ruff</strong>：docstring 規則（Google スタイル）と関数あたり複雑度上限 10 を含む静的チェック。</li>
+<li><strong>mypy</strong>：<code>euterpes/core</code> と <code>euterpes/services</code> を厳格モードで検査。</li>
 </ul>
-<p><code>lilypond</code> マーク付きテストは LilyPond がインストールされた環境でのみ実行されます。<code>hardware</code> マーク付きテストは実機が必要で、<code>-m hardware</code> を指定した場合のみ実行されます。</p>
-<p>ドキュメントのソースは <code>docs/</code> にあり、静的 Rational Web サイトはこれらの Markdown ページから生成されます。<code>.venv\Scripts\python -m tools.build_site</code> で再生成してください。ドキュメントまたはサイトを変更した場合は、生成された <code>website/</code> ツリーもコミットしてください。生成 HTML を手作業で編集しないでください。Pages ワークフローは <code>website/</code> を再ビルドしてからデプロイします。貢献時の説明は、コードとテストで確認できる機能に限ってください。プロジェクト計画は機能一覧ではありません。</p>
-<h2 id="構成">構成</h2>
-<p><a href="architecture.html">architecture.md</a> を参照してください。新規参加者が特に注意すべきルールは、<code>core/</code> は標準ライブラリのみを使い、各レイヤーは <code>tests/test_architecture.py</code> が許可するものだけを import できることです。</p>
+<p>マーク：<code>-m &quot;not lilypond&quot;</code> で LilyPond が必要なテストを省き、<code>-m hardware</code> で実機が必要なテストだけを実行します。</p>
+<p><code>tests/test_architecture.py</code> がレイヤーの規則を強制します。import を追加したら実行してください。</p>
+<h3 id="テストたけてなく実際のウィントウて確認する">テストだけでなく実際のウィンドウで確認する</h3>
+<p>テストがすべて通っても、人が目にするものについてはあまりわかりません。多くの UI テストは画面ではなく数値を確認しているからです。機能が動くと言えるのは、実際のウィンドウで操作して目で確かめてからです。</p>
+<ul>
+<li><strong>読めるオフスクリーンのスクリーンショット</strong>には <code>QT_QPA_PLATFORM=offscreen</code> と <code>QT_QPA_FONTDIR=C:/Windows/Fonts</code> の両方が必要です。後者がないと、文字がすべて空の四角になります。</li>
+<li><strong>自分の設定には決して触れない：</strong> Qt を import する前に <code>EUTERPES_SETTINGS_FILE=&lt;scratch&gt;/settings.ini</code> と <code>LOCALAPPDATA=&lt;scratch&gt;/local</code> を設定します。テストスイートと <code>tools/screenshots.py</code> はすでにそうしています。</li>
+<li><strong>人と同じように操作する：</strong> <code>MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())</code> を作って表示し、実際のウィジェットに <code>QTest</code> でクリックやキーを送ります。再生は <code>clock.advance(dt)</code> と <code>window._tick()</code> で進めます。セッションのテキストと <code>RecordingSynth</code> が演奏を求められた内容を読み返し、<code>window.grab()</code> を保存して目で確かめます。</li>
+<li><strong>端のケースを試す：</strong> 2 つの譜表、和音、休符、タイ、連符、最初と最後の音符、ページ・スクロール・追従の各モード、ズーム、別のテーマ、ライブラリの大きな曲、元に戻すとやり直し。</li>
+</ul>
+<h2 id="ティスク上の形式">ディスク上の形式</h2>
+<p>最初のベータ版である 0.9.0 で固定されました。以降のすべてのバージョンはこれらを読み込み、変更には移行処理が必要です。どれかが壊れると <code>tests/test_formats.py</code> が失敗します。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>内容</th>
+<th>場所</th>
+<th>バージョン</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>楽譜</td>
+<td><code>.ly</code> ファイル</td>
+<td>LilyPond 自身のもの</td>
+</tr>
+<tr>
+<td>ライブラリの曲</td>
+<td>曲名のフォルダー内、楽譜の横の <code>metadata.json</code></td>
+<td><code>format</code>、1（ないファイルは 1）。他のプログラムが加えたフィールドは保持</td>
+</tr>
+<tr>
+<td>記録した練習</td>
+<td><code>take.json</code> と <code>microphone.wav</code></td>
+<td><code>format</code>、1</td>
+</tr>
+<tr>
+<td>練習履歴</td>
+<td><code>practice-progress.json</code></td>
+<td><code>version</code>、1。より新しいバージョンのファイルには手を付けず、読めないファイルは <code>.unreadable</code> に名前を変更</td>
+</tr>
+<tr>
+<td>設定</td>
+<td>QSettings：<code>euterpes/settings.py</code> のキー</td>
+<td>キーを削除したり、種類を変えたりしない</td>
+</tr>
+</tbody>
+</table></div>
+<p>楽譜、メタデータ、練習履歴は <code>core.files.write_safely</code> で書き込みます。全部書けるか、何も書かないかのどちらかです。</p>
+<h2 id="ツール">ツール</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ツール</th>
+<th>役割</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/screenshots.py &lt;folder&gt;</code></td>
+<td>実際のプログラムのすべてのページを、ライトとダークで PNG ファイルに描画します。</td>
+</tr>
+<tr>
+<td><code>tools/build_site.py</code>（<code>python -m tools.build_site</code>）</td>
+<td><code>docs/</code> とウェブサイトを <code>website/</code> に生成します。</td>
+</tr>
+<tr>
+<td><code>tools/make_icon.py</code>、<code>make_smufl_subset.py</code></td>
+<td>アイコンと、音楽フォントのサブセット。</td>
+</tr>
+</tbody>
+</table></div>
+<p>ドキュメントは <code>docs/</code> に、翻訳は <code>docs/locales/&lt;code&gt;/</code> にあります。サイトは生成物です。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した <code>website/</code> も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。</p>
+<h2 id="windows-ハッケーシのヒルト">Windows パッケージのビルド</h2>
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+</code></pre>
+<p>テストを実行し、PyInstaller のフォルダー、ポータブル zip（<code>dist\Euterpes-Portable.zip</code>）、Inno Setup インストーラー（<code>dist\Euterpes-Setup.exe</code>。Inno Setup 6 が必要）をビルドし、パッケージ化したプログラムの <code>--self-test</code> を実行します。<code>Euterpes.exe</code> の横に <code>euterpes-cli.exe</code> も同梱します。</p>
+<h2 id="インストーラーのテスト">インストーラーのテスト</h2>
+<p>ビルドの後で：</p>
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -DeleteData
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
+</code></pre>
+<p>このスクリプトは、あなた自身の Euterpes には決して触れません。<code>dist\Euterpes</code> から別名（<em>EuterpesProbe</em>：独自のアンインストール項目、設定キー、データフォルダーを持つ）の試験用インストーラーを作り、一時フォルダーにサイレントインストールし、設定をそのフォルダーに置いてインストールしたプログラムのセルフテストを実行し、スタートメニューのショートカットとアンインストール項目を確認し、アンインストールして、残すべきもの以外が残っていないことを確認します。<code>-DeleteData</code> を付けると、アンインストーラーは使い捨てのライブラリ、試験用の設定、そのデータフォルダーを削除します。<code>-Interactive</code> を付けると、アンインストールはアンインストーラー自身のウィンドウを通ります。<code>packaging\test_data_form.py</code> が「完全に削除しますか？」に答え、データのフォームがチェックなしで開くことを確認し、<code>-DeleteData</code> ならチェックを入れ、OK を押し、フォームの画像を保存して、最後のメッセージを閉じます。ウィンドウメッセージを送るだけでマウスは動かしませんが、ウィンドウは一瞬表示されます。最後に、開始時に取った実際の設定のコピーと比べ、変わっていれば失敗します。ログとフォームの画像は一時フォルダーに残ります。<code>-Soundfont light|standard|best</code> を付けると、サウンドフォントのダウンロードもテストします。</p>
 <h2 id="モシュール追加の流れ">モジュール追加の流れ</h2>
 <p>機能追加では通常、次の順に変更します。</p>
 <ol>
@@ -33,8 +118,5 @@
 <li><code>ui/</code> — オフスクリーンでテストするウィジェット。</li>
 <li><code>docs/</code> と <code>CHANGELOG.md</code>。</li>
 </ol>
-<h2 id="windows-ハッケーシのヒルト">Windows パッケージのビルド</h2>
-<pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
-</code></pre>
-<p>PyInstaller のフォルダー、ポータブル zip、Inno Setup インストーラー、MSIX パッケージが生成されます。それぞれパッケージ化されたプログラムの <code>--self-test</code> で検証されます。</p>
-<p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/development.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/development.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/development.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/development.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/development.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/development.html" lang="it" hreflang="it">Italiano</a></li><li><a href="development.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/development.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/development.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/development.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>
+<p><a href="architecture.html">アーキテクチャ</a>を参照してください。</p>
+<p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/development.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付する</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/development.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/development.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/development.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/development.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/development.html" lang="it" hreflang="it">Italiano</a></li><li><a href="development.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/development.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/development.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/development.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

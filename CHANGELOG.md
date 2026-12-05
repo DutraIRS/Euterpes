@@ -49,6 +49,22 @@ All notable changes to Euterpes are documented here. The format follows
   wrong terms and stiff phrasings. Brazilian Portuguese (7), Russian (23 desktop, 6 Android,
   with proper CLDR plural categories) and Simplified Chinese (40 desktop; 148 Android strings
   still in English were translated) closed the review of all ten locales.
+- A second full review went over every locale's guides (22 pages each), website strings and
+  Android strings as well as the app: labels in the guides now match the buttons they name
+  (the practice groups Part, Tempo and Input, *Long tone*, the cursor-delay option, the
+  *Epitaph of Seikilos*), and stiff or wrong phrasings were rewritten in all ten. The German
+  website now says *du*, as the app and the guides do. The short labels were then checked
+  against the code that shows them, which caught words translated in the wrong sense: "Right"
+  (a note played right) as the direction in Portuguese, "Scroll" as a verb, "Theme" as a
+  musical theme in German, the dynamic *p* as the instrument in Russian, tempo as rhythm in
+  Arabic, and about thirty more. A random sample of 734 units found 98.8 % correct (95 %
+  interval 97.7–99.4 %); the README says so.
+- *Fit the window*, the paper that follows the window, is translated; it showed in English in
+  every language. The messages after adding a staff or changing its instrument name the
+  instrument as the menu does, no longer through an unrelated string ("Piano" was the dynamic).
+- The English guides name the controls as they are: the practice groups, *Long tone* in the
+  tutorial, *Delay the cursor to match the sound*, *Your soundfonts*, and the update notice
+  points to Help ▸ Check for updates at startup, not a Tools menu that has no such item.
 
 - Android: the on-screen piano of Practice reaches the whole 88 keys, A0 to C8, not only C2 to
   C7. A phone still shows two octaves and a tablet five, and arrows at its ends move along it.

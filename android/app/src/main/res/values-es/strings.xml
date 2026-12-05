@@ -7,7 +7,7 @@
 
     <!-- The navigation rail -->
     <string name="page_write">Escribir</string>
-    <string name="page_practice">Practicar</string>
+    <string name="page_practice">Práctica</string>
     <string name="page_tools">Herramientas</string>
     <string name="page_tuner">Afinador</string>
     <string name="page_metronome">Metrónomo</string>
@@ -30,7 +30,7 @@
     <string name="group_words">Palabras</string>
     <string name="group_history">Historial</string>
     <string name="group_titles">Títulos</string>
-    <string name="group_transpose">Transportar</string>
+    <string name="group_transpose">Transponer</string>
     <string name="group_zoom">Zoom</string>
     <string name="group_show">Mostrar la partitura</string>
     <string name="group_text">Texto</string>
@@ -43,13 +43,13 @@
     <string name="undo">Deshacer</string>
     <string name="redo">Rehacer</string>
     <string name="titles">Títulos</string>
-    <string name="transpose">Transportar</string>
+    <string name="transpose">Transponer</string>
     <string name="smaller">Más pequeño</string>
     <string name="larger">Más grande</string>
     <string name="fit">Ajustar</string>
     <string name="show_pages">Páginas</string>
-    <string name="show_scroll">Desplazar</string>
-    <string name="show_follow">Seguir</string>
+    <string name="show_scroll">Desplazamiento</string>
+    <string name="show_follow">Seguimiento</string>
     <string name="two_pages">Dos páginas</string>
     <string name="pages_across">Horizontal</string>
     <string name="text">Texto</string>
@@ -76,7 +76,7 @@
 
     <!-- The transport bar -->
     <string name="play_pause">Reproducir o pausar</string>
-    <string name="stop">Parar y volver al inicio</string>
+    <string name="stop">Detener y volver al inicio</string>
     <string name="loop">Repetir los compases elegidos</string>
     <string name="tempo">Tempo</string>
     <string name="slower">Más lento</string>
@@ -133,49 +133,49 @@
     <string name="per_minute">%1$d por minuto</string>
     <string name="beats_per_bar">Tiempos por compás</string>
     <string name="accent_first">Acentuar el primer tiempo</string>
-    <string name="tap">Pulso</string>
+    <string name="tap">Pulsar</string>
     <string name="start">Iniciar</string>
     <string name="stop_short">Detener</string>
     <string name="metronome_hint">Arrastra el péndulo para iniciar y fijar el tempo; tócalo para parar.</string>
-    <string name="beat_view_hint">Toca la vista, o Iniciar, para arrancar y parar; fija el tempo con el deslizador o con Pulso.</string>
+    <string name="beat_view_hint">Toca la vista, o Iniciar, para arrancar y parar; fija el tempo con el deslizador o con Pulsar.</string>
     <string name="show_beat">Vista</string>
     <string name="view_pendulum">Péndulo</string>
     <string name="view_bar">Barra de tiempos</string>
     <string name="view_ball">Bola oscilante</string>
     <string name="view_circle">Círculo</string>
 
-    <string name="count_in">Cuenta antes de que empiece la partitura:</string>
+    <string name="count_in">Cuenta previa antes de que empiece la partitura:</string>
     <string name="off">Desactivado</string>
     <plurals name="bars">
         <item quantity="one">%1$d compás</item>
         <item quantity="other">%1$d compases</item>
     </plurals>
-    <string name="fewer_bars">Menos compases de cuenta</string>
-    <string name="more_bars">Más compases de cuenta</string>
+    <string name="fewer_bars">Menos compases de cuenta previa</string>
+    <string name="more_bars">Más compases de cuenta previa</string>
     <string name="metronome_with_score">Mientras suena la partitura, el metrónomo marca al tempo de la partitura.</string>
 
     <!-- The tuner -->
     <string name="listen">Escuchar</string>
-    <string name="a4">A4 =</string>
+    <string name="a4">La4 =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">Tono largo</string>
-    <string name="stop_tone">Parar el tono</string>
-    <string name="strike">Golpear</string>
+    <string name="stop_tone">Detener el tono</string>
+    <string name="strike">Hacer sonar</string>
     <string name="any_note">Cualquier nota</string>
     <string name="guitar">Guitarra</string>
     <string name="bass">Bajo eléctrico</string>
-    <string name="ukulele">Ukulele</string>
+    <string name="ukulele">Ukelele</string>
     <string name="violin">Violín</string>
     <string name="viola">Viola</string>
     <string name="cello">Violonchelo</string>
     <string name="tuning_for">Afinación de</string>
     <string name="goal_note">Definir como nota objetivo</string>
     <string name="octave_down_step">Bajar una octava</string>
-    <string name="semitone_down">Bajar un semitom</string>
-    <string name="semitone_up">Subir un semitom</string>
+    <string name="semitone_down">Bajar un semitono</string>
+    <string name="semitone_up">Subir un semitono</string>
     <string name="octave_up_step">Subir una octava</string>
-    <string name="a4_lower">Bajar A4</string>
-    <string name="a4_higher">Subir A4</string>
+    <string name="a4_lower">Bajar La4</string>
+    <string name="a4_higher">Subir La4</string>
     <string name="tuning_evolution">Evolución de la afinación</string>
     <string name="chart_empty">Toca una nota para empezar el gráfico</string>
     <string name="in_tune_band">afinado, ±%1$d ¢</string>
@@ -196,13 +196,13 @@
     <!-- Pages still to come -->
     <string name="practice_part">Parte</string>
     <string name="practice_input">Entrada</string>
-    <string name="practice_loop">Repetir</string>
+    <string name="practice_loop">Bucle</string>
     <string name="practice_record">Grabar</string>
     <string name="record_run">Grabar esta sesión</string>
     <string name="recordings">Grabaciones…</string>
     <string name="run_recorded">La sesión quedó grabada</string>
     <string name="recordings_title">Grabaciones de práctica</string>
-    <string name="no_recordings">Aún no hay grabaciones: marca Grabar esta sesión en la página Practicar y practica.</string>
+    <string name="no_recordings">Aún no hay grabaciones: marca Grabar esta sesión en la página Práctica y practica.</string>
     <string name="play">Reproducir</string>
     <string name="pause">Pausar</string>
     <string name="preparing_sound">Preparando el sonido…</string>
@@ -225,9 +225,9 @@
     <string name="effect_sparks">Chispas volando</string>
     <string name="effect_stars">Estrellas titilantes</string>
     <string name="effect_hearts">Corazones flotantes</string>
-    <string name="effect_fireworks">Fuegos: suben, pasan y caen</string>
+    <string name="effect_fireworks">Fuegos artificiales: suben, cruzan y caen</string>
     <string name="effect_colours">Colores de los efectos</string>
-    <string name="effect_colours_hint">El anillo y el resplandor toman siempre el color de cómo fue la nota (verde a tiempo, ámbar adelantada o atrasada). Las chispas, las estrellas, los corazones y los fuegos usan esta paleta.</string>
+    <string name="effect_colours_hint">El anillo y el resplandor toman siempre el color de cómo fue la nota (verde a tiempo, ámbar adelantada o atrasada). Las chispas, las estrellas, los corazones y los fuegos artificiales usan esta paleta.</string>
     <string name="palette_rainbow">Arcoíris</string>
     <string name="palette_warm">Cálidos: rojos, naranjas y amarillos</string>
     <string name="palette_cool">Fríos: azules, turquesas y violetas</string>
@@ -242,7 +242,7 @@
     <string name="cursor_bounce_emoji">Emoji que rebota</string>
     <string name="cursor_emoji_own">Emoji del cursor</string>
     <string name="cursor_size">Tamaño del cursor</string>
-    <string name="wait_for_me">Esperarme</string>
+    <string name="wait_for_me">Espérame</string>
     <string name="keep_tempo">Mantener el tempo</string>
     <string name="input_keys">Teclas en pantalla</string>
     <string name="input_midi">MIDI: %1$s</string>
@@ -254,7 +254,7 @@
     <string name="calibration_title">Medir el retardo de entrada</string>
     <string name="calibration_tap">Toca al tiempo de los clics: el pad, una tecla o tu teclado. Contados: %1$d</string>
     <string name="calibration_found">Retardo de entrada: %1$d ms. Está fijado para practicar.</string>
-    <string name="calibration_too_few">Se contaron muy pocos pulsos.</string>
+    <string name="calibration_too_few">Se contaron muy pocas pulsaciones.</string>
     <string name="try_again">Inténtalo de nuevo</string>
     <string name="hear_my_part">Oír también mi parte</string>
     <string name="sound_my_notes">Hacer sonar las notas que toco</string>
@@ -275,7 +275,7 @@
     <string name="octave_higher">Teclas más agudas</string>
     <string name="tick_a_staff">Marca al menos un pentagrama como tu parte.</string>
     <string name="how_it_went">Cómo fue</string>
-    <string name="choose_and_start">Elige tu parte y pulsa Iniciar.</string>
+    <string name="choose_and_start">Elige tu parte y pulsa Empezar a practicar.</string>
     <string name="found_notes">%1$d de %2$d notas · a tiempo %3$d %%</string>
     <string name="right">correcta</string>
     <string name="early">adelantada</string>
@@ -286,7 +286,7 @@
     <string name="last_early">Adelantada %1$d ms</string>
     <string name="last_late">Atrasada %1$d ms</string>
     <string name="last_wrong">No es esa nota</string>
-    <string name="last_missed">Omitió una nota</string>
+    <string name="last_missed">Te saltaste una nota</string>
     <string name="practice_next">Qué practicar después</string>
     <string name="no_suggestions">Sigue practicando y las sugerencias aparecerán aquí.</string>
     <string name="loop_these">Repetir estos compases</string>
@@ -312,11 +312,11 @@
     <string name="discard">No guardar</string>
     <string name="about_title">Acerca de</string>
     <string name="sound">Sonido</string>
-    <string name="picture_delay">Imagen retrasada respecto al sonido</string>
+    <string name="picture_delay">Retrasar el cursor para que siga al sonido</string>
     <string name="picture_delay_ms">%1$d ms</string>
     <string name="picture_delay_hint">Si las notas o los clics se oyen después de que el cursor o el péndulo pasen por ellos, súbelo hasta que coincidan: inicia el metrónomo y mira su péndulo en la barra de abajo mientras lo mueves.</string>
     <string name="try_metronome">Inicia el metrónomo para probarlo</string>
-    <string name="stop_trying">Para el metrónomo</string>
+    <string name="stop_trying">Detén el metrónomo</string>
     <string name="donate_why">Escribe, oye y practica música. Libre y de dominio público (Unlicense). Tu música se queda en este dispositivo.</string>
     <string name="donate_kofi">Donar en Ko-fi</string>
     <string name="something_wrong">Algo salió mal: %1$s</string>
@@ -342,7 +342,7 @@
     <string name="delete">Eliminar</string>
     <string name="stop_tool">Detener</string>
     <string name="armed_value">%1$s: toca un sitio para escribir, o una nota para cambiar su duración</string>
-    <string name="armed_span">%1$s: toca la nota donde empieza y después la donde termina</string>
+    <string name="armed_span">%1$s: toca la nota donde empieza y después la nota donde termina</string>
     <string name="armed_tool">%1$s: toca notas para aplicar</string>
     <string name="group_mouse">Ratón</string>
     <string name="move_tool">Mover</string>
@@ -366,16 +366,16 @@
     <string name="a_practice_run">Una sesión de práctica</string>
     <string name="practice_mode">Modo de práctica</string>
     <string name="play_with">Tocar con</string>
-    <string name="a_slow_loop">Una repetición lenta</string>
+    <string name="a_slow_loop">Un bucle lento</string>
     <string name="faster_by_each">Acelerar en cada pasada</string>
     <string name="timing">Sincronía</string>
     <string name="input_delay">Retardo de entrada al practicar</string>
-    <string name="input_delay_hint">Súbelo cuando notas tocadas a tiempo cuenten como atrasadas.</string>
+    <string name="input_delay_hint">Súbelo cuando las notas tocadas a tiempo cuenten como atrasadas.</string>
     <string name="effects_title">Efectos y cursor</string>
     <string name="silence_all">Silenciar todo el programa</string>
     <string name="keep_mic_closed">Mantener el micrófono cerrado, lo pida quien lo pida</string>
-    <string name="count_in_bars">Cuenta antes de tocar, en compases</string>
-    <string name="pitch_of_a4">Altura del A4 para el afinador</string>
+    <string name="count_in_bars">Cuenta previa antes de tocar, en compases</string>
+    <string name="pitch_of_a4">Altura del La4 para el afinador</string>
     <string name="theme_black">Negro</string>
     <string name="theme_match">Igualar al programa</string>
     <string name="options_view">Vista de la partitura</string>
@@ -389,7 +389,7 @@
     <string name="open_last_hint">Si no, la aplicación abre con el Epitafio de Seikilos, su partitura inicial.</string>
     <string name="exporting_title">Exportación</string>
     <string name="export_keep_copy">Guardar una copia de la partitura dentro de los archivos exportados</string>
-    <string name="export_keep_copy_hint">Una imagen, un MIDI, un MusicXML o un archivo de audio se vuelve a abrir aquí sin perder nada, mientras ningún otro programa lo cambie. Un PDF hecho aquí no lleva copia.</string>
+    <string name="export_keep_copy_hint">Una imagen, un MIDI, un MusicXML o un archivo de audio lleva el texto de la partitura, pero no las anotaciones, a menos que otro programa lo cambie. Un PDF hecho aquí no lleva copia.</string>
     <string name="export_say_losses">Avisar de lo que un formato no guarda antes de exportar a él</string>
     <string name="loses_title">%1$s no guarda todo lo de esta partitura. Pierde:</string>
     <string name="loses_but_kept">Euterpes guarda una copia de tu partitura dentro del archivo, así que volver a abrirlo aquí lo devuelve todo, a menos que otro programa cambie el archivo.</string>
@@ -469,7 +469,7 @@
     <string name="page_number_start">Número de la primera página</string>
     <string name="page_running_header">Encabezado</string>
     <string name="page_running_footer">Pie de página</string>
-    <string name="page_templates_hint">Use {title}, {composer}, {page} y {pages}. El encabezado comienza en la segunda página.</string>
+    <string name="page_templates_hint">Usa {title}, {composer}, {page} y {pages}. El encabezado comienza en la segunda página.</string>
     <string name="abbreviate_instruments">Abreviar los nombres de los instrumentos después de la primera página</string>
     <string name="printed_score_size">Tamaño de la partitura impresa</string>
     <string name="printed_score_size_hint">Porcentaje del tamaño automático del pentagrama en las páginas impresas y en el PDF. Una partitura más grande puede necesitar más páginas; los sistemas muy altos se reducen para que quepan.</string>

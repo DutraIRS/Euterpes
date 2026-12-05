@@ -11,7 +11,7 @@ Ogni menu ha anche tasti di accesso: premi **Alt**, poi la lettera sottolineata.
 | Salva | Ctrl+S |
 | Salva con nome | Ctrl+Shift+S |
 | Importa | Ctrl+I |
-| Aggiungi alla biblioteca | Ctrl+Shift+I |
+| Aggiungi alla libreria | Ctrl+Shift+I |
 | Opzioni | Ctrl+, |
 | Documentazione | F1 |
 | Esci | Alt+F4 |
@@ -21,21 +21,21 @@ Ogni menu ha anche tasti di accesso: premi **Alt**, poi la lettera sottolineata.
 | Pagina | Scorciatoia |
 |---|---|
 | Scrivi | Ctrl+1 |
-| Esercitati | Ctrl+2 |
+| Pratica | Ctrl+2 |
 | Accordatore | Ctrl+3 |
 | Metronomo | Ctrl+4 |
-| Biblioteca | Ctrl+5 |
-| Mostra o nascondi il testo | Ctrl+T |
+| Libreria | Ctrl+5 |
+| Mostra o nascondi il testo della partitura | Ctrl+T |
 
 ## Riproduzione
 
 | Azione | Scorciatoia |
 |---|---|
 | Riproduci o metti in pausa | Ctrl+Spazio |
-| Ferma e torna all'inizio | Ctrl+. |
-| Riavvia l'esercizio | Ctrl+R |
-| Attiva/disattiva audio | Ctrl+Shift+K |
-| Attiva/disattiva microfono | Ctrl+Shift+M |
+| Ferma e torna all'inizio (e ferma il metronomo) | Ctrl+. |
+| Riavvia la prova di esercitazione | Ctrl+R |
+| Attiva o disattiva l'altoparlante | Ctrl+Shift+K |
+| Attiva o disattiva il microfono | Ctrl+Shift+M |
 
 ## Partitura
 
@@ -45,28 +45,28 @@ Ogni menu ha anche tasti di accesso: premi **Alt**, poi la lettera sottolineata.
 | Riduci | Ctrl+- o Ctrl+rotellina giù |
 | Annulla | Ctrl+Z |
 | Ripeti | Ctrl+Y |
-| Trasponi | Ctrl+Shift+T |
+| Trasporta | Ctrl+Shift+T |
 
 ## Modificare sul rigo
 
-Questi tasti funzionano mentre la partitura ha il focus. Seleziona prima una nota.
+Prima clicca una nota. Questi tasti funzionano mentre la partitura ha il focus.
 
 | Azione | Tasto |
 |---|---|
-| Alterna Leggi e Modifica | E |
-| Sposta di un grado | Su, Giù |
+| Passa tra Lettura e Modifica | E |
+| Sposta di un grado in su o in giù | Su, Giù |
 | Sposta di un'ottava | Ctrl+Su, Ctrl+Giù |
-| Nota precedente/successiva | Sinistra, Destra |
-| Durata da intera a biscroma | 1, 2, 3, 4, 5, 6 |
-| Aggiungi una nota | A-D, F, G |
+| Seleziona la nota precedente o successiva | Sinistra, Destra |
+| Valore di nota: semibreve, minima, semiminima, croma, semicroma, biscroma | 1, 2, 3, 4, 5, 6 |
+| Aggiungi una nota dopo la selezione | Da A a D, F, G (E passa tra Lettura e Modifica) |
 | Punto | . |
 | Diesis, bemolle, bequadro | +, -, = |
 | Trasforma in pausa | Canc o Backspace |
 | Seleziona tutto | Ctrl+A |
 | Copia, taglia, incolla | Ctrl+C, Ctrl+X, Ctrl+V |
 | Duplica | Ctrl+D |
-| Inserisci misura vuota prima | Ins |
-| Sposta misura | Alt+Sinistra, Alt+Destra |
+| Inserisci una battuta vuota prima di quella scelta | Ins |
+| Sposta la battuta scelta, con uno strumento Battute | Alt+Sinistra, Alt+Destra |
 
 ## Mouse sulla partitura
 
@@ -76,12 +76,12 @@ Questi tasti funzionano mentre la partitura ha il focus. Seleziona prima una not
 | Seleziona più note | Trascina un rettangolo |
 | Aggiungi/togli dalla selezione | Shift+clic o Ctrl+clic |
 | Sposta una nota | Trascinala su o giù |
-| Scegli misure per il ciclo | Alt e clic/trascinamento |
+| Scegli le battute del ciclo | Alt e clic o trascinamento sulle battute |
 | Zoom | Ctrl e rotellina |
 
 ## Tastiera sullo schermo
 
-Quando eserciti o registri con *Schermo e tasti del computer*, la riga centrale suona un'ottava.
+Quando ti eserciti o registri con *Tasti a schermo e tasti del computer*, la riga centrale suona le note di un'ottava.
 
 | Tasti | Note |
 |---|---|

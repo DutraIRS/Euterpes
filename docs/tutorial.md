@@ -9,7 +9,7 @@ Prefer a game? *Help ▸ Orpheus' Journey* teaches the same skills as a short ad
 1. Download **Euterpes-Setup.exe** from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest) and run it.
 2. Start Euterpes.
 
-**You should see** the Write page with the *Song of Seikilos*, the oldest whole song known: LilyPond text on the left, the staff on the right. If a window asks where your library should live, accept the suggestion for now.
+**You should see** the Write page with the *Epitaph of Seikilos*, the oldest whole song known: LilyPond text on the left, the staff on the right. If a window asks where your library should live, accept the suggestion for now.
 
 ![The Write page](../website/assets/screenshots/write-light.png)
 
@@ -88,7 +88,7 @@ Open **Practice** (**Ctrl+2**). Choose your part, for example *Right hand*, leav
 
 Play the highlighted note on the on-screen keys (or the computer's A, S, D, F… row). In *Wait for me* the music holds until you play the right note.
 
-**You should see** the music stop at each note and go on when you play it. When you finish, a summary shows how many notes you found and how many were on time. With a MIDI keyboard, choose it under *You play on*.
+**You should see** the music stop at each note and go on when you play it. When you finish, a summary shows how many notes you found and how many were on time. With a MIDI keyboard, choose it under *Input*.
 
 ## 13. Loop a hard bar
 
@@ -98,7 +98,7 @@ Hold **Alt** and drag across two or three bars of the score, then press the Loop
 
 ## 14. Tune an instrument (optional)
 
-Open **Tuner** (**Ctrl+3**). Choose an instrument, for example *Violin*, and press **Play tone** for a string's note to tune to. Or press **Listen** and play a string.
+Open **Tuner** (**Ctrl+3**). Choose an instrument, for example *Violin*, and press **Long tone** for a string's note to tune to. Or press **Listen** and play a string.
 
 ![The Tuner page](../website/assets/screenshots/tuner-light.png)
 

@@ -18,23 +18,23 @@
 
     <!-- The ribbon -->
     <string name="tab_write">書く</string>
-    <string name="tab_marks">マーク</string>
+    <string name="tab_marks">記号</string>
     <string name="tab_score">スコア</string>
     <string name="tab_instruments">楽器</string>
     <string name="tab_view">表示</string>
     <string name="group_instruments">楽器</string>
-    <string name="add_instrument">楽器を追加</string>
-    <string name="change_instrument">楽器を変更</string>
-    <string name="extract_part">パートを取り出す</string>
+    <string name="add_instrument">楽器の追加</string>
+    <string name="change_instrument">楽器の変更</string>
+    <string name="extract_part">パートを取り出し</string>
     <string name="no_staff">このスコアにはまだ譜がありません</string>
     <string name="group_words">言葉</string>
     <string name="group_history">履歴</string>
     <string name="group_titles">タイトル</string>
     <string name="group_transpose">移調</string>
     <string name="group_zoom">ズーム</string>
-    <string name="group_show">スコアの表示</string>
+    <string name="group_show">スコアを表示</string>
     <string name="group_text">テキスト</string>
-    <string name="group_marks">マーク</string>
+    <string name="group_marks">記号</string>
     <string name="paste">貼り付け</string>
     <string name="cut">切り取り</string>
     <string name="copy">コピー</string>
@@ -51,7 +51,7 @@
     <string name="show_scroll">スクロール</string>
     <string name="show_follow">追従</string>
     <string name="two_pages">2 ページ</string>
-    <string name="pages_across">横並び</string>
+    <string name="pages_across">横向き</string>
     <string name="text">テキスト</string>
     <string name="page_of">%1$d / %2$d</string>
     <string name="editing_later">編集は Android では今後のバージョンで提供されます。今は閲覧と聴取のみです。</string>
@@ -70,7 +70,7 @@
     <string name="annotation_text">テキストブロック</string>
     <string name="annotation_select">注釈を移動</string>
     <string name="annotation_pen">ペン</string>
-    <string name="annotation_width">幅: %1$.1f</string>
+    <string name="annotation_width">太さ:%1$.1f</string>
     <string name="annotation_opacity">不透明度: %1$d%%</string>
     <string name="annotation_colour">ペンの色</string>
     <string name="annotation_changed">描画中にスコアが変更されました。もう一度お試しください。</string>
@@ -132,7 +132,7 @@
     <string name="field_composer">作曲者</string>
     <string name="field_catalogue">カタログ番号</string>
     <string name="field_year">年</string>
-    <string name="field_character">曲想</string>
+    <string name="field_character">性格</string>
     <string name="field_source">出典</string>
     <string name="field_licence">ライセンス</string>
     <string name="field_folder">フォルダ（任意。たとえば romantic/chopin）</string>
@@ -143,7 +143,7 @@
     <string name="library_empty">ライブラリは空です。</string>
 
     <!-- The metronome -->
-    <string name="per_minute">1 分に %1$d</string>
+    <string name="per_minute">1 分あたり %1$d</string>
     <string name="beats_per_bar">1 小節の拍数</string>
     <string name="accent_first">最初の拍をアクセントにします</string>
     <string name="tap">タップ</string>
@@ -153,7 +153,7 @@
     <string name="beat_view_hint">表示をタップするか「開始」で開始/停止します。テンポはスライダーか「タップ」で設定します。</string>
     <string name="show_beat">表示</string>
     <string name="view_pendulum">振り子</string>
-    <string name="view_bar">拍のバー</string>
+    <string name="view_bar">1 小節分の拍</string>
     <string name="view_ball">揺れる玉</string>
     <string name="view_circle">円</string>
 
@@ -172,9 +172,9 @@
     <string name="a4">A4 =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">ロングトーン</string>
-    <string name="stop_tone">トーン停止</string>
+    <string name="stop_tone">トーンを停止</string>
     <string name="strike">叩く</string>
-    <string name="any_note">任意の音符</string>
+    <string name="any_note">任意の音</string>
     <string name="guitar">ギター</string>
     <string name="bass">ベースギター</string>
     <string name="ukulele">ウクレレ</string>
@@ -191,9 +191,9 @@
     <string name="a4_higher">A4 を上げる</string>
     <string name="tuning_evolution">調律の推移</string>
     <string name="chart_empty">音符を弾くとチャートが始まります</string>
-    <string name="in_tune_band">調律、±%1$d ¢</string>
-    <string name="session_text">%1$s: %2$.1f 分、調律 %3$d%%、%4$s</string>
-    <string name="this_session">このセッション</string>
+    <string name="in_tune_band">調律が合う範囲 ±%1$d ¢</string>
+    <string name="session_text">%1$s: %2$.1f 分、音が合っていた割合 %3$d%%、%4$s</string>
+    <string name="this_session">今回のセッション</string>
     <string name="last_session">前回のセッション</string>
     <string name="going_flat">1 分間に %1$.0f ¢ ずつフラット側へずれる</string>
     <string name="going_sharp">1 分間に %1$.0f ¢ ずつシャープ側へずれる</string>
@@ -220,7 +220,7 @@
     <string name="pause">一時停止</string>
     <string name="preparing_sound">音を準備中…</string>
     <string name="mistakes">うまく弾けなかった音符（タップでその位置へ移動）</string>
-    <string name="all_right">すべての音符が正確でした。</string>
+    <string name="all_right">すべての音符が合っていました。</string>
     <string name="mistake_line">%1$s  %2$s  %3$s、小節 %4$s</string>
     <string name="rename">名前を変更…</string>
     <string name="rename_recording">記録の名前を変更</string>
@@ -238,9 +238,9 @@
     <string name="effect_sparks">飛び散る火花</string>
     <string name="effect_stars">きらめく星</string>
     <string name="effect_hearts">浮かぶハート</string>
-    <string name="effect_fireworks">花火: 上がって弧を描いて落ちます</string>
-    <string name="effect_colours">効果の色</string>
-    <string name="effect_colours_hint">ハローとグローは常に、音符がどうだったかの色を取ります（時間どおりは緑、早い/遅いはアンバー）。スパーク・星・ハート・花火もこのパレットを使います。</string>
+    <string name="effect_fireworks">花火: 上がり、広がり、落ちる</string>
+    <string name="effect_colours">エフェクトの色</string>
+    <string name="effect_colours_hint">光の輪とオーラは常に、その音符の結果を表す色になります（時間どおりは緑、早い/遅いはアンバー）。火花・星・ハート・花火はこのパレットを使います。</string>
     <string name="palette_rainbow">虹</string>
     <string name="palette_warm">暖色: 赤、オレンジ、黄色</string>
     <string name="palette_cool">寒色: 青、青緑、紫</string>
@@ -250,10 +250,10 @@
     <string name="the_cursor">カーソル</string>
     <string name="cursor_bar">縦棒</string>
     <string name="cursor_dot">譜の上の点</string>
-    <string name="cursor_bounce">跳ねる点</string>
+    <string name="cursor_bounce">バウンドするドット</string>
     <string name="cursor_emoji_style">絵文字</string>
-    <string name="cursor_bounce_emoji">跳ねる絵文字</string>
-    <string name="cursor_emoji_own">カーソルの絵文字</string>
+    <string name="cursor_bounce_emoji">バウンドする絵文字</string>
+    <string name="cursor_emoji_own">カーソル絵文字</string>
     <string name="cursor_size">カーソルのサイズ</string>
     <string name="wait_for_me">私を待って</string>
     <string name="keep_tempo">テンポを保つ</string>
@@ -261,7 +261,7 @@
     <string name="input_midi">MIDI: %1$s</string>
     <string name="input_microphone">マイク（1 声部）</string>
     <string name="find_keyboards">キーボードを探す</string>
-    <string name="calibrate">キャリブレーション</string>
+    <string name="calibrate">較正</string>
     <string name="delay_ms">入力遅延: %1$d ms</string>
     <string name="midi_failed">%1$s を開けませんでした</string>
     <string name="calibration_title">入力遅延を測定</string>
@@ -273,16 +273,16 @@
     <string name="sound_my_notes">弾いた音符を鳴らします</string>
     <string name="any_octave">オクターブは問いません</string>
     <string name="repeat_bars">繰り返す小節</string>
-    <string name="from_bar">先頭の小節</string>
-    <string name="to_bar">末尾の小節</string>
+    <string name="from_bar">開始小節</string>
+    <string name="to_bar">〜</string>
     <string name="start_slower">遅く始めて、だんだん速くします</string>
-    <string name="begin_at">開始位置</string>
+    <string name="begin_at">開始値</string>
     <string name="faster_by">速くする幅</string>
     <string name="each_time">毎回</string>
     <string name="less">少なく</string>
     <string name="more_of">多く</string>
     <string name="start_practicing">練習を始める</string>
-    <string name="restart">やり直し</string>
+    <string name="restart">最初から</string>
     <string name="piano">ピアノ</string>
     <string name="octave_lower">オクターブを下げる</string>
     <string name="octave_higher">オクターブを上げる</string>
@@ -294,7 +294,7 @@
     <string name="early">早い</string>
     <string name="late">遅い</string>
     <string name="wrong">間違い</string>
-    <string name="missed">ミス</string>
+    <string name="missed">弾き逃し</string>
     <string name="last_right">正確</string>
     <string name="last_early">%1$d ms 早かった</string>
     <string name="last_late">%1$d ms 遅かった</string>
@@ -303,11 +303,11 @@
     <string name="practice_next">次に練習すること</string>
     <string name="no_suggestions">練習を続けると、提案がここに表示されます。</string>
     <string name="loop_these">これらの小節をループ</string>
-    <string name="forget_history">履歴を消す</string>
+    <string name="forget_history">履歴を忘れる</string>
 
     <!-- Options -->
     <string name="theme">テーマ</string>
-    <string name="theme_system">システムに合わせる</string>
+    <string name="theme_system">システムに従う</string>
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>
     <string name="theme_sepia">セピア</string>
@@ -325,7 +325,7 @@
     <string name="discard">保存しない</string>
     <string name="about_title">このアプリについて</string>
     <string name="sound">サウンド</string>
-    <string name="picture_delay">音に遅れて表示される画像</string>
+    <string name="picture_delay">音に合わせてカーソルを遅らせる</string>
     <string name="picture_delay_ms">%1$d ms</string>
     <string name="picture_delay_hint">音符やクリックの音が、カーソルや振り子が通り過ぎた後に聞こえる場合は、一致するまでこの値を上げてください: メトロノームを開始し、下のバーの振り子を見ながら動かして調整します。</string>
     <string name="try_metronome">試すにはメトロノームを開始します</string>
@@ -346,7 +346,7 @@
     <string name="tempo_prompt">単語、数字、またはその両方。たとえば Allegro 120:</string>
     <string name="metre_title">拍子</string>
     <string name="metre_prompt">2 つの数字。たとえば 3/4 や 3+2/8:</string>
-    <string name="metre_wrong">3/4 や 3+2/8 のような拍子を書きます。</string>
+    <string name="metre_wrong">3/4 や 3+2/8 のような拍子を書いてください。</string>
     <string name="key_title">調</string>
     <string name="key_prompt">選択した音符以降の調:</string>
     <string name="ok">OK</string>
@@ -373,21 +373,21 @@
     <string name="bar_right">後ろへ移動</string>
     <string name="armed_bar_one">小節（この譜）: タップで選択、横にドラッグで移動、⊕ をタップで追加します</string>
     <string name="armed_bar_all">小節（すべての譜）: タップで選択、横にドラッグで移動、⊕ をタップで追加します</string>
-    <string name="options_general">全般</string>
+    <string name="options_general">一般</string>
     <string name="options_appearance">外観</string>
     <string name="keeps_on_device">Euterpes はこの端末にあなたのスコアと設定を保持します。マイクはチューナーや練習が聴いている間だけ開きます。</string>
     <string name="a_practice_run">通し練習</string>
     <string name="practice_mode">練習モード</string>
-    <string name="play_with">一緒に演奏</string>
+    <string name="play_with">演奏に使うもの</string>
     <string name="a_slow_loop">遅いループ</string>
-    <string name="faster_by_each">速くする幅（毎回）</string>
+    <string name="faster_by_each">周回ごとに速くする幅</string>
     <string name="timing">タイミング</string>
     <string name="input_delay">練習時の入力遅延</string>
     <string name="input_delay_hint">時間どおりに弾いた音符が遅いと判定される場合は、この値を上げてください。</string>
     <string name="effects_title">効果とカーソル</string>
     <string name="silence_all">プログラム全体を消音します</string>
     <string name="keep_mic_closed">どんな要求があってもマイクを閉じておきます</string>
-    <string name="count_in_bars">再生前のカウントイン（小節）</string>
+    <string name="count_in_bars">再生前のカウントイン（小節数）</string>
     <string name="pitch_of_a4">チューナーの A4 のピッチ</string>
     <string name="theme_black">ブラック</string>
     <string name="theme_match">プログラムに合わせる</string>
@@ -399,10 +399,10 @@
     <string name="note_names_hint">画面上での音符の名前の表し方です。スコアのテキストは LilyPond の名前を保ちます。</string>
     <string name="starting_up">起動</string>
     <string name="open_last">前回開いていた曲から始めます</string>
-    <string name="open_last_hint">そうでなければ、アプリは冒頭のスコア「セイキロスの墓碑銘」で開きます。</string>
+    <string name="open_last_hint">そうでなければ、アプリは最初に用意されたスコア「セイキロスの墓碑銘」で開きます。</string>
     <string name="exporting_title">エクスポート</string>
     <string name="export_keep_copy">エクスポートしたファイルの中にスコアのコピーを保持します</string>
-    <string name="export_keep_copy_hint">画像・MIDI・MusicXML・オーディオのファイルはスコアのテキストを持ちますが、注釈は持ちません（他のプログラムが変更した場合は除く）。ここで作る PDF にはコピーが入りません。</string>
+    <string name="export_keep_copy_hint">画像・MIDI・MusicXML・オーディオのファイルは、他のプログラムが変更しない限り、スコアのテキストを持ちます（注釈は持ちません）。ここで作る PDF にはコピーが入りません。</string>
     <string name="export_say_losses">その形式が保持できない内容を、エクスポートの前に教えます</string>
     <string name="loses_title">%1$s にはこのスコアのすべてを保持できません。失われるもの:</string>
     <string name="loses_but_kept">Euterpes はスコアのコピーをファイルの中に保持しているため、他のプログラムが変更しない限り、ここで開き直せばすべて戻ります。</string>
@@ -421,9 +421,9 @@
     <string name="editor_wrap">長い行をエディタの端で折り返します</string>
     <string name="paper_title">用紙</string>
     <string name="paper_custom">カスタム…</string>
-    <string name="custom_width">カスタム幅</string>
-    <string name="custom_height">カスタム高さ</string>
-    <string name="paper_sideways">ページを横向きにレイアウトします</string>
+    <string name="custom_width">カスタムの幅</string>
+    <string name="custom_height">カスタムの高さ</string>
+    <string name="paper_sideways">ページを横向きにする</string>
     <string name="page_margins">ページ余白</string>
     <string name="printed_score_size">印刷する楽譜のサイズ</string>
     <string name="printed_score_size_hint">紙のページと PDF での自動の譜表サイズに対する割合です。大きな楽譜ではページが増えることがあり、高すぎる段は収まるように縮小されます。</string>
@@ -433,9 +433,9 @@
     <string name="staff_space">譜の間隔</string>
     <string name="title_space">タイトルとサブタイトルの間隔</string>
     <string name="composer_space">作曲者の上の余白</string>
-    <string name="spacing_hint">単位は譜の間隔（staff space）: 1 つの譜の 2 本の線の間の幅です。</string>
-    <string name="colour_notes">音符を色分けして読みやすくします</string>
-    <string name="colour_accidentals">シャープとフラットを色分けします</string>
+    <string name="spacing_hint">単位は譜線間隔（staff space）: 1 つの譜の隣り合う 2 本の線の間の幅です。</string>
+    <string name="colour_notes">音符を色分けして読みやすくする</string>
+    <string name="colour_accidentals">シャープとフラットを色分け</string>
     <string name="colour_names">音名ごとに音符を色分けします（すべての C は同じ色…）</string>
     <string name="colour_notes_hint">変化記号の付いた音符はその変化記号の色を、それ以外は音名の色を取ります。</string>
     <string name="sharps">シャープ</string>

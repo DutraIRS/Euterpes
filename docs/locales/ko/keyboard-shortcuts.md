@@ -12,7 +12,7 @@
 | 다른 이름으로 저장 | Ctrl+Shift+S |
 | 가져오기 | Ctrl+I |
 | 라이브러리에 추가 | Ctrl+Shift+I |
-| Options | Ctrl+, |
+| 옵션 | Ctrl+, |
 | 문서 | F1 |
 | 종료 | Alt+F4 |
 
@@ -20,11 +20,11 @@
 
 | 페이지 | 단축키 |
 |---|---|
-| Write | Ctrl+1 |
-| Practice | Ctrl+2 |
-| Tuner | Ctrl+3 |
-| Metronome | Ctrl+4 |
-| Library | Ctrl+5 |
+| 기보 | Ctrl+1 |
+| 연습 | Ctrl+2 |
+| 튜너 | Ctrl+3 |
+| 메트로놈 | Ctrl+4 |
+| 라이브러리 | Ctrl+5 |
 | 악보 텍스트 표시/숨기기 | Ctrl+T |
 
 ## 재생
@@ -33,7 +33,7 @@
 |---|---|
 | 재생 또는 일시 정지 | Ctrl+Space |
 | 정지하고 시작으로 돌아가기(메트로놈도 정지) | Ctrl+. |
-| 연습 세션 다시 시작 | Ctrl+R |
+| 연습 다시 시작 | Ctrl+R |
 | 스피커 음소거/해제 | Ctrl+Shift+K |
 | 마이크 음소거/해제 | Ctrl+Shift+M |
 
@@ -45,7 +45,7 @@
 | 축소 | Ctrl+- 또는 Ctrl+휠 아래로 |
 | 실행 취소 | Ctrl+Z |
 | 다시 실행 | Ctrl+Y |
-| 이조 | Ctrl+Shift+T |
+| 조옮김 | Ctrl+Shift+T |
 
 ## 오선에서 편집
 
@@ -53,20 +53,20 @@
 
 | 작업 | 키 |
 |---|---|
-| Read와 Edit 전환 | E |
+| 읽기와 편집 전환 | E |
 | 한 칸 위/아래 이동 | Up, Down |
 | 한 옥타브 이동 | Ctrl+Up, Ctrl+Down |
 | 이전/다음 음표 선택 | Left, Right |
 | 음가: 온음표, 2분, 4분, 8분, 16분, 32분음표 | 1, 2, 3, 4, 5, 6 |
-| 선택 뒤에 음표 추가 | A~D, F, G(E는 Read/Edit 전환) |
+| 선택 뒤에 음표 추가 | A~D, F, G(E는 읽기와 편집 전환) |
 | 점 | . |
-| 샵, 플랫, 제자리표 | +, -, = |
+| 올림표, 내림표, 제자리표 | +, -, = |
 | 쉼표로 변경 | Delete 또는 Backspace |
 | 모두 선택 | Ctrl+A |
 | 복사, 잘라내기, 붙여넣기 | Ctrl+C, Ctrl+X, Ctrl+V |
 | 복제 | Ctrl+D |
 | 선택한 마디 앞에 빈 마디 삽입 | Insert |
-| Bar 도구로 선택한 마디 이동 | Alt+Left, Alt+Right |
+| 마디 도구로 선택한 마디 이동 | Alt+Left, Alt+Right |
 
 ## 악보에서 마우스 사용
 
@@ -81,7 +81,7 @@
 
 ## 화면 건반
 
-*On-screen and computer keys*로 연습하거나 녹음할 때 홈 행으로 한 옥타브를 연주합니다.
+*화면 키와 컴퓨터 키보드*로 연습하거나 녹음할 때는 홈 행의 키로 한 옥타브의 음을 연주합니다.
 
 | 키 | 음 |
 |---|---|

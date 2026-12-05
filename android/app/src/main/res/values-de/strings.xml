@@ -235,7 +235,7 @@
     <string name="palette_gold">Gold</string>
     <string name="palette_custom">Meine eigenen drei Farben</string>
     <string name="the_cursor">Der Cursor</string>
-    <string name="cursor_bar">Senkrechter Balken</string>
+    <string name="cursor_bar">Senkrechter Strich</string>
     <string name="cursor_dot">Punkt über dem Notensystem</string>
     <string name="cursor_bounce">Hüpfender Punkt</string>
     <string name="cursor_emoji_style">Emoji</string>
@@ -293,7 +293,7 @@
     <string name="forget_history">Meinen Verlauf löschen</string>
 
     <!-- Options -->
-    <string name="theme">Thema</string>
+    <string name="theme">Design</string>
     <string name="theme_system">Systemeinstellung folgen</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
@@ -303,16 +303,16 @@
     <string name="about">%1$s %2$s für Android (alpha)</string>
     <string name="close">Schließen</string>
     <string name="save_title">Partitur speichern</string>
-    <string name="save_prompt">Sein Titel, wie ihn die Bibliothek zeigen wird:</string>
+    <string name="save_prompt">Ihr Titel, wie ihn die Bibliothek zeigen wird:</string>
     <string name="save_folder">Im Ordner der Bibliothek:</string>
-    <string name="library_top">Keine: ganz oben in der Bibliothek</string>
+    <string name="library_top">Keiner: ganz oben in der Bibliothek</string>
     <string name="saved">%1$s gespeichert</string>
     <string name="untitled">Ohne Titel</string>
     <string name="confirm_title">Änderungen an %1$s speichern?</string>
     <string name="discard">Nicht speichern</string>
     <string name="about_title">Über</string>
     <string name="sound">Klang</string>
-    <string name="picture_delay">Bild hinter dem Klang</string>
+    <string name="picture_delay">Cursor verzögern, damit er zum Klang passt</string>
     <string name="picture_delay_ms">%1$d ms</string>
     <string name="picture_delay_hint">Wenn Noten oder Klicks erst nach Cursor oder Pendel hörbar sind, erhöhe den Wert, bis sie zusammenfallen: Starte das Metronom und beobachte sein Pendel in der Leiste unten, während du ihn bewegst.</string>
     <string name="try_metronome">Starte das Metronom, um es auszuprobieren</string>
@@ -370,10 +370,10 @@
     <string name="faster_by_each">Bei jedem Durchlauf schneller um</string>
     <string name="timing">Timing</string>
     <string name="input_delay">Eingabeverzögerung beim Üben</string>
-    <string name="input_delay_hint">Erhöhe ihn, wenn pünktliche Noten als zu spät gelten.</string>
+    <string name="input_delay_hint">Erhöhe sie, wenn pünktliche Noten als zu spät gelten.</string>
     <string name="effects_title">Effekte und Cursor</string>
     <string name="silence_all">Das gesamte Programm stummschalten</string>
-    <string name="keep_mic_closed">Mikrofon geschlossen halten, egal was es verlangt</string>
+    <string name="keep_mic_closed">Mikrofon geschlossen halten, egal was danach fragt</string>
     <string name="count_in_bars">Vorzähler vor Wiedergabe, in Takten</string>
     <string name="pitch_of_a4">Tonhöhe von A4 für das Stimmgerät</string>
     <string name="theme_black">Schwarz</string>
@@ -381,7 +381,7 @@
     <string name="options_view">Partituransicht</string>
     <string name="names_title">Namen</string>
     <string name="note_names_choice">Notennamen</string>
-    <string name="names_letters">Buchstaben: C D E F G A H</string>
+    <string name="names_letters">Buchstaben: C D E F G A B</string>
     <string name="names_solfege">Solfège: Do Re Mi Fa Sol La Si</string>
     <string name="note_names_hint">Wie Noten auf dem Bildschirm benannt werden. Der Partiturtext behält die LilyPond-Namen.</string>
     <string name="starting_up">Beim Start</string>
@@ -398,11 +398,11 @@
     <string name="accent_colour">Akzentfarbe</string>
     <string name="text_colour">Textfarbe</string>
     <string name="selection_colour">Auswahlfarbe</string>
-    <string name="theme_own_colour">Vom Thema</string>
+    <string name="theme_own_colour">Vom Design</string>
     <string name="change_colour">Ändern</string>
-    <string name="use_theme_colour">Farbe des Themas verwenden</string>
+    <string name="use_theme_colour">Farbe des Designs verwenden</string>
     <string name="the_score">Die Partitur</string>
-    <string name="score_theme">Thema der Partitur</string>
+    <string name="score_theme">Design der Partitur</string>
     <string name="text_editor">Der Texteditor</string>
     <string name="editor_size">Textgröße des Editors</string>
     <string name="editor_wrap">Lange Zeilen im Editor am Rand umbrechen</string>
@@ -418,7 +418,7 @@
     <string name="staff_space">Abstand zwischen Notensystemen</string>
     <string name="title_space">Abstand zwischen Titel und Untertitel</string>
     <string name="composer_space">Abstand über dem Komponisten</string>
-    <string name="spacing_hint">In Notenabständen: der Abstand zwischen zwei Linien eines Notensystems.</string>
+    <string name="spacing_hint">In Linienabständen: der Abstand zwischen zwei Linien eines Notensystems.</string>
     <string name="colour_notes">Noten zum leichteren Lesen einfärben</string>
     <string name="colour_accidentals">Kreuze und Bs einfärben</string>
     <string name="colour_names">Jede Note nach ihrem Namen einfärben (alle Cs gleich…)</string>

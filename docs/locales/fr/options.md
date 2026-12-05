@@ -1,50 +1,56 @@
 # Options
 
-**Options** (l'engrenage au bas de la barre latérale, *Aide ▸ Options…* ou **Ctrl+,**) rassemble toutes les préférences d'Euterpes. Chaque changement s'applique immédiatement et est conservé ; **Fermer** ferme seulement la fenêtre. Les choix présents ailleurs, comme les réglages d'exercice ou le mode de page de l'onglet Affichage, sont les mêmes : les modifier à un endroit met l'autre à jour.
+**Options** (l'engrenage au bas de la barre latérale, *Aide ▸ Options…* ou **Ctrl+,**) rassemble toutes les préférences d'Euterpes. Comme dans les fenêtres de réglages de Windows, un changement attend que vous appuyiez sur **Appliquer** (grisé tant que rien n'a changé) ou sur **OK**, qui applique et ferme ; **Annuler**, Échap ou le bouton de fermeture de la fenêtre oublient ce qui n'a pas été appliqué. Ainsi, faire varier un nombre, comme la taille de la partition imprimée, ne remet en page une grande partition qu'une seule fois. Les boutons qui agissent sur des fichiers sur-le-champ, comme ajouter, télécharger ou supprimer une soundfont ou choisir le dossier de la bibliothèque, prennent toujours effet immédiatement. Les choix présents ailleurs, comme les réglages d'exercice du panneau d'exercice ou le mode de page de l'onglet Affichage, sont le même réglage : modifiez-le à un endroit et l'autre suit.
 
 ## Général
 
-- **Thème** du programme : suivre Windows, clair, sombre, sépia, minuit, noir ou contraste élevé. **Noir** utilise un noir pur : les pixels d'un écran OLED sont alors éteints.
-- **Couleur d'accentuation**, **Couleur du texte**, **Couleur des liens** et **Couleur de sélection** : vos couleurs, indépendamment du thème. La couleur de lien concerne notamment les cartes du tutoriel ; celle de sélection concerne le texte et les notes sélectionnés. Faute de choix, elles utilisent la couleur d'accentuation. Cliquez sur la pastille, le programme change immédiatement et mémorise le choix, y compris entre thèmes. **Utiliser la couleur du thème** rétablit celle-ci. Le texte sur une accentuation ou une sélection devient noir ou blanc selon sa lisibilité.
-- **Langue** de l'interface, utilisée au prochain démarrage.
-- **Noms des notes** : **Lettres** (C D E F G A B) ou **Solfège** (Do Ré Mi Fa Sol La Si, Do représentant toujours C). Cela modifie immédiatement les noms affichés pour les notes déplacées, les touches de transposition, l'accordeur et les listes hors étendue. Le texte LilyPond conserve ses noms.
-- **Bibliothèque** : emplacement des pièces. **Modifier…** la déplace vers un autre dossier (voir [La bibliothèque](library.md)).
-- **Taille du texte de l'éditeur** et coupe des longues lignes **au bord de la fenêtre**.
-- **Rechercher des mises à jour au démarrage** : la seule utilisation réseau d'Euterpes (voir [Confidentialité](privacy.md)).
-- **Conserver une copie de la partition dans les fichiers exportés**, activé au départ : PDF, images, MIDI, MusicXML et audio peuvent être rouverts sans perte ([Import et export](import-export.md#une-copie-de-la-partition-dans-chaque-fichier)).
-- **Indiquer ce qu'un format ne peut pas conserver avant l'export**, activé au départ ([Contenu des formats](import-export.md#contenu-de-chaque-format)).
+- **Thème** du programme : suivre Windows, clair, sombre, sépia, minuit, noir ou contraste élevé. **Noir** est le thème sombre sur un noir pur : sur un écran OLED, les pixels noirs sont éteints, ce qui économise l'énergie et donne le rendu le plus profond dans une pièce sombre.
+- **Couleur d'accentuation**, **Couleur du texte**, **Couleur des liens** et **Couleur de sélection** : vos propres couleurs par-dessus le thème choisi. La couleur des liens sert aux liens, comme ceux des cartes du tutoriel ; la couleur de sélection sert au texte sélectionné et aux notes sélectionnées sur la partition. Si vous ne les choisissez pas, les liens et la sélection prennent la couleur d'accentuation. Cliquez sur la pastille pour choisir une couleur ; le programme l'adopte à l'application et la garde, même quand vous changez de thème. **Utiliser la couleur du thème** rétablit celle du thème. Le texte sur l'accentuation, et sur la sélection, devient noir ou blanc, selon ce qui se lit le mieux.
+- **Langue** de l'interface. Elle est utilisée à partir du prochain démarrage.
+- **Noms des notes** : **Lettres** (C D E F G A B) ou **Solfège** (Do Ré Mi Fa Sol La Si, Do étant toujours C). Cela change les noms que le programme affiche, comme la note que vous faites glisser, les touches de la fenêtre Transposer, l'accordeur et les listes de notes hors étendue. Le texte de la partition garde les noms de notes de LilyPond.
+- **Bibliothèque** : l'endroit où vos pièces sont conservées. **Modifier…** la déplace vers un autre dossier (voir [La bibliothèque](library.md)).
+- **Taille du texte de l'éditeur**, et si les longues lignes **sont coupées au bord de la fenêtre**.
+- **Rechercher des mises à jour au démarrage** : le seul moment où Euterpes utilise le réseau (voir [Confidentialité](privacy.md)).
+- **Conserver une copie de la partition dans les fichiers exportés**, activé au départ : un fichier PDF, image, MIDI, MusicXML ou audio se rouvre alors ici sans rien perdre ([Import et export](import-export.md#une-copie-de-la-partition-dans-chaque-fichier)). Toute personne à qui vous envoyez le fichier reçoit aussi la copie.
+- **Indiquer ce qu'un format ne peut pas conserver avant d'y exporter**, activé au départ ([Contenu de chaque format](import-export.md#contenu-de-chaque-format)).
 
 ## Vue de la partition
 
-- **Thème de la partition** : couleurs du papier et de l'encre, séparées de celles du programme.
-- **Papier**, portrait ou paysage ou taille personnalisée ; **marges** ; **espace entre les systèmes**, **entre les portées**, **entre titre et sous-titre** et **au-dessus du compositeur**. La vue de page et l'export PDF les respectent.
+- **Thème de la partition** : les couleurs du papier et de l'encre de la partition, indépendamment du thème du programme.
+- **Papier**, en paysage ou non, ou une taille **personnalisée** ; les **marges de la page** ; l'**espace entre les lignes de musique**, **entre les portées**, **entre le titre et le sous-titre** et **au-dessus du compositeur**. La vue en pages et l'export PDF les respectent.
 - **Taille de la partition imprimée** change la taille réelle de la musique sur le papier et dans le PDF, indépendamment du zoom de l'écran. 100 % correspond à la taille automatique ; un pourcentage plus grand peut demander plus de pages. Un système trop haut pour la feuille choisie est réduit pour tenir.
 - **Numéros de page, en-tête et pied de page** : position du numéro (en haut à droite, en haut ou en bas au centre, en bas à droite, ou aucun), numéro de la première page et présence ou non d'un numéro sur celle-ci, un **en-tête** pour les pages après la première et un **pied de page** pour toutes. Dans l'en-tête et le pied de page, `{title}`, `{composer}` et `{page}` remplacent le titre, le compositeur et le numéro de la page.
 - **Abréger les noms des instruments après la première page**, désactivé au départ : utilise le `shortInstrumentName` entre guillemets du bloc `\with` d'une portée ou un `\set Staff.shortInstrumentName` initial sur les pages suivantes, dans la vue en pages et dans le PDF. Tous les systèmes de la première page gardent le `instrumentName` complet, de même qu'une portée sans nom court.
-- Affichage en **long défilement**, **pages séparées** ou **une ligne** dont la musique passe devant le curseur.
-- **Espacer les notes selon le temps**, pour une vitesse constante du curseur.
-- **Colorer les notes** : *Colorer les dièses et bémols* colore chaque note altérée avec la couleur correspondante ; *Colorer chaque note selon son nom* donne une couleur propre à chaque Do, Ré, etc. Dans un accord, chaque tête garde sa couleur sauf si toutes sont identiques. Chaque couleur se règle par une pastille.
+- **Afficher la partition** en un long défilement, en pages une à une, ou en une ligne dont la musique défile devant le curseur.
+- **Espacer les notes selon le temps**, afin que le curseur avance à vitesse constante.
+- **Colorer les notes pour les lire** : *Colorer les dièses et les bémols* peint chaque note altérée (sa tête, son signe, sa hampe, son crochet, ses points et son propre segment de ligature) dans la couleur des dièses ou des bémols ; *Colorer chaque note selon son nom* peint chaque Do, Ré, etc. dans une couleur à lui. Une note d'un accord ne garde sa couleur que sur sa propre tête, sauf si toutes les notes de l'accord la partagent. Chaque couleur se change avec une pastille.
 
 ## Exercice
 
-- **Mode d'exercice** : *Attendez-moi* ou *Garder le tempo*.
-- **Jouer avec** : touches à l'écran et du clavier, microphone ou clavier MIDI.
-- **Faire entendre ma partie aussi**, **jouer les notes saisies**, **accepter la bonne note dans toute octave**.
-- Affichage pendant le jeu : ombres, note au curseur pulsante et durées tenues.
-- **Boucle lente puis accélération** : point de départ et gain à chaque passage.
-- **Synchronisation** : délai d'entrée et pendule.
-- **Note touchée** : tête pulsante ou toute la note grandissant et tremblant.
-- **Effets** depuis chaque note réussie : halo, aura, étincelles, étoiles, cœurs ou feux d'artifice, avec leurs palettes.
-- **Curseur** : style (barre, point, point rebondissant, émoji ou émoji rebondissant), émoji et taille.
+- **Mode d'exercice** : *Attendez-moi* (la partition attend chaque note juste) ou *Garder le tempo*.
+- **Jouer avec** : les touches à l'écran et celles de l'ordinateur, le microphone, ou un clavier MIDI choisi dans le panneau d'exercice.
+- **Faire jouer aussi ma partie**, **jouer les notes que je joue**, **accepter la bonne note dans n'importe quelle octave**.
+- Ce que la partition montre pendant que vous jouez : les notes jouées en **ombre**, la note au curseur qui **bat**, **la durée pendant laquelle chaque note a été tenue**.
+- **Une boucle commence plus lentement, puis accélère** : où commence une boucle lente et de combien chaque passage est plus rapide. Les mesures de la boucle appartiennent à la pièce et se choisissent dans le panneau d'exercice.
+- **Synchronisation** : le **délai d'entrée** et le **pendule** qui oscille avec les clics.
+- **La note que vous avez jouée** : sa tête **bat** ; ou **toute la note grandit et tremble**, puis revient à la normale.
+- **Éclats à chaque note réussie** : un anneau de halo en expansion, un halo lumineux, des étincelles volantes, des étoiles scintillantes, des cœurs flottants. Le **feu d'artifice** a son propre groupe.
+- **Couleurs des effets** : le halo et la lueur prennent toujours la couleur du résultat de la note ; les étincelles, étoiles, cœurs et feux d'artifice prennent la **palette** choisie : arc-en-ciel (toutes les couleurs, passant d'une note à l'autre), chaude, froide, pastel, or, ou **mes trois couleurs personnelles**, choisies avec des pastilles.
+- **Le curseur** : son style (une barre, un point, un point rebondissant, un émoji ou un émoji rebondissant), son émoji et sa taille.
 
 ## Son
 
-- Couper tout le programme ou garder le microphone fermé. Les boutons à droite de la barre inférieure font de même.
-- **Décompte avant la lecture**, en mesures ; 0 démarre immédiatement.
-- **Hauteur du La4** pour l'accordeur, de 400 à 480 Hz.
-- **Retard de l'image** : temps d'attente du curseur, des pendules et vues de rythme. Le mode automatique utilise la latence annoncée par la carte son ; augmentez-la jusqu'à 500 ms si le son semble encore tardif. Cela ne change ni le son des notes ni leur évaluation.
-- **Soundfonts** et emplacement de LilyPond ([Vos soundfonts](soundfonts.md), [Gravure LilyPond](lilypond.md)).
+- **Couper le son de tout le programme**, et **garder le microphone fermé**, quelle que soit la demande. Les deux boutons à droite de la barre du bas font de même.
+- **Décompte avant la lecture**, en mesures : 0 démarre la musique tout de suite.
+- **Hauteur du La4 pour l'accordeur**, de 400 à 480 Hz.
+- **Retarder le curseur pour qu'il corresponde au son** : combien de temps le curseur, les pendules et les autres affichages du
+  temps attendent que le son soit entendu. Une carte son joue le son un peu après l'avoir reçu ;
+  sans ce réglage, le curseur passe donc sur une note, ou le pendule atteint son côté, juste avant
+  que vous l'entendiez. **Automatique** attend aussi longtemps que l'indique la carte son ; si le son
+  semble encore en retard, augmentez la valeur (jusqu'à 500 ms) pendant que la musique ou le métronome joue, jusqu'à les aligner.
+  Cela ne change rien au moment où les notes sonnent ni à l'évaluation de votre jeu à l'exercice.
+- **Soundfonts** pour la musique et pour la note de l'accordeur (voir [Vos propres soundfonts](soundfonts.md)), et emplacement de LilyPond (voir [Gravure avec LilyPond](lilypond.md)).
 
-## Conservé avec chaque page
+## Conservé là où vous l'utilisez
 
-Certains choix sont mémorisés par leur page plutôt que répétés dans Options : taille et position de fenêtre, fichiers récents, zoom, panneau de texte et largeur, ruban replié, mesures de boucle, tempo et battements du Métronome, instrument, note et comparaison de l'Accordeur, et progression de l'aventure.
+Certains choix sont mémorisés par la page qui les utilise et ne sont pas répétés dans les Options : la taille et la position de la fenêtre, les fichiers récents, le zoom, le texte à côté de la partition et sa largeur, le ruban replié, les mesures d'une boucle, le tempo et les temps de la page Métronome, l'instrument, la note et la comparaison de la page Accordeur, et la progression de l'aventure.

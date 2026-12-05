@@ -21,7 +21,7 @@
 - **Bring in.** MusicXML, MIDI, the LilyPond in a LaTeX file, and scans, read by the homr that comes with it (experimental). Or play a piece in and get the score.
 - **Send out.** PDF, PNG, SVG, MIDI, MusicXML, WAV, MP3 and LilyPond; print-quality PDF through LilyPond when it is installed.
 - **Script.** `euterpes-cli` checks, converts, exports and renders without a window.
-- Six themes, an adventure that teaches the program (*Orpheus' Journey*), and an interface and documentation in eleven languages.
+- Six themes, an adventure that teaches the program (*Orpheus' Journey*), and an interface and documentation in eleven languages. The ten translations were reviewed by hand; a random sample of 734 translated strings and guide paragraphs, across the app, Android, the website and the guides, found 98.8 % of them correct (95 % interval 97.7–99.4 %). Spot a mistake? [Open an issue](https://github.com/DutraIRS/Euterpes/issues).
 
 Your scores stay on your computer. Euterpes uses the network only for an optional update check and for the soundfonts you ask it to download. See [Privacy](PRIVACY.md).
 

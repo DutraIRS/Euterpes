@@ -130,7 +130,7 @@ WELCOME = ("library_seed", "seikilos-epitaph", "seikilos-epitaph.ly")
 
 
 def welcome_text() -> str:
-    """The score shown the first time: the Song of Seikilos, to listen to and play with."""
+    """The score shown the first time: the Epitaph of Seikilos, to listen to and play with."""
     return resource_path(*WELCOME).read_text(encoding="utf-8")
 
 

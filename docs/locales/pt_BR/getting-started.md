@@ -6,8 +6,8 @@
   24.04 ou posterior e outras distribuições com glibc 2.39 ou posterior devem funcionar.
 - Um dispositivo de saída de áudio.
 - Opcional: teclado MIDI ou microfone, para [praticar](practice.md) e [gravar](recording.md).
-- Opcional: [LilyPond](https://lilypond.org/) 2.24 ou posterior, para gravação com qualidade de
-  impressão.
+- Opcional: [LilyPond](https://lilypond.org/) 2.24 ou posterior, para gerar partituras com qualidade
+  de impressão.
 
 ## Instalar
 
@@ -36,15 +36,15 @@ recente](https://github.com/DutraIRS/Euterpes/releases/latest), cada um com chec
 | **Euterpes-Linux-x86_64.flatpak** | Qualquer Linux com Flatpak | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`, depois `flatpak run io.github.dutrairs.euterpes` |
 | **Snap Store** | Qualquer Linux com snapd | `sudo snap install euterpes`, quando publicado. |
 
-O som precisa do PortAudio (`libportaudio2`), instalado pelo .deb; para gravação com qualidade de
-impressão, use `sudo apt install lilypond`. O Flatpak pode ler sua pasta pessoal e usa os
+O som precisa do PortAudio (`libportaudio2`), instalado pelo .deb; para gerar partituras com qualidade
+de impressão, use `sudo apt install lilypond`. O Flatpak pode ler sua pasta pessoal e usa os
 dispositivos de som; o snap solicita o mesmo pelas interfaces.
 
 O Euterpes não precisa de conta nem de internet.
 
 ## O primeiro início
 
-**Você deve ver** a página Escrever com a *Canção de Seikilos* aberta: texto LilyPond à esquerda,
+**Você deve ver** a página Escrever com o *Epitáfio de Seikilos* aberto: texto LilyPond à esquerda,
 pauta à direita e barra de reprodução na parte inferior.
 
 Duas coisas podem ser oferecidas uma vez:
@@ -69,7 +69,7 @@ A barra à esquerda escolhe a página:
 
 No fim da barra ficam **Doar** (o Euterpes é gratuito; Doar abre o Ko-fi) e **Opções** (Ctrl+,).
 
-A barra inferior contém Reproduzir, Parar, andamento, botão do metrônomo, chaves de microfone e som
+A barra inferior contém Tocar, Parar, andamento, botão do metrônomo, chaves de microfone e som
 e contador de problemas do texto.
 
 ## Abrir uma partitura
@@ -93,7 +93,8 @@ Cerca de quatro segundos após iniciar, o Euterpes faz uma requisição HTTPS pa
 nada mais. Se houver versão mais nova, um aviso oferece **Baixar** (abre a página de versões) uma vez
 por versão. Falhas são silenciosas.
 
-Para interromper, desmarque *Ajuda ▸ Verificar atualizações ao iniciar* ou a mesma opção em Opções.
+Para interromper, desmarque *Ajuda ▸ Procurar atualizações ao iniciar* ou *Procurar atualizações ao
+iniciar* em Opções.
 
 ## Desinstalar
 

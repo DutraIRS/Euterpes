@@ -83,7 +83,7 @@ edge. **LaTeX block** accepts a LaTeX text fragment, including math such as
 `$x^2$`; creating or editing one needs a LaTeX program: the one named in Options (General ▸
 LaTeX), else `pdflatex` or `xelatex` if installed. With none, Euterpes on Windows offers to download
 a small one (Tectonic), only if you say yes; it fetches the TeX packages a block needs from the internet
-the first time. Arming a tool here leaves View for Edit, and Undo takes a mark back. Select **Move annot.**
+the first time. Arming a tool here leaves Read for Edit, and Undo takes a mark back. Select **Move annot.**
 to drag a mark, double-click a text or LaTeX block to edit it, or select and
 press Delete to remove it. Right-click or press Escape to stop the tool.
 

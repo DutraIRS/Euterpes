@@ -6,20 +6,20 @@ Open **Practice** (**Ctrl+2**). Euterpes plays the rest of the music while you p
 
 ## Where things are
 
-The choices of a run are in the **Practice** tab of the ribbon (it shows on this page only, beside View): **Your part**, **The music**, **You play on** and **On the score**. The panel at the left, in the place the text has on the Write page, holds the **Loop**, **Start practicing**, **How it went** and **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
+The choices of a run are in the **Practice** tab of the ribbon (it shows on this page only, beside View): **Part**, **Tempo**, **Input** and **On the score**. The panel at the left, in the place the text has on the Write page, holds the **Loop**, **Start practicing**, **How it went** and **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
 
 ## Start a run
 
-1. **Your part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its instrument's name (*Flute*, *Horn in F*), or by its number and clef when it has none. One voice at a time.
-2. **The music.** Choose how the music behaves:
+1. **Part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its instrument's name (*Flute*, *Horn in F*), or by its number and clef when it has none. One voice at a time.
+2. **Tempo.** Choose how the music behaves:
    - **Wait for me** stops at each note until you play it. Keys struck before the music gets to a note do not count for it, right or wrong: the music waits at every note, however many keys you strike ahead.
    - **Keep tempo** runs on at the tempo set in the bottom bar. Each note is judged *right*, *early*, *late*, *wrong* or *missed*.
-3. **You play on.** Choose *On-screen and computer keys*, a MIDI keyboard (listed as *MIDI: name*; **Look for MIDI keyboards again** refreshes the list) or *Microphone (one voice)*.
+3. **Input.** Choose *On-screen and computer keys*, a MIDI keyboard (listed as *MIDI: name*; **Look for MIDI keyboards again** refreshes the list) or *Microphone (one voice)*.
 4. Press **Start practicing**, or Play in the bottom bar (**Ctrl+Space**): on the Practice page it starts a run. Stop (**Ctrl+.**) ends it, and the metronome with it. **Restart** beside Stop (**Ctrl+R**) begins the run again from the start, or the loop's start, with the marks cleared; the unfinished run is not counted in your history.
 
 **You should see** the cursor move to your first note. In Keep tempo each note is marked on the score as you play, and when you stop a summary says how many of the expected notes you found and what share was on time.
 
-Also in the **You play on** group:
+Also in the **Input** group:
 
 - **Hear my part too** plays your part along with the rest.
 - **Sound the notes I play** makes the notes you play sound (on by default).

@@ -7,20 +7,20 @@
 | 시점 | Euterpes의 접속처 | 전송 내용 |
 |---|---|---|
 | 시작 후 약 4초(끄기 가능) | `https://dutrairs.github.io/Euterpes/version.json` | 해당 파일에 대한 HTTPS 요청 하나와 `User-Agent: Euterpes/<version>` 헤더. 악보, 설정, 식별자는 없습니다. 실패는 표시하지 않습니다. |
-| 웹 링크, **Donate**, *Help ▸ Documentation*, 업데이트 알림의 **Download**, **Get Audiveris** 클릭 | 웹 브라우저가 페이지를 엽니다 | Euterpes에서 보내는 것은 없습니다. |
-| 오류 창에서 **Report on GitHub…** 선택 | 제목이 채워진 빈 이슈 양식이 브라우저에 열립니다 | 직접 보고서를 붙여 제출할 때까지 전송하지 않습니다. |
-| 설치 중 Sound 페이지에서 soundfont 선택 | GitHub 또는 최고 품질용 OSU Open Source Lab의 MuseScore 미러 | 해당 파일의 HTTPS 다운로드 하나. 사용자/컴퓨터 정보는 없습니다. |
-| *Options ▸ Sound*의 무료 soundfont 옆 **Download** | 설치 프로그램과 같은 주소 | `User-Agent: Euterpes/<version>` 헤더가 있는 HTTPS 다운로드 하나. SHA-256 체크섬이 맞을 때만 보관하고 사용자/컴퓨터 정보는 없습니다. |
+| 웹 링크, **후원**, *도움말 ▸ 문서*, 업데이트 알림의 **다운로드**를 클릭할 때 | 웹 브라우저가 페이지를 엽니다 | Euterpes에서 보내는 것은 없습니다. |
+| 오류 창에서 **GitHub에 신고…**를 고를 때 | 웹 브라우저에 제목만 채워진 빈 이슈 양식이 열립니다 | 보고서를 직접 붙여 넣고 제출하기 전까지는 아무것도 보내지 않습니다. |
+| 설치 중 설치 프로그램의 Sound 페이지에서 사운드폰트를 골랐을 때 | GitHub, 또는 가장 좋은 사운드폰트의 경우 OSU Open Source Lab의 MuseScore 미러 | 그 파일의 HTTPS 다운로드 한 번. 여러분이나 컴퓨터에 관한 정보는 없습니다. |
+| *옵션 ▸ 소리*에서 무료 사운드폰트 옆의 **다운로드**를 누를 때 | 설치 프로그램과 같은 주소 | `User-Agent: Euterpes/<version>` 헤더가 붙은 그 파일의 HTTPS 다운로드 한 번이며, SHA-256 체크섬이 맞을 때만 보관합니다. 여러분이나 컴퓨터에 관한 정보는 없습니다. |
 
-업데이트 확인을 끄려면 *Help ▸ Check for updates at startup*(또는 Options의 같은 항목)를 해제합니다. 그러면 Euterpes 자체가 네트워크 요청을 하지 않습니다.
+업데이트 확인을 끄려면 *도움말 ▸ 시작할 때 업데이트 확인*(또는 옵션의 같은 체크 상자)의 체크를 해제하세요. 그러면 Euterpes는 스스로 네트워크 요청을 하지 않습니다.
 
-LilyPond, Audiveris, soundfont는 **이 컴퓨터에서** 실행되거나 읽히며 작업은 업로드되지 않습니다.
+LilyPond, homr, 사운드폰트는 **이 컴퓨터에서** 실행되거나 읽히며, 그 작업은 절대 업로드되지 않습니다.
 
 ## 마이크
 
-마이크는 튜너, 연습, 녹음이 듣는 동안에만 엽니다. 음높이를 찾기 위해 들어오는 소리를 즉시 분석하며 **전송하지 않고** 로그에도 쓰지 않습니다. 한 가지 경우에만 저장됩니다. Practice 페이지에서 **Record this run**을 선택하고 마이크로 연주하면 `Documents\Euterpes\Recordings`에 남아 *Recordings…* 또는 직접 삭제할 때까지 보관됩니다. 기보 녹음은 악보를 저장할 때까지만 연주 음을 메모리에 유지합니다.
+마이크는 튜너, 연습, 녹음이 듣는 동안에만 열립니다. 소리는 음높이를 찾기 위해 들어오는 대로 분석될 뿐, **절대 전송되지 않으며** 로그에도 기록되지 않습니다. 저장되는 경우는 하나뿐입니다. 연습 페이지에서 **이번 연주 녹음**을 체크하고 마이크로 연주할 때입니다. 그러면 녹음은 *녹음 목록…*에서 또는 직접 삭제할 때까지 `Documents\Euterpes\Recordings`에 남습니다. 악보로 녹음은 연주한 음을 악보를 저장할 때까지 메모리에만 둡니다.
 
-하단 바의 두 스위치가 모든 기능보다 우선합니다. **microphone**은 요청이 있어도 마이크를 닫아 두고, **sound**는 프로그램 전체를 음소거합니다. 상태는 기억됩니다.
+하단 막대의 두 스위치는 모든 것보다 우선합니다. **마이크** 스위치는 무엇이 요청하더라도 마이크를 닫아 두고, **소리** 스위치는 프로그램 전체의 소리를 끕니다. 둘 다 기억됩니다.
 
 ## 데이터 위치
 
@@ -28,18 +28,18 @@ LilyPond, Audiveris, soundfont는 **이 컴퓨터에서** 실행되거나 읽히
 |---|---|
 | 악보 | 저장한 위치 |
 | 라이브러리: 각 곡의 LilyPond, MIDI, PDF, 오디오, `metadata.json` | 선택한 폴더, 기본값 *Documents\Euterpes\Library* |
-| 환경설정과 adventure 진행 | 레지스트리 `HKEY_CURRENT_USER\Software\Euterpes\Euterpes` |
-| 다음에 연습할 내용 | `%LOCALAPPDATA%\Euterpes`의 `practice-progress.json`. 횟수만 있고 음이나 곡 이름은 없습니다. 최대 200곡. **Forget my history**가 삭제합니다. |
+| 설정과 모험 진행 상황 | 레지스트리의 `HKEY_CURRENT_USER\Software\Euterpes\Euterpes` 아래 |
+| 다음에 연습할 내용 | `%LOCALAPPDATA%\Euterpes`의 `practice-progress.json`. 횟수만 있으며 연주한 음이나 곡 이름은 절대 없습니다. 최대 200곡. **내 기록 지우기**로 삭제합니다. |
 | 로그 | `%LOCALAPPDATA%\Euterpes\Logs`, 약 1 MB마다 순환하는 파일 4개. 음악이 아니라 오류를 기록합니다. |
-| *Keep a copy*로 추가한 soundfont 사본 | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
-| 악보 텍스트 사본 | 내보낸 각 파일(PDF, 그림, MIDI, MusicXML, 오디오) 내부. 손실 없이 다시 열 수 있습니다. 받는 사람도 주석 포함 사본을 받으므로 *Options ▸ General*에서 끌 수 있습니다([세부 사항](import-export.md#모든-파일-속-악보-사본)). |
+| *이 프로그램의 폴더에 사본 보관*으로 추가한 사운드폰트 사본 | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
+| 악보 텍스트 사본 | 내보낸 각 파일(PDF, 그림, MIDI, MusicXML, 오디오) 안. 그래서 아무것도 잃지 않고 다시 열 수 있습니다. 파일을 받는 사람도 코멘트까지 포함해 이 사본을 받습니다. *옵션 ▸ 일반*에서 끌 수 있습니다([자세히](import-export.md#a-copy-of-the-score-in-every-file)). |
 
-오류 창은 전체 traceback을 표시합니다. **Copy the report**는 홈 폴더를 `~`로 표시해 사용자 이름을 공유하지 않고 클립보드에 복사합니다.
+오류 창은 전체 트레이스백을 보여 줍니다. **보고서 복사**는 홈 폴더를 `~`로 바꿔 클립보드에 복사하므로, 사용자 이름이 공유되지 않습니다.
 
-## 악보 파일 안전
+## 악보 파일의 안전
 
-`.ly` 파일은 Scheme 코드를 포함할 수 있지만 Euterpes 자체 reader는 실행하지 않습니다. LilyPond는 조판할 때 컴퓨터 접근 권한으로 실행하므로(LilyPond 2.23.12 이후 안전 모드 없음), Euterpes는 `\include`나 Scheme이 든 악보를 조판하기 전 묻고 임시 폴더와 시간 제한을 사용합니다. [LilyPond 조판](lilypond.md#안전)을 참고하세요.
+`.ly` 파일에는 Scheme 코드가 들어 있을 수 있습니다. Euterpes 자체의 판독기는 이를 절대 실행하지 않습니다. LilyPond는 조판할 때 여러분의 컴퓨터 접근 권한으로 이를 실행하므로(LilyPond에는 2.23.12 버전부터 안전 모드가 없습니다), Euterpes는 `\include`나 Scheme이 든 악보를 조판하기 전에 묻고, LilyPond를 임시 폴더에서 시간 제한을 두고 실행합니다. [LilyPond 조판](lilypond.md#safety)을 참고하세요.
 
 ## 전체 삭제
 
-제거 프로그램은 **Also delete your Euterpes library and all of Euterpes' data?**를 묻습니다. 기본값 *No*에서는 프로그램만 제거합니다. *Yes*는 라이브러리 폴더, 설정, 로그, 로컬 데이터도 삭제합니다. 자동 제거(`/VERYSILENT`)는 `/DELETEDATA`를 추가하지 않으면 데이터를 유지합니다. 직접 삭제하려면 라이브러리 폴더, `%LOCALAPPDATA%\Euterpes`, 위 레지스트리 키를 제거하세요.
+제거 프로그램은 **Also delete your Euterpes library and all of Euterpes' data?**(Euterpes 라이브러리와 Euterpes의 모든 데이터도 삭제할까요?)라고 묻습니다. 기본값인 *No*(아니요)를 고르면 프로그램만 제거됩니다. *Yes*(예)를 고르면 라이브러리 폴더, 설정, 로그, 로컬 데이터도 삭제됩니다. 자동 제거(`/VERYSILENT`)는 `/DELETEDATA`를 추가하지 않으면 데이터를 유지합니다. 직접 삭제하려면 라이브러리 폴더, `%LOCALAPPDATA%\Euterpes`, 위 레지스트리 키를 제거하세요.

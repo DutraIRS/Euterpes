@@ -2,7 +2,7 @@
 <p>Euterpes is five layers, and a test (<code>tests/test_architecture.py</code>) fails the build when an import breaks a rule.</p>
 <pre><code class="language-text">ui/         Qt widgets. The only package that imports PySide6 widgets.
 services/   Use cases without Qt: the open document, playback, practice, recording, importing.
-adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, Audiveris, MP3.
+adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, homr, MP3.
 dsp/        Signal processing with numpy: synthesiser voices, soundfonts, clicks, pitch tracking.
 core/       The domain in pure Python, standard library only: the LilyPond subset, the
             score model, timing, engraving layout, practice logic, and the ports.
@@ -100,7 +100,7 @@ core/       The domain in pure Python, standard library only: the LilyPond subse
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code> (sound card), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (Audiveris), <code>mp3.py</code> (LAME), <code>updates.py</code></td>
+<td><code>audio.py</code> (sound card), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, run by <code>omr_worker.py</code> in a process of its own), <code>mp3.py</code> (LAME), <code>updates.py</code></td>
 </tr>
 <tr>
 <td><code>services/</code></td>

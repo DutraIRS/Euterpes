@@ -10,27 +10,27 @@ Prefere um jogo? *Ajuda ▸ Jornada de Orfeu* ensina as mesmas habilidades numa 
 1. Baixe o **Euterpes-Setup.exe** da [versão mais recente](https://github.com/DutraIRS/Euterpes/releases/latest) e execute-o.
 2. Inicie o Euterpes.
 
-**Você deve ver** a página Escrever com a *Canção de Seikilos*, a mais antiga canção completa
+**Você deve ver** a página Escrever com o *Epitáfio de Seikilos*, a mais antiga canção completa
 conhecida: texto LilyPond à esquerda e pauta à direita. Se uma janela perguntar onde a biblioteca
 deve ficar, aceite a sugestão por enquanto.
 
 ![A página Escrever](../../../website/assets/screenshots/write-light.png)
 
-## 2. Reproduzir
+## 2. Tocar
 
-Pressione **Ctrl+Espaço** ou o botão verde Reproduzir, embaixo à esquerda.
+Pressione **Ctrl+Espaço** ou o botão verde Tocar, embaixo à esquerda.
 
 **Você deve ver** um cursor percorrer a pauta enquanto a música soa. Pressione de novo para pausar e
 **Ctrl+.** para parar e voltar ao início.
 
-Experimente a caixa **Andamento** ao lado de Reproduzir: 50 toca à metade da velocidade. A partitura
+Experimente a caixa **Andamento** ao lado de Tocar: 50 toca à metade da velocidade. A partitura
 não muda; só a reprodução fica mais lenta.
 
 ## 3. Marcar o tempo
 
-Clique no botão **Metrônomo** da barra inferior: ele começa a marcar. Pressione Reproduzir: agora ele
+Clique no botão **Metrônomo** da barra inferior: ele começa a marcar. Pressione Tocar: agora ele
 marca junto com a música. Clique de novo para parar. A pequena seta abre a página Metrônomo e define
-a contagem inicial.
+a contagem.
 
 **Você deve ver** um pêndulo pequeno oscilar ao lado do botão enquanto marca, e ouvir um clique em
 cada tempo, com acento no primeiro de cada compasso.
@@ -52,7 +52,7 @@ continuou tocando e desenhando: o Euterpes preserva o que não consegue ler e in
 
 ## 6. Clicar numa nota
 
-Uma peça abre em **Ler**, e um clique numa nota apenas define onde a Reprodução começa, para que
+Uma peça abre em **Ler**, e um clique numa nota apenas define onde a reprodução começa, para que
 nada seja alterado por acidente. Pressione **E**, ou o botão de lápis ao lado de Desfazer, para
 passar a **Editar**. Depois, clique numa cabeça de nota na pauta.
 
@@ -70,7 +70,7 @@ diferente), e **Ctrl+Z** o restaura de uma vez. Nenhuma outra nota muda.
 ## 8. Usar a paleta
 
 Clique num símbolo da faixa acima da pauta para ativá-lo: outro valor (na aba Notas), pausa, ponto,
-sustenido, staccato (Sinais), *mf*. Ele permanece pressionado, e uma linha sob a faixa informa o que
+sustenido, staccato (Marcas), *mf*. Ele permanece pressionado, e uma linha sob a faixa informa o que
 está ativo. Depois, clique em cada nota à qual ele se aplica, ou arraste o símbolo até uma nota.
 Clique de novo no mesmo símbolo, ou em **Parar**, para desativá-lo.
 
@@ -86,8 +86,8 @@ música](writing.md).
 1. Arraste um retângulo sobre várias notas. (Shift ou Ctrl e clique acrescenta ou remove; **Ctrl+A**
    seleciona todas.)
 2. Pressione **Ctrl+C**, clique numa nota adiante e pressione **Ctrl+V**.
-3. Escolha *Editar ▸ Transpor…*, *Por intervalo*, *Acima*, *Segunda maior*, aplicando às
-   *Notas selecionadas*.
+3. Escolha *Editar ▸ Transpor…*, *Por um intervalo*, *Subir*, *Segunda maior*, aplicando a
+   *As notas selecionadas*.
 
 **Você deve ver** a cópia colada depois da nota e as selecionadas um tom acima. Cada ação é um passo
 para Desfazer.
@@ -96,8 +96,8 @@ para Desfazer.
 
 Pressione **Ctrl+T** ou use o primeiro botão da barra de ferramentas.
 
-**Você deve ver** o texto deslizar à esquerda e a partitura ocupar a página. Pressione de novo para
-trazê-lo na largura anterior.
+**Você deve ver** o texto deslizar à esquerda e a partitura ocupar a página. Pressione **Ctrl+T** de novo
+para trazê-lo de volta como você o deixou.
 
 ## 11. Salvar e exportar
 
@@ -109,15 +109,15 @@ Pressione **Ctrl+S** e dê nome à partitura. Depois, clique em **Exportar** na 
 ## 12. Praticar
 
 Abra **Praticar** (**Ctrl+2**). Escolha sua parte, por exemplo *Mão direita*, mantenha a entrada em
-*Teclas na tela e do computador* e pressione **Começar a praticar**.
+*Teclas na tela e no computador* e pressione **Começar a praticar**.
 
 ![A página Praticar](../../../website/assets/screenshots/practice-light.png)
 
-Toque a nota destacada nas teclas da tela (ou na fileira A, S, D, F… do computador). Em *Espere por
+Toque a nota destacada nas teclas da tela (ou na fileira A, S, D, F… do computador). Em *Esperar por
 mim*, a música espera a nota certa.
 
 **Você deve ver** a música parar em cada nota e continuar quando você acertar. Ao terminar, um resumo
-mostra quantas notas encontrou e quantas no tempo. Com teclado MIDI, escolha-o em *Você toca com*.
+mostra quantas notas encontrou e quantas no tempo. Com teclado MIDI, escolha-o em *Entrada*.
 
 ## 13. Repetir um compasso difícil
 
@@ -129,8 +129,8 @@ Marque *Começar devagar e acelerar* para iniciar em 60% e ganhar 10% por volta.
 
 ## 14. Afinar um instrumento (opcional)
 
-Abra **Afinador** (**Ctrl+3**). Escolha um instrumento, por exemplo *Violino*, e pressione **Tocar tom**
-para ouvir a nota de uma corda. Ou pressione **Ouvir** e toque a corda.
+Abra **Afinador** (**Ctrl+3**). Escolha um instrumento, por exemplo *Violino*, e pressione **Tom longo**
+para ouvir a nota de uma corda. Ou pressione **Escutar** e toque a corda.
 
 ![A página Afinador](../../../website/assets/screenshots/tuner-light.png)
 
@@ -138,7 +138,7 @@ para ouvir a nota de uma corda. Ou pressione **Ouvir** e toque a corda.
 
 ## 15. Explorar
 
-- **Metrônomo** (**Ctrl+4**): clique independente com tap tempo.
+- **Metrônomo** (**Ctrl+4**): clique independente, com **Bater** para marcar o andamento.
 - **Biblioteca** (**Ctrl+5**): as peças guardadas. *Abrir esta peça* abre uma.
 - *Exibir ▸ Tema*: experimente Escuro ou Sépia.
 

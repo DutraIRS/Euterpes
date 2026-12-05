@@ -1,6 +1,6 @@
 # Documentação do Euterpes
 
-O Euterpes é um programa gratuito para Windows que permite escrever, ouvir e praticar música. Uma
+O Euterpes é um programa gratuito para Windows e Linux que permite escrever, ouvir e praticar música. Uma
 partitura é um arquivo de texto LilyPond simples. Você pode editar esse texto ou clicar e arrastar na
 pauta; as duas ações mudam o mesmo texto.
 
@@ -19,10 +19,10 @@ O Euterpes 1.0 é a versão estável. Guarde uma cópia das partituras que impor
 
 - [Escrever música](writing.md): o texto e a edição na pauta.
 - [Texto da partitura](score-text.md): quais partes do LilyPond o Euterpes entende.
-- [Reprodução e metrônomo](playback.md): ouvir a partitura, andamento, contagem inicial e soundfont.
-- [Suas próprias soundfonts](soundfonts.md): adicionar arquivo SF2 para a música e o tom do
+- [Reprodução e metrônomo](playback.md): ouvir a partitura, andamento, contagem e seu próprio soundfont.
+- [Seus próprios soundfonts](soundfonts.md): adicionar arquivo SF2 para a música e o tom do
   afinador.
-- [Gravação com o LilyPond](lilypond.md): PDF opcional com qualidade de impressão e visualização
+- [Gerar a partitura com o LilyPond](lilypond.md): PDF opcional com qualidade de impressão e visualização
   quando o LilyPond está instalado.
 - [Praticar](practice.md): tocar sua parte, receber avaliação, repetir compassos difíceis e descobrir
   o que praticar depois.

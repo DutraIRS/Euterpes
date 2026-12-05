@@ -38,7 +38,7 @@ Yes, with a MIDI keyboard, the on-screen keys or a microphone: *File ▸ Record 
 
 ### Can I practice with a microphone or a MIDI keyboard?
 
-Yes. On the Practice page choose *You play on* a MIDI keyboard or the microphone (one voice at a time). If notes you play on time count as late, measure the input delay. See [Practicing](practice.md).
+Yes. On the Practice page choose a MIDI keyboard or the microphone under *Input* (one voice at a time). If notes you play on time count as late, measure the input delay. See [Practicing](practice.md).
 
 ### Can I use my own instrument sounds?
 

@@ -634,8 +634,8 @@
  "Added a staff for {name}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:467",
-   "euterpes/ui/instrument_controller.py:112"
+   "euterpes/mobile_editing.py:469",
+   "euterpes/ui/instrument_controller.py:114"
   ]
  },
  "Added {name} to the library": {
@@ -1205,7 +1205,7 @@
    "euterpes/ui/library_setup_dialog.py:76"
   ]
  },
- "Choose your part and press Start.": {
+ "Choose your part and press Start practicing.": {
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:420"
@@ -1539,7 +1539,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/export_controller.py:255",
-   "euterpes/ui/instrument_controller.py:178",
+   "euterpes/ui/instrument_controller.py:180",
    "euterpes/ui/lilypond_controller.py:208",
    "euterpes/ui/replay.py:639"
   ]
@@ -2172,7 +2172,7 @@
  "Every note fits {instrument}'s range.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:529",
+   "euterpes/mobile_editing.py:531",
    "euterpes/ui/instruments_dialog.py:236"
   ]
  },
@@ -2331,7 +2331,7 @@
  "Extract this part": {
   "plural": null,
   "where": [
-   "euterpes/ui/instrument_controller.py:167"
+   "euterpes/ui/instrument_controller.py:169"
   ]
  },
  "Extract this part…": {
@@ -2447,6 +2447,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:62"
+  ]
+ },
+ "Fit the window": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/papers.py:72"
   ]
  },
  "Fit width": {
@@ -3318,7 +3324,7 @@
  "major": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:619",
+   "euterpes/mobile_editing.py:621",
    "euterpes/ui/transpose_dialog.py:35"
   ]
  },
@@ -3520,7 +3526,7 @@
  "minor": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:619",
+   "euterpes/mobile_editing.py:621",
    "euterpes/ui/transpose_dialog.py:35"
   ]
  },
@@ -3671,8 +3677,8 @@
  "Moved the staff.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:498",
-   "euterpes/ui/instrument_controller.py:148"
+   "euterpes/mobile_editing.py:500",
+   "euterpes/ui/instrument_controller.py:150"
   ]
  },
  "MP3 audio (*.mp3)": {
@@ -3812,8 +3818,8 @@
  "Named the staff {name}.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:487",
-   "euterpes/ui/instrument_controller.py:126"
+   "euterpes/mobile_editing.py:489",
+   "euterpes/ui/instrument_controller.py:128"
   ]
  },
  "Natural (=); on a natural, a reminder": {
@@ -4056,7 +4062,7 @@
  "One note falls outside {instrument}'s range. Click it to see it.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:531",
+   "euterpes/mobile_editing.py:533",
    "euterpes/ui/instruments_dialog.py:240"
   ]
  },
@@ -5215,7 +5221,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/export_controller.py:249",
-   "euterpes/ui/instrument_controller.py:181",
+   "euterpes/ui/instrument_controller.py:183",
    "euterpes/ui/lilypond_controller.py:217",
    "euterpes/ui/replay.py:643"
   ]
@@ -6049,22 +6055,22 @@
  "That staff cannot move: it is written in several places.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:496",
-   "euterpes/ui/instrument_controller.py:143"
+   "euterpes/mobile_editing.py:498",
+   "euterpes/ui/instrument_controller.py:145"
   ]
  },
  "That staff could not be found in the text.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:486",
-   "euterpes/ui/instrument_controller.py:125"
+   "euterpes/mobile_editing.py:488",
+   "euterpes/ui/instrument_controller.py:127"
   ]
  },
  "That staff's instrument cannot be changed safely in this text.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:475",
-   "euterpes/ui/instrument_controller.py:135"
+   "euterpes/mobile_editing.py:477",
+   "euterpes/ui/instrument_controller.py:137"
   ]
  },
  "The &next page": {
@@ -6513,8 +6519,8 @@
  "The score keeps its last staff.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:506",
-   "euterpes/ui/instrument_controller.py:119"
+   "euterpes/mobile_editing.py:508",
+   "euterpes/ui/instrument_controller.py:121"
   ]
  },
  "The second ending is the bar after the selection; there is none": {
@@ -6568,8 +6574,8 @@
  "The staff now plays the {name}.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:477",
-   "euterpes/ui/instrument_controller.py:136"
+   "euterpes/mobile_editing.py:479",
+   "euterpes/ui/instrument_controller.py:138"
   ]
  },
  "The Stair of Heartbeats": {
@@ -6656,7 +6662,7 @@
    "euterpes/core/conversion.py:114"
   ]
  },
- "The Tuner is in the rail on the left (Ctrl+3). Play tone sounds the note you pick.": {
+ "The Tuner is in the rail on the left (Ctrl+3). Long tone sounds the note you pick.": {
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:152"
@@ -6943,8 +6949,8 @@
  "This score has no staff yet": {
   "plural": null,
   "where": [
-   "euterpes/ui/instrument_controller.py:204",
-   "euterpes/ui/instrument_controller.py:218"
+   "euterpes/ui/instrument_controller.py:206",
+   "euterpes/ui/instrument_controller.py:220"
   ]
  },
  "This score has no staff yet. Add an instrument above.": {
@@ -7062,8 +7068,8 @@
  "Took the staff out.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:507",
-   "euterpes/ui/instrument_controller.py:119"
+   "euterpes/mobile_editing.py:509",
+   "euterpes/ui/instrument_controller.py:121"
   ]
  },
  "Top centre": {
@@ -7340,7 +7346,7 @@
    "euterpes/ui/update_notice.py:59"
   ]
  },
- "Update checks are off. Turn them on in Tools → Check for updates at startup.": {
+ "Update checks are off. Turn them on in Help ▸ Check for updates at startup.": {
   "plural": null,
   "where": [
    "euterpes/ui/update_notice.py:139"
@@ -7722,7 +7728,7 @@
  "{count} notes fall outside {instrument}'s range. Click one to see it.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:535",
+   "euterpes/mobile_editing.py:537",
    "euterpes/ui/instruments_dialog.py:242"
   ]
  },
@@ -7897,7 +7903,7 @@
  "{pitch} in bar {bar}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:546",
+   "euterpes/mobile_editing.py:548",
    "euterpes/ui/instruments_dialog.py:247"
   ]
  },

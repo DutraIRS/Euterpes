@@ -1,10 +1,10 @@
-# Documentación Euterpes
+# Documentación de Euterpes
 
-Euterpes es un programa gratuito para Windows que permite escribir, escuchar y practicar música. Una partitura es un archivo de texto LilyPond. Puedes editar ese texto o hacer clic y arrastrar en el pentagrama; ambas acciones modifican el mismo texto.
+Euterpes es un programa gratuito para Windows y Linux que permite escribir, escuchar y practicar música. Una partitura es un archivo de texto LilyPond sin formato. Puedes editar ese texto o hacer clic y arrastrar en el pentagrama; ambas acciones modifican el mismo texto.
 
-Euterpes 1.0 es la versión estable. Guarde una copia de las partituras que le interesen.
+Euterpes 1.0 es la versión estable. Guarda una copia de las partituras que te importen.
 
-![La página de escritura: el texto de la partitura al lado del pentagrama](../../../website/assets/screenshots/write-light.png)
+![La página Escribir: el texto de la partitura al lado del pentagrama](../../../website/assets/screenshots/write-light.png)
 
 ## Empieza aquí
 
@@ -16,16 +16,16 @@ Euterpes 1.0 es la versión estable. Guarde una copia de las partituras que le i
 
 - [Escribir música](writing.md): el texto y la edición del pentagrama.
 - [Texto de partitura](score-text.md): qué partes de LilyPond entiende Euterpes.
-- [Reproducción y metrónomo](playback.md): escucha la partitura, ajusta el tempo y la cuenta atrás, y usa tu propia fuente de sonido.
-- [Tus propias fuentes de sonido](soundfonts.md): añade un archivo SF2 para la música y el tono del afinador.
+- [Reproducción y metrónomo](playback.md): escucha la partitura, ajusta el tempo y la cuenta previa, y usa tu propio soundfont.
+- [Tus propios soundfonts](soundfonts.md): añade un archivo SF2 para la música y el tono del afinador.
 - [Grabado LilyPond](lilypond.md): calidad de impresión PDF opcional y vista previa, cuando LilyPond está instalado.
 - [Practicar](practice.md): toca tu parte, recibe valoraciones, repite compases difíciles y descubre qué practicar a continuación.
 - [El afinador](tuner.md): afina de oído o con la aguja.
 - [La biblioteca](library.md): mantén tus piezas juntas.
-- [Composición](composition.md): agrega pentagramas de instrumentos, verifica su rango y extrae partes, desde la pestaña Instrumentos.
+- [Composición](composition.md): añade pentagramas de instrumentos, comprueba su registro y extrae partes, desde la pestaña Instrumentos.
 - [Importar y exportar](import-export.md): MusicXML, MIDI, escaneos, PDF, audio.
 - [Grabar en notación](recording.md): tocar una pieza y obtener la partitura.
-- [Línea de comando](command-line.md): haz todo esto desde scripts.
+- [Línea de comandos](command-line.md): haz todo esto desde scripts.
 
 ## Es bueno saberlo
 
@@ -33,7 +33,7 @@ Euterpes 1.0 es la versión estable. Guarde una copia de las partituras que le i
 - [Privacidad](privacy.md): qué permanece en tu equipo y qué se almacena y dónde.
 - [Preguntas frecuentes](faq.md)
 
-## Para contribuyentes
+## Para colaboradores
 
 - [Arquitectura](architecture.md): las capas y las reglas entre ellas.
 - [Desarrollo](development.md): configurar, comprobar, construir y probar el instalador.

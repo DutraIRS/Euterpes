@@ -4,14 +4,14 @@ Euterpes zeichnet die Partitur während der Eingabe selbst und live. Für die ge
 
 ## Ergebnis
 
-Wenn Euterpes LilyPond findet, erhält das Menü **Export** vier Einträge:
+Wenn Euterpes LilyPond findet, erhält das Menü **Exportieren** vier Einträge:
 
 - **Als PDF mit LilyPond exportieren** sowie entsprechende Einträge für **PNG** und **SVG**.
 - **Druckvorschau mit LilyPond**: die Seiten in einem scrollbaren Fenster. Zoomen, die Breite anpassen, und durch Klicken nahe einer Note an die entsprechende Stelle im Editor springen. (LilyPond verknüpft Noten mit dem Text; Euterpes wählt den Link, der dem Klick am nächsten liegt. Klicke deshalb nahe an den Notenkopf.)
 
 Der Notensatz dauert einige Sekunden bis eine Minute und läuft im Hintergrund. Eine Datei wird nur am gewählten Ort erstellt. Bei mehreren Seiten entstehen `name-1.png`, `name-2.png` usw.
 
-Lehnt LilyPond die Partitur ab, zeigt ein Fenster seine Meldung und die betroffenen Zeilen. **Zur Zeile** wählt diese Stelle im Text.
+Lehnt LilyPond die Partitur ab, zeigt ein Fenster seine Meldung und die betroffenen Zeilen. **Zur Zeile gehen** wählt diese Stelle im Text.
 
 Ohne LilyPond werden diese Einträge ausgeblendet. Der integrierte PDF-, PNG- und SVG-Export bleibt stets verfügbar.
 
@@ -30,7 +30,7 @@ LilyPond führt eine Partitur als Programm aus: Dateien können andere Dateien m
 - fragt vor dem Satz einer Partitur mit `\include` oder Scheme-Code nach einer Bestätigung, damit eine heruntergeladene Partitur nicht unangekündigt Code ausführt. Bestätige nur Partituren, die du selbst geschrieben hast oder deren Quelle du vertraust: Der Code erhält denselben Zugriff auf deinen Computer wie du;
 - startet LilyPond ohne Shell, mit Zeitbegrenzung (das Programm wird bei zu langer Laufzeit beendet), in einem temporären Ordner, der danach stets entfernt wird; die Partitur wird als Datei in diesem Ordner übergeben.
 
-LilyPond hat keinen sicheren Modus mehr: Seit Version 2.23.12 wurde er wegen fehlender belastbarer Sicherheit entfernt; spätere Versionen brechen bei der Anforderung mit einem Fehler ab. Euterpes verlangt `-dsafe` nur von einer älteren LilyPond-Version, die diesen Modus noch kennt.
+LilyPond hat keinen sicheren Modus mehr: Seine Entwickler haben ihn in Version 2.23.12 entfernt, weil er sich nicht sicher machen ließ, und spätere Versionen brechen mit einem Fehler ab, wenn er angefordert wird. Euterpes verlangt den sicheren Modus (`-dsafe`) nur von einer älteren LilyPond-Version, die ihn noch hat.
 
 Nichts wird versendet.
 

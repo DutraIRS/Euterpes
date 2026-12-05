@@ -1,21 +1,27 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>아키텍처 – Euterpes 문서</title><meta name="description" content="Euterpes는 다섯 계층으로 구성되며, import 규칙 위반 시 테스트(tests/testarchitecture.py)가 빌드를 실패시킵니다."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ko/docs/architecture.html"></head><body><div><a class="skip" href="#content">본문으로 건너뛰기</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="주 메뉴"><ul class="nav"><li><a href="../#features">기능</a></li><li><a href="tutorial.html">튜토리얼</a></li><li><a href="index.html">문서</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 후원</a></li><li><a class="nav-cta" href="../#download">다운로드</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">언어</span></summary><ul class="lang-switch-panel" aria-label="언어"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="architecture.html" lang="ko" hreflang="ko" aria-current="true">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="테마" title="테마" data-label="테마" data-system="시스템" data-light="밝게" data-dark="어둡게"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">테마</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="후원"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">후원</span></a><a class="hbtn cta" href="../#download">다운로드</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">메뉴</span></summary><ul class="menu-panel"><li><a href="../#features">기능</a></li><li><a href="tutorial.html">튜토리얼</a></li><li><a href="index.html">문서</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="문서"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">문서</span><span class="docs-menu-current">아키텍처</span></span></summary><ul><li><a href="index.html">Euterpes 문서</a></li><li><a href="tutorial.html">튜토리얼: 첫 30분</a></li><li><a href="getting-started.html">시작하기</a></li><li><a href="writing.html">음악 쓰기</a></li><li><a href="score-text.html">악보 텍스트 및 편집</a></li><li><a href="playback.html">재생 및 메트로놈</a></li><li><a href="practice.html">연습</a></li><li><a href="tuner.html">튜너</a></li><li><a href="library.html">라이브러리</a></li><li><a href="composition.html">작곡: 악기, 음역, 파트</a></li><li><a href="import-export.html">가져오기와 내보내기</a></li><li><a href="command-line.html">명령줄</a></li><li><a href="options.html">Options</a></li><li><a href="privacy.html">개인정보</a></li><li><a href="keyboard-shortcuts.html">키보드 단축키</a></li><li><a href="faq.html">자주 묻는 질문</a></li><li><a href="architecture.html" aria-current="page">아키텍처</a></li><li><a href="development.html">개발</a></li><li><a href="android.html">Android의 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 조판</a></li><li><a href="recording.html">기보로 녹음</a></li><li><a href="soundfonts.html">나만의 soundfont</a></li></ul></details><div class="docs-list"><h2>문서</h2><ul><li><a href="index.html">Euterpes 문서</a></li><li><a href="tutorial.html">튜토리얼: 첫 30분</a></li><li><a href="getting-started.html">시작하기</a></li><li><a href="writing.html">음악 쓰기</a></li><li><a href="score-text.html">악보 텍스트 및 편집</a></li><li><a href="playback.html">재생 및 메트로놈</a></li><li><a href="practice.html">연습</a></li><li><a href="tuner.html">튜너</a></li><li><a href="library.html">라이브러리</a></li><li><a href="composition.html">작곡: 악기, 음역, 파트</a></li><li><a href="import-export.html">가져오기와 내보내기</a></li><li><a href="command-line.html">명령줄</a></li><li><a href="options.html">Options</a></li><li><a href="privacy.html">개인정보</a></li><li><a href="keyboard-shortcuts.html">키보드 단축키</a></li><li><a href="faq.html">자주 묻는 질문</a></li><li><a href="architecture.html" aria-current="page">아키텍처</a></li><li><a href="development.html">개발</a></li><li><a href="android.html">Android의 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 조판</a></li><li><a href="recording.html">기보로 녹음</a></li><li><a href="soundfonts.html">나만의 soundfont</a></li></ul></div></nav><main class="doc" id="content"><h1 id="아키텍처">아키텍처</h1>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>아키텍처 – Euterpes 문서</title><meta name="description" content="Euterpes는 다섯 계층으로 구성되며, import 규칙 위반 시 테스트(tests/testarchitecture.py)가 빌드를 실패시킵니다."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ko/docs/architecture.html"></head><body><div><a class="skip" href="#content">본문으로 건너뛰기</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="주 메뉴"><ul class="nav"><li><a href="../#features">기능</a></li><li><a href="tutorial.html">튜토리얼</a></li><li><a href="index.html">문서</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 후원</a></li><li><a class="nav-cta" href="../#download">다운로드</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">언어</span></summary><ul class="lang-switch-panel" aria-label="언어"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="architecture.html" lang="ko" hreflang="ko" aria-current="true">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="테마" title="테마" data-label="테마" data-system="시스템" data-light="밝게" data-dark="어둡게"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">테마</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="후원"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">후원</span></a><a class="hbtn cta" href="../#download">다운로드</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">메뉴</span></summary><ul class="menu-panel"><li><a href="../#features">기능</a></li><li><a href="tutorial.html">튜토리얼</a></li><li><a href="index.html">문서</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="문서"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">문서</span><span class="docs-menu-current">아키텍처</span></span></summary><ul><li><a href="index.html">Euterpes 문서</a></li><li><a href="tutorial.html">튜토리얼: 첫 30분</a></li><li><a href="getting-started.html">시작하기</a></li><li><a href="writing.html">음악 쓰기</a></li><li><a href="score-text.html">악보 텍스트</a></li><li><a href="playback.html">재생 및 메트로놈</a></li><li><a href="practice.html">연습</a></li><li><a href="tuner.html">튜너</a></li><li><a href="library.html">라이브러리</a></li><li><a href="composition.html">작곡: 악기, 음역, 파트</a></li><li><a href="import-export.html">가져오기와 내보내기</a></li><li><a href="command-line.html">명령줄</a></li><li><a href="options.html">옵션</a></li><li><a href="privacy.html">개인정보</a></li><li><a href="keyboard-shortcuts.html">키보드 단축키</a></li><li><a href="faq.html">자주 묻는 질문</a></li><li><a href="architecture.html" aria-current="page">아키텍처</a></li><li><a href="development.html">개발</a></li><li><a href="android.html">Android의 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 조판</a></li><li><a href="recording.html">악보로 녹음</a></li><li><a href="soundfonts.html">나만의 사운드폰트</a></li></ul></details><div class="docs-list"><h2>문서</h2><ul><li><a href="index.html">Euterpes 문서</a></li><li><a href="tutorial.html">튜토리얼: 첫 30분</a></li><li><a href="getting-started.html">시작하기</a></li><li><a href="writing.html">음악 쓰기</a></li><li><a href="score-text.html">악보 텍스트</a></li><li><a href="playback.html">재생 및 메트로놈</a></li><li><a href="practice.html">연습</a></li><li><a href="tuner.html">튜너</a></li><li><a href="library.html">라이브러리</a></li><li><a href="composition.html">작곡: 악기, 음역, 파트</a></li><li><a href="import-export.html">가져오기와 내보내기</a></li><li><a href="command-line.html">명령줄</a></li><li><a href="options.html">옵션</a></li><li><a href="privacy.html">개인정보</a></li><li><a href="keyboard-shortcuts.html">키보드 단축키</a></li><li><a href="faq.html">자주 묻는 질문</a></li><li><a href="architecture.html" aria-current="page">아키텍처</a></li><li><a href="development.html">개발</a></li><li><a href="android.html">Android의 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 조판</a></li><li><a href="recording.html">악보로 녹음</a></li><li><a href="soundfonts.html">나만의 사운드폰트</a></li></ul></div></nav><main class="doc" id="content"><h1 id="아키텍처">아키텍처</h1>
 <p>Euterpes는 다섯 계층으로 구성되며, import 규칙 위반 시 테스트(<code>tests/test_architecture.py</code>)가 빌드를 실패시킵니다.</p>
 <pre><code class="language-text">ui/         Qt 위젯. PySide6 위젯을 import하는 유일한 패키지.
-services/   Qt를 사용하지 않는 유스케이스: 열린 문서, 재생, 연습, 가져오기.
-adapters/   하드웨어와 외부 프로그램: 사운드 카드, MIDI 포트, LilyPond, OMR 엔진.
-dsp/        numpy를 사용하는 신호 처리: 신시사이저 음색, 클릭, 피치 추적.
-core/       순수 Python과 표준 라이브러리만 사용하는 도메인: LilyPond 부분집합, 악보 모델,
-            타이밍, 기보 레이아웃, 연습 로직, 포트.
+services/   Qt를 사용하지 않는 유스케이스: 열린 문서, 재생, 연습, 녹음, 가져오기.
+adapters/   하드웨어와 외부 프로그램: 사운드 카드, MIDI 포트, LilyPond, homr, MP3.
+dsp/        numpy를 사용하는 신호 처리: 신시사이저 음색, 사운드폰트, 클릭, 음높이 추적.
+core/       표준 라이브러리만 쓰는 순수 Python 도메인: LilyPond 부분집합,
+            악보 모델, 타이밍, 조판 레이아웃, 연습 로직, 포트.
 </code></pre>
 <ul>
 <li><code>core</code>는 표준 라이브러리만 import합니다.</li>
 <li><code>dsp</code>는 numpy와 <code>core</code>를 import합니다.</li>
 <li><code>adapters</code>는 각자의 서드파티 라이브러리, <code>core</code>, <code>dsp</code>를 import하며 Qt는 절대 import하지 않습니다.</li>
 <li><code>services</code>는 <code>core</code>만 import합니다. 어댑터는 생성자 인수로 전달받습니다.</li>
-<li><code>ui</code>는 무엇이든 import할 수 있습니다. 합성 루트인 <code>app.py</code>만 <code>ui</code>를 import합니다.</li>
+<li><code>ui</code>는 무엇이든 import할 수 있습니다. 합성 루트인 <code>app.py</code>와, 조판기의 페인터로 화면 밖에서 그림을 그리는 <code>cli.py</code> 외에는 아무것도 <code>ui</code>를 import하지 않습니다.</li>
 </ul>
-<p>클록, 사운드 카드, MIDI 포트, 신시사이저, 인쇄용 엔그레이버, 인식 엔진 등 모든 외부 의존성은 <code>core/ports.py</code>의 작은 <code>Protocol</code>로 정의되며 테스트에서는 가짜 구현을 사용합니다. 따라서 하드웨어 없이 전체 프로그램을 테스트하고 <code>adapters/</code>와 <code>ui/</code>만 다시 작성해 이식할 수 있습니다.</p>
-<p>이 구조의 근거는 <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">결정 기록</a>에 설명되어 있습니다. 기술 스택(ADR 1), 계층(ADR 2), 텍스트를 단일 진실의 원천으로 삼는 결정(ADR 3), 두 엔그레이버(ADR 4), 단일 클록(ADR 5)을 참고하세요.</p>
+<p>클록, 사운드 카드, MIDI 포트, 신시사이저, 인쇄용 조판기, 인식 엔진, MP3 인코더 등 모든 외부 의존성은 <code>core/ports.py</code>의 작은 <code>Protocol</code>로 정의되며 테스트에서는 가짜 구현을 사용합니다. 덕분에 하드웨어 없이 전체 프로그램을 테스트할 수 있습니다.</p>
+<p>코드를 이루는 세 가지 규칙이 있습니다.</p>
+<ol>
+<li><strong>텍스트가 곧 원본입니다.</strong> 악보는 <code>.ly</code> 파일입니다. 오선 위에서 한 편집은 텍스트 편집을 돌려주는 순수 함수입니다(<code>core/lilypond/note_edits.py</code>, <code>editing.py</code>). 악보 모델을 바꾼 뒤 다시 써 넣는 일은 없습니다.</li>
+<li><strong>정확한 시간.</strong> 기보된 위치와 길이는 온음표에 대한 <code>Fraction</code>입니다. 가장자리에서만 float 초로 바뀝니다.</li>
+<li><strong>하드웨어가 아니라 포트.</strong> 포트는 그것을 처음 쓰는 코드와 함께 추가됩니다.</li>
+</ol>
+<p>이 구조의 근거는 <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">결정 기록</a>에 있습니다. 기술 스택(ADR 1), 계층(ADR 2), 텍스트를 단일 진실의 원천으로 삼는 결정(ADR 3), 두 조판기(ADR 4), 단일 클록(ADR 5)을 참고하세요.</p>
 <h2 id="핵심-모듈">핵심 모듈</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -26,53 +32,85 @@ core/       순수 Python과 표준 라이브러리만 사용하는 도메인: L
 </thead>
 <tbody>
 <tr>
-<td><code>core/pitch.py</code></td>
-<td>표기 음높이, 음정, 조표, MIDI 번호</td>
-</tr>
-<tr>
-<td><code>core/duration.py</code></td>
-<td>온음표를 기준으로 한 정확한 분수 형태의 기보 길이</td>
+<td><code>core/pitch.py</code>, <code>duration.py</code></td>
+<td>표기 음높이, 조, 음정. 정확한 분수로 나타낸 길이</td>
 </tr>
 <tr>
 <td><code>core/model.py</code></td>
 <td>악보 모델: 이벤트, 성부, 보표, 마디, 반복</td>
 </tr>
 <tr>
-<td><code>core/bars.py</code></td>
-<td>기보 시간을 마디로 나누기</td>
+<td><code>core/lilypond/</code></td>
+<td>어휘 분석기, 파서, 인터프리터, 작성기, 텍스트 편집, 문서</td>
 </tr>
 <tr>
-<td><code>core/timing.py</code></td>
-<td>템포 맵, 재생 순서, 마디와 박</td>
+<td><code>core/bars.py</code>, <code>timing.py</code></td>
+<td>시간을 마디로 나누기. 템포 맵, 재생 순서</td>
 </tr>
 <tr>
 <td><code>core/playback.py</code></td>
-<td>악보를 시간 지정된 발음 노트로 변환</td>
+<td>악보를 시간이 정해진 울리는 음으로 변환</td>
 </tr>
 <tr>
-<td><code>core/metronome.py</code></td>
-<td>클릭 일정, 카운트인, 탭 템포</td>
+<td><code>core/metronome.py</code>, <code>transport.py</code>, <code>looping.py</code></td>
+<td>클릭과 박자 세기. 재생, 탐색, 빠르기. 구간 반복과 빠르기 증가</td>
 </tr>
 <tr>
-<td><code>core/transport.py</code></td>
-<td>재생, 일시 정지, 탐색, 루프, 템포 배율, 홀드</td>
-</tr>
-<tr>
-<td><code>core/midifile.py</code></td>
-<td>최소한의 Standard MIDI File 기록기</td>
-</tr>
-<tr>
-<td><code>core/lilypond/</code></td>
-<td>어휘 분석기, 파서, 인터프리터, 작성기, 편집, 문서</td>
-</tr>
-<tr>
-<td><code>core/engraving/</code></td>
-<td>라이브 엔그레이버 레이아웃</td>
+<td><code>core/engraving/</code>, <code>engraved.py</code></td>
+<td>실시간 조판기의 레이아웃. LilyPond의 조판 결과</td>
 </tr>
 <tr>
 <td><code>core/practice/</code></td>
-<td>예상 음표, 추적기, 평가, 분할</td>
+<td>예상 음표, 팔로워, 판정, 보정, 약점 통계, 제안</td>
+</tr>
+<tr>
+<td><code>core/recording.py</code></td>
+<td>실시간으로 연주한 음을 악보로 변환</td>
+</tr>
+<tr>
+<td><code>core/importers/</code>, <code>core/exporters/</code></td>
+<td>MusicXML, MIDI, LaTeX 가져오기. MusicXML 내보내기</td>
+</tr>
+<tr>
+<td><code>core/instruments.py</code>, <code>tuning.py</code></td>
+<td>악기 음역. 튜너 계산과 현</td>
+</tr>
+<tr>
+<td><code>core/library.py</code></td>
+<td>라이브러리의 곡 메타데이터</td>
+</tr>
+<tr>
+<td><code>core/midifile.py</code></td>
+<td>최소한의 Standard MIDI File 작성기</td>
 </tr>
 </tbody>
 </table></div>
+<h2 id="다른-계층">다른 계층</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>계층</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dsp/</code></td>
+<td><code>synth.py</code>(내장 음색), <code>sf2.py</code>와 <code>soundfont.py</code>(SoundFont 2 파일), <code>switching.py</code>, <code>offline.py</code>(샘플로 렌더링), <code>pitch.py</code>(YIN), <code>click.py</code></td>
+</tr>
+<tr>
+<td><code>adapters/</code></td>
+<td><code>audio.py</code>(사운드 카드), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code>(homr, 별도 프로세스의 <code>omr_worker.py</code>가 실행), <code>mp3.py</code>(LAME), <code>updates.py</code></td>
+</tr>
+<tr>
+<td><code>services/</code></td>
+<td><code>session.py</code>, <code>player.py</code>, <code>practice.py</code>, <code>progress.py</code>, <code>recorder.py</code>, <code>library.py</code>, <code>importing.py</code>, <code>listening.py</code></td>
+</tr>
+<tr>
+<td><code>ui/</code></td>
+<td><code>main_window.py</code>(연결부. <code>window_parts.py</code>가 부품을 만들고, <code>*_controller.py</code> 파일에 기능이 있음), 각 페이지, <code>staff_editor.py</code>(오선 위 제스처를 텍스트 편집으로), <code>score_view.py</code>, <code>theme.py</code>, <code>tutorial.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>변경 가능한 상태는 몇몇 서비스에만 있으며, <code>core</code>의 모델은 고정되어 있습니다(<code>slots</code> 데이터클래스).</p>
 <p class="doc-footer">오류를 발견하셨나요? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ko/architecture.md">GitHub에서 이 페이지 편집</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · 퍼블릭 도메인 (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">문서</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">이슈</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">후원</a></li></ul></div><ul class="nav lang-row" aria-label="언어"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="architecture.html" lang="ko" hreflang="ko" aria-current="true">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

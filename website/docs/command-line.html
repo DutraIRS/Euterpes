@@ -26,9 +26,9 @@ warning, unless the file <code>\include</code>s another that could define it.</p
 <p><strong>convert</strong> imports a file of another kind and writes LilyPond text, to <code>-o</code> or to standard
 output; when <code>-o</code> names another format (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, anything
 <code>export</code> writes), the music goes on to it. <code>--piece N</code> chooses one fragment of a LaTeX file
-that holds several. Scans (PDF, PNG, JPG, TIFF, SVG) need
-<a href="https://audiveris.github.io/audiveris/">Audiveris</a> installed; recordings (WAV, MP3, FLAC,
-Ogg) are written down as one voice. A file Euterpes exported gives back its score exactly
+that holds several. Scans (PDF, PNG, JPG, TIFF, SVG) are read by
+<a href="https://github.com/liebharc/homr">homr</a>, which comes with Euterpes; recordings (WAV, MP3,
+FLAC, Ogg) are written down as one voice. A file Euterpes exported gives back its score exactly
 (<a href="import-export.html#a-copy-of-the-score-in-every-file">the copy inside it</a>).</p>
 </li>
 <li>

@@ -7,14 +7,14 @@
 | Zeitpunkt | Kontakt | Gesendet |
 |---|---|---|
 | Etwa 4 Sekunden nach dem Start (abschaltbar) | `https://dutrairs.github.io/Euterpes/version.json` | Eine HTTPS-Anfrage an diese Datei mit `User-Agent: Euterpes/<version>`. Keine Partituren, Einstellungen oder Kennungen. Fehler bleiben stumm. |
-| Klick auf einen Weblink, **Spenden**, *Hilfe ▸ Dokumentation*, **Herunterladen** im Updatehinweis oder **Audiveris holen** | Dein Webbrowser öffnet die Seite | Nichts durch Euterpes. |
+| Klick auf einen Weblink, **Spenden**, *Hilfe ▸ Dokumentation* oder **Herunterladen** im Updatehinweis | Dein Webbrowser öffnet die Seite | Nichts durch Euterpes. |
 | **Auf GitHub melden…** im Fehlerfenster | Dein Browser öffnet ein neues, leeres Issue-Formular mit Titel | Nichts, bis du den Bericht selbst einfügst und absendest. |
 | Während der Installation nach Auswahl einer Soundfont | GitHub oder für die beste Soundfont der MuseScore-Mirror im OSU Open Source Lab | Ein HTTPS-Download dieser Datei. Nichts über dich oder deinen Computer. |
 | **Herunterladen** neben einer kostenlosen Soundfont in *Optionen ▸ Klang* | Dieselben Adressen wie im Installationsprogramm | Ein HTTPS-Download mit `User-Agent: Euterpes/<version>`; die Datei wird nur bei korrekter SHA-256-Prüfsumme behalten. Nichts über dich oder deinen Computer. |
 
 Zum Abschalten entferne den Haken bei *Hilfe ▸ Beim Start nach Updates suchen* (oder dieselbe Option in den Optionen). Danach stellt Euterpes von sich aus keine Netzwerkanfrage mehr.
 
-LilyPond, Audiveris und deine Soundfont werden **auf diesem Computer** ausgeführt oder gelesen. Ihre Arbeit wird nie hochgeladen.
+LilyPond, homr und deine Soundfont werden **auf diesem Computer** ausgeführt oder gelesen. Ihre Arbeit wird nie hochgeladen.
 
 ## Das Mikrofon
 
@@ -29,7 +29,7 @@ Zwei Schalter in der unteren Leiste haben Vorrang: **Mikrofon** hält das Mikrof
 | Deine Partituren | Wo immer du sie speicherst. |
 | Bibliothek: LilyPond, MIDI, PDF, Audio und `metadata.json` pro Stück | Gewählter Ordner, standardmäßig *Documents\Euterpes\Library*. |
 | Einstellungen und Fortschritt des Abenteuers | Registry unter `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
-| Vorschläge für die nächste Übung | `practice-progress.json` in `%LOCALAPPDATA%\Euterpes`; nur Zähler, nie gespielte Noten oder Stücknamen. Höchstens 200 Stücke. **Meinen Verlauf vergessen** löscht die Datei. |
+| Vorschläge für die nächste Übung | `practice-progress.json` in `%LOCALAPPDATA%\Euterpes`; nur Zähler, nie gespielte Noten oder Stücknamen. Höchstens 200 Stücke. **Meinen Verlauf löschen** löscht die Datei. |
 | Protokolle | `%LOCALAPPDATA%\Euterpes\Logs`, rotierend bei etwa 1 MB, vier Dateien. Sie enthalten Fehler, nicht deine Musik. |
 | Kopien hinzugefügter Soundfonts mit *Kopie behalten* | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
 | Kopie des Partiturtexts | In jeder exportierten Datei (PDF, Bilder, MIDI, MusicXML, Audio), damit sie sich ohne Verlust wieder öffnet. Empfänger erhalten diese Kopie samt Kommentaren ebenfalls; abschaltbar unter *Optionen ▸ Allgemein* ([Details](import-export.md#a-copy-of-the-score-in-every-file)). |

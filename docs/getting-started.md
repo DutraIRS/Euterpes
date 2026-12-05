@@ -31,7 +31,7 @@ Euterpes needs no account and no internet.
 
 ## The first start
 
-**You should see** the Write page with the *Song of Seikilos* open: the LilyPond text on the left, the staff on the right and the play bar along the bottom.
+**You should see** the Write page with the *Epitaph of Seikilos* open: the LilyPond text on the left, the staff on the right and the play bar along the bottom.
 
 Two things may be offered once:
 

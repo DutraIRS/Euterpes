@@ -10,7 +10,7 @@ O instalador do Windows pergunta na página *Biblioteca*; a sugestão é
 *Documents\Euterpes\Library*, ou a pasta usada anteriormente. Escolha qualquer pasta. Reinstalar
 mantém a biblioteca no lugar e não acrescenta nada. Com o ZIP portátil e no Linux, onde o instalador
 não pergunta, o Euterpes pergunta **Onde ela deve ficar?** na primeira abertura. Você pode mudar
-depois com **Alterar local da biblioteca…** na página Biblioteca; **Escolher uma biblioteca…**
+depois com **Mudar o local da biblioteca…** na página Biblioteca; **Escolher uma biblioteca…**
 aparece quando ainda não há uma.
 
 Uma biblioteca nova recebe dez peças para experimentar, separadas em pastas por período e depois
@@ -82,8 +82,8 @@ Cada peça tem uma pasta com seu nome, contendo:
 
 - a fonte LilyPond (`.ly`);
 - seu arquivo MIDI;
-- seu PDF gravado;
-- seu áudio (WAV, renderizado pelo sintetizador embutido);
+- seu PDF com a partitura;
+- seu áudio (WAV, renderizado pelo sintetizador interno);
 - `metadata.json`.
 
 As pastas acima da própria peça ficam para você organizar por compositor, período ou qualquer outro

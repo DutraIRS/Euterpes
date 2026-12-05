@@ -6,10 +6,11 @@ uma importação viola uma regra.
 ```text
 ui/         Widgets Qt. Único pacote que importa widgets do PySide6.
 services/   Casos de uso sem Qt: documento aberto, reprodução, prática, gravação, importação.
-adapters/   Hardware e programas externos: placa de som, portas MIDI, LilyPond, Audiveris, MP3.
-dsp/        Sinais com numpy: vozes, soundfonts, cliques e rastreamento de altura.
+adapters/   Hardware e programas externos: placa de som, portas MIDI, LilyPond, homr, MP3.
+dsp/        Processamento de sinais com numpy: vozes do sintetizador, soundfonts, cliques e
+            rastreamento de altura.
 core/       Domínio em Python puro, só biblioteca padrão: subconjunto LilyPond, modelo de
-            partitura, tempo, layout de gravação, lógica de prática e portas.
+            partitura, tempo, layout da notação, lógica de prática e portas.
 ```
 
 - `core` importa somente a biblioteca padrão.
@@ -17,9 +18,9 @@ core/       Domínio em Python puro, só biblioteca padrão: subconjunto LilyPon
 - `adapters` importa sua biblioteca de terceiros, `core` e `dsp`; nunca Qt.
 - `services` importa somente `core` e recebe adaptadores como argumentos do construtor.
 - `ui` pode importar tudo. Nada importa `ui`, exceto `app.py`, a raiz de composição, e `cli.py`, que
-  desenha imagens offscreen pelo painter do gravador.
+  desenha imagens offscreen pelo painter do motor de notação.
 
-Cada dependência externa (relógio, placa de som, porta MIDI, sintetizador, gravador de impressão,
+Cada dependência externa (relógio, placa de som, porta MIDI, sintetizador, motor de notação para impressão,
 mecanismos de reconhecimento e codificador MP3) é uma pequena `Protocol` em `core/ports.py`, com
 dublê nos testes. Assim, o programa inteiro é testado sem hardware.
 
@@ -27,14 +28,14 @@ Três regras moldam o código:
 
 1. **O texto é a verdade.** Uma partitura é um `.ly`. Edições na pauta são funções puras que
    devolvem edições de texto (`core/lilypond/note_edits.py`, `editing.py`); o modelo nunca é alterado
-   e regravado.
+   e reescrito.
 2. **Tempo exato.** Posições e durações escritas são `Fraction` de uma semibreve. Viram segundos
    `float` somente na borda.
 3. **Portas, não hardware.** Uma porta é acrescentada junto com seu primeiro usuário.
 
 As decisões estão nos [registros de
 decisão](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): pilha (ADR 1), camadas (ADR 2),
-texto como fonte única (ADR 3), dois gravadores (ADR 4) e um relógio (ADR 5).
+texto como fonte única (ADR 3), dois motores de notação (ADR 4) e um relógio (ADR 5).
 
 ## Módulos do núcleo
 
@@ -46,8 +47,8 @@ texto como fonte única (ADR 3), dois gravadores (ADR 4) e um relógio (ADR 5).
 | `core/bars.py`, `timing.py` | Divisão em compassos; mapa de andamento e ordem de reprodução |
 | `core/playback.py` | Partitura convertida em notas sonoras temporizadas |
 | `core/metronome.py`, `transport.py`, `looping.py` | Cliques e contagem; tocar, buscar e andamento; repetição e aceleração |
-| `core/engraving/`, `engraved.py` | Layout do gravador ao vivo; resultado do LilyPond |
-| `core/practice/` | Notas esperadas, seguidores, avaliação, calibração, estatísticas e sugestões |
+| `core/engraving/`, `engraved.py` | Layout do motor de notação ao vivo; resultado gerado pelo LilyPond |
+| `core/practice/` | Notas esperadas, seguidores, avaliação, calibração, estatísticas de pontos fracos e sugestões |
 | `core/recording.py` | Notas tocadas ao vivo transformadas em partitura |
 | `core/importers/`, `core/exporters/` | MusicXML, MIDI e LaTeX na entrada; MusicXML na saída |
 | `core/instruments.py`, `tuning.py` | Extensões; matemática e cordas do afinador |
@@ -58,9 +59,9 @@ texto como fonte única (ADR 3), dois gravadores (ADR 4) e um relógio (ADR 5).
 
 | Camada | Exemplos |
 |---|---|
-| `dsp/` | `synth.py` (vozes), `sf2.py` e `soundfont.py`, `switching.py`, `offline.py`, `pitch.py` (YIN), `click.py` |
-| `adapters/` | `audio.py`, `midi.py`, `lilypond.py`, `omr.py` (Audiveris), `mp3.py` (LAME), `updates.py` |
+| `dsp/` | `synth.py` (vozes internas), `sf2.py` e `soundfont.py` (arquivos SoundFont 2), `switching.py`, `offline.py` (renderização em amostras), `pitch.py` (YIN), `click.py` |
+| `adapters/` | `audio.py` (placa de som), `midi.py`, `lilypond.py`, `omr.py` (homr, executado por `omr_worker.py` em um processo próprio), `mp3.py` (LAME), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py` (ligação; `window_parts.py` monta as partes e `*_controller.py` guarda recursos), páginas, `staff_editor.py`, `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py` (ligação; `window_parts.py` monta as partes e `*_controller.py` guarda recursos), páginas, `staff_editor.py` (gestos na pauta convertidos em edições de texto), `score_view.py`, `theme.py`, `tutorial.py` |
 
 Estado mutável fica em poucos serviços; o modelo em `core` é congelado (`slots` dataclasses).

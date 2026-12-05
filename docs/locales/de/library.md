@@ -2,11 +2,11 @@
 
 Die Bibliothek ist ein Ordner, in dem Euterpes deine Stücke zusammenhält, ähnlich wie Calibre Bücher verwaltet.
 
-![Die Seite Bibliothek](../website/assets/screenshots/library-light.png)
+![Die Seite „Bibliothek“](../../../website/assets/screenshots/library-light.png)
 
 ## Den Speicherort wählen
 
-Das Windows-Installationsprogramm fragt auf seiner Seite *Bibliothek* danach; vorgeschlagen wird *Documents\Euterpes\Library* oder dein bisheriger Ordner. Du kannst jeden Ordner wählen. Eine erneute Installation lässt die Bibliothek unverändert und fügt nichts hinzu. Bei Portable-ZIP und unter Linux, wo kein Installationsprogramm fragt, erscheint beim ersten Start stattdessen **Wo soll sie liegen?**. Später lässt sie sich mit **Bibliotheksort ändern…** verschieben; **Bibliothek auswählen…** erscheint, solange noch keine vorhanden ist.
+Das Windows-Installationsprogramm fragt auf seiner Seite *Bibliothek* danach; vorgeschlagen wird *Documents\Euterpes\Library* oder dein bisheriger Ordner. Du kannst jeden Ordner wählen. Eine erneute Installation lässt die Bibliothek unverändert und fügt nichts hinzu. Bei Portable-ZIP und unter Linux, wo kein Installationsprogramm fragt, erscheint beim ersten Start stattdessen **Wo soll es gespeichert werden?**. Später lässt sie sich auf der Seite „Bibliothek“ mit **Bibliotheksort ändern…** verschieben; **Bibliothek auswählen…** erscheint, solange noch keine vorhanden ist.
 
 Eine neue Bibliothek erhält zehn Beispielstücke, nach Epoche und Autor geordnet (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 
@@ -48,7 +48,7 @@ Jedes Stück besitzt einen nach ihm benannten Ordner mit:
 - Audio (WAV, mit dem integrierten Synthesizer berechnet),
 - `metadata.json`.
 
-Übergeordnete Ordner kannst du beliebig tief nach Komponist, Epoche oder anderem System anlegen. Ein Ordner mit `metadata.json` ist ein Stück. Die Bibliothek lässt sich wie jeder andere Ordner kopieren, sichern oder synchronisieren.
+Übergeordnete Ordner kannst du beliebig tief nach Komponist, Epoche oder anderem System anlegen, auf der Seite oder in deinem Dateimanager. Ein Ordner mit `metadata.json` ist ein Stück. Die Bibliothek lässt sich wie jeder andere Ordner kopieren, sichern oder synchronisieren.
 
 Audio einer älteren Euterpes-Version wird einmal im Hintergrund neu berechnet.
 

@@ -2,30 +2,30 @@
 
 Une visite pratique. Chaque étape dit quoi faire et ce que vous devriez voir. Les étapes *facultatives* demandent un clavier MIDI, un microphone ou un instrument ; passez-les si vous n'en avez pas.
 
-Vous préférez un jeu ? *Help ▸ Orpheus' Journey* enseigne les mêmes compétences sous forme de courte aventure.
+Vous préférez un jeu ? *Aide ▸ Le voyage d'Orphée* enseigne les mêmes compétences sous forme de courte aventure.
 
 ## 1. Installer et ouvrir la première partition
 
 1. Téléchargez **Euterpes-Setup.exe** depuis la [dernière version](https://github.com/DutraIRS/Euterpes/releases/latest) et lancez-le.
 2. Démarrez Euterpes.
 
-**Vous devriez voir** la page Write avec le *Song of Seikilos*, le plus ancien chant complet connu : texte LilyPond à gauche, portée à droite. Si une fenêtre demande où placer votre bibliothèque, acceptez pour l'instant la suggestion.
+**Vous devriez voir** la page Écrire avec l'*Épitaphe de Seikilos*, le plus ancien chant complet connu : texte LilyPond à gauche, portée à droite. Si une fenêtre demande où placer votre bibliothèque, acceptez pour l'instant la suggestion.
 
-![La page Write](../../../website/assets/screenshots/write-light.png)
+![La page Écrire](../../../website/assets/screenshots/write-light.png)
 
 ## 2. L'écouter
 
-Appuyez sur **Ctrl+Espace** ou sur le bouton vert Play, en bas à gauche.
+Appuyez sur **Ctrl+Espace** ou sur le bouton vert Lecture, en bas à gauche.
 
 **Vous devriez voir** un curseur traverser la portée pendant que la musique joue. **Ctrl+Espace** de nouveau met en pause ; **Ctrl+.** arrête et revient au début.
 
-Essayez la zone **Tempo** à côté de Play : 50 joue à demi-vitesse. La partition ne change pas ; seule la lecture est plus lente.
+Essayez la zone **Tempo** à côté de Lecture : 50 joue à demi-vitesse. La partition ne change pas ; seule la lecture est plus lente.
 
 ## 3. Garder le tempo
 
-Cliquez sur le bouton **Metronome** de la barre du bas : le métronome se met à battre. Appuyez sur Play : il bat maintenant avec la musique. Un nouveau clic l'arrête. Sa petite flèche ouvre la page du métronome et le décompte.
+Cliquez sur le bouton **Métronome** de la barre du bas : le métronome se met à battre. Appuyez sur Lecture : il bat maintenant avec la musique. Un nouveau clic l'arrête. Sa petite flèche ouvre la page Métronome et règle le décompte.
 
-**Vous devriez voir** un petit pendule osciller à côté du bouton Metronome tant qu'il bat, et entendre un clic à chaque temps, accentué sur le premier de chaque mesure.
+**Vous devriez voir** un petit pendule osciller à côté du bouton Métronome tant qu'il bat, et entendre un clic à chaque temps, accentué sur le premier de chaque mesure.
 
 ## 4. Changer une note dans le texte
 
@@ -64,7 +64,7 @@ Avec une valeur activée, cliquez sur un endroit vide de la portée pour y écri
 
 1. Tracez un rectangle sur plusieurs notes. (Maj ou Ctrl et clic ajoute ou retire une note ; **Ctrl+A** sélectionne tout.)
 2. Appuyez sur **Ctrl+C**, cliquez sur une note plus loin et appuyez sur **Ctrl+V**.
-3. Choisissez *Edit ▸ Transpose…*, puis *By an interval*, *Up*, *Major second* et appliquez à *The selected notes*.
+3. Choisissez *Édition ▸ Transposer…*, puis *Par un intervalle*, *Haut*, *Seconde majeure* et appliquez à *Les notes sélectionnées*.
 
 **Vous devriez voir** la copie collée après la note cliquée et les notes sélectionnées un ton plus haut. Chaque action est une étape d'annulation.
 
@@ -74,42 +74,41 @@ Appuyez sur **Ctrl+T**, ou sur le premier bouton de la barre d'outils.
 
 **Vous devriez voir** le texte glisser vers la gauche et la partition occuper toute la page. **Ctrl+T** le ramène tel que vous l'avez laissé.
 
-## 11. Enregistrer et exporter
+## 11. Sauvegarder et exporter
 
-Appuyez sur **Ctrl+S** et nommez la partition. Puis cliquez sur **Export** dans la barre d'outils.
+Appuyez sur **Ctrl+S** et nommez la partition. Puis cliquez sur **Exporter** dans la barre d'outils.
 
-**Vous devriez voir** un menu : PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML et une copie en LilyPond. Choisissez *Export as PDF* et ouvrez le fichier.
+**Vous devriez voir** un menu : PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML et une copie en LilyPond. Choisissez *Exporter en PDF* et ouvrez le fichier.
 
 ## 12. S'exercer
 
-Ouvrez **Practice** (**Ctrl+2**). Choisissez votre partie, par exemple *Right hand*, laissez l'entrée sur *On-screen and computer keys* et appuyez sur **Start practicing**.
+Ouvrez **Exercice** (**Ctrl+2**). Choisissez votre partie, par exemple *Main droite*, laissez l'entrée sur *Touches à l'écran et du clavier* et appuyez sur **Commencer l'exercice**.
 
-![La page Practice](../../../website/assets/screenshots/practice-light.png)
+![La page Exercice](../../../website/assets/screenshots/practice-light.png)
 
-Jouez la note en surbrillance sur le clavier à l'écran (ou la rangée A, S, D, F… du clavier). Avec *Wait for me*, la musique attend que vous jouiez la bonne note.
+Jouez la note en surbrillance sur le clavier à l'écran (ou la rangée A, S, D, F… du clavier). Avec *Attendez-moi*, la musique attend que vous jouiez la bonne note.
 
-**Vous devriez voir** la musique s'arrêter à chaque note et repartir quand vous la jouez. À la fin, un résumé indique combien de notes vous avez trouvées et combien étaient à temps. Avec un clavier MIDI, choisissez-le sous *You play on*.
+**Vous devriez voir** la musique s'arrêter à chaque note et repartir quand vous la jouez. À la fin, un résumé indique combien de notes vous avez trouvées et combien étaient à temps. Avec un clavier MIDI, choisissez-le sous *Entrée*.
 
 ## 13. Répéter une mesure difficile
 
-Maintenez **Alt** et faites glisser sur deux ou trois mesures, puis appuyez sur le bouton Loop de la barre du bas. Cochez *Start slower, then speed up* pour commencer à 60 pour cent et gagner 10 pour cent à chaque passage.
+Maintenez **Alt** et faites glisser sur deux ou trois mesures, puis appuyez sur le bouton Boucle de la barre du bas. Cochez *Commencer plus lentement, puis accélérer* pour commencer à 60 pour cent et gagner 10 pour cent à chaque passage.
 
-**Vous devriez voir** les mesures grisées et la musique revenir à leur début à chaque fois. Voyez [S'exercer](practice.md).
+**Vous devriez voir** les mesures ombrées et la musique revenir à leur début à chaque fois. Voyez [S'exercer](practice.md).
 
 ## 14. Accorder un instrument (facultatif)
 
-Ouvrez **Tuner** (**Ctrl+3**). Choisissez un instrument, par exemple *Violin*, et appuyez sur **Play tone** pour entendre la note d'une corde. Ou appuyez sur **Listen** et jouez une corde.
+Ouvrez **Accordeur** (**Ctrl+3**). Choisissez un instrument, par exemple *Violon*, et appuyez sur **Son long** pour entendre la note d'une corde. Ou appuyez sur **Écouter** et jouez une corde.
 
-![La page Tuner](../../../website/assets/screenshots/tuner-light.png)
+![La page Accordeur](../../../website/assets/screenshots/tuner-light.png)
 
 **Vous devriez voir** une aiguille qui se centre quand la corde est juste, avec le nom de la note et les cents au-dessus ou au-dessous.
 
 ## 15. Faire le tour
 
-- **Metronome** (**Ctrl+4**) : un clic autonome avec tempo tapé.
-- **Composition** (**Ctrl+5**) : ajoutez une portée de flûte, de violoncelle et plus.
-- **Library** (**Ctrl+6**) : les morceaux que vous gardez. *Open to practice* en ouvre un.
-- *View ▸ Theme* : essayez Dark ou Sepia.
+- **Métronome** (**Ctrl+4**) : un clic autonome avec tempo tapé.
+- **Bibliothèque** (**Ctrl+5**) : les pièces que vous gardez. *Ouvrir ce morceau* en ouvre une.
+- *Affichage ▸ Thème* : essayez Sombre ou Sépia.
 
 ## Et ensuite ?
 

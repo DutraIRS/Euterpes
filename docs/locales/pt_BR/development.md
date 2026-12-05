@@ -65,7 +65,7 @@ tela. Um recurso só está pronto quando usado na janela real e inspecionado.
   `window._tick()`. Leia o texto da sessão e o que `RecordingSynth` recebeu, salve
   `window.grab()` e veja a imagem.
 - **Teste os limites**: duas pautas, acordes, pausas, ligaduras, quiálteras, primeira e última nota,
-  modos página, rolagem e seguir, zoom, outro tema, peça grande da biblioteca, Desfazer e Refazer.
+  modos Páginas, Rolagem e Acompanhar, zoom, outro tema, peça grande da biblioteca, Desfazer e Refazer.
 
 ## O que fica no disco
 
@@ -76,11 +76,11 @@ migração. `tests/test_formats.py` falha quando um formato quebra.
 |---|---|---|
 | Uma partitura | arquivo `.ly` | A própria do LilyPond |
 | Uma peça da biblioteca | `metadata.json` ao lado da partitura, em pasta nomeada pela peça | `format`, 1 (arquivo sem ele é 1); campos novos são preservados |
-| Uma sessão gravada | `take.json` e `microphone.wav` | `format`, 1 |
+| Uma rodada gravada | `take.json` e `microphone.wav` | `format`, 1 |
 | Histórico de prática | `practice-progress.json` | `version`, 1; arquivo de versão posterior é deixado; ilegível vira `.unreadable` |
 | Preferências | QSettings: chaves de `euterpes/settings.py` | nenhuma chave removida ou com outro tipo |
 
-Partituras, metadados e histórico são gravados com `core.files.write_safely`: inteiro ou nada.
+Partituras, metadados e histórico são salvos com `core.files.write_safely`: inteiro ou nada.
 
 ## Ferramentas
 
@@ -131,7 +131,7 @@ Acrescentar um recurso normalmente toca, nesta ordem:
 
 1. `core/`: lógica de domínio, com testes unitários e de propriedade.
 2. `services/`: caso de uso, com dublês nos testes.
-3. `adapters/`: hardware ou programa real, com testes de contrato.
+3. `adapters/`: hardware ou programa real, com testes de contrato contra o dublê.
 4. `ui/`: componentes, testados offscreen.
 5. `docs/` e `CHANGELOG.md`.
 

@@ -1,39 +1,39 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arquitectura – documentación de Euterpes</title><meta name="description" content="Euterpes tiene cinco capas y una prueba (tests/testarchitecture.py) falla la compilación cuando una importación infringe una regla."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/es/docs/architecture.html"></head><body><div><a class="skip" href="#content">Saltar al contenido</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principal"><ul class="nav"><li><a href="../#features">Funciones</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentación</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Donar</a></li><li><a class="nav-cta" href="../#download">Descargar</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Idiomas</span></summary><ul class="lang-switch-panel" aria-label="Idiomas"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="architecture.html" lang="es" hreflang="es" aria-current="true">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Claro" data-dark="Oscuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Donar"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Donar</span></a><a class="hbtn cta" href="../#download">Descargar</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menú</span></summary><ul class="menu-panel"><li><a href="../#features">Funciones</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentación</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentación"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentación</span><span class="docs-menu-current">Arquitectura</span></span></summary><ul><li><a href="index.html">Documentación Euterpes</a></li><li><a href="tutorial.html">Tutorial: tus primeros 30 minutos</a></li><li><a href="getting-started.html">Empezando</a></li><li><a href="writing.html">Escribir música</a></li><li><a href="score-text.html">Texto de la partitura</a></li><li><a href="playback.html">Reproducción y metrónomo</a></li><li><a href="practice.html">Practicar</a></li><li><a href="tuner.html">El afinador</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composición: instrumentos, rangos y partes.</a></li><li><a href="import-export.html">Importar y exportar</a></li><li><a href="command-line.html">Línea de comando</a></li><li><a href="options.html">Opciones</a></li><li><a href="privacy.html">Privacidad</a></li><li><a href="keyboard-shortcuts.html">Atajos de teclado</a></li><li><a href="faq.html">Preguntas frecuentes</a></li><li><a href="architecture.html" aria-current="page">Arquitectura</a></li><li><a href="development.html">Desarrollo</a></li><li><a href="android.html">Euterpes en Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Grabado LilyPond</a></li><li><a href="recording.html">Grabar en notación</a></li><li><a href="soundfonts.html">Tus propias fuentes de sonido</a></li></ul></details><div class="docs-list"><h2>Documentación</h2><ul><li><a href="index.html">Documentación Euterpes</a></li><li><a href="tutorial.html">Tutorial: tus primeros 30 minutos</a></li><li><a href="getting-started.html">Empezando</a></li><li><a href="writing.html">Escribir música</a></li><li><a href="score-text.html">Texto de la partitura</a></li><li><a href="playback.html">Reproducción y metrónomo</a></li><li><a href="practice.html">Practicar</a></li><li><a href="tuner.html">El afinador</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composición: instrumentos, rangos y partes.</a></li><li><a href="import-export.html">Importar y exportar</a></li><li><a href="command-line.html">Línea de comando</a></li><li><a href="options.html">Opciones</a></li><li><a href="privacy.html">Privacidad</a></li><li><a href="keyboard-shortcuts.html">Atajos de teclado</a></li><li><a href="faq.html">Preguntas frecuentes</a></li><li><a href="architecture.html" aria-current="page">Arquitectura</a></li><li><a href="development.html">Desarrollo</a></li><li><a href="android.html">Euterpes en Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Grabado LilyPond</a></li><li><a href="recording.html">Grabar en notación</a></li><li><a href="soundfonts.html">Tus propias fuentes de sonido</a></li></ul></div></nav><main class="doc" id="content"><h1 id="arquitectura">Arquitectura</h1>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arquitectura – documentación de Euterpes</title><meta name="description" content="Euterpes tiene cinco capas y una prueba (tests/testarchitecture.py) falla la compilación cuando una importación infringe una regla."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/es/docs/architecture.html"></head><body><div><a class="skip" href="#content">Saltar al contenido</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principal"><ul class="nav"><li><a href="../#features">Funciones</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentación</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Donar</a></li><li><a class="nav-cta" href="../#download">Descargar</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Idiomas</span></summary><ul class="lang-switch-panel" aria-label="Idiomas"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="architecture.html" lang="es" hreflang="es" aria-current="true">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Claro" data-dark="Oscuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Donar"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Donar</span></a><a class="hbtn cta" href="../#download">Descargar</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menú</span></summary><ul class="menu-panel"><li><a href="../#features">Funciones</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentación</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentación"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentación</span><span class="docs-menu-current">Arquitectura</span></span></summary><ul><li><a href="index.html">Documentación de Euterpes</a></li><li><a href="tutorial.html">Tutorial: tus primeros 30 minutos</a></li><li><a href="getting-started.html">Primeros pasos</a></li><li><a href="writing.html">Escribir música</a></li><li><a href="score-text.html">Texto de la partitura</a></li><li><a href="playback.html">Reproducción y metrónomo</a></li><li><a href="practice.html">Practicar</a></li><li><a href="tuner.html">El afinador</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composición: instrumentos, registros y partes</a></li><li><a href="import-export.html">Importar y exportar</a></li><li><a href="command-line.html">Línea de comandos</a></li><li><a href="options.html">Opciones</a></li><li><a href="privacy.html">Privacidad</a></li><li><a href="keyboard-shortcuts.html">Atajos de teclado</a></li><li><a href="faq.html">Preguntas frecuentes</a></li><li><a href="architecture.html" aria-current="page">Arquitectura</a></li><li><a href="development.html">Desarrollo</a></li><li><a href="android.html">Euterpes en Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Grabado LilyPond</a></li><li><a href="recording.html">Grabar en notación</a></li><li><a href="soundfonts.html">Tus propios soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentación</h2><ul><li><a href="index.html">Documentación de Euterpes</a></li><li><a href="tutorial.html">Tutorial: tus primeros 30 minutos</a></li><li><a href="getting-started.html">Primeros pasos</a></li><li><a href="writing.html">Escribir música</a></li><li><a href="score-text.html">Texto de la partitura</a></li><li><a href="playback.html">Reproducción y metrónomo</a></li><li><a href="practice.html">Practicar</a></li><li><a href="tuner.html">El afinador</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composición: instrumentos, registros y partes</a></li><li><a href="import-export.html">Importar y exportar</a></li><li><a href="command-line.html">Línea de comandos</a></li><li><a href="options.html">Opciones</a></li><li><a href="privacy.html">Privacidad</a></li><li><a href="keyboard-shortcuts.html">Atajos de teclado</a></li><li><a href="faq.html">Preguntas frecuentes</a></li><li><a href="architecture.html" aria-current="page">Arquitectura</a></li><li><a href="development.html">Desarrollo</a></li><li><a href="android.html">Euterpes en Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Grabado LilyPond</a></li><li><a href="recording.html">Grabar en notación</a></li><li><a href="soundfonts.html">Tus propios soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="arquitectura">Arquitectura</h1>
 <p>Euterpes tiene cinco capas y una prueba (<code>tests/test_architecture.py</code>) falla la compilación cuando una importación infringe una regla.</p>
 <pre><code class="language-text">ui/         Widgets Qt. El único paquete que importa widgets de PySide6.
 services/   Casos de uso sin Qt: documento abierto, reproducción, práctica, grabación e importación.
-adapters/   Hardware y programas externos: tarjeta de sonido, puertos MIDI, LilyPond, Audiveris y MP3.
-dsp/        Procesamiento de señal con numpy: voces del sintetizador, fuentes de sonido, clics y detección de tono.
+adapters/   Hardware y programas externos: tarjeta de sonido, puertos MIDI, LilyPond, homr y MP3.
+dsp/        Procesamiento de señal con numpy: voces del sintetizador, soundfonts, clics y detección de altura.
 core/       El dominio en Python puro, solo biblioteca estándar: subconjunto de LilyPond,
-            modelo de partitura, temporización, grabado, lógica de práctica y puertos.
+            modelo de partitura, temporización, disposición del grabado, lógica de práctica y puertos.
 </code></pre>
 <ul>
-<li><code>core</code> importa sólo la biblioteca estándar.</li>
+<li><code>core</code> importa solo la biblioteca estándar.</li>
 <li><code>dsp</code> importa numpy y <code>core</code>.</li>
 <li><code>adapters</code> importa su biblioteca de terceros, <code>core</code> y <code>dsp</code>; nunca Qt.</li>
 <li><code>services</code> importa solo <code>core</code>. Reciben adaptadores como argumentos del constructor.</li>
-<li><code>ui</code> puede importar todo. Nada importa <code>ui</code> excepto <code>app.py</code>, la raíz de la composición, y <code>cli.py</code>, que pinta imágenes fuera de la pantalla con el pintor del grabador.</li>
+<li><code>ui</code> puede importar todo. Nada importa <code>ui</code> excepto <code>app.py</code>, la raíz de composición, y <code>cli.py</code>, que pinta imágenes fuera de pantalla con el pintor del motor de grabado.</li>
 </ul>
-<p>Cada dependencia externa (el reloj, la tarjeta de sonido, el puerto MIDI, el sintetizador, el grabador de impresión, los motores de reconocimiento, el codificador MP3) es un pequeño <code>Protocol</code> en <code>core/ports.py</code>, con una falsificación en las pruebas. Esto es lo que permite probar todo el programa sin hardware.</p>
+<p>Cada dependencia externa (el reloj, la tarjeta de sonido, el puerto MIDI, el sintetizador, el motor de grabado para impresión, los motores de reconocimiento, el codificador MP3) es un pequeño <code>Protocol</code> en <code>core/ports.py</code>, con un doble falso (<em>fake</em>) en las pruebas. Esto es lo que permite probar todo el programa sin hardware.</p>
 <p>Tres reglas dan forma al código:</p>
 <ol>
-<li><strong>El texto es la verdad.</strong> Una partitura es un archivo <code>.ly</code>. Las ediciones del pentagrama son funciones puras que devuelven cambios de texto (<code>core/lilypond/note_edits.py</code>, <code>editing.py</code>); el modelo de la partitura nunca se modifica ni se vuelve a escribir.</li>
-<li><strong>Tiempo exacto.</strong> Las posiciones y duraciones escritas son <code>Fraction</code> de una nota completa. Se convierten en segundos flotantes sólo en el borde.</li>
-<li><strong>Puertos, no hardware.</strong> Un puerto se agrega junto con su primer usuario.</li>
+<li><strong>El texto es la verdad.</strong> Una partitura es un archivo <code>.ly</code>. Las ediciones del pentagrama son funciones puras que devuelven cambios de texto (<code>core/lilypond/note_edits.py</code>, <code>editing.py</code>); el modelo de la partitura nunca se modifica para volver a escribirlo.</li>
+<li><strong>Tiempo exacto.</strong> Las posiciones y duraciones escritas son <code>Fraction</code> de una redonda. Solo se convierten en segundos de coma flotante en el borde.</li>
+<li><strong>Puertos, no hardware.</strong> Un puerto se añade junto con su primer usuario.</li>
 </ol>
-<p>Las decisiones que lo sustentan están en los <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">registros de decisión</a>: la pila (ADR 1), las capas (ADR 2), el texto como única fuente de verdad (ADR 3), los dos grabadores (ADR 4) y el reloj único (ADR 5).</p>
+<p>Las decisiones que lo sustentan están en los <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">registros de decisiones</a>: la pila (ADR 1), las capas (ADR 2), el texto como única fuente de verdad (ADR 3), los dos motores de grabado (ADR 4) y el reloj único (ADR 5).</p>
 <h2 id="los-modulos-principales">Los módulos principales</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Módulo</th>
-<th>Trabajo</th>
+<th>Función</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>core/pitch.py</code>, <code>duration.py</code></td>
-<td>Tonos de ortografía, tonalidades, intervalos; duraciones como fracciones exactas</td>
+<td>Alturas con su grafía, tonalidades, intervalos; duraciones como fracciones exactas</td>
 </tr>
 <tr>
 <td><code>core/model.py</code></td>
@@ -41,27 +41,27 @@ core/       El dominio en Python puro, solo biblioteca estándar: subconjunto de
 </tr>
 <tr>
 <td><code>core/lilypond/</code></td>
-<td>Lexer, analizador, intérprete, escritor, edición de texto, documento</td>
+<td>Analizador léxico, analizador sintáctico, intérprete, escritor, ediciones de texto, documento</td>
 </tr>
 <tr>
 <td><code>core/bars.py</code>, <code>timing.py</code></td>
-<td>Cortar el tiempo en barras; mapa de tempo, orden de reproducción</td>
+<td>Dividir el tiempo en compases; mapa de tempo, orden de reproducción</td>
 </tr>
 <tr>
 <td><code>core/playback.py</code></td>
-<td>Partitura para notas que suenan cronometradas</td>
+<td>De la partitura a notas sonoras con su tiempo</td>
 </tr>
 <tr>
 <td><code>core/metronome.py</code>, <code>transport.py</code>, <code>looping.py</code></td>
-<td>Clics y cuenta atrás; jugar, buscar, tempo; bucle y rampa de tempo</td>
+<td>Clics y cuenta previa; reproducir, buscar, tempo; bucle y rampa de tempo</td>
 </tr>
 <tr>
 <td><code>core/engraving/</code>, <code>engraved.py</code></td>
-<td>El diseño del grabador en vivo; Resultado grabado del LilyPond</td>
+<td>La disposición del motor de grabado en vivo; el resultado grabado de LilyPond</td>
 </tr>
 <tr>
 <td><code>core/practice/</code></td>
-<td>Notas esperadas, seguidores, evaluación, calibración, estadísticas de debilidades, sugerencias</td>
+<td>Notas esperadas, seguidores, evaluación, calibración, estadísticas de puntos débiles, sugerencias</td>
 </tr>
 <tr>
 <td><code>core/recording.py</code></td>
@@ -69,11 +69,11 @@ core/       El dominio en Python puro, solo biblioteca estándar: subconjunto de
 </tr>
 <tr>
 <td><code>core/importers/</code>, <code>core/exporters/</code></td>
-<td>MusicXML, MIDI, látex en; MusicXML fuera</td>
+<td>Entrada de MusicXML, MIDI y LaTeX; salida de MusicXML</td>
 </tr>
 <tr>
 <td><code>core/instruments.py</code>, <code>tuning.py</code></td>
-<td>Gamas de instrumentos; afinador matemáticas y cuerdas</td>
+<td>Registros de los instrumentos; cálculos y cuerdas del afinador</td>
 </tr>
 <tr>
 <td><code>core/library.py</code></td>
@@ -96,11 +96,11 @@ core/       El dominio en Python puro, solo biblioteca estándar: subconjunto de
 <tbody>
 <tr>
 <td><code>dsp/</code></td>
-<td><code>synth.py</code> (voces integradas), <code>sf2.py</code> y <code>soundfont.py</code> (archivos SoundFont 2), <code>switching.py</code>, <code>offline.py</code> (renderizado a muestras), <code>pitch.py</code> (YIN), <code>click.py</code></td>
+<td><code>synth.py</code> (voces internas), <code>sf2.py</code> y <code>soundfont.py</code> (archivos SoundFont 2), <code>switching.py</code>, <code>offline.py</code> (generación de muestras), <code>pitch.py</code> (YIN), <code>click.py</code></td>
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code> (tarjeta de sonido), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (Audiveris), <code>mp3.py</code> (LAME), <code>updates.py</code></td>
+<td><code>audio.py</code> (tarjeta de sonido), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, que ejecuta <code>omr_worker.py</code> en un proceso propio), <code>mp3.py</code> (LAME), <code>updates.py</code></td>
 </tr>
 <tr>
 <td><code>services/</code></td>
@@ -108,7 +108,7 @@ core/       El dominio en Python puro, solo biblioteca estándar: subconjunto de
 </tr>
 <tr>
 <td><code>ui/</code></td>
-<td><code>main_window.py</code> (conexión principal; <code>window_parts.py</code> construye sus partes, los archivos <code>*_controller.py</code> mantienen sus funciones), páginas, <code>staff_editor.py</code> (gestos del pentagrama para editar texto), <code>score_view.py</code>, <code>theme.py</code>, <code>tutorial.py</code></td>
+<td><code>main_window.py</code> (conexión principal; <code>window_parts.py</code> construye sus partes, los archivos <code>*_controller.py</code> mantienen sus funciones), páginas, <code>staff_editor.py</code> (de gestos en el pentagrama a ediciones de texto), <code>score_view.py</code>, <code>theme.py</code>, <code>tutorial.py</code></td>
 </tr>
 </tbody>
 </table></div>
