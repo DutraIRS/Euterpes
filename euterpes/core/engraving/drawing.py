@@ -544,7 +544,8 @@ class SystemDrawer:
         if centre is None:
             return
         if event.grace:
-            self._grace(item, centre)
+            if event.notes:  # a grace rest or skip, rare and LilyPond's own, shows nothing
+                self._grace(item, centre)
         elif event.kind is EventKind.NOTE:
             self._note(item, centre)
         elif event.kind is EventKind.REST:
@@ -737,7 +738,9 @@ class SystemDrawer:
             if c.onset == event.onset
         )
         siblings = [
-            other for other in item.voice.events if other.grace and other.onset == event.onset
+            other
+            for other in item.voice.events
+            if other.grace and other.onset == event.onset and other.notes
         ]
         rank = siblings.index(event)
         start = centre - column.lead + column.clef  # after the small clef, if one is there

@@ -1,15 +1,18 @@
-"""A picture Audiveris could not read, offered to it again at a size it can.
+"""A small picture, offered to Audiveris at a size it reads.
 
-Audiveris reads staves whose lines stand about 24 to 40 pixels apart, and says so
-plainly when a picture is smaller ("try 300 DPI"). A picture cut out of a book at a
-few hundred pixels, whose lines stand 6 or 7 pixels apart, has another trouble still:
-drawn so small, its staff lines are light grey, and the lines vanish when the picture
-is binarised, so no staff is ever found whatever the size.
+Audiveris finds no staff whose lines stand less than about 10 pixels apart, and says so
+plainly ("try 300 DPI"). A screenshot, or a picture cut out of a book at a few hundred
+pixels, has its lines 6 to 8 pixels apart; drawn so small, they are light grey too, and
+vanish when the picture is binarised.
 
-So a picture that failed is drawn again: bigger, with bilinear smoothing, so the lines
-stand evenly apart at the size Audiveris likes; and binarised with a threshold low
-enough that grey lines count as ink. Nothing of the sort saves every picture, but it
-read the pictures of the 1.1.1 report that no other way could.
+So such a picture is drawn again: bigger, with Lanczos resampling, which keeps a
+notehead, a dot and a thin beam apart where bilinear smoothing runs them together; and
+binarised with a threshold low enough that grey lines count as ink. It is drawn at two
+sizes, the lines 17 and 21 pixels apart. Measured on fourteen such pictures (the 1.1.1
+report's and the first pages of six Mutopia pieces drawn at 96 and 120 DPI), those
+sizes read the most notes right, where the larger ones Audiveris asks for (24 to 40)
+read fewer: it reads each size differently, so both are read and the reading whose bars
+add up more often is kept (see :mod:`euterpes.adapters.omr`).
 """
 
 from __future__ import annotations
@@ -18,10 +21,19 @@ import itertools
 import zlib
 from pathlib import Path
 
+import numpy as np
+
 from euterpes.adapters.omr_pages import png
 
-TARGET_INTERLINE = 37
-"""The line spacing, in pixels, that the picture is drawn at."""
+SMALL_INTERLINE = 10
+"""A picture whose staff lines stand fewer pixels apart than this is drawn again at once:
+Audiveris would find no staff in it."""
+
+TARGET_INTERLINES = (17, 21)
+"""The line spacings, in pixels, that a small picture is drawn at."""
+
+GUESSED_INTERLINE = 7
+"""The spacing taken for a picture whose staff lines cannot be measured."""
 
 INK_BELOW = 200
 """Grey levels below this count as ink, which catches the grey lines of small pictures."""
@@ -29,39 +41,99 @@ INK_BELOW = 200
 MAX_PIXELS = 50_000_000
 """A drawn picture larger than this is not attempted."""
 
+_LOBES = 3
+"""The lobes of the Lanczos kernel each side of a pixel."""
+
+
+def is_small(page: Path) -> bool:
+    """Whether a picture's staff lines stand too close together for Audiveris to find.
+
+    A picture that cannot be measured (not a PNG, or no staff lines found) is not called
+    small: it is read as it is first.
+    """
+    try:
+        grey, width, height = picture_of(page)
+    except (OSError, ValueError):
+        return False
+    spacing = interline_of(grey, width, height)
+    return spacing is not None and spacing < SMALL_INTERLINE
+
 
 def rescues(page: Path, out_dir: Path) -> list[Path]:
     """The picture drawn again at the sizes worth trying, as PNG files in ``out_dir``.
 
-    The first drawing aims the staff lines at :data:`TARGET_INTERLINE` pixels apart;
-    the second doubles down from the estimate. An empty list means no drawing is
-    worth trying.
+    Each drawing aims the staff lines at one of :data:`TARGET_INTERLINES`. An empty list
+    means no drawing is worth trying: the picture is already as big as those.
+
+    Raises:
+        ValueError: If the file is not a picture this can read.
     """
-    grey, width, height = grey_of(page.read_bytes())
-    spacing = interline_of(grey, width, height)
-    if spacing is None:
-        factors = [4, 6]
-    else:
-        nearest = max(1, round(TARGET_INTERLINE / spacing))
-        factors = sorted({nearest, nearest + 1} - {1})
+    grey, width, height = picture_of(page)
+    spacing = interline_of(grey, width, height) or GUESSED_INTERLINE
     out_dir.mkdir(parents=True, exist_ok=True)
     drawn = []
-    for factor in factors:
-        if width * height * factor * factor > MAX_PIXELS:
+    for target in TARGET_INTERLINES:
+        factor = target / spacing
+        new_width, new_height = round(width * factor), round(height * factor)
+        if factor <= 1 or new_width * new_height > MAX_PIXELS:
             continue
-        rows = binarised(resampled(grey, width, height, factor))
-        path = out_dir / f"rescue{factor}.png"
-        path.write_bytes(png(rows, width * factor, height * factor))
+        rows = binarised(lanczos(grey, width, height, new_width, new_height))
+        path = out_dir / f"rescue{target}.png"
+        path.write_bytes(png(rows, new_width, new_height))
         drawn.append(path)
     return drawn
+
+
+def picture_of(page: Path) -> tuple[bytearray, int, int]:
+    """A PNG file as grey pixels on white, one byte each, with its width and height.
+
+    Other kinds of picture (JPEG, TIFF) are not measured: Audiveris reads them as they are.
+
+    Raises:
+        ValueError: If it is not a PNG that can be read.
+    """
+    try:
+        return grey_of(page.read_bytes())
+    except zlib.error as error:
+        raise ValueError(f"a damaged PNG: {error}") from error
+
+
+def lanczos(grey: bytearray, width: int, height: int, new_width: int, new_height: int) -> bytearray:
+    """The grey picture drawn at another size, with Lanczos resampling."""
+    picture = np.frombuffer(bytes(grey), dtype=np.uint8).reshape(height, width).astype(np.float32)
+    drawn = _weights(new_height, height) @ picture @ _weights(new_width, width).T
+    return bytearray(np.clip(np.rint(drawn), 0, 255).astype(np.uint8).tobytes())
+
+
+def _weights(size: int, source: int) -> np.ndarray:
+    """The Lanczos weights of each source pixel for each pixel drawn, rows summing to one.
+
+    Drawn larger, each pixel takes the source pixels within :data:`_LOBES` of its centre.
+    """
+    scale = source / size
+    support = _LOBES * max(scale, 1.0)
+    centres = (np.arange(size) + 0.5) * scale - 0.5
+    taps = np.arange(source)
+    distance = (taps[None, :] - centres[:, None]) / max(scale, 1.0)
+    weights = np.where(
+        np.abs(distance) < _LOBES, np.sinc(distance) * np.sinc(distance / _LOBES), 0.0
+    )
+    weights[np.abs(taps[None, :] - centres[:, None]) > support] = 0.0
+    totals = weights.sum(axis=1, keepdims=True)
+    return (weights / np.where(totals == 0, 1, totals)).astype(np.float32)
 
 
 def grey_of(data: bytes) -> tuple[bytearray, int, int]:
     """The picture as grey rows, one byte to a pixel, with its width and height.
 
+    A transparent pixel is paper, as it looks on screen: screenshots are often drawn on
+    nothing at all.
+
     Raises:
         ValueError: If the file is not an 8-bit PNG this can read.
     """
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("not a PNG")
     pos = 8
     width = height = depth = colour = None
     idat = b""
@@ -79,31 +151,38 @@ def grey_of(data: bytes) -> tuple[bytearray, int, int]:
         elif kind == b"IDAT":
             idat += body
         pos += 12 + size
-    if depth != 8 or colour not in (0, 2, 6):
-        raise ValueError("a PNG that is not 8-bit grey, RGB or RGBA")
-    channels = {0: 1, 2: 3, 6: 4}[colour]
+    if width is None or height is None or depth != 8 or colour not in _CHANNELS:
+        raise ValueError("a PNG that is not 8-bit grey or colour")
+    channels = _CHANNELS[colour]
     raw = zlib.decompress(idat)
     stride = width * channels
-    lines, previous = [], bytearray(stride)
+    if len(raw) < (stride + 1) * height:
+        raise ValueError("a PNG cut short")
+    rows = bytearray(stride * height)
+    previous = bytearray(stride)
     pos = 0
-    for _ in range(height):
-        kind = raw[pos]
+    for y in range(height):
+        row_filter = raw[pos]
         line = bytearray(raw[pos + 1 : pos + 1 + stride])
         pos += 1 + stride
-        unfilt(line, previous, kind, channels)
-        lines.append(line)
+        unfilt(line, previous, row_filter, channels)
+        rows[y * stride : (y + 1) * stride] = line
         previous = line
-    grey = bytearray(width * height)
-    for y, line in enumerate(lines):
-        base = y * width
-        for x in range(width):
-            i = x * channels
-            grey[base + x] = (
-                line[i]
-                if channels == 1
-                else (line[i] * 3 + line[i + 1] * 5 + line[i + 2] * 2) // 10
-            )
-    return grey, width, height
+    pixels = np.frombuffer(bytes(rows), dtype=np.uint8).reshape(height, width, channels)
+    pixels = pixels.astype(np.float32)
+    shade = (
+        pixels[..., 0]
+        if channels < 3
+        else (pixels[..., 0] * 3 + pixels[..., 1] * 5 + pixels[..., 2] * 2) / 10
+    )
+    if channels in (2, 4):
+        alpha = pixels[..., -1] / 255
+        shade = shade * alpha + 255 * (1 - alpha)
+    return bytearray(np.rint(shade).astype(np.uint8).tobytes()), width, height
+
+
+_CHANNELS = {0: 1, 2: 3, 4: 2, 6: 4}
+"""The channels of each PNG colour type read: grey, RGB, grey with alpha, RGBA."""
 
 
 def unfilt(line: bytearray, previous: bytearray, kind: int, channels: int) -> None:
@@ -132,45 +211,20 @@ def unfilt(line: bytearray, previous: bytearray, kind: int, channels: int) -> No
 
 def interline_of(grey: bytearray, width: int, height: int) -> int | None:
     """How far apart the staff lines stand, taken from the rows of solid ink, or None."""
-    solid = width * 3 // 5
-    lines = [
-        y
-        for y in range(height)
-        if sum(1 for x in range(0, width, 2) if grey[y * width + x] < INK_BELOW) * 2 > solid
-    ]
+    picture = np.frombuffer(bytes(grey), dtype=np.uint8).reshape(height, width)
+    inked = (picture[:, ::2] < INK_BELOW).sum(axis=1)
+    lines = np.flatnonzero(inked * 2 > width * 3 // 5).tolist()
     steps = [b - a for a, b in itertools.pairwise(lines) if 2 < b - a <= 64]
     if not steps:
         return None
-    counted = {}
+    counted: dict[int, int] = {}
     for step in steps:
         counted[step] = counted.get(step, 0) + 1
     best = max(counted.values())
     return min(step for step, count in counted.items() if count == best)
 
 
-def resampled(grey: bytearray, width: int, height: int, factor: int) -> bytearray:
-    """The grey picture drawn ``factor`` times as big, with bilinear smoothing."""
-    new_width, new_height = width * factor, height * factor
-    out = bytearray(new_width * new_height)
-    xs = []
-    for x in range(new_width):
-        position, weight = divmod(x / factor, 1)
-        x0 = int(position)
-        xs.append((x0, min(x0 + 1, width - 1), weight))
-    for y in range(new_height):
-        position, weight_y = divmod(y / factor, 1)
-        y0 = int(position)
-        y1 = min(y0 + 1, height - 1)
-        row0, row1 = y0 * width, y1 * width
-        base = y * new_width
-        for x, (x0, x1, weight_x) in enumerate(xs):
-            left, right = 1 - weight_x, weight_x
-            top = grey[row0 + x0] * left + grey[row0 + x1] * right
-            bottom = grey[row1 + x0] * left + grey[row1 + x1] * right
-            out[base + x] = int(top * (1 - weight_y) + bottom * weight_y)
-    return out
-
-
 def binarised(grey: bytearray) -> bytearray:
     """The grey picture as pure ink and paper."""
-    return bytearray(0 if value < INK_BELOW else 255 for value in grey)
+    picture = np.frombuffer(bytes(grey), dtype=np.uint8)
+    return bytearray(np.where(picture < INK_BELOW, 0, 255).astype(np.uint8).tobytes())

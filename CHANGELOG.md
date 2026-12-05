@@ -29,17 +29,36 @@ All notable changes to Euterpes are documented here. The format follows
   on the bars already selected, and only said "Click a note first" when none were.
 - *Legato* stands with the Articulations under Marks, where the other marks drawn onto
   notes are, no longer among the note values.
+- With a note value armed, the ledger lines the note would need where the pointer stands
+  are drawn faintly under its icon, above or below the staff, so where it lands is seen
+  before the click.
 - Android: *Two pages* and *Horizontal* join the View tab's Pages group, as on the desktop;
   practice's bars, shadows, bursts and word boxes follow the spread of two sheets.
 
 ### Fixed
 
-- A picture cut out of a book at a few hundred pixels, whose staff lines stand 6 or 7 pixels
-  apart and grey enough to vanish when the picture is binarised, reads again. After the direct
-  attempts fail, the picture is drawn again bigger with bilinear smoothing, binarised so the
-  grey lines count as ink, and given to Audiveris once more. The Chopin prelude and Elgar
-  cut-outs of the 1.1.1 report, which came back as "found no music" whatever the attempt,
-  now export their notes.
+- A screenshot, or a picture cut out of a book at a few hundred pixels, whose staff lines
+  stand under 10 pixels apart and grey enough to vanish when the picture is binarised, reads,
+  and reads right. Such a picture is measured first and drawn again at once, with Lanczos
+  resampling (which keeps noteheads, dots and thin beams apart), at two sizes (lines 17 and
+  21 pixels apart), binarised so grey lines count as ink; Audiveris reads both at the same
+  time and the reading whose bars add up more often is kept. The Chopin prelude of the 1.1.1
+  report reads 37 of its 48 notes right instead of 15, its first system no longer lost; the
+  Elgar 57 of 65 instead of 44; each in about 15 s instead of 40 to 50. Pages of six Mutopia
+  pieces drawn at 96 and 120 DPI, from which nothing was read, now read. Pictures with
+  transparency (as screenshots often are) are read as ink on white paper.
+- The notes before a key signature Audiveris missed at the start take its sharps and flats:
+  the Elgar cut-out's first F is F sharp.
+- An instruction printed over the music of a scanned page ("Do not play this too fast...")
+  comes in as a text block above the first staff, which can be moved, edited or removed,
+  instead of a title running off the page.
+- Turning a grace note into a rest (with the *Rest* tool or Delete) left a grace rest that
+  stopped the engraving with "min() iterable argument is empty". A grace note has no rest:
+  it is taken out, with the *acciaccatura* or *appoggiatura* before it, and a grace rest
+  that comes from elsewhere is drawn as nothing instead of stopping the engraving.
+- Slurred notes are heard joined: each sounds on briefly into the next, as legato does, and the
+  last note under the slur lets go on time. A slur used to change nothing in playback.
+- Russian: "Метроном" capitalised like every other menu entry.
 - The keyboard shows all 88 keys, A0 to C8, instead of five octaves.
 - A wheel's zoom bursts lay the score out once, at the zoom they reach, so turning it
   no longer relays the whole engraving once per step.

@@ -176,7 +176,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 
 ## 1.1.1
 
-- [ ] **Translations, reviewed by hand.** Many were machine-made without context, on the desktop
+- [x] **Translations, reviewed by hand.** Many were machine-made without context, on the desktop
   and on Android alike, and some are wrong or comic: in Italian "Metro TOP" (metronome), "Vista
   di terrore" (score view), "Memorie per bar" (beats per bar), a score as "punteggio"; in
   Japanese "ログイン" (log in) for Write and "ニュース" (news) for View; Portuguese words in the
@@ -196,16 +196,25 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   endings* act at once on the bars already selected, and say only "Click a note first" when
   none are. Like the span tools (slurs, hairpins), they should arm on a click, then take the
   note the repeat starts on and the one it ends on.
-- [ ] test homr. let's try using homr/both homr and audiveris on desktop, check accuracy (especially that of marks, not only notes pitchs).
-- ~~[ ](<Captura de tela 2026-12-03 144136.png>) i trie importing this as a png and got ![alt text](<Captura de tela 2026-12-03 144211.png>). the same for ![alt text](<Captura de tela 2026-12-04 033000.png>)~~
-- [ ] ![alt text](image.png) we can expand this a bit in order for it to avoid the <>
-- [ ] zooming in and out are extremely heavy (especially for big pieces)
-- [ ] ![alt text](image-1.png) this is what svg export did
-- [ ] export wav takes a long time but there is no charging bar below
-- [ ] importing a mp3 or wav does nothing?
-- [] maybe make pen color, width and opacity disappear when scribble is not selected
-- [ ] ![alt text](image-3.png) library seed pieces metadata not translated (also seikilos epitaph text)
-- [ ] on android we have the full piano range in the practice page through sliding buttons. lets do the same for desktop
+- [ ] test homr. let's try using homr/both homr and audiveris on desktop, check accuracy (especially that of marks, not only notes pitchs). idea: on desktop, just like the soundfont selection, have the option of toggling the omr effort: quick, moderate, high, ultra. warn that heavier ones may use a lot of cpu/be slow etc. we need to discuss this better.
+  Not started: installing homr (a download of its package and models) waits for a decision.
+- [x] **Slurs are heard, and the tools stand where they belong.** Staccato, staccatissimo and
+  portato already shortened their notes; a slur changed nothing. Its notes now sound on into the
+  next, as legato does, and its last note lets go on time. Legato stands with the Articulations
+  under Marks. Every one of the 120 palette tools was armed in the real window, carried its
+  icon at the pointer and changed the score where it was clicked.
+- [x] **Ledger lines at the pointer.** With a note value armed, the ledger lines the note would
+  stand on where the pointer is are drawn faintly under its icon.
+- [x] **Screenshots and small cut-outs import.** A picture whose staff lines stand under 10
+  pixels apart is drawn again with Lanczos resampling at two sizes and read at both, the reading
+  whose bars add up more often kept: the Chopin prelude of the 1.1.1 report reads 37 of its 48
+  notes right, not 15, the Elgar 57 of 65, not 44, in 15 s, not 40 s; pages of six Mutopia
+  pieces drawn at 96 and 120 DPI, of which none read before, read. The notes before a key
+  signature Audiveris missed take its sharps, and an instruction printed over the music comes
+  in as a text block, not as a title running off the page.
+- [ ] **Words of scanned pictures in other languages.** Only English text-recognition data is
+  shipped, so the Portuguese instruction over the Chopin reads "N50 faca" for "Não faça".
+  Shipping Portuguese, Spanish, French, German and Italian data adds about 60–90 MB.
 
 ## Later
 - **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen
@@ -229,6 +238,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - A tremolo over a run of notes, as against two.
 - LaTeX text blocks on Android: a TeX installation is too large to bundle on a phone.
 - **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
-- A metronome game
+- A rythm mini-game: maybe a new tab on practice page. generates a (few) random bar(s) with random time that needs to be played correctly. Also a sight-reading training mini-game, but this needs to be better discussed.
 - Common method-books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert, ...) offered by the installer.
 - Tutorial videos for the main workflows.

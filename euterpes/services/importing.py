@@ -20,7 +20,7 @@ from pathlib import Path
 
 from euterpes.core import carrier
 from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
-from euterpes.core.importers.scanned import PageLine, tidy
+from euterpes.core.importers.scanned import PageLine, prose, tidy
 from euterpes.core.lilypond import parse
 from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener, Watch
 from euterpes.core.recording import MAX_SECONDS
@@ -102,6 +102,9 @@ class Imported:
     exact: bool = False
     words_unread: bool = False
     """Whether the engine could not read the words on the page, instrument names among them."""
+    words: tuple[str, ...] = ()
+    """Sentences printed above the music, such as an instruction to the player: set as text
+    blocks over the score, as the page has them, not as its title."""
 
 
 def kind_of(path: Path) -> FileKind | None:
@@ -208,13 +211,13 @@ class Importer:
         try:
             found = engine.recognise(path, folder, watch)
             read = read_musicxml(found.read_bytes(), fit_bars=True)
-            score = tidy(read, self._words(path))
+            score, words = prose(tidy(read, self._words(path)))
             text = write_score(score)
         except (RuntimeError, ValueError, OSError) as error:
             raise ImportFailedError(f"{engine.name} could not read {path.name}: {error}") from error
         finally:
             _remove(folder)
-        return Imported((text,), path.stem, words_unread=watch.words_unread)
+        return Imported((text,), path.stem, words_unread=watch.words_unread, words=words)
 
 
 def _remove(folder: Path) -> None:

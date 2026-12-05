@@ -1,6 +1,7 @@
 """The Audiveris adapter, with its program replaced: no engine is run in the tests."""
 
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -160,22 +161,20 @@ def test_an_engine_that_writes_nothing_says_why(monkeypatch, tmp_path, program):
         AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path / "out")
 
 
-def test_a_picture_that_fails_is_drawn_again_before_the_reading_gives_up(
+def test_a_small_picture_is_read_at_two_sizes_and_the_reading_that_adds_up_kept(
     monkeypatch, tmp_path, program
 ):
     out = tmp_path / "out"
     page = tmp_path / "cut.png"
     page.write_bytes(staff_picture_of_test())
-    found = out / "rescue6" / "cut.mxl"
-    calls = run_as(
-        monkeypatch,
-        FakeProcess(["no staff found"], code=1),
-        FakeProcess(["no staff found"], code=1),
-        FakeProcess(makes=[found]),
-    )
-    assert AudiverisEngine(program).recognise(page, out) == found
-    assert calls[1][0][-1].endswith("rescue5.png")
-    assert calls[2][0][-1].endswith("rescue6.png")
+    calls = run_as(monkeypatch, FakeProcess(), FakeProcess())
+    adding_up = {"rescue17": (0.75, 4), "rescue21": (1.0, 4)}
+    monkeypatch.setattr(omr, "_written", lambda folder: [folder / "cut.mxl"])
+    monkeypatch.setattr(omr, "_bars_adding_up", lambda written: adding_up[written.parent.name])
+    found = AudiverisEngine(program).recognise(page, out)
+    assert found == out / "rescue21" / "cut.mxl", "the reading whose bars all add up"
+    assert sorted(Path(call[0][-1]).name for call in calls) == ["rescue17.png", "rescue21.png"]
+    assert len(calls) == 2, "the picture as it is was never tried: no staff would be found"
 
 
 def staff_picture_of_test() -> bytes:

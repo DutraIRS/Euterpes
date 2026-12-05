@@ -101,6 +101,8 @@ class Imports(QObject):
 
     opened = Signal(str, str)
     """Music to open as a new score: its LilyPond text and a name."""
+    words_found = Signal(object)
+    """The sentences printed above the music just opened, to set over it as text blocks."""
     for_library = Signal(str, str, list)
     """Music to add to the library: its LilyPond text, a suggested name, and the pictures
     beside a LilyPond file that its text names."""
@@ -327,6 +329,8 @@ class Imports(QObject):
             self.for_library.emit(text, result.name, self._pictures)
         else:
             self.opened.emit(text, result.name)
+            if result.words:
+                self.words_found.emit(result.words)
 
     def _choose(self, result: Imported) -> str | None:
         """The piece to take from a file that holds several, as the user picks it."""

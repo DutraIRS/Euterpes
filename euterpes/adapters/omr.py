@@ -9,8 +9,10 @@ The pages of a file are read side by side, which about halves the time. Audiveri
 then fails on a page that way; what it saved is given back to it, and it reads the pages left over
 one at a time. If a page still crashes it (it does, on some scans), or a page it cannot
 use keeps it from writing anything, the file is read again a picture to a page: see
-:mod:`euterpes.adapters.omr_pages`. A picture file that fails is drawn again bigger and
-binarised, which reads the small cut-out pictures nothing else can: see
+:mod:`euterpes.adapters.omr_pages`. A picture whose staff lines stand too close for
+Audiveris to find, a screenshot or a cut-out from a book, is drawn again bigger and
+binarised at two sizes, read at both side by side, and the reading whose bars add up more
+often kept; a larger picture that fails is drawn again the same way: see
 :mod:`euterpes.adapters.omr_rescue`.
 """
 
@@ -32,7 +34,8 @@ from pathlib import Path
 
 from euterpes.adapters.omr_pages import PAGE_DPI, PAGE_SCALES, draw_pages, join_pages
 from euterpes.adapters.omr_repair import repaired, repaired_archive
-from euterpes.adapters.omr_rescue import rescues
+from euterpes.adapters.omr_rescue import is_small, rescues
+from euterpes.core.importers.musicxml import bars_adding_up
 from euterpes.core.ports import Watch
 
 log = logging.getLogger(__name__)
@@ -115,7 +118,15 @@ class AudiverisEngine:
         program = self.find()
         if program is None:
             raise RuntimeError("Audiveris is not installed")
-        reading = _Reading(watch or Watch(), self._environment())
+        watch = watch or Watch()
+        picture = page.suffix.lower() != ".pdf"
+        if picture and is_small(page):
+            # Audiveris finds no staff in it as it is: straight to the drawings it can read.
+            found = self._best_rescue(program, page, out_dir, watch)
+            if found is not None:
+                return _with_notes_put_back(found)
+            picture = False  # drawn again already: what is left is to try it as it is
+        reading = _Reading(watch, self._environment())
         code = reading.run(_command(program, page, out_dir, SIDE_BY_SIDE))
         saved = sorted(out_dir.rglob("*.omr"))
         if not _written(out_dir) and saved:
@@ -125,15 +136,12 @@ class AudiverisEngine:
             code = reading.run(_command(program, page, out_dir / "again"))
         written = _written(out_dir)
         if (reading.crashed or not written) and page.suffix.lower() == ".pdf":
-            joined = self._page_by_page(program, page, out_dir / "pages", watch or Watch())
+            joined = self._page_by_page(program, page, out_dir / "pages", watch)
             if joined is not None:
                 return joined
-        if not written and page.suffix.lower() != ".pdf":
-            for rescue in _rescues(page, out_dir):
-                reading.run(_command(program, rescue, out_dir / rescue.stem))
-                written = _written(out_dir)
-                if written:
-                    break
+        if not written and picture:
+            found = self._best_rescue(program, page, out_dir, watch)
+            written = [found] if found is not None else []
         if not written:
             detail = reading.last[-1] if reading.last else ""
             raise RuntimeError(f"Audiveris found no music ({code}) {detail}")
@@ -181,6 +189,44 @@ class AudiverisEngine:
             results = list(pool.map(read_one, sorted(pictures)))
         files = [path for path in results if path is not None]
         return join_pages(files, out_dir / "joined.musicxml") if files else None
+
+    def _best_rescue(self, program: Path, page: Path, out_dir: Path, watch: Watch) -> Path | None:
+        """Read a picture drawn again at each size worth trying, side by side; the best reading.
+
+        Audiveris reads a small picture differently at each size, now missing a dot, now a
+        beam; the reading kept is the one whose bars add up most often, then the one with
+        more bars. Returns None when no drawing could be made or read.
+
+        Raises:
+            RuntimeError: If the reading was stopped.
+        """
+        drawn = _rescues(page, out_dir)
+        if not drawn:
+            return None
+        environment = self._environment()
+        shares = [0.0] * len(drawn)
+
+        def read_one(index: int) -> Path | None:
+            def heard(share: float) -> None:
+                shares[index] = share
+                watch.reached(min(sum(shares) / len(shares), 0.99))
+
+            own = Watch(heard)
+            own.stopped = watch.stopped
+            folder = out_dir / drawn[index].stem
+            try:
+                _Reading(own, environment).run(_command(program, drawn[index], folder))
+            except RuntimeError:
+                if watch.stopped.is_set():
+                    raise
+                return None  # this size failed; the other may not have
+            watch.words_unread = watch.words_unread or own.words_unread
+            found = _written(folder)
+            return found[0] if found else None
+
+        with ThreadPoolExecutor(max_workers=len(drawn)) as pool:
+            found = [path for path in pool.map(read_one, range(len(drawn))) if path is not None]
+        return max(found, key=_bars_adding_up, default=None)
 
     def _environment(self) -> dict[str, str] | None:
         """The program's environment: pointed at the shipped text data, when there is some.
@@ -238,11 +284,20 @@ def _written(out_dir: Path) -> list[Path]:
 
 
 def _rescues(page: Path, out_dir: Path) -> list[Path]:
-    """The picture drawn again at a size Audiveris might read, or nothing at all."""
+    """The picture drawn again at sizes Audiveris might read, or nothing at all."""
     try:
         return rescues(page, out_dir / "rescued")
     except (OSError, ValueError):
         return []
+
+
+def _bars_adding_up(written: Path) -> tuple[float, int]:
+    """How often a reading's bars hold just their bar's worth, and how many bars it has."""
+    try:
+        complete, total = bars_adding_up(written.read_bytes())
+    except (OSError, ValueError):
+        return 0.0, 0
+    return (complete / total if total else 0.0), total
 
 
 class _Reading:

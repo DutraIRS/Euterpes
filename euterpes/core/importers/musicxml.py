@@ -20,7 +20,7 @@ from xml.etree import ElementTree
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_for_name
-from euterpes.core.importers.fit import Grid, fitted, grid
+from euterpes.core.importers.fit import Grid, complete_bars, fitted, grid
 from euterpes.core.importers.notate import pieces
 from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
@@ -135,6 +135,17 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
     for part in root.findall("part"):
         reader.read_part(part)
     return reader.score(header)
+
+
+def bars_adding_up(data: bytes) -> tuple[int, int]:
+    """How many measures of a MusicXML file hold just their bar's worth, and how many it has.
+
+    The file may be plain or compressed (see :func:`euterpes.core.importers.fit.complete_bars`).
+
+    Raises:
+        MusicXmlError: If it is not readable XML.
+    """
+    return complete_bars(_root(data).findall("part"))
 
 
 def _root(data: bytes) -> ElementTree.Element:

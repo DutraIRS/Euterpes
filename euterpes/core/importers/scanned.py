@@ -21,7 +21,7 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 
 from euterpes.core.model import Clef, Event, EventKind, KeyChange, Score, Staff, TempoMark, Voice
-from euterpes.core.pitch import C_MAJOR
+from euterpes.core.pitch import C_MAJOR, Key
 
 GUITARS = ("guitar", "guitare", "gitarre", "gitaar", "chitarra", "guitarra", "violão")
 """What a part for guitar is called on a page."""
@@ -163,6 +163,45 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
     return replace(score, header=tuple(header.items()), staves=staves, tempos=_opening_tempo(score))
 
 
+PROSE_WORDS = 10
+"""A heading of this many words or more is a sentence for the reader, not a title: titles
+such as "Nocturne in E-flat major, Op. 9 No. 2" stay under it."""
+
+_SENTENCE_END = (".", "!", "?", ":", ";")
+
+
+def prose(score: Score) -> tuple[Score, tuple[str, ...]]:
+    """The score without the sentences an engine took for its titles, and those sentences.
+
+    A page cut from a method book often opens with an instruction to the player, two lines
+    long, which an engine gives as a title and a subtitle that run off the sheet. They are
+    words to set above the music as they stand on the page, as a text block. A subtitle that
+    goes on with the sentence of the title goes with it; a title of a few words stays one.
+    """
+    header = dict(score.header)
+    title, subtitle = header.get("title", ""), header.get("subtitle", "")
+    found: list[str] = []
+    if _is_prose(title):
+        del header["title"]
+        found.append(title)
+        goes_on = subtitle[:1].islower() and not title.rstrip().endswith(_SENTENCE_END)
+        if subtitle and (goes_on or _is_prose(subtitle)):
+            del header["subtitle"]
+            found[-1] = f"{title} {subtitle}" if goes_on else found[-1]
+            if not goes_on:
+                found.append(subtitle)
+    elif _is_prose(subtitle):
+        del header["subtitle"]
+        found.append(subtitle)
+    if not found:
+        return score, ()
+    return replace(score, header=tuple(header.items())), tuple(found)
+
+
+def _is_prose(line: str) -> bool:
+    return sum(1 for word in line.split() if any(map(str.isalpha, word))) >= PROSE_WORDS
+
+
 def _opening_keys(staves: tuple[Staff, ...]) -> tuple[Staff, ...]:
     """The staves with a key an engine missed at the start put back.
 
@@ -180,8 +219,32 @@ def _opening_key(staff: Staff) -> Staff:
         and staff.keys[0].key == C_MAJOR
         and staff.keys[1].position > 0
     ):
-        return replace(staff, keys=(KeyChange(Fraction(0), staff.keys[1].key),))
+        late = staff.keys[1]
+        voices = tuple(_in_key(voice, late.key, late.position) for voice in staff.voices)
+        return replace(staff, keys=(KeyChange(Fraction(0), late.key),), voices=voices)
     return staff
+
+
+def _in_key(voice: Voice, key: Key, until: Fraction) -> Voice:
+    """The voice with the notes before ``until`` raised or lowered as the key says.
+
+    The engine read those notes in C major: an F it saw no sign before is F natural to it, but
+    under the key it missed, it is the F sharp the page means. A note that carries a sign of
+    its own was read with it and keeps it.
+    """
+
+    def keyed(event: Event) -> Event:
+        if event.onset >= until or not event.notes:
+            return event
+        notes = tuple(
+            replace(note, pitch=replace(note.pitch, alter=key.alteration(note.pitch.step)))
+            if note.pitch.alter == 0
+            else note
+            for note in event.notes
+        )
+        return replace(event, notes=notes)
+
+    return replace(voice, events=tuple(map(keyed, voice.events)))
 
 
 def _opening_tempo(score: Score) -> tuple[TempoMark, ...]:
