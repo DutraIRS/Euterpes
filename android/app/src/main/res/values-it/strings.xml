@@ -70,7 +70,7 @@
     <string name="export_mp3">Esporta come MP3…</string>
     <string name="export_musicxml">Esporta come MusicXML…</string>
     <string name="export_lilypond">Salva una copia come LilyPond…</string>
-    <string name="still_exporting">Ancora in scrittura dell\'ultima esportazione: attendi.</string>
+    <string name="still_exporting">Generazione dell\'ultima esportazione ancora in corso: attendi.</string>
     <string name="rendering">Generazione del suono: può richiedere qualche secondo…</string>
     <string name="not_written">Non è stato possibile scrivere il file</string>
 
@@ -132,7 +132,7 @@
     <!-- The metronome -->
     <string name="per_minute">%1$d al minuto</string>
     <string name="beats_per_bar">Battiti per battuta</string>
-    <string name="accent_first">Accenta il primo battito</string>
+    <string name="accent_first">Accentua il primo battito</string>
     <string name="tap">Tocca</string>
     <string name="start">Avvia</string>
     <string name="stop_short">Ferma</string>
@@ -140,8 +140,8 @@
     <string name="beat_view_hint">Tocca la vista, o Avvia, per avviare e fermare; imposta il tempo con il cursore o con Tocca.</string>
     <string name="show_beat">Vista</string>
     <string name="view_pendulum">Pendolo</string>
-    <string name="view_bar">Barra di battiti</string>
-    <string name="view_ball">Palla oscillante</string>
+    <string name="view_bar">Barra dei battiti</string>
+    <string name="view_ball">Sfera oscillante</string>
     <string name="view_circle">Cerchio</string>
 
     <string name="count_in">Conteggio prima dell\'avvio della partitura:</string>
@@ -158,8 +158,8 @@
     <string name="listen">Ascolta</string>
     <string name="a4">A4 =</string>
     <string name="hz">%1$.1f Hz</string>
-    <string name="long_tone">Lungo tono</string>
-    <string name="stop_tone">Ferma tono</string>
+    <string name="long_tone">Nota tenuta</string>
+    <string name="stop_tone">Ferma il tono</string>
     <string name="strike">Pizzica</string>
     <string name="any_note">Qualsiasi nota</string>
     <string name="guitar">Chitarra</string>
@@ -188,7 +188,7 @@
     <string name="tuner_private">Il suono viene analizzato su questo dispositivo mentre l\'accordatore ascolta, e non viene mai conservato.</string>
     <string name="stop_listening">Ferma l\'ascolto</string>
     <string name="mic_on">Microfono attivo: tocca per disattivare</string>
-    <string name="mic_muted">Microfono disattivato: tocca per consentire</string>
+    <string name="mic_muted">Microfono disattivato: tocca per consentire l\'ascolto</string>
     <string name="mic_muted_first">Il microfono è disattivato: tocca il microfono nella barra per consentirlo</string>
     <string name="mic_refused">Euterpes non può usare il microfono: consentilo nelle impostazioni di Android per ascoltare.</string>
     <string name="mic_failed">Non è stato possibile aprire il microfono</string>
@@ -314,7 +314,7 @@
     <string name="sound">Suono</string>
     <string name="picture_delay">Immagine in ritardo sul suono</string>
     <string name="picture_delay_ms">%1$d ms</string>
-    <string name="picture_delay_hint">Se le note o i clic si sentono dopo il passaggio di cursore o pendolo, alzalo finché si incontrano: avvia il metronomo e guarda il suo pendolo nella barra sotto, mentre lo muovi.</string>
+    <string name="picture_delay_hint">Se le note o i clic si sentono dopo il passaggio del cursore o del pendolo, alzalo finché si incontrano: avvia il metronomo e guarda il suo pendolo nella barra sotto, mentre lo muovi.</string>
     <string name="try_metronome">Avvia il metronomo per provarlo</string>
     <string name="stop_trying">Ferma il metronomo</string>
     <string name="donate_why">Scrivi, ascolta ed esercitati con la musica. Libero e di pubblico dominio (Unlicense). La tua musica resta su questo dispositivo.</string>
@@ -389,7 +389,7 @@
     <string name="open_last_hint">Altrimenti l\'app si apre sull\'Epitaffio di Seikilos, la sua partitura d\'apertura.</string>
     <string name="exporting_title">Esportazione</string>
     <string name="export_keep_copy">Conserva una copia della partitura dentro i file esportati</string>
-    <string name="export_keep_copy_hint">Un\'immagine, un file MIDI, MusicXML o audio porta con sé il testo della partitura, ma non le annotazioni, a meno che un altro programma lo modifichi. Un PDF fatto qui non porta nessuna copia.</string>
+    <string name="export_keep_copy_hint">Un\'immagine, un file MIDI, MusicXML o audio porta con sé il testo della partitura, ma non le annotazioni, a meno che un altro programma non lo modifichi. Un PDF fatto qui non porta nessuna copia.</string>
     <string name="export_say_losses">Di\' cosa un formato non può contenere prima di esportarlo</string>
     <string name="loses_title">%1$s non può contenere tutto di questa partitura. Perde:</string>
     <string name="loses_but_kept">Euterpes conserva una copia della tua partitura dentro il file, quindi riaprendolo qui ritrovi tutto, a meno che un altro programma lo modifichi.</string>
