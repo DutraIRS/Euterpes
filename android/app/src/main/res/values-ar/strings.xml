@@ -95,7 +95,7 @@
     <string name="library_hint">اضغط مطولًا لإنشاء الفئات والقطع أو إعادة تسميتها أو نقلها أو حذفها. انقر نقرتين على قطعة لفتحها.</string>
     <string name="library_search">ابحث بالعنوان أو المؤلف أو الرقم أو المجلد</string>
     <string name="clear_search">امسح البحث</string>
-    <string name="library_nothing_found">لا شيء.</string>
+    <string name="library_nothing_found">لم يُعثر على شيء.</string>
     <string name="add_a_piece">أضف قطعة</string>
     <string name="new_category">فئة جديدة</string>
     <string name="rename_category">أعد تسمية الفئة…</string>
@@ -107,7 +107,7 @@
     <string name="rename_category_title">إعادة تسمية الفئة</string>
     <string name="rename_piece_title">إعادة تسمية القطعة</string>
     <string name="remove_piece_title">حذف القطعة</string>
-    <string name="remove_piece_sure">احذف %1$s بمجلده وكل ملف فيه؟ لا يمكن التراجع عن هذا.</string>
+    <string name="remove_piece_sure">أتحذف %1$s بمجلده وكل ملف فيه؟ لا يمكن التراجع عن هذا.</string>
     <string name="remove">احذف</string>
     <string name="name">الاسم</string>
     <string name="move_title">انقل %1$s</string>
@@ -140,7 +140,7 @@
     <string name="beat_view_hint">انقر العرض أو «ابدأ» لتشغيله وإيقافه؛ واضبط الإيقاع بالمنزلق أو بزر النقر.</string>
     <string name="show_beat">العرض</string>
     <string name="view_pendulum">النواس</string>
-    <string name="view_bar">مازورة النبضات</string>
+    <string name="view_bar">شريط النبضات</string>
     <string name="view_ball">الكرة المتأرجحة</string>
     <string name="view_circle">الدائرة</string>
 
@@ -160,7 +160,7 @@
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">نبرة طويلة</string>
     <string name="stop_tone">أوقف النبرة</string>
-    <string name="strike">اطرق</string>
+    <string name="strike">اضرب</string>
     <string name="any_note">أي نوتة</string>
     <string name="guitar">غيتار</string>
     <string name="bass">غيتار الباس</string>
@@ -252,7 +252,7 @@
     <string name="delay_ms">تأخير الإدخال: %1$d ms</string>
     <string name="midi_failed">تعذّر فتح %1$s</string>
     <string name="calibration_title">قِس تأخير الإدخال</string>
-    <string name="calibration_tap">انقر على وقت النقرات: الوسادة أو مفتاح أو لوحة مفاتيحك. المعدود: %1$d</string>
+    <string name="calibration_tap">انقر على النبض مع النقرات: الوسادة أو مفتاح أو لوحة المفاتيح. العدد: %1$d</string>
     <string name="calibration_found">تأخير الإدخال: %1$d ms. ضُبط للتدريب.</string>
     <string name="calibration_too_few">لم تُحصَ نقرات كافية.</string>
     <string name="try_again">حاول مرة أخرى</string>
@@ -314,7 +314,7 @@
     <string name="sound">الصوت</string>
     <string name="picture_delay">الصورة خلف الصوت</string>
     <string name="picture_delay_ms">%1$d ms</string>
-    <string name="picture_delay_hint">إذا سُمعت النوتات أو النقرات بعد مرور المؤشر أو النواس عليها، ارفعه حتى يلتقيا: شغّل المترونوم وراقب نواسه في المازورة أسفل الشاشة أثناء تحريكه.</string>
+    <string name="picture_delay_hint">إذا سُمعت النوتات أو النقرات بعد مرور المؤشر أو النواس عليها، ارفع القيمة حتى يلتقيا: شغّل المترونوم وراقب نواسه في المازورة أسفل الشاشة أثناء تحريكه.</string>
     <string name="try_metronome">شغّل المترونوم لتجربته</string>
     <string name="stop_trying">أوقف المترونوم</string>
     <string name="donate_why">اكتب الموسيقى واسمعها وتدرّب عليها. مجاني ومتاح للعموم (Unlicense). موسيقاك تبقى على هذا الجهاز.</string>
@@ -370,7 +370,7 @@
     <string name="faster_by_each">التسارع في كل جولة</string>
     <string name="timing">التوقيت</string>
     <string name="input_delay">تأخير الإدخال عند التدريب</string>
-    <string name="input_delay_hint">ارفعه إذا عُدّت النوتات المفرودة في وقتها متأخرة.</string>
+    <string name="input_delay_hint">ارفعه إذا عُدّت النوتات المضبوطة متأخرة.</string>
     <string name="effects_title">المؤثرات والمؤشر</string>
     <string name="silence_all">أكتم صوت البرنامج كله</string>
     <string name="keep_mic_closed">أبقِ الميكروفون مغلقًا مهما طُلب ذلك</string>
@@ -386,7 +386,7 @@
     <string name="note_names_hint">كيف تُسمّى النوتات على الشاشة. نص المدونة يحتفظ بأسماء LilyPond.</string>
     <string name="starting_up">عند بدء التشغيل</string>
     <string name="open_last">افتح القطعة التي كانت مفتوحة آخر مرة</string>
-    <string name="open_last_hint">وإلا يفتح التطبيق على «رثاء سيزيكلس»، مدونته الافتتاحية.</string>
+    <string name="open_last_hint">وإلا يفتح التطبيق على «نقش سيكيلوس»، مدونته الافتتاحية.</string>
     <string name="exporting_title">التصدير</string>
     <string name="export_keep_copy">احتفظ بنسخة من المدونة داخل الملفات المُصدَّرة</string>
     <string name="export_keep_copy_hint">ملف الصورة أو MIDI أو MusicXML أو الصوت يحمل نص المدونة لكنه لا يحمل التعليقات، ما لم يغيّره برنامج آخر. أما PDF المصنوع هنا فلا يحمل نسخة.</string>
