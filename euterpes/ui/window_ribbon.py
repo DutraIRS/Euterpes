@@ -21,13 +21,16 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QColorDialog,
     QDoubleSpinBox,
+    QHBoxLayout,
     QLabel,
     QMenu,
     QSpinBox,
     QToolButton,
+    QVBoxLayout,
     QWidget,
 )
 
+from euterpes import settings
 from euterpes.i18n import _
 from euterpes.ui import icons
 from euterpes.ui.editor import LilyPondEditor
@@ -113,6 +116,7 @@ class WindowRibbon:
         ribbon: The ribbon itself.
         buttons: Every tool button with the name of its icon.
         show_buttons: The View tab's three ways to show the score, by key.
+        layout_buttons: The Pages group's two toggles, by their setting.
         page_group: The group of page arrows, shown in page mode only.
         page_label: Which page of how many.
         text_group: The View tab's Text group, put away on the Practice page.
@@ -123,6 +127,7 @@ class WindowRibbon:
         self._parts = parts
         self.buttons: list[tuple[QToolButton, str]] = []
         self.show_buttons: dict[str, QToolButton] = {}
+        self.layout_buttons: dict[str, QToolButton] = {}
         self.page_label = QLabel()
         self.ribbon = Ribbon()
         pages = {
@@ -150,7 +155,7 @@ class WindowRibbon:
         self.pen_opacity.setFixedWidth(pen_width)
 
     def _quick_tools(self) -> None:
-        """New, Open, Save, Undo and Redo after the tabs; Import, Record and Export far right."""
+        """New, Open, Save, Undo and Redo at the far left, before the tabs; Import and kin right."""
         window = self._window
         editor = self._parts.editor
         undo_key = QKeySequence(QKeySequence.StandardKey.Undo).toString()
@@ -328,7 +333,7 @@ class WindowRibbon:
                     "latex",
                     _("LaTeX block"),
                     lambda: window.arm_annotation("latex"),
-                    _("Place a LaTeX text block; requires pdflatex"),
+                    _("Place a LaTeX text block"),
                 ),
             ),
             (
@@ -371,8 +376,9 @@ class WindowRibbon:
         def show_annotation_mode(mode: str | None) -> None:
             for key, button in annotation_buttons:
                 button.setChecked(mode == key)
+            # The pen's settings stand only while the pen itself is armed.
             for control in controls:
-                control.setEnabled(mode == "ink")
+                control.setVisible(mode == "ink")
 
         self._parts.view.annotation_mode_changed.connect(show_annotation_mode)
         show_annotation_mode(None)
@@ -549,8 +555,41 @@ class WindowRibbon:
             "forward", "", lambda: view.turn_page(1), _("The next page (Ctrl+Right)")
         )
         self.page_label.setProperty("role", "caption")
+        arrows = QHBoxLayout()
+        arrows.setContentsMargins(0, 0, 0, 0)
         for widget in (back, self.page_label, forward):
-            self.page_group.add_widget(widget)
+            arrows.addWidget(widget)
+        for key, text, tip, setting in (
+            (
+                "two_pages",
+                _("Two pages"),
+                _("Show two pages side by side, as a book's spread"),
+                settings.SCORE_TWO_PAGES,
+            ),
+            (
+                "landscape",
+                _("Horizontal"),
+                _("Turn the pages sideways, to landscape"),
+                settings.SCORE_PAPER_LANDSCAPE,
+            ),
+        ):
+            toggle = self._tool(
+                key, text, lambda _c=False, s=setting: window.display.toggle_page_layout(s), tip
+            )
+            toggle.setCheckable(True)
+            toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            self.layout_buttons[setting] = toggle
+        options = QHBoxLayout()
+        options.setContentsMargins(0, 0, 0, 0)
+        for toggle in self.layout_buttons.values():
+            options.addWidget(toggle)
+        stack = QWidget()
+        column = QVBoxLayout(stack)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(1)
+        column.addLayout(arrows)
+        column.addLayout(options)
+        self.page_group.add_widget(stack)
         text = page.add_group(_("Text"))
         self.text_group = text  # put away on the Practice page, where the text cannot show
         text.add_large(

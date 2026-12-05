@@ -14,19 +14,20 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from PySide6.QtCore import QMarginsF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QFont, QImage, QPageLayout, QPainter, QPdfWriter
+from PySide6.QtCore import QMarginsF, QRect, QRectF, QSize
+from PySide6.QtGui import QImage, QPageLayout, QPainter, QPdfWriter
 from PySide6.QtSvg import QSvgGenerator
 
 from euterpes import APP_NAME
 from euterpes.core.annotations import Annotation
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
 from euterpes.core.model import Score
-from euterpes.ui import annotation_painter
-from euterpes.ui.papers import FIT, STAFF_SPACE_MM, Paper, by_key
+from euterpes.core.page_scale import PageLayoutError, fit_page_layout, staff_space_mm
+from euterpes.ui import annotation_painter, page_dress
+from euterpes.ui.papers import FIT, Paper, by_key
+from euterpes.ui.papers import STAFF_SPACE_MM as STAFF_SPACE_MM
 from euterpes.ui.score_painter import (
     PRINT,
-    TEXT_FAMILY,
     ScorePainter,
     page_breaks,
     picture_ratio,
@@ -35,10 +36,8 @@ from euterpes.ui.score_painter import (
 
 PDF_DPI = 300
 MARGIN_MM = 20.0
-PAGE_ROOM = 4.0
-"""Staff spaces kept free at the foot of a page, for its number."""
 """The blank rim of a printed page, unless another is chosen."""
-LINE_SPACE = 8.0
+LINE_SPACE = 6.0
 """The free room between two lines of music, in staff spaces, unless another is chosen."""
 STAFF_SPACE = 7.0
 """The free room between two staves of a line, in staff spaces, unless another is chosen."""
@@ -59,12 +58,15 @@ class Look:
         title_gaps: The room under the title and above the composer, in staff spaces.
         seconds_at: Seconds at each written position, to space the notes by time (the cursor
             then moves at one speed); None to space them as an engraver does.
+        page_scale: Physical staff size as a percentage of the adaptive default.
     """
 
     line_space: float = LINE_SPACE
     staff_space: float = STAFF_SPACE
     title_gaps: tuple[float, float] = (1.2, 0.6)
     seconds_at: Callable[[Fraction], float] | None = None
+    page_scale: int = 100
+    abbreviate_instrument_names: bool = False
 
 
 USUAL = Look()
@@ -78,12 +80,26 @@ def _layout(score: Score, width: float, look: Look) -> Layout:
         spacing=spacing,
         system_distance=look.line_space,
         staff_distance=look.staff_space,
+        abbreviate_instrument_names=look.abbreviate_instrument_names,
         title_gap=look.title_gaps[0],
         subtitle_gap=look.title_gaps[1],
         picture_ratio=picture_ratio,
         text_width=text_width,
     )
     return layout_score(score, options, look.seconds_at)
+
+
+def _page_layout(
+    score: Score, paper: Paper, margin_mm: float, look: Look, existing: Layout | None
+) -> tuple[float, Layout]:
+    width_mm, height_mm = paper.size_mm()
+
+    def layout_at(scale: float) -> Layout:
+        if existing is not None:
+            return existing
+        return _layout(score, max((width_mm - 2 * margin_mm) / scale, 20.0), look)
+
+    return fit_page_layout(staff_space_mm(score, look.page_scale), height_mm, margin_mm, layout_at)
 
 
 def export_pdf(
@@ -110,6 +126,12 @@ def export_pdf(
     chosen = by_key(paper) if isinstance(paper, str) else paper
     if chosen is None or chosen is FIT:
         chosen = by_key("A4")
+    assert chosen is not None
+    supplied_layout = layout is not None
+    try:
+        space_mm, layout = _page_layout(score, chosen, margin_mm, look, layout)
+    except PageLayoutError as error:
+        raise OSError(str(error)) from error
     writer = QPdfWriter(str(path))
     writer.setResolution(PDF_DPI)
     writer.setPageSize(chosen.page_size())
@@ -117,18 +139,23 @@ def export_pdf(
     writer.setTitle(score.title or path.stem)
     writer.setCreator(APP_NAME)
     area = writer.pageLayout().paintRectPixels(PDF_DPI)
-    zoom = STAFF_SPACE_MM / 25.4 * PDF_DPI
-    width = area.width() / zoom - 6.0
-    layout = layout or _layout(score, width, look)
+    paper_width, paper_height_mm = chosen.size_mm()
+    zoom = space_mm / 25.4 * PDF_DPI
+    width = (paper_width - 2 * margin_mm) / space_mm
     right = annotation_right if annotation_right is not None else layout.width
     extent = _extent(layout, annotations, right)
-    zoom = min(zoom, area.width() / extent.width())
-    # A system never splits, so one taller than the page would run off it and under its number:
-    # a score of many staves is drawn smaller, until its tallest line fits with room to spare.
-    tallest = max((system.bottom - system.top for system in layout.systems), default=0.0)
-    zoom = min(zoom, area.height() / (tallest + PAGE_ROOM + 2.0))
-    page_height = area.height() / zoom - PAGE_ROOM
+    page_layout = (
+        abs(layout.options_width - width) < 0.02
+        and extent.left() >= 0
+        and extent.right() <= layout.width + 0.02
+    )
+    if (supplied_layout or annotations) and not page_layout:
+        zoom = min(zoom, area.width() / extent.width())
+    page_height = (paper_height_mm - 2 * margin_mm) / space_mm
+    if zoom < space_mm / 25.4 * PDF_DPI:
+        page_height = area.height() / zoom
     pages = page_breaks(layout, page_height)
+    dress = page_dress.current(score)
     painter = QPainter()
     if not painter.begin(writer):
         raise OSError(f"cannot write {path}")
@@ -138,7 +165,8 @@ def export_pdf(
             writer.newPage()
         top = min(0.0, extent.top()) if number == 1 else systems[0].top - 1.0
         painter.save()
-        painter.translate(-extent.left() * zoom, -top * zoom)
+        left = (layout.width - width) / 2 if page_layout else extent.left()
+        painter.translate(-left * zoom, -top * zoom)
         music.paint(painter, layout, zoom, PRINT, systems, header=number == 1)
         next_top = pages[number][0].top - 1.0 if number < len(pages) else float("inf")
         for item in annotations:
@@ -149,22 +177,14 @@ def export_pdf(
             ):
                 annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
         painter.restore()
-        if number > 1:
-            _page_number(painter, number, area.width(), area.height())
+        # The page number, header and footer stand in the margins, outside the music's area.
+        rim = margin_mm / 25.4 * PDF_DPI
+        sheet = QRectF(-rim, -rim, area.width() + 2 * rim, area.height() + 2 * rim)
+        page_dress.paint(
+            painter, sheet, rim, dress, number - 1, len(pages), PDF_DPI / 72, PRINT.ink
+        )
     painter.end()
     return len(pages)
-
-
-def _page_number(painter: QPainter, number: int, width: float, height: float) -> None:
-    font = QFont(TEXT_FAMILY)
-    font.setPixelSize(round(PDF_DPI * 9 / 72))
-    painter.setFont(font)
-    painter.setPen(PRINT.ink)
-    painter.drawText(
-        QRectF(0, height - font.pixelSize() * 1.5, width, font.pixelSize() * 1.5),
-        Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom,
-        str(number),
-    )
 
 
 def _extent(layout: Layout, annotations: tuple[Annotation, ...], right: float) -> QRectF:
@@ -207,7 +227,7 @@ def export_svg(
         raise OSError(f"cannot write {path}")
     painter.fillRect(QRectF(0, 0, size.width(), size.height()), PRINT.paper)
     painter.translate(-extent.left() * SVG_ZOOM, -extent.top() * SVG_ZOOM)
-    ScorePainter(music_font).paint(painter, layout, SVG_ZOOM, PRINT)
+    ScorePainter(music_font, as_paths=True).paint(painter, layout, SVG_ZOOM, PRINT)
     for item in annotations:
         annotation_painter.paint(painter, item, SVG_ZOOM, PRINT.ink, right=right)
     painter.end()

@@ -321,12 +321,12 @@ def _library_setting() -> str:
 
 def importer() -> Importer:
     """An importer with every engine of this computer: recognition, PDF copies, recordings."""
-    from euterpes.adapters.omr import AudiverisEngine
+    from euterpes.adapters.omr import HomrEngine
     from euterpes.adapters.pdf_pages import PdfiumAttachments
     from euterpes.adapters.sound_files import SoundFiles
     from euterpes.paths import engines_dir
 
-    engine = AudiverisEngine(shipped=engines_dir())
+    engine = HomrEngine(shipped=engines_dir())
     return Importer(engine, PdfiumAttachments(), SoundFiles())
 
 

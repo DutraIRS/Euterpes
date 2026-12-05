@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
 from euterpes import APP_NAME, settings
@@ -68,7 +68,13 @@ def export_paper() -> papers.Paper | None:
     )
 
 
-def render_audio(kind: str, score: Score, path: Path, encoder: Mp3Encoder | None) -> None:
+def render_audio(
+    kind: str,
+    score: Score,
+    path: Path,
+    encoder: Mp3Encoder | None,
+    progress: Callable[[float], None] | None = None,
+) -> None:
     """Render a score's performance with the chosen sound and write it as WAV or MP3.
 
     The file is written only once the whole performance is ready.
@@ -79,7 +85,7 @@ def render_audio(kind: str, score: Score, path: Path, encoder: Mp3Encoder | None
     """
     if kind == "mp3" and (encoder is None or not encoder.available()):
         raise RuntimeError(MP3_MISSING)
-    samples = render_score(score, SAMPLE_RATE, soundfonts.render_factory())
+    samples = render_score(score, SAMPLE_RATE, soundfonts.render_factory(), progress=progress)
     if kind == "wav":
         write_wav(path, samples, SAMPLE_RATE)
     else:
@@ -109,6 +115,9 @@ class Exported:
 
 class ExportController(QObject):
     """Writes the open score out in every format the program exports."""
+
+    share = Signal(float)
+    """How much of an audio export is rendered, from 0 to 1; 1.0 when it is done."""
 
     def __init__(
         self,
@@ -154,8 +163,8 @@ class ExportController(QObject):
             ),
             "midi": _midi,
             "musicxml": _musicxml,
-            "wav": lambda path, it: render_audio("wav", it.score, path, self._mp3),
-            "mp3": lambda path, it: render_audio("mp3", it.score, path, self._mp3),
+            "wav": lambda path, it: render_audio("wav", it.score, path, self._mp3, self.share.emit),
+            "mp3": lambda path, it: render_audio("mp3", it.score, path, self._mp3, self.share.emit),
         }
 
     def ask(self, kind: str, folder: str) -> None:
@@ -206,6 +215,7 @@ class ExportController(QObject):
 
         def done(result: object) -> None:
             self.rendering = False
+            self.share.emit(1.0)
             if isinstance(result, Exception):
                 self._failed(path, result)
                 return
@@ -218,6 +228,8 @@ class ExportController(QObject):
             settings.get(settings.SCORE_LINE_SPACE),
             settings.get(settings.SCORE_STAFF_SPACE),
             title_gaps(),
+            page_scale=settings.get(settings.SCORE_PAGE_SCALE),
+            abbreviate_instrument_names=settings.get(settings.SCORE_ABBREVIATE_INSTRUMENTS),
         )
         margin = settings.get(settings.SCORE_MARGIN)
         export_pdf(

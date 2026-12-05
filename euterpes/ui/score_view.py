@@ -37,6 +37,7 @@ from PySide6.QtGui import (
     QMouseEvent,
     QPainter,
     QPaintEvent,
+    QPen,
     QPixmap,
     QResizeEvent,
     QWheelEvent,
@@ -45,9 +46,7 @@ from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QSizePolicy, QS
 
 from euterpes import settings
 from euterpes.core import note_colours
-from euterpes.core.annotations import Annotation, anchored, positioned
 from euterpes.core.engraving import (
-    Anchor,
     CursorPlace,
     Layout,
     LayoutOptions,
@@ -61,10 +60,24 @@ from euterpes.core.engraving import (
 )
 from euterpes.core.instruments import unplayable_notes
 from euterpes.core.model import Score
+from euterpes.core.page_scale import (
+    DEFAULT_SPACE_MM,
+    PageLayoutError,
+    fit_page_layout,
+    staff_space_mm,
+)
 from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
-from euterpes.ui import annotation_painter, bar_handles, score_overlays, score_panes, theme
+from euterpes.ui import (
+    bar_handles,
+    page_dress,
+    score_geometry,
+    score_overlays,
+    score_panes,
+    theme,
+)
 from euterpes.ui.practice_display import PracticeDisplay
+from euterpes.ui.score_annotations import ScoreAnnotations
 from euterpes.ui.score_drag import NoteDrag, drag_target
 from euterpes.ui.score_keys import key_command, page_step
 from euterpes.ui.score_painter import Colours, ScorePainter, Shake, picture_ratio, text_width
@@ -82,7 +95,7 @@ FIT_MARGIN_SPACES = 2.5
 FIT_MARGIN_SHARE = 0.06
 """The most a sheet that fits the window gives its rim: this share of its width."""
 
-STAFF_SPACE_MM = 1.75
+STAFF_SPACE_MM = DEFAULT_SPACE_MM
 """A staff space on paper, as the printed page has it: the page margin's unit."""
 
 REVEAL_MARGIN = 24
@@ -107,15 +120,7 @@ def load_music_font() -> str:
     return families[0] if families else "Bravura"
 
 
-def _holds(words: Text, x: float, y: float) -> bool:
-    """Whether a point of the layout is on a line of words, whose width is estimated."""
-    width = len(words.text) * 0.52 * words.size
-    shift = {Anchor.CENTRE: width / 2, Anchor.RIGHT: width}.get(words.anchor, 0.0)
-    left = words.x - shift
-    return left <= x <= left + width and words.y - words.size <= y <= words.y + 0.4
-
-
-class ScoreView(QWidget):
+class ScoreView(ScoreAnnotations):
     """Shows a score as the engraver lays it out, at a zoom, with the cursor and marks."""
 
     note_clicked = Signal(int)
@@ -149,14 +154,11 @@ class ScoreView(QWidget):
     bar_dragged = Signal(int, int, int)
     """A bar was dragged with a Bar tool: its index, where it was let go, and the staff."""
     page_changed = Signal()
+    physical_scale_changed = Signal()
     titles_requested = Signal()
     chord_double_clicked = Signal(int)
     """The titles at the head of the score were double-clicked: change them."""
     """Page mode turned to another page, or the pages were laid out again."""
-    annotations_changed = Signal(list)
-    annotation_text_requested = Signal(object)
-    annotation_mode_changed = Signal(object)
-
     FOLLOW_LEAD_SPACES = 5.0
     """The least room between the held signs and the cursor in follow mode, in staff spaces."""
 
@@ -169,6 +171,7 @@ class ScoreView(QWidget):
         self._score: Score | None = None
         self._seconds_at: Callable[[Fraction], float] | None = None
         self._layout: Layout | None = None
+        self._layout_error: str | None = None
         self._zoom = 9.0
         self._spacing = Spacing.ENGRAVED
         self._watched: QWidget | None = None
@@ -193,11 +196,17 @@ class ScoreView(QWidget):
         self._pages: list[list[System]] = []
         self._page_width = 0.0
         self._page_height = 0.0
+        self._page_space_mm = STAFF_SPACE_MM
+        self._dress: page_dress.PageDress | None = None
+        self._together = 1
+        """How many sheets stand side by side in page mode: two make a book's spread."""
         self._follow = False
         self._x_shift = 0.0
         self._margin_mm = 20.0
-        self._line_space = 8.0
+        self._page_scale = 100
+        self._line_space = 6.0
         self._staff_space = 7.0
+        self._abbreviate_instruments = False
         self._title_gaps = (1.2, 0.6)
         self._pinned: tuple[tuple[Primitive, ...], float] = ((), 0.0)
         self._pinned_bar: int | None = None
@@ -219,68 +228,6 @@ class ScoreView(QWidget):
         """The notes their staff's instrument cannot play, drawn in the colour of a mistake."""
         self._hover: frozenset[int] = frozenset()
         self._loop: tuple[Fraction, Fraction] | None = None
-        self._annotations: list[Annotation] = []
-        self._annotation_mode: str | None = None
-        self._annotation_points: list[tuple[float, float]] = []
-        self._annotation_pane = 0
-        self._annotation_drag: tuple[int, tuple[float, float], Annotation] | None = None
-        self._annotation_selected: int | None = None
-        self._pen_colour = "#202020"
-        self._pen_width = 0.2
-        self._pen_opacity = 1.0
-
-    def set_annotations(self, annotations: list[Annotation]) -> None:
-        """Show the session's annotations over the score."""
-        self._annotations = list(annotations)
-        self._annotation_selected = None
-        self.update()
-
-    def set_annotation_mode(self, mode: str | None) -> None:
-        """Arm freehand, text or selection mode, or disarm annotations."""
-        if mode not in (None, "ink", "text", "latex", "select"):
-            raise ValueError(f"unknown annotation mode: {mode!r}")
-        self._annotation_mode = mode
-        self._annotation_points = []
-        self._annotation_drag = None
-        self._annotation_selected = None
-        self.update()
-        self.annotation_mode_changed.emit(mode)
-
-    def set_annotation_pen(self, colour: str, width: float, opacity: float) -> None:
-        """Set the colour, staff-space width and opacity for new freehand strokes."""
-        self._pen_colour, self._pen_width, self._pen_opacity = colour, width, opacity
-
-    def add_text_annotation(
-        self,
-        point: tuple[float, float],
-        text: str,
-        pane: int = 0,
-        kind: str = "text",
-        image: str = "",
-    ) -> None:
-        """Add a text annotation after its words have been entered."""
-        if not text.strip():
-            return
-        number = max((item.number for item in self._annotations), default=-1) + 1
-        item = Annotation(number, kind, (point,), text, pane, image)
-        if self._layout is not None:
-            item = anchored(item, self._layout)
-        self._annotations.append(item)
-        self._annotation_selected = number
-        self.annotations_changed.emit(list(self._annotations))
-        self.update()
-
-    def edit_text_annotation(self, number: int, text: str, image: str = "") -> None:
-        """Replace or remove a selected text annotation."""
-        if not text.strip():
-            self._annotations = [item for item in self._annotations if item.number != number]
-        else:
-            self._annotations = [
-                replace(item, text=text, image=image) if item.number == number else item
-                for item in self._annotations
-            ]
-        self.annotations_changed.emit(list(self._annotations))
-        self.update()
 
     def _init_mouse(self) -> None:
         """What the mouse is in the middle of doing."""
@@ -319,6 +266,7 @@ class ScoreView(QWidget):
     def set_score(self, score: Score, seconds_at: Callable[[Fraction], float]) -> None:
         """Show a score. ``seconds_at`` gives seconds of written positions, for constant speed."""
         self._score = score
+        self._dress = None
         self._seconds_at = seconds_at
         self.practice.set_score(score, seconds_at)
         self._pinned_bar = None
@@ -368,7 +316,7 @@ class ScoreView(QWidget):
 
     def set_zoom(self, zoom: float) -> None:
         """Change the size of the score: pixels per staff space."""
-        self._zoom = min(max(zoom, 4.0), 24.0)
+        self._zoom = min(max(zoom, 2.5), 24.0)
         self._relayout()
 
     def set_cursor(self, position: Fraction | None) -> None:
@@ -442,18 +390,28 @@ class ScoreView(QWidget):
         area = self._scroll_area()
         top = area.verticalScrollBar().value() if area is not None else 0
         height = area.viewport().height() if area is not None else self.height()
-        probe = top + height / 3
-        for index, pane in enumerate(self._panes):
-            if pane.sheet is not None and pane.sheet.bottom() + SHEET_GAP / 2 >= probe:
-                return index
-        return len(self._panes) - 1
+        return score_geometry.page_at(self._panes, top, height)
+
+    @property
+    def pages_together(self) -> int:
+        """How many sheets stand side by side: 2 for a book's spread."""
+        return self._together
+
+    def set_pages_together(self, together: int) -> None:
+        """Show the sheets ``together`` at a time: 1, or 2 for a book's spread."""
+        together = 2 if together >= 2 else 1
+        if together == self._together:
+            return
+        self._together = together
+        if self._page_mode:
+            self._relayout()
 
     def turn_page(self, step: int) -> None:
-        """Go ``step`` sheets on, staying within the score."""
+        """Go ``step`` sheets on (a spread's pair at once, when two show), staying in the score."""
         if not self._page_mode or not self._panes:
             return
         self.note_hand_scroll()
-        page = min(max(self.page + step, 0), len(self._panes) - 1)
+        page = score_geometry.turned_page(self.page, step, self._together, len(self._panes))
         sheet = self._panes[page].sheet
         if sheet is not None:
             self._scroll_to(int(sheet.top() - SHEET_GAP / 2))
@@ -526,49 +484,15 @@ class ScoreView(QWidget):
 
     def cursor_rect(self) -> QRectF | None:
         """Where the cursor is drawn, in pixels of the view, for scrolling it into view."""
-        place = self._cursor_place()
-        pane = score_panes.pane_of(self._panes, place.system) if place is not None else None
-        if place is None or pane is None:
-            return None
-        z = self._zoom
-        top = place.top * z + pane.dy
-        return QRectF(place.x * z + pane.dx - 40, top, 80, (place.bottom - place.top) * z)
+        return score_geometry.cursor_rect(self._cursor_place(), self._panes, self._zoom)
 
     def view_point(self, x: float, y: float) -> QPointF:
         """The point of the view that shows a layout point given in staff spaces."""
-        pane = min(
-            self._panes,
-            key=lambda p: max(p.top - y, y - p.bottom, 0.0),
-            default=None,
-        )
-        dx, dy = (pane.dx, pane.dy) if pane is not None else (0.0, 0.0)
-        return QPointF(x * self._zoom + dx, y * self._zoom + dy)
+        return score_geometry.view_point(self._panes, x, y, self._zoom)
 
     def event_rect(self, event_id: int) -> QRectF | None:
         """Where an event's heads or rest are drawn, in pixels of the view; None if not drawn."""
-        if self._layout is None:
-            return None
-        box = self._layout.box_of(event_id)
-        if box is None:
-            return None
-        centre = (box.top + box.bottom) / 2
-        pane = next(
-            (
-                pane
-                for pane in self._panes
-                if any(s.top <= centre <= s.bottom for s in pane.systems)
-            ),
-            None,
-        )
-        if pane is None:
-            return None
-        z = self._zoom
-        return QRectF(
-            box.left * z + pane.dx,
-            box.top * z + pane.dy,
-            (box.right - box.left) * z,
-            (box.bottom - box.top) * z,
-        )
+        return score_geometry.event_rect(self._layout, self._panes, event_id, self._zoom)
 
     def reveal(self, rect: QRectF) -> None:
         """Scroll so a part of the view shows: by whole sheets in page mode when they fit."""
@@ -637,8 +561,7 @@ class ScoreView(QWidget):
         """The layout point under a point of the view, in staff spaces; None off the music."""
         if self._follow and self._x_shift > 0 and point.x() < self._pinned[1] * self._zoom:
             return None  # the held signs cover the music sliding under them
-        pane = score_panes.pane_at(self._panes, point)
-        return pane.to_layout(point, self._zoom) if pane is not None else None
+        return score_geometry.layout_point(self._panes, point, self._zoom)
 
     # Layout -------------------------------------------------------------------------------
 
@@ -646,24 +569,55 @@ class ScoreView(QWidget):
         """Lay the score out again for the mode, the width and the zoom, then place it."""
         if self._score is None:
             self._layout = None
+            self._layout_error = None
             self._panes = ()
             self._pages = []
             self.update()
             return
-        options = LayoutOptions(
-            width=self._line_width(),
-            spacing=self._spacing,
-            title=not self._follow,
-            single_line=self._follow,
-            system_distance=self._line_space,
-            staff_distance=self._staff_space,
-            title_gap=self._title_gaps[0],
-            subtitle_gap=self._title_gaps[1],
-            picture_ratio=picture_ratio,
-            text_width=text_width,
-        )
-        self._layout = layout_score(self._score, options, self._seconds_at)
+        score = self._score
+        old_space = self._physical_space()
+
+        def layout_at(space_mm: float) -> Layout:
+            self._page_space_mm = space_mm
+            options = LayoutOptions(
+                width=self._line_width(),
+                spacing=self._spacing,
+                title=not self._follow,
+                single_line=self._follow,
+                system_distance=self._line_space,
+                staff_distance=self._staff_space,
+                abbreviate_instrument_names=self._abbreviate_instruments,
+                title_gap=self._title_gaps[0],
+                subtitle_gap=self._title_gaps[1],
+                picture_ratio=picture_ratio,
+                text_width=text_width,
+            )
+            return layout_score(score, options, self._seconds_at)
+
+        try:
+            if self._page_mode and self._fixed_paper():
+                self._page_space_mm, self._layout = fit_page_layout(
+                    staff_space_mm(score, self._page_scale),
+                    self._page_height * STAFF_SPACE_MM,
+                    self._margin_mm,
+                    layout_at,
+                )
+            else:
+                self._layout = layout_at(staff_space_mm(score, self._page_scale))
+        except PageLayoutError as error:
+            self._page_space_mm = old_space
+            self._layout_error = str(error)
+            self._layout = None
+            self._panes = ()
+            self._pages = []
+            self.setMinimumSize(320, 200)
+            self.page_changed.emit()
+            self.update()
+            return
+        self._layout_error = None
         self._arrange()
+        if self._physical_space() != old_space:
+            self.physical_scale_changed.emit()
 
     def _room(self) -> QSize:
         """The room the window gives the score, the same whether scroll bars show or not."""
@@ -680,11 +634,13 @@ class ScoreView(QWidget):
     def _sheet(self) -> tuple[float, float]:
         """The sheet of page mode, width and height in staff spaces."""
         if self._fixed_paper():
-            return self._page_width, self._page_height
+            scale = STAFF_SPACE_MM / self._physical_space()
+            return self._page_width * scale, self._page_height * scale
         room = self._room()
         z = self._zoom
+        gaps = (self._together + 1) * SHEET_GAP
         return (
-            max((room.width() - 2 * SHEET_GAP) / z, 30.0),
+            max((room.width() - gaps) / self._together / z, 30.0),
             max((room.height() - 2 * SHEET_GAP) / z, 24.0),
         )
 
@@ -694,11 +650,18 @@ class ScoreView(QWidget):
         A sheet that fits the window keeps a narrower rim, so a small window still has room
         for the music.
         """
-        margin = self._margin_mm / STAFF_SPACE_MM
+        margin = self._margin_mm / self._physical_space()
         if self._fixed_paper():
             return margin
         room = self._room().width() / self._zoom
         return max(FIT_MARGIN_SPACES, min(margin, room * FIT_MARGIN_SHARE))
+
+    def _physical_space(self) -> float:
+        return self._page_space_mm if self._fixed_paper() else STAFF_SPACE_MM
+
+    def physical_sheet(self) -> tuple[float, float]:
+        """The selected physical sheet in the current score's staff spaces."""
+        return self._sheet() if self._fixed_paper() else (0.0, 0.0)
 
     def set_layout_spacing(
         self,
@@ -706,15 +669,38 @@ class ScoreView(QWidget):
         line_space: float,
         staff_space: float,
         title_gaps: tuple[float, float] = (1.2, 0.6),
+        page_scale: int = 100,
+        abbreviate_instruments: bool = False,
     ) -> None:
         """Choose the page margin and the room between lines, staves and title lines.
 
         The margin is in millimetres, the rest in staff spaces; ``title_gaps`` is the room under
         the title and the room above the composer.
         """
-        spacing = (margin_mm, line_space, staff_space, title_gaps)
-        if spacing != (self._margin_mm, self._line_space, self._staff_space, self._title_gaps):
-            self._margin_mm, self._line_space, self._staff_space, self._title_gaps = spacing
+        spacing = (
+            margin_mm,
+            line_space,
+            staff_space,
+            title_gaps,
+            page_scale,
+            abbreviate_instruments,
+        )
+        if spacing != (
+            self._margin_mm,
+            self._line_space,
+            self._staff_space,
+            self._title_gaps,
+            self._page_scale,
+            self._abbreviate_instruments,
+        ):
+            (
+                self._margin_mm,
+                self._line_space,
+                self._staff_space,
+                self._title_gaps,
+                self._page_scale,
+                self._abbreviate_instruments,
+            ) = spacing
             self._relayout()
 
     def _line_width(self) -> float:
@@ -746,7 +732,7 @@ class ScoreView(QWidget):
         width, height = self._sheet()
         paper = Paper(width, height, self.sheet_margin(), self._fixed_paper())
         self._pages, self._panes, room = score_panes.sheet_panes(
-            self._layout, paper, self._zoom, self.width()
+            self._layout, paper, self._zoom, self.width(), self._together
         )
         self.setMinimumSize(room)
 
@@ -849,6 +835,13 @@ class ScoreView(QWidget):
                 ):
                     self._paint_pane(painter, pane, exposed, colours)
             self._paint_pinned(painter, colours)
+        elif self._layout_error:
+            painter.setPen(colours.ink)
+            painter.drawText(
+                self.rect().adjusted(20, 20, -20, -20),
+                Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
+                self._layout_error,
+            )
         self._paint_band(painter)
         self._paint_miniature(painter)
         painter.end()
@@ -865,8 +858,51 @@ class ScoreView(QWidget):
         pixmap = self.pointer_miniature(self.devicePixelRatioF())
         if pixmap is None:
             return
+        if self.writes_on_rests():
+            self._paint_ghost_ledgers(painter, self._pointer_at)
         size = QPointF(pixmap.width(), pixmap.height()) / pixmap.devicePixelRatio()
         painter.drawPixmap(self._pointer_at - size / 2, pixmap)
+
+    def _paint_ghost_ledgers(self, painter: QPainter, point: QPointF) -> None:
+        """The ledger lines the armed note would need where the pointer is, faint as a ghost."""
+        if self._layout is None:
+            return
+        found = score_geometry.ghost_ledgers(self._panes, point, self._zoom)
+        if not found:
+            return
+        ink = QColor(theme.score_theme().q("text"))
+        ink.setAlpha(150)
+        pen = QPen(ink, max(1.0, score_geometry.LEDGER_THICKNESS * self._zoom))
+        pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+        painter.save()
+        painter.setPen(pen)
+        for left, right, y in found:
+            painter.drawLine(QPointF(left, y), QPointF(right, y))
+        painter.restore()
+
+    def refresh_page_dress(self) -> None:
+        """The page numbers, header or footer were changed in Options: draw them again."""
+        self._dress = None
+        self.update()
+
+    def _paint_dress(self, painter: QPainter, pane: Pane, colours: Colours) -> None:
+        """The sheet's page number, header and footer, in its margins."""
+        if self._score is None or pane.sheet is None:
+            return
+        if self._dress is None:
+            self._dress = page_dress.current(self._score)
+        index = self._panes.index(pane)
+        points = self._zoom / (self._physical_space() / 25.4 * 72)
+        page_dress.paint(
+            painter,
+            pane.sheet,
+            self.sheet_margin() * self._zoom,
+            self._dress,
+            index,
+            len(self._panes),
+            points,
+            colours.ink,
+        )
 
     def _paint_pane(self, painter: QPainter, pane: Pane, exposed: QRectF, colours: Colours) -> None:
         assert self._layout is not None
@@ -876,6 +912,7 @@ class ScoreView(QWidget):
             shadow.setAlpha(70)
             painter.fillRect(pane.sheet.adjusted(3.0, 3.0, 3.0, 3.0), shadow)
             painter.fillRect(pane.sheet, colours.paper)
+            self._paint_dress(painter, pane, colours)
         shown = pane.clip.intersected(exposed)
         top = max((shown.top() - pane.dy) / z, pane.top) * z
         bottom = min((shown.bottom() - pane.dy) / z, pane.bottom) * z
@@ -902,81 +939,6 @@ class ScoreView(QWidget):
         painter.restore()
         view = QRectF(self.rect())
         score_overlays.paint_bursts(painter, self._layout, z, pane, self.practice, view)
-
-    def _paint_annotations(self, painter: QPainter, pane_number: int) -> None:
-        """Paint annotations in the same pane transform as the music."""
-        painter.save()
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        for item in self._annotations:
-            if not item.points:
-                continue
-            assert self._layout is not None
-            item = positioned(item, self._layout)
-            if self._annotation_pane_for(item) != pane_number:
-                continue
-            selected = item.number == self._annotation_selected
-            colour = QColor(theme.score_theme().accent if selected else theme.score_theme().ink)
-            annotation_painter.paint(
-                painter, item, self._zoom, colour, selected=selected, right=self.annotation_right()
-            )
-        if (
-            self._annotation_mode == "ink"
-            and self._annotation_points
-            and pane_number == self._annotation_pane
-        ):
-            preview = Annotation(
-                -1,
-                "ink",
-                tuple(self._annotation_points),
-                colour=self._pen_colour,
-                width=self._pen_width,
-                opacity=self._pen_opacity,
-            )
-            annotation_painter.paint(painter, preview, self._zoom, QColor(self._pen_colour))
-        painter.restore()
-
-    def _annotation_at(self, point: QPointF) -> int | None:
-        """Find the annotation nearest a view point."""
-        found = self._to_layout(point)
-        pane = score_panes.pane_at(self._panes, point)
-        if found is None or pane is None:
-            return None
-        pane_number = self._panes.index(pane)
-        x, y = found
-        for item in reversed(self._annotations):
-            assert self._layout is not None
-            item = positioned(item, self._layout)
-            if self._annotation_pane_for(item) != pane_number:
-                continue
-            point = QPointF(x * self._zoom, y * self._zoom)
-            if annotation_painter.contains(item, point, self._zoom, self.annotation_right()):
-                return item.number
-        return None
-
-    def annotation_right(self) -> float | None:
-        """The page's right edge in layout coordinates, for wrapping text annotations."""
-        if self._panes and (sheet := self._panes[0].sheet) is not None:
-            return (sheet.right() - self._panes[0].dx) / self._zoom
-        return self._layout.width if self._layout is not None else None
-
-    def _annotation_pane_for(self, item: Annotation) -> int:
-        if len(self._panes) <= 1:
-            return 0
-        y = item.points[0][1]
-        return min(
-            range(len(self._panes)),
-            key=lambda index: max(self._panes[index].top - y, y - self._panes[index].bottom, 0),
-        )
-
-    def _annotation_place(self, point: QPointF) -> tuple[tuple[float, float], int] | None:
-        """Return the layout coordinates and pane under a view point."""
-        found = self._to_layout(point)
-        pane = score_panes.pane_at(self._panes, point)
-        if found is None or pane is None:
-            return None
-        if pane.sheet is not None and not pane.sheet.contains(point):
-            return None
-        return found, self._panes.index(pane)
 
     def _paint_pinned(self, painter: QPainter, colours: Colours) -> None:
         """Follow mode: hold the clefs, keys and time still at the left over the moving bars."""
@@ -1119,32 +1081,12 @@ class ScoreView(QWidget):
     def _words_at(self, x: float, y: float) -> Text | None:
         """The line of words set under the music at a point of the layout, or None."""
         assert self._layout is not None
-        last = self._layout.systems[-1] if self._layout.systems else None
-        if last is None or not last.staff_tops or y < max(last.staff_tops) + 8.0:
-            return None
-        for item in last.items:
-            under = isinstance(item, Text) and item.event_id is None and item.size >= 1.0
-            if under and _holds(item, x, y):
-                return item
-        return None
+        return score_geometry.words_at(self._layout, x, y)
 
     def _chord_name_at(self, x: float, y: float) -> int | None:
         """The note whose chord name, the words above it, is at a point of the layout."""
         assert self._layout is not None and self._score is not None
-        found = [
-            item
-            for system in self._layout.systems
-            for item in system.items
-            if isinstance(item, Text) and item.event_id is not None and _holds(item, x, y)
-        ]
-        if not found:
-            return None
-        events = {event.id: event for event in self._score.events()}
-        for item in found:
-            event = events.get(item.event_id or 0)
-            if event and any(m.text == item.text and not m.below for m in event.texts):
-                return event.id
-        return None
+        return score_geometry.chord_name_at(self._score, self._layout, x, y)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Select the note or rest under the mouse, ready to drag it; or report the place."""
@@ -1158,22 +1100,7 @@ class ScoreView(QWidget):
             return
         if self._layout is None or event.button() is not Qt.MouseButton.LeftButton:
             return
-        if self._annotation_mode is not None:
-            place = self._annotation_place(event.position())
-            if place is None:
-                return
-            point, pane = place
-            if self._annotation_mode == "ink":
-                self._annotation_points = [point]
-                self._annotation_pane = pane
-            elif self._annotation_mode in ("text", "latex"):
-                self.annotation_text_requested.emit((point, pane, self._annotation_mode))
-            else:
-                number = self._annotation_at(event.position())
-                self._annotation_selected = number
-                item = next((item for item in self._annotations if item.number == number), None)
-                self._annotation_drag = (number, point, item) if item is not None else None
-                self.update()
+        if self._press_annotation(event.position()):
             return
         if event.modifiers() & Qt.KeyboardModifier.AltModifier:
             self._choose_bars(event, starting=True)
@@ -1236,27 +1163,19 @@ class ScoreView(QWidget):
         super().mouseDoubleClickEvent(event)
         if self._layout is None or self._score is None or not self._layout.systems:
             return
-        if self._annotation_mode == "select":
-            number = self._annotation_at(event.position())
-            item = next((item for item in self._annotations if item.number == number), None)
-            if item is not None and item.kind in ("text", "latex"):
-                place = self._annotation_place(event.position())
-                if place is not None:
-                    self.annotation_text_requested.emit(
-                        (place[0], place[1], item.kind, item.number, item.text)
-                    )
-                return
+        if self._annotation_double_clicked(event.position()):
+            return
         found = self._to_layout(event.position())
         if found is None:
             return
-        if self._layout.header and found[1] < self._layout.systems[0].top:
-            self.titles_requested.emit()
-        elif (chord := self._chord_name_at(*found)) is not None:
+        if (chord := self._chord_name_at(*found)) is not None:
             self.chord_double_clicked.emit(chord)
+        elif self._layout.header and found[1] < self._layout.systems[0].top:
+            self.titles_requested.emit()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Move an annotation or handle an ordinary score drag."""
-        if self._move_annotation(event):
+        if self._move_annotation(event.position(), event.buttons()):
             return
         if event.buttons() == Qt.MouseButton.NoButton:
             self._point_at_links(event.position())
@@ -1280,28 +1199,6 @@ class ScoreView(QWidget):
         if drag is None or not event.buttons() & Qt.MouseButton.LeftButton:
             return
         self._move_note_drag(event, drag)
-
-    def _move_annotation(self, event: QMouseEvent) -> bool:
-        if self._annotation_mode == "ink" and self._annotation_points:
-            place = self._annotation_place(event.position())
-            if place is not None and place[1] == self._annotation_pane:
-                self._annotation_points.append(place[0])
-                self.update()
-            return True
-        if self._annotation_drag is not None and event.buttons() & Qt.MouseButton.LeftButton:
-            place = self._annotation_place(event.position())
-            if place is not None:
-                number, start, original = self._annotation_drag
-                dx, dy = place[0][0] - start[0], place[0][1] - start[1]
-                moved = replace(
-                    original, points=tuple((x + dx, y + dy) for x, y in original.points)
-                )
-                self._annotations = [
-                    moved if item.number == number else item for item in self._annotations
-                ]
-                self.update()
-            return True
-        return False
 
     def _move_note_drag(self, event: QMouseEvent, drag: NoteDrag) -> None:
         steps = round((drag.start_y - event.position().y()) / (self._zoom / 2))
@@ -1427,39 +1324,6 @@ class ScoreView(QWidget):
         if drag is not None:
             self._drop_note(drag, event)
 
-    def _release_annotation(self) -> bool:
-        if self._annotation_mode == "ink" and self._annotation_points:
-            number = max((item.number for item in self._annotations), default=-1) + 1
-            item = Annotation(
-                number,
-                "ink",
-                tuple(self._annotation_points),
-                pane=self._annotation_pane,
-                colour=self._pen_colour,
-                width=self._pen_width,
-                opacity=self._pen_opacity,
-            )
-            if self._layout is not None:
-                item = anchored(item, self._layout)
-            self._annotations.append(item)
-            self.annotations_changed.emit(list(self._annotations))
-            self._annotation_points = []
-            self.update()
-            return True
-        if self._annotation_drag is not None:
-            number = self._annotation_drag[0]
-            if self._layout is not None:
-                self._annotations = [
-                    anchored(positioned(item, self._layout), self._layout)
-                    if item.number == number
-                    else item
-                    for item in self._annotations
-                ]
-            self.annotations_changed.emit(list(self._annotations))
-            self._annotation_drag = None
-            return True
-        return False
-
     def _drop_note(self, drag: NoteDrag, event: QMouseEvent) -> None:
         self.update()  # the drag ghost goes at once, whatever the drop does
         if self._shifted(drag, event.position()):
@@ -1505,11 +1369,7 @@ class ScoreView(QWidget):
             pane.to_layout(QPointF(min(start.x(), end.x()), min(start.y(), end.y())), self._zoom),
             pane.to_layout(QPointF(max(start.x(), end.x()), max(start.y(), end.y())), self._zoom),
         )
-        found = [
-            event_id
-            for event_id, box in self._layout.boxes.items()
-            if box.right >= left and box.left <= right and box.bottom >= top and box.top <= bottom
-        ]
+        found = score_geometry.events_in_rect(self._layout, left, top, right, bottom)
         self.rectangle_selected.emit(found, extend)
 
     def select_all(self) -> None:
@@ -1531,13 +1391,7 @@ class ScoreView(QWidget):
             Qt.Key.Key_Delete,
             Qt.Key.Key_Backspace,
         ):
-            if self._annotation_selected is not None:
-                self._annotations = [
-                    item for item in self._annotations if item.number != self._annotation_selected
-                ]
-                self._annotation_selected = None
-                self.annotations_changed.emit(list(self._annotations))
-                self.update()
+            self._delete_selected_annotation()
             return
         if event.key() == Qt.Key.Key_Escape and self._annotation_mode is not None:
             self.set_annotation_mode(None)

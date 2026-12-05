@@ -4,22 +4,37 @@
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 block_cipher = None
 root = Path(SPECPATH).parent  # Go up one level to project root
 
 datas = [(str(root / "euterpes" / "resources"), "euterpes/resources")]
+# homr, which reads printed music: its tokenizers. Its models are in engines/homr, beside.
+datas += collect_data_files("homr")
 
 a = Analysis(
     [str(root / "packaging" / "launcher.py"), str(root / "packaging" / "cli_launcher.py")],
     pathex=[str(root)],
     binaries=[],
     datas=datas,
-    hiddenimports=["mido.backends.rtmidi", "rtmidi", "lameenc", "miniaudio"],
+    hiddenimports=[
+        "mido.backends.rtmidi",
+        "rtmidi",
+        "lameenc",
+        "miniaudio",
+        "euterpes.omr_worker",
+        *collect_submodules("homr"),
+    ],
     hookspath=[],
     runtime_hooks=[],
-    excludes=["tkinter", "PySide6.QtWebEngineCore", "PySide6.QtQml", "PySide6.QtQuick"],
+    excludes=[
+        "tkinter",
+        "PySide6.QtWebEngineCore",
+        "PySide6.QtQml",
+        "PySide6.QtQuick",
+        "rapidocr",  # homr's title reader: never loaded (euterpes.omr_worker)
+    ],
     cipher=block_cipher,
     noarchive=False,
 )

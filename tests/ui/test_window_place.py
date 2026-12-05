@@ -75,6 +75,7 @@ def test_until_zoomed_by_hand_a_sheet_fits_the_view(qt):
         room = shown._scroll.viewport().width()  # with the scroll bar the sheet brings
         assert shown._view.zoom * width == pytest.approx(room * 0.92, rel=0.02)
         shown.display.zoom(1.25)
+        shown.display.settle()  # a wheel's burst lands when the wheel rests
         assert settings.has(settings.SCORE_ZOOM)
     finally:
         shown.close()
@@ -86,6 +87,13 @@ HALF_A_SMALL_SCREEN = 640
 
 @pytest.mark.parametrize("page", range(5))
 def test_every_page_fits_in_half_of_a_small_screen(qt, page):
+    from PySide6.QtWidgets import QApplication
+
+    from euterpes.ui.theme import apply_theme
+
+    apply_theme(
+        QApplication.instance(), "dark"
+    )  # the program's own style, wider than Qt's plain one
     window = _window()
     window.show()
     window.show_page(page)

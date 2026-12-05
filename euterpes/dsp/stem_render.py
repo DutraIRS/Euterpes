@@ -73,6 +73,7 @@ def render_notes(
     sample_rate: int,
     synth_factory: SynthFactory,
     scale: float = 1.0,
+    progress: Callable[[float], None] | None = None,
 ) -> np.ndarray:
     """One stem's notes as float32 samples within -1 to 1, block by block.
 
@@ -81,6 +82,7 @@ def render_notes(
         sample_rate: Samples per second.
         synth_factory: Makes the synthesiser that plays them.
         scale: Multiplies every time, so the tempo is rendered (100 / tempo percent).
+        progress: Told the share rendered, from 0 to 1, after every block.
 
     Returns:
         The whole stem as one float32 array.
@@ -94,7 +96,7 @@ def render_notes(
     synth = synth_factory(sample_rate)
     synth.use_sounds(sounds_of(notes, lambda note: note.staff))
     total = _length_of(last, scale, sample_rate)
-    return _render_blocks(synth, sample_rate, changes, total, _hand_note)
+    return _render_blocks(synth, sample_rate, changes, total, _hand_note, progress)
 
 
 def render_clicks(
@@ -147,12 +149,14 @@ def _render_blocks(
     changes: Sequence[tuple[float, int, Any]],
     total: int,
     hand: Callable[[RenderingSynth, tuple[float, int, Any], float], None],
+    progress: Callable[[float], None] | None = None,
 ) -> np.ndarray:
     """The one block-scheduling loop, shared with the whole-score offline render.
 
     Every change is handed to the synthesiser just before the block it falls in, so
     the synthesiser never holds more than the notes sounding at once. A change begins
-    with the time it sounds at in the render, which ``hand`` is given with it.
+    with the time it sounds at in the render, which ``hand`` is given with it. After
+    every block ``progress`` is told the share of the whole rendered, when given.
     """
     keep = np.empty(total, dtype=np.float32)
     upcoming = 0
@@ -164,6 +168,8 @@ def _render_blocks(
             upcoming += 1
         block = np.asarray(synth.render(frames), dtype=np.float32)
         keep[begin : begin + frames] = block
+        if progress is not None:
+            progress((begin + frames) / total)
     return keep
 
 

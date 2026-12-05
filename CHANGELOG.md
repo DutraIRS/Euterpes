@@ -6,7 +6,184 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A file dragged from Explorer or a file manager onto the window opens, if it is a LilyPond
+  score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
+  file used to do nothing at all.
+
+### Changed
+
+- **Scans and pictures are read by homr, in place of Audiveris.** On fifteen test pieces homr
+  gets more notes right in pitch and length (73 % against 64 % on the five held out) in about
+  two thirds of the time, and the Seikilos epitaph of the library comes in note for note. It
+  runs in a process of its own, beside the program, with its three models in the package
+  (157 MB, where Audiveris, its Java runtime and its text data took 229 MB), and Stop ends it.
+  It reads no words: a title comes from a PDF's text, as before, but not from a picture, and it
+  finds fewer articulations and dynamics than Audiveris did. A PDF page it finds no music on is
+  left out and the others kept. The *Get Audiveris* window is gone with it.
+
+- A recording being imported shows how much of it has been listened to, and Stop stops it.
+- Russian: the Write page is «Ноты»: it was «Запись», as Record and Recording are.
+
+- The German, Spanish and Arabic translations (desktop catalogues and Android strings) were
+  hand-reviewed: wrong terms fixed, literalisms rewritten, accents restored; Arabic saw the
+  largest corrections (~261 desktop values). The French and Italian followed: French note
+  values and a few phrasings corrected (8 desktop, 2 Android values), Italian saw 47 desktop
+  and 10 Android values rewritten, including the broken Euterpe story lines. The Japanese
+  (33 desktop, 8 Android values) and Korean (8 desktop, 4 Android values) followed, fixing
+  wrong terms and stiff phrasings. Brazilian Portuguese (7), Russian (23 desktop, 6 Android,
+  with proper CLDR plural categories) and Simplified Chinese (40 desktop; 148 Android strings
+  still in English were translated) closed the review of all ten locales.
+
+- Android: the on-screen piano of Practice reaches the whole 88 keys, A0 to C8, not only C2 to
+  C7. A phone still shows two octaves and a tablet five, and arrows at its ends move along it.
+- **Options has OK, Cancel and Apply**, as Windows' own settings windows: a change waits for
+  Apply (greyed out until something changes) or OK, and Cancel forgets it. Stepping the
+  *Printed score size* used to lay a large score out again at every 5 %; it now does so once,
+  on Apply. Buttons that act on files (soundfonts, the library's folder) still act at once.
+- *Repeat* and *Repeat with two endings* arm like the other tools: click one, then the note the
+  repeat starts on and the one it ends on (or sweep across the bars). They used to act at once
+  on the bars already selected, and only said "Click a note first" when none were.
+- *Legato* stands with the Articulations under Marks, where the other marks drawn onto
+  notes are, no longer among the note values.
+- With a note value armed, the ledger lines the note would need where the pointer stands
+  are drawn faintly under its icon, above or below the staff, so where it lands is seen
+  before the click.
+- Android: *Two pages* and *Horizontal* join the View tab's Pages group, as on the desktop;
+  practice's bars, shadows, bursts and word boxes follow the spread of two sheets.
+
 ### Fixed
+
+- A screenshot, or a picture cut out of a book at a few hundred pixels, whose staff lines
+  stand under 10 pixels apart and grey enough to vanish when the picture is binarised, reads,
+  and reads right. Such a picture is measured first and drawn again at once, with Lanczos
+  resampling (which keeps noteheads, dots and thin beams apart), at two sizes (lines 17 and
+  21 pixels apart), binarised so grey lines count as ink; Audiveris reads both at the same
+  time and the reading whose bars add up more often is kept. The Chopin prelude of the 1.1.1
+  report reads 37 of its 48 notes right instead of 15, its first system no longer lost; the
+  Elgar 57 of 65 instead of 44; each in about 15 s instead of 40 to 50. Pages of six Mutopia
+  pieces drawn at 96 and 120 DPI, from which nothing was read, now read. Pictures with
+  transparency (as screenshots often are) are read as ink on white paper.
+- The notes before a key signature Audiveris missed at the start take its sharps and flats:
+  the Elgar cut-out's first F is F sharp.
+- An instruction printed over the music of a scanned page ("Do not play this too fast...")
+  comes in as a text block above the first staff, which can be moved, edited or removed,
+  instead of a title running off the page.
+- Turning a grace note into a rest (with the *Rest* tool or Delete) left a grace rest that
+  stopped the engraving with "min() iterable argument is empty". A grace note has no rest:
+  it is taken out, with the *acciaccatura* or *appoggiatura* before it, and a grace rest
+  that comes from elsewhere is drawn as nothing instead of stopping the engraving.
+- Slurred notes are heard joined: each sounds on briefly into the next, as legato does, and the
+  last note under the slur lets go on time. A slur used to change nothing in playback.
+- Russian: "Метроном" capitalised like every other menu entry.
+- The keyboard shows all 88 keys, A0 to C8, instead of five octaves.
+- A wheel's zoom bursts lay the score out once, at the zoom they reach, so turning it
+  no longer relays the whole engraving once per step.
+- The ribbon's tabs ask for the width their names really paint: the theme pads every
+  tab, Qt's own hint never counted it, and the last name was cut in two even in a
+  window with room to spare. A chosen tab is painted heavier and grew when chosen,
+  pushing the tools beside it; every tab reserves that width now, so choosing one
+  moves nothing and no arrow shows on an ordinary screen. The quick tools stand at
+  the far left, before the tabs, as a word processor's do, square icons like the
+  marks tools; the corner tools give their names up when the row runs short, and a
+  truly short window still scrolls the tabs under an arrow.
+- A scanned page whose key signature the engine missed at the start no longer reads in
+  C major until the bar where it finally declared it: one late declaration on a staff
+  that opens in the plain key is that key from the first bar. The Elgar cut-out of the
+  1.1.1 report now reads in D major from the first note, sharps and all.
+- The two accidentals of such a missed key signature, which the engine read as a chord
+  of grace notes before the first note, are taken out again: a piece declaring a key
+  later, with none at its opening, has no ornament there. The Elgar cut-out opens on
+  its half note, not on a chord that is not on the page.
+- The words of a scanned page are the titles they are, not a mark on the first note. A
+  tunebook's line above the first system ("91. Edward Elgar, Pomp and Circumstance"),
+  where the page has no other title, is the score's title; the credit lines a page
+  prints at its head, which the engine cut to one sentence, are read whole, the first
+  as the title and the one under it as the subtitle.
+- A title or subtitle wider than the page is set on as many lines as it takes, centred
+  one under the other, instead of running off both edges of the sheet.
+- Double-clicking words at a note above the first line of music edits them, instead of
+  opening the titles, which their height used to be taken for.
+- The notes Audiveris leaves out of a measure it numbered with a letter ("4C") are put
+  back; the letter used to stop the whole repair.
+- A MusicXML file that keeps time with 0 divisions is refused with a reason, not
+  "Fraction(1, 0)".
+- The SVG export draws its words and glyphs as filled outlines, so a viewer without
+  the fonts shows the score instead of empty squares.
+- The bar below shows, while a sound export renders, how far it has gone.
+- Windows: renaming, moving or deleting a piece or category in the Library could fail with
+  "Access is denied", now and then. The Library watches its folders to notice changes made
+  outside the program, and on Windows a watched folder is held open; it lets go of them while
+  it changes one.
+
+## [1.1.0] - 2026-12-02
+
+### Added
+
+- **Two pages and horizontal pages**, under *Page x of y* in the View tab's Pages group: two
+  sheets side by side, as a book's spread (the arrows turn both at once), and the sheets turned
+  sideways, to landscape. They combine, and the choice is kept. On the desktop and on Android.
+- **Page numbers, a header and a footer**, in Options (View): where the number stands (or none),
+  the number of the first page, whether the first page has one, a header from the second page on
+  and a footer on every page, where `{title}`, `{composer}` and `{page}` stand for the score's own
+  words. They show on the screen's sheets and in the PDF. Page numbers now show on the screen too,
+  and a PDF numbers its pages in the margin.
+- **LaTeX text blocks find their program**: the one named in Options (General ▸ LaTeX), then
+  `pdflatex` or `xelatex` on the PATH, then a small engine (Tectonic) the program can download
+  when you ask, as soundfonts are; nothing is downloaded otherwise.
+- Freehand scribbles and moving them switch from View to Edit, and Undo and Redo take them back
+  and do them again, in order with the edits of the text.
+- The name of a piano (two braced staves) stands in the middle of its two staves.
+- While the sound is prepared before playing, the mouse shows the wait cursor.
+- **Playful soundfonts to download**, under *Just for fun* in Options (not in the installer): an
+  8-bit chiptune one, a toy keyboard and a cartoon set, all freely licensed.
+- Page margins: the instrument names of a score stand inside the sheet's left margin, where they
+  used to hang over its edge (and were cut off) while the lines stopped short on the right.
+- **Printed score size**, in Options (Score view): how large the music is on paper and in the
+  PDF, as a percentage of the automatic size, apart from the zoom of the screen. A larger size
+  can need more pages; a line of music too tall for the sheet is made smaller to fit.
+- **On Android**: page numbers, a running header and footer, the printed score size and the
+  abbreviated names, in Options and on the Write page's Score tab; a PDF takes the size of the
+  paper chosen, no longer always A4.
+- **Abbreviate instrument names after the first page**, in Options (Score view), off at first:
+  the pages after the first name each staff by its short name (`shortInstrumentName`), as
+  printed orchestral scores do.
+
+### Changed
+
+- **The Snap Store gets the stable release**: the snap is built at stable grade and published to
+  the `stable` channel, no longer `beta`. The README, the website, the FAQ and the package
+  metadata no longer call Euterpes beta software.
+
+### Fixed
+
+- A cadenza (`\cadenzaOn` … `\cadenzaOff`) with a spacer after it, as in the library's Beethoven
+  symphony, drew an empty bar after it in every staff. LilyPond puts no bar line there until a
+  whole bar has gone by, so the spacer belongs to the cadenza's bar; Euterpes now does the same
+  (unless the score asks for a bar line with `\bar`).
+- Large scores engrave much faster (the symphony's pages 5.4 s to 3.8 s and its follow view
+  66 s to 9 s on the desktop; the concerto's pages 36 s to 8 s); Mutopia's two-line copyright
+  block shows as two lines in the footer.
+- The strict type check now runs in CI and covers the LilyPond parser too.
+- **Large orchestral scores print on about as many pages as LilyPond's**, not twice as many: a
+  score of twelve staves or more is drawn with smaller staves, and a line of music too tall for
+  the sheet is made smaller to fit, in place of running off it. The library's Beethoven symphony
+  takes 52 A4 pages (LilyPond's 49) and the concerto 103 (LilyPond's 102).
+- Slurs and ties bend round the accidentals and turns under them, tempo words and their dashed
+  lines move clear of slurs, and lines of music stand a little closer together.
+- Android: switching back to a view of a large score is immediate (each view is kept), the
+  score is laid out while its sound is prepared, and a follow or scroll view draws only what is
+  on screen. Opening new text no longer keeps the previous library piece's Save target, which
+  could have saved the new score over it.
+- Android: *Orpheus' Journey* speaks the phone's language (it was English in every language),
+  and shows "·", "−" and "⋮" where it showed "Â·", "â" and "â‹®". A drop-down list keeps its
+  width whichever item is chosen, so the Metronome's controls no longer jump to another line
+  when its view changes. Italian: "Pendolo", not "Pendulo".
+- Notes hidden with `\hideNotes` are no longer drawn, nor the slurs and beams that reach them; a
+  slur around them is kept whole.
+- Brackets end in curved hooks, and a brace inside a bracket stands to its left without touching
+  it or the instrument names.
 
 - The window can be snapped to half of a small screen on Windows: its smallest width was 784
   pixels, wider than half of a 1280-pixel screen; now 588. The ribbon's tabs scroll under

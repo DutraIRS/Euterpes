@@ -499,7 +499,7 @@ def test_a_turn_set_as_a_sign_in_a_markup_is_the_turn_ornament():
     assert "ornamentTurn" in marked and marked.count("ornamentTurn") == plain.count("ornamentTurn")
 
 
-def _collisions(text):
+def _collisions(text, marks=False):
     from euterpes.core.engraving.canvas import ink_box
     from euterpes.core.engraving.primitives import Text
 
@@ -508,7 +508,12 @@ def _collisions(text):
     for system in layout.systems:
         curves = [i for i in system.items if isinstance(i, Curve)]
         for item in system.items:
-            if not isinstance(item, Text) or not item.text.strip():
+            if marks:
+                if not isinstance(item, Glyph) or not (
+                    item.name.startswith("accidental") or item.name.startswith("ornament")
+                ):
+                    continue
+            elif not isinstance(item, Text) or not item.text.strip():
                 continue
             x1, x2, y1, y2 = ink_box(item)
             for curve in curves:
@@ -538,6 +543,28 @@ def test_words_are_moved_out_of_the_way_of_a_slur_drawn_over_them():
     assert _collisions(text) == 0
 
 
+def test_tempo_words_are_moved_out_of_the_way_of_a_slur():
+    text = r"{ \tempo \"Calmato\" \stemDown c''''4( d'''' e'''' f'''') }"
+    assert _collisions(text) == 0
+
+
+def test_a_slur_clears_a_turn_with_accidentals_inside_its_span():
+    text = (
+        r"{ c'4( "
+        r"d'^\markup { \column { \tiny \flat \musicglyph #"
+        '"scripts.turn"'
+        r" \tiny \natural } } "
+        r"e' f') }"
+    )
+    assert _collisions(text, marks=True) == 0
+
+
+def test_a_slur_ending_on_hidden_notes_is_not_drawn():
+    laid = _items(r"{ c'4\( d' e' \hideNotes f'4\) \unHideNotes g'4 }")
+    assert not any(isinstance(item, Curve) for item in laid)
+    assert sum(isinstance(item, Glyph) and "notehead" in item.name for item in laid) == 4
+
+
 def test_an_octave_sign_over_two_voices_of_one_staff_is_drawn_once():
     r"""\ottava belongs to the staff; LilyPond brackets both voices' signs once (2026-12-01)."""
     score = parse(
@@ -552,3 +579,71 @@ def test_an_octave_sign_over_two_voices_of_one_staff_is_drawn_once():
         if isinstance(item, Text) and item.text == "8va"
     ]
     assert len(signs) == 1
+
+
+def test_a_hidden_slur_inside_a_shown_one_keeps_the_outer_slur_whole():
+    laid = _items(r"{ c'4( \hideNotes d'4\( e'4\) \unHideNotes f'4) }")
+    assert sum(isinstance(item, Curve) for item in laid) == 1
+
+
+def test_hidden_notes_follow_the_voice_across_staff_changes():
+    score = parse(
+        r'\new PianoStaff << \new Staff = "upper" { '
+        r"\hideNotes c'4 "
+        r'\change Staff = "lower" '
+        r"d'4 \unHideNotes e'4 "
+        r'\change Staff = "upper" '
+        r"f'4 } "
+        r'\new Staff = "lower" { s1 } >>'
+    ).score
+    notes = sorted(
+        (event for event in score.events() if event.notes), key=lambda event: event.onset
+    )
+    assert [event.hidden for event in notes] == [True, True, False, False]
+
+
+def test_hidden_beamed_note_does_not_make_visible_stems_disappear():
+    from euterpes.core.engraving import Line, Polygon
+    from euterpes.core.engraving.canvas import STEM_THICKNESS
+
+    laid = _items(r"{ c'8[ \hideNotes d' \unHideNotes e' f'] }")
+    assert {item.event_id for item in laid if isinstance(item, Polygon)} == {2, 3}
+    assert {
+        item.event_id for item in laid if isinstance(item, Glyph) and item.name.startswith("flag")
+    } == {0}
+    assert {
+        item.event_id
+        for item in laid
+        if isinstance(item, Line) and item.x1 == item.x2 and item.width == STEM_THICKNESS
+    } == {0, 2, 3}
+
+
+def test_unsolvable_slur_collision_does_not_create_an_extreme_bow():
+    from euterpes.core.engraving import metrics
+    from euterpes.core.engraving.canvas import Drawn
+    from euterpes.core.engraving.layout import _clear_slur_marks
+
+    curve = Curve((0, 0), (2, -1), (8, -1), (10, 0), 0.1)
+    box = metrics.box("accidentalSharp")
+    mark = Glyph(-box.left - 0.1, -box.top - 0.1, "accidentalSharp")
+    line = Drawn(items=[curve, mark])
+    _clear_slur_marks([line])
+    assert line.items[0] == curve
+
+
+def test_solvable_slur_collision_moves_the_curve():
+    from euterpes.core.engraving import metrics
+    from euterpes.core.engraving.canvas import Drawn, ink_box
+    from euterpes.core.engraving.layout import _along, _clear_slur_marks, _touches
+
+    curve = Curve((0, 0), (2, -1), (8, -1), (10, 0), 0.1)
+    box = metrics.box("accidentalSharp")
+    mark = Glyph(
+        5 - (box.left + box.right) / 2, -0.75 - (box.top + box.bottom) / 2, "accidentalSharp"
+    )
+    line = Drawn(items=[curve, mark])
+    _clear_slur_marks([line])
+    moved = line.items[0]
+    assert isinstance(moved, Curve) and moved != curve
+    ink = ink_box(mark)
+    assert ink is not None and not _touches(ink, 0.05, _along(moved))

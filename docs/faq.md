@@ -6,7 +6,7 @@ Yes. It is free and open source, released into the public domain under [the Unli
 
 ### Is it ready for everyday use?
 
-It is beta software. It works, and its tests are thorough, but there is no stable release yet. Keep a copy of scores you care about.
+Yes. Euterpes 1.0 is the stable release and its tests are thorough. Keep a copy of scores you care about.
 
 ### Does it need the internet?
 
@@ -30,7 +30,7 @@ It follows a moment after you stop typing. If a line is underlined, there is a p
 
 ### Can I import a scan, a MIDI file or MusicXML?
 
-Yes: *File ▸ Import…*. MusicXML, MIDI and LaTeX are read directly. Scans (PDF, PNG, JPG, TIFF) are read by [Audiveris](https://audiveris.github.io/audiveris/), which comes with Euterpes; this is experimental, so check the result against the page. See [Import and export](import-export.md).
+Yes: *File ▸ Import…*. MusicXML, MIDI and LaTeX are read directly. Scans (PDF, PNG, JPG, TIFF) are read by [homr](https://github.com/liebharc/homr), which comes with Euterpes; this is experimental, so check the result against the page. See [Import and export](import-export.md).
 
 ### Can I play a piece in and get the score?
 

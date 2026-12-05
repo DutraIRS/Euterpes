@@ -34,8 +34,14 @@ class ScoreDisplay(QObject):
         """Take what the view and the bar ask."""
         self._view.zoom_requested.connect(self.zoom)
         self._view.page_changed.connect(self.update_page_label)
+        self._view.physical_scale_changed.connect(self.refit)
         self._scroll.verticalScrollBar().valueChanged.connect(self.update_page_label)
         self._bar.constant_speed_toggled.connect(self.set_constant_speed)
+        self._wheel = QTimer(self._view)
+        self._wheel.setSingleShot(True)
+        self._wheel.setInterval(120)
+        self._wheel.timeout.connect(self.settle)
+        self._pending = 1.0
 
     def restore(self) -> None:
         """Show the score as it was last shown."""
@@ -49,6 +55,7 @@ class ScoreDisplay(QObject):
         self.apply_reading_aids()
         self._view.set_page_size(*self.paper_spaces())
         self.spacing_changed()
+        self._apply_page_layout()
         if settings.get(settings.SCORE_PAGE_MODE):
             self._view.set_page_mode(True)
         if settings.get(settings.SCORE_FOLLOW):
@@ -64,13 +71,26 @@ class ScoreDisplay(QObject):
         constant = settings.get(settings.CONSTANT_SPEED)
         self.set_constant_speed(constant)
         self._bar.show_constant_speed(constant)
+        self._apply_page_layout()  # Options has the paper's turn too
 
     # Zoom ---------------------------------------------------------------------------------------
 
     def zoom(self, factor: float) -> None:
-        """Make the score larger or smaller, and keep that zoom."""
+        """Gather a wheel's bursts and lay the score out once, at the zoom they reach.
+
+        One step of the wheel relays the whole engraving, so a burst of steps laid out
+        once per step and a wheel felt slow. The last zoom of a quiet moment applies.
+        """
         self.fitting = False
-        self._view.set_zoom(self._view.zoom * factor)
+        self._pending *= factor
+        self._wheel.start()
+
+    def settle(self) -> None:
+        """Apply the zoom a wheel burst asked for."""
+        if self._pending == 1.0:
+            return
+        self._view.set_zoom(self._view.zoom * self._pending)
+        self._pending = 1.0
         settings.put(settings.SCORE_ZOOM, self._view.zoom)
 
     def follow_the_window(self) -> None:
@@ -85,10 +105,11 @@ class ScoreDisplay(QObject):
 
     def fit_sheet(self) -> None:
         """Zoom so the width of a sheet of the chosen paper fits the view."""
-        width, _height = self.paper_spaces()
+        width, _height = self._view.physical_sheet()
         bar = self._scroll.verticalScrollBar()
         # The sheets are taller than the view, so leave room for the scroll bar they bring.
         room = self._scroll.viewport().width() - (0 if bar.isVisible() else bar.sizeHint().width())
+        width *= self._view.pages_together  # a spread's two sheets share the view's width
         if width > 0 and room > 0:
             self._view.set_zoom(room * SHEET_FILL / width)  # within the view's own limits
 
@@ -107,6 +128,22 @@ class ScoreDisplay(QObject):
     def toggle_page_mode(self) -> None:
         """Show the score one page at a time, or as one long scroll again."""
         self.set_page_mode(not self._view.page_mode)
+
+    def toggle_page_layout(self, key: str) -> None:
+        """Turn two pages side by side, or the sheet's landscape turn, on or off; keep it."""
+        settings.put(key, not settings.get(key))
+        self._apply_page_layout()
+        self.refit()
+
+    def _apply_page_layout(self) -> None:
+        """Give the view what the settings say of two pages and the paper's turn.
+
+        The ribbon's toggles are checked to match.
+        """
+        self._view.set_pages_together(2 if settings.get(settings.SCORE_TWO_PAGES) else 1)
+        self.page_size_changed(0)
+        for key, button in self._ribbon.layout_buttons.items():
+            button.setChecked(bool(settings.get(key)))
 
     def toggle_follow_mode(self) -> None:
         """Hold the cursor still on one line and move the bars, or scroll as usual."""
@@ -174,6 +211,8 @@ class ScoreDisplay(QObject):
             settings.get(settings.SCORE_LINE_SPACE),
             settings.get(settings.SCORE_STAFF_SPACE),
             title_gaps(),
+            settings.get(settings.SCORE_PAGE_SCALE),
+            settings.get(settings.SCORE_ABBREVIATE_INSTRUMENTS),
         )
 
     def set_constant_speed(self, enabled: bool) -> None:

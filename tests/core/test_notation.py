@@ -20,7 +20,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_tremolo,
 )
 from euterpes.core.model import Barline
-from euterpes.core.playback import performance
+from euterpes.core.playback import LEGATO_SECONDS, LEGATO_SHARE, performance
 from euterpes.core.timing import Timeline
 
 
@@ -187,6 +187,19 @@ def test_a_glissando_draws_a_line_up_to_the_next_note():
     assert not [line for line in plain if line.width == SLIDE_LINE and line.event_id == 0]
     assert len(own) == 1
     assert own[0].x2 > own[0].x1 and own[0].y2 < own[0].y1  # it climbs to the right
+
+
+def test_notes_under_a_slur_sound_into_the_next_and_its_last_lets_go():
+    """A slur is heard: its notes join, where plain notes stop at their written end."""
+    plain = _heard(r"{ c'4 d' e' f' }")
+    slurred = _heard(r"{ c'4( d' e') f' }")
+    assert [end for _start, end, _pitch in plain] == [1.0, 2.0, 3.0, 4.0]
+    overlap = min(1.0 * LEGATO_SHARE, LEGATO_SECONDS)
+    assert [end for _start, end, _pitch in slurred] == [1.0 + overlap, 2.0 + overlap, 3.0, 4.0]
+    assert _heard(r"{ c'4( c' d') }")[0][1] == 1.0, (
+        "a note the next one repeats lets go on time, else its end would cut the new one off"
+    )
+    assert _heard(r"{ c'4-.( d') }")[0][1] == 0.5, "a staccato under a slur stays short"
 
 
 def test_a_glissando_slides_through_the_semitones_between():

@@ -108,7 +108,7 @@ Play 옆의 **Tempo** 상자를 시도해 보세요. 50이면 절반 속도로 �
 
 - **Metronome**(**Ctrl+4**): 탭 템포가 있는 독립 클릭.
 - **Composition**(**Ctrl+5**): 플루트, 첼로 등을 위한 오선지 추가.
-- **Library**(**Ctrl+6**): 보관하는 곡들. *Open to practice*가 하나를 엽니다.
+- **Library**(**Ctrl+6**): 보관하는 곡들. *이 곡 열기*가 하나를 엽니다.
 - *View ▸ Theme*: Dark 또는 Sepia를 시도해 보세요.
 
 ## 다음은?

@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 from euterpes import settings
 from euterpes.core.model import Clef, GroupKind, Score
 from euterpes.core.practice import Judgement, Suggestion, Summary, Verdict
-from euterpes.i18n import N_, _
+from euterpes.i18n import N_, _, n_
 from euterpes.services.practice import PracticeMode, PracticeOptions
 from euterpes.ui import icons, theme
 from euterpes.ui.loop_box import LoopBox
@@ -427,17 +427,27 @@ class PracticePanel(QWidget):
             )
         )
         current = theme.current()
+        # Counted texts of their own: the words agree with the number, unlike the replay's
+        # word for one note.
         parts = [
-            (current.success, _("right"), summary.correct),
-            (current.warning, _("early"), summary.early),
-            (current.warning, _("late"), summary.late),
-            (current.danger, _("wrong"), summary.wrong),
-            (current.missed, _("missed"), summary.missed),
+            (
+                current.success,
+                n_("{count} right", "{count} right", summary.correct),
+                summary.correct,
+            ),
+            (current.warning, n_("{count} early", "{count} early", summary.early), summary.early),
+            (current.warning, n_("{count} late", "{count} late", summary.late), summary.late),
+            (current.danger, n_("{count} wrong", "{count} wrong", summary.wrong), summary.wrong),
+            (
+                current.missed,
+                n_("{count} missed", "{count} missed", summary.missed),
+                summary.missed,
+            ),
         ]
         self._counts.setText(
             " &nbsp; ".join(
-                f'<span style="color:{colour}">●</span> {count} {name}'
-                for colour, name, count in parts
+                f'<span style="color:{colour}">●</span> {words.format(count=count)}'
+                for colour, words, count in parts
             )
         )
 

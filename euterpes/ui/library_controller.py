@@ -111,8 +111,9 @@ class LibraryController(QObject):
         except OSError as error:
             self._say_failed(error)
             return
-        settings.put(settings.LIBRARY_PATH, str(chosen))
-        settings.put(settings.LIBRARY_AUDIO, library_seed.AUDIO_VERSION)
+        # The library moves now, so its place is stored now, even from Options (before Apply).
+        settings.put_now(settings.LIBRARY_PATH, str(chosen))
+        settings.put_now(settings.LIBRARY_AUDIO, library_seed.AUDIO_VERSION)
         library = Library(chosen)
         self.page.set_library(library)
         self._work(

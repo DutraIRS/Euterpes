@@ -1,56 +1,60 @@
-"""The Audiveris adapter, with its program replaced: no engine is run in the tests."""
+"""The homr adapter, with its worker replaced: no model is run in the tests."""
 
+import sys
 import threading
 
 import pytest
 
 from euterpes.adapters import omr
-from euterpes.adapters.omr import AudiverisEngine
+from euterpes.adapters.omr import HomrEngine
 from euterpes.core.ports import Watch
 
 
 @pytest.fixture
-def nowhere(monkeypatch):
-    monkeypatch.setattr(omr.shutil, "which", lambda name: None)
-    monkeypatch.setattr(omr, "_candidates", lambda: [])
+def shipped(tmp_path):
+    """A folder of what comes with Euterpes, homr's three models in it."""
+    folder = tmp_path / "engines"
+    (folder / "homr").mkdir(parents=True)
+    for name in ("segnet_1.onnx", "encoder_2.onnx", "decoder_2.onnx"):
+        (folder / "homr" / name).write_bytes(b"model")
+    return folder
 
 
-@pytest.fixture
-def program(tmp_path):
-    path = tmp_path / "Audiveris.exe"
-    path.write_bytes(b"")
-    return path
+def test_without_its_models_homr_is_not_available(tmp_path, shipped):
+    assert not HomrEngine().available()
+    assert not HomrEngine(tmp_path / "nothing").available()
+    (shipped / "homr" / "decoder_2.onnx").unlink()
+    assert not HomrEngine(shipped).available()
+    with pytest.raises(RuntimeError, match="models are missing"):
+        HomrEngine(shipped).recognise(tmp_path / "page.png", tmp_path / "out")
 
 
-def test_a_missing_engine_is_not_available(nowhere):
-    assert not AudiverisEngine().available()
-    with pytest.raises(RuntimeError, match="not installed"):
-        AudiverisEngine().recognise("page.png", "out")
-
-
-def test_the_engine_is_found_on_the_path(monkeypatch, program):
-    monkeypatch.setattr(omr.shutil, "which", lambda name: str(program))
-    assert AudiverisEngine().find() == program
-
-
-def test_an_engine_given_by_path_must_exist(tmp_path):
-    assert AudiverisEngine(tmp_path / "missing.exe").find() is None
+def test_with_its_models_homr_is_available(shipped):
+    assert HomrEngine(shipped).available()
 
 
 class FakeProcess:
-    """A run of the engine: what it says, and what it leaves in the folder."""
+    """A run of the worker: the lines it tells, and whether it writes its MusicXML file."""
 
     pid = 0
 
-    def __init__(self, lines=(), makes=(), code=0):
-        self.lines, self.makes, self.code = lines, makes, code
-        self.stdout = iter(line.encode() + b"\n" for line in lines)
+    def __init__(self, told=(), writes=True, code=0):
+        self.told, self.writes, self.code = told, writes, code
+        self.returncode = None
 
-    def start(self):
-        for path in self.makes:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(b"zip")
+    def start(self, command):
+        self.command = command
+        progress, output = command[4], command[5]  # after python -m worker MODELS
+        with open(progress, "a", encoding="utf-8") as out:
+            out.writelines(f"{line}\n" for line in self.told)
+        if self.writes:
+            with open(output, "w", encoding="utf-8") as out:
+                out.write("<score-partwise/>")
         return self
+
+    def poll(self):
+        self.returncode = self.code
+        return self.code
 
     def wait(self):
         return self.code
@@ -60,136 +64,106 @@ class FakeProcess:
 
 
 def run_as(monkeypatch, *processes):
-    """Replace the program by these runs, one after another. Returns what each was asked."""
+    """Replace the worker by these runs, one after another. Returns what each was asked."""
     calls, waiting = [], list(processes)
 
     def popen(command, **options):
         calls.append((command, options))
-        return waiting.pop(0).start()
+        return waiting.pop(0).start(command)
 
     monkeypatch.setattr(omr.subprocess, "Popen", popen)
+    monkeypatch.setattr(omr.time, "sleep", lambda seconds: None)
     return calls
 
 
-def test_recognising_runs_the_engine_without_a_shell_and_finds_its_file(
-    monkeypatch, tmp_path, program
-):
-    found = tmp_path / "out" / "page" / "page.mxl"
-    calls = run_as(monkeypatch, FakeProcess(makes=[found]))
-    assert AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path / "out") == found
+def test_a_picture_is_read_by_the_worker_without_a_shell(monkeypatch, tmp_path, shipped):
+    page = tmp_path / "Page.PNG"
+    page.write_bytes(b"picture")
+    calls = run_as(monkeypatch, FakeProcess())
+    found = HomrEngine(shipped).recognise(page, tmp_path / "out")
+    assert found == tmp_path / "out" / "read.musicxml" and found.is_file()
     [(command, options)] = calls
-    assert command[0] == str(program) and "-batch" in command and "-export" in command
-    assert all(f"{name}=true" in command for name in omr.SIDE_BY_SIDE)
+    assert command[:3] == [sys.executable, "-m", "euterpes.omr_worker"]
+    assert command[3] == str(shipped / "homr")
+    assert command[-1] == str(tmp_path / "out" / "page.png"), "a copy: homr writes beside it"
+    assert (tmp_path / "out" / "page.png").read_bytes() == b"picture"
     assert "shell" not in options
 
 
-def test_pages_that_failed_side_by_side_are_read_again_from_what_was_saved(
-    monkeypatch, tmp_path, program
-):
-    out = tmp_path / "out"
-    saved, found = out / "page.omr", out / "page.mxl"
-    calls = run_as(monkeypatch, FakeProcess(makes=[saved]), FakeProcess(makes=[found]))
-    assert AudiverisEngine(program).recognise(tmp_path / "page.pdf", out) == found
-    again = calls[1][0]
-    assert again[-1] == str(saved)
-    assert not any(f"{name}=true" in again for name in omr.SIDE_BY_SIDE)
+def test_each_page_of_a_pdf_is_drawn_and_read(monkeypatch, tmp_path, shipped):
+    import pypdfium2 as pdfium
+
+    document = pdfium.PdfDocument.new()
+    document.new_page(200, 100)
+    document.new_page(200, 100)
+    pdf = tmp_path / "two.pdf"
+    document.save(str(pdf))
+    calls = run_as(monkeypatch, FakeProcess())
+    HomrEngine(shipped).recognise(pdf, tmp_path / "out")
+    pages = tmp_path / "out" / "pages"
+    assert calls[0][0][-2:] == [str(pages / "page0.png"), str(pages / "page1.png")]
 
 
-def test_what_comes_with_euterpes_goes_before_what_is_installed(monkeypatch, tmp_path, program):
-    monkeypatch.setattr(omr.shutil, "which", lambda name: str(program))
-    shipped = tmp_path / "engines"
-    assert AudiverisEngine(shipped=shipped).find() == program  # nothing shipped there
-    own = shipped / "audiveris" / "Audiveris.exe"
-    own.parent.mkdir(parents=True)
-    own.write_bytes(b"")
-    (shipped / "tessdata").mkdir()
-    (shipped / "tessdata" / "eng.traineddata").write_bytes(b"data")
-    assert AudiverisEngine(shipped=shipped).find() == own
-    monkeypatch.setenv("TESSDATA_PREFIX", "somebody else's")
-    calls = run_as(monkeypatch, FakeProcess(makes=[tmp_path / "out" / "page.mxl"]))
-    AudiverisEngine(shipped=shipped).recognise(tmp_path / "page.pdf", tmp_path / "out")
-    assert calls[0][1]["env"]["TESSDATA_PREFIX"] == str(shipped / "tessdata")
+def test_the_packaged_program_runs_its_command_line_as_the_worker(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "Euterpes.exe"))
+    command = omr.worker_command()
+    assert command[0].startswith(str(tmp_path / "euterpes-cli"))
+    assert command[1] == omr.WORKER_SWITCH
 
 
-def test_in_a_snap_java_writes_in_the_snaps_home(monkeypatch, tmp_path, program):
-    monkeypatch.setenv("SNAP", "/snap/euterpes/1")
-    monkeypatch.setenv("HOME", "/home/ana/snap/euterpes/1")
-    calls = run_as(monkeypatch, FakeProcess(makes=[tmp_path / "out" / "page.mxl"]))
-    AudiverisEngine(program).recognise(tmp_path / "page.pdf", tmp_path / "out")
-    environment = calls[0][1]["env"]
-    assert environment["JAVA_TOOL_OPTIONS"] == "-Duser.home=/home/ana/snap/euterpes/1"
-    assert environment["XDG_CONFIG_HOME"] == "/home/ana/snap/euterpes/1/.config"
-
-
-def test_when_what_was_saved_will_not_do_the_pages_are_read_one_by_one(
-    monkeypatch, tmp_path, program
-):
-    out = tmp_path / "out"
-    found = out / "again" / "page.mxl"
-    calls = run_as(
-        monkeypatch,
-        FakeProcess(makes=[out / "page.omr"]),
-        FakeProcess(),
-        FakeProcess(makes=[found]),
-    )
-    assert AudiverisEngine(program).recognise(tmp_path / "page.pdf", out) == found
-    assert calls[2][0][-1] == str(tmp_path / "page.pdf")
-
-
-def test_how_far_it_is_and_unread_words_are_told(monkeypatch, tmp_path, program):
-    lines = [
-        r"INFO  [piece]        Book 562  | 2 sheets in c:\piece.pdf",
-        "INFO  [piece#1]     StepMonitoring 98   | LOAD",
-        "INFO  [piece#2]     StepMonitoring 98   | LOAD",
-        "INFO  [piece#2]     StepMonitoring 98   | LOAD",
-        "INFO  [piece#1]     OcrUtil 106  | Missing support for 'eng' language(s)",
-    ]
-    run_as(monkeypatch, FakeProcess(lines, makes=[tmp_path / "out" / "piece.mxl"]))
+def test_how_far_it_is_is_told(monkeypatch, tmp_path, shipped):
+    page = tmp_path / "page.png"
+    page.write_bytes(b"picture")
+    run_as(monkeypatch, FakeProcess(["0.400", "0.700", "1.000"]))
     shares = []
-    watch = Watch(shares.append)
-    AudiverisEngine(program).recognise(tmp_path / "piece.pdf", tmp_path / "out", watch)
-    assert shares == [1 / 40, 2 / 40, 2 / 40]
-    assert watch.words_unread
+    HomrEngine(shipped).recognise(page, tmp_path / "out", Watch(shares.append))
+    assert shares[-1] == 0.99, "the import is not done until the file is read"
 
 
-def test_an_engine_that_writes_nothing_says_why(monkeypatch, tmp_path, program):
-    run_as(monkeypatch, FakeProcess(["line one", "no staff found"], code=1))
-    (tmp_path / "out").mkdir()
-    with pytest.raises(RuntimeError, match="no staff found"):
-        AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path / "out")
+def test_a_worker_that_writes_nothing_says_why(monkeypatch, tmp_path, shipped):
+    page = tmp_path / "page.png"
+    page.write_bytes(b"picture")
+    run_as(monkeypatch, FakeProcess(["failed page.png: No noteheads", "1.000"], False, 1))
+    with pytest.raises(RuntimeError, match="No noteheads"):
+        HomrEngine(shipped).recognise(page, tmp_path / "out")
 
 
 class Endless(FakeProcess):
-    """A run that says nothing until it is ended."""
+    """A run that never ends until it is ended."""
 
     def __init__(self):
-        super().__init__()
+        super().__init__(writes=False)
         self.ended = threading.Event()
-        self.stdout = self._silence()
 
-    def _silence(self):
-        assert self.ended.wait(10), "the program was never ended"
-        yield from ()
+    def poll(self):
+        return None if not self.ended.is_set() else 0
 
 
 @pytest.mark.parametrize("why", ["stopped", "too long"])
-def test_an_engine_is_ended_when_stopped_or_too_slow(monkeypatch, tmp_path, program, why):
+def test_the_worker_is_ended_when_stopped_or_too_slow(monkeypatch, tmp_path, shipped, why):
+    page = tmp_path / "page.png"
+    page.write_bytes(b"picture")
     process = Endless()
     run_as(monkeypatch, process)
     monkeypatch.setattr(omr, "_end", lambda ending: ending.ended.set())
     watch = Watch()
     if why == "too long":
-        monkeypatch.setattr(omr, "TIMEOUT_SECONDS", 0)
+        monkeypatch.setattr(omr, "TIMEOUT_SECONDS", -1)
     else:
-        threading.Timer(0.05, watch.stop).start()
+        watch.reached = lambda share: watch.stop()  # stopped once it has begun
+        process.told = ["0.100"]
     with pytest.raises(RuntimeError, match=why):
-        AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path, watch)
+        HomrEngine(shipped).recognise(page, tmp_path / "out", watch)
+    assert process.ended.is_set()
 
 
-def test_a_reading_stopped_before_it_starts_runs_nothing(monkeypatch, tmp_path, program):
+def test_a_reading_stopped_before_it_starts_runs_nothing(monkeypatch, tmp_path, shipped):
+    page = tmp_path / "page.png"
+    page.write_bytes(b"picture")
     calls = run_as(monkeypatch)
     watch = Watch()
     watch.stop()
     with pytest.raises(RuntimeError, match="stopped"):
-        AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path, watch)
+        HomrEngine(shipped).recognise(page, tmp_path / "out", watch)
     assert not calls

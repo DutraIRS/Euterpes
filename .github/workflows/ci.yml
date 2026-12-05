@@ -9,19 +9,31 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: pip install ruff
       - run: ruff check .
       - run: ruff format --check .
 
+  types:
+    # Strict typing of the core, the services and the Android facade (see [tool.mypy]).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev  # python-rtmidi builds from source
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: mypy
+
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev  # python-rtmidi builds from source
@@ -42,8 +54,8 @@ jobs:
             lilypond: true
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - name: System packages (Linux)
@@ -67,27 +79,41 @@ jobs:
     # app's facade (tests/test_mobile.py) are in the test job above.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"  # Chaquopy's build Python: 3.9 to 3.13
-      - uses: actions/setup-java@v4
+          python-version: "3.13"  # Match the Python embedded by Chaquopy.
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Kotlin unit tests and debug build
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build 16 KB-aligned LAME wheels
+        run: |
+          # The runner's sdkmanager is not on the PATH.
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370"
+          python android/build_lame_wheels.py --ndk "$ANDROID_HOME/ndk/30.0.16248370"
+          python -m unittest discover -s android -p test_verify_16k.py
+      - name: Kotlin unit tests, debug APK and release bundle
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug -Peuterpes.buildPython="$(which python)" --console=plain
-      - uses: actions/upload-artifact@v4
+          ./gradlew testDebugUnitTest assembleDebug bundleRelease -Peuterpes.buildPython="$(which python)" --console=plain
+          python verify_16k.py app/build/outputs/apk/debug/app-debug.apk
+          python verify_16k.py app/build/outputs/bundle/release/app-release.aab
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 app/build/outputs/apk/debug/app-debug.apk
+          curl -fsSL -o build/bundletool.jar https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  build/bundletool.jar" | sha256sum -c -
+          java -jar build/bundletool.jar validate --bundle=app/build/outputs/bundle/release/app-release.aab
+          java -jar build/bundletool.jar dump config --bundle=app/build/outputs/bundle/release/app-release.aab | grep '"alignment": "PAGE_ALIGNMENT_16K"'
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: android-test-reports
           path: android/app/build/reports/tests/
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
@@ -96,13 +122,13 @@ jobs:
     needs: [lint, test]
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: powershell -ExecutionPolicy Bypass -File packaging/build.ps1 -SkipInstaller
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-build
           path: dist/Euterpes/

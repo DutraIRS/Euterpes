@@ -1,13 +1,13 @@
 # Options
 
-**Options** (the gear at the bottom of the rail, *Help ▸ Options…* or **Ctrl+,**) holds every preference of Euterpes. A change takes effect at once and is kept; **Close** only closes the window. Choices you also find elsewhere, such as the practice switches on the practice panel or the page mode on the View tab, are the same setting: change it in either place and the other follows.
+**Options** (the gear at the bottom of the rail, *Help ▸ Options…* or **Ctrl+,**) holds every preference of Euterpes. As in Windows' own settings windows, a change waits until you press **Apply** (greyed out until something has changed) or **OK**, which applies and closes; **Cancel**, Esc or the window's close button forget what was not applied. So stepping a number, such as the printed score size, lays a large score out again only once. Buttons that act on files there and then, such as adding, downloading or deleting a soundfont or choosing the library's folder, still take effect at once. Choices you also find elsewhere, such as the practice switches on the practice panel or the page mode on the View tab, are the same setting: change it in either place and the other follows.
 
 ## General
 
 - **Theme** of the program: follow Windows, light, dark, sepia, midnight, black or high contrast. **Black** is the dark theme on true black: on an OLED screen black pixels are switched off, which saves power and looks deepest in a dark room.
-- **Accent colour**, **Text colour**, **Link colour** and **Selection colour**: your own colours over whichever theme is chosen. The link colour is for links, such as those on the tutorial's cards; the selection colour is for selected text and for selected notes on the score. Unless you choose them, links and the selection take the accent colour. Click the swatch to pick a colour; the program changes at once and keeps it, also when you switch themes. **Use the theme's colour** puts the theme's own back. Text on the accent, and on the selection, turns black or white, whichever reads better.
+- **Accent colour**, **Text colour**, **Link colour** and **Selection colour**: your own colours over whichever theme is chosen. The link colour is for links, such as those on the tutorial's cards; the selection colour is for selected text and for selected notes on the score. Unless you choose them, links and the selection take the accent colour. Click the swatch to pick a colour; the program takes it on Apply and keeps it, also when you switch themes. **Use the theme's colour** puts the theme's own back. Text on the accent, and on the selection, turns black or white, whichever reads better.
 - **Language** of the interface. It is used from the next start.
-- **Note names**: **Letters** (C D E F G A B) or **Solfège** (Do Re Mi Fa Sol La Si, with Do always C). It changes the names the program shows, such as the note you drag, the keys in the Transpose window, the tuner and the lists of out-of-range notes, at once. The score's own text keeps LilyPond's note names.
+- **Note names**: **Letters** (C D E F G A B) or **Solfège** (Do Re Mi Fa Sol La Si, with Do always C). It changes the names the program shows, such as the note you drag, the keys in the Transpose window, the tuner and the lists of out-of-range notes. The score's own text keeps LilyPond's note names.
 - **Library**: where your pieces are kept. **Change…** moves it to another folder (see [The library](library.md)).
 - **Text size of the editor**, and whether long lines **break at the window's edge**.
 - **Check for updates at startup**: the only time Euterpes uses the network (see [Privacy](privacy.md)).
@@ -18,6 +18,9 @@
 
 - **Theme of the score**: the paper and ink colours of the score, apart from the program's theme.
 - **Paper**, sideways or not, or a **custom** size; **page margins**; the **space between lines of music**, **between staves**, **between title and subtitle** and **above the composer**. The page view and a PDF export follow them.
+- **Printed score size** changes the physical size of the music on paper and in PDF, independently of screen zoom. 100% uses the automatic size; a larger percentage can require more pages. A system too tall for the chosen sheet is reduced to fit.
+- **Page numbers, header and footer**: where the page number stands (top right, top or bottom centre, bottom right, or none), the number of the first page and whether that page has one, a **header** for the pages after the first and a **footer** for every page. In the header and footer, `{title}`, `{composer}` and `{page}` stand for the score's title, composer and the page's number.
+- **Abbreviate instrument names after the first page**, off initially: use a staff's quoted `shortInstrumentName` from its `\with` block or an initial `\set Staff.shortInstrumentName` on later physical pages, in page view and PDF. Every system on the first page keeps the full `instrumentName`; a staff without a short name keeps its full name.
 - **Show the score as** one long scroll, pages one at a time, or one line with the music moving past the cursor.
 - **Space the notes by time**, so the cursor moves at one speed.
 - **Colour the notes to read them**: *Colour sharps and flats* paints every altered note — its head, sign, stem, flag, dots and its own stretch of a beam — in the sharps' or flats' colour; *Colour every note by its name* paints every C, D and so on in a colour of its own. A note in a chord keeps its colour to its own head unless every note of the chord shares it. Each colour can be changed with a swatch.
@@ -32,7 +35,7 @@
 - **Timing**: the **input delay** and the **pendulum** that swings with the clicks.
 - **The note you hit**: its head **throbs**; or the **whole note grows and shakes**, then returns to normal.
 - **Bursts from each note you hit**: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts. **Fireworks** have a group of their own.
-- **Effect colours**: the halo and the glow always take the colour of how the note went; the sparks, stars, hearts and fireworks take the **palette** you choose: rainbow (every colour, turning from note to note), warm, cool, pastel, gold, or **my own three colours**, which you pick with swatches. Each choice applies at once.
+- **Effect colours**: the halo and the glow always take the colour of how the note went; the sparks, stars, hearts and fireworks take the **palette** you choose: rainbow (every colour, turning from note to note), warm, cool, pastel, gold, or **my own three colours**, which you pick with swatches.
 - **The cursor**: its style (a bar, a dot, a bouncing dot, an emoji or a bouncing emoji), its emoji and its size.
 
 ## Sound

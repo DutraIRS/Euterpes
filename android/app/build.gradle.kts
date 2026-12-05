@@ -15,7 +15,7 @@ android {
     defaultConfig {
         applicationId = "io.github.dutrairs.euterpes"
         minSdk = 26
-        targetSdk = 36 // Android 16: what Play asks of a new app
+        targetSdk = 36
         // The program's one version, from euterpes/__init__.py: 0.9.0 is code 900, 1.2.3 is 10203.
         val version = Regex("""__version__ = "([^"]+)"""")
             .find(rootDir.resolve("../euterpes/__init__.py").readText())!!.groupValues[1]
@@ -55,6 +55,9 @@ android {
 }
 
 val repoRoot = layout.projectDirectory.dir("../..")
+val lameWheels = rootProject.layout.buildDirectory.dir("lame-wheels")
+// The private rebuilt LAME wheel retains Chaquopy's android_21 tag but targets API 26.
+require((android.defaultConfig.minSdk ?: 0) >= 26) { "The rebuilt LAME library requires API 26" }
 
 // Bundle the repository's Python package into the APK, without the desktop interface (Qt) and
 // the adapters for desktop audio, MIDI and programs, which have no Android builds. It is copied
@@ -91,8 +94,8 @@ val bundleResources by tasks.registering(Sync::class) {
 }
 tasks.named("preBuild") { dependsOn(bundleResources) }
 
-// Chaquopy's pip runs on a Python of the computer's, 3.9 to 3.13. Where the default `python`
-// is another, say which in android/local.properties (euterpes.buildPython=...) or with
+// Chaquopy requires the build Python to match the app's Python version. Where the default
+// Python is another, say which in android/local.properties (euterpes.buildPython=...) or with
 // -Peuterpes.buildPython=...
 val localProperties = Properties().apply {
     rootDir.resolve("local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
@@ -102,10 +105,14 @@ val buildPythonPath = (findProperty("euterpes.buildPython") as String?)
 
 chaquopy {
     defaultConfig {
-        version = "3.13" // 3.13 or later: wheels for older Pythons are not 16 KB aligned
+        version = "3.13"
         buildPythonPath?.let { buildPython(it) }
-        // LAME, for MP3 export: Chaquopy's index has it built for Android.
-        pip { install("lameenc==1.7.0") }
+        // Use the locally rebuilt 16 KB-aligned LAME wheel, not the older index wheel.
+        pip {
+            options("--no-index", "--find-links", lameWheels.get().asFile.absolutePath)
+            install("lameenc==1.7.0")
+            install("chaquopy-lame==3.100")
+        }
         // The bundled resources (seed library, SMuFL metrics, pictures) are read as files.
         extractPackages("euterpes")
     }
@@ -120,6 +127,8 @@ afterEvaluate {
     tasks.matching { it.name.endsWith("PythonSources") }.configureEach {
         dependsOn(bundlePython)
     }
+    tasks.matching { it.name.startsWith("install") && it.name.endsWith("PythonRequirements") }
+        .configureEach { inputs.dir(lameWheels) }
 }
 
 dependencies {

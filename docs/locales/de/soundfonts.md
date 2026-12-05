@@ -21,6 +21,16 @@ Eine stille Installation lädt ohne ausdrückliche Auswahl nichts herunter: `/SO
 
 Öffne die Optionen und wähle „Klang“. Unter *Kostenlose Soundfonts zum Herunterladen* stehen dieselben drei Auswahlen des Installationsprogramms (Leicht, Standard und Beste wie oben), jeweils mit Größe und Lizenz.
 
+Darunter, unter *Nur zum Spaß*, stehen verspielte, die das Installationsprogramm nicht anbietet:
+
+| Soundfont | Größe | Lizenz | Was er ist |
+|---|---|---|---|
+| Chiptune: THV bChipFreak | etwa 1 MB | CC BY 4.0, Jayvee Enaguas | 8-Bit-Stil, jedes General-MIDI-Instrument als Rechteck-, Sägezahn- und Rauschwelle (noch in Arbeit) |
+| Toy keyboard: Hi-Fi Toy Keyboard | etwa 9 MB | CC0 | Spielzeugharfe, Akkordeon, Flöte, Celesta und mehr |
+| Cartoon: LibreAnimals | etwa 1 MB | CC0 | eine Handvoll Klänge aus Cartoon-Spielen: Klavier, Marimba, Unterwasserharfe, Chor |
+
+Sie passen nicht zu jedem Stück (der Cartoon-Soundfont hat vier Instrumente, die anderen lassen einige General-MIDI-Instrumente aus, die dann als Klavier spielen).
+
 - **Herunterladen** holt die Datei mit Fortschrittsanzeige und **Abbrechen** von derselben festen Adresse wie das Installationsprogramm und behält sie nur, wenn ihre SHA-256-Prüfsumme stimmt. Sie spielt die Musik sofort (mit dem Flügelklang); danach steht auf der Schaltfläche *In Verwendung*.
 - **Verwenden** wechselt zurück zu einer zuvor heruntergeladenen Soundfont, ohne sie erneut herunterzuladen. Beim Wechsel werden die anderen nicht gelöscht.
 - **Löschen** entfernt sie nach Rückfrage vom Computer. War sie in Verwendung, übernimmt wieder der integrierte Synthesizer.

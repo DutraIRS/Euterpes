@@ -18,11 +18,67 @@ from typing import Any
 
 from euterpes.core.library import LibraryPiece, slugify
 from euterpes.core.lilypond import parse
+from euterpes.core.text import N_
 from euterpes.dsp.offline import render_score, write_wav
 from euterpes.paths import resource_path
 from euterpes.services.library import Library
 
 SEED_DIR = "library_seed"
+
+_MARKED = (
+    # The pieces' details, marked so the translation catalogue keeps them; the library
+    # shows them through _(), which passes unknown text (a piece you added) unchanged.
+    N_("Menuet"),
+    N_("Minuet in G"),
+    N_("Nocturne"),
+    N_("Piano Concerto No. 3, I. Allegro con brio"),
+    N_("Piano Sonata No. 1 in F minor: I. Allegro"),
+    N_("Polonaise in F major"),
+    N_("Prelude in C-sharp minor"),
+    N_("Suite bergamasque: Clair de lune"),
+    N_("Symphony No. 5, I. Allegro con brio"),
+    N_("The Epitaph of Seikilos"),
+    N_("Antiquity"),
+    N_("Baroque"),
+    N_("Classical"),
+    N_("Modern"),
+    N_("Romantic"),
+    N_("Ancient"),
+    N_("charming"),
+    N_("concise"),
+    N_("concerto"),
+    N_("contemplative"),
+    N_("dance-like"),
+    N_("dramatic"),
+    N_("dreamy"),
+    N_("elegant"),
+    N_("graceful"),
+    N_("intense"),
+    N_("lyrical"),
+    N_("orchestral"),
+    N_("peaceful"),
+    N_("serene"),
+    N_("spirited"),
+    N_("stately"),
+    N_("youthful"),
+    N_("Mutopia Project (Stelios Samelis), after Breitkopf & Härtel, 1862-1865"),
+    N_(
+        "Mutopia Project (Stelios Samelis, adapted by Johannes Heinecke), "
+        "after Breitkopf & Härtel, 1862-1865"
+    ),
+    N_("Mutopia Project, after Bosworth & Co., 1896"),
+    N_("Mutopia Project, after Breitkopf & Härtel, 1862-1865"),
+    N_("Mutopia Project, after Breitkopf & Härtel, 1877-1910"),
+    N_("Mutopia Project, after E. Fromont, 1905"),
+    N_("Mutopia Project, after G. Schirmer, New York, 1881"),
+    N_("Mutopia Project, after the Bach-Gesellschaft Ausgabe, 1894"),
+    N_("The opening eight bars, after the Notebook for Anna Magdalena Bach (1725)"),
+    N_("The tombstone from Tralles, now in the National Museum of Denmark"),
+    N_("Creative Commons Attribution-ShareAlike 3.0"),
+    N_("Creative Commons Attribution-ShareAlike 4.0"),
+    N_("Public domain"),
+    N_("1st or 2nd century"),
+)
 
 
 def _manifest_entries() -> list[dict[str, Any]]:

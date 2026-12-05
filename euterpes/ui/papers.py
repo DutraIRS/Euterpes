@@ -2,8 +2,8 @@
 
 One catalogue serves both the partiture's page mode and the PDF export, so what the screen
 shows is a preview of what the printer would print. Sizes are kept in points, the unit of
-:class:`~PySide6.QtGui.QPageSize`; on screen they become staff spaces through the zoom and
-the 1.75 mm staff of the printed page, so a page looks the same at every zoom.
+:class:`~PySide6.QtGui.QPageSize`; on screen they become staff spaces at the standard physical
+staff size, adjusted for larger scores by the view.
 """
 
 from __future__ import annotations
@@ -13,10 +13,12 @@ from dataclasses import dataclass
 from PySide6.QtCore import QSizeF
 from PySide6.QtGui import QPageSize
 
+from euterpes.core.page_scale import DEFAULT_SPACE_MM
+
 MM_PER_POINT = 25.4 / 72.0
 """A point is a twenty-fifth of an inch: 0.3528 mm."""
 
-STAFF_SPACE_MM = 1.75
+STAFF_SPACE_MM = DEFAULT_SPACE_MM
 """The distance between two staff lines on paper, as :mod:`euterpes.ui.exporting` prints it."""
 
 

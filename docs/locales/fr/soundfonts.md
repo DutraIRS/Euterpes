@@ -21,6 +21,16 @@ Une installation silencieuse ne télécharge rien sauf demande explicite : `/SOU
 
 Ouvrez Options, puis Son. Sous *Soundfonts gratuites à télécharger* se trouvent les trois choix de l'installateur, avec taille et licence.
 
+En dessous, sous *Pour le plaisir*, se trouvent des soundfonts ludiques que l'installateur ne propose pas :
+
+| Soundfont | Taille | Licence | Ce que c'est |
+|---|---|---|---|
+| Chiptune: THV bChipFreak | environ 1 Mo | CC BY 4.0, Jayvee Enaguas | style 8 bits, chaque instrument General MIDI en ondes carrées, en dents de scie et en bruit (en cours de développement) |
+| Toy keyboard: Hi-Fi Toy Keyboard | environ 9 Mo | CC0 | une harpe, un accordéon, une flûte, un célesta jouets et plus |
+| Cartoon: LibreAnimals | environ 1 Mo | CC0 | quelques sons de jeux de dessins animés : piano, marimba, harpe sous-marine, chœur |
+
+Elles ne conviennent pas à toutes les pièces (celle des dessins animés a quatre instruments, et les autres omettent certains instruments General MIDI, joués alors au piano).
+
 - **Télécharger** récupère le fichier, affiche la progression et permet d'**Annuler**, depuis la même adresse fixe, puis ne le conserve que si son SHA-256 est correct. Il joue immédiatement la musique ; le bouton devient *En cours d'utilisation*.
 - **Utiliser** revient à un fichier téléchargé précédemment, sans nouveau téléchargement. Le changement ne supprime jamais les autres.
 - **Supprimer** le retire de l'ordinateur, après confirmation. S'il était actif, le synthétiseur intégré prend le relais.

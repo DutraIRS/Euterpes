@@ -588,7 +588,21 @@ def _css_values(theme: Theme) -> dict[str, str]:
         item.name: _css(getattr(theme, item.name))
         for item in fields(theme)
         if isinstance(getattr(theme, item.name), str) and item.name != "name"
+    } | {
+        "tab": str(TAB_PAD_X),
+        "ribbon_tab": str(RIBBON_TAB_PAD_X),
+        "tab_chosen_weight": str(TAB_CHOSEN_WEIGHT),
     }
+
+
+TAB_PAD_X = 14
+"""The stylesheet paints this many pixels either side of a plain tab's text."""
+
+RIBBON_TAB_PAD_X = 12
+"""The stylesheet paints this many pixels either side of a ribbon tab's text."""
+
+TAB_CHOSEN_WEIGHT = 600
+"""The weight the stylesheet gives a chosen tab's text, which makes it a little wider."""
 
 
 _QSS = """
@@ -606,7 +620,7 @@ QFrame#RibbonGroup {{ background: transparent; border: none;
 QLabel#RibbonCaption {{ color: {text_muted}; font-size: 8pt; }}
 QFrame#RibbonGroup QToolButton {{ padding: 2px; }}
 QToolButton#RibbonLarge {{ padding: 2px 6px; }}
-QWidget#Ribbon QTabBar::tab {{ padding: 5px 12px; }}
+QWidget#Ribbon QTabBar::tab {{ padding: 5px {ribbon_tab}px; }}
 QFrame#Card, QWidget#Card {{ background: {surface}; border: 1px solid {border};
     border-radius: 8px; }}
 QLabel {{ background: transparent; }}
@@ -714,9 +728,10 @@ QSplitter::handle {{ background: {border}; }}
 QToolTip {{ background: {surface}; color: {text}; border: 1px solid {border}; padding: 6px 8px; }}
 QDockWidget {{ titlebar-close-icon: none; }}
 QDockWidget::title {{ background: {window}; padding: 6px; }}
-QTabBar::tab {{ background: transparent; border: none; padding: 7px 14px;
+QTabBar::tab {{ background: transparent; border: none; padding: 7px {tab}px;
     color: {text_secondary}; }}
-QTabBar::tab:selected {{ color: {text}; border-bottom: 2px solid {accent}; font-weight: 600; }}
+QTabBar::tab:selected {{ color: {text}; border-bottom: 2px solid {accent};
+    font-weight: {tab_chosen_weight}; }}
 """
 
 

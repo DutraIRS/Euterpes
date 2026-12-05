@@ -1,7 +1,12 @@
 """A scanned page put right: its titles read from the words, its dashed lines from tenuto."""
 
-from euterpes.core.importers.scanned import PageLine, tidy, titles
+from dataclasses import replace
+from fractions import Fraction
+
+from euterpes.core.importers.scanned import PageLine, prose, tidy, titles
 from euterpes.core.lilypond import parse
+from euterpes.core.model import KeyChange
+from euterpes.core.pitch import C_MAJOR, Key
 
 HEAD = [
     PageLine("flutetunes.com", 10.4, 0.44, 0.56, 0.07),
@@ -99,6 +104,80 @@ def test_a_name_that_goes_on_from_the_staff_above_is_joined_to_it():
     ).score
     names = [staff.instrument for staff in tidy(scanned, []).staves]
     assert names == ["3 Tromboni e Tuba.", "", "Timpani"]
+
+
+def test_a_key_declared_only_late_is_the_key_from_the_first_bar():
+    scanned = parse(r"{ c'1 d'1 }").score
+    staff = replace(
+        scanned.staves[0],
+        keys=(KeyChange(Fraction(0), C_MAJOR), KeyChange(Fraction(8), Key(2, "major"))),
+    )
+    keys = tidy(replace(scanned, staves=(staff,)), []).staves[0].keys
+    assert keys == (KeyChange(Fraction(0), Key(2, "major")),)
+
+
+def test_the_notes_before_a_late_key_take_its_sharps():
+    """An F the engine read in C major is the F sharp of the D major it missed at the start."""
+    scanned = parse(r"{ f'4 c'' gis' f' | fis'1 }").score
+    staff = replace(
+        scanned.staves[0],
+        keys=(KeyChange(Fraction(0), C_MAJOR), KeyChange(Fraction(1), Key(2, "major"))),
+    )
+    tidied = tidy(replace(scanned, staves=(staff,)), [])
+    names = [event.notes[0].pitch.name() for event in tidied.events()]
+    assert names == ["F#4", "C#5", "G#4", "F#4", "F#4"]
+
+
+def _headed(**fields):
+    return replace(parse(r"{ c'1 }").score, header=tuple(fields.items()))
+
+
+def test_an_instruction_read_as_title_and_subtitle_is_one_text_of_its_own():
+    """Two lines of one sentence, which an engine called title and subtitle, are words."""
+    score, words = prose(
+        _headed(
+            title="Chopin, Prelude, Op. 28 No. 7. Do not play this beautiful piece like a",
+            subtitle="machine: let the music move you and express yourself.",
+            composer="F. Chopin",
+        )
+    )
+    assert words == (
+        "Chopin, Prelude, Op. 28 No. 7. Do not play this beautiful piece like a "
+        "machine: let the music move you and express yourself.",
+    )
+    assert dict(score.header) == {"composer": "F. Chopin"}
+
+
+def test_a_title_of_a_few_words_stays_the_title():
+    score, words = prose(_headed(title="91. Edward Elgar, Pomp and Circumstance"))
+    assert words == ()
+    assert score.title == "91. Edward Elgar, Pomp and Circumstance"
+    titled = "Nocturne in E-flat major, Op. 9 No. 2"
+    assert prose(_headed(title=titled, subtitle="for the piano"))[1] == ()
+
+
+def test_a_long_subtitle_under_a_real_title_is_words_and_the_title_stays():
+    score, words = prose(
+        _headed(
+            title="Etude No. 3",
+            subtitle="Keep the wrist loose and let each finger fall with its own weight.",
+        )
+    )
+    assert words == ("Keep the wrist loose and let each finger fall with its own weight.",)
+    assert dict(score.header) == {"title": "Etude No. 3"}
+
+
+def test_a_real_key_change_stays_where_it_is():
+    scanned = parse(r"{ c'1 d'1 }").score
+    staff = replace(
+        scanned.staves[0],
+        keys=(KeyChange(Fraction(0), Key(1, "major")), KeyChange(Fraction(8), Key(2, "major"))),
+    )
+    keys = tidy(replace(scanned, staves=(staff,)), []).staves[0].keys
+    assert keys == (
+        KeyChange(Fraction(0), Key(1, "major")),
+        KeyChange(Fraction(8), Key(2, "major")),
+    )
 
 
 def _marks(score):

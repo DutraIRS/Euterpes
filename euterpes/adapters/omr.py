@@ -1,315 +1,170 @@
-"""Audiveris, the free engine that reads printed music, run as a program on this computer.
+"""homr, the free engine that reads printed music, run in a process of its own on this computer.
 
-Audiveris is not part of Euterpes: it is a separate program, under its own licence (AGPL 3),
-that Euterpes' packages carry beside it. Euterpes finds that one, or one installed, runs it on
-one file at a time without a shell, follows what it says to know how far it is, and reads the
-MusicXML it writes. Nothing leaves the computer.
+homr is not part of Euterpes: it is a separate program, under its own licence (AGPL 3), that
+Euterpes' packages carry beside it, with the three models it reads with
+(``tools/fetch_engines.py``). Euterpes runs :mod:`euterpes.omr_worker` beside itself, without a
+shell, follows the file it writes how far it is in, and reads the MusicXML it writes. A process
+of its own gives back the memory the models take when it ends, and can be ended to stop it.
+Nothing leaves the computer.
 
-The pages of a file are read side by side, which about halves the time. Audiveris 5.7 now and
-then fails on a page that way; what it saved is then given back to it, and it reads the pages
-left over one at a time. If a page still crashes it (it does, on some scans), or a page it cannot
-use keeps it from writing anything, the file is read again a picture to a page: see
-:mod:`euterpes.adapters.omr_pages`.
+A PDF is drawn first, a picture to a page (:mod:`euterpes.adapters.omr_pages`); the pages homr
+can read are joined one after the other, and a page it cannot, a title page or a page of words,
+is left out.
 """
 
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import logging
 import os
-import re
 import shutil
 import signal
 import subprocess
 import sys
-import threading
 import time
-from collections import deque
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from euterpes.adapters.omr_pages import PAGE_DPI, PAGE_SCALES, draw_pages, join_pages
-from euterpes.adapters.omr_repair import repaired, repaired_archive
+from euterpes.adapters.omr_pages import draw_pages
 from euterpes.core.ports import Watch
 
 log = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 600
-"""How long one page may take before it is given up."""
+"""How long one page may take before the reading is given up."""
 
-_STEPS = 20
-"""The steps Audiveris takes on each page, each of which it names as it starts."""
+MODEL_PATTERNS = ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx")
+"""The models homr reads with: one finds the staves and symbols, two read each staff."""
 
-_PAGES = re.compile(r"\b(\d+) sheets? in ")
-_STEP = re.compile(r"\[(?P<sheet>[^\]]*)\].*\bStepMonitoring\b[^|]*\|\s*(?P<step>[A-Z_]+)")
-_NO_WORDS = ("Missing support for", "languages: eng in legacy mode")
-"""What Audiveris says when it has no data to read words with."""
+WORKER_SWITCH = "--read-music"
+"""What tells the packaged command line to be the worker (``packaging/cli_launcher.py``)."""
 
 
-def _candidates() -> list[Path]:
-    """The places Audiveris is usually installed, besides the PATH."""
-    roots = [os.environ.get(name) for name in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA")]
-    found = []
-    for root in filter(None, roots):
-        for relative in ("Audiveris/Audiveris.exe", "Audiveris/bin/Audiveris.bat"):
-            found.append(Path(root) / relative)
-    found += [Path("/opt/audiveris/bin/Audiveris"), Path("/usr/bin/audiveris")]
-    return found
+class HomrEngine:
+    """An ``OmrEngine`` that runs homr with the models that come with Euterpes."""
 
+    name = "homr"
 
-PAGE_WORKERS = 2
-"""How many pages are read at once when a file is read a page at a time."""
+    def __init__(self, shipped: Path | None = None) -> None:
+        """Use the models in ``shipped / "homr"``: the folder of what comes with Euterpes."""
+        self._models = None if shipped is None else shipped / "homr"
 
-SWITCHES = ("smallHeads", "smallBeams")
-"""What Audiveris reads only when asked; without these, grace notes come out wrong."""
-
-SIDE_BY_SIDE = (
-    "org.audiveris.omr.sheet.Book.processAllStubsInParallel",
-    "org.audiveris.omr.util.OmrExecutors.useParallelism",
-)
-"""The settings that make Audiveris read the pages of a file at the same time."""
-
-
-class AudiverisEngine:
-    """An ``OmrEngine`` that runs Audiveris in batch mode."""
-
-    name = "Audiveris"
-
-    def __init__(self, executable: Path | None = None, shipped: Path | None = None) -> None:
-        """Use ``executable``, or the Audiveris under ``shipped``, or one installed.
-
-        ``shipped`` is the folder of what comes with Euterpes (``tools/fetch_engines.py``):
-        ``audiveris`` and ``tessdata``, the data it reads words with.
-        """
-        self._executable = executable
-        self._shipped = shipped
-
-    def find(self) -> Path | None:
-        """The Audiveris program, or None when there is none."""
-        if self._executable is not None:
-            return self._executable if self._executable.exists() else None
-        if self._shipped is not None:  # the version Euterpes was tried with, first
-            for relative in ("audiveris/Audiveris.exe", "audiveris/bin/Audiveris"):
-                if (self._shipped / relative).exists():
-                    return self._shipped / relative
-        for name in ("audiveris", "Audiveris"):
-            on_path = shutil.which(name)
-            if on_path:
-                return Path(on_path)
-        return next((path for path in _candidates() if path.exists()), None)
+    def models(self) -> Path | None:
+        """The folder of homr's models, or None when one of them is missing."""
+        folder = self._models
+        if folder is None or not all(any(folder.glob(pattern)) for pattern in MODEL_PATTERNS):
+            return None
+        return folder
 
     def available(self) -> bool:
-        """Whether Audiveris is installed."""
-        return self.find() is not None
+        """Whether homr and its models are here."""
+        if self.models() is None:
+            return False
+        return getattr(sys, "frozen", False) or importlib.util.find_spec("homr") is not None
 
     def recognise(self, page: Path, out_dir: Path, watch: Watch | None = None) -> Path:
-        """Read a file of pages and return the MusicXML file Audiveris wrote.
+        """Read a picture, or each page of a PDF, and return the MusicXML file homr wrote.
 
         Raises:
-            RuntimeError: If Audiveris is missing, fails, takes too long, writes no music, or
-                was asked to stop.
+            RuntimeError: If homr is missing, fails, takes too long, finds no music, or was
+                asked to stop.
         """
-        program = self.find()
-        if program is None:
-            raise RuntimeError("Audiveris is not installed")
-        reading = _Reading(watch or Watch(), self._environment())
-        code = reading.run(_command(program, page, out_dir, SIDE_BY_SIDE))
-        saved = sorted(out_dir.rglob("*.omr"))
-        if not _written(out_dir) and saved:
-            code = reading.run(_command(program, saved[0], out_dir))
-        if not _written(out_dir) and saved:
-            # What was saved will not do: all of it again, a page at a time.
-            code = reading.run(_command(program, page, out_dir / "again"))
-        written = _written(out_dir)
-        if (reading.crashed or not written) and page.suffix.lower() == ".pdf":
-            joined = self._page_by_page(program, page, out_dir / "pages", watch or Watch())
-            if joined is not None:
-                return joined
-        if not written:
-            detail = reading.last[-1] if reading.last else ""
-            raise RuntimeError(f"Audiveris found no music ({code}) {detail}")
-        return _with_notes_put_back(written[0])
-
-    def _page_by_page(self, program: Path, pdf: Path, out_dir: Path, watch: Watch) -> Path | None:
-        """Read a PDF a page at a time, as pictures, and join what could be read.
-
-        A page that fails is drawn again at another size, which Audiveris takes differently.
-        Returns the joined MusicXML file, or None when no page could be read.
-        """
-        try:
-            pictures = draw_pages(pdf, out_dir)
-        except (ImportError, OSError, RuntimeError, ValueError):
-            return None
-        environment = self._environment()
-        finished = 0
-        lock = threading.Lock()
-
-        def read_one(number: int) -> Path | None:
-            nonlocal finished
-            found: list[Path] = []
-            for scale in PAGE_SCALES:
-                if watch.stopped.is_set():
-                    break
-                picture = pictures[number]
-                if scale != 1.0:
-                    picture = draw_pages(pdf, out_dir / f"x{scale}", PAGE_DPI * scale, number)[
-                        number
-                    ]
-                folder = out_dir / f"page{number}-{scale}"
-                own = Watch()  # its progress is not the whole file's
-                own.stopped = watch.stopped
-                _Reading(own, environment).run(_command(program, picture, folder))
-                watch.words_unread = watch.words_unread or own.words_unread
-                found = _written(folder)
-                if found:
-                    break
-            with lock:
-                finished += 1
-                watch.reached(min(finished / len(pictures), 0.99))
-            return found[0] if found else None
-
-        with ThreadPoolExecutor(max_workers=PAGE_WORKERS) as pool:
-            results = list(pool.map(read_one, sorted(pictures)))
-        files = [path for path in results if path is not None]
-        return join_pages(files, out_dir / "joined.musicxml") if files else None
-
-    def _environment(self) -> dict[str, str] | None:
-        """The program's environment: pointed at the shipped text data, when there is some.
-
-        Audiveris needs Tesseract's data with both its engines, which what other programs
-        install often lacks, so the shipped data goes before what the system names.
-        """
-        extra = {}
-        data = None if self._shipped is None else self._shipped / "tessdata"
-        if data is not None and (data / "eng.traineddata").exists():
-            extra["TESSDATA_PREFIX"] = str(data)
-        home = os.environ.get("HOME")
-        if os.environ.get("SNAP") and home:
-            # Java asks the system for the user's home, which a snap may not write in.
-            extra["JAVA_TOOL_OPTIONS"] = f"-Duser.home={home}"
-            for name, folder in (("CONFIG", ".config"), ("CACHE", ".cache")):
-                extra[f"XDG_{name}_HOME"] = f"{home}/{folder}"
-            extra["XDG_DATA_HOME"] = f"{home}/.local/share"
-        return {**os.environ, **extra} if extra else None
+        models = self.models()
+        if models is None:
+            raise RuntimeError("homr's models are missing")
+        watch = watch or Watch()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        if page.suffix.lower() == ".pdf":
+            try:
+                pictures = [path for _, path in sorted(draw_pages(page, out_dir / "pages").items())]
+            except (ImportError, OSError, RuntimeError, ValueError) as error:
+                raise RuntimeError(f"the PDF could not be drawn: {error}") from error
+        else:
+            pictures = [out_dir / f"page{page.suffix.lower()}"]
+            shutil.copyfile(page, pictures[0])  # homr writes beside the picture: not beside yours
+        output = out_dir / "read.musicxml"
+        progress = out_dir / "progress.txt"
+        command = [*worker_command(), str(models), str(progress), str(output)]
+        code, said = _run([*command, *map(str, pictures)], progress, watch, len(pictures))
+        if code != 0 or not output.is_file():
+            failures = [line for line in said if line.startswith("failed ")]
+            detail = failures[-1] if failures else f"exit code {code}"
+            raise RuntimeError(f"homr found no music ({detail})")
+        return output
 
 
-def _with_notes_put_back(written: Path) -> Path:
-    """The MusicXML file, rewritten with the notes Audiveris left out of it, if it left any.
+def worker_command() -> list[str]:
+    """The command that starts :mod:`euterpes.omr_worker`: from the package, or the source."""
+    if getattr(sys, "frozen", False):
+        folder = Path(sys.executable).resolve().parent
+        name = "euterpes-cli.exe" if sys.platform == "win32" else "euterpes-cli"
+        return [str(folder / name), WORKER_SWITCH]
+    return [sys.executable, "-m", "euterpes.omr_worker"]
 
-    They are found in the ``.omr`` book Audiveris saves beside its MusicXML (see
-    :mod:`euterpes.adapters.omr_repair`). The file is only rewritten when something was put back.
+
+def _environment() -> dict[str, str]:
+    """This program's environment, with the source tree on the worker's path."""
+    source = str(Path(__file__).resolve().parent.parent.parent)
+    known = os.environ.get("PYTHONPATH")
+    return {**os.environ, "PYTHONPATH": source + (os.pathsep + known if known else "")}
+
+
+def _run(command: list[str], progress: Path, watch: Watch, pages: int) -> tuple[int, list[str]]:
+    """Run the worker to its end, following its progress. Returns its exit code and lines.
+
+    Raises:
+        RuntimeError: If it cannot be started, takes too long, or was asked to stop.
     """
-    book = written.with_suffix(".omr")
-    if not book.is_file():
-        return written
-    try:
-        data = written.read_bytes()
-        mended = (
-            repaired_archive(data, book.read_bytes())
-            if written.suffix == ".mxl"
-            else repaired(data, book.read_bytes())
-        )
-        if mended is not None:
-            written.write_bytes(mended)
-    except (OSError, ValueError):
-        log.warning("could not put back the notes Audiveris left out", exc_info=True)
-    return written
-
-
-def _command(program: Path, source: Path, out_dir: Path, settings: tuple[str, ...] = ()) -> list:
-    command = [str(program), "-batch"]
-    switches = [f"org.audiveris.omr.sheet.ProcessingSwitches.{name}" for name in SWITCHES]
-    for name in (*switches, *settings):
-        command += ["-constant", f"{name}=true"]
-    return [*command, "-export", "-output", str(out_dir), "--", str(source)]
-
-
-def _written(out_dir: Path) -> list[Path]:
-    return sorted(out_dir.rglob("*.mxl")) + sorted(out_dir.rglob("*.musicxml"))
-
-
-class _Reading:
-    """One file being read, over as many runs of the program as it takes."""
-
-    def __init__(self, watch: Watch, environment: dict[str, str] | None = None) -> None:
-        self.watch = watch
-        self.environment = environment
-        self.pages = 1
-        self.done: set[tuple[str, str]] = set()
-        self.last: deque[str] = deque(maxlen=5)
-        """The last lines the program said, for the reason it failed."""
-        self.crashed = False
-        """Whether it failed in the middle of a page, which another way of reading may not."""
-
-    def run(self, command: list[str]) -> int:
-        """Run the program to its end, following it. Returns its exit code.
-
-        Raises:
-            RuntimeError: If it cannot be started, takes too long, or was asked to stop.
-        """
-        self._check_stopped()
+    if watch.stopped.is_set():
+        raise RuntimeError("the reading was stopped")
+    log_file = progress.with_name("homr.log")
+    with log_file.open("wb") as output:
         try:
             process = subprocess.Popen(
                 command,
-                stdout=subprocess.PIPE,
+                stdin=subprocess.DEVNULL,
+                stdout=output,
                 stderr=subprocess.STDOUT,
-                env=self.environment,
+                env=None if getattr(sys, "frozen", False) else _environment(),
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 start_new_session=sys.platform != "win32",  # so it can be ended with its child
             )
         except OSError as error:
-            raise RuntimeError(f"Audiveris did not start: {error}") from error
-        ended = threading.Event()
-        late = threading.Event()
-        guard = threading.Thread(target=self._guard, args=(process, ended, late), daemon=True)
-        guard.start()
-        try:
-            for raw in process.stdout:
-                self._heard(raw.decode(errors="replace").strip())
-            code = process.wait()
-        finally:
-            ended.set()
-            guard.join()
-        self._check_stopped()
-        if late.is_set():
-            raise RuntimeError("Audiveris did not finish: it took too long")
-        return code
-
-    def _check_stopped(self) -> None:
-        if self.watch.stopped.is_set():
-            raise RuntimeError("the reading was stopped")
-
-    def _guard(self, process: subprocess.Popen, ended: threading.Event, late: threading.Event):
-        """End the program if the reading is stopped, or lasts too long for its pages."""
+            raise RuntimeError(f"homr did not start: {error}") from error
         began = time.monotonic()
-        while not ended.wait(0.2):
-            if time.monotonic() - began > TIMEOUT_SECONDS * self.pages:
-                late.set()
-            elif not self.watch.stopped.is_set():
-                continue
-            _end(process)
-            return
+        said: list[str] = []
+        while process.poll() is None:
+            time.sleep(0.2)
+            said = _heard(progress, watch)
+            if watch.stopped.is_set():
+                _end(process)
+                raise RuntimeError("the reading was stopped")
+            if time.monotonic() - began > TIMEOUT_SECONDS * pages:
+                _end(process)
+                raise RuntimeError("homr did not finish: it took too long")
+    said = _heard(progress, watch)
+    if process.returncode not in (0, 1):
+        with contextlib.suppress(OSError):
+            tail = log_file.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+            log.warning("homr failed: %s", "\n".join(tail[-10:]))
+    return process.returncode, said
 
-    def _heard(self, line: str) -> None:
-        """Take in one line the program said."""
-        if not line:
-            return
-        self.last.append(line)
-        if "Error in performing" in line or "Could not export since" in line:
-            self.crashed = True
-        pages = _PAGES.search(line)
-        if pages:
-            self.pages = max(int(pages.group(1)), 1)
-        if any(sign in line for sign in _NO_WORDS):
-            self.watch.words_unread = True
-        step = _STEP.search(line)
-        if step:
-            self.done.add((step["sheet"], step["step"]))
-            self.watch.reached(min(len(self.done) / (_STEPS * self.pages), 0.99))
+
+def _heard(progress: Path, watch: Watch) -> list[str]:
+    """The lines the worker wrote so far, the last share it gave passed on to ``watch``."""
+    try:
+        lines = progress.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    for line in reversed(lines):
+        with contextlib.suppress(ValueError):
+            watch.reached(min(float(line), 0.99))
+            break
+    return lines
 
 
 def _end(process: subprocess.Popen) -> None:
-    """End the program and the Java process it starts."""
+    """End the worker and anything it started."""
     if sys.platform == "win32":
         subprocess.run(
             ["taskkill", "/T", "/F", "/PID", str(process.pid)],
@@ -321,3 +176,4 @@ def _end(process: subprocess.Popen) -> None:
         with contextlib.suppress(ProcessLookupError):
             os.killpg(process.pid, signal.SIGKILL)
     process.kill()
+    process.wait()

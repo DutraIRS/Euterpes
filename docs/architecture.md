@@ -5,7 +5,7 @@ Euterpes is five layers, and a test (`tests/test_architecture.py`) fails the bui
 ```text
 ui/         Qt widgets. The only package that imports PySide6 widgets.
 services/   Use cases without Qt: the open document, playback, practice, recording, importing.
-adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, Audiveris, MP3.
+adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, homr, MP3.
 dsp/        Signal processing with numpy: synthesiser voices, soundfonts, clicks, pitch tracking.
 core/       The domain in pure Python, standard library only: the LilyPond subset, the
             score model, timing, engraving layout, practice logic, and the ports.
@@ -50,7 +50,7 @@ The decisions behind this are the [decision records](https://github.com/DutraIRS
 | Layer | Examples |
 |---|---|
 | `dsp/` | `synth.py` (built-in voices), `sf2.py` and `soundfont.py` (SoundFont 2 files), `switching.py`, `offline.py` (render to samples), `pitch.py` (YIN), `click.py` |
-| `adapters/` | `audio.py` (sound card), `midi.py`, `lilypond.py`, `omr.py` (Audiveris), `mp3.py` (LAME), `updates.py` |
+| `adapters/` | `audio.py` (sound card), `midi.py`, `lilypond.py`, `omr.py` (homr, run by `omr_worker.py` in a process of its own), `mp3.py` (LAME), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
 | `ui/` | `main_window.py` (the wiring; `window_parts.py` builds its parts, the `*_controller.py` files hold its features), the pages, `staff_editor.py` (staff gestures to text edits), `score_view.py`, `theme.py`, `tutorial.py` |
 

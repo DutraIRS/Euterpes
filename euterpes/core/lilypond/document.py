@@ -24,6 +24,39 @@ class Document:
     score: Score
     diagnostics: tuple[Diagnostic, ...]
     syntax: Mapping[int, NoteSyntax] = field(default_factory=dict)
+    _events_by_id: Mapping[int, Event] = field(init=False, repr=False, compare=False)
+    _events_in_id_order: tuple[Event, ...] = field(init=False, repr=False, compare=False)
+    _events_by_start: Mapping[int, tuple[Event, ...]] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        events = tuple(self.score.events())
+        by_id: dict[int, Event] = {}
+        starts: dict[int, list[Event]] = {}
+        for event in events:
+            by_id.setdefault(event.id, event)
+            if event.span is not None:
+                starts.setdefault(event.span.start, []).append(event)
+        object.__setattr__(self, "_events_by_id", by_id)
+        object.__setattr__(
+            self, "_events_in_id_order", tuple(sorted(events, key=lambda event: event.id))
+        )
+        object.__setattr__(
+            self,
+            "_events_by_start",
+            {start: tuple(found) for start, found in starts.items()},
+        )
+
+    def event_by_id(self, event_id: int) -> Event | None:
+        """The score event with this id, or None if the document has no such event."""
+        return self._events_by_id.get(event_id)
+
+    def events_at_start(self, start: int) -> tuple[Event, ...]:
+        """Events whose source starts at a text offset, in score traversal order."""
+        return self._events_by_start.get(start, ())
+
+    def events_in_id_order(self) -> tuple[Event, ...]:
+        """All score events ordered by their stable id."""
+        return self._events_in_id_order
 
     def event_at(self, offset: int) -> Event | None:
         """The event written at a text offset: the innermost whose text contains it."""

@@ -65,14 +65,14 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   under *My Scores* in the library (its pictures with it), and later saves write back there. A
   star before the title marks unsaved changes, and New or opening a piece asks first whether to
   save them.
-- **Export**, the desktop's list, each asking where with Android's file picker: PDF on A4
-  sheets with 2 cm margins and page numbers, one tall PNG or SVG picture (the SVG carries the
-  music glyphs as outlines and the pictures inside it, so it needs no font), MIDI, WAV (the
+- **Export**, the desktop's list, each asking where with Android's file picker: PDF on the chosen
+  paper with page numbers and running header and footer, one tall PNG or SVG picture (the SVG
+  carries the music glyphs as outlines and the pictures inside it, so it needs no font), MIDI, WAV (the
   desktop's additive synthesiser, carried into Kotlin in `Rendering.kt`), MP3 (the same sound,
   at 192 kbit/s, through LAME: `lameenc`, which Chaquopy's package index has built for Android),
   MusicXML and a copy of the LilyPond text.
 - **Library**, as the desktop's: a search box (title, composer, number or folder), the folder
-  tree, the chosen piece's details with *Open to practice*, and its pages (up to twelve, from its
+  tree, the chosen piece's details with *Open this piece*, and its pages (up to twelve, from its
   PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
   place of dragging) or removes categories and pieces; removing a piece deletes its files, since
   Android has no bin. *Add a piece…* reads a LilyPond, MusicXML, MIDI or LaTeX file and asks for
@@ -82,8 +82,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   too, sound the notes you play, any octave; loop bars, starting slower and speeding up; Start,
   Stop and Restart (the bar's Play does the same); judged notes coloured on the score, the awaited
   ones in the accent colour; the result, the last note and *What to practice next*, kept on the
-  device. It is played on the on-screen piano (five octaves on a tablet, two with arrows on a
-  phone), with the bottom bar's tempo and the Metronome's count-in. The desktop's own practice
+  device. It is played on the on-screen piano, the whole 88 keys from A0 to C8 (five octaves
+  showing on a tablet, two on a phone, with arrows to move along), with the bottom bar's tempo and the Metronome's count-in. The desktop's own practice
   service judges it (`euterpes/services/app_practice.py`) on a silent player; the app sounds the parts
   to be heard from a MIDI file kept in step with it. The input is the on-screen keys, a MIDI
   keyboard (USB or Bluetooth, through Android's MIDI service) or the microphone, one voice; and
@@ -114,12 +114,23 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the last piece, the copy of the score kept in exported files (not in a PDF) and the warning of
   what a format cannot hold, Donate. *Appearance*: the themes, accent, text and selection
   colours of one's own, the score's theme, the text editor's size and line breaks. *Score view*:
-  paper, orientation, margins and spacing (a tablet's sheets and the PDF; a phone lays the
+  paper, orientation, margins, printed score size and spacing (a tablet's sheets and the PDF; a phone lays the
   music out to its width), and notes coloured to read them. *Practice*: the run's mode, input
   and switches, the slow loop, the input delay, effects and cursor. *Sound*: silence, the
   microphone's mute, count-in, the pitch of A4, and the picture's delay behind the sound (0 to
   500 ms, set by ear with the metronome ticking). The desktop's language, library folder,
   update check, microphone choice and soundfonts are not here.
+- **Printed score size** is a percentage of the automatic physical staff size, separate from
+  screen zoom. A larger value may need more PDF pages; a system too tall for a sheet is reduced
+  to fit. On phones the on-screen sheet is narrower than the paper chosen for PDF.
+- **Abbreviate instrument names after the first page**, off initially, uses a staff's quoted
+  `shortInstrumentName` in its `\with` block or initial `\set Staff.shortInstrumentName` on later
+  physical pages of the view and PDF. All systems on the first page and staves without a short name
+  keep the full name.
+- **Page decorations**, in *Options ▸ Score view* and the Write page's Score tab, apply to the
+  on-screen page view and PDF export. Choose page-number position or turn numbers off, whether to
+  number the first page, and the first number. Running header and footer templates accept `{title}`,
+  `{composer}`, `{page}` and `{pages}`; the header starts on the second page.
 - **Orpheus' Journey**, the desktop's adventure, offered once at the first start and kept under
   *Options ▸ General* (resume, restart). The story, the order of its eleven chapters and what
   solves each are the core's (`euterpes/core/quest.py`), shared with the desktop; the app words
@@ -153,13 +164,41 @@ scans and recordings, translations, and a phone on its side laid out for landsca
 
 The Gradle project lives in `android/`.
 
-- Open `android/` in Android Studio, or run `gradlew assembleDebug` there with a JDK 17 or newer
-  and the Android SDK (API 35). On Windows, for example:
-  `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` then `gradlew assembleDebug`.
+- Install the Android SDK (API 36 and build-tools 36.0.0), NDK 30.0.16248370, JDK 17 or
+  newer, Python 3.13, Bash, and GNU make. First build the local LAME wheels from the repository
+  root (replace the NDK path):
+  `python android/build_lame_wheels.py --ndk "$ANDROID_HOME/ndk/30.0.16248370"`.
+  On Windows use Git Bash and GNU make, and pass their executable paths using `--bash`, `--shell`
+  and `--make` if they are not on PATH. The shell path must have a space-free short path.
+  Then open `android/` in Android Studio or run `gradlew assembleDebug` there.
 - The app's version is the program's, read from `euterpes/__init__.py`.
-- Chaquopy's `pip` installs LAME (`lameenc`) while building, which downloads its small wheel
-  once, and runs on a Python of the computer's, 3.9 to 3.13. Where the default `python` is
+- Chaquopy installs `lameenc` and the rebuilt LAME library only from `android/build/lame-wheels`;
+  it cannot silently fall back to the old 4 KB-aligned library on the package index. The wheel
+  builder verifies pinned source and upstream wheel hashes, uses the NDK to link LAME with
+  16 KB alignment, and removes the unused old command-line executable. These wheels are private
+  to this app: the rebuilt library targets API 26 although its inherited wheel tag says API 21;
+  the Gradle build enforces API 26 or higher. The builder needs network access for its pinned inputs.
+  Chaquopy needs Python 3.13 on the computer to match the app. Where the default `python` is
   another, set `euterpes.buildPython=<path to a python>` in `android/local.properties`.
+- LAME 3.100's library source is LGPL version 2 or later; the `lameenc` 1.7.0 wheel declares
+  LGPL version 3. Their license files remain in the packaged requirements. The builder uses the
+  unmodified [LAME source archive](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz)
+  and the [Chaquopy encoder wheel](https://chaquo.com/pypi-13.1/lameenc/), based on
+  [lameenc 1.7.0](https://github.com/chrisstaite/lameenc/tree/v1.7.0) with
+  [Chaquopy's build patch](https://github.com/chaquo/chaquopy/blob/0438424bfc4cb582e4b214bbabfcd4bdf1152bb5/server/pypi/packages/lameenc/patches/chaquopy.patch).
+  The binding wheel includes the LGPLv3 text but not the GPLv3 text that it incorporates.
+  Distributors must assess the applicable GPL/LGPL texts, source, notice, replacement and
+  installation requirements; retaining the wheel's license files alone does not establish
+  compliance.
+- The source, input wheel hashes, NDK revision and build flags are pinned. The rebuilt wheel's
+  archive timestamps are fixed; identical bytes across different hosts or toolchains are not
+  guaranteed.
+- After building, run `python android/verify_16k.py android/app/build/outputs/apk/debug/app-debug.apk`
+  and the same command with `android/app/build/outputs/bundle/release/app-release.aab` after
+  `bundleRelease`. These check ELF load segments, including Chaquopy's nested archives, not ZIP
+  alignment. Check the APK separately with SDK `zipalign -c -P 16 4 <apk>`. A release bundle
+  also requires signing, Play's generated APK alignment check, and testing on a 16 KB-page
+  Android device or emulator before publication.
 - The build copies the repository's `euterpes` package into the app, without `ui/`, the desktop
   adapters and the command line, and the Bravura font and the icon as Android resources.
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` puts it on a device or

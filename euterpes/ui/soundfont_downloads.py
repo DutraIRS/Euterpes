@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from euterpes import SOUNDFONT_DOWNLOADS
+from euterpes import PLAYFUL_SOUNDFONT_DOWNLOADS, SOUNDFONT_DOWNLOADS
 from euterpes.adapters.downloads import DownloadCancelledError, download
 from euterpes.i18n import _
 from euterpes.paths import ensure_dir
@@ -50,7 +50,9 @@ class Offer:
         return soundfonts.copies_dir() / self.file_name
 
 
-OFFERS = tuple(Offer(*entry) for entry in SOUNDFONT_DOWNLOADS)
+OFFERS = tuple(Offer(*entry) for entry in (*SOUNDFONT_DOWNLOADS, *PLAYFUL_SOUNDFONT_DOWNLOADS))
+FIRST_PLAYFUL = len(SOUNDFONT_DOWNLOADS)
+"""The place in ``OFFERS`` where the playful ones, for fun, begin."""
 
 
 class _Progress(QObject):
@@ -93,7 +95,14 @@ class SoundfontDownloads(QGroupBox):
         intro.setWordWrap(True)
         intro.setProperty("role", "caption")
         grid = QGridLayout()
-        for row, offer in enumerate(OFFERS):
+        row = -1
+        for number, offer in enumerate(OFFERS):
+            row += 1
+            if number == FIRST_PLAYFUL:  # a line apart for the ones that are only for fun
+                fun = QLabel(_("Just for fun: playful sounds, not made for every piece"))
+                fun.setProperty("role", "caption")
+                grid.addWidget(fun, row, 0, 1, 4)
+                row += 1
             name = QLabel(f"<b>{offer.name}</b>")
             detail = QLabel(
                 _("about {megabytes} MB · {licence}").format(

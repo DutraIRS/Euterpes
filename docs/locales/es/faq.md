@@ -6,7 +6,7 @@ Sí. Es gratuito y de código abierto, publicado bajo [The Unlicense](https://gi
 
 ### ¿Está listo para el uso diario?
 
-Es un software beta. Funciona y tiene una suite de pruebas, pero aún no existe una versión estable. Guarda una copia de las partituras que te importen.
+Sí. Euterpes 1.0 es la versión estable y cuenta con una suite de pruebas. Guarda una copia de las partituras que te importen.
 
 ### ¿Necesita Internet?
 

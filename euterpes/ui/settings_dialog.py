@@ -12,7 +12,7 @@ bars of a loop, the Metronome's and the Tuner's own choices) stays there:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
@@ -58,6 +58,7 @@ KEPT_ELSEWHERE: dict[str, str] = {
     settings.RECENT_FILES: "the File menu's list",
     settings.WINDOW_PLACE: "the window's last size and place",
     settings.SCORE_ZOOM: "the zoom, set on the View tab and with Ctrl and the wheel",
+    settings.SCORE_TWO_PAGES: "two pages side by side, a toggle of the View tab's Pages group",
     settings.TEXT_PANEL: "the text beside the score, shown and hidden with its tab",
     settings.PRACTICE_PANEL: "the practice panel at the left, folded and opened with its tab",
     settings.PRACTICE_PANEL_WIDTH: "the width it was dragged to",
@@ -89,7 +90,11 @@ ROOM_AROUND = 48
 
 
 class OptionsDialog(QDialog):
-    """Changes take effect at once and are kept. Pages on the left, content on the right."""
+    """Pages on the left, content on the right; OK, Cancel and Apply at the foot.
+
+    Opened from the menu, changes wait for Apply or OK (:meth:`hold`); made without it, as in
+    tests, a change takes effect at once.
+    """
 
     note_names_changed = Signal()
     """The way notes are named (letters or solfège) was chosen: show it at once."""
@@ -98,6 +103,8 @@ class OptionsDialog(QDialog):
     theme_changed = Signal(str)
     score_theme_changed = Signal(str)
     spacing_changed = Signal()
+    page_dress_changed = Signal()
+    """A page number, the header or the footer was changed: draw the sheets again."""
     cursor_changed = Signal()
     """The cursor's style or emoji was chosen: show it at once."""
     effects_changed = Signal()
@@ -124,6 +131,10 @@ class OptionsDialog(QDialog):
         self._name_labels: list[tuple[QLabel, str]] = []
         """The labels that name a note, to show again when the naming system changes."""
         self._effect_boxes: dict[str, QCheckBox] = {}
+        self._holding = False
+        """Whether changes wait for Apply or OK (see hold); otherwise they apply at once."""
+        self._waiting: dict[Callable[..., object], tuple[object, ...]] = {}
+        """What the program does on Apply, each with the last values it was given."""
         self.setWindowTitle(_("Options"))
         self.setMinimumSize(640, 480)
         self._build()
@@ -150,11 +161,69 @@ class OptionsDialog(QDialog):
         inner.addWidget(self.pages, 1)
         row.addLayout(inner)
         body.addLayout(row, 1)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        # OK, Cancel and Apply, as Windows' own settings windows: see hold().
+        standard = QDialogButtonBox.StandardButton
+        buttons = QDialogButtonBox(standard.Ok | standard.Cancel | standard.Apply)
+        buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
+        self.apply_button = buttons.button(standard.Apply)
+        self.apply_button.clicked.connect(lambda: self.apply())
+        self.apply_button.setEnabled(False)
         body.addWidget(buttons)
         self.setLayout(body)
         self._open_wide_enough()
+
+    def hold(self) -> None:
+        """Make changes wait for Apply or OK; Cancel forgets them.
+
+        What is chosen is kept aside (see :func:`settings.stage`), and what the program does
+        about it waits too (:meth:`later`), so a large score is not laid out again at each step
+        of a number. Apply greys out until something changes. Buttons that act on files there
+        and then (adding a soundfont, moving the library) still take effect at once.
+        """
+        self._holding = True
+        settings.stage(on_change=lambda: self.apply_button.setEnabled(True))
+
+    def later(self, react: Callable[..., object]) -> Callable[..., None]:
+        """``react``, to be done on Apply while changes wait; at once otherwise."""
+
+        def run(*values: object) -> None:
+            if not self._holding:
+                react(*values)
+                return
+            self._waiting.pop(react, None)  # done once, last, with the last values given
+            self._waiting[react] = values
+            self.apply_button.setEnabled(True)
+
+        return run
+
+    def apply(self) -> None:
+        """Store what was chosen and let the program show it; the window stays open."""
+        if not self._holding:
+            return
+        settings.commit_staged()
+        waiting, self._waiting = self._waiting, {}
+        for react, values in waiting.items():
+            react(*values)
+        self.apply_button.setEnabled(False)
+
+    def accept(self) -> None:
+        """OK: apply what was chosen, then close."""
+        self.apply()
+        self.release()
+        super().accept()
+
+    def reject(self) -> None:
+        """Cancel, Esc or the window's close button: forget what was not applied, and close."""
+        self.release()
+        super().reject()
+
+    def release(self) -> None:
+        """Stop holding changes back; whatever was not applied is forgotten."""
+        if self._holding:
+            self._holding = False
+            self._waiting.clear()
+            settings.discard_staged()
 
     def _open_wide_enough(self) -> None:
         """Open as wide as the widest page needs, where the screen has the room."""

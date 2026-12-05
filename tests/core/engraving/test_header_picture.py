@@ -3,6 +3,7 @@ r"""The header and what follows the music: pictures, the room between titles, wo
 import pytest
 
 from euterpes.core.engraving import Anchor, LayoutOptions, Picture, Text, layout_score
+from euterpes.core.engraving.canvas import TEXT_SIZE, text_width
 from euterpes.core.lilypond import parse
 
 PICTURED = (
@@ -33,6 +34,29 @@ def test_a_dedication_s_picture_stands_over_the_title_and_pushes_it_down():
     assert picture.y + picture.height < title.y
     assert title.y - before.y == pytest.approx(picture.height + 0.6)
     assert picture.x == title.x  # centred over it
+
+
+LONG = (
+    '\\header { title = "Chopin, Préludio, Op. 28, Nº 7 - Não faça essa bela peça de forma '
+    'mecânica, se envolva a música" subtitle = "procure se expressar de forma sentimental. '
+    'Fique atento à correta leitura rítmica." }\n'
+    "{ c'4 d' e' f' }"
+)
+
+
+def test_a_title_longer_than_the_page_is_set_on_as_many_lines_as_it_takes():
+    items = _header(LONG)  # a page 120 staff spaces wide
+    title = [item for item in items if isinstance(item, Text) and item.size == 3.0]
+    subtitle = [item for item in items if isinstance(item, Text) and item.size == 1.8]
+    assert len(title) > 1
+    assert " ".join(item.text for item in title).startswith("Chopin, Préludio, Op. 28")
+    assert " ".join(item.text for item in subtitle).startswith("procure se expressar")
+    for item in title:
+        assert text_width(item.text) * 3.0 / TEXT_SIZE <= 120 * 1.08 + 0.01, item.text
+        assert item.anchor is Anchor.CENTRE and item.x == 61.0
+    assert [item.y for item in title] == sorted(item.y for item in title)
+    assert title[1].y - title[0].y == pytest.approx(3.0 * 1.2)
+    assert subtitle[0].y > title[-1].y
 
 
 def test_the_composer_s_picture_and_name_are_centred_on_each_other_at_the_right():

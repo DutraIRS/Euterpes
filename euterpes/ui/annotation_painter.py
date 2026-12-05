@@ -70,6 +70,11 @@ def _text_layout(item: Annotation, right: float | None) -> tuple[list[QTextLayou
     return layouts, widest, height
 
 
+def text_height(item: Annotation, right: float | None) -> float:
+    """How tall a text annotation is drawn, wrapped at ``right``, in staff spaces."""
+    return _text_layout(item, right)[2] / _TEXT_ZOOM
+
+
 def bounds(item: Annotation, zoom: float, right: float | None = None) -> QRectF:
     """Return the painted bounds in layout pixels."""
     x, y = item.points[0]

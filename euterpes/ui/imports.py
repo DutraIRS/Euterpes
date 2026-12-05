@@ -16,12 +16,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QImage, QPainter
+from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QWidget
 
-from euterpes import APP_NAME, AUDIVERIS_URL, settings
+from euterpes import APP_NAME, settings
 from euterpes.core.ports import Watch
 from euterpes.i18n import _
 from euterpes.services.importing import (
@@ -101,6 +101,8 @@ class Imports(QObject):
 
     opened = Signal(str, str)
     """Music to open as a new score: its LilyPond text and a name."""
+    words_found = Signal(object)
+    """The sentences printed above the music just opened, to set over it as text blocks."""
     for_library = Signal(str, str, list)
     """Music to add to the library: its LilyPond text, a suggested name, and the pictures
     beside a LilyPond file that its text names."""
@@ -313,13 +315,6 @@ class Imports(QObject):
                 _("Could not import the music: {error}").format(error=result),
             )
             return
-        if result.words_unread:
-            self._say(
-                _(
-                    "The words on the page, instrument names among them, could not be read: "
-                    "this copy of Euterpes lacks its text recognition data."
-                )
-            )
         text = self._choose(result)
         if text is None:
             return
@@ -327,6 +322,8 @@ class Imports(QObject):
             self.for_library.emit(text, result.name, self._pictures)
         else:
             self.opened.emit(text, result.name)
+            if result.words:
+                self.words_found.emit(result.words)
 
     def _choose(self, result: Imported) -> str | None:
         """The piece to take from a file that holds several, as the user picks it."""
@@ -344,18 +341,11 @@ class Imports(QObject):
         return result.texts[labels.index(choice)] if chosen else None
 
     def _no_engine(self) -> None:
-        box = QMessageBox(self._window)
-        box.setWindowTitle(APP_NAME)
-        box.setIcon(QMessageBox.Icon.Information)
-        box.setText(_("Reading printed music needs Audiveris"))
-        box.setInformativeText(
-            _("Audiveris is a free program that reads scanned music on this computer.")
-            + " "
-            + _("Install it, then import the page again.")
+        QMessageBox.warning(
+            self._window,
+            APP_NAME,
+            _(
+                "This copy of Euterpes lacks the files it reads printed music with. "
+                "Install Euterpes again to import scans and pictures."
+            ),
         )
-        get = box.addButton(_("Get Audiveris"), QMessageBox.ButtonRole.ActionRole)
-        box.addButton(QMessageBox.StandardButton.Close)
-        box.exec()
-        box.deleteLater()
-        if box.clickedButton() is get:
-            QDesktopServices.openUrl(QUrl(AUDIVERIS_URL))

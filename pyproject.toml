@@ -11,7 +11,7 @@ requires-python = ">=3.12"
 dynamic = ["version"]
 authors = [{ name = "Euterpes contributors" }]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Win32 (MS Windows)",
     "Intended Audience :: Education",
     "Intended Audience :: End Users/Desktop",
@@ -30,6 +30,7 @@ dependencies = [
     "lameenc>=1.8",
     "miniaudio>=1.60",
     "pypdfium2>=4.30",
+    "homr[cpu]==0.7.1",
 ]
 
 [project.optional-dependencies]
@@ -41,7 +42,7 @@ dev = [
     "mypy>=2",
     "pyinstaller>=6.10",
     "pip-audit>=2.10",
-    "rational==0.4.0a2",
+    "rational==0.5.1a1",
     "markdown-it-py>=4",
 ]
 
@@ -137,5 +138,5 @@ strict = true
 files = ["euterpes/core", "euterpes/services", "euterpes/mobile.py"]
 
 [[tool.mypy.overrides]]
-module = "euterpes.core.lilypond.parser"
-ignore_errors = true
+module = "lameenc"
+ignore_missing_imports = true  # the MP3 encoder has no stubs, and only Android's build has it

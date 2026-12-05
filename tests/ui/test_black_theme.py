@@ -54,8 +54,7 @@ def window(qt):
     yield shown
     for name in settings.THEME_COLOURS:
         settings.put(settings.THEME_COLOUR + name, "")
-    settings.put(settings.THEME, "system")
-    shown.set_theme("light")
+    shown.set_theme("system")  # the default, which also applies it to the program
     shown.close()
 
 

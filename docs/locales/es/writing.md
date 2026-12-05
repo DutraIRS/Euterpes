@@ -86,7 +86,7 @@ En la pestaña **Escribir**, elige **A mano alzada** en **Anotaciones** y arrast
 o elige **Bloque de texto** y haz clic para introducir varias líneas. Los bloques de texto se
 ajustan al borde derecho de la página. **Bloque LaTeX** acepta un fragmento de texto LaTeX,
 incluidas fórmulas como `$x^2$`; para crear o editar uno es necesario tener `pdflatex` instalado
-localmente. Selecciona **Mover anot.** para arrastrar una marca, haz doble clic en un bloque de
+localmente. Euterpes usa el programa LaTeX indicado en Opciones (General ▸ LaTeX), o si no `pdflatex` o `xelatex` si están instalados; sin ninguno, Euterpes en Windows ofrece descargar uno pequeño (Tectonic), solo si aceptas, que la primera vez trae de internet los paquetes TeX que necesita el bloque. Selecciona **Mover anot.** para arrastrar una marca, haz doble clic en un bloque de
 texto o LaTeX para editarlo, o selecciónalo y pulsa Delete para eliminarlo. Haz clic con el botón
 derecho o pulsa Escape para desactivar la herramienta.
 

@@ -8,3 +8,8 @@ python-rtmidi==1.5.8
 lameenc==1.9.0
 miniaudio==1.73
 pypdfium2==5.15.2
+# homr reads printed music; its models are in engines/homr (tools/fetch_engines.py, whose HOMR
+# names this same version).
+homr==0.7.1
+onnxruntime==1.32.0
+opencv-python-headless==4.14.0.94

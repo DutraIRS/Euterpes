@@ -2,7 +2,7 @@
 
 **Write, hear and practice music.** Euterpes is a free score editor for Windows, Linux and Android. A score is a plain LilyPond text file: edit the text, or click and drag on the staff, and both change the same text.
 
-> Beta software: it works, but expect rough edges. Keep a copy of scores you care about.
+> Euterpes 1.0 is the stable release. Keep a copy of scores you care about.
 
 - [Project website](https://dutrairs.github.io/Euterpes/)
 - [Documentation](https://dutrairs.github.io/Euterpes/docs/) ([tutorial: your first 30 minutes](docs/tutorial.md))
@@ -18,7 +18,7 @@
 - **Tune.** A tuner with a needle, a reference tone, each string of six instruments and a history.
 - **Keep.** A library of pieces, with ten to start with.
 - **Compose.** Add staves for fourteen instruments and check their range.
-- **Bring in.** MusicXML, MIDI, the LilyPond in a LaTeX file, and scans, read by the Audiveris that comes with it (experimental). Or play a piece in and get the score.
+- **Bring in.** MusicXML, MIDI, the LilyPond in a LaTeX file, and scans, read by the homr that comes with it (experimental). Or play a piece in and get the score.
 - **Send out.** PDF, PNG, SVG, MIDI, MusicXML, WAV, MP3 and LilyPond; print-quality PDF through LilyPond when it is installed.
 - **Script.** `euterpes-cli` checks, converts, exports and renders without a window.
 - Six themes, an adventure that teaches the program (*Orpheus' Journey*), and an interface and documentation in eleven languages.

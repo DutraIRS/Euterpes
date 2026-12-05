@@ -11,6 +11,7 @@ files both return text for numbers and booleans.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import QSettings
@@ -38,7 +39,16 @@ SCORE_PAPER_LANDSCAPE = "score/paperLandscape"  # lay the sheet out sideways
 SCORE_PAPER_WIDTH = "score/paperWidth"  # a custom sheet's width, in millimetres
 SCORE_PAPER_HEIGHT = "score/paperHeight"  # a custom sheet's height, in millimetres
 SCORE_FOLLOW = "score/follow"  # one system on show, the bars moving past a fixed cursor
+LATEX_PATH = "latex/program"  # the LaTeX program for annotation blocks, when not found by itself
+PAGE_NUMBERS = "score/pageNumbers"  # off, top-right, top-center, bottom-center or bottom-right
+PAGE_NUMBER_START = "score/pageNumberStart"  # the number of the first page
+PAGE_NUMBER_ON_FIRST = "score/pageNumberOnFirst"  # number the first page too
+PAGE_HEADER = "score/pageHeader"  # the running header, from the second page on
+PAGE_FOOTER = "score/pageFooter"  # the footer of every page
+SCORE_TWO_PAGES = "score/twoPages"  # page mode: two sheets side by side, as a book's spread
 SCORE_MARGIN = "score/marginMm"  # the blank rim of a printed page, in millimetres
+SCORE_PAGE_SCALE = "score/pageScalePercent"  # physical staff size relative to automatic
+SCORE_ABBREVIATE_INSTRUMENTS = "score/abbreviateInstruments"
 SCORE_LINE_SPACE = "score/lineSpace"  # free room between lines of music, in staff spaces
 SCORE_STAFF_SPACE = "score/staffSpace"  # free room between the staves of a line, in staff spaces
 SCORE_TITLE_GAP = "score/titleGap"  # free room between title and subtitle, in staff spaces
@@ -127,8 +137,17 @@ DEFAULTS: dict[str, Any] = {
     SCORE_PAPER_WIDTH: 210.0,
     SCORE_PAPER_HEIGHT: 297.0,
     SCORE_FOLLOW: False,
+    LATEX_PATH: "",
+    PAGE_NUMBERS: "bottom-center",
+    PAGE_NUMBER_START: 1,
+    PAGE_NUMBER_ON_FIRST: False,
+    PAGE_HEADER: "",
+    PAGE_FOOTER: "",
+    SCORE_TWO_PAGES: False,
     SCORE_MARGIN: 20.0,
-    SCORE_LINE_SPACE: 8.0,
+    SCORE_PAGE_SCALE: 100,
+    SCORE_ABBREVIATE_INSTRUMENTS: False,
+    SCORE_LINE_SPACE: 6.0,
     SCORE_STAFF_SPACE: 7.0,
     SCORE_TITLE_GAP: 1.2,
     SCORE_SUBTITLE_GAP: 0.6,
@@ -197,6 +216,11 @@ SETTINGS_FILE_VARIABLE = "EUTERPES_SETTINGS_FILE"
 
 _TRUE = (True, "true", "True", "1", 1)
 
+_staged: dict[str, Any] | None = None
+"""Changes held back while Options is open, until Apply or OK; None when nothing is held."""
+_on_staged: Callable[[], None] | None = None
+"""Told each time a change is held back: Options greys its Apply button in or out by it."""
+
 
 def store() -> QSettings:
     """The place preferences are kept: the system's own, or the file named in the environment."""
@@ -206,10 +230,17 @@ def store() -> QSettings:
     return QSettings(QSettings.Format.NativeFormat, QSettings.Scope.UserScope, ORG_NAME, APP_NAME)
 
 
+def _value(key: str, fallback: Any) -> Any:
+    """A preference as stored, or as changed and held back while Options is open."""
+    if _staged is not None and key in _staged:
+        return _staged[key]
+    return store().value(key, fallback)
+
+
 def get(key: str) -> Any:
     """The value of a preference, as the type of its default."""
     fallback = DEFAULTS.get(key)
-    value = store().value(key, fallback)
+    value = _value(key, fallback)
     if isinstance(fallback, bool):
         return value in _TRUE
     if isinstance(fallback, int | float):
@@ -221,15 +252,69 @@ def get(key: str) -> Any:
 
 
 def put(key: str, value: Any) -> None:
-    """Store a preference at once."""
+    """Store a preference at once, or hold it back while changes are staged (Options open)."""
+    if _staged is not None:
+        _staged[key] = value
+        if _on_staged is not None:
+            _on_staged()
+        return
     settings = store()
     settings.setValue(key, value)
     settings.sync()
 
 
+def put_now(key: str, value: Any) -> None:
+    """Store a preference at once, even while changes are staged.
+
+    For what a button does to files there and then (a soundfont added or deleted, the library
+    moved): the files have changed, so Cancel must not put the old setting back.
+    """
+    if _staged is not None:
+        _staged.pop(key, None)
+    settings = store()
+    settings.setValue(key, value)
+    settings.sync()
+
+
+def stage(on_change: Callable[[], None] | None = None) -> None:
+    """Hold every change back from now on, until :func:`commit_staged` or :func:`discard_staged`.
+
+    Options does this while it is open, so that what is chosen there takes effect on Apply or
+    OK, and Cancel leaves everything as it was. Reading a preference meanwhile gives the value
+    chosen, so the window and what it opens agree with themselves. ``on_change`` is told each
+    time a change is held back.
+    """
+    global _staged, _on_staged
+    if _staged is None:
+        _staged = {}
+    _on_staged = on_change
+
+
+def staged() -> bool:
+    """Whether a change is held back, waiting for Apply."""
+    return bool(_staged)
+
+
+def commit_staged() -> None:
+    """Store every change held back; go on holding the next ones back."""
+    global _staged
+    held, _staged = _staged or {}, None
+    try:
+        for key, value in held.items():
+            put(key, value)
+    finally:
+        _staged = {}
+
+
+def discard_staged() -> None:
+    """Forget every change held back, and store changes at once again."""
+    global _staged, _on_staged
+    _staged, _on_staged = None, None
+
+
 def theme_colours() -> dict[str, str]:
     """The colours chosen over the theme, by name (THEME_COLOURS); unset ones left out."""
-    chosen = {name: str(store().value(THEME_COLOUR + name, "") or "") for name in THEME_COLOURS}
+    chosen = {name: str(_value(THEME_COLOUR + name, "") or "") for name in THEME_COLOURS}
     return {name: value for name, value in chosen.items() if value}
 
 
@@ -249,7 +334,7 @@ NOTE_COLOUR_DEFAULTS = {
 
 def note_colour(key: str) -> str:
     """The ``#rrggbb`` colour for a note colour key: the chosen one, or the default."""
-    chosen = str(store().value(NOTES_COLOUR + key, "") or "")
+    chosen = str(_value(NOTES_COLOUR + key, "") or "")
     return chosen or NOTE_COLOUR_DEFAULTS.get(key, "")
 
 
@@ -259,18 +344,18 @@ EFFECT_COLOUR_DEFAULTS = {"1": "#ff5a5f", "2": "#ffc233", "3": "#4cc3ff"}
 
 def effect_colour(key: str) -> str:
     """The ``#rrggbb`` of one colour of the custom palette: the chosen one, or the default."""
-    chosen = str(store().value(PRACTICE_EFFECT_COLOUR + key, "") or "")
+    chosen = str(_value(PRACTICE_EFFECT_COLOUR + key, "") or "")
     return chosen or EFFECT_COLOUR_DEFAULTS.get(key, "")
 
 
 def has(key: str) -> bool:
     """Whether a preference was ever stored, rather than left at its default."""
-    return store().contains(key)
+    return (_staged is not None and key in _staged) or store().contains(key)
 
 
 def get_list(key: str) -> list[str]:
     """A preference that is a list of strings. Missing means empty."""
-    value = store().value(key, [])
+    value = _value(key, [])
     if isinstance(value, str):
         return [value] if value else []
     return [str(item) for item in (value or [])]

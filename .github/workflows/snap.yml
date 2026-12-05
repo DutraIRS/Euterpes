@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish to the Snap Store's beta channel
+        description: Publish to the Snap Store's stable channel
         type: boolean
         default: false
 
@@ -20,7 +20,7 @@ jobs:
   snap:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Put the snapcraft project where snapcraft looks for it
         run: |
           mkdir -p snap
@@ -28,7 +28,7 @@ jobs:
       - name: Build the snap
         uses: snapcore/action-build@v1
         id: snapcraft
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: snap-package
           path: ${{ steps.snapcraft.outputs.snap }}
@@ -46,14 +46,15 @@ jobs:
       - name: Why the score could not be read
         if: failure()
         run: |
-          # Audiveris as the app runs it, its whole answer without the stack frames.
+          # homr's worker as the app runs it, on the first page drawn as a picture, all it says.
           cat > "$HOME/why.sh" <<'WHY'
           engines="$SNAP/lib/python3.12/site-packages/engines"
-          export TESSDATA_PREFIX="$engines/tessdata" JAVA_TOOL_OPTIONS="-Duser.home=$HOME"
-          export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache"
-          export XDG_DATA_HOME="$HOME/.local/share"
-          "$engines/audiveris/bin/Audiveris" -batch -export -output "$HOME/why" \
-              -- "$SNAP_REAL_HOME/minuet.pdf" 2>&1 | grep -v '^[[:space:]]*at ' | head -150
+          mkdir -p "$HOME/why"
+          python3 -c 'import sys; from pathlib import Path; from euterpes.adapters.omr_pages import draw_pages; draw_pages(Path(sys.argv[1]), Path(sys.argv[2]), only=0)' \
+              "$SNAP_REAL_HOME/minuet.pdf" "$HOME/why"
+          python3 -m euterpes.omr_worker "$engines/homr" "$HOME/why/progress.txt" \
+              "$HOME/why/read.musicxml" "$HOME/why/page0.png" 2>&1 | tail -150
+          cat "$HOME/why/progress.txt"
           WHY
           snap run --shell euterpes.cli -c 'bash "$SNAP_REAL_HOME/why.sh"' || true
           sudo dmesg | grep -i 'apparmor="DENIED".*euterpes' | tail -20 || true
@@ -83,11 +84,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.ref_name }}" "${{ steps.snapcraft.outputs.snap }}" --clobber
-      - name: Publish to the Snap Store's beta channel
+      - name: Publish to the Snap Store's stable channel
         if: inputs.publish
         uses: snapcore/action-publish@v1
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         with:
           snap: ${{ steps.snapcraft.outputs.snap }}
-          release: beta # a snap of grade devel cannot go to stable
+          release: stable

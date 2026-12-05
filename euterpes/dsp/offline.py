@@ -12,6 +12,7 @@ playback engine reuses it one stem at a time.
 from __future__ import annotations
 
 import wave
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -28,7 +29,10 @@ from euterpes.dsp.synth import AdditiveSynth
 
 
 def render_score(
-    score: Score, sample_rate: int = 44100, synth_factory: SynthFactory | None = None
+    score: Score,
+    sample_rate: int = 44100,
+    synth_factory: SynthFactory | None = None,
+    progress: Callable[[float], None] | None = None,
 ) -> np.ndarray:
     """The whole performance of a score, as float32 samples within -1 to 1.
 
@@ -36,9 +40,10 @@ def render_score(
         score: What to render.
         sample_rate: Samples per second.
         synth_factory: Makes the synthesiser that plays it; the built-in one when None.
+        progress: Told the share rendered, from 0 to 1, after every block.
     """
     notes = performance(score, Timeline(score))
-    return render_notes(notes, sample_rate, synth_factory or AdditiveSynth)
+    return render_notes(notes, sample_rate, synth_factory or AdditiveSynth, progress=progress)
 
 
 def write_wav(path: Path, samples: np.ndarray, sample_rate: int = 44100) -> None:

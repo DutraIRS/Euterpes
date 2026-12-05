@@ -24,6 +24,7 @@ from euterpes.ui.option_rows import (
     Column,
     Custom,
     Group,
+    Line,
     Measure,
     Option,
     Row,
@@ -182,6 +183,10 @@ def _spaced(dialog: Any, _value: Any) -> None:
     dialog.spacing_changed.emit()
 
 
+def _dressed(dialog: Any, _value: Any) -> None:
+    dialog.page_dress_changed.emit()
+
+
 def _cursor_changed(dialog: Any, _value: Any) -> None:
     dialog.cursor_changed.emit()
 
@@ -250,6 +255,20 @@ _GENERAL: tuple[Row, ...] = (
                 name="export_warn",
                 key=settings.EXPORT_WARN,
                 label=N_("Say what a format cannot hold before exporting to it"),
+            ),
+        ),
+    ),
+    Group(
+        N_("LaTeX"),
+        (
+            Line(
+                name="latex_program",
+                key=settings.LATEX_PATH,
+                label=N_("LaTeX program (optional)"),
+                tip=N_(
+                    "The program that sets LaTeX text blocks, when the program does not find "
+                    "it by itself: pdflatex, xelatex or tectonic."
+                ),
             ),
         ),
     ),
@@ -354,9 +373,84 @@ _VIEW: tuple[Row, ...] = (
                 suffix=" mm",
                 then=_spaced,
             ),
+            Whole(
+                name="page_scale",
+                key=settings.SCORE_PAGE_SCALE,
+                label=N_("Printed score size"),
+                tip=N_(
+                    "Percentage of the automatic staff size on physical pages and PDF; "
+                    "larger music can require more pages. Very tall systems are reduced to fit."
+                ),
+                low=50,
+                high=200,
+                step=5,
+                suffix=" %",
+                then=_spaced,
+            ),
         ),
         form="paper_form",
         then=lambda dialog: dialog.show_custom_paper(),
+    ),
+    Group(
+        N_("Page numbers, header and footer"),
+        (
+            Switch(
+                name="abbreviate_instruments",
+                key=settings.SCORE_ABBREVIATE_INSTRUMENTS,
+                label=N_("Abbreviate instrument names after the first page"),
+                tip=N_("Use the score's short instrument names on later pages when provided."),
+                in_form=True,
+                then=_spaced,
+            ),
+            Choice(
+                name="page_numbers",
+                key=settings.PAGE_NUMBERS,
+                label=N_("Page numbers"),
+                choices=_fixed(
+                    ("off", N_("Off")),
+                    ("top-right", N_("Top right")),
+                    ("top-center", N_("Top centre")),
+                    ("bottom-center", N_("Bottom centre")),
+                    ("bottom-right", N_("Bottom right")),
+                ),
+                then=_dressed,
+            ),
+            Whole(
+                name="page_number_start",
+                key=settings.PAGE_NUMBER_START,
+                label=N_("Number of the first page"),
+                low=-99,
+                high=9999,
+                then=_dressed,
+            ),
+            Switch(
+                name="page_number_first",
+                key=settings.PAGE_NUMBER_ON_FIRST,
+                label=N_("Number the first page too"),
+                in_form=True,
+                then=_dressed,
+            ),
+            Line(
+                name="page_header",
+                key=settings.PAGE_HEADER,
+                label=N_("Header, from the second page"),
+                tip=N_(
+                    "Words at the top of every page after the first. {title}, {composer} and "
+                    "{page} stand for the score's own words and the page's number."
+                ),
+                then=_dressed,
+            ),
+            Line(
+                name="page_footer",
+                key=settings.PAGE_FOOTER,
+                label=N_("Footer, on every page"),
+                tip=N_(
+                    "Words at the foot of every page. {title}, {composer} and {page} stand for "
+                    "the score's own words and the page's number."
+                ),
+                then=_dressed,
+            ),
+        ),
     ),
     Group(
         N_("Spacing"),

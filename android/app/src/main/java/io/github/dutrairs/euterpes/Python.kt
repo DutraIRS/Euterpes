@@ -21,11 +21,17 @@ object Core {
     private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private lateinit var mobile: PyObject
 
-    /** Start Python and the facade with the app's private folder; returns names and addresses. */
+    /**
+     * Start Python and the facade with the app's private folder and the language the app's
+     * resources are shown in (such as `it_IT` or `pt_BR`), so the words the core gives back
+     * (the adventure, messages) match the rest of the app. Returns names and addresses.
+     */
     suspend fun start(context: Context): JSONObject = withContext(thread) {
         if (!Python.isStarted()) Python.start(AndroidPlatform(context))
         mobile = Python.getInstance().getModule("euterpes.mobile")
-        JSONObject(mobile.callAttr("bootstrap", context.filesDir.absolutePath).toString())
+        val locale = context.resources.configuration.locales[0]
+        val language = if (locale.country.isEmpty()) locale.language else "${locale.language}_${locale.country}"
+        JSONObject(mobile.callAttr("bootstrap", context.filesDir.absolutePath, language).toString())
     }
 
     /** Call a facade function by name and give back what it returns, as text. */

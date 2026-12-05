@@ -410,16 +410,29 @@ def _choose_all(shown, *indexes):
     shown._staff_editor.selected = (events[indexes[0]].id, 0)
 
 
-def test_a_repeat_is_made_from_the_selection_and_undone_in_one_step(window):
-    _choose_all(window, 0, 1, 2, 3)
+def test_a_repeat_is_armed_then_takes_its_first_and_last_note_and_undoes_in_one_step(window):
+    editor = window._staff_editor
     window._palette.chosen.emit("repeat")
+    assert editor.armed == "repeat", "the repeat arms, as a span tool does"
+    assert window._session.text == MELODY, "nothing changes until the notes are clicked"
+    events = _events(window)
+    window._view.note_pressed.emit(events[0].id, 0)
+    assert editor.anchor == events[0].id
+    window._view.note_pressed.emit(events[3].id, 0)
+    assert editor.anchor is None and editor.armed == "repeat", "it stays armed"
     assert r"\repeat volta 2 { c4 d e r }" in window._session.text
     order = window._document.score.play_order
     assert sum(s.end - s.start for s in order) == Fraction(3)  # the first bar twice
-    window._palette.chosen.emit("endings")  # one bar selected: no first ending to make
-    assert window._session.text.count("repeat") == 1
     window._editor.undo()
-    window._staff_editor._reread()
+    window._reread_now()
+    assert window._session.text == MELODY
+
+
+def test_two_endings_over_one_bar_are_refused_without_changing_the_score(window):
+    window._palette.chosen.emit("endings")
+    events = _events(window)
+    window._view.note_pressed.emit(events[0].id, 0)
+    window._view.note_pressed.emit(events[3].id, 0)  # one bar: no first ending to make
     assert window._session.text == MELODY
 
 

@@ -72,10 +72,22 @@ class ScoreOptions(context: Context) {
     var customWidth by whole("paper width", 210)
     var customHeight by whole("paper height", 297)
     var margin by whole("page margin", 20)
+    var pageScale by whole("printed score size", 100)
+    var abbreviateInstruments by flag("abbreviate instruments", false)
     var lineSpace by whole("line space", 80)
     var staffSpace by whole("staff space", 70)
     var titleGap by whole("title gap", 12)
     var subtitleGap by whole("subtitle gap", 6)
+    var pageNumbers by word("page numbers", "bottom-center")
+    var pageNumberStart by whole("page number start", 1)
+    var pageNumberOnFirst by flag("page number on first", false)
+    var pageHeader by word("page header", "")
+    var pageFooter by word("page footer", "")
+
+    internal fun pageDress(sheets: Sheets) = PageDress(
+        pageNumbers, pageNumberStart, pageNumberOnFirst, pageHeader, pageFooter,
+        sheets.title, sheets.composer,
+    )
 
     /** The sheet's width, height and margin in millimetres. */
     val sheet: Triple<Double, Double, Double>
@@ -120,6 +132,8 @@ class ScoreOptions(context: Context) {
     fun look(): String = JSONObject()
         .put("line_space", lineSpace / 10.0)
         .put("staff_space", staffSpace / 10.0)
+        .put("page_scale", pageScale)
+        .put("abbreviate_instrument_names", abbreviateInstruments)
         .put("title_gap", titleGap / 10.0)
         .put("subtitle_gap", subtitleGap / 10.0)
         .put("accidentals", colourAccidentals)

@@ -18,6 +18,9 @@
 
 - Tema indipendente della carta e dell'inchiostro.
 - Formato carta, orientamento, dimensioni personalizzate e margini; spazio fra righe, righi musicali, titolo/sottotitolo e compositore.
+- **Dimensione della partitura stampata**: cambia la dimensione reale della musica sulla carta e nel PDF, indipendentemente dallo zoom dello schermo. 100% è la dimensione automatica; una percentuale maggiore può richiedere più pagine. Un sistema troppo alto per il foglio scelto viene ridotto per entrare.
+- **Numeri di pagina, intestazione e piè di pagina**: posizione del numero (in alto a destra, in alto o in basso al centro, in basso a destra, o nessuno), numero della prima pagina e se questa ne ha uno, un'**intestazione** per le pagine dopo la prima e un **piè di pagina** per tutte. Al loro interno `{title}`, `{composer}` e `{page}` stanno per titolo, compositore e numero della pagina.
+- **Abbrevia i nomi degli strumenti dopo la prima pagina**, disattivato all'inizio: usa lo `shortInstrumentName` tra virgolette del blocco `\with` di un rigo o un `\set Staff.shortInstrumentName` iniziale nelle pagine successive, nella vista a pagine e nel PDF. Tutti i sistemi della prima pagina mantengono l'`instrumentName` completo, come un rigo senza nome breve.
 - Vista a scorrimento, una pagina alla volta o una riga seguita dal cursore.
 - **Spazia le note secondo il tempo**.
 - **Colora le note per leggerle**: alterazioni oppure nomi delle note, con colori configurabili.

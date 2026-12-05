@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import java.io.ByteArrayOutputStream
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -34,21 +35,18 @@ enum class ExportKind(val suffix: String, val mime: String, val label: Int) {
 class SheetWriter(music: Typeface) {
     private val painter = Painter(music)
     private val annotations = AnnotationPainter()
-    private val numbers = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Typeface.SERIF
-        textAlign = Paint.Align.CENTER
-        color = Color.BLACK
-    }
+    private val dressPainter = PageDressPainter()
 
     /**
-     * A PDF of A4 sheets, the music inside their margins; later pages carry their number.
+     * A PDF of sheets, the music and page dress inside their margins.
      * Drawn four times finer than a point and scaled down, so thin lines keep their width.
      */
-    fun pdf(sheets: Sheets): ByteArray {
+    internal fun pdf(sheets: Sheets, dress: PageDress = PageDress()): ByteArray {
         val document = PdfDocument()
-        val z = A4_POINTS.first / sheets.width * FINER
+        val points = pagePoints(sheets)
+        val z = points.width / sheets.width * FINER
         sheets.pages.forEachIndexed { index, items ->
-            val info = PdfDocument.PageInfo.Builder(A4_POINTS.first, A4_POINTS.second, index + 1).create()
+            val info = PdfDocument.PageInfo.Builder(points.width, points.height, index + 1).create()
             val page = document.startPage(info)
             val canvas = page.canvas
             canvas.scale(1f / FINER, 1f / FINER)
@@ -57,21 +55,21 @@ class SheetWriter(music: Typeface) {
             for (mark in sheets.annotations.filter { it.page == index }) {
                 annotations.draw(canvas, mark, 0f, 0f, z, Color.BLACK)
             }
-            if (index > 0) {
-                numbers.textSize = NUMBER_POINTS * FINER
-                canvas.drawText((index + 1).toString(), sheets.width * z / 2, (sheets.height - NUMBER_FOOT) * z, numbers)
-            }
+            dressPainter.draw(canvas, sheets, dress, index, 0f, 0f, z, Color.BLACK, points.height * FINER)
             document.finishPage(page)
         }
         val bytes = ByteArrayOutputStream()
         document.writeTo(bytes)
         document.close()
-        val links = sheets.pages.map { items -> items.filterIsInstance<TextItem>().filter { it.url.isNotEmpty() }.map { link(it, z) } }
+        val links = sheets.pages.map { items ->
+            items.filterIsInstance<TextItem>().filter { it.url.isNotEmpty() }
+                .map { link(it, z, points.height) }
+        }
         return PdfLinks.add(bytes.toByteArray(), links)
     }
 
     /** Where linked words stand on a page, in points from its bottom left, as drawn at [z]. */
-    private fun link(t: TextItem, z: Float): PdfLink {
+    private fun link(t: TextItem, z: Float, pageHeight: Int): PdfLink {
         measure.typeface = when (t.style) {
             'b' -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
             'i' -> Typeface.create(Typeface.SERIF, Typeface.ITALIC)
@@ -86,10 +84,9 @@ class SheetWriter(music: Typeface) {
         }
         val baseline = t.y * z
         val metrics = measure.fontMetrics
-        val height = A4_POINTS.second.toFloat()
         return PdfLink(
-            left / FINER, height - (baseline + metrics.descent) / FINER,
-            (left + width) / FINER, height - (baseline + metrics.ascent) / FINER, t.url,
+            left / FINER, pageHeight - (baseline + metrics.descent) / FINER,
+            (left + width) / FINER, pageHeight - (baseline + metrics.ascent) / FINER, t.url,
         )
     }
 
@@ -138,17 +135,21 @@ class SheetWriter(music: Typeface) {
     }
 
     private companion object {
-        /** A4 in PostScript points, as PdfDocument measures pages. */
-        val A4_POINTS = 595 to 842
         const val FINER = 4f
-        const val NUMBER_POINTS = 9f
-
-        /** How far above the sheet's foot a page number stands, in staff spaces. */
-        const val NUMBER_FOOT = 6f
         const val PNG_ZOOM = 20f
         const val MAX_PIXELS = 40_000_000f
     }
 }
+
+internal data class PagePoints(val width: Int, val height: Int)
+
+/** Physical PDF page size from the engraved staff-space dimensions. */
+internal fun pagePoints(sheets: Sheets): PagePoints = PagePoints(
+    (sheets.width * sheets.spaceMm * POINTS_PER_MM).roundToInt().coerceAtLeast(1),
+    (sheets.height * sheets.spaceMm * POINTS_PER_MM).roundToInt().coerceAtLeast(1),
+)
+
+private const val POINTS_PER_MM = 72f / 25.4f
 
 /**
  * Gives Python the outlines of the music font's glyphs for an SVG, so the picture needs no font

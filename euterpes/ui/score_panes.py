@@ -7,7 +7,7 @@ Painting, the cursor and the mouse all go through the same panes.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from PySide6.QtCore import QPointF, QRectF, QSize
 
@@ -91,9 +91,16 @@ def follow_pane(layout: Layout, shift: float, zoom: float, height: int) -> Pane:
 
 
 def sheet_panes(
-    layout: Layout, paper: Paper, zoom: float, view_width: int
+    layout: Layout,
+    paper: Paper,
+    zoom: float,
+    view_width: int,
+    together: int = 1,
 ) -> tuple[list[list[System]], tuple[Pane, ...], QSize]:
-    """The sheets stacked down the view, each with the lines that fit on it.
+    """The sheets of page mode placed in the view, each with the lines that fit on it.
+
+    The sheets come in sets of ``together`` side by side (two make a book's spread); the sets
+    stack down the view.
 
     Returns:
         The lines of each sheet, a pane for each, and the room they need in pixels.
@@ -101,24 +108,41 @@ def sheet_panes(
     height, margin = paper.height, paper.margin
     pages = page_breaks(layout, height - 2 * margin)
     sheet_width = paper.width * zoom
-    wide = int(sheet_width + 2 * SHEET_GAP) if paper.fixed else 320
-    left = max((max(view_width, wide) - sheet_width) / 2, SHEET_GAP)
-    layout_left = min((s.left for s in layout.systems), default=0.0)
+    set_width = together * sheet_width + (together - 1) * SHEET_GAP
+    wide = int(set_width + 2 * SHEET_GAP) if paper.fixed else 320
+    left = max((max(view_width, wide) - set_width) / 2, SHEET_GAP)
+    # The layout's own left margin, where the instrument names start: the sheet's margin goes
+    # there, not at the staves, so the names stand inside it and the lines end at the other one.
+    layout_left = (layout.width - layout.options_width) / 2
     panes = []
-    y = SHEET_GAP
+    x = left
+    y = row_bottom = SHEET_GAP
     for index, systems in enumerate(pages):
+        column = index % together
+        if column == 0 and index:  # a new set, below the last
+            x, y = left, row_bottom + SHEET_GAP
         top = 0.0 if index == 0 or not systems else systems[0].top - 1.0
         bottom = systems[-1].bottom + 0.5 if systems else top + height - 2 * margin
         # A line taller than the sheet's room (a big score on a small window) stretches
         # its sheet: a line is never cut, and the view scrolls over it.
         content = (systems[-1].bottom if systems else top) - top
-        sheet = QRectF(left, y, sheet_width, max(height, content + 2 * margin) * zoom)
-        dx = left + (margin - layout_left) * zoom
+        sheet = QRectF(x, y, sheet_width, max(height, content + 2 * margin) * zoom)
+        dx = x + (margin - layout_left) * zoom
         dy = sheet.top() + margin * zoom - top * zoom
         clip = QRectF(sheet.left(), top * zoom + dy, sheet_width, (bottom - top) * zoom)
         panes.append(Pane(tuple(systems), index == 0, dx, dy, clip, sheet, top, bottom))
-        y = sheet.bottom() + SHEET_GAP
-    return pages, tuple(panes), QSize(wide, int(y))
+        row_bottom = max(row_bottom, sheet.bottom()) if column else sheet.bottom()
+        x = sheet.right() + SHEET_GAP
+    if together > 1:  # the sheets of a spread are as tall as the taller
+        for start in range(0, len(panes), together):
+            group = panes[start : start + together]
+            tallest = max(p.sheet.height() for p in group if p.sheet is not None)
+            for offset, pane in enumerate(group):
+                if pane.sheet is not None and pane.sheet.height() < tallest:
+                    sheet = QRectF(pane.sheet)
+                    sheet.setHeight(tallest)
+                    panes[start + offset] = replace(pane, sheet=sheet)
+    return pages, tuple(panes), QSize(wide, int(row_bottom + SHEET_GAP))
 
 
 def pane_of(panes: Sequence[Pane], system_index: int) -> Pane | None:

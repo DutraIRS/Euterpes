@@ -17,6 +17,7 @@ from typing import Any
 import numpy as np
 
 from euterpes.core.frames import PitchFrame
+from euterpes.core.ports import Watch
 from euterpes.dsp.attacks import AttackTracker
 from euterpes.dsp.pitch import YinTracker
 
@@ -52,16 +53,23 @@ class SoundFiles:
         suffix = suffix.lower()
         return suffix == ".wav" or (suffix in DECODED and _miniaudio() is not None)
 
-    def listen(self, path: Path, limit: float) -> list[PitchFrame]:
-        """The pitch frames of the file's first ``limit`` seconds."""
+    def listen(self, path: Path, limit: float, watch: Watch | None = None) -> list[PitchFrame]:
+        """The pitch frames of the file's first ``limit`` seconds.
+
+        ``watch`` hears how much is listened to, and stops the listening: what was heard by
+        then is returned.
+        """
         tracker = YinTracker(sample_rate=RATE, frame=FRAME, hop=HOP)
         attacks = AttackTracker(FRAME, HOP)
         frames: list[PitchFrame] = []
         heard = 0
+        length = min(_seconds(path) or limit, limit) * RATE
         for block in self._blocks(path):
             block = block[: max(int(limit * RATE) - heard, 0)]
-            if not len(block):
+            if not len(block) or (watch is not None and watch.stopped.is_set()):
                 break
+            if watch is not None and length > 0:
+                watch.reached(min(heard / length, 1.0))
             pitches = tracker.feed(block, heard / RATE)
             frames.extend(
                 replace(frame, attack=attack)
@@ -78,6 +86,21 @@ class SoundFiles:
             yield from _wav_blocks(path)
         else:
             raise OSError(f"cannot read {path.name}: {MISSING}")
+
+
+def _seconds(path: Path) -> float | None:
+    """How long a sound file plays, or None if that cannot be told before it is read."""
+    decoder = _miniaudio()
+    if decoder is not None:
+        try:
+            return float(decoder.get_file_info(str(path)).duration)
+        except (decoder.MiniaudioError, OSError):
+            return None
+    try:
+        with wave.open(str(path), "rb") as reader:
+            return reader.getnframes() / reader.getframerate()
+    except (wave.Error, EOFError, OSError, ZeroDivisionError):
+        return None
 
 
 def _decoded(decoder: Any, path: Path) -> Iterator[np.ndarray]:

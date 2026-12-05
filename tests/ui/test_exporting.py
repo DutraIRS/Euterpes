@@ -87,6 +87,7 @@ def test_an_svg_is_one_picture_with_the_title(tmp_path, font, minuet):
     export_svg(target, minuet, font)
     text = target.read_text(encoding="utf-8")
     assert "<svg" in text and "Minuet" in text
+    assert "<text" not in text  # words and glyphs are outlines; a stranger needs no fonts
 
 
 def test_a_png_is_a_picture_at_the_zoom_asked_for(tmp_path, font, minuet):

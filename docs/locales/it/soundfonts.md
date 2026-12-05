@@ -19,6 +19,16 @@ Il file arriva da un indirizzo a versione fissa ed è verificato con SHA-256. Vi
 
 *Opzioni ▸ Audio* mostra le tre opzioni gratuite con dimensione e licenza.
 
+Sotto, in *Solo per divertimento*, ci sono soundfont giocosi che l'installer non offre:
+
+| Soundfont | Dimensione | Licenza | Che cos'è |
+|---|---|---|---|
+| Chiptune: THV bChipFreak | circa 1 MB | CC BY 4.0, Jayvee Enaguas | stile 8 bit, ogni strumento General MIDI con onde quadre, a dente di sega e rumore (in lavorazione) |
+| Toy keyboard: Hi-Fi Toy Keyboard | circa 9 MB | CC0 | un'arpa, fisarmonica, flauto, celesta giocattolo e altro |
+| Cartoon: LibreAnimals | circa 1 MB | CC0 | una manciata di suoni da giochi a cartoni: pianoforte, marimba, arpa subacquea, coro |
+
+Non sono adatti a ogni brano (quello a cartoni ha quattro strumenti, e gli altri omettono alcuni strumenti General MIDI, che suonano allora come pianoforte).
+
 - **Scarica** recupera il file con avanzamento e **Annulla**, lo accetta solo con checksum corretto e lo usa subito; il pulsante diventa *In uso*.
 - **Usa** richiama uno già scaricato senza nuovo download.
 - **Elimina** lo rimuove dopo conferma; se era in uso, torna il sintetizzatore.

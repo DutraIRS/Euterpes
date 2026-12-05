@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QMimeData, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -107,6 +107,19 @@ class LilyPondEditor(QPlainTextEdit):
         self.set_wrap(settings.get(settings.EDITOR_WRAP))
         self._highlighter = LilyPondHighlighter(self.document())
         self._diagnostics: tuple[Diagnostic, ...] = ()
+        self.before_undo: Callable[[], bool] | None = None
+        """Asked before Undo: True when it took back something that is not text (a scribble)."""
+        self.before_redo: Callable[[], bool] | None = None
+
+    def undo(self) -> None:
+        """Take back the last step: a scribble, when that came last, else the last edit."""
+        if self.before_undo is None or not self.before_undo():
+            super().undo()
+
+    def redo(self) -> None:
+        """Do again what Undo took back."""
+        if self.before_redo is None or not self.before_redo():
+            super().redo()
 
     def set_wrap(self, on: bool) -> None:
         """Break long lines at the window's edge, or keep each bar on one line."""
@@ -222,6 +235,12 @@ class LilyPondEditor(QPlainTextEdit):
                 QToolTip.hideText()
             return True
         return super().event(event)
+
+    def canInsertFromMimeData(self, source: QMimeData) -> bool:  # noqa: N802 - Qt's name
+        """Not files dragged in from outside: the window opens or imports them instead."""
+        if source.hasUrls() and any(url.isLocalFile() for url in source.urls()):
+            return False
+        return super().canInsertFromMimeData(source)
 
     def keyPressEvent(self, event) -> None:  # type: ignore[no-untyped-def]  # noqa: N802
         """Let Ctrl+Space reach the window's play shortcut instead of the editor."""

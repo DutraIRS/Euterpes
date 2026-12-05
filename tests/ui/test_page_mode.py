@@ -173,15 +173,13 @@ def test_annotation_on_later_page_stays_visible_and_exports_on_that_page(paged, 
     shown, _clock = paged
     view = shown._view
     from euterpes.ui.export_controller import export_paper
-    from euterpes.ui.exporting import STAFF_SPACE_MM
+    from euterpes.ui.exporting import Look, _page_layout
     from euterpes.ui.score_painter import page_breaks
 
     paper = export_paper()
-    width_mm, height_mm = paper.size_mm()
     margin = settings.get(settings.SCORE_MARGIN)
-    width = (width_mm - 2 * margin) / STAFF_SPACE_MM
-    zoom_factor = min(1.0, width / view.layout.width)
-    height = (height_mm - 2 * margin) / STAFF_SPACE_MM / zoom_factor - 4
+    space, _layout = _page_layout(shown._document.score, paper, margin, Look(), view.layout)
+    height = (paper.size_mm()[1] - 2 * margin) / space
     system = page_breaks(view.layout, height)[1][0]
     pane = next(pane for pane in view._panes if pane.holds(system.index))
     x, y = system.left + 10, system.staff_tops[0] - 2
@@ -412,3 +410,55 @@ def test_the_page_label_keeps_its_width_from_page_one_to_the_last(paged, qt):
     assert len(widths) == 1
     wide = label.fontMetrics().horizontalAdvance("Page 888 of 888")
     assert label.minimumWidth() >= wide  # three digits each side are always reserved
+
+
+def test_two_pages_stand_side_by_side_and_turn_together(paged, qt):
+    shown, _clock = paged
+    shown.display.toggle_page_layout(settings.SCORE_TWO_PAGES)
+    qt.processEvents()
+    view = shown._view
+    first, second, third = (pane.sheet for pane in view._panes[:3])
+    assert view.pages_together == 2
+    assert first.top() == second.top() and first.right() < second.left()
+    assert third.top() > first.bottom()  # the next pair is below
+    view.turn_page(1)
+    assert view.page == 2  # a pair at a time
+    view.turn_page(-1)
+    assert view.page == 0
+    assert shown.ribbon.layout_buttons[settings.SCORE_TWO_PAGES].isChecked()
+    shown.display.toggle_page_layout(settings.SCORE_TWO_PAGES)
+    assert view.pages_together == 1
+
+
+def test_horizontal_turns_the_paper_to_landscape(qt):
+    shown, _clock = _window(qt, paper="A4")
+    try:
+        sheet = shown._view._panes[0].sheet
+        assert sheet.height() > sheet.width()
+        shown.display.toggle_page_layout(settings.SCORE_PAPER_LANDSCAPE)
+        qt.processEvents()
+        sheet = shown._view._panes[0].sheet
+        assert sheet.width() > sheet.height()
+        assert shown.ribbon.layout_buttons[settings.SCORE_PAPER_LANDSCAPE].isChecked()
+    finally:
+        settings.put(settings.SCORE_PAPER_LANDSCAPE, False)
+        shown._session.set_text(shown._session._saved)
+        shown.close()
+
+
+def test_the_page_layout_is_remembered(paged):
+    shown, _clock = paged
+    shown.display.toggle_page_layout(settings.SCORE_TWO_PAGES)
+    assert settings.get(settings.SCORE_TWO_PAGES)
+    shown.display.toggle_page_layout(settings.SCORE_TWO_PAGES)
+    assert not settings.get(settings.SCORE_TWO_PAGES)
+
+
+def test_the_wait_cursor_shows_while_the_sound_is_prepared(paged):
+    from PySide6.QtWidgets import QApplication
+
+    shown, _clock = paged
+    shown._show_waiting(True)
+    assert QApplication.overrideCursor().shape() == Qt.CursorShape.WaitCursor
+    shown._show_waiting(False)
+    assert QApplication.overrideCursor() is None

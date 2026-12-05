@@ -18,8 +18,16 @@ import sys
 from fractions import Fraction
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QCloseEvent, QDesktopServices, QResizeEvent, QShowEvent
+from PySide6.QtCore import QByteArray, QEvent, QMimeData, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import (
+    QCloseEvent,
+    QDesktopServices,
+    QDragEnterEvent,
+    QDragMoveEvent,
+    QDropEvent,
+    QResizeEvent,
+    QShowEvent,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -45,6 +53,7 @@ from euterpes.ui import icons, theme, title_bar
 from euterpes.ui.background import wait_for_background
 from euterpes.ui.file_controller import Files, FileScreen, Writers
 from euterpes.ui.instrument_controller import StaffActions, StaffScreen
+from euterpes.ui.latex_setup import ensure_compiler
 from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE
 from euterpes.ui.replay import ReplayWindow
 from euterpes.ui.ribbon import icon_content_size, set_spaced_icon
@@ -91,6 +100,13 @@ def fitted_size(available: QSize) -> QSize | None:
     if COMFORTABLE.width() <= available.width() and COMFORTABLE.height() <= available.height():
         return COMFORTABLE
     return None
+
+
+def dropped_file(data: QMimeData) -> Path | None:
+    """The file on this computer a drag carries (the first, if several), or None."""
+    if not data.hasUrls():
+        return None
+    return next((Path(url.toLocalFile()) for url in data.urls() if url.isLocalFile()), None)
 
 
 class PageScroller(QScrollArea):
@@ -147,6 +163,12 @@ class MainWindow(QMainWindow):
         self._player = player
         self._output_latency = outside.output_latency or (lambda: 0.0)
         self._document = session.document
+        self._cursor_waiting = False
+        self._annotation_undo: list[list] = []
+        self._annotation_redo: list[list] = []
+        self._annotation_last = False
+        """Whether the last thing done was a scribble, so that Undo takes it back first."""
+        self._annotation_path: object = None
         self._reread = QTimer(self)
         self._ticker = QTimer(self)
         self._run_began = False
@@ -161,6 +183,7 @@ class MainWindow(QMainWindow):
         """Edits made on the staff, which the tutorial watches for."""
         self.title_bar: title_bar.TitleBar | None = None
         self._frame: title_bar.WindowFrame | None = None
+        self.setAcceptDrops(True)  # files dragged in from outside open or import
         host = Host(session, lambda: self._document, self._reread_now, self.flash)
         parts = build(self, player, music_font, outside, host)
         self._take(parts)
@@ -230,6 +253,9 @@ class MainWindow(QMainWindow):
         build_menus(self, parts, playing)
         self._connect()
         self._view.annotations_changed.connect(self._annotations_changed)
+        self._editor.before_undo = self._undo_annotation
+        self._editor.before_redo = self._redo_annotation
+        self._editor.document().contentsChanged.connect(self._annotation_text_changed)
         self._view.annotation_text_requested.connect(self._annotation_text_requested)
         self._restore_options()
 
@@ -323,6 +349,7 @@ class MainWindow(QMainWindow):
                     _("Hide the text of the score (Ctrl+T), or drag to resize it"),
                     _("Show the text of the score (Ctrl+T)"),
                 ),
+                minimum=140,
             ),
         )
         side.add_panel(
@@ -541,6 +568,10 @@ class MainWindow(QMainWindow):
         timeline = self._player.timeline
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
+        if self._session.path != self._annotation_path:  # another file: its scribbles are its own
+            self._annotation_path = self._session.path
+            self._annotation_undo.clear()
+            self._annotation_redo.clear()
         self._view.set_annotations(self._session.annotations)
         self._practice.set_score(self._document.score)
         self._parts.loop.set_score(self._document.score)
@@ -558,15 +589,59 @@ class MainWindow(QMainWindow):
         self._bar.flash(text)
 
     def _annotations_changed(self, annotations: list) -> None:
-        """Keep the session's persistent annotation list in step with the score view."""
+        """Keep the session's persistent annotation list in step with the score view.
+
+        Each change is a step Undo can take back, ahead of the text's own.
+        """
+        self._annotation_undo.append(list(self._session.annotations))
+        self._annotation_redo.clear()
+        self._annotation_last = True
         self._session.annotations = annotations
         self.files.update_title()
+        self._editor.undoAvailable.emit(True)
+        self._editor.redoAvailable.emit(False)
+
+    def _annotation_text_changed(self) -> None:
+        """The text was edited: what Undo takes back next is text, and a scribble redo is gone."""
+        self._annotation_last = False
+        self._annotation_redo.clear()
+
+    def _restore_annotations(self, annotations: list) -> None:
+        self._session.annotations = annotations
+        self._view.set_annotations(annotations)
+        self.files.update_title()
+        self._editor.undoAvailable.emit(
+            bool(self._annotation_undo and self._annotation_last)
+            or self._editor.document().isUndoAvailable()
+        )
+        self._editor.redoAvailable.emit(
+            bool(self._annotation_redo) or self._editor.document().isRedoAvailable()
+        )
+
+    def _undo_annotation(self) -> bool:
+        """Take back the last scribble if it came after the last edit of the text."""
+        if not (self._annotation_last and self._annotation_undo):
+            return False
+        self._annotation_redo.append(list(self._session.annotations))
+        self._restore_annotations(self._annotation_undo.pop())
+        return True
+
+    def _redo_annotation(self) -> bool:
+        """Do a scribble again."""
+        if not self._annotation_redo:
+            return False
+        self._annotation_undo.append(list(self._session.annotations))
+        self._annotation_last = True
+        self._restore_annotations(self._annotation_redo.pop())
+        return True
 
     def _annotation_text_requested(self, request: object) -> None:
         """Ask for the words of a text annotation at the requested score position."""
         point, pane, kind, *editing = request
         initial = editing[1] if editing else ""
         title = _("LaTeX annotation") if kind == "latex" else _("Text annotation")
+        if kind == "latex" and not ensure_compiler(self):
+            return
         while True:
             text, accepted = QInputDialog.getMultiLineText(self, title, _("Text:"), initial)
             image = ""
@@ -594,7 +669,11 @@ class MainWindow(QMainWindow):
             self.flash(_("Stop practicing to change the score"))
             return
         self._staff_editor.command("disarm")
-        self._view.set_annotation_mode(None if self._view._annotation_mode == mode else mode)
+        arming = self._view._annotation_mode != mode
+        self._view.set_annotation_mode(mode if arming else None)
+        if arming and self.score_state is ScoreState.READ:
+            self._staff_editor.toggle_edit_state()  # scribbling is editing: leave View for Edit
+            self._view.set_annotation_mode(mode)  # going to Edit disarmed the tools; arm it again
 
     # Text and score together ----------------------------------------------------------------------
 
@@ -729,6 +808,7 @@ class MainWindow(QMainWindow):
         if self._page == METRONOME:
             self._metronome.refresh()
         self._follow_playback()
+        self._show_waiting(bool(getattr(self._player, "waiting_for_sound", False)))
         self.sound.show_state()
         self.display.update_page_label()
         busy = (
@@ -740,6 +820,16 @@ class MainWindow(QMainWindow):
         interval = TICK_MS if busy else IDLE_TICK_MS
         if self._ticker.interval() != interval:
             self._ticker.setInterval(interval)
+
+    def _show_waiting(self, waiting: bool) -> None:
+        """The wait cursor (the circle charging) while the sound is prepared before it plays."""
+        if waiting == self._cursor_waiting:
+            return
+        self._cursor_waiting = waiting
+        if waiting:
+            QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        else:
+            QApplication.restoreOverrideCursor()
 
     def _follow_playback(self) -> None:
         # What is seen waits for what is heard: the sound card plays the clock's time late.
@@ -894,6 +984,24 @@ class MainWindow(QMainWindow):
         if self._frame is not None:
             self._frame.restyle()
 
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802 - Qt's name
+        """Accept a file dragged in from outside, from Explorer or a file manager."""
+        if dropped_file(event.mimeData()) is not None:
+            event.acceptProposedAction()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:  # noqa: N802 - Qt's name
+        """Keep accepting a dragged file wherever over the window it goes."""
+        if dropped_file(event.mimeData()) is not None:
+            event.acceptProposedAction()
+
+    def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 - Qt's name
+        """Open or import a dropped file, once the drag is over and the file manager let go."""
+        path = dropped_file(event.mimeData())
+        if path is None:
+            return
+        event.acceptProposedAction()
+        QTimer.singleShot(0, lambda: self.files.take_dropped(path))
+
     def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - Qt's name
         """Keep the title bar's Maximise or Restore button in step with the window."""
         super().changeEvent(event)
@@ -914,6 +1022,7 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self._ticker.stop()
+        self._show_waiting(False)
         self._practice.deactivate()
         self.sound.stop_listening()
         self._player.stop()

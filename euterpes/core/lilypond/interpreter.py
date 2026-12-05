@@ -9,7 +9,7 @@ which voice a note belongs to, where repeats and bars fall.
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import Any
@@ -28,6 +28,7 @@ from euterpes.core.lilypond.syntax import (
     ContextNode,
     Diagnostic,
     GraceNode,
+    HiddenNotesNode,
     KeyNode,
     LyricsNode,
     LyricToken,
@@ -46,6 +47,7 @@ from euterpes.core.lilypond.syntax import (
     RestNode,
     SequentialNode,
     Severity,
+    ShortInstrumentNameNode,
     SimultaneousNode,
     SlurSideNode,
     SpannerTextNode,
@@ -85,6 +87,7 @@ from euterpes.core.model import (
     Tuplet,
     Voice,
     Volta,
+    change_at,
 )
 from euterpes.core.pitch import C_MAJOR, STEPS_PER_OCTAVE, Interval, Key, Pitch
 from euterpes.core.repeats import Repeat, joined
@@ -141,6 +144,8 @@ class _Voice:
         r"""The stem direction asked for by ``\stemUp`` or ``\stemDown``; 0 when free."""
         self.slur_side = 0
         r"""The side asked for by ``\slurUp`` or ``\slurDown``; 0 when free."""
+        self.hidden = False
+        r"""Whether ``\hideNotes`` is in force: the notes sound but are not drawn."""
         self.tuplet_number = True
         self.tuplet_bracket = True
         self.spanner_text = ""
@@ -199,6 +204,7 @@ def _mergeable(first: Event, second: Event) -> bool:
         and first.duration == second.duration
         and first.grace == second.grace
         and first.tuplets == second.tuplets
+        and first.hidden == second.hidden
     )
 
 
@@ -211,6 +217,7 @@ class _Staff:
         self.remove_empty = False
         self.remove_first = False
         self.instrument = ""
+        self.short_instrument = ""
         self.sounding = 0
         self.sounding_changes: dict[Fraction, int] = {}
         self.program: int | None = None
@@ -296,6 +303,7 @@ class _Staff:
             remove_empty=self.remove_empty or self.remove_first,
             remove_first=self.remove_first,
             instrument=self.instrument,
+            short_instrument=self.short_instrument,
             sounding=self.sounding,
             sounding_changes=tuple(sorted(self.sounding_changes.items())),
             program=self.program,
@@ -418,6 +426,13 @@ class _Interpreter:
             position = self._walk(item, where, position)
         return position
 
+    def _short_instrument_name(
+        self, node: ShortInstrumentNameNode, where: _Where, position: Fraction
+    ) -> Fraction:
+        if position == 0:
+            self._staff_for(where).short_instrument = node.name
+        return position
+
     def _octave_check(self, node: OctaveCheckNode, where: _Where, position: Fraction) -> Fraction:
         if where.mode is PitchMode.RELATIVE:
             self._reference = _absolute(node.pitch)
@@ -458,6 +473,7 @@ class _Interpreter:
             staff.remove_empty = staff.remove_empty or bool(node.removal)
             staff.remove_first = staff.remove_first or node.removal == "all"
             staff.instrument = node.instrument or staff.instrument
+            staff.short_instrument = node.short_instrument or staff.short_instrument
             own = program_of(node.sound)
             staff.program = staff.program if own is None else own
             return self._walk(node.body, replace(where, staff=staff, voice=staff.default), position)
@@ -495,6 +511,10 @@ class _Interpreter:
 
     def _stem(self, node: StemNode, where: _Where, position: Fraction) -> Fraction:
         self._voice_for(where).stem = node.direction
+        return position
+
+    def _hidden_notes(self, node: HiddenNotesNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).hidden = node.hidden
         return position
 
     def _ottava(self, node: OttavaNode, where: _Where, position: Fraction) -> Fraction:
@@ -725,6 +745,7 @@ class _Interpreter:
             tremolo_pair=self._next_in_pair(where, value),
             span=node.span,
             stem=self._voice_for(where).stem,
+            hidden=self._home_voice(where).hidden,
         )
         self._next_id += 1
         return event
@@ -845,12 +866,13 @@ class _Interpreter:
         )
         times = self._time_changes()
         sections, straight, voltas, signs = self._repeat_structure(length)
+        lines = {**signs, **self._barlines}
         bars = build_bars(
             times,
             length,
             self._pickup,
-            {**signs, **self._barlines},
-            _cadenza_spans(self._cadenzas, length),
+            lines,
+            _cadenza_spans(self._cadenzas, length, times, lines),
         )
         self._check_bars(bars, length)
         events = [event for staff in built for voice in staff.voices for event in voice.events]
@@ -952,16 +974,26 @@ def _absolute(written: PitchSyntax) -> Pitch:
 
 
 def _cadenza_spans(
-    marks: dict[Fraction, bool], length: Fraction
+    marks: dict[Fraction, bool],
+    length: Fraction,
+    times: Sequence[TimeChange],
+    lines: Mapping[Fraction, Barline],
 ) -> list[tuple[Fraction, Fraction]]:
-    r"""The stretches between ``\cadenzaOn`` and ``\cadenzaOff``; one left on lasts to the end."""
+    r"""The stretches between ``\cadenzaOn`` and ``\cadenzaOff``; one left on lasts to the end.
+
+    As in LilyPond, with no bar line asked for where a cadenza is turned off, the first bar line
+    comes a whole bar later: that bar, often a spacer, belongs to the cadenza's.
+    """
     spans: list[tuple[Fraction, Fraction]] = []
     began: Fraction | None = None
     for position in sorted(marks):
         if marks[position] and began is None:
             began = position
         elif not marks[position] and began is not None:
-            spans.append((began, position))
+            stopped = position
+            if position not in lines:
+                stopped += change_at(times, position).time.bar_length
+            spans.append((began, stopped))
             began = None
     if began is not None:
         spans.append((began, length))
@@ -1030,6 +1062,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     SequentialNode: _Interpreter._sequential,
     SimultaneousNode: _Interpreter._simultaneous,
     ContextNode: _Interpreter._context,
+    ShortInstrumentNameNode: _Interpreter._short_instrument_name,
     ModeNode: _Interpreter._mode,
     TransposeNode: _Interpreter._transpose,
     RepeatNode: _Interpreter._repeat,
@@ -1037,6 +1070,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     TupletStyleNode: _Interpreter._tuplet_style,
     SpannerTextNode: _Interpreter._spanner_text,
     SlurSideNode: _Interpreter._slur_side,
+    HiddenNotesNode: _Interpreter._hidden_notes,
     MarkNode: _Interpreter._mark,
     GraceNode: _Interpreter._grace,
     TimeNode: _Interpreter._time,

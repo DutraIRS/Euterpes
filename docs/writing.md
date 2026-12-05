@@ -80,7 +80,10 @@ New, Open, Save, Undo and Redo stand just after the tabs, and Import, Record and
 On the **Write** tab, choose **Freehand** in **Annotations** and drag to draw,
 or choose **Text block** and click to enter multiple lines. Text blocks wrap at the page's right
 edge. **LaTeX block** accepts a LaTeX text fragment, including math such as
-`$x^2$`; creating or editing one requires `pdflatex` installed locally. Select **Move annot.**
+`$x^2$`; creating or editing one needs a LaTeX program: the one named in Options (General ▸
+LaTeX), else `pdflatex` or `xelatex` if installed. With none, Euterpes on Windows offers to download
+a small one (Tectonic), only if you say yes; it fetches the TeX packages a block needs from the internet
+the first time. Arming a tool here leaves View for Edit, and Undo takes a mark back. Select **Move annot.**
 to drag a mark, double-click a text or LaTeX block to edit it, or select and
 press Delete to remove it. Right-click or press Escape to stop the tool.
 
@@ -116,7 +119,7 @@ Click a symbol to arm it, then click the notes it goes on, or drag it onto a not
 | Dynamics | ppp to fff, sfz and fp; crescendo and decrescendo, as hairpins or as *cresc.* and *dim.* with a dashed line. Playback follows them. With several notes selected, one hairpin runs from the first to the last. For *p* < *f*: select the notes, choose crescendo, then click the first note and choose *p*, and the last and choose *f*. |
 | Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in italics at the selected note; *T* in Signs writes any other words; its box, like the Titles box, has a **☺** button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text |
 | Tempo | a tempo mark at the selected note: a word (Allegro, Andante… or your own), crotchets a minute, or both, written `\tempo "Allegro" 4 = 132`; choosing a word offers its usual speed. *rit.*, *accel.* and *a tempo* in italics. |
-| Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
+| Repeats | repeat bars, and repeat with two endings: armed like a slur, click the note the repeat starts on, then the one it ends on (with two endings, the bar of that last note is the first ending and the bar after it the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
 | Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The **sostenuto** pedal (*Sost. Ped.*, and its lift) holds only the notes already sounding when it goes down. **Una corda** and **tre corde** put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others. The pedal line tool draws the pedal as a line from the first note you click to the last. |
 | Two-note tremolo | **a~b** takes two notes of one length that follow each other (click the first, then the second) and writes them as a tremolo between them, `\repeat tremolo`; the same two notes again take it away. It is drawn as one, and sounds as the two notes in turn. |
 | Second voice | **2nd** puts the bar of the note you click into two voices: the bar stays as it was, and a second voice, with stems down, holds a rest that you click to write notes into it. |

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from euterpes.core import carrier
 from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
-from euterpes.core.importers.scanned import PageLine, tidy
+from euterpes.core.importers.scanned import PageLine, prose, tidy
 from euterpes.core.lilypond import parse
 from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener, Watch
 from euterpes.core.recording import MAX_SECONDS
@@ -100,8 +100,9 @@ class Imported:
     texts: tuple[str, ...]
     name: str
     exact: bool = False
-    words_unread: bool = False
-    """Whether the engine could not read the words on the page, instrument names among them."""
+    words: tuple[str, ...] = ()
+    """Sentences printed above the music, such as an instruction to the player: set as text
+    blocks over the score, as the page has them, not as its title."""
 
 
 def kind_of(path: Path) -> FileKind | None:
@@ -148,7 +149,7 @@ class Importer:
         if kind is FileKind.PICTURE:
             raise ImportFailedError(f"{path.name} is a drawing: open it in the window to read it")
         if kind is FileKind.AUDIO:
-            return self._listen(path)
+            return self._listen(path, watch)
         if kind is FileKind.LILYPOND:
             return Imported((_own_text(path),), path.stem, exact=True)
         return Imported(self._texts(kind, path), path.stem)
@@ -167,10 +168,12 @@ class Importer:
         """Whether a recording of this kind can be listened to here."""
         return self._listener is not None and self._listener.can_read(path.suffix)
 
-    def _listen(self, path: Path) -> Imported:
+    def _listen(self, path: Path, watch: Watch | None = None) -> Imported:
         if self._listener is None or not self._listener.can_read(path.suffix):
             raise ImportFailedError(f"{path.suffix} recordings cannot be read on this computer")
-        frames = self._listener.listen(path, MAX_SECONDS)
+        frames = self._listener.listen(path, MAX_SECONDS, watch)
+        if watch is not None and watch.stopped.is_set():
+            raise ImportFailedError(f"the listening to {path.name} was stopped")
         try:
             score = transcribe(frames, title=path.stem)
         except ValueError as error:
@@ -208,13 +211,13 @@ class Importer:
         try:
             found = engine.recognise(path, folder, watch)
             read = read_musicxml(found.read_bytes(), fit_bars=True)
-            score = tidy(read, self._words(path))
+            score, words = prose(tidy(read, self._words(path)))
             text = write_score(score)
         except (RuntimeError, ValueError, OSError) as error:
             raise ImportFailedError(f"{engine.name} could not read {path.name}: {error}") from error
         finally:
             _remove(folder)
-        return Imported((text,), path.stem, words_unread=watch.words_unread)
+        return Imported((text,), path.stem, words=words)
 
 
 def _remove(folder: Path) -> None:

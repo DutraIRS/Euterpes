@@ -25,7 +25,6 @@ from euterpes.core.lilypond.note_edits import (
     EditError,
     fill_rest,
     insert_after,
-    make_repeat,
     move,
     move_in_time,
     move_many,
@@ -56,7 +55,7 @@ _NOT_SUNG = {
 MOVE = "move"
 """The Move tool's command: the only tool that drags a note."""
 
-REPEATS = ("repeat", "endings")
+REPEATS = tools.REPEATS
 """The repeat tools: over the bars from the first note tapped to the last."""
 
 
@@ -82,7 +81,7 @@ def arms(command: str) -> bool:
 
 def _spans(command: str) -> bool:
     """Whether a tool takes a first note and a last one."""
-    return command in REPEATS or command.partition(" ")[0] in tools.SPANS
+    return tools.is_span(command)
 
 
 @dataclass(frozen=True, slots=True)
@@ -454,9 +453,6 @@ class ArmedTools:
 
     def _span(self, command: str, ids: list[int]) -> None:
         self._anchor = None
-        if command in REPEATS:
-            self._make(make_repeat, ids, command == "endings")
-            return
         make, arguments = tools.span_edit(command)
         self._make(make, ids, *arguments)
 
@@ -492,7 +488,7 @@ class ArmedTools:
             if found.cut_short:
                 self._message = CUT_SHORT
 
-    def _make(self, make: Callable[..., object], *arguments: object) -> bool:
+    def _make(self, make: Callable[..., TextEdit], *arguments: object) -> bool:
         """Make one edit of the text; False, saying why, when it is refused."""
         try:
             self._take(once(self._text, make, *arguments))

@@ -11,6 +11,11 @@ Set-Location $root
 $venvPython = Join-Path $root ".venv\Scripts\python.exe"
 if (-not (Test-Path $venvPython)) { $venvPython = "python" }
 
+# The list of interface messages is generated from the code; bring it up to date before the tests
+# compare it (the translations themselves are still written by hand: `tools\i18n.py check`).
+& $venvPython tools\i18n.py extract
+if ($LASTEXITCODE -ne 0) { throw "could not update the message list" }
+
 # Run the test suite first: a broken build is worse than no build.
 & $venvPython -m pytest -q
 if ($LASTEXITCODE -ne 0) { throw "tests failed; aborting build" }
@@ -30,10 +35,10 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
 # What reads printed music comes inside the program: nothing for the user to install.
 & $venvPython tools\fetch_engines.py
-if ($LASTEXITCODE -ne 0) { throw "fetching Audiveris and its text data failed" }
+if ($LASTEXITCODE -ne 0) { throw "fetching homr's models failed" }
 Copy-Item -Recurse -Force "engines" "dist\Euterpes\engines"
-foreach ($file in "audiveris\Audiveris.exe", "audiveris\LICENSE.txt", "audiveris\SOURCE.txt",
-    "tessdata\eng.traineddata") {
+foreach ($file in "homr\LICENSE.txt", "homr\SOURCE.txt", "homr\segnet_*.onnx",
+    "homr\encoder_*.onnx", "homr\decoder_*.onnx") {
     if (-not (Test-Path "dist\Euterpes\engines\$file")) { throw "the package lacks engines\$file" }
 }
 

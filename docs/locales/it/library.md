@@ -34,7 +34,7 @@ Il menu contestuale di una cartella offre **Nuova categoria…**, **Rinomina cat
 
 Le modifiche avvengono anche sul disco. Puoi quindi organizzare le cartelle nel file manager; le modifiche compaiono dopo poco nell'app. Una biblioteca creata da versioni precedenti viene riorganizzata per epoca e autore al successivo avvio, senza spostare i brani collocati altrove.
 
-**Apri per esercitarti** apre una copia **nuova e non salvata** nella pagina Scrivi. Il doppio clic fa lo stesso. La biblioteca non viene cambiata: salva la copia con **Ctrl+S** per conservarne le modifiche.
+**Apri questo brano** apre una copia **nuova e non salvata** nella pagina Scrivi. Il doppio clic fa lo stesso. La biblioteca non viene cambiata: salva la copia con **Ctrl+S** per conservarne le modifiche.
 
 ## Aggiungere un brano
 
