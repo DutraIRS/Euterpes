@@ -27,7 +27,9 @@ Um leitor de texto que vem junto (RapidOCR, Apache 2.0, com os próprios modelos
 a instalar ou enviar) lê as palavras acima da primeira pauta da primeira página: o título, o
 compositor, um número de catálogo, um subtítulo e a indicação de andamento (*Allegretto*). Em
 cada página, ele lê também as palavras escritas acima, abaixo e entre as pautas (*dolce*, *cresc.*,
-*poco rit.*, *a tempo*) e põe cada uma na nota em que começa. A letra e os nomes dos instrumentos
+*poco rit.*, *a tempo*) e põe cada uma na nota em que começa. O Euterpes também encontra os
+reguladores, de crescendo e de decrescendo, e põe cada um da nota em que começa até a nota em que
+termina, mesmo quando passa para a linha seguinte. A letra e os nomes dos instrumentos
 não são lidos de uma imagem. (A partir do
 código-fonte, `python tools/fetch_engines.py` busca os modelos.)
 

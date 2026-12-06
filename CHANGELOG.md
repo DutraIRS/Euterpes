@@ -23,6 +23,10 @@ All notable changes to Euterpes are documented here. The format follows
   set at the note where it begins. A text reader does it (RapidOCR, with three PP-OCR models
   that come with the program, 32 MB) that runs on this computer and downloads nothing.
   Before, only a PDF that held its words as text gave them.
+- The hairpins of a scanned page are read too: each crescendo and decrescendo drawn over, under
+  or between the staves is set from the note where it begins to the note where it ends, and one
+  a line break cuts in two goes on into the next line. homr, which reads the notes, leaves them
+  out.
 - A file dragged from Explorer or a file manager onto the window opens, if it is a LilyPond
   score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
   file used to do nothing at all.

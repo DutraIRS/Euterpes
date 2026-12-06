@@ -9,7 +9,8 @@ import numpy
 import pytest
 
 from euterpes import omr_worker
-from euterpes.omr_words import Line
+from euterpes.omr_wedges import Wedge
+from euterpes.omr_words import Line, Staff
 
 NOTES = (
     "<note><pitch><step>C</step><octave>5</octave></pitch><staff>1</staff>"
@@ -18,6 +19,18 @@ NOTES = (
     "<!-- imgpos: 1800, 800 --></note>"
 )
 """A note on each staff of the stand-in's page, where homr says it saw it in the picture."""
+
+
+def _staff(left, right, *tops):
+    """A staff as homr gives it: its five lines 10 pixels apart from each top, along its grid."""
+    lines = [top + 10 * line for top in tops for line in range(5)]
+    return types.SimpleNamespace(
+        min_x=left,
+        min_y=min(lines),
+        max_x=right,
+        max_y=max(lines),
+        grid=[types.SimpleNamespace(x=x, y=lines) for x in (left, right)],
+    )
 
 
 def _module(monkeypatch, name, **members):
@@ -55,10 +68,7 @@ def homr(monkeypatch):
             raise ValueError("No noteheads or clefs found")
         assert config.transformer_use_gpu is False
         page = types.SimpleNamespace(original_image=numpy.zeros((1000, 1500, 3), "uint8"))
-        upper, lower = (
-            types.SimpleNamespace(min_x=100, min_y=top, max_x=1400, max_y=top + 40)
-            for top in (260, 380)
-        )
+        upper, lower = (_staff(100, 1400, top) for top in (260, 380))
         title = main.detect_title(page, upper).result(10) if config.title_detection else ""
         main.parse_staffs(
             page,
@@ -292,3 +302,82 @@ def test_the_word_models_are_loaded_from_the_models_folder_and_nowhere_else(
     assert made[0]["Det.model_path"] == str(models / "PP-OCRv6_det_small.onnx")
     assert made[0]["Rec.model_path"] == str(models / "PP-OCRv6_rec_small.onnx")
     assert made[0]["Cls.model_path"] == str(models / "ch_ppocr_mobile_v2.0_cls_mobile.onnx")
+
+
+SECOND_NOTE = (
+    "<note><pitch><step>D</step><octave>5</octave></pitch><staff>1</staff>"
+    "<!-- imgpos: 1200, 560 --></note>"
+)
+"""A second note on the upper staff, for a hairpin to end at."""
+
+HAIRPIN = Wedge(300, 305, 590, 320, True)
+"""A crescendo under the upper staff of the stand-in's page, from its first note to its second."""
+
+
+def test_the_hairpins_of_a_page_are_written_from_the_note_they_begin_at_to_the_one_they_end_at(
+    homr, tmp_path, monkeypatch
+):
+    monkeypatch.setitem(globals(), "NOTES", NOTES + SECOND_NOTE)
+    monkeypatch.setattr(omr_worker, "_words", _reads())  # homr writes its notes with a title
+    asked = []
+
+    def found(page, staves, space):
+        asked.append((page.shape, staves, space))
+        return [HAIRPIN]
+
+    monkeypatch.setattr(omr_worker, "find_wedges", found)
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", io.StringIO())
+    assert asked == [
+        ((1000, 1500, 3), [Staff(100, 260, 1400, 300), Staff(100, 380, 1400, 420)], 10.0)
+    ], "the page as homr sees it, its staves in its pixels"
+    measure = ElementTree.parse(tmp_path / "out.musicxml").getroot().find("part/measure")
+    assert [child.tag for child in measure] == ["direction", "note", "note", "direction", "note"]
+    assert [
+        (
+            each.find("direction-type/wedge").get("type"),
+            each.get("placement"),
+            each.findtext("staff"),
+        )
+        for each in measure.iter("direction")
+    ] == [("crescendo", "below", "1"), ("stop", "below", "1")]
+
+
+def test_hairpins_that_cannot_be_found_cost_the_page_nothing_else(homr, tmp_path, monkeypatch):
+    def refused(*arguments):
+        raise RuntimeError("no lines")
+
+    monkeypatch.setitem(globals(), "NOTES", NOTES + SECOND_NOTE)
+    monkeypatch.setattr(omr_worker, "_words", _reads())
+    monkeypatch.setattr(omr_worker, "find_wedges", refused)
+    told = io.StringIO()
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    assert "hairpins not read: no lines" in told.getvalue()
+    assert len(ElementTree.parse(tmp_path / "out.musicxml").findall("part/measure/note")) == 3
+
+
+def test_hairpins_that_cannot_be_written_leave_the_words_written(homr, tmp_path, monkeypatch):
+    def refused(*arguments):
+        raise ValueError("no room")
+
+    monkeypatch.setitem(globals(), "NOTES", NOTES + SECOND_NOTE)
+    monkeypatch.setattr(omr_worker, "_words", _reads())
+    monkeypatch.setattr(
+        omr_worker, "_read_lines", lambda reader, image: [Line("dolce", 300, 310, 370, 334, 0.99)]
+    )
+    monkeypatch.setattr(omr_worker, "find_wedges", lambda page, staves, space: [HAIRPIN])
+    monkeypatch.setattr(omr_worker, "write_wedges", refused)
+    told = io.StringIO()
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    assert "hairpins not written: no room" in told.getvalue()
+    score = ElementTree.parse(tmp_path / "out.musicxml").getroot()
+    assert [each.text for each in score.iter("words")] == ["dolce"]
+    assert score.find(".//wedge") is None
+
+
+def test_a_pianos_two_staves_homr_reads_as_one_are_taken_apart():
+    system = types.SimpleNamespace(staffs=[_staff(100, 1400, 200, 300), _staff(100, 1400, 500)])
+    assert omr_worker._staves_of(system) == [
+        (Staff(100, 200, 1400, 240), 10.0),
+        (Staff(100, 300, 1400, 340), 10.0),  # the gap between them is no part of a staff
+        (Staff(100, 500, 1400, 540), 10.0),
+    ]

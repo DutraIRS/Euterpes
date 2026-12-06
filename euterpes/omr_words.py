@@ -339,24 +339,40 @@ def place(
 def write_words(
     placed: list[tuple[ElementTree.Element, str, bool]], musicxml: ElementTree.Element
 ) -> None:
-    """Write each text as words just before its note in a MusicXML score, above or below it.
-
-    A note of a chord takes its words before the chord's first note; the words take its staff.
-    """
+    """Write each text as words just before its note in a MusicXML score, above or below it."""
     parents = {child: parent for parent in musicxml.iter() for child in parent}
     for note, text, above in placed:
-        measure = parents.get(note)
-        if measure is None:
-            continue
-        children = list(measure)
-        index = children.index(note)
-        while index > 0 and children[index].find("chord") is not None:
-            index -= 1
-        direction = ElementTree.Element("direction", placement="above" if above else "below")
-        ElementTree.SubElement(
-            ElementTree.SubElement(direction, "direction-type"), "words"
-        ).text = text
-        staff = note.findtext("staff")
-        if staff:
-            ElementTree.SubElement(direction, "staff").text = staff
-        measure.insert(index, direction)
+        words = ElementTree.Element("words")
+        words.text = text
+        write_direction(parents, note, words, above)
+
+
+def write_direction(
+    parents: dict[ElementTree.Element, ElementTree.Element],
+    note: ElementTree.Element,
+    sign: ElementTree.Element,
+    above: bool,
+) -> None:
+    """Write a direction, ``sign`` its kind, just before a note of a score, above or below it.
+
+    Args:
+        parents: Each element of the score with the element it is in.
+        note: The note it is written at.
+        sign: What it holds: ``<words>``, ``<wedge>``.
+        above: Whether it stands above the note.
+
+    A note of a chord takes it before the chord's first note; it takes the note's staff.
+    """
+    measure = parents.get(note)
+    if measure is None:
+        return
+    children = list(measure)
+    index = children.index(note)
+    while index > 0 and children[index].find("chord") is not None:
+        index -= 1
+    direction = ElementTree.Element("direction", placement="above" if above else "below")
+    ElementTree.SubElement(direction, "direction-type").append(sign)
+    staff = note.findtext("staff")
+    if staff:
+        ElementTree.SubElement(direction, "staff").text = staff
+    measure.insert(index, direction)

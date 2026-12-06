@@ -1,0 +1,219 @@
+"""Hairpins found on a scanned page, placed at its notes and written into homr's MusicXML."""
+
+from xml.etree import ElementTree
+
+import cv2
+import numpy
+import pytest
+
+from euterpes.core.importers.musicxml import read_musicxml
+from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, wedges_among, write_wedges
+from euterpes.omr_words import Staff
+
+SPACE = 10.0
+"""The distance between two lines of the staves here."""
+STAFF = Staff(100, 500, 1400, 540)
+"""A staff, its lines 10 pixels apart."""
+
+
+def test_two_lines_that_meet_at_the_left_are_a_crescendo():
+    lines = [(300, 580, 500, 572), (300, 580, 500, 588)]
+    assert wedges_among(lines, [STAFF], SPACE) == [Wedge(300, 572, 500, 588, True)]
+
+
+def test_two_lines_that_meet_at_the_right_are_a_diminuendo_whichever_way_found():
+    lines = [(500, 580, 300, 572), (300, 588, 500, 580)]  # one found right to left
+    assert wedges_among(lines, [STAFF], SPACE) == [Wedge(300, 572, 500, 588, False)]
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        [(300, 580, 500, 572), (300, 585, 500, 577)],  # a beam's two edges: they never meet
+        [(300, 580, 500, 572), (300, 580, 500, 560)],  # both slope up: a slur's, a beam's
+        [(300, 580, 500, 562), (300, 580, 500, 598)],  # open four spaces wide: no hairpin is
+        [(300, 520, 500, 512), (300, 520, 500, 528)],  # drawn across the staff's lines
+        [(300, 580, 310, 579), (300, 580, 310, 581)],  # a speck
+        [(300, 580, 500, 572), (300, 580, 500, 583)],  # one steeper than the other by far
+    ],
+    ids=["parallel", "same way", "too open", "on the staff", "too short", "lopsided"],
+)
+def test_lines_that_are_no_hairpin_are_left(lines):
+    assert wedges_among(lines, [STAFF], SPACE) == []
+
+
+def test_on_a_page_photographed_askew_the_lines_are_measured_against_its_staves():
+    tilt = 0.03
+    staff_lines = [
+        (100, top, 1400, top + tilt * 1300) for top in (490.0, 500.0, 510.0, 520.0, 530.0)
+    ]
+    staff = Staff(100, 490, 1400, 569)
+    # a crescendo under the staff, turned with the page
+    hairpin = [
+        (300, 600, 500, 600 + (tilt - 0.04) * 200),
+        (300, 600, 500, 600 + (tilt + 0.04) * 200),
+    ]
+    found = wedges_among(staff_lines + hairpin, [staff], SPACE)
+    assert [(round(w.left), round(w.right), w.crescendo) for w in found] == [(300, 500, True)]
+    assert wedges_among(hairpin, [staff], SPACE) == [], "without the staff lines it slopes awry"
+
+
+def test_a_hairpin_a_barline_cuts_is_one():
+    upper = [(300, 580, 396, 576.16), (404, 575.84, 600, 568)]
+    lower = [(300, 580, 396, 583.84), (404, 584.16, 600, 592)]
+    barline = [(400, 480, 400, 700)]
+    found = wedges_among(upper + lower + barline, [STAFF], SPACE)
+    assert [(round(w.left), round(w.right), w.crescendo) for w in found] == [(300, 600, True)]
+
+
+def test_two_hairpins_drawn_tip_to_tip_stay_two():
+    closing = [(300, 572, 400, 580), (300, 588, 400, 580)]
+    opening = [(406, 580, 506, 572), (406, 580, 506, 588)]  # each line goes on one of the first
+    found = wedges_among(closing + opening, [STAFF], SPACE)
+    assert [(round(w.left), round(w.right), w.crescendo) for w in found] == [
+        (300, 400, False),
+        (406, 506, True),
+    ]
+
+
+def test_hairpins_drawn_on_a_page_are_found_in_colour_and_in_grey():
+    page = numpy.full((400, 800, 3), 255, "uint8")
+    for line in range(5):
+        cv2.line(page, (50, 100 + 10 * line), (750, 100 + 10 * line), (0, 0, 0), 1)
+    for start, end in (((200, 180), (400, 172)), ((200, 180), (400, 188))):
+        cv2.line(page, start, end, (0, 0, 0), 2, cv2.LINE_AA)
+    for start, end in (((500, 172), (700, 180)), ((500, 188), (700, 180))):
+        cv2.line(page, start, end, (0, 0, 0), 2, cv2.LINE_AA)
+    staff = Staff(50, 100, 750, 140)
+    for picture in (page, cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)):
+        found = find_wedges(picture, [staff], SPACE)
+        assert [(round(w.left, -1), round(w.right, -1), w.crescendo) for w in found] == [
+            (200, 400, True),
+            (500, 700, False),
+        ]
+    assert find_wedges(numpy.full((400, 800), 255, "uint8"), [staff], SPACE) == []
+
+
+UPPER, LOWER = Staff(100, 500, 1400, 540), Staff(100, 620, 1400, 660)
+"""A piano's two staves, on one line."""
+PIANO_NOTES = [(300, 520), (500, 520), (700, 520), (300, 640), (500, 640)]
+"""Three notes on the upper staff, two on the lower."""
+
+
+def test_a_hairpin_begins_at_the_note_at_its_start_and_ends_at_the_note_after_it():
+    placed = place_wedges([Wedge(290, 548, 480, 564, True)], [[UPPER, LOWER]], PIANO_NOTES)
+    assert placed == [(0, 1, True, False)]
+
+
+def test_a_hairpin_between_the_staves_goes_to_the_upper_and_one_over_the_lower_to_it():
+    middle = Wedge(290, 572, 680, 588, False)  # as far from either staff
+    over_lower = Wedge(290, 596, 480, 608, True)
+    placed = place_wedges([middle, over_lower], [[UPPER, LOWER]], PIANO_NOTES)
+    assert placed == [(0, 2, False, False), (3, 4, True, True)]
+
+
+def test_a_hairpin_with_no_note_after_its_first_is_left_out():
+    assert place_wedges([Wedge(680, 548, 900, 564, True)], [[UPPER, LOWER]], PIANO_NOTES) == []
+    assert place_wedges([Wedge(290, 548, 480, 564, True)], [[UPPER, LOWER]], []) == []
+
+
+LINES = [[Staff(100, 300, 1400, 340)], [Staff(100, 600, 1400, 640)]]
+"""Two lines of one staff each."""
+LINE_NOTES = [(300, 320), (900, 320), (1300, 320), (250, 620), (700, 620)]
+"""Three notes on the first line, two on the second."""
+
+
+def test_a_hairpin_the_line_cuts_ends_where_its_piece_on_the_next_line_ends():
+    first = Wedge(950, 350, 1395, 366, False)
+    piece = Wedge(180, 652, 600, 664, False)
+    placed = place_wedges([piece, first], LINES, LINE_NOTES)
+    assert placed == [(1, 4, False, False)], "one hairpin, from the first line into the second"
+
+
+def test_a_hairpin_the_line_cuts_with_nothing_after_ends_at_the_next_lines_first_note():
+    placed = place_wedges([Wedge(950, 350, 1395, 366, True)], LINES, LINE_NOTES)
+    assert placed == [(1, 3, True, False)]
+
+
+def test_a_hairpin_at_the_next_lines_start_of_the_other_kind_is_its_own():
+    first = Wedge(950, 350, 1395, 366, True)
+    other = Wedge(180, 652, 600, 664, False)
+    placed = place_wedges([first, other], LINES, LINE_NOTES)
+    assert placed == [(1, 3, True, False), (3, 4, False, False)]
+
+
+def test_a_hairpin_the_last_line_of_the_page_cuts_ends_at_its_last_note():
+    placed = place_wedges([Wedge(250, 650, 1395, 666, True)], LINES, LINE_NOTES)
+    assert placed == [(3, 4, True, False)]
+
+
+def _measure(*notes):
+    """A score of one measure of quarter notes, each ``(step, staff, chord)``."""
+    score = ElementTree.fromstring(
+        "<score-partwise><part-list><score-part id='P1'><part-name>Piano</part-name>"
+        "</score-part></part-list><part id='P1'><measure number='1'><attributes>"
+        "<divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time>"
+        "<clef><sign>G</sign><line>2</line></clef></attributes></measure></part></score-partwise>"
+    )
+    measure = score.find("part/measure")
+    for step, staff, chord in notes:
+        note = ElementTree.SubElement(measure, "note")
+        if chord:
+            ElementTree.SubElement(note, "chord")
+        pitch = ElementTree.SubElement(note, "pitch")
+        ElementTree.SubElement(pitch, "step").text = step
+        ElementTree.SubElement(pitch, "octave").text = "4"
+        ElementTree.SubElement(note, "duration").text = "1"
+        ElementTree.SubElement(note, "type").text = "quarter"
+        if staff:
+            ElementTree.SubElement(note, "staff").text = staff
+    return score
+
+
+def test_a_hairpin_is_written_as_a_wedge_from_its_first_note_to_its_last():
+    score = _measure(("C", "1", False), ("D", "1", False), ("E", "1", True), ("F", "1", False))
+    notes = score.findall("part/measure/note")
+    write_wedges([(notes[0], notes[2], True, False)], score)
+    measure = score.find("part/measure")
+    assert [child.tag for child in measure] == [
+        "attributes",
+        "direction",
+        "note",
+        "direction",  # before the chord the last note is in
+        "note",
+        "note",
+        "note",
+    ]
+    assert [
+        (
+            each.find("direction-type/wedge").get("type"),
+            each.get("placement"),
+            each.findtext("staff"),
+        )
+        for each in measure.iter("direction")
+    ] == [("crescendo", "below", "1"), ("stop", "below", "1")]
+
+
+def test_the_importer_takes_the_wedges_written_as_a_hairpin():
+    score = _measure(("C", "", False), ("D", "", False), ("E", "", False), ("F", "", False))
+    notes = score.findall("part/measure/note")
+    write_wedges([(notes[0], notes[2], False, True)], score)
+    events = [event for event in read_musicxml(ElementTree.tostring(score)).events()]
+    assert [(event.hairpin_start, event.hairpin_end) for event in events] == [
+        ("dim", False),
+        ("", False),
+        ("", True),
+        ("", False),
+    ]
+
+
+def test_no_hairpin_is_written_across_staves_or_into_a_score_that_has_them():
+    score = _measure(("C", "1", False), ("D", "2", False))
+    notes = score.findall("part/measure/note")
+    write_wedges([(notes[0], notes[1], True, False)], score)
+    assert score.find(".//wedge") is None, "its last note is on the other staff"
+    score = _measure(("C", "1", False), ("D", "1", False), ("E", "1", False))
+    notes = score.findall("part/measure/note")
+    write_wedges([(notes[0], notes[1], True, False)], score)
+    write_wedges([(notes[1], notes[2], False, False)], score)
+    assert [each.get("type") for each in score.iter("wedge")] == ["crescendo", "stop"]

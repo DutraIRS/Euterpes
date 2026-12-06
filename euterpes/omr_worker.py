@@ -15,11 +15,14 @@ homr reads the notes and marks. The words are read by RapidOCR, from the models 
 which is kept from downloading others on first use: the first page's header (title, composer,
 instruction) and, on every page, the words between the staves (``dolce``, ``cresc.``,
 ``poco rit.``), each written at the note nearest its start. Where those models are missing the
-words are left unread. Nothing leaves the computer.
+words are left unread. The hairpins, which homr does not read either, are found on each page
+by :mod:`euterpes.omr_wedges` and written from the note each begins at to the note it ends at.
+Nothing leaves the computer.
 """
 
 from __future__ import annotations
 
+import copy
 import re
 import sys
 import types
@@ -27,8 +30,10 @@ import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
 from concurrent.futures import Future
 from pathlib import Path
+from statistics import median
 from typing import Any, TextIO
 
+from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
     Header,
     Line,
@@ -59,6 +64,13 @@ _SEEN = re.compile(r"\s*imgpos:\s*(-?[\d.]+),\s*(-?[\d.]+)\s*$")
 
 PageWords = tuple[list[Line], list[Staff]]
 """The words between the staves of a page and its staves, in the input picture's pixels."""
+
+PageWedges = tuple[list[Wedge], list[list[Staff]]]
+"""The hairpins of a page and its staves, line by line, in the input picture's pixels."""
+
+ToInput = Callable[[tuple[float, float]], tuple[float, float]]
+"""What turns a point of the page homr reads into one of the input picture, where homr says it
+saw each note."""
 
 _words: Callable[..., Any] | None = None
 """The reader of words, once :func:`point_homr_at` has found it a home; ``None`` without one."""
@@ -162,11 +174,36 @@ def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
     return lines
 
 
+def _mapped(
+    to_input: ToInput, left: float, top: float, right: float, bottom: float
+) -> tuple[float, float, float, float]:
+    """A box of the page homr reads, in the input picture's pixels."""
+    (x0, y0), (x1, y1) = to_input((left, top)), to_input((right, bottom))
+    return float(x0), float(y0), float(x1), float(y1)
+
+
+def _staves_of(system: Any) -> list[tuple[Staff, float]]:
+    """The staves of five lines on one of homr's systems, each with the distance between its lines.
+
+    homr reads a piano's two staves as one of ten lines. They are taken apart here: what stands
+    between them is no part of a staff, and a word or a hairpin there belongs to one of the two.
+    """
+    out = []
+    for staff in system.staffs:
+        lines = [point.y for point in staff.grid]  # each line's height, along the staff
+        for first in range(0, len(lines[0]) - 4, 5):
+            own = [heights[first : first + 5] for heights in lines]
+            top, bottom = min(float(each[0]) for each in own), max(float(each[4]) for each in own)
+            space = median((float(each[4]) - float(each[0])) / 4 for each in own)
+            out.append((Staff(float(staff.min_x), top, float(staff.max_x), bottom), space))
+    return out
+
+
 def _page_words(
     reader: Callable[..., Any],
     image: Any,
     systems: list[Any],
-    to_input: Callable[[tuple[float, float]], tuple[float, float]],
+    to_input: ToInput,
     first_page: bool,
 ) -> PageWords:
     """The words between the staves of a page and its staves, in the input picture's pixels.
@@ -175,25 +212,53 @@ def _page_words(
         reader: The reader of words.
         image: The page as homr sees it, cropped and scaled.
         systems: homr's systems of staves on the page.
-        to_input: What turns a point of the page into one of the input picture, where homr
-            says it saw each note.
+        to_input: What turns a point of the page into one of the input picture.
         first_page: Whether it is the first page, whose header is read apart.
     """
-
-    def mapped(left: float, top: float, right: float, bottom: float) -> tuple[float, ...]:
-        (x0, y0), (x1, y1) = to_input((left, top)), to_input((right, bottom))
-        return float(x0), float(y0), float(x1), float(y1)
-
     staves = [
-        Staff(*mapped(staff.min_x, staff.min_y, staff.max_x, staff.max_y))
+        Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
         for system in systems
-        for staff in system.staffs
+        for staff, _space in _staves_of(system)
     ]
     lines = [
-        Line(line.text, *mapped(line.left, line.top, line.right, line.bottom), line.score)
+        Line(
+            line.text, *_mapped(to_input, line.left, line.top, line.right, line.bottom), line.score
+        )
         for line in _read_lines(reader, image)
     ]
     return expression_words(lines, staves, first_page), staves
+
+
+def _page_wedges(image: Any, systems: list[Any], to_input: ToInput) -> PageWedges:
+    """The hairpins of a page and its staves, line by line, in the input picture's pixels.
+
+    Args:
+        image: The page as homr sees it, cropped and scaled.
+        systems: homr's systems of staves on the page.
+        to_input: What turns a point of the page into one of the input picture.
+    """
+    measured = [_staves_of(system) for system in systems]
+    lines = [[staff for staff, _space in line] for line in measured]
+    if not any(lines):
+        return [], []
+    space = median(space for line in measured for _staff, space in line)
+    found = find_wedges(image, [staff for line in lines for staff in line], space)
+    return (
+        [
+            Wedge(
+                *_mapped(to_input, wedge.left, wedge.top, wedge.right, wedge.bottom),
+                wedge.crescendo,
+            )
+            for wedge in found
+        ],
+        [
+            [
+                Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
+                for staff in line
+            ]
+            for line in lines
+        ],
+    )
 
 
 def _word_reader(
@@ -237,6 +302,21 @@ def _between_staves(
     return read_words
 
 
+def _hairpins(
+    state: dict[str, int], found: dict[int, PageWedges], progress: TextIO
+) -> Callable[[Any, list[Any], dict[str, Any]], None]:
+    """What finds a page's hairpins into ``found``, once homr has its staves."""
+
+    def find(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
+        to_input = homr_options.get("page_to_input_image", lambda point: point)
+        try:
+            found[state["page"]] = _page_wedges(debug.original_image, systems, to_input)
+        except Exception as error:  # whatever goes wrong, the notes go on
+            progress.write(f"hairpins not read: {error}\n")
+
+    return find
+
+
 def _notes_seen(
     musicxml: ElementTree.Element,
 ) -> list[tuple[ElementTree.Element, tuple[float, float]]]:
@@ -251,29 +331,62 @@ def _notes_seen(
     return seen
 
 
-def _write_words(
-    header: Header | None, between: PageWords | None, musicxml: Path, progress: TextIO
-) -> None:
-    """Add the words read to the MusicXML file homr wrote: the header and those between staves.
+def _write_between(score: ElementTree.Element, between: PageWords) -> None:
+    """Write the words between the staves into a score, each at the note nearest its start."""
+    words, staves = between
+    notes = _notes_seen(score)
+    placed = place(words, staves, [where for _note, where in notes])
+    write_words([(notes[i][0], word.text, above) for word, i, above in placed], score)
 
-    Should they not fit, the file is left as homr wrote it: its notes are worth more.
+
+def _write_hairpins(score: ElementTree.Element, hairpins: PageWedges) -> None:
+    """Write the hairpins into a score, each from the note it begins at to the one it ends at."""
+    wedges, systems = hairpins
+    notes = _notes_seen(score)
+    placed = place_wedges(wedges, systems, [where for _note, where in notes])
+    write_wedges(
+        [(notes[start][0], notes[end][0], up, above) for start, end, up, above in placed], score
+    )
+
+
+def _write_found(
+    header: Header | None,
+    between: PageWords | None,
+    hairpins: PageWedges | None,
+    musicxml: Path,
+    progress: TextIO,
+) -> None:
+    """Add what was found beside homr to the MusicXML file it wrote.
+
+    That is the header, the words between the staves and the hairpins. What does not fit is left
+    out, and the file as homr wrote it where nothing does: its notes are worth more.
     """
-    if not header and not (between and between[0]):
+    changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
+    if between and between[0]:
+        changes.append(("words", lambda score: _write_between(score, between)))
+    if hairpins and hairpins[0]:
+        changes.append(("hairpins", lambda score: _write_hairpins(score, hairpins)))
+    if header:
+        changes.append(("words", lambda score: write_header(header, score)))
+    if not changes:
         return
     try:
         comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
         score = ElementTree.parse(musicxml, comments).getroot()
-        if between:
-            words, staves = between
-            notes = _notes_seen(score)
-            placed = place(words, staves, [where for _note, where in notes])
-            write_words([(notes[i][0], word.text, above) for word, i, above in placed], score)
-        if header:
-            write_header(header, score)
-    except Exception as error:  # whatever went wrong, the notes are kept
+    except Exception as error:  # a file homr wrote that cannot be read is left as it is
         progress.write(f"words not written: {error}\n")
         return
-    ElementTree.ElementTree(score).write(musicxml, encoding="UTF-8", xml_declaration=True)
+    changed = False
+    for what, change in changes:
+        trial = copy.deepcopy(score)
+        try:
+            change(trial)
+        except Exception as error:  # whatever went wrong, the notes are kept
+            progress.write(f"{what} not written: {error}\n")
+        else:
+            score, changed = trial, True
+    if changed:
+        ElementTree.ElementTree(score).write(musicxml, encoding="UTF-8", xml_declaration=True)
 
 
 def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
@@ -303,8 +416,10 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
     state = {"page": 0, "staff": 0, "staves": 1}
     headers: dict[int, Header] = {}
     between: dict[int, PageWords] = {}
+    hairpins: dict[int, PageWedges] = {}
     read_words = _word_reader(state, headers, progress)
     read_between = _between_staves(state, between, progress)
+    find_hairpins = _hairpins(state, hairpins, progress)
 
     def tell(share_of_page: float) -> None:
         progress.write(f"{(state['page'] + share_of_page) / pages:.3f}\n")
@@ -316,6 +431,7 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
         state["staff"], state["staves"] = 0, max(sum(len(row.staffs) for row in staffs), 1)
         tell(SEGMENTATION_SHARE)
         read_between(debug, staffs, kwargs)
+        find_hairpins(debug, staffs, kwargs)
         return find_staves(debug, staffs, *args, **kwargs)
 
     def counted_staff(*args: Any, **kwargs: Any) -> Any:
@@ -335,7 +451,8 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
         except Exception as error:  # homr raises plain Exception; one page leaves the others
             progress.write(f"failed {Path(picture).name}: {error}\n")
         else:
-            _write_words(headers.get(page), between.get(page), Path(result), progress)
+            found = (headers.get(page), between.get(page), hairpins.get(page))
+            _write_found(*found, Path(result), progress)
             written.append(result)
         tell(1.0)
     if not written:

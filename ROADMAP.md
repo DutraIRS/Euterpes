@@ -226,8 +226,19 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     `tools/accuracy/omr_accuracy.py` counts the marks too now, by kind.
 - [ ] **Marks from scans.** homr finds fewer articulations and dynamics than Audiveris did
   (40 % against 59 % of the test pieces' marks). On the training pieces it finds 74 % of the
-  articulations, 65 % of the dynamics and none of the 31 hairpins; no piece writes pedal marks
-  to measure against.
+  articulations and 65 % of the dynamics; no piece writes pedal marks to measure against. The
+  dynamics count is low partly by mistake: the Mazurka defines `sf = \sustainOff` and
+  `sn = \sustainOn`, and the LilyPond reader takes `\sf` for a sforzando (23 of the 68) and
+  drops the pedal. The reader should expand a file's own shorthands first.
+  - [x] Hairpins, which homr does not read: `euterpes.omr_wedges` finds two thin lines clear
+    of the staves that meet at one end and open half a space to two and a half at the other,
+    measured against the staff lines (a photograph is seldom square), a line a barline cuts
+    joined again; each is written as a `<wedge>` from the note it begins at to the note it
+    ends at, one a line break cuts carried on into the next line. homr's piano staves, which
+    it reads as one of ten lines, are taken apart first, for the words too. On the training
+    pieces it finds 23 of the 31 hairpins, where it found none (the other 8 the Scriabin
+    prints as *cresc.*, words), and nothing that is not one; the words found went from 15 to
+    19 of 27.
 - [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
   shipped in an install-time asset pack (Play allows 1 GB of those; the base APK stays small),
   and a camera capture handed to the same worker and the MusicXML import.
