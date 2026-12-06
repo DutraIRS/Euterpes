@@ -10,7 +10,7 @@ core/       The domain in pure Python, standard library only: the LilyPond subse
 <ul>
 <li>لا تستورد <code>core</code> إلا المكتبة القياسية.</li>
 <li>تستورد <code>dsp</code> مكتبة numpy و<code>core</code>.</li>
-<li>تستورد <code>adapters</code> مكتبتها الخارجية و<code>core</code> و<code>dsp</code>، ولا تستورد Qt مطلقاً.</li>
+<li>تستورد <code>adapters</code> مكتبتها الخارجية و<code>core</code> و<code>dsp</code>، ولا تستورد Qt مطلقًا.</li>
 <li>تستورد <code>services</code> حزمة <code>core</code> فقط، وتتلقى المحوّلات كوسائط إلى الباني.</li>
 <li>يجوز لـ<code>ui</code> استيراد كل شيء. ولا يستورد <code>ui</code> أيُّ شيء سوى <code>app.py</code>، جذر تركيب التطبيق، و<code>cli.py</code> الذي يرسم الصور خارج الشاشة بأداة الرسم الخاصة بالناقش.</li>
 </ul>
