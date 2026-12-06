@@ -20,6 +20,10 @@ All notable changes to Euterpes are documented here. The format follows
   (`export` and `render` to a `.flac` file): the WAV's 16-bit samples exactly, in about half the
   room, written by the program's own encoder (numpy only, nothing to install). The file carries
   the copy of the score in a comment block, as every export does.
+- **Ogg Vorbis export**, from the window (*Export ▸ Export as Ogg Vorbis*) and from the command
+  line (`export` and `render` to an `.ogg` file): a small, open format, about a sixth of the
+  WAV's size, encoded by libsndfile, which now ships with the program (`soundfile`). The copy
+  of the score rides in the file's comments.
 - A tremolo over a run of notes: the two-note tremolo tool (*a~b*), clicked on the first note
   of a run and then on its last, makes a tremolo of each two notes in turn, and takes them all
   away again.

@@ -31,6 +31,7 @@ FORMAT_NAMES = {
     "wav": "WAV",
     "mp3": "MP3",
     "flac": "FLAC",
+    "ogg": "Ogg Vorbis",
     "musicxml": "MusicXML",
 }
 

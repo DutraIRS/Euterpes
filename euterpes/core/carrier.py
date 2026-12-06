@@ -5,7 +5,8 @@ a picture has no pitches until it is read again, a recording has no notation at 
 file Euterpes exports also carries the score's LilyPond text, where the format keeps private
 data and other programs ignore it: a text chunk in PNG, comments in JPEG, an XML comment in
 MusicXML and SVG, a sequencer-specific event in MIDI, a RIFF chunk in WAV, an ID3 frame in
-MP3 and a comment block in FLAC. (PDF keeps it as an attachment, which an adapter writes.)
+MP3 and a comment in FLAC and Ogg Vorbis. (PDF keeps it as an attachment, which an adapter
+writes.)
 
 The copy carries a fingerprint of the rest of the file. A file changed by another program no
 longer matches it and is read the ordinary way, so an edit made elsewhere is never undone.
@@ -36,6 +37,7 @@ FORMS: dict[str, str] = {
     ".wav": "wav",
     ".mp3": "mp3",
     ".flac": "flac",
+    ".ogg": "ogg",
 }
 """The suffixes whose files can carry a copy, each with the way it is kept."""
 
@@ -415,6 +417,163 @@ def _insert_flac(data: bytes, copy: bytes) -> bytes:
     return _flac_file(blocks) + frames
 
 
+# Ogg Vorbis: a field of the comment header, the stream paged anew -----------------------------
+#
+# The comment header is the second of Vorbis's three header packets, which fill the pages
+# before the sound. A field changes its length, so those packets are paged again, and every
+# page after them is numbered again with its checksum. Both ways round page them the same,
+# so the stream without the copy, which the fingerprint is of, comes out byte for byte.
+
+_OGG_PAGE = b"OggS"
+_OGG_CONTINUED, _OGG_FIRST = 0x01, 0x02
+_OGG_COMMENT = b"\x03vorbis"
+_OGG_UNFINISHED = 0xFFFF_FFFF_FFFF_FFFF  # the granule of a page on which no packet ends
+_BIT_REVERSED = bytes(int(f"{byte:08b}"[::-1], 2) for byte in range(256))
+
+
+def _ogg_crc(page: bytes) -> int:
+    """Ogg's checksum: CRC-32 of polynomial 0x04C11DB7, not reflected, from 0, not inverted.
+
+    zlib's CRC-32 is the reflected one; on bytes and a result turned bit for bit it is Ogg's.
+    """
+    reflected = zlib.crc32(page.translate(_BIT_REVERSED), 0xFFFF_FFFF) ^ 0xFFFF_FFFF
+    return int(f"{reflected:032b}"[::-1], 2)
+
+
+def _ogg_pages(data: bytes) -> list[tuple[int, int, int, list[int], bytes]]:
+    """Each page's flags, granule, serial number, segment lengths and body.
+
+    Raises:
+        ValueError: If this is not an Ogg stream, or a page is cut short.
+    """
+    pages, at = [], 0
+    while at < len(data):
+        if data[at : at + 4] != _OGG_PAGE or data[at + 4] != 0:
+            raise ValueError("not an Ogg page")
+        flags = data[at + 5]
+        granule, serial = struct.unpack_from("<QI", data, at + 6)
+        count = data[at + 26]
+        lengths = list(data[at + 27 : at + 27 + count])
+        start = at + 27 + count
+        body = data[start : start + sum(lengths)]
+        if len(lengths) != count or len(body) != sum(lengths):
+            raise ValueError("an Ogg page cut short")
+        pages.append((flags, granule, serial, lengths, body))
+        at = start + len(body)
+    return pages
+
+
+def _ogg_page(
+    flags: int, granule: int, serial: int, number: int, lengths: list[int], body: bytes
+) -> bytes:
+    head = _OGG_PAGE + struct.pack("<BBQIII", 0, flags, granule, serial, number, 0)
+    page = head + bytes([len(lengths)]) + bytes(lengths) + body
+    return page[:22] + struct.pack("<I", _ogg_crc(page)) + page[26:]
+
+
+def _ogg_headers(pages: list[tuple[int, int, int, list[int], bytes]]) -> tuple[list[bytes], int]:
+    """The three header packets, and how many pages they fill.
+
+    Raises:
+        ValueError: If the stream is not Vorbis, or ends within its headers.
+    """
+    packets: list[bytes] = []
+    piece = b""
+    for number, (_flags, _granule, _serial, lengths, body) in enumerate(pages):
+        at = 0
+        for length in lengths:
+            piece += body[at : at + length]
+            at += length
+            if length < 255:
+                packets.append(piece)
+                piece = b""
+        if len(packets) >= 3:
+            if len(packets) > 3 or piece or not packets[1].startswith(_OGG_COMMENT):
+                raise ValueError("not a Vorbis stream as Euterpes writes them")
+            return packets, number + 1
+    raise ValueError("an Ogg stream without its headers")
+
+
+def _laced(packet: bytes) -> list[int]:
+    return [255] * (len(packet) // 255) + [len(packet) % 255]
+
+
+def _ogg_stream(pages: list[tuple[int, int, int, list[int], bytes]], comment: bytes) -> bytes:
+    """The stream again with this comment header: the headers paged anew, the rest renumbered."""
+    packets, used = _ogg_headers(pages)
+    serial = pages[0][2]
+    out = [_ogg_page(_OGG_FIRST, 0, serial, 0, _laced(packets[0]), packets[0])]
+    lengths: list[int] = []
+    body, flags = b"", 0
+    for index, packet in enumerate((comment, packets[2])):
+        at = 0
+        for length in _laced(packet):
+            if len(lengths) == 255:  # a page holds 255 segments at most
+                out.append(_ogg_page(flags, _OGG_UNFINISHED, serial, len(out), lengths, body))
+                lengths, body, flags = [], b"", _OGG_CONTINUED
+            lengths.append(length)
+            body += packet[at : at + length]
+            at += length
+        if index == 1 or len(lengths) == 255:
+            out.append(_ogg_page(flags, 0, serial, len(out), lengths, body))
+            lengths, body, flags = [], b"", 0
+    if lengths:
+        out.append(_ogg_page(flags, 0, serial, len(out), lengths, body))
+    for flags, granule, page_serial, page_lengths, page_body in pages[used:]:
+        out.append(_ogg_page(flags, granule, page_serial, len(out), page_lengths, page_body))
+    return b"".join(out)
+
+
+def _vorbis_fields(comment: bytes) -> tuple[bytes, list[bytes]]:
+    """The vendor and the fields of a Vorbis comment header.
+
+    Raises:
+        ValueError: If it is cut short.
+    """
+    at = len(_OGG_COMMENT)
+    (vendor_length,) = struct.unpack_from("<I", comment, at)
+    vendor = comment[at + 4 : at + 4 + vendor_length]
+    at += 4 + vendor_length
+    (count,) = struct.unpack_from("<I", comment, at)
+    at += 4
+    fields = []
+    for _index in range(count):
+        (length,) = struct.unpack_from("<I", comment, at)
+        fields.append(comment[at + 4 : at + 4 + length])
+        at += 4 + length
+    if len(vendor) != vendor_length or at >= len(comment):
+        raise ValueError("a Vorbis comment header cut short")
+    return vendor, fields
+
+
+def _vorbis_comment(vendor: bytes, fields: list[bytes]) -> bytes:
+    listed = b"".join(struct.pack("<I", len(field)) + field for field in fields)
+    return (
+        _OGG_COMMENT
+        + struct.pack("<I", len(vendor))
+        + vendor
+        + struct.pack("<I", len(fields))
+        + listed
+        + b"\x01"  # the framing bit
+    )
+
+
+def _split_ogg(data: bytes) -> tuple[bytes, bytes]:
+    pages = _ogg_pages(data)
+    packets, _used = _ogg_headers(pages)
+    vendor, fields = _vorbis_fields(packets[1])
+    copy = b"".join(field[len(_FLAC_FIELD) :] for field in fields if field.startswith(_FLAC_FIELD))
+    kept = [field for field in fields if not field.startswith(_FLAC_FIELD)]
+    return _ogg_stream(pages, _vorbis_comment(vendor, kept)), copy
+
+
+def _insert_ogg(data: bytes, copy: bytes) -> bytes:
+    pages = _ogg_pages(data)
+    packets, _used = _ogg_headers(pages)
+    vendor, fields = _vorbis_fields(packets[1])
+    return _ogg_stream(pages, _vorbis_comment(vendor, [*fields, _FLAC_FIELD + copy]))
+
+
 _SPLIT: dict[str, Callable[[bytes], tuple[bytes, bytes]]] = {
     "png": _split_png,
     "jpg": _split_jpg,
@@ -423,6 +582,7 @@ _SPLIT: dict[str, Callable[[bytes], tuple[bytes, bytes]]] = {
     "wav": _split_wav,
     "mp3": _split_mp3,
     "flac": _split_flac,
+    "ogg": _split_ogg,
 }
 _INSERT: dict[str, Callable[[bytes, bytes], bytes]] = {
     "png": _insert_png,
@@ -432,4 +592,5 @@ _INSERT: dict[str, Callable[[bytes, bytes], bytes]] = {
     "wav": _insert_wav,
     "mp3": _insert_mp3,
     "flac": _insert_flac,
+    "ogg": _insert_ogg,
 }

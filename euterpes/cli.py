@@ -3,7 +3,7 @@
     euterpes-cli check piece.ly                     # problems, exit code 1 if any
     euterpes-cli convert song.musicxml -o song.ly   # MusicXML, MEI, ABC, MIDI, LaTeX, scans, sound
     euterpes-cli convert take.wav -o take.musicxml  # any format to any other, through LilyPond
-    euterpes-cli export piece.ly -o piece.pdf       # pdf, png, jpg, svg, mid, wav, flac, mp3 or ly
+    euterpes-cli export piece.ly -o piece.pdf       # pdf png jpg svg mid wav flac mp3 ogg or ly
     euterpes-cli render piece.ly -o piece.wav       # the built-in synthesiser
     euterpes-cli check *.ly --json                  # machine-readable output
 
@@ -43,6 +43,7 @@ EXPORTS = (
     ".wav",
     ".flac",
     ".mp3",
+    ".ogg",
     ".musicxml",
     ".xml",
     ".ly",
@@ -219,7 +220,7 @@ def export(
     _tell_losses(document, suffix, as_json)
     if engraver == "lilypond":
         done = _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,))
-    elif suffix in (".wav", ".flac", ".mp3"):
+    elif suffix in (".wav", ".flac", ".mp3", ".ogg"):
         done = render(source, output, as_json)
     else:
         try:
@@ -317,10 +318,11 @@ def render(
     soundfont: Path | None = None,
     preset: str | None = None,
 ) -> int:
-    """Render a score's performance as a WAV, FLAC or MP3 file, with a soundfont if one is given.
+    """Render a score's performance as WAV, FLAC, MP3 or Ogg Vorbis, with a soundfont if given.
 
     FLAC keeps the WAV's samples exactly, in about half the room.
     """
+    from euterpes.dsp import ogg
     from euterpes.dsp.flac import encode_flac
     from euterpes.dsp.offline import render_score, write_wav
 
@@ -337,12 +339,17 @@ def render(
         encoder = LameEncoder()
         if not encoder.available():
             return _fail(f"cannot write MP3: {MISSING}", as_json)
+    vorbis = output.suffix.lower() == ".ogg"
+    if vorbis and not ogg.available():
+        return _fail(f"cannot write Ogg: {ogg.OGG_MISSING}", as_json)
     samples = render_score(_read(source).score, synth_factory=factory)
     try:
         if mp3:
             output.write_bytes(encoder.encode(samples, 44100))
         elif output.suffix.lower() == ".flac":
             output.write_bytes(encode_flac(samples, 44100))
+        elif vorbis:
+            output.write_bytes(ogg.encode_ogg(samples, 44100))
         else:
             write_wav(output, samples)
     except OSError as error:
@@ -426,7 +433,8 @@ def parser() -> argparse.ArgumentParser:
         "--piece", type=int, default=1, help="which piece of a LaTeX, ABC or MEI file"
     )
     exporting = commands.add_parser(
-        "export", help="a score as PDF, PNG, JPEG, SVG, MIDI, MusicXML, WAV, FLAC, MP3 or LilyPond"
+        "export",
+        help="a score as PDF, PNG, JPEG, SVG, MIDI, MusicXML, WAV, FLAC, MP3, Ogg or LilyPond",
     )
     exporting.add_argument("score", type=Path)
     exporting.add_argument("-o", "--output", type=Path, required=True)
@@ -444,7 +452,7 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="leave out the copy of the score kept inside the file",
     )
-    rendering = commands.add_parser("render", help="a score's sound as a WAV, FLAC or MP3 file")
+    rendering = commands.add_parser("render", help="a score's sound as WAV, FLAC, MP3 or Ogg")
     rendering.add_argument("score", type=Path)
     rendering.add_argument("-o", "--output", type=Path, required=True)
     rendering.add_argument("--soundfont", type=Path, help="play it with this SoundFont 2 file")

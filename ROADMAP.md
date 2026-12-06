@@ -292,9 +292,11 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     The program's own encoder (`euterpes/dsp/flac.py`, numpy only, lossless, checked against
     miniaudio's decoder) writes the WAV's samples in about half the room, with the copy of
     the score in a comment block (`core/carrier.py`); it loses what WAV loses.
-  - [ ] Ogg Vorbis export: left. Nothing installed can encode Vorbis. The smallest way is
-    `soundfile`, which bundles libsndfile and works with PyInstaller. It is a new dependency,
-    so it waits for a decision.
+  - [x] Ogg Vorbis export: *Export ▸ Export as Ogg Vorbis*, and `render` and `export` to an
+    `.ogg` file, encoded by libsndfile through `soundfile`, a new dependency (LGPL, bundled by
+    its PyInstaller hook; not on Android, where the entry says so). The copy of the score is a
+    field of the Vorbis comment header: the header packets are paged anew and the pages after
+    them numbered again with their checksums (`core/carrier.py`).
 - [ ] **A rhythm mini-game,** perhaps a new tab of the Practice page: a few random bars in a
   random time signature, to be played correctly. A first try is in the working tree (the
   Rhythm tab, `euterpes.core.exercises.rhythm`), judged not good enough to ship.

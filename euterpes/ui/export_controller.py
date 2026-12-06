@@ -20,6 +20,7 @@ from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
 from euterpes.core.playback import PlayedNote
 from euterpes.core.ports import Mp3Encoder
+from euterpes.dsp import ogg
 from euterpes.dsp.flac import encode_flac
 from euterpes.dsp.offline import render_score, write_wav
 from euterpes.i18n import N_, _
@@ -37,12 +38,13 @@ EXPORTS = {
     "wav": (N_("Export as WAV"), "WAV (*.wav)", ".wav"),
     "flac": (N_("Export as FLAC"), "FLAC (*.flac)", ".flac"),
     "mp3": (N_("Export as MP3"), "MP3 (*.mp3)", ".mp3"),
+    "ogg": (N_("Export as Ogg Vorbis"), "Ogg Vorbis (*.ogg)", ".ogg"),
     "musicxml": (N_("Export as MusicXML"), "MusicXML (*.musicxml)", ".musicxml"),
     "ly": (N_("Save a copy as LilyPond"), "LilyPond (*.ly)", ".ly"),
 }
 """Each export by key: its menu text, file filter and suffix."""
 
-AUDIO_EXPORTS = ("wav", "flac", "mp3")
+AUDIO_EXPORTS = ("wav", "flac", "mp3", "ogg")
 """The exports that render the performance, which takes seconds and runs in the background."""
 
 SAMPLE_RATE = 44100
@@ -77,22 +79,27 @@ def render_audio(
     encoder: Mp3Encoder | None,
     progress: Callable[[float], None] | None = None,
 ) -> None:
-    """Render a score's performance with the chosen sound and write it as WAV, FLAC or MP3.
+    """Render a score's performance with the chosen sound; write it as WAV, FLAC, MP3 or Ogg.
 
     The file is written only once the whole performance is ready. FLAC keeps the WAV's
-    samples exactly, in about half the room, with the program's own encoder.
+    samples exactly, in about half the room, with the program's own encoder; Ogg Vorbis is
+    lossy, like MP3, and free of patents.
 
     Raises:
         OSError: If the file cannot be written.
-        RuntimeError: If MP3 is asked for and no encoder is available.
+        RuntimeError: If MP3 or Ogg is asked for and its encoder is not available.
     """
     if kind == "mp3" and (encoder is None or not encoder.available()):
         raise RuntimeError(MP3_MISSING)
+    if kind == "ogg" and not ogg.available():
+        raise RuntimeError(ogg.OGG_MISSING)
     samples = render_score(score, SAMPLE_RATE, soundfonts.render_factory(), progress=progress)
     if kind == "wav":
         write_wav(path, samples, SAMPLE_RATE)
     elif kind == "flac":
         path.write_bytes(encode_flac(samples, SAMPLE_RATE))
+    elif kind == "ogg":
+        path.write_bytes(ogg.encode_ogg(samples, SAMPLE_RATE))
     else:
         assert encoder is not None
         path.write_bytes(encoder.encode(samples, SAMPLE_RATE))
@@ -173,12 +180,16 @@ class ExportController(QObject):
                 "flac", it.score, path, self._mp3, self.share.emit
             ),
             "mp3": lambda path, it: render_audio("mp3", it.score, path, self._mp3, self.share.emit),
+            "ogg": lambda path, it: render_audio("ogg", it.score, path, self._mp3, self.share.emit),
         }
 
     def ask(self, kind: str, folder: str) -> None:
         """Ask where, starting in ``folder``, then write the export of this kind."""
         if kind == "mp3" and not (self._mp3 and self._mp3.available()):
             QMessageBox.information(self._window, APP_NAME, _(MP3_MISSING))
+            return
+        if kind == "ogg" and not ogg.available():
+            QMessageBox.information(self._window, APP_NAME, _(ogg.OGG_MISSING))
             return
         current = self._current()
         if not confirm_losses(self._window, current.score, kind):

@@ -28,6 +28,7 @@ dependencies = [
     "mido>=1.3",
     "python-rtmidi>=1.5",
     "lameenc>=1.8",
+    "soundfile>=0.13",
     "miniaudio>=1.60",
     "pypdfium2>=4.30",
     "homr[cpu]==0.7.1",

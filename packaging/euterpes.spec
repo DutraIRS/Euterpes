@@ -29,6 +29,7 @@ a = Analysis(
         "mido.backends.rtmidi",
         "rtmidi",
         "lameenc",
+        "soundfile",  # Ogg Vorbis export; its hook brings libsndfile along
         "miniaudio",
         "euterpes.omr_worker",
         *collect_submodules("homr"),

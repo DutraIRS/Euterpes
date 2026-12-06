@@ -138,6 +138,34 @@ def test_export_and_render_write_a_flac_with_the_wav_s_samples_and_the_copy(
     assert carrier.extract_file(tmp_path / "c.flac") is None  # render carries no copy
 
 
+def test_export_and_render_write_an_ogg_with_the_sound_and_the_copy(score, tmp_path, capsys):
+    from euterpes.core import carrier
+    from euterpes.dsp import ogg
+
+    miniaudio = pytest.importorskip("miniaudio")
+    if not ogg.available():
+        pytest.skip("no Vorbis encoder here")
+    wav, vorbis = tmp_path / "a.wav", tmp_path / "b.ogg"
+    assert cli.main(["render", str(score), "-o", str(wav)]) == 0
+    assert cli.main(["export", str(score), "-o", str(vorbis)]) == 0
+    capsys.readouterr()
+    with wave.open(str(wav), "rb") as reader:
+        frames = reader.getnframes()
+    assert miniaudio.decode(vorbis.read_bytes()).num_frames == frames
+    assert vorbis.stat().st_size < wav.stat().st_size / 4
+    assert carrier.extract_file(vorbis) == score.read_text(encoding="utf-8")
+
+
+def test_render_to_ogg_without_its_encoder_fails_and_says_why(score, tmp_path, capsys, monkeypatch):
+    from euterpes.dsp import ogg
+
+    monkeypatch.setattr(ogg, "available", lambda: False)
+    target = tmp_path / "c.ogg"
+    assert cli.main(["render", str(score), "-o", str(target)]) == 1
+    assert "soundfile" in capsys.readouterr().err
+    assert not target.exists()
+
+
 def test_wrong_files_and_suffixes_fail_with_a_reason(score, tmp_path, capsys):
     assert cli.main(["check", str(tmp_path / "missing.ly")]) == 1
     assert "no such file" in capsys.readouterr().err

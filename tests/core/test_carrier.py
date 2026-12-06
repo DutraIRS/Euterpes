@@ -63,6 +63,15 @@ def _flac() -> bytes:
     return encode_flac(np.linspace(-1, 1, 2000), 44100)
 
 
+def _ogg() -> bytes:
+    import numpy as np
+
+    ogg = pytest.importorskip("euterpes.dsp.ogg")
+    if not ogg.available():
+        pytest.skip("no Vorbis encoder here")
+    return ogg.encode_ogg(np.sin(np.linspace(0, 400, 20000)) / 2, 44100)
+
+
 FILES = {
     "png": _png,
     "jpg": _jpeg,
@@ -70,6 +79,7 @@ FILES = {
     "midi": _midi,
     "wav": _wav,
     "flac": _flac,
+    "ogg": _ogg,
     "mp3": lambda: b"\xff\xfb\x90\x64" + bytes(400),
 }
 
@@ -138,6 +148,41 @@ def test_a_flac_file_with_tags_and_padding_keeps_them_and_gets_the_copy_before_t
     assert carrier.extract(carried, "flac") == SOURCE
     own, _copy = carrier._split_flac(carried)
     assert own == original
+
+
+def _ogg_checksums_hold(data: bytes) -> bool:
+    at = 0
+    while at < len(data):
+        size = 27 + data[at + 26] + sum(data[at + 27 : at + 27 + data[at + 26]])
+        page = data[at : at + size]
+        blank = page[:22] + bytes(4) + page[26:]
+        if carrier._ogg_crc(blank) != int.from_bytes(page[22:26], "little"):
+            return False
+        at += size
+    return True
+
+
+def test_an_ogg_file_keeps_its_sound_its_tags_and_sound_checksums_with_a_copy_of_many_pages():
+    import random
+    import string
+
+    miniaudio = pytest.importorskip("miniaudio")
+    original = _ogg()
+    assert _ogg_checksums_hold(original)  # the checksum agrees with libsndfile's
+    pages = carrier._ogg_pages(original)
+    packets, _used = carrier._ogg_headers(pages)
+    vendor, _fields = carrier._vorbis_fields(packets[1])
+    tagged = carrier._ogg_stream(pages, carrier._vorbis_comment(vendor, [b"TITLE=Song"]))
+    assert carrier.extract(tagged, "ogg") is None  # another program's tags are not a copy
+    rng = random.Random(4)
+    long_source = "".join(rng.choice(string.printable) for _ in range(200_000))
+    carried = carrier.embed(tagged, "ogg", long_source)
+    assert len(carrier._ogg_pages(carried)) > len(pages) + 1  # the copy fills pages of its own
+    assert _ogg_checksums_hold(carried)
+    assert carrier.extract(carried, "ogg") == long_source
+    own, _copy = carrier._split_ogg(carried)
+    assert own == tagged
+    assert miniaudio.decode(carried).num_frames == miniaudio.decode(original).num_frames
 
 
 @pytest.mark.parametrize(
