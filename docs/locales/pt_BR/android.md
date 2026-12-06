@@ -43,14 +43,14 @@ novembro de 2026:
   sílaba à seguinte; Concluir ou ✓ no teclado escreve e fecha, ‹ e › voltam e avançam (Shift+Tab e
   Tab num teclado conectado), e ✕ fecha sem escrever. No telefone, as barras ficam ocultas enquanto
   a caixa está aberta.
-- **Selecionar notas:** sem ferramenta ativa, um toque seleciona a nota. Pressione e solte para
-  acrescentar uma à seleção; pressione, segure e arraste para desenhar uma caixa (com uma
 - **Texto, emoji e andamento, como o desktop pede:** *Texto* pede as palavras acima de uma nota,
   com um ☺ ao lado da caixa que abre a grade de símbolos e emoji do desktop (sinais musicais,
   setas, matemática, pontuação, letras acentuadas, emoji): um toque escreve um onde está o
   cursor. O ☺ da paleta abre a grade nos emoji, e o tocado vai acima da nota. *Andamento* pede
   uma palavra, escolhida de Grave a Presto ou escrita, e as semínimas por minuto, ambas
   opcionais; escolher uma palavra sugere sua velocidade habitual.
+- **Selecionar notas:** sem ferramenta ativa, um toque seleciona a nota. Pressione e solte para
+  acrescentar uma à seleção; pressione, segure e arraste para desenhar uma caixa (com uma
   ferramenta ativa, a caixa a aplica a todas as notas dentro). Somente Recortar, Copiar, Colar,
   Excluir e Duplicar atuam sobre a seleção, como os comandos de seleção do desktop: eles nunca são
   ativados. A seção *Seleção* da aba Escrever, como as teclas do desktop, seleciona todas as notas e

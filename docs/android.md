@@ -42,14 +42,14 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the syllable to the next; the keyboard's Done or ✓ writes and closes, ‹ and › go back and
   on (Shift+Tab and Tab on an attached keyboard), ✕ closes without writing. A phone hides its
   bars while the box is open.
-- **Choosing notes:** with nothing armed a tap chooses a note. Press and let go to add one to
-  the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
 - **Text, emoji and tempo, as the desktop asks for them:** *Text* asks for the words above a
   note, with a ☺ beside the box that opens the desktop's grid of symbols and emoji (music signs,
   arrows, maths, punctuation, accented letters, emoji): a tap writes one where the cursor is.
   The palette's ☺ opens the grid at the emoji, and the one tapped goes above the note. *Tempo*
   asks for a word, chosen from Grave to Presto or written, and the crotchets a minute, each
   optional; choosing a word offers its usual speed.
+- **Choosing notes:** with nothing armed a tap chooses a note. Press and let go to add one to
+  the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
   note inside). Only Cut, Copy, Paste, Delete and Duplicate act on what is chosen, as the
   desktop's selection commands: they never arm. The Write tab's *Selection* section, as the
   desktop's keys, chooses every note and moves the chosen notes up or down a step or an octave.

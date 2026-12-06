@@ -35,14 +35,14 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
 - **Parole:** *Testi* o *Accordo* si arma; un tocco su una nota apre una casella sotto di essa, come sul
   desktop, e disarma lo strumento. Per i testi Spazio passa alla nota successiva e un trattino unisce la sillaba alla successiva; Fine o ✓ sulla tastiera scrive e chiude, ‹ e › vanno indietro e avanti (Maiusc+Tab e Tab su una tastiera collegata), ✕ chiude senza scrivere. Un telefono nasconde le sue
   barre mentre la casella è aperta.
-- **Scegliere le note:** senza nulla di armato un tocco sceglie una nota. Premi e rilascia per aggiungerne una
-  alla selezione; premi, tieni e trascina per tracciare un riquadro (con uno strumento armato, il riquadro lo dà a ogni
 - **Testo, emoji e tempo, come li chiede il desktop:** *Testo* chiede le parole sopra una nota,
   con un ☺ accanto alla casella che apre la griglia di simboli ed emoji del desktop (segni
   musicali, frecce, matematica, punteggiatura, lettere accentate, emoji): un tocco ne scrive uno
   dove si trova il cursore. Il ☺ della tavolozza apre la griglia sulle emoji, e quella toccata va
   sopra la nota. *Tempo* chiede una parola, scelta da Grave a Presto o scritta, e le semiminime
   al minuto, entrambe facoltative; scegliere una parola propone la sua velocità abituale.
+- **Scegliere le note:** senza nulla di armato un tocco sceglie una nota. Premi e rilascia per aggiungerne una
+  alla selezione; premi, tieni e trascina per tracciare un riquadro (con uno strumento armato, il riquadro lo dà a ogni
   nota al suo interno). Solo Taglia, Copia, Incolla, Elimina e Duplica agiscono su ciò che è scelto, come i
   comandi di selezione del desktop: non armano mai. La sezione *Selezione* della scheda Scrivi, come i
   tasti del desktop, sceglie tutte le note e sposta le note scelte in su o in giù di un grado o di un'ottava.
