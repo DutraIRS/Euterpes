@@ -180,6 +180,42 @@ def test_an_exported_file_converts_back_exactly_and_to_any_format(score, tmp_pat
     assert "<score-partwise" in xml.read_text(encoding="utf-8")
 
 
+def test_an_svg_converts_back_exactly_or_is_drawn_and_read_as_a_scan(
+    score, tmp_path, capsys, monkeypatch
+):
+    from euterpes import cli_tools
+    from euterpes.services.importing import Importer
+
+    drawing = tmp_path / "melody.svg"
+    assert cli.main(["export", str(score), "-o", str(drawing)]) == 0
+    back = tmp_path / "back.ly"
+    assert cli.main(["convert", str(drawing), "-o", str(back)]) == 0
+    assert back.read_text(encoding="utf-8") == score.read_text(encoding="utf-8")
+
+    pages = []
+
+    class Engine:
+        name = "Fake"
+
+        def available(self):
+            return True
+
+        def recognise(self, page, folder, watch=None):
+            pages.append((page.suffix, page.stat().st_size))
+            return FIXTURES / "musicxml" / "minuet.musicxml"
+
+    monkeypatch.setattr(cli_tools, "importer", lambda: Importer(Engine()))
+    plain = tmp_path / "plain.svg"
+    assert cli.main(["export", str(score), "-o", str(plain), "--no-copy"]) == 0
+    assert cli.main(["convert", str(plain), "-o", str(back)]) == 0
+    assert pages and pages[0][0] == ".png" and pages[0][1] > 1000
+    assert r"\score" in back.read_text(encoding="utf-8")
+    broken = tmp_path / "broken.svg"
+    broken.write_text("not a drawing", encoding="utf-8")
+    assert cli.main(["convert", str(broken)]) == 1
+    assert "not a picture" in capsys.readouterr().err
+
+
 def test_export_notes_what_the_format_cannot_hold(score, tmp_path, capsys):
     assert cli.main(["export", str(score), "-o", str(tmp_path / "m.mid")]) == 0
     assert "note: mid cannot hold" in capsys.readouterr().err

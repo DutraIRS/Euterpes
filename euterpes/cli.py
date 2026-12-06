@@ -24,10 +24,13 @@ import sys
 import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from euterpes import APP_NAME, __version__, cli_tools
 from euterpes.core.lilypond import Document, Severity, parse
+
+if TYPE_CHECKING:
+    from euterpes.services.importing import Imported
 
 EXPORTS = (
     ".pdf",
@@ -110,10 +113,13 @@ def check(paths: Sequence[Path], as_json: bool, left_out: bool = False) -> int:
 
 def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int:
     """Import a file of another kind as LilyPond text, to a file or to standard output."""
-    from euterpes.services.importing import ImportFailedError
+    from euterpes.services.importing import FileKind, ImportFailedError, kind_of
 
     try:
-        imported = cli_tools.importer().read(source)
+        if kind_of(source) is FileKind.PICTURE:
+            imported = _read_drawing(source)
+        else:
+            imported = cli_tools.importer().read(source)
     except (ImportFailedError, OSError) as error:
         return _fail(f"could not convert {source}: {error}", as_json)
     if not 1 <= piece <= len(imported.texts):
@@ -131,6 +137,32 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
             return export(score, output, as_json)
     output.write_text(text, encoding="utf-8", newline="")
     return _done({"written": str(output), "pieces": len(imported.texts)}, as_json)
+
+
+def _read_drawing(source: Path) -> Imported:
+    """An SVG page: the score it carries, else drawn as a picture, offscreen, and read as a scan.
+
+    Raises:
+        ImportFailedError: If it cannot be drawn or read.
+        OSError: If it cannot be read.
+    """
+    from euterpes.services.importing import Imported
+
+    importer = cli_tools.importer()
+    copy = importer.copy_in(source)
+    if copy is not None:
+        return Imported((copy,), source.stem, exact=True)
+    cli_tools.offscreen()
+    from PySide6.QtGui import QGuiApplication
+
+    from euterpes.ui.imports import draw_svg
+
+    _application = QGuiApplication.instance() or QGuiApplication([APP_NAME])
+    with tempfile.TemporaryDirectory(prefix="euterpes-svg-") as folder:
+        page = Path(folder) / (source.stem + ".png")
+        draw_svg(source, page)
+        read = importer.read(page)
+    return Imported(read.texts, source.stem, words=read.words)
 
 
 def _engrave_with_lilypond(

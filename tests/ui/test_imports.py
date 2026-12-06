@@ -28,6 +28,21 @@ def test_a_musicxml_file_is_opened_as_a_new_score(qt):
     assert name
 
 
+def test_an_abc_tune_is_opened_and_a_broken_svg_says_why(qt, tmp_path, monkeypatch):
+    imports = Imports(None, Importer())
+    opened, told = [], []
+    imports.opened.connect(lambda text, name: opened.append(name))
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: told.append(args[2]))
+    tune = tmp_path / "reel.abc"
+    tune.write_text("X:1\nT:Reel\nK:G\nGABc|\n", encoding="utf-8")
+    imports.read(tune)
+    assert opened == ["reel"]
+    broken = tmp_path / "broken.svg"
+    broken.write_text("no drawing here", encoding="utf-8")
+    imports.read(broken)
+    assert opened == ["reel"] and told and "not a picture" in told[0]
+
+
 def test_sentences_above_scanned_music_open_as_text_blocks_over_it(qt):
     """An instruction printed over the music is set above it as text blocks, not as a title."""
     window = MainWindow(

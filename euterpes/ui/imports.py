@@ -48,6 +48,28 @@ _PICTURE_NAME = re.compile(r'"([^"\n/\\]+\.(?:png|jpe?g|svg|eps))"', re.IGNORECA
 """A picture a score names, kept beside it: a file name alone, with no folders."""
 
 
+def draw_svg(path: Path, page: Path) -> None:
+    """Draw an SVG page as a PNG picture, white behind, wide enough for recognition to read.
+
+    Raises:
+        ImportFailedError: If it is not a drawing that can be read, or cannot be drawn.
+    """
+    renderer = QSvgRenderer(str(path))
+    if not renderer.isValid():
+        raise ImportFailedError(f"{path.name} is not a picture that can be read")
+    size = renderer.defaultSize()
+    scale = max(PAGE_PIXELS / max(size.width(), 1), 1.0)
+    image = QImage(
+        int(size.width() * scale), int(size.height() * scale), QImage.Format.Format_RGB32
+    )
+    image.fill(Qt.GlobalColor.white)
+    painter = QPainter(image)
+    renderer.render(painter)
+    painter.end()
+    if not image.save(str(page), "PNG"):
+        raise ImportFailedError(f"{path.name} could not be drawn as a picture")
+
+
 def _named_pictures(path: Path) -> list[Path]:
     """The pictures beside a LilyPond file that its text names; none if it cannot be read."""
     try:
@@ -188,24 +210,14 @@ class Imports(QObject):
         if copy is not None:
             self._done(Imported((copy,), path.stem, exact=True), to_library)
             return
-        renderer = QSvgRenderer(str(path))
-        if not renderer.isValid():
-            self._done(
-                ImportFailedError(f"{path.name} is not a picture that can be read"), to_library
-            )
-            return
-        size = renderer.defaultSize()
-        scale = max(PAGE_PIXELS / max(size.width(), 1), 1.0)
-        image = QImage(
-            int(size.width() * scale), int(size.height() * scale), QImage.Format.Format_RGB32
-        )
-        image.fill(Qt.GlobalColor.white)
-        painter = QPainter(image)
-        renderer.render(painter)
-        painter.end()
         folder = tempfile.TemporaryDirectory(prefix="euterpes-svg-")
         page = Path(folder.name) / (path.stem + ".png")
-        image.save(str(page), "PNG")
+        try:
+            draw_svg(path, page)
+        except ImportFailedError as error:
+            folder.cleanup()
+            self._done(error, to_library)
+            return
         message = _("Reading the music on {name}…").format(name=path.name)
         self._in_background(page, folder, to_library, message)
 
