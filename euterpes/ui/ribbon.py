@@ -121,6 +121,12 @@ class RibbonTabs(QTabBar):
     reserves that width, so choosing one moves nothing.
     """
 
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        # Qt's own hint for the chosen tab differs from the reserve by a pixel or two: asked
+        # again, the bar takes them, where it would otherwise scroll its names under arrows.
+        self.currentChanged.connect(lambda _index: self.updateGeometry())
+
     def tabSizeHint(self, index: int) -> QSize:  # noqa: N802 - Qt's name
         """A tab's width with the padding the theme paints and the weight it gains when chosen."""
         hint = super().tabSizeHint(index)
@@ -314,8 +320,10 @@ class Ribbon(QWidget):
         self._with_words = self.layout().minimumSize().width() + extra
         self._corner_words(False)
         self._narrowest = self.layout().minimumSize().width()
-        self._corner_words(True)
         self._names = self.tabs.sizeHint().width()
+        # Measured whenever the layout asks, so the names are left as the width wants them:
+        # left shown, they pushed tabs grown wider under scroll arrows.
+        self._corner_words(self.width() >= self._with_words)
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt's name
         """As narrow as the ribbon can go: the corner tools down to their icons."""
@@ -326,10 +334,13 @@ class Ribbon(QWidget):
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
         """Keep the groups whole: room for a scroll bar under them only when they need it."""
         super().resizeEvent(event)
-        self.minimumSizeHint()  # measured again when the tabs' names change size
-        # The corner tools give their names up when the row runs short; the tabs keep theirs.
-        self._corner_words(event.size().width() >= self._with_words)
+        self._corner_fit(event.size().width())
         self._fit()
+
+    def _corner_fit(self, width: int) -> None:
+        """The corner tools give their names up when the row runs short; the tabs keep theirs."""
+        self.minimumSizeHint()  # measured again when the tabs' names change size
+        self._corner_words(width >= self._with_words)
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
         """Fit the height to the groups once they are laid out."""
@@ -413,6 +424,9 @@ class Ribbon(QWidget):
             first = next((i for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)), 0)
             self.tabs.setCurrentIndex(first)
         self.tabs.updateGeometry()  # the bar's width follows the tabs it shows
+        # Other tabs take another width: the corner tools' names, kept or given up for the
+        # tabs that were shown, would otherwise push these under scroll arrows.
+        self._corner_fit(self.width())
 
     def _show(self, index: int) -> None:
         self._pages.setCurrentIndex(index)

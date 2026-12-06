@@ -677,6 +677,25 @@ def test_every_tab_shows_whole_after_the_practice_page(qt):
     window.close()
 
 
+def test_going_between_pages_never_scrolls_the_tabs_under_arrows(window, qt):
+    """The corner tools keep or give up their names for the tabs shown now, not for those of
+    the page left: kept for the Practice page's few tabs, they pushed the Write page's under
+    arrows, in a window with room for all of them once the names were given up."""
+    bar = window._toolbar.tabs
+    for width in range(900, 1400, 50):
+        window.resize(width, 700)
+        qt.processEvents()
+        for page in (WRITE, PRACTICE, WRITE, PRACTICE):
+            window.show_page(page)
+            qt.processEvents()
+            for index in [i for i in range(bar.count()) if bar.isTabVisible(i)]:
+                bar.setCurrentIndex(index)
+                qt.processEvents()
+                arrows = [b for b in bar.findChildren(QToolButton) if b.isVisible()]
+                assert not arrows, (width, page, bar.tabText(index))
+    window.show_page(WRITE)
+
+
 def test_the_pedal_group_is_no_taller_than_the_groups_beside_it(window, qt):
     """Seven pedal buttons stand in two rows, not a tall stack that deepens the ribbon."""
     ribbon = window._toolbar
