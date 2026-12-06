@@ -46,11 +46,11 @@ Marcas: `-m "not lilypond"` omite las pruebas que necesitan LilyPond; `-m hardwa
 
 ### Comprueba en la ventana real, no solo en las pruebas
 
-Un conjunto de pruebas en verde demuestra poco sobre lo que ve una persona: muchas pruebas de interfaz comprueban números, no la pantalla. Una función cuenta como funcional una vez que se ha manejado en la ventana real y se ha mirado.
+Un conjunto de pruebas en verde demuestra poco sobre lo que ve una persona: muchas pruebas de interfaz comprueban números, no la pantalla. Una función solo se da por buena cuando se ha manejado en la ventana real y se ha mirado.
 
 - **Las capturas legibles fuera de pantalla** necesitan tanto `QT_QPA_PLATFORM=offscreen` como `QT_QPA_FONTDIR=C:/Windows/Fonts`; sin la segunda, cada letra es un cuadro vacío.
 - **Nunca toques tus propias preferencias:** configura `EUTERPES_SETTINGS_FILE=<scratch>/settings.ini` y `LOCALAPPDATA=<scratch>/local` antes de importar Qt. El conjunto de pruebas y el `tools/screenshots.py` ya lo hacen.
-- **Manéjala como lo haría una persona:** construye `MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())`, muéstrala y usa clics y teclas de `QTest` en los widgets reales. Avanza la reproducción con `clock.advance(dt)` y `window._tick()`. Lee después el texto de la sesión y lo que se le pidió tocar al `RecordingSynth`, guarda `window.grab()` y mírala.
+- **Manéjala como lo haría una persona:** construye `MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())`, muéstrala y usa clics y teclas de `QTest` en los widgets reales. Avanza la reproducción con `clock.advance(dt)` y `window._tick()`. Lee después el texto de la sesión y lo que se le pidió tocar al `RecordingSynth`, guarda la imagen de `window.grab()` y mírala.
 - **Prueba los casos límite:** dos pentagramas, acordes, silencios, ligaduras, quiálteras, la primera y la última nota, los modos de páginas, desplazamiento y seguimiento, el zoom, otro tema, una pieza grande de la biblioteca, Deshacer y Rehacer.
 
 ## Qué hay en el disco

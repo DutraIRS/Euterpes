@@ -43,7 +43,7 @@ Las decisiones que lo sustentan están en los [registros de decisiones](https://
 | `core/importers/`, `core/exporters/` | Entrada de MusicXML, MIDI y LaTeX; salida de MusicXML |
 | `core/instruments.py`, `tuning.py` | Registros de los instrumentos; cálculos y cuerdas del afinador |
 | `core/library.py` | Metadatos de piezas de la biblioteca |
-| `core/midifile.py` | Un escritor de archivos MIDI estándar mínimo |
+| `core/midifile.py` | Un escritor mínimo de archivos MIDI estándar |
 
 ## Las otras capas
 
