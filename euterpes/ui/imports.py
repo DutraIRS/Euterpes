@@ -1,11 +1,11 @@
 """Bringing music in from other files, as the window offers it.
 
-MusicXML, MIDI and LaTeX files are read at once. A scanned page (PDF or picture) is read by a
-recognition engine in the background, and an SVG page is drawn as a picture first; a recording
-is listened to in the background too. A window shows how far that is, and offers to carry on in
-the bottom bar, where the result waits until asked for. A file Euterpes exported gives back
-the copy of its score it carries, without any of that. What comes in is LilyPond text: opened
-as a new score, or handed to the library.
+MusicXML, MEI, ABC, MIDI and LaTeX files are read at once. A scanned page (PDF or picture) is
+read by a recognition engine in the background, and an SVG page is drawn as a picture first; a
+recording is listened to in the background too. A window shows how far that is, and offers to
+carry on in the bottom bar, where the result waits until asked for. A file Euterpes exported
+gives back the copy of its score it carries, without any of that. What comes in is LilyPond
+text: opened as a new score, or handed to the library.
 """
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ from euterpes.ui.background import run_in_background
 from euterpes.ui.import_progress import ImportDialog, ImportStatus
 
 IMPORT_FILTER = (
-    "Music (*.ly *.ily *.musicxml *.xml *.mxl *.mid *.midi *.tex *.lytex *.pdf *.png *.jpg "
-    "*.jpeg *.tif *.tiff *.svg *.wav *.mp3 *.flac *.ogg);;All files (*)"
+    "Music (*.ly *.ily *.musicxml *.xml *.mxl *.mei *.abc *.mid *.midi *.tex *.lytex *.pdf "
+    "*.png *.jpg *.jpeg *.tif *.tiff *.svg *.wav *.mp3 *.flac *.ogg);;All files (*)"
 )
 
 PAGE_PIXELS = 2480

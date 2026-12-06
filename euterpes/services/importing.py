@@ -1,4 +1,4 @@
-"""Bringing music in from other files: MusicXML, MIDI, LaTeX, scanned pages and recordings.
+"""Bringing music in from other files: MusicXML, MEI, ABC, MIDI, LaTeX, scans and recordings.
 
 Every import ends as LilyPond text, which opens as a new, unsaved score to read and edit like
 any other. A file Euterpes exported carries a copy of its score (:mod:`euterpes.core.carrier`);
@@ -19,7 +19,14 @@ from enum import Enum
 from pathlib import Path
 
 from euterpes.core import carrier
-from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
+from euterpes.core.importers import (
+    lilypond_fragments,
+    read_abc,
+    read_mei,
+    read_midi,
+    read_musicxml,
+    write_score,
+)
 from euterpes.core.importers.scanned import PageLine, prose, tidy
 from euterpes.core.lilypond import parse
 from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener, Watch
@@ -41,6 +48,8 @@ class FileKind(Enum):
 
     LILYPOND = "lilypond"
     MUSICXML = "musicxml"
+    MEI = "mei"
+    ABC = "abc"
     MIDI = "midi"
     TEX = "tex"
     SCAN = "scan"
@@ -55,6 +64,8 @@ SUFFIXES = {
     ".musicxml": FileKind.MUSICXML,
     ".xml": FileKind.MUSICXML,
     ".mxl": FileKind.MUSICXML,
+    ".mei": FileKind.MEI,
+    ".abc": FileKind.ABC,
     ".mid": FileKind.MIDI,
     ".midi": FileKind.MIDI,
     ".tex": FileKind.TEX,
@@ -182,8 +193,15 @@ class Importer:
 
     def _texts(self, kind: FileKind, path: Path) -> tuple[str, ...]:
         try:
+            if kind is FileKind.MUSICXML and _is_mei(path):
+                kind = FileKind.MEI  # MEI saved with the .xml suffix
             if kind is FileKind.MUSICXML:
                 return (write_score(read_musicxml(path.read_bytes())),)
+            if kind is FileKind.MEI:
+                return tuple(write_score(score) for score in read_mei(path.read_bytes()))
+            if kind is FileKind.ABC:
+                text = path.read_text(encoding="utf-8-sig", errors="replace")
+                return tuple(write_score(score) for score in read_abc(text))
             if kind is FileKind.MIDI:
                 return (write_score(read_midi(path.read_bytes())),)
         except ValueError as error:
@@ -233,6 +251,12 @@ def _remove(folder: Path) -> None:
                 log.warning("could not delete %s: %s", folder, error)
             else:
                 time.sleep(0.1)
+
+
+def _is_mei(path: Path) -> bool:
+    """Whether an ``.xml`` file is MEI, by the namespace near its start."""
+    with path.open("rb") as file:
+        return b"music-encoding.org/ns/mei" in file.read(4096)
 
 
 def _own_text(path: Path) -> str:

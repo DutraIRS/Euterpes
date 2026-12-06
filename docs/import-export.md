@@ -7,6 +7,8 @@
 | You bring in | File types | Notes |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (compressed) | Read directly. |
+| MEI | `.mei`, or `.xml` | The staves, notes, chords, rests, accidentals, ties, slurs, tuplets, keys, clefs, metres, tempo, dynamics, hairpins, articulations, words, lyrics, repeats and endings. Each `mdiv` is a piece of its own. |
+| ABC | `.abc` | Every tune of a tunebook: titles, composer, metre, unit length, tempo, key and mode, notes, broken rhythm, chords, ties, slurs, tuplets, grace notes, decorations, repeats with numbered endings, lyrics (`w:`) and voices (`V:`), each voice on a staff of its own. Chord symbols and voice overlays (`&`) are left out. If the file holds several tunes, Euterpes asks *Which one?* |
 | MIDI | `.mid`, `.midi` | Notated by quantising to a grid: chords, rests, ties across bar lines. |
 | LilyPond | `.ly`, `.ily` | The file's own text, unchanged. It must be UTF-8. |
 | LaTeX | `.tex`, `.lytex` | The LilyPond inside the document. If it holds several pieces, Euterpes asks *Which one?* |

@@ -7,7 +7,7 @@ a library's audio.
 
 ```
 euterpes-cli check piece.ly                      # problems; exit code 1 if there are any
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, a scan or a recording
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MEI, ABC, MIDI, LaTeX, a scan or a recording
 euterpes-cli convert take.mp3 -o take.musicxml   # any format to any other, through LilyPond
 euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
 euterpes-cli render piece.ly -o piece.mp3        # the sound (.wav or .mp3); add --soundfont your.sf2 for your own
@@ -27,7 +27,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 - **convert** imports a file of another kind and writes LilyPond text, to `-o` or to standard
   output; when `-o` names another format (`.musicxml`, `.mid`, `.pdf`, `.mp3`, anything
   `export` writes), the music goes on to it. `--piece N` chooses one fragment of a LaTeX file
-  that holds several. Scans (PDF, PNG, JPG, TIFF, SVG) are read by
+  that holds several, one tune of an ABC tunebook or one piece of an MEI file. Scans (PDF, PNG, JPG, TIFF, SVG) are read by
   [homr](https://github.com/liebharc/homr), which comes with Euterpes; recordings (WAV, MP3,
   FLAC, Ogg) are written down as one voice. A file Euterpes exported gives back its score exactly
   ([the copy inside it](import-export.md#a-copy-of-the-score-in-every-file)).

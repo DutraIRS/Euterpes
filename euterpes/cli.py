@@ -1,7 +1,7 @@
 """The command line: check, convert, export and render scores without opening a window.
 
     euterpes-cli check piece.ly                     # problems, exit code 1 if any
-    euterpes-cli convert song.musicxml -o song.ly   # MusicXML, MIDI, LaTeX, a scan or a recording
+    euterpes-cli convert song.musicxml -o song.ly   # MusicXML, MEI, ABC, MIDI, LaTeX, scans, sound
     euterpes-cli convert take.wav -o take.musicxml  # any format to any other, through LilyPond
     euterpes-cli export piece.ly -o piece.pdf       # pdf, png, jpg, svg, mid, wav, mp3 or ly
     euterpes-cli render piece.ly -o piece.wav       # the built-in synthesiser
@@ -373,7 +373,8 @@ def parser() -> argparse.ArgumentParser:
         help="also list what the text keeps but the score does not show or play",
     )
     converting = commands.add_parser(
-        "convert", help="MusicXML, MIDI, LaTeX, a scan or a recording to LilyPond or any export"
+        "convert",
+        help="MusicXML, MEI, ABC, MIDI, LaTeX, a scan or a recording to LilyPond or any export",
     )
     converting.add_argument("source", type=Path)
     converting.add_argument(
@@ -382,7 +383,9 @@ def parser() -> argparse.ArgumentParser:
         type=Path,
         help="the file to write, its kind by its suffix; LilyPond on standard output if none",
     )
-    converting.add_argument("--piece", type=int, default=1, help="which piece of a LaTeX file")
+    converting.add_argument(
+        "--piece", type=int, default=1, help="which piece of a LaTeX, ABC or MEI file"
+    )
     exporting = commands.add_parser(
         "export", help="a score as PDF, PNG, JPEG, SVG, MIDI, MusicXML, WAV, MP3 or LilyPond"
     )
