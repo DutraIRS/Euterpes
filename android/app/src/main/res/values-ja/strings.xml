@@ -524,4 +524,10 @@
     <plurals name="record_limit">
         <item quantity="other">録音は %1$d 分で停止しました。</item>
     </plurals>
+
+    <!-- The problems of the text, as the desktop's button and window -->
+    <string name="problems_show">テキストの次の問題を表示します</string>
+    <string name="problem_title">テキストの問題</string>
+    <string name="problem_where">問題 %1$d / %2$d、%3$d 行目</string>
+    <string name="problem_next">次の問題</string>
 </resources>

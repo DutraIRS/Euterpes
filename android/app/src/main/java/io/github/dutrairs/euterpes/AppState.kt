@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.text.TextRange
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -30,6 +31,39 @@ import java.io.File
 enum class Page { WRITE, PRACTICE, TOOLS, LIBRARY, OPTIONS }
 
 data class AnnotationEntry(val page: Int, val point: Offset, val number: Int? = null, val text: String = "")
+
+/** An error or a warning in the score's text, as the desktop marks and lists it. */
+data class TextProblem(
+    val start: Int,
+    val end: Int,
+    val line: Int,
+    val written: String,
+    val message: String,
+    val error: Boolean,
+)
+
+/** The problems the core found in the text it read: the "marks" of its answer. */
+fun textProblems(read: JSONObject): List<TextProblem> {
+    val marks = read.optJSONArray("marks") ?: return emptyList()
+    return (0 until marks.length()).map {
+        val mark = marks.getJSONObject(it)
+        TextProblem(
+            mark.getInt("start"),
+            mark.getInt("end"),
+            mark.getInt("line"),
+            mark.getString("written"),
+            mark.getString("message"),
+            mark.getBoolean("error"),
+        )
+    }
+}
+
+/** The problem after the one at [shown], or the first at or after the cursor [caret], as the desktop's. */
+fun nextProblem(problems: List<TextProblem>, shown: Int?, caret: Int): Int? = when {
+    problems.isEmpty() -> null
+    shown != null -> (shown + 1) % problems.size
+    else -> problems.indexOfFirst { it.start >= caret }.takeIf { it >= 0 } ?: 0
+}
 
 private data class EngravingRequest(
     val textVersion: Int,
@@ -144,6 +178,23 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var problems by mutableIntStateOf(0)
         private set
+
+    /** The errors and warnings of the text, marked in the text panel and listed one at a time. */
+    var textProblems by mutableStateOf<List<TextProblem>>(emptyList())
+        private set
+
+    /** The problem the window shows, an index into [textProblems]; null with the window closed. */
+    var problemShown by mutableStateOf<Int?>(null)
+        private set
+
+    /** What the text panel is asked to select, and a count that changes with each request. */
+    var textMark by mutableStateOf<TextRange?>(null)
+        private set
+    var markVersion by mutableIntStateOf(0)
+        private set
+
+    /** Where the text panel's cursor is, for the first problem shown to be the one after it. */
+    var caret = 0
     var sheets by mutableStateOf<Sheets?>(null)
         private set
     var engraving by mutableStateOf(false)
@@ -650,6 +701,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         canRedo = false
         chosen = emptyList()
         problems = opened.getInt("problems")
+        problemShown = null
+        textMark = null
+        foundProblems(opened)
         if (showWrite) page = Page.WRITE
         prepareScore()
         if (problems > 0) flash(context.getString(R.string.problems, problems))
@@ -1502,7 +1556,29 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         scoreText = read.getString("text")
         textVersion++
         problems = read.getInt("problems")
+        foundProblems(read)
         prepareScore(keepView = true)
+    }
+
+    /** The problems of the text just read: the window closes if the one it showed is gone. */
+    private fun foundProblems(read: JSONObject) {
+        textProblems = textProblems(read)
+        if ((problemShown ?: 0) >= textProblems.size) problemShown = null
+    }
+
+    /** Show the next problem in the text, as the desktop's button does: selected, and told in a window. */
+    fun nextProblem() {
+        val number = nextProblem(textProblems, problemShown, caret) ?: return
+        val problem = textProblems[number]
+        problemShown = number
+        page = Page.WRITE
+        if (!textShown) toggleText()
+        textMark = TextRange(problem.start, problem.end)
+        markVersion++
+    }
+
+    fun closeProblem() {
+        problemShown = null
     }
 
     fun undo() = step(history.undo(Written(scoreText, annotationData)))
@@ -1543,6 +1619,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@launch
             chosen = emptyList()
             problems = read.getInt("problems")
+            foundProblems(read)
             prepareScore(keepView = true)
         }
     }

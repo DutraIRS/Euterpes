@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -49,6 +50,44 @@ fun AnnotationTextDialog(state: AppState) {
         dismissButton = {
             TextButton(onClick = state::cancelAnnotationText) {
                 Text(stringResource(R.string.cancel), color = palette.textSecondary)
+            }
+        },
+    )
+}
+
+/**
+ * A problem in the text, as the desktop's window tells it: which of how many and on what line,
+ * what is wrong, and the line as written. The text panel behind has it selected.
+ */
+@Composable
+fun ProblemDialog(state: AppState) {
+    val number = state.problemShown ?: return
+    val found = state.textProblems
+    val problem = found.getOrNull(number) ?: return
+    val palette = colours
+    AlertDialog(
+        onDismissRequest = state::closeProblem,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.problem_title), color = palette.text, fontSize = 18.sp) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    stringResource(R.string.problem_where, number + 1, found.size, problem.line),
+                    color = palette.textSecondary,
+                    fontSize = 14.sp,
+                )
+                Text(problem.message, Modifier.padding(vertical = 8.dp), color = palette.text, fontSize = 15.sp)
+                Text(problem.written, color = palette.text, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = state::nextProblem) {
+                Text(stringResource(R.string.problem_next), color = palette.accent)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = state::closeProblem) {
+                Text(stringResource(R.string.close), color = palette.textSecondary)
             }
         },
     )

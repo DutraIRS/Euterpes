@@ -55,6 +55,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - The tools are the desktop's own (`euterpes/core/editing/`). Undo and Redo stay at the top
   whatever the tab, and take back annotations too (drawn, written, moved or removed), in the
   order things were done. The text panel is editable too: the score follows once typing pauses.
+  Its errors (on red) and warnings (on amber) are marked as the desktop marks them, and the
+  bottom bar's warning button, with their count, shows the next: selected in the text and told
+  in a window with its line, *Next problem* going on to the one after.
 - **Instruments**, the tab that took over the Composition page, as on the desktop. *Instruments…*
   opens the desktop's window: add a staff for one of the instruments; choose a staff to move up
   or down, rename, remove or extract as a part of its own; and say who plays it, which checks its

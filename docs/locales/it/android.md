@@ -49,7 +49,10 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
 - Gli strumenti sono quelli del desktop (`euterpes/core/editing/`). Annulla e Ripeti restano in alto
   qualunque sia la scheda, e annullano anche le annotazioni (disegnate, scritte, spostate o rimosse),
   nell'ordine in cui è stata fatta ogni cosa. Anche il pannello del testo è modificabile: la partitura
-  segue quando la digitazione si ferma.
+  segue quando la digitazione si ferma. I suoi errori (su rosso) e avvisi (su ambra) sono segnati come
+  li segna il desktop, e il pulsante di avviso della barra in basso, con il loro numero, mostra il
+  prossimo: selezionato nel testo e spiegato in una finestra con la sua riga; *Problema successivo*
+  passa a quello dopo.
 - **Strumenti**, la scheda che ha preso il posto della pagina Composizione, come sul desktop. *Strumenti…*
   apre la finestra del desktop: aggiungi un rigo per uno degli strumenti; scegli un rigo da spostare in su
   o in giù, rinominare, rimuovere o estrarre come parte a sé; e indica chi lo suona, così da controllarne

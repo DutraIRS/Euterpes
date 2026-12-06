@@ -59,7 +59,10 @@ novembro de 2026:
 - As ferramentas são as do desktop (`euterpes/core/editing/`). Desfazer e Refazer ficam no alto em
   qualquer aba, e desfazem também as anotações (desenhadas, escritas, movidas ou removidas), na
   ordem em que cada coisa foi feita. O painel de texto também é editável: a partitura acompanha
-  depois de uma pausa na digitação.
+  depois de uma pausa na digitação. Seus erros (sobre vermelho) e avisos (sobre âmbar) são
+  marcados como o desktop os marca, e o botão de aviso da barra inferior, com o número deles,
+  mostra o próximo: selecionado no texto e explicado numa janela com sua linha; *Próximo problema*
+  passa ao seguinte.
 - **Instrumentos**, a aba que assumiu a página Composição, como no desktop. *Instrumentos…* abre a
   janela do desktop: adicione uma pauta de um dos instrumentos; escolha uma pauta para subir ou
   descer, renomear, remover ou extrair como parte própria; e diga quem a toca, o que verifica sua

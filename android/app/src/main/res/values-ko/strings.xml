@@ -525,4 +525,10 @@
     <plurals name="record_limit">
         <item quantity="other">%1$d분에서 녹음을 중지했습니다.</item>
     </plurals>
+
+    <!-- The problems of the text, as the desktop's button and window -->
+    <string name="problems_show">텍스트의 다음 문제 표시</string>
+    <string name="problem_title">텍스트의 문제</string>
+    <string name="problem_where">%2$d개 중 문제 %1$d, %3$d행</string>
+    <string name="problem_next">다음 문제</string>
 </resources>

@@ -85,6 +85,7 @@ fun App(state: AppState) {
     ScoreDialogs(state)
     RecordDialog(state)
     AnnotationTextDialog(state)
+    ProblemDialog(state)
     LibraryDialogs(state)
 }
 
@@ -277,6 +278,7 @@ private fun TransportBar(state: AppState) {
             }
         }
         Text(where(state), color = palette.text, fontSize = 14.sp)
+        ProblemsButton(state)
         MicButton(state)
         ToolButton(
             if (state.muted) "speaker_off" else "speaker",
@@ -288,6 +290,20 @@ private fun TransportBar(state: AppState) {
 
 /** A tap on the tempo's − and +, in per cent: the desktop's step. */
 const val TEMPO_STEP = 5
+
+/** The desktop's problems button: how many the text has, a tap showing the next; none, no button. */
+@Composable
+fun ProblemsButton(state: AppState) {
+    val count = state.textProblems.size
+    if (count == 0) return
+    ToolButton(
+        "warning",
+        stringResource(R.string.problems_show),
+        state::nextProblem,
+        label = count.toString(),
+        tint = colours.warning,
+    )
+}
 
 /** Solo, as the desktop's Playback menu: all parts, or one staff heard alone; lit while one is. */
 @Composable

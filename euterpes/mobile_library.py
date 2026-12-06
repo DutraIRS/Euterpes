@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
+from bisect import bisect_left
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -32,7 +34,7 @@ from euterpes.core.library import (
     slug_for,
     slugify,
 )
-from euterpes.core.lilypond import Severity, parse
+from euterpes.core.lilypond import Diagnostic, Severity, parse
 from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.midifile import write_midi
 from euterpes.core.playback import performance
@@ -396,9 +398,48 @@ def open_text(text: str, folder: str = "") -> str:
             "composer": score.header_field("composer"),
             "seconds": round(opened.timeline.duration, _DIGITS),
             "problems": problems,
+            "marks": _marks(text, document.diagnostics),
             "text": text,
         }
     )
+
+
+def _marks(text: str, diagnostics: Iterable[Diagnostic]) -> list[dict[str, Any]]:
+    """The errors and warnings the desktop marks in the text and lists, in the text's order.
+
+    Each tells where it is (``start`` and ``end`` in UTF-16 code units, as Kotlin counts, the
+    end at least one past the start inside the text), its ``line`` from 1 and what is
+    ``written`` there, what it says in the app's language, and whether it is an ``error``
+    rather than a warning.
+    """
+    found = sorted(
+        (item for item in diagnostics if item.severity is not Severity.INFO),
+        key=lambda item: (item.span.start, item.span.end),
+    )
+    if not found:
+        return []
+    astral = [at for at, char in enumerate(text) if ord(char) > 0xFFFF]
+    lines = text.split("\n")
+
+    def unit(offset: int) -> int:
+        return offset + bisect_left(astral, offset)
+
+    marks = []
+    for item in found:
+        start = min(item.span.start, len(text))
+        end = min(max(item.span.end, start + 1), len(text))
+        line = text.count("\n", 0, start) + 1
+        marks.append(
+            {
+                "start": unit(start),
+                "end": unit(end),
+                "line": line,
+                "written": lines[line - 1].strip(),
+                "message": i18n._(item.message).format(**dict(item.arguments)),
+                "error": item.severity is Severity.ERROR,
+            }
+        )
+    return marks
 
 
 def _current() -> _Open:

@@ -254,8 +254,11 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     them on a screen yet.
   - [ ] Still to bring over, from the comparison with the desktop: the emoji and tempo
     pickers, a choice among the pieces of a file with several, a text pane that can be
-    resized, the link colour, the text and the score following each other's cursor, the list
-    of problems, and opening and saving a `.ly` file in place.
+    resized, the link colour, the text and the score following each other's cursor, and
+    opening and saving a `.ly` file in place.
+  - [x] The list of problems, as the desktop's: errors and warnings marked in the text panel,
+    and a warning button with their count in the bottom bar that selects the next in the text
+    and tells it in a window (which of how many, its line, the message), *Next problem* going on.
   - [x] Undo and Redo take back annotations too: a stroke, a text block, a move or a removal
     is a step of the text's own history, taken back in the order things were done.
   - [x] Record, as the desktop's: the screen's keys, a MIDI keyboard or the microphone,

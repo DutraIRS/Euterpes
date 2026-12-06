@@ -526,4 +526,10 @@
         <item quantity="many">Enregistrement arrêté à %1$d minutes.</item>
         <item quantity="other">Enregistrement arrêté à %1$d minutes.</item>
     </plurals>
+
+    <!-- The problems of the text, as the desktop's button and window -->
+    <string name="problems_show">Afficher le problème suivant dans le texte</string>
+    <string name="problem_title">Problème dans le texte</string>
+    <string name="problem_where">Problème %1$d sur %2$d, ligne %3$d</string>
+    <string name="problem_next">Problème suivant</string>
 </resources>

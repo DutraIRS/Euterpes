@@ -23,7 +23,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDecoration
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
@@ -813,11 +820,29 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
     // An edit, Undo or a new score makes a fresh field: the old one would report its stale
     // text back as if it had been typed.
     var field by remember(state.textVersion) { mutableStateOf(TextFieldValue(state.scoreText)) }
-    val colouring = remember(palette) { Colouring(palette.syntax, palette.text) }
+    val highlighter = remember(palette) { Highlighter(palette.syntax, palette.text) }
+    val colouring = remember(highlighter, state.textProblems, state.textMark) {
+        Colouring(highlighter, state.textProblems, state.textMark, palette.danger, palette.warning)
+    }
+    val down = rememberScrollState()
+    var laid by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val margin = with(LocalDensity.current) { (size * 1.43f * 2).sp.toPx() }
+    // A problem shown: selected, and scrolled to with two lines above it.
+    LaunchedEffect(state.markVersion) {
+        val mark = state.textMark ?: return@LaunchedEffect
+        val length = field.text.length
+        field = field.copy(selection = TextRange(mark.start.coerceIn(0, length), mark.end.coerceIn(0, length)))
+        val layout = snapshotFlow { laid }.filterNotNull().first()
+        val at = mark.start.coerceIn(0, layout.layoutInput.text.length)
+        down.animateScrollTo((layout.getLineTop(layout.getLineForOffset(at)) - margin).toInt().coerceAtLeast(0))
+        if (!state.options.editorWrap) {
+            sideways.animateScrollTo((layout.getHorizontalPosition(at, true) - margin).toInt().coerceAtLeast(0))
+        }
+    }
     Box(
         modifier
             .background(palette.surface)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(down)
             .then(along)
             .padding(12.dp),
     ) {
@@ -825,31 +850,55 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
             value = field,
             onValueChange = {
                 field = it
+                state.caret = it.selection.max
                 state.type(it.text)
             },
             textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, lineHeight = (size * 1.43f).sp, color = palette.text),
             cursorBrush = SolidColor(palette.accent),
             visualTransformation = colouring,
+            onTextLayout = { laid = it },
         ) }
     }
 }
 
-/**
- * The text panel's colouring. The field asks for it at every change of the cursor or the
- * selection too; a large score's text is coloured again only when the text itself changed.
- */
-private class Colouring(private val syntax: Syntax, private val plain: Color) : VisualTransformation {
+/** The text coloured as the desktop's editor colours it; a large score's text is coloured again only when it changed. */
+private class Highlighter(private val syntax: Syntax, private val plain: Color) {
     private var colouredText: String? = null
     private var coloured: AnnotatedString? = null
 
-    override fun filter(text: AnnotatedString): TransformedText {
-        val shown = text.text
-        val done = coloured?.takeIf { shown == colouredText }
+    fun of(shown: String): AnnotatedString =
+        coloured?.takeIf { shown == colouredText }
             ?: highlight(shown, syntax, plain).also {
                 colouredText = shown
                 coloured = it
             }
-        return TransformedText(done, OffsetMapping.Identity)
+}
+
+/**
+ * The text panel's colouring, with the problems marked as the desktop's editor marks them: an
+ * error on red, a warning on amber, the one shown deeper. The field asks for it at every change
+ * of the cursor or the selection too, so the colours themselves come from [highlighter].
+ */
+private class Colouring(
+    private val highlighter: Highlighter,
+    private val problems: List<TextProblem>,
+    private val shown: TextRange?,
+    private val error: Color,
+    private val warning: Color,
+) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val done = highlighter.of(text.text)
+        if (problems.isEmpty()) return TransformedText(done, OffsetMapping.Identity)
+        val marked = buildAnnotatedString {
+            append(done)
+            for (problem in problems) {
+                if (problem.start >= problem.end || problem.end > length) continue // typed over since
+                val chosen = shown != null && shown.start == problem.start && shown.end == problem.end
+                val tint = (if (problem.error) error else warning).copy(alpha = if (chosen) 0.45f else 0.2f)
+                addStyle(SpanStyle(background = tint, textDecoration = TextDecoration.Underline), problem.start, problem.end)
+            }
+        }
+        return TransformedText(marked, OffsetMapping.Identity)
     }
 }
 

@@ -317,6 +317,7 @@ private fun PhoneTransport(state: AppState) {
                 }
             }
         }
+        ProblemsButton(state)
         MicButton(state)
         ToolButton(
             if (state.muted) "speaker_off" else "speaker",

@@ -533,4 +533,10 @@
         <item quantity="many">توقف التسجيل عند %1$d دقيقة.</item>
         <item quantity="other">توقف التسجيل عند %1$d دقيقة.</item>
     </plurals>
+
+    <!-- The problems of the text, as the desktop's button and window -->
+    <string name="problems_show">أظهر المشكلة التالية في النص</string>
+    <string name="problem_title">مشكلة في النص</string>
+    <string name="problem_where">المشكلة %1$d من %2$d، في السطر %3$d</string>
+    <string name="problem_next">المشكلة التالية</string>
 </resources>

@@ -526,4 +526,10 @@
         <item quantity="many">A gravação parou em %1$d minutos.</item>
         <item quantity="other">A gravação parou em %1$d minutos.</item>
     </plurals>
+
+    <!-- The problems of the text, as the desktop's button and window -->
+    <string name="problems_show">Mostrar o próximo problema no texto</string>
+    <string name="problem_title">Problema no texto</string>
+    <string name="problem_where">Problema %1$d de %2$d, linha %3$d</string>
+    <string name="problem_next">Próximo problema</string>
 </resources>

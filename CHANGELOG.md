@@ -56,6 +56,10 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: Undo and Redo take back annotations too, drawn, written, moved or removed, in the
   order things were done along with the text's edits. Before, a stroke could only be removed
   by choosing it and deleting it.
+- Android: the text's problems, as on the desktop. Errors and warnings are marked in the text
+  panel, and a warning button in the bottom bar, with their count, selects the next one in the
+  text and tells it in a window: which of how many, its line and what is wrong, with *Next
+  problem*. Before, opening a score only said how many errors it had.
 
 ### Changed
 

@@ -526,4 +526,10 @@
         <item quantity="many">Registrazione fermata a %1$d minuti.</item>
         <item quantity="other">Registrazione fermata a %1$d minuti.</item>
     </plurals>
+
+    <!-- The problems of the text, as the desktop's button and window -->
+    <string name="problems_show">Mostra il prossimo problema nel testo</string>
+    <string name="problem_title">Problema nel testo</string>
+    <string name="problem_where">Problema %1$d di %2$d, riga %3$d</string>
+    <string name="problem_next">Problema successivo</string>
 </resources>

@@ -60,7 +60,10 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
 - Las herramientas son las del escritorio (`euterpes/core/editing/`). Deshacer y Rehacer
   permanecen arriba sea cual sea la pestaña, y deshacen también las anotaciones (dibujadas,
   escritas, movidas o eliminadas), en el orden en que se hizo cada cosa. El panel de texto
-  también se puede editar: la partitura sigue los cambios cuando se pausa la escritura.
+  también se puede editar: la partitura sigue los cambios cuando se pausa la escritura. Sus
+  errores (sobre rojo) y advertencias (sobre ámbar) se marcan como los marca el escritorio, y el
+  botón de advertencia de la barra inferior, con su número, muestra el siguiente: seleccionado en
+  el texto y explicado en una ventana con su línea; *Problema siguiente* pasa al de después.
 - **Instrumentos**, la pestaña que sustituyó a la página Composición, como en el escritorio.
   *Instrumentos…* abre la ventana del escritorio: añade un pentagrama para uno de los
   instrumentos; elige un pentagrama para subirlo o bajarlo, cambiarle el nombre, eliminarlo o

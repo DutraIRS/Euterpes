@@ -524,4 +524,10 @@
     <plurals name="record_limit">
         <item quantity="other">录制已在 %1$d 分钟处停止。</item>
     </plurals>
+
+    <!-- The problems of the text, as the desktop's button and window -->
+    <string name="problems_show">显示文本中的下一个问题</string>
+    <string name="problem_title">文本中的问题</string>
+    <string name="problem_where">第 %1$d 个问题，共 %2$d 个；第 %3$d 行</string>
+    <string name="problem_next">下一个问题</string>
 </resources>

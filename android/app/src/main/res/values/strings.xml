@@ -528,4 +528,10 @@
         <item quantity="one">Recording stopped at %1$d minute.</item>
         <item quantity="other">Recording stopped at %1$d minutes.</item>
     </plurals>
+
+    <!-- The problems of the text, as the desktop's button and window -->
+    <string name="problems_show">Show the next problem in the text</string>
+    <string name="problem_title">Problem in the text</string>
+    <string name="problem_where">Problem %1$d of %2$d, line %3$d</string>
+    <string name="problem_next">Next problem</string>
 </resources>

@@ -530,4 +530,10 @@
         <item quantity="many">Запись остановлена на %1$d минутах.</item>
         <item quantity="other">Запись остановлена на %1$d минуты.</item>
     </plurals>
+
+    <!-- The problems of the text, as the desktop's button and window -->
+    <string name="problems_show">Показать следующую проблему в тексте</string>
+    <string name="problem_title">Проблема в тексте</string>
+    <string name="problem_where">Проблема %1$d из %2$d, строка %3$d</string>
+    <string name="problem_next">Следующая проблема</string>
 </resources>
