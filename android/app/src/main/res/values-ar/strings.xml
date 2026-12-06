@@ -558,4 +558,6 @@
         <item quantity="other">يحوي هذا الملف %1$d قطعة موسيقية. أيّ واحدة؟</item>
     </plurals>
     <string name="piece_number">القطعة %1$d</string>
+    <string name="not_saved">تعذّر حفظ %1$s: %2$s</string>
+    <string name="saved_text_only">حُفظ %1$s. الملف الذي خارج المكتبة يحتفظ بنصه، لا بشروحه.</string>
 </resources>

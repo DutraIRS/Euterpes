@@ -548,4 +548,6 @@
         <item quantity="other">Este archivo contiene %1$d piezas de música. ¿Cuál?</item>
     </plurals>
     <string name="piece_number">Pieza %1$d</string>
+    <string name="not_saved">No se pudo guardar %1$s: %2$s</string>
+    <string name="saved_text_only">%1$s guardado. Un archivo fuera de la biblioteca conserva su texto, no sus anotaciones.</string>
 </resources>

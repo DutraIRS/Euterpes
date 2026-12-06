@@ -545,4 +545,6 @@
         <item quantity="other">이 파일에는 곡이 %1$d개 있습니다. 어떤 곡을 선택하시겠습니까?</item>
     </plurals>
     <string name="piece_number">곡 %1$d</string>
+    <string name="not_saved">%1$s을(를) 저장할 수 없습니다: %2$s</string>
+    <string name="saved_text_only">%1$s을(를) 저장했습니다. 라이브러리 밖의 파일에는 텍스트만 저장되고 주석은 저장되지 않습니다.</string>
 </resources>

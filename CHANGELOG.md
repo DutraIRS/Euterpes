@@ -79,6 +79,10 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: the text and the score follow each other's cursor, as on the desktop. A note tapped
   on the score is selected in the text panel, and the text's cursor put on a note chooses it on
   the score and brings it into view.
+- Android: a LilyPond file opens in place, as on the desktop. Opened from a file manager or
+  with Import, it is the file itself, its text unchanged, and Save writes back to it wherever
+  Android lets Euterpes write; elsewhere Save puts it in the library, as before. A file outside
+  the library keeps its text, not its annotations.
 
 ### Changed
 

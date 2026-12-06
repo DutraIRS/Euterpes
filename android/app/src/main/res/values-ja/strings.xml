@@ -544,4 +544,6 @@
         <item quantity="other">このファイルには %1$d 曲の音楽が入っています。どれですか？</item>
     </plurals>
     <string name="piece_number">曲 %1$d</string>
+    <string name="not_saved">%1$s を保存できませんでした: %2$s</string>
+    <string name="saved_text_only">%1$s を保存しました。ライブラリ外のファイルにはテキストだけが保存され、注釈は保存されません。</string>
 </resources>

@@ -548,4 +548,6 @@
         <item quantity="other">Este arquivo tem %1$d peças. Qual delas?</item>
     </plurals>
     <string name="piece_number">Peça %1$d</string>
+    <string name="not_saved">Não foi possível salvar %1$s: %2$s</string>
+    <string name="saved_text_only">%1$s salvo. Um arquivo fora da biblioteca guarda seu texto, não suas anotações.</string>
 </resources>

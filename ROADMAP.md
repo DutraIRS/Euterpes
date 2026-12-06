@@ -277,8 +277,11 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     end of the bars), Solo, a tap to start from, the Selection keys, Help, and Open with and
     Share from a file manager. They are built and their core is tested, but no one has used
     them on a screen yet.
-  - [ ] Still to bring over, from the comparison with the desktop: opening and saving a `.ly`
-    file in place. (The link colour is not needed: Android shows links as buttons.)
+  - [x] Opening and saving a `.ly` file in place, as the desktop does: a LilyPond file opened
+    from a file manager or with Import is itself, its text unchanged, and Save writes back to
+    it wherever Android lets the app write (elsewhere Save puts it in the library). A file
+    outside the library keeps its text, not its annotations. (The link colour, the last of the
+    comparison with the desktop, is not needed: Android shows links as buttons.)
   - [x] The text and the score following each other's cursor, as the desktop's: a note
     tapped on the score is selected in the text, and the text's cursor on a note chooses it
     on the score and brings it into view.

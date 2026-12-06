@@ -19,7 +19,10 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - **Open with and Share:** a LilyPond, MusicXML, MIDI or LaTeX file opened from a file manager,
   or shared from another app, opens in Euterpes as a new score. A file that holds several
   pieces, as a LaTeX document may, asks which one to take, as the desktop does; so do Import
-  and *Add a piece…*.
+  and *Add a piece…*. A LilyPond file, opened from a file manager or with Import, opens as
+  itself, its text unchanged, and Save writes back to it, as on the desktop, wherever Android
+  lets Euterpes write; elsewhere (a file shared from another app, say) Save puts it in the
+  library. A file outside the library keeps its text, not its annotations.
 - **Write:** the ribbon (Write, Marks, Score, Instruments and View tabs; New, Open, Save, Import,
   Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab (tap it to hide
   or show the text, drag it sideways to make the text wider or narrower; the width is kept), and the

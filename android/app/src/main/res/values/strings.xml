@@ -552,4 +552,7 @@
         <item quantity="other">This file holds %1$d pieces of music. Which one?</item>
     </plurals>
     <string name="piece_number">Piece %1$d</string>
+    <!-- A LilyPond file opened in place and saved back to itself, as the desktop saves it -->
+    <string name="not_saved">Could not save %1$s: %2$s</string>
+    <string name="saved_text_only">Saved %1$s. A file outside the library keeps its text, not its annotations.</string>
 </resources>

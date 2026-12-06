@@ -20,7 +20,11 @@ novembro de 2026:
 - **Abrir com e Compartilhar:** um arquivo LilyPond, MusicXML, MIDI ou LaTeX aberto num gerenciador
   de arquivos, ou compartilhado por outro aplicativo, abre no Euterpes como uma nova partitura.
   Um arquivo com várias peças, como pode ter um documento LaTeX, pergunta qual usar, como o
-  desktop; o mesmo vale para *Importar* e *Adicionar uma peça…*.
+  desktop; o mesmo vale para *Importar* e *Adicionar uma peça…*. Um arquivo LilyPond, aberto num
+  gerenciador de arquivos ou com *Importar*, abre como ele mesmo, com o texto inalterado, e
+  *Salvar* grava nele, como no desktop, onde o Android deixa o Euterpes gravar; em outros casos
+  (um arquivo compartilhado por outro aplicativo, por exemplo) *Salvar* o coloca na biblioteca.
+  Um arquivo fora da biblioteca guarda seu texto, não suas anotações.
 - **Escrever:** a faixa (abas Escrever, Marcas, Partitura, Instrumentos e Exibir; Novo, Abrir,
   Salvar, Importar, Gravar e Exportar à direita), o texto LilyPond colorido como no desktop e com aba deslizante (toque nela para ocultar ou mostrar o texto, arraste-a para o lado para alargá-lo ou estreitá-lo; a largura é mantida), e a
   partitura desenhada pelo próprio motor de notação do Euterpes em folhas A4 com margens de 2 cm: pinça para zoom, arraste

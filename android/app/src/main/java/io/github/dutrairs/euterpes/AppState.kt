@@ -615,6 +615,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * or if the player is still to choose among its pieces.
      */
     private suspend fun importFrom(uri: android.net.Uri, type: String? = null): Boolean {
+        val name = displayName(uri).substringAfterLast('/')
+        if (name.lowercase().endsWith(".ly")) return openInPlace(uri, name)
         val read = guarded {
             val copy = copyIn(uri, type)
             try {
@@ -628,12 +630,77 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             return false
         }
         var shown = false
-        whichPiece(read, displayName(uri)) { piece ->
+        whichPiece(read, name) { piece ->
             val opened = guarded { JSONObject(Core.call("open_text", piece.text)) } ?: return@whichPiece
             begin(opened, own = false, showWrite = true)
             shown = true
         }
         return shown
+    }
+
+    /** The LilyPond file the open score is, which Save writes back to; null for any other score. */
+    var fileInPlace by mutableStateOf<android.net.Uri?>(null)
+        private set
+
+    /**
+     * A LilyPond file opened as itself, as the desktop opens one: its own text, unchanged, and
+     * Save writing back to it when Android lets the app write there; false if it could not be read.
+     */
+    private suspend fun openInPlace(uri: android.net.Uri, name: String): Boolean {
+        val opened = guarded {
+            val text = withContext(Dispatchers.IO) {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            } ?: error(context.getString(R.string.not_read))
+            JSONObject(Core.call("open_text", text))
+        } ?: return false
+        begin(opened, own = false, showWrite = true)
+        if (title.isEmpty()) title = name.substringBeforeLast('.')
+        fileInPlace = uri.takeIf { writable(it) }
+        return true
+    }
+
+    /**
+     * Whether a file given to the app is a document its place lets be written, as a file chosen
+     * to open is on most phones. Should the writing still be refused, Save says so and asks for
+     * a title in the library instead.
+     */
+    private fun writable(uri: android.net.Uri): Boolean {
+        if (!android.provider.DocumentsContract.isDocumentUri(context, uri)) return false
+        val flags = runCatching {
+            context.contentResolver.query(uri, arrayOf(android.provider.DocumentsContract.Document.COLUMN_FLAGS), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getInt(0) else 0 }
+        }.getOrNull() ?: 0
+        return flags and android.provider.DocumentsContract.Document.FLAG_SUPPORTS_WRITE != 0
+    }
+
+    /** Save the score's text over the LilyPond file it was opened from, as the desktop's Save does. */
+    private fun saveInPlace(uri: android.net.Uri, then: (() -> Unit)?) {
+        val text = scoreText
+        val annotations = annotationData
+        val name = title.ifEmpty { context.getString(R.string.untitled) }
+        scope.launch {
+            val written = withContext(Dispatchers.IO) {
+                runCatching {
+                    val out = runCatching { context.contentResolver.openOutputStream(uri, "wt") }.getOrNull()
+                        ?: context.contentResolver.openOutputStream(uri, "w")
+                        ?: error(context.getString(R.string.not_read))
+                    out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                }
+            }
+            written.exceptionOrNull()?.let {
+                // Refused after all: the score goes into the library, under a title asked for.
+                flash(context.getString(R.string.not_saved, name, it.message ?: it.javaClass.simpleName))
+                fileInPlace = null
+                saveScore(then)
+                return@launch
+            }
+            savedText = text
+            savedAnnotations = annotations
+            saves++
+            // Annotations live beside a library piece; a file elsewhere keeps its text alone.
+            flash(context.getString(if (annotations.isEmpty()) R.string.saved else R.string.saved_text_only, name))
+            then?.invoke()
+        }
     }
 
     /**
@@ -754,6 +821,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         scoreText = opened.getString("text")
         savedText = scoreText
         ownPiece = own
+        fileInPlace = null // a LilyPond file opened in place says so once it is shown
         textVersion++
         history.clear() // a new score starts a new history
         canUndo = false
@@ -798,8 +866,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
-    /** Save the score: over the player's own piece, or under a title asked for first. */
+    /**
+     * Save the score: over the LilyPond file it was opened from, over the player's own piece,
+     * or under a title asked for first.
+     */
     fun saveScore(then: (() -> Unit)? = null) {
+        fileInPlace?.let { return saveInPlace(it, then) }
         if (!ownPiece) {
             afterSave = then
             asking = SAVE_AS

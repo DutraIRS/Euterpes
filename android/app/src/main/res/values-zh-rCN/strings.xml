@@ -544,4 +544,6 @@
         <item quantity="other">此文件包含 %1$d 首乐曲。要选择哪一首？</item>
     </plurals>
     <string name="piece_number">乐曲 %1$d</string>
+    <string name="not_saved">无法保存 %1$s：%2$s</string>
+    <string name="saved_text_only">已保存 %1$s。曲库之外的文件只保存其文本，不保存批注。</string>
 </resources>

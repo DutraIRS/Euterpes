@@ -553,4 +553,6 @@
         <item quantity="other">В этом файле %1$d произведения. Какое открыть?</item>
     </plurals>
     <string name="piece_number">Произведение %1$d</string>
+    <string name="not_saved">Не удалось сохранить %1$s: %2$s</string>
+    <string name="saved_text_only">Сохранено: %1$s. Файл вне библиотеки хранит свой текст, но не аннотации.</string>
 </resources>

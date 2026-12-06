@@ -546,4 +546,6 @@
         <item quantity="other">Diese Datei enthält %1$d Musikstücke. Welches davon?</item>
     </plurals>
     <string name="piece_number">Stück %1$d</string>
+    <string name="not_saved">%1$s konnte nicht gespeichert werden: %2$s</string>
+    <string name="saved_text_only">%1$s gespeichert. Eine Datei außerhalb der Bibliothek behält ihren Text, nicht ihre Anmerkungen.</string>
 </resources>
