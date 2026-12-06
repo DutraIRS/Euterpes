@@ -11,23 +11,23 @@ ou nenhum:
 
 | Escolha | Soundfont | Tamanho | Licença |
 |---|---|---|---|
-| Nenhum | o sintetizador interno | nada para baixar | |
-| Leve | TimGM6mb | cerca de 6 MB | GPL 2 |
-| Padrão (recomendado) | GeneralUser GS 2.0.3 | cerca de 32 MB | Licença GeneralUser GS |
-| Melhor | MuseScore General | cerca de 216 MB | MIT |
+| None | o sintetizador interno | nada para baixar | |
+| Light | TimGM6mb | cerca de 6 MB | GPL 2 |
+| Standard (recommended) | GeneralUser GS 2.0.3 | cerca de 32 MB | Licença GeneralUser GS |
+| Best | MuseScore General | cerca de 216 MB | MIT |
 
 O arquivo é baixado durante a instalação, com barra de progresso, de um endereço que identifica uma
 versão fixa, e conferido pelo checksum SHA-256 dessa versão; um arquivo que não corresponda é
 recusado. Ele fica na pasta `Soundfonts` dos dados locais do Euterpes, escolhido para a música e para
-o tom do afinador (seu piano de cauda) e listado entre os soundfonts instalados nas Opções. Se o
+o tom do afinador (seu piano de cauda) e listado em *Seus soundfonts* nas Opções. Se o
 download falhar ou for cancelado, o Euterpes é instalado com o sintetizador interno.
 
 Uma instalação silenciosa não baixa nada sem pedido: `/SOUNDFONT=light`, `standard` ou `best`.
 
 ## Baixar um pelas Opções
 
-Abra Opções e vá a Som. Em *Soundfonts gratuitos para baixar* estão os três do instalador (Leve,
-Padrão e Melhor, como na tabela acima), cada um com tamanho e licença. Abaixo deles, em *Só por
+Abra Opções e vá a Som. Em *Soundfonts gratuitos para baixar* estão os três do instalador (Light,
+Standard e Best, como na tabela acima), cada um com tamanho e licença. Abaixo deles, em *Só por
 diversão*, há outros, divertidos, que o instalador não oferece:
 
 | Soundfont | Tamanho | Licença | O que é |
@@ -46,7 +46,7 @@ Não servem para qualquer peça (o de desenho animado tem quatro instrumentos, e
   interno assume.
 
 Os soundfonts baixados ficam na pasta `Soundfonts` dos dados locais do Euterpes, ao lado de qualquer
-cópia acrescentada, e também aparecem entre os soundfonts instalados. **Abrir a pasta de soundfonts**
+cópia acrescentada, e também aparecem em *Seus soundfonts*. **Abrir a pasta de soundfonts**
 mostra essa pasta, para ver os arquivos ou colocar outros ali manualmente.
 
 ## Adicionar um
@@ -62,7 +62,7 @@ Abra Opções e vá a Som.
    imediatamente.
 3. Escolha “Som da música” e “Som do tom do afinador” nas listas. O tom do afinador é o tom simples
    se você não escolher um preset. Um preset com amostra em repetição sustenta o tom pelo tempo
-   desejado; uma amostra única (uma bateria, por exemplo) toca uma vez.
+   desejado; uma amostra sem repetição (a de um tambor, por exemplo) soa uma vez.
 4. Seus soundfonts aparecem em “Seus soundfonts”, cada um com **Usar** ou **Em uso** (o que está
    tocando fica em negrito) e **Excluir**. Excluir remove, após confirmação, uma cópia feita pelo
    Euterpes; um arquivo mantido no local apenas sai da lista. Seu arquivo original nunca é
@@ -89,4 +89,4 @@ usa somente o arquivo indicado). O clique do metrônomo é sempre o interno.
 
 Nada é enviado. O caminho do seu arquivo fica nas preferências deste computador. Um download, pelo
 instalador ou pelas Opções e somente quando você escolhe, apenas busca o arquivo no local publicado
-(GitHub para as opções leve e padrão; o espelho MuseScore no OSU Open Source Lab para a melhor).
+(GitHub para Light e Standard; o espelho do MuseScore no OSU Open Source Lab para Best).

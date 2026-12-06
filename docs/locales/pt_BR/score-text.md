@@ -19,8 +19,8 @@ Uma partitura mínima:
 ```
 
 A peça incluída `euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.ly` (*O Epitáfio de
-Seikilos*, com desenho sobre o nome do compositor, página de palavras sob a música e texto em grego
-e letras latinas) é um exemplo maior.
+Seikilos*, com desenho sobre o nome do compositor, página de palavras sob a música e a letra em
+alfabeto grego e em letras latinas) é um exemplo maior.
 
 ## O que é entendido
 

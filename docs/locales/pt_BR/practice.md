@@ -103,14 +103,14 @@ Em **Na partitura**, três opções independentes, lembradas:
 
 ## Como num jogo de ritmo
 
-Para essa sensação, escolha **Acompanhar** na aba Exibir da faixa (ou *Exibir ▸ Acompanhar o cursor
+Para a sensação de um jogo de ritmo, escolha **Acompanhar** na aba Exibir da faixa (ou *Exibir ▸ Acompanhar o cursor
 em uma linha*):
 a peça vira uma linha contínua no meio da visualização; clave, tonalidade e compasso ficam fixos à
 esquerda; e os compassos deslizam até um cursor parado. Com o cursor **Ponto saltitante**
-(*Opções ▸ Prática ▸ Estilo do cursor*), uma bola pousa em cada nota no momento. O estilo (barra,
+(*Opções ▸ Praticar ▸ Estilo do cursor*), uma bola pousa em cada nota no momento. O estilo (barra,
 ponto, ponto saltitante ou emoji) vale assim que escolhido, tanto na reprodução quanto na prática.
 
-*Opções ▸ Prática* também escolhe os **efeitos**. **Pulsar a cabeça da nota** faz a nota no cursor
+*Opções ▸ Praticar* também escolhe os **efeitos**. **Pulsar a cabeça de cada nota acertada** faz a nota no cursor
 crescer, como a opção acima. Os demais irrompem de cada nota acertada: halo crescente, aura
 brilhante, faíscas, estrelas, corações flutuantes ou **fogos de artifício** (faíscas que sobem,
 arqueiam e caem), isolados ou juntos. Halo e aura dizem como foi a nota: verde se certa e no tempo,
@@ -141,7 +141,7 @@ partitura como estava, notas e marcas) e, com microfone, `microphone.wav`.
 
 ## O que praticar em seguida
 
-Cada rodada encerrada acrescenta a um pequeno histórico onde as notas deram errado. O painel cria
+Cada rodada encerrada alimenta um pequeno histórico de onde as notas deram errado. O painel cria
 até três sugestões: uma mão e compassos que continuam falhando (com **Repetir estes compassos**);
 uma parte que falha muito mais que as demais (pratique-a sozinha primeiro); o hábito de tocar adiantado
 ou atrasado (pratique com o metrônomo); ou um tipo de nota que falha mais que o restante: saltos de

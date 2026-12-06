@@ -55,18 +55,18 @@ Clique primeiro em uma nota. Estas teclas funcionam quando a partitura está em 
 | Ação | Tecla |
 |---|---|
 | Alternar entre Ler e Editar | E |
-| Mover um grau para cima ou para baixo | Cima, Baixo |
-| Mover uma oitava | Ctrl+Cima, Ctrl+Baixo |
+| Mover um grau para cima ou para baixo | Acima, Abaixo |
+| Mover uma oitava | Ctrl+Acima, Ctrl+Abaixo |
 | Selecionar a nota anterior ou seguinte | Esquerda, Direita |
 | Valor da nota: semibreve, mínima, semínima, colcheia, semicolcheia, fusa | 1, 2, 3, 4, 5, 6 |
 | Adicionar uma nota depois da seleção | A a D, F, G (E alterna Ler e Editar) |
 | Ponto de aumento | . |
 | Sustenido, bemol, bequadro | +, -, = |
-| Transformar em pausa | Delete ou Backspace |
+| Transformar em pausa | Del ou Backspace |
 | Selecionar tudo | Ctrl+A |
 | Copiar, recortar, colar | Ctrl+C, Ctrl+X, Ctrl+V |
 | Duplicar | Ctrl+D |
-| Inserir compasso vazio antes do escolhido | Insert |
+| Inserir compasso vazio antes do escolhido | Ins |
 | Mover o compasso escolhido, com uma ferramenta de compasso | Alt+Esquerda, Alt+Direita |
 
 ## O mouse na partitura
@@ -95,5 +95,5 @@ de uma oitava.
 
 | Ação | Tecla |
 |---|---|
-| Fechar a medição do atraso | Escape |
+| Fechar a medição do atraso | Esc |
 | Bater durante a medição do atraso | Qualquer outra tecla |

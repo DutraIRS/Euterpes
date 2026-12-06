@@ -81,7 +81,7 @@ linhas de lista e abas ganham um anel quando têm o foco, e os campos de texto m
   mantém a cor apenas em sua cabeça, salvo se todas as notas do acorde compartilharem a cor. Cada cor
   pode ser alterada pela amostra.
 
-## Prática
+## Praticar
 
 - **Modo de prática**: *Esperar por mim* (a partitura espera por cada nota certa) ou *Manter o
   andamento*.

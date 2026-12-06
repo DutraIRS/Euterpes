@@ -30,7 +30,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   quando `-o` indica outro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, tudo que `export` produz), a
   música segue para ele. `--piece N` escolhe um fragmento de um arquivo LaTeX com vários.
   Digitalizações (PDF, PNG, JPG, TIFF, SVG) são lidas pelo [homr](https://github.com/liebharc/homr),
-  incluído no Euterpes; gravações (WAV, MP3, FLAC, Ogg) são escritas como uma voz. Um arquivo exportado pelo
+  incluído no Euterpes; gravações (WAV, MP3, FLAC, Ogg) são transcritas como uma voz. Um arquivo exportado pelo
   Euterpes devolve a partitura exatamente ([a cópia dentro dele](import-export.md#uma-copia-da-partitura-em-cada-arquivo)).
 - **export** escreve uma imagem (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, áudio, MusicXML
   (`.musicxml` ou `.xml`) ou uma cópia do texto, conforme o sufixo de `-o`. O arquivo carrega uma

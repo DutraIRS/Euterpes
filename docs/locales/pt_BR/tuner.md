@@ -21,14 +21,14 @@ Pressione **Escutar** e toque uma nota de cada vez. O afinador mostra:
   baixa e à direita quando está alta;
 - a diferença em **cents**, como número.
 
-A até 5 cents da nota, o ponteiro fica na faixa verde e você está afinado. Pressione **Parar de
+A no máximo 5 cents da nota, o ponteiro fica na faixa verde e você está afinado. Pressione **Parar de
 escutar** ao terminar.
 
 O afinador escuta o microfone. Ele o abre apenas enquanto Escutar está ativo; o que ouve é analisado
 imediatamente e nunca guardado. Se o microfone estiver silenciado na barra inferior, o botão avisa;
 clique nele para permitir escutar.
 
-## Afinar de ouvido: o som
+## Afinar de ouvido: o tom
 
 **Tom longo** toca a nota da roda, sustentada, na referência de Lá4 configurada; pressione **Parar o
 tom** para encerrá-lo. **Tocar uma vez** faz soar a nota uma vez e deixa-a sumir. Os dois botões têm
@@ -73,5 +73,5 @@ cents por minuto. O resumo conta todas as leituras da sessão, não apenas os ú
 Leituras a mais de 50 cents, como quando uma corda ainda está longe de sua nota no modo fixo, não
 contam como afinação.
 
-Quando você para de ouvir, o resumo fica como *Última sessão* até ouvir de novo. Nada sobre sua
+Quando você para de escutar, o resumo fica como *Última sessão* até escutar de novo. Nada sobre sua
 afinação é guardado: nenhum histórico, nem mesmo os números.

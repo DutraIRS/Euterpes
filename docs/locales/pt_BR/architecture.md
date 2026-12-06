@@ -21,7 +21,7 @@ core/       Domínio em Python puro, só biblioteca padrão: subconjunto LilyPon
   desenha imagens offscreen pelo painter do motor de notação.
 
 Cada dependência externa (relógio, placa de som, porta MIDI, sintetizador, motor de notação para impressão,
-mecanismos de reconhecimento e codificador MP3) é uma pequena `Protocol` em `core/ports.py`, com
+mecanismos de reconhecimento e codificador MP3) é um pequeno `Protocol` em `core/ports.py`, com
 dublê nos testes. Assim, o programa inteiro é testado sem hardware.
 
 Três regras moldam o código:

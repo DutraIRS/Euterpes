@@ -78,7 +78,7 @@ serve para o texto digitado, nunca para a pauta.
 
 - Pressione uma nota e arraste para cima ou para baixo. Ela sobe ou desce pela pauta, grau a grau;
   ao soltar, a altura muda no texto. Com várias notas selecionadas, pressione uma para mover todas.
-- **Cima** e **Baixo** movem a seleção um grau. **Ctrl+Cima** e **Ctrl+Baixo** movem uma oitava.
+- **Acima** e **Abaixo** movem a seleção um grau. **Ctrl+Acima** e **Ctrl+Abaixo** movem uma oitava.
 - Arraste uma nota **para o lado** até outro tempo de sua voz e, no mesmo movimento, para cima ou
   para baixo para mudar sua altura. Quando ela faz parte de várias notas selecionadas que se seguem,
   elas se movem juntas: ela ocupa o lugar da nota ou pausa de mesmo comprimento ali, e sua posição
@@ -113,7 +113,7 @@ ou o `xelatex`, se instalados. Sem nenhum, o Euterpes no Windows oferece baixar 
 precisa. Ativar uma ferramenta aqui passa de Ler para Editar, e Desfazer remove uma marca. Escolha
 **Mover anot.** para arrastar
 uma marca, clique duas vezes num bloco de texto ou LaTeX para editá-lo, ou selecione-o e pressione
-Delete para removê-lo. Clique com o botão direito ou pressione Escape para parar a ferramenta.
+Del para removê-lo. Clique com o botão direito ou pressione Esc para parar a ferramenta.
 
 Escolha **À mão livre** para ativar os controles de cor, espessura (em espaços de pauta) e opacidade
 da caneta em **Escrever ▸ Anotações**. A espessura padrão é 0,2; as setas alteram a espessura em 0,1
@@ -141,7 +141,7 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 |---|---|
 | Valores | semibreve, mínima, semínima, colcheia, semicolcheia, fusa (teclas 1 a 6) |
 | Pontos e ligaduras | ponto (.), ligadura com a próxima nota |
-| Pausas | pausa do mesmo valor (Delete); pausas de semibreve, mínima, semínima, colcheia, semicolcheia e fusa, que transformam a seleção na pausa correspondente |
+| Pausas | pausa do mesmo valor (Del); pausas de semibreve, mínima, semínima, colcheia, semicolcheia e fusa, que transformam a seleção na pausa correspondente |
 | Acidentes | sustenido (+), bemol (-), bequadro (=), duplo sustenido, duplo bemol; acidente impresso de qualquer forma (!), ou entre parênteses como cortesia (?). Bequadro numa nota sem acidente imprime um bequadro de lembrança. |
 | Articulações | staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, fermata curta e fermata longa |
 | Ornamentos | trinado, mordente, pralltriller, grupeto, arpejo e cesura. A reprodução toca as notas dos ornamentos. Um grupeto escrito com acidentes é desenhado com eles. |
@@ -152,7 +152,7 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 | Expressão | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, em itálico na nota selecionada; *T* (**Texto na nota**, em Anotações) escreve outras palavras. Sua caixa, como a de Títulos, tem um botão **☺** que abre uma grade de símbolos e emoji (sinais musicais, setas, matemática e grego, letras acentuadas, emoji) para inserir no texto |
 | Andamento | indicação na nota selecionada: palavra (Allegro, Andante… ou a sua), semínimas por minuto, ou ambos, como `\tempo "Allegro" 4 = 132`; ao escolher uma palavra, sua velocidade habitual é oferecida. *rit.*, *accel.* e *a tempo* em itálico. |
 | Repetições | repetir compassos, e repetição com duas voltas: ativadas como uma ligadura de expressão, clique na nota em que a repetição começa e depois na nota em que termina (com duas voltas, o compasso dessa última nota é a primeira volta e o compasso seguinte, a segunda); segno; coda; *D.C. al Fine*, *D.S. al Coda* e *Fine* na nota selecionada |
-| Pedal | pisar o pedal de sustentação (*Ped.*), soltar (✱), trocar (levantar e pisar de novo) na nota selecionada; repetir remove. As notas continuam até o pedal ser solto, e o pedal de um piano sustenta as duas mãos. O pedal **sostenuto** (*Sost. Ped.* e soltura) sustenta apenas as notas já soando quando abaixado. **Una corda** e **tre corde** aplicam e soltam o pedal suave: notas tocadas sob ele soam mais baixas. Cada pedal é independente: definir um não altera os outros. A ferramenta de linha de pedal desenha o pedal como uma linha da primeira nota clicada até a última. |
+| Pedal | pisar o pedal de sustentação (*Ped.*), soltar (✱), trocar (levantar e pisar de novo) na nota selecionada; repetir remove. As notas continuam até o pedal ser solto, e o pedal de um piano sustenta as duas mãos. O pedal **sostenuto** (*Sost. Ped.* e o sinal de soltá-lo) sustenta apenas as notas já soando quando abaixado. **Una corda** e **tre corde** aplicam e soltam o pedal suave: notas tocadas sob ele soam mais baixas. Cada pedal é independente: definir um não altera os outros. A ferramenta de linha de pedal desenha o pedal como uma linha da primeira nota clicada até a última. |
 | Tremolo de duas notas | **a~b** usa duas notas seguidas e de mesmo valor (clique na primeira e depois na segunda) e as escreve como um tremolo entre elas, `\repeat tremolo`; aplicar de novo às mesmas notas o remove. É desenhado como um só e soa alternando as duas notas. |
 | Segunda voz | **2nd** põe o compasso da nota clicada em duas vozes: o compasso continua como estava, e uma segunda voz, com hastes para baixo, recebe uma pausa na qual você pode clicar para escrever notas. |
 | Tercinas e apojaturas | **Tercina** divide uma nota numa tercina da mesma duração. As duas ferramentas de apojatura escrevem uma antes da nota, um grau acima. |
@@ -181,7 +181,7 @@ Selecione e depois:
 |---|---|
 | Copiar, recortar, colar | **Ctrl+C**, **Ctrl+X**, **Ctrl+V**. As notas são coladas após a selecionada. |
 | Duplicar | **Ctrl+D** cola uma cópia logo após a seleção. |
-| Excluir | **Delete** ou **Backspace** transforma as notas em pausas. |
+| Excluir | **Del** ou **Backspace** transforma as notas em pausas. |
 | Transpor | *Editar ▸ Transpor…* (**Ctrl+Shift+T**), por intervalo, acima ou abaixo, ou *Para uma tonalidade*, nas notas selecionadas ou na partitura inteira. |
 | Títulos | *Partitura ▸ Títulos*, ou dê um duplo clique nos títulos no topo da página: dedicatória, título, subtítulo, compositor e número de catálogo (*Op.*, *BWV*), escritos no `\header`. A imagem sobre o nome do compositor permanece. Um Desfazer reverte. |
 
@@ -199,10 +199,10 @@ eles, e arrastar um move todos. Depois use *Ações de compasso* sob as duas fer
 
 | Para | Faça |
 |---|---|
-| Inserir compasso vazio antes | **Insert** |
+| Inserir compasso vazio antes | **Ins** |
 | Adicionar compasso vazio ao fim | *Ações de compasso ▸ Adicionar um compasso vazio no fim* |
 | Duplicar | **Ctrl+D** |
-| Excluir | **Delete** |
+| Excluir | **Del** |
 | Esvaziar, deixando pausas | *Ações de compasso ▸ Esvaziar: pausas* |
 | Mover antes ou depois | **Alt+Esquerda**, **Alt+Direita** |
 

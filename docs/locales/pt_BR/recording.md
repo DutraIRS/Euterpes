@@ -13,7 +13,7 @@ microfone…** ou pressione **Gravar** na barra de ferramentas.
 O resultado abre como uma nova partitura ainda não salva: salve-a para mantê-la. Ela é escrita em
 notação da mesma forma que um arquivo MIDI ao ser importado. As posições são arredondadas na grade
 escolhida, notas que começam juntas viram acordes, uma peça tocada com as duas mãos vai para duas
-pautas, notas longas recebem ligaduras nas divisões de compasso, uma nota solta um pouco antes
+pautas, notas longas recebem ligaduras sobre as barras de compasso, uma nota solta um pouco antes
 (menos de uma colcheia antes da seguinte, após três quartos de sua duração) dura até a próxima,
 intervalos maiores viram pausas, e a armadura é deduzida das notas. A partitura é texto LilyPond
 simples, para que você possa ajustar tudo à mão ou gravar de novo.

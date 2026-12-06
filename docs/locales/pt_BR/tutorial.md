@@ -77,9 +77,9 @@ Clique de novo no mesmo símbolo, ou em **Parar**, para desativá-lo.
 
 Com um valor ativo, clique num espaço vazio da pauta para escrever uma nota.
 
-**Você deve ver** o texto acompanhar. Teste o teclado: com nota selecionada, **Cima** e **Baixo**
-movem um grau, **Ctrl+Cima** uma oitava, **3** define semínima, **.** acrescenta ponto, **+**
-sustenido e **Delete** vira pausa. As letras **A** a **G** acrescentam nota depois. Veja [Escrever
+**Você deve ver** o texto acompanhar. Teste o teclado: com nota selecionada, **Acima** e **Abaixo**
+movem um grau, **Ctrl+Acima** uma oitava, **3** define semínima, **.** acrescenta ponto, **+**
+sustenido e **Del** vira pausa. As letras **A** a **G** acrescentam nota depois. Veja [Escrever
 música](writing.md).
 
 ## 9. Selecionar, copiar e transpor

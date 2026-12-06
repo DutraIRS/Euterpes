@@ -62,4 +62,4 @@ O programa e a documentação estão disponíveis em árabe, alemão, inglês, e
 
 ### Onde relato um defeito?
 
-*Ajuda ▸ Relatar um problema…* abre o formulário no [rastreador de problemas do GitHub](https://github.com/DutraIRS/Euterpes/issues), e *Ajuda ▸ Abrir a pasta do registro* mostra o registro do programa, guardado somente no seu computador. Se aparecer uma janela de erro, **Relatar no GitHub…** copia um relatório para colar no problema. Inclua os passos para reproduzir e, se puder compartilhar, uma partitura pequena.
+*Ajuda ▸ Relatar um problema…* abre o formulário no [rastreador de problemas do GitHub](https://github.com/DutraIRS/Euterpes/issues), e *Ajuda ▸ Abrir a pasta do registro* mostra o registro do programa, guardado somente no seu computador. Se aparecer uma janela de erro, **Relatar no GitHub…** copia um relatório para colar no formulário. Inclua os passos para reproduzir e, se puder compartilhar, uma partitura pequena.
