@@ -17,7 +17,7 @@ core/       Il dominio in Python puro, solo libreria standard: il sottoinsieme d
 <p>Ogni dipendenza esterna (l'orologio, la scheda audio, la porta MIDI, il sintetizzatore, l'incisore per la stampa, i motori di riconoscimento, il codificatore MP3) è un piccolo <code>Protocol</code> in <code>core/ports.py</code>, con un'implementazione finta nei test. È questo che permette di testare l'intero programma senza hardware.</p>
 <p>Tre regole danno forma al codice:</p>
 <ol>
-<li><strong>Il testo fa fede.</strong> Una partitura è un file <code>.ly</code>. Le modifiche fatte sul rigo sono funzioni pure che restituiscono modifiche al testo (<code>core/lilypond/note_edits.py</code>, <code>editing.py</code>); il modello della partitura non viene mai cambiato e riscritto.</li>
+<li><strong>Il testo fa fede.</strong> Una partitura è un file <code>.ly</code>. Le modifiche fatte sul rigo sono funzioni pure che restituiscono modifiche al testo (<code>core/lilypond/note_edits.py</code>, <code>editing.py</code>); il modello della partitura non viene mai modificato per poi essere riscritto nel testo.</li>
 <li><strong>Tempo esatto.</strong> Le posizioni e le durate scritte sono <code>Fraction</code> di una semibreve. Diventano secondi in virgola mobile solo al confine.</li>
 <li><strong>Porte, non hardware.</strong> Una porta si aggiunge insieme al suo primo utilizzatore.</li>
 </ol>

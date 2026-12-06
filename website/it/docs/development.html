@@ -38,7 +38,7 @@ dell'app, il <code>.tar.gz</code> e il <code>.deb</code>; <code>packaging/make_a
 <li><strong>Prova i casi limite:</strong> due righi, accordi, pause, legature di valore, gruppi irregolari, la prima e l'ultima nota, le modalità pagina, scorrimento e segui, l'ingrandimento, un altro tema, un pezzo grande della libreria, Annulla e Ripeti.</li>
 </ul>
 <h2 id="cosa-ce-sul-disco">Cosa c'è sul disco</h2>
-<p>Congelato alla 0.9.0, la prima beta: ogni versione successiva legge questi file, e una modifica richiede una migrazione.
+<p>Congelati alla 0.9.0, la prima beta: ogni versione successiva legge questi file, e una modifica richiede una migrazione.
 <code>tests/test_formats.py</code> fallisce quando uno si rompe.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -114,7 +114,7 @@ powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interacti
 powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
 </code></pre>
 <p>Lo script non tocca mai il tuo Euterpes. Costruisce un programma di installazione di prova da <code>dist\Euterpes</code> con un altro nome (<em>EuterpesProbe</em>: con la sua voce di disinstallazione, la sua chiave di impostazioni e la sua cartella dei dati), lo installa in silenzio in una cartella temporanea, esegue il self-test del programma installato con le impostazioni in quella cartella, controlla il collegamento nel menu Start e la voce di disinstallazione, disinstalla, e controlla che non resti nulla tranne ciò che doveva restare. Con <code>-DeleteData</code> il programma di disinstallazione elimina una libreria usa e getta, le impostazioni della prova e la sua cartella dei dati. Con <code>-Interactive</code> la disinstallazione passa per le finestre del programma di disinstallazione: <code>packaging\test_data_form.py</code> risponde a «rimuovere completamente?», controlla che il modulo dei dati si apra con la casella non spuntata, la spunta per <code>-DeleteData</code>, preme OK, salva l'immagine del modulo e chiude il messaggio finale. Invia messaggi alle finestre e non muove mai il mouse, anche se le finestre si vedono per un attimo. Alla fine lo script confronta le tue impostazioni vere con una copia presa all'inizio e fallisce se sono cambiate. Il log e l'immagine del modulo restano nella cartella temporanea. <code>-Soundfont light|standard|best</code> prova anche il download di un soundfont.</p>
-<h2 id="un-modulo-passo-per-passo">Un modulo passo per passo</h2>
+<h2 id="i-moduli-passo-per-passo">I moduli, passo per passo</h2>
 <p>Aggiungere una funzionalità di solito tocca, nell'ordine:</p>
 <ol>
 <li><code>core/</code>: la logica di dominio, con test unitari e di proprietà.</li>

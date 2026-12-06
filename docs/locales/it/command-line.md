@@ -36,13 +36,13 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   della partitura a meno che non si indichi `--no-copy`, e ciò che il formato non può contenere di questa partitura viene
   segnalato sullo standard error (sotto `"loses"` con `--json`).
   Le immagini sono disegnate dall'incisore del programma; con `--engraver lilypond` un `.pdf`,
-  `.png` o `.svg` viene invece impaginato da [LilyPond](lilypond.md) (indica `--lilypond PERCORSO` quando
+  `.png` o `.svg` viene invece inciso da [LilyPond](lilypond.md) (indica `--lilypond PERCORSO` quando
   non è nel PATH). Un'immagine di più pagine viene scritta come `nome-1`, `nome-2` e così via.
 - **render** scrive l'esecuzione come file WAV a 16 bit, oppure come MP3 mono a 192 kbit/s a
   44,1 kHz quando `-o` finisce in `.mp3`. L'MP3 richiede il codificatore `lameenc`, che è incluso nel
   programma; se manca, il comando lo dice ed esce con 1. `--soundfont FILE.sf2`
   la suona con il tuo [soundfont](soundfonts.md) (`--preset BANCO:PROGRAMMA`, di base il
-  primo); un file inutilizzabile viene segnalato ed esce con 1.
+  primo); un file inutilizzabile viene segnalato e il comando esce con 1.
 
 - **info** dice cosa contiene una partitura: titolo e compositore, numero di battute, le indicazioni
   di tempo, la tonalità, le indicazioni di andamento, la durata in secondi, i problemi che `check`
@@ -59,8 +59,8 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   non ne indichi un'altra. `list` mostra ogni pezzo sotto le sue cartelle; `add FILE` aggiunge un file `.ly`, o
   qualsiasi cosa legga `convert`, con il suo PDF, MIDI e audio, con `--folder` che lo colloca
   (`romantic/chopin`, scritto in kebab-case) e `--title` e `--composer` che sostituiscono ciò che
-  dice il file; `move PEZZO-O-CARTELLA DENTRO` sposta un pezzo (con il suo slug) o una cartella, `/`
-  essendo la cima; `render-audio` rigenera l'audio di ogni pezzo.
+  dice il file; `move PEZZO-O-CARTELLA DENTRO` sposta un pezzo (con il suo slug) o una cartella, dove `/`
+  è la cima; `render-audio` rigenera l'audio di ogni pezzo.
 
 `--version` stampa la versione ed esce. `--json` va prima del comando. Ogni comando risponde con un oggetto come
 `{"ok": true, "written": "piece.pdf"}`, oppure `{"ok": false, "error": "..."}`; `check` risponde

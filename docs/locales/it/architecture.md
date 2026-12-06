@@ -21,7 +21,7 @@ Ogni dipendenza esterna (l'orologio, la scheda audio, la porta MIDI, il sintetiz
 
 Tre regole danno forma al codice:
 
-1. **Il testo fa fede.** Una partitura è un file `.ly`. Le modifiche fatte sul rigo sono funzioni pure che restituiscono modifiche al testo (`core/lilypond/note_edits.py`, `editing.py`); il modello della partitura non viene mai cambiato e riscritto.
+1. **Il testo fa fede.** Una partitura è un file `.ly`. Le modifiche fatte sul rigo sono funzioni pure che restituiscono modifiche al testo (`core/lilypond/note_edits.py`, `editing.py`); il modello della partitura non viene mai modificato per poi essere riscritto nel testo.
 2. **Tempo esatto.** Le posizioni e le durate scritte sono `Fraction` di una semibreve. Diventano secondi in virgola mobile solo al confine.
 3. **Porte, non hardware.** Una porta si aggiunge insieme al suo primo utilizzatore.
 

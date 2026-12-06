@@ -107,7 +107,7 @@ Apri **Accordatore** (**Ctrl+3**). Scegli uno strumento, per esempio *Violino*, 
 ## 15. Dare un'occhiata
 
 - **Metronomo** (**Ctrl+4**): un clic autonomo, con il tempo da battere con Tocca.
-- **Libreria** (**Ctrl+5**): i pezzi che conservi. *Apri questo brano* ne apre uno.
+- **Libreria** (**Ctrl+5**): i pezzi che conservi. *Apri questo pezzo* ne apre uno.
 - *Visualizza ▸ Tema del programma*: prova Scuro o Seppia.
 
 ## E poi?

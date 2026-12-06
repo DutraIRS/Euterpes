@@ -37,7 +37,7 @@ Ogg) vengono trascritte come una voce sola. Un file esportato da Euterpes restit
 della partitura a meno che non si indichi <code>--no-copy</code>, e ciò che il formato non può contenere di questa partitura viene
 segnalato sullo standard error (sotto <code>&quot;loses&quot;</code> con <code>--json</code>).
 Le immagini sono disegnate dall'incisore del programma; con <code>--engraver lilypond</code> un <code>.pdf</code>,
-<code>.png</code> o <code>.svg</code> viene invece impaginato da <a href="lilypond.html">LilyPond</a> (indica <code>--lilypond PERCORSO</code> quando
+<code>.png</code> o <code>.svg</code> viene invece inciso da <a href="lilypond.html">LilyPond</a> (indica <code>--lilypond PERCORSO</code> quando
 non è nel PATH). Un'immagine di più pagine viene scritta come <code>nome-1</code>, <code>nome-2</code> e così via.</p>
 </li>
 <li>
@@ -45,7 +45,7 @@ non è nel PATH). Un'immagine di più pagine viene scritta come <code>nome-1</co
 44,1 kHz quando <code>-o</code> finisce in <code>.mp3</code>. L'MP3 richiede il codificatore <code>lameenc</code>, che è incluso nel
 programma; se manca, il comando lo dice ed esce con 1. <code>--soundfont FILE.sf2</code>
 la suona con il tuo <a href="soundfonts.html">soundfont</a> (<code>--preset BANCO:PROGRAMMA</code>, di base il
-primo); un file inutilizzabile viene segnalato ed esce con 1.</p>
+primo); un file inutilizzabile viene segnalato e il comando esce con 1.</p>
 </li>
 <li>
 <p><strong>info</strong> dice cosa contiene una partitura: titolo e compositore, numero di battute, le indicazioni
@@ -69,8 +69,8 @@ legature, i testi e l'intestazione vengono conservati, come fa <em>Estrai parte<
 non ne indichi un'altra. <code>list</code> mostra ogni pezzo sotto le sue cartelle; <code>add FILE</code> aggiunge un file <code>.ly</code>, o
 qualsiasi cosa legga <code>convert</code>, con il suo PDF, MIDI e audio, con <code>--folder</code> che lo colloca
 (<code>romantic/chopin</code>, scritto in kebab-case) e <code>--title</code> e <code>--composer</code> che sostituiscono ciò che
-dice il file; <code>move PEZZO-O-CARTELLA DENTRO</code> sposta un pezzo (con il suo slug) o una cartella, <code>/</code>
-essendo la cima; <code>render-audio</code> rigenera l'audio di ogni pezzo.</p>
+dice il file; <code>move PEZZO-O-CARTELLA DENTRO</code> sposta un pezzo (con il suo slug) o una cartella, dove <code>/</code>
+è la cima; <code>render-audio</code> rigenera l'audio di ogni pezzo.</p>
 </li>
 </ul>
 <p><code>--version</code> stampa la versione ed esce. <code>--json</code> va prima del comando. Ogni comando risponde con un oggetto come

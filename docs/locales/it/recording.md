@@ -11,7 +11,7 @@ microfono…** oppure premi **Registra** nella barra degli strumenti.
 3. Premi **Avvia**, suona dopo il conteggio, e premi **Ferma e crea la partitura**.
 
 Il risultato si apre come nuova partitura non ancora salvata: salvala per conservarla. Viene trascritta
-come un file MIDI quando lo importi. Le posizioni sono arrotondate alla griglia che hai scelto, le note
+allo stesso modo di un file MIDI importato. Le posizioni sono arrotondate alla griglia che hai scelto, le note
 che iniziano insieme diventano accordi, un brano suonato a due mani va su due righi, le note lunghe
 sono legate attraverso le linee di battuta, una nota lasciata un po' in anticipo (meno di una croma prima
 della successiva, dopo tre quarti della sua durata) dura fino alla successiva, i vuoti più lunghi diventano pause, e l'armatura di chiave viene dedotta dalle
@@ -22,7 +22,7 @@ tempo che hai scelto resta quello su cui viene misurato il ritmo.
 
 ## Privacy e limiti
 
-Il microfono viene analizzato mentre suoni e non viene mai registrato. Le note che suoni restano in
+Il suono del microfono viene analizzato mentre suoni e non viene mai registrato. Le note che suoni restano in
 memoria solo finché non salvi la partitura. Una ripresa si ferma da sola dopo venti minuti, e la
 partitura lo dice.
 

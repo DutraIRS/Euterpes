@@ -6,7 +6,7 @@ La scheda **Strumenti** aggiunge strumenti, controlla che i righi siano adatti a
 
 Premi **Aggiungi strumento** e scegline uno dal suo menu. Il rigo viene aggiunto sotto gli altri, con il nome dello strumento (il nome è disegnato a sinistra della prima riga, come in una partitura stampata), con la sua chiave, la tonalità della partitura e delle pause, ed Euterpes ti porta alla pagina Scrivi per riempirlo.
 
-Uno strumento traspositore è scritto come lo legge chi lo suona e suonato all'altezza reale: il rigo di un clarinetto in si bemolle è scritto un tono sopra di come suona, nella sua tonalità, ed Euterpes lo sa (il `\transposition` di LilyPond).
+Uno strumento traspositore è scritto come lo legge chi lo suona e suonato all'altezza reale: il rigo di un clarinetto in si bemolle è scritto un tono più in alto di come suona, nella sua tonalità, ed Euterpes lo sa (il `\transposition` di LilyPond).
 
 Gli strumenti sono ottavino, flauto, oboe, clarinetto in si bemolle, fagotto, corno in fa, tromba in si bemolle, trombone, tuba, violino, viola, violoncello, contrabbasso e pianoforte.
 

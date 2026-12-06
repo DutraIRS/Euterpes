@@ -20,7 +20,7 @@
 - **Movimento calmo**, un solo interruttore che ferma ogni movimento che il programma fa da sé: la nota sul cursore smette di vibrare, l'accordo che la musica aspetta nell'esercitazione mantiene la sua dimensione invece di respirare, le note che colpisci non tremano né scoppiano (niente alone, bagliore, scintille, stelle, cuori o fuochi d'artificio), un cursore rimbalzante resta fermo come un punto o un'emoji, e il contorno del riflettore del tutorial resta immobile invece di pulsare. Niente di ciò che fa la musica stessa viene toccato: il cursore segue ancora la musica, e il pendolo del metronomo ha il suo interruttore.
 - **Colori del verdetto**: come l'esercitazione dice com'è andata una nota, sulla partitura e nei conteggi del pannello. I colori propri del tema dicono verde per a tempo, ambra per in anticipo o in ritardo, rosso per sbagliata e viola per mancata. L'altro insieme, per gli occhi che non distinguono il rosso dal verde, dice **blu** per a tempo, **giallo o ocra** per in anticipo o in ritardo e **arancione** per sbagliata: un insieme per i temi chiari e uno per quelli scuri. Una nota mancata mantiene il suo colore in entrambi.
 
-I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pagina Vista della partitura. Il controllo su cui agisce la tastiera è sempre visibile: pulsanti, caselle di controllo, righe degli elenchi e schede portano un anello quando hanno il fuoco, e i campi di testo mantengono la sottolineatura.
+I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pagina Vista della partitura. Il controllo su cui agisce la tastiera è sempre visibile: pulsanti, caselle di controllo, righe degli elenchi e schede portano un anello quando hanno il focus, e i campi di testo mantengono la sottolineatura.
 
 ## Vista della partitura
 
@@ -38,7 +38,7 @@ I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pag
 - **Modalità pratica**: *Aspettami* (la partitura aspetta ogni nota giusta) o *Mantieni il tempo*.
 - **Suona con**: i tasti a schermo e del computer, il microfono, o una tastiera MIDI scelta nel pannello di esercitazione.
 - **Senti suonare anche la mia parte**, **fai suonare le note che suono**, **accetta una nota giusta in qualsiasi ottava**.
-- Cosa mostra la partitura mentre suoni: le note che hai suonato come **ombre**, la nota al cursore che **pulsa**, **quanto a lungo è stata tenuta ogni nota**.
+- Cosa mostra la partitura mentre suoni: le note che hai suonato come **ombre**, la nota al cursore che **vibra**, **quanto a lungo è stata tenuta ogni nota**.
 - **Un ciclo inizia più lentamente, poi accelera**: dove inizia un ciclo lento e di quanto accelera ogni passaggio. Le battute del ciclo appartengono al pezzo e si scelgono nel pannello di esercitazione.
 - **Tempistica**: il **ritardo dell'input** e il **pendolo** che oscilla con i clic.
 - **La nota che hai colpito**: la sua testa **pulsa**; oppure **tutta la nota cresce e trema**, poi torna normale.
@@ -52,7 +52,7 @@ I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pag
 - **Conteggio prima della riproduzione**, in battute: 0 fa partire subito la musica.
 - **Frequenza dell'A4 per l'accordatore**, da 400 a 480 Hz.
 - **Ritarda il cursore perché coincida col suono**: quanto il cursore, i pendoli e le altre viste del
-  battito aspettano che il suono si senta. Una scheda audio suona il suono un po' dopo averlo
+  battito aspettano che il suono si senta. Una scheda audio emette il suono un po' dopo averlo
   ricevuto, quindi senza questa impostazione il cursore passa una nota, o il pendolo raggiunge il suo lato, poco prima
   che tu la senta. **Automatico** aspetta quanto la scheda audio dice di impiegare; se il suono sembra ancora
   in ritardo, alzalo (fino a 500 ms) mentre la musica o il metronomo suonano, finché si incontrano.

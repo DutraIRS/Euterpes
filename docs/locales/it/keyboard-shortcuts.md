@@ -77,7 +77,7 @@ Prima clicca una nota. Questi tasti funzionano mentre la partitura ha il focus.
 | Aggiungi/togli dalla selezione | Shift+clic o Ctrl+clic |
 | Sposta una nota | Trascinala su o giù |
 | Scegli le battute del ciclo | Alt e clic o trascinamento sulle battute |
-| Zoom | Ctrl e rotellina |
+| Ingrandimento | Ctrl e rotellina |
 
 ## Tastiera sullo schermo
 
@@ -94,4 +94,4 @@ Quando ti eserciti o registri con *Tasti a schermo e tasti del computer*, la rig
 | Azione | Tasto |
 |---|---|
 | Chiudi la misurazione del ritardo | Esc |
-| Tocca durante la misurazione | Qualsiasi altro tasto |
+| Batti a tempo durante la misurazione del ritardo | Qualsiasi altro tasto |

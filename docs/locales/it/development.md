@@ -55,7 +55,7 @@ Una suite verde dimostra poco su ciò che vede una persona: molti test dell'inte
 
 ## Cosa c'è sul disco
 
-Congelato alla 0.9.0, la prima beta: ogni versione successiva legge questi file, e una modifica richiede una migrazione.
+Congelati alla 0.9.0, la prima beta: ogni versione successiva legge questi file, e una modifica richiede una migrazione.
 `tests/test_formats.py` fallisce quando uno si rompe.
 
 | Cosa | Dove | Versione |
@@ -100,7 +100,7 @@ powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interacti
 
 Lo script non tocca mai il tuo Euterpes. Costruisce un programma di installazione di prova da `dist\Euterpes` con un altro nome (*EuterpesProbe*: con la sua voce di disinstallazione, la sua chiave di impostazioni e la sua cartella dei dati), lo installa in silenzio in una cartella temporanea, esegue il self-test del programma installato con le impostazioni in quella cartella, controlla il collegamento nel menu Start e la voce di disinstallazione, disinstalla, e controlla che non resti nulla tranne ciò che doveva restare. Con `-DeleteData` il programma di disinstallazione elimina una libreria usa e getta, le impostazioni della prova e la sua cartella dei dati. Con `-Interactive` la disinstallazione passa per le finestre del programma di disinstallazione: `packaging\test_data_form.py` risponde a «rimuovere completamente?», controlla che il modulo dei dati si apra con la casella non spuntata, la spunta per `-DeleteData`, preme OK, salva l'immagine del modulo e chiude il messaggio finale. Invia messaggi alle finestre e non muove mai il mouse, anche se le finestre si vedono per un attimo. Alla fine lo script confronta le tue impostazioni vere con una copia presa all'inizio e fallisce se sono cambiate. Il log e l'immagine del modulo restano nella cartella temporanea. `-Soundfont light|standard|best` prova anche il download di un soundfont.
 
-## Un modulo passo per passo
+## I moduli, passo per passo
 
 Aggiungere una funzionalità di solito tocca, nell'ordine:
 

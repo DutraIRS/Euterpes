@@ -32,7 +32,7 @@ Euterpes legge la parte comune di LilyPond, compresi i dieci brani della libreri
   spazi del rigo), l'immagine e il nome centrati l'una sull'altro al margine destro; oppure
   sopra il titolo, come `dedication`; anche LilyPond 2.24 e successivi la stampano,
 - parole sotto la musica: ogni `\markup` di primo livello dopo di essa è un paragrafo, con spazio
-  tra i paragrafi: `\justify-string` riempie la larghezza (Euterpes rientra anche la sua prima
+  tra i paragrafi: `\justify-string` riempie la larghezza (Euterpes fa anche rientrare la prima
   riga; LilyPond no), `\wordwrap-string` lo allinea a bandiera, `\fill-line` centra una riga,
   `\center-column { ... }` centra più righe tenute insieme, ciascuna nel suo `\italic`
   o `\bold`; `\with-url` crea un collegamento che si apre con un clic,
