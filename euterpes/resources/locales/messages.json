@@ -416,7 +416,7 @@
  "A recording holds only the sound. Reading it back writes down a single melody, as well as it can be heard.": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_checks.py:48"
+   "euterpes/ui/export_checks.py:50"
   ]
  },
  "A score keeps at least one bar": {
@@ -621,14 +621,14 @@
  "Add to library": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:128",
+   "euterpes/ui/imports.py:150",
    "euterpes/ui/library_add_dialog.py:29"
   ]
  },
  "Added a staff for {name}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:469",
+   "euterpes/mobile_editing.py:516",
    "euterpes/ui/instrument_controller.py:114"
   ]
  },
@@ -1487,7 +1487,7 @@
  "Could not import the music: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:315"
+   "euterpes/ui/imports.py:327"
   ]
  },
  "Could not make the sound: {error}": {
@@ -1499,7 +1499,7 @@
  "Could not open the keyboard: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/recording_controller.py:110"
+   "euterpes/ui/recording_controller.py:112"
   ]
  },
  "Could not open {name}: {error}": {
@@ -1533,7 +1533,7 @@
  "Could not write {name}: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:255",
+   "euterpes/ui/export_controller.py:274",
    "euterpes/ui/instrument_controller.py:180",
    "euterpes/ui/lilypond_controller.py:208",
    "euterpes/ui/replay.py:639"
@@ -1560,7 +1560,7 @@
  "Count-in… get ready.": {
   "plural": null,
   "where": [
-   "euterpes/ui/recording_controller.py:142"
+   "euterpes/ui/recording_controller.py:144"
   ]
  },
  "Courtesy accidental, in brackets (?)": {
@@ -1798,7 +1798,7 @@
  "Do not tell me again": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_checks.py:83"
+   "euterpes/ui/export_checks.py:85"
   ]
  },
  "Dolce: sweetly": {
@@ -1870,7 +1870,7 @@
  "Double-click a tab to fold the ribbon away; click one to bring it back": {
   "plural": null,
   "where": [
-   "euterpes/ui/ribbon.py:270"
+   "euterpes/ui/ribbon.py:280"
   ]
  },
  "Down": {
@@ -2137,13 +2137,13 @@
  "Euterpes keeps a copy of your score inside the file, so opening it here again gives everything back, unless another program changes the file.": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_checks.py:36"
+   "euterpes/ui/export_checks.py:38"
   ]
  },
  "Every note fits {instrument}'s range.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:531",
+   "euterpes/mobile_editing.py:578",
    "euterpes/ui/instruments_dialog.py:236"
   ]
  },
@@ -2168,7 +2168,7 @@
  "Export": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_checks.py:86",
+   "euterpes/ui/export_checks.py:88",
    "euterpes/ui/file_controller.py:93",
    "euterpes/ui/window_ribbon.py:184"
   ]
@@ -2176,43 +2176,55 @@
  "Export as a JPEG picture": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:33"
+   "euterpes/ui/export_controller.py:35"
   ]
  },
  "Export as a PNG picture": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:32"
+   "euterpes/ui/export_controller.py:34"
   ]
  },
  "Export as an SVG picture": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:34"
+   "euterpes/ui/export_controller.py:36"
+  ]
+ },
+ "Export as FLAC": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/export_controller.py:39"
   ]
  },
  "Export as MIDI": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:35"
+   "euterpes/ui/export_controller.py:37"
   ]
  },
  "Export as MP3": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:37"
+   "euterpes/ui/export_controller.py:40"
   ]
  },
  "Export as MusicXML": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:38"
+   "euterpes/ui/export_controller.py:42"
+  ]
+ },
+ "Export as Ogg Vorbis": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/export_controller.py:41"
   ]
  },
  "Export as PDF": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:31"
+   "euterpes/ui/export_controller.py:33"
   ]
  },
  "Export as PDF with LilyPond": {
@@ -2236,7 +2248,7 @@
  "Export as WAV": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:36"
+   "euterpes/ui/export_controller.py:38"
   ]
  },
  "Export audio": {
@@ -2284,7 +2296,7 @@
  "Exporting MP3 needs an encoder, and none is installed here. Export as WAV instead, or reinstall Euterpes.": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:49"
+   "euterpes/ui/export_controller.py:53"
   ]
  },
  "Expression": {
@@ -2798,7 +2810,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/import_progress.py:44",
-   "euterpes/ui/imports.py:128"
+   "euterpes/ui/imports.py:150"
   ]
  },
  "Imported {name}: save it to keep it": {
@@ -3222,7 +3234,7 @@
  "Listening to {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:149"
+   "euterpes/ui/imports.py:171"
   ]
  },
  "Listening: click to mute the microphone": {
@@ -3510,7 +3522,7 @@
  "minor": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:626",
+   "euterpes/mobile_editing.py:673",
    "euterpes/ui/transpose_dialog.py:39"
   ]
  },
@@ -3661,7 +3673,7 @@
  "Moved the staff.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:500",
+   "euterpes/mobile_editing.py:547",
    "euterpes/ui/instrument_controller.py:150"
   ]
  },
@@ -3809,7 +3821,7 @@
  "Named the staff {name}.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:489",
+   "euterpes/mobile_editing.py:536",
    "euterpes/ui/instrument_controller.py:128"
   ]
  },
@@ -3963,7 +3975,7 @@
  "Nothing was played. Press Start to try again.": {
   "plural": null,
   "where": [
-   "euterpes/ui/recording_controller.py:164"
+   "euterpes/ui/recording_controller.py:166"
   ]
  },
  "Now click the note it ends on (Esc to cancel)": {
@@ -4003,6 +4015,12 @@
    "euterpes/ui/metronome_page.py:190",
    "euterpes/ui/option_pages.py:485",
    "euterpes/ui/transport_bar.py:377"
+  ]
+ },
+ "Ogg export needs the soundfile package, which this installation lacks.": {
+  "plural": null,
+  "where": [
+   "euterpes/dsp/ogg.py:20"
   ]
  },
  "On one line that slides past a cursor that stays put": {
@@ -4059,7 +4077,7 @@
  "One note falls outside {instrument}'s range. Click it to see it.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:533",
+   "euterpes/mobile_editing.py:580",
    "euterpes/ui/instruments_dialog.py:240"
   ]
  },
@@ -4154,7 +4172,7 @@
  "Open or stop the import of {name} first: it is in the bottom bar.": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:139"
+   "euterpes/ui/imports.py:161"
   ]
  },
  "Open Practice, choose your part and press Start practicing.": {
@@ -4220,7 +4238,7 @@
  "Open {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:282"
+   "euterpes/ui/imports.py:294"
   ]
  },
  "Open ⋮ at the top of Write and tap Save. A new score asks for its title.": {
@@ -4238,7 +4256,7 @@
  "Opening the file here again will not bring these back: the copy of the score kept inside exported files is turned off in Options.": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_checks.py:40"
+   "euterpes/ui/export_checks.py:42"
   ]
  },
  "Opening {name}… a big piece takes a moment.": {
@@ -4306,7 +4324,7 @@
  "Other programs see the music only as it is drawn. Reading it back as notes needs a recognition program, which can make mistakes.": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_checks.py:44"
+   "euterpes/ui/export_checks.py:46"
   ]
  },
  "Otherwise the file stays where it is, and is read from there when it is needed.": {
@@ -4504,7 +4522,7 @@
  "Piece {number}": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:332"
+   "euterpes/ui/imports.py:344"
   ]
  },
  "Pinch the score with two fingers, or use Smaller and Larger on the View tab.": {
@@ -4824,14 +4842,14 @@
  "Reading printed music and recordings is experimental: check the result.": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:223"
+   "euterpes/ui/imports.py:235"
   ]
  },
  "Reading the music on {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:209",
-   "euterpes/ui/imports.py:151"
+   "euterpes/ui/imports.py:221",
+   "euterpes/ui/imports.py:173"
   ]
  },
  "Record": {
@@ -4861,7 +4879,7 @@
  "Recorded and rounded to {grid}: edit the text to tidy the rhythm, or record again from File > Record from keyboard or microphone.": {
   "plural": null,
   "where": [
-   "euterpes/ui/recording_controller.py:167"
+   "euterpes/ui/recording_controller.py:169"
   ]
  },
  "Recorded runs": {
@@ -4874,19 +4892,19 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:162",
-   "euterpes/ui/recording_controller.py:166"
+   "euterpes/ui/recording_controller.py:168"
   ]
  },
  "Recording stopped at {minutes} minutes.": {
   "plural": null,
   "where": [
-   "euterpes/ui/recording_controller.py:172"
+   "euterpes/ui/recording_controller.py:174"
   ]
  },
  "Recording: bar {bar}, beat {beat}.": {
   "plural": null,
   "where": [
-   "euterpes/ui/recording_controller.py:145"
+   "euterpes/ui/recording_controller.py:147"
   ]
  },
  "Recordings…": {
@@ -4895,10 +4913,10 @@
    "euterpes/ui/practice_panel.py:191"
   ]
  },
- "Recording… play when the count-in ends, then press Stop.": {
+ "Recording… play when the count-in ends, then press Stop and make the score.": {
   "plural": null,
   "where": [
-   "euterpes/ui/recording_controller.py:100"
+   "euterpes/ui/recording_controller.py:101"
   ]
  },
  "Redo (Ctrl+Y)": {
@@ -5001,7 +5019,7 @@
  "Rendering {name}: this can take a few seconds…": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:214"
+   "euterpes/ui/export_controller.py:233"
   ]
  },
  "Repeat bars": {
@@ -5151,7 +5169,7 @@
  "Save a copy as LilyPond": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:39"
+   "euterpes/ui/export_controller.py:43"
   ]
  },
  "Save as PDF, a picture, MIDI, MusicXML, audio or LilyPond": {
@@ -5217,7 +5235,7 @@
  "Saved {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:249",
+   "euterpes/ui/export_controller.py:268",
    "euterpes/ui/instrument_controller.py:183",
    "euterpes/ui/lilypond_controller.py:218",
    "euterpes/ui/replay.py:643"
@@ -5274,7 +5292,7 @@
  "See why": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:289"
+   "euterpes/ui/imports.py:301"
   ]
  },
  "Segno": {
@@ -5717,7 +5735,7 @@
  "Staff {number}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:425",
+   "euterpes/mobile_editing.py:472",
    "euterpes/ui/instruments_dialog.py:42"
   ]
  },
@@ -5787,7 +5805,7 @@
  "Still rendering the last export: please wait.": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_controller.py:211"
+   "euterpes/ui/export_controller.py:230"
   ]
  },
  "Stop": {
@@ -6064,21 +6082,21 @@
  "That staff cannot move: it is written in several places.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:498",
+   "euterpes/mobile_editing.py:545",
    "euterpes/ui/instrument_controller.py:145"
   ]
  },
  "That staff could not be found in the text.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:488",
+   "euterpes/mobile_editing.py:535",
    "euterpes/ui/instrument_controller.py:127"
   ]
  },
  "That staff's instrument cannot be changed safely in this text.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:477",
+   "euterpes/mobile_editing.py:524",
    "euterpes/ui/instrument_controller.py:137"
   ]
  },
@@ -6310,7 +6328,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_controller.py:232",
-   "euterpes/ui/recording_controller.py:122",
+   "euterpes/ui/recording_controller.py:124",
    "euterpes/ui/sound_controller.py:124"
   ]
  },
@@ -6341,13 +6359,13 @@
  "The music has been read: add it to the library": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:283"
+   "euterpes/ui/imports.py:295"
   ]
  },
  "The music has been read: open it as a new score": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:285"
+   "euterpes/ui/imports.py:297"
   ]
  },
  "The music is the text on the left. Pause a moment after typing; the score follows.": {
@@ -6534,7 +6552,7 @@
  "The score keeps its last staff.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:508",
+   "euterpes/mobile_editing.py:555",
    "euterpes/ui/instrument_controller.py:121"
   ]
  },
@@ -6595,7 +6613,7 @@
  "The staff now plays the {name}.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:479",
+   "euterpes/mobile_editing.py:526",
    "euterpes/ui/instrument_controller.py:138"
   ]
  },
@@ -6807,7 +6825,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_controller.py:221",
-   "euterpes/ui/recording_controller.py:117",
+   "euterpes/ui/recording_controller.py:119",
    "euterpes/ui/sound_controller.py:147"
   ]
  },
@@ -6906,13 +6924,13 @@
  "This copy of Euterpes lacks the files it reads printed music with. Install Euterpes again to import scans and pictures.": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:351"
+   "euterpes/ui/imports.py:363"
   ]
  },
  "This file holds {count} piece of music. Which one?": {
   "plural": "This file holds {count} pieces of music. Which one?",
   "where": [
-   "euterpes/ui/imports.py:336"
+   "euterpes/ui/imports.py:348"
   ]
  },
  "This mark is written somewhere the staff cannot change": {
@@ -7107,7 +7125,7 @@
  "Took the staff out.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:509",
+   "euterpes/mobile_editing.py:556",
    "euterpes/ui/instrument_controller.py:121"
   ]
  },
@@ -7773,7 +7791,7 @@
  "{count} note falls outside {instrument}'s range. Click one to see it.": {
   "plural": "{count} notes fall outside {instrument}'s range. Click one to see it.",
   "where": [
-   "euterpes/mobile_editing.py:537",
+   "euterpes/mobile_editing.py:584",
    "euterpes/ui/instruments_dialog.py:242"
   ]
  },
@@ -7810,7 +7828,7 @@
  "{format} cannot hold everything in this score. It loses:": {
   "plural": null,
   "where": [
-   "euterpes/ui/export_checks.py:59"
+   "euterpes/ui/export_checks.py:61"
   ]
  },
  "{found} of {expected} notes · on time {on_time} %": {
@@ -7852,7 +7870,7 @@
  "{name} could not be read": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:289"
+   "euterpes/ui/imports.py:301"
   ]
  },
  "{name} hit an error it does not know how to handle.": {
@@ -7888,7 +7906,7 @@
  "{name} is still being read. Stop it and quit?": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:166"
+   "euterpes/ui/imports.py:188"
   ]
  },
  "{name} keeps a small library of pieces to try: the LilyPond source, MIDI, audio and engraved PDF of each, kept together, one folder per piece.": {
@@ -7948,7 +7966,7 @@
  "{pitch} in bar {bar}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:550",
+   "euterpes/mobile_editing.py:597",
    "euterpes/ui/instruments_dialog.py:251"
   ]
  },
