@@ -52,7 +52,17 @@ if ($selfTest.ExitCode -ne 0) { throw "packaged self-test failed ($($selfTest.Ex
 if ($LASTEXITCODE -ne 0) { throw "packaged command line failed ($LASTEXITCODE)" }
 
 if (-not $SkipZip) {
-    Compress-Archive -Path "dist\Euterpes" -DestinationPath "dist\Euterpes-Portable.zip" -Force
+    # A virus scanner may still be reading the files just made: wait, and try again.
+    for ($try = 1; ; $try++) {
+        try {
+            Compress-Archive -Path "dist\Euterpes" -DestinationPath "dist\Euterpes-Portable.zip" -Force
+            break
+        } catch {
+            if ($try -ge 3) { throw }
+            Write-Warning "the zip could not be made ($($_.Exception.Message)); trying again"
+            Start-Sleep -Seconds 30
+        }
+    }
 }
 
 if (-not $SkipInstaller) {

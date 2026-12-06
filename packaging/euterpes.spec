@@ -14,6 +14,11 @@ datas = [(str(root / "euterpes" / "resources"), "euterpes/resources")]
 datas += collect_data_files("homr")
 # RapidOCR, which reads the words of a page: its settings. Its models are in engines/homr.
 datas += collect_data_files("rapidocr", excludes=["models/*"])
+# RapidOCR runs its models with onnxruntime, as homr does. Its other engines are left out, and
+# PyTorch with them: where the build's environment has it for another tool, it would bring
+# 450 MB (PyTorch, transformers, tokenizers) the program never runs.
+OTHER_ENGINES = ("pytorch", "paddle", "openvino", "mnn", "tensorrt")
+OTHER_ENGINE_MODULES = tuple(f"rapidocr.inference_engine.{name}" for name in OTHER_ENGINES)
 
 a = Analysis(
     [str(root / "packaging" / "launcher.py"), str(root / "packaging" / "cli_launcher.py")],
@@ -27,7 +32,9 @@ a = Analysis(
         "miniaudio",
         "euterpes.omr_worker",
         *collect_submodules("homr"),
-        *collect_submodules("rapidocr"),
+        *collect_submodules(
+            "rapidocr", filter=lambda name: not name.startswith(OTHER_ENGINE_MODULES)
+        ),
     ],
     hookspath=[],
     runtime_hooks=[],
@@ -36,6 +43,9 @@ a = Analysis(
         "PySide6.QtWebEngineCore",
         "PySide6.QtQml",
         "PySide6.QtQuick",
+        *OTHER_ENGINE_MODULES,
+        "torch",
+        "transformers",
     ],
     cipher=block_cipher,
     noarchive=False,
