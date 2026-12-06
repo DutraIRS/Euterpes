@@ -500,4 +500,30 @@
     <string name="help_docs">Documentation</string>
     <string name="help_report">Signaler un problème…</string>
     <string name="group_help">Aide</string>
+
+    <!-- Record into notation, as the desktop's Record window -->
+    <string name="record_title">Enregistrer en notation</string>
+    <string name="record_tempo">Tempo (noires par minute)</string>
+    <string name="time_signature">Chiffrage de mesure</string>
+    <string name="round_rhythm">Quantifier le rythme à</string>
+    <string name="grid_quavers">Croches (1/8)</string>
+    <string name="grid_semiquavers">Doubles croches (1/16)</string>
+    <string name="grid_demisemiquavers">Triples croches (1/32)</string>
+    <string name="grid_quavers_inline">croches (1/8)</string>
+    <string name="grid_semiquavers_inline">doubles croches (1/16)</string>
+    <string name="grid_demisemiquavers_inline">triples croches (1/32)</string>
+    <string name="record_choose">Choisissez comment jouer, puis appuyez sur Démarrer.</string>
+    <string name="record_going">Enregistrement… jouez quand le décompte se termine, puis appuyez sur Arrêter.</string>
+    <string name="record_counting">Décompte… préparez-vous.</string>
+    <string name="record_at">Enregistrement : mesure %1$d, temps %2$d.</string>
+    <string name="record_nothing">Rien n’a été joué. Appuyez sur Démarrer pour recommencer.</string>
+    <string name="record_stop">Arrêter et créer la partition</string>
+    <string name="record_privacy">Le microphone est analysé pendant votre jeu et jamais enregistré. Les notes restent en mémoire jusqu’à la sauvegarde de la partition.</string>
+    <string name="recording_name">Enregistrement</string>
+    <string name="record_done">Enregistré et arrondi aux %1$s : modifiez le texte pour nettoyer le rythme.</string>
+    <plurals name="record_limit">
+        <item quantity="one">Enregistrement arrêté à %1$d minute.</item>
+        <item quantity="many">Enregistrement arrêté à %1$d minutes.</item>
+        <item quantity="other">Enregistrement arrêté à %1$d minutes.</item>
+    </plurals>
 </resources>

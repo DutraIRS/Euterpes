@@ -171,6 +171,10 @@ private fun FileMenu(state: AppState) {
                 open = false
                 state.importScore()
             }
+            MenuLine("record", R.string.record) {
+                open = false
+                state.recordScore()
+            }
             MenuLine("export", R.string.export) { exports = true }
         }
     }

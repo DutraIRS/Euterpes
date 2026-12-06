@@ -17,6 +17,7 @@ from euterpes.core.tuning import TuningLog
 from euterpes.services.app_practice import Session
 
 if TYPE_CHECKING:
+    from euterpes.mobile_recording import Recording
     from euterpes.mobile_score import ScoreLook, Sheets, _Open
 
 
@@ -40,6 +41,7 @@ class MobileState:
     journey: quest.Journey = field(default_factory=quest.Journey)
     look: ScoreLook = field(default_factory=_default_look)
     replay: tuple[Take, Score, tuple[Layout, Sheets], Timeline] | None = None
+    recording: Recording | None = None
 
 
 _state_getter: Callable[[], MobileState] | None = None

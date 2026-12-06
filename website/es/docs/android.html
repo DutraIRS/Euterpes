@@ -88,6 +88,18 @@ glifos musicales como contornos y las imágenes dentro, así que no necesita nin
 sintetizador aditivo del escritorio, llevado a Kotlin en <code>Rendering.kt</code>), MP3 (el mismo
 sonido, a 192 kbit/s, mediante LAME: <code>lameenc</code>, que el índice de paquetes de Chaquopy ha compilado para
 Android), MusicXML y una copia del texto LilyPond.</li>
+<li><strong>Grabar</strong>, como el del escritorio: toca una pieza y Euterpes la escribe como una partitura
+nueva, aún sin guardar. Elige con qué tocar (las teclas en pantalla, un teclado MIDI o el
+micrófono, que oye una nota cada vez), el tempo en negras por minuto, la indicación de compás,
+el valor de nota al que redondear el ritmo y si el metrónomo marca el tiempo, con hasta cuatro
+compases de cuenta previa; pulsa <em>Iniciar</em>, toca después de la cuenta previa y luego <em>Detener y
+crear la partitura</em>. Las notas se escriben como en el escritorio, con su propia grabadora y su
+propia transcripción (<code>euterpes/mobile_recording.py</code>): acordes, las dos manos en dos
+pentagramas, ligaduras entre compases, silencios y la armadura inferida de las notas. El piano
+de la ventana se puede tocar sea cual sea la entrada, con dos octavas en un teléfono. Cada nota
+se mide contra los clics tal como los tocó el altavoz, menos el retardo de entrada que mide
+<em>Calibrar</em> en Práctica. El micrófono se analiza y nunca se graba, las notas quedan en memoria
+hasta que se guarda la partitura y una toma se detiene a los veinte minutos.</li>
 <li><strong>Biblioteca</strong>, como la del escritorio: un cuadro de búsqueda (título, compositor, número o
 carpeta), el árbol de carpetas, los detalles de la pieza elegida con <em>Abrir esta pieza</em>
 y sus páginas (hasta doce, tomadas de su PDF o dibujadas por el núcleo si no tiene). Una
@@ -174,11 +186,10 @@ la pantalla. Reproducir, detener, dónde está la música, el Afinador, el Metr�
 el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca coloca los detalles
 debajo del árbol; los controles del Metrónomo pasan a varias líneas y las tarjetas del Afinador se desplazan.</li>
 </ul>
-<p>Todavía no en Android: grabar notas en la partitura desde las teclas o un teclado MIDI (<em>Grabar</em>
-aparece, pero aún no se puede usar); en Práctica, elegir compases de bucle en la partitura y
-exportar una grabación como vídeo; los soundfonts del escritorio (la reproducción usa el
-sintetizador General MIDI de Android y el tono del afinador es el sencillo), importar en la
-página Escribir y desde escaneos y grabaciones, y un diseño horizontal para un teléfono girado.
+<p>Todavía no en Android: en Práctica, elegir compases de bucle en la partitura y exportar una
+grabación como vídeo; los soundfonts del escritorio (la reproducción usa el sintetizador General
+MIDI de Android y el tono del afinador es el sencillo), importar desde escaneos y grabaciones, y
+un diseño horizontal para un teléfono girado.
 La sombra de una nota bajo el puntero y sus líneas adicionales, que el escritorio muestra al
 pasar el ratón, no tienen sentido en una pantalla táctil.</p>
 <h2 id="compilacion">Compilación</h2>
@@ -268,6 +279,10 @@ devuelve el diseño de teléfono mientras la aplicación se ejecuta).</li>
 <td><code>PracticePage.kt</code>, <code>Practice.kt</code>, <code>Piano.kt</code>, <code>MidiKeys.kt</code>; <code>euterpes/services/app_practice.py</code></td>
 </tr>
 <tr>
+<td>Grabar</td>
+<td><code>Recorder.kt</code>, <code>RecordDialog.kt</code>; <code>euterpes/mobile_recording.py</code></td>
+</tr>
+<tr>
 <td>Herramientas</td>
 <td><code>MetronomePage.kt</code>, <code>BeatViews.kt</code>; <code>TunerPage.kt</code>, <code>TunerDial.kt</code>, <code>TunerChart.kt</code></td>
 </tr>
@@ -305,7 +320,7 @@ devuelve el diseño de teléfono mientras la aplicación se ejecuta).</li>
 </tr>
 <tr>
 <td>Pruebas de la fachada</td>
-<td><code>tests/test_mobile.py</code></td>
+<td><code>tests/test_mobile*.py</code></td>
 </tr>
 </tbody>
 </table></div>

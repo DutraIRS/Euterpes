@@ -43,6 +43,12 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: the Write tab's *Selection* section, as the desktop's keys: select all notes, and
   move the chosen ones up or down a step or an octave. *Options ▸ General* opens the
   documentation and a problem report, as the desktop's Help menu.
+- Android: *Record*, as on the desktop. Play on the screen's keys, a MIDI keyboard or the
+  microphone, with the tempo, time signature, rounding, metronome and count-in chosen, and the
+  notes come out as a new score, not saved yet, written as the desktop writes them: chords,
+  both hands on two staves, ties, rests and the key. A note is timed against the clicks as the
+  speaker played them, less the input delay *Calibrate* measures. *Record* used to be shown
+  but did nothing.
 
 ### Changed
 

@@ -500,4 +500,30 @@
     <string name="help_docs">Documentación</string>
     <string name="help_report">Informar de un problema…</string>
     <string name="group_help">Ayuda</string>
+
+    <!-- Record into notation, as the desktop's Record window -->
+    <string name="record_title">Grabar en notación</string>
+    <string name="record_tempo">Tempo (negras por minuto)</string>
+    <string name="time_signature">Indicación de compás</string>
+    <string name="round_rhythm">Redondear el ritmo a</string>
+    <string name="grid_quavers">Corcheas (1/8)</string>
+    <string name="grid_semiquavers">Semicorcheas (1/16)</string>
+    <string name="grid_demisemiquavers">Fusas (1/32)</string>
+    <string name="grid_quavers_inline">corcheas (1/8)</string>
+    <string name="grid_semiquavers_inline">semicorcheas (1/16)</string>
+    <string name="grid_demisemiquavers_inline">fusas (1/32)</string>
+    <string name="record_choose">Elige cómo tocar y pulsa Iniciar.</string>
+    <string name="record_going">Grabando… toca cuando acabe la cuenta previa, y después pulsa Detener.</string>
+    <string name="record_counting">Cuenta previa… prepárate.</string>
+    <string name="record_at">Grabando: compás %1$d, tiempo %2$d.</string>
+    <string name="record_nothing">No se tocó nada. Pulsa Iniciar para intentarlo de nuevo.</string>
+    <string name="record_stop">Detener y crear la partitura</string>
+    <string name="record_privacy">El micrófono se analiza mientras tocas y nunca se graba. Las notas se guardan en memoria hasta que guardes la partitura.</string>
+    <string name="recording_name">Grabación</string>
+    <string name="record_done">Grabado y redondeado a %1$s: edita el texto para arreglar el ritmo.</string>
+    <plurals name="record_limit">
+        <item quantity="one">La grabación paró en %1$d minuto.</item>
+        <item quantity="many">La grabación paró en %1$d minutos.</item>
+        <item quantity="other">La grabación paró en %1$d minutos.</item>
+    </plurals>
 </resources>

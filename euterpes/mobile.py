@@ -277,6 +277,21 @@ from euterpes.mobile_quest import (
 from euterpes.mobile_quest import (
     quest_do as quest_do,
 )
+from euterpes.mobile_recording import (
+    Recording as Recording,
+)
+from euterpes.mobile_recording import (
+    record_cancel as record_cancel,
+)
+from euterpes.mobile_recording import (
+    record_start as record_start,
+)
+from euterpes.mobile_recording import (
+    record_stop as record_stop,
+)
+from euterpes.mobile_recording import (
+    record_tick as record_tick,
+)
 from euterpes.mobile_runtime import MobileState as _MobileState
 from euterpes.mobile_runtime import bind_state
 from euterpes.mobile_score import (

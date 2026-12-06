@@ -84,6 +84,18 @@ musicais em contorno e imagens incorporadas, sem depender de fonte); MIDI, WAV (
 do desktop, levado ao Kotlin em <code>Rendering.kt</code>), MP3 (o mesmo som a 192 kbit/s pelo LAME:
 <code>lameenc</code>, cuja versão o índice de pacotes do Chaquopy compilou para Android), MusicXML e cópia do
 texto LilyPond.</li>
+<li><strong>Gravar</strong>, como no desktop: toque uma peça e o Euterpes a escreve como uma nova partitura, ainda
+não salva. Escolha com o que tocar (as teclas na tela, um teclado MIDI ou o microfone, que ouve uma
+nota de cada vez), o andamento em semínimas por minuto, a fórmula de compasso, o valor de nota para
+arredondar o ritmo e se o metrônomo deve marcar, com até quatro compassos de contagem; pressione
+<em>Iniciar</em>, toque após a contagem e depois <em>Parar e montar a partitura</em>. As notas são escritas como
+o desktop as escreve, pelo próprio gravador e pela própria notação dele
+(<code>euterpes/mobile_recording.py</code>): acordes, as duas mãos em duas pautas, ligaduras nas divisões de
+compasso, pausas e a armadura deduzida das notas. O piano da janela pode ser tocado qualquer que
+seja a entrada, com duas oitavas no telefone. Cada nota é medida pelos cliques tal como o
+alto-falante os tocou, menos o atraso da entrada que <em>Calibrar</em> mede na Prática. O microfone é
+analisado e nunca gravado, as notas ficam na memória até a partitura ser salva, e uma tomada para
+depois de vinte minutos.</li>
 <li><strong>Biblioteca</strong>, como no desktop: campo de busca (título, compositor, número ou pasta), árvore de
 pastas, detalhes da peça escolhida com <em>Abrir esta peça</em> e suas páginas (até doze, obtidas do
 PDF ou geradas pelo núcleo na ausência dele). Um toque longo cria, renomeia, move (<em>Mover para…</em>,
@@ -164,11 +176,10 @@ Metrônomo, andamento (seu menu contém a chave do metrônomo), microfone e som 
 Biblioteca põe os detalhes sob a árvore; os controles do Metrônomo quebram linha, e os cartões do
 Afinador rolam.</li>
 </ul>
-<p>Ainda não estão no Android: gravar notas na partitura pelas teclas ou por um teclado MIDI (<em>Gravar</em>
-aparece, mas ainda não pode ser usado); na Prática, escolher compassos de repetição na partitura e
-exportar uma gravação em vídeo; os soundfonts do desktop (a reprodução usa o sintetizador General
-MIDI do Android, e o tom do afinador é o padrão), importar pela página Escrever e importar
-digitalizações e gravações, e layout paisagem para telefone deitado. A sombra da nota sob o
+<p>Ainda não estão no Android: na Prática, escolher compassos de repetição na partitura e exportar
+uma gravação em vídeo; os soundfonts do desktop (a reprodução usa o sintetizador General MIDI do
+Android, e o tom do afinador é o padrão), importar digitalizações e gravações, e layout paisagem
+para telefone deitado. A sombra da nota sob o
 ponteiro e suas linhas suplementares, que o desktop mostra quando o mouse passa, não têm lugar
 numa tela de toque.</p>
 <h2 id="compilar">Compilar</h2>
@@ -258,6 +269,10 @@ volta ao layout de telefone enquanto o aplicativo roda).</li>
 <td><code>PracticePage.kt</code>, <code>Practice.kt</code>, <code>Piano.kt</code>, <code>MidiKeys.kt</code>; <code>euterpes/services/app_practice.py</code></td>
 </tr>
 <tr>
+<td>Gravar</td>
+<td><code>Recorder.kt</code>, <code>RecordDialog.kt</code>; <code>euterpes/mobile_recording.py</code></td>
+</tr>
+<tr>
 <td>Ferramentas</td>
 <td><code>MetronomePage.kt</code>, <code>BeatViews.kt</code>; <code>TunerPage.kt</code>, <code>TunerDial.kt</code>, <code>TunerChart.kt</code></td>
 </tr>
@@ -295,7 +310,7 @@ volta ao layout de telefone enquanto o aplicativo roda).</li>
 </tr>
 <tr>
 <td>Testes da fachada</td>
-<td><code>tests/test_mobile.py</code></td>
+<td><code>tests/test_mobile*.py</code></td>
 </tr>
 </tbody>
 </table></div>

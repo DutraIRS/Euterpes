@@ -501,4 +501,31 @@
     <string name="help_docs">Documentation</string>
     <string name="help_report">Report a problem…</string>
     <string name="group_help">Help</string>
+
+    <!-- Record into notation, as the desktop's Record window -->
+    <string name="record_title">Record into notation</string>
+    <string name="record_tempo">Tempo (crotchets a minute)</string>
+    <string name="time_signature">Time signature</string>
+    <string name="round_rhythm">Round rhythm to</string>
+    <string name="grid_quavers">Quavers (1/8)</string>
+    <string name="grid_semiquavers">Semiquavers (1/16)</string>
+    <string name="grid_demisemiquavers">Demisemiquavers (1/32)</string>
+    <!-- The same, inside record_done: "rounded to semiquavers (1/16)" -->
+    <string name="grid_quavers_inline">quavers (1/8)</string>
+    <string name="grid_semiquavers_inline">semiquavers (1/16)</string>
+    <string name="grid_demisemiquavers_inline">demisemiquavers (1/32)</string>
+    <string name="record_choose">Choose how to play, then press Start.</string>
+    <string name="record_going">Recording… play when the count-in ends, then press Stop.</string>
+    <string name="record_counting">Count-in… get ready.</string>
+    <string name="record_at">Recording: bar %1$d, beat %2$d.</string>
+    <string name="record_nothing">Nothing was played. Press Start to try again.</string>
+    <string name="record_stop">Stop and make the score</string>
+    <string name="record_privacy">The microphone is analysed as you play and never recorded. Notes are kept in memory until you save the score.</string>
+    <!-- The title of the score a recording makes -->
+    <string name="recording_name">Recording</string>
+    <string name="record_done">Recorded and rounded to %1$s: edit the text to tidy the rhythm.</string>
+    <plurals name="record_limit">
+        <item quantity="one">Recording stopped at %1$d minute.</item>
+        <item quantity="other">Recording stopped at %1$d minutes.</item>
+    </plurals>
 </resources>

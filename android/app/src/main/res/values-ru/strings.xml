@@ -502,4 +502,32 @@
     <string name="help_docs">Документация</string>
     <string name="help_report">Сообщить о проблеме…</string>
     <string name="group_help">Справка</string>
+
+    <!-- Record into notation, as the desktop's Record window -->
+    <string name="record_title">Записывать в нотацию</string>
+    <string name="record_tempo">Темп (четвертей в минуту)</string>
+    <string name="time_signature">Размер</string>
+    <string name="round_rhythm">Округлять ритм до</string>
+    <string name="grid_quavers">Восьмые (1/8)</string>
+    <string name="grid_semiquavers">Шестнадцатые (1/16)</string>
+    <string name="grid_demisemiquavers">Тридцать вторые (1/32)</string>
+    <!-- After "округлено до": the genitive -->
+    <string name="grid_quavers_inline">восьмых (1/8)</string>
+    <string name="grid_semiquavers_inline">шестнадцатых (1/16)</string>
+    <string name="grid_demisemiquavers_inline">тридцать вторых (1/32)</string>
+    <string name="record_choose">Выберите, как играть, и нажмите «Начать».</string>
+    <string name="record_going">Запись… играйте после отсчёта, затем нажмите «Остановить».</string>
+    <string name="record_counting">Отсчёт… приготовьтесь.</string>
+    <string name="record_at">Запись: такт %1$d, доля %2$d.</string>
+    <string name="record_nothing">Ничего не сыграно. Нажмите «Начать», чтобы попробовать снова.</string>
+    <string name="record_stop">Остановить и собрать партитуру</string>
+    <string name="record_privacy">Микрофон анализируется во время игры и никогда не записывается. Ноты хранятся в памяти, пока вы не сохраните партитуру.</string>
+    <string name="recording_name">Запись</string>
+    <string name="record_done">Записано и округлено до %1$s: поправьте ритм в тексте.</string>
+    <plurals name="record_limit">
+        <item quantity="one">Запись остановлена на %1$d минуте.</item>
+        <item quantity="few">Запись остановлена на %1$d минутах.</item>
+        <item quantity="many">Запись остановлена на %1$d минутах.</item>
+        <item quantity="other">Запись остановлена на %1$d минуты.</item>
+    </plurals>
 </resources>

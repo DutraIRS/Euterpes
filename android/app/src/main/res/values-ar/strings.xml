@@ -504,4 +504,33 @@
     <string name="help_docs">الوثائق</string>
     <string name="help_report">أبلِغ عن مشكلة…</string>
     <string name="group_help">المساعدة</string>
+
+    <!-- Record into notation, as the desktop's Record window -->
+    <string name="record_title">التسجيل في التدوين النوتي</string>
+    <string name="record_tempo">السرعة (ربعيات في الدقيقة)</string>
+    <string name="time_signature">الميزان</string>
+    <string name="round_rhythm">تقريب الإيقاع إلى</string>
+    <string name="grid_quavers">نوتات الثُمن (1/8)</string>
+    <string name="grid_semiquavers">نوتات سادسة عشرة (1/16)</string>
+    <string name="grid_demisemiquavers">نوتات الثانية والثلاثين (1/32)</string>
+    <string name="grid_quavers_inline">نوتات الثُمن (1/8)</string>
+    <string name="grid_semiquavers_inline">نوتات سادسة عشرة (1/16)</string>
+    <string name="grid_demisemiquavers_inline">نوتات الثانية والثلاثين (1/32)</string>
+    <string name="record_choose">اختر كيفية العزف ثم اضغط «ابدأ».</string>
+    <string name="record_going">جارٍ التسجيل… اعزف بعد انتهاء العدّ التمهيدي، ثم اضغط «توقف».</string>
+    <string name="record_counting">عدّ تمهيدي… استعد.</string>
+    <string name="record_at">جارٍ التسجيل: المازورة %1$d، النبضة %2$d.</string>
+    <string name="record_nothing">لم يُعزف شيء. اضغط «ابدأ» للمحاولة من جديد.</string>
+    <string name="record_stop">توقف وأنشئ المدونة</string>
+    <string name="record_privacy">يُحلَّل صوت الميكروفون أثناء العزف ولا يُسجَّل أبدًا. تبقى النوتات في الذاكرة حتى تحفظ المدونة.</string>
+    <string name="recording_name">التسجيل</string>
+    <string name="record_done">سُجّل وقُرّب إلى %1$s: حرّر النص لضبط الإيقاع.</string>
+    <plurals name="record_limit">
+        <item quantity="zero">توقف التسجيل عند %1$d دقيقة.</item>
+        <item quantity="one">توقف التسجيل عند %1$d دقيقة.</item>
+        <item quantity="two">توقف التسجيل عند %1$d دقيقتين.</item>
+        <item quantity="few">توقف التسجيل عند %1$d دقائق.</item>
+        <item quantity="many">توقف التسجيل عند %1$d دقيقة.</item>
+        <item quantity="other">توقف التسجيل عند %1$d دقيقة.</item>
+    </plurals>
 </resources>

@@ -80,6 +80,17 @@ carries the music glyphs as outlines and the pictures inside it, so it needs no 
 desktop's additive synthesiser, carried into Kotlin in <code>Rendering.kt</code>), MP3 (the same sound,
 at 192 kbit/s, through LAME: <code>lameenc</code>, which Chaquopy's package index has built for Android),
 MusicXML and a copy of the LilyPond text.</li>
+<li><strong>Record</strong>, as the desktop's: play a piece and Euterpes writes it down as a new score, not
+saved yet. Choose what to play with (the on-screen keys, a MIDI keyboard or the microphone,
+which hears one note at a time), the tempo in crotchets a minute, the time signature, the
+note value to round the rhythm to, and whether the metronome clicks, with up to four bars of
+count-in; press <em>Start</em>, play after the count-in, then <em>Stop and make the score</em>. The notes
+are written as the desktop writes them, by its own recorder and notation
+(<code>euterpes/mobile_recording.py</code>): chords, both hands on two staves, ties over bar lines,
+rests, and the key guessed. The window's piano can be played whatever the input, two octaves
+on a phone. A note is timed against the clicks as the speaker played them, less the input delay
+that <em>Calibrate</em> measures in Practice. The microphone is analysed and never recorded, the
+notes stay in memory until the score is saved, and a take stops after twenty minutes.</li>
 <li><strong>Library</strong>, as the desktop's: a search box (title, composer, number or folder), the folder
 tree, the chosen piece's details with <em>Open this piece</em>, and its pages (up to twelve, from its
 PDF, or engraved by the core without one). A long press makes, renames, moves (<em>Move to…</em>, in
@@ -164,13 +175,11 @@ the screen. Play, stop, where the music is, the Tuner, the Metronome, the tempo 
 the metronome's switch), the microphone and sound stay in sight. The Library sets the details
 under the tree; the Metronome's controls wrap, and the Tuner's cards scroll.</li>
 </ul>
-<p>Not yet on Android: recording notes into the score from the keys or a MIDI keyboard (<em>Record</em>
-is shown but not yet usable); in Practice, choosing loop bars on the score and exporting a
-recording as video; the desktop's soundfonts (playback uses Android's General MIDI
-synthesiser, and the tuner's tone is the plain one), import on the Write page and of scans and
-recordings, and a phone on its side laid out for landscape. A note's ghost under the pointer
-and its ledger lines, which the desktop shows as a mouse hovers, have no place on a touch
-screen.</p>
+<p>Not yet on Android: in Practice, choosing loop bars on the score and exporting a recording as
+video; the desktop's soundfonts (playback uses Android's General MIDI synthesiser, and the
+tuner's tone is the plain one), importing scans and recordings, and a phone on its side laid
+out for landscape. A note's ghost under the pointer and its ledger lines, which the desktop
+shows as a mouse hovers, have no place on a touch screen.</p>
 <h2 id="building">Building</h2>
 <p>The Gradle project lives in <code>android/</code>.</p>
 <ul>
@@ -262,6 +271,10 @@ back the phone's layout while the app runs).</li>
 <td><code>PracticePage.kt</code>, <code>Practice.kt</code>, <code>Piano.kt</code>, <code>MidiKeys.kt</code>; <code>euterpes/services/app_practice.py</code></td>
 </tr>
 <tr>
+<td>Record</td>
+<td><code>Recorder.kt</code>, <code>RecordDialog.kt</code>; <code>euterpes/mobile_recording.py</code></td>
+</tr>
+<tr>
 <td>Tools</td>
 <td><code>MetronomePage.kt</code>, <code>BeatViews.kt</code>; <code>TunerPage.kt</code>, <code>TunerDial.kt</code>, <code>TunerChart.kt</code></td>
 </tr>
@@ -299,7 +312,7 @@ back the phone's layout while the app runs).</li>
 </tr>
 <tr>
 <td>Facade tests</td>
-<td><code>tests/test_mobile.py</code></td>
+<td><code>tests/test_mobile*.py</code></td>
 </tr>
 </tbody>
 </table></div>

@@ -50,19 +50,33 @@ private fun keys(from: Int, to: Int, width: Float, height: Float): List<Pair<Int
     return white + black
 }
 
+/** What an on-screen piano plays: practice, or a recording. */
+interface PianoKeys {
+    /** The keys held now, lit on the keyboard. */
+    val held: Set<Int>
+
+    /** The keys of the notes waited for, lit in another colour. */
+    val hints: Set<Int>
+
+    fun press(pitch: Int)
+
+    fun release(pitch: Int)
+}
+
 /**
- * The on-screen piano of the Practice page, as the desktop's: it shows what is held and what to
- * play, and is played with the fingers, several at once, sliding from key to key. It reaches
- * the whole piano: a tablet shows five octaves of it at a time (C2 to C7 at first), a phone two
- * (from middle C), and the buttons at its ends move along it an octave at a time.
+ * The on-screen piano of the Practice page and the Record window, as the desktop's: it shows
+ * what is held and what to play, and is played with the fingers, several at once, sliding from
+ * key to key. It reaches the whole piano: a tablet shows five octaves of it at a time (C2 to C7
+ * at first), a phone two (from middle C), and the buttons at its ends move along it an octave at
+ * a time.
  */
 @Composable
-fun Piano(practice: PracticeRun, modifier: Modifier) {
+fun Piano(played: PianoKeys, modifier: Modifier) {
     val span = if (LocalCompact.current) PHONE_SPAN else TABLET_SPAN
     var first by remember(span) { mutableIntStateOf(if (span == PHONE_SPAN) 60 else 36) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         ToolButton("back", stringResource(R.string.octave_lower), { first = lower(first) })
-        Keys(practice, first, first + span, Modifier.weight(1f).fillMaxHeight())
+        Keys(played, first, first + span, Modifier.weight(1f).fillMaxHeight())
         ToolButton("forward", stringResource(R.string.octave_higher), { first = higher(first, span) })
     }
 }
@@ -74,10 +88,10 @@ internal fun lower(first: Int): Int = (first - 12).coerceAtLeast(LOWEST)
 internal fun higher(first: Int, span: Int): Int = (first + 12).coerceAtMost(HIGHEST - span)
 
 @Composable
-private fun Keys(practice: PracticeRun, from: Int, to: Int, modifier: Modifier) {
+private fun Keys(played: PianoKeys, from: Int, to: Int, modifier: Modifier) {
     val palette = colours
     Canvas(
-        modifier.pointerInput(from, to) {
+        modifier.pointerInput(played, from, to) {
             val down = HashMap<PointerId, Int>()
             fun at(point: Offset): Int? =
                 keys(from, to, size.width.toFloat(), size.height.toFloat())
@@ -87,7 +101,7 @@ private fun Keys(practice: PracticeRun, from: Int, to: Int, modifier: Modifier) 
                     awaitFirstDown(requireUnconsumed = false).let { first ->
                         at(first.position)?.let {
                             down[first.id] = it
-                            practice.press(it)
+                            played.press(it)
                         }
                         first.consume()
                     }
@@ -99,11 +113,11 @@ private fun Keys(practice: PracticeRun, from: Int, to: Int, modifier: Modifier) 
                             if (now != before) {
                                 if (before != null) {
                                     down.remove(change.id)
-                                    if (before !in down.values) practice.release(before)
+                                    if (before !in down.values) played.release(before)
                                 }
                                 if (now != null) {
                                     down[change.id] = now
-                                    practice.press(now)
+                                    played.press(now)
                                 }
                             }
                             change.consume()
@@ -112,13 +126,13 @@ private fun Keys(practice: PracticeRun, from: Int, to: Int, modifier: Modifier) 
                     }
                 }
             } finally { // the keyboard goes: let every key up
-                down.values.toList().forEach(practice::release)
+                down.values.toList().forEach(played::release)
                 down.clear()
             }
         },
     ) {
-        val held = practice.held
-        val hints = practice.hints
+        val held = played.held
+        val hints = played.hints
         val label = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = android.graphics.Paint.Align.CENTER
             color = 0xFF77777C.toInt()

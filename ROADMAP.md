@@ -234,17 +234,22 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [ ] **Android, polished and level with the desktop.** The desktop's features were listed
   against the app's; what a player or a writer would miss is brought over, and the app made
   lighter on the phone.
-  - [ ] Record notes into the score from the keys or a MIDI keyboard, as the desktop's *Record*.
   - [ ] Measured on a phone: opening, scrolling and playing a large score stay smooth.
-  - [ ] Tried on a device: the Instruments, Titles and Transpose windows, Loop (its shading and
-    its jump back at the end of the bars), Solo, a tap to start from, the Selection keys, Help,
-    and Open with and Share from a file manager. They are built and their core is tested, but
-    no one has used them on a screen yet.
-  - [x] The Transpose window's keys take ♭ and ♯ and the chosen names, as the desktop's.
+  - [ ] Tried on a device: Record (with the screen's keys, a MIDI keyboard and the microphone),
+    the Instruments, Titles and Transpose windows, Loop (its shading and its jump back at the
+    end of the bars), Solo, a tap to start from, the Selection keys, Help, and Open with and
+    Share from a file manager. They are built and their core is tested, but no one has used
+    them on a screen yet.
   - [ ] Still to bring over, from the comparison with the desktop: Undo for annotations, the
     emoji and tempo pickers, a choice among the pieces of a file with several, a text pane
     that can be resized, the link colour, the text and the score following each other's
     cursor, the list of problems, and opening and saving a `.ly` file in place.
+  - [x] Record, as the desktop's: the screen's keys, a MIDI keyboard or the microphone,
+    written down by the desktop's recorder and notation (`euterpes/mobile_recording.py`) as a
+    new score, not saved yet, with the tempo, time signature, rounding, metronome and count-in
+    chosen. The clicks and the keys keep one clock, so a note is placed against the clicks as
+    the speaker played them, less the input delay *Calibrate* measures.
+  - [x] The Transpose window's keys take ♭ and ♯ and the chosen names, as the desktop's.
   - [x] Open with Euterpes and Share to it: a score from a file manager, a mail or another
     app is imported, as a file dropped on the desktop's window.
   - [x] The app sleeps between frames when nothing moves, in place of waking at every one of

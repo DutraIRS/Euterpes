@@ -500,4 +500,28 @@
     <string name="help_docs">文档</string>
     <string name="help_report">报告问题…</string>
     <string name="group_help">帮助</string>
+
+    <!-- Record into notation, as the desktop's Record window -->
+    <string name="record_title">录制为乐谱</string>
+    <string name="record_tempo">速度（每分钟四分音符数）</string>
+    <string name="time_signature">拍号</string>
+    <string name="round_rhythm">将节奏取整到</string>
+    <string name="grid_quavers">八分音符（1/8）</string>
+    <string name="grid_semiquavers">十六分音符（1/16）</string>
+    <string name="grid_demisemiquavers">三十二分音符（1/32）</string>
+    <string name="grid_quavers_inline">八分音符（1/8）</string>
+    <string name="grid_semiquavers_inline">十六分音符（1/16）</string>
+    <string name="grid_demisemiquavers_inline">三十二分音符（1/32）</string>
+    <string name="record_choose">选择演奏方式，然后按“开始”。</string>
+    <string name="record_going">正在录制…预备拍结束后开始演奏，然后按“停止”。</string>
+    <string name="record_counting">预备拍……准备开始。</string>
+    <string name="record_at">正在录制：第 %1$d 小节，第 %2$d 拍。</string>
+    <string name="record_nothing">没有演奏任何内容。按“开始”重试。</string>
+    <string name="record_stop">停止并生成乐谱</string>
+    <string name="record_privacy">演奏时只分析麦克风输入，绝不录音。音符会暂存在内存中，直到你保存乐谱。</string>
+    <string name="recording_name">录制</string>
+    <string name="record_done">已录制并按%1$s取整：编辑文本以整理节奏。</string>
+    <plurals name="record_limit">
+        <item quantity="other">录制已在 %1$d 分钟处停止。</item>
+    </plurals>
 </resources>

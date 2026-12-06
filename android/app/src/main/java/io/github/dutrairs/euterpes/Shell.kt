@@ -83,6 +83,7 @@ fun App(state: AppState) {
     }
     AskDialog(state)
     ScoreDialogs(state)
+    RecordDialog(state)
     AnnotationTextDialog(state)
     LibraryDialogs(state)
 }

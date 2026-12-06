@@ -74,6 +74,17 @@ porta i glifi musicali come contorni e le immagini al suo interno, così non ha 
 sintetizzatore additivo del desktop, portato in Kotlin in <code>Rendering.kt</code>), MP3 (lo stesso suono,
 a 192 kbit/s, tramite LAME: <code>lameenc</code>, che l'indice dei pacchetti di Chaquopy ha compilato per Android),
 MusicXML e una copia del testo LilyPond.</li>
+<li><strong>Registra</strong>, come quello del desktop: suona un brano ed Euterpes lo scrive come nuova partitura, non
+ancora salvata. Scegli con cosa suonare (i tasti a schermo, una tastiera MIDI o il microfono, che sente una
+nota alla volta), il tempo in semiminime al minuto, l'indicazione di tempo, il valore di nota a cui
+arrotondare il ritmo e se il metronomo batte, con fino a quattro battute di conteggio; premi <em>Avvia</em>,
+suona dopo il conteggio, poi <em>Ferma e crea la partitura</em>. Le note sono scritte come le scrive il desktop,
+dal suo stesso registratore e dalla sua trascrizione (<code>euterpes/mobile_recording.py</code>): accordi, le due mani
+su due righi, legature attraverso le linee di battuta, pause e l'armatura di chiave dedotta. Il pianoforte
+della finestra si suona qualunque sia l'input, con due ottave su un telefono. Ogni nota è misurata rispetto
+ai clic così come li ha suonati l'altoparlante, meno il ritardo dell'input che <em>Calibra</em> misura nella
+Pratica. Il microfono è analizzato e mai registrato, le note restano in memoria finché la partitura non viene
+salvata, e una ripresa si ferma dopo venti minuti.</li>
 <li><strong>Libreria</strong>, come quella del desktop: una casella di ricerca (titolo, compositore, numero o cartella), l'albero
 delle cartelle, i dettagli del pezzo scelto con <em>Apri questo brano</em>, e le sue pagine (fino a dodici, dal suo
 PDF, o incise dal core se non ne ha). Una pressione lunga crea, rinomina, sposta (<em>Sposta in…</em>, al
@@ -150,11 +161,10 @@ sullo schermo. Riproduci, ferma, il punto in cui è la musica, l'Accordatore, il
 l'interruttore del metronomo), il microfono e il suono restano in vista. La Libreria mette i dettagli
 sotto l'albero; i controlli del Metronomo vanno a capo, e le schede dell'Accordatore scorrono.</li>
 </ul>
-<p>Non ancora su Android: registrare note nella partitura dai tasti o da una tastiera MIDI (<em>Registra</em>
-è mostrato ma non ancora utilizzabile); nella Pratica, scegliere le battute del ciclo sulla partitura ed
-esportare una registrazione come video; i soundfont del desktop (la riproduzione usa il sintetizzatore General
-MIDI di Android, e il tono dell'accordatore è quello puro), l'importazione nella pagina Scrivi e quella di
-scansioni e registrazioni, e un telefono di lato con una disposizione orizzontale. L'ombra di una nota sotto il puntatore
+<p>Non ancora su Android: nella Pratica, scegliere le battute del ciclo sulla partitura ed esportare una
+registrazione come video; i soundfont del desktop (la riproduzione usa il sintetizzatore General MIDI di
+Android, e il tono dell'accordatore è quello puro), l'importazione di scansioni e registrazioni, e un
+telefono di lato con una disposizione orizzontale. L'ombra di una nota sotto il puntatore
 e i suoi tagli addizionali, che il desktop mostra al passaggio del mouse, non hanno posto su uno schermo
 tattile.</p>
 <h2 id="compilazione">Compilazione</h2>
@@ -244,6 +254,10 @@ la disposizione del telefono mentre l'app è in esecuzione).</li>
 <td><code>PracticePage.kt</code>, <code>Practice.kt</code>, <code>Piano.kt</code>, <code>MidiKeys.kt</code>; <code>euterpes/services/app_practice.py</code></td>
 </tr>
 <tr>
+<td>Registra</td>
+<td><code>Recorder.kt</code>, <code>RecordDialog.kt</code>; <code>euterpes/mobile_recording.py</code></td>
+</tr>
+<tr>
 <td>Strumenti</td>
 <td><code>MetronomePage.kt</code>, <code>BeatViews.kt</code>; <code>TunerPage.kt</code>, <code>TunerDial.kt</code>, <code>TunerChart.kt</code></td>
 </tr>
@@ -281,7 +295,7 @@ la disposizione del telefono mentre l'app è in esecuzione).</li>
 </tr>
 <tr>
 <td>Test della facciata</td>
-<td><code>tests/test_mobile.py</code></td>
+<td><code>tests/test_mobile*.py</code></td>
 </tr>
 </tbody>
 </table></div>

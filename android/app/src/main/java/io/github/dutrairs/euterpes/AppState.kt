@@ -80,6 +80,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     val practice by lazy { PracticeRun(this, context, scope) }
     val recordings by lazy { Recordings(this, context, scope) }
+    val recorder by lazy { Recorder(this, context, scope) }
     val quest by lazy { Quest(this, context, scope) }
 
     /** Notes tapped in the score, edits made on it and scores saved: the adventure watches them. */
@@ -610,6 +611,20 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val opened = guarded { JSONObject(Core.call("new_score")) } ?: return@launch
             begin(opened, own = false, showWrite = true)
             title = ""
+        }
+    }
+
+    /**
+     * Open the Record window, as the desktop's Record, once the open score's changes are seen
+     * to: what is played there becomes a new score.
+     */
+    fun recordScore() = whenSaved { recorder.show() }
+
+    /** A recording written down: shown as the current, unsaved score, with a note on it. */
+    fun showRecorded(opened: JSONObject, note: String) {
+        scope.launch {
+            begin(opened, own = false, showWrite = true)
+            flash(note)
         }
     }
 
@@ -1910,10 +1925,17 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         tone.stop() // a struck note too
     }
 
-    /** Do something that listens, once the microphone may be used: not muted, and allowed. */
-    fun withMicrophone(listen: () -> Unit) {
+    /**
+     * Do something that listens, once the microphone may be used: not muted, and allowed. Else
+     * [tell] why not; after Android has asked, only if it is [stillWanted] (Practice is shown).
+     */
+    fun withMicrophone(
+        tell: (String) -> Unit = ::flash,
+        stillWanted: () -> Boolean = { page == Page.PRACTICE },
+        listen: () -> Unit,
+    ) {
         if (micMuted) {
-            flash(context.getString(R.string.mic_muted_first))
+            tell(context.getString(R.string.mic_muted_first))
             return
         }
         val ask = askMicrophone
@@ -1923,8 +1945,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
         ask { granted ->
             if (!granted) {
-                flash(context.getString(R.string.mic_refused))
-            } else if (page == Page.PRACTICE) {
+                tell(context.getString(R.string.mic_refused))
+            } else if (stillWanted()) {
                 listen()
             }
         }
@@ -1980,13 +2002,17 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (unsent.size >= READINGS_AT_ONCE) sendReadings()
     }
 
-    /** Leaving the app silences it: the music pauses, the metronome, tone and listening stop. */
+    /**
+     * Leaving the app silences it: the music pauses, the metronome, tone and listening stop, and
+     * a recording into notation ends as its Stop would end it.
+     */
     fun pauseForBackground() {
         if (player.playing) player.pause()
         playing = false
         practice.stop()
         practice.closeCalibration()
         recordings.pause()
+        recorder.finish()
         if (metronomeOn) setMetronome(false)
         leaveTuner()
     }
@@ -1997,6 +2023,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         tone.close()
         microphone.stop()
         practice.release()
+        recorder.release()
     }
 
     companion object {

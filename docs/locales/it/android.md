@@ -77,6 +77,17 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   sintetizzatore additivo del desktop, portato in Kotlin in `Rendering.kt`), MP3 (lo stesso suono,
   a 192 kbit/s, tramite LAME: `lameenc`, che l'indice dei pacchetti di Chaquopy ha compilato per Android),
   MusicXML e una copia del testo LilyPond.
+- **Registra**, come quello del desktop: suona un brano ed Euterpes lo scrive come nuova partitura, non
+  ancora salvata. Scegli con cosa suonare (i tasti a schermo, una tastiera MIDI o il microfono, che sente una
+  nota alla volta), il tempo in semiminime al minuto, l'indicazione di tempo, il valore di nota a cui
+  arrotondare il ritmo e se il metronomo batte, con fino a quattro battute di conteggio; premi *Avvia*,
+  suona dopo il conteggio, poi *Ferma e crea la partitura*. Le note sono scritte come le scrive il desktop,
+  dal suo stesso registratore e dalla sua trascrizione (`euterpes/mobile_recording.py`): accordi, le due mani
+  su due righi, legature attraverso le linee di battuta, pause e l'armatura di chiave dedotta. Il pianoforte
+  della finestra si suona qualunque sia l'input, con due ottave su un telefono. Ogni nota è misurata rispetto
+  ai clic così come li ha suonati l'altoparlante, meno il ritardo dell'input che *Calibra* misura nella
+  Pratica. Il microfono è analizzato e mai registrato, le note restano in memoria finché la partitura non viene
+  salvata, e una ripresa si ferma dopo venti minuti.
 - **Libreria**, come quella del desktop: una casella di ricerca (titolo, compositore, numero o cartella), l'albero
   delle cartelle, i dettagli del pezzo scelto con *Apri questo brano*, e le sue pagine (fino a dodici, dal suo
   PDF, o incise dal core se non ne ha). Una pressione lunga crea, rinomina, sposta (*Sposta in…*, al
@@ -153,11 +164,10 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   l'interruttore del metronomo), il microfono e il suono restano in vista. La Libreria mette i dettagli
   sotto l'albero; i controlli del Metronomo vanno a capo, e le schede dell'Accordatore scorrono.
 
-Non ancora su Android: registrare note nella partitura dai tasti o da una tastiera MIDI (*Registra*
-è mostrato ma non ancora utilizzabile); nella Pratica, scegliere le battute del ciclo sulla partitura ed
-esportare una registrazione come video; i soundfont del desktop (la riproduzione usa il sintetizzatore General
-MIDI di Android, e il tono dell'accordatore è quello puro), l'importazione nella pagina Scrivi e quella di
-scansioni e registrazioni, e un telefono di lato con una disposizione orizzontale. L'ombra di una nota sotto il puntatore
+Non ancora su Android: nella Pratica, scegliere le battute del ciclo sulla partitura ed esportare una
+registrazione come video; i soundfont del desktop (la riproduzione usa il sintetizzatore General MIDI di
+Android, e il tono dell'accordatore è quello puro), l'importazione di scansioni e registrazioni, e un
+telefono di lato con una disposizione orizzontale. L'ombra di una nota sotto il puntatore
 e i suoi tagli addizionali, che il desktop mostra al passaggio del mouse, non hanno posto su uno schermo
 tattile.
 
@@ -219,6 +229,7 @@ Il progetto Gradle è in `android/`.
 | Pagine | `WritePage.kt`, `LibraryPage.kt`, `ToolsPage.kt` |
 | Libreria | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Pratica | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
+| Registra | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
 | Strumenti | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |
 | Il disegno della partitura e il cursore | `ScoreView.kt`, `Engraving.kt` |
 | Lo stato e le chiamate a Python | `AppState.kt`, `Python.kt` |
@@ -228,4 +239,4 @@ Il progetto Gradle è in `android/`.
 | Lo scrittore SVG (core condiviso) | `euterpes/core/engraving/svg.py` |
 | L'avventura: storia e regole; le sue parole per il tocco; la sua scheda | `euterpes/core/quest.py`; `mobile.py`; `Quest.kt`, `QuestCard.kt` |
 | Colori e widget copiati dal desktop | `Theme.kt`, `Widgets.kt` |
-| Test della facciata | `tests/test_mobile.py` |
+| Test della facciata | `tests/test_mobile*.py` |

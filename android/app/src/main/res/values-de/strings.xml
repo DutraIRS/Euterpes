@@ -500,4 +500,29 @@
     <string name="help_docs">Dokumentation</string>
     <string name="help_report">Ein Problem melden…</string>
     <string name="group_help">Hilfe</string>
+
+    <!-- Record into notation, as the desktop's Record window -->
+    <string name="record_title">In Notation aufnehmen</string>
+    <string name="record_tempo">Tempo (Viertel pro Minute)</string>
+    <string name="time_signature">Taktart</string>
+    <string name="round_rhythm">Rhythmus runden auf</string>
+    <string name="grid_quavers">Achtelnoten (1/8)</string>
+    <string name="grid_semiquavers">Sechzehntelnoten (1/16)</string>
+    <string name="grid_demisemiquavers">Zweiunddreißigstelnoten (1/32)</string>
+    <string name="grid_quavers_inline">Achtelnoten (1/8)</string>
+    <string name="grid_semiquavers_inline">Sechzehntelnoten (1/16)</string>
+    <string name="grid_demisemiquavers_inline">Zweiunddreißigstelnoten (1/32)</string>
+    <string name="record_choose">Wähle die Spielweise und tippe dann auf Start.</string>
+    <string name="record_going">Aufnahme… spiele los, wenn das Vorzählen endet, und tippe dann auf Stoppen.</string>
+    <string name="record_counting">Vorzählen… mach dich bereit.</string>
+    <string name="record_at">Aufnahme: Takt %1$d, Schlag %2$d.</string>
+    <string name="record_nothing">Es wurde nichts gespielt. Tippe auf Start, um es erneut zu versuchen.</string>
+    <string name="record_stop">Stoppen und Partitur erstellen</string>
+    <string name="record_privacy">Das Mikrofon wird beim Spielen analysiert und niemals aufgezeichnet. Noten bleiben im Arbeitsspeicher, bis du die Partitur speicherst.</string>
+    <string name="recording_name">Aufnahme</string>
+    <string name="record_done">Aufgenommen und auf %1$s gerundet: Bearbeite den Text, um den Rhythmus zu bereinigen.</string>
+    <plurals name="record_limit">
+        <item quantity="one">Aufnahme nach %1$d Minute beendet.</item>
+        <item quantity="other">Aufnahme nach %1$d Minuten beendet.</item>
+    </plurals>
 </resources>

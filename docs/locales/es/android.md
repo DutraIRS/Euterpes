@@ -91,6 +91,18 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   sintetizador aditivo del escritorio, llevado a Kotlin en `Rendering.kt`), MP3 (el mismo
   sonido, a 192 kbit/s, mediante LAME: `lameenc`, que el índice de paquetes de Chaquopy ha compilado para
   Android), MusicXML y una copia del texto LilyPond.
+- **Grabar**, como el del escritorio: toca una pieza y Euterpes la escribe como una partitura
+  nueva, aún sin guardar. Elige con qué tocar (las teclas en pantalla, un teclado MIDI o el
+  micrófono, que oye una nota cada vez), el tempo en negras por minuto, la indicación de compás,
+  el valor de nota al que redondear el ritmo y si el metrónomo marca el tiempo, con hasta cuatro
+  compases de cuenta previa; pulsa *Iniciar*, toca después de la cuenta previa y luego *Detener y
+  crear la partitura*. Las notas se escriben como en el escritorio, con su propia grabadora y su
+  propia transcripción (`euterpes/mobile_recording.py`): acordes, las dos manos en dos
+  pentagramas, ligaduras entre compases, silencios y la armadura inferida de las notas. El piano
+  de la ventana se puede tocar sea cual sea la entrada, con dos octavas en un teléfono. Cada nota
+  se mide contra los clics tal como los tocó el altavoz, menos el retardo de entrada que mide
+  *Calibrar* en Práctica. El micrófono se analiza y nunca se graba, las notas quedan en memoria
+  hasta que se guarda la partitura y una toma se detiene a los veinte minutos.
 - **Biblioteca**, como la del escritorio: un cuadro de búsqueda (título, compositor, número o
   carpeta), el árbol de carpetas, los detalles de la pieza elegida con *Abrir esta pieza*
   y sus páginas (hasta doce, tomadas de su PDF o dibujadas por el núcleo si no tiene). Una
@@ -177,11 +189,10 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca coloca los detalles
   debajo del árbol; los controles del Metrónomo pasan a varias líneas y las tarjetas del Afinador se desplazan.
 
-Todavía no en Android: grabar notas en la partitura desde las teclas o un teclado MIDI (*Grabar*
-aparece, pero aún no se puede usar); en Práctica, elegir compases de bucle en la partitura y
-exportar una grabación como vídeo; los soundfonts del escritorio (la reproducción usa el
-sintetizador General MIDI de Android y el tono del afinador es el sencillo), importar en la
-página Escribir y desde escaneos y grabaciones, y un diseño horizontal para un teléfono girado.
+Todavía no en Android: en Práctica, elegir compases de bucle en la partitura y exportar una
+grabación como vídeo; los soundfonts del escritorio (la reproducción usa el sintetizador General
+MIDI de Android y el tono del afinador es el sencillo), importar desde escaneos y grabaciones, y
+un diseño horizontal para un teléfono girado.
 La sombra de una nota bajo el puntero y sus líneas adicionales, que el escritorio muestra al
 pasar el ratón, no tienen sentido en una pantalla táctil.
 
@@ -243,6 +254,7 @@ El proyecto Gradle está en `android/`.
 | Páginas | `WritePage.kt`, `LibraryPage.kt`, `ToolsPage.kt` |
 | Biblioteca | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Práctica | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
+| Grabar | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
 | Herramientas | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |
 | El dibujo de la partitura y el cursor | `ScoreView.kt`, `Engraving.kt` |
 | Estado y llamadas a Python | `AppState.kt`, `Python.kt` |
@@ -252,4 +264,4 @@ El proyecto Gradle está en `android/`.
 | El escritor SVG (núcleo compartido) | `euterpes/core/engraving/svg.py` |
 | La aventura: historia y reglas; sus palabras para pantallas táctiles; su tarjeta | `euterpes/core/quest.py`; `mobile.py`; `Quest.kt`, `QuestCard.kt` |
 | Colores y widgets copiados desde el escritorio | `Theme.kt`, `Widgets.kt` |
-| Pruebas de la fachada | `tests/test_mobile.py` |
+| Pruebas de la fachada | `tests/test_mobile*.py` |

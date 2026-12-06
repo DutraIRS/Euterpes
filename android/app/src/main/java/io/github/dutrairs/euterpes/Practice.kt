@@ -74,7 +74,7 @@ class PracticeRun(
     private val state: AppState,
     private val context: Context,
     private val scope: CoroutineScope,
-) {
+) : PianoKeys {
     private val preferences = context.getSharedPreferences("euterpes", Context.MODE_PRIVATE)
 
     private fun flag(key: String, otherwise: Boolean) = mutableStateOf(preferences.getBoolean(key, otherwise))
@@ -384,7 +384,7 @@ class PracticeRun(
         private set
 
     /** The keys of the notes waited for. */
-    var hints by mutableStateOf<Set<Int>>(emptySet())
+    override var hints by mutableStateOf<Set<Int>>(emptySet())
         private set
 
     /** Where the music is, in seconds of the performance at the written tempo. */
@@ -406,10 +406,10 @@ class PracticeRun(
     private val keys = mutableListOf<Triple<Int, Int, Long>>()
 
     /** The keys held now, to light them on the keyboard. */
-    var held by mutableStateOf<Set<Int>>(emptySet())
+    override var held by mutableStateOf<Set<Int>>(emptySet())
         private set
 
-    fun press(pitch: Int) {
+    override fun press(pitch: Int) {
         if (pitch in held) return
         held = held + pitch
         tapCalibration()
@@ -417,7 +417,7 @@ class PracticeRun(
         if (echo) voices.noteOn(pitch)
     }
 
-    fun release(pitch: Int) {
+    override fun release(pitch: Int) {
         if (pitch !in held) return
         held = held - pitch
         heard(pitch, 0)

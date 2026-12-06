@@ -501,4 +501,28 @@
     <string name="help_docs">문서</string>
     <string name="help_report">문제 신고…</string>
     <string name="group_help">도움말</string>
+
+    <!-- Record into notation, as the desktop's Record window -->
+    <string name="record_title">악보로 녹음</string>
+    <string name="record_tempo">빠르기(분당 4분음표 수)</string>
+    <string name="time_signature">박자표</string>
+    <string name="round_rhythm">리듬 반올림 단위</string>
+    <string name="grid_quavers">8분음표(1/8)</string>
+    <string name="grid_semiquavers">16분음표(1/16)</string>
+    <string name="grid_demisemiquavers">32분음표(1/32)</string>
+    <string name="grid_quavers_inline">8분음표(1/8)</string>
+    <string name="grid_semiquavers_inline">16분음표(1/16)</string>
+    <string name="grid_demisemiquavers_inline">32분음표(1/32)</string>
+    <string name="record_choose">연주 방법을 선택한 뒤 시작을 누르세요.</string>
+    <string name="record_going">녹음 중… 박자 세기가 끝나면 연주하고, 마치면 중지를 누르세요.</string>
+    <string name="record_counting">박자 세기… 준비하세요.</string>
+    <string name="record_at">녹음 중: %1$d마디, %2$d박.</string>
+    <string name="record_nothing">아무것도 연주되지 않았습니다. 시작을 눌러 다시 시도하세요.</string>
+    <string name="record_stop">중지하고 악보 만들기</string>
+    <string name="record_privacy">연주하는 동안 마이크 입력은 분석만 되며 녹음되지는 않습니다. 악보를 저장할 때까지 음표는 메모리에 보관됩니다.</string>
+    <string name="recording_name">녹음</string>
+    <string name="record_done">%1$s 단위로 박자를 반올림해 녹음했습니다. 리듬을 다듬으려면 텍스트를 편집하세요.</string>
+    <plurals name="record_limit">
+        <item quantity="other">%1$d분에서 녹음을 중지했습니다.</item>
+    </plurals>
 </resources>

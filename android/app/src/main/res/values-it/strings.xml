@@ -500,4 +500,30 @@
     <string name="help_docs">Documentazione</string>
     <string name="help_report">Segnala un problema…</string>
     <string name="group_help">Aiuto</string>
+
+    <!-- Record into notation, as the desktop's Record window -->
+    <string name="record_title">Registra in notazione</string>
+    <string name="record_tempo">Tempo (semiminime al minuto)</string>
+    <string name="time_signature">Indicazione di tempo</string>
+    <string name="round_rhythm">Arrotonda il ritmo a</string>
+    <string name="grid_quavers">Crome (1/8)</string>
+    <string name="grid_semiquavers">Semicrome (1/16)</string>
+    <string name="grid_demisemiquavers">Biscrome (1/32)</string>
+    <string name="grid_quavers_inline">crome (1/8)</string>
+    <string name="grid_semiquavers_inline">semicrome (1/16)</string>
+    <string name="grid_demisemiquavers_inline">biscrome (1/32)</string>
+    <string name="record_choose">Scegli come suonare, poi premi Avvia.</string>
+    <string name="record_going">Registrazione… suona quando finisce il conteggio, poi premi Ferma.</string>
+    <string name="record_counting">Conteggio… preparati.</string>
+    <string name="record_at">Registrazione: battuta %1$d, battito %2$d.</string>
+    <string name="record_nothing">Non è stato suonato nulla. Premi Avvia per riprovare.</string>
+    <string name="record_stop">Ferma e crea la partitura</string>
+    <string name="record_privacy">Il microfono viene analizzato mentre suoni e non è mai registrato. Le note restano in memoria finché non salvi la partitura.</string>
+    <string name="recording_name">Registrazione</string>
+    <string name="record_done">Registrato e arrotondato alle %1$s: modifica il testo per sistemare il ritmo.</string>
+    <plurals name="record_limit">
+        <item quantity="one">Registrazione fermata a %1$d minuto.</item>
+        <item quantity="many">Registrazione fermata a %1$d minuti.</item>
+        <item quantity="other">Registrazione fermata a %1$d minuti.</item>
+    </plurals>
 </resources>

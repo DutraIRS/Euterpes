@@ -87,6 +87,18 @@ novembro de 2026:
   do desktop, levado ao Kotlin em `Rendering.kt`), MP3 (o mesmo som a 192 kbit/s pelo LAME:
   `lameenc`, cuja versão o índice de pacotes do Chaquopy compilou para Android), MusicXML e cópia do
   texto LilyPond.
+- **Gravar**, como no desktop: toque uma peça e o Euterpes a escreve como uma nova partitura, ainda
+  não salva. Escolha com o que tocar (as teclas na tela, um teclado MIDI ou o microfone, que ouve uma
+  nota de cada vez), o andamento em semínimas por minuto, a fórmula de compasso, o valor de nota para
+  arredondar o ritmo e se o metrônomo deve marcar, com até quatro compassos de contagem; pressione
+  *Iniciar*, toque após a contagem e depois *Parar e montar a partitura*. As notas são escritas como
+  o desktop as escreve, pelo próprio gravador e pela própria notação dele
+  (`euterpes/mobile_recording.py`): acordes, as duas mãos em duas pautas, ligaduras nas divisões de
+  compasso, pausas e a armadura deduzida das notas. O piano da janela pode ser tocado qualquer que
+  seja a entrada, com duas oitavas no telefone. Cada nota é medida pelos cliques tal como o
+  alto-falante os tocou, menos o atraso da entrada que *Calibrar* mede na Prática. O microfone é
+  analisado e nunca gravado, as notas ficam na memória até a partitura ser salva, e uma tomada para
+  depois de vinte minutos.
 - **Biblioteca**, como no desktop: campo de busca (título, compositor, número ou pasta), árvore de
   pastas, detalhes da peça escolhida com *Abrir esta peça* e suas páginas (até doze, obtidas do
   PDF ou geradas pelo núcleo na ausência dele). Um toque longo cria, renomeia, move (*Mover para…*,
@@ -167,11 +179,10 @@ novembro de 2026:
   Biblioteca põe os detalhes sob a árvore; os controles do Metrônomo quebram linha, e os cartões do
   Afinador rolam.
 
-Ainda não estão no Android: gravar notas na partitura pelas teclas ou por um teclado MIDI (*Gravar*
-aparece, mas ainda não pode ser usado); na Prática, escolher compassos de repetição na partitura e
-exportar uma gravação em vídeo; os soundfonts do desktop (a reprodução usa o sintetizador General
-MIDI do Android, e o tom do afinador é o padrão), importar pela página Escrever e importar
-digitalizações e gravações, e layout paisagem para telefone deitado. A sombra da nota sob o
+Ainda não estão no Android: na Prática, escolher compassos de repetição na partitura e exportar
+uma gravação em vídeo; os soundfonts do desktop (a reprodução usa o sintetizador General MIDI do
+Android, e o tom do afinador é o padrão), importar digitalizações e gravações, e layout paisagem
+para telefone deitado. A sombra da nota sob o
 ponteiro e suas linhas suplementares, que o desktop mostra quando o mouse passa, não têm lugar
 numa tela de toque.
 
@@ -234,6 +245,7 @@ O projeto Gradle fica em `android/`.
 | Páginas | `WritePage.kt`, `LibraryPage.kt`, `ToolsPage.kt` |
 | Biblioteca | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Prática | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
+| Gravar | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
 | Ferramentas | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |
 | Desenho da partitura e cursor | `ScoreView.kt`, `Engraving.kt` |
 | Estado e chamadas a Python | `AppState.kt`, `Python.kt` |
@@ -243,4 +255,4 @@ O projeto Gradle fica em `android/`.
 | Escritor de SVG (núcleo compartilhado) | `euterpes/core/engraving/svg.py` |
 | A aventura: história e regras; textos para toque; cartão | `euterpes/core/quest.py`; `mobile.py`; `Quest.kt`, `QuestCard.kt` |
 | Cores e componentes copiados do desktop | `Theme.kt`, `Widgets.kt` |
-| Testes da fachada | `tests/test_mobile.py` |
+| Testes da fachada | `tests/test_mobile*.py` |
