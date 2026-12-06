@@ -322,7 +322,7 @@ def render(
 
     FLAC keeps the WAV's samples exactly, in about half the room.
     """
-    from euterpes.dsp import ogg
+    from euterpes.adapters import ogg
     from euterpes.dsp.flac import encode_flac
     from euterpes.dsp.offline import render_score, write_wav
 

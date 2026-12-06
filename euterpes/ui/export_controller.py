@@ -13,6 +13,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
 from euterpes import APP_NAME, settings
+from euterpes.adapters import ogg
 from euterpes.core.annotations import Annotation
 from euterpes.core.engraving import Layout
 from euterpes.core.exporters import write_musicxml
@@ -20,7 +21,6 @@ from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
 from euterpes.core.playback import PlayedNote
 from euterpes.core.ports import Mp3Encoder
-from euterpes.dsp import ogg
 from euterpes.dsp.flac import encode_flac
 from euterpes.dsp.offline import render_score, write_wav
 from euterpes.i18n import N_, _

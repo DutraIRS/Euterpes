@@ -66,7 +66,7 @@ def _flac() -> bytes:
 def _ogg() -> bytes:
     import numpy as np
 
-    ogg = pytest.importorskip("euterpes.dsp.ogg")
+    ogg = pytest.importorskip("euterpes.adapters.ogg")
     if not ogg.available():
         pytest.skip("no Vorbis encoder here")
     return ogg.encode_ogg(np.sin(np.linspace(0, 400, 20000)) / 2, 44100)

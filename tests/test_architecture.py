@@ -12,7 +12,7 @@ Only ``euterpes.app`` and ``euterpes.__main__`` may import ``euterpes.ui``, and 
 (with ``cli_tools``), which paints pictures (PDF, PNG, SVG) with the engraver's painter,
 offscreen. Any layer may import the bare ``euterpes`` package, which holds only names and
 addresses. ``euterpes.mobile``, the Android app's facade, may import core, dsp, services and
-``paths``, and never Qt nor the interface.
+``paths``, and ``omr_worker`` with homr for the camera scan, and never Qt nor the interface.
 """
 
 from __future__ import annotations
@@ -30,7 +30,16 @@ RULES: dict[str, tuple[set[str], set[str]]] = {
     "dsp": ({"core", "dsp"}, {"numpy"}),
     "adapters": (
         {"core", "dsp", "adapters"},
-        {"numpy", "sounddevice", "mido", "rtmidi", "lameenc", "miniaudio", "pypdfium2"},
+        {
+            "numpy",
+            "sounddevice",
+            "mido",
+            "rtmidi",
+            "lameenc",
+            "miniaudio",
+            "pypdfium2",
+            "soundfile",
+        },
     ),
     "services": ({"core", "services"}, set()),
 }
@@ -40,8 +49,12 @@ MAY_IMPORT_UI = {"app", "__main__", "cli", "cli_tools"}
 MODULE_RULES: dict[str, tuple[set[str], set[str]]] = {
     # The Android app's facade: what Chaquopy can load, never Qt nor the desktop interface.
     # (lameenc is imported where the MP3 is written: Chaquopy has it built for Android.
-    # i18n imports Qt only for type checking, so the facade can show the phone's language.)
-    "mobile": ({"core", "dsp", "services", "paths", "i18n"}, {"numpy", "lameenc"}),
+    # i18n imports Qt only for type checking, so the facade can show the phone's language.
+    # The camera scan runs omr_worker, and so homr, in the app's own process.)
+    "mobile": (
+        {"core", "dsp", "services", "paths", "i18n", "omr_worker"},
+        {"numpy", "lameenc", "homr"},
+    ),
 }
 
 

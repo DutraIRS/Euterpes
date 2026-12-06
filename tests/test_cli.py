@@ -139,8 +139,8 @@ def test_export_and_render_write_a_flac_with_the_wav_s_samples_and_the_copy(
 
 
 def test_export_and_render_write_an_ogg_with_the_sound_and_the_copy(score, tmp_path, capsys):
+    from euterpes.adapters import ogg
     from euterpes.core import carrier
-    from euterpes.dsp import ogg
 
     miniaudio = pytest.importorskip("miniaudio")
     if not ogg.available():
@@ -157,7 +157,7 @@ def test_export_and_render_write_an_ogg_with_the_sound_and_the_copy(score, tmp_p
 
 
 def test_render_to_ogg_without_its_encoder_fails_and_says_why(score, tmp_path, capsys, monkeypatch):
-    from euterpes.dsp import ogg
+    from euterpes.adapters import ogg
 
     monkeypatch.setattr(ogg, "available", lambda: False)
     target = tmp_path / "c.ogg"

@@ -105,8 +105,8 @@ def test_flac_is_rendered_in_the_background_with_the_copy_inside(qt, tmp_path, m
 
 
 def test_ogg_is_rendered_in_the_background_with_the_copy_inside(qt, tmp_path, monkeypatch):
+    from euterpes.adapters import ogg
     from euterpes.core import carrier
-    from euterpes.dsp import ogg
 
     if not ogg.available():
         pytest.skip("no Vorbis encoder here")
@@ -125,7 +125,7 @@ def test_ogg_is_rendered_in_the_background_with_the_copy_inside(qt, tmp_path, mo
 
 
 def test_ogg_without_its_encoder_says_so_and_writes_nothing(qt, tmp_path, monkeypatch):
-    from euterpes.dsp import ogg
+    from euterpes.adapters import ogg
 
     shown = make(qt, FakeEncoder())
     target = tmp_path / "piece.ogg"
