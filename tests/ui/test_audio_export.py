@@ -88,6 +88,22 @@ def test_mp3_goes_through_the_encoder(qt, tmp_path, monkeypatch):
     finish(qt, shown)
 
 
+def test_flac_is_rendered_in_the_background_with_the_copy_inside(qt, tmp_path, monkeypatch):
+    from euterpes.core import carrier
+
+    shown = make(qt, FakeEncoder())
+    target = tmp_path / "piece.flac"
+    choose(monkeypatch, target)
+    shown.export("flac")
+    assert wait_for_background()
+    qt.processEvents()
+    data = target.read_bytes()
+    assert data.startswith(b"fLaC")
+    assert carrier.extract(data, "flac") == shown._editor.toPlainText()
+    assert "Export as FLAC…" in [action.text() for action in shown.files.export_menu.actions()]
+    finish(qt, shown)
+
+
 def test_a_missing_encoder_is_explained_and_nothing_is_asked_or_written(qt, tmp_path, monkeypatch):
     shown = make(qt, FakeEncoder(present=False))
     told = []

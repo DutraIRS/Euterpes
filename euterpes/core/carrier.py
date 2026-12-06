@@ -4,8 +4,8 @@ Every format but LilyPond's own forgets something: MIDI has no slurs or words un
 a picture has no pitches until it is read again, a recording has no notation at all. So each
 file Euterpes exports also carries the score's LilyPond text, where the format keeps private
 data and other programs ignore it: a text chunk in PNG, comments in JPEG, an XML comment in
-MusicXML and SVG, a sequencer-specific event in MIDI, a RIFF chunk in WAV and an ID3 frame in
-MP3. (PDF keeps it as an attachment, which an adapter writes.)
+MusicXML and SVG, a sequencer-specific event in MIDI, a RIFF chunk in WAV, an ID3 frame in
+MP3 and a comment block in FLAC. (PDF keeps it as an attachment, which an adapter writes.)
 
 The copy carries a fingerprint of the rest of the file. A file changed by another program no
 longer matches it and is read the ordinary way, so an edit made elsewhere is never undone.
@@ -35,6 +35,7 @@ FORMS: dict[str, str] = {
     ".midi": "midi",
     ".wav": "wav",
     ".mp3": "mp3",
+    ".flac": "flac",
 }
 """The suffixes whose files can carry a copy, each with the way it is kept."""
 
@@ -46,6 +47,11 @@ _MIDI_COPY = b"\x00\xff\x7f"
 _NON_COMMERCIAL = b"\x7d"  # the MIDI manufacturer number kept for private use
 _WAV_CHUNK = b"eutp"
 _ID3_OWNER = b"euterpes-score\x00"
+_FLAC_MARK = b"fLaC"
+_FLAC_COMMENT = 4  # a VORBIS_COMMENT block
+_FLAC_PADDING = 1
+_FLAC_VENDOR = b"Euterpes"
+_FLAC_FIELD = b"EUTERPES-SCORE="
 
 
 def fingerprint(data: bytes) -> str:
@@ -331,6 +337,84 @@ def _insert_mp3(data: bytes, copy: bytes) -> bytes:
     return b"ID3\x03\x00\x00" + _syncsafe(len(frame)) + frame + data
 
 
+# FLAC: a comment block of its own, before any padding ----------------------------------------
+
+
+def _flac_blocks(data: bytes) -> tuple[list[bytearray], bytes]:
+    """The metadata blocks, each whole with its last-block flag cleared, then the frames.
+
+    Raises:
+        ValueError: If this is not a FLAC file.
+    """
+    if data[:4] != _FLAC_MARK:
+        raise ValueError("not a FLAC file")
+    blocks: list[bytearray] = []
+    at = 4
+    while at + 4 <= len(data):
+        length = int.from_bytes(data[at + 1 : at + 4], "big")
+        last = bool(data[at] & 0x80)
+        block = bytearray(data[at : at + 4 + length])
+        block[0] &= 0x7F
+        blocks.append(block)
+        at += 4 + length
+        if last:
+            break
+    return blocks, data[at:]
+
+
+def _flac_file(blocks: list[bytearray]) -> bytes:
+    """The stream's head again, its last block marked as the last.
+
+    Raises:
+        ValueError: If nothing of the head is left, which no sound file would read back.
+    """
+    if not blocks:
+        raise ValueError("a FLAC file without its stream information")
+    blocks[-1][0] |= 0x80
+    return _FLAC_MARK + b"".join(bytes(block) for block in blocks)
+
+
+def _flac_copy(body: bytes) -> bytes | None:
+    """The copy in a comment block that holds our one field, or None if it is another."""
+    try:
+        (vendor,) = struct.unpack_from("<I", body)
+        (count,) = struct.unpack_from("<I", body, 4 + vendor)
+        (length,) = struct.unpack_from("<I", body, 8 + vendor)
+        field = body[12 + vendor : 12 + vendor + length]
+    except struct.error:
+        return None
+    if count != 1 or len(field) != length or not field.startswith(_FLAC_FIELD):
+        return None
+    return field[len(_FLAC_FIELD) :]
+
+
+def _split_flac(data: bytes) -> tuple[bytes, bytes]:
+    blocks, frames = _flac_blocks(data)
+    own, copy = [], b""
+    for block in blocks:
+        found = _flac_copy(bytes(block[4:])) if block[0] == _FLAC_COMMENT else None
+        if found is None:
+            own.append(block)
+        else:
+            copy = found
+    return _flac_file(own) + frames, copy
+
+
+def _insert_flac(data: bytes, copy: bytes) -> bytes:
+    blocks, frames = _flac_blocks(data)
+    field = _FLAC_FIELD + copy
+    body = (
+        struct.pack("<I", len(_FLAC_VENDOR))
+        + _FLAC_VENDOR
+        + struct.pack("<II", 1, len(field))
+        + field
+    )
+    block = bytearray([_FLAC_COMMENT]) + len(body).to_bytes(3, "big") + body
+    first = next((at for at, found in enumerate(blocks) if found[0] == _FLAC_PADDING), len(blocks))
+    blocks.insert(first, block)
+    return _flac_file(blocks) + frames
+
+
 _SPLIT: dict[str, Callable[[bytes], tuple[bytes, bytes]]] = {
     "png": _split_png,
     "jpg": _split_jpg,
@@ -338,6 +422,7 @@ _SPLIT: dict[str, Callable[[bytes], tuple[bytes, bytes]]] = {
     "midi": _split_midi,
     "wav": _split_wav,
     "mp3": _split_mp3,
+    "flac": _split_flac,
 }
 _INSERT: dict[str, Callable[[bytes, bytes], bytes]] = {
     "png": _insert_png,
@@ -346,4 +431,5 @@ _INSERT: dict[str, Callable[[bytes, bytes], bytes]] = {
     "midi": _insert_midi,
     "wav": _insert_wav,
     "mp3": _insert_mp3,
+    "flac": _insert_flac,
 }

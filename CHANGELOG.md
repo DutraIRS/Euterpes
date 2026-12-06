@@ -16,6 +16,10 @@ All notable changes to Euterpes are documented here. The format follows
   on the Write page with any writing tool, and *Check* gives five marks of 20, each on its
   own (intervals, pitch, rhythm, articulation, rests and ties), their sum, and the melody as
   written.
+- **FLAC export**, from the window (*Export ▸ Export as FLAC*) and from the command line
+  (`export` and `render` to a `.flac` file): the WAV's 16-bit samples exactly, in about half the
+  room, written by the program's own encoder (numpy only, nothing to install). The file carries
+  the copy of the score in a comment block, as every export does.
 - A tremolo over a run of notes: the two-note tremolo tool (*a~b*), clicked on the first note
   of a run and then on its last, makes a tremolo of each two notes in turn, and takes them all
   away again.

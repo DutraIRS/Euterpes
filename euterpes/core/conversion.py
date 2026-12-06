@@ -21,7 +21,7 @@ from euterpes.core.text import N_
 PICTURES = frozenset({"pdf", "png", "jpg", "svg"})
 """Formats that hold the music as it is drawn."""
 
-RECORDINGS = frozenset({"wav", "mp3"})
+RECORDINGS = frozenset({"wav", "mp3", "flac"})
 """Formats that hold only the sound."""
 
 

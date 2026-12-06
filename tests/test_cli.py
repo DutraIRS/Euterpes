@@ -111,6 +111,33 @@ def test_mp3_without_an_encoder_says_so(score, tmp_path, capsys, monkeypatch):
     assert not target.exists()
 
 
+def test_export_and_render_write_a_flac_with_the_wav_s_samples_and_the_copy(
+    score, tmp_path, capsys
+):
+    import numpy as np
+
+    from euterpes.core import carrier
+
+    miniaudio = pytest.importorskip("miniaudio")
+    wav, flac = tmp_path / "a.wav", tmp_path / "b.flac"
+    assert cli.main(["render", str(score), "-o", str(wav)]) == 0
+    assert cli.main(["export", str(score), "-o", str(flac)]) == 0
+    capsys.readouterr()
+    with wave.open(str(wav), "rb") as reader:
+        wanted = np.frombuffer(reader.readframes(reader.getnframes()), dtype=np.int16)
+    sound = miniaudio.decode(
+        flac.read_bytes(),
+        output_format=miniaudio.SampleFormat.SIGNED16,
+        nchannels=1,
+        sample_rate=44100,
+    )
+    assert np.array_equal(np.frombuffer(sound.samples, dtype=np.int16), wanted)
+    assert flac.stat().st_size < wav.stat().st_size
+    assert carrier.extract_file(flac) == score.read_text(encoding="utf-8")
+    assert cli.main(["render", str(score), "-o", str(tmp_path / "c.flac")]) == 0
+    assert carrier.extract_file(tmp_path / "c.flac") is None  # render carries no copy
+
+
 def test_wrong_files_and_suffixes_fail_with_a_reason(score, tmp_path, capsys):
     assert cli.main(["check", str(tmp_path / "missing.ly")]) == 1
     assert "no such file" in capsys.readouterr().err

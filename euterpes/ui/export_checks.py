@@ -30,6 +30,7 @@ FORMAT_NAMES = {
     "midi": "MIDI",
     "wav": "WAV",
     "mp3": "MP3",
+    "flac": "FLAC",
     "musicxml": "MusicXML",
 }
 

@@ -283,12 +283,41 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   tremolos, it takes them all away. One tremolo over three or more notes in turn was not made:
   LilyPond itself draws such a `\repeat tremolo` wrongly.
 - [ ] **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
-- [ ] **A rhythm mini-game,** perhaps a new tab of the Practice page: a few random bars in a
-  random time signature, to be played correctly.
-- [ ] **An ear-training dictation mode:** hear a short excerpt and write it on the staff. The
+  - [x] ABC and MEI import. Both are written as MusicXML and read by the MusicXML reader;
+    every tune of a tunebook and every `mdiv` is a piece. Chord symbols and voice overlays in
+    ABC are left out.
+  - [x] SVG import. It already worked in the window; the command line's `convert` now takes
+    it too.
+  - [x] FLAC export: *Export ▸ Export as FLAC*, and `render` and `export` to a `.flac` file.
+    The program's own encoder (`euterpes/dsp/flac.py`, numpy only, lossless, checked against
+    miniaudio's decoder) writes the WAV's samples in about half the room, with the copy of
+    the score in a comment block (`core/carrier.py`); it loses what WAV loses.
+  - [ ] Ogg Vorbis export: left. Nothing installed can encode Vorbis. The smallest way is
+    `soundfile`, which bundles libsndfile and works with PyInstaller. It is a new dependency,
+    so it waits for a decision.
+- [x] **A rhythm mini-game,** perhaps a new tab of the Practice page: a few random bars in a
+  random time signature, to be played correctly. *Rhythm game…*, under *Exercises* in the
+  Practice tab, writes 1 to 8 bars on B4 from cells of a level (crotchets and minims in 2/4,
+  3/4 and 4/4; then quavers, dotted notes and 6/8; then semiquavers, syncopation and 5/4),
+  none crossing the middle of a bar, and plays them on a companion of the practice player, so
+  the open piece is left alone. After a bar of clicks the practice service judges the run as
+  in Keep tempo, with its windows and the input delay, any pitch counting; the computer's keys,
+  a Tap button, a MIDI keyboard or the microphone tap. `euterpes.core.exercises.rhythm`, seeded.
+  - [ ] Left to do: remember the level, bars and tempo between runs; a percussion sound
+    (woodblock) for *Listen*; on Android.
+- [x] **An ear-training dictation mode:** hear a short excerpt and write it on the staff. The
   score judges each of these independently and adds them up: whether the intervals between the
   notes are right, whether the absolute pitch is right, and whether the rhythm, the
-  articulation and the rest are right.
+  articulation and the rest are right. *Dictation…* makes a melody in a key of its level (C, G
+  and F major by step; then leaps to a fifth, rests and quavers; then minor keys, ties,
+  staccato and accents) that walks home to the tonic, plays it, and opens a sheet for the
+  answer on the Write page (the same signatures, bars of rests, the first note if wanted),
+  where every writing tool works. *Check* marks intervals, pitch, rhythm, articulation, and
+  rests and ties, 20 points each: pitches in order (note by note, or along the longest common
+  run when a note is missing or extra), the rhythm in time; then shows the melody, its notes
+  marked right or wrong. `euterpes.core.exercises.dictation` and `.marking`.
+  - [ ] Left to do: the bass clef and other ranges; dynamics among what is marked; remember
+    the level; on Android.
 - [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
   shipped in an install-time asset pack (Play allows 1 GB of those; the base APK stays small),
   and a camera capture handed to the same worker and the MusicXML import.

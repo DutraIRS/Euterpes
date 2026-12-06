@@ -49,6 +49,7 @@ Click **Export** in the toolbar, or open *File ▸ Export*. Euterpes writes the 
 | Export as an SVG picture | The same, as a scalable drawing. |
 | Export as MIDI | The performance as a Standard MIDI File, with the score's tempo marks and time signatures, so another program (or Euterpes, importing it back) finds the metre and the written lengths. |
 | Export as WAV | The performance as 16-bit audio. |
+| Export as FLAC | The same samples, losslessly compressed to about half the room, by the program's own encoder. |
 | Export as MP3 | The performance as mono 192 kbit/s, 44.1 kHz MP3. |
 | Export as MusicXML | The score for other notation programs. |
 | Save a copy as LilyPond | The text as it is. |
@@ -63,7 +64,7 @@ it can be disabled in export options.
 
 ### Audio
 
-WAV and MP3 are rendered in the background, with a progress note, using the built-in synthesiser or the [soundfont](playback.md#your-own-soundfont) you chose. MP3 is encoded by LAME through `lameenc`, which ships with the program (LGPL, listed in `THIRD_PARTY_NOTICES.md`); if it is missing, the menu entry says so.
+WAV, FLAC and MP3 are rendered in the background, with a progress note, using the built-in synthesiser or the [soundfont](playback.md#your-own-soundfont) you chose. FLAC is written by the program itself (numpy only, 16-bit mono, the samples exactly as the WAV holds them). MP3 is encoded by LAME through `lameenc`, which ships with the program (LGPL, listed in `THIRD_PARTY_NOTICES.md`); if it is missing, the menu entry says so.
 
 ### MusicXML
 
@@ -77,7 +78,7 @@ Before writing a format that cannot hold all of your score, Euterpes lists what 
 
 ### A copy of the score in every file
 
-Each file Euterpes exports also carries your score's LilyPond text, where the format keeps private data and other programs ignore it: an attachment named `score.ly` in a PDF (PDF readers can save it), a text chunk in PNG, comments in JPEG, MusicXML and SVG, an extra track in MIDI, a chunk in WAV and a tag in MP3. Import such a file and you get your score back exactly, comments and all, even through a chain of formats (a MIDI exported, opened, exported as MP3 and opened again).
+Each file Euterpes exports also carries your score's LilyPond text, where the format keeps private data and other programs ignore it: an attachment named `score.ly` in a PDF (PDF readers can save it), a text chunk in PNG, comments in JPEG, MusicXML and SVG, an extra track in MIDI, a chunk in WAV, a comment block in FLAC and a tag in MP3. Import such a file and you get your score back exactly, comments and all, even through a chain of formats (a MIDI exported, opened, exported as MP3 and opened again).
 
 On Android, PDF exports do not carry the embedded score text. The embedded copy on either
 platform does not contain annotations.

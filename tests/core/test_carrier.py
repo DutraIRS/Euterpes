@@ -55,12 +55,21 @@ def _midi() -> bytes:
     return target.getvalue()
 
 
+def _flac() -> bytes:
+    import numpy as np
+
+    from euterpes.dsp.flac import encode_flac
+
+    return encode_flac(np.linspace(-1, 1, 2000), 44100)
+
+
 FILES = {
     "png": _png,
     "jpg": _jpeg,
     "xml": lambda: b'<?xml version="1.0"?>\n<score-partwise/>\n',
     "midi": _midi,
     "wav": _wav,
+    "flac": _flac,
     "mp3": lambda: b"\xff\xfb\x90\x64" + bytes(400),
 }
 
@@ -101,6 +110,36 @@ def test_a_wav_file_keeps_its_sound():
         assert reader.readframes(1000) == bytes(range(101))
 
 
+def test_a_flac_file_keeps_its_sound():
+    import numpy as np
+
+    from euterpes.dsp.flac import pcm16
+
+    miniaudio = pytest.importorskip("miniaudio")
+    carried = carrier.embed(_flac(), "flac", SOURCE)
+    sound = miniaudio.decode(
+        carried, output_format=miniaudio.SampleFormat.SIGNED16, nchannels=1, sample_rate=44100
+    )
+    assert np.array_equal(
+        np.frombuffer(sound.samples, dtype=np.int16), pcm16(np.linspace(-1, 1, 2000))
+    )
+
+
+def test_a_flac_file_with_tags_and_padding_keeps_them_and_gets_the_copy_before_the_padding():
+    head, frames = carrier._flac_blocks(_flac())
+    tags = bytearray([4]) + (22).to_bytes(3, "big") + struct.pack("<III", 0, 1, 10) + b"TITLE=Song"
+    padding = bytearray([1]) + (8).to_bytes(3, "big") + bytes(8)
+    original = carrier._flac_file([*head, tags, padding]) + frames
+    assert carrier.extract(original, "flac") is None  # another program's tags are not a copy
+    carried = carrier.embed(original, "flac", SOURCE)
+    blocks, _frames = carrier._flac_blocks(carried)
+    assert [block[0] for block in blocks] == [0, 4, 4, 1]
+    assert blocks[1] == tags and blocks[3][1:] == padding[1:]  # the padding's flag moved
+    assert carrier.extract(carried, "flac") == SOURCE
+    own, _copy = carrier._split_flac(carried)
+    assert own == original
+
+
 @pytest.mark.parametrize(
     ("form", "edit"),
     [
@@ -111,6 +150,7 @@ def test_a_wav_file_keeps_its_sound():
             lambda data: data.replace(b"<score-partwise/>", b"<score-partwise></score-partwise>"),
         ),
         ("wav", lambda data: data[:60] + bytes([data[60] ^ 1]) + data[61:]),
+        ("flac", lambda data: data[:-1] + bytes([data[-1] ^ 1])),
         ("mp3", lambda data: data[:-1] + b"\x01"),
     ],
 )

@@ -33,7 +33,8 @@ def test_midi_loses_the_notation_but_keeps_lyrics_and_dynamics():
 
 
 def test_a_recording_loses_everything_written_and_a_picture_only_the_text():
-    assert len(losses(RICH, "wav")) == len([f for f in FEATURES if f.found(RICH)])
+    for form in ("wav", "flac", "mp3"):
+        assert len(losses(RICH, form)) == len([f for f in FEATURES if f.found(RICH)])
     assert losses(RICH, "png") == ["the text as you wrote it, with its comments"]
 
 
@@ -42,4 +43,15 @@ def test_a_plain_score_is_told_only_what_it_has():
 
 
 def test_every_format_is_known():
-    assert set(KEEPS) == {"ly", "musicxml", "midi", "pdf", "png", "jpg", "svg", "wav", "mp3"}
+    assert set(KEEPS) == {
+        "ly",
+        "musicxml",
+        "midi",
+        "pdf",
+        "png",
+        "jpg",
+        "svg",
+        "wav",
+        "flac",
+        "mp3",
+    }
