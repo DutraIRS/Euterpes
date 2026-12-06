@@ -15,8 +15,8 @@ Linux에서는 먼저 시스템 패키지 두 개가 필요합니다. `python-rt
 ## 실행
 
 ```
-.venv\Scripts\python -m euterpes            # the app
-.venv\Scripts\python -m euterpes piece.ly   # open a file
+.venv\Scripts\python -m euterpes            # 앱
+.venv\Scripts\python -m euterpes piece.ly   # 파일 열기
 .venv\Scripts\python -m euterpes --self-test
 .venv\Scripts\python -m euterpes.cli check piece.ly
 ```

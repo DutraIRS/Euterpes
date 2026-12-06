@@ -7,8 +7,8 @@
 <p>Linux에서는 먼저 시스템 패키지 두 개가 필요합니다. <code>python-rtmidi</code>에는 Linux wheel이 없어 설치 중에 컴파일되므로 ALSA 헤더가, 소리를 내려면 PortAudio가 필요합니다(Debian과 Ubuntu:
 <code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code>는 앱 폴더, <code>.tar.gz</code>, <code>.deb</code>를 빌드하고, <code>packaging/make_appimage.sh</code>는 그 폴더를 AppImage로 만듭니다.</p>
 <h2 id="실행">실행</h2>
-<pre><code>.venv\Scripts\python -m euterpes            # the app
-.venv\Scripts\python -m euterpes piece.ly   # open a file
+<pre><code>.venv\Scripts\python -m euterpes            # 앱
+.venv\Scripts\python -m euterpes piece.ly   # 파일 열기
 .venv\Scripts\python -m euterpes --self-test
 .venv\Scripts\python -m euterpes.cli check piece.ly
 </code></pre>
