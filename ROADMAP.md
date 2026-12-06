@@ -187,6 +187,30 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Found while bringing Record to Android: "Recorded and rounded to …" lowercased the
     rounding's note value in German, where a noun keeps its capital. `RecordingDialog.grid_name()`
     now makes only the first letter small, and in German none.
+  - [ ] Arabic, Japanese, Korean, Russian and Chinese: the guides (but `android.md` and
+    `import-export.md`) and the desktop catalogues are reviewed, and a seeded sample of 184 of
+    their units found 2 wrong, both fixed. Not yet reviewed in these five: the Android
+    `strings.xml`, `android.md` and `import-export.md`.
+  - [ ] The final sample of 367 units, for the 99–100 % interval: not started.
+  - [ ] Not yet translated, in every language: about fifty new English strings of the code; the
+    two changed tremolo strings ("A tremolo between notes needs two notes, or a run of two by
+    two" and the **a~b** tool tip, the old two still in the catalogues as stale); the new
+    sentence on a run tremolo in `docs/writing.md`.
+  - [ ] Left in the English source: one practice switch is called two ways, "Make the current
+    note pulse" in the panel (`practice_panel.py`, `docs/practice.md` line 65) and "Make the note
+    at the cursor throb" in Options (`option_pages.py`, `docs/practice.md` line 72); the
+    recording status says "press Stop" where the button is *Stop and make the score*;
+    `docs/getting-started.md` words the uninstaller's question unlike the box `privacy.md`
+    quotes; *Just for fun* and the soundfont names Light, Standard and Best are not in the
+    catalogue.
+  - [ ] Android names differently: Russian «Инструменты» for Instruments, the name of the
+    Tools page too; the Korean `android.md` says 레일 and older labels; the Chinese one says
+    侧栏 and 注释 where the desktop now says 导航栏 and 批注.
+  - [ ] Also found: the Arabic, Japanese and Russian `tuner.html` and the Arabic `privacy.html`
+    are behind their guides (the site wants a build); Arabic messages that count without
+    `n_()` ("{errors} of {notes} notes …") cannot agree in number; a test could keep the file
+    filters' brackets ASCII, as Qt needs (the Chinese MP3 and MP4 export dialogs had lost
+    theirs, now fixed).
 - [x] **What the translation review left in the English source.** Counted messages are built
   with `n_()` (the notes that fall outside a range, the pieces of a file, the pages saved or
   previewed, "Copied {count}", "{count} selected", the sharps and flats of a practice
