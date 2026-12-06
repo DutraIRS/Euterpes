@@ -292,12 +292,21 @@ def scan_picture(path: str, models: str) -> str:
     engine = PhoneHomr(Path(models))
     if not engine.available():
         return json.dumps({"error": "The models that read music are missing."})
+    _scratch_room()
     try:
         texts = Importer(engine=engine).read(file).texts
     except (ImportFailedError, OSError) as error:
         return json.dumps({"error": str(error)})
     pieces = [_piece_read(text, file.stem) for text in texts]
     return json.dumps({"error": "", **pieces[0], "pieces": pieces})
+
+
+def _scratch_room() -> None:
+    """Make the folder for temporary files again if it is gone.
+
+    Chaquopy keeps it in the app's cache, which Android may empty whenever it likes.
+    """
+    Path(tempfile.gettempdir()).mkdir(parents=True, exist_ok=True)
 
 
 def _piece_read(text: str, name: str) -> dict[str, str]:
@@ -335,6 +344,7 @@ def add_piece(text: str, details: str, folder: str = "") -> str:
     )
     under = "/".join(slugify(part) for part in folder.split("/") if part.strip())
     score = parse(text).score
+    _scratch_room()
     with tempfile.TemporaryDirectory(prefix="euterpes-add-") as scratch:
         written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
         written.write_text(text, encoding="utf-8")
@@ -395,6 +405,7 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
     beside = opened.folder if opened is not None else None
     pictures = sorted(beside.glob("*.png")) if beside is not None else []
     under = "/".join(slugify(part) for part in folder.split("/") if part.strip())
+    _scratch_room()
     with tempfile.TemporaryDirectory(prefix="euterpes-save-") as scratch:
         written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
         written.write_text(text, encoding="utf-8")

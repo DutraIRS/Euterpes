@@ -7,6 +7,13 @@ plugins {
     id("com.chaquo.python")
 }
 
+val localProperties = Properties().apply {
+    rootDir.resolve("local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
+}
+val emulatorSetting = (findProperty("euterpes.x86") as String?)
+    ?: localProperties.getProperty("euterpes.x86")
+val emulatorAbi = emulatorSetting == "true" || emulatorSetting == "only"
+
 android {
     namespace = "io.github.dutrairs.euterpes"
     compileSdk = 36
@@ -23,8 +30,12 @@ android {
         versionCode = major * 10000 + minor * 100 + patch
         versionName = version
 
+        // Phones are arm64. x86_64, for the emulator, only where android/local.properties says
+        // euterpes.x86=true (or =only, for an emulator build of half the size, without arm64):
+        // numpy's OpenBLAS for x86_64 is not 16 KB aligned, so no release has it.
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            if (emulatorSetting != "only") abiFilters += "arm64-v8a"
+            if (emulatorAbi) abiFilters += "x86_64"
         }
     }
 
@@ -65,21 +76,34 @@ require((android.defaultConfig.minSdk ?: 0) >= 26) { "The rebuilt LAME library r
 // it a task input holding other tasks' outputs, which Gradle 8 rejects.
 val pySrcDir = layout.buildDirectory.dir("generated/pythonSrc")
 val bundlePython by tasks.registering(Copy::class) {
-    from(repoRoot)
-    include("euterpes/**")
-    exclude(
-        "**/__pycache__/**",
-        "**/*.pyc",
-        "euterpes/ui/**",
-        "euterpes/adapters/**",
-        "euterpes/app.py",
-        "euterpes/__main__.py",
-        "euterpes/cli.py",
-        "euterpes/cli_tools.py",
-        "euterpes/settings.py",
-        "euterpes/resources/icon.ico",
-    )
+    // Each source's patterns in its own spec: a pattern of the task's own would filter both.
+    from(repoRoot) {
+        include("euterpes/**")
+        exclude(
+            "**/__pycache__/**",
+            "**/*.pyc",
+            "euterpes/ui/**",
+            "euterpes/adapters/**",
+            "euterpes/app.py",
+            "euterpes/__main__.py",
+            "euterpes/cli.py",
+            "euterpes/cli_tools.py",
+            "euterpes/settings.py",
+            "euterpes/resources/icon.ico",
+        )
+    }
     into(pySrcDir)
+    // homr, which reads printed music (AGPL 3, as on the desktop), from the repository's virtual
+    // environment; its training code is left behind. Its cv2 and onnxruntime are the app's own
+    // (src/main/python), handing each call to OpenCV's and ONNX Runtime's Android libraries.
+    // typing_extensions, one file of pure Python, comes with it: homr imports it.
+    from(fileTree(repoRoot.dir(".venv")).matching {
+        include("**/site-packages/homr/**", "**/site-packages/typing_extensions.py")
+    }) {
+        exclude("**/__pycache__/**", "**/*.pyc", "**/homr/training/**")
+        eachFile { path = path.substringAfter("site-packages/") }
+        includeEmptyDirs = false
+    }
 }
 
 // The same music font the desktop uses, as an Android resource. The icon is adaptive, made from
@@ -97,9 +121,6 @@ tasks.named("preBuild") { dependsOn(bundleResources) }
 // Chaquopy requires the build Python to match the app's Python version. Where the default
 // Python is another, say which in android/local.properties (euterpes.buildPython=...) or with
 // -Peuterpes.buildPython=...
-val localProperties = Properties().apply {
-    rootDir.resolve("local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
-}
 val buildPythonPath = (findProperty("euterpes.buildPython") as String?)
     ?: localProperties.getProperty("euterpes.buildPython")
 
@@ -112,6 +133,9 @@ chaquopy {
             options("--no-index", "--find-links", lameWheels.get().asFile.absolutePath)
             install("lameenc==1.7.0")
             install("chaquopy-lame==3.100")
+            // What homr reads a picture with (android/fetch_wheels.py puts them beside LAME's).
+            install("numpy==1.26.2")
+            install("pillow==11.0.0")
         }
         // The bundled resources (seed library, SMuFL metrics, pictures) are read as files.
         extractPackages("euterpes")
@@ -141,4 +165,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
+
+    // Reading a photographed page: homr's models and image steps, the desktop's versions.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+    implementation("org.opencv:opencv:4.14.0")
 }

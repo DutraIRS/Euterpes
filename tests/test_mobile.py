@@ -843,6 +843,16 @@ def test_a_file_is_read_and_added_to_the_library(home, tmp_path):
     assert json.loads(mobile.read_import(str(tmp_path / "scan.pdf")))["error"]
 
 
+def test_a_temporary_folder_android_emptied_is_made_again(home, tmp_path, monkeypatch):
+    import tempfile
+
+    gone = tmp_path / "cache" / "chaquopy" / "tmp"  # where Chaquopy keeps it, in the cache
+    monkeypatch.setattr(tempfile, "tempdir", str(gone))
+    added = json.loads(mobile.add_piece("{ c'1 }", json.dumps({"title": "Air"}), "Songs"))
+    assert added["path"] == "songs/air"
+    assert gone.is_dir()
+
+
 def test_each_piece_of_a_file_with_several_is_offered(home, tmp_path):
     source = tmp_path / "book.tex"
     source.write_text(

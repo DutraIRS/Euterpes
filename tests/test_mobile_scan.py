@@ -82,3 +82,27 @@ def test_a_picture_with_no_music_says_so(tmp_path, models, monkeypatch):
     photo.write_bytes(b"picture")
     error = json.loads(mobile.scan_picture(str(photo), str(models)))["error"]
     assert "No noteheads" in error
+
+
+def test_what_the_phone_lacks_lets_homr_load_and_refuses_any_download(monkeypatch):
+    import sys
+
+    for name in ("requests", "pypdfium2"):
+        monkeypatch.setitem(sys.modules, name, None)  # not importable, as on the phone
+    mobile_scan._refusing_what_the_phone_lacks()
+    requests = sys.modules["requests"]
+    with pytest.raises(OSError):
+        requests.get("https://example.com/model.onnx")
+    with pytest.raises(requests.exceptions.RequestException):
+        requests.get("https://example.com/model.onnx")
+    with pytest.raises(OSError):
+        sys.modules["pypdfium2"].PdfDocument("page.pdf")
+
+
+def test_where_the_packages_are_they_are_left_alone():
+    import sys
+
+    import requests
+
+    mobile_scan._refusing_what_the_phone_lacks()
+    assert sys.modules["requests"] is requests

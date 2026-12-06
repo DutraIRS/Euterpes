@@ -119,6 +119,10 @@ max-complexity = 10
 "tests/**" = ["D", "N802", "N806"]
 "tools/accuracy/check_accuracy.py" = ["D", "N802", "N806"]
 "packaging/*.spec" = ["D", "F821", "N"]
+# The Android app's stand-ins for OpenCV and ONNX Runtime: their own names and arguments,
+# documented by theirs.
+"android/app/src/main/python/cv2/**" = ["D102", "D103", "N802", "N803", "N816", "N818"]
+"android/app/src/main/python/onnxruntime/**" = ["D102", "D103"]
 
 [tool.coverage.run]
 branch = true

@@ -332,10 +332,17 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     `scan_picture` (a PNG or JPEG, the same JSON as `read_import`). Read twice on the desktop it
     gives the same score; the words reader kept its last call's choices and lost the second
     page's header, so the header is asked for in full each time.
-  - [ ] homr's `cv2` and `onnxruntime` on the phone: Chaquopy has numpy and Pillow for Python
+  - [x] homr's `cv2` and `onnxruntime` on the phone: Chaquopy has numpy and Pillow for Python
     3.13 (`android/fetch_wheels.py`, pinned and 16 KB aligned) but no OpenCV, so a `cv2` and an
     `onnxruntime` of the app's own hand homr's calls to OpenCV 4.14 and ONNX Runtime 1.32 for
-    Android, the versions the desktop runs.
+    Android, the versions the desktop runs. A debug-only self-check (`docs/android.md`) runs on
+    the emulator: 47 of 47 OpenCV calls give the desktop's results, and a printed page (Brahms'
+    lullaby, 200 dpi) is read in 56 s with the desktop's notes, bar for bar. The phone reads
+    notes and marks but no words or pedal yet: RapidOCR needs shapely, pyclipper and omegaconf,
+    which have no Android builds. Found on the way: homr's title reader's stand-in must be a
+    class (Python 3.13 evaluates `RapidOCR | None`), Android may empty the temporary folder, and
+    homr imports `requests` and `pypdfium2`, which the phone gets as stand-ins that refuse.
+    Builds can go to another drive (`euterpes.buildRoot`), and an emulator-only build skips arm64.
   - [ ] The models in an install-time asset pack, the camera's picture handed to `scan_picture`,
     and the reading tried on the emulator.
 - [ ] **Android, polished and level with the desktop.** The desktop's features were listed

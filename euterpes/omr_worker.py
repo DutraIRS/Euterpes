@@ -110,6 +110,13 @@ def can_read_words(models: Path) -> bool:
     return _words_reader(models) is not None
 
 
+class _NoWordReader:
+    """homr's word reader where there is none: a class, as homr's annotations need, never built."""
+
+    def __init__(self, *_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("no word reader here")
+
+
 def point_homr_at(models: Path) -> None:
     """Make homr use the models in ``models`` and never download any.
 
@@ -122,7 +129,7 @@ def point_homr_at(models: Path) -> None:
     _words = _words_reader(models)
     if _words is None:
         reader = types.ModuleType("rapidocr")
-        reader.RapidOCR = None  # type: ignore[attr-defined]
+        reader.RapidOCR = _NoWordReader  # type: ignore[attr-defined]
         sys.modules["rapidocr"] = reader
     segnet, encoder, decoder = (
         _one(models, pattern) for pattern in ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx")

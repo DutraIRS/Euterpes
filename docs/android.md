@@ -223,6 +223,13 @@ The Gradle project lives in `android/`.
   the Gradle build enforces API 26 or higher. The builder needs network access for its pinned inputs.
   Chaquopy needs Python 3.13 on the computer to match the app. Where the default `python` is
   another, set `euterpes.buildPython=<path to a python>` in `android/local.properties`.
+- The camera scan's wheels (numpy and Pillow, with the libraries they link) come from
+  Chaquopy's package index, pinned by hash and checked for 16 KB alignment:
+  `python android/fetch_wheels.py`, once, before the first build.
+- Other settings of `android/local.properties`: `euterpes.buildRoot=<folder>` builds each module
+  there (`<folder>/app`) instead of in the repository, for a disk with more room;
+  `euterpes.x86=true` adds x86_64 for the emulator, and `euterpes.x86=only` builds x86_64 alone,
+  an emulator APK of half the size. No release has x86_64.
 - LAME 3.100's library source is LGPL version 2 or later; the `lameenc` 1.7.0 wheel declares
   LGPL version 3. Their license files remain in the packaged requirements. The builder uses the
   unmodified [LAME source archive](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz)
@@ -237,7 +244,8 @@ The Gradle project lives in `android/`.
   archive timestamps are fixed; identical bytes across different hosts or toolchains are not
   guaranteed.
 - After building, run `python android/verify_16k.py android/app/build/outputs/apk/debug/app-debug.apk`
-  and the same command with `android/app/build/outputs/bundle/release/app-release.aab` after
+  (under the build root, if one is set) and the same command with
+  `android/app/build/outputs/bundle/release/app-release.aab` after
   `bundleRelease`. These check ELF load segments, including Chaquopy's nested archives, not ZIP
   alignment. Check the APK separately with SDK `zipalign -c -P 16 4 <apk>`. A release bundle
   also requires signing, Play's generated APK alignment check, and testing on a 16 KB-page
@@ -248,6 +256,16 @@ The Gradle project lives in `android/`.
   emulator. To try a tablet layout on a phone emulator: `adb shell wm size 2560x1600` and
   `adb shell wm density 320` (undo with `wm size reset` and `wm density reset`, which brings
   back the phone's layout while the app runs).
+- Debug builds carry a self-check (`app/src/debug`), which never ships in a release. It runs on
+  files put in the app's folder with `adb exec-in run-as io.github.dutrairs.euterpes sh -c 'cat
+  > files/NAME' < FILE`, and is started with `adb shell am start -n
+  io.github.dutrairs.euterpes/.SelfCheckActivity`; the report is in `adb logcat -s
+  EuterpesCheck` and in `files/selfcheck.txt`.
+  - `cv2_cases.json`, made with `python android/make_cv2_cases.py cv2_cases.json`: the OpenCV
+    calls homr makes, run again with the app's `cv2` (`app/src/main/python/cv2`) and compared
+    with the desktop's OpenCV.
+  - `scan.png` with homr's three models in `files/models/`: the page read as the app reads a
+    photograph; the result is written to `files/scan-read.json`.
 
 ## Where the code lives
 

@@ -130,7 +130,10 @@ def test_homr_is_pointed_at_the_shipped_models_and_never_loads_its_title_reader(
     assert sys.modules["homr.segmentation.config"].segnet_path_onnx == str(models / "segnet_1.onnx")
     assert configs.Config().filepaths.encoder_path == str(models / "encoder_2.onnx")
     assert configs.default_config.filepaths.decoder_path == str(models / "decoder_2.onnx")
-    assert sys.modules["rapidocr"].RapidOCR is None
+    stand_in = sys.modules["rapidocr"].RapidOCR
+    assert stand_in | None  # homr's annotations, evaluated where Python is older than 3.14
+    with pytest.raises(RuntimeError):
+        stand_in()
 
 
 def test_without_a_model_homr_is_not_pointed_anywhere(homr, models):

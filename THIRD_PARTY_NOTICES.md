@@ -7,7 +7,8 @@ licence texts are in the repositories linked from each entry.
 | Component | Licence | How it ships |
 |---|---|---|
 | Qt 6 / PySide6-Essentials | LGPL v3 | Separate libraries, loaded at run time |
-| CPython | Python Software Foundation licence | Bundled by the Windows packages |
+| CPython | Python Software Foundation licence | Bundled by the Windows packages and the Android app |
+| Chaquopy | MIT | Built into the Android app; runs its Python |
 | NumPy | BSD 3-Clause | Bundled |
 | sounddevice and PortAudio | MIT (sounddevice); MIT (PortAudio) | Bundled |
 | python-rtmidi and RtMidi | MIT (python-rtmidi); RtMidi licence (MIT-compatible) | Bundled |
@@ -20,11 +21,13 @@ licence texts are in the repositories linked from each entry.
 | Fluent UI System Icons (Microsoft), a subset | MIT | Bundled as SVG files with their licence (`euterpes/resources/icons/fluent/`); drawn where the Windows icon fonts are missing |
 | Hypothesis, pytest and the other development tools | MIT / BSD / MPL-2.0 as marked on PyPI | Development only, not distributed |
 | LilyPond | GPL v3 or later | Never required. Detected when installed; if bundled, as an unmodified separate program with its licence and a source link |
-| homr 0.7.1 and its three models | AGPL v3 | Bundled by the desktop packages, unmodified: the Python package with the program, the models in `engines/homr` with its licence (`LICENSE.txt`) and a link to its source (`SOURCE.txt`, <https://github.com/liebharc/homr/tree/v0.7.1>). Runs in a process of its own (`euterpes.omr_worker`) to read printed music |
+| homr 0.7.1 and its three models | AGPL v3 | Bundled by the desktop packages, unmodified: the Python package with the program, the models in `engines/homr` with its licence (`LICENSE.txt`) and a link to its source (`SOURCE.txt`, <https://github.com/liebharc/homr/tree/v0.7.1>). Runs in a process of its own (`euterpes.omr_worker`) to read printed music. The Android app bundles the same package, unmodified, and runs it inside the app's process (`euterpes.mobile_scan`), as Android has no second Python to start |
 | RapidOCR 3.10.0 and three PP-OCR models (PP-OCRv6 detection and recognition, small; the mobile direction classifier) | Apache 2.0 | Bundled by the desktop packages, unmodified: the Python package with the program, the models in `engines/homr` with its licence (`OCR-LICENSE.txt`) and a link to its source (`SOURCE.txt`, <https://github.com/RapidAI/RapidOCR/tree/v3.10.0>). Reads the words over the first staff of a scanned page, in the same process as homr |
-| ONNX Runtime | MIT | Bundled with homr; runs its models |
-| OpenCV (opencv-python-headless) | Apache 2.0 (OpenCV); MIT (the Python package) | Bundled with homr |
-| Pillow, requests | MIT-CMU (Pillow); Apache 2.0 (requests) | Bundled with homr, which imports them; Euterpes never lets homr download anything |
+| ONNX Runtime | MIT | Bundled with homr; runs its models. The Android app bundles ONNX Runtime for Android instead |
+| OpenCV (opencv-python-headless) | Apache 2.0 (OpenCV); MIT (the Python package) | Bundled with homr. The Android app bundles OpenCV for Android (Apache 2.0) instead, reached through a module of Euterpes' own |
+| Pillow, requests | MIT-CMU (Pillow); Apache 2.0 (requests) | Bundled with homr, which imports them; Euterpes never lets homr download anything. The Android app bundles Pillow, but not requests |
+| FreeType, libjpeg, libpng | FreeType License (FreeType); IJG licence (libjpeg); libpng licence (libpng) | Bundled by the Android app with Pillow, as Chaquopy builds them |
+| typing_extensions | Python Software Foundation licence | Bundled by the Android app, which homr imports it from |
 | oemer, Audiveris | MIT (oemer); AGPL v3 (Audiveris) | Not bundled or used |
 
 No soundfont is bundled. Euterpes can play a SoundFont 2 file you bring yourself (Options,
@@ -36,7 +39,9 @@ On Windows LAME is built into the `lameenc` module (a separate `.pyd` file); on 
 Redistributors must check and fulfil the applicable LGPL obligations for their package, including
 licence texts, source and replacement of the libraries. No component with a stronger copyleft licence is
 linked into Euterpes' own code: homr is imported only by `euterpes.omr_worker`, which the
-program starts as a process of its own, and nothing else imports it. Euterpes' source stays in
-the public domain; a package that carries homr passes homr on under the AGPL, with its source a
-link away, and Euterpes' source is public too. If you redistribute a Windows package, check
+program starts as a process of its own on the desktop, and nothing else imports it. The Android
+app has no second process to give it, so there homr shares the app's process; the app as a whole
+is then passed on under the AGPL's terms, which Euterpes' public-domain source already meets.
+Euterpes' source stays in the public domain; a package that carries homr passes homr on under
+the AGPL, with its source a link away, and Euterpes' source is public too. If you redistribute a Windows package, check
 `dist/` for the exact versions bundled with your build.

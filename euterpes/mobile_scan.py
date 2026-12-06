@@ -10,8 +10,11 @@ leaves the phone.
 
 from __future__ import annotations
 
+import importlib
 import io
 import shutil
+import sys
+import types
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -53,6 +56,7 @@ class PhoneHomr:
         if page.suffix.lower() not in PICTURES:
             raise RuntimeError("only a picture can be read on the phone")
         if not _pointed:
+            _refusing_what_the_phone_lacks()
             omr_worker.point_homr_at(self._models)
             _pointed.append(self._models)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -66,6 +70,33 @@ class PhoneHomr:
             failures = [line for line in said.getvalue().splitlines() if line.startswith("failed")]
             raise RuntimeError(f"homr found no music ({failures[-1] if failures else 'no page'})")
         return output
+
+
+class _RefusedError(OSError):
+    """What homr's downloader or PDF reader raises on the phone, where neither is used."""
+
+
+def _refusing_what_the_phone_lacks() -> None:
+    """Stand in for the packages homr imports but the phone never runs: they refuse if called.
+
+    homr imports ``requests`` for its model downloader and ``pypdfium2`` for PDF pages. On the
+    phone the models come with the app and the page is a picture, so neither is shipped; a
+    stand-in lets homr load, and refuses any download, so nothing can leave the phone. Where the
+    real package is there (the desktop), it is left alone.
+    """
+
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        raise _RefusedError("not on the phone")
+
+    for name in ("requests", "pypdfium2"):
+        try:
+            importlib.import_module(name)
+        except ImportError:
+            stand_in = types.ModuleType(name)
+            stand_in.get = refuse  # type: ignore[attr-defined]
+            stand_in.PdfDocument = refuse  # type: ignore[attr-defined]
+            stand_in.exceptions = types.SimpleNamespace(RequestException=_RefusedError)  # type: ignore[attr-defined]
+            sys.modules[name] = stand_in
 
 
 @contextmanager
