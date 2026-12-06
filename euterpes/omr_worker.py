@@ -11,14 +11,16 @@ it appends what share of the work is done to, a line at a time, and why a page c
 ``OUTPUT`` the MusicXML file it writes, the pages that could be read joined one after the other.
 The exit code is 0 when it was written, 1 when no page could be read, 2 when misused.
 
-homr reads the notes and marks. The words of the first page's header (title, composer,
-instruction) are read by RapidOCR, from the models beside homr's, which is kept from downloading
-others on first use. Where those models are missing the words are left unread. Nothing leaves
-the computer.
+homr reads the notes and marks. The words are read by RapidOCR, from the models beside homr's,
+which is kept from downloading others on first use: the first page's header (title, composer,
+instruction) and, on every page, the words between the staves (``dolce``, ``cresc.``,
+``poco rit.``), each written at the note nearest its start. Where those models are missing the
+words are left unread. Nothing leaves the computer.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 import types
 import xml.etree.ElementTree as ElementTree
@@ -27,7 +29,16 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, TextIO
 
-from euterpes.omr_words import Header, Line, header_of, write_header
+from euterpes.omr_words import (
+    Header,
+    Line,
+    Staff,
+    expression_words,
+    header_of,
+    place,
+    write_header,
+    write_words,
+)
 
 SEGMENTATION_SHARE = 0.4
 """The share of a page's time spent finding its staves, before they are read one by one."""
@@ -39,7 +50,17 @@ WORD_MODELS = (
 )
 """The three models that read words: where they are on a page, what they say, which way up."""
 
-_words: Callable[[Any], Any] | None = None
+WIDE = 1.6
+"""How many times wider than tall a box found on a page must be to be read: a fingering digit
+or a lone dynamic, which homr reads, is not."""
+
+_SEEN = re.compile(r"\s*imgpos:\s*(-?[\d.]+),\s*(-?[\d.]+)\s*$")
+"""The comment homr leaves in each note: where on the picture it saw it."""
+
+PageWords = tuple[list[Line], list[Staff]]
+"""The words between the staves of a page and its staves, in the input picture's pixels."""
+
+_words: Callable[..., Any] | None = None
 """The reader of words, once :func:`point_homr_at` has found it a home; ``None`` without one."""
 
 
@@ -50,7 +71,7 @@ def _one(models: Path, pattern: str) -> str:
     return str(found[0])
 
 
-def _words_reader(models: Path) -> Callable[[Any], Any] | None:
+def _words_reader(models: Path) -> Callable[..., Any] | None:
     """The word reader, built from the models in ``models``; ``None`` where it cannot be."""
     found = [models / name for name in WORD_MODELS]
     if not all(path.is_file() for path in found):
@@ -106,7 +127,7 @@ def point_homr_at(models: Path) -> None:
     configs.default_config = configs.Config()
 
 
-def _page_header(reader: Callable[[Any], Any], image: Any, staff_top: int) -> Header:
+def _page_header(reader: Callable[..., Any], image: Any, staff_top: int) -> Header:
     """What the first page says above its first staff."""
     found = reader(image[:staff_top])
     if not found or found.txts is None:
@@ -116,6 +137,63 @@ def _page_header(reader: Callable[[Any], Any], image: Any, staff_top: int) -> He
         for box, text, score in zip(found.boxes, found.txts, found.scores, strict=True)
     ]
     return header_of(lines, image.shape[1], staff_top)
+
+
+def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
+    """The lines of words on a page: found first, then read only where words fit.
+
+    Most of what is found on a page is fingering, dynamics and signs, no wider than tall; to
+    read only the rest takes a page a third of the time.
+    """
+    found = reader(image, use_det=True, use_cls=False, use_rec=False)
+    lines = []
+    for box in found.boxes if found is not None and found.boxes is not None else ():
+        xs, ys = [float(point[0]) for point in box], [float(point[1]) for point in box]
+        left, top, right, bottom = min(xs), min(ys), max(xs), max(ys)
+        if right - left <= WIDE * (bottom - top):
+            continue
+        x, y = max(int(left) - 2, 0), max(int(top) - 2, 0)  # a margin, within the page
+        crop = image[y : max(int(bottom) + 2, y), x : max(int(right) + 2, x)]
+        if min(crop.shape[:2]) < 4:  # the reader fails on a sliver
+            continue
+        read = reader(crop, use_det=False, use_cls=False, use_rec=True)
+        if read is not None and read.txts:
+            lines.append(Line(read.txts[0], left, top, right, bottom, float(read.scores[0])))
+    return lines
+
+
+def _page_words(
+    reader: Callable[..., Any],
+    image: Any,
+    systems: list[Any],
+    to_input: Callable[[tuple[float, float]], tuple[float, float]],
+    first_page: bool,
+) -> PageWords:
+    """The words between the staves of a page and its staves, in the input picture's pixels.
+
+    Args:
+        reader: The reader of words.
+        image: The page as homr sees it, cropped and scaled.
+        systems: homr's systems of staves on the page.
+        to_input: What turns a point of the page into one of the input picture, where homr
+            says it saw each note.
+        first_page: Whether it is the first page, whose header is read apart.
+    """
+
+    def mapped(left: float, top: float, right: float, bottom: float) -> tuple[float, ...]:
+        (x0, y0), (x1, y1) = to_input((left, top)), to_input((right, bottom))
+        return float(x0), float(y0), float(x1), float(y1)
+
+    staves = [
+        Staff(*mapped(staff.min_x, staff.min_y, staff.max_x, staff.max_y))
+        for system in systems
+        for staff in system.staffs
+    ]
+    lines = [
+        Line(line.text, *mapped(line.left, line.top, line.right, line.bottom), line.score)
+        for line in _read_lines(reader, image)
+    ]
+    return expression_words(lines, staves, first_page), staves
 
 
 def _word_reader(
@@ -141,10 +219,60 @@ def _word_reader(
     return read_words
 
 
-def _write_words(header: Header, musicxml: Path) -> None:
-    """Add the header's words to the MusicXML file homr wrote."""
-    score = ElementTree.parse(musicxml).getroot()
-    write_header(header, score)
+def _between_staves(
+    state: dict[str, int], found: dict[int, PageWords], progress: TextIO
+) -> Callable[[Any, list[Any], dict[str, Any]], None]:
+    """What reads a page's words between its staves into ``found``, once homr has its staves."""
+
+    def read_words(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
+        if _words is None:
+            return
+        page = state["page"]
+        to_input = homr_options.get("page_to_input_image", lambda point: point)
+        try:
+            found[page] = _page_words(_words, debug.original_image, systems, to_input, page == 0)
+        except Exception as error:  # whatever the reader raises, the notes go on
+            progress.write(f"words not read: {error}\n")
+
+    return read_words
+
+
+def _notes_seen(
+    musicxml: ElementTree.Element,
+) -> list[tuple[ElementTree.Element, tuple[float, float]]]:
+    """The notes and rests of a score homr wrote, each with where on the picture it saw it."""
+    seen = []
+    for note in musicxml.iter("note"):
+        for child in note:
+            where = _SEEN.match(child.text or "") if child.tag is ElementTree.Comment else None
+            if where:
+                seen.append((note, (float(where[1]), float(where[2]))))
+                break
+    return seen
+
+
+def _write_words(
+    header: Header | None, between: PageWords | None, musicxml: Path, progress: TextIO
+) -> None:
+    """Add the words read to the MusicXML file homr wrote: the header and those between staves.
+
+    Should they not fit, the file is left as homr wrote it: its notes are worth more.
+    """
+    if not header and not (between and between[0]):
+        return
+    try:
+        comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+        score = ElementTree.parse(musicxml, comments).getroot()
+        if between:
+            words, staves = between
+            notes = _notes_seen(score)
+            placed = place(words, staves, [where for _note, where in notes])
+            write_words([(notes[i][0], word.text, above) for word, i, above in placed], score)
+        if header:
+            write_header(header, score)
+    except Exception as error:  # whatever went wrong, the notes are kept
+        progress.write(f"words not written: {error}\n")
+        return
     ElementTree.ElementTree(score).write(musicxml, encoding="UTF-8", xml_declaration=True)
 
 
@@ -174,7 +302,9 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
     pages = len(pictures)
     state = {"page": 0, "staff": 0, "staves": 1}
     headers: dict[int, Header] = {}
+    between: dict[int, PageWords] = {}
     read_words = _word_reader(state, headers, progress)
+    read_between = _between_staves(state, between, progress)
 
     def tell(share_of_page: float) -> None:
         progress.write(f"{(state['page'] + share_of_page) / pages:.3f}\n")
@@ -185,6 +315,7 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
     def counted_staves(debug: Any, staffs: list, *args: Any, **kwargs: Any) -> Any:
         state["staff"], state["staves"] = 0, max(sum(len(row.staffs) for row in staffs), 1)
         tell(SEGMENTATION_SHARE)
+        read_between(debug, staffs, kwargs)
         return find_staves(debug, staffs, *args, **kwargs)
 
     def counted_staff(*args: Any, **kwargs: Any) -> Any:
@@ -201,11 +332,11 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
         state["page"] = page
         try:
             result = homr.process_image(picture, config, XmlGeneratorArguments())
-            if headers.get(page):
-                _write_words(headers[page], Path(result))
-            written.append(result)
         except Exception as error:  # homr raises plain Exception; one page leaves the others
             progress.write(f"failed {Path(picture).name}: {error}\n")
+        else:
+            _write_words(headers.get(page), between.get(page), Path(result), progress)
+            written.append(result)
         tell(1.0)
     if not written:
         return False

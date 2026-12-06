@@ -9,6 +9,15 @@ import numpy
 import pytest
 
 from euterpes import omr_worker
+from euterpes.omr_words import Line
+
+NOTES = (
+    "<note><pitch><step>C</step><octave>5</octave></pitch><staff>1</staff>"
+    "<!-- imgpos: 620, 560 --></note>"
+    "<note><pitch><step>E</step><octave>3</octave></pitch><staff>2</staff>"
+    "<!-- imgpos: 1800, 800 --></note>"
+)
+"""A note on each staff of the stand-in's page, where homr says it saw it in the picture."""
 
 
 def _module(monkeypatch, name, **members):
@@ -24,7 +33,11 @@ def _module(monkeypatch, name, **members):
 
 @pytest.fixture
 def homr(monkeypatch):
-    """A stand-in for homr: each staff of a page is read, a page named bad.png fails."""
+    """A stand-in for homr: each staff of a page is read, a page named bad.png fails.
+
+    A page holds a system of two staves, its first at 260 pixels down; homr sees the page at
+    half the size of the picture.
+    """
 
     class FilePaths:
         def __init__(self):
@@ -34,21 +47,29 @@ def homr(monkeypatch):
         def __init__(self):
             self.filepaths = FilePaths()
 
-    def parse_staffs(debug, staffs):
+    def parse_staffs(debug, staffs, **options):
         return [staff_parsing.parse_staff_image() for row in staffs for _ in row.staffs]
 
     def process_image(picture, config, arguments):
         if picture.endswith("bad.png"):
             raise ValueError("No noteheads or clefs found")
         assert config.transformer_use_gpu is False
-        main.parse_staffs(None, [types.SimpleNamespace(staffs=[1, 2])])
+        page = types.SimpleNamespace(original_image=numpy.zeros((1000, 1500, 3), "uint8"))
+        upper, lower = (
+            types.SimpleNamespace(min_x=100, min_y=top, max_x=1400, max_y=top + 40)
+            for top in (260, 380)
+        )
+        title = main.detect_title(page, upper).result(10) if config.title_detection else ""
+        main.parse_staffs(
+            page,
+            [types.SimpleNamespace(staffs=[upper, lower])],
+            page_to_input_image=lambda point: (2 * point[0], 2 * point[1]),
+        )
         written = picture.replace(".png", ".musicxml")
         with open(written, "w", encoding="utf-8") as out:
-            if config.title_detection:  # as homr does: the title in, the rest of the page unread
-                page = types.SimpleNamespace(original_image=numpy.zeros((300, 1500, 3), "uint8"))
-                title = main.detect_title(page, types.SimpleNamespace(min_y=260)).result(10)
+            if config.title_detection:  # as homr does: the title in, where each note was seen
                 out.write(f"<score-partwise><work><work-title>{title}</work-title></work>")
-                out.write("<part id='P1'><measure><note/></measure></part></score-partwise>")
+                out.write(f"<part id='P1'><measure>{NOTES}</measure></part></score-partwise>")
             else:
                 out.write("<score-partwise/>")
         return written
@@ -139,9 +160,14 @@ def test_the_worker_misused_says_how_to_use_it(capsys):
 
 
 def _reads(*lines):
-    """A reader of words that finds ``(text, left, top, height)`` lines, as RapidOCR gives them."""
+    """A reader of words that finds ``(text, left, top, height)`` lines, as RapidOCR gives them.
 
-    def reader(image):
+    Asked to find words over the whole page, between the staves, it finds none.
+    """
+
+    def reader(image, **options):
+        if options:
+            return None
         boxes = [
             numpy.array([[x, y], [x + 12 * len(text), y], [x + 12 * len(text), y + h], [x, y + h]])
             for text, x, y, h in lines
@@ -166,17 +192,73 @@ def test_the_words_of_the_first_page_are_written_into_its_score(homr, tmp_path, 
     assert score.findtext("identification/creator[@type='composer']") == "Georg Friedrich Händel"
 
 
-def test_only_the_first_page_is_asked_for_words(homr, tmp_path, monkeypatch):
+def test_the_first_page_is_read_for_its_header_and_every_page_for_its_words(
+    homr, tmp_path, monkeypatch
+):
     asked = []
 
-    def reader(image):
-        asked.append(image.shape)
+    def reader(image, **options):
+        asked.append((image.shape, options.get("use_rec", True)))
         return None
 
     monkeypatch.setattr(omr_worker, "_words", reader)
     pages = [str(tmp_path / name) for name in ("one.png", "two.png")]
     assert omr_worker.read(pages, tmp_path / "out.musicxml", io.StringIO())
-    assert asked == [(260, 1500, 3)], "once, and only above the first staff"
+    assert asked == [
+        ((260, 1500, 3), True),  # the header, once, above the first staff
+        ((1000, 1500, 3), False),  # where the words are on each page, found before they are read
+        ((1000, 1500, 3), False),
+    ]
+
+
+def test_the_words_between_the_staves_are_written_at_the_note_where_they_begin(
+    homr, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(omr_worker, "_words", _reads())
+    found = [
+        Line("dolce", 300, 310, 370, 334, 0.99),  # under the upper staff, at its note
+        Line("cresc.", 880, 430, 960, 454, 0.99),  # under the lower staff
+    ]
+    monkeypatch.setattr(omr_worker, "_read_lines", lambda reader, image: found)
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", io.StringIO())
+    measure = ElementTree.parse(tmp_path / "out.musicxml").getroot().find("part/measure")
+    assert [child.tag for child in measure] == ["direction", "note", "direction", "note"]
+    assert [
+        (each.findtext("direction-type/words"), each.get("placement"), each.findtext("staff"))
+        for each in measure.iter("direction")
+    ] == [("dolce", "below", "1"), ("cresc.", "below", "2")]
+
+
+def test_only_the_boxes_wide_enough_for_words_are_read():
+    def box(left, top, right, bottom):
+        return numpy.array([[left, top], [right, top], [right, bottom], [left, bottom]])
+
+    read = []
+
+    def reader(image, use_det, use_cls, use_rec):
+        if use_det:
+            found = [box(300, 300, 400, 330), box(500, 300, 520, 330), box(600, -5, 700, -3)]
+            return types.SimpleNamespace(boxes=found, txts=None, scores=None)
+        read.append(image.shape)
+        return types.SimpleNamespace(boxes=None, txts=("dolce",), scores=(0.97,))
+
+    page = numpy.zeros((1000, 1500, 3), "uint8")
+    assert omr_worker._read_lines(reader, page) == [Line("dolce", 300, 300, 400, 330, 0.97)]
+    assert read == [(34, 104, 3)], "the words with a margin; not a digit, not a sliver off the page"
+
+
+def test_words_that_cannot_be_written_leave_the_notes_as_homr_wrote_them(
+    homr, tmp_path, monkeypatch
+):
+    def refused(*arguments):
+        raise ValueError("no room")
+
+    monkeypatch.setattr(omr_worker, "_words", _reads(("Gavotte", 650, 40, 45)))
+    monkeypatch.setattr(omr_worker, "write_header", refused)
+    told = io.StringIO()
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    assert "words not written: no room" in told.getvalue()
+    assert len(ElementTree.parse(tmp_path / "out.musicxml").findall("part/measure/note")) == 2
 
 
 def test_a_reader_that_fails_costs_the_page_its_words_and_nothing_else(homr, tmp_path, monkeypatch):

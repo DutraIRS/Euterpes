@@ -217,10 +217,17 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   marks are left out. On the 15 test pieces' first pages it found every title and composer
   but the one whose staff it saw too early; the packaged self-test checks the models are
   there. Where they are missing the words are left unread, as before.
-  - [ ] The expression words between the staves (dolce, espressivo, cresc., rit., tempo
-    changes): read over the whole page and written as `<words>` at the note below them.
+  - [x] The words between the staves (*dolce*, *cresc.*, *poco rit.*, *a tempo*), on every
+    page. Only the boxes wide enough for words are read (a page in about 4 s, not 10);
+    numbers, dynamics, the pedal and octave signs, lyrics, footers and instruments' names are
+    dropped; each line left is written as `<words>` before the note homr saw nearest its
+    start, on the nearest staff, above or below as printed. On the training pieces it finds
+    15 of the 27 words written at notes, where it found 2.
+    `tools/accuracy/omr_accuracy.py` counts the marks too now, by kind.
 - [ ] **Marks from scans.** homr finds fewer articulations and dynamics than Audiveris did
-  (40 % against 59 % of the test pieces' marks).
+  (40 % against 59 % of the test pieces' marks). On the training pieces it finds 74 % of the
+  articulations, 65 % of the dynamics and none of the 31 hairpins; no piece writes pedal marks
+  to measure against.
 - [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
   shipped in an install-time asset pack (Play allows 1 GB of those; the base APK stays small),
   and a camera capture handed to the same worker and the MusicXML import.

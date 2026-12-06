@@ -13,20 +13,26 @@ two are first lined up so that a bar missed or read twice costs only itself. The
 are recall, not precision: unmatched read notes, including wrong durations, are counted
 separately. Grace notes are counted apart, by pitch and bar only: how long a grace note is
 written is cosmetic.
+
+Marks are counted the same way, by bar and by kind: articulations, dynamics, hairpins (a
+crescendo or diminuendo begun, as a wedge or as words), the words written at the notes (each
+word by its first three letters, so ``rit.`` and ``ritard.`` agree), and pedal changes.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from euterpes.core.lilypond import Severity, parse
-from euterpes.core.model import Score
+from euterpes.core.model import Event, Score
 
 SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
 
@@ -49,6 +55,39 @@ def notes(score: Score, with_length: bool, grace: bool = False) -> list[Counter]
             continue
         for note in event.notes:
             bars[bar.index][note.pitch.midi, event.length if with_length else 0] += 1
+    return bars
+
+
+def _words(text: str) -> list[str]:
+    """The words of a text, each by its first three letters, lower case: no number or sign."""
+    return [word[:3] for word in re.findall(r"[^\W\d_]{2,}", text.lower())]
+
+
+def _written_words(event: Event) -> list[str]:
+    spans = [span.removeprefix("start:") for span in event.text_span if span.startswith("start:")]
+    return [
+        word for text in [*(mark.text for mark in event.texts), *spans] for word in _words(text)
+    ]
+
+
+_MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
+    "articulation": lambda event: event.articulations,
+    "dynamic": lambda event: [event.dynamic] if event.dynamic else [],
+    "hairpin": lambda event: [event.hairpin_start] if event.hairpin_start else [],
+    "words": _written_words,
+    "pedal": lambda event: event.pedal,
+}
+MARK_KINDS = tuple(_MARKS)
+"""The kinds of marks counted, in the order they are reported."""
+
+
+def marks(score: Score, kind: str) -> list[Counter]:
+    """The marks of one kind in each bar, all staves together: how often each stands."""
+    bars: list[Counter] = [Counter() for _bar in score.bars]
+    for event in score.events():
+        bar = score.bar_at(event.onset)
+        if bar is not None:
+            bars[bar.index].update(_MARKS[kind](event))
     return bars
 
 
@@ -105,6 +144,7 @@ def main(
         return 1
     importer = None if cached else cli_tools.importer()
     totals = [0, 0, 0, 0]
+    found_marks: list[tuple[str, dict[str, tuple[int, int]]]] = []
     source = "saved reads" if cached else "current PDF importer"
     print(f"split: {split}; source: {source}", flush=True)
     print(
@@ -140,6 +180,12 @@ def main(
             return 1
         found = sum(sum(bar.values()) for bar in notes(read, True))
         extra = found - full
+        found_marks.append(
+            (
+                piece.name,
+                {kind: matched(marks(truth, kind), marks(read, kind)) for kind in MARK_KINDS},
+            )
+        )
         totals = [totals[0] + pitched, totals[1] + full, totals[2] + count, totals[3] + extra]
         staves = f"{len(truth.staves)}/{len(read.staves)}"
         shares = f"{pitched / count:>7.1%} {full / count:>8.1%}"
@@ -153,7 +199,26 @@ def main(
             f"pitch and length recall {totals[1] / totals[2]:.1%}, "
             f"unmatched read notes {totals[3]}"
         )
+        _print_marks(found_marks)
     return 0 if totals[2] else 1
+
+
+def _print_marks(found_marks: list[tuple[str, dict[str, tuple[int, int]]]]) -> None:
+    """The marks found against those written, piece by piece and kind by kind."""
+    print(f"\nmarks found / written\n{'piece':32}" + "".join(f"{k:>14}" for k in MARK_KINDS))
+    for name, by_kind in found_marks:
+        print(f"{name:32}" + "".join(f"{f'{f}/{n}':>14}" for f, n in by_kind.values()))
+    sums = {
+        kind: (
+            sum(row[kind][0] for _, row in found_marks),
+            sum(row[kind][1] for _, row in found_marks),
+        )
+        for kind in MARK_KINDS
+    }
+    print(
+        f"{'all':32}"
+        + "".join(f"{f'{f / n:.0%} of {n}' if n else '-':>14}" for f, n in sums.values())
+    )
 
 
 if __name__ == "__main__":

@@ -1,20 +1,23 @@
-"""The words of a scanned page: its title block and its instruction, read by a text reader.
+"""The words of a scanned page: its title block, its instruction, the words between its staves.
 
-homr reads the notes and marks of a picture, not its words, so a picture's title, composer and
-the word over its first bar (``Allegretto``) would be lost. A text reader that runs here, with
-models that come with the program, finds them. This module sorts what it read: which line is the
-title, the subtitle, the composer, the instruction; and writes them into the MusicXML homr made,
+homr reads the notes and marks of a picture, not its words, so a picture's title, composer, the
+word over its first bar (``Allegretto``) and the words at its notes (``dolce``, ``cresc.``) would
+be lost. A text reader that runs here, with models that come with the program, finds them. This
+module sorts what it read: which line is the title, the subtitle, the composer, the instruction,
+which are words at the notes and at which note; and writes them into the MusicXML homr made,
 where the importer already looks for them.
 
 It knows nothing of the reader or of homr: it is given the lines read, as boxes in the picture's
-pixels, and the top of the first staff.
+pixels, the staves and where homr saw each note.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from xml.etree import ElementTree
+
+from euterpes.core.lilypond.mark_reader import DYNAMICS
 
 MIN_SCORE = 0.8
 """The least confidence of the reader that a line is kept."""
@@ -203,3 +206,157 @@ def _words_before_the_first_note(musicxml: ElementTree.Element, text: str) -> No
             break
         index = position + 1
     measure.insert(index, direction)
+
+
+_LATIN = re.compile(r"[\sA-Za-zÀ-ɏ0-9.,:;!?'’()\[\]\-–—=/&]*")
+"""What words over music are written in: not a sign the reader took for a character (崇)."""
+_PEDAL = re.compile(r"^[A-Z%&]e[doO]{1,2}\.?$")
+"""The pedal sign as the reader reads it: ``Ped.``, ``Red.``, ``Seo.``, ``Sedo.``."""
+_OTTAVA = re.compile(r"^(8|15|22)\s*(va|vb|ma|mb|ba)\b", re.IGNORECASE)
+"""An octave sign, ``8va``: a line over the notes, not words."""
+_SYLLABLES = re.compile(r"\w\s*-\s+\w|\w\s+-\s*\w")
+"""Syllables joined by hyphens: a line of lyrics."""
+_FOOTER = re.compile(
+    r"copyright|©|creative commons|public domain|mutopia|www\.|https?:|typeset|engraved|lilypond",
+    re.IGNORECASE,
+)
+"""What a page's footer says."""
+
+NEAR = 2.0
+"""How far from its staff, in the staff's heights, a line is still taken as its words."""
+
+
+@dataclass(frozen=True, slots=True)
+class Staff:
+    """Where a staff stands on the page, in the same pixels as the lines read."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+    @property
+    def height(self) -> float:
+        """From its top line to its bottom line."""
+        return self.bottom - self.top
+
+
+def _distance(line: Line, staff: Staff) -> float:
+    """How far a line stands above or below a staff; 0 when it is across it."""
+    middle = (line.top + line.bottom) / 2
+    return max(staff.top - middle, middle - staff.bottom, 0.0)
+
+
+def _nearest_staff(line: Line, staves: list[Staff]) -> Staff:
+    """The staff a line stands nearest to, above or below."""
+    return min(staves, key=lambda staff: _distance(line, staff))
+
+
+def _is_words(text: str) -> bool:
+    """Whether a line read is words, not a number, a dynamic, a sign or a verse."""
+    return (
+        re.search(r"[^\W\d_]{2}", text) is not None  # two letters in a row: not a number or a mark
+        and _LATIN.fullmatch(text) is not None
+        and not _PEDAL.match(text)
+        and not _OTTAVA.match(text)
+        and not all(word in DYNAMICS for word in text.replace(".", " ").split())  # homr reads them
+        and not _SYLLABLES.search(text)
+        and not _FOOTER.search(text)
+    )
+
+
+def expression_words(lines: list[Line], staves: list[Staff], first_page: bool) -> list[Line]:
+    """The words written over, under or between the staves: ``dolce``, ``cresc.``, ``poco rit.``.
+
+    Args:
+        lines: Everything the reader found on the page.
+        staves: The page's staves.
+        first_page: Whether it is the first page, whose header :func:`header_of` reads.
+
+    Left out: lines the reader doubts, numbers (fingering, bar numbers), dynamics (homr reads
+    them), the pedal and octave signs, what is not in the Latin alphabet (a sign the reader took
+    for a character), lyrics, an instrument's name left of its staff, a page's header and footer,
+    and what stands far from every staff. What is left of a metronome mark once its note is gone
+    is dropped from the words, as the dash that draws them on.
+    """
+    if not staves:
+        return []
+    top = min(staff.top for staff in staves)
+    kept: list[Line] = []
+    words = [each for each in lines if each.score >= MIN_SCORE and _is_words(each.text.strip())]
+    for line in merged(words):  # sorted out before they are joined: two pedal signs are no word
+        text = _METRONOME.sub("", line.text.strip().rstrip(" -–—_")).strip()
+        staff = _nearest_staff(line, staves)
+        if (
+            _is_words(text)
+            and staff.left < line.right
+            and line.left < staff.right
+            and _distance(line, staff) <= NEAR * staff.height
+            and not (first_page and line.bottom <= top)
+        ):
+            kept.append(replace(line, text=text))
+    return [line for line in kept if not _in_a_row_of_lyrics(line, kept)]
+
+
+def _in_a_row_of_lyrics(line: Line, lines: list[Line]) -> bool:
+    """Whether the line stands in a row of four or more: a verse sung under the notes."""
+    row = [
+        other
+        for other in lines
+        if min(other.bottom, line.bottom) - max(other.top, line.top)
+        > 0.5 * min(other.height, line.height)
+    ]
+    return len(row) >= 4
+
+
+def place(
+    words: list[Line], staves: list[Staff], notes: list[tuple[float, float]]
+) -> list[tuple[Line, int, bool]]:
+    """Each word with the note it is written at, and whether it stands above that note.
+
+    Args:
+        words: The words, from :func:`expression_words`.
+        staves: The page's staves.
+        notes: Where each note or rest is, its middle, in the same pixels.
+
+    A word goes to the staff it stands nearest, and there to the note nearest its start: words
+    begin where they take effect. A staff with no note takes no word.
+    """
+    out = []
+    for word in words:
+        staff = _nearest_staff(word, staves)
+        near = [
+            index
+            for index, (_x, y) in enumerate(notes)
+            if staff.top - staff.height <= y <= staff.bottom + staff.height
+        ]
+        if near:
+            note = min(near, key=lambda index: abs(notes[index][0] - word.left))
+            out.append((word, note, (word.top + word.bottom) / 2 < (staff.top + staff.bottom) / 2))
+    return out
+
+
+def write_words(
+    placed: list[tuple[ElementTree.Element, str, bool]], musicxml: ElementTree.Element
+) -> None:
+    """Write each text as words just before its note in a MusicXML score, above or below it.
+
+    A note of a chord takes its words before the chord's first note; the words take its staff.
+    """
+    parents = {child: parent for parent in musicxml.iter() for child in parent}
+    for note, text, above in placed:
+        measure = parents.get(note)
+        if measure is None:
+            continue
+        children = list(measure)
+        index = children.index(note)
+        while index > 0 and children[index].find("chord") is not None:
+            index -= 1
+        direction = ElementTree.Element("direction", placement="above" if above else "below")
+        ElementTree.SubElement(
+            ElementTree.SubElement(direction, "direction-type"), "words"
+        ).text = text
+        staff = note.findtext("staff")
+        if staff:
+            ElementTree.SubElement(direction, "staff").text = staff
+        measure.insert(index, direction)

@@ -18,9 +18,11 @@ All notable changes to Euterpes are documented here. The format follows
   program's theme and the score's alike. The stylesheet rings the control the keys act on,
   and every focusable button of the main window has an accessible name.
 - The words of a scanned picture are read: the title, the composer, a catalogue number, a
-  subtitle and the tempo word over the first staff of the first page, by a text reader
-  (RapidOCR, with three PP-OCR models that come with the program, 32 MB) that runs on this
-  computer and downloads nothing. Before, only a PDF that held its words as text gave them.
+  subtitle and the tempo word over the first staff of the first page, and on every page the
+  words over, under and between the staves (*dolce*, *cresc.*, *poco rit.*, *a tempo*), each
+  set at the note where it begins. A text reader does it (RapidOCR, with three PP-OCR models
+  that come with the program, 32 MB) that runs on this computer and downloads nothing.
+  Before, only a PDF that held its words as text gave them.
 - A file dragged from Explorer or a file manager onto the window opens, if it is a LilyPond
   score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
   file used to do nothing at all.
