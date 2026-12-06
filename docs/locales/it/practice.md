@@ -53,7 +53,7 @@ Ripeti le battute che trovi difficili.
 
 Le battute che si ripetono sono ombreggiate sulla partitura, e la riproduzione torna al loro inizio ogni volta che arriva alla loro fine, anche nella riproduzione normale.
 
-Spunta **Parti più lento, poi accelera**: con *Inizia a* scegli una percentuale del tempo scritto e con *Accelera di* un passo *ogni volta*, fino al 100 per cento. La casella Tempo torna a valere quando il ciclo è spento.
+Spunta **Parti più lentamente, poi accelera**: con *Inizia a* scegli una percentuale del tempo scritto e con *Accelera di* un passo *ogni volta*, fino al 100 per cento. La casella Tempo torna a valere quando il ciclo è spento.
 
 In **Aspettami** la musica aspetta alle note del ciclo a ogni passaggio. In **Mantieni il tempo** ogni passaggio è giudicato a sé, e i segni mostrano il passaggio in corso. Solo le note dentro il ciclo contano per il risultato.
 
