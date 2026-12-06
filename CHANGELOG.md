@@ -189,6 +189,8 @@ All notable changes to Euterpes are documented here. The format follows
   line before.
 - On a phone, a ribbon section with more buttons than fit across (*Selection*: *Down an
   octave*) squeezed the last one into a column a letter wide; it now goes on a second row.
+- On a phone, the windows were laid out as on a tablet: the Record window's keyboard showed five
+  octaves, each key too narrow for a finger. It now shows two, as the Practice page does.
 - The ribbon is as tall as its tabs and groups: height left over went to the row of tabs, which
   stood apart from its groups, by more on one page than on another. The Practice page's two
   input switches stand apart instead of running into each other.

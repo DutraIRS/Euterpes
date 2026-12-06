@@ -377,9 +377,11 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     Selection keys (*Select all notes*, a step up, Undo); Help's *Documentation*, which opens
     the guide in the browser. Found there and fixed: the range check said *Click*, the staff's
     tools spoke English in every language, a loop from the first bar of a line shaded a strip
-    past the end of the line before, and a ribbon section with more buttons than the phone is
-    wide squeezed the last one into a column a letter wide (now it goes on a second row). Seen, not yet fixed: in a practice run, the shadow of a note played on the
-    first note of a line can land at the end of the line before.
+    past the end of the line before, a ribbon section with more buttons than the phone is wide
+    squeezed the last one into a column a letter wide (now it goes on a second row), and the
+    windows were laid out as on a tablet, so the Record window's keyboard showed five octaves of
+    keys too narrow for a finger. Seen, not yet fixed: in a practice run, the shadow of a note
+    played on the first note of a line can land at the end of the line before.
   - [x] Opening and saving a `.ly` file in place, as the desktop does: a LilyPond file opened
     from a file manager or with Import is itself, its text unchanged, and Save writes back to
     it wherever Android lets the app write (elsewhere Save puts it in the library). A file
@@ -512,8 +514,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   and omegaconf, which have no Android builds for Chaquopy's Python.
 - **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
   Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
-- **Rachmaninoff, Piano Concerto No. 2** as an orchestral test piece: no editable source exists,
-  so it has to be typeset by hand from the public-domain score.
 - LaTeX text blocks on Android: a TeX installation is too large to bundle on a phone.
 - Common method books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert…) offered by the
   installer.

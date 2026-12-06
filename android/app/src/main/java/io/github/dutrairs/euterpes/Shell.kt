@@ -79,16 +79,17 @@ fun App(state: AppState) {
         CompositionLocalProvider(LocalCompact provides compact) {
             if (compact) PhoneApp(state) else TabletApp(state)
             QuestLayer(state)
+            // The windows are laid out for the same screen as the pages beneath them.
+            AskDialog(state)
+            ScoreDialogs(state)
+            RecordDialog(state)
+            AnnotationTextDialog(state)
+            ProblemDialog(state)
+            PieceDialog(state)
+            LibraryDialogs(state)
+            ScanningDialog(state)
         }
     }
-    AskDialog(state)
-    ScoreDialogs(state)
-    RecordDialog(state)
-    AnnotationTextDialog(state)
-    ProblemDialog(state)
-    PieceDialog(state)
-    LibraryDialogs(state)
-    ScanningDialog(state)
 }
 
 /** The page chosen in the rail, or why there is none yet. */
