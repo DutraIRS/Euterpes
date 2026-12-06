@@ -110,8 +110,10 @@ esquerda; e os compassos deslizam até um cursor parado. Com o cursor **Ponto sa
 (*Opções ▸ Praticar ▸ Estilo do cursor*), uma bola pousa em cada nota no momento. O estilo (barra,
 ponto, ponto saltitante ou emoji) vale assim que escolhido, tanto na reprodução quanto na prática.
 
-*Opções ▸ Praticar* também escolhe os **efeitos**. **Pulsar a cabeça de cada nota acertada** faz a nota no cursor
-crescer, como a opção acima. Os demais irrompem de cada nota acertada: halo crescente, aura
+*Opções ▸ Praticar* também escolhe os **efeitos**. Na nota acertada, **Pulsar a cabeça de cada nota acertada** faz a
+cabeça dela crescer uma vez, e **Aumentar e sacudir a nota inteira que você acertar** sacode a nota
+inteira; a pulsação da nota no cursor, enquanto ela espera, é uma opção à parte, acima: **Fazer a
+nota no cursor pulsar**. Os demais irrompem de cada nota acertada: halo crescente, aura
 brilhante, faíscas, estrelas, corações flutuantes ou **fogos de artifício** (faíscas que sobem,
 arqueiam e caem), isolados ou juntos. Halo e aura dizem como foi a nota: verde se certa e no tempo,
 âmbar se certa, mas adiantada ou atrasada. Faíscas, estrelas, corações e fogos usam todas as cores.

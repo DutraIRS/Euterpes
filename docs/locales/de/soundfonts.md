@@ -4,7 +4,7 @@ Euterpes spielt mit einem kleinen integrierten Synthesizer und benötigt sonst n
 
 ## Über das Installationsprogramm
 
-Das Windows-Installationsprogramm bietet auf der Seite „Sound“ eine von drei kostenlosen General-MIDI-Soundfonts oder keine Soundfont an (auf Englisch):
+Das Windows-Installationsprogramm bietet auf der Seite „Sound“ eine von drei kostenlosen General-MIDI-Soundfonts oder keine Soundfont an. Das Installationsprogramm spricht nur Englisch, daher heißen seine Auswahlmöglichkeiten hier so, wie es sie zeigt:
 
 | Auswahl | Soundfont | Größe | Lizenz |
 |---|---|---|---|

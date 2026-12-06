@@ -7,7 +7,7 @@ naturale, scarica uno dei tre soundfont gratuiti dalle Opzioni, oppure porta qua
 ## Dal programma di installazione
 
 Il programma di installazione per Windows ha una pagina Sound che propone uno di tre soundfont General MIDI gratuiti,
-oppure nessuno:
+oppure nessuno. Il programma di installazione parla solo inglese, quindi qui le sue scelte sono indicate come le mostra:
 
 | Scelta | Soundfont | Dimensione | Licenza |
 |---|---|---|---|

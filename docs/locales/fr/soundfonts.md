@@ -4,7 +4,7 @@ Euterpes utilise un petit synthétiseur intégré et ne nécessite rien d'autre.
 
 ## Depuis l'installateur
 
-L'installateur Windows propose, sur sa page Sound, l'une des trois soundfonts General MIDI gratuites ci-dessous, ou aucune :
+L'installateur Windows propose, sur sa page Sound, l'une des trois soundfonts General MIDI gratuites ci-dessous, ou aucune. L'installateur ne parle qu'anglais : ses choix sont donc nommés ici tels qu'il les affiche :
 
 | Choix | Soundfont | Taille | Licence |
 |---|---|---|---|

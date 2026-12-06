@@ -6,8 +6,8 @@ natural, baixe um de três soundfonts gratuitos em Opções ou traga qualquer ar
 
 ## Pelo instalador
 
-O instalador do Windows tem uma página Som que oferece um de três soundfonts General MIDI gratuitos,
-ou nenhum:
+O instalador do Windows tem uma página Sound que oferece um de três soundfonts General MIDI gratuitos,
+ou nenhum. O instalador fala só inglês, então suas opções aparecem aqui com os nomes que ele mostra:
 
 | Escolha | Soundfont | Tamanho | Licença |
 |---|---|---|---|
