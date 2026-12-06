@@ -14,8 +14,8 @@ Linux では、先に 2 つのシステムパッケージが必要です。`pyth
 ## 実行
 
 ```
-.venv\Scripts\python -m euterpes            # the app
-.venv\Scripts\python -m euterpes piece.ly   # open a file
+.venv\Scripts\python -m euterpes            # プログラム
+.venv\Scripts\python -m euterpes piece.ly   # ファイルを開く
 .venv\Scripts\python -m euterpes --self-test
 .venv\Scripts\python -m euterpes.cli check piece.ly
 ```

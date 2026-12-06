@@ -6,8 +6,8 @@
 <p>（Linux と macOS の場合：<code>.venv/bin/python</code>。）Python 3.12 以降が必要です。すべて <code>.venv</code> 内にインストールし、システムの Python には何も追加しません。</p>
 <p>Linux では、先に 2 つのシステムパッケージが必要です。<code>python-rtmidi</code> には Linux 用の wheel がなくインストール時にコンパイルされるため ALSA のヘッダーと、音を出すための PortAudio です（Debian と Ubuntu：<code>sudo apt install libasound2-dev libportaudio2</code>）。<code>bash packaging/build-linux.sh</code> はアプリのフォルダー、<code>.tar.gz</code>、<code>.deb</code> をビルドし、<code>packaging/make_appimage.sh</code> はそのフォルダーを AppImage にします。</p>
 <h2 id="実行">実行</h2>
-<pre><code>.venv\Scripts\python -m euterpes            # the app
-.venv\Scripts\python -m euterpes piece.ly   # open a file
+<pre><code>.venv\Scripts\python -m euterpes            # プログラム
+.venv\Scripts\python -m euterpes piece.ly   # ファイルを開く
 .venv\Scripts\python -m euterpes --self-test
 .venv\Scripts\python -m euterpes.cli check piece.ly
 </code></pre>

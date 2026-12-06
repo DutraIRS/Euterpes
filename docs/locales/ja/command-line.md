@@ -3,16 +3,16 @@
 `euterpes-cli` は、ウィンドウを使わずにプログラムと同じ処理を行います。`Euterpes.exe` と同じ場所（`pip install` では `euterpes-cli`）にインストールされ、楽譜フォルダーの検査、複数の MusicXML ファイルの変換、ライブラリ音声のレンダリングなど、スクリプトやバッチ処理向けです。
 
 ```
-euterpes-cli check piece.ly                      # problems; exit code 1 if there are any
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, a scan or a recording
-euterpes-cli convert take.mp3 -o take.musicxml   # any format to any other, through LilyPond
+euterpes-cli check piece.ly                      # 問題の一覧。問題があれば終了コード 1
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML、MIDI、LaTeX、スキャン、録音
+euterpes-cli convert take.mp3 -o take.musicxml   # LilyPond を経由して、どの形式からどの形式へも
 euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
-euterpes-cli render piece.ly -o piece.mp3        # the sound (.wav or .mp3); add --soundfont your.sf2 for your own
-euterpes-cli --json check *.ly                   # answers in JSON, for scripts
-euterpes-cli info piece.ly                       # titles, metre, key, tempo, length, each staff
-euterpes-cli transpose piece.ly --to Bb -o b.ly  # to a key, or --interval "up M3"
-euterpes-cli part piece.ly --staff cello -o c.ly # one staff as its own score; no --staff lists them
-euterpes-cli library list                        # the library, under its folders
+euterpes-cli render piece.ly -o piece.mp3        # 音（.wav または .mp3）。自分の音色には --soundfont your.sf2
+euterpes-cli --json check *.ly                   # スクリプト向けに JSON で回答
+euterpes-cli info piece.ly                       # タイトル、拍子、調、テンポ、長さ、各譜表
+euterpes-cli transpose piece.ly --to Bb -o b.ly  # 調へ、または --interval "up M3"
+euterpes-cli part piece.ly --staff cello -o c.ly # 1 譜表を独立した楽譜に。--staff なしで譜表の一覧
+euterpes-cli library list                        # ライブラリをフォルダーごとに表示
 euterpes-cli library add song.musicxml --folder romantic/chopin
 ```
 
