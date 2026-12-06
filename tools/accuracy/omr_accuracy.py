@@ -28,6 +28,7 @@ import sys
 from collections import Counter
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -130,8 +131,23 @@ def pieces(folder: Path, split: str, selected: list[str] | None = None) -> list[
     return [folder / name for name in sorted(names)]
 
 
+def _read_afresh(importer: Any, piece: Path) -> str:
+    """The LilyPond text the importer makes of a piece's PDF, read by recognition."""
+    print(f"reading {piece.name}...", file=sys.stderr, flush=True)
+    imported = importer.read(piece / f"{piece.name}-a4.pdf")
+    if imported.exact:
+        raise ValueError("PDF contains an embedded score; recognition was bypassed")
+    if len(imported.texts) != 1:
+        raise ValueError(f"import returned {len(imported.texts)} scores, expected one")
+    return str(imported.texts[0])
+
+
 def main(
-    folder: Path, split: str = "train", cached: bool = False, selected: list[str] | None = None
+    folder: Path,
+    split: str = "train",
+    cached: bool = False,
+    selected: list[str] | None = None,
+    save: bool = False,
 ) -> int:
     """Measure recognition on a split, returning nonzero if any input cannot be scored."""
     from euterpes import cli_tools
@@ -158,14 +174,10 @@ def main(
             if cached:
                 text = read_file.read_text(encoding="utf-8")
             else:
-                print(f"reading {piece.name}...", file=sys.stderr, flush=True)
                 assert importer is not None
-                imported = importer.read(piece / f"{piece.name}-a4.pdf")
-                if imported.exact:
-                    raise ValueError("PDF contains an embedded score; recognition was bypassed")
-                if len(imported.texts) != 1:
-                    raise ValueError(f"import returned {len(imported.texts)} scores, expected one")
-                text = imported.texts[0]
+                text = _read_afresh(importer, piece)
+                if save:  # for --cached, to score again without reading again
+                    read_file.write_text(text, encoding="utf-8")
             read = parse_score(text, "recognised score")
             if not read.staves:
                 raise ValueError("the recognised score contains no staves")
@@ -233,5 +245,6 @@ if __name__ == "__main__":
     parser.add_argument("--split", choices=("train", "test", "all"), default="train")
     parser.add_argument("--cached", action="store_true", help="score saved .read.ly files instead")
     parser.add_argument("--piece", action="append", help="limit to a piece in the selected split")
+    parser.add_argument("--save", action="store_true", help="keep each read as NAME.read.ly")
     args = parser.parse_args()
-    sys.exit(main(args.folder, args.split, args.cached, args.piece))
+    sys.exit(main(args.folder, args.split, args.cached, args.piece, args.save))
