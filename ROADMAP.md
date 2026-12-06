@@ -247,6 +247,14 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     pieces it finds 23 of the 31 hairpins, where it found none (the other 8 the Scriabin
     prints as *cresc.*, words), and nothing that is not one; the words found went from 15 to
     19 of 27.
+- [ ] **A tremolo over a run of notes,** as against two.
+- [ ] **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
+- [ ] **A rhythm mini-game,** perhaps a new tab of the Practice page: a few random bars in a
+  random time signature, to be played correctly.
+- [ ] **An ear-training dictation mode:** hear a short excerpt and write it on the staff. The
+  score judges each of these independently and adds them up: whether the intervals between the
+  notes are right, whether the absolute pitch is right, and whether the rhythm, the
+  articulation and the rest are right.
 - [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
   shipped in an install-time asset pack (Play allows 1 GB of those; the base APK stays small),
   and a camera capture handed to the same worker and the MusicXML import.
@@ -259,9 +267,11 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     end of the bars), Solo, a tap to start from, the Selection keys, Help, and Open with and
     Share from a file manager. They are built and their core is tested, but no one has used
     them on a screen yet.
-  - [ ] Still to bring over, from the comparison with the desktop: the text and the score
-    following each other's cursor, and opening and saving a `.ly` file in place. (The link
-    colour is not needed: Android shows links as buttons.)
+  - [ ] Still to bring over, from the comparison with the desktop: opening and saving a `.ly`
+    file in place. (The link colour is not needed: Android shows links as buttons.)
+  - [x] The text and the score following each other's cursor, as the desktop's: a note
+    tapped on the score is selected in the text, and the text's cursor on a note chooses it
+    on the score and brings it into view.
   - [x] A choice among the pieces of a file with several, as the desktop asks: a LaTeX
     document's fragments, each named by its number and its own title, on Import, Open with
     and *Add a piece…*.
@@ -386,15 +396,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
 - **Rachmaninoff, Piano Concerto No. 2** as an orchestral test piece: no editable source exists,
   so it has to be typeset by hand from the public-domain score.
-- A tremolo over a run of notes, as against two.
 - LaTeX text blocks on Android: a TeX installation is too large to bundle on a phone.
-- **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
-- A rhythm mini-game, perhaps a new tab of the Practice page: a few random bars in a random
-  time signature, to be played correctly. Also a sight-reading game, still to be discussed.
-- An ear-training dictation mode: hear a short excerpt and write it on the staff. The score
-  judges each of these independently and adds them up: whether the intervals between the notes
-  are right, whether the absolute pitch is right, and whether the rhythm, the articulation and
-  the rest are right.
+- A sight-reading game, still to be discussed.
 - Common method books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert…) offered by the
   installer.
 - Tutorial videos for the main workflows.
