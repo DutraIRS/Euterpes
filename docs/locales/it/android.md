@@ -13,7 +13,9 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   partitura, finché non lo si disattiva; una modifica mantiene le stesse battute. *Solo* fa suonare un rigo da solo,
   oppure tutte le parti.
 - **Apri con e Condividi:** un file LilyPond, MusicXML, MIDI o LaTeX aperto da un gestore di file,
-  o condiviso da un'altra app, si apre in Euterpes come nuova partitura.
+  o condiviso da un'altra app, si apre in Euterpes come nuova partitura. Un file che contiene più
+  pezzi, come può fare un documento LaTeX, chiede quale prendere, come il desktop; così anche
+  *Importa* e *Aggiungi un pezzo…*.
 - **Scrivi:** il nastro (schede Scrivi, Segni, Partitura, Strumenti e Vista; Nuovo, Apri, Salva, Importa,
   Registra ed Esporta alla sua destra), il testo LilyPond colorato come sul desktop con la sua linguetta (toccala per nascondere o mostrare il testo, trascinala di lato per allargarlo o restringerlo; la larghezza resta), e la
   partitura incisa dall'incisore di Euterpes su fogli A4 con margini di 2 cm: avvicina le dita per ingrandire, trascina per

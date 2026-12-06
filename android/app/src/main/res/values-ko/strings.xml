@@ -541,4 +541,8 @@
     <string name="problem_where">%2$d개 중 문제 %1$d, %3$d행</string>
     <string name="problem_next">다음 문제</string>
     <string name="resize_text">끌어서 텍스트 폭을 넓히거나 좁히기</string>
+    <plurals name="pieces_which">
+        <item quantity="other">이 파일에는 곡이 %1$d개 있습니다. 어떤 곡을 선택하시겠습니까?</item>
+    </plurals>
+    <string name="piece_number">곡 %1$d</string>
 </resources>

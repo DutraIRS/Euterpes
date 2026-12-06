@@ -260,7 +260,9 @@ def read_import(path: str) -> str:
     """Read a file of music to add to the library: LilyPond, MusicXML, MIDI or LaTeX.
 
     Returns JSON with its ``text`` and a first guess at its ``title`` and ``composer`` for the
-    player to put right, or an ``error``.
+    player to put right, or an ``error``. A file that holds several pieces, as a LaTeX document
+    may, gives each in ``pieces`` (its ``text``, ``title`` and ``composer``), for the player to
+    choose one as the desktop asks; the first is also given on its own.
     """
     file = Path(path)
     if kind_of(file) not in (FileKind.LILYPOND, FileKind.MUSICXML, FileKind.MIDI, FileKind.TEX):
@@ -268,18 +270,21 @@ def read_import(path: str) -> str:
             {"error": "Android reads LilyPond, MusicXML, MIDI and LaTeX files for now."}
         )
     try:
-        text = Importer().read(file).texts[0]
+        texts = Importer().read(file).texts
     except (ImportFailedError, OSError) as error:
         return json.dumps({"error": str(error)})
+    pieces = [_piece_read(text, file.stem) for text in texts]
+    return json.dumps({"error": "", **pieces[0], "pieces": pieces})
+
+
+def _piece_read(text: str, name: str) -> dict[str, str]:
+    """A piece read from a file: its text, and a first guess at its title and composer."""
     score = parse(text).score
-    return json.dumps(
-        {
-            "error": "",
-            "text": text,
-            "title": score.title or file.stem,
-            "composer": score.header_field("composer"),
-        }
-    )
+    return {
+        "text": text,
+        "title": score.title or name,
+        "composer": score.header_field("composer"),
+    }
 
 
 def add_piece(text: str, details: str, folder: str = "") -> str:

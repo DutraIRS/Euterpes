@@ -540,4 +540,8 @@
     <string name="problem_where">第 %1$d 个问题，共 %2$d 个；第 %3$d 行</string>
     <string name="problem_next">下一个问题</string>
     <string name="resize_text">拖动以加宽或收窄文本</string>
+    <plurals name="pieces_which">
+        <item quantity="other">此文件包含 %1$d 首乐曲。要选择哪一首？</item>
+    </plurals>
+    <string name="piece_number">乐曲 %1$d</string>
 </resources>

@@ -546,4 +546,10 @@
     <string name="problem_next">Next problem</string>
     <!-- The divide between the text and the score on a tablet, for a screen reader -->
     <string name="resize_text">Drag to make the text wider or narrower</string>
+    <!-- A file that holds several pieces, as a LaTeX document may: which to take, as the desktop asks -->
+    <plurals name="pieces_which">
+        <item quantity="one">This file holds %1$d piece of music. Which one?</item>
+        <item quantity="other">This file holds %1$d pieces of music. Which one?</item>
+    </plurals>
+    <string name="piece_number">Piece %1$d</string>
 </resources>

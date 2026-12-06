@@ -831,6 +831,20 @@ def test_a_file_is_read_and_added_to_the_library(home, tmp_path):
     assert json.loads(mobile.read_import(str(tmp_path / "scan.pdf")))["error"]
 
 
+def test_each_piece_of_a_file_with_several_is_offered(home, tmp_path):
+    source = tmp_path / "book.tex"
+    source.write_text(
+        '\\begin{lilypond}\n\\header { title = "Air" } { c\'1 }\n\\end{lilypond}\n'
+        "Then:\n\\begin{lilypond}\n{ d'1 }\n\\end{lilypond}\n",
+        encoding="utf-8",
+    )
+    read = json.loads(mobile.read_import(str(source)))
+    assert read["error"] == ""
+    assert [piece["title"] for piece in read["pieces"]] == ["Air", "book"]
+    assert "c'1" in read["pieces"][0]["text"] and "d'1" in read["pieces"][1]["text"]
+    assert (read["text"], read["title"]) == (read["pieces"][0]["text"], "Air")
+
+
 def test_saving_over_a_piece_drops_the_pdf_that_showed_it_as_it_was(home):
     opened = json.loads(mobile.open_piece("petzold-minuet-in-g"))
     folder = mobile.library().find("petzold-minuet-in-g")

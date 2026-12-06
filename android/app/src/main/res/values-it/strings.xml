@@ -542,4 +542,10 @@
     <string name="problem_where">Problema %1$d di %2$d, riga %3$d</string>
     <string name="problem_next">Problema successivo</string>
     <string name="resize_text">Trascina per allargare o restringere il testo</string>
+    <plurals name="pieces_which">
+        <item quantity="one">Questo file contiene %1$d pezzo di musica. Quale?</item>
+        <item quantity="many">Questo file contiene %1$d pezzi di musica. Quale?</item>
+        <item quantity="other">Questo file contiene %1$d pezzi di musica. Quale?</item>
+    </plurals>
+    <string name="piece_number">Pezzo %1$d</string>
 </resources>

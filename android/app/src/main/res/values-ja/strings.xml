@@ -540,4 +540,8 @@
     <string name="problem_where">問題 %1$d / %2$d、%3$d 行目</string>
     <string name="problem_next">次の問題</string>
     <string name="resize_text">ドラッグしてテキストの幅を広げたり狭めたりします</string>
+    <plurals name="pieces_which">
+        <item quantity="other">このファイルには %1$d 曲の音楽が入っています。どれですか？</item>
+    </plurals>
+    <string name="piece_number">曲 %1$d</string>
 </resources>

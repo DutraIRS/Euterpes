@@ -65,6 +65,19 @@ fun nextProblem(problems: List<TextProblem>, shown: Int?, caret: Int): Int? = wh
     else -> problems.indexOfFirst { it.start >= caret }.takeIf { it >= 0 } ?: 0
 }
 
+/** A piece read from a file: its LilyPond text, and a first guess at its title and composer. */
+data class ReadPiece(val text: String, val title: String, val composer: String)
+
+/** A file of several [pieces], named [name], and what to do with the one chosen. */
+class PiecesAsk(val pieces: List<ReadPiece>, val name: String, val take: (ReadPiece) -> Unit)
+
+/** The pieces `read_import` found in a file: each of a file with several, or its one. */
+fun readPieces(read: JSONObject): List<ReadPiece> {
+    fun piece(it: JSONObject) = ReadPiece(it.getString("text"), it.optString("title"), it.optString("composer"))
+    val found = read.optJSONArray("pieces") ?: return listOf(piece(read))
+    return (0 until found.length()).map { piece(found.getJSONObject(it)) }.ifEmpty { listOf(piece(read)) }
+}
+
 /**
  * The text panel [width] dp wide once the divide is dragged [by] dp: no narrower than
  * [AppState.NARROWEST_TEXT], nor wider than [widest], which a turned tablet may have made smaller.
@@ -535,11 +548,28 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                     flash(error)
                     return@launch
                 }
-                libraryAsk = LibraryAsk.Add(
-                    read.getString("text"), read.getString("title"), read.getString("composer"),
-                )
+                whichPiece(read, displayName(uri)) { piece ->
+                    libraryAsk = LibraryAsk.Add(piece.text, piece.title, piece.composer)
+                }
             }
         }
+    }
+
+    /** A file of several pieces, and what to do with the one the player chooses. */
+    var piecesAsk by mutableStateOf<PiecesAsk?>(null)
+
+    /**
+     * Do [take] with the piece a file read holds, or, when it holds several, with the one the
+     * player chooses, as the desktop asks.
+     */
+    private suspend fun whichPiece(read: JSONObject, name: String, take: suspend (ReadPiece) -> Unit) {
+        val pieces = readPieces(read)
+        if (pieces.size == 1) {
+            take(pieces[0])
+            return
+        }
+        val stem = name.substringAfterLast('/').substringBeforeLast('.')
+        piecesAsk = PiecesAsk(pieces, stem) { piece -> scope.launch { take(piece) } }
     }
 
     /** Choose a file of music and show its contents as the current, unsaved score. */
@@ -565,23 +595,30 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         whenSaved { scope.launch { importFrom(uri, type) } }
     }
 
-    /** Read a file of music and show it as the current, unsaved score; false if it could not be. */
+    /**
+     * Read a file of music and show it as the current, unsaved score; false if it could not be,
+     * or if the player is still to choose among its pieces.
+     */
     private suspend fun importFrom(uri: android.net.Uri, type: String? = null): Boolean {
-        val opened = guarded {
+        val read = guarded {
             val copy = copyIn(uri, type)
             try {
-                val read = JSONObject(Core.call("read_import", copy.absolutePath))
-                if (read.getString("error").isNotEmpty()) {
-                    flash(read.getString("error"))
-                    return@guarded null
-                }
-                JSONObject(Core.call("open_text", read.getString("text")))
+                JSONObject(Core.call("read_import", copy.absolutePath))
             } finally {
                 withContext(Dispatchers.IO) { copy.parentFile?.deleteRecursively() }
             }
         } ?: return false
-        begin(opened, own = false, showWrite = true)
-        return true
+        if (read.getString("error").isNotEmpty()) {
+            flash(read.getString("error"))
+            return false
+        }
+        var shown = false
+        whichPiece(read, displayName(uri)) { piece ->
+            val opened = guarded { JSONObject(Core.call("open_text", piece.text)) } ?: return@whichPiece
+            begin(opened, own = false, showWrite = true)
+            shown = true
+        }
+        return shown
     }
 
     /**

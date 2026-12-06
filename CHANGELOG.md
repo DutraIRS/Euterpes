@@ -70,6 +70,9 @@ All notable changes to Euterpes are documented here. The format follows
   emoji; the palette's ☺ opens it at the emoji and puts the one tapped above the note. *Tempo*
   asks for a word, chosen from Grave to Presto or written, and the crotchets a minute, each
   optional, a word offering its usual speed. Before, both were a bare line to type in.
+- Android: a file that holds several pieces, as a LaTeX document may, asks which one to take,
+  as the desktop does, on Import, Open with and *Add a piece…*. Before, the first was taken
+  without a word.
 
 ### Changed
 

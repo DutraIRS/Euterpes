@@ -549,4 +549,13 @@
     <string name="problem_where">المشكلة %1$d من %2$d، في السطر %3$d</string>
     <string name="problem_next">المشكلة التالية</string>
     <string name="resize_text">اسحب لتوسيع لوحة النص أو تضييقها</string>
+    <plurals name="pieces_which">
+        <item quantity="zero">يحوي هذا الملف %1$d قطعة موسيقية. أيّ واحدة؟</item>
+        <item quantity="one">يحوي هذا الملف قطعة موسيقية واحدة. أيّ واحدة؟</item>
+        <item quantity="two">يحوي هذا الملف قطعتين موسيقيتين. أيّ واحدة؟</item>
+        <item quantity="few">يحوي هذا الملف %1$d قطع موسيقية. أيّ واحدة؟</item>
+        <item quantity="many">يحوي هذا الملف %1$d قطعةً موسيقية. أيّ واحدة؟</item>
+        <item quantity="other">يحوي هذا الملف %1$d قطعة موسيقية. أيّ واحدة؟</item>
+    </plurals>
+    <string name="piece_number">القطعة %1$d</string>
 </resources>

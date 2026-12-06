@@ -546,4 +546,11 @@
     <string name="problem_where">Проблема %1$d из %2$d, строка %3$d</string>
     <string name="problem_next">Следующая проблема</string>
     <string name="resize_text">Перетащите, чтобы расширить или сузить текст</string>
+    <plurals name="pieces_which">
+        <item quantity="one">В этом файле %1$d произведение. Какое открыть?</item>
+        <item quantity="few">В этом файле %1$d произведения. Какое открыть?</item>
+        <item quantity="many">В этом файле %1$d произведений. Какое открыть?</item>
+        <item quantity="other">В этом файле %1$d произведения. Какое открыть?</item>
+    </plurals>
+    <string name="piece_number">Произведение %1$d</string>
 </resources>

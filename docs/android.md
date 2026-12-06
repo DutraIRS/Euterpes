@@ -17,7 +17,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   score, until it is switched off; an edit keeps the same bars. *Solo* plays one staff alone, or
   all parts.
 - **Open with and Share:** a LilyPond, MusicXML, MIDI or LaTeX file opened from a file manager,
-  or shared from another app, opens in Euterpes as a new score.
+  or shared from another app, opens in Euterpes as a new score. A file that holds several
+  pieces, as a LaTeX document may, asks which one to take, as the desktop does; so do Import
+  and *Add a piece…*.
 - **Write:** the ribbon (Write, Marks, Score, Instruments and View tabs; New, Open, Save, Import,
   Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab (tap it to hide
   or show the text, drag it sideways to make the text wider or narrower; the width is kept), and the

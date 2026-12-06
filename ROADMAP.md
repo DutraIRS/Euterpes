@@ -259,10 +259,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     end of the bars), Solo, a tap to start from, the Selection keys, Help, and Open with and
     Share from a file manager. They are built and their core is tested, but no one has used
     them on a screen yet.
-  - [ ] Still to bring over, from the comparison with the desktop: a choice among the pieces
-    of a file with several, the text and the score following each other's cursor, and opening
-    and saving a `.ly` file in place. (The link colour is not needed: Android shows links as
-    buttons.)
+  - [ ] Still to bring over, from the comparison with the desktop: the text and the score
+    following each other's cursor, and opening and saving a `.ly` file in place. (The link
+    colour is not needed: Android shows links as buttons.)
+  - [x] A choice among the pieces of a file with several, as the desktop asks: a LaTeX
+    document's fragments, each named by its number and its own title, on Import, Open with
+    and *Add a piece…*.
   - [x] The emoji and tempo pickers, as the desktop's: the grid of symbols and emoji beside
     *Text*'s box and behind the palette's ☺, and the Tempo window's word (chosen or written)
     and crotchets a minute, a word offering its usual speed.
