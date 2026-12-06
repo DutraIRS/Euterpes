@@ -62,7 +62,7 @@ Mit **Strg+S** speicherst du. Euterpes speichert genau den Text, den du siehst.
 
 ## Designs und Sprache
 
-*Ansicht ▸ Design* (oder Optionen) bietet Windows folgen (unter Linux Systemeinstellung folgen), Hell, Dunkel, Sepia, Mitternacht und Hoher Kontrast. Die Wahl wird gespeichert. In den Optionen gibt es außerdem *Lange Zeilen im Editor am Fensterrand umbrechen*: standardmäßig aus, damit ein langer Takt auf einer Textzeile bleibt; setze den Haken, um den Text stattdessen an der Breite des Bereichs umzubrechen.
+*Ansicht ▸ Design des Programms* (oder Optionen) bietet Windows folgen (unter Linux Systemeinstellung folgen), Hell, Dunkel, Sepia, Mitternacht und Hoher Kontrast. Die Wahl wird gespeichert. In den Optionen gibt es außerdem *Lange Zeilen im Editor am Fensterrand umbrechen*: standardmäßig aus, damit ein langer Takt auf einer Textzeile bleibt; setze den Haken, um den Text stattdessen an der Breite des Bereichs umzubrechen.
 
 ## Updates
 

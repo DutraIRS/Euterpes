@@ -1,6 +1,6 @@
 # Musik schreiben
 
-Eine Partitur in Euterpes ist eine LilyPond-Textdatei `.ly`. Auf der Seite **Schreiben** bearbeitest du sie auf zwei nebeneinander liegenden Wegen: im Text und im Notensystem. Beide verändern denselben Text und können jederzeit gewechselt werden.
+Eine Partitur in Euterpes ist eine LilyPond-Textdatei `.ly`. Auf der Seite **Schreiben** bearbeitest du sie auf zwei nebeneinander liegenden Wegen: im Text und im Notensystem. Beide verändern denselben Text, sodass du jederzeit wechseln kannst.
 
 ![Die Seite „Schreiben“](../../../website/assets/screenshots/write-light.png)
 
@@ -28,17 +28,17 @@ Schreibe LilyPond. Eine minimale Partitur:
 
 Nach kurzer Tippause folgt das Notensystem. Die untere Leiste spielt die sichtbare Musik.
 
-**Probleme.** Was Euterpes nicht lesen kann, wird im Text unterstrichen. Halte die Maus über die Unterstreichung, um zu lesen, warum. Ein Symbol in der unteren Leiste zählt die Probleme; ein Klick darauf springt zum nächsten. Ein Problem verhindert Anzeige und Wiedergabe des übrigen Inhalts nicht. Bewahrte, aber nicht gezeichnete Bestandteile gelten nicht als Fehler. [Partiturtext](score-text.md) listet die verstandene Syntax.
+**Probleme.** Was Euterpes nicht lesen kann, wird im Text unterstrichen. Halte die Maus über die Unterstreichung, um zu lesen, warum. Ein Symbol in der unteren Leiste zählt die Probleme; ein Klick darauf springt zum nächsten. Ein Problem verhindert Anzeige und Wiedergabe des übrigen Inhalts nicht. Bewahrte, aber nicht gezeichnete Bestandteile gelten nicht als Probleme. [Partiturtext](score-text.md) listet die verstandene Syntax.
 
 **Text und Notensystem gemeinsam.** Ein Klick auf eine Note wählt ihren Text; der Textcursor hebt die zugehörige Note hervor.
 
-**Text ausblenden.** Die Schaltfläche links in der Werkzeugleiste, **Strg+T** oder die Lasche am Trenner schiebt den Text mit seiner letzten Breite weg oder zurück. *Ansicht ▸ Text anzeigen* tut dasselbe. Die Schriftgröße steht in Optionen.
+**Text ausblenden.** Die Schaltfläche links in der Werkzeugleiste, **Strg+T** oder die Lasche am Trenner schiebt den Text nach links weg und mit seiner letzten Breite wieder zurück. *Ansicht ▸ Text anzeigen* tut dasselbe. Die Textgröße stellst du in den Optionen ein.
 
 ## Im Notensystem schreiben
 
 ### Lesen und Bearbeiten
 
-Ein Stück öffnet sich im Modus **Lesen**: Nichts, was du im Notensystem tust, ändert es – kein Klick, kein Ziehen, keine Taste. Ein Klick auf eine Note verschiebt die Stelle, an der die Wiedergabe beginnt, damit du von dort aus zuhören kannst. Drücke **E** oder die Stiftschaltfläche neben Rückgängig, um zu **Bearbeiten** zu wechseln, wo Klicks auswählen und Palette, Tasten und Ziehen die Partitur ändern; **E** führt wieder zu Lesen zurück. Der Wiedergabecursor bewegt sich in Bearbeiten nie, damit er nicht im Weg ist. Versuchst du in Lesen eine Änderung, steht in der unteren Leiste „Drücke E, um die Partitur zu ändern“; ein Klick auf ein Werkzeug, das sich scharfschaltet – ein Zeichen, ein Vorzeichen, ein Notenwert, Verschieben oder ein Taktmodus –, wechselt stattdessen zu Bearbeiten und schaltet es dort scharf.
+Ein Stück öffnet sich im Modus **Lesen**: Nichts, was du im Notensystem tust, ändert es – kein Klick, kein Ziehen, keine Taste. Ein Klick auf eine Note verschiebt die Stelle, an der die Wiedergabe beginnt, damit du von dort aus zuhören kannst. Drücke **E** oder die Stiftschaltfläche neben Rückgängig, um zu **Bearbeiten** zu wechseln, wo Klicks auswählen und Palette, Tasten und Ziehen die Partitur ändern; **E** führt wieder zu Lesen zurück. Der Wiedergabecursor bewegt sich in Bearbeiten nie, damit er nicht im Weg ist. Versuchst du in Lesen eine Änderung, steht in der unteren Leiste „Drücke E, um die Partitur zu ändern“; ein Klick auf ein Werkzeug, das aktiv bleibt – ein Zeichen, ein Vorzeichen, ein Notenwert, Verschieben oder ein Taktmodus –, wechselt stattdessen zu Bearbeiten und aktiviert es dort.
 
 ### Auswählen
 
@@ -52,9 +52,9 @@ Ein Stück öffnet sich im Modus **Lesen**: Nichts, was du im Notensystem tust, 
 
 ### Verschieben
 
-- Drücke auf eine Note und ziehe sie nach oben oder unten. Sie springt am Notensystem entlang; beim Loslassen ändert sich die Tonhöhe im Text. Sind mehrere Noten ausgewählt, drücke auf eine davon, um alle zu verschieben.
-- **Auf** und **Ab** verschieben die Auswahl um einen Schritt, **Strg+Auf** und **Strg+Ab** um eine Oktave.
-- Ziehe eine Note **seitwärts** zu einem anderen Schlag ihrer Stimme und in derselben Bewegung nach oben oder unten, um ihre Tonhöhe zu ändern. Gehört sie zu mehreren aufeinanderfolgenden ausgewählten Noten, bewegen sie sich gemeinsam: Sie nimmt den Platz der gleich langen Note oder Pause dort ein und ihr alter Platz wird zur Pause, damit der Takt vollständig bleibt. Ein Rückgängig stellt alles her. Für eine zeitliche Verschiebung muss der Zug mehr als eine Notenbreite seitwärts gehen; ein überwiegend senkrechter Zug verändert nur die Tonhöhe.
+- Drücke auf eine Note und ziehe sie nach oben oder unten. Sie rückt stufenweise über das Notensystem; beim Loslassen ändert sich die Tonhöhe im Text. Sind mehrere Noten ausgewählt, drücke auf eine davon, um alle zu verschieben.
+- **Hoch** und **Herunter** verschieben die Auswahl um einen Schritt, **Strg+Hoch** und **Strg+Herunter** um eine Oktave.
+- Ziehe eine Note **seitwärts** zu einem anderen Schlag ihrer Stimme und in derselben Bewegung nach oben oder unten, um ihre Tonhöhe zu ändern. Gehört sie zu mehreren aufeinanderfolgenden ausgewählten Noten, bewegen sie sich gemeinsam: Sie nimmt den Platz der gleich langen Note oder Pause dort ein und ihr alter Platz wird zur Pause, damit der Takt vollständig bleibt. Ein einziges Rückgängig nimmt das zurück. Für eine zeitliche Verschiebung muss der Zug mehr als eine Notenbreite seitwärts gehen; ein überwiegend senkrechter Zug verändert nur die Tonhöhe.
 
 ### Die Palette
 
@@ -77,9 +77,9 @@ Seitenrand. **LaTeX-Block** akzeptiert ein LaTeX-Textfragment, auch Formeln wie 
 Anlegen oder Bearbeiten braucht es ein LaTeX-Programm: das in den Optionen genannte (Allgemein ▸
 LaTeX), sonst `pdflatex` oder `xelatex`, wenn installiert. Fehlt beides, bietet Euterpes unter Windows an,
 ein kleines (Tectonic) herunterzuladen, nur wenn du zustimmst; es holt beim ersten Mal die TeX-Pakete, die ein Block braucht, aus dem Internet.
-Ein Werkzeug hier scharfzuschalten wechselt von Lesen zu Bearbeiten, und Rückgängig nimmt eine Markierung zurück. Wähle **Anmerk. versch.**, um
+Ein Werkzeug hier zu aktivieren wechselt von Lesen zu Bearbeiten, und Rückgängig nimmt eine Markierung zurück. Wähle **Anmerk. versch.**, um
 eine Markierung zu ziehen, doppelklicke einen Text- oder LaTeX-Block, um ihn zu bearbeiten, oder
-wähle ihn aus und drücke Entf, um ihn zu entfernen. Mit Rechtsklick oder Escape beendest du das
+wähle ihn aus und drücke Entf, um ihn zu entfernen. Mit Rechtsklick oder Esc beendest du das
 Werkzeug.
 
 Mit **Freihand** werden in **Schreiben ▸ Anmerkungen** die Bedienelemente für Stiftfarbe, -stärke
@@ -100,14 +100,14 @@ Anmerkungen werden separat neben der Partitur als `<score filename>.annotations.
 behalte beide Dateien zusammen. Sie sind kein LilyPond-Text und nehmen an Rückgängig im
 Partiturtext nicht teil. Siehe [Exporte](import-export.md#export), welche Formate sie enthalten.
 
-Klicke auf ein Symbol, um es scharfzuschalten, und dann auf die Noten, zu denen es gehört, oder ziehe es auf eine Note. Dasselbe Zeichen, dieselben Wörter, dasselbe Emoji oder Studierzeichen ein zweites Mal entfernt es wieder. Ein Vorzeichen ändert die eine Note eines Akkords, die du anklickst. **Liedtext** und **Akkord** funktionieren genauso: Klicke auf die Schaltfläche, dann auf eine Note, und tippe. Tonart, Schlüssel oder Taktart können an beliebiger Stelle eines Takts abgelegt werden.
+Klicke auf ein Symbol, um es zu aktivieren, und dann auf die Noten, zu denen es gehört, oder ziehe es auf eine Note. Dasselbe Zeichen, dieselben Wörter, dasselbe Emoji oder Studierzeichen ein zweites Mal entfernt es wieder. Ein Vorzeichen ändert die eine Note eines Akkords, die du anklickst. **Liedtext** und **Akkord** funktionieren genauso: Klicke auf die Schaltfläche, dann auf eine Note, und tippe. Tonart, Schlüssel oder Taktart können an beliebiger Stelle eines Takts abgelegt werden.
 
-| Gruppe | Zeichen |
+| Gruppe | Symbole |
 |---|---|
 | Notenwerte | ganze, halbe, Viertel-, Achtel-, Sechzehntel-, Zweiunddreißigstelnote (Tasten 1 bis 6) |
 | Punkte und Haltebögen | Punkt (.), Haltebogen zur nächsten Note |
 | Pausen | eine Pause gleicher Länge (Entf); ganze, halbe, Viertel-, Achtel-, Sechzehntel- und Zweiunddreißigstelpausen, die die Auswahl in eine Pause dieses Werts verwandeln |
-| Vorzeichen | Kreuz (+), b (-), Auflösungszeichen (=), Doppelkreuz, Doppel-b; das Vorzeichen in jedem Fall gedruckt (!) oder eingeklammert als Warnvorzeichen (?). Ein Auflösungszeichen auf einer Note ohne Vorzeichen druckt ein Erinnerungs-Auflösungszeichen. |
+| Vorzeichen | Kreuz (+), b (-), Auflösungszeichen (=), Doppelkreuz, Doppel-b; das Vorzeichen in jedem Fall gedruckt (!) oder eingeklammert als Erinnerungsvorzeichen (?). Ein Auflösungszeichen auf einer Note ohne Vorzeichen druckt ein Erinnerungs-Auflösungszeichen. |
 | Artikulationen | Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermate, kurz und lang |
 | Verzierungen | Triller, Mordent, Pralltriller, Doppelschlag, Arpeggio und Zäsur. Die Wiedergabe spielt die Noten der Verzierungen. Ein mit Vorzeichen geschriebener Doppelschlag wird mit ihnen gezeichnet. |
 | Trillerlinie | **tr~** benötigt eine erste und eine letzte Note (zuerst erste, dann letzte anklicken): *tr* über der ersten und eine Wellenlinie bis zur letzten. |
@@ -116,9 +116,9 @@ Klicke auf ein Symbol, um es scharfzuschalten, und dann auf die Noten, zu denen 
 | Dynamik | ppp bis fff, sfz und fp; Crescendo und Decrescendo, als Gabeln oder als *cresc.* und *dim.* mit gestrichelter Linie. Die Wiedergabe folgt ihnen. Sind mehrere Noten ausgewählt, reicht eine Gabel von der ersten bis zur letzten. Für *p* < *f*: Wähle die Noten aus, wähle Crescendo, klicke dann die erste Note an und wähle *p*, dann die letzte und wähle *f*. |
 | Ausdruck | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, kursiv an der ausgewählten Note; *T* in Zeichen schreibt beliebige andere Wörter; sein Feld hat wie das Titelfeld eine Schaltfläche **☺**, die ein Raster mit Symbolen und Emojis öffnet (Musikzeichen, Pfeile, Mathematik und Griechisch, Buchstaben mit Akzenten, Emojis), die du in den Text klicken kannst |
 | Tempo | eine Tempoangabe an der ausgewählten Note: ein Wort (Allegro, Andante … oder ein eigenes), Viertel pro Minute oder beides, geschrieben als `\tempo "Allegro" 4 = 132`; die Wahl eines Worts schlägt sein übliches Tempo vor. *rit.*, *accel.* und *a tempo* kursiv. |
-| Wiederholungen | Wiederholungszeichen und Wiederholung mit zwei Volten: scharfgeschaltet wie ein Bogen; klicke die Note an, mit der die Wiederholung beginnt, dann die, mit der sie endet (bei zwei Volten ist der Takt dieser letzten Note die erste Volta und der Takt danach die zweite); Segno; Coda; *D.C. al Fine*, *D.S. al Coda* und *Fine* an der ausgewählten Note |
+| Wiederholungen | Wiederholungszeichen und Wiederholung mit zwei Volten: aktiviert wie ein Bogen; klicke die Note an, mit der die Wiederholung beginnt, dann die, mit der sie endet (bei zwei Volten ist der Takt dieser letzten Note die erste Volta und der Takt danach die zweite); Segno; Coda; *D.C. al Fine*, *D.S. al Coda* und *Fine* an der ausgewählten Note |
 | Pedal | das Haltepedal treten (*Ped.*), lösen (✱) oder wechseln (lösen und wieder treten) an der ausgewählten Note; dasselbe noch einmal entfernt es. Noten klingen weiter, bis das Pedal gelöst wird, und das Pedal eines Klaviers hält beide Hände. Das **Sostenuto**-Pedal (*Sost. Ped.* und sein Lösen) hält nur die Noten, die schon klingen, wenn es getreten wird. **Una corda** und **tre corde** treten und lösen das Leisepedal: Darunter angeschlagene Noten klingen leiser. Jedes Pedal ist eigenständig: Eines zu setzen lässt die anderen unberührt. Das Pedallinien-Werkzeug zeichnet das Pedal als Linie von der ersten angeklickten Note bis zur letzten. |
-| Zweiton-Tremolo | **a~b** benötigt zwei aufeinanderfolgende Noten gleicher Dauer (erst die erste, dann die zweite anklicken) und schreibt sie als Tremolo zwischen den beiden mit `\repeat tremolo`; bei denselben zwei Noten wird es erneut entfernt. Es wird als eines gezeichnet und als abwechselnde Noten gespielt. |
+| Zweiton-Tremolo | **a~b** benötigt zwei aufeinanderfolgende Noten gleicher Dauer (erst die erste, dann die zweite anklicken) und schreibt sie als Tremolo zwischen den beiden mit `\repeat tremolo`; dasselbe noch einmal auf denselben beiden Noten entfernt es wieder. Es wird als ein Zeichen gezeichnet und erklingt als die beiden Noten im Wechsel. |
 | Zweite Stimme | **2nd** legt den Takt der angeklickten Note als zwei Stimmen an: Der Takt bleibt wie zuvor, und eine zweite Stimme mit nach unten gerichteten Hälsen enthält eine Pause, in die du Noten klicken kannst. |
 | Triolen und Vorschlagsnoten | **Triole** teilt eine Note in eine Triole gleicher Länge. Die beiden Vorschlagsnoten-Werkzeuge schreiben eine vor eine Note, eine Stufe darüber. |
 | Fingersatz | Zahlen 0 bis 5 über einer Note, gesetzt aus der Gruppe Fingersatz im Reiter Zeichen auf die angeklickte Note; wird über MusicXML ausgetauscht |
@@ -155,7 +155,7 @@ All das findet sich auch im Menü *Bearbeiten*.
 
 ## Ganze Takte
 
-Schalte ein **Takt**-Werkzeug scharf (*Schreiben ▸ Takte*): **Alle Notensysteme** oder **Dieses Notensystem**, um die Musik eines einzelnen Systems allein zu verschieben. Über jedem Taktstrich erscheint ein **⊕** (bei *Dieses Notensystem* über jedem System): Ein Klick darauf schreibt dort einen leeren Takt. **Ziehe** einen Takt auf einen anderen, um ihn an diese Stelle zu verschieben. Klicke auf einen Takt, um ihn auszuwählen; **Umschalt** und ein Klick auf einen anderen Takt wählt alle Takte dazwischen, und das Ziehen eines davon verschiebt sie alle. Verwende dann *Taktaktionen* unter den beiden Werkzeugen oder die Tasten:
+Aktiviere ein **Takt**-Werkzeug (*Schreiben ▸ Takte*): **Alle Notensysteme** oder **Dieses Notensystem**, um die Musik eines einzelnen Systems allein zu verschieben. Über jedem Taktstrich erscheint ein **⊕** (bei *Dieses Notensystem* über jedem System): Ein Klick darauf schreibt dort einen leeren Takt. **Ziehe** einen Takt auf einen anderen, um ihn an diese Stelle zu verschieben. Klicke auf einen Takt, um ihn auszuwählen; **Umschalt** und ein Klick auf einen anderen Takt wählt alle Takte dazwischen, und das Ziehen eines davon verschiebt sie alle. Verwende dann *Taktaktionen* unter den beiden Werkzeugen oder die Tasten:
 
 | Ziel | Aktion |
 |---|---|
@@ -191,7 +191,7 @@ Die Partitur kann jeweils eine Seite zeigen (**Ansicht ▸ Jeweils eine Seite an
 
 Die Bildschirmseite ist eine Vorschau des Drucks: *Als PDF exportieren* legt ihre Seiten auf dasselbe Papier, in derselben Größe, in der ein Drucker sie drucken würde.
 
-## Druckqualität
+## Notensatz in Druckqualität
 
 Das Notensystem, das du bearbeitest, ist Euterpes’ eigener schneller Notensatz. Ist [LilyPond](https://lilypond.org/) installiert, bietet *Exportieren* zusätzlich von LilyPond gesetzte PDF-, PNG- und SVG-Dateien sowie eine Druckvorschau. LilyPond wird an den üblichen Orten gesucht; wird es nicht gefunden, gib seinen Ort in den Optionen an. Kann LilyPond eine Partitur nicht setzen, zeigt ein Fenster, was es gemeldet hat, mit einer Schaltfläche **Zur Zeile gehen**. Siehe [Notensatz mit LilyPond](lilypond.md).
 

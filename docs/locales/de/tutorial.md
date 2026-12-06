@@ -9,7 +9,7 @@ Lieber ein Spiel? *Hilfe ▸ Orpheus’ Reise* vermittelt dieselben Fähigkeiten
 1. Lade **Euterpes-Setup.exe** vom [neuesten Release](https://github.com/DutraIRS/Euterpes/releases/latest) herunter und starte sie.
 2. Starte Euterpes.
 
-**Du solltest sehen:** die Seite „Schreiben“ mit dem *Epitaph des Seikilos*, dem ältesten vollständig erhaltenen Lied: links LilyPond-Text, rechts das Notensystem. Fragt ein Fenster, wo deine Bibliothek liegen soll, nimm vorerst den Vorschlag.
+**Du solltest sehen:** die Seite „Schreiben“ mit dem *Epitaph des Seikilos*, dem ältesten vollständig erhaltenen Lied: links LilyPond-Text, rechts das Notensystem. Fragt ein Fenster, wo deine Bibliothek liegen soll, nimm den Vorschlag vorerst an.
 
 ![Die Seite „Schreiben“](../../../website/assets/screenshots/write-light.png)
 
@@ -23,16 +23,16 @@ Probiere das Feld **Tempo** neben Wiedergeben: 50 spielt halb so schnell. Die Pa
 
 ## 3. Den Takt halten
 
-Klicke in der unteren Leiste auf **Metronom**: Das Metronom tickt. Drücke Wiedergeben: Jetzt klickt es mit der Musik. Ein weiterer Klick hält es an. Sein kleiner Pfeil öffnet die Seite „Metronom“ und stellt das Vorzählen ein.
+Klicke in der unteren Leiste auf **Metronom**: Das Metronom tickt. Drücke Wiedergeben: Jetzt klickt es mit der Musik. Ein weiterer Klick hält es an. Sein kleiner Pfeil öffnet die Seite „Metronom“ und stellt den Vorzähler ein.
 
-**Du solltest sehen:** ein kleines Pendel neben der Schaltfläche Metronom, solange es tickt, und du hörst auf jeden Schlag einen Klick, betont auf dem ersten jedes Takts.
+**Du solltest sehen:** ein kleines Pendel, das neben der Schaltfläche Metronom schwingt, solange es tickt, und du hörst auf jeden Schlag einen Klick, mit einer Betonung auf dem ersten Schlag jedes Takts.
 
 ## 4. Eine Note im Text ändern
 
 1. Suche im Text eine Note wie `d4` und ändere sie in `e4`.
 2. Höre kurz auf zu tippen.
 
-**Du solltest sehen:** die Note wandert auf dem Notensystem. Die Partitur folgt dem Text einen Moment nach deiner Pause.
+**Du solltest sehen:** wie die Note auf dem Notensystem wandert. Die Partitur folgt dem Text einen Moment nach deiner Pause.
 
 ## 5. Den Text kaputtmachen und reparieren
 
@@ -50,15 +50,15 @@ Ein Stück öffnet sich in **Lesen**; ein Klick auf eine Note setzt dort nur die
 
 Wähle in Bearbeiten **Verschieben**, die Hand im Reiter Schreiben. Drücke auf einen Notenkopf und ziehe ihn nach oben oder unten.
 
-**Du solltest sehen:** einen Schatten der Note, der am Notensystem entlangschreitet. Lässt du los, ändert sich der Text (anderer Buchstabe oder andere Oktave), und **Strg+Z** macht es in einem Schritt rückgängig. Keine andere Note der Datei ändert sich.
+**Du solltest sehen:** einen Schatten der Note, der Stufe für Stufe über das Notensystem wandert. Lässt du los, ändert sich der Text (anderer Buchstabe oder andere Oktave), und **Strg+Z** macht es in einem Schritt rückgängig. Keine andere Note der Datei ändert sich.
 
 ## 8. Die Palette benutzen
 
-Klicke auf ein Symbol im Menüband über dem Notensystem, um es scharfzuschalten: einen anderen Notenwert (im Reiter Noten), eine Pause, einen Punkt, ein Kreuz, einen Staccato-Punkt (Zeichen), *mf*. Es bleibt gedrückt, und eine Zeile unter dem Menüband zeigt, was scharfgeschaltet ist. Klicke dann jede Note an, auf die es angewendet werden soll, oder ziehe das Symbol auf eine Note. Dasselbe Symbol nochmals oder **Stopp** legt es ab.
+Klicke auf ein Symbol im Menüband über dem Notensystem, um es zu aktivieren: einen anderen Notenwert (im Reiter Noten), eine Pause, einen Punkt, ein Kreuz, einen Staccato-Punkt (Zeichen), *mf*. Es bleibt gedrückt, und eine Zeile unter dem Menüband zeigt, was aktiv ist. Klicke dann jede Note an, auf die es angewendet werden soll, oder ziehe das Symbol auf eine Note. Dasselbe Symbol nochmals oder **Esc** deaktiviert es.
 
-Ist ein Notenwert scharfgeschaltet, schreibt ein Klick auf eine freie Stelle des Notensystems dort eine Note.
+Ist ein Notenwert aktiv, schreibt ein Klick auf eine freie Stelle des Notensystems dort eine Note.
 
-**Du solltest sehen:** den Text entsprechend geändert. Probiere auch die Tastatur: Bei gewählter Note bewegen **Auf** und **Ab** sie um einen Schritt, **Strg+Auf** um eine Oktave, **3** macht sie zur Viertelnote, **.** fügt einen Punkt hinzu, **+** ein Kreuz, **Entf** macht sie zur Pause. Die Buchstaben **A** bis **G** fügen danach eine Note ein. Siehe [Musik schreiben](writing.md).
+**Du solltest sehen:** den Text entsprechend geändert. Probiere auch die Tastatur: Bei gewählter Note bewegen **Hoch** und **Herunter** sie um einen Schritt, **Strg+Hoch** um eine Oktave, **3** macht sie zur Viertelnote, **.** fügt einen Punkt hinzu, **+** ein Kreuz, **Entf** macht sie zur Pause. Die Buchstaben **A** bis **G** fügen danach eine Note ein. Siehe [Musik schreiben](writing.md).
 
 ## 9. Auswählen, kopieren und transponieren
 
@@ -102,16 +102,16 @@ Halte **Alt** gedrückt und ziehe über zwei, drei Takte der Partitur, dann drü
 
 ![Die Seite „Stimmgerät“](../../../website/assets/screenshots/tuner-light.png)
 
-**Du solltest sehen:** eine Nadel, die sich mittig einstellt, wenn die Saite gestimmt ist, mit Notennamen und den Cent darüber oder darunter.
+**Du solltest sehen:** eine Nadel, die sich mittig einstellt, wenn die Saite gestimmt ist, mit dem Notennamen und der Abweichung in Cent nach oben oder unten.
 
 ## 15. Umsehen
 
 - **Metronom** (**Strg+4**): ein eigenständiger Klick mit Tap-Tempo.
 - **Bibliothek** (**Strg+5**): deine Stücke. *Dieses Stück öffnen* öffnet eines.
-- *Ansicht ▸ Design*: probiere Dunkel oder Sepia.
+- *Ansicht ▸ Design des Programms*: probiere Dunkel oder Sepia.
 
-## Wie weiter?
+## Wie geht es weiter?
 
 - [Musik schreiben](writing.md) für alles, was der Notensystem-Editor kann.
-- [Import und Export](import-export.md), um eine MusicXML- oder MIDI-Datei zu öffnen.
+- [Import und Export](import-export.md), um eine MusicXML- oder MIDI-Datei zu importieren.
 - [Tastenkürzel](keyboard-shortcuts.md).

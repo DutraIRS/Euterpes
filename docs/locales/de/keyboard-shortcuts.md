@@ -54,8 +54,8 @@ Klicke zuerst auf eine Note. Diese Tasten funktionieren, während das Notensyste
 | Aktion | Taste |
 |---|---|
 | Zwischen Lesen und Bearbeiten wechseln | E |
-| Einen Schritt nach oben oder unten bewegen | Auf, Ab |
-| Um eine Oktave bewegen | Strg+Auf, Strg+Ab |
+| Einen Schritt nach oben oder unten bewegen | Hoch, Herunter |
+| Um eine Oktave bewegen | Strg+Hoch, Strg+Herunter |
 | Vorherige oder nächste Note auswählen | Links, Rechts |
 | Notenwert: ganze, halbe, Viertel-, Achtel-, Sechzehntel-, Zweiunddreißigstelnote | 1, 2, 3, 4, 5, 6 |
 | Note nach der Auswahl hinzufügen | A bis D, F, G (E wechselt zwischen Lesen und Bearbeiten) |
