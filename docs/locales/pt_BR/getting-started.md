@@ -42,17 +42,17 @@ dispositivos de som; o snap solicita o mesmo pelas interfaces.
 
 O Euterpes não precisa de conta nem de internet.
 
-## O primeiro início
+## A primeira execução
 
 **Você deve ver** a página Escrever com o *Epitáfio de Seikilos* aberto: texto LilyPond à esquerda,
 pauta à direita e barra de reprodução na parte inferior.
 
-Duas coisas podem ser oferecidas uma vez:
+Duas coisas podem ser oferecidas, uma única vez:
 
 - **Escolha sua biblioteca.** Selecione uma pasta para a [biblioteca](library.md). O padrão é
   *Documents\Euterpes\Library*. Dez peças para experimentar são colocadas ali. Após a instalação do
   Windows, que já perguntou, esta etapa é pulada e a biblioteca é preenchida imediatamente.
-- **Jornada de Orfeu.** Uma breve aventura que ensina o programa, uma habilidade por vez. Escolha
+- **A Jornada de Orfeu.** Uma breve aventura que ensina o programa, uma habilidade por vez. Escolha
   *Começar a aventura* ou *Agora não*. Ela fica em **Ajuda** quando você quiser.
 
 ## A janela
@@ -64,7 +64,7 @@ A barra à esquerda escolhe a página:
 | Escrever | Ctrl+1 | O texto e a pauta. |
 | Praticar | Ctrl+2 | Tocar sua parte. |
 | Afinador | Ctrl+3 | Afinar um instrumento. |
-| Metrônomo | Ctrl+4 | Um clique com pêndulo. |
+| Metrônomo | Ctrl+4 | Um clique com um pêndulo que balança. |
 | Biblioteca | Ctrl+5 | Suas peças. |
 
 No fim da barra ficam **Doar** (o Euterpes é gratuito; Doar abre o Ko-fi) e **Opções** (Ctrl+,).
@@ -81,7 +81,7 @@ Pressione **Ctrl+S** para salvar. O Euterpes salva exatamente o texto exibido.
 
 ## Temas e idioma
 
-*Exibir ▸ Tema* (ou Opções) oferece Seguir o Windows (no Linux, Seguir o sistema), Claro, Escuro,
+*Exibir ▸ Tema do programa* (ou Opções) oferece Seguir o Windows (no Linux, Seguir o sistema), Claro, Escuro,
 Sépia, Meia-noite e Alto contraste. A escolha é lembrada. Opções também tem *Quebrar linhas longas
 do editor na borda da janela*: desativado por padrão, para um compasso longo permanecer numa linha
 do texto; marque para quebrar o texto na largura do painel.
@@ -93,14 +93,14 @@ Cerca de quatro segundos após iniciar, o Euterpes faz uma requisição HTTPS pa
 nada mais. Se houver versão mais nova, um aviso oferece **Baixar** (abre a página de versões) uma vez
 por versão. Falhas são silenciosas.
 
-Para interromper, desmarque *Ajuda ▸ Procurar atualizações ao iniciar* ou *Procurar atualizações ao
-iniciar* em Opções.
+Para desligar essa procura, desmarque *Ajuda ▸ Procurar atualizações ao iniciar* ou *Procurar
+atualizações ao iniciar* em Opções.
 
 ## Desinstalar
 
 Use *Configurações ▸ Aplicativos* ou o desinstalador na pasta de instalação. Ele pergunta se deve
 excluir **sua biblioteca e todos os dados do Euterpes** (configurações, registros, caches e cópias
-de soundfont). O padrão é manter tudo, para reinstalar sem perder. Veja
+de soundfont). O padrão é manter tudo, para reinstalar sem perder nada. Veja
 [Privacidade](privacy.md#onde-seus-dados-ficam) para saber o que fica onde.
 
 ## Executar a partir do código-fonte

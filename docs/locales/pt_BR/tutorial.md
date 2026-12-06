@@ -3,7 +3,7 @@
 Um passeio prático. Cada etapa diz o que fazer e o que você deve ver. Etapas *opcionais* precisam de
 teclado MIDI, microfone ou instrumento; pule-as se não tiver.
 
-Prefere um jogo? *Ajuda ▸ Jornada de Orfeu* ensina as mesmas habilidades numa breve aventura.
+Prefere um jogo? *Ajuda ▸ A Jornada de Orfeu* ensina as mesmas habilidades numa breve aventura.
 
 ## 1. Instalar e abrir a primeira partitura
 
@@ -20,8 +20,8 @@ deve ficar, aceite a sugestão por enquanto.
 
 Pressione **Ctrl+Espaço** ou o botão verde Tocar, embaixo à esquerda.
 
-**Você deve ver** um cursor percorrer a pauta enquanto a música soa. Pressione de novo para pausar e
-**Ctrl+.** para parar e voltar ao início.
+**Você deve ver** um cursor percorrer a pauta enquanto a música soa. Pressione **Ctrl+Espaço** de
+novo para pausar e **Ctrl+.** para parar e voltar ao início.
 
 Experimente a caixa **Andamento** ao lado de Tocar: 50 toca à metade da velocidade. A partitura
 não muda; só a reprodução fica mais lenta.
@@ -46,9 +46,10 @@ cada tempo, com acento no primeiro de cada compasso.
 
 Digite `zz4` entre as notas.
 
-**Você deve ver** o trecho inválido sublinhado. Passe o mouse para ler o erro. A barra inferior conta
-os problemas; clique no sinal para ir ao próximo. Apague `zz4` e a linha desaparece. O restante
-continuou tocando e desenhando: o Euterpes preserva o que não consegue ler e informa.
+**Você deve ver** o trecho inválido sublinhado. Passe o mouse sobre ele para ler o que está errado. A
+barra inferior conta os problemas; clique no sinal para ir ao próximo. Apague `zz4` e o sublinhado
+desaparece. Todo o resto continua tocando e sendo desenhado: o Euterpes preserva o que não consegue
+ler e avisa você.
 
 ## 6. Clicar numa nota
 
@@ -64,7 +65,7 @@ cursor do texto e a nota correspondente se acende.
 Em Editar, escolha **Mover**, a mão na aba Escrever. Pressione uma cabeça de nota e arraste para
 cima ou para baixo.
 
-**Você deve ver** uma sombra da nota avançar pela pauta. Solte: o texto muda (letra ou oitava
+**Você deve ver** uma sombra da nota subir ou descer pela pauta, grau a grau. Solte: o texto muda (letra ou oitava
 diferente), e **Ctrl+Z** o restaura de uma vez. Nenhuma outra nota muda.
 
 ## 8. Usar a paleta
@@ -86,11 +87,11 @@ música](writing.md).
 1. Arraste um retângulo sobre várias notas. (Shift ou Ctrl e clique acrescenta ou remove; **Ctrl+A**
    seleciona todas.)
 2. Pressione **Ctrl+C**, clique numa nota adiante e pressione **Ctrl+V**.
-3. Escolha *Editar ▸ Transpor…*, *Por um intervalo*, *Subir*, *Segunda maior*, aplicando a
-   *As notas selecionadas*.
+3. Escolha *Editar ▸ Transpor…*, depois *Por um intervalo*, *Subir*, *Segunda maior*, e aplique
+   em *As notas selecionadas*.
 
-**Você deve ver** a cópia colada depois da nota e as selecionadas um tom acima. Cada ação é um passo
-para Desfazer.
+**Você deve ver** a cópia colada depois da nota clicada e as notas selecionadas um tom acima. Cada
+ação é um passo para Desfazer.
 
 ## 10. Ocultar o texto
 
@@ -101,7 +102,7 @@ para trazê-lo de volta como você o deixou.
 
 ## 11. Salvar e exportar
 
-Pressione **Ctrl+S** e dê nome à partitura. Depois, clique em **Exportar** na barra.
+Pressione **Ctrl+S** e dê nome à partitura. Depois, clique em **Exportar** na barra de ferramentas.
 
 **Você deve ver** um menu: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML e cópia LilyPond. Escolha
 *Exportar como PDF* e abra o arquivo.
@@ -124,7 +125,7 @@ mostra quantas notas encontrou e quantas no tempo. Com teclado MIDI, escolha-o e
 Segure **Alt** e arraste por dois ou três compassos, depois pressione Repetir na barra inferior.
 Marque *Começar devagar e acelerar* para iniciar em 60% e ganhar 10% por volta.
 
-**Você deve ver** os compassos sombreados e a música voltar ao início deles. Veja
+**Você deve ver** os compassos sombreados e a música voltar ao início deles a cada vez. Veja
 [Praticar](practice.md).
 
 ## 14. Afinar um instrumento (opcional)
@@ -134,13 +135,14 @@ para ouvir a nota de uma corda. Ou pressione **Escutar** e toque a corda.
 
 ![A página Afinador](../../../website/assets/screenshots/tuner-light.png)
 
-**Você deve ver** um ponteiro centralizar quando a corda afinar, com o nome e os cents de diferença.
+**Você deve ver** um ponteiro centralizar quando a corda estiver afinada, com o nome da nota e os
+cents acima ou abaixo.
 
 ## 15. Explorar
 
 - **Metrônomo** (**Ctrl+4**): clique independente, com **Bater** para marcar o andamento.
 - **Biblioteca** (**Ctrl+5**): as peças guardadas. *Abrir esta peça* abre uma.
-- *Exibir ▸ Tema*: experimente Escuro ou Sépia.
+- *Exibir ▸ Tema do programa*: experimente Escuro ou Sépia.
 
 ## E depois?
 

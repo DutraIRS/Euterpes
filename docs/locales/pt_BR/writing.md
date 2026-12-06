@@ -36,8 +36,8 @@ Digite LilyPond. Uma partitura mínima:
 
 Pare de digitar por um instante e a pauta acompanha. A barra inferior toca a música exibida.
 
-**Problemas.** O que o Euterpes não consegue ler fica sublinhado no texto. Pare o mouse sobre a
-linha para saber por quê. Um sinal na barra inferior conta os problemas; clique nele para ir ao
+**Problemas.** O que o Euterpes não consegue ler fica sublinhado no texto. Deixe o mouse sobre o
+sublinhado para saber por quê. Um sinal na barra inferior conta os problemas; clique nele para ir ao
 próximo. Um problema não impede que o restante apareça e toque. O que o leitor preserva, mas não
 desenha, não é problema. [Texto da partitura](score-text.md) lista o que é entendido.
 
@@ -76,8 +76,8 @@ serve para o texto digitado, nunca para a pauta.
 
 ### Mover
 
-- Pressione uma nota e arraste para cima ou para baixo. Ela avança pela pauta; ao soltar, a altura
-  muda no texto. Com várias notas selecionadas, pressione uma para mover todas.
+- Pressione uma nota e arraste para cima ou para baixo. Ela sobe ou desce pela pauta, grau a grau;
+  ao soltar, a altura muda no texto. Com várias notas selecionadas, pressione uma para mover todas.
 - **Cima** e **Baixo** movem a seleção um grau. **Ctrl+Cima** e **Ctrl+Baixo** movem uma oitava.
 - Arraste uma nota **para o lado** até outro tempo de sua voz e, no mesmo movimento, para cima ou
   para baixo para mudar sua altura. Quando ela faz parte de várias notas selecionadas que se seguem,
@@ -143,18 +143,18 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 | Pontos e ligaduras | ponto (.), ligadura com a próxima nota |
 | Pausas | pausa do mesmo valor (Delete); pausas de semibreve, mínima, semínima, colcheia, semicolcheia e fusa, que transformam a seleção na pausa correspondente |
 | Acidentes | sustenido (+), bemol (-), bequadro (=), duplo sustenido, duplo bemol; acidente impresso de qualquer forma (!), ou entre parênteses como cortesia (?). Bequadro numa nota sem acidente imprime um bequadro de lembrança. |
-| Articulações | staccato, staccatissimo, acento, tenuto, marcato, portato; fermatas curta e longa |
+| Articulações | staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, fermata curta e fermata longa |
 | Ornamentos | trinado, mordente, pralltriller, grupeto, arpejo e cesura. A reprodução toca as notas dos ornamentos. Um grupeto escrito com acidentes é desenhado com eles. |
 | Linha de trinado | **tr~** usa uma primeira e uma última nota (clique na primeira e depois na última): *tr* sobre a primeira e uma linha ondulada até a última. |
-| Cordas e sopros | arcada para baixo, arcada para cima, harmônico, pizzicato Bartók, tapada, aberta e respiração |
+| Cordas e sopros | arco para baixo, arco para cima, harmônico, pizzicato Bartók, tapado, aberto e respiração |
 | Oitava | 8va e 8vb: clique na primeira nota e depois na última. As notas soam como antes e são impressas a uma oitava de distância; aplicar novamente às mesmas notas remove o sinal. |
 | Dinâmicas | de ppp a fff, sfz e fp; crescendo e decrescendo, como reguladores ou *cresc.* e *dim.* com linha tracejada. A reprodução os segue. Com várias notas selecionadas, um regulador vai da primeira à última. Para *p* < *f*: selecione, escolha crescendo, clique na primeira e escolha *p*, na última e escolha *f*. |
-| Expressão | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, em itálico na nota selecionada; *T* em Sinais escreve outras palavras. Sua caixa, como a de Títulos, tem um botão **☺** que abre uma grade de símbolos e emoji (sinais musicais, setas, matemática e grego, letras acentuadas, emoji) para inserir no texto |
+| Expressão | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, em itálico na nota selecionada; *T* (**Texto na nota**, em Anotações) escreve outras palavras. Sua caixa, como a de Títulos, tem um botão **☺** que abre uma grade de símbolos e emoji (sinais musicais, setas, matemática e grego, letras acentuadas, emoji) para inserir no texto |
 | Andamento | indicação na nota selecionada: palavra (Allegro, Andante… ou a sua), semínimas por minuto, ou ambos, como `\tempo "Allegro" 4 = 132`; ao escolher uma palavra, sua velocidade habitual é oferecida. *rit.*, *accel.* e *a tempo* em itálico. |
 | Repetições | repetir compassos, e repetição com duas voltas: ativadas como uma ligadura de expressão, clique na nota em que a repetição começa e depois na nota em que termina (com duas voltas, o compasso dessa última nota é a primeira volta e o compasso seguinte, a segunda); segno; coda; *D.C. al Fine*, *D.S. al Coda* e *Fine* na nota selecionada |
 | Pedal | pisar o pedal de sustentação (*Ped.*), soltar (✱), trocar (levantar e pisar de novo) na nota selecionada; repetir remove. As notas continuam até o pedal ser solto, e o pedal de um piano sustenta as duas mãos. O pedal **sostenuto** (*Sost. Ped.* e soltura) sustenta apenas as notas já soando quando abaixado. **Una corda** e **tre corde** aplicam e soltam o pedal suave: notas tocadas sob ele soam mais baixas. Cada pedal é independente: definir um não altera os outros. A ferramenta de linha de pedal desenha o pedal como uma linha da primeira nota clicada até a última. |
 | Tremolo de duas notas | **a~b** usa duas notas seguidas e de mesmo valor (clique na primeira e depois na segunda) e as escreve como um tremolo entre elas, `\repeat tremolo`; aplicar de novo às mesmas notas o remove. É desenhado como um só e soa alternando as duas notas. |
-| Segunda voz | **2ª** põe o compasso da nota clicada em duas vozes: o compasso continua como estava, e uma segunda voz, com hastes para baixo, recebe uma pausa na qual você pode clicar para escrever notas. |
+| Segunda voz | **2nd** põe o compasso da nota clicada em duas vozes: o compasso continua como estava, e uma segunda voz, com hastes para baixo, recebe uma pausa na qual você pode clicar para escrever notas. |
 | Tercinas e apojaturas | **Tercina** divide uma nota numa tercina da mesma duração. As duas ferramentas de apojatura escrevem uma antes da nota, um grau acima. |
 | Dedilhado | números 0 a 5 acima da nota, definidos no grupo Dedilhado da aba Marcas na nota clicada; trocados por MusicXML |
 | Glissando | linha de uma nota à próxima, tocada como deslizamento pelos semitons entre elas; definido na aba Marcas |
@@ -182,8 +182,8 @@ Selecione e depois:
 | Copiar, recortar, colar | **Ctrl+C**, **Ctrl+X**, **Ctrl+V**. As notas são coladas após a selecionada. |
 | Duplicar | **Ctrl+D** cola uma cópia logo após a seleção. |
 | Excluir | **Delete** ou **Backspace** transforma as notas em pausas. |
-| Transpor | *Editar ▸ Transpor…* (**Ctrl+Shift+T**), por intervalo, acima ou abaixo, ou *Para uma tonalidade*, nas selecionadas ou na partitura inteira. |
-| Títulos | *Partitura ▸ Títulos*, ou duplo clique nos títulos no topo da página: dedicatória, título, subtítulo, compositor e número de catálogo (*Op.*, *BWV*), escritos no `\header`. A imagem sobre o nome do compositor permanece. Um Desfazer reverte. |
+| Transpor | *Editar ▸ Transpor…* (**Ctrl+Shift+T**), por intervalo, acima ou abaixo, ou *Para uma tonalidade*, nas notas selecionadas ou na partitura inteira. |
+| Títulos | *Partitura ▸ Títulos*, ou dê um duplo clique nos títulos no topo da página: dedicatória, título, subtítulo, compositor e número de catálogo (*Op.*, *BWV*), escritos no `\header`. A imagem sobre o nome do compositor permanece. Um Desfazer reverte. |
 
 Cada operação é um passo para Desfazer, e nenhuma nota fora da seleção muda.
 
@@ -242,7 +242,7 @@ pauta é desenhado apenas uma vez.
 A partitura pode mostrar uma página por vez (**Exibir ▸ Mostrar uma página de cada vez**, Ctrl+Shift+P),
 virando com **Ctrl+Esquerda** e **Ctrl+Direita** ao lado das setas acima da partitura, ou seguir o
 cursor numa única linha musical. Uma página é uma folha: Opções ▸ Geral escolhe o papel — A3, A4, A5,
-Carta, Ofício ou Tabloide; tamanho próprio em milímetros; em pé ou deitado — e as quebras ficam em
+Letter, Legal ou Tabloid; tamanho próprio em milímetros; em pé ou deitado — e as quebras ficam em
 barras para nenhuma linha musical ser cortada ao meio. O papel é A4 com margens de 2 cm até outra
 escolha; *Ajustar à janela* dá às páginas o tamanho da janela.
 
