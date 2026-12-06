@@ -185,11 +185,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   paragraphs and the longer app strings, where every error sampled was; then sample until a 95 %
   interval lies within 99–100 % (367 units with none wrong).
   - [ ] Found while bringing Record to Android, in the desktop catalogues: German lowercases
-    the rounding's note value inside "Recorded and rounded to …" (a noun keeps its capital);
-    Russian puts it in the wrong case («округлено до шестнадцатые»); Russian, German and
-    Arabic say "press Stop" where the button is *Stop and make the score*; Japanese calls
-    Record 記録 on the toolbar and 録音 in the menu (Android says 録音); Korean mixes 재생
-    and 연주 for playing.
+    the rounding's note value inside "Recorded and rounded to …" (a noun keeps its capital),
+    and says "press Stop" where the button is *Stop and make the score*.
 - [x] **What the translation review left in the English source.** Counted messages are built
   with `n_()` (the notes that fall outside a range, the pieces of a file, the pages saved or
   previewed, "Copied {count}", "{count} selected", the sharps and flats of a practice
