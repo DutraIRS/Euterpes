@@ -241,7 +241,7 @@ class PracticePanel(QWidget):
         box = QWidget()
         grid = QGridLayout(box)
         grid.setContentsMargins(0, 0, 0, 0)
-        grid.setHorizontalSpacing(2)
+        grid.setHorizontalSpacing(18)  # two switches side by side, not run together
         grid.setVerticalSpacing(5)
         row = QHBoxLayout()
         row.addWidget(self._input, 1)

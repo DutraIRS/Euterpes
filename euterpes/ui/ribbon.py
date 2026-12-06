@@ -232,6 +232,10 @@ class Ribbon(QWidget):
         self._names = 0
         self.setObjectName("Ribbon")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        # As tall as its tabs and groups, never taller: height the page below does not take
+        # went to the row of tabs, which then stood apart from its groups, more on one page
+        # than another.
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)

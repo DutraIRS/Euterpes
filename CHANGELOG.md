@@ -160,6 +160,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The ribbon is as tall as its tabs and groups: height left over went to the row of tabs, which
+  stood apart from its groups, by more on one page than on another. The Practice page's two
+  input switches stand apart instead of running into each other.
 - Android: *Text* left empty clears the words above the note, as its prompt and the desktop
   say. It said "Nothing was written" and left them.
 - A scanned page keeps its staccatos: a dot standing alone was dropped as a speck, which lost
