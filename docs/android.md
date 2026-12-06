@@ -19,7 +19,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - **Open with and Share:** a LilyPond, MusicXML, MIDI or LaTeX file opened from a file manager,
   or shared from another app, opens in Euterpes as a new score.
 - **Write:** the ribbon (Write, Marks, Score, Instruments and View tabs; New, Open, Save, Import,
-  Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab, and the
+  Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab (tap it to hide
+  or show the text, drag it sideways to make the text wider or narrower; the width is kept), and the
   score engraved by Euterpes' own engraver on A4 sheets with 2 cm margins: pinch to zoom, drag to
   scroll, Fit, page turning, and a cursor following playback. The score is light whatever the
   program's theme, as on the desktop.

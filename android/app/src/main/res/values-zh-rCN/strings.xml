@@ -530,4 +530,5 @@
     <string name="problem_title">文本中的问题</string>
     <string name="problem_where">第 %1$d 个问题，共 %2$d 个；第 %3$d 行</string>
     <string name="problem_next">下一个问题</string>
+    <string name="resize_text">拖动以加宽或收窄文本</string>
 </resources>

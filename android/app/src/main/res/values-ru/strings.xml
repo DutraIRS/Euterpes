@@ -536,4 +536,5 @@
     <string name="problem_title">Проблема в тексте</string>
     <string name="problem_where">Проблема %1$d из %2$d, строка %3$d</string>
     <string name="problem_next">Следующая проблема</string>
+    <string name="resize_text">Перетащите, чтобы расширить или сузить текст</string>
 </resources>

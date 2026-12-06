@@ -532,4 +532,5 @@
     <string name="problem_title">Problema en el texto</string>
     <string name="problem_where">Problema %1$d de %2$d, línea %3$d</string>
     <string name="problem_next">Problema siguiente</string>
+    <string name="resize_text">Arrastra para ensanchar o estrechar el texto</string>
 </resources>

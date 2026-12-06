@@ -256,9 +256,11 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     Share from a file manager. They are built and their core is tested, but no one has used
     them on a screen yet.
   - [ ] Still to bring over, from the comparison with the desktop: the emoji and tempo
-    pickers, a choice among the pieces of a file with several, a text pane that can be
-    resized, the link colour, the text and the score following each other's cursor, and
-    opening and saving a `.ly` file in place.
+    pickers, a choice among the pieces of a file with several, the text and the score
+    following each other's cursor, and opening and saving a `.ly` file in place. (The link
+    colour is not needed: Android shows links as buttons.)
+  - [x] A text pane that can be resized: on a tablet the slide tab, dragged sideways, makes
+    the text wider or narrower, the width kept; the score keeps at least a third.
   - [x] The list of problems, as the desktop's: errors and warnings marked in the text panel,
     and a warning button with their count in the bottom bar that selects the next in the text
     and tells it in a window (which of how many, its line, the message), *Next problem* going on.

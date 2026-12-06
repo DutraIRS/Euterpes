@@ -40,6 +40,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -92,12 +95,17 @@ fun WritePage(state: AppState) {
     Column(Modifier.fillMaxSize()) {
         Ribbon(state)
         HintLine(state)
-        Row(Modifier.weight(1f).fillMaxWidth()) {
-            if (state.showText) {
-                TextPanel(state, Modifier.fillMaxHeight().width(380.dp).questTarget(state, "text"))
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // The score keeps at least a third of the width, however wide the text is dragged.
+            val widest = (maxWidth * 2 / 3).value
+            Row(Modifier.fillMaxSize()) {
+                if (state.showText) {
+                    val wide = state.textWidth.coerceAtMost(widest).dp
+                    TextPanel(state, Modifier.fillMaxHeight().width(wide).questTarget(state, "text"))
+                }
+                SlideTab(state, widest)
+                ScoreView(state, Modifier.weight(1f).fillMaxHeight().questTarget(state, "score"))
             }
-            SlideTab(state)
-            ScoreView(state, Modifier.weight(1f).fillMaxHeight().questTarget(state, "score"))
         }
     }
 }
@@ -786,11 +794,30 @@ private fun ViewTab(state: AppState) {
     }
 }
 
-/** The tab on the divide that slides the text away and back, as the desktop's. */
+/**
+ * The divide between the text and the score, as the desktop's: dragged sideways it makes the
+ * text wider or narrower (up to [widest] dp), and its tab slides the text away and back.
+ */
 @Composable
-private fun SlideTab(state: AppState) {
+private fun SlideTab(state: AppState, widest: Float) {
     val palette = colours
-    Box(Modifier.fillMaxHeight().width(14.dp).background(palette.window), contentAlignment = Alignment.Center) {
+    val density = LocalDensity.current
+    val resize = stringResource(R.string.resize_text)
+    Box(
+        Modifier
+            .fillMaxHeight()
+            .width(14.dp)
+            .background(palette.window)
+            .pointerInput(state.showText, widest) {
+                if (!state.showText) return@pointerInput
+                detectHorizontalDragGestures(onDragEnd = state::keepTextWidth) { change, by ->
+                    change.consume()
+                    state.resizeText(with(density) { by.toDp().value }, widest)
+                }
+            }
+            .semantics { contentDescription = resize },
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
             Modifier
                 .width(14.dp)

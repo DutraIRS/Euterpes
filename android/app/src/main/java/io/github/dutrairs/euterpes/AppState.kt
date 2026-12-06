@@ -65,6 +65,13 @@ fun nextProblem(problems: List<TextProblem>, shown: Int?, caret: Int): Int? = wh
     else -> problems.indexOfFirst { it.start >= caret }.takeIf { it >= 0 } ?: 0
 }
 
+/**
+ * The text panel [width] dp wide once the divide is dragged [by] dp: no narrower than
+ * [AppState.NARROWEST_TEXT], nor wider than [widest], which a turned tablet may have made smaller.
+ */
+fun dragDivide(width: Float, by: Float, widest: Float): Float =
+    (width.coerceAtMost(widest) + by).coerceIn(AppState.NARROWEST_TEXT, maxOf(AppState.NARROWEST_TEXT, widest))
+
 private data class EngravingRequest(
     val textVersion: Int,
     val width: Double,
@@ -1833,6 +1840,18 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     // The score view ------------------------------------------------------------------------
 
+    /** How wide the text panel is on a tablet, in dp, as the divide was last dragged. */
+    var textWidth by mutableFloatStateOf(preferences.getFloat("text width", TEXT_WIDTH))
+        private set
+
+    /** The divide dragged by [by] dp. */
+    fun resizeText(by: Float, widest: Float) {
+        textWidth = dragDivide(textWidth, by, widest)
+        view.fitting = true
+    }
+
+    fun keepTextWidth() = save { putFloat("text width", textWidth) }
+
     fun toggleText() {
         if (compact) {
             textView = !textView
@@ -2174,6 +2193,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** How many steps Undo goes back. */
         const val HISTORY = 100
+
+        /** The text panel's width on a tablet at first, and its least, in dp. */
+        const val TEXT_WIDTH = 380f
+        const val NARROWEST_TEXT = 200f
 
         /** How long typing pauses before the score is read again, in milliseconds. */
         const val TYPING_PAUSE = 600L

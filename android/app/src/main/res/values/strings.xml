@@ -534,4 +534,6 @@
     <string name="problem_title">Problem in the text</string>
     <string name="problem_where">Problem %1$d of %2$d, line %3$d</string>
     <string name="problem_next">Next problem</string>
+    <!-- The divide between the text and the score on a tablet, for a screen reader -->
+    <string name="resize_text">Drag to make the text wider or narrower</string>
 </resources>

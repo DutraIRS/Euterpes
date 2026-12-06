@@ -532,4 +532,5 @@
     <string name="problem_title">Problème dans le texte</string>
     <string name="problem_where">Problème %1$d sur %2$d, ligne %3$d</string>
     <string name="problem_next">Problème suivant</string>
+    <string name="resize_text">Faites glisser pour élargir ou rétrécir le texte</string>
 </resources>

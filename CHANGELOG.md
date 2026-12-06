@@ -60,6 +60,9 @@ All notable changes to Euterpes are documented here. The format follows
   panel, and a warning button in the bottom bar, with their count, selects the next one in the
   text and tells it in a window: which of how many, its line and what is wrong, with *Next
   problem*. Before, opening a score only said how many errors it had.
+- Android: on a tablet, the text is made wider or narrower by dragging its slide tab sideways,
+  as the desktop's divide, and keeps its width the next time. The score keeps at least a third
+  of the screen.
 
 ### Changed
 

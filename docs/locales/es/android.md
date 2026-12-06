@@ -19,7 +19,7 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
 - **Abrir con y Compartir:** un archivo LilyPond, MusicXML, MIDI o LaTeX abierto desde un gestor
   de archivos, o compartido desde otra aplicación, se abre en Euterpes como una partitura nueva.
 - **Escribir:** la cinta (pestañas Escribir, Marcas, Partitura, Instrumentos y Vista; Nuevo, Abrir,
-  Guardar, Importar, Grabar y Exportar a su derecha), el texto LilyPond coloreado como en el escritorio con su pestaña deslizante, y la
+  Guardar, Importar, Grabar y Exportar a su derecha), el texto LilyPond coloreado como en el escritorio con su pestaña deslizante (tócala para ocultar o mostrar el texto, arrástrala de lado para ensancharlo o estrecharlo; el ancho se conserva), y la
   partitura dibujada por el motor de grabado propio de Euterpes en hojas A4 con márgenes de 2 cm: pellizcar para ampliar, arrastrar para
   desplazar, Ajustar, pasar de página y un cursor que sigue la reproducción. La partitura es clara sea cual sea el
   tema del programa, como en el escritorio.

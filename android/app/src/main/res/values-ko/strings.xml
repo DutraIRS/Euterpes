@@ -531,4 +531,5 @@
     <string name="problem_title">텍스트의 문제</string>
     <string name="problem_where">%2$d개 중 문제 %1$d, %3$d행</string>
     <string name="problem_next">다음 문제</string>
+    <string name="resize_text">끌어서 텍스트 폭을 넓히거나 좁히기</string>
 </resources>
