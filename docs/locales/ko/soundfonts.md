@@ -4,13 +4,13 @@ Euterpes는 작은 내장 신시사이저로 재생하며 다른 것은 필요�
 
 ## 설치 프로그램에서
 
-Windows 설치 프로그램의 Sound 페이지에서 무료 General MIDI 사운드폰트 3종 중 하나를 고르거나 고르지 않을 수 있습니다.
+Windows 설치 프로그램의 Sound 페이지에서 무료 General MIDI 사운드폰트 3종 중 하나를 고르거나 고르지 않을 수 있습니다. 설치 프로그램은 영어로만 표시되므로, 여기서도 선택지를 화면에 나오는 그대로 적습니다.
 
 | 선택 | 사운드폰트 | 크기 | 라이선스 |
 |---|---|---|---|
-| None(없음) | 내장 신시사이저 | 다운로드 없음 | |
+| None | 내장 신시사이저 | 다운로드 없음 | |
 | Light | TimGM6mb | 약 6 MB | GPL 2 |
-| Standard (권장) | GeneralUser GS 2.0.3 | 약 32 MB | GeneralUser GS licence |
+| Standard (recommended) | GeneralUser GS 2.0.3 | 약 32 MB | GeneralUser GS licence |
 | Best | MuseScore General | 약 216 MB | MIT |
 
 파일은 설치하는 동안 진행률 막대와 함께, 고정된 한 버전을 가리키는 주소에서 다운로드되며, 그 버전의 SHA-256 체크섬으로 검사해 일치하지 않으면 거부합니다. 파일은 Euterpes 로컬 데이터의 `Soundfonts` 폴더에 보관되고, 음악과 튜너 기준음(그 사운드폰트의 그랜드 피아노)에 선택되며, 옵션의 *내 사운드폰트* 목록에 나타납니다. 다운로드가 실패하거나 취소되면 Euterpes는 내장 신시사이저로 설치됩니다.
