@@ -231,9 +231,13 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   (40 % against 59 % of the test pieces' marks). On the training pieces it finds 74 % of the
   articulations and 98 % of the 45 dynamics (44), now that the LilyPond reader takes a file's
   own short names as it defines them: the Mazurka's `sf = \sustainOff` was read as a
-  sforzando, 23 of what had been 68 dynamics. Those are its 48 pedal marks, and none is read
-  from the scan yet.
-  - [ ] Pedal marks: *Ped.* and its release star, which homr does not read (0 of 48).
+  sforzando, 23 of what had been 68 dynamics. Those are its 48 pedal marks.
+  - [x] Pedal marks, which homr does not read: `euterpes.omr_pedal` picks *Ped.* out of what
+    the reader of words read (it reads ``Sed.``, ``Eed.``, ``Seo.``) and the release star from
+    the boxes level with it (read as a sign, ``*``, ``崇``), each written at the note under it;
+    a *Ped.* while the pedal is down is a change. The boxes read now start at 1.3 times wider
+    than tall, not 1.6, since *Ped.* is 1.4 to 1.6. On the training pieces it finds 31 of the
+    48 pedal steps, where it found none, and the words went from 19 to 21 of 27.
   - [x] Hairpins, which homr does not read: `euterpes.omr_wedges` finds two thin lines clear
     of the staves that meet at one end and open half a space to two and a half at the other,
     measured against the staff lines (a photograph is seldom square), a line a barline cuts

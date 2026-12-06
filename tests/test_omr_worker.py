@@ -257,6 +257,21 @@ def test_only_the_boxes_wide_enough_for_words_are_read():
     assert read == [(34, 104, 3)], "the words with a margin; not a digit, not a sliver off the page"
 
 
+def test_a_narrow_box_level_with_a_pedal_sign_is_read_for_its_star():
+    def box(left, top, right, bottom):
+        return numpy.array([[left, top], [right, top], [right, bottom], [left, bottom]])
+
+    def reader(image, use_det, use_cls, use_rec):
+        if use_det:
+            found = [box(300, 300, 360, 330), box(500, 302, 525, 328), box(700, 500, 720, 530)]
+            return types.SimpleNamespace(boxes=found, txts=None, scores=None)
+        text = "Ped." if image.shape[1] > 50 else "崇"
+        return types.SimpleNamespace(boxes=None, txts=(text,), scores=(0.8,))
+
+    page = numpy.zeros((1000, 1500, 3), "uint8")
+    assert [line.text for line in omr_worker._read_lines(reader, page)] == ["Ped.", "崇"]
+
+
 def test_words_that_cannot_be_written_leave_the_notes_as_homr_wrote_them(
     homr, tmp_path, monkeypatch
 ):

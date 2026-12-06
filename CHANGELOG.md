@@ -27,6 +27,8 @@ All notable changes to Euterpes are documented here. The format follows
   or between the staves is set from the note where it begins to the note where it ends, and one
   a line break cuts in two goes on into the next line. homr, which reads the notes, leaves them
   out.
+- The sustain pedal of a scanned page is read too: *Ped.* puts it down at the note under it and
+  the star lets it up; a *Ped.* while it is down, its star unread, lifts and presses again.
 - A file dragged from Explorer or a file manager onto the window opens, if it is a LilyPond
   score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
   file used to do nothing at all.

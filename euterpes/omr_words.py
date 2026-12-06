@@ -210,7 +210,7 @@ def _words_before_the_first_note(musicxml: ElementTree.Element, text: str) -> No
 
 _LATIN = re.compile(r"[\sA-Za-zÀ-ɏ0-9.,:;!?'’()\[\]\-–—=/&]*")
 """What words over music are written in: not a sign the reader took for a character (崇)."""
-_PEDAL = re.compile(r"^[A-Z%&]e[doO]{1,2}\.?$")
+PEDAL = re.compile(r"^[A-Z%&]e[doO]{1,2}\.?$")
 """The pedal sign as the reader reads it: ``Ped.``, ``Red.``, ``Seo.``, ``Sedo.``."""
 _OTTAVA = re.compile(r"^(8|15|22)\s*(va|vb|ma|mb|ba)\b", re.IGNORECASE)
 """An octave sign, ``8va``: a line over the notes, not words."""
@@ -241,7 +241,7 @@ class Staff:
         return self.bottom - self.top
 
 
-def _distance(line: Line, staff: Staff) -> float:
+def distance(line: Line, staff: Staff) -> float:
     """How far a line stands above or below a staff; 0 when it is across it."""
     middle = (line.top + line.bottom) / 2
     return max(staff.top - middle, middle - staff.bottom, 0.0)
@@ -249,7 +249,7 @@ def _distance(line: Line, staff: Staff) -> float:
 
 def _nearest_staff(line: Line, staves: list[Staff]) -> Staff:
     """The staff a line stands nearest to, above or below."""
-    return min(staves, key=lambda staff: _distance(line, staff))
+    return min(staves, key=lambda staff: distance(line, staff))
 
 
 def _is_words(text: str) -> bool:
@@ -257,7 +257,7 @@ def _is_words(text: str) -> bool:
     return (
         re.search(r"[^\W\d_]{2}", text) is not None  # two letters in a row: not a number or a mark
         and _LATIN.fullmatch(text) is not None
-        and not _PEDAL.match(text)
+        and not PEDAL.match(text)
         and not _OTTAVA.match(text)
         and not all(word in DYNAMICS for word in text.replace(".", " ").split())  # homr reads them
         and not _SYLLABLES.search(text)
@@ -291,7 +291,7 @@ def expression_words(lines: list[Line], staves: list[Staff], first_page: bool) -
             _is_words(text)
             and staff.left < line.right
             and line.left < staff.right
-            and _distance(line, staff) <= NEAR * staff.height
+            and distance(line, staff) <= NEAR * staff.height
             and not (first_page and line.bottom <= top)
         ):
             kept.append(replace(line, text=text))

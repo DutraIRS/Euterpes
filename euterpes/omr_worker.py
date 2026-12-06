@@ -17,6 +17,7 @@ instruction) and, on every page, the words between the staves (``dolce``, ``cres
 ``poco rit.``), each written at the note nearest its start. Where those models are missing the
 words are left unread. The hairpins, which homr does not read either, are found on each page
 by :mod:`euterpes.omr_wedges` and written from the note each begins at to the note it ends at.
+The sustain pedal is picked out of the same reading of words by :mod:`euterpes.omr_pedal`.
 Nothing leaves the computer.
 """
 
@@ -33,6 +34,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any, TextIO
 
+from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
     Header,
@@ -55,9 +57,9 @@ WORD_MODELS = (
 )
 """The three models that read words: where they are on a page, what they say, which way up."""
 
-WIDE = 1.6
+WIDE = 1.3
 """How many times wider than tall a box found on a page must be to be read: a fingering digit
-or a lone dynamic, which homr reads, is not."""
+or a lone dynamic, which homr reads, is not; *Ped.* (1.4 to 1.6) is."""
 
 _SEEN = re.compile(r"\s*imgpos:\s*(-?[\d.]+),\s*(-?[\d.]+)\s*$")
 """The comment homr leaves in each note: where on the picture it saw it."""
@@ -158,20 +160,34 @@ def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
     read only the rest takes a page a third of the time.
     """
     found = reader(image, use_det=True, use_cls=False, use_rec=False)
-    lines = []
+    lines: list[Line] = []
+    narrow: list[tuple[float, float, float, float]] = []
     for box in found.boxes if found is not None and found.boxes is not None else ():
         xs, ys = [float(point[0]) for point in box], [float(point[1]) for point in box]
         left, top, right, bottom = min(xs), min(ys), max(xs), max(ys)
         if right - left <= WIDE * (bottom - top):
-            continue
-        x, y = max(int(left) - 2, 0), max(int(top) - 2, 0)  # a margin, within the page
-        crop = image[y : max(int(bottom) + 2, y), x : max(int(right) + 2, x)]
-        if min(crop.shape[:2]) < 4:  # the reader fails on a sliver
-            continue
-        read = reader(crop, use_det=False, use_cls=False, use_rec=True)
-        if read is not None and read.txts:
-            lines.append(Line(read.txts[0], left, top, right, bottom, float(read.scores[0])))
+            narrow.append((left, top, right, bottom))
+        else:
+            lines += _read_box(reader, image, left, top, right, bottom)
+    pedals = [line for line in lines if is_pedal(line)]
+    for left, top, right, bottom in narrow:  # a star lets the pedal up, level with Ped.
+        if in_a_pedal_row(top, bottom, pedals):
+            lines += _read_box(reader, image, left, top, right, bottom)
     return lines
+
+
+def _read_box(
+    reader: Callable[..., Any], image: Any, left: float, top: float, right: float, bottom: float
+) -> list[Line]:
+    """What one box found on a page says, as a line; none where it cannot be read."""
+    x, y = max(int(left) - 2, 0), max(int(top) - 2, 0)  # a margin, within the page
+    crop = image[y : max(int(bottom) + 2, y), x : max(int(right) + 2, x)]
+    if min(crop.shape[:2]) < 4:  # the reader fails on a sliver
+        return []
+    read = reader(crop, use_det=False, use_cls=False, use_rec=True)
+    if read is None or not read.txts:
+        return []
+    return [Line(read.txts[0], left, top, right, bottom, float(read.scores[0]))]
 
 
 def _mapped(
@@ -205,8 +221,10 @@ def _page_words(
     systems: list[Any],
     to_input: ToInput,
     first_page: bool,
-) -> PageWords:
-    """The words between the staves of a page and its staves, in the input picture's pixels.
+) -> tuple[PageWords, PageWords]:
+    """The words between the staves of a page and its pedal signs, each with its staves.
+
+    All in the input picture's pixels.
 
     Args:
         reader: The reader of words.
@@ -226,7 +244,10 @@ def _page_words(
         )
         for line in _read_lines(reader, image)
     ]
-    return expression_words(lines, staves, first_page), staves
+    return (expression_words(lines, staves, first_page), staves), (
+        pedal_signs(lines, staves),
+        staves,
+    )
 
 
 def _page_wedges(image: Any, systems: list[Any], to_input: ToInput) -> PageWedges:
@@ -285,9 +306,15 @@ def _word_reader(
 
 
 def _between_staves(
-    state: dict[str, int], found: dict[int, PageWords], progress: TextIO
+    state: dict[str, int],
+    found: dict[int, PageWords],
+    progress: TextIO,
+    pedals: dict[int, PageWords] | None = None,
 ) -> Callable[[Any, list[Any], dict[str, Any]], None]:
-    """What reads a page's words between its staves into ``found``, once homr has its staves."""
+    """What reads a page's words between its staves into ``found``, once homr has its staves.
+
+    Its pedal signs, which the same reading finds, go into ``pedals``.
+    """
 
     def read_words(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
         if _words is None:
@@ -295,7 +322,10 @@ def _between_staves(
         page = state["page"]
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
-            found[page] = _page_words(_words, debug.original_image, systems, to_input, page == 0)
+            words, signs = _page_words(_words, debug.original_image, systems, to_input, page == 0)
+            found[page] = words
+            if pedals is not None:
+                pedals[page] = signs
         except Exception as error:  # whatever the reader raises, the notes go on
             progress.write(f"words not read: {error}\n")
 
@@ -349,25 +379,47 @@ def _write_hairpins(score: ElementTree.Element, hairpins: PageWedges) -> None:
     )
 
 
+def _write_pedals(score: ElementTree.Element, pedals: PageWords) -> None:
+    """Write the pedal's steps into a score, each at the note it takes effect at."""
+    signs, staves = pedals
+    notes = _notes_seen(score)
+    placed = place_pedal(signs, staves, [where for _note, where in notes])
+    write_pedal([(notes[i][0], kind) for i, kind in placed], score)
+
+
+def _changes(
+    header: Header | None,
+    between: PageWords | None,
+    hairpins: PageWedges | None,
+    pedals: PageWords | None,
+) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
+    """What to write into a score of what was found, each named for what it adds."""
+    changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
+    if between and between[0]:
+        changes.append(("words", lambda score: _write_between(score, between)))
+    if hairpins and hairpins[0]:
+        changes.append(("hairpins", lambda score: _write_hairpins(score, hairpins)))
+    if pedals and pedals[0]:
+        changes.append(("pedal", lambda score: _write_pedals(score, pedals)))
+    if header:
+        changes.append(("words", lambda score: write_header(header, score)))
+    return changes
+
+
 def _write_found(
     header: Header | None,
     between: PageWords | None,
     hairpins: PageWedges | None,
     musicxml: Path,
     progress: TextIO,
+    pedals: PageWords | None = None,
 ) -> None:
     """Add what was found beside homr to the MusicXML file it wrote.
 
-    That is the header, the words between the staves and the hairpins. What does not fit is left
-    out, and the file as homr wrote it where nothing does: its notes are worth more.
+    That is the header, the words between the staves, the hairpins and the pedal. What does not
+    fit is left out, and the file as homr wrote it where nothing does: its notes are worth more.
     """
-    changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
-    if between and between[0]:
-        changes.append(("words", lambda score: _write_between(score, between)))
-    if hairpins and hairpins[0]:
-        changes.append(("hairpins", lambda score: _write_hairpins(score, hairpins)))
-    if header:
-        changes.append(("words", lambda score: write_header(header, score)))
+    changes = _changes(header, between, hairpins, pedals)
     if not changes:
         return
     try:
@@ -417,8 +469,9 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
     headers: dict[int, Header] = {}
     between: dict[int, PageWords] = {}
     hairpins: dict[int, PageWedges] = {}
+    pedals: dict[int, PageWords] = {}
     read_words = _word_reader(state, headers, progress)
-    read_between = _between_staves(state, between, progress)
+    read_between = _between_staves(state, between, progress, pedals)
     find_hairpins = _hairpins(state, hairpins, progress)
 
     def tell(share_of_page: float) -> None:
@@ -452,7 +505,7 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
             progress.write(f"failed {Path(picture).name}: {error}\n")
         else:
             found = (headers.get(page), between.get(page), hairpins.get(page))
-            _write_found(*found, Path(result), progress)
+            _write_found(*found, Path(result), progress, pedals.get(page))
             written.append(result)
         tell(1.0)
     if not written:
