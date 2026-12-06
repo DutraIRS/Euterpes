@@ -645,8 +645,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         savedText = scoreText
         ownPiece = own
         textVersion++
-        undone.clear() // a new score starts a new history
-        redone.clear()
+        history.clear() // a new score starts a new history
         canUndo = false
         canRedo = false
         chosen = emptyList()
@@ -1036,8 +1035,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A command that needs words, a number or a choice first: its dialog is open. */
     var asking by mutableStateOf<String?>(null)
-    private val undone = ArrayDeque<String>()
-    private val redone = ArrayDeque<String>()
+    /** The text and the annotations as they were before each change, for Undo and Redo. */
+    private data class Written(val text: String, val annotations: List<String>)
+
+    private val history = History<Written>(HISTORY)
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
@@ -1251,6 +1252,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (entry.number == null) {
             createAnnotation("text", entry.page, listOf(entry.point), text)
         } else {
+            if (text == entry.text) return
+            rememberAnnotations()
             annotationData = annotationData.map { raw ->
                 val item = JSONObject(raw)
                 if (item.getInt("number") == entry.number) item.put("text", text).toString() else raw
@@ -1278,6 +1281,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                     Core.call("annotation_create", number, kind, page, pointJson, text, colour, width.toDouble(), opacity.toDouble())
                 } ?: return@withLock
                 if (generation != annotationGeneration) return@withLock
+                rememberAnnotations()
                 annotationData = annotationData + made
                 engrave(keepView = true)
             }
@@ -1297,7 +1301,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 val moved = guarded {
                     Core.call("annotation_move", raw, delta.x.toDouble(), delta.y.toDouble(), fromPage, toPage)
                 } ?: return@withLock
-                if (generation != annotationGeneration) return@withLock
+                if (generation != annotationGeneration || moved == raw) return@withLock
+                rememberAnnotations()
                 annotationData = annotationData.map { if (it == raw) moved else it }
                 engrave(keepView = true)
             }
@@ -1306,6 +1311,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     fun deleteSelectedAnnotation() {
         val number = selectedAnnotation ?: return
+        if (annotationData.none { JSONObject(it).getInt("number") == number }) return
+        rememberAnnotations()
         annotationData = annotationData.filterNot { JSONObject(it).getInt("number") == number }
         selectedAnnotation = null
         scope.launch { engrave(keepView = true) }
@@ -1480,13 +1487,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
+    /** The text is about to change from [before]: a step Undo can take back. */
     private fun remember(before: String) {
-        undone.addLast(before)
-        if (undone.size > HISTORY) undone.removeFirst()
-        redone.clear()
+        history.remember(Written(before, annotationData))
         canUndo = true
         canRedo = false
     }
+
+    /** The annotations are about to change: a step Undo can take back, as on the desktop. */
+    private fun rememberAnnotations() = remember(scoreText)
 
     /** Show a score's text the core has read again: the text, its problems, the score, sound. */
     private suspend fun show(read: JSONObject) {
@@ -1496,17 +1505,27 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         prepareScore(keepView = true)
     }
 
-    fun undo() = step(undone, redone)
+    fun undo() = step(history.undo(Written(scoreText, annotationData)))
 
-    fun redo() = step(redone, undone)
+    fun redo() = step(history.redo(Written(scoreText, annotationData)))
 
-    private fun step(from: ArrayDeque<String>, to: ArrayDeque<String>) {
-        val text = from.removeLastOrNull() ?: return
-        to.addLast(scoreText)
-        canUndo = undone.isNotEmpty()
-        canRedo = redone.isNotEmpty()
+    /** Go back or forward to [written]: its text read again if it differs, its annotations shown. */
+    private fun step(written: Written?) {
+        written ?: return
+        canUndo = history.canUndo
+        canRedo = history.canRedo
         chosen = emptyList()
+        if (written.annotations != annotationData) {
+            annotationGeneration++ // a stroke on its way belonged to what was there
+            annotationData = written.annotations
+            if (annotationData.none { JSONObject(it).getInt("number") == selectedAnnotation }) selectedAnnotation = null
+        }
+        val text = written.text
         scope.launch {
+            if (text == scoreText) {
+                engrave(keepView = true)
+                return@launch
+            }
             val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@launch
             show(read)
         }

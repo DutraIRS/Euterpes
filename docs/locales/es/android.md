@@ -58,8 +58,9 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   otro para moverlo. El menú *Acciones de compás* inserta, duplica, elimina, vacía o mueve los
   compases elegidos.
 - Las herramientas son las del escritorio (`euterpes/core/editing/`). Deshacer y Rehacer
-  permanecen arriba sea cual sea la pestaña. El panel de texto también se puede editar: la
-  partitura sigue los cambios cuando se pausa la escritura.
+  permanecen arriba sea cual sea la pestaña, y deshacen también las anotaciones (dibujadas,
+  escritas, movidas o eliminadas), en el orden en que se hizo cada cosa. El panel de texto
+  también se puede editar: la partitura sigue los cambios cuando se pausa la escritura.
 - **Instrumentos**, la pestaña que sustituyó a la página Composición, como en el escritorio.
   *Instrumentos…* abre la ventana del escritorio: añade un pentagrama para uno de los
   instrumentos; elige un pentagrama para subirlo o bajarlo, cambiarle el nombre, eliminarlo o

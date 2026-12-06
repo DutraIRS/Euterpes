@@ -240,10 +240,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     end of the bars), Solo, a tap to start from, the Selection keys, Help, and Open with and
     Share from a file manager. They are built and their core is tested, but no one has used
     them on a screen yet.
-  - [ ] Still to bring over, from the comparison with the desktop: Undo for annotations, the
-    emoji and tempo pickers, a choice among the pieces of a file with several, a text pane
-    that can be resized, the link colour, the text and the score following each other's
-    cursor, the list of problems, and opening and saving a `.ly` file in place.
+  - [ ] Still to bring over, from the comparison with the desktop: the emoji and tempo
+    pickers, a choice among the pieces of a file with several, a text pane that can be
+    resized, the link colour, the text and the score following each other's cursor, the list
+    of problems, and opening and saving a `.ly` file in place.
+  - [x] Undo and Redo take back annotations too: a stroke, a text block, a move or a removal
+    is a step of the text's own history, taken back in the order things were done.
   - [x] Record, as the desktop's: the screen's keys, a MIDI keyboard or the microphone,
     written down by the desktop's recorder and notation (`euterpes/mobile_recording.py`) as a
     new score, not saved yet, with the tempo, time signature, rounding, metronome and count-in

@@ -49,6 +49,9 @@ All notable changes to Euterpes are documented here. The format follows
   both hands on two staves, ties, rests and the key. A note is timed against the clicks as the
   speaker played them, less the input delay *Calibrate* measures. *Record* used to be shown
   but did nothing.
+- Android: Undo and Redo take back annotations too, drawn, written, moved or removed, in the
+  order things were done along with the text's edits. Before, a stroke could only be removed
+  by choosing it and deleting it.
 
 ### Changed
 

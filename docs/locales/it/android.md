@@ -47,7 +47,9 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   una battuta in orizzontale su un'altra per spostarla. Il menu *Azioni battuta* inserisce, duplica, elimina,
   svuota o sposta le battute scelte.
 - Gli strumenti sono quelli del desktop (`euterpes/core/editing/`). Annulla e Ripeti restano in alto
-  qualunque sia la scheda. Anche il pannello del testo è modificabile: la partitura segue quando la digitazione si ferma.
+  qualunque sia la scheda, e annullano anche le annotazioni (disegnate, scritte, spostate o rimosse),
+  nell'ordine in cui è stata fatta ogni cosa. Anche il pannello del testo è modificabile: la partitura
+  segue quando la digitazione si ferma.
 - **Strumenti**, la scheda che ha preso il posto della pagina Composizione, come sul desktop. *Strumenti…*
   apre la finestra del desktop: aggiungi un rigo per uno degli strumenti; scegli un rigo da spostare in su
   o in giù, rinominare, rimuovere o estrarre come parte a sé; e indica chi lo suona, così da controllarne
