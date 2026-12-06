@@ -125,6 +125,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A LilyPond file's own short names for marks are read as it defines them: with `sn =
+  \sustainOn` and `sf = \sustainOff`, as Mutopia's Chopin Mazurka writes, `\sf` lets the pedal
+  go. It was read as a sforzando, and the pedal was lost.
 - A count is worded as its language counts: "Copied 1", "{count} selected", the pages saved or
   previewed, the pieces of a file, the notes outside a range and the sharps or flats of a
   practice suggestion take the plural of each language (Russian and Arabic have three and six

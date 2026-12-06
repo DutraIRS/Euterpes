@@ -139,3 +139,13 @@ def test_a_hairpin_ends_at_the_stop_on_a_later_note_and_a_stray_stop_is_dropped(
     assert ends(r"{ c'4\< d' e'\! f' }") == [("cresc", False), ("", False), ("", True), ("", False)]
     assert ends(r"{ c'4\> \grace d'8\! e'4 }") == [("dim", False), ("", True), ("", False)]
     assert ends(r"{ c'4\! d' }") == [("", False), ("", False)]
+
+
+def test_a_files_own_name_for_a_mark_wins_over_the_mark_of_that_name():
+    text = "sn = \\sustainOn\nsf = \\sustainOff\nsu = \\stemUp\n{ \\su c'4\\sn d'\\sf e'\\sf\\p }"
+    events = list(parse(text).score.events())
+    assert [(e.dynamic, e.pedal) for e in events] == [
+        ("", ("down",)),
+        ("", ("up",)),  # the pedal let go, as the file defines it: no sforzando
+        ("p", ("up",)),
+    ]

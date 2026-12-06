@@ -250,6 +250,10 @@ _MARK_COMMANDS: dict[str, Callable[[MarkCollector, str], None]] = {
 }
 """What each command written after a note adds to its marks."""
 
+_MARKS_ALONE = frozenset((*PEDALS, *TRILL_SPANS, *TEXT_SPANS, *ARTICULATIONS, *HAIRPINS, *DYNAMICS))
+r"""The commands that are a mark and nothing else: a variable made of them, as ``sf =
+\sustainOff``, holds marks, not music."""
+
 
 class MarkReader(MarkupReader):
     """Reads the marks after notes, those kept in variables included."""
@@ -357,6 +361,13 @@ class MarkReader(MarkupReader):
                 if glyph:
                     found.append(glyph)
         return tuple(found)
+
+    def _is_mark_command(self, token: Token) -> bool:
+        r"""Whether a token is a mark written as a command: ``\sustainOff``, ``\p``, ``\accent``."""
+        name = token.text[1:]
+        return token.kind is TokenKind.COMMAND and (
+            name in _MARKS_ALONE or name in self._mark_variables
+        )
 
     def _command_mark(self, name: str, collected: MarkCollector) -> bool:
         if name in self._mark_variables:
