@@ -187,6 +187,8 @@ All notable changes to Euterpes are documented here. The format follows
   range check ("Tap one to see it").
 - On Android, a loop from the first bar of a line no longer shades a strip past the end of the
   line before.
+- On a phone, a ribbon section with more buttons than fit across (*Selection*: *Down an
+  octave*) squeezed the last one into a column a letter wide; it now goes on a second row.
 - The ribbon is as tall as its tabs and groups: height left over went to the row of tabs, which
   stood apart from its groups, by more on one page than on another. The Practice page's two
   input switches stand apart instead of running into each other.

@@ -385,10 +385,11 @@ private fun Group(caption: String, content: @Composable () -> Unit) {
     val section = LocalSection.current
     if (section != null) { // its name is lit in the row below: only what it holds is shown
         if (section == caption) {
-            Row(
+            // What does not fit across the phone goes on a second row, never squeezed narrow.
+            FlowRow(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) { content() }
         }
         return

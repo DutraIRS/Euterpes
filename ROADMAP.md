@@ -373,10 +373,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     the range tapped and chosen); a tap to start from, Play and pause; Loop (its shading on
     every staff, and playback going back from the end of the bars again and again); Solo (the
     staves offered, the choice kept while playing: that the others fall silent needs ears); a
-    practice run on the screen's keys, with *Wait for me* and the Practice page's own loop.
-    Found there and fixed: the range check said *Click*, the staff's tools spoke English in
-    every language, and a loop from the first bar of a line shaded a strip past the end of the
-    line before. Seen, not yet fixed: in a practice run, the shadow of a note played on the
+    practice run on the screen's keys, with *Wait for me* and the Practice page's own loop; the
+    Selection keys (*Select all notes*, a step up, Undo); Help's *Documentation*, which opens
+    the guide in the browser. Found there and fixed: the range check said *Click*, the staff's
+    tools spoke English in every language, a loop from the first bar of a line shaded a strip
+    past the end of the line before, and a ribbon section with more buttons than the phone is
+    wide squeezed the last one into a column a letter wide (now it goes on a second row). Seen, not yet fixed: in a practice run, the shadow of a note played on the
     first note of a line can land at the end of the line before.
   - [x] Opening and saving a `.ly` file in place, as the desktop does: a LilyPond file opened
     from a file manager or with Import is itself, its text unchanged, and Save writes back to
