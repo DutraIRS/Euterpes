@@ -876,9 +876,11 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
         key(state.textVersion) { BasicTextField(
             value = field,
             onValueChange = {
+                val moved = it.text == field.text && it.selection != field.selection
                 field = it
                 state.caret = it.selection.max
-                state.type(it.text)
+                // The cursor moved without typing: the score chooses the note written there.
+                if (moved) state.followCaret(it.selection.end) else state.type(it.text)
             },
             textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, lineHeight = (size * 1.43f).sp, color = palette.text),
             cursorBrush = SolidColor(palette.accent),

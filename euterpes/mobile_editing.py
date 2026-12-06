@@ -154,6 +154,53 @@ def staff_stop() -> str:
     return _staff(stop)
 
 
+def _units(text: str, index: int) -> int:
+    """A place in ``text`` counted in UTF-16 code units, as Kotlin counts it."""
+    return index + sum(1 for char in text[:index] if ord(char) > 0xFFFF)
+
+
+def _index(text: str, units: int) -> int:
+    """The place in ``text`` that is ``units`` UTF-16 code units in."""
+    counted = 0
+    for index, char in enumerate(text):
+        if counted >= units:
+            return index
+        counted += 2 if ord(char) > 0xFFFF else 1
+    return len(text)
+
+
+def text_event(offset: int) -> str:
+    """The note written where the text panel's cursor stands, as the desktop's score follows it.
+
+    ``offset`` is in UTF-16 code units. Returns the event's id, the innermost whose text holds
+    the cursor (a chord's, for a cursor on one of its notes), or ``-1`` for none.
+    """
+    opened = _current()
+    at = _index(opened.text, offset)
+    best: tuple[int, int] | None = None
+    for event in opened.score.events():
+        for span in (event.span, *(note.span for note in event.notes)):
+            if span is not None and span.contains(at):
+                size = span.end - span.start
+                if best is None or size < best[0]:
+                    best = (size, event.id)
+    return str(best[1] if best else -1)
+
+
+def event_text(event_id: int) -> str:
+    """Where a note is written in the text, as the desktop's editor selects a note clicked.
+
+    Returns JSON ``[start, end]`` in UTF-16 code units, or ``[]`` for a note the text does not
+    hold.
+    """
+    opened = _current()
+    event = next((e for e in opened.score.events() if e.id == event_id), None)
+    if event is None or event.span is None:
+        return "[]"
+    text = opened.text
+    return json.dumps([_units(text, event.span.start), _units(text, event.span.end)])
+
+
 def staff_tap(page: int, x: float, y: float, hold: bool = False) -> str:
     """A tap on a sheet, in its staff spaces; with ``hold`` it adds a note to the selection.
 

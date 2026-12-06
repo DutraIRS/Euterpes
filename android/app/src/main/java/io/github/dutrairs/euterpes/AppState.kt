@@ -65,6 +65,21 @@ fun nextProblem(problems: List<TextProblem>, shown: Int?, caret: Int): Int? = wh
     else -> problems.indexOfFirst { it.start >= caret }.takeIf { it >= 0 } ?: 0
 }
 
+/** [caretFollow]'s answer when the score lets go of the note the text cursor chose. */
+const val CARET_LETS_GO = -1
+
+/**
+ * What the score does when the text cursor moves onto [event] (-1 for no note), as the desktop's
+ * score follows its editor: the note to choose, [CARET_LETS_GO], or null for nothing. A cursor
+ * off any note lets go only of the note it chose itself ([followed]), never of notes chosen
+ * on the score.
+ */
+fun caretFollow(event: Int, chosen: List<Int>, followed: Int?): Int? = when {
+    event >= 0 -> event.takeIf { chosen != listOf(event) }
+    followed != null && chosen == listOf(followed) -> CARET_LETS_GO
+    else -> null
+}
+
 /** A piece read from a file: its LilyPond text, and a first guess at its title and composer. */
 data class ReadPiece(val text: String, val title: String, val composer: String)
 
@@ -1448,7 +1463,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** A tap on a sheet, in its staff spaces; held, it adds a note to those chosen. */
     fun staffTap(page: Int, x: Float, y: Float, hold: Boolean = false) {
         if (sheets?.noteAt(page, x, y) != null) noteTaps++
-        staff { Core.call("staff_tap", page, x.toDouble(), y.toDouble(), hold) }
+        staff({ Core.call("staff_tap", page, x.toDouble(), y.toDouble(), hold) }) { after ->
+            // One note chosen by a tap: the text panel selects where it is written.
+            if (!hold && after.size == 1 && showText) selectInText(after[0])
+        }
     }
 
     /** A box drawn on a sheet from one corner to the other. */
@@ -1522,7 +1540,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /** Do something with the staff's tools and show what came of it. */
-    private fun staff(call: suspend () -> String) {
+    private fun staff(call: suspend () -> String) = staff(call, null)
+
+    /** As [staff], then [chose] with the notes chosen when the text did not change. */
+    private fun staff(call: suspend () -> String, chose: (suspend (List<Int>) -> Unit)?) {
         scope.launch {
             gestures.withLock {
                 val json = guarded { call() } ?: return@withLock
@@ -1544,6 +1565,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                     show(done)
                 } else {
                     chosen = after
+                    chose?.invoke(after)
                 }
                 if (!done.isNull("sound")) sound(done.getInt("sound"))
             }
@@ -1666,6 +1688,45 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             foundProblems(read)
             prepareScore(keepView = true)
         }
+    }
+
+    /** The note the text panel's cursor last chose on the score, as the desktop's score follows it. */
+    private var followed: Int? = null
+    private var following: Job? = null
+
+    /**
+     * The text panel's cursor moved to [at] without the text changing: the note written there
+     * is chosen on the score and brought into view, as on the desktop. A cursor off any note
+     * lets go of the one it chose, not of notes chosen on the score.
+     */
+    fun followCaret(at: Int) {
+        caret = at
+        if (typing?.isActive == true || sheets == null) return // the score is behind the text
+        following?.cancel()
+        following = scope.launch {
+            val event = guarded { Core.call("text_event", at).toInt() } ?: return@launch
+            when (val follow = caretFollow(event, chosen, followed)) {
+                null -> Unit
+                CARET_LETS_GO -> {
+                    followed = null
+                    staff { Core.call("staff_choose", "[]") }
+                }
+                else -> {
+                    followed = follow
+                    showEvent(follow)
+                }
+            }
+        }
+    }
+
+    /** A note chosen on the score by a tap: its text selected in the text panel, as on the desktop. */
+    private suspend fun selectInText(event: Int) {
+        val span = guarded { JSONArray(Core.call("event_text", event)) } ?: return
+        if (span.length() != 2) return
+        followed = event
+        textMark = TextRange(span.getInt(0), span.getInt(1))
+        caret = span.getInt(1)
+        markVersion++
     }
 
     // Playback ------------------------------------------------------------------------------

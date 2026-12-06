@@ -66,7 +66,10 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   order things were done. The text panel is editable too: the score follows once typing pauses.
   Its errors (on red) and warnings (on amber) are marked as the desktop marks them, and the
   bottom bar's warning button, with their count, shows the next: selected in the text and told
-  in a window with its line, *Next problem* going on to the one after.
+  in a window with its line, *Next problem* going on to the one after. The text and the score
+  follow each other's cursor, as on the desktop: a note tapped on the score is selected in the
+  text, and the cursor put on a note in the text chooses it on the score and brings it into
+  view.
 - **Instruments**, the tab that took over the Composition page, as on the desktop. *Instruments…*
   opens the desktop's window: add a staff for one of the instruments; choose a staff to move up
   or down, rename, remove or extract as a part of its own; and say who plays it, which checks its

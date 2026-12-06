@@ -70,7 +70,9 @@ novembro de 2026:
   depois de uma pausa na digitação. Seus erros (sobre vermelho) e avisos (sobre âmbar) são
   marcados como o desktop os marca, e o botão de aviso da barra inferior, com o número deles,
   mostra o próximo: selecionado no texto e explicado numa janela com sua linha; *Próximo problema*
-  passa ao seguinte.
+  passa ao seguinte. O texto e a partitura seguem o cursor um do outro, como no desktop: uma
+  nota tocada na partitura é selecionada no texto, e o cursor posto numa nota do texto a escolhe
+  na partitura e a mostra.
 - **Instrumentos**, a aba que assumiu a página Composição, como no desktop. *Instrumentos…* abre a
   janela do desktop: adicione uma pauta de um dos instrumentos; escolha uma pauta para subir ou
   descer, renomear, remover ou extrair como parte própria; e diga quem a toca, o que verifica sua

@@ -72,6 +72,9 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   errores (sobre rojo) y advertencias (sobre ámbar) se marcan como los marca el escritorio, y el
   botón de advertencia de la barra inferior, con su número, muestra el siguiente: seleccionado en
   el texto y explicado en una ventana con su línea; *Problema siguiente* pasa al de después.
+  El texto y la partitura siguen cada uno el cursor del otro, como en el escritorio: una nota
+  tocada en la partitura se selecciona en el texto, y el cursor puesto en una nota del texto la
+  elige en la partitura y la muestra.
 - **Instrumentos**, la pestaña que sustituyó a la página Composición, como en el escritorio.
   *Instrumentos…* abre la ventana del escritorio: añade un pentagrama para uno de los
   instrumentos; elige un pentagrama para subirlo o bajarlo, cambiarle el nombre, eliminarlo o

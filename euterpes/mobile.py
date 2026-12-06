@@ -59,6 +59,9 @@ from euterpes.mobile_editing import (
     change_instrument as change_instrument,
 )
 from euterpes.mobile_editing import (
+    event_text as event_text,
+)
+from euterpes.mobile_editing import (
     extract_instrument_part as extract_instrument_part,
 )
 from euterpes.mobile_editing import (
@@ -117,6 +120,9 @@ from euterpes.mobile_editing import (
 )
 from euterpes.mobile_editing import (
     staff_word as staff_word,
+)
+from euterpes.mobile_editing import (
+    text_event as text_event,
 )
 from euterpes.mobile_editing import (
     titles as titles,

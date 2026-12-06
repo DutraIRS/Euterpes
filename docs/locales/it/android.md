@@ -60,7 +60,9 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   segue quando la digitazione si ferma. I suoi errori (su rosso) e avvisi (su ambra) sono segnati come
   li segna il desktop, e il pulsante di avviso della barra in basso, con il loro numero, mostra il
   prossimo: selezionato nel testo e spiegato in una finestra con la sua riga; *Problema successivo*
-  passa a quello dopo.
+  passa a quello dopo. Il testo e la partitura seguono l'uno il cursore dell'altra, come sul
+  desktop: una nota toccata sulla partitura viene selezionata nel testo, e il cursore posto su
+  una nota del testo la sceglie sulla partitura e la porta in vista.
 - **Strumenti**, la scheda che ha preso il posto della pagina Composizione, come sul desktop. *Strumenti…*
   apre la finestra del desktop: aggiungi un rigo per uno degli strumenti; scegli un rigo da spostare in su
   o in giù, rinominare, rimuovere o estrarre come parte a sé; e indica chi lo suona, così da controllarne

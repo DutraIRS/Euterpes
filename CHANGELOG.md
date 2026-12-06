@@ -73,6 +73,9 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: a file that holds several pieces, as a LaTeX document may, asks which one to take,
   as the desktop does, on Import, Open with and *Add a piece…*. Before, the first was taken
   without a word.
+- Android: the text and the score follow each other's cursor, as on the desktop. A note tapped
+  on the score is selected in the text panel, and the text's cursor put on a note chooses it on
+  the score and brings it into view.
 
 ### Changed
 
