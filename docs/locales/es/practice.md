@@ -45,7 +45,7 @@ Cada nota que tocas llega al programa con unos milisegundos de retraso, y el ret
 2. Pulsa cualquier nota, o cualquier tecla, siguiendo los clics.
 3. Se mide la distancia mediana entre clic y pulsación, y se fija como retardo de entrada.
 
-**Deberías ver** «Retardo de entrada: n ms. Está pensado para practicar.». También puedes fijarlo a mano en *Opciones ▸ Retardo de entrada al practicar* (de 0 a 400 ms). Súbelo cuando las notas tocadas a tiempo cuenten como atrasadas.
+**Deberías ver** «Retardo de entrada: n ms. Queda fijado para practicar». También puedes fijarlo a mano en *Opciones ▸ Retardo de entrada al practicar* (de 0 a 400 ms). Súbelo cuando las notas tocadas a tiempo cuenten como atrasadas.
 
 ## Bucle
 
@@ -73,7 +73,7 @@ En **En la partitura** hay tres opciones, cada una independiente y recordada:
 
 Para sentirlo como un juego de ritmo, elige **Seguimiento** en la pestaña Vista de la cinta (o *Ver ▸ Seguir el cursor en una línea*): la pieza se convierte en una línea sin fin en el centro de la vista, la clave, la armadura y el compás se quedan fijos a la izquierda, y los compases se deslizan hacia un cursor que no se mueve. Con el cursor **Punto que rebota** (*Opciones ▸ Práctica ▸ Estilo del cursor*) una bola cae sobre cada nota en el momento justo. El estilo del cursor (una barra, un punto, el punto que rebota o un emoji) se aplica en cuanto se elige, tanto al reproducir la partitura como al practicar.
 
-*Opciones ▸ Práctica* también elige los **efectos**. **Palpitar la cabeza de la nota** hace que la nota del cursor se hinche, como el interruptor de pulso de arriba. Los demás brotan de cada nota acertada: un anillo que se expande, un aura brillante, chispas volando, estrellas titilantes, corazones flotantes o **fuegos artificiales** (chispas que suben, describen un arco y caen), solos o juntos. El anillo y el aura dicen cómo fue la nota: verde si fue correcta y a tiempo, ámbar si fue correcta pero adelantada o atrasada. Las chispas, las estrellas, los corazones y los fuegos artificiales brillan en todos los colores. Una nota incorrecta u omitida no lanza nada, y su color en la partitura dice qué pasó.
+*Opciones ▸ Práctica* también elige los **efectos**. **Palpitar la cabeza de cada nota acertada** hace que la nota del cursor se hinche, como el interruptor de pulso de arriba. Los demás brotan de cada nota acertada: un anillo que se expande, un aura brillante, chispas volando, estrellas titilantes, corazones flotantes o **fuegos artificiales** (chispas que suben, describen un arco y caen), solos o juntos. El anillo y el aura dicen cómo fue la nota: verde si fue correcta y a tiempo, ámbar si fue correcta pero adelantada o atrasada. Las chispas, las estrellas, los corazones y los fuegos artificiales brillan en todos los colores. Una nota incorrecta u omitida no lanza nada, y su color en la partitura dice qué pasó.
 
 ## Graba una sesión y vuelve a verla
 
@@ -98,6 +98,6 @@ se cuentan aparte, para saber si tiendes a correr o a quedarte atrás (al menos
 5 notas adelantadas o atrasadas, una cuarta parte de las tocadas). Un solo desliz no es un
 patrón: un tipo de nota necesita al menos 8 intentos y 3 errores, y un compás debe haber
 salido mal en dos sesiones. Hasta que haya suficiente, el panel dice «Sigue
-practicando y las sugerencias aparecerán aquí.».
+practicando y las sugerencias aparecerán aquí».
 
 Solo se guardan recuentos: nunca las notas que tocaste ni el nombre de la pieza (una pieza se distingue por un hash de sus notas). Los recuentos antiguos se van desvaneciendo y no se recuerdan más de 200 piezas. Los recuentos están en `practice-progress.json` en la carpeta de datos local. **Olvidar mi historial** elimina el archivo.

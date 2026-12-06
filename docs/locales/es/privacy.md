@@ -9,7 +9,7 @@
 | Unos 4 segundos después de iniciarse (se puede desactivar) | `https://dutrairs.github.io/Euterpes/version.json` | Una solicitud HTTPS de ese archivo, con la cabecera `User-Agent: Euterpes/<version>`. Ni partituras, ni ajustes, ni identificadores. Si falla, no se muestra nada. |
 | Pulsas un enlace web, **Donar**, *Ayuda ▸ Documentación* o **Descargar** en el aviso de actualización | Tu navegador web abre la página | Nada de Euterpes. |
 | Eliges **Informar en GitHub…** en la ventana de error | Tu navegador web abre un formulario de incidencia nuevo y vacío, con un título | Nada hasta que pegues el informe y lo envíes tú. |
-| Durante la instalación, si elegiste un soundfont en la página Sonido del instalador | GitHub, o el espejo de MuseScore en OSU Open Source Lab para el mejor | Una descarga HTTPS de ese archivo. Nada sobre ti ni sobre tu ordenador. |
+| Durante la instalación, si elegiste un soundfont en la página Sound del instalador | GitHub, o el espejo de MuseScore en OSU Open Source Lab para Best | Una descarga HTTPS de ese archivo. Nada sobre ti ni sobre tu ordenador. |
 | Pulsas **Descargar** junto a un soundfont gratuito en *Opciones ▸ Sonido* | Las mismas direcciones que el instalador | Una descarga HTTPS de ese archivo, con la cabecera `User-Agent: Euterpes/<version>`, que solo se conserva si su suma SHA-256 es correcta. Nada sobre ti ni sobre tu ordenador. |
 
 Para desactivar la comprobación de actualizaciones, desmarca *Ayuda ▸ Buscar actualizaciones al iniciar* (o la misma casilla en Opciones). Entonces Euterpes no hace ninguna solicitud de red por su cuenta.

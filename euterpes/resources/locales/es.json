@@ -471,7 +471,7 @@
   "In use": "En uso",
   "Input": "Entrada",
   "Input delay when practicing": "Retardo de entrada al practicar",
-  "Input delay: {ms} ms. It is set for practicing.": "Retardo de entrada: {ms} ms. Está pensado para practicar.",
+  "Input delay: {ms} ms. It is set for practicing.": "Retardo de entrada: {ms} ms. Queda fijado para practicar.",
   "Insert an empty bar before it (Ins)": "Insertar un compás vacío antes de él (Ins)",
   "Insert, duplicate, delete, empty or move the chosen bar": "Insertar, duplicar, eliminar, vaciar o mover el compás elegido",
   "Install ffmpeg to export videos.": "Instala ffmpeg para exportar vídeos.",

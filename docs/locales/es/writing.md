@@ -154,7 +154,7 @@ Selecciona y luego:
 |---|---|
 | Copiar, cortar, pegar | **Ctrl+C**, **Ctrl+X**, **Ctrl+V**. Las notas se pegan después de la nota que tengas seleccionada. |
 | Duplicar | **Ctrl+D** pega una copia justo después de la selección. |
-| Eliminar | **Supr** o **Retroceso** convierte las notas en silencios. |
+| Eliminar | **Supr** o **Borrar** (la tecla de retroceso) convierte las notas en silencios. |
 | Transponer | *Editar ▸ Transponer…* (**Ctrl+Mayús+T**), por un intervalo, hacia arriba o hacia abajo, o *A una tonalidad*, para las notas seleccionadas o toda la partitura. |
 | Títulos | *Partitura ▸ Títulos*, o doble clic en los títulos de la cabecera de la página: dedicatoria, título, subtítulo, compositor y número de catálogo (*Op.*, *BWV*), escritos en `\header`. Una imagen sobre el nombre del compositor se conserva. Un Deshacer revierte el cambio. |
 
@@ -197,7 +197,7 @@ sola vez.
 
 ## Las páginas de la partitura
 
-La partitura puede mostrar una página cada vez (**Ver ▸ Mostrar una página cada vez**, Ctrl+Mayús+P), pasando las páginas con **Ctrl+Izquierda** y **Ctrl+Derecha**, junto a las flechas de página encima de la partitura, o seguir el cursor por una sola línea de música. Una página es una hoja de papel: *Opciones ▸ General* elige su papel (A3, A4, A5, Carta, Legal o Tabloide, o una hoja medida por ti en milímetros, en vertical u horizontal), y las páginas se cortan en las barras de compás para que una línea de música nunca quede partida en dos. El papel es A4 con márgenes de 2 cm hasta que elijas otro; *Ajustar a la ventana* da a las páginas el tamaño de la ventana.
+La partitura puede mostrar una página cada vez (**Ver ▸ Mostrar una página cada vez**, Ctrl+Mayús+P), pasando las páginas con **Ctrl+Izquierda** y **Ctrl+Derecha**, junto a las flechas de página encima de la partitura, o seguir el cursor por una sola línea de música. Una página es una hoja de papel: *Opciones ▸ General* elige su papel (A3, A4, A5, Letter, Legal o Tabloid, o una hoja medida por ti en milímetros, en vertical u horizontal), y las páginas se cortan en las barras de compás para que una línea de música nunca quede partida en dos. El papel es A4 con márgenes de 2 cm hasta que elijas otro; *Ajustar a la ventana* da a las páginas el tamaño de la ventana.
 
 La página en pantalla es una vista previa de la impresión: *Exportar como PDF* dispone sus páginas en el mismo papel, al mismo tamaño con que las imprimiría una impresora.
 

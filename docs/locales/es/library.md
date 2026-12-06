@@ -6,7 +6,7 @@ La biblioteca es una carpeta donde Euterpes guarda tus piezas juntas, como Calib
 
 ## Elige dónde vive
 
-El instalador de Windows pregunta en su página *Biblioteca*; la ubicación sugerida es *Documentos\Euterpes\Library*, o la carpeta que usaste anteriormente. Puedes elegir cualquier carpeta. Reinstalar conserva la ubicación sin añadir nada. Con el ZIP portátil y en Linux, donde no hay instalador, Euterpes pregunta en su lugar **¿Dónde debe guardarse?** la primera vez. Puedes cambiarla después con **Cambiar la ubicación de la biblioteca…** en la página Biblioteca; **Elegir una biblioteca…** aparece cuando aún no existe ninguna.
+El instalador de Windows pregunta en su página *Library*; la ubicación sugerida es *Documentos\Euterpes\Library*, o la carpeta que usaste anteriormente. Puedes elegir cualquier carpeta. Reinstalar conserva la ubicación sin añadir nada. Con el ZIP portátil y en Linux, donde no hay instalador, Euterpes pregunta en su lugar **¿Dónde debe guardarse?** la primera vez. Puedes cambiarla después con **Cambiar la ubicación de la biblioteca…** en la página Biblioteca; **Elegir una biblioteca…** aparece cuando aún no existe ninguna.
 
 Una biblioteca nueva se llena con diez piezas para probar, ordenadas en carpetas por época y luego por autor (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 
@@ -14,10 +14,10 @@ Una biblioteca nueva se llena con diez piezas para probar, ordenadas en carpetas
 - Bach, *Polonesa en fa mayor*
 - Petzold, *Minueto en sol* (sus primeros ocho compases: la partitura con la que solía abrir Euterpes)
 - Mozart, *Menuet KV 2*
-- Beethoven, *Sonata para piano núm. 1, I. Allegro*
-- Chopin, *Nocturno op. 9 núm. 2*
+- Beethoven, *Sonata para piano n.º 1, I. Allegro*
+- Chopin, *Nocturno op. 9 n.º 2*
 - Debussy, *Clair de lune*
-- Rachmaninov, *Preludio op. 3 núm. 2*
+- Rachmaninov, *Preludio op. 3 n.º 2*
 - Beethoven, *Sinfonía n.º 5, I. Allegro con brio*, y *Concierto para piano n.º 3,
   I. Allegro con brio*: primeros movimientos completos, partituras íntegras de doce y
   diecisiete pentagramas, con instrumentos transpositores y un sonido para cada uno, para

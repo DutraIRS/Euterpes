@@ -4,16 +4,16 @@ Euterpes suena con un pequeño sintetizador interno y no necesita nada más. Si 
 
 ## Desde el instalador
 
-El instalador de Windows tiene una página Sonido que ofrece uno de estos tres soundfonts General MIDI gratuitos, o ninguno:
+El instalador de Windows tiene una página Sound que ofrece uno de estos tres soundfonts General MIDI gratuitos, o ninguno (sus opciones se muestran en inglés):
 
 | Opción | Soundfont | Tamaño | Licencia |
 |---|---|---|---|
-| Ninguna | el sintetizador interno | nada que descargar | |
-| Ligera | TimGM6mb | unos 6 MB | GPL 2 |
-| Estándar (recomendada) | GeneralUser GS 2.0.3 | unos 32 MB | licencia GeneralUser GS |
-| Mejor | MuseScore General | unos 216 MB | MIT |
+| None | el sintetizador interno | nada que descargar | |
+| Light | TimGM6mb | unos 6 MB | GPL 2 |
+| Standard (recommended) | GeneralUser GS 2.0.3 | unos 32 MB | licencia GeneralUser GS |
+| Best | MuseScore General | unos 216 MB | MIT |
 
-El archivo se descarga durante la instalación, con una barra de progreso, desde una dirección que identifica una versión concreta. Se comprueba con la suma SHA-256 de esa versión y se rechaza si no coincide. Se guarda en la carpeta `Soundfonts` de los datos locales de Euterpes, se selecciona para la música y el tono del afinador (su piano de cola) y aparece entre los soundfonts instalados en Opciones. Si la descarga falla o se cancela, Euterpes se instala con su sintetizador interno.
+El archivo se descarga durante la instalación, con una barra de progreso, desde una dirección que identifica una versión concreta. Se comprueba con la suma SHA-256 de esa versión y se rechaza si no coincide. Se guarda en la carpeta `Soundfonts` de los datos locales de Euterpes, se selecciona para la música y el tono del afinador (su piano de cola) y aparece en *Tus soundfonts*, en Opciones. Si la descarga falla o se cancela, Euterpes se instala con su sintetizador interno.
 
 Una instalación silenciosa no descarga nada salvo que se pida: `/SOUNDFONT=light`, `standard` o `best`.
 
@@ -25,9 +25,9 @@ Debajo, en *Solo por diversión*, hay otros juguetones que el instalador no ofre
 
 | Soundfont | Tamaño | Licencia | Qué es |
 |---|---|---|---|
-| Chiptune: THV bChipFreak | unos 1 MB | CC BY 4.0, Jayvee Enaguas | estilo 8 bits, cada instrumento General MIDI como ondas cuadradas, de sierra y de ruido (en desarrollo) |
+| Chiptune: THV bChipFreak | alrededor de 1 MB | CC BY 4.0, Jayvee Enaguas | estilo 8 bits, cada instrumento General MIDI como ondas cuadradas, de sierra y de ruido (en desarrollo) |
 | Toy keyboard: Hi-Fi Toy Keyboard | unos 9 MB | CC0 | un arpa, acordeón, flauta, celesta y más de juguete |
-| Cartoon: LibreAnimals | unos 1 MB | CC0 | unos pocos sonidos de juegos de dibujos: piano, marimba, arpa submarina, coro |
+| Cartoon: LibreAnimals | alrededor de 1 MB | CC0 | unos pocos sonidos de juegos de dibujos: piano, marimba, arpa submarina, coro |
 
 No sirven para cualquier pieza (el de dibujos tiene cuatro instrumentos, y los otros omiten algunos instrumentos General MIDI, que entonces suenan como piano).
 
@@ -35,7 +35,7 @@ No sirven para cualquier pieza (el de dibujos tiene cuatro instrumentos, y los o
 - **Usar** vuelve a uno descargado antes, sin descargar nada de nuevo. Cambiar nunca elimina los demás.
 - **Eliminar** lo quita del ordenador, previa confirmación. Si estaba sonando, el sintetizador interno toma el relevo.
 
-Los soundfonts descargados se guardan en la carpeta `Soundfonts` de los datos locales de Euterpes, junto a cualquier copia que hayas añadido, y también aparecen entre los soundfonts instalados. **Abrir la carpeta de soundfonts** muestra esa carpeta, donde puedes ver los archivos o poner otros a mano.
+Los soundfonts descargados se guardan en la carpeta `Soundfonts` de los datos locales de Euterpes, junto a cualquier copia que hayas añadido, y también aparecen en *Tus soundfonts*. **Abrir la carpeta de soundfonts** muestra esa carpeta, donde puedes ver los archivos o poner otros a mano.
 
 ## Añadir uno
 
@@ -60,4 +60,4 @@ Las exportaciones WAV y MP3, la primera escucha de una pieza de la biblioteca y 
 
 ## Privacidad
 
-No se envía nada a ningún sitio. La ruta de tu archivo se guarda en tus preferencias, en este ordenador. Una descarga, desde el instalador o desde Opciones y solo cuando eliges uno, se limita a obtener el archivo desde donde está publicado (GitHub para el ligero y el estándar; el espejo de MuseScore en OSU Open Source Lab para el mejor).
+No se envía nada a ningún sitio. La ruta de tu archivo se guarda en tus preferencias, en este ordenador. Una descarga, desde el instalador o desde Opciones y solo cuando eliges uno, se limita a obtener el archivo desde donde está publicado (GitHub para Light y Standard; el espejo de MuseScore en OSU Open Source Lab para Best).

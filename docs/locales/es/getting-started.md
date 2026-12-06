@@ -72,7 +72,7 @@ Para desactivar la comprobación, desmarca *Ayuda ▸ Buscar actualizaciones al 
 
 ## Desinstalar
 
-Usa *Configuración ▸ Aplicaciones* o el desinstalador de la carpeta de instalación. Pregunta si deseas eliminar **la biblioteca y todos los datos de Euterpes** (configuración, registros, cachés y copias de soundfonts). De forma predeterminada lo conserva todo, para que puedas reinstalar sin perder nada. Consulta [Privacidad](privacy.md#donde-residen-tus-datos) para saber qué se guarda y dónde.
+Usa *Configuración ▸ Aplicaciones* o el desinstalador de la carpeta de instalación. Pregunta si deseas eliminar **la biblioteca y todos los datos de Euterpes** (configuración, registros, cachés y copias de soundfonts). De forma predeterminada lo conserva todo, para que puedas reinstalar sin perder nada. Consulta [Privacidad](privacy.md#dónde-residen-tus-datos) para saber qué se guarda y dónde.
 
 ## Ejecutar desde el código fuente
 

@@ -15,10 +15,10 @@ Euterpes 1.0 es la versión estable. Guarda una copia de las partituras que te i
 ## Usando Euterpes
 
 - [Escribir música](writing.md): el texto y la edición del pentagrama.
-- [Texto de partitura](score-text.md): qué partes de LilyPond entiende Euterpes.
+- [Texto de la partitura](score-text.md): qué partes de LilyPond entiende Euterpes.
 - [Reproducción y metrónomo](playback.md): escucha la partitura, ajusta el tempo y la cuenta previa, y usa tu propio soundfont.
 - [Tus propios soundfonts](soundfonts.md): añade un archivo SF2 para la música y el tono del afinador.
-- [Grabado LilyPond](lilypond.md): calidad de impresión PDF opcional y vista previa, cuando LilyPond está instalado.
+- [Grabado LilyPond](lilypond.md): PDF opcional con calidad de impresión, y vista previa, cuando LilyPond está instalado.
 - [Practicar](practice.md): toca tu parte, recibe valoraciones, repite compases difíciles y descubre qué practicar a continuación.
 - [El afinador](tuner.md): afina de oído o con la aguja.
 - [La biblioteca](library.md): mantén tus piezas juntas.

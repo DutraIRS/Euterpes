@@ -61,7 +61,7 @@ Haz clic primero en una nota. Estas teclas funcionan mientras el pentagrama tien
 | Añadir una nota después de la selección | A a D, F, G (E alterna entre Lectura y Editar) |
 | Puntillo | . |
 | Sostenido, bemol, becuadro | +, -, = |
-| Convertir en silencio | Supr o Retroceso |
+| Convertir en silencio | Supr o Borrar |
 | Seleccionar todo | Ctrl+A |
 | Copiar, cortar, pegar | Ctrl+C, Ctrl+X, Ctrl+V |
 | Duplicar | Ctrl+D |
