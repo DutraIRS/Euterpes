@@ -218,9 +218,9 @@
     <string name="effect_sparks">Fliegende Funken</string>
     <string name="effect_stars">Funkelnde Sterne</string>
     <string name="effect_hearts">Schwebende Herzen</string>
-    <string name="effect_fireworks">Feuerwerk: aufsteigend, übersprühend und fallend</string>
+    <string name="effect_fireworks">Feuerwerk: aufsteigend, im Bogen und fallend</string>
     <string name="effect_colours">Effektfarben</string>
-    <string name="effect_colours_hint">Halo und Leuchten nehmen stets die Farbe des Notenergebnisses an (grün bei richtigem Timing, gelb bei zu früh oder spät). Funken, Sterne, Herzen und Feuerwerk verwenden diese Palette.</string>
+    <string name="effect_colours_hint">Lichtring und Aura nehmen stets die Farbe des Notenergebnisses an (grün, wenn pünktlich, bernsteinfarben, wenn zu früh oder zu spät). Funken, Sterne, Herzen und Feuerwerk verwenden diese Palette.</string>
     <string name="palette_rainbow">Regenbogen</string>
     <string name="palette_warm">Warm: Rot-, Orange- und Gelbtöne</string>
     <string name="palette_cool">Kühl: Blau-, Türkis- und Violetttöne</string>
@@ -388,7 +388,7 @@
     <string name="names_solfege">Solfège: Do Re Mi Fa Sol La Si</string>
     <string name="note_names_hint">Wie Noten auf dem Bildschirm benannt werden. Der Partiturtext behält die LilyPond-Namen.</string>
     <string name="starting_up">Beim Start</string>
-    <string name="open_last">Mit dem zuletzt offenen Stück beginnen</string>
+    <string name="open_last">Mit dem zuletzt geöffneten Stück beginnen</string>
     <string name="open_last_hint">Andernfalls öffnet die App das Epitaph von Seikilos, ihre Startpartitur.</string>
     <string name="exporting_title">Export</string>
     <string name="export_keep_copy">Eine Kopie der Partitur in exportierten Dateien behalten</string>
@@ -511,7 +511,7 @@
     <string name="group_help">Hilfe</string>
 
     <!-- Record into notation, as the desktop's Record window -->
-    <string name="record_title">In Notation aufnehmen</string>
+    <string name="record_title">Ins Notenbild aufnehmen</string>
     <string name="record_tempo">Tempo (Viertel pro Minute)</string>
     <string name="time_signature">Taktart</string>
     <string name="round_rhythm">Rhythmus runden auf</string>
@@ -522,7 +522,7 @@
     <string name="grid_semiquavers_inline">Sechzehntelnoten (1/16)</string>
     <string name="grid_demisemiquavers_inline">Zweiunddreißigstelnoten (1/32)</string>
     <string name="record_choose">Wähle die Spielweise und tippe dann auf Start.</string>
-    <string name="record_going">Aufnahme… spiele los, wenn das Vorzählen endet, und tippe dann auf Stoppen.</string>
+    <string name="record_going">Aufnahme… spiele los, wenn der Vorzähler endet, und tippe dann auf „Stoppen und Partitur erstellen“.</string>
     <string name="record_counting">Vorzählen… mach dich bereit.</string>
     <string name="record_at">Aufnahme: Takt %1$d, Schlag %2$d.</string>
     <string name="record_nothing">Es wurde nichts gespielt. Tippe auf Start, um es erneut zu versuchen.</string>

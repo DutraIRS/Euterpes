@@ -102,7 +102,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   Pratica. Il microfono è analizzato e mai registrato, le note restano in memoria finché la partitura non viene
   salvata, e una ripresa si ferma dopo venti minuti.
 - **Libreria**, come quella del desktop: una casella di ricerca (titolo, compositore, numero o cartella), l'albero
-  delle cartelle, i dettagli del pezzo scelto con *Apri questo brano*, e le sue pagine (fino a dodici, dal suo
+  delle cartelle, i dettagli del pezzo scelto con *Apri questo pezzo*, e le sue pagine (fino a dodici, dal suo
   PDF, o incise dal core se non ne ha). Una pressione lunga crea, rinomina, sposta (*Sposta in…*, al
   posto del trascinamento) o rimuove categorie e pezzi; rimuovere un pezzo ne elimina i file, perché
   Android non ha un cestino. *Aggiungi un pezzo…* legge un file LilyPond, MusicXML, MIDI o LaTeX e chiede

@@ -89,7 +89,7 @@
     <string name="library_search">Buscar por título, compositor, número ou pasta</string>
     <string name="clear_search">Limpar a busca</string>
     <string name="library_nothing_found">Nada encontrado.</string>
-    <string name="add_a_piece">Adicionar peça…</string>
+    <string name="add_a_piece">Adicionar uma peça…</string>
     <string name="new_category">Nova categoria…</string>
     <string name="rename_category">Renomear categoria…</string>
     <string name="remove_category">Remover categoria</string>
@@ -131,7 +131,7 @@
     <string name="stop_short">Parar</string>
     <string name="metronome_hint">Arraste a haste para ligar e definir o andamento; toque nela para parar.</string>
     <string name="beat_view_hint">Toque na visualização, ou em Iniciar, para ligar e desligar; ajuste o andamento com o controle deslizante ou em Bater.</string>
-    <string name="show_beat">Visualização</string>
+    <string name="show_beat">Exibir</string>
     <string name="view_pendulum">Pêndulo</string>
     <string name="view_bar">Barra de tempos</string>
     <string name="view_ball">Bola oscilante</string>
@@ -218,7 +218,7 @@
     <string name="effect_sparks">Faíscas voando</string>
     <string name="effect_stars">Estrelas cintilantes</string>
     <string name="effect_hearts">Corações flutuantes</string>
-    <string name="effect_fireworks">Fogos: sobem, passam e caem</string>
+    <string name="effect_fireworks">Fogos: sobem, fazem um arco e caem</string>
     <string name="effect_colours">Cores dos efeitos</string>
     <string name="effect_colours_hint">O anel e o brilho sempre usam a cor de como a nota saiu (verde no tempo, âmbar adiantada ou atrasada). As faíscas, estrelas, corações e fogos usam esta paleta.</string>
     <string name="palette_rainbow">Arco-íris</string>
@@ -493,8 +493,8 @@
     <string name="transpose_to_key">Para uma tonalidade</string>
     <string name="transpose_direction">Direção</string>
     <string name="transpose_interval">Intervalo</string>
-    <string name="transpose_up">Subir</string>
-    <string name="transpose_down">Descer</string>
+    <string name="transpose_up">Para cima</string>
+    <string name="transpose_down">Para baixo</string>
     <string name="transpose_selected">As notas selecionadas</string>
     <string name="transpose_whole">A partitura inteira</string>
     <string name="title_none">Nenhum</string>

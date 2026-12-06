@@ -49,7 +49,7 @@
     <string name="pages_across">Orizzontale</string>
     <string name="text">Testo</string>
     <string name="page_of">%1$d di %2$d</string>
-    <string name="new_score">Nuova</string>
+    <string name="new_score">Nuovo</string>
     <string name="open_score">Apri</string>
     <string name="save_score">Salva</string>
     <string name="import_score">Importa</string>
@@ -145,7 +145,7 @@
     </plurals>
     <string name="fewer_bars">Meno battute di conteggio</string>
     <string name="more_bars">Più battute di conteggio</string>
-    <string name="metronome_with_score">Mentre la partitura suona, il metronomo conta al tempo della partitura.</string>
+    <string name="metronome_with_score">Mentre la partitura suona, il metronomo batte al tempo della partitura.</string>
 
     <!-- The tuner -->
     <string name="listen">Ascolta</string>
@@ -156,7 +156,7 @@
     <string name="strike">Pizzica</string>
     <string name="any_note">Qualsiasi nota</string>
     <string name="guitar">Chitarra</string>
-    <string name="bass">Basso</string>
+    <string name="bass">Basso elettrico</string>
     <string name="ukulele">Ukulele</string>
     <string name="violin">Violino</string>
     <string name="viola">Viola</string>
@@ -207,7 +207,7 @@
     <string name="delete_recording">Elimina la registrazione</string>
     <string name="delete_recording_sure">Eliminare questa registrazione da questo dispositivo?</string>
     <string name="on_the_score">Sulla partitura</string>
-    <string name="show_shadow">Mostra ciò che ho suonato, come un\'ombra</string>
+    <string name="show_shadow">Mostra quello che ho suonato, come un\'ombra</string>
     <string name="pulse_note">Fai pulsare la nota corrente</string>
     <string name="length_bars">Mostra le durate delle note come barre</string>
     <string name="note_you_hit">La nota che hai colpito</string>
@@ -218,7 +218,7 @@
     <string name="effect_sparks">Scintille volanti</string>
     <string name="effect_stars">Stelle scintillanti</string>
     <string name="effect_hearts">Cuori galleggianti</string>
-    <string name="effect_fireworks">Fuochi d\'artificio: su, sopra e in caduta</string>
+    <string name="effect_fireworks">Fuochi d\'artificio: salgono, si aprono e ricadono</string>
     <string name="effect_colours">Colori degli effetti</string>
     <string name="effect_colours_hint">L\'alone e il bagliore prendono sempre il colore di come è andata la nota (verde a tempo, ambra se in anticipo o in ritardo). Scintille, stelle, cuori e fuochi d\'artificio usano questa palette.</string>
     <string name="palette_rainbow">Arcobaleno</string>
@@ -255,7 +255,7 @@
     <string name="repeat_bars">Ripeti battute</string>
     <string name="from_bar">Dalla battuta</string>
     <string name="to_bar">a</string>
-    <string name="start_slower">Parti più lento, poi accelera</string>
+    <string name="start_slower">Parti più lentamente, poi accelera</string>
     <string name="begin_at">Inizia a</string>
     <string name="faster_by">Accelera di</string>
     <string name="each_time">ogni volta</string>
@@ -267,7 +267,7 @@
     <string name="octave_lower">Ottava giù</string>
     <string name="octave_higher">Ottava su</string>
     <string name="tick_a_staff">Spunta almeno un rigo come tua parte.</string>
-    <string name="how_it_went">Come è andata</string>
+    <string name="how_it_went">Com\'è andata</string>
     <string name="choose_and_start">Scegli la tua parte e premi Avvia.</string>
     <string name="found_notes">%1$d di %2$d note · a tempo %3$d %%</string>
     <string name="right">giusta</string>
@@ -321,7 +321,7 @@
     <string name="editing_on">Modifica: scegli uno strumento, poi tocca dove va messo</string>
     <string name="editing_off">Lettura: trascina per spostare, pizzica o tocca due volte per ingrandire</string>
     <string name="text_title">Testo sopra la nota</string>
-    <string name="text_prompt">Scrivi un testo, un\'emoji, o lascialo vuoto per cancellare:</string>
+    <string name="text_prompt">Scrivi un testo, un\'emoji, oppure lascia vuoto per cancellare:</string>
     <string name="tempo_title">Tempo</string>
     <string name="tempo_word">Parola</string>
     <string name="tempo_word_hint">Una parola, come Allegro, oppure nessuna</string>
@@ -375,7 +375,7 @@
     <string name="input_delay_hint">Alzalo quando le note suonate a tempo contano come in ritardo.</string>
     <string name="effects_title">Effetti e cursore</string>
     <string name="silence_all">Silenzia l\'intero programma</string>
-    <string name="keep_mic_closed">Tieni il microfono chiuso, qualsiasi cosa lo chieda</string>
+    <string name="keep_mic_closed">Tieni il microfono chiuso, qualunque cosa lo richieda</string>
     <string name="count_in_bars">Conteggio prima della riproduzione, in battute</string>
     <string name="pitch_of_a4">Frequenza di %1$s per l\'accordatore</string>
     <string name="theme_black">Nero</string>
@@ -463,7 +463,7 @@
     <string name="loses_but_kept_annotations">La copia incorporata contiene il testo della partitura, non le annotazioni. Conserva la partitura originale e il suo file di annotazioni accanto per modificarle.</string>
     <string name="page_typesetting">Impaginazione</string>
     <string name="page_number_position">Posizione del numero di pagina</string>
-    <string name="page_numbers_off">Disattivato</string>
+    <string name="page_numbers_off">Spento</string>
     <string name="page_numbers_top_right">In alto a destra</string>
     <string name="page_numbers_top_center">In alto al centro</string>
     <string name="page_numbers_bottom_center">In basso al centro</string>

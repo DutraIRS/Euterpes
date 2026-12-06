@@ -115,7 +115,7 @@ novembro de 2026:
   pastas, detalhes da peça escolhida com *Abrir esta peça* e suas páginas (até doze, obtidas do
   PDF ou geradas pelo núcleo na ausência dele). Um toque longo cria, renomeia, move (*Mover para…*,
   em vez de arrastar) ou remove categorias e peças; remover uma peça exclui seus arquivos, pois o
-  Android não tem lixeira. *Adicionar peça…* lê um arquivo LilyPond, MusicXML, MIDI ou LaTeX e pede
+  Android não tem lixeira. *Adicionar uma peça…* lê um arquivo LilyPond, MusicXML, MIDI ou LaTeX e pede
   seus detalhes. A biblioteca fica no armazenamento do aplicativo: não é possível escolher sua
   pasta. No telefone, os detalhes aparecem sob a árvore e as páginas ocupam a tela inteira
   (*Prévia*).

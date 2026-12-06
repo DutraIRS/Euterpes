@@ -120,7 +120,7 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   y sus páginas (hasta doce, tomadas de su PDF o dibujadas por el núcleo si no tiene). Una
   pulsación larga crea, cambia el nombre, mueve (*Mover a…*, en vez de arrastrar) o elimina
   categorías y piezas; eliminar una pieza borra sus archivos porque Android no tiene
-  papelera. *Añadir pieza…* lee un archivo LilyPond, MusicXML, MIDI o LaTeX y pide sus
+  papelera. *Añadir una pieza…* lee un archivo LilyPond, MusicXML, MIDI o LaTeX y pide sus
   detalles. La biblioteca vive en el almacenamiento de la aplicación: no se puede elegir su
   carpeta. Un teléfono muestra los detalles bajo el árbol y las páginas a pantalla completa
   (*Vista previa*).
