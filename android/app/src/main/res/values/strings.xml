@@ -55,6 +55,12 @@
     <string name="save_score">Save</string>
     <string name="import_score">Import</string>
     <string name="record">Record</string>
+    <string name="scan">Scan</string>
+    <string name="scan_score">Scan a page with the camera</string>
+    <string name="scan_reading">Reading the music…</string>
+    <string name="scan_wait">The page is read on the phone, in about a minute. Nothing leaves the phone.</string>
+    <string name="scan_no_models">This copy of the app came without the models that read music</string>
+    <string name="scan_no_camera">No camera app was found</string>
     <string name="export">Export</string>
     <string name="export_pdf">Export as PDF…</string>
     <string name="export_png">Export as a PNG picture…</string>

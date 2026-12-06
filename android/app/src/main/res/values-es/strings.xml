@@ -54,6 +54,12 @@
     <string name="save_score">Guardar</string>
     <string name="import_score">Importar</string>
     <string name="record">Grabar</string>
+    <string name="scan">Escanear</string>
+    <string name="scan_score">Escanear una página con la cámara</string>
+    <string name="scan_reading">Leyendo la música…</string>
+    <string name="scan_wait">La página se lee en el teléfono, en un minuto más o menos. Nada sale del teléfono.</string>
+    <string name="scan_no_models">Esta copia de la aplicación vino sin los modelos que leen música</string>
+    <string name="scan_no_camera">No se encontró ninguna aplicación de cámara</string>
     <string name="export">Exportar</string>
     <string name="export_pdf">Exportar como PDF…</string>
     <string name="export_png">Exportar como imagen PNG…</string>

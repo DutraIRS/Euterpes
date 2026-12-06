@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
         state.askMicrophone = ::askMicrophone
         state.createFile = ::createFile
         state.chooseFile = ::chooseFile
+        state.takePicture = ::takePicture
         state.start()
         if (savedInstanceState == null) handOver(intent) // not again when Android restores the app
         setContent {
@@ -99,6 +100,27 @@ class MainActivity : ComponentActivity() {
     private fun chooseFile(then: (Uri?) -> Unit) {
         opened = then
         chooser.launch(arrayOf("*/*"))
+    }
+
+    private var taken: ((Boolean) -> Unit)? = null
+    private val camera = registerForActivityResult(ActivityResultContracts.TakePicture()) { done ->
+        taken?.invoke(done)
+        taken = null
+    }
+
+    /**
+     * Ask the camera app for a picture, written into [file] through the app's file provider: the
+     * app itself never opens the camera, so it needs no permission for it.
+     */
+    private fun takePicture(file: java.io.File, then: (Boolean) -> Unit) {
+        taken = then
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", file)
+        try {
+            camera.launch(uri)
+        } catch (_: android.content.ActivityNotFoundException) {
+            taken = null
+            state.flash(getString(R.string.scan_no_camera))
+        }
     }
 
     /** The app is already open and another app opens a file with it, or shares one to it. */

@@ -298,6 +298,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Set by the window: asks Android for a file to read, then calls back with it. */
     var chooseFile: ((then: (android.net.Uri?) -> Unit) -> Unit)? = null
 
+    /** Set by the window: the camera app takes a picture into the file, then says if it did. */
+    var takePicture: ((File, then: (Boolean) -> Unit) -> Unit)? = null
+
     // The metronome -------------------------------------------------------------------------
 
     val metronome = Metronome()
@@ -553,7 +556,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 val read = guarded {
                     val copy = copyIn(uri)
                     try {
-                        JSONObject(Core.call("read_import", copy.absolutePath))
+                        readCopy(copy)
                     } finally {
                         withContext(Dispatchers.IO) { copy.parentFile?.deleteRecursively() }
                     }
@@ -620,11 +623,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         val read = guarded {
             val copy = copyIn(uri, type)
             try {
-                JSONObject(Core.call("read_import", copy.absolutePath))
+                readCopy(copy)
             } finally {
                 withContext(Dispatchers.IO) { copy.parentFile?.deleteRecursively() }
             }
         } ?: return false
+        return showRead(read, name)
+    }
+
+    /**
+     * Show the piece a file read holds as the current, unsaved score, or the one the player
+     * chooses among several; false if it could not be read, or the choice is still to come.
+     */
+    private suspend fun showRead(read: JSONObject, name: String): Boolean {
         if (read.getString("error").isNotEmpty()) {
             flash(read.getString("error"))
             return false
@@ -636,6 +647,67 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             shown = true
         }
         return shown
+    }
+
+    /**
+     * Read a file copied in: the music of a picture through homr, any other file by the core's
+     * importer. Null when the player called the reading off.
+     */
+    private suspend fun readCopy(copy: File): JSONObject? =
+        if (copy.extension.lowercase() in PICTURE_ENDINGS) {
+            scanned(copy)
+        } else {
+            JSONObject(Core.call("read_import", copy.absolutePath))
+        }
+
+    /** Whether the app came with homr's models, and so has Scan. */
+    val canScan: Boolean by lazy { ScanModels.shipped(context) }
+
+    /** Whether a page is being read; [ScanningDialog] shows it. */
+    var scanning by mutableStateOf(false)
+        private set
+
+    /** Counts readings begun or called off: a reading answers only if it is still the last. */
+    private var scanTurn = 0
+
+    /** The music of a [picture], read by homr; null if the player called it off meanwhile. */
+    private suspend fun scanned(picture: File): JSONObject? {
+        val turn = ++scanTurn
+        scanning = true
+        try {
+            val models = ScanModels.folder(context)
+            val read = JSONObject(Core.scan(picture.absolutePath, models.absolutePath))
+            return read.takeIf { turn == scanTurn }
+        } finally {
+            if (turn == scanTurn) scanning = false
+        }
+    }
+
+    /** Stop waiting for the page being read: it finishes unseen, and nothing of it is opened. */
+    fun cancelScan() {
+        scanTurn++
+        scanning = false
+    }
+
+    /**
+     * Photograph a page with the camera app and show its music as the current, unsaved score,
+     * once the open score's changes are seen to.
+     */
+    fun scanScore() = whenSaved {
+        val picture = File(context.cacheDir, "camera/scan.jpg")
+        picture.parentFile?.mkdirs()
+        picture.delete()
+        takePicture?.invoke(picture) { taken ->
+            if (!taken) return@invoke
+            scope.launch {
+                val read = try {
+                    guarded { scanned(picture) }
+                } finally {
+                    withContext(Dispatchers.IO) { picture.delete() }
+                } ?: return@launch
+                showRead(read, picture.name)
+            }
+        }
     }
 
     /** The LilyPond file the open score is, which Save writes back to; null for any other score. */
@@ -2343,8 +2415,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         /** The question Save asks of a score that is not yet one of the player's own. */
         const val SAVE_AS = "save as"
 
-        /** The file endings the core reads on Android (`read_import`). */
-        val READABLE_ENDINGS = setOf("ly", "ily", "musicxml", "xml", "mxl", "mid", "midi", "tex", "lytex", "latex")
+        /** The pictures whose music homr reads on the phone (`scan_picture`). */
+        val PICTURE_ENDINGS = setOf("png", "jpg", "jpeg")
+
+        /** The file endings the core reads on Android (`read_import`, and pictures by homr). */
+        val READABLE_ENDINGS = setOf("ly", "ily", "musicxml", "xml", "mxl", "mid", "midi", "tex", "lytex", "latex") +
+            PICTURE_ENDINGS
 
         /** The ending a handed-over file without one is given, by the type its sender named. */
         val ENDING_OF_TYPE = mapOf(
@@ -2359,6 +2435,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             "audio/sp-midi" to ".mid",
             "application/x-tex" to ".tex",
             "text/x-tex" to ".tex",
+            "image/png" to ".png",
+            "image/jpeg" to ".jpg",
         )
 
         /** How many steps Undo goes back. */

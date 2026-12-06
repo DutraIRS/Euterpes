@@ -51,6 +51,7 @@ fun iconOf(name: String): Int = when (name) {
     "open" -> R.drawable.ic_open
     "save" -> R.drawable.ic_save
     "import" -> R.drawable.ic_import
+    "scan" -> R.drawable.ic_scan
     "record" -> R.drawable.ic_record
     "export" -> R.drawable.ic_export
     "undo" -> R.drawable.ic_undo

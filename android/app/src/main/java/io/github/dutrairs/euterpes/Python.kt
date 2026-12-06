@@ -43,6 +43,17 @@ object Core {
     suspend fun number(name: String, vararg args: Any?): Double = withContext(thread) {
         mobile.callAttr(name, *args).toDouble()
     }
+
+    private val scanner = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+
+    /**
+     * Read the music of a [picture] with homr's [models] (`scan_picture`), on a thread of its own:
+     * it takes about a minute, and keeps no score, so the core's other calls go on meanwhile. One
+     * page is read at a time.
+     */
+    suspend fun scan(picture: String, models: String): String = withContext(scanner) {
+        mobile.callAttr("scan_picture", picture, models).toString()
+    }
 }
 
 /**

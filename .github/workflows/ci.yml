@@ -95,6 +95,15 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370"
           python android/build_lame_wheels.py --ndk "$ANDROID_HOME/ndk/30.0.16248370"
           python -m unittest discover -s android -p test_verify_16k.py
+      - name: The camera scan's wheels (pinned by hash)
+        run: python android/fetch_wheels.py
+      # homr's models for the release bundle's asset pack, kept between runs: about 160 MB.
+      - uses: actions/cache@v4
+        with:
+          path: .downloads
+          key: engines-${{ hashFiles('tools/fetch_engines.py') }}
+      - name: homr's models (pinned by hash)
+        run: python tools/fetch_engines.py
       - name: Kotlin unit tests, debug APK and release bundle
         working-directory: android
         run: |

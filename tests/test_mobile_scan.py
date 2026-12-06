@@ -38,10 +38,14 @@ def homr_reads(monkeypatch):
     return pictures
 
 
-def test_a_photographed_page_is_read_as_an_import_is(tmp_path, models, homr_reads):
+def test_a_photographed_page_is_read_as_an_import_is(tmp_path, models, homr_reads, monkeypatch):
     from homr import main as homr
+    from homr import staff_parsing_tromr
+    from homr.segmentation import inference_segnet
 
     before = homr.parse_staffs
+    monkeypatch.setattr(inference_segnet, "_segnet_inference", object())  # loaded by the reading
+    monkeypatch.setattr(staff_parsing_tromr, "inference", object())
     photo = tmp_path / "photo.jpg"
     photo.write_bytes(b"picture")
 
@@ -52,6 +56,8 @@ def test_a_photographed_page_is_read_as_an_import_is(tmp_path, models, homr_read
     assert read["pieces"][0]["text"] == read["text"]
     assert homr_reads[0].endswith("page.jpg"), "a copy is read: homr writes beside it"
     assert homr.parse_staffs is before, "what the worker wraps is put back for the next page"
+    assert inference_segnet._segnet_inference is None, "the models are let go of after a page"
+    assert staff_parsing_tromr.inference is None
 
 
 def test_only_a_picture_is_read(tmp_path, models, homr_reads):

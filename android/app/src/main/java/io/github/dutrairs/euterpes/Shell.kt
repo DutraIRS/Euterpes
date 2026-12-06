@@ -88,6 +88,7 @@ fun App(state: AppState) {
     ProblemDialog(state)
     PieceDialog(state)
     LibraryDialogs(state)
+    ScanningDialog(state)
 }
 
 /** The page chosen in the rail, or why there is none yet. */

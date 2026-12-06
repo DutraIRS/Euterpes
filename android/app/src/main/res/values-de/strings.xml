@@ -54,6 +54,12 @@
     <string name="save_score">Speichern</string>
     <string name="import_score">Importieren</string>
     <string name="record">Aufnehmen</string>
+    <string name="scan">Scannen</string>
+    <string name="scan_score">Eine Seite mit der Kamera scannen</string>
+    <string name="scan_reading">Die Noten werden gelesen…</string>
+    <string name="scan_wait">Die Seite wird auf dem Telefon gelesen, in etwa einer Minute. Nichts verlässt das Telefon.</string>
+    <string name="scan_no_models">Diese Kopie der App kam ohne die Modelle, die Noten lesen</string>
+    <string name="scan_no_camera">Keine Kamera-App gefunden</string>
     <string name="export">Exportieren</string>
     <string name="export_pdf">Als PDF exportieren…</string>
     <string name="export_png">Als PNG-Bild exportieren…</string>

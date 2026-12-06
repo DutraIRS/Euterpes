@@ -58,6 +58,9 @@ android {
         compose = true
     }
 
+    // homr's models, installed with the app from Google Play (models/build.gradle.kts).
+    assetPacks += listOf(":models")
+
     sourceSets {
         getByName("main") {
             res.srcDir(layout.buildDirectory.dir("generated/euterpesRes"))
@@ -145,6 +148,11 @@ chaquopy {
             srcDir(pySrcDir)
         }
     }
+}
+
+// Only a bundle carries the asset pack, so only a bundle needs the models in it.
+tasks.matching { it.name.startsWith("assetPack") && it.name.endsWith("PreBundleTask") }.configureEach {
+    dependsOn(":models:placeModels")
 }
 
 afterEvaluate {

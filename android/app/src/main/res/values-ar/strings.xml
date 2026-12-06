@@ -54,6 +54,12 @@
     <string name="save_score">احفظ</string>
     <string name="import_score">استيراد</string>
     <string name="record">سجّل</string>
+    <string name="scan">مسح</string>
+    <string name="scan_score">مسح صفحة بالكاميرا</string>
+    <string name="scan_reading">جارٍ قراءة الموسيقى…</string>
+    <string name="scan_wait">تُقرأ الصفحة على الهاتف في نحو دقيقة. لا يغادر شيء الهاتف.</string>
+    <string name="scan_no_models">وصلت هذه النسخة من التطبيق دون النماذج التي تقرأ الموسيقى</string>
+    <string name="scan_no_camera">لم يُعثر على تطبيق كاميرا</string>
     <string name="export">تصدير</string>
     <string name="export_pdf">تصدير كملف PDF…</string>
     <string name="export_png">تصدير كصورة PNG…</string>

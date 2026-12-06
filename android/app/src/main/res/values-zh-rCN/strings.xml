@@ -54,6 +54,12 @@
     <string name="save_score">保存</string>
     <string name="import_score">导入</string>
     <string name="record">录制</string>
+    <string name="scan">扫描</string>
+    <string name="scan_score">用相机扫描一页</string>
+    <string name="scan_reading">正在读取乐谱…</string>
+    <string name="scan_wait">页面在手机上读取，约需一分钟。任何数据都不会离开手机。</string>
+    <string name="scan_no_models">此版本的应用未附带读取乐谱的模型</string>
+    <string name="scan_no_camera">未找到相机应用</string>
     <string name="export">导出</string>
     <string name="export_pdf">导出为 PDF…</string>
     <string name="export_png">导出为 PNG 图片…</string>

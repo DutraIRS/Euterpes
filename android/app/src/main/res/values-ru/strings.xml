@@ -54,6 +54,12 @@
     <string name="save_score">Сохранить</string>
     <string name="import_score">Импорт</string>
     <string name="record">Запись</string>
+    <string name="scan">Сканировать</string>
+    <string name="scan_score">Сканировать страницу камерой</string>
+    <string name="scan_reading">Чтение нот…</string>
+    <string name="scan_wait">Страница читается на телефоне, примерно за минуту. Ничто не покидает телефон.</string>
+    <string name="scan_no_models">Эта копия приложения пришла без моделей, которые читают ноты</string>
+    <string name="scan_no_camera">Приложение камеры не найдено</string>
     <string name="export">Экспорт</string>
     <string name="export_pdf">Экспортировать в PDF…</string>
     <string name="export_png">Экспортировать в PNG…</string>

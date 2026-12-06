@@ -113,6 +113,15 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   on a phone. A note is timed against the clicks as the speaker played them, less the input delay
   that *Calibrate* measures in Practice. The microphone is analysed and never recorded, the
   notes stay in memory until the score is saved, and a take stops after twenty minutes.
+- **Scan**, beside Import (in the ⋮ menu on a phone): the camera app photographs a page, and
+  homr reads its music on the phone, as the desktop reads a scan, in about a minute (Cancel stops
+  waiting). The score opens as a new one, not saved yet. Import and *Add a piece…* read a PNG or
+  JPEG picture the same way, and a photo shared to Euterpes from the gallery opens so too. The
+  phone reads the notes and the marks, not yet the words (title, composer, *dolce*) or the
+  pedal. Nothing leaves the phone: the picture is deleted once read, and the app itself never
+  opens the camera, so it asks for no permission. homr's models come with the app from Google
+  Play, in an asset pack; the first scan copies them into the app's storage (about 160 MB), and
+  their memory is given back after each page.
 - **Library**, as the desktop's: a search box (title, composer, number or folder), the folder
   tree, the chosen piece's details with *Open this piece*, and its pages (up to twelve, from its
   PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
@@ -199,7 +208,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 
 Not yet on Android: in Practice, choosing loop bars on the score and exporting a recording as
 video; the desktop's soundfonts (playback uses Android's General MIDI synthesiser, and the
-tuner's tone is the plain one), importing scans and recordings, and a phone on its side laid
+tuner's tone is the plain one), the words and the pedal of a scanned page, importing PDF scans
+and recordings, and a phone on its side laid
 out for landscape. A note's ghost under the pointer and its ledger lines, which the desktop
 shows as a mouse hovers, have no place on a touch screen.
 
@@ -226,6 +236,14 @@ The Gradle project lives in `android/`.
 - The camera scan's wheels (numpy and Pillow, with the libraries they link) come from
   Chaquopy's package index, pinned by hash and checked for 16 KB alignment:
   `python android/fetch_wheels.py`, once, before the first build.
+- homr's three models ship in an install-time asset pack (`android/models`), which only a bundle
+  carries: `python tools/fetch_engines.py` puts them in `engines/homr`, and the bundle's build
+  links them into the pack (hard links, or copies where the disk allows none). An APK from
+  `assembleDebug` has no asset pack, so it has no Scan button. To try Scan on a device or
+  emulator, build `bundleDebug` and install it with
+  [bundletool](https://github.com/google/bundletool):
+  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
+  --connected-device`, then `java -jar bundletool.jar install-apks --apks=app.apks`.
 - Other settings of `android/local.properties`: `euterpes.buildRoot=<folder>` builds each module
   there (`<folder>/app`) instead of in the repository, for a disk with more room;
   `euterpes.x86=true` adds x86_64 for the emulator, and `euterpes.x86=only` builds x86_64 alone,
@@ -264,8 +282,10 @@ The Gradle project lives in `android/`.
   - `cv2_cases.json`, made with `python android/make_cv2_cases.py cv2_cases.json`: the OpenCV
     calls homr makes, run again with the app's `cv2` (`app/src/main/python/cv2`) and compared
     with the desktop's OpenCV.
-  - `scan.png` with homr's three models in `files/models/`: the page read as the app reads a
-    photograph; the result is written to `files/scan-read.json`.
+  - `scan.png` with homr's three models in `files/models/` (or the copy the app's first scan
+    made): the page read as the app reads a photograph; the result is written to
+    `files/scan-read.json`, and the report gives the app's memory before and after the page
+    and any model session still loaded.
 
 ## Where the code lives
 
@@ -281,6 +301,7 @@ The Gradle project lives in `android/`.
 | Library | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Practice | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
 | Record | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
+| Scan: the models, the waiting window; homr in the app's process; its `cv2` and `onnxruntime` | `Scan.kt`; `euterpes/mobile_scan.py`; `android/app/src/main/python/`; the models' pack in `android/models/` |
 | Tools | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |
 | The score's drawing and the cursor | `ScoreView.kt`, `Engraving.kt` |
 | State and calls to Python | `AppState.kt`, `Python.kt` |

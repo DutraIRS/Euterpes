@@ -10,6 +10,7 @@ leaves the phone.
 
 from __future__ import annotations
 
+import gc
 import importlib
 import io
 import shutil
@@ -101,12 +102,21 @@ def _refusing_what_the_phone_lacks() -> None:
 
 @contextmanager
 def _homr_as_it_was() -> Iterator[None]:
-    """Put back the homr functions the worker wraps, so a second reading does not wrap twice."""
+    """Leave homr after a reading as it was before.
+
+    The functions the worker wraps are put back, so a second reading does not wrap twice, and
+    the models homr keeps loaded are let go of: about a gigabyte, which a phone wants back (and
+    which would otherwise get the app stopped in the background).
+    """
     from homr import main as homr
-    from homr import staff_parsing
+    from homr import staff_parsing, staff_parsing_tromr
+    from homr.segmentation import inference_segnet
 
     kept = homr.parse_staffs, homr.detect_title, staff_parsing.parse_staff_image
     try:
         yield
     finally:
         homr.parse_staffs, homr.detect_title, staff_parsing.parse_staff_image = kept
+        inference_segnet._segnet_inference = None
+        staff_parsing_tromr.inference = None
+        gc.collect()

@@ -126,6 +126,12 @@ class IOBinding:
         self._results: list[OrtValue] = []
         self._held: Any = None
 
+    def __del__(self) -> None:
+        """Free the last run's outputs, which the binding keeps for the next run."""
+        held = getattr(self, "_held", None)
+        if held is not None:
+            held.close()
+
     def bind_cpu_input(self, name: str, array: np.ndarray) -> None:
         self._inputs[name] = OrtValue(array=np.ascontiguousarray(array))
 
@@ -150,6 +156,12 @@ class InferenceSession:
         self._output_names = [
             str(name) for name in self._session.getOutputInfo().keySet().toArray()
         ]
+
+    def __del__(self) -> None:
+        """Free the model's native memory as soon as homr lets go of it, not at Java's leisure."""
+        session = getattr(self, "_session", None)
+        if session is not None:
+            session.close()
 
     def get_inputs(self) -> list[_Node]:
         return [_Node(name) for name in self._input_names]

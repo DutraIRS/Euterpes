@@ -55,6 +55,12 @@
     <string name="save_score">저장</string>
     <string name="import_score">가져오기</string>
     <string name="record">녹음</string>
+    <string name="scan">스캔</string>
+    <string name="scan_score">카메라로 페이지 스캔</string>
+    <string name="scan_reading">악보를 읽는 중…</string>
+    <string name="scan_wait">페이지는 휴대폰에서 약 1분 만에 읽힙니다. 아무것도 휴대폰 밖으로 나가지 않습니다.</string>
+    <string name="scan_no_models">이 앱에는 악보를 읽는 모델이 들어 있지 않습니다</string>
+    <string name="scan_no_camera">카메라 앱을 찾을 수 없습니다</string>
     <string name="export">내보내기</string>
     <string name="export_pdf">PDF로 내보내기…</string>
     <string name="export_png">PNG 그림으로 내보내기…</string>

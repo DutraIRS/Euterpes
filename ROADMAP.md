@@ -324,7 +324,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [x] **A sight-reading game:** a few bars never seen before, at a level (clef, key, note
   values), shown; after a bar of clicks they are played once, in tempo, on the chosen input,
   and pitch and timing are judged together, as a practice run judges them, with a score.
-- [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
+- [x] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
   shipped in an install-time asset pack (Play allows 1 GB of those; the base APK stays small),
   and a camera capture handed to the same worker and the MusicXML import.
   - [x] homr in the app's own process: `euterpes.mobile_scan.PhoneHomr`, an engine like the
@@ -343,8 +343,17 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     class (Python 3.13 evaluates `RapidOCR | None`), Android may empty the temporary folder, and
     homr imports `requests` and `pypdfium2`, which the phone gets as stand-ins that refuse.
     Builds can go to another drive (`euterpes.buildRoot`), and an emulator-only build skips arm64.
-  - [ ] The models in an install-time asset pack, the camera's picture handed to `scan_picture`,
-    and the reading tried on the emulator.
+  - [x] The models in an install-time asset pack, the camera's picture handed to `scan_picture`,
+    and the reading tried on the emulator. `android/models` links them from `engines/homr`
+    into the pack, which only a bundle carries; the first scan copies them out (homr opens
+    files). *Scan* beside Import (the ⋮ menu on a phone) asks the camera app for a picture
+    through a file provider, so the app needs no camera permission; Import, *Add a piece…* and
+    a photo shared from the gallery read pictures too. A waiting window with Cancel; the reading
+    runs on a thread of its own. On the emulator a photo with no music says so, and the
+    lullaby opens with the desktop's notes. Found: after a page the app kept about 1.1 GB, and
+    Android stopped it in the background. homr's models are now let go of after each page, and
+    the `onnxruntime` stand-in closes its sessions and the decoder's last outputs, which held
+    most of it: the self-check reads the page in 33 s, at 211 MB before and 237 MB after.
 - [ ] **Android, polished and level with the desktop.** The desktop's features were listed
   against the app's; what a player or a writer would miss is brought over, and the app made
   lighter on the phone.
@@ -482,6 +491,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     tuplet signs) in place of cutting them at the bar line; dense piano in several voices and
     unmarked tuplets are where it matters.
 - **Android, import of recordings** (the desktop's transcription, on the phone).
+- **Android, the words and the pedal of a scanned page:** RapidOCR needs shapely, pyclipper
+  and omegaconf, which have no Android builds for Chaquopy's Python.
 - **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
   Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
 - **Rachmaninoff, Piano Concerto No. 2** as an orchestral test piece: no editable source exists,
