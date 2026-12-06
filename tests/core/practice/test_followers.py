@@ -154,6 +154,15 @@ def test_the_tempo_follower_never_holds_the_music():
     assert follower.gate() is None and follower.awaited() is None
 
 
+def test_with_any_pitch_only_the_timing_is_judged():
+    """The rhythm game: any key or note counts for the note due then."""
+    follower = TempoFollower(line(), any_pitch=True)
+    assert follower.play(Attempt(70, 1.02))[0].verdict is Verdict.CORRECT
+    late = follower.play(Attempt(30, 2.2))[0]
+    assert (late.verdict, late.event_id) == (Verdict.LATE, 2)
+    assert follower.play(Attempt(64, 5.0))[0].verdict is Verdict.WRONG  # near no note
+
+
 # Figures -----------------------------------------------------------------------------------
 
 

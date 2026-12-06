@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 
@@ -37,6 +38,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QScrollArea,
+    QStackedWidget,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -51,6 +53,13 @@ from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui import icons, theme, title_bar
 from euterpes.ui.background import wait_for_background
+from euterpes.ui.exercises import (
+    DictationPage,
+    ExercisePage,
+    PlayAlongPage,
+    RhythmGamePage,
+    SightReadingPage,
+)
 from euterpes.ui.file_controller import Files, FileScreen, Writers
 from euterpes.ui.instrument_controller import StaffActions, StaffScreen
 from euterpes.ui.latex_setup import ensure_compiler
@@ -68,7 +77,15 @@ from euterpes.ui.update_controller import Updates
 from euterpes.ui.window_dialogs import Dialogs
 from euterpes.ui.window_menus import Playing, build_menus
 from euterpes.ui.window_parts import Builder, Host, Outside, Parts, build_parts
-from euterpes.ui.window_ribbon import EDIT_TABS, PRACTICE_TAB, WindowRibbon
+from euterpes.ui.window_ribbon import (
+    DICTATION_TAB,
+    EDIT_TABS,
+    PRACTICE_TAB,
+    PRACTICE_TABS,
+    RHYTHM_TAB,
+    SIGHT_TAB,
+    WindowRibbon,
+)
 
 REREAD_DELAY_MS = 300
 """How long after the last keystroke the text is read again."""
@@ -234,6 +251,7 @@ class MainWindow(QMainWindow):
         self._text_toggle.setCheckable(True)
         self._text_toggle.hide()  # the ribbon on the splitter shows the state now
         self._text_toggle.toggled.connect(self.show_text_panel)
+        self._exercise_pages(music_font)
         self.ribbon = WindowRibbon(self, parts)
         self._toolbar = self.ribbon.ribbon
         self.display = ScoreDisplay(self, parts, self.ribbon)
@@ -259,6 +277,63 @@ class MainWindow(QMainWindow):
         self._view.annotation_text_requested.connect(self._annotation_text_requested)
         self._restore_options()
 
+    def _exercise_pages(self, music_font: str) -> None:
+        """The exercises' pages, before the ribbon fills their tabs.
+
+        Each plays on a companion of the practice player: the rhythm on its woodblock,
+        sight-reading and the dictation on the sound the open piece plays in.
+        """
+        practice = self._practice
+        self.rhythm_page = RhythmGamePage(practice.companion(woodblock=True), music_font)
+        self.sight_page = SightReadingPage(practice.companion(), music_font)
+        self.dictation_page = DictationPage(practice.companion(), music_font, self.flash)
+        self._exercise_of_tab: dict[int, ExercisePage] = {
+            RHYTHM_TAB: self.rhythm_page,
+            SIGHT_TAB: self.sight_page,
+            DICTATION_TAB: self.dictation_page,
+        }
+        self._diverted: Callable[[int, int, float | None], None] | None = None
+        self._exercise_tab = PRACTICE_TAB  # the Practice page opens again on the tab left
+
+    def _ribbon_tab_changed(self, index: int) -> None:
+        """Show the exercise whose tab is chosen in the score's place; stop the others.
+
+        While the Rhythm or the Sight-reading tab is chosen, the notes played on a MIDI
+        keyboard or the on-screen piano, or heard from the microphone, go to the exercise, not
+        to a practice run.
+        """
+        if index in PRACTICE_TABS:
+            self._exercise_tab = index
+        chosen = self._exercise_of_tab.get(index)
+        for page in self._exercise_of_tab.values():
+            if page is not chosen:
+                page.deactivate()
+        self._exercises.setCurrentWidget(chosen or self._score_side)
+        sink = chosen.note if isinstance(chosen, PlayAlongPage) else None
+        if sink != self._diverted:
+            self._diverted = sink
+            self._practice.divert(sink)
+
+    def _exercise_shown(self) -> ExercisePage | None:
+        """The exercise page now in the score's place, None when the score itself is shown."""
+        if self._page != PRACTICE:
+            return None
+        return self._exercise_of_tab.get(self._toolbar.tabs.currentIndex())
+
+    def undo(self) -> None:
+        """Undo the last change: to the dictation's answer while it shows, else to the score."""
+        if self._exercise_shown() is self.dictation_page:
+            self.dictation_page.undo()
+        else:
+            self._editor.undo()
+
+    def redo(self) -> None:
+        """Redo the change last undone: to the dictation's answer while it shows, else the score."""
+        if self._exercise_shown() is self.dictation_page:
+            self.dictation_page.redo()
+        else:
+            self._editor.redo()
+
     # Building ---------------------------------------------------------------------------------
 
     def _build(self) -> None:
@@ -271,7 +346,17 @@ class MainWindow(QMainWindow):
         column.addWidget(self._toolbar)
         self._scroll.setWidget(self._view)
         self._scroll.setWidgetResizable(True)
-        self._side = self._side_pane(column, self._text_page())
+        # Under the ribbon, the score (with its side pane) shares its place with the two
+        # exercises: the stack shows the one the ribbon's tab asks for.
+        self._score_side = QWidget()
+        side_column = QVBoxLayout(self._score_side)
+        side_column.setContentsMargins(0, 0, 0, 0)
+        self._side = self._side_pane(side_column, self._text_page())
+        self._exercises = QStackedWidget()
+        self._exercises.addWidget(self._score_side)
+        for page in self._exercise_of_tab.values():
+            self._exercises.addWidget(page)
+        column.addWidget(self._exercises)
         # The piano under the score on the Practice page folds down behind a strip, as the text
         # folds behind the sash; the strip stays to bring it back.
         self._piano = PianoFold(self._keyboard, (_("Hide the piano"), _("Show the piano")))
@@ -428,6 +513,7 @@ class MainWindow(QMainWindow):
         self._nav.page_chosen.connect(self.show_page)
         self._nav.donate_clicked.connect(self.donate)
         self._nav.options_clicked.connect(self.dialogs.options)
+        self._toolbar.tab_changed.connect(self._ribbon_tab_changed)
 
     def _restore_options(self) -> None:
         count_in = settings.get(settings.COUNT_IN_BARS)
@@ -529,17 +615,21 @@ class MainWindow(QMainWindow):
             self._practice.activate()
 
     def _show_ribbon_tabs(self, practicing: bool) -> None:
-        """The Practice tab on the Practice page, the tabs that edit everywhere else."""
+        """The Practice page's tabs while practicing, the editing ones elsewhere."""
+        exercises = PRACTICE_TABS
         if practicing:
             for tab in EDIT_TABS:
                 self._toolbar.set_tab_shown(tab, False)
-            self._toolbar.set_tab_shown(PRACTICE_TAB, True)
-            self._toolbar.tabs.setCurrentIndex(PRACTICE_TAB)
+            for tab in exercises:
+                self._toolbar.set_tab_shown(tab, True)
+            self._toolbar.tabs.setCurrentIndex(self._exercise_tab)  # the tab left, as it was
         elif not self._toolbar.tabs.isTabVisible(0):
-            self._toolbar.set_tab_shown(PRACTICE_TAB, False)
             for tab in EDIT_TABS:
                 self._toolbar.set_tab_shown(tab, True)
+            for tab in exercises:  # a hidden current tab gives way to Write's
+                self._toolbar.set_tab_shown(tab, False)
             self._toolbar.tabs.setCurrentIndex(0)
+        self._ribbon_tab_changed(self._toolbar.tabs.currentIndex())
 
     def show_piano(self, shown: bool) -> None:
         """Show the piano on the Practice page or fold it down behind its strip, at one size."""
@@ -746,9 +836,16 @@ class MainWindow(QMainWindow):
     # Playback ---------------------------------------------------------------------------------
 
     def _player_toggle(self) -> None:
-        """Play or pause; on the Practice page, Play starts a practice run."""
+        """Play or pause; on the Practice page, start a practice run or the exercise shown."""
         if self._reread.isActive():
             self._reread_now()
+        exercise = self._exercise_shown()
+        if isinstance(exercise, PlayAlongPage):
+            exercise.start_or_stop()
+            return
+        if isinstance(exercise, DictationPage):
+            exercise.play()
+            return
         if self._page == PRACTICE and not self._practice.running:
             self._practice.start()
             return

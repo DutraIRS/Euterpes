@@ -1,4 +1,4 @@
-"""The windows the main window opens: Options, titles, transposing, problems, recordings."""
+"""The windows the main window opens: Options, titles, transposing, recordings."""
 
 from __future__ import annotations
 

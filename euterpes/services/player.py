@@ -94,3 +94,19 @@ class Player(ScorePlayback):
         self._follow_ramp()
         self._scheduler.tick()
         self._tick_pulse()
+
+    def companion(self, synth: Synth | None = None) -> Player:
+        """Another player on this one's clock, for a score of its own.
+
+        The exercises play their short scores on it, leaving this player's score alone. It
+        sounds in the synthesiser's sounds as they are, and changes none of them, unless
+        ``synth`` names a synthesiser of its own, as the rhythm game's woodblock is.
+        """
+        return _Companion(self._clock, synth or self._synth.synth, self._lookahead)
+
+
+class _Companion(Player):
+    """A player that leaves the synthesiser's sounds as another player chose them."""
+
+    def _score_changed(self) -> None:
+        self._scheduler.set_cues(self._cues())

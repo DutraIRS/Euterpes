@@ -127,6 +127,9 @@ class TempoFollower:
     of its due time: on time within :data:`ON_TIME`, otherwise early or late. A note that
     matches nothing is wrong. An expected note the music passes by more than the window is
     missed. The windows are in real time; :attr:`rate` scales them to the performance.
+
+    With ``any_pitch`` every pitch matches every note, so only the timing is judged: the rhythm
+    game asks for that.
     """
 
     def __init__(
@@ -135,6 +138,7 @@ class TempoFollower:
         window: float = WINDOW,
         on_time: float = ON_TIME,
         octave_free: bool = False,
+        any_pitch: bool = False,
     ) -> None:
         self._notes = sorted(expected, key=lambda note: (note.start, note.pitch))
         self._starts = [note.start for note in self._notes]
@@ -143,6 +147,7 @@ class TempoFollower:
         self._window = window
         self._on_time = on_time
         self._octave_free = octave_free
+        self._any_pitch = any_pitch
         self.rate = 1.0
         """Performance seconds per second of real time: the speed the music is played at."""
 
@@ -180,7 +185,8 @@ class TempoFollower:
         matching = [
             index
             for index in nearby
-            if not self._judged[index] and _key(self._notes[index].pitch, self._octave_free) == key
+            if not self._judged[index]
+            and (self._any_pitch or _key(self._notes[index].pitch, self._octave_free) == key)
         ]
         return min(
             matching, key=lambda index: abs(self._starts[index] - attempt.position), default=None

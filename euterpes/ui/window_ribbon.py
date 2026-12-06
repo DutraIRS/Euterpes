@@ -52,6 +52,18 @@ if TYPE_CHECKING:
 PRACTICE_TAB = 5
 """The ribbon's Practice tab: its choices, shown on the Practice page only."""
 
+RHYTHM_TAB = 6
+"""The ribbon's Rhythm tab: the rhythm game, shown on the Practice page only."""
+
+SIGHT_TAB = 7
+"""The ribbon's Sight-reading tab, shown on the Practice page only."""
+
+DICTATION_TAB = 8
+"""The ribbon's Dictation tab: the dictation, shown on the Practice page only."""
+
+PRACTICE_TABS = (PRACTICE_TAB, RHYTHM_TAB, SIGHT_TAB, DICTATION_TAB)
+"""The tabs of the Practice page: its runs and its exercises."""
+
 EDIT_TABS = (0, 1, 2, 3, 4)
 """The ribbon's editing tabs: put away while practicing."""
 
@@ -139,6 +151,9 @@ class WindowRibbon:
                 ("score", _("Score")),
                 ("instruments", _("Instruments")),
                 ("practice", _("Practice")),
+                ("rhythm", _("Rhythm")),
+                ("sight", _("Sight-reading")),
+                ("dictation", _("Dictation")),
                 ("view", _("View")),
             )
         }
@@ -147,7 +162,9 @@ class WindowRibbon:
         self._edit_groups(pages)
         self._instrument_group(pages["instruments"])
         self._practice_groups(pages["practice"])
-        self.ribbon.set_tab_shown(PRACTICE_TAB, False)  # it shows on the Practice page only
+        self._exercise_groups(pages)
+        for tab in PRACTICE_TABS:
+            self.ribbon.set_tab_shown(tab, False)  # they show on the Practice page only
         self._view_groups(pages["view"])
         self.ribbon.space_tool_labels()
         pen_width = self.pen_colour_button.width()
@@ -165,8 +182,8 @@ class WindowRibbon:
             ("new", "", lambda: window.files.new_file(), _("Start a new score (Ctrl+N)")),
             ("open", "", lambda: window.files.open_dialog(), _("Open a score (Ctrl+O)")),
             ("save", "", lambda: window.files.save(), _("Save the score (Ctrl+S)")),
-            ("undo", "", editor.undo, _("Undo (Ctrl+Z)").replace("Ctrl+Z", undo_key)),
-            ("redo", "", editor.redo, _("Redo (Ctrl+Y)").replace("Ctrl+Y", redo_key)),
+            ("undo", "", window.undo, _("Undo (Ctrl+Z)").replace("Ctrl+Z", undo_key)),
+            ("redo", "", window.redo, _("Redo (Ctrl+Y)").replace("Ctrl+Y", redo_key)),
             (
                 "import",
                 _("Import"),
@@ -511,6 +528,21 @@ class WindowRibbon:
             ("score", _("On the score")),
         ):
             page.add_group(caption).add_widget(self._parts.panel.detach(key))
+
+    def _exercise_groups(self, pages: dict[str, RibbonPage]) -> None:
+        """The exercises' tabs: each one's choices, buttons and tools, from its page."""
+        window = self._window
+        for key, exercise in (
+            ("rhythm", window.rhythm_page),
+            ("sight", window.sight_page),
+            ("dictation", window.dictation_page),
+        ):
+            for caption, content in exercise.ribbon_sections():
+                group = pages[key].add_group(caption)
+                if isinstance(content, QWidget):
+                    group.add_widget(content)
+                else:
+                    group.add_rows(list(content))
 
     def _view_groups(self, page: RibbonPage) -> None:
         """The View tab: zoom, how the score is shown, the pages, the text beside it."""

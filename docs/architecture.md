@@ -39,6 +39,7 @@ The decisions behind this are the [decision records](https://github.com/DutraIRS
 | `core/metronome.py`, `transport.py`, `looping.py` | Clicks and count-in; play, seek, tempo; loop and tempo ramp |
 | `core/engraving/`, `engraved.py` | The live engraver's layout; LilyPond's engraved result |
 | `core/practice/` | Expected notes, followers, judging, calibration, weakness statistics, suggestions |
+| `core/exercises/` | The exercises' music (phrase plans, rhythms, melodies) and the dictation's marking |
 | `core/recording.py` | Notes played live, turned into a score |
 | `core/importers/`, `core/exporters/` | MusicXML, MIDI, LaTeX in; MusicXML out |
 | `core/instruments.py`, `tuning.py` | Instrument ranges; tuner maths and strings |
@@ -49,9 +50,9 @@ The decisions behind this are the [decision records](https://github.com/DutraIRS
 
 | Layer | Examples |
 |---|---|
-| `dsp/` | `synth.py` (built-in voices), `sf2.py` and `soundfont.py` (SoundFont 2 files), `switching.py`, `offline.py` (render to samples), `pitch.py` (YIN), `click.py` |
-| `adapters/` | `audio.py` (sound card), `midi.py`, `lilypond.py`, `omr.py` (homr, run by `omr_worker.py` in a process of its own), `mp3.py` (LAME), `updates.py` |
+| `dsp/` | `synth.py` (built-in voices), `sf2.py` and `soundfont.py` (SoundFont 2 files), `switching.py`, `offline.py` (render to samples), `flac.py` (FLAC export, numpy only), `pitch.py` (YIN), `click.py`, `woodblock.py` (the rhythm game's sound) |
+| `adapters/` | `audio.py` (sound card), `midi.py`, `lilypond.py`, `omr.py` (homr, run by `omr_worker.py` in a process of its own), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, through soundfile), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py` (the wiring; `window_parts.py` builds its parts, the `*_controller.py` files hold its features), the pages, `staff_editor.py` (staff gestures to text edits), `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py` (the wiring; `window_parts.py` builds its parts, the `*_controller.py` files hold its features), the pages, `exercises.py` (the exercise tabs), `staff_editor.py` (staff gestures to text edits), `score_view.py`, `theme.py`, `tutorial.py` |
 
 Mutable state lives in a few services; the model in `core` is frozen (`slots` dataclasses).

@@ -49,6 +49,9 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Score",
         "Instruments",
         "Practice",
+        "Rhythm",
+        "Sight-reading",
+        "Dictation",
         "View",
     ]
     assert _captions(ribbon, 0) == [
@@ -77,7 +80,20 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 4) == ["Instruments", "Transpose"]
     # Practice: the choices of a run, shown on the Practice page only.
     assert _captions(ribbon, 5) == ["Part", "Tempo", "Input", "On the score"]
-    assert _captions(ribbon, 6) == ["Zoom", "Show the score", "Pages", "Text"]
+    # The exercises, each a tab of the Practice page.
+    assert _captions(ribbon, 6) == ["Level", "Tempo", "Music", "Play"]
+    assert _captions(ribbon, 7) == ["Level", "Clef", "Tempo", "Music", "Play"]
+    assert _captions(ribbon, 8) == [
+        "Melody",
+        "Level",
+        "Note",
+        "Rests",
+        "Accidentals",
+        "Articulations",
+        "Dynamics",
+        "Answer",
+    ]
+    assert _captions(ribbon, 9) == ["Zoom", "Show the score", "Pages", "Text"]
 
 
 def test_a_tab_s_hint_counts_the_padding_the_theme_paints(window, qt):
@@ -340,7 +356,7 @@ def test_latex_icon_fits_translated_button_without_changing_its_size(qt, monkeyp
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-@pytest.mark.parametrize(("tab", "label"), [(0, "Edit"), (6, "Smaller"), (6, "Pages")])
+@pytest.mark.parametrize(("tab", "label"), [(0, "Edit"), (9, "Smaller"), (9, "Pages")])
 def test_horizontal_ribbon_tools_have_extra_icon_label_gap(window, qt, tab, label, theme):
     window.set_theme(theme)
     window._toolbar.tabs.setCurrentIndex(tab)
@@ -516,10 +532,10 @@ def test_export_is_in_reach_on_every_tab(window, monkeypatch):
 def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(window):
     ribbon = window._toolbar
     window.show_page(PRACTICE)
-    assert [ribbon.tabs.isTabVisible(i) for i in range(7)] == [False] * 5 + [True, True]
+    assert [ribbon.tabs.isTabVisible(i) for i in range(10)] == [False] * 5 + [True] * 5
     assert ribbon.tabs.currentIndex() == 5, "the Practice tab opens"
     window.show_page(WRITE)
-    assert [ribbon.tabs.isTabVisible(i) for i in range(7)] == [True] * 5 + [False, True]
+    assert [ribbon.tabs.isTabVisible(i) for i in range(10)] == [True] * 5 + [False] * 4 + [True]
     assert ribbon.tabs.currentIndex() == 0
 
 

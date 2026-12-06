@@ -8,14 +8,21 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
-- A **rhythm game** on the Practice page (*Exercises ▸ Rhythm game…*): a few random bars in a
-  random time signature, at one of three levels, to play in time after a bar of clicks on the
-  computer's keys, a MIDI keyboard or the microphone. Only the timing is judged, as in Keep
-  tempo, and the open piece is left alone.
-- **Dictation** on the Practice page (*Exercises ▸ Dictation…*): hear a short melody, write it
-  on the Write page with any writing tool, and *Check* gives five marks of 20, each on its
-  own (intervals, pitch, rhythm, articulation, rests and ties), their sum, and the melody as
-  written.
+- Three **exercises**, each a tab of the Practice page with a staff of its own; none touches
+  the open piece. Their music is made like a phrase, at three levels: a bar comes back, another
+  answers it, a half close in the middle of longer ones, and a held note at the end; melodies
+  come home to the tonic by step.
+  - The **rhythm game**: a few bars to play in time after a bar of clicks, on any key of the
+    computer, the *Tap* button, a MIDI keyboard or the microphone. Only the timing is judged,
+    as in Keep tempo; each note is coloured on the staff, and the end gives the share in time.
+    *Listen* plays the rhythm on a woodblock of the program's own.
+  - **Sight-reading**: a few bars never seen, in the clef chosen, played once in tempo after a
+    bar of clicks; the pitch and the timing are judged together, as in a practice run.
+  - **Dictation**: hear a short melody and write it on the tab's own staff, with the writing
+    tools in the tab's ribbon (and Undo). *Check* gives six marks, each on its own (intervals,
+    pitch, rhythm, articulation, dynamics, rests and ties), their sum out of 100, and the
+    melody under the answer, each note green or red.
+  - Space starts a run and Esc stops it; the choices of each exercise are remembered.
 - **FLAC export**, from the window (*Export ▸ Export as FLAC*) and from the command line
   (`export` and `render` to a `.flac` file): the WAV's 16-bit samples exactly, in about half the
   room, written by the program's own encoder (numpy only, nothing to install). The file carries

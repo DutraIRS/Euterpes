@@ -71,6 +71,8 @@ class PracticeOptions:
         hear_part: Whether the player plays your part as well, as a guide.
         octave_free: Whether a note counts in any octave, which suits the microphone.
         delay: How many seconds your input reaches the program late, taken off every note.
+        any_pitch: Whether any pitch counts for any note in Keep tempo, so only the timing is
+            judged: the rhythm game.
     """
 
     staves: frozenset[int]
@@ -78,6 +80,7 @@ class PracticeOptions:
     hear_part: bool = False
     octave_free: bool = False
     delay: float = 0.0
+    any_pitch: bool = False
 
 
 class Practice:
@@ -138,7 +141,10 @@ class Practice:
             expected = tuple(note for note in expected if span[0] <= note.start < span[1])
         if options.mode is PracticeMode.WAIT:
             return WaitFollower(chords(expected), options.octave_free), len(expected)
-        return TempoFollower(expected, octave_free=options.octave_free), len(expected)
+        follower = TempoFollower(
+            expected, octave_free=options.octave_free, any_pitch=options.any_pitch
+        )
+        return follower, len(expected)
 
     def _pass_over(self, follower: Follower) -> bool:
         """Whether a loop's pass is done and the next one should begin."""

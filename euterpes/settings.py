@@ -94,6 +94,16 @@ PRACTICE_EFFECT_COLOUR = "practice/effectColour/"  # + "1" to "3": "#rrggbb" of 
 PRACTICE_RECORD = "practice/record"  # keep a recording of each run
 PRACTICE_BARS = "practice/durationBars"  # a bar as long as each note lasts
 PRACTICE_DELAY_MS = "practice/inputDelayMs"
+RHYTHM_LEVEL = "exercises/rhythmLevel"  # the rhythm game's level, 1 to 3
+RHYTHM_BARS = "exercises/rhythmBars"  # its bars, 1 to 8
+RHYTHM_TEMPO = "exercises/rhythmTempo"  # its beats a minute; 0 means the level's own
+DICTATION_LEVEL = "exercises/dictationLevel"  # the dictation's level, 1 to 3
+DICTATION_BARS = "exercises/dictationBars"  # its bars, 1 to 8
+DICTATION_CLEF = "exercises/dictationClef"  # its clef, as LilyPond names it
+SIGHT_LEVEL = "exercises/sightLevel"  # sight-reading's level, 1 to 3
+SIGHT_BARS = "exercises/sightBars"  # its bars, 1 to 8
+SIGHT_CLEF = "exercises/sightClef"  # its clef, as LilyPond names it
+SIGHT_TEMPO = "exercises/sightTempo"  # its beats a minute; 0 means the level's own
 LOOP_ON = "loop/on"  # repeat the chosen bars
 LOOP_FROM = "loop/fromBar"
 LOOP_TO = "loop/toBar"
@@ -190,6 +200,16 @@ DEFAULTS: dict[str, Any] = {
     PRACTICE_BARS: False,
     PRACTICE_RECORD: False,
     PRACTICE_DELAY_MS: 0,
+    RHYTHM_LEVEL: 1,
+    RHYTHM_BARS: 4,
+    RHYTHM_TEMPO: 0,
+    DICTATION_LEVEL: 1,
+    DICTATION_BARS: 4,
+    DICTATION_CLEF: "treble",
+    SIGHT_LEVEL: 1,
+    SIGHT_BARS: 4,
+    SIGHT_CLEF: "treble",
+    SIGHT_TEMPO: 0,
     LOOP_ON: False,
     LOOP_FROM: 1,
     LOOP_TO: 4,

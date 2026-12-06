@@ -297,22 +297,27 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     its PyInstaller hook; not on Android, where the entry says so). The copy of the score is a
     field of the Vorbis comment header: the header packets are paged anew and the pages after
     them numbered again with their checksums (`core/carrier.py`).
-- [ ] **A rhythm mini-game,** perhaps a new tab of the Practice page: a few random bars in a
-  random time signature, to be played correctly. A first try is in the working tree (the
-  Rhythm tab, `euterpes.core.exercises.rhythm`), judged not good enough to ship.
-  - [ ] Rework it with the dictation and the sight-reading game, which share its page: how it
-    looks, the flow (fewer steps, what to press next always plain), more musical rhythms
-    truly graded by level, and feedback that says what was early, late or missed.
-- [ ] **An ear-training dictation mode:** hear a short excerpt and write it on the staff. The
-  score judges each of these independently and adds them up: whether the intervals between the
-  notes are right, whether the absolute pitch is right, and whether the rhythm, the
-  articulation and the rest are right. A first try is in the working tree (the Dictation tab,
-  `euterpes.core.exercises.dictation` and `.marking`), judged not good enough to ship.
-  - [ ] The answer is written on an empty staff in the Dictation tab itself, with the writing
-    tools; never on the Write page, and the open piece is never touched.
-  - [ ] The same rework as the rhythm game's: looks, flow, more musical melodies, and
-    feedback that shows each wrong note against the right one.
-- [ ] **A sight-reading game:** a few bars never seen before, at a level (clef, key, note
+- [x] **A rhythm mini-game,** a tab of the Practice page: a few random bars in a random time
+  signature, to be played correctly (`euterpes.core.exercises.rhythm`, `ui/exercises.py`).
+  - [x] One page shared with the dictation and the sight-reading game: one clean staff, one
+    large action, one line saying what to do next, the choices in the ribbon; Space starts a
+    run and Esc stops it.
+  - [x] Rhythms made like a phrase (`core/exercises/phrase.py`): a bar that comes back, an
+    answering bar, a half close in longer ones, a held close; graded by level.
+  - [x] Feedback on the staff, each note coloured in time, early, late or missed, and the
+    share in time at the end. *Listen* plays the rhythm on a woodblock of its own.
+- [x] **An ear-training dictation mode:** hear a short excerpt and write it on the staff. The
+  score judges each of these independently and adds them up: the intervals, the absolute
+  pitch, the rhythm, the articulation, the dynamics, and the rests and ties
+  (`euterpes.core.exercises.dictation` and `.marking`).
+  - [x] The answer is written on an empty staff in the Dictation tab itself, with the writing
+    tools in the tab's ribbon and its own undo; never on the Write page, and the open piece is
+    never touched.
+  - [x] Melodies shaped like the rhythms' phrases, moving mostly by step, a sequence a step
+    away now and then, a half close on the dominant, home to the tonic by step.
+  - [x] *Check* shows the melody under the answer, each note green or red. A kind of mark the
+    melody lacks follows the notes found, so an empty answer scores nothing.
+- [x] **A sight-reading game:** a few bars never seen before, at a level (clef, key, note
   values), shown; after a bar of clicks they are played once, in tempo, on the chosen input,
   and pitch and timing are judged together, as a practice run judges them, with a score.
 - [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,

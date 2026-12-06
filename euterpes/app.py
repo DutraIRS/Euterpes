@@ -40,7 +40,7 @@ def _configure_logging() -> None:
 
 
 def _sound():  # type: ignore[no-untyped-def]
-    """The sound card, the synthesiser, the master volume, the clock and the tuner's tone.
+    """The sound card and all that sounds into it: synthesiser, tone, woodblock, the clock.
 
     Without a sound card, everything plays silently.
     """
@@ -50,21 +50,23 @@ def _sound():  # type: ignore[no-untyped-def]
     from euterpes.dsp.synth import AdditiveSynth
     from euterpes.dsp.tone import LaterSource, ReferenceTone, mix
     from euterpes.dsp.volume import MasterVolume
+    from euterpes.dsp.woodblock import WoodblockSynth
     from euterpes.ui import soundfonts
 
     output = PortAudioOutput()
     synth = SwitchingSynth(AdditiveSynth(output.sample_rate))
     tone = SwitchingTone(ReferenceTone(output.sample_rate))
+    woodblock = WoodblockSynth(output.sample_rate)  # the rhythm game's own sound
     soundfonts.on_change(lambda: soundfonts.apply(synth, tone))
     soundfonts.apply(synth, tone)  # the user's own soundfont, if one is chosen and readable
     stems = LaterSource()  # the score's rendered sound, once there is a player
-    volume = MasterVolume(mix(synth.render, tone.render, stems.render))
+    volume = MasterVolume(mix(synth.render, tone.render, stems.render, woodblock.render))
     try:
         output.start(volume.render)
     except (RuntimeError, OSError, ImportError):
         log.warning("No sound output; playing silently", exc_info=True)
         output = SilentOutput()
-    return output, synth, volume, StreamClock(output), tone, stems
+    return output, synth, volume, StreamClock(output), tone, stems, woodblock
 
 
 def _player(output, synth, clock, stems):  # type: ignore[no-untyped-def]
@@ -173,7 +175,7 @@ def _application():  # type: ignore[no-untyped-def]
     return app
 
 
-def _outside(output, synth, volume, clock, tone):  # type: ignore[no-untyped-def]
+def _outside(output, synth, volume, clock, tone, woodblock):  # type: ignore[no-untyped-def]
     """What the window uses from outside the interface: the real devices and engines."""
     from euterpes import settings
     from euterpes.adapters.lilypond import LilyPondAdapter
@@ -200,6 +202,7 @@ def _outside(output, synth, volume, clock, tone):  # type: ignore[no-untyped-def
         engraver=LilyPondAdapter(settings.get(settings.LILYPOND_PATH)),
         output_latency=output.latency,
         pdf_pages=PdfiumPages(),
+        woodblock=woodblock,
     )
 
 
@@ -260,8 +263,8 @@ def main(argv: list[str] | None = None) -> int:
         scale.use(applied_scale)
     _theme(app)
     i18n.install(app, settings.get(settings.UI_LANGUAGE))
-    output, synth, volume, clock, tone, stems = _sound()
-    outside = _outside(output, synth, volume, clock, tone)
+    output, synth, volume, clock, tone, stems, woodblock = _sound()
+    outside = _outside(output, synth, volume, clock, tone, woodblock)
     player, stop_rendering = _player(output, synth, clock, stems)
     window = MainWindow(Session(welcome_text()), player, load_music_font(), outside)
     listen(window, window.handle_launch)

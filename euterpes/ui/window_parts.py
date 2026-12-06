@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QMainWindow, QScrollArea, QStackedWidget
 
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.editing import TextEdit
-from euterpes.core.ports import Engraver, MidiInput, Mp3Encoder, PdfPages, VideoEncoder
+from euterpes.core.ports import Engraver, MidiInput, Mp3Encoder, PdfPages, Synth, VideoEncoder
 from euterpes.dsp.tone import ReferenceTone
 from euterpes.dsp.volume import MasterVolume
 from euterpes.paths import default_takes_dir
@@ -68,6 +68,7 @@ class Outside:
         takes_dir: Where recorded practice runs are kept; the usual place when None.
         track: Plays the rendered sound of a recorded run.
         video: Writes videos of recorded runs.
+        woodblock: The rhythm game's own synthesiser, mixed into the sound card's stream.
     """
 
     update_check: Callable[[], str | None] | None = None
@@ -84,6 +85,7 @@ class Outside:
     takes_dir: Path | None = None
     track: TrackPlayer | None = None
     video: VideoEncoder | None = None
+    woodblock: Synth | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,6 +193,7 @@ def build_parts(
         outside.progress,
         TakeRecorder(player, practice, takes, outside.listener),
         piece,
+        outside.woodblock,
     )
     controller = PracticeController(practice, player, panel, keyboard, view, extras)
     loop = LoopController(panel.loop, player, view, bar, selected_onsets)

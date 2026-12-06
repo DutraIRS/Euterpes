@@ -81,6 +81,16 @@ KEPT_ELSEWHERE: dict[str, str] = {
     settings.TUTORIAL_CLUES: "the adventure's solved chapters",
     settings.LIBRARY_AUDIO: "which renderer made the library's audio",
     settings.LIBRARY_OFFERED: "the pieces Euterpes ships that were already offered to the library",
+    settings.RHYTHM_LEVEL: "the Rhythm tab's level",
+    settings.RHYTHM_BARS: "the Rhythm tab's bars",
+    settings.RHYTHM_TEMPO: "the Rhythm tab's tempo",
+    settings.DICTATION_LEVEL: "the Dictation tab's level",
+    settings.DICTATION_BARS: "the Dictation tab's bars",
+    settings.DICTATION_CLEF: "the Dictation tab's clef",
+    settings.SIGHT_LEVEL: "the Sight-reading tab's level",
+    settings.SIGHT_BARS: "the Sight-reading tab's bars",
+    settings.SIGHT_CLEF: "the Sight-reading tab's clef",
+    settings.SIGHT_TEMPO: "the Sight-reading tab's tempo",
 }
 """Settings not shown in Options, each kept by the part of the program that uses it."""
 
