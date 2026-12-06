@@ -13,6 +13,7 @@ from euterpes.core.lilypond import parse
 from euterpes.core.midifile import write_midi
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
+from tests.core.exporters.test_musicxml import corpus_round_trip
 
 SEEDS = sorted((Path(euterpes.__file__).parent / "resources" / "library_seed").glob("*/*.ly"))
 
@@ -54,8 +55,9 @@ def _kept(score):
 
 @pytest.mark.parametrize("path", SEEDS, ids=lambda path: path.parent.name)
 def test_a_library_piece_comes_back_from_musicxml(path):
-    text = path.read_text(encoding="utf-8")
-    assert _kept(_back(text)) == _kept(_score(text))
+    original, _through, back = corpus_round_trip(path)
+    assert not back.diagnostics, [d.message for d in back.diagnostics]
+    assert _kept(back.score) == _kept(original)
 
 
 def test_every_ornament_and_dynamic_comes_back_from_musicxml():

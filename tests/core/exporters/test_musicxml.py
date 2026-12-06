@@ -1,5 +1,6 @@
 """Writing MusicXML: what goes out comes back through the importer with the same notes."""
 
+import functools
 from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
@@ -10,8 +11,8 @@ import pytest
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.exporters import write_musicxml
-from euterpes.core.importers import read_musicxml
-from euterpes.core.lilypond import parse
+from euterpes.core.importers import read_musicxml, write_score
+from euterpes.core.lilypond import Document, parse
 from euterpes.core.model import (
     Barline,
     Clef,
@@ -37,6 +38,24 @@ SEED = Path(resource_path("library_seed"))
 CORPUS = sorted(SEED.glob("*/*.ly"))
 CORPUS += [Path(MINUET)]
 CORPUS += sorted((Path(__file__).resolve().parents[2] / "fixtures").rglob("*.ly"))
+
+
+@functools.cache
+def _corpus_round_trip(path: Path) -> tuple[Score, Score, Document]:
+    original = parse(path.read_text(encoding="utf-8")).score
+    through = read_musicxml(write_musicxml(original).encode("utf-8"))
+    return original, through, parse(write_score(through))
+
+
+def corpus_round_trip(path: Path) -> tuple[Score, Score, Document]:
+    """A corpus piece read, through MusicXML and read back from the text written for it.
+
+    Done once per piece for every test that checks it: the round trip is the slow part.
+    The scores are shared, so a test must only read them.
+    """
+    return _corpus_round_trip(path.resolve())
+
+
 ARTICULATIONS = {"staccato", "staccatissimo", "accent", "tenuto", "marcato", "portato", "fermata"}
 DYNAMICS = {"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "sf", "sfz", "fp"}
 
@@ -94,8 +113,7 @@ def round_trip(original: Score) -> Score:
 
 @pytest.mark.parametrize("path", CORPUS, ids=lambda path: path.stem)
 def test_the_corpus_comes_back_with_the_same_notes(path):
-    original = parse(path.read_text(encoding="utf-8")).score
-    again = round_trip(original)
+    original, again, _back = corpus_round_trip(path)
     assert notes_of(again) == notes_of(original)
     assert frame_of(again)[0] == frame_of(original)[0]
     assert frame_of(again)[2] == frame_of(original)[2]
@@ -103,8 +121,7 @@ def test_the_corpus_comes_back_with_the_same_notes(path):
 
 @pytest.mark.parametrize("path", CORPUS, ids=lambda path: path.stem)
 def test_the_corpus_keeps_its_tempo_and_staff_groups(path):
-    original = parse(path.read_text(encoding="utf-8")).score
-    again = round_trip(original)
+    original, again, _back = corpus_round_trip(path)
     assert frame_of(again)[1] == frame_of(original)[1]
     braces = [g.staves for g in original.groups if g.kind is GroupKind.BRACE and len(g.staves) > 1]
     assert frame_of(again)[3] == braces
