@@ -1,6 +1,7 @@
 """Interface translations: choosing a language, plural rules, safe loading, sound catalogues."""
 
 import json
+import re
 
 import pytest
 
@@ -153,6 +154,16 @@ def test_the_tool_flags_empty_and_malformed_forms():
 def test_the_message_list_is_up_to_date():
     """Run ``python tools/i18n.py extract`` after changing interface text."""
     assert json.loads(tool.TEMPLATE.read_text(encoding="utf-8")) == tool.extract()
+
+
+def test_a_translated_file_filter_keeps_its_patterns_in_ascii_brackets():
+    """Qt reads a dialog's file filter only from ``(*.ext …)``: full-width brackets lose it."""
+    pattern = re.compile(r"\((\*\.[^()]*)\)")
+    for code, catalogue in tool.catalogues().items():
+        for english, translated in catalogue.items():
+            wanted = pattern.findall(english)
+            if wanted and isinstance(translated, str) and translated:
+                assert pattern.findall(translated) == wanted, (code, english, translated)
 
 
 def test_every_catalogue_is_complete_and_sound():

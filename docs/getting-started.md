@@ -72,7 +72,7 @@ To stop the check, untick *Help ▸ Check for updates at startup*, or *Check for
 
 ## Uninstalling
 
-Use *Settings ▸ Apps*, or the uninstaller in the install folder. It asks whether to delete **your library and all of Euterpes' data** (settings, logs, caches, soundfont copies). The default is to keep everything, so you can reinstall without losing a thing. See [Privacy](privacy.md#where-your-data-lives) for what is where.
+Use *Settings ▸ Apps*, or the uninstaller in the install folder. It shows a box, **Delete the library, the settings, the logs and the caches**, left clear: click *OK* as it is and only the program goes, so you can reinstall without losing a thing. See [Privacy](privacy.md#where-your-data-lives) for what is where.
 
 ## Run from source
 

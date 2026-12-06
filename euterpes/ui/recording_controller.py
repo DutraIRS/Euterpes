@@ -97,7 +97,9 @@ class RecordingController(QObject):
             single_voice=options.source == MICROPHONE,
         )
         self._dialog.set_running(True)
-        self._dialog.show_status(_("Recording… play when the count-in ends, then press Stop."))
+        self._dialog.show_status(
+            _("Recording… play when the count-in ends, then press Stop and make the score.")
+        )
         self._timer.start()
 
     def _open_input(self, source: str) -> bool:
