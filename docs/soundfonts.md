@@ -7,7 +7,7 @@ natural sound, download one of three free soundfonts from Options, or bring any 
 ## From the installer
 
 The Windows installer has a Sound page that offers one of three free General MIDI soundfonts,
-or none:
+or none. The installer speaks only English, so its choices are named here as it shows them:
 
 | Choice | Soundfont | Size | Licence |
 |---|---|---|---|

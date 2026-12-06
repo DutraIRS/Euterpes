@@ -42,4 +42,4 @@ A `.ly` file can contain Scheme code. Euterpes' own reader never runs it. LilyPo
 
 ## Removing everything
 
-The uninstaller asks **Also delete your Euterpes library and all of Euterpes' data?** Say *No* (the default) and only the program goes. Say *Yes* and the library folder, the settings, the logs and the local data are deleted too. A silent uninstall (`/VERYSILENT`) keeps your data unless you add `/DELETEDATA`. To delete by hand, remove the library folder, `%LOCALAPPDATA%\Euterpes` and the registry key above.
+When the program is gone, the uninstaller shows one box, **Delete the library, the settings, the logs and the caches**, left clear. Press *OK* as it is and only the program goes; tick it first and the library folder, the settings, the logs and the local data are deleted too. A silent uninstall (`/VERYSILENT`) keeps your data unless you add `/DELETEDATA`. To delete by hand, remove the library folder, `%LOCALAPPDATA%\Euterpes` and the registry key above.

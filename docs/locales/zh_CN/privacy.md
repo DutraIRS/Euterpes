@@ -42,4 +42,4 @@ LilyPond、homr、它的文字识别程序和你的音色库都在**本机**运�
 
 ## 删除全部数据
 
-卸载程序会询问**同时删除 Euterpes 曲库及全部 Euterpes 数据？** 选择默认的*否*只移除程序；选择*是*还会删除曲库文件夹、设置、日志和本地数据。静默卸载（`/VERYSILENT`）默认保留数据，除非添加 `/DELETEDATA`。手动删除时，请移除曲库文件夹、`%LOCALAPPDATA%\Euterpes` 和上述注册表项。
+移除程序后，卸载程序会显示一个未勾选的复选框 **Delete the library, the settings, the logs and the caches**（卸载程序只有英文）。保持不勾选并按 *OK* 只移除程序；先勾选再按，还会删除曲库文件夹、设置、日志和本地数据。静默卸载（`/VERYSILENT`）默认保留数据，除非添加 `/DELETEDATA`。手动删除时，请移除曲库文件夹、`%LOCALAPPDATA%\Euterpes` 和上述注册表项。

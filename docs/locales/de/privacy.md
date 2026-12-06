@@ -42,4 +42,4 @@ Eine `.ly`-Datei kann Scheme-Code enthalten. Der eigene Leser von Euterpes führ
 
 ## Alles entfernen
 
-Das Deinstallationsprogramm fragt: **Auch deine Euterpes-Bibliothek und alle Euterpes-Daten löschen?** Bei *Nein* (Standard) wird nur das Programm entfernt. Bei *Ja* werden auch Bibliotheksordner, Einstellungen, Protokolle und lokale Daten gelöscht. Eine stille Deinstallation (`/VERYSILENT`) behält deine Daten, sofern du nicht `/DELETEDATA` ergänzt. Zum manuellen Löschen entferne den Bibliotheksordner, `%LOCALAPPDATA%\Euterpes` und den obigen Registry-Schlüssel.
+Ist das Programm entfernt, zeigt das Deinstallationsprogramm ein leeres Kästchen, **Delete the library, the settings, the logs and the caches** (das Deinstallationsprogramm ist nur englisch). Mit *OK* ohne Haken wird nur das Programm entfernt; mit Haken werden auch Bibliotheksordner, Einstellungen, Protokolle und lokale Daten gelöscht. Eine stille Deinstallation (`/VERYSILENT`) behält deine Daten, sofern du nicht `/DELETEDATA` ergänzt. Zum manuellen Löschen entferne den Bibliotheksordner, `%LOCALAPPDATA%\Euterpes` und den obigen Registry-Schlüssel.

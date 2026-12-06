@@ -42,4 +42,4 @@ LilyPond, homr와 그 글자 인식 프로그램, 사운드폰트는 **이 컴�
 
 ## 전체 삭제
 
-제거 프로그램은 **Also delete your Euterpes library and all of Euterpes' data?**(Euterpes 라이브러리와 Euterpes의 모든 데이터도 삭제할까요?)라고 묻습니다. 기본값인 *No*(아니요)를 고르면 프로그램만 제거됩니다. *Yes*(예)를 고르면 라이브러리 폴더, 설정, 로그, 로컬 데이터도 삭제됩니다. 자동 제거(`/VERYSILENT`)는 `/DELETEDATA`를 추가하지 않으면 데이터를 유지합니다. 직접 삭제하려면 라이브러리 폴더, `%LOCALAPPDATA%\Euterpes`, 위 레지스트리 키를 제거하세요.
+프로그램을 제거하고 나면 제거 프로그램은 체크되지 않은 상자 **Delete the library, the settings, the logs and the caches**(라이브러리, 설정, 로그, 캐시 삭제)를 보여 줍니다(제거 프로그램은 영어로만 나옵니다). 그대로 *OK*를 누르면 프로그램만 제거됩니다. 먼저 체크하면 라이브러리 폴더, 설정, 로그, 로컬 데이터도 삭제됩니다. 자동 제거(`/VERYSILENT`)는 `/DELETEDATA`를 추가하지 않으면 데이터를 유지합니다. 직접 삭제하려면 라이브러리 폴더, `%LOCALAPPDATA%\Euterpes`, 위 레지스트리 키를 제거하세요.

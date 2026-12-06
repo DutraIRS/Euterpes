@@ -42,4 +42,4 @@ Un archivo `.ly` puede contener código Scheme. El lector propio de Euterpes nun
 
 ## Eliminarlo todo
 
-El desinstalador pregunta **¿Eliminar también la biblioteca y todos los datos de Euterpes?** Responde *No* (valor predeterminado) para quitar solo el programa. *Sí* elimina también la biblioteca, la configuración, los registros y los datos locales. Una desinstalación silenciosa (`/VERYSILENT`) conserva los datos salvo que añadas `/DELETEDATA`. Para eliminar manualmente, borra la carpeta de la biblioteca, `%LOCALAPPDATA%\Euterpes` y la clave del Registro indicada arriba.
+Quitado el programa, el desinstalador muestra una casilla sin marcar, **Delete the library, the settings, the logs and the caches** (el desinstalador está solo en inglés). Pulsa *OK* sin marcarla para quitar solo el programa; márcala antes y se eliminan también la biblioteca, la configuración, los registros y los datos locales. Una desinstalación silenciosa (`/VERYSILENT`) conserva los datos salvo que añadas `/DELETEDATA`. Para eliminar manualmente, borra la carpeta de la biblioteca, `%LOCALAPPDATA%\Euterpes` y la clave del Registro indicada arriba.

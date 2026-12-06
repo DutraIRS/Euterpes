@@ -42,4 +42,4 @@ Un fichier `.ly` peut contenir du code Scheme. Le lecteur d'Euterpes ne l'exécu
 
 ## Tout supprimer
 
-Le désinstallateur demande **Supprimer aussi votre bibliothèque Euterpes et toutes les données d'Euterpes ?** Répondez *Non* (valeur par défaut) pour supprimer seulement le programme. *Oui* supprime aussi bibliothèque, réglages, journaux et données locales. Une désinstallation silencieuse (`/VERYSILENT`) conserve les données sauf avec `/DELETEDATA`. Pour supprimer manuellement, retirez le dossier de bibliothèque, `%LOCALAPPDATA%\Euterpes` et la clé de registre ci-dessus.
+Une fois le programme retiré, le désinstallateur affiche une case non cochée, **Delete the library, the settings, the logs and the caches** (le désinstallateur n'existe qu'en anglais). Cliquez sur *OK* sans la cocher pour supprimer seulement le programme ; cochez-la d'abord pour supprimer aussi bibliothèque, réglages, journaux et données locales. Une désinstallation silencieuse (`/VERYSILENT`) conserve les données sauf avec `/DELETEDATA`. Pour supprimer manuellement, retirez le dossier de bibliothèque, `%LOCALAPPDATA%\Euterpes` et la clé de registre ci-dessus.

@@ -58,8 +58,9 @@ LilyPond](lilypond.md#seguranca).
 
 ## Remover tudo
 
-O desinstalador pergunta **Excluir também sua biblioteca e todos os dados do Euterpes?** Responda
-*Não* (o padrão) e somente o programa é removido. Responda *Sim* e a pasta da biblioteca, as
+Removido o programa, o desinstalador mostra uma caixa desmarcada, **Delete the library, the
+settings, the logs and the caches** (o desinstalador só existe em inglês). Clique em *OK* sem
+marcá-la e somente o programa é removido. Marque-a antes e a pasta da biblioteca, as
 configurações, os registros e os dados locais também são excluídos. Uma desinstalação silenciosa
 (`/VERYSILENT`) mantém seus dados a menos que você acrescente `/DELETEDATA`. Para excluir
 manualmente, remova a pasta da biblioteca, `%LOCALAPPDATA%\Euterpes` e a chave do Registro acima.
