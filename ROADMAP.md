@@ -295,29 +295,24 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [ ] Ogg Vorbis export: left. Nothing installed can encode Vorbis. The smallest way is
     `soundfile`, which bundles libsndfile and works with PyInstaller. It is a new dependency,
     so it waits for a decision.
-- [x] **A rhythm mini-game,** perhaps a new tab of the Practice page: a few random bars in a
-  random time signature, to be played correctly. *Rhythm game…*, under *Exercises* in the
-  Practice tab, writes 1 to 8 bars on B4 from cells of a level (crotchets and minims in 2/4,
-  3/4 and 4/4; then quavers, dotted notes and 6/8; then semiquavers, syncopation and 5/4),
-  none crossing the middle of a bar, and plays them on a companion of the practice player, so
-  the open piece is left alone. After a bar of clicks the practice service judges the run as
-  in Keep tempo, with its windows and the input delay, any pitch counting; the computer's keys,
-  a Tap button, a MIDI keyboard or the microphone tap. `euterpes.core.exercises.rhythm`, seeded.
-  - [ ] Left to do: remember the level, bars and tempo between runs; a percussion sound
-    (woodblock) for *Listen*; on Android.
-- [x] **An ear-training dictation mode:** hear a short excerpt and write it on the staff. The
+- [ ] **A rhythm mini-game,** perhaps a new tab of the Practice page: a few random bars in a
+  random time signature, to be played correctly. A first try is in the working tree (the
+  Rhythm tab, `euterpes.core.exercises.rhythm`), judged not good enough to ship.
+  - [ ] Rework it with the dictation and the sight-reading game, which share its page: how it
+    looks, the flow (fewer steps, what to press next always plain), more musical rhythms
+    truly graded by level, and feedback that says what was early, late or missed.
+- [ ] **An ear-training dictation mode:** hear a short excerpt and write it on the staff. The
   score judges each of these independently and adds them up: whether the intervals between the
   notes are right, whether the absolute pitch is right, and whether the rhythm, the
-  articulation and the rest are right. *Dictation…* makes a melody in a key of its level (C, G
-  and F major by step; then leaps to a fifth, rests and quavers; then minor keys, ties,
-  staccato and accents) that walks home to the tonic, plays it, and opens a sheet for the
-  answer on the Write page (the same signatures, bars of rests, the first note if wanted),
-  where every writing tool works. *Check* marks intervals, pitch, rhythm, articulation, and
-  rests and ties, 20 points each: pitches in order (note by note, or along the longest common
-  run when a note is missing or extra), the rhythm in time; then shows the melody, its notes
-  marked right or wrong. `euterpes.core.exercises.dictation` and `.marking`.
-  - [ ] Left to do: the bass clef and other ranges; dynamics among what is marked; remember
-    the level; on Android.
+  articulation and the rest are right. A first try is in the working tree (the Dictation tab,
+  `euterpes.core.exercises.dictation` and `.marking`), judged not good enough to ship.
+  - [ ] The answer is written on an empty staff in the Dictation tab itself, with the writing
+    tools; never on the Write page, and the open piece is never touched.
+  - [ ] The same rework as the rhythm game's: looks, flow, more musical melodies, and
+    feedback that shows each wrong note against the right one.
+- [ ] **A sight-reading game:** a few bars never seen before, at a level (clef, key, note
+  values), shown; after a bar of clicks they are played once, in tempo, on the chosen input,
+  and pitch and timing are judged together, as a practice run judges them, with a score.
 - [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
   shipped in an install-time asset pack (Play allows 1 GB of those; the base APK stays small),
   and a camera capture handed to the same worker and the MusicXML import.
@@ -474,7 +469,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - **Rachmaninoff, Piano Concerto No. 2** as an orchestral test piece: no editable source exists,
   so it has to be typeset by hand from the public-domain score.
 - LaTeX text blocks on Android: a TeX installation is too large to bundle on a phone.
-- A sight-reading game, still to be discussed.
 - Common method books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert…) offered by the
   installer.
 - Tutorial videos for the main workflows.
