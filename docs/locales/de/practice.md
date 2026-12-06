@@ -10,7 +10,7 @@ Die Einstellungen eines Durchlaufs liegen im Reiter **Üben** des Menübands (er
 
 ## Einen Durchlauf starten
 
-1. **Stimme.** Wähle das Notensystem, das du spielst: *Rechte Hand*, *Linke Hand* oder ein System nach dem Namen seines Instruments (*Flöte*, *Horn in F*) oder, wenn es keinen hat, nach seiner Nummer und seinem Schlüssel. Jeweils eine Stimme.
+1. **Stimme.** Wähle das Notensystem, das du spielst: *Rechte Hand*, *Linke Hand* oder ein System nach dem Namen seines Instruments (*Flute*, *Horn in F*) oder, wenn es keinen hat, nach seiner Nummer und seinem Schlüssel. Jeweils eine Stimme.
 2. **Tempo.** Wähle, wie sich die Musik verhält:
    - **Warte auf mich** hält an jeder Note an, bis du sie spielst. Tasten, die du anschlägst, bevor die Musik bei einer Note ankommt, zählen für sie nicht, weder richtig noch falsch: Die Musik wartet an jeder Note, egal wie viele Tasten du vorweg anschlägst.
    - **Tempo halten** läuft im Tempo weiter, das in der unteren Leiste eingestellt ist. Jede Note wird als *richtig*, *zu früh*, *zu spät*, *falsch* oder *ausgelassen* bewertet.
@@ -53,7 +53,7 @@ Wiederhole die Takte, die dir schwerfallen.
 
 Die wiederholten Takte werden in der Partitur schattiert, und die Wiedergabe springt jedes Mal an ihren Anfang zurück, wenn sie ihr Ende erreicht, auch bei der normalen Wiedergabe.
 
-Setze den Haken bei **Langsamer beginnen, dann schneller werden**, um bei einem Prozentsatz des notierten Tempos zu *beginnen* und *jedes Mal* um einen Schritt *schneller* zu werden, bis 100 Prozent. Das Feld Tempo gilt wieder, wenn die Schleife aus ist.
+Setze den Haken bei **Langsamer beginnen, dann schneller werden**: *Beginnen bei* legt einen Prozentsatz des notierten Tempos fest und *Schneller um* den Schritt, um den es *jedes Mal* schneller wird, bis 100 Prozent. Das Feld Tempo gilt wieder, wenn die Schleife aus ist.
 
 Bei **Warte auf mich** wartet die Musik bei jedem Durchgang an den Noten der Schleife. Bei **Tempo halten** wird jeder Durchgang für sich bewertet, und die Markierungen zeigen den laufenden Durchgang. Nur Noten innerhalb der Schleife zählen für das Ergebnis.
 
@@ -69,7 +69,7 @@ Unter **In der Partitur** gibt es drei Schalter, jeder für sich und gespeichert
 
 Für das Gefühl eines Rhythmusspiels wähle **Folgen** im Reiter Ansicht des Menübands (oder *Ansicht ▸ Cursor in einer Zeile folgen*): Das Stück wird zu einer endlosen Zeile quer durch die Mitte der Ansicht, Schlüssel, Tonart und Taktart bleiben links stehen, und die Takte gleiten auf einen Cursor zu, der stillsteht. Mit dem Cursor **Hüpfender Punkt** (*Optionen ▸ Üben ▸ Cursorstil*) landet ein Ball auf jeder Note, wenn sie fällig ist. Der Cursorstil (ein senkrechter Strich, ein Punkt, der hüpfende Punkt oder ein Emoji) gilt sofort, sobald er gewählt ist, beim Abspielen der Partitur ebenso wie beim Üben.
 
-*Optionen ▸ Üben* wählt auch die **Effekte**. **Den Kopf jeder getroffenen Note pulsieren lassen** lässt die Note am Cursor anschwellen, wie der Puls-Schalter oben. Die anderen brechen aus jeder getroffenen Note hervor: ein sich ausdehnender Lichtring, eine leuchtende Aura, fliegende Funken, funkelnde Sterne, schwebende Herzen oder **Feuerwerk** (Funken, die aufsteigen, einen Bogen schlagen und fallen), einzeln oder zusammen. Lichtring und Aura zeigen, wie die Note lief: grün, wenn sie richtig und pünktlich war, gelb, wenn sie richtig, aber zu früh oder zu spät war. Funken, Sterne, Herzen und Feuerwerk leuchten in allen Farben. Eine falsche oder ausgelassene Note bricht nicht aus, und ihre Farbe in der Partitur sagt, was passiert ist.
+*Optionen ▸ Üben* wählt auch die **Effekte**. **Den Kopf jeder getroffenen Note pulsieren lassen** lässt die Note am Cursor anschwellen, wie der Puls-Schalter oben. Die anderen brechen aus jeder getroffenen Note hervor: ein sich ausdehnender Lichtring, eine leuchtende Aura, fliegende Funken, funkelnde Sterne, schwebende Herzen oder **Feuerwerk** (Funken, die aufsteigen, einen Bogen schlagen und fallen), einzeln oder zusammen. Lichtring und Aura zeigen, wie die Note lief: grün, wenn sie richtig und pünktlich war, bernsteinfarben, wenn sie richtig, aber zu früh oder zu spät war. Funken, Sterne, Herzen und Feuerwerk leuchten in allen Farben. Eine falsche oder ausgelassene Note bricht nicht aus, und ihre Farbe in der Partitur sagt, was passiert ist.
 
 ## Einen Durchlauf aufnehmen und wieder ansehen
 

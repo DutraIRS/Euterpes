@@ -31,7 +31,7 @@ Jedes Menü hat Zugriffstasten: Drücke **Alt** und anschließend den unterstric
 
 | Aktion | Kürzel |
 |---|---|
-| Abspielen oder pausieren | Strg+Leertaste |
+| Wiedergabe oder Pause | Strg+Leertaste |
 | Stoppen und zum Anfang zurückkehren (auch Metronom stoppen) | Strg+. |
 | Übungsdurchlauf neu starten | Strg+R |
 | Lautsprecher stumm schalten oder einschalten | Strg+Umschalt+K |
@@ -93,5 +93,5 @@ Beim Üben oder Aufnehmen mit *Bildschirm- und Computertasten* spielt die Grundr
 
 | Aktion | Taste |
 |---|---|
-| Verzögerungsmessung schließen | Escape |
+| Verzögerungsmessung schließen | Esc |
 | Während der Verzögerungsmessung tippen | Beliebige andere Taste |

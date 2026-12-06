@@ -168,7 +168,7 @@ Aktiviere ein **Takt**-Werkzeug (*Schreiben ▸ Takte*): **Alle Notensysteme** o
 
 Auf einem System verschiebt ein eingefügter, duplizierter oder gelöschter Takt die spätere Musik dieses Systems, und Pausen füllen das Ende jedes Systems, das zu kurz wird. Zeichen zwischen Takten, etwa ein Tonartwechsel oder ein Wiederholungszeichen, bleiben stehen, wenn Takte verschoben werden. Jede Aktion ist ein Rückgängig-Schritt.
 
-Jede Änderung wird geprüft: Wenn danach nicht jeder Takt jedes Systems genau seine Noten enthält, wird nichts geändert, und die untere Leiste sagt es. Das passiert bei mancher ungewöhnlich geschriebenen Musik, etwa bei Stimmen, die über Taktstriche laufen, oder `\parallelMusic`, und wenn eine Verschiebung einen Takt an die Stelle eines Takts anderer Länge setzen würde. Ändere solche Takte im Text.
+Jede Änderung wird geprüft: Wenn danach nicht jeder Takt jedes Systems genau seine Noten enthält, wird nichts geändert, und die untere Leiste meldet das. Das passiert bei mancher ungewöhnlich geschriebenen Musik, etwa bei Stimmen, die über Taktstriche laufen, oder `\parallelMusic`, und wenn eine Verschiebung einen Takt an die Stelle eines Takts anderer Länge setzen würde. Ändere solche Takte im Text.
 
 ## Tonarten, Taktarten und Schlüssel
 
@@ -197,4 +197,4 @@ Das Notensystem, das du bearbeitest, ist Euterpes’ eigener schneller Notensatz
 
 ## Sicherheit
 
-LilyPond-Dateien können Programme (Scheme) enthalten. Euterpes' eigener Leser führt sie nicht aus, LilyPond aber beim Satz. Setze keine Partitur aus unbekannter Quelle, ohne sie geprüft zu haben.
+LilyPond-Dateien können Programme (Scheme) enthalten. Euterpes’ eigener Leser führt sie nicht aus, LilyPond aber beim Satz. Setze keine Partitur von jemandem, dem du nicht vertraust, ohne sie vorher gelesen zu haben.

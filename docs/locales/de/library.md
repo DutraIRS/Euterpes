@@ -6,13 +6,13 @@ Die Bibliothek ist ein Ordner, in dem Euterpes deine Stücke zusammenhält, ähn
 
 ## Den Speicherort wählen
 
-Das Windows-Installationsprogramm fragt auf seiner Seite *Bibliothek* danach; vorgeschlagen wird *Documents\Euterpes\Library* oder dein bisheriger Ordner. Du kannst jeden Ordner wählen. Eine erneute Installation lässt die Bibliothek unverändert und fügt nichts hinzu. Bei Portable-ZIP und unter Linux, wo kein Installationsprogramm fragt, erscheint beim ersten Start stattdessen **Wo soll es gespeichert werden?**. Später lässt sie sich auf der Seite „Bibliothek“ mit **Bibliotheksort ändern…** verschieben; **Bibliothek auswählen…** erscheint, solange noch keine vorhanden ist.
+Das Windows-Installationsprogramm fragt auf seiner Seite *Bibliothek* danach; vorgeschlagen wird *Documents\Euterpes\Library* oder dein bisheriger Ordner. Du kannst jeden Ordner wählen. Eine erneute Installation lässt die Bibliothek unverändert und fügt nichts hinzu. Beim portablen ZIP und unter Linux, wo kein Installationsprogramm fragt, erscheint beim ersten Start stattdessen **Wo soll es gespeichert werden?**. Später lässt sie sich auf der Seite „Bibliothek“ mit **Bibliotheksort ändern…** verschieben; **Bibliothek auswählen…** erscheint, solange noch keine vorhanden ist.
 
 Eine neue Bibliothek erhält zehn Beispielstücke, nach Epoche und Autor geordnet (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 
-- Seikilos, *Epitaph des Seikilos*, unter *Antike* (die Startpartitur von Euterpes mit Seikilos' Zeichnung)
+- Seikilos, *Das Epitaph des Seikilos*, unter *Antike* (die Partitur, mit der Euterpes startet, mit ihrer Zeichnung des Seikilos)
 - Bach, *Polonaise in F-Dur*
-- Petzold, *Menuett in G* (die ersten acht Takte der früheren Startpartitur)
+- Petzold, *Menuett in G* (seine ersten acht Takte waren früher die Startpartitur von Euterpes)
 - Mozart, *Menuett KV 2*
 - Beethoven, *Klaviersonate Nr. 1, I. Allegro*
 - Chopin, *Nocturne op. 9 Nr. 2*
@@ -32,7 +32,7 @@ Einrichtung und Audioberechnung laufen im Hintergrund; die Seite zeigt den Forts
 
 Ein Rechtsklick auf den Baum bietet **Neue Kategorie…**, **Kategorie umbenennen…** und **Kategorie entfernen** (nur leere). Bei einem Stück vergibt **Stück umbenennen…** einen neuen Titel; Ordner und Dateien (`.ly`, `.pdf`, `.wav`, `.mid`) erhalten den passenden Namen. **Stück entfernen…** fragt nach und verschiebt den Ordner danach in den Papierkorb, aus dem er wiederhergestellt werden kann. **Im Ordner anzeigen** öffnet den Stück- oder Kategorieordner im Dateimanager. Ziehe Stück oder Kategorie auf eine andere Kategorie oder in den leeren Bereich für die oberste Ebene. Jede Änderung wirkt sofort auf die Ordner auf der Platte, sodass Ordner und Seite übereinstimmen. Umgekehrt erscheinen von Hand erstellte, umbenannte, verschobene oder gelöschte Ordner sowie Änderungen an `metadata.json` nach einem Moment in der Seite. Bibliotheken älterer Versionen mit Stücken direkt in Epochenordnern werden beim nächsten Öffnen nach Epoche und Autor geordnet; anderswo abgelegte Stücke bleiben.
 
-**Dieses Stück öffnen** öffnet eine **neue, ungespeicherte** Partitur auf der Seite „Schreiben“. Ein Doppelklick im Baum öffnet sie sofort ohne Schaltfläche. Die Bibliothek selbst bleibt beim Bearbeiten dieser Kopie unverändert. Speichere Änderungen mit **Strg+S**.
+**Dieses Stück öffnen** öffnet eine **neue, ungespeicherte** Partitur auf der Seite „Schreiben“. Ein Doppelklick im Baum öffnet sie sofort, ohne den Umweg über die Schaltfläche. Die Bibliothek selbst bleibt beim Bearbeiten dieser Kopie unverändert. Speichere Änderungen mit **Strg+S**.
 
 ## Ein Stück hinzufügen
 

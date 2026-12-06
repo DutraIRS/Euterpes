@@ -17,7 +17,7 @@ Die Leiste am unteren Rand enthält:
 |---|---|
 | Wiedergeben, Stopp | Starten, pausieren und stoppen. |
 | Tempo | Die Geschwindigkeit in Prozent des notierten Tempos, 25 bis 400. Die Partitur bleibt unverändert. |
-| Metronom | Startet und stoppt das Metronom. Sein Pfeil öffnet die Seite „Metronom“ und stellt das Vorzählen ein. Ein kleines Pendel schwingt daneben, solange das Metronom tickt. |
+| Metronom | Startet und stoppt das Metronom. Sein Pfeil öffnet die Seite „Metronom“ und stellt den Vorzähler ein. Ein kleines Pendel schwingt daneben, solange das Metronom tickt. |
 | Schleife | Takte wiederholen: die der ausgewählten Noten oder sonst die mit Alt und Ziehen über die Partitur (oder in der Übungsleiste) ausgewählten Takte. Sie werden schattiert. Siehe [Üben](practice.md#loop). |
 | Konstante Geschwindigkeit | Die Noten nach der Zeit verteilen, sodass sich der Cursor in jeder Zeile des Stücks gleich schnell bewegt. Der dichteste Takt des Stücks bestimmt die Geschwindigkeit, sodass sich dichte Musik auf mehr Zeilen verteilt, statt sich zu drängen; nur ein Takt, der für eine Zeile zu lang ist, wird gestaucht. |
 | Mikrofon | Mikrofon geschlossen halten, egal was danach fragt. |

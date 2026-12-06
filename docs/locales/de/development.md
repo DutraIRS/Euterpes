@@ -51,7 +51,7 @@ Eine grüne Testsuite beweist wenig darüber, was ein Mensch sieht: Viele UI-Tes
 - **Lesbare Offscreen-Screenshots** brauchen sowohl `QT_QPA_PLATFORM=offscreen` als auch `QT_QPA_FONTDIR=C:/Windows/Fonts`; ohne das zweite ist jeder Buchstabe ein leeres Kästchen.
 - **Fass nie deine eigenen Einstellungen an:** Setze `EUTERPES_SETTINGS_FILE=<scratch>/settings.ini` und `LOCALAPPDATA=<scratch>/local`, bevor Qt importiert wird. Die Testsuite und `tools/screenshots.py` tun das bereits.
 - **Bediene es wie ein Mensch:** Baue `MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())`, zeige es an und verwende `QTest`-Klicks und -Tasten auf den echten Widgets. Bring die Wiedergabe mit `clock.advance(dt)` und `window._tick()` voran. Lies den Text der Session zurück und was `RecordingSynth` spielen sollte, speichere dann `window.grab()` und sieh es dir an.
-- **Probiere die Ränder aus:** zwei Notensysteme, Akkorde, Pausen, Haltebögen, N-Tolen, die erste und letzte Note, Seiten-, Scroll- und Folgemodus, Zoom, ein anderes Design, ein großes Bibliotheksstück, Rückgängig und Wiederherstellen.
+- **Probiere die Grenzfälle aus:** zwei Notensysteme, Akkorde, Pausen, Haltebögen, N-Tolen, die erste und letzte Note, Seiten-, Scroll- und Folgemodus, Zoom, ein anderes Design, ein großes Bibliotheksstück, Rückgängig und Wiederherstellen.
 
 ## Was auf der Festplatte liegt
 

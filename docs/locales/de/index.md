@@ -18,12 +18,12 @@ Die Oberfläche ist auf Deutsch und in den anderen unterstützten Sprachen verf�
 
 - [Musik schreiben](writing.md): der Text und das Bearbeiten auf dem Notensystem.
 - [Partiturtext](score-text.md): welche Teile von LilyPond Euterpes versteht.
-- [Wiedergabe und Metronom](playback.md): die Partitur hören, Tempo, Vorzählen, deine eigene Soundfont.
+- [Wiedergabe und Metronom](playback.md): die Partitur hören, Tempo, Vorzähler, deine eigene Soundfont.
 - [Eigene Soundfonts](soundfonts.md): eine SF2-Datei für die Musik und den Ton des Stimmgeräts hinzufügen.
 - [Notensatz mit LilyPond](lilypond.md): optional PDF und Vorschau in Druckqualität, wenn LilyPond installiert ist.
 - [Üben](practice.md): deine Stimme spielen, bewertet werden, schwere Takte in Schleife üben, herausfinden, was du als Nächstes üben solltest.
 - [Das Stimmgerät](tuner.md): nach Gehör oder nach der Nadel stimmen.
-- [Die Bibliothek](library.md): deine Stücke beisammen halten.
+- [Die Bibliothek](library.md): deine Stücke beisammenhalten.
 - [Komposition](composition.md): Notensysteme für Instrumente hinzufügen, ihren Tonumfang prüfen und Stimmen extrahieren, im Reiter „Instrumente“.
 - [Import und Export](import-export.md): MusicXML, MIDI, Scans, PDF, Audio.
 - [Ins Notenbild aufnehmen](recording.md): ein Stück einspielen und die Partitur erhalten.

@@ -4,38 +4,38 @@ Euterpes spielt mit einem kleinen integrierten Synthesizer und benötigt sonst n
 
 ## Über das Installationsprogramm
 
-Das Windows-Installationsprogramm bietet auf der Seite „Klang“ eine von drei kostenlosen General-MIDI-Soundfonts oder keine Soundfont an:
+Das Windows-Installationsprogramm bietet auf der Seite „Sound“ eine von drei kostenlosen General-MIDI-Soundfonts oder keine Soundfont an (auf Englisch):
 
 | Auswahl | Soundfont | Größe | Lizenz |
 |---|---|---|---|
-| Keine | integrierter Synthesizer | kein Download | |
-| Leicht | TimGM6mb | etwa 6 MB | GPL 2 |
-| Standard (empfohlen) | GeneralUser GS 2.0.3 | etwa 32 MB | GeneralUser-GS-Lizenz |
-| Beste | MuseScore General | etwa 216 MB | MIT |
+| None | integrierter Synthesizer | kein Download | |
+| Light | TimGM6mb | etwa 6 MB | GPL 2 |
+| Standard (recommended) | GeneralUser GS 2.0.3 | etwa 32 MB | GeneralUser-GS-Lizenz |
+| Best | MuseScore General | etwa 216 MB | MIT |
 
-Die Datei wird während der Installation mit Fortschrittsanzeige von einer Adresse mit festgelegter Version heruntergeladen und mit der SHA-256-Prüfsumme dieser Version geprüft. Eine nicht passende Datei wird abgelehnt. Sie wird im Ordner `Soundfonts` der lokalen Euterpes-Daten gespeichert, für Musik und den Ton des Stimmgeräts (dessen Flügelklang) ausgewählt und unter „Installierte Soundfonts“ in den Optionen aufgelistet. Schlägt der Download fehl oder wird er abgebrochen, wird Euterpes mit dem integrierten Synthesizer installiert.
+Die Datei wird während der Installation mit Fortschrittsanzeige von einer Adresse mit festgelegter Version heruntergeladen und mit der SHA-256-Prüfsumme dieser Version geprüft. Eine nicht passende Datei wird abgelehnt. Sie wird im Ordner `Soundfonts` der lokalen Euterpes-Daten gespeichert, für Musik und den Ton des Stimmgeräts (dessen Flügelklang) ausgewählt und unter *Deine Soundfonts* in den Optionen aufgelistet. Schlägt der Download fehl oder wird er abgebrochen, wird Euterpes mit dem integrierten Synthesizer installiert.
 
 Eine stille Installation lädt ohne ausdrückliche Auswahl nichts herunter: `/SOUNDFONT=light`, `standard` oder `best`.
 
 ## Über die Optionen herunterladen
 
-Öffne die Optionen und wähle „Klang“. Unter *Kostenlose Soundfonts zum Herunterladen* stehen dieselben drei Auswahlen des Installationsprogramms (Leicht, Standard und Beste wie oben), jeweils mit Größe und Lizenz.
+Öffne die Optionen und wähle „Klang“. Unter *Kostenlose Soundfonts zum Herunterladen* stehen dieselben drei Auswahlen des Installationsprogramms (Light, Standard und Best, wie in der Tabelle oben), jeweils mit Größe und Lizenz.
 
 Darunter, unter *Nur zum Spaß*, stehen verspielte, die das Installationsprogramm nicht anbietet:
 
-| Soundfont | Größe | Lizenz | Was er ist |
+| Soundfont | Größe | Lizenz | Was sie ist |
 |---|---|---|---|
 | Chiptune: THV bChipFreak | etwa 1 MB | CC BY 4.0, Jayvee Enaguas | 8-Bit-Stil, jedes General-MIDI-Instrument als Rechteck-, Sägezahn- und Rauschwelle (noch in Arbeit) |
 | Toy keyboard: Hi-Fi Toy Keyboard | etwa 9 MB | CC0 | Spielzeugharfe, Akkordeon, Flöte, Celesta und mehr |
 | Cartoon: LibreAnimals | etwa 1 MB | CC0 | eine Handvoll Klänge aus Cartoon-Spielen: Klavier, Marimba, Unterwasserharfe, Chor |
 
-Sie passen nicht zu jedem Stück (der Cartoon-Soundfont hat vier Instrumente, die anderen lassen einige General-MIDI-Instrumente aus, die dann als Klavier spielen).
+Sie passen nicht zu jedem Stück (die Cartoon-Soundfont hat vier Instrumente, die anderen lassen einige General-MIDI-Instrumente aus, die dann als Klavier spielen).
 
 - **Herunterladen** holt die Datei mit Fortschrittsanzeige und **Abbrechen** von derselben festen Adresse wie das Installationsprogramm und behält sie nur, wenn ihre SHA-256-Prüfsumme stimmt. Sie spielt die Musik sofort (mit dem Flügelklang); danach steht auf der Schaltfläche *In Verwendung*.
 - **Verwenden** wechselt zurück zu einer zuvor heruntergeladenen Soundfont, ohne sie erneut herunterzuladen. Beim Wechsel werden die anderen nicht gelöscht.
 - **Löschen** entfernt sie nach Rückfrage vom Computer. War sie in Verwendung, übernimmt wieder der integrierte Synthesizer.
 
-Heruntergeladene Soundfonts liegen im Ordner `Soundfonts` der lokalen Euterpes-Daten, neben von dir hinzugefügten Kopien, und erscheinen ebenfalls unter „Installierte Soundfonts“. **Soundfonts-Ordner öffnen** zeigt diesen Ordner, damit du die Dateien ansehen oder weitere von Hand hineinlegen kannst.
+Heruntergeladene Soundfonts liegen im Ordner `Soundfonts` der lokalen Euterpes-Daten, neben von dir hinzugefügten Kopien, und erscheinen ebenfalls unter *Deine Soundfonts*. **Soundfonts-Ordner öffnen** zeigt diesen Ordner, damit du die Dateien ansehen oder weitere von Hand hineinlegen kannst.
 
 ## Eine Soundfont hinzufügen
 
@@ -60,4 +60,4 @@ WAV- und MP3-Export, das erste Anhören eines Bibliotheksstücks sowie `render -
 
 ## Datenschutz
 
-Nichts wird versendet. Der Pfad zu deiner Datei wird in den Einstellungen auf diesem Computer gespeichert. Ein Download durch das Installationsprogramm oder die Optionen – nur wenn du ihn auswählst – holt ausschließlich die Datei vom Veröffentlichungsort (GitHub für die leichten und Standardversionen, den MuseScore-Mirror im OSU Open Source Lab für die beste Version).
+Nichts wird versendet. Der Pfad zu deiner Datei wird in den Einstellungen auf diesem Computer gespeichert. Ein Download durch das Installationsprogramm oder die Optionen – nur wenn du ihn auswählst – holt ausschließlich die Datei vom Veröffentlichungsort (GitHub für Light und Standard, den MuseScore-Mirror im OSU Open Source Lab für Best).

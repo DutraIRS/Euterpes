@@ -36,7 +36,7 @@ Die Entscheidungen dahinter stehen in den [Entscheidungsprotokollen](https://git
 | `core/lilypond/` | Lexer, Parser, Interpreter, Writer, Textänderungen, Dokument |
 | `core/bars.py`, `timing.py` | Zeit in Takte schneiden; Tempokarte, Wiedergabereihenfolge |
 | `core/playback.py` | Partitur in zeitlich festgelegte klingende Noten umwandeln |
-| `core/metronome.py`, `transport.py`, `looping.py` | Klicks und Vorzählen; Wiedergabe, Springen, Tempo; Schleife und Temporampe |
+| `core/metronome.py`, `transport.py`, `looping.py` | Klicks und Vorzähler; Wiedergabe, Springen, Tempo; Schleife und Temporampe |
 | `core/engraving/`, `engraved.py` | Das Layout des Live-Notensetzers; das von LilyPond gesetzte Ergebnis |
 | `core/practice/` | Erwartete Noten, Follower, Bewertung, Kalibrierung, Schwächenstatistik, Vorschläge |
 | `core/recording.py` | Live gespielte Noten, in eine Partitur verwandelt |
