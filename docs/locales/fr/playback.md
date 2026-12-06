@@ -46,7 +46,7 @@ Tant que le métronome bat, sur n'importe quelle page, un petit pendule oscille 
 *Options ▸ Son* vous permet d'ajouter un fichier SoundFont 2 (`.sf2`).
 
 1. Choisissez **Ajouter une soundfont…** et sélectionnez le fichier.
-2. Choisissez quel instrument joue **la musique**, et lequel fait entendre **la note de l'accordeur** (ou laissez *Synthétiseur intégré* et *Simple note d'accordage*).
+2. Choisissez quel instrument joue **la musique**, et lequel fait entendre **la note de l'accordeur** (ou laissez *Synthétiseur intégré* et *Note d'accordage simple*).
 3. **Conserver une copie dans le dossier du programme** copie le fichier dans le dossier de données d'Euterpes. Sinon, le fichier reste où il est et il est lu à cet endroit.
 4. **Supprimer** revient au synthétiseur intégré.
 
