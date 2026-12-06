@@ -87,7 +87,7 @@ música](writing.md).
 1. Arraste um retângulo sobre várias notas. (Shift ou Ctrl e clique acrescenta ou remove; **Ctrl+A**
    seleciona todas.)
 2. Pressione **Ctrl+C**, clique numa nota adiante e pressione **Ctrl+V**.
-3. Escolha *Editar ▸ Transpor…*, depois *Por um intervalo*, *Subir*, *Segunda maior*, e aplique
+3. Escolha *Editar ▸ Transpor…*, depois *Por um intervalo*, *Para cima*, *Segunda maior*, e aplique
    em *As notas selecionadas*.
 
 **Você deve ver** a cópia colada depois da nota clicada e as notas selecionadas um tom acima. Cada
