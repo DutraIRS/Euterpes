@@ -1,8 +1,14 @@
-r"""A tremolo between two notes: ``c4 e4`` becomes ``\repeat tremolo 4 { c16 e }``, and back."""
+r"""A tremolo between two notes: ``c4 e4`` becomes ``\repeat tremolo 4 { c16 e }``, and back.
+
+Over a run of notes, each two that follow each other become one: ``c4 e d f`` becomes
+``\repeat tremolo 4 { c16 e } \repeat tremolo 4 { d16 f }``, as string parts write a tremolo
+that moves.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Iterable
+from itertools import pairwise
 
 from euterpes.core.duration import Duration
 from euterpes.core.lilypond.document import Document
@@ -10,37 +16,48 @@ from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import EditError, _duration_end, _event, _settle
 from euterpes.core.lilypond.syntax import NoteSyntax
 from euterpes.core.lilypond.words import duration_text
-from euterpes.core.model import EventKind
+from euterpes.core.model import Event, EventKind
 from euterpes.core.text import N_
 
 _REPEAT = "\\repeat tremolo"
 
+type _Edit = tuple[int, int, str]
+
 
 def span_twin(document: Document, event_ids: Iterable[int]) -> TextEdit:
-    r"""Make two neighbouring notes of one length a tremolo between them, or take it away.
+    r"""Make each two notes of a run a tremolo between them, or take the tremolos away.
 
-    The two notes become ``\repeat tremolo n { a16 b }``: sixteenth notes, or shorter ones for
-    notes shorter than an eighth. Chosen again, they go back to two plain notes.
+    Two notes become ``\repeat tremolo n { a16 b }``: sixteenth notes, or shorter ones for
+    notes shorter than an eighth. A longer run is taken two by two, each two of one length.
+    Chosen again over tremolos only, the notes go back to plain ones.
 
     Raises:
-        EditError: If the notes are not exactly two that follow each other in a voice, of one
-            length, written on their own.
+        EditError: If the notes are not an even number that follow each other in a voice,
+            each two of one length and written on their own.
     """
     ids = list(dict.fromkeys(event_ids))
-    events = [_event(document, event_id) for event_id in ids]
-    if len(events) != 2:
-        raise EditError(N_("A tremolo between notes needs exactly two notes"))
-    (first, first_syntax, first_span), (second, second_syntax, second_span) = sorted(
-        events, key=lambda found: found[0].onset
+    found = sorted((_event(document, event_id) for event_id in ids), key=lambda f: f[0].onset)
+    if len(found) < 2 or len(found) % 2:
+        raise EditError(N_("A tremolo between notes needs two notes, or a run of two by two"))
+    events = [event for event, _syntax, _span in found]
+    voice = next(
+        (v for s in document.score.staves for v in s.voices if events[0] in v.events), None
     )
-    voice = next((v for s in document.score.staves for v in s.voices if first in v.events), None)
-    if voice is None or second not in voice.events:
+    if voice is None or any(event not in voice.events for event in events):
         raise EditError(N_("Both notes must be in one voice"))
-    between = [e for e in voice.events if first.onset < e.onset < second.onset]
-    if between or first.end != second.onset:
+    between = [e for e in voice.events if events[0].onset < e.onset < events[-1].onset]
+    if len(between) != len(events) - 2 or any(a.end != b.onset for a, b in pairwise(events)):
         raise EditError(N_("The two notes must follow each other"))
-    if first.tremolo_pair == 1 and second.tremolo_pair == 2:
-        return _undo(document, first, second)
+    pairs = list(zip(events[::2], events[1::2], strict=True))
+    if all((first.tremolo_pair, second.tremolo_pair) == (1, 2) for first, second in pairs):
+        edits = [_undone(document, first, second) for first, second in pairs]
+    else:
+        edits = [_made(document, first, second) for first, second in pairs]
+    return _settle(document, edits, {event.id for event in events}, edits[0][0])
+
+
+def _made(document: Document, first: Event, second: Event) -> _Edit:
+    """Two plain notes of one length written as a tremolo between them."""
     if any(e.kind is not EventKind.NOTE or e.tuplets or e.tremolo for e in (first, second)):
         raise EditError(N_("A tremolo between notes needs two plain notes of one length"))
     if first.duration != second.duration or first.duration.log2 > 5:
@@ -50,23 +67,19 @@ def span_twin(document: Document, event_ids: Iterable[int]) -> TextEdit:
     while each * value < 2:
         value *= 2
     count = int(each * value)
+    _f, first_syntax, first_span = _event(document, first.id)
+    _s, second_syntax, second_span = _event(document, second.id)
+    text = document.text
     heads = (
-        document.text[first_span.start : _written(first_syntax)],
-        document.text[second_span.start : _written(second_syntax)],
+        text[first_span.start : _written(first_syntax)],
+        text[second_span.start : _written(second_syntax)],
     )
     marks = (
-        document.text[_duration_end(first_syntax) : first_span.end],
-        document.text[_duration_end(second_syntax) : second_span.end],
+        text[_duration_end(first_syntax) : first_span.end],
+        text[_duration_end(second_syntax) : second_span.end],
     )
     spelled = f"{heads[0]}{value}{marks[0]} {heads[1]}{marks[1]}"
-    words = f"{_REPEAT} {count} {{ {spelled} }}"
-    end = second_span.end
-    return _settle(
-        document,
-        [(first_span.start, end, words)],
-        {first.id, second.id},
-        first_span.start,
-    )
+    return first_span.start, second_span.end, f"{_REPEAT} {count} {{ {spelled} }}"
 
 
 def _written(syntax: NoteSyntax) -> int:
@@ -74,9 +87,10 @@ def _written(syntax: NoteSyntax) -> int:
     return syntax.duration_span.start if syntax.duration_span else syntax.duration_at
 
 
-def _undo(document: Document, first, second) -> TextEdit:  # type: ignore[no-untyped-def]
-    """The tremolo's two notes written again as plain notes of the length they last."""
+def _undone(document: Document, first: Event, second: Event) -> _Edit:
+    """A tremolo's two notes written again as plain notes of the length they last."""
     text = document.text
+    assert first.span is not None and second.span is not None
     start = text.rfind(_REPEAT, 0, first.span.start)
     close = text.find("}", second.span.end)
     if start < 0 or close < 0:
@@ -95,4 +109,4 @@ def _undo(document: Document, first, second) -> TextEdit:  # type: ignore[no-unt
         + value
         + text[_duration_end(second_syntax) : second_span.end]
     )
-    return _settle(document, [(start, close + 1, f"{one} {two}")], {first.id, second.id}, start)
+    return start, close + 1, f"{one} {two}"

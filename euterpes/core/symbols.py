@@ -122,7 +122,12 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("tremolo 8", "", N_("Tremolo in eighth notes")),  # tremolo1
             Symbol("tremolo 16", "", N_("Tremolo in sixteenth notes")),  # tremolo2
             Symbol(
-                "twin", "a~b", N_("Tremolo between two notes: click the first, then the second")
+                "twin",
+                "a~b",
+                N_(
+                    "Tremolo between two notes: click the first, then the second, or the last"
+                    " of a run to take it two by two"
+                ),
             ),
             Symbol("tremolo 32", "", N_("Tremolo in thirty-second notes")),  # tremolo3
             Symbol("mark caesura", "", N_("Caesura: stop for a moment")),  # caesura

@@ -247,7 +247,11 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     pieces it finds 23 of the 31 hairpins, where it found none (the other 8 the Scriabin
     prints as *cresc.*, words), and nothing that is not one; the words found went from 15 to
     19 of 27.
-- [ ] **A tremolo over a run of notes,** as against two.
+- [x] **A tremolo over a run of notes,** as against two. The *a~b* tool, clicked on the first
+  note of a run and then on its last, takes the run two by two, a tremolo for each two (each
+  two of one length), as string parts write a tremolo that moves; chosen again over the same
+  tremolos, it takes them all away. One tremolo over three or more notes in turn was not made:
+  LilyPond itself draws such a `\repeat tremolo` wrongly.
 - [ ] **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
 - [ ] **A rhythm mini-game,** perhaps a new tab of the Practice page: a few random bars in a
   random time signature, to be played correctly.

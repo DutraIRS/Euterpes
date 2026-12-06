@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A tremolo over a run of notes: the two-note tremolo tool (*a~b*), clicked on the first note
+  of a run and then on its last, makes a tremolo of each two notes in turn, and takes them all
+  away again.
 - An **Accessibility** page in Options. The size of the whole program (100 to 200 %) is put
   on Qt before the application is made and is used from the next start, offered like a new
   language; a scale set with `QT_SCALE_FACTOR` in the environment wins. *Calm motion* is one
