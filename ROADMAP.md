@@ -232,6 +232,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   articulations and 98 % of the 45 dynamics (44), now that the LilyPond reader takes a file's
   own short names as it defines them: the Mazurka's `sf = \sustainOff` was read as a
   sforzando, 23 of what had been 68 dynamics. Those are its 48 pedal marks.
+  - [x] Staccato kept: the importer dropped every staccato with no other beside it, a rule made
+    for Audiveris, which found dots in the ends of slurs and in specks. With homr it threw away
+    most of the real ones, a melody's single dots above all. Now a lone dot is dropped only
+    where a slur begins or ends. Measured on homr's own readings: the training pieces keep 206
+    of their 234 staccatos, not 185, one more of them wrong (7); the Chopin nocturne, held out,
+    146 of 191, not 41, none wrong.
   - [x] Pedal marks, which homr does not read: `euterpes.omr_pedal` picks *Ped.* out of what
     the reader of words read (it reads ``Sed.``, ``Eed.``, ``Seo.``) and the release star from
     the boxes level with it (read as a sign, ``*``, ``崇``), each written at the note under it;

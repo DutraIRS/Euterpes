@@ -184,18 +184,20 @@ def _marks(score):
     return [event.articulations for event in score.events() if event.notes]
 
 
-def test_a_staccato_dot_standing_alone_is_dropped_and_a_run_of_them_stays():
-    scanned = parse(r"{ c'4-. d' e'-. f'-. g'-. a' b'-. c'' }").score
+def test_a_lone_dot_at_a_slur_end_is_dropped_and_other_staccatos_stay():
+    scanned = parse(r"{ c'4( d' e'-.) f' g'-. a' b'-.( c''-.) d''( e''-.) }").score
     tidied = tidy(scanned, [])
     assert _marks(tidied) == [
         (),
         (),
-        ("staccato",),
-        ("staccato",),
+        (),  # alone, where the slur ends: the slur's end read as a dot
+        (),
+        ("staccato",),  # alone, but no slur: a staccato
+        (),
+        ("staccato",),  # two together under a slur: staccatos
         ("staccato",),
         (),
-        (),
-        (),
+        (),  # alone at the end of a slur
     ]
 
 

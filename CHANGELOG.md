@@ -148,6 +148,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A scanned page keeps its staccatos: a dot standing alone was dropped as a speck, which lost
+  most of a melody's staccatos (the Chopin nocturne kept 41 of 191, now 146). Only a lone dot
+  where a slur begins or ends, which is the slur's end, is dropped now.
 - The paper's tooltip in Options and the Writing guide say *score*, not "partiture", which is
   no English word; the Tuner guide's flute goes sharp as it warms, in every language, not flat.
 - After recording, German names the rounding with its capital ("auf Sechzehntelnoten (1/16)

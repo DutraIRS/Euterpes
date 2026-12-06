@@ -100,9 +100,17 @@ def test_seeding_again_does_not_duplicate_a_piece_already_there(tmp_path, monkey
     assert len(library.list_pieces()) == 1
 
 
-def test_seikilos_is_seeded_under_antiquity_with_its_picture(tmp_path):
+def _only_seikilos(monkeypatch):
+    """Seed the bundled Seikilos epitaph alone: every bundled piece's audio takes minutes."""
+    entries = [e for e in library_seed._manifest_entries() if e["slug"] == "seikilos-epitaph"]
+    assert entries, "the Seikilos epitaph is in the bundled manifest"
+    monkeypatch.setattr(library_seed, "_manifest_entries", lambda: entries)
+
+
+def test_seikilos_is_seeded_under_antiquity_with_its_picture(tmp_path, monkeypatch):
     from euterpes.services.library import Library
 
+    _only_seikilos(monkeypatch)
     library = Library(tmp_path)
     library_seed.seed_default_library(library)
     folder = library.find("seikilos-epitaph")
@@ -113,7 +121,7 @@ def test_seikilos_is_seeded_under_antiquity_with_its_picture(tmp_path):
     assert (folder / "seikilos-epitaph.ly").is_file()
 
 
-def test_a_piece_opened_from_the_library_finds_its_picture_there(qt, tmp_path):
+def test_a_piece_opened_from_the_library_finds_its_picture_there(qt, tmp_path, monkeypatch):
     from euterpes.services.library import Library
     from euterpes.services.player import Player
     from euterpes.services.session import Session
@@ -123,6 +131,7 @@ def test_a_piece_opened_from_the_library_finds_its_picture_there(qt, tmp_path):
     from tests.builders import minuet
     from tests.fakes import FakeClock, RecordingSynth
 
+    _only_seikilos(monkeypatch)
     library = Library(tmp_path)
     library_seed.seed_default_library(library)
     folder = library.find("seikilos-epitaph")
