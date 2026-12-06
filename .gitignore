@@ -38,6 +38,9 @@ venv/
 # Logs
 *.log
 
+# The demo video's drafts and renders
+/videos/
+
 # The Android app's build output and machine settings
 android/.gradle/
 android/.kotlin/
