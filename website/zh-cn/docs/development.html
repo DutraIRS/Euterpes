@@ -9,8 +9,8 @@ wheel，会在安装时编译），以及用于声音的 PortAudio（Debian 和 
 <code>sudo apt install libasound2-dev libportaudio2</code>）。<code>bash packaging/build-linux.sh</code> 会构建应用
 文件夹、<code>.tar.gz</code> 和 <code>.deb</code>；<code>packaging/make_appimage.sh</code> 会把该文件夹制作成 AppImage。</p>
 <h2 id="运行">运行</h2>
-<pre><code>.venv\Scripts\python -m euterpes            # the app
-.venv\Scripts\python -m euterpes piece.ly   # open a file
+<pre><code>.venv\Scripts\python -m euterpes            # 启动程序
+.venv\Scripts\python -m euterpes piece.ly   # 打开文件
 .venv\Scripts\python -m euterpes --self-test
 .venv\Scripts\python -m euterpes.cli check piece.ly
 </code></pre>

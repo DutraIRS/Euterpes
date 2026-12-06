@@ -4,14 +4,14 @@ Euterpes 自带小型合成器，无需额外安装。若想要更自然的音�
 
 ## 通过安装程序
 
-Windows 安装程序的“声音”页面提供三个免费的 General MIDI SoundFont，也可选择不下载：
+Windows 安装程序的“Sound”页面提供三个免费的 General MIDI SoundFont，也可选择不下载。安装程序只使用英语，因此这里按其显示的原样列出各选项：
 
 | 选项 | SoundFont | 大小 | 许可 |
 |---|---|---|---|
-| 无 | 内置合成器 | 无需下载 | |
-| 轻量 | TimGM6mb | 约 6 MB | GPL 2 |
-| 标准（推荐） | GeneralUser GS 2.0.3 | 约 32 MB | GeneralUser GS licence |
-| 最佳 | MuseScore General | 约 216 MB | MIT |
+| None | 内置合成器 | 无需下载 | |
+| Light | TimGM6mb | 约 6 MB | GPL 2 |
+| Standard (recommended) | GeneralUser GS 2.0.3 | 约 32 MB | GeneralUser GS licence |
+| Best | MuseScore General | 约 216 MB | MIT |
 
 文件在安装时从指向固定版本的地址下载，并通过进度条显示；下载后会核对该版本的 SHA-256 校验和，不匹配则拒绝使用。文件保存在 Euterpes 本地数据的 `Soundfonts` 文件夹中，自动用于音乐和调音器参考音（其中的三角钢琴），并显示在“选项”的“你的音色库”中。如果下载失败或取消，Euterpes 仍使用内置合成器完成安装。
 
@@ -19,9 +19,7 @@ Windows 安装程序的“声音”页面提供三个免费的 General MIDI Soun
 
 ## 从选项下载
 
-打开“选项”，进入“声音”。*可下载的免费音色库*下列出与安装程序相同的轻量、标准和最佳三项，均注明大小和许可。
-
-其下的*纯属娱乐*中是安装程序不提供的趣味 SoundFont：
+打开“选项”，进入“声音”。*可下载的免费音色库*下列出与安装程序相同的 Light、Standard 和 Best 三项，均注明大小和许可。其下的*纯属娱乐*中是安装程序不提供的趣味 SoundFont：
 
 | SoundFont | 大小 | 许可 | 简介 |
 |---|---|---|---|
@@ -60,4 +58,4 @@ WAV 和 MP3 导出、曲库首次生成乐曲音频以及命令行的 `render --
 
 ## 隐私
 
-不会向任何地方发送数据。文件路径仅保存在本机的首选项中。只有在你主动选择时，安装程序或“选项”的下载才会从发布地址获取文件（轻量与标准版来自 GitHub，最佳版来自俄勒冈州立大学开源实验室的 MuseScore 镜像）。
+不会向任何地方发送数据。文件路径仅保存在本机的首选项中。只有在你主动选择时，安装程序或“选项”的下载才会从发布地址获取文件（Light 与 Standard 来自 GitHub，Best 来自俄勒冈州立大学开源实验室的 MuseScore 镜像）。

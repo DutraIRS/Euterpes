@@ -9,7 +9,7 @@
 | 启动约 4 秒后（可关闭） | `https://dutrairs.github.io/Euterpes/version.json` | 一次 HTTPS 文件请求，带 `User-Agent: Euterpes/<version>` 头；不含乐谱、设置或标识符，失败静默忽略。 |
 | 点击网页链接、**捐赠**、*帮助 ▸ 文档*或更新提示中的**下载** | 浏览器打开页面 | Euterpes 不发送任何内容。 |
 | 在错误窗口选择**在 GitHub 上报告…** | 浏览器打开带标题的空白新议题表单 | 你自行粘贴报告并提交前不会发送任何内容。 |
-| 安装时在“声音”页选择了 SoundFont | GitHub，最佳版则为 OSU Open Source Lab 的 MuseScore 镜像 | 仅通过 HTTPS 下载该文件，不发送任何关于你或电脑的信息。 |
+| 安装时在 Sound 页选择了 SoundFont | GitHub；Best 则为 OSU Open Source Lab 的 MuseScore 镜像 | 仅通过 HTTPS 下载该文件，不发送任何关于你或电脑的信息。 |
 | 在*选项 ▸ 声音*的免费 SoundFont 旁按**下载** | 与安装程序相同的地址 | 一次带 `User-Agent: Euterpes/<version>` 头的 HTTPS 下载；仅在 SHA-256 校验正确后保留，不发送关于你或电脑的信息。 |
 
 取消*帮助 ▸ 启动时检查更新*（或“选项”中同名选项）可停止更新检查，此后 Euterpes 不会主动发起网络请求。

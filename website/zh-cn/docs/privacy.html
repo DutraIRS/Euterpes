@@ -26,8 +26,8 @@
 <td>你自行粘贴报告并提交前不会发送任何内容。</td>
 </tr>
 <tr>
-<td>安装时在“声音”页选择了 SoundFont</td>
-<td>GitHub，最佳版则为 OSU Open Source Lab 的 MuseScore 镜像</td>
+<td>安装时在 Sound 页选择了 SoundFont</td>
+<td>GitHub；Best 则为 OSU Open Source Lab 的 MuseScore 镜像</td>
 <td>仅通过 HTTPS 下载该文件，不发送任何关于你或电脑的信息。</td>
 </tr>
 <tr>
@@ -85,5 +85,5 @@
 <h2 id="乐谱文件安全">乐谱文件安全</h2>
 <p><code>.ly</code> 文件可以包含 Scheme 代码。Euterpes 自己的读取器绝不会运行它。LilyPond 排版时会以你拥有的电脑权限运行代码（LilyPond 自 2.23.12 版后不再提供安全模式），因此 Euterpes 会在排版包含 <code>\include</code> 或 Scheme 的乐谱前询问，并在有时限的临时文件夹中运行 LilyPond。参见 <a href="lilypond.html#安全">LilyPond 排版</a>。</p>
 <h2 id="删除全部数据">删除全部数据</h2>
-<p>卸载程序会询问<strong>同时删除 Euterpes 曲库及全部 Euterpes 数据？</strong> 选择默认的<em>否</em>只移除程序；选择<em>是</em>还会删除曲库文件夹、设置、日志和本地数据。静默卸载（<code>/VERYSILENT</code>）默认保留数据，除非添加 <code>/DELETEDATA</code>。手动删除时，请移除曲库文件夹、<code>%LOCALAPPDATA%\Euterpes</code> 和上述注册表项。</p>
+<p>移除程序后，卸载程序会显示一个未勾选的复选框 <strong>Delete the library, the settings, the logs and the caches</strong>（卸载程序只有英文）。保持不勾选并按 <em>OK</em> 只移除程序；先勾选再按，还会删除曲库文件夹、设置、日志和本地数据。静默卸载（<code>/VERYSILENT</code>）默认保留数据，除非添加 <code>/DELETEDATA</code>。手动删除时，请移除曲库文件夹、<code>%LOCALAPPDATA%\Euterpes</code> 和上述注册表项。</p>
 <p class="doc-footer">发现错误？<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/zh_CN/privacy.md">在 GitHub 上编辑此页</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · 公有领域（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">问题反馈</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">捐赠</a></li></ul></div><ul class="nav lang-row" aria-label="语言"><li><a href="../../docs/privacy.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/privacy.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/privacy.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/privacy.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/privacy.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/privacy.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/privacy.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/privacy.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/privacy.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/privacy.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="privacy.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

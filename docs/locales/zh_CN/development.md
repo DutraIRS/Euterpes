@@ -17,8 +17,8 @@ wheel，会在安装时编译），以及用于声音的 PortAudio（Debian 和 
 ## 运行
 
 ```
-.venv\Scripts\python -m euterpes            # the app
-.venv\Scripts\python -m euterpes piece.ly   # open a file
+.venv\Scripts\python -m euterpes            # 启动程序
+.venv\Scripts\python -m euterpes piece.ly   # 打开文件
 .venv\Scripts\python -m euterpes --self-test
 .venv\Scripts\python -m euterpes.cli check piece.ly
 ```
