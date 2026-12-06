@@ -23,7 +23,7 @@
 <li>картинку над именем композитора: <code>composer = \markup \center-column { \image #Y #16 &quot;picture.png&quot; &quot;Name&quot; }</code> в <code>\header</code>, PNG рядом с партитурой (16 — её высота в
 промежутках нотного стана), картинка и имя выровнены друг по другу у правого поля; или
 над заголовком, как <code>dedication</code>; LilyPond 2.24 и новее тоже её печатает,</li>
-<li>слова под музыкой: каждый <code>\markup</code> верхнего уровня после неё — это абзац, с отступом
+<li>слова под музыкой: каждый <code>\markup</code> верхнего уровня после неё — это абзац, с интервалом
 между абзацами: <code>\justify-string</code> заполняет ширину (Euterpes ещё и делает отступ первой
 строки; LilyPond — нет), <code>\wordwrap-string</code> выравнивает по левому краю, <code>\fill-line</code> центрирует одну строку,
 <code>\center-column { ... }</code> центрирует несколько строк, держа их вместе, каждую в своём <code>\italic</code>

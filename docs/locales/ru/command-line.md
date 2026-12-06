@@ -6,16 +6,16 @@
 аудио библиотеки.
 
 ```
-euterpes-cli check piece.ly                      # problems; exit code 1 if there are any
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, a scan or a recording
-euterpes-cli convert take.mp3 -o take.musicxml   # any format to any other, through LilyPond
+euterpes-cli check piece.ly                      # проблемы; код выхода 1, если они есть
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, скан или запись
+euterpes-cli convert take.mp3 -o take.musicxml   # любой формат в любой другой, через LilyPond
 euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
-euterpes-cli render piece.ly -o piece.mp3        # the sound (.wav or .mp3); add --soundfont your.sf2 for your own
-euterpes-cli --json check *.ly                   # answers in JSON, for scripts
-euterpes-cli info piece.ly                       # titles, metre, key, tempo, length, each staff
-euterpes-cli transpose piece.ly --to Bb -o b.ly  # to a key, or --interval "up M3"
-euterpes-cli part piece.ly --staff cello -o c.ly # one staff as its own score; no --staff lists them
-euterpes-cli library list                        # the library, under its folders
+euterpes-cli render piece.ly -o piece.mp3        # звук (.wav или .mp3); --soundfont your.sf2 — со своим саундфонтом
+euterpes-cli --json check *.ly                   # ответы в JSON, для скриптов
+euterpes-cli info piece.ly                       # заголовки, размер, тональность, темп, длительность, каждый стан
+euterpes-cli transpose piece.ly --to Bb -o b.ly  # в тональность или --interval "up M3"
+euterpes-cli part piece.ly --staff cello -o c.ly # один стан как отдельная партитура; без --staff — список станов
+euterpes-cli library list                        # библиотека по её папкам
 euterpes-cli library add song.musicxml --folder romantic/chopin
 ```
 
