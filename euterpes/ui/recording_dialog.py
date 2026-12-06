@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 
 from euterpes.core.model import TimeSignature
 from euterpes.core.recording import GRIDS
-from euterpes.i18n import N_, _
+from euterpes.i18n import N_, _, language
 from euterpes.ui.keyboard import PianoKeyboard
 from euterpes.ui.practice_panel import KEYBOARD, MICROPHONE, MIDI_PREFIX
 
@@ -151,8 +151,12 @@ class RecordingDialog(QDialog):
 
     @staticmethod
     def grid_name(grid: Fraction) -> str:
-        """The name of a grid in the user's language, lower case: ``semiquavers (1/16)``."""
-        return _(_GRID_NAMES[grid]).lower()
+        """The name of a grid in the user's language, for inside a sentence: ``semiquavers (1/16)``.
+
+        Its first letter is made small, except in German, where a noun keeps its capital.
+        """
+        name = _(_GRID_NAMES[grid])
+        return name if language() == "de" else name[:1].lower() + name[1:]
 
     def set_running(self, running: bool) -> None:
         """Switch between choosing and recording."""

@@ -132,6 +132,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- After recording, German names the rounding with its capital ("auf Sechzehntelnoten (1/16)
+  gerundet"); every language's name had been lowercased whole.
 - A LilyPond file's own short names for marks are read as it defines them: with `sn =
   \sustainOn` and `sf = \sustainOff`, as Mutopia's Chopin Mazurka writes, `\sf` lets the pedal
   go. It was read as a sforzando, and the pedal was lost.

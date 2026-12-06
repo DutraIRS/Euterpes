@@ -1,12 +1,16 @@
 """The recording window and its controller, with a fake clock and fake inputs."""
 
+from fractions import Fraction
+
 import pytest
 
+from euterpes import i18n
 from euterpes.core.practice import HeardNote
 from euterpes.services.player import Player
 from euterpes.services.recorder import Recorder
 from euterpes.ui.practice_panel import MICROPHONE, MIDI_PREFIX
 from euterpes.ui.recording_controller import RecordingController
+from euterpes.ui.recording_dialog import RecordingDialog
 from tests.fakes import FakeClock, RecordingSynth
 
 
@@ -135,3 +139,14 @@ def test_closing_the_window_throws_the_recording_away(setup):
     controller.dialog.reject()
     assert not controller.running and midi.closed == 1
     assert scores == []
+
+
+@pytest.mark.parametrize(
+    ("code", "name"), [("en", "semiquavers (1/16)"), ("de", "Sechzehntelnoten (1/16)")]
+)
+def test_the_rounding_is_named_inside_a_sentence_as_the_language_writes_it(code, name):
+    try:
+        i18n.load(code)
+        assert RecordingDialog.grid_name(Fraction(1, 16)) == name
+    finally:
+        i18n.load("en")
