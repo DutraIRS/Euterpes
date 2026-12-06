@@ -143,7 +143,9 @@ def point_homr_at(models: Path) -> None:
 
 def _page_header(reader: Callable[..., Any], image: Any, staff_top: int) -> Header:
     """What the first page says above its first staff."""
-    found = reader(image[:staff_top])
+    # Said each time: the reader keeps the last call's choices, and a box read alone turns off
+    # finding, which a second reading in the same process (the phone's) would inherit.
+    found = reader(image[:staff_top], use_det=True, use_cls=True, use_rec=True)
     if not found or found.txts is None:
         return Header()
     lines = [

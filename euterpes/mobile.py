@@ -203,6 +203,9 @@ from euterpes.mobile_library import (
     save_score as save_score,
 )
 from euterpes.mobile_library import (
+    scan_picture as scan_picture,
+)
+from euterpes.mobile_library import (
     seed_library as seed_library,
 )
 from euterpes.mobile_practice import (

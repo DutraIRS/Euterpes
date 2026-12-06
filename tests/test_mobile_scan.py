@@ -1,0 +1,84 @@
+"""The phone reads a picture's music with homr in its own process, as the desktop's worker does."""
+
+import json
+
+import pytest
+
+from euterpes import mobile, mobile_scan, omr_worker
+from euterpes.core.exporters.musicxml import write_musicxml
+from euterpes.core.lilypond import parse
+from tests.builders import minuet
+
+
+@pytest.fixture
+def models(tmp_path):
+    folder = tmp_path / "homr"
+    folder.mkdir()
+    for name in ("segnet_1.onnx", "encoder_1.onnx", "decoder_1.onnx"):
+        (folder / name).write_bytes(b"model")
+    return folder
+
+
+@pytest.fixture
+def homr_reads(monkeypatch):
+    """homr, faked: it reads the minuet from any picture, wrapping a function as the worker does."""
+    from homr import main as homr
+
+    pictures = []
+
+    def read(given, output, progress):
+        pictures.extend(given)
+        homr.parse_staffs = lambda *args, **kwargs: None  # the worker wraps it each time
+        output.write_text(write_musicxml(parse(minuet()).score), encoding="utf-8")
+        return True
+
+    monkeypatch.setattr(omr_worker, "read", read)
+    monkeypatch.setattr(omr_worker, "point_homr_at", lambda folder: None)
+    monkeypatch.setattr(mobile_scan, "_pointed", [])
+    return pictures
+
+
+def test_a_photographed_page_is_read_as_an_import_is(tmp_path, models, homr_reads):
+    from homr import main as homr
+
+    before = homr.parse_staffs
+    photo = tmp_path / "photo.jpg"
+    photo.write_bytes(b"picture")
+
+    read = json.loads(mobile.scan_picture(str(photo), str(models)))
+
+    assert read["error"] == ""
+    assert any(event.notes for event in parse(read["text"]).score.events()), "the notes came back"
+    assert read["pieces"][0]["text"] == read["text"]
+    assert homr_reads[0].endswith("page.jpg"), "a copy is read: homr writes beside it"
+    assert homr.parse_staffs is before, "what the worker wraps is put back for the next page"
+
+
+def test_only_a_picture_is_read(tmp_path, models, homr_reads):
+    page = tmp_path / "page.pdf"
+    page.write_bytes(b"%PDF")
+    assert "PNG and JPEG" in json.loads(mobile.scan_picture(str(page), str(models)))["error"]
+    assert homr_reads == []
+
+
+def test_without_the_models_it_says_so(tmp_path, homr_reads):
+    photo = tmp_path / "photo.png"
+    photo.write_bytes(b"picture")
+    error = json.loads(mobile.scan_picture(str(photo), str(tmp_path / "none")))["error"]
+    assert "models" in error
+    assert homr_reads == []
+
+
+def test_a_picture_with_no_music_says_so(tmp_path, models, monkeypatch):
+    monkeypatch.setattr(omr_worker, "point_homr_at", lambda folder: None)
+    monkeypatch.setattr(mobile_scan, "_pointed", [])
+
+    def finds_nothing(given, output, progress):
+        progress.write("failed page.png: No noteheads found\n")
+        return False
+
+    monkeypatch.setattr(omr_worker, "read", finds_nothing)
+    photo = tmp_path / "photo.png"
+    photo.write_bytes(b"picture")
+    error = json.loads(mobile.scan_picture(str(photo), str(models)))["error"]
+    assert "No noteheads" in error

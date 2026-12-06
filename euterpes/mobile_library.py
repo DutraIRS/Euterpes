@@ -277,6 +277,29 @@ def read_import(path: str) -> str:
     return json.dumps({"error": "", **pieces[0], "pieces": pieces})
 
 
+def scan_picture(path: str, models: str) -> str:
+    """Read the music of a photographed or scanned page, with homr's models in ``models``.
+
+    Returns the same JSON as :func:`read_import`: the ``text`` read and a first guess at its
+    ``title`` and ``composer``, or an ``error``. It takes a while (tens of seconds on a phone):
+    call it away from the screen's thread.
+    """
+    from euterpes.mobile_scan import PICTURES, PhoneHomr
+
+    file = Path(path)
+    if file.suffix.lower() not in PICTURES:
+        return json.dumps({"error": "Android reads the music of PNG and JPEG pictures."})
+    engine = PhoneHomr(Path(models))
+    if not engine.available():
+        return json.dumps({"error": "The models that read music are missing."})
+    try:
+        texts = Importer(engine=engine).read(file).texts
+    except (ImportFailedError, OSError) as error:
+        return json.dumps({"error": str(error)})
+    pieces = [_piece_read(text, file.stem) for text in texts]
+    return json.dumps({"error": "", **pieces[0], "pieces": pieces})
+
+
 def _piece_read(text: str, name: str) -> dict[str, str]:
     """A piece read from a file: its text, and a first guess at its title and composer."""
     score = parse(text).score

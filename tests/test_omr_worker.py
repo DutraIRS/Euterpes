@@ -176,7 +176,7 @@ def _reads(*lines):
     """
 
     def reader(image, **options):
-        if options:
+        if not all(options.values()):  # the header alone is found and read in one call
             return None
         boxes = [
             numpy.array([[x, y], [x + 12 * len(text), y], [x + 12 * len(text), y + h], [x, y + h]])
@@ -257,6 +257,18 @@ def test_only_the_boxes_wide_enough_for_words_are_read():
     assert read == [(34, 104, 3)], "the words with a margin; not a digit, not a sliver off the page"
 
 
+def test_the_header_is_found_and_read_whatever_the_reader_was_last_asked():
+    """The reader keeps its last call's choices: the phone reads page after page in one process."""
+    asked = []
+
+    def reader(image, **choices):
+        asked.append(choices)
+        return types.SimpleNamespace(boxes=[], txts=None, scores=None)
+
+    omr_worker._page_header(reader, numpy.zeros((100, 200, 3), "uint8"), 50)
+    assert asked == [{"use_det": True, "use_cls": True, "use_rec": True}]
+
+
 def test_a_narrow_box_level_with_a_pedal_sign_is_read_for_its_star():
     def box(left, top, right, bottom):
         return numpy.array([[left, top], [right, top], [right, bottom], [left, bottom]])
@@ -287,7 +299,7 @@ def test_words_that_cannot_be_written_leave_the_notes_as_homr_wrote_them(
 
 
 def test_a_reader_that_fails_costs_the_page_its_words_and_nothing_else(homr, tmp_path, monkeypatch):
-    def reader(image):
+    def reader(image, **options):
         raise RuntimeError("model refused")
 
     monkeypatch.setattr(omr_worker, "_words", reader)
