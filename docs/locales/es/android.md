@@ -43,6 +43,12 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   escribir. En un teléfono, las barras se ocultan mientras el cuadro está abierto.
 - **Elegir notas:** sin ninguna herramienta armada, un toque elige una nota. Pulsa y suelta para
   añadir una nota a la selección; mantén pulsado y arrastra para trazar un rectángulo (con una
+- **Texto, emoji y tempo, como los pide el escritorio:** *Texto* pide las palabras sobre una
+  nota, con un ☺ junto al cuadro que abre la cuadrícula de símbolos y emoji del escritorio
+  (signos musicales, flechas, matemáticas, puntuación, letras con acento, emoji): un toque
+  escribe uno donde está el cursor. El ☺ de la paleta abre la cuadrícula en los emoji, y el que
+  se toca va sobre la nota. *Tempo* pide una palabra, elegida de Grave a Presto o escrita, y las
+  negras por minuto, ambas opcionales; elegir una palabra propone su velocidad habitual.
   herramienta armada, el rectángulo aplica la herramienta a cada nota interior). Solo Cortar,
   Copiar, Pegar, Borrar y Duplicar actúan sobre lo elegido, como los comandos de selección del
   escritorio: nunca se arman. La sección *Selección* de la pestaña Escribir, como las teclas del

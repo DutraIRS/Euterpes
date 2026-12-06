@@ -336,7 +336,16 @@
     <string name="text_title">音符の上のテキスト</string>
     <string name="text_prompt">テキストか絵文字を入力します。空のままで消去:</string>
     <string name="tempo_title">テンポ</string>
-    <string name="tempo_prompt">単語、数字、またはその両方。たとえば Allegro 120:</string>
+    <string name="tempo_word">単語</string>
+    <string name="tempo_word_hint">Allegro などの単語、または空欄</string>
+    <string name="tempo_per_minute">1 分あたりの四分音符の数</string>
+    <string name="symbols_and_emoji">記号と絵文字</string>
+    <string name="symbols_music">音楽</string>
+    <string name="symbols_arrows">矢印</string>
+    <string name="symbols_maths">数学</string>
+    <string name="symbols_text">テキスト</string>
+    <string name="symbols_letters">文字</string>
+    <string name="symbols_emoji">絵文字</string>
     <string name="metre_title">拍子</string>
     <string name="metre_prompt">2 つの数字。たとえば 3/4 や 3+2/8:</string>
     <string name="metre_wrong">3/4 や 3+2/8 のような拍子を書いてください。</string>

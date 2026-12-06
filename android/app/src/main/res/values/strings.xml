@@ -337,7 +337,17 @@
     <string name="text_title">Text above the note</string>
     <string name="text_prompt">Write text, an emoji, or leave it empty to clear:</string>
     <string name="tempo_title">Tempo</string>
-    <string name="tempo_prompt">A word, a number or both, such as Allegro 120:</string>
+    <string name="tempo_word">Word</string>
+    <string name="tempo_word_hint">A word, such as Allegro, or none</string>
+    <string name="tempo_per_minute">Crotchets a minute</string>
+    <!-- The grid of symbols and emoji beside a line of text, and its tabs, as the desktop's -->
+    <string name="symbols_and_emoji">Symbols and emoji</string>
+    <string name="symbols_music">Music</string>
+    <string name="symbols_arrows">Arrows</string>
+    <string name="symbols_maths">Maths</string>
+    <string name="symbols_text">Text</string>
+    <string name="symbols_letters">Letters</string>
+    <string name="symbols_emoji">Emoji</string>
     <string name="metre_title">Metre</string>
     <string name="metre_prompt">Two numbers, such as 3/4 or 3+2/8:</string>
     <string name="metre_wrong">Write a metre such as 3/4 or 3+2/8.</string>

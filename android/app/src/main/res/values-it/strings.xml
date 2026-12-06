@@ -323,7 +323,16 @@
     <string name="text_title">Testo sopra la nota</string>
     <string name="text_prompt">Scrivi un testo, un\'emoji, o lascialo vuoto per cancellare:</string>
     <string name="tempo_title">Tempo</string>
-    <string name="tempo_prompt">Una parola, un numero o entrambi, come Allegro 120:</string>
+    <string name="tempo_word">Parola</string>
+    <string name="tempo_word_hint">Una parola, come Allegro, oppure nessuna</string>
+    <string name="tempo_per_minute">Semiminime al minuto</string>
+    <string name="symbols_and_emoji">Simboli ed emoji</string>
+    <string name="symbols_music">Musica</string>
+    <string name="symbols_arrows">Frecce</string>
+    <string name="symbols_maths">Matematica</string>
+    <string name="symbols_text">Testo</string>
+    <string name="symbols_letters">Lettere</string>
+    <string name="symbols_emoji">Emoji</string>
     <string name="metre_title">Metro</string>
     <string name="metre_prompt">Due numeri, come 3/4 o 3+2/8:</string>
     <string name="metre_wrong">Scrivi un metro come 3/4 o 3+2/8.</string>

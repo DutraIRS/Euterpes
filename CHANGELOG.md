@@ -65,6 +65,11 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: on a tablet, the text is made wider or narrower by dragging its slide tab sideways,
   as the desktop's divide, and keeps its width the next time. The score keeps at least a third
   of the screen.
+- Android: the desktop's symbols and emoji, and its Tempo window. *Text* has a ☺ beside its
+  box that opens the grid of music signs, arrows, maths, punctuation, accented letters and
+  emoji; the palette's ☺ opens it at the emoji and puts the one tapped above the note. *Tempo*
+  asks for a word, chosen from Grave to Presto or written, and the crotchets a minute, each
+  optional, a word offering its usual speed. Before, both were a bare line to type in.
 
 ### Changed
 

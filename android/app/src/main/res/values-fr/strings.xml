@@ -323,7 +323,16 @@
     <string name="text_title">Texte au-dessus de la note</string>
     <string name="text_prompt">Écrivez du texte, un émoji, ou laissez vide pour effacer :</string>
     <string name="tempo_title">Tempo</string>
-    <string name="tempo_prompt">Un mot, un nombre ou les deux, par exemple Allegro 120 :</string>
+    <string name="tempo_word">Mot</string>
+    <string name="tempo_word_hint">Un mot, comme Allegro, ou aucun</string>
+    <string name="tempo_per_minute">Noires par minute</string>
+    <string name="symbols_and_emoji">Symboles et émojis</string>
+    <string name="symbols_music">Musique</string>
+    <string name="symbols_arrows">Flèches</string>
+    <string name="symbols_maths">Mathématiques</string>
+    <string name="symbols_text">Texte</string>
+    <string name="symbols_letters">Lettres</string>
+    <string name="symbols_emoji">Émoji</string>
     <string name="metre_title">Chiffrage de mesure</string>
     <string name="metre_prompt">Deux nombres, par exemple 3/4 ou 3+2/8 :</string>
     <string name="metre_wrong">Saisissez un chiffrage de mesure tel que 3/4 ou 3+2/8.</string>

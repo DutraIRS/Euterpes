@@ -259,10 +259,13 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     end of the bars), Solo, a tap to start from, the Selection keys, Help, and Open with and
     Share from a file manager. They are built and their core is tested, but no one has used
     them on a screen yet.
-  - [ ] Still to bring over, from the comparison with the desktop: the emoji and tempo
-    pickers, a choice among the pieces of a file with several, the text and the score
-    following each other's cursor, and opening and saving a `.ly` file in place. (The link
-    colour is not needed: Android shows links as buttons.)
+  - [ ] Still to bring over, from the comparison with the desktop: a choice among the pieces
+    of a file with several, the text and the score following each other's cursor, and opening
+    and saving a `.ly` file in place. (The link colour is not needed: Android shows links as
+    buttons.)
+  - [x] The emoji and tempo pickers, as the desktop's: the grid of symbols and emoji beside
+    *Text*'s box and behind the palette's ☺, and the Tempo window's word (chosen or written)
+    and crotchets a minute, a word offering its usual speed.
   - [x] A text pane that can be resized: on a tablet the slide tab, dragged sideways, makes
     the text wider or narrower, the width kept; the score keeps at least a third.
   - [x] The list of problems, as the desktop's: errors and warnings marked in the text panel,

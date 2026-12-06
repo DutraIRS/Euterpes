@@ -323,7 +323,16 @@
     <string name="text_title">Text über der Note</string>
     <string name="text_prompt">Schreibe Text oder ein Emoji oder lasse es leer zum Löschen:</string>
     <string name="tempo_title">Tempo</string>
-    <string name="tempo_prompt">Ein Wort, eine Zahl oder beides, etwa Allegro 120:</string>
+    <string name="tempo_word">Wort</string>
+    <string name="tempo_word_hint">Ein Wort wie Allegro oder keines</string>
+    <string name="tempo_per_minute">Viertel pro Minute</string>
+    <string name="symbols_and_emoji">Symbole und Emoji</string>
+    <string name="symbols_music">Musik</string>
+    <string name="symbols_arrows">Pfeile</string>
+    <string name="symbols_maths">Mathematik</string>
+    <string name="symbols_text">Text</string>
+    <string name="symbols_letters">Buchstaben</string>
+    <string name="symbols_emoji">Emoji</string>
     <string name="metre_title">Taktart</string>
     <string name="metre_prompt">Zwei Zahlen, zum Beispiel 3/4 oder 3+2/8:</string>
     <string name="metre_wrong">Schreibe eine Taktart wie 3/4 oder 3+2/8.</string>

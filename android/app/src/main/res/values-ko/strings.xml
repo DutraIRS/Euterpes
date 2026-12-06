@@ -337,7 +337,16 @@
     <string name="text_title">음표 위 텍스트</string>
     <string name="text_prompt">텍스트나 이모지를 입력하거나, 비워 두어 지우세요:</string>
     <string name="tempo_title">빠르기</string>
-    <string name="tempo_prompt">단어, 숫자 또는 둘 다, 예: Allegro 120:</string>
+    <string name="tempo_word">단어</string>
+    <string name="tempo_word_hint">Allegro 같은 단어, 또는 없음</string>
+    <string name="tempo_per_minute">분당 4분음표 수</string>
+    <string name="symbols_and_emoji">기호 및 이모지</string>
+    <string name="symbols_music">음악</string>
+    <string name="symbols_arrows">화살표</string>
+    <string name="symbols_maths">수학</string>
+    <string name="symbols_text">텍스트</string>
+    <string name="symbols_letters">문자</string>
+    <string name="symbols_emoji">이모지</string>
     <string name="metre_title">박자</string>
     <string name="metre_prompt">3/4 또는 3+2/8 같은 두 숫자:</string>
     <string name="metre_wrong">3/4 또는 3+2/8 같은 박자를 입력하세요.</string>

@@ -323,7 +323,16 @@
     <string name="text_title">Texto sobre la nota</string>
     <string name="text_prompt">Escribe un texto, un emoji, o déjalo vacío para borrar:</string>
     <string name="tempo_title">Tempo</string>
-    <string name="tempo_prompt">Una palabra, un número o ambos, como Allegro 120:</string>
+    <string name="tempo_word">Palabra</string>
+    <string name="tempo_word_hint">Una palabra, como Allegro, o ninguna</string>
+    <string name="tempo_per_minute">Negras por minuto</string>
+    <string name="symbols_and_emoji">Símbolos y emoji</string>
+    <string name="symbols_music">Música</string>
+    <string name="symbols_arrows">Flechas</string>
+    <string name="symbols_maths">Matemáticas</string>
+    <string name="symbols_text">Texto</string>
+    <string name="symbols_letters">Letras</string>
+    <string name="symbols_emoji">Emoji</string>
     <string name="metre_title">Compás</string>
     <string name="metre_prompt">Dos números, como 3/4 o 3+2/8:</string>
     <string name="metre_wrong">Escribe un compás como 3/4 o 3+2/8.</string>

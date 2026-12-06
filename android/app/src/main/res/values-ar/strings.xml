@@ -327,7 +327,16 @@
     <string name="text_title">نص فوق النوتة</string>
     <string name="text_prompt">اكتب نصًا أو وجهًا تعبيريًا، أو اتركه فارغًا للمسح:</string>
     <string name="tempo_title">السرعة</string>
-    <string name="tempo_prompt">كلمة أو رقم أو كلاهما، مثل Allegro 120:</string>
+    <string name="tempo_word">كلمة</string>
+    <string name="tempo_word_hint">كلمة مثل Allegro، أو لا شيء</string>
+    <string name="tempo_per_minute">ربعيات في الدقيقة</string>
+    <string name="symbols_and_emoji">الرموز والوجوه التعبيرية</string>
+    <string name="symbols_music">الموسيقى</string>
+    <string name="symbols_arrows">الأسهم</string>
+    <string name="symbols_maths">الرياضيات</string>
+    <string name="symbols_text">النص</string>
+    <string name="symbols_letters">الأحرف</string>
+    <string name="symbols_emoji">وجه تعبيري</string>
     <string name="metre_title">الميزان</string>
     <string name="metre_prompt">رقمان مثل 3/4 أو 3+2/8:</string>
     <string name="metre_wrong">اكتب ميزانًا مثل 3/4 أو 3+2/8.</string>

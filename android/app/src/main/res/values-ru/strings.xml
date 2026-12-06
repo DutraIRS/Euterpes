@@ -325,7 +325,16 @@
     <string name="text_title">Текст над нотой</string>
     <string name="text_prompt">Введите текст или эмодзи, либо оставьте пустым, чтобы убрать:</string>
     <string name="tempo_title">Темп</string>
-    <string name="tempo_prompt">Слово, число или оба, например Allegro 120:</string>
+    <string name="tempo_word">Слово</string>
+    <string name="tempo_word_hint">Слово, например Allegro, или без него</string>
+    <string name="tempo_per_minute">Четвертей в минуту</string>
+    <string name="symbols_and_emoji">Символы и эмодзи</string>
+    <string name="symbols_music">Музыка</string>
+    <string name="symbols_arrows">Стрелки</string>
+    <string name="symbols_maths">Математика</string>
+    <string name="symbols_text">Текст</string>
+    <string name="symbols_letters">Буквы</string>
+    <string name="symbols_emoji">Эмодзи</string>
     <string name="metre_title">Размер</string>
     <string name="metre_prompt">Два числа, например 3/4 или 3+2/8:</string>
     <string name="metre_wrong">Введите размер, например 3/4 или 3+2/8.</string>

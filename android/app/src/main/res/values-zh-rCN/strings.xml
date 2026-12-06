@@ -323,7 +323,16 @@
     <string name="text_title">音符上方的文字</string>
     <string name="text_prompt">输入文字或表情符号，或留空以清除：</string>
     <string name="tempo_title">速度</string>
-    <string name="tempo_prompt">文字、数字或两者，例如 Allegro 120：</string>
+    <string name="tempo_word">文字</string>
+    <string name="tempo_word_hint">输入一个速度术语（如 Allegro），或留空</string>
+    <string name="tempo_per_minute">四分音符每分钟</string>
+    <string name="symbols_and_emoji">符号和表情符号</string>
+    <string name="symbols_music">音乐符号</string>
+    <string name="symbols_arrows">箭头</string>
+    <string name="symbols_maths">数学符号</string>
+    <string name="symbols_text">文本</string>
+    <string name="symbols_letters">字母</string>
+    <string name="symbols_emoji">表情符号</string>
     <string name="metre_title">拍号</string>
     <string name="metre_prompt">两个数字，例如 3/4 或 3+2/8：</string>
     <string name="metre_wrong">输入拍号，例如 3/4 或 3+2/8。</string>
