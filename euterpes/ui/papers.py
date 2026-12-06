@@ -1,6 +1,6 @@
 """The papers a score may be laid out on: usual sizes by name, or one of the user's own.
 
-One catalogue serves both the partiture's page mode and the PDF export, so what the screen
+One catalogue serves both the score's page mode and the PDF export, so what the screen
 shows is a preview of what the printer would print. Sizes are kept in points, the unit of
 :class:`~PySide6.QtGui.QPageSize`; on screen they become staff spaces at the standard physical
 staff size, adjusted for larger scores by the view.
@@ -70,7 +70,7 @@ PAPERS: tuple[Paper, ...] = (
 """The usual sheets, from the largest to the smallest named one."""
 
 FIT = Paper("fit", N_("Fit the window"), 0.0, 0.0)
-"""No paper of one's own: the partiture's pages follow the window, as before."""
+"""No paper of one's own: the score's pages follow the window, as before."""
 
 
 def by_key(key: str) -> Paper | None:

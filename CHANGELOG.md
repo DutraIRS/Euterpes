@@ -132,6 +132,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The paper's tooltip in Options and the Writing guide say *score*, not "partiture", which is
+  no English word; the Tuner guide's flute goes sharp as it warms, in every language, not flat.
 - After recording, German names the rounding with its capital ("auf Sechzehntelnoten (1/16)
   gerundet"); every language's name had been lowercased whole.
 - A LilyPond file's own short names for marks are read as it defines them: with `sn =

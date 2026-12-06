@@ -38,6 +38,6 @@ Cochez **Définir comme note cible** pour verrouiller la roue : boutons et gliss
 
 ## Pendant l'accordage
 
-**Cette session** trace l'écart en cents depuis le début, à gauche, jusqu'à maintenant, à droite, avec le temps dessous. Une lente dérive (une flûte qui baisse en se réchauffant, par exemple) apparaît ainsi en pente, quelle que soit la durée. Sous le graphique, le bilan indique durée, part du temps juste et direction de la dérive en cents par minute. Il tient compte de toutes les mesures, pas seulement des dernières minutes. Les écarts supérieurs à 50 cents, par exemple lorsqu'une corde reste loin de sa cible, ne sont pas comptés comme accordage.
+**Cette session** trace l'écart en cents depuis le début, à gauche, jusqu'à maintenant, à droite, avec le temps dessous. Une lente dérive (une flûte qui monte en se réchauffant, par exemple) apparaît ainsi en pente, quelle que soit la durée. Sous le graphique, le bilan indique durée, part du temps juste et direction de la dérive en cents par minute. Il tient compte de toutes les mesures, pas seulement des dernières minutes. Les écarts supérieurs à 50 cents, par exemple lorsqu'une corde reste loin de sa cible, ne sont pas comptés comme accordage.
 
 À l'arrêt de l'écoute, le bilan reste sous *Dernière session* jusqu'à la reprise. Rien n'est conservé sur l'accordage, pas même les nombres.

@@ -6446,7 +6446,7 @@
    "euterpes/ui/window_ribbon.py:553"
   ]
  },
- "The paper the partiture's pages and a PDF export are laid out on.": {
+ "The paper the score's pages and a PDF export are laid out on.": {
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:415"
@@ -7973,7 +7973,7 @@
  "{value} is not a note value": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/mark_reader.py:299",
+   "euterpes/core/lilypond/mark_reader.py:303",
    "euterpes/core/lilypond/value_reader.py:86"
   ]
  },
