@@ -19,6 +19,10 @@ from PySide6.QtCore import QSettings
 from euterpes import APP_NAME, ORG_NAME
 
 # Keys -----------------------------------------------------------------------
+CALM_MOTION = (
+    "ui/calmMotion"  # stop the throb, breathing, shake, bursts, bounce and spotlight pulse
+)
+UI_SCALE = "ui/scalePercent"  # the size of the whole program, 100 to 200; QT_SCALE_FACTOR wins
 THEME = "ui/theme"  # system | light | dark | sepia | midnight | black | contrast
 THEME_COLOUR = "ui/colour/"  # + a name from THEME_COLOURS: "#rrggbb", or "" for the theme's own
 THEME_COLOURS = ("accent", "text", "link", "highlight")
@@ -72,6 +76,7 @@ MICROPHONE = "sound/microphone"  # its name; "" means the system's own
 PICTURE_DELAY_MS = "sound/pictureDelayMs"  # cursor and pendulums behind the clock; -1: automatic
 PRACTICE_MODE = "practice/mode"  # wait | tempo
 PRACTICE_INPUT = "practice/input"  # keyboard | microphone | midi:<port name>
+VERDICT_COLOURS = "practice/verdictColours"  # theme | distinct: never red against green
 PRACTICE_HEAR_PART = "practice/hearPart"
 PRACTICE_ECHO = "practice/soundMyNotes"
 PRACTICE_OCTAVE_FREE = "practice/anyOctave"
@@ -118,6 +123,8 @@ EXPORT_COPY = "export/scoreCopy"  # keep a copy of the score inside every export
 EXPORT_WARN = "export/warnLosses"  # say what a format cannot hold before exporting to it
 
 DEFAULTS: dict[str, Any] = {
+    CALM_MOTION: False,
+    UI_SCALE: 100,
     THEME: "system",
     UI_LANGUAGE: "system",
     LAST_FOLDER: "",
@@ -170,6 +177,7 @@ DEFAULTS: dict[str, Any] = {
     PICTURE_DELAY_MS: -1,
     PRACTICE_MODE: "wait",
     PRACTICE_INPUT: "keyboard",
+    VERDICT_COLOURS: "theme",
     PRACTICE_HEAR_PART: False,
     PRACTICE_ECHO: True,
     PRACTICE_OCTAVE_FREE: False,

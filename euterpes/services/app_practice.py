@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import time
 from bisect import bisect_right
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
@@ -102,8 +102,17 @@ def staff_labels(score: Score) -> list[str]:
 class Session:
     """The app's practice: one run at a time, and what is remembered of past ones."""
 
-    def __init__(self, folder: Path, takes: Path, clock: Clock | None = None) -> None:
+    def __init__(
+        self,
+        folder: Path,
+        takes: Path,
+        clock: Clock | None = None,
+        gettext: Callable[[str], str] = lambda text: text,
+        ngettext: Callable[[str, str, int], str] | None = None,
+    ) -> None:
         self._player = Player(clock or _SystemClock(), _Silent())
+        self._gettext, self._ngettext = gettext, ngettext
+        """What puts the suggestions into the interface's language; English without them."""
         self._practice = Practice(self._player)
         self._progress = Progress(folder)
         self.takes = TakeStore(takes)
@@ -132,7 +141,10 @@ class Session:
     def suggestions(self, score: Score) -> list[dict[str, Any]]:
         """Up to three things to practice next, in words, with the bars to loop if any."""
         parts = staff_labels(score)
-        return [_suggestion(item, parts) for item in self._progress.suggestions(score)]
+        return [
+            _suggestion(item, parts, self._gettext, self._ngettext)
+            for item in self._progress.suggestions(score)
+        ]
 
     def forget(self) -> None:
         """Delete the practice history."""
@@ -334,11 +346,16 @@ class Session:
         }
 
 
-def _suggestion(item: Suggestion, parts: Sequence[str]) -> dict[str, Any]:
+def _suggestion(
+    item: Suggestion,
+    parts: Sequence[str],
+    gettext: Callable[[str], str],
+    ngettext: Callable[[str, str, int], str] | None,
+) -> dict[str, Any]:
     staff = item.staff
     part = parts[staff] if staff is not None and 0 <= staff < len(parts) else ""
     return {
-        "text": item.message.format(part=part, **item.arguments),
+        "text": item.words(part, gettext, ngettext),
         "first_bar": item.first_bar,
         "last_bar": item.last_bar,
         "staff": staff,

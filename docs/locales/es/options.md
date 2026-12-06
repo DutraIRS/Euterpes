@@ -14,6 +14,14 @@
 - **Guardar una copia de la partitura dentro de los archivos exportados**, activada al principio: un PDF, una imagen, un MIDI, un MusicXML o un archivo de audio se vuelve a abrir aquí sin perder nada ([Importar y exportar](import-export.md#una-copia-de-la-partitura-en-cada-archivo)). Quien reciba el archivo también recibe la copia.
 - **Avisar de lo que un formato no guarda antes de exportar a él**, activada al principio ([Qué contiene cada formato](import-export.md#qué-contiene-cada-formato)).
 
+## Accesibilidad
+
+- **Tamaño del programa**, del 100 % al 200 % en pasos del 10 %: todo el programa, con sus ventanas y sus textos, dibujado más grande o más pequeño. Se usa desde el próximo inicio, como el idioma, y el programa ofrece reiniciarse cuando eliges uno. Un tamaño fijado con `QT_SCALE_FACTOR` en el entorno tiene prioridad sobre esta elección, así que no pregunta nada mientras haya uno fijado.
+- **Movimiento tranquilo**, un solo interruptor que detiene todo movimiento que el programa hace por su cuenta: la nota del cursor deja de palpitar, el acorde que la música espera en la práctica mantiene su tamaño en lugar de respirar, las notas que aciertas ni se sacuden ni estallan (sin halo, brillo, chispas, estrellas, corazones ni fuegos artificiales), un cursor que rebota queda como un punto o un emoji, y el contorno del foco del tutorial se mantiene quieto en lugar de pulsar. No se toca nada de lo que hace la música misma: el cursor sigue a la música y el péndulo del metrónomo tiene su propio interruptor.
+- **Colores del resultado**: cómo la práctica indica cómo fue una nota, en la partitura y en los recuentos del panel. Los colores propios del tema dicen verde para a tiempo, ámbar para adelantada o atrasada, rojo para incorrecta y morado para omitida. El otro juego, para ojos que no distinguen el rojo del verde, dice **azul** para a tiempo, **amarillo u ocre** para adelantada o atrasada y **naranja** para incorrecta; uno para temas claros y otro para oscuros. Una nota omitida conserva su color en ambos.
+
+Los temas están en la página Apariencia, y los colores de las notas, para leerlas, en la página Vista de la partitura. El control sobre el que actúa el teclado se muestra siempre: botones, casillas, filas de lista y pestañas llevan un anillo cuando tienen el foco, y los campos de texto conservan su subrayado.
+
 ## Vista de la partitura
 
 - **Tema de la partitura**: los colores del papel y la tinta de la partitura, independientes del tema del programa.

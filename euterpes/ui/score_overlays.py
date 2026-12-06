@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPen
 
 from euterpes.core.engraving import Box, CursorPlace, Layout, Primitive
 from euterpes.core.engraving.notation import y_of
-from euterpes.ui import burst_effects, theme
+from euterpes.ui import burst_effects, theme, verdicts
 from euterpes.ui.practice_display import PracticeDisplay
 from euterpes.ui.score_drag import NoteDrag
 from euterpes.ui.score_painter import Colours, ScorePainter
@@ -263,7 +263,7 @@ def paint_bursts(
     painter.setClipRect(pane.sheet if pane.sheet is not None else view)
     painter.translate(pane.dx, pane.dy)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    for event_id, progress, role in bursts:
+    for event_id, progress, verdict in bursts:
         box = layout.boxes.get(event_id)
         if box is None or not pane.top <= (box.top + box.bottom) / 2 <= pane.bottom:
             continue
@@ -271,7 +271,7 @@ def paint_bursts(
         cy = (box.top + box.bottom) / 2 * z
         radius = max((box.right - box.left) / 2, BURST_HEAD) * z
         burst = burst_effects.Burst(
-            QPointF(cx, cy), radius, progress, QColor(palette.q(role)), event_id
+            QPointF(cx, cy), radius, progress, verdicts.verdict_colour(palette, verdict), event_id
         )
         burst_effects.paint(painter, practice.effects, burst)
     painter.restore()

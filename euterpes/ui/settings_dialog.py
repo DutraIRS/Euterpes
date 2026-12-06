@@ -2,7 +2,8 @@
 
 **General**: the language, the note names, the library, starting and updating, exporting.
 **Appearance**: the themes and colours of the program and the score, and the text editor.
-**Score view**: the paper and its spacing, how the score shows, the reading aids.
+**Accessibility**: the size of the whole program, calm motion, the colours of the practice
+verdicts. **Score view**: the paper and its spacing, how the score shows, the reading aids.
 **Practice** and **Sound** follow. :mod:`euterpes.ui.option_pages` lists what is on each, one
 record an option; the dialog builds the pages from it and does what follows from a change.
 What a page of the program keeps for itself as it is used (the window's place, the zoom, the
@@ -109,6 +110,10 @@ class OptionsDialog(QDialog):
     """The cursor's style or emoji was chosen: show it at once."""
     effects_changed = Signal()
     """A practice effect was switched on or off: use it from the next note on."""
+    motion_changed = Signal()
+    """Calm motion was switched on or off: the cursor and the practice view follow."""
+    verdicts_changed = Signal()
+    """The colours of the practice verdicts were chosen: draw them again."""
     font_size_changed = Signal(int)
     library_requested = Signal()
     """Asked to choose where the library lives."""

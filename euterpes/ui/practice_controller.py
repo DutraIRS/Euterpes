@@ -139,12 +139,14 @@ class PracticeController(QObject):
     def refresh_display(self) -> None:
         """Show the practice effects and switches as they are set now, as Options changes them."""
         self._show_display()
+        self._panel.show_summary(self._practice.summary())
 
     def _show_display(self) -> None:
         """Show on the score the parts the panel has switched on, only while practicing."""
         shadow, pulse, bars = self._panel.display() if self._active else (False, False, False)
         display = self._view.practice
         display.shadow, display.pulse, display.bars = shadow, pulse, bars
+        display.calm = settings.get(settings.CALM_MOTION)
         display.effects = set(settings.get(settings.PRACTICE_EFFECTS)) if self._active else set()
         if not self._active:
             display.clear_bursts()

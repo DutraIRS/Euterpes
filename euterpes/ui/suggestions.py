@@ -8,7 +8,7 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from euterpes.core.practice import Suggestion
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 
 SHOWN = 3
 """The most suggestions shown at once."""
@@ -18,7 +18,7 @@ def suggestion_text(suggestion: Suggestion, parts: Sequence[str]) -> str:
     """A suggestion in the interface language, naming its staff from ``parts``."""
     staff = suggestion.staff
     part = parts[staff] if staff is not None and 0 <= staff < len(parts) else ""
-    return _(suggestion.message).format(part=part, **suggestion.arguments)
+    return suggestion.words(part, _, n_)
 
 
 class SuggestionsCard(QFrame):

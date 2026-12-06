@@ -12,6 +12,7 @@ import multiprocessing
 import os
 import sys
 import threading
+from collections.abc import MutableMapping
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -133,6 +134,27 @@ def _theme(app) -> None:  # type: ignore[no-untyped-def]
     field_polish.install(app)
 
 
+def _apply_scale(environ: MutableMapping[str, str] | None = None) -> int | None:
+    """Put the chosen size of the whole program on Qt, before the application is made.
+
+    Returns the percentage applied, or None when nothing was set: at the usual size, or when
+    a scale in the environment wins — Qt reads ``QT_SCALE_FACTOR`` and Euterpes leaves it be.
+
+    Args:
+        environ: The environment to read and write; the process's own by default.
+    """
+    from euterpes import settings
+
+    environ = os.environ if environ is None else environ
+    if environ.get("QT_SCALE_FACTOR"):
+        return None
+    percent = settings.get(settings.UI_SCALE)
+    if percent != 100:
+        environ["QT_SCALE_FACTOR"] = f"{percent / 100:g}"
+        return int(percent)
+    return None
+
+
 def _application():  # type: ignore[no-untyped-def]
     """The Qt application, named and with its icon."""
     from PySide6.QtGui import QIcon
@@ -224,13 +246,18 @@ def main(argv: list[str] | None = None) -> int:
 
     from euterpes import i18n, settings
     from euterpes.services.session import Session
+    from euterpes.ui import scale
     from euterpes.ui.main_window import MainWindow, welcome_text
     from euterpes.ui.score_view import load_music_font
     from euterpes.ui.single_instance import listen, message_from_args, send_to_running
 
+    applied_scale = _apply_scale()
     app = _application()
     if send_to_running(message_from_args(args)):
         return 0  # the running window opens the file and comes forward
+    if applied_scale is not None:
+        os.environ.pop("QT_SCALE_FACTOR", None)  # Qt has read it; the person's own stays put
+        scale.use(applied_scale)
     _theme(app)
     i18n.install(app, settings.get(settings.UI_LANGUAGE))
     output, synth, volume, clock, tone, stems = _sound()

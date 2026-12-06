@@ -184,15 +184,16 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   string beside the code that shows it and the app's own labels, starting with the guide
   paragraphs and the longer app strings, where every error sampled was; then sample until a 95 %
   interval lies within 99–100 % (367 units with none wrong).
-- [ ] **What the translation review left in the English source.** Counted messages built without
-  `n_()` ("Copied {count}", "{count} selected"), so no language can choose its plural; *Key*
-  and *Record* each one msgid for two meanings (key signature and keyboard key; to record and
-  a record); the " ms" suffix added outside the catalogue; Ctrl+Plus written two ways;
-  `android.md` saying the Android app is not translated; `composition.md`'s Instruments group,
-  which the ribbon names otherwise; the ▸ of menu paths pointing the wrong way in Arabic. In the
-  catalogues: Japanese words the hit and throb effects two ways, and Brazilian Portuguese names
-  the clefs two ways.
-- [ ] **An Accessibility page in Options.** What there is today is scattered: the High contrast
+- [x] **What the translation review left in the English source.** Counted messages are built
+  with `n_()` (the notes that fall outside a range, the pieces of a file, the pages saved or
+  previewed, "Copied {count}", "{count} selected", the sharps and flats of a practice
+  suggestion), so every language chooses its plural; the practice panel's *Record* heading is
+  *Recording*; the " ms" unit is in the catalogue; Ctrl+Plus is written one way; `android.md`
+  and `composition.md` say what the app says; the ▸ of menu paths points left in Arabic. In the
+  catalogues, Japanese says hit and throb one way each, and Brazilian Portuguese names the
+  alto and tenor clefs as it does in a sentence. *Key* needed no split: every use on the
+  desktop is the key signature.
+- [x] **An Accessibility page in Options.** What there is today is scattered: the High contrast
   and Black themes, the editor's text size, the cursor's size, the reading colours of the notes,
   a switch for each practice effect, about fifty accessible names. Missing, and wanted on one
   page: the size of the whole program (100 to 200 %, through `QT_SCALE_FACTOR` before the
@@ -226,9 +227,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     its jump back at the end of the bars), Solo, a tap to start from, the Selection keys, Help,
     and Open with and Share from a file manager. They are built and their core is tested, but
     no one has used them on a screen yet.
-  - [ ] The Transpose window's keys (`mobile_editing._key_name`, which mirrors the desktop's
-    old `key_name`) take ♭ and ♯ and the chosen names, with the "C major" assertion of
-    `tests/test_mobile.py`.
+  - [x] The Transpose window's keys take ♭ and ♯ and the chosen names, as the desktop's.
   - [ ] Still to bring over, from the comparison with the desktop: Undo for annotations, the
     emoji and tempo pickers, a choice among the pieces of a file with several, a text pane
     that can be resized, the link colour, the text and the score following each other's
@@ -343,6 +342,10 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
 - A rhythm mini-game, perhaps a new tab of the Practice page: a few random bars in a random
   time signature, to be played correctly. Also a sight-reading game, still to be discussed.
+- An ear-training dictation mode: hear a short excerpt and write it on the staff. The score
+  judges each of these independently and adds them up: whether the intervals between the notes
+  are right, whether the absolute pitch is right, and whether the rhythm, the articulation and
+  the rest are right.
 - Common method books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert…) offered by the
   installer.
 - Tutorial videos for the main workflows.

@@ -14,6 +14,14 @@
 - **Keep a copy of the score inside exported files**, on at first: a PDF, picture, MIDI, MusicXML or audio file then opens here again with nothing lost ([Import and export](import-export.md#a-copy-of-the-score-in-every-file)). Anyone you send the file to receives the copy too.
 - **Say what a format cannot hold before exporting to it**, on at first ([What each format holds](import-export.md#what-each-format-holds)).
 
+## Accessibility
+
+- **Size of the program**, from 100 % to 200 % in steps of 10 %: the whole program, its windows and its words, drawn larger or smaller. It is used from the next start, like the language, and the program offers to start again when you choose one. A size set with `QT_SCALE_FACTOR` in the environment wins over this choice, so it asks nothing while one is set.
+- **Calm motion**, one switch that stops every movement the program makes of its own: the note at the cursor stops throbbing, the chord the music waits for in practice holds its size instead of breathing, the notes you hit neither shake nor burst (no halo, glow, sparks, stars, hearts or fireworks), a bouncing cursor stands as a dot or an emoji, and the tutorial spotlight's outline holds still instead of pulsing. Nothing the music itself does is touched: the cursor still follows the music, and the metronome's pendulum keeps its own switch.
+- **Verdict colours**: how practice tells how a note went, on the score and in the panel's counts. The theme's own colours say green for in time, amber for early or late, red for wrong and purple for missed. The other set, for eyes that do not tell red from green, says **blue** for in time, **yellow or ochre** for early or late and **orange** for wrong — a set for light themes and one for dark ones. A missed note keeps its colour in both.
+
+The themes are on the Appearance page, and the colours of the notes, to read them, are on the Score view page. The control the keyboard acts on is always shown: buttons, check boxes, list rows and tabs carry a ring when they have the focus, and the text fields keep their underline.
+
 ## Score view
 
 - **Theme of the score**: the paper and ink colours of the score, apart from the program's theme.

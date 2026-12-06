@@ -8,9 +8,10 @@
   where the note ends on the line.
 - **Effects:** as in a rhythm game, a note you hit bursts: a halo, a glow, sparks, stars,
   hearts or fireworks, as chosen in Options (:mod:`euterpes.ui.burst_effects` paints them).
-  The halo and glow are green when it was right and in time, amber when it was right but early
-  or late; the particles shine in every colour. A wrong or missed note does not burst; its
-  colour says it.
+  The halo and glow take the colour of how the note went (:mod:`euterpes.ui.verdicts`); the
+  particles shine in every colour. A wrong or missed note does not burst; its
+  colour says it. Calm motion, one switch on the Accessibility page of Options, stops the
+  pulse, the breathing, the shake and every burst.
 
 The maths is in small pure functions so it can be tested without a window; :class:`PracticeDisplay`
 holds the switches and the notes, and paints.
@@ -33,7 +34,7 @@ from euterpes.core.engraving.played import bar_end, nearest_staff, played_place,
 from euterpes.core.model import Event, EventKind, Score, Staff
 from euterpes.core.practice import Judgement, Verdict
 from euterpes.services.practice import Played
-from euterpes.ui import theme
+from euterpes.ui import theme, verdicts
 from euterpes.ui.burst_effects import lifetime
 
 PULSE_SECONDS = 0.35
@@ -64,16 +65,8 @@ RING = 0.85
 BURST_SECONDS = 0.7
 """How long the effects of a note you hit last."""
 
-_BURST_COLOURS = {Verdict.CORRECT: "success", Verdict.EARLY: "warning", Verdict.LATE: "warning"}
-"""The colour each verdict bursts in; the others do not burst."""
-
-_VERDICT_COLOURS = {
-    Verdict.CORRECT: "success",
-    Verdict.EARLY: "warning",
-    Verdict.LATE: "warning",
-    Verdict.WRONG: "danger",
-    Verdict.MISSED: "missed",
-}
+_BURSTING = frozenset({Verdict.CORRECT, Verdict.EARLY, Verdict.LATE})
+"""The verdicts whose notes burst; the others do not burst, their colour says it."""
 
 
 def pulse_scale(elapsed: float) -> float:
@@ -105,6 +98,8 @@ class PracticeDisplay:
         self._clock = clock
         self.shadow = False
         self.pulse = False
+        self.calm = False
+        """Calm motion: nothing of this view moves on its own."""
         self.effects: set[str] = set()
         self.bars = False
         self._score: Score | None = None
@@ -114,7 +109,7 @@ class PracticeDisplay:
         self._events: dict[int, Event] = {}
         self._played: tuple[Played, ...] = ()
         self._staves: frozenset[int] = frozenset()
-        self._bursts: dict[int, tuple[float, str]] = {}
+        self._bursts: dict[int, tuple[float, Verdict]] = {}
 
     @property
     def active(self) -> bool:
@@ -125,27 +120,28 @@ class PracticeDisplay:
 
     def hit(self, judgements: Iterable[Judgement]) -> None:
         """Start the chosen effects on every note just played right: in time, or nearly."""
-        if not self.effects - {"head"}:
+        if self.calm or not self.effects - {"head"}:
             return
         now = self._clock()
         for judgement in judgements:
-            role = _BURST_COLOURS.get(judgement.verdict)
-            if role is not None and judgement.event_id is not None:
-                self._bursts[judgement.event_id] = (now, role)
+            if judgement.verdict in _BURSTING and judgement.event_id is not None:
+                self._bursts[judgement.event_id] = (now, judgement.verdict)
 
-    def bursts(self) -> list[tuple[int, float, str]]:
-        """The notes bursting now: event, progress and colour. Spent ones go.
+    def bursts(self) -> list[tuple[int, float, Verdict]]:
+        """The notes bursting now: event, progress and verdict. Spent ones go.
 
         Progress runs from 0 to 1 over :data:`BURST_SECONDS`, and on past 1 while fireworks
-        are still in the air.
+        are still in the air. Calm motion bursts nothing.
         """
+        if self.calm:
+            return []
         now = self._clock()
         live = []
         life = lifetime(self.effects)
-        for event_id, (start, role) in list(self._bursts.items()):
+        for event_id, (start, verdict) in list(self._bursts.items()):
             progress = (now - start) / BURST_SECONDS
             if 0.0 <= progress < life:
-                live.append((event_id, progress, role))
+                live.append((event_id, progress, verdict))
             else:
                 del self._bursts[event_id]
         return live
@@ -162,11 +158,11 @@ class PracticeDisplay:
 
     def shaking(self) -> list[tuple[int, float, float]]:
         """The whole notes growing and shaking now: event, size and sideways push in spaces."""
-        if "shake" not in self.effects:
+        if self.calm or "shake" not in self.effects:
             return []
         now = self._clock()
         found = []
-        for event_id, (start, _role) in self._bursts.items():
+        for event_id, (start, _verdict) in self._bursts.items():
             progress = (now - start) / BURST_SECONDS
             if 0.0 <= progress < 1.0:
                 found.append((event_id, *shake_at(progress)))
@@ -195,8 +191,12 @@ class PracticeDisplay:
     # The pulse ---------------------------------------------------------------------------
 
     def scales(self, cursor: Fraction | None, awaited: frozenset[int]) -> Mapping[int, float]:
-        """How much bigger to draw the heads of some events right now."""
-        if not self.pulse:
+        """How much bigger to draw the heads of some events right now.
+
+        The throb of the note at the cursor, and the awaited chord's breathing. Calm motion
+        leaves every head its written size.
+        """
+        if not self.pulse or self.calm:
             return {}
         found: dict[int, float] = {}
         if cursor is not None and self._onsets and self._seconds_at is not None:
@@ -250,7 +250,11 @@ class PracticeDisplay:
             if ends is None or ends - box.right < 0.4:
                 continue
             verdict = marks.get(event_id)
-            colour = QColor(current.q(_VERDICT_COLOURS[verdict] if verdict else "accent"))
+            colour = (
+                verdicts.verdict_colour(current, verdict)
+                if verdict
+                else QColor(current.q("accent"))
+            )
             colour.setAlpha(120)
             painter.setBrush(colour)
             middle = (box.top + box.bottom) / 2

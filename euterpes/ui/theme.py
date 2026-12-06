@@ -638,6 +638,11 @@ QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {{
 QPlainTextEdit#Editor {{ border: none; border-radius: 0; padding: 6px; }}
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{
     border-bottom: 2px solid {accent}; padding-bottom: 3px; }}
+QPushButton:focus {{ border: 2px solid {accent}; padding: 4px 13px; }}
+QPushButton[accent="true"]:focus {{ border: 2px solid {text}; padding: 4px 13px; }}
+QToolButton:focus {{ border-color: {accent}; }}
+QToolButton[popupMode="1"]:focus {{ border-color: {accent}; }}
+QCheckBox:focus::indicator, QRadioButton:focus::indicator {{ border-color: {accent}; }}
 QComboBox::drop-down {{ border: none; width: 22px; }}
 QComboBox::down-arrow {{ image: url({images}/down.png); width: 10px; height: 10px; }}
 QComboBox QAbstractItemView {{ background: {surface}; border: 1px solid {border};

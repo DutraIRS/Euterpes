@@ -14,6 +14,14 @@
 - **Conserver une copie de la partition dans les fichiers exportés**, activé au départ : un fichier PDF, image, MIDI, MusicXML ou audio se rouvre alors ici sans rien perdre ([Import et export](import-export.md#une-copie-de-la-partition-dans-chaque-fichier)). Toute personne à qui vous envoyez le fichier reçoit aussi la copie.
 - **Indiquer ce qu'un format ne peut pas conserver avant d'y exporter**, activé au départ ([Contenu de chaque format](import-export.md#contenu-de-chaque-format)).
 
+## Accessibilité
+
+- **Taille du programme**, de 100 % à 200 % par pas de 10 % : tout le programme, ses fenêtres et ses textes, dessiné plus grand ou plus petit. Elle est utilisée au prochain démarrage, comme la langue, et le programme propose de redémarrer quand vous en choisissez une. Une taille définie avec `QT_SCALE_FACTOR` dans l'environnement l'emporte sur ce choix ; le programme ne demande donc rien tant qu'une taille est définie.
+- **Mouvement calme**, un seul interrupteur qui arrête tout mouvement que le programme fait de lui-même : la note au curseur cesse de battre, l'accord qu'attend la musique pendant l'exercice garde sa taille au lieu de respirer, les notes que vous jouez ne tremblent ni n'éclatent (ni halo, ni lueur, ni étincelles, étoiles, cœurs ou feu d'artifice), un curseur rebondissant reste fixe sous forme de point ou d'émoji, et le contour du projecteur du tutoriel ne bouge plus au lieu de pulser. Rien de ce que fait la musique elle-même n'est touché : le curseur suit toujours la musique, et le pendule du métronome a son propre interrupteur.
+- **Couleurs du verdict** : comment l'exercice indique le sort d'une note, sur la partition et dans les compteurs du panneau. Les couleurs propres au thème disent vert pour à temps, ambre pour en avance ou en retard, rouge pour fausse et violet pour manquée. L'autre jeu, pour les yeux qui ne distinguent pas le rouge du vert, dit **bleu** pour à temps, **jaune ou ocre** pour en avance ou en retard et **orange** pour fausse — un jeu pour les thèmes clairs et un pour les sombres. Une note manquée garde sa couleur dans les deux.
+
+Les thèmes se trouvent sur la page Apparence, et les couleurs des notes, pour les lire, sur la page Vue partition. Le contrôle sur lequel agit le clavier est toujours visible : boutons, cases à cocher, lignes de liste et onglets portent un anneau quand ils ont le focus, et les champs de texte gardent leur soulignement.
+
 ## Vue de la partition
 
 - **Thème de la partition** : les couleurs du papier et de l'encre de la partition, indépendamment du thème du programme.

@@ -36,6 +36,12 @@ Then = Callable[[Any, Any], None]
 """What to do, given the dialog and the new value, once a choice has been kept."""
 
 
+def _unit(suffix: str) -> str:
+    """A spin box's unit in the interface's language, with the space before it kept."""
+    unit = suffix.lstrip()
+    return suffix[: len(suffix) - len(unit)] + _(unit) if unit else suffix
+
+
 class Column:
     """A column being filled. Rows that follow one another share one form."""
 
@@ -191,7 +197,7 @@ class Whole(Option):
         box = QSpinBox()
         box.setRange(self.low, self.high)
         box.setSingleStep(self.step)
-        box.setSuffix(self.suffix)
+        box.setSuffix(_unit(self.suffix))
         if self.lowest is not None:
             box.setSpecialValueText(self.lowest(dialog))
         box.setValue(round(settings.get(self.key)))
@@ -221,7 +227,7 @@ class Measure(Option):
         box.setRange(self.low, self.high)
         box.setSingleStep(self.step)
         box.setDecimals(1)
-        box.setSuffix(self.suffix)
+        box.setSuffix(_unit(self.suffix))
         box.setValue(settings.get(self.key))
         box.valueChanged.connect(lambda value: self.keep(dialog, float(value)))
         return box

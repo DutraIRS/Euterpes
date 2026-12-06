@@ -11,7 +11,7 @@ in at least two runs.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from euterpes.core.model import Score
@@ -30,7 +30,7 @@ from euterpes.core.practice.weakness import (
     Stats,
     Tally,
 )
-from euterpes.core.text import N_
+from euterpes.core.text import N_, NP_
 
 MIN_NOTES = 8
 """The fewest notes of one kind that can show a pattern."""
@@ -78,8 +78,14 @@ _KIND_TEXTS = {
     ),
     CHORD: N_("Chords of three notes or more: {errors} of {notes} went wrong."),
 }
-_SHARPS = N_("Music with {count} sharps in the key: {errors} of {notes} notes went wrong.")
-_FLATS = N_("Music with {count} flats in the key: {errors} of {notes} notes went wrong.")
+_SHARPS = NP_(
+    "Music with {count} sharp in the key: {errors} of {notes} notes went wrong.",
+    "Music with {count} sharps in the key: {errors} of {notes} notes went wrong.",
+)
+_FLATS = NP_(
+    "Music with {count} flat in the key: {errors} of {notes} notes went wrong.",
+    "Music with {count} flats in the key: {errors} of {notes} notes went wrong.",
+)
 _ONE_SHARP = N_("Music with one sharp in the key: {errors} of {notes} notes went wrong.")
 _ONE_FLAT = N_("Music with one flat in the key: {errors} of {notes} notes went wrong.")
 _RUSHED = N_(
@@ -115,6 +121,8 @@ class Suggestion:
         staff: The staff to loop, for a suggestion about bars.
         first_bar: The printed number of the first bar to loop, or None if no bars are named.
         last_bar: The printed number of the last bar to loop.
+        plural: For a counted message, its English plural; ``message`` is then the singular,
+            and ``arguments["count"]`` the number it is counted by.
     """
 
     message: str
@@ -123,6 +131,24 @@ class Suggestion:
     staff: int | None = None
     first_bar: int | None = None
     last_bar: int | None = None
+    plural: str = ""
+
+    def words(
+        self,
+        part: str,
+        gettext: Callable[[str], str] = lambda text: text,
+        ngettext: Callable[[str, str, int], str] | None = None,
+    ) -> str:
+        """The suggestion in words, naming ``part``, through the translators given (or English)."""
+        if self.plural:
+            count = self.arguments["count"]
+            if ngettext is None:
+                template = self.message if count == 1 else self.plural
+            else:
+                template = ngettext(self.message, self.plural, count)
+        else:
+            template = gettext(self.message)
+        return template.format(part=part, **self.arguments)
 
     @property
     def has_bars(self) -> bool:
@@ -158,7 +184,11 @@ def _kind_suggestions(stats: Stats) -> list[Suggestion]:
         if message is not None:
             template, arguments = message
             severity = tally.errors * (tally.rate - rest.rate)
-            found.append(Suggestion(template, arguments, severity))
+            if isinstance(template, tuple):
+                singular, plural = template
+                found.append(Suggestion(singular, arguments, severity, plural=plural))
+            else:
+                found.append(Suggestion(template, arguments, severity))
     return found
 
 
@@ -206,7 +236,7 @@ def _part_suggestions(stats: Stats, score: Score) -> list[Suggestion]:
     return found
 
 
-def _kind_message(kind: str, tally: Tally) -> tuple[str, dict[str, int]] | None:
+def _kind_message(kind: str, tally: Tally) -> tuple[str | tuple[str, str], dict[str, int]] | None:
     arguments = {"errors": tally.errors, "notes": tally.notes}
     if kind in _KIND_TEXTS:
         return _KIND_TEXTS[kind], arguments

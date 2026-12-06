@@ -54,7 +54,7 @@ def _marked_text(node: ast.AST) -> tuple[str, str | None] | None:
     name = node.func.id
     if name in ("_", "N_") and literal and literal[0]:
         return literal[0], None
-    if name == "n_" and len(literal) >= 2 and literal[0] and literal[1]:
+    if name in ("n_", "NP_") and len(literal) >= 2 and literal[0] and literal[1]:
         return literal[0], literal[1]
     return None
 

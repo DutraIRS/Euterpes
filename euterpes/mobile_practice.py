@@ -35,6 +35,7 @@ from euterpes.core.timing import Timeline
 from euterpes.core.tuning import (
     note_name,
 )
+from euterpes.i18n import _, n_
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import Measurer, Paper, Sheets, _current, _engraved, _named, _Open, _r
 from euterpes.paths import (
@@ -131,7 +132,7 @@ def _moved(played: PlayedNote, lead: float, factor: float) -> PlayedNote:
 def _session() -> Session:
 
     if state().practice is None:
-        state().practice = Session(local_data_dir(), default_takes_dir())
+        state().practice = Session(local_data_dir(), default_takes_dir(), gettext=_, ngettext=n_)
     return cast(Session, state().practice)
 
 

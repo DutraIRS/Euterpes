@@ -741,6 +741,14 @@ def test_transposing_by_an_interval_or_to_a_key_of_the_selection_or_the_score():
     offered = json.loads(mobile.transpose_choices())
     assert offered["intervals"][3] == ["Major third", 2, 4]
     assert offered["keys"][offered["key"]][0] == "C major"
+    named = [name for name, _fifths in offered["keys"]]
+    assert {"B♭ major", "F♯ major"} <= set(named)
+    mobile.score_look(json.dumps({"spelling": "german"}))
+    try:
+        german = [name for name, _fifths in json.loads(mobile.transpose_choices())["keys"]]
+        assert {"B major", "H major", "F♯ major"} <= set(german)
+    finally:
+        mobile.score_look()
     whole = json.loads(mobile.transpose_by(2, 4))
     assert "\\key e \\major e'4 fis' gis' a'" in whole["text"]
     mobile.open_text("\\new Staff { c'4 d' e' f' }")

@@ -12,3 +12,8 @@ from __future__ import annotations
 def N_(text: str) -> str:  # noqa: N802 - the gettext convention
     """Mark ``text`` for translation and return it unchanged."""
     return text
+
+
+def NP_(singular: str, plural: str) -> tuple[str, str]:  # noqa: N802 - after N_
+    """Mark a counted text for translation, as ``n_`` will look it up: its two English forms."""
+    return singular, plural

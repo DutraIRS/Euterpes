@@ -38,6 +38,31 @@ são a mesma configuração: alterá-las em um lugar atualiza o outro.
 - **Avisar o que um formato não guarda antes de exportar**, ativado inicialmente ([O que
   cada formato guarda](import-export.md#o-que-cada-formato-guarda)).
 
+## Acessibilidade
+
+- **Tamanho do programa**, de 100 % a 200 %, em passos de 10 %: o programa inteiro, suas janelas e
+  suas palavras, desenhados maiores ou menores. Vale a partir da próxima abertura, como o idioma, e o
+  programa se oferece para reiniciar quando você escolhe um. Um tamanho definido com
+  `QT_SCALE_FACTOR` no ambiente vale mais que esta escolha, então ele não pergunta nada enquanto
+  houver um definido.
+- **Movimento calmo**, uma única chave que para todo movimento que o programa faz por conta própria:
+  a nota no cursor deixa de pulsar, o acorde que a música espera na prática mantém o tamanho em vez
+  de respirar, as notas que você acerta não tremem nem estouram (sem halo, brilho, faíscas,
+  estrelas, corações ou fogos de artifício), um cursor saltitante fica parado como um ponto ou um
+  emoji, e o contorno do foco do tutorial permanece imóvel em vez de pulsar. Nada do que a própria
+  música faz é afetado: o cursor continua seguindo a música, e o pêndulo do metrônomo tem a sua
+  própria chave.
+- **Cores do resultado**: como a prática mostra como foi uma nota, na partitura e nas contagens do
+  painel. As cores do próprio tema dizem verde para no tempo, âmbar para adiantada ou atrasada,
+  vermelho para errada e roxo para perdida. O outro conjunto, para olhos que não distinguem
+  vermelho de verde, diz **azul** para no tempo, **amarelo ou ocre** para adiantada ou atrasada e
+  **laranja** para errada — um conjunto para temas claros e outro para escuros. Uma nota perdida
+  mantém a cor nos dois.
+
+Os temas estão na página Aparência, e as cores das notas, para lê-las, estão na página Visão da
+partitura. O controle sobre o qual o teclado age fica sempre visível: botões, caixas de seleção,
+linhas de lista e abas ganham um anel quando têm o foco, e os campos de texto mantêm o sublinhado.
+
 ## Visão da partitura
 
 - **Tema da partitura**: cores do papel e da tinta, separadas do tema do programa.

@@ -8,6 +8,15 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- An **Accessibility** page in Options. The size of the whole program (100 to 200 %) is put
+  on Qt before the application is made and is used from the next start, offered like a new
+  language; a scale set with `QT_SCALE_FACTOR` in the environment wins. *Calm motion* is one
+  switch that stops the throb, the awaited chord's breathing, the shake, the bursts, the
+  fireworks, the bouncing cursors (they stand as dot and emoji) and the tutorial spotlight's
+  pulse. Verdict colours can leave red and green out of it: blue in time, yellow or ochre
+  early or late, orange wrong, a set for light themes and one for dark ones, over the
+  program's theme and the score's alike. The stylesheet rings the control the keys act on,
+  and every focusable button of the main window has an accessible name.
 - A file dragged from Explorer or a file manager onto the window opens, if it is a LilyPond
   score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
   file used to do nothing at all.
@@ -97,6 +106,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A count is worded as its language counts: "Copied 1", "{count} selected", the pages saved or
+  previewed, the pieces of a file, the notes outside a range and the sharps or flats of a
+  practice suggestion take the plural of each language (Russian and Arabic have three and six
+  forms). The Transpose window's keys on Android read E♭ and F♯, in German letters B and
+  H, as the desktop's; the practice panel's heading is *Recording*, the text-size tips name
+  Ctrl+Plus and Ctrl+Minus as the menu does, and the unit of a delay is translated.
+- Android's practice suggestions were in English in every language; they are translated.
 - Android 8.0: the light theme's navigation bar could hide its own buttons, as a light bar
   needs Android 8.1; there it is black now.
 - In Arabic, the arrows of a menu path point from right to left (◂), as the text reads; they

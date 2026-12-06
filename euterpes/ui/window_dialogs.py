@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from fractions import Fraction
 from typing import TYPE_CHECKING
@@ -14,6 +15,7 @@ from euterpes.adapters.lilypond import LilyPondAdapter
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
 from euterpes.core.pitch import Key
 from euterpes.i18n import _
+from euterpes.ui import scale
 from euterpes.ui.editor import problem_text
 from euterpes.ui.nav_rail import WRITE
 from euterpes.ui.problem_dialog import ProblemDialog
@@ -89,7 +91,8 @@ class Dialogs(QObject):
         dialog.hold()  # changes wait for Apply or OK; Cancel forgets them
         dialog.exec()
         dialog.release()  # however it closed: changes are kept at once again
-        if self._offer_new_language():
+        restarting = self._offer_new_language() or self._offer_new_scale()
+        if restarting:
             return  # the program starts again: nothing of this one is kept
         window.apply_preferences()
         lilypond.refresh()
@@ -123,6 +126,28 @@ class Dialogs(QObject):
             self._window.restart()
         return self._window.restarting
 
+    def _offer_new_scale(self) -> bool:
+        """Offer to start again if the size of the program chosen is not the one in use.
+
+        Like the language, the size is put on Qt as the application is made, so it is used
+        from the next start. A scale set in the environment wins, and then this choice does
+        nothing, so it asks nothing. The size in use is the one the program started with.
+        """
+        if os.environ.get("QT_SCALE_FACTOR"):
+            return False
+        restart = QMessageBox.StandardButton.Yes
+        if settings.get(settings.UI_SCALE) == scale.in_use():
+            return False
+        answer = QMessageBox.question(
+            self._window,
+            APP_NAME,
+            _("The new size is used from the next start. Start Euterpes again now?"),
+            restart | QMessageBox.StandardButton.No,
+        )
+        if answer == restart:
+            self._window.restart()
+        return self._window.restarting
+
     def _follow(self, dialog: OptionsDialog) -> None:
         """Show what is chosen in the options, on Apply or OK (the dialog's ``later``)."""
         window, parts, display = self._window, self._parts, self._window.display
@@ -144,6 +169,9 @@ class Dialogs(QObject):
         dialog.note_names_changed.connect(on_apply(parts.palette.refresh_icons))  # Key tonics
         dialog.effects_changed.connect(on_apply(parts.practice.refresh_display))
         dialog.effects_changed.connect(on_apply(display.apply_effect_palette))
+        dialog.motion_changed.connect(on_apply(parts.practice.refresh_display))
+        dialog.motion_changed.connect(on_apply(display.apply_cursor_style))
+        dialog.verdicts_changed.connect(on_apply(parts.practice.refresh_display))
         # Choosing where the library lives is a button that moves it there and then.
         dialog.library_requested.connect(parts.library.choose_location)
 

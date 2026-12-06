@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 
 from euterpes.core.instruments import INSTRUMENTS, by_name, guess_instrument, out_of_range_notes
 from euterpes.core.model import Score, Staff
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.ui import names
 
 EVENT_ROLE = Qt.ItemDataRole.UserRole
@@ -239,7 +239,11 @@ class InstrumentsDialog(QDialog):
         message = (
             _("One note falls outside {instrument}'s range. Click it to see it.")
             if len(found) == 1
-            else _("{count} notes fall outside {instrument}'s range. Click one to see it.")
+            else n_(
+                "{count} note falls outside {instrument}'s range. Click one to see it.",
+                "{count} notes fall outside {instrument}'s range. Click one to see it.",
+                len(found),
+            )
         )
         self._status.setText(message.format(count=len(found), instrument=instrument.name))
         for event, note in sorted(found, key=lambda pair: (pair[0].onset, pair[1].pitch.midi)):

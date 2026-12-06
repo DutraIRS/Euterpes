@@ -29,7 +29,7 @@ from euterpes.core.model import Clef, GroupKind, Score
 from euterpes.core.practice import Judgement, Suggestion, Summary, Verdict
 from euterpes.i18n import N_, _, n_
 from euterpes.services.practice import PracticeMode, PracticeOptions
-from euterpes.ui import icons, theme
+from euterpes.ui import icons, theme, verdicts
 from euterpes.ui.loop_box import LoopBox
 from euterpes.ui.suggestions import SuggestionsCard
 
@@ -159,7 +159,7 @@ class PracticePanel(QWidget):
         self._section_of(inner, "score", _("On the score"), self._score_widget())
         inner.addWidget(_section(_("Loop")))
         inner.addWidget(self.loop)
-        inner.addWidget(_section(_("Record")))
+        inner.addWidget(_section(_("Recording")))
         inner.addWidget(self._recording_row())
         self._start.setProperty("tone", "go")
         self._restart.setToolTip(_("Begin the run again from the start (Ctrl+R)"))
@@ -247,6 +247,7 @@ class PracticePanel(QWidget):
         row.addWidget(self._input, 1)
         self._refresh.setIcon(icons.icon("refresh"))
         self._refresh.setToolTip(_("Look for MIDI keyboards again"))
+        self._refresh.setAccessibleName(_("Look for MIDI keyboards again"))
         row.addWidget(self._refresh)
         self._calibrate.setToolTip(_("Measure the input delay, so judgement is not fooled by it"))
         row.addWidget(self._calibrate)
@@ -429,20 +430,24 @@ class PracticePanel(QWidget):
         current = theme.current()
         # Counted texts of their own: the words agree with the number, unlike the replay's
         # word for one note.
-        parts = [
+        counts = (
             (
-                current.success,
-                n_("{count} right", "{count} right", summary.correct),
+                Verdict.CORRECT,
                 summary.correct,
+                n_("{count} right", "{count} right", summary.correct),
             ),
-            (current.warning, n_("{count} early", "{count} early", summary.early), summary.early),
-            (current.warning, n_("{count} late", "{count} late", summary.late), summary.late),
-            (current.danger, n_("{count} wrong", "{count} wrong", summary.wrong), summary.wrong),
+            (Verdict.EARLY, summary.early, n_("{count} early", "{count} early", summary.early)),
+            (Verdict.LATE, summary.late, n_("{count} late", "{count} late", summary.late)),
+            (Verdict.WRONG, summary.wrong, n_("{count} wrong", "{count} wrong", summary.wrong)),
             (
-                current.missed,
-                n_("{count} missed", "{count} missed", summary.missed),
+                Verdict.MISSED,
                 summary.missed,
+                n_("{count} missed", "{count} missed", summary.missed),
             ),
+        )
+        parts = [
+            (verdicts.verdict_colour(current, verdict).name(), words, count)
+            for verdict, count, words in counts
         ]
         self._counts.setText(
             " &nbsp; ".join(

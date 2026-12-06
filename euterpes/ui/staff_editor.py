@@ -51,7 +51,7 @@ from euterpes.core.lilypond.note_edits import transpose as transpose_notes
 from euterpes.core.model import Event, EventKind, Staff
 from euterpes.core.pitch import Interval, Pitch
 from euterpes.core.selection import ScoreState
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.ui import staff_tools
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.palette import BAR_AND_MOVE, Palette
@@ -375,7 +375,8 @@ class StaffEditor(QObject):
                 return
         self._choose([*self.chosen, *found] if extend else found)
         if found:
-            self._flash(_("{count} selected").format(count=len(self.chosen)))
+            count = len(self.chosen)
+            self._flash(n_("{count} selected", "{count} selected", count).format(count=count))
 
     def _dragged(self, event_id: int, note: int, steps: int) -> None:
         """A note let go after a drag: the whole selection moves if it was part of it."""
@@ -628,7 +629,8 @@ class StaffEditor(QObject):
             order = {e.id: e.onset for e in self._document().score.events()}
             self._paste(max(self.chosen, key=lambda i: order[i]))
         else:
-            self._flash(_("Copied {count}").format(count=len(self.clips)))
+            count = len(self.clips)
+            self._flash(n_("Copied {count}", "Copied {count}", count).format(count=count))
 
     def _paste(self, event_id: int | None) -> None:
         if event_id is None:

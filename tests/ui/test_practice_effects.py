@@ -161,9 +161,9 @@ def test_a_burst_lasts_its_time_and_then_is_gone():
     display = PracticeDisplay(clock)
     display.effects = {"sparks"}
     display.hit([_hit(3), _hit(4, Verdict.EARLY), _hit(5, Verdict.MISSED)])
-    assert [(event, role) for event, _progress, role in display.bursts()] == [
-        (3, "success"),
-        (4, "warning"),
+    assert [(event, verdict) for event, _progress, verdict in display.bursts()] == [
+        (3, Verdict.CORRECT),
+        (4, Verdict.EARLY),
     ]
     clock.time += BURST_SECONDS / 2
     assert [round(progress, 2) for _e, progress, _r in display.bursts()] == [0.5, 0.5]

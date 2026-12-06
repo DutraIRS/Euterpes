@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QWidget
 
 from euterpes import APP_NAME, settings
 from euterpes.core.ports import Watch
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.services.importing import (
     SLOW,
     FileKind,
@@ -333,7 +333,11 @@ class Imports(QObject):
         choice, chosen = QInputDialog.getItem(
             self._window,
             APP_NAME,
-            _("This file holds {count} pieces of music. Which one?").format(count=len(labels)),
+            n_(
+                "This file holds {count} piece of music. Which one?",
+                "This file holds {count} pieces of music. Which one?",
+                len(labels),
+            ).format(count=len(labels)),
             labels,
             0,
             False,

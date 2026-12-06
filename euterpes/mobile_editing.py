@@ -40,7 +40,7 @@ from euterpes.core.symbols import GROUPS, KEYS
 from euterpes.core.tuning import (
     note_name,
 )
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.mobile_library import open_text
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import _current, _named, _Open, _r
@@ -534,9 +534,11 @@ def range_check(staff: int, name: str = "") -> str:
             instrument=shown
         )
     else:
-        message = _("{count} notes fall outside {instrument}'s range. Click one to see it.").format(
-            count=len(found), instrument=shown
-        )
+        message = n_(
+            "{count} note falls outside {instrument}'s range. Click one to see it.",
+            "{count} notes fall outside {instrument}'s range. Click one to see it.",
+            len(found),
+        ).format(count=len(found), instrument=shown)
 
     def bar_of(onset: Fraction) -> int:
         numbered = enumerate(score.bars, 1)
@@ -611,15 +613,18 @@ def extract_instrument_part(staff: int) -> str:
         return json.dumps({"error": str(error), "text": ""})
 
 
-_SIGNS = {-2: " double flat", -1: " flat", 0: "", 1: " sharp", 2: " double sharp"}
+_SIGNS = {-2: "𝄫", -1: "♭", 0: "", 1: "♯", 2: "𝄪"}
 
 
 def _key_name(key: Key) -> str:
-    """A key's name for a list, ``G major`` or ``E flat minor``, named as Options chose."""
+    """A key's name for a list, ``G major`` or ``E♭ minor``, named as Options chose.
+
+    The tonic's sign is the symbol, as on the desktop: it reads the same in every language,
+    and goes with the letter, so German letters can call B♭ B.
+    """
     tonic = tonic_of(key)
-    sign = _SIGNS[tonic.alter]
     mode = _("minor") if key.mode == "minor" else _("major")
-    return _named(f"{'CDEFGAB'[tonic.step]}{_(sign) if sign else ''} {mode}")
+    return f"{_named('CDEFGAB'[tonic.step] + _SIGNS[tonic.alter])} {mode}"
 
 
 def _music_key() -> Key:

@@ -438,7 +438,11 @@ class ScoreView(ScoreAnnotations):
             style: 'bar', 'dot', 'bounce', 'emoji' or 'bounce_emoji'.
             emoji: The emoji for the two emoji styles; the last one is kept when empty.
             size: How big the dot or emoji is, in percent of the usual.
+
+        Calm motion stands the bouncing styles still: they draw as a dot and an emoji.
         """
+        if settings.get(settings.CALM_MOTION):
+            style = {"bounce": "dot", "bounce_emoji": "emoji"}.get(style, style)
         self._cursor_style = style
         self._cursor_size = min(max(size, 40), 300)
         if emoji:

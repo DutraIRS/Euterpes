@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QWidget
 from euterpes import APP_NAME
 from euterpes.core.engraved import EngravingError, offset_at, runs_code
 from euterpes.core.ports import Engraver
-from euterpes.i18n import N_, _
+from euterpes.i18n import N_, _, n_
 from euterpes.ui import export_checks
 from euterpes.ui.background import run_in_background
 from euterpes.ui.editor import LilyPondEditor
@@ -210,9 +210,10 @@ class LilyPondController(QObject):
             return
         self._remember(path)
         if len(pages) > 1:
-            self._flash(
-                _("Saved {count} pages as {name}, …").format(count=len(pages), name=targets[0].name)
+            saved = n_(
+                "Saved {count} page as {name}, …", "Saved {count} pages as {name}, …", len(pages)
             )
+            self._flash(saved.format(count=len(pages), name=targets[0].name))
         else:
             self._flash(_("Saved {name}").format(name=path.name))
 
