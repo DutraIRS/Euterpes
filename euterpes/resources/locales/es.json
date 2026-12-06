@@ -809,7 +809,7 @@
   "Recording stopped at {minutes} minutes.": "La grabación se detuvo a los {minutes} minutos.",
   "Recording: bar {bar}, beat {beat}.": "Grabando: compás {bar}, tiempo {beat}.",
   "Recordings…": "Grabaciones…",
-  "Recording… play when the count-in ends, then press Stop.": "Grabando… toca cuando acabe la cuenta previa, y después pulsa Detener.",
+  "Recording… play when the count-in ends, then press Stop.": "Grabando… toca cuando acabe la cuenta previa, y después pulsa «Detener y crear la partitura».",
   "Redo (Ctrl+Y)": "Rehacer (Ctrl+Y)",
   "Rehearsal mark: the next letter, in a box": "Marca de ensayo: la letra siguiente, en un cuadro",
   "Remove": "Eliminar",

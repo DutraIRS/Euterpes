@@ -809,7 +809,7 @@
   "Recording stopped at {minutes} minutes.": "Registrazione fermata a {minutes} minuti.",
   "Recording: bar {bar}, beat {beat}.": "Registrazione: battuta {bar}, battito {beat}.",
   "Recordings…": "Registrazioni…",
-  "Recording… play when the count-in ends, then press Stop.": "Registrazione… suona quando finisce il conteggio, poi premi Ferma.",
+  "Recording… play when the count-in ends, then press Stop.": "Registrazione… suona quando finisce il conteggio, poi premi «Ferma e crea la partitura».",
   "Redo (Ctrl+Y)": "Ripeti (Ctrl+Y)",
   "Rehearsal mark: the next letter, in a box": "Lettera di chiamata: la lettera successiva, in un riquadro",
   "Remove": "Rimuovi",

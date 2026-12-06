@@ -809,7 +809,7 @@
   "Recording stopped at {minutes} minutes.": "Enregistrement arrêté à {minutes} minutes.",
   "Recording: bar {bar}, beat {beat}.": "Enregistrement : mesure {bar}, temps {beat}.",
   "Recordings…": "Enregistrements…",
-  "Recording… play when the count-in ends, then press Stop.": "Enregistrement… jouez quand le décompte se termine, puis appuyez sur Arrêter.",
+  "Recording… play when the count-in ends, then press Stop.": "Enregistrement… jouez quand le décompte se termine, puis appuyez sur « Arrêter et créer la partition ».",
   "Redo (Ctrl+Y)": "Rétablir (Ctrl+Y)",
   "Rehearsal mark: the next letter, in a box": "Repère de répétition : la prochaine lettre, dans un cadre",
   "Remove": "Supprimer",
