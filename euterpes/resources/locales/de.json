@@ -809,7 +809,7 @@
   "Recording stopped at {minutes} minutes.": "Aufnahme nach {minutes} Minuten beendet.",
   "Recording: bar {bar}, beat {beat}.": "Aufnahme: Takt {bar}, Schlag {beat}.",
   "Recordings…": "Aufnahmen…",
-  "Recording… play when the count-in ends, then press Stop.": "Aufnahme… spiele los, wenn das Vorzählen endet, und drücke dann Stopp.",
+  "Recording… play when the count-in ends, then press Stop.": "Aufnahme… spiele los, wenn der Vorzähler endet, und klicke dann auf „Stoppen und Partitur erstellen“.",
   "Redo (Ctrl+Y)": "Wiederherstellen (Strg+Y)",
   "Rehearsal mark: the next letter, in a box": "Studierzeichen: der nächste Buchstabe im Kasten",
   "Remove": "Entfernen",

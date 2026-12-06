@@ -184,9 +184,9 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   string beside the code that shows it and the app's own labels, starting with the guide
   paragraphs and the longer app strings, where every error sampled was; then sample until a 95 %
   interval lies within 99–100 % (367 units with none wrong).
-  - [ ] Found while bringing Record to Android, in the desktop catalogues: German lowercases
-    the rounding's note value inside "Recorded and rounded to …" (a noun keeps its capital),
-    and says "press Stop" where the button is *Stop and make the score*.
+  - [ ] Found while bringing Record to Android: "Recorded and rounded to …" lowercases the
+    rounding's note value in German, where a noun keeps its capital. The catalogue cannot fix
+    it: `RecordingDialog.grid_name()` lowercases every language's name with `.lower()`.
 - [x] **What the translation review left in the English source.** Counted messages are built
   with `n_()` (the notes that fall outside a range, the pieces of a file, the pages saved or
   previewed, "Copied {count}", "{count} selected", the sharps and flats of a practice
