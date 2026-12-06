@@ -320,7 +320,6 @@
 
     <!-- Editing on the staff -->
     <string name="span_last">انقر الآن النوتة التي ينتهي عندها</string>
-    <string name="nothing_written">لم يُكتب شيء</string>
     <string name="edit">تحرير</string>
     <string name="editing_on">تحرير: اختر أداة ثم انقر حيث تُطبَّق</string>
     <string name="editing_off">قراءة: اسحب للتحريك، واضغط بإصبعين أو انقر نقرتين للتكبير</string>

@@ -329,7 +329,6 @@
 
     <!-- Editing on the staff -->
     <string name="span_last">次に終わりの音符をタップしてください</string>
-    <string name="nothing_written">何も書き込まれていません</string>
     <string name="edit">編集</string>
     <string name="editing_on">編集: ツールを選び、適用する場所をタップします</string>
     <string name="editing_off">閲覧: ドラッグで移動、ピンチまたはダブルタップでズームします</string>

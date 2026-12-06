@@ -316,7 +316,6 @@
 
     <!-- Editing on the staff -->
     <string name="span_last">Tippe nun auf die Endnote</string>
-    <string name="nothing_written">Es wurde nichts geschrieben</string>
     <string name="edit">Bearbeiten</string>
     <string name="editing_on">Bearbeiten: Wähle ein Werkzeug und tippe dorthin, wo es hingehört</string>
     <string name="editing_off">Lesen: Ziehe zum Verschieben; zum Zoomen zwei Finger zusammenziehen oder doppelt tippen</string>

@@ -330,7 +330,6 @@
 
     <!-- Editing on the staff -->
     <string name="span_last">Now tap the note it ends on</string>
-    <string name="nothing_written">Nothing was written</string>
     <string name="edit">Edit</string>
     <string name="editing_on">Editing: pick a tool, then tap where it goes</string>
     <string name="editing_off">Reading: drag to move, pinch or double-tap to zoom</string>

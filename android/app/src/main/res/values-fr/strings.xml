@@ -316,7 +316,6 @@
 
     <!-- Editing on the staff -->
     <string name="span_last">Touchez maintenant la note de fin</string>
-    <string name="nothing_written">Rien n’a été écrit</string>
     <string name="edit">Modifier</string>
     <string name="editing_on">Édition : choisissez un outil, puis touchez l’endroit où il s’applique</string>
     <string name="editing_off">Lecture : faites glisser pour déplacer, pincez ou touchez deux fois pour zoomer</string>

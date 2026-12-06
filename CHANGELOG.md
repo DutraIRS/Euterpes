@@ -8,6 +8,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A **rhythm game** on the Practice page (*Exercises ▸ Rhythm game…*): a few random bars in a
+  random time signature, at one of three levels, to play in time after a bar of clicks on the
+  computer's keys, a MIDI keyboard or the microphone. Only the timing is judged, as in Keep
+  tempo, and the open piece is left alone.
+- **Dictation** on the Practice page (*Exercises ▸ Dictation…*): hear a short melody, write it
+  on the Write page with any writing tool, and *Check* gives five marks of 20, each on its
+  own (intervals, pitch, rhythm, articulation, rests and ties), their sum, and the melody as
+  written.
 - A tremolo over a run of notes: the two-note tremolo tool (*a~b*), clicked on the first note
   of a run and then on its last, makes a tremolo of each two notes in turn, and takes them all
   away again.
@@ -152,6 +160,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Android: *Text* left empty clears the words above the note, as its prompt and the desktop
+  say. It said "Nothing was written" and left them.
 - A scanned page keeps its staccatos: a dot standing alone was dropped as a speck, which lost
   most of a melody's staccatos (the Chopin nocturne kept 41 of 191, now 146). Only a lone dot
   where a slur begins or ends, which is the slur's end, is dropped now.

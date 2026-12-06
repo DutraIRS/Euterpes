@@ -312,6 +312,18 @@ def test_the_selection_is_never_what_an_armed_tool_changes(staff):
     assert "cis4" in done["text"] and "fis" not in done["text"]
 
 
+def test_text_left_empty_clears_the_words_above_a_note(staff):
+    # The Text box's prompt, as the desktop's: write words, or leave it empty to clear.
+    staff.tool("text dolce")
+    assert "dolce" in staff.tap(0)["text"]
+    staff.tool("text dolce")  # put down
+    staff.tool("text ")
+    cleared = staff.tap(0)
+    assert cleared["changed"] and "dolce" not in cleared["text"]
+    assert "\\markup" not in cleared["text"]
+    assert not staff.tap(1)["changed"]  # a note with no words keeps none
+
+
 @pytest.mark.parametrize(
     ("command", "written"),
     [

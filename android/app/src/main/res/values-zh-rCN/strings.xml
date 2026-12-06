@@ -316,7 +316,6 @@
 
     <!-- Editing on the staff -->
     <string name="span_last">现在点按结束音符</string>
-    <string name="nothing_written">未写入任何内容</string>
     <string name="edit">编辑</string>
     <string name="editing_on">编辑：选择一个工具，然后点按要放置的位置</string>
     <string name="editing_off">阅读：拖动以移动，捏合或双击以缩放</string>

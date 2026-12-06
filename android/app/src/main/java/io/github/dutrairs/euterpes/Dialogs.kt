@@ -157,7 +157,7 @@ fun AskDialog(state: AppState) {
     var written by remember { mutableStateOf(TextFieldValue("")) }
     var symbols by remember { mutableStateOf(false) }
     val palette = colours
-    val wrong = stringResource(if (asked == "time other") R.string.metre_wrong else R.string.nothing_written)
+    val wrong = stringResource(R.string.metre_wrong)
     val symbolsName = stringResource(R.string.symbols_and_emoji)
     AlertDialog(
         onDismissRequest = close,
@@ -205,13 +205,14 @@ fun AskDialog(state: AppState) {
 }
 
 /**
- * The command for what was written: `text dolce`, `time 3/4`; null for nothing written, or a
- * metre that is not one.
+ * The command for what was written: `text dolce`, or `text ` for nothing, which clears the
+ * words above the note, as the box's prompt and the desktop say; `time 3/4`; null for a metre
+ * that is not one.
  */
 fun commandFor(asked: String, written: String): String? {
     val words = written.trim()
     return when (asked) {
-        "text" -> words.takeIf { it.isNotEmpty() }?.let { "text $it" }
+        "text" -> "text $words"
         else -> words.replace(" ", "").takeIf { METRE.matches(it) }?.let { "time $it" }
     }
 }

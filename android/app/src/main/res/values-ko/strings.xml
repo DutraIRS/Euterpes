@@ -330,7 +330,6 @@
 
     <!-- Editing on the staff -->
     <string name="span_last">이제 끝나는 음표를 탭하세요</string>
-    <string name="nothing_written">저장된 내용이 없습니다</string>
     <string name="edit">편집</string>
     <string name="editing_on">편집: 도구를 고른 뒤 놓을 곳을 탭하세요</string>
     <string name="editing_off">읽기: 드래그로 이동, 핀치나 두 번 탭으로 확대/축소</string>

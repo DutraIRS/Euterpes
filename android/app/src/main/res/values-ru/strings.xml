@@ -318,7 +318,6 @@
 
     <!-- Editing on the staff -->
     <string name="span_last">Теперь нажмите на ноту, на которой он заканчивается</string>
-    <string name="nothing_written">Ничего не записано</string>
     <string name="edit">Правка</string>
     <string name="editing_on">Правка: выберите инструмент и нажмите, где его применить</string>
     <string name="editing_off">Чтение: тащите, чтобы переместить; сведите пальцы или дважды нажмите, чтобы масштабировать</string>
