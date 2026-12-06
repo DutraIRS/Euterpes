@@ -282,7 +282,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   two of one length), as string parts write a tremolo that moves; chosen again over the same
   tremolos, it takes them all away. One tremolo over three or more notes in turn was not made:
   LilyPond itself draws such a `\repeat tremolo` wrongly.
-- [ ] **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
+- [x] **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
   - [x] ABC and MEI import. Both are written as MusicXML and read by the MusicXML reader;
     every tune of a tunebook and every `mdiv` is a piece. Chord symbols and voice overlays in
     ABC are left out.
