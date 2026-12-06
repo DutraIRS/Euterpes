@@ -149,7 +149,7 @@ Sélectionnez, puis :
 |---|---|
 | Copier, couper, coller | **Ctrl+C**, **Ctrl+X**, **Ctrl+V**. Les notes se collent après la note sélectionnée. |
 | Dupliquer | **Ctrl+D** colle une copie juste après la sélection. |
-| Supprimer | **Suppr** ou **Retour arrière** transforme les notes en silences. |
+| Supprimer | **Suppr** ou **Effacement** transforme les notes en silences. |
 | Transposer | *Édition ▸ Transposer…* (**Ctrl+Maj+T**), d'un intervalle, vers le haut ou le bas, ou *Vers une tonalité*, pour les notes sélectionnées ou toute la partition. |
 | Titres | *Partition ▸ Titres*, ou double-cliquez sur les titres en tête de la page : la dédicace, le titre, le sous-titre, le compositeur et le numéro de catalogue (*Op.*, *BWV*), écrits dans le `\header`. Une image au-dessus du nom du compositeur reste. Un seul Annuler défait la modification. |
 

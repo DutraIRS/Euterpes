@@ -4,7 +4,7 @@ L'onglet **Instruments** permet d'ajouter des instruments à une partition, de v
 
 ## Ajouter un instrument
 
-Appuyez sur **Ajouter un instrument** et choisissez-en un dans le menu. La portée est ajoutée sous les autres, nommée d'après l'instrument (le nom est affiché à gauche de la première ligne, comme sur une partition imprimée), avec sa clé, la tonalité et des silences de la partition. Euterpes vous amène ensuite sur la page Écrire pour la compléter.
+Appuyez sur **Ajouter un instrument** et choisissez-en un dans le menu. La portée est ajoutée sous les autres, nommée d'après l'instrument (le nom est affiché à gauche de la première ligne, comme sur une partition imprimée), avec sa clé, la tonalité de la partition et des silences. Euterpes vous amène ensuite sur la page Écrire pour la compléter.
 
 Un instrument transpositeur est écrit comme son instrumentiste le lit et joué en hauteur de concert : la portée d'une clarinette en si bémol est écrite un ton plus haut que ce qu'elle produit, dans sa propre tonalité, et Euterpes le sait grâce à `\transposition` de LilyPond.
 

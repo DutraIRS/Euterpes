@@ -6,11 +6,11 @@ La bibliothèque est un dossier où Euterpes conserve vos pièces ensemble, à l
 
 ## Choisir son emplacement
 
-L'installateur Windows le demande sur sa page *Bibliothèque* ; l'emplacement proposé est *Documents\Euterpes\Library*, ou le dossier utilisé précédemment. Choisissez n'importe quel dossier. Une nouvelle installation conserve l'emplacement existant sans y rien ajouter. Avec le zip portable et sous Linux, où aucun installateur ne le demande, Euterpes affiche plutôt **Où doit-il se trouver ?** au premier lancement. Vous pourrez le modifier plus tard avec **Changer l'emplacement de la bibliothèque…** sur la page Bibliothèque ; **Choisir une bibliothèque…** apparaît s'il n'en existe pas encore.
+L'installateur Windows le demande sur sa page *Library* ; l'emplacement proposé est *Documents\Euterpes\Library*, ou le dossier utilisé précédemment. Choisissez n'importe quel dossier. Une nouvelle installation conserve l'emplacement existant sans y rien ajouter. Avec le zip portable et sous Linux, où aucun installateur ne le demande, Euterpes demande plutôt **Où doit-elle se trouver ?** au premier lancement. Vous pourrez le modifier plus tard avec **Changer l'emplacement de la bibliothèque…** sur la page Bibliothèque ; **Choisir une bibliothèque…** apparaît s'il n'en existe pas encore.
 
 Une bibliothèque neuve contient dix pièces d'essai, rangées dans des dossiers par époque puis par auteur (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`) :
 
-- Seikilos, *Épitaphe de Seikilos*, sous *Antiquité* (la partition avec laquelle Euterpes s'ouvre, accompagnée de son dessin)
+- Seikilos, *L'Épitaphe de Seikilos*, sous *Antiquité* (la partition avec laquelle Euterpes s'ouvre, accompagnée de son dessin)
 - Bach, *Polonaise en fa majeur*
 - Petzold, *Menuet en sol* (ses huit premières mesures : l'ancienne partition d'ouverture d'Euterpes)
 - Mozart, *Menuet KV 2*
@@ -36,7 +36,7 @@ Cliquez avec le bouton droit dans l'arborescence pour accéder à **Nouvelle cat
 
 ## Ajouter une pièce
 
-Appuyez sur **Ajouter une pièce…** sur la page Bibliothèque, ou sur **Ctrl+Maj+I** (*Fichier ▸ Ajouter à la bibliothèque…*), puis choisissez un fichier à importer : LilyPond, MusicXML, MIDI, LaTeX, numérisation ou enregistrement (voir [Import et export](import-export.md)). Un fichier LilyPond est importé tel qu'il est écrit, avec les images nommées qui se trouvent à côté. La partition ouverte n'est jamais modifiée. Euterpes lit le fichier et propose un titre et un compositeur. Vérifiez-les, renseignez *Numéro de catalogue*, *Année*, *Caractère*, *Source*, *Licence* et *Dossier* (par exemple `romantic/chopin`), puis confirmez. Euterpes génère alors le PDF, le MIDI et l'audio de la pièce.
+Appuyez sur **Ajouter une pièce…** sur la page Bibliothèque, ou sur **Ctrl+Maj+I** (*Fichier ▸ Ajouter à la bibliothèque…*), puis choisissez un fichier à importer : LilyPond, MusicXML, MIDI, LaTeX, numérisation ou enregistrement (voir [Import et export](import-export.md)). Un fichier LilyPond est importé tel qu'il est écrit, avec les images qu'il cite et qui se trouvent à côté. La partition ouverte n'est jamais modifiée. Euterpes lit le fichier et propose un titre et un compositeur. Vérifiez-les, renseignez *Numéro de catalogue*, *Année*, *Caractère*, *Source*, *Licence* et *Dossier* (par exemple `romantic/chopin`), puis confirmez. Euterpes génère alors le PDF, le MIDI et l'audio de la pièce.
 
 ## Contenu sur le disque
 

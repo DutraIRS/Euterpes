@@ -25,7 +25,7 @@ Trois règles façonnent le code :
 2. **Un temps exact.** Les positions et durées écrites sont des `Fraction` de ronde. Elles ne deviennent des secondes en flottant qu’à la périphérie.
 3. **Des ports, pas du matériel.** Un port est ajouté en même temps que son premier utilisateur.
 
-Les décisions qui sous-tendent cette structure figurent dans les [dossiers de décision](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr) : la pile (ADR 1), les couches (ADR 2), le texte comme source unique de vérité (ADR 3), les deux moteurs de gravure (ADR 4) et l’horloge unique (ADR 5).
+Les décisions qui sous-tendent cette structure figurent dans les [journaux de décisions](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr) : la pile (ADR 1), les couches (ADR 2), le texte comme source unique de vérité (ADR 3), les deux moteurs de gravure (ADR 4) et l’horloge unique (ADR 5).
 
 ## Les modules du cœur
 
@@ -33,7 +33,7 @@ Les décisions qui sous-tendent cette structure figurent dans les [dossiers de d
 |---|---|
 | `core/pitch.py`, `duration.py` | Hauteurs orthographiées, tonalités, intervalles ; durées en fractions exactes |
 | `core/model.py` | Modèle de partition : événements, voix, portées, mesures, reprises |
-| `core/lilypond/` | Lexeur, analyseur, interpréteur, écrivain, modifications du texte, document |
+| `core/lilypond/` | Lexeur, analyseur, interpréteur, module d’écriture, modifications du texte, document |
 | `core/bars.py`, `timing.py` | Découpage du temps en mesures ; carte de tempo, ordre de lecture |
 | `core/playback.py` | De la partition aux notes sonores minutées |
 | `core/metronome.py`, `transport.py`, `looping.py` | Clics et décompte ; lecture, déplacement, tempo ; boucle et accélération progressive |

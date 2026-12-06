@@ -18,7 +18,7 @@ Euterpes 1.0 est la version stable. Gardez une copie des partitions qui comptent
 - [Texte de partition](score-text.md) : les parties de LilyPond comprises par Euterpes.
 - [Lecture et métronome](playback.md) : écouter la partition, régler le tempo et le décompte, utiliser une soundfont.
 - [Vos propres soundfonts](soundfonts.md) : ajouter un fichier SF2 pour la musique et la note de l'accordeur.
-- [Gravure avec LilyPond](lilypond.md) : PDF et aperçu imprimables facultatifs, si LilyPond est installé.
+- [Gravure avec LilyPond](lilypond.md) : PDF de qualité imprimerie et aperçu, facultatifs, si LilyPond est installé.
 - [S'exercer](practice.md) : jouer votre partie, obtenir une évaluation, boucler des mesures difficiles et choisir quoi travailler.
 - [L'accordeur](tuner.md) : accorder à l'oreille ou à l'aiguille.
 - [La bibliothèque](library.md) : conserver vos pièces ensemble.

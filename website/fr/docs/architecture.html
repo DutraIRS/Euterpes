@@ -21,7 +21,7 @@ core/       The domain in pure Python, standard library only: the LilyPond subse
 <li><strong>Un temps exact.</strong> Les positions et durées écrites sont des <code>Fraction</code> de ronde. Elles ne deviennent des secondes en flottant qu’à la périphérie.</li>
 <li><strong>Des ports, pas du matériel.</strong> Un port est ajouté en même temps que son premier utilisateur.</li>
 </ol>
-<p>Les décisions qui sous-tendent cette structure figurent dans les <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">dossiers de décision</a> : la pile (ADR 1), les couches (ADR 2), le texte comme source unique de vérité (ADR 3), les deux moteurs de gravure (ADR 4) et l’horloge unique (ADR 5).</p>
+<p>Les décisions qui sous-tendent cette structure figurent dans les <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">journaux de décisions</a> : la pile (ADR 1), les couches (ADR 2), le texte comme source unique de vérité (ADR 3), les deux moteurs de gravure (ADR 4) et l’horloge unique (ADR 5).</p>
 <h2 id="les-modules-du-cœur">Les modules du cœur</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -41,7 +41,7 @@ core/       The domain in pure Python, standard library only: the LilyPond subse
 </tr>
 <tr>
 <td><code>core/lilypond/</code></td>
-<td>Lexeur, analyseur, interpréteur, écrivain, modifications du texte, document</td>
+<td>Lexeur, analyseur, interpréteur, module d’écriture, modifications du texte, document</td>
 </tr>
 <tr>
 <td><code>core/bars.py</code>, <code>timing.py</code></td>

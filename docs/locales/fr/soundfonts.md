@@ -4,22 +4,22 @@ Euterpes utilise un petit synthétiseur intégré et ne nécessite rien d'autre.
 
 ## Depuis l'installateur
 
-L'installateur Windows propose, sur sa page Son, l'une des soundfonts General MIDI gratuites ci-dessous, ou aucune :
+L'installateur Windows propose, sur sa page Sound, l'une des trois soundfonts General MIDI gratuites ci-dessous, ou aucune :
 
 | Choix | Soundfont | Taille | Licence |
 |---|---|---|---|
-| Aucun | synthétiseur intégré | aucun téléchargement | |
-| Légère | TimGM6mb | environ 6 Mo | GPL 2 |
-| Standard (recommandée) | GeneralUser GS 2.0.3 | environ 32 Mo | licence GeneralUser GS |
-| Meilleure | MuseScore General | environ 216 Mo | MIT |
+| None | synthétiseur intégré | aucun téléchargement | |
+| Light | TimGM6mb | environ 6 Mo | GPL 2 |
+| Standard (recommended) | GeneralUser GS 2.0.3 | environ 32 Mo | licence GeneralUser GS |
+| Best | MuseScore General | environ 216 Mo | MIT |
 
-Le fichier est téléchargé pendant l'installation, avec progression, depuis une adresse correspondant à une version fixe, puis vérifié par SHA-256 ; un fichier qui ne correspond pas est refusé. Il est placé dans le dossier `Soundfonts` des données locales, choisi pour la musique et la note de l'accordeur (piano à queue), puis listé sous Soundfonts installées dans Options. Si le téléchargement échoue ou est annulé, Euterpes utilise son synthétiseur intégré.
+Le fichier est téléchargé pendant l'installation, avec une barre de progression, depuis une adresse correspondant à une version fixe, puis vérifié par sa somme de contrôle SHA-256 ; un fichier qui ne correspond pas est refusé. Il est placé dans le dossier `Soundfonts` des données locales, choisi pour la musique et la note de l'accordeur (piano à queue), puis listé sous *Vos soundfonts* dans Options. Si le téléchargement échoue ou est annulé, Euterpes utilise son synthétiseur intégré.
 
 Une installation silencieuse ne télécharge rien sauf demande explicite : `/SOUNDFONT=light`, `standard` ou `best`.
 
 ## Télécharger depuis Options
 
-Ouvrez Options, puis Son. Sous *Soundfonts gratuites à télécharger* se trouvent les trois choix de l'installateur (Légère, Standard et Meilleure, comme dans le tableau ci-dessus), avec taille et licence.
+Ouvrez Options, puis Son. Sous *Soundfonts gratuites à télécharger* se trouvent les trois choix de l'installateur (Light, Standard et Best, comme dans le tableau ci-dessus), avec taille et licence.
 
 En dessous, sous *Juste pour s'amuser*, se trouvent des soundfonts ludiques que l'installateur ne propose pas :
 
@@ -31,11 +31,11 @@ En dessous, sous *Juste pour s'amuser*, se trouvent des soundfonts ludiques que 
 
 Elles ne conviennent pas à toutes les pièces (celle des dessins animés a quatre instruments, et les autres omettent certains instruments General MIDI, joués alors au piano).
 
-- **Télécharger** récupère le fichier, affiche la progression et permet d'**Annuler**, depuis la même adresse fixe, puis ne le conserve que si son SHA-256 est correct. Il joue immédiatement la musique (son piano à queue) ; le bouton devient *En cours d'utilisation*.
+- **Télécharger** récupère le fichier, avec une barre de progression et **Annuler**, depuis la même adresse fixe que l'installateur, puis ne le conserve que si son SHA-256 est correct. Il joue immédiatement la musique (son piano à queue) ; le bouton devient *En cours d'utilisation*.
 - **Utiliser** revient à un fichier téléchargé précédemment, sans nouveau téléchargement. Le changement ne supprime jamais les autres.
 - **Supprimer** le retire de l'ordinateur, après confirmation. S'il était actif, le synthétiseur intégré prend le relais.
 
-Les soundfonts téléchargées restent dans le dossier `Soundfonts` des données locales, à côté de vos copies ajoutées, et figurent également sous Soundfonts installées. **Ouvrir le dossier des soundfonts** permet de voir ou d'ajouter des fichiers à la main.
+Les soundfonts téléchargées restent dans le dossier `Soundfonts` des données locales, à côté de vos copies ajoutées, et figurent également sous *Vos soundfonts*. **Ouvrir le dossier des soundfonts** permet de voir ou d'ajouter des fichiers à la main.
 
 ## En ajouter une
 
@@ -52,7 +52,7 @@ Les changements sont immédiats, sans redémarrer le son. Si le fichier est illi
 
 ## Fonctions prises en charge
 
-Préréglages et instruments, plages de touches et de vélocité, touche racine et accord, boucles, enveloppe de volume (délai, attaque, maintien, chute, niveau entretenu, relâchement) et atténuation. Les filtres, modulateurs, effets, panoramiques et fichiers SoundFont 3 compressés ne sont pas pris en charge. Les échantillons sont lus à leur première utilisation, donc un gros fichier consomme peu de mémoire.
+Préréglages et instruments, plages de touches et de vélocité, note de base et accordage, boucles, enveloppe de volume (délai, attaque, tenue, déclin, maintien, relâchement) et atténuation. Les filtres, modulateurs, effets, panoramiques et fichiers SoundFont 3 compressés ne sont pas pris en charge. Les échantillons sont lus à leur première utilisation, donc un gros fichier consomme peu de mémoire.
 
 ## Exports
 
@@ -60,4 +60,4 @@ Les exports WAV et MP3, la première écoute audio d'une pièce dans la biblioth
 
 ## Confidentialité
 
-Rien n'est envoyé. Le chemin du fichier reste dans vos préférences sur cet ordinateur. Un téléchargement, seulement sur demande, récupère le fichier publié sur GitHub pour les versions légère et standard, ou sur le miroir MuseScore de l'OSU Open Source Lab pour la meilleure.
+Rien n'est envoyé. Le chemin du fichier reste dans vos préférences sur cet ordinateur. Un téléchargement, seulement sur demande, récupère le fichier publié sur GitHub pour Light et Standard, ou sur le miroir MuseScore de l'OSU Open Source Lab pour Best.

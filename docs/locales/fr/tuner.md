@@ -18,9 +18,9 @@ Dans la roue, l'aiguille indique les cents et le bouton rond **Écouter** se tro
 
 L'accordeur écoute le microphone, ouvert uniquement pendant l'écoute. Le son est analysé aussitôt et jamais conservé. Si le microphone est coupé dans la barre inférieure, le bouton l'indique ; cliquez dessus pour autoriser l'écoute.
 
-## Accorder à l'oreille
+## Accorder à l'oreille : le son de référence
 
-**Son long** maintient la note de la roue à la hauteur La4 choisie ; **Arrêter le son** l'interrompt. **Frapper** la fait entendre une fois, puis s'éteindre. Les deux boutons ont la même largeur.
+**Son long** maintient la note de la roue au diapason (La4) choisi ; **Arrêter le son** l'interrompt. **Frapper** la fait entendre une fois, puis s'éteindre. Les deux boutons ont la même largeur.
 
 **Accordage de.** La liste choisit ce que vous accordez : *N'importe quelle note* accorde ce que vous jouez, avec la roue. *Guitare*, *Guitare basse*, *Ukulélé*, *Violon*, *Alto* et *Violoncelle* listent leurs cordes à vide en accord standard ; choisissez une corde pour sélectionner sa note et tourner la roue jusqu'à elle.
 

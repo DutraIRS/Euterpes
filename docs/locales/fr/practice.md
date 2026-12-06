@@ -22,7 +22,7 @@ L'onglet **Exercice** du ruban (visible sur cette seule page, à côté d'Affich
 Aussi dans le groupe **Entrée** :
 
 - **Faire entendre aussi ma partie** joue votre partie avec le reste.
-- **Jouer les notes que je joue** fait sonner les notes que vous jouez (activé par défaut).
+- **Faire entendre les notes que je joue** fait sonner les notes que vous jouez (activé par défaut).
 - **Toutes les octaves sont acceptées** accepte la bonne note dans n'importe quelle octave. Utile avec le microphone, ou pour une voix à une octave de distance.
 
 ### Touches à l'écran
@@ -69,7 +69,7 @@ Sous **Sur la partition**, trois interrupteurs, chacun indépendant et mémoris�
 
 Pour l'impression d'un jeu de rythme, choisissez **Suivre** dans l'onglet Affichage du ruban (ou *Affichage ▸ Suivre le curseur sur une ligne*) : la pièce devient une ligne sans fin au milieu de la vue, la clé, la tonalité et le chiffrage de mesure restent fixes à gauche, et les mesures glissent vers un curseur qui reste immobile. Avec le curseur **Point rebondissant** (*Options ▸ Exercice ▸ Style du curseur*), une balle atterrit sur chaque note au moment voulu. Le style du curseur (une barre, un point, le point rebondissant ou un émoji) s'applique dès qu'il est choisi, aussi bien quand la partition joue que quand vous vous exercez.
 
-*Options ▸ Exercice* choisit aussi les **effets**. **Faire battre la tête de note** fait gonfler la note au curseur, comme l'interrupteur de pulsation ci-dessus. Les autres jaillissent de chaque note réussie : un anneau de halo en expansion, un halo lumineux, des étincelles volantes, des étoiles scintillantes, des cœurs flottants ou un **feu d'artifice** (des étincelles qui montent, décrivent un arc et retombent), seuls ou ensemble. Le halo et la lueur disent comment la note s'est passée : vert quand elle était juste et à temps, orange quand elle était juste mais en avance ou en retard. Les étincelles, étoiles, cœurs et feux d'artifice brillent de toutes les couleurs. Une note fausse ou manquée ne jaillit pas, et sa couleur sur la partition dit ce qui s'est passé.
+*Options ▸ Exercice* choisit aussi les **effets**. **Faire battre la tête de note** fait gonfler la note au curseur, comme l'interrupteur de pulsation ci-dessus. Les autres jaillissent de chaque note réussie : un anneau de halo en expansion, une aura lumineuse, des étincelles volantes, des étoiles scintillantes, des cœurs flottants ou un **feu d'artifice** (des étincelles qui montent, décrivent un arc et retombent), seuls ou ensemble. Le halo et l'aura disent comment la note s'est passée : vert quand elle était juste et à temps, orange quand elle était juste mais en avance ou en retard. Les étincelles, étoiles, cœurs et feux d'artifice brillent de toutes les couleurs. Une note fausse ou manquée ne jaillit pas, et sa couleur sur la partition dit ce qui s'est passé.
 
 ## Enregistrer une séance et la revoir
 

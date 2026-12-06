@@ -8,7 +8,7 @@ Oui. Il est gratuit et libre, placé dans le domaine public sous [l'Unlicense](h
 
 Oui. Euterpes 1.0 est la version stable et ses tests sont approfondis. Gardez une copie des partitions qui comptent pour vous.
 
-### Faut-il internet ?
+### Faut-il une connexion Internet ?
 
 Non. Tout fonctionne hors ligne. Sa seule requête propre est une petite vérification de mise à jour au démarrage, que vous pouvez désactiver. Voyez [Confidentialité](privacy.md).
 
@@ -42,11 +42,11 @@ Oui. Sur la page Exercice, choisissez sous *Entrée* un clavier MIDI ou le micro
 
 ### Puis-je utiliser mes propres sons d'instruments ?
 
-Oui : *Options ▸ Son* ajoute un fichier SoundFont 2 (`.sf2`). Voyez [Lecture et métronome](playback.md#your-own-soundfont).
+Oui : *Options ▸ Son* ajoute un fichier SoundFont 2 (`.sf2`). Voyez [Lecture et métronome](playback.md#votre-propre-soundfont).
 
 ### Mon microphone est-il enregistré ?
 
-Non. Le microphone ne s'ouvre que pendant que l'accordeur, l'exercice ou l'enregistrement écoute. Le son est analysé à son arrivée et jamais stocké ni envoyé. Voyez [Confidentialité](privacy.md#the-microphone).
+Non. Le microphone ne s'ouvre que pendant que l'accordeur, l'exercice ou l'enregistrement écoute. Le son est analysé à son arrivée et jamais stocké ni envoyé. Voyez [Confidentialité](privacy.md#le-microphone).
 
 ### Euterpes vérifie-t-il les mises à jour ?
 
@@ -54,7 +54,7 @@ Oui, une fois au démarrage : une requête pour un petit fichier du site du proj
 
 ### Comment le désinstaller, et que deviennent mes fichiers ?
 
-Utilisez *Paramètres ▸ Applications*. Le désinstallateur demande s'il faut supprimer votre bibliothèque et toutes les données d'Euterpes ; par défaut, elles sont conservées. Les partitions sauvegardées ailleurs sont toujours conservées. Voyez [Premiers pas](getting-started.md#uninstalling).
+Utilisez *Paramètres ▸ Applications*. Le désinstallateur demande s'il faut supprimer votre bibliothèque et toutes les données d'Euterpes ; par défaut, elles sont conservées. Les partitions sauvegardées ailleurs sont toujours conservées. Voyez [Premiers pas](getting-started.md#désinstaller).
 
 ### Quelles langues parle-t-il ?
 

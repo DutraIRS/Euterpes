@@ -12,7 +12,7 @@ Sans métronome, il n'y a pas de décompte : la première note ouvre la premièr
 
 ## Confidentialité et limites
 
-Le microphone est analysé pendant le jeu et jamais enregistré. Les notes jouées restent seulement en mémoire, jusqu'à ce que vous sauvegardiez la partition. Une prise s'arrête après vingt minutes, et la partition l'indique.
+Le son du microphone est analysé pendant le jeu et jamais enregistré. Les notes jouées restent seulement en mémoire, jusqu'à ce que vous sauvegardiez la partition. Une prise s'arrête après vingt minutes, et la partition l'indique.
 
 ## Pas encore disponible
 

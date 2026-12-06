@@ -17,12 +17,12 @@
 ## Accessibilité
 
 - **Taille du programme**, de 100 % à 200 % par pas de 10 % : tout le programme, ses fenêtres et ses textes, dessiné plus grand ou plus petit. Elle est utilisée au prochain démarrage, comme la langue, et le programme propose de redémarrer quand vous en choisissez une. Une taille définie avec `QT_SCALE_FACTOR` dans l'environnement l'emporte sur ce choix ; le programme ne demande donc rien tant qu'une taille est définie.
-- **Mouvement calme**, un seul interrupteur qui arrête tout mouvement que le programme fait de lui-même : la note au curseur cesse de battre, l'accord qu'attend la musique pendant l'exercice garde sa taille au lieu de respirer, les notes que vous jouez ne tremblent ni n'éclatent (ni halo, ni lueur, ni étincelles, étoiles, cœurs ou feu d'artifice), un curseur rebondissant reste fixe sous forme de point ou d'émoji, et le contour du projecteur du tutoriel ne bouge plus au lieu de pulser. Rien de ce que fait la musique elle-même n'est touché : le curseur suit toujours la musique, et le pendule du métronome a son propre interrupteur.
+- **Mouvement calme**, un seul interrupteur qui arrête tout mouvement que le programme fait de lui-même : la note au curseur cesse de battre, l'accord qu'attend la musique pendant l'exercice garde sa taille au lieu de respirer, les notes que vous jouez ne tremblent ni n'éclatent (ni halo, ni aura, ni étincelles, étoiles, cœurs ou feu d'artifice), un curseur rebondissant reste fixe sous forme de point ou d'émoji, et le contour du projecteur du tutoriel ne bouge plus au lieu de pulser. Rien de ce que fait la musique elle-même n'est touché : le curseur suit toujours la musique, et le pendule du métronome a son propre interrupteur.
 - **Couleurs du verdict** : comment l'exercice indique le sort d'une note, sur la partition et dans les compteurs du panneau. Les couleurs propres au thème disent vert pour à temps, ambre pour en avance ou en retard, rouge pour fausse et violet pour manquée. L'autre jeu, pour les yeux qui ne distinguent pas le rouge du vert, dit **bleu** pour à temps, **jaune ou ocre** pour en avance ou en retard et **orange** pour fausse — un jeu pour les thèmes clairs et un pour les sombres. Une note manquée garde sa couleur dans les deux.
 
 Les thèmes se trouvent sur la page Apparence, et les couleurs des notes, pour les lire, sur la page Vue partition. Le contrôle sur lequel agit le clavier est toujours visible : boutons, cases à cocher, lignes de liste et onglets portent un anneau quand ils ont le focus, et les champs de texte gardent leur soulignement.
 
-## Vue de la partition
+## Vue partition
 
 - **Thème de la partition** : les couleurs du papier et de l'encre de la partition, indépendamment du thème du programme.
 - **Papier**, en paysage ou non, ou une taille **personnalisée** ; les **marges de la page** ; l'**espace entre les lignes de musique**, **entre les portées**, **entre le titre et le sous-titre** et **au-dessus du compositeur**. La vue en pages et l'export PDF les respectent.
@@ -37,13 +37,13 @@ Les thèmes se trouvent sur la page Apparence, et les couleurs des notes, pour l
 
 - **Mode d'exercice** : *Attendez-moi* (la partition attend chaque note juste) ou *Garder le tempo*.
 - **Jouer avec** : les touches à l'écran et celles de l'ordinateur, le microphone, ou un clavier MIDI choisi dans le panneau d'exercice.
-- **Faire jouer aussi ma partie**, **jouer les notes que je joue**, **accepter la bonne note dans n'importe quelle octave**.
+- **Faire jouer aussi ma partie**, **faire entendre les notes que je joue**, **accepter la bonne note dans n'importe quelle octave**.
 - Ce que la partition montre pendant que vous jouez : les notes jouées en **ombre**, la note au curseur qui **bat**, **la durée pendant laquelle chaque note a été tenue**.
 - **Une boucle commence plus lentement, puis accélère** : où commence une boucle lente et de combien chaque passage est plus rapide. Les mesures de la boucle appartiennent à la pièce et se choisissent dans le panneau d'exercice.
 - **Synchronisation** : le **délai d'entrée** et le **pendule** qui oscille avec les clics.
 - **La note que vous avez jouée** : sa tête **bat** ; ou **toute la note grandit et tremble**, puis revient à la normale.
-- **Éclats à chaque note réussie** : un anneau de halo en expansion, un halo lumineux, des étincelles volantes, des étoiles scintillantes, des cœurs flottants. Le **feu d'artifice** a son propre groupe.
-- **Couleurs des effets** : le halo et la lueur prennent toujours la couleur du résultat de la note ; les étincelles, étoiles, cœurs et feux d'artifice prennent la **palette** choisie : arc-en-ciel (toutes les couleurs, passant d'une note à l'autre), chaude, froide, pastel, or, ou **mes trois couleurs personnelles**, choisies avec des pastilles.
+- **Éclats à chaque note réussie** : un anneau de halo en expansion, une aura lumineuse, des étincelles volantes, des étoiles scintillantes, des cœurs flottants. Le **feu d'artifice** a son propre groupe.
+- **Couleurs des effets** : le halo et l'aura prennent toujours la couleur du résultat de la note ; les étincelles, étoiles, cœurs et feux d'artifice prennent la **palette** choisie : arc-en-ciel (toutes les couleurs, passant d'une note à l'autre), chaude, froide, pastel, or, ou **mes trois couleurs personnelles**, choisies avec des pastilles.
 - **Le curseur** : son style (une barre, un point, un point rebondissant, un émoji ou un émoji rebondissant), son émoji et sa taille.
 
 ## Son
@@ -59,6 +59,6 @@ Les thèmes se trouvent sur la page Apparence, et les couleurs des notes, pour l
   Cela ne change rien au moment où les notes sonnent ni à l'évaluation de votre jeu à l'exercice.
 - **Soundfonts** pour la musique et pour la note de l'accordeur (voir [Vos propres soundfonts](soundfonts.md)), et emplacement de LilyPond (voir [Gravure avec LilyPond](lilypond.md)).
 
-## Conservé là où vous l'utilisez
+## Conservés là où vous les utilisez
 
 Certains choix sont mémorisés par la page qui les utilise et ne sont pas répétés dans les Options : la taille et la position de la fenêtre, les fichiers récents, le zoom, le texte à côté de la partition et sa largeur, le ruban replié, les mesures d'une boucle, le tempo et les temps de la page Métronome, l'instrument, la note et la comparaison de la page Accordeur, et la progression de l'aventure.

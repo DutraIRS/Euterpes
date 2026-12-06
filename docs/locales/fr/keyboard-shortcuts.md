@@ -61,7 +61,7 @@ Cliquez d'abord sur une note. Ces touches fonctionnent lorsque la partition a le
 | Ajouter une note après la sélection | A à D, F, G (E bascule entre Lire et Modifier) |
 | Point | . |
 | Dièse, bémol, bécarre | +, -, = |
-| Remplacer par un silence | Suppr ou Retour arrière |
+| Remplacer par un silence | Suppr ou Effacement |
 | Tout sélectionner | Ctrl+A |
 | Copier, couper, coller | Ctrl+C, Ctrl+X, Ctrl+V |
 | Dupliquer | Ctrl+D |

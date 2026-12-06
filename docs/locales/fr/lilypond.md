@@ -9,7 +9,7 @@ Lorsque Euterpes trouve LilyPond, le menu **Exporter** propose quatre entrées s
 - **Exporter en PDF avec LilyPond**, et les équivalents en **PNG** et **SVG**.
 - **Aperçu avant impression avec LilyPond** : les pages dans une fenêtre à défilement. Zoomez, dézoomez ou ajustez la largeur. Cliquez près d'une note pour accéder à son texte dans l'éditeur. (LilyPond relie les notes au texte ; Euterpes choisit le lien le plus proche du clic : cliquez donc près de la tête de note.)
 
-La gravure prend de quelques secondes à une minute et s'effectue en arrière-plan. Le fichier n'est écrit que là où vous l'avez choisi. Un document de plusieurs pages produit `nom-1.png`, `nom-2.png`, etc.
+La gravure prend de quelques secondes à une minute et s'effectue en arrière-plan. Le fichier n'est écrit que là où vous l'avez choisi. Une image de plusieurs pages est écrite sous la forme `nom-1.png`, `nom-2.png`, etc.
 
 Si LilyPond refuse la partition, une fenêtre affiche son message et les lignes concernées. **Aller à la ligne** sélectionne cet emplacement dans le texte.
 
@@ -36,5 +36,5 @@ Rien n'est envoyé.
 
 ## Limites
 
-- Le pointage utilise les liens écrits par LilyPond dans ses pages SVG. Les partitions avec `\pointAndClickOff` n'en fournissent pas, et l'aperçu se contente d'afficher les pages.
+- Le pointer-cliquer utilise les liens écrits par LilyPond dans ses pages SVG. Les partitions avec `\pointAndClickOff` n'en fournissent pas, et l'aperçu se contente d'afficher les pages.
 - L'aperçu est un instantané : après une modification du texte, ouvrez-le de nouveau.

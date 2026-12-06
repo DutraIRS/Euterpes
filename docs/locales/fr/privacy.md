@@ -8,8 +8,8 @@
 |---|---|---|
 | Environ 4 secondes après le démarrage (désactivable) | `https://dutrairs.github.io/Euterpes/version.json` | Une requête HTTPS avec `User-Agent: Euterpes/<version>`. Aucune partition, préférence ou identité. Les échecs sont silencieux. |
 | Clic sur un lien, **Faire un don**, *Aide ▸ Documentation*, ou **Télécharger** dans l'avis de mise à jour | Le navigateur ouvre la page | Rien depuis Euterpes. |
-| **Signaler sur GitHub…** dans la fenêtre d'erreur | Un formulaire de ticket vide s'ouvre dans le navigateur | Rien jusqu'à ce que vous y colliez le rapport et l'envoyiez. |
-| Installation avec une soundfont choisie sur la page Son | GitHub, ou le miroir MuseScore de l'OSU Open Source Lab pour la meilleure | Un téléchargement HTTPS du fichier, sans information sur vous ou l'ordinateur. |
+| **Signaler sur GitHub…** dans la fenêtre d'erreur | Le navigateur ouvre un formulaire de ticket vide, avec un titre | Rien jusqu'à ce que vous y colliez le rapport et l'envoyiez. |
+| Installation avec une soundfont choisie sur la page Sound de l'installateur | GitHub, ou le miroir MuseScore de l'OSU Open Source Lab pour Best | Un téléchargement HTTPS du fichier, sans information sur vous ou l'ordinateur. |
 | **Télécharger** près d'une soundfont gratuite dans *Options ▸ Son* | Mêmes adresses que l'installateur | Un téléchargement HTTPS vérifié par SHA-256, avec `User-Agent: Euterpes/<version>`. Rien sur vous ou l'ordinateur. |
 
 Pour arrêter la vérification, décochez *Aide ▸ Rechercher des mises à jour au démarrage* (ou son équivalent dans Options). Euterpes n'effectue alors aucune requête réseau de sa propre initiative.
@@ -38,7 +38,7 @@ La fenêtre d'erreur affiche la trace complète. **Copier le rapport** la place 
 
 ## Sécurité des partitions
 
-Un fichier `.ly` peut contenir du code Scheme. Le lecteur d'Euterpes ne l'exécute jamais. LilyPond l'exécute lors de la gravure, avec vos accès à l'ordinateur (il n'a plus de mode sûr depuis la 2.23.12). Euterpes demande donc confirmation avant de graver une partition contenant `\include` ou du Scheme, puis lance LilyPond avec une limite de temps dans un dossier temporaire. Voir [Gravure LilyPond](lilypond.md#sécurité).
+Un fichier `.ly` peut contenir du code Scheme. Le lecteur d'Euterpes ne l'exécute jamais. LilyPond l'exécute lors de la gravure, avec vos accès à l'ordinateur (il n'a plus de mode sûr depuis la 2.23.12). Euterpes demande donc confirmation avant de graver une partition contenant `\include` ou du Scheme, puis lance LilyPond avec une limite de temps dans un dossier temporaire. Voir [Gravure avec LilyPond](lilypond.md#sécurité).
 
 ## Tout supprimer
 
