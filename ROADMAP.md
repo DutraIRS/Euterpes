@@ -213,7 +213,9 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     Tools page too; the Korean `android.md` says 레일 and older labels; the Chinese one says
     侧栏 and 注释 where the desktop now says 导航栏 and 批注.
   - [ ] Also found: the Arabic, Japanese and Russian `tuner.html` and the Arabic `privacy.html`
-    are behind their guides (the site wants a build); Arabic messages that count without
+    were behind their guides (now built again with `tools/build_site.py`: the warming flute
+    rises, the uninstaller's single box; the other pages a build would change, such as every
+    `writing.html`, are left to the build that publishes the site); Arabic messages that count without
     `n_()` ("{errors} of {notes} notes …") cannot agree in number; a test could keep the file
     filters' brackets ASCII, as Qt needs (the Chinese MP3 and MP4 export dialogs had lost
     theirs, now fixed).
