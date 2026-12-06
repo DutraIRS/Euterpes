@@ -97,7 +97,7 @@ Su Android usa **Scrivi ▸ Annotazioni** per disegnare o inserire un blocco di 
 
 Le annotazioni vengono salvate separatamente accanto alla partitura come `<nome del file della partitura>.annotations.json`; conserva i due file insieme. Non sono testo LilyPond e non partecipano all'Annulla del testo della partitura. Vedi le [esportazioni](import-export.md#esportare) per sapere quali formati le includono.
 
-Clicca un simbolo per armarlo, poi clicca le note su cui va, oppure trascinalo su una nota. Lo stesso segno, le stesse parole, la stessa emoji o la stessa lettera di prova una seconda volta lo tolgono. Un'alterazione cambia solo la nota dell'accordo che clicchi. **Testi** e **Accordo** funzionano allo stesso modo: clicca il pulsante, poi una nota, e digita. Una tonalità, una chiave o un metro si possono lasciare in qualsiasi punto di una battuta.
+Clicca un simbolo per armarlo, poi clicca le note su cui va, oppure trascinalo su una nota. Lo stesso segno, le stesse parole, la stessa emoji o la stessa lettera di chiamata una seconda volta lo tolgono. Un'alterazione cambia solo la nota dell'accordo che clicchi. **Testi** e **Accordo** funzionano allo stesso modo: clicca il pulsante, poi una nota, e digita. Una tonalità, una chiave o un metro si possono lasciare in qualsiasi punto di una battuta.
 
 | Gruppo | Simboli |
 |---|---|
