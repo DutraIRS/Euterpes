@@ -457,6 +457,10 @@
     <string name="group_annotations">Anotaciones</string>
     <string name="annotation_freehand">Mano alzada</string>
     <string name="annotation_text">Bloque de texto</string>
+    <string name="annotation_latex">Bloque LaTeX</string>
+    <string name="latex_annotation">Anotación LaTeX</string>
+    <string name="latex_no_mathml">La vista web de este teléfono es demasiado antigua para dibujar fórmulas: actualiza Android System WebView.</string>
+    <string name="latex_empty">El bloque LaTeX no contiene texto visible.</string>
     <string name="annotation_select">Mover anotaciones</string>
     <string name="annotation_pen">Pluma</string>
     <string name="annotation_width">Grosor: %1$.1f</string>

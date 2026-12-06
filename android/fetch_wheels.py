@@ -1,4 +1,4 @@
-"""Fetch the Android wheels the camera scan needs, pinned by hash, beside the LAME wheels.
+"""Fetch the Android wheels the camera scan and LaTeX blocks need, pinned by hash, beside LAME's.
 
 homr reads a page with numpy and Pillow, which Chaquopy's package index has built for Android
 and Python 3.13, with the libraries they link (OpenBLAS, its Fortran runtime and the C++
@@ -71,6 +71,15 @@ WHEELS = {
         "c5f67379746ccd2094f241f1a3565fac345f357c9190b9b375ea71bffca39d79"
     ),
 }
+# Plain-Python wheels from PyPI, at their full address: latex2mathml writes a LaTeX block's
+# formulas as MathML, for the phone's web view to draw.
+PYPI = {
+    "latex2mathml-3.81.1-py3-none-any.whl": (
+        "https://files.pythonhosted.org/packages/07/30/"
+        "b8bcfb01a2514cb7554a048ed52883de276e66d757c3cc535a3c29eb9e98/",
+        "c337668441b71c819b6733905a8058ba9a9d767bae11a0c5fdacb3aff31361bd",
+    ),
+}
 FOLDER = Path(__file__).resolve().parent / "build" / "lame-wheels"
 
 
@@ -90,12 +99,16 @@ def aligned(data: bytes) -> bool:
 def main() -> int:
     """Fetch the wheels not yet there; nonzero if one is wrong."""
     FOLDER.mkdir(parents=True, exist_ok=True)
-    for name, digest in WHEELS.items():
+    wanted = {
+        name: (f"{INDEX}/{name.split('-', 1)[0].replace('_', '-')}/{name}", digest)
+        for name, digest in WHEELS.items()
+    }
+    wanted.update({name: (folder + name, digest) for name, (folder, digest) in PYPI.items()})
+    for name, (address, digest) in wanted.items():
         target = FOLDER / name
         if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == digest:
             continue
-        project = name.split("-", 1)[0].replace("_", "-")
-        with urllib.request.urlopen(f"{INDEX}/{project}/{name}", timeout=300) as response:
+        with urllib.request.urlopen(address, timeout=300) as response:
             data = response.read()
         if hashlib.sha256(data).hexdigest() != digest:
             print(f"{name}: wrong SHA-256", file=sys.stderr)

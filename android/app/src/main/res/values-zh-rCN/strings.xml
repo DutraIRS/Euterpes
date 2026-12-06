@@ -457,6 +457,10 @@
     <string name="group_annotations">注释</string>
     <string name="annotation_freehand">手绘</string>
     <string name="annotation_text">文本块</string>
+    <string name="annotation_latex">LaTeX 块</string>
+    <string name="latex_annotation">LaTeX 批注</string>
+    <string name="latex_no_mathml">此手机的 WebView 太旧，无法绘制公式：请更新 Android System WebView。</string>
+    <string name="latex_empty">LaTeX 块中没有可见的文字。</string>
     <string name="annotation_select">移动注释</string>
     <string name="annotation_pen">画笔</string>
     <string name="annotation_width">粗细：%1$.1f</string>

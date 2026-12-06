@@ -93,11 +93,15 @@ dans les exports rendus.
 **Texte sur note** et **Émoji sur note**, dans le même groupe, ajoutent des marques au-dessus d'une
 note plutôt que de placer librement des blocs d'annotation sur la page.
 
-Sur Android, utilisez **Écrire ▸ Annotations** pour dessiner ou placer un bloc de texte. Choisissez
+Sur Android, utilisez **Écrire ▸ Annotations** pour dessiner ou placer un bloc de texte ou LaTeX. Choisissez
 **Déplacer les annotations** pour sélectionner et faire glisser une marque ; utilisez les commandes
 de modification et de suppression pour la marque choisie. La boîte de dialogue **Stylo** règle la
-couleur, l'épaisseur et l'opacité. Les blocs LaTeX existants sont affichés et exportés, mais ils ne
-peuvent être créés ou modifiés que sur ordinateur.
+couleur, l'épaisseur et l'opacité. Un téléphone n'a pas de programme LaTeX : il dessine donc
+lui-même un bloc LaTeX, ses formules (`$…$`, `$$…$$`, `\[…\]`, `equation`, `align`, `gather`) en
+MathML par la vue web du téléphone, et ses mots avec les commandes de texte courantes (`\textbf`,
+`\emph`, tailles, accents, `\\`, listes). Le reste est refusé en disant ce que c'était, pour que vous
+le corrigiez. Le bloc est gardé comme une image de la même taille que celle de l'ordinateur, il
+s'affiche donc pareil sur les deux ; les formules peuvent différer un peu de celles de TeX.
 
 Les annotations sont sauvegardées séparément, à côté de la partition, dans
 `<nom du fichier de partition>.annotations.json` ; gardez les deux fichiers ensemble. Elles ne sont

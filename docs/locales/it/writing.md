@@ -93,7 +93,7 @@ impostazioni, anche nelle esportazioni generate.
 
 **Testo sulla nota** ed **Emoji sulla nota**, nello stesso gruppo, aggiungono segni sopra una nota invece di inserire liberamente blocchi nella pagina.
 
-Su Android usa **Scrivi ▸ Annotazioni** per disegnare o inserire un blocco di testo. Scegli **Sposta annotazioni** per selezionare e trascinare un segno; usa i controlli di modifica ed eliminazione per il segno selezionato. La finestra **Penna** imposta colore, larghezza e opacità. I blocchi LaTeX esistenti vengono visualizzati ed esportati, ma crearli e modificarli è disponibile soltanto sul desktop.
+Su Android usa **Scrivi ▸ Annotazioni** per disegnare o inserire un blocco di testo o LaTeX. Scegli **Sposta annotazioni** per selezionare e trascinare un segno; usa i controlli di modifica ed eliminazione per il segno selezionato. La finestra **Penna** imposta colore, larghezza e opacità. Un telefono non ha un programma LaTeX, quindi disegna da sé un blocco LaTeX: le formule (`$…$`, `$$…$$`, `\[…\]`, `equation`, `align`, `gather`) come MathML tramite la vista web del telefono, e le parole con i comandi di testo comuni (`\textbf`, `\emph`, dimensioni, accenti, `\\`, elenchi). Il resto viene rifiutato dicendo cos'era, perché tu lo corregga. Il blocco è conservato come un'immagine della stessa grandezza di quella del desktop, quindi appare uguale su entrambi; le formule possono sembrare un po' diverse da quelle di TeX.
 
 Le annotazioni vengono salvate separatamente accanto alla partitura come `<nome del file della partitura>.annotations.json`; conserva i due file insieme. Non sono testo LilyPond e non partecipano all'Annulla del testo della partitura. Vedi le [esportazioni](import-export.md#esportare) per sapere quali formati le includono.
 

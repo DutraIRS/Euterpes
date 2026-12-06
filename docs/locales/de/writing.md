@@ -90,11 +90,15 @@ auch in gerenderten Exporten.
 **Text an der Note** und **Emoji an der Note** in derselben Gruppe setzen Markierungen über einer Note,
 statt Anmerkungsblöcke frei auf der Seite zu platzieren.
 
-Unter Android verwende **Schreiben ▸ Anmerkungen**, um zu zeichnen oder einen Textblock zu
-platzieren. Wähle **Anmerkungen verschieben**, um eine Markierung auszuwählen und zu ziehen;
+Unter Android verwende **Schreiben ▸ Anmerkungen**, um zu zeichnen oder einen Text- oder
+LaTeX-Block zu platzieren. Wähle **Anmerkungen verschieben**, um eine Markierung auszuwählen und zu ziehen;
 benutze die Bearbeiten- und Löschen-Schaltflächen für die ausgewählte Markierung. Der Dialog
-**Stift** setzt Farbe, Breite und Deckkraft. Bestehende LaTeX-Blöcke werden angezeigt und
-exportiert; sie lassen sich nur am Desktop anlegen und bearbeiten.
+**Stift** setzt Farbe, Breite und Deckkraft. Ein Telefon hat kein LaTeX-Programm, also zeichnet
+es einen LaTeX-Block selbst: die Formeln (`$…$`, `$$…$$`, `\[…\]`, `equation`, `align`, `gather`)
+als MathML über die Web-Ansicht des Telefons, die Wörter mit den üblichen Textbefehlen
+(`\textbf`, `\emph`, Größen, Akzente, `\\`, Listen). Alles andere wird mit Namen abgelehnt, damit
+du es berichtigen kannst. Der Block wird als Bild in der Größe des Desktop-Bildes gespeichert und
+sieht auf beiden gleich aus; Formeln können etwas anders aussehen als bei TeX.
 
 Anmerkungen werden separat neben der Partitur als `<score filename>.annotations.json` gespeichert;
 behalte beide Dateien zusammen. Sie sind kein LilyPond-Text und nehmen an Rückgängig im

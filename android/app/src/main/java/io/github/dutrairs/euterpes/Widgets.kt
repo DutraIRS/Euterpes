@@ -64,6 +64,7 @@ fun iconOf(name: String): Int = when (name) {
     "settings" -> R.drawable.ic_settings
     "heart" -> R.drawable.ic_heart
     "write" -> R.drawable.ic_write
+    "latex" -> R.drawable.ic_latex
     "mic" -> R.drawable.ic_mic
     "mic_off" -> R.drawable.ic_mic_off
     "speaker" -> R.drawable.ic_speaker

@@ -475,6 +475,7 @@ private fun AnnotationGroup(state: AppState) {
         Row(if (section == null) Modifier else Modifier.horizontalScroll(scroll)) {
             BigButton("write", stringResource(R.string.annotation_freehand), { state.armAnnotation("ink") }, checked = state.annotationMode == "ink")
             BigButton("write", stringResource(R.string.annotation_text), { state.armAnnotation("text") }, checked = state.annotationMode == "text")
+            BigButton("latex", stringResource(R.string.annotation_latex), { state.armAnnotation("latex") }, checked = state.annotationMode == "latex")
             BigButton("hand", stringResource(R.string.annotation_select), { state.armAnnotation("select") }, checked = state.annotationMode == "select")
             BigButton("settings", stringResource(R.string.annotation_pen), { settings = true })
             if (state.selectedAnnotation != null) {

@@ -67,6 +67,10 @@
     <string name="group_annotations">注釈</string>
     <string name="annotation_freehand">フリーハンド</string>
     <string name="annotation_text">テキストブロック</string>
+    <string name="annotation_latex">LaTeX ブロック</string>
+    <string name="latex_annotation">LaTeX 注釈</string>
+    <string name="latex_no_mathml">このスマートフォンの WebView は古いため数式を描けません。Android System WebView を更新してください。</string>
+    <string name="latex_empty">LaTeX ブロックに表示できる文字がありません。</string>
     <string name="annotation_select">注釈を移動</string>
     <string name="annotation_pen">ペン</string>
     <string name="annotation_width">太さ:%1$.1f</string>

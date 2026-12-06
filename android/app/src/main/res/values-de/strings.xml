@@ -457,6 +457,10 @@
     <string name="group_annotations">Anmerkungen</string>
     <string name="annotation_freehand">Freihand</string>
     <string name="annotation_text">Textblock</string>
+    <string name="annotation_latex">LaTeX-Block</string>
+    <string name="latex_annotation">LaTeX-Anmerkung</string>
+    <string name="latex_no_mathml">Die Web-Ansicht dieses Telefons ist zu alt, um Formeln zu zeichnen: Aktualisiere Android System WebView.</string>
+    <string name="latex_empty">Der LaTeX-Block enthält keinen sichtbaren Text.</string>
     <string name="annotation_select">Anmerkungen verschieben</string>
     <string name="annotation_pen">Stift</string>
     <string name="annotation_width">Stärke: %1$.1f</string>

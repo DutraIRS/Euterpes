@@ -139,9 +139,12 @@ chaquopy {
             // What homr reads a picture with (android/fetch_wheels.py puts them beside LAME's).
             install("numpy==1.26.2")
             install("pillow==11.0.0")
+            // A LaTeX block's formulas, written as MathML for the web view to draw.
+            install("latex2mathml==3.81.1")
         }
-        // The bundled resources (seed library, SMuFL metrics, pictures) are read as files.
-        extractPackages("euterpes")
+        // The bundled resources (seed library, SMuFL metrics, pictures) are read as files, and
+        // latex2mathml reads its table of symbols from beside its code.
+        extractPackages("euterpes", "latex2mathml")
     }
     sourceSets {
         getByName("main") {

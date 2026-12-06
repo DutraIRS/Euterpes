@@ -122,10 +122,14 @@ e a opacidade em 10%. Cada traço mantém suas configurações, inclusive nas ex
 **Texto na nota** e **Emoji na nota**, no mesmo grupo, acrescentam marcas acima de uma nota, em vez
 de posicionar livremente blocos de anotação na página.
 
-No Android, use **Escrever ▸ Anotações** para desenhar ou colocar um bloco de texto. Escolha **Mover
+No Android, use **Escrever ▸ Anotações** para desenhar ou colocar um bloco de texto ou LaTeX. Escolha **Mover
 anotações** para selecionar e arrastar uma marca; use os controles de editar e excluir da marca
-selecionada. A caixa **Caneta** define cor, espessura e opacidade. Blocos LaTeX existentes são
-exibidos e exportados, mas só podem ser criados e editados no desktop.
+selecionada. A caixa **Caneta** define cor, espessura e opacidade. Um telefone não tem programa
+LaTeX, então ele mesmo desenha o bloco LaTeX: as fórmulas (`$…$`, `$$…$$`, `\[…\]`, `equation`,
+`align`, `gather`) como MathML pela visualização web do telefone, e as palavras com os comandos de
+texto comuns (`\textbf`, `\emph`, tamanhos, acentos, `\\`, listas). O resto é recusado dizendo o que
+era, para você corrigir. O bloco é guardado como uma imagem do mesmo tamanho da do desktop, então
+aparece igual nos dois; as fórmulas podem parecer um pouco diferentes das do TeX.
 
 As anotações são salvas separadamente ao lado da partitura, como
 `<nome do arquivo da partitura>.annotations.json`; mantenha os dois arquivos juntos. Não são texto

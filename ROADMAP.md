@@ -429,6 +429,14 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     on 8.0, where a light bar may hide its buttons). CI does not run lint yet; it could.
   - [x] The translated guides' Android page tells of the new windows, Loop, Solo and Help, as
     the English one does.
+- [ ] **Android, the words and the pedal of a scanned page:** RapidOCR needs shapely, pyclipper
+  and omegaconf, which have no Android builds for Chaquopy's Python. omegaconf is plain Python;
+  shapely and pyclipper serve a few polygon steps, which stand-ins over OpenCV can take, as
+  `onnxruntime`'s did for homr.
+- [ ] **Android, import of recordings** (the desktop's transcription, on the phone), its model
+  through ONNX Runtime as homr's.
+- [ ] **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
+  Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
 - [x] **Translations, reviewed by hand.** Many were machine-made without context, on the desktop
   and on Android alike, and some are wrong or comic: in Italian "Metro TOP" (metronome), "Vista
   di terrore" (score view), "Memorie per bar" (beats per bar), a score as "punteggio"; in
@@ -497,6 +505,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [x] **Android: the whole piano.** The on-screen piano of Practice stopped at the desktop's
   five octaves (C2 to C7), but a phone already moves along it with its arrows, so it has the
   full 88 keys, A0 to C8; a tablet gets the same arrows. The desktop keeps its keyboard.
+- [x] **Android: LaTeX blocks, made on the phone.** A TeX installation is too large to bundle,
+  so the phone draws a block itself: its formulas as MathML (latex2mathml) through the web view,
+  its words with the common text commands, and the picture kept as the desktop keeps its own,
+  black on clear at the same size, so a block shows alike on both. What it cannot draw is refused
+  by name in the block's window, to be put right. Tried on the emulator: words with an inline and
+  a displayed formula, a refusal put right, Undo.
 
 ## Later
 
@@ -509,12 +523,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - Bars that do not add up are repaired from what homr read of each staff (beam groups, stems,
     tuplet signs) in place of cutting them at the bar line; dense piano in several voices and
     unmarked tuplets are where it matters.
-- **Android, import of recordings** (the desktop's transcription, on the phone).
-- **Android, the words and the pedal of a scanned page:** RapidOCR needs shapely, pyclipper
-  and omegaconf, which have no Android builds for Chaquopy's Python.
-- **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
-  Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
-- LaTeX text blocks on Android: a TeX installation is too large to bundle on a phone.
 - Common method books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert…) offered by the
   installer.
 - Tutorial videos for the main workflows.

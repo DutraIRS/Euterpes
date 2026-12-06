@@ -46,6 +46,7 @@ dev = [
     "pip-audit>=2.10",
     "rational==0.5.1a1",
     "markdown-it-py>=4",
+    "latex2mathml==3.81.1",  # the phone's LaTeX blocks (euterpes/core/latex_page.py)
 ]
 
 [project.urls]

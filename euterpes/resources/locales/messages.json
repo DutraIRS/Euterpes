@@ -5835,6 +5835,12 @@
    "euterpes/core/quest.py:85"
   ]
  },
+ "Something opened in this LaTeX block is not closed: {opened}": {
+  "plural": null,
+  "where": [
+   "euterpes/core/latex_page.py:25"
+  ]
+ },
  "Something went wrong": {
   "plural": null,
   "where": [
@@ -6633,6 +6639,12 @@
    "euterpes/core/quest.py:164"
   ]
  },
+ "The LaTeX block contains no visible text.": {
+  "plural": null,
+  "where": [
+   "euterpes/core/latex_page.py:26"
+  ]
+ },
  "The library could not be changed: {error}": {
   "plural": null,
   "where": [
@@ -6828,6 +6840,24 @@
   "plural": null,
   "where": [
    "euterpes/core/conversion.py:75"
+  ]
+ },
+ "The phone cannot draw \\{command} in a LaTeX block.": {
+  "plural": null,
+  "where": [
+   "euterpes/core/latex_page.py:22"
+  ]
+ },
+ "The phone cannot draw the {name} environment in a LaTeX block.": {
+  "plural": null,
+  "where": [
+   "euterpes/core/latex_page.py:23"
+  ]
+ },
+ "The phone could not read this formula: {formula}": {
+  "plural": null,
+  "where": [
+   "euterpes/core/latex_page.py:24"
   ]
  },
  "the pictures in the titles": {

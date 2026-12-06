@@ -459,6 +459,10 @@
     <string name="group_annotations">Аннотации</string>
     <string name="annotation_freehand">От руки</string>
     <string name="annotation_text">Текстовый блок</string>
+    <string name="annotation_latex">Блок LaTeX</string>
+    <string name="latex_annotation">Аннотация LaTeX</string>
+    <string name="latex_no_mathml">Веб-просмотр этого телефона слишком стар, чтобы рисовать формулы: обновите Android System WebView.</string>
+    <string name="latex_empty">В блоке LaTeX нет видимого текста.</string>
     <string name="annotation_select">Переместить аннотации</string>
     <string name="annotation_pen">Перо</string>
     <string name="annotation_width">Толщина: %1$.1f</string>

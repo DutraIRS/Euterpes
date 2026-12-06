@@ -98,11 +98,15 @@ ajustes, también en las exportaciones dibujadas.
 **Texto en la nota** y **Emoji en la nota**, en el mismo grupo, añaden marcas sobre una
 nota, en vez de colocar bloques de anotación libremente en la página.
 
-En Android, usa **Escribir ▸ Anotaciones** para dibujar o colocar un bloque de texto. Elige
+En Android, usa **Escribir ▸ Anotaciones** para dibujar o colocar un bloque de texto o LaTeX. Elige
 **Mover anotaciones** para seleccionar y arrastrar una marca; usa los controles de edición y
 eliminación para la marca seleccionada. El cuadro **Pluma** fija el color, el grosor y la
-opacidad. Los bloques LaTeX existentes se muestran y exportan, pero solo se pueden crear y
-editar en el escritorio.
+opacidad. Un teléfono no tiene programa LaTeX, así que dibuja él mismo el bloque LaTeX: las
+fórmulas (`$…$`, `$$…$$`, `\[…\]`, `equation`, `align`, `gather`) como MathML con la vista web del
+teléfono, y las palabras con las órdenes de texto habituales (`\textbf`, `\emph`, tamaños, acentos,
+`\\`, listas). Lo demás se rechaza diciendo qué era, para que lo corrijas. El bloque se guarda como
+una imagen del mismo tamaño que la del escritorio, así que se ve igual en ambos; las fórmulas pueden
+verse algo distintas de las de TeX.
 
 Las anotaciones se guardan por separado junto a la partitura como
 `<score filename>.annotations.json`; mantén ambos archivos juntos. No son

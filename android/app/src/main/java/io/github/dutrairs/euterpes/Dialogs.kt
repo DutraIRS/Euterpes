@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -31,10 +34,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+
+/** A keyboard for LaTeX: no capital put first, no word corrected or guessed. */
+private val LATEX_KEYS = KeyboardOptions(
+    capitalization = KeyboardCapitalization.None,
+    autoCorrectEnabled = false,
+)
 
 /** The metre a player may write: numbers over a number, such as 3/4 or 3+2/8. */
 private val METRE = Regex("""\d+(\+\d+)*/\d+""")
@@ -44,20 +54,42 @@ fun AnnotationTextDialog(state: AppState) {
     val entry = state.annotationEntry ?: return
     var text by remember(entry) { mutableStateOf(entry.text) }
     val palette = colours
+    val latex = entry.kind == "latex"
+    val drawing = state.annotationDrawing
     AlertDialog(
         onDismissRequest = state::cancelAnnotationText,
         containerColor = palette.surface,
-        title = { Text(stringResource(R.string.annotation_text), color = palette.text) },
+        title = {
+            Text(stringResource(if (latex) R.string.latex_annotation else R.string.annotation_text), color = palette.text)
+        },
         text = {
-            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 3)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    text,
+                    {
+                        text = it
+                        state.forgetAnnotationProblem()
+                    },
+                    Modifier.fillMaxWidth(),
+                    enabled = !drawing,
+                    minLines = 3,
+                    // LaTeX is typed as written: no capitals or corrections put in for the writer.
+                    keyboardOptions = if (latex) LATEX_KEYS else KeyboardOptions.Default,
+                    textStyle = if (latex) LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace) else LocalTextStyle.current,
+                )
+                if (drawing) LinearProgressIndicator(Modifier.fillMaxWidth(), color = palette.accent)
+                if (state.annotationProblem.isNotEmpty()) {
+                    Text(state.annotationProblem, color = palette.danger, fontSize = 14.sp)
+                }
+            }
         },
         confirmButton = {
-            TextButton(onClick = { state.finishAnnotationText(text) }, enabled = text.isNotBlank()) {
+            TextButton(onClick = { state.finishAnnotationText(text) }, enabled = text.isNotBlank() && !drawing) {
                 Text(stringResource(R.string.ok), color = palette.accent)
             }
         },
         dismissButton = {
-            TextButton(onClick = state::cancelAnnotationText) {
+            TextButton(onClick = state::cancelAnnotationText, enabled = !drawing) {
                 Text(stringResource(R.string.cancel), color = palette.textSecondary)
             }
         },

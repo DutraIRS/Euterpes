@@ -94,10 +94,14 @@ settings, including in rendered exports.
 **Text on note** and **Emoji on note** in the same group add marks above a note, rather than
 placing annotation blocks freely on the page.
 
-On Android, use **Write ▸ Annotations** to draw or place a text block. Choose **Move annotations**
-to select and drag a mark; use the edit and delete controls for the selected mark. The **Pen**
-dialog sets the colour, width and opacity. Existing LaTeX blocks are displayed and exported,
-but creating and editing them is available only on desktop.
+On Android, use **Write ▸ Annotations** to draw or place a text or LaTeX block. Choose **Move
+annotations** to select and drag a mark; use the edit and delete controls for the selected mark.
+The **Pen** dialog sets the colour, width and opacity. A phone has no LaTeX program, so it draws a
+LaTeX block itself: its formulas (`$…$`, `$$…$$`, `\[…\]`, `equation`, `align`, `gather`) through
+the phone's web view as MathML, and its words with the common text commands (`\textbf`, `\emph`,
+sizes, accents, `\\`, lists). Anything else is refused with what it was, to be put right. The block
+is kept as a picture of the same size as the desktop's, so it shows the same on both; formulas can
+look a little different from TeX's.
 
 Annotations are saved separately beside the score as `<score filename>.annotations.json`;
 keep both files together. They are not LilyPond text and do not participate in score-text

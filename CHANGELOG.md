@@ -8,6 +8,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **LaTeX blocks on Android.** *Write ▸ Annotations ▸ LaTeX block* places one on a phone, and
+  *Edit* changes it. A phone has no TeX, so it draws the block itself: its formulas as MathML in
+  the phone's web view, its words with the common text commands (bold, italic, sizes, accents,
+  line breaks, lists). It is kept as a picture the size of the desktop's, so it shows alike on
+  both; what the phone cannot draw is named in the block's window, to be put right. A LaTeX block
+  is now drawn in the text's colour on Android, as on the desktop.
 - Three **exercises**, each a tab of the Practice page with a staff of its own; none touches
   the open piece. Their music is made like a phrase, at three levels: a bar comes back, another
   answers it, a half close in the middle of longer ones, and a held note at the end; melodies

@@ -461,6 +461,10 @@
     <string name="group_annotations">التعليقات</string>
     <string name="annotation_freehand">رسم حر</string>
     <string name="annotation_text">كتلة نصية</string>
+    <string name="annotation_latex">كتلة LaTeX</string>
+    <string name="latex_annotation">تعليق LaTeX</string>
+    <string name="latex_no_mathml">عارض الويب في هذا الهاتف أقدم من أن يرسم الصيغ: حدِّث Android System WebView.</string>
+    <string name="latex_empty">لا تحتوي كتلة LaTeX على نص مرئي.</string>
     <string name="annotation_select">نقل التعليقات</string>
     <string name="annotation_pen">القلم</string>
     <string name="annotation_width">السماكة: %1$.1f</string>

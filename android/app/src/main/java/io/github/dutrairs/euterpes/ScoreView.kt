@@ -735,7 +735,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.annotati
             preview(null)
             when (mode) {
                 "ink" -> state.createAnnotation("ink", page, points)
-                "text" -> if ((lastPosition - down.position).getDistance() < viewConfiguration.touchSlop) {
+                "text", "latex" -> if ((lastPosition - down.position).getDistance() < viewConfiguration.touchSlop) {
                     state.askAnnotationText(page, start)
                 }
                 "select" -> if (hit != null && (lastPosition - down.position).getDistance() >= viewConfiguration.touchSlop) {

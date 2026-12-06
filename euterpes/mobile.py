@@ -421,6 +421,9 @@ from euterpes.mobile_score import (
     held_signs as held_signs,
 )
 from euterpes.mobile_score import (
+    latex_page as latex_page,
+)
+from euterpes.mobile_score import (
     performance_notes as performance_notes,
 )
 from euterpes.mobile_score import (

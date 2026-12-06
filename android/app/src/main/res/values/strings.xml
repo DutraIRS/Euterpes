@@ -68,6 +68,10 @@
     <string name="group_annotations">Annotations</string>
     <string name="annotation_freehand">Freehand</string>
     <string name="annotation_text">Text block</string>
+    <string name="annotation_latex">LaTeX block</string>
+    <string name="latex_annotation">LaTeX annotation</string>
+    <string name="latex_no_mathml">This phone\'s web view is too old to draw formulas: update Android System WebView.</string>
+    <string name="latex_empty">The LaTeX block contains no visible text.</string>
     <string name="annotation_select">Move annotations</string>
     <string name="annotation_pen">Pen</string>
     <string name="annotation_width">Width: %1$.1f</string>

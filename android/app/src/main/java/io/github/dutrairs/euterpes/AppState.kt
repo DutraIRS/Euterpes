@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -30,7 +31,14 @@ import java.io.File
 /** The pages of the navigation rail, in the desktop's order. */
 enum class Page { WRITE, PRACTICE, TOOLS, LIBRARY, OPTIONS }
 
-data class AnnotationEntry(val page: Int, val point: Offset, val number: Int? = null, val text: String = "")
+/** A text block being written: where it goes, or which it is, and whether its text is LaTeX. */
+data class AnnotationEntry(
+    val page: Int,
+    val point: Offset,
+    val number: Int? = null,
+    val text: String = "",
+    val kind: String = "text",
+)
 
 /** An error or a warning in the score's text, as the desktop marks and lists it. */
 data class TextProblem(
@@ -1469,7 +1477,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         JSONArray(items.map { JSONObject(it) }).toString()
 
     fun armAnnotation(mode: String) {
-        require(mode in listOf("ink", "text", "select"))
+        require(mode in listOf("ink", "text", "latex", "select"))
         editing = true
         annotationMode = if (annotationMode == mode) null else mode
         selectedAnnotation = null
@@ -1480,46 +1488,107 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         selectedAnnotation = number
     }
 
+    /** Why a LaTeX block could not be drawn, shown in its window until the text is changed. */
+    var annotationProblem by mutableStateOf("")
+        private set
+
+    /** A LaTeX block is being drawn: its window waits. */
+    var annotationDrawing by mutableStateOf(false)
+        private set
+
     fun askAnnotationText(page: Int, point: Offset) {
-        annotationEntry = AnnotationEntry(page, point)
+        annotationProblem = ""
+        annotationEntry = AnnotationEntry(page, point, kind = if (annotationMode == "latex") "latex" else "text")
     }
 
     fun editSelectedAnnotation() {
         val selected = selectedAnnotation ?: return
         val raw = annotationData.firstOrNull { JSONObject(it).getInt("number") == selected } ?: return
         val item = JSONObject(raw)
-        if (item.getString("kind") != "text") return
-        annotationEntry = AnnotationEntry(0, Offset.Zero, selected, item.getString("text"))
+        val kind = item.getString("kind")
+        if (kind != "text" && kind != "latex") return
+        annotationProblem = ""
+        annotationEntry = AnnotationEntry(0, Offset.Zero, selected, item.getString("text"), kind)
     }
 
     val selectedAnnotationIsText: Boolean
         get() = annotationData.any {
             val item = JSONObject(it)
-            item.getInt("number") == selectedAnnotation && item.getString("kind") == "text"
+            item.getInt("number") == selectedAnnotation && item.getString("kind") in listOf("text", "latex")
         }
 
     fun cancelAnnotationText() {
+        if (annotationDrawing) return
         annotationEntry = null
+        annotationProblem = ""
+    }
+
+    fun forgetAnnotationProblem() {
+        annotationProblem = ""
     }
 
     fun finishAnnotationText(text: String) {
         val entry = annotationEntry ?: return
-        annotationEntry = null
-        if (text.isBlank()) return
-        if (entry.number == null) {
-            createAnnotation("text", entry.page, listOf(entry.point), text)
-        } else {
-            if (text == entry.text) return
-            rememberAnnotations()
-            annotationData = annotationData.map { raw ->
-                val item = JSONObject(raw)
-                if (item.getInt("number") == entry.number) item.put("text", text).toString() else raw
+        if (annotationDrawing) return
+        if (text.isBlank() || (entry.number != null && text == entry.text)) {
+            annotationEntry = null
+            return
+        }
+        if (entry.kind != "latex") {
+            annotationEntry = null
+            placeAnnotationText(entry, text, "")
+            return
+        }
+        // A LaTeX block is drawn first; what cannot be drawn keeps its window open to be put right.
+        annotationDrawing = true
+        scope.launch {
+            try {
+                val written = JSONObject(Core.call("latex_page", text))
+                val problem = written.getString("error")
+                if (problem.isNotEmpty()) {
+                    annotationProblem = problem
+                    return@launch
+                }
+                val image = LatexPicture.draw(context, written.getString("page"))
+                annotationEntry = null
+                annotationProblem = ""
+                placeAnnotationText(entry, text, image)
+            } catch (refused: LatexPicture.Refused) {
+                annotationProblem = refused.message.orEmpty().ifEmpty { context.getString(R.string.latex_empty) }
+            } catch (late: TimeoutCancellationException) {
+                annotationProblem = context.getString(R.string.something_wrong, late.message ?: "")
+            } catch (stopped: CancellationException) {
+                throw stopped
+            } catch (error: Exception) {
+                Log.e(TAG, "A LaTeX block could not be drawn", error)
+                annotationProblem = context.getString(R.string.something_wrong, error.message ?: error.toString())
+            } finally {
+                annotationDrawing = false
             }
-            scope.launch { engrave(keepView = true) }
         }
     }
 
-    fun createAnnotation(kind: String, page: Int, points: List<Offset>, text: String = "") {
+    /** Put a written block on the score, or change the one being edited; [image] draws LaTeX. */
+    private fun placeAnnotationText(entry: AnnotationEntry, text: String, image: String) {
+        if (entry.number == null) {
+            createAnnotation(entry.kind, entry.page, listOf(entry.point), text, image)
+            return
+        }
+        rememberAnnotations()
+        annotationData = annotationData.map { raw ->
+            val item = JSONObject(raw)
+            if (item.getInt("number") != entry.number) {
+                raw
+            } else {
+                item.put("text", text)
+                if (entry.kind == "latex") item.put("image", image)
+                item.toString()
+            }
+        }
+        scope.launch { engrave(keepView = true) }
+    }
+
+    fun createAnnotation(kind: String, page: Int, points: List<Offset>, text: String = "", image: String = "") {
         if (points.isEmpty()) return
         val generation = annotationGeneration
         val shown = sheets
@@ -1535,7 +1604,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 val number = (annotationData.maxOfOrNull { JSONObject(it).getInt("number") } ?: 0) + 1
                 val pointJson = JSONArray(points.map { JSONArray(listOf(it.x, it.y)) }).toString()
                 val made = guarded {
-                    Core.call("annotation_create", number, kind, page, pointJson, text, colour, width.toDouble(), opacity.toDouble())
+                    Core.call(
+                        "annotation_create", number, kind, page, pointJson, text, colour, width.toDouble(), opacity.toDouble(), image,
+                    )
                 } ?: return@withLock
                 if (generation != annotationGeneration) return@withLock
                 rememberAnnotations()
