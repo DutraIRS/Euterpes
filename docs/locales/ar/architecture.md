@@ -3,12 +3,12 @@
 يتكوّن Euterpes من خمس طبقات، ويوجد اختبار (`tests/test_architecture.py`) يفشل عملية البناء إذا خالف استيرادٌ إحدى القواعد.
 
 ```text
-ui/         Qt widgets. The only package that imports PySide6 widgets.
-services/   Use cases without Qt: the open document, playback, practice, recording, importing.
-adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, homr, MP3.
-dsp/        Signal processing with numpy: synthesiser voices, soundfonts, clicks, pitch tracking.
-core/       The domain in pure Python, standard library only: the LilyPond subset, the
-            score model, timing, engraving layout, practice logic, and the ports.
+ui/         عناصر واجهة Qt. الحزمة الوحيدة التي تستورد عناصر واجهة PySide6.
+services/   حالات استخدام بلا Qt: المستند المفتوح، والتشغيل، والتدريب، والتسجيل، والاستيراد.
+adapters/   العتاد والبرامج الخارجية: بطاقة الصوت، ومنافذ MIDI، وLilyPond، وhomr، وMP3.
+dsp/        معالجة الإشارات بـ numpy: أصوات المركّب، وملفات SoundFont، والنقرات، وتتبّع الطبقة.
+core/       المجال بلغة Python الخالصة، بالمكتبة القياسية وحدها: الجزء المدعوم من LilyPond،
+            ونموذج المدونة، والتوقيت، وتخطيط النقش، ومنطق التدريب، والمنافذ.
 ```
 
 - لا تستورد `core` إلا المكتبة القياسية.
