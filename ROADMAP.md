@@ -251,11 +251,15 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     start, on the nearest staff, above or below as printed. On the training pieces it finds
     15 of the 27 words written at notes, where it found 2.
     `tools/accuracy/omr_accuracy.py` counts the marks too now, by kind.
-- [ ] **Marks from scans.** homr finds fewer articulations and dynamics than Audiveris did
-  (40 % against 59 % of the test pieces' marks). On the training pieces it finds 74 % of the
-  articulations and 98 % of the 45 dynamics (44), now that the LilyPond reader takes a file's
-  own short names as it defines them: the Mazurka's `sf = \sustainOff` was read as a
-  sforzando, 23 of what had been 68 dynamics. Those are its 48 pedal marks.
+- [x] **Marks from scans.** homr found fewer articulations and dynamics than Audiveris did
+  (40 % against 59 % of the test pieces' marks). On the training pieces it now finds 84 % of
+  the 356 articulations (298: staccato 206 of 234, accent 63 of 81, tenuto 18 of 24), 98 % of
+  the 45 dynamics, 74 % of the 31 hairpins, 78 % of the 27 words and 65 % of the 48 pedal
+  steps. The LilyPond reader takes a file's own short names as it defines them: the
+  Mazurka's `sf = \sustainOff` was read as a sforzando, 23 of what had been 68 dynamics.
+  What is still missed is homr's own reading, not the importer's: half of it in the two
+  pieces whose notes it misreads (Sa_Taille, 15 % of its notes; the Scriabin's lengths), the
+  rest dots it does not see, and *espressivo*, which it does not know.
   - [x] Staccato kept: the importer dropped every staccato with no other beside it, a rule made
     for Audiveris, which found dots in the ends of slurs and in specks. With homr it threw away
     most of the real ones, a melody's single dots above all. Now a lone dot is dropped only
