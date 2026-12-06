@@ -264,6 +264,8 @@ class Sheets(
         for ((index, row) in cursor.withIndex()) {
             if (row.seconds < start || row.seconds >= end) continue
             val next = cursor.getOrNull(index + 1)
+            // A line's end is the moment the next line begins: a loop from there starts on that line.
+            if (next != null && next.line != row.line && next.seconds <= row.seconds) continue
             val right = if (next != null && next.page == row.page && next.line == row.line) next.x else row.x + LINE_END
             val same = open?.takeIf { it.page == row.page && it.line == row.line && it.right <= row.x + 0.01f }
             open = if (same != null) {

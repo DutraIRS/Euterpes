@@ -369,9 +369,15 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     end of the bars), Solo, a tap to start from, the Selection keys, Help, and Open with and
     Share from a file manager. They are built and their core is tested, but no one has used
     them on a screen yet. Tried on the emulator so far: the Titles and Transpose windows (a
-    key's ♭ and ♯, Undo) and the Instruments window (*Played by*, the range check, a note
-    outside the range tapped and chosen). Found there and fixed: the range check said *Click*,
-    and the staff's tools spoke English in every language.
+    key's ♭ and ♯, Undo); the Instruments window (*Played by*, the range check, a note outside
+    the range tapped and chosen); a tap to start from, Play and pause; Loop (its shading on
+    every staff, and playback going back from the end of the bars again and again); Solo (the
+    staves offered, the choice kept while playing: that the others fall silent needs ears); a
+    practice run on the screen's keys, with *Wait for me* and the Practice page's own loop.
+    Found there and fixed: the range check said *Click*, the staff's tools spoke English in
+    every language, and a loop from the first bar of a line shaded a strip past the end of the
+    line before. Seen, not yet fixed: in a practice run, the shadow of a note played on the
+    first note of a line can land at the end of the line before.
   - [x] Opening and saving a `.ly` file in place, as the desktop does: a LilyPond file opened
     from a file manager or with Import is itself, its text unchanged, and Save writes back to
     it wherever Android lets the app write (elsewhere Save puts it in the library). A file
