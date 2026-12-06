@@ -27,7 +27,7 @@ Le parole che cambiano il tempo vengono suonate: *rit.*, *rall.* e *ritardando* 
 
 **Riproduzione ▸ Solo** suona un solo rigo, per esempio una mano di un brano per pianoforte; **Tutte le parti** riporta gli altri, e lo stesso fa l'apertura di un altro brano. Il suono esportato ha sempre tutti i righi.
 
-Sintassi, articolazioni o dinamiche non supportate potrebbero non suonare come ti aspetti. Il testo è sempre l'autorità.
+Sintassi, articolazioni o dinamiche non supportate potrebbero non suonare come ti aspetti. Fa sempre fede il testo.
 
 ## Il metronomo
 

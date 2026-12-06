@@ -53,7 +53,7 @@ Ripeti le battute che trovi difficili.
 
 Le battute che si ripetono sono ombreggiate sulla partitura, e la riproduzione torna al loro inizio ogni volta che arriva alla loro fine, anche nella riproduzione normale.
 
-Spunta **Parti più lento, poi accelera** per *Iniziare a* una percentuale del tempo scritto e *Accelerare di* un passo *ogni volta*, fino al 100 per cento. La casella Tempo torna a valere quando il ciclo è spento.
+Spunta **Parti più lento, poi accelera**: con *Inizia a* scegli una percentuale del tempo scritto e con *Accelera di* un passo *ogni volta*, fino al 100 per cento. La casella Tempo torna a valere quando il ciclo è spento.
 
 In **Aspettami** la musica aspetta alle note del ciclo a ogni passaggio. In **Mantieni il tempo** ogni passaggio è giudicato a sé, e i segni mostrano il passaggio in corso. Solo le note dentro il ciclo contano per il risultato.
 
@@ -69,7 +69,7 @@ In **Sulla partitura**, tre interruttori, ciascuno indipendente e ricordato:
 
 Per la sensazione di un gioco ritmico, scegli **Segui** nella scheda Vista del nastro (oppure *Visualizza ▸ Segui il cursore su una riga*): il pezzo diventa un'unica riga infinita al centro della vista, chiave, armatura e indicazione di tempo restano ferme a sinistra, e le battute scorrono verso un cursore immobile. Con il cursore **Punto rimbalzante** (*Opzioni ▸ Pratica ▸ Stile del cursore*) una pallina atterra su ogni nota al suo momento. Lo stile del cursore (una barra, un punto, il punto rimbalzante o un'emoji) si applica appena lo scegli, sia quando la partitura suona sia quando ti eserciti.
 
-*Opzioni ▸ Pratica* sceglie anche gli **effetti**. **Fai pulsare la testa della nota** fa gonfiare la nota al cursore, come fa l'interruttore di pulsazione qui sopra. Gli altri esplodono da ogni nota che colpisci: un alone in espansione, un'aura luminosa, scintille volanti, stelle scintillanti, cuori galleggianti o **fuochi d'artificio** (scintille che salgono, fanno un arco e ricadono), da soli o insieme. L'alone e l'aura dicono com'è andata la nota: verde quando era giusta e a tempo, ambra quando era giusta ma in anticipo o in ritardo. Scintille, stelle, cuori e fuochi d'artificio brillano di tutti i colori. Una nota sbagliata o mancata non esplode, e il suo colore sulla partitura dice cos'è successo.
+*Opzioni ▸ Pratica* sceglie anche gli **effetti**. **Fai pulsare la testa di ogni nota che colpisci** fa gonfiare la nota al cursore, come fa l'interruttore di pulsazione qui sopra. Gli altri esplodono da ogni nota che colpisci: un alone in espansione, un'aura luminosa, scintille volanti, stelle scintillanti, cuori galleggianti o **fuochi d'artificio** (scintille che salgono, fanno un arco e ricadono), da soli o insieme. L'alone e l'aura dicono com'è andata la nota: verde quando era giusta e a tempo, ambra quando era giusta ma in anticipo o in ritardo. Scintille, stelle, cuori e fuochi d'artificio brillano di tutti i colori. Una nota sbagliata o mancata non esplode, e il suo colore sulla partitura dice cos'è successo.
 
 ## Registrare una prova e rivederla
 
@@ -78,7 +78,7 @@ Spunta **Registra questa prova** sopra *Inizia a esercitarti*, poi esercitati co
 **Registrazioni…** apre le prove salvate:
 
 - Scegline una a sinistra. **Rinomina…** le dà un nome; **Elimina** la rimuove dal computer.
-- **Riproduci** fa scorrere la partitura come è andata: il cursore, il colore di ogni nota come è stata giudicata, le note che hai suonato come ombre, e gli effetti che hai scelto. Trascina il cursore di scorrimento in qualsiasi momento.
+- **Riproduci** fa scorrere la partitura come è andata: il cursore, il colore di ogni nota come è stata giudicata, le note che hai suonato come ombre, e gli effetti che hai scelto. Trascina il cursore di scorrimento per andare a qualsiasi momento.
 - L'elenco sotto la partitura contiene ogni nota in anticipo, in ritardo, sbagliata o mancata, con il suo tempo e la sua battuta. Cliccane una per andare a un secondo prima.
 - Senti gli altri righi e il metronomo come suonavano. Con il microfono senti la tua registrazione; con una tastiera, le note che hai suonato, nel suono del programma.
 - **Esporta audio…** scrive quel mix come WAV o MP3. **Esporta video…** scrive un MP4 della partitura che scorre, con il suono. Richiede [ffmpeg](https://ffmpeg.org/) installato e nel PATH; Euterpes non lo scarica mai, e senza di esso il pulsante resta grigio.

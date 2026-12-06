@@ -26,7 +26,7 @@ L'accordatore ascolta il microfono. Lo apre solo mentre Ascolta è attivo; ciò 
 
 **Pizzica** suona la nota una volta e la lascia spegnere, come fa una corda pizzicata o percossa: nel suono scelto in *Strumento* quando ce n'è uno, altrimenti nel suono proprio dello strumento quando il tuo soundfont lo ha, altrimenti come tono puro.
 
-**Strumento.** L'elenco dopo **Strumento** dà il suono al tono tenuto: il tono puro, o uno strumento del tuo soundfont che tiene il suono (organi, archi con l'arco, fiati, pad). Un pianoforte, una chitarra o una campana si spengono, quindi sono proposti solo con **Pizzica**. Scegliere il violino, la viola o il violoncello sceglie anche il suo suono per il tono. Un tono tenuto continua nel nuovo suono. Senza soundfont la casella propone solo il tono puro; aggiungine uno in *Opzioni ▸ Suono* ([I tuoi soundfont](soundfonts.md)), o scegline uno nel programma di installazione.
+**Strumento.** L'elenco dopo **Strumento** dà il suono al tono tenuto: il tono puro, o uno strumento del tuo soundfont che tiene il suono (organi, archi, fiati, pad). Un pianoforte, una chitarra o una campana si spengono, quindi sono proposti solo con **Pizzica**. Scegliere il violino, la viola o il violoncello sceglie anche il suo suono per il tono. Un tono tenuto continua nel nuovo suono. Senza soundfont la casella propone solo il tono puro; aggiungine uno in *Opzioni ▸ Suono* ([I tuoi soundfont](soundfonts.md)), o scegline uno nel programma di installazione.
 
 ## Nota obiettivo
 

@@ -11,15 +11,15 @@ oppure nessuno:
 
 | Scelta | Soundfont | Dimensione | Licenza |
 |---|---|---|---|
-| Nessuno | sintetizzatore integrato | nessun download | |
-| Leggero | TimGM6mb | circa 6 MB | GPL 2 |
+| None (nessuno) | sintetizzatore integrato | nessun download | |
+| Light (leggero) | TimGM6mb | circa 6 MB | GPL 2 |
 | Standard (consigliato) | GeneralUser GS 2.0.3 | circa 32 MB | licenza GeneralUser GS |
-| Migliore | MuseScore General | circa 216 MB | MIT |
+| Best (migliore) | MuseScore General | circa 216 MB | MIT |
 
 Il file viene scaricato durante l'installazione, con una barra di avanzamento, da un indirizzo che indica una
 sua versione fissa, e controllato con il checksum SHA-256 di quella versione; un file che non
 corrisponde viene rifiutato. Viene conservato nella cartella `Soundfonts` dei dati locali di Euterpes, scelto per la
-musica e per il tono dell'accordatore (il suo pianoforte a coda), ed elencato tra i soundfont installati nelle Opzioni.
+musica e per il tono dell'accordatore (il suo pianoforte a coda), ed elencato in *I tuoi soundfont* nelle Opzioni.
 Se il download non riesce o viene annullato, Euterpes viene installato con il suo sintetizzatore integrato.
 
 Un'installazione silenziosa non scarica nulla se non le viene chiesto: `/SOUNDFONT=light`, `standard` o `best`.
@@ -27,16 +27,16 @@ Un'installazione silenziosa non scarica nulla se non le viene chiesto: `/SOUNDFO
 ## Scaricarne uno dalle Opzioni
 
 Apri le Opzioni e trova Suono. In *Soundfont gratuiti da scaricare* ci sono i tre del programma di installazione
-(Leggero, Standard e Migliore, come nella tabella qui sopra), ciascuno con dimensione e licenza. Sotto,
+(Light, Standard e Best, come nella tabella qui sopra), ciascuno con dimensione e licenza. Sotto,
 in *Solo per divertimento*, ci sono soundfont giocosi che il programma di installazione non propone:
 
 | Soundfont | Dimensione | Licenza | Che cos'è |
 |---|---|---|---|
 | Chiptune: THV bChipFreak | circa 1 MB | CC BY 4.0, Jayvee Enaguas | stile 8 bit, ogni strumento General MIDI con onde quadre, a dente di sega e rumore (in lavorazione) |
 | Toy keyboard: Hi-Fi Toy Keyboard | circa 9 MB | CC0 | un'arpa, fisarmonica, flauto, celesta giocattolo e altro |
-| Cartoon: LibreAnimals | circa 1 MB | CC0 | una manciata di suoni da giochi a cartoni: pianoforte, marimba, arpa subacquea, coro |
+| Cartoon: LibreAnimals | circa 1 MB | CC0 | una manciata di suoni da videogiochi a cartoni animati: pianoforte, marimba, arpa subacquea, coro |
 
-Non sono adatti a ogni brano (quello a cartoni ha quattro strumenti, e gli altri omettono alcuni strumenti General MIDI, che suonano allora come pianoforte).
+Non sono adatti a ogni brano (quello a cartoni animati ha quattro strumenti, e gli altri omettono alcuni strumenti General MIDI, che suonano allora come pianoforte).
 
 - **Scarica** lo scarica, con una barra di avanzamento e **Annulla**, dallo stesso indirizzo fisso del
   programma di installazione, e lo conserva solo se il suo checksum SHA-256 è giusto. Suona subito la musica
@@ -46,12 +46,12 @@ Non sono adatti a ogni brano (quello a cartoni ha quattro strumenti, e gli altri
 - **Elimina** lo rimuove dal computer, dopo aver chiesto. Se stava suonando, subentra il sintetizzatore integrato.
 
 I soundfont scaricati sono conservati nella cartella `Soundfonts` dei dati locali di Euterpes, accanto a qualsiasi
-copia che hai aggiunto, e sono elencati anche tra i soundfont installati. **Apri la cartella dei soundfont**
+copia che hai aggiunto, e sono elencati anche in *I tuoi soundfont*. **Apri la cartella dei soundfont**
 mostra quella cartella, per vedere i file o per metterne altri a mano.
 
 ## Aggiungerne uno
 
-Qualsiasi file SoundFont 2 che hai è il benvenuto, da dovunque l'abbia trovato.
+Qualsiasi file SoundFont 2 che hai è il benvenuto, da dovunque tu l'abbia preso.
 
 
 Apri le Opzioni e trova Suono.
@@ -87,5 +87,5 @@ file che indichi). Il clic del metronomo è sempre quello integrato.
 Nulla viene inviato da nessuna parte. Il percorso del tuo file è conservato nelle tue preferenze su questo computer.
 Un download, dal programma di installazione o dalle Opzioni e solo quando ne scegli uno, scarica soltanto il
 file da dove è pubblicato
-(GitHub per quelli leggero e standard, il mirror di MuseScore presso l'OSU Open Source Lab per
-quello migliore).
+(GitHub per Light e Standard, il mirror di MuseScore presso l'OSU Open Source Lab per
+Best).

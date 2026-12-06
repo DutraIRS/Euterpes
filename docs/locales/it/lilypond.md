@@ -1,13 +1,13 @@
 # Incisione con LilyPond
 
-Euterpes disegna subito la partitura mentre scrivi. Per una pagina da stampare può anche affidarla a [LilyPond](https://lilypond.org), l'incisore per cui è stato concepito questo formato. LilyPond è facoltativo: Euterpes non lo scarica né lo installa e tutto il resto funziona senza.
+Euterpes disegna da sé la partitura, in tempo reale, mentre scrivi. Per una pagina da stampare può anche affidarla a [LilyPond](https://lilypond.org), l'incisore per cui è stato concepito questo formato. LilyPond è **facoltativo**: Euterpes non lo scarica né lo installa e tutto il resto funziona senza.
 
 ## Risultato
 
 Quando Euterpes trova LilyPond, il menu **Esporta** si arricchisce di quattro voci:
 
-- **Esporta come PDF/PNG/SVG con LilyPond**.
-- **Anteprima di stampa con LilyPond**: pagine scorrevoli con zoom e adattamento alla larghezza. Fai clic vicino a una nota per andare al testo corrispondente; la precisione migliora cliccando vicino alla testa della nota.
+- **Esporta come PDF con LilyPond**, e lo stesso come **PNG** e **SVG**.
+- **Anteprima di stampa con LilyPond**: le pagine in una finestra scorrevole. Ingrandisci e riduci, o adatta alla larghezza. Fai clic vicino a una nota e l'editor salta al punto in cui è scritta. (LilyPond collega le note al testo; Euterpes trova il collegamento più vicino al tuo clic, quindi clicca vicino alla testa della nota.)
 
 L'incisione richiede da qualche secondo a un minuto e procede in secondo piano. Un file viene scritto solo dove hai scelto. Un'immagine di più pagine viene scritta come `nome-1.png`, `nome-2.png` e così via.
 

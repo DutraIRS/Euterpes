@@ -42,7 +42,7 @@ passa a Modifica e lo arma lì.</p>
 <ul>
 <li>Premi su una nota e trascinala in su o in giù. Si sposta per gradi lungo il rigo; quando la lasci, l'altezza cambia nel testo. Con più note selezionate, premi su una di esse per spostarle tutte.</li>
 <li><strong>Su</strong> e <strong>Giù</strong> spostano la selezione di un grado. <strong>Ctrl+Su</strong> e <strong>Ctrl+Giù</strong> la spostano di un'ottava.</li>
-<li>Trascina una nota <strong>in orizzontale</strong> su un altro battito della sua voce, e in su o in giù nello stesso movimento per cambiarne l'altezza. Quando è una di più note selezionate che si susseguono, si spostano insieme: prende il posto della nota o della pausa della stessa durata che si trova lì, e il suo vecchio posto diventa una pausa, così la battuta torna ancora. Un solo Annulla la riporta indietro. Uno spostamento nel tempo richiede un trascinamento orizzontale più largo di una nota; uno che va soprattutto in su o in giù cambia solo l'altezza.</li>
+<li>Trascina una nota <strong>in orizzontale</strong> su un altro battito della sua voce, e in su o in giù nello stesso movimento per cambiarne l'altezza. Quando è una di più note selezionate che si susseguono, si spostano insieme: prende il posto della nota o della pausa della stessa durata che si trova lì, e il suo vecchio posto diventa una pausa, così la battuta resta completa. Un solo Annulla la riporta indietro. Uno spostamento nel tempo richiede un trascinamento orizzontale più largo di una nota; uno che va soprattutto in su o in giù cambia solo l'altezza.</li>
 </ul>
 <h3 id="la-palette">La palette</h3>
 <p>La palette sta sopra il rigo, nelle schede del nastro:</p>
@@ -122,7 +122,7 @@ impostazioni, anche nelle esportazioni generate.</p>
 </tr>
 <tr>
 <td>Espressione</td>
-<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, in corsivo sulla nota selezionata; <em>T</em> in Segni scrive qualsiasi altra parola; la sua casella, come quella dei Titoli, ha un pulsante <strong>☺</strong> che apre una griglia di simboli ed emoji (segni musicali, frecce, matematica e greco, lettere accentate, emoji) da cliccare nel testo</td>
+<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, in corsivo sulla nota selezionata; <em>T</em> in Annotazioni scrive qualsiasi altra parola; la sua casella, come quella dei Titoli, ha un pulsante <strong>☺</strong> che apre una griglia di simboli ed emoji (segni musicali, frecce, matematica e greco, lettere accentate, emoji) da cliccare nel testo</td>
 </tr>
 <tr>
 <td>Tempo</td>
@@ -142,7 +142,7 @@ impostazioni, anche nelle esportazioni generate.</p>
 </tr>
 <tr>
 <td>Seconda voce</td>
-<td><strong>2ª</strong> divide in due voci la battuta della nota che clicchi: la battuta resta com'era, e una seconda voce, con i gambi in giù, contiene una pausa che puoi cliccare per scriverci dentro le note.</td>
+<td><strong>2nd</strong> divide in due voci la battuta della nota che clicchi: la battuta resta com'era, e una seconda voce, con i gambi in giù, contiene una pausa che puoi cliccare per scriverci dentro le note.</td>
 </tr>
 <tr>
 <td>Terzine e appoggiature</td>
@@ -256,7 +256,7 @@ impostazioni, anche nelle esportazioni generate.</p>
 </tbody>
 </table></div>
 <p>Su un solo rigo, una battuta inserita, duplicata o eliminata sposta la musica successiva di quel rigo, e delle pause riempiono la fine del rigo che resta più corto. I segni scritti tra le battute, come un cambio di tonalità o un segno di ripetizione, restano dove sono quando le battute si spostano. Ognuna è un solo Annulla.</p>
-<p>Ogni modifica viene controllata: se dopo ogni battuta di ogni rigo non contiene esattamente le sue note, nulla cambia e la barra in basso lo dice. Succede con certa musica scritta in modi insoliti, come voci che attraversano le linee di battuta o <code>\parallelMusic</code>, e quando uno spostamento metterebbe una battuta al posto di una di durata diversa. Modifica queste battute nel testo.</p>
+<p>Ogni modifica viene controllata: se dopo la modifica una battuta di un rigo non contiene esattamente le sue note, nulla cambia e la barra in basso lo dice. Succede con certa musica scritta in modi insoliti, come voci che attraversano le linee di battuta o <code>\parallelMusic</code>, e quando uno spostamento metterebbe una battuta al posto di una di durata diversa. Modifica queste battute nel testo.</p>
 <h2 id="tonalita-metri-e-chiavi">Tonalità, metri e chiavi</h2>
 <p>Trascina una chiave o un metro dalla palette su una nota per mettere <code>\clef</code> o <code>\time</code> prima di essa. Per una nuova tonalità, scegline una nel gruppo <strong>Tonalità</strong> della scheda Partitura e clicca una nota (sette tonalità comuni, oppure <em>Un'altra tonalità…</em> per tutte e trenta); viene scritta come <code>\key d \major</code> all'inizio di quella battuta. Un cambio di tonalità o di misura va su ogni rigo della partitura, e il rigo di uno strumento traspositore riceve la tonalità che legge (re maggiore reale è mi maggiore per un clarinetto in si bemolle); una chiave cambia solo il proprio rigo. Aggiungi interi righi di strumenti con <strong>Aggiungi strumento</strong> della scheda Strumenti (<a href="composition.html">Composizione</a>).</p>
 <h2 id="suonare-mentre-scrivi">Suonare mentre scrivi</h2>

@@ -62,7 +62,7 @@ Premi **Ctrl+S** per salvare. Euterpes salva esattamente il testo che vedi.
 
 ## Temi e lingua
 
-*Visualizza ▸ Tema* (oppure Opzioni) offre Segui Windows (su Linux, Segui il sistema), Chiaro, Scuro, Seppia, Mezzanotte e Contrasto elevato. La scelta viene ricordata. Le Opzioni hanno anche *Va' a capo automaticamente nell'editor al bordo della finestra*: disattivato di base, così una battuta lunga resta su una sola riga del testo; spuntalo per mandare invece a capo il testo alla larghezza del pannello.
+*Visualizza ▸ Tema del programma* (oppure Opzioni) offre Segui Windows (su Linux, Segui il sistema), Chiaro, Scuro, Seppia, Mezzanotte e Contrasto elevato. La scelta viene ricordata. Le Opzioni hanno anche *Va' a capo automaticamente nell'editor al bordo della finestra*: disattivato di base, così una battuta lunga resta su una sola riga del testo; spuntalo per mandare invece a capo il testo alla larghezza del pannello.
 
 ## Aggiornamenti
 

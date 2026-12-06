@@ -108,10 +108,10 @@ Apri **Accordatore** (**Ctrl+3**). Scegli uno strumento, per esempio *Violino*, 
 
 - **Metronomo** (**Ctrl+4**): un clic autonomo, con il tempo da battere con Tocca.
 - **Libreria** (**Ctrl+5**): i pezzi che conservi. *Apri questo brano* ne apre uno.
-- *Visualizza ▸ Tema*: prova Scuro o Seppia.
+- *Visualizza ▸ Tema del programma*: prova Scuro o Seppia.
 
 ## E poi?
 
 - [Scrivere musica](writing.md) per tutto ciò che sa fare l'editor sul rigo.
-- [Importare ed esportare](import-export.md) per portare un file MusicXML o MIDI.
+- [Importare ed esportare](import-export.md) per importare un file MusicXML o MIDI.
 - [Scorciatoie da tastiera](keyboard-shortcuts.md).
