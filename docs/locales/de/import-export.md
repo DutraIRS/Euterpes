@@ -17,7 +17,7 @@ Eine exportierte Datei kann den Partiturtext zum erneuten Öffnen enthalten; sie
 
 ### Scans und homr (experimentell)
 
-Gedruckte Musik wird durch **homr** gelesen, ein freies AGPL-Programm, das samt der Modelle, mit denen es liest, mit Euterpes kommt. Nichts muss installiert oder hochgeladen werden. Es liest Noten und Zeichen, aber keine Wörter: Titel, Liedtext und Instrumentennamen werden nicht aus einem Bild gelesen. Aus dem Quellcode lädt `python tools/fetch_engines.py` die Modelle.
+Gedruckte Musik wird durch **homr** gelesen, ein freies AGPL-Programm, das samt der Modelle, mit denen es liest, mit Euterpes kommt. Nichts muss installiert oder hochgeladen werden. Es liest Noten und Zeichen. Eine ebenfalls mitgelieferte Texterkennung (RapidOCR, Apache 2.0, samt ihren Modellen; auch hier muss nichts installiert oder hochgeladen werden) liest die Wörter über dem ersten Notensystem der ersten Seite: den Titel, den Komponisten, eine Katalognummer, einen Untertitel und die Tempobezeichnung (*Allegretto*). Liedtext, Instrumentennamen und Wörter zwischen den Notensystemen werden nicht aus einem Bild gelesen. Aus dem Quellcode lädt `python tools/fetch_engines.py` die Modelle.
 
 Ein Fenster zeigt den Fortschritt. **Im Hintergrund fortsetzen** verschiebt ihn in die untere Leiste, wo du abbrechen kannst und anschließend **Öffnen** auf dich wartet. Die offene Partitur wird nie ungefragt ersetzt. Eine Seite dauert etwa fünfzehn bis dreißig Sekunden.
 

@@ -205,14 +205,20 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   program's theme and the score's); a ring on the control the keys act on (only the text fields
   show focus now), in the stylesheet; and a caption pointing at the themes and the reading aids.
   Then a test that every focusable button of the main window has an accessible name.
-- [ ] **Words of a scanned picture.** homr reads no words, so a picture's title and the
-  instruction over its music are lost (a PDF's text still gives them). An offline text reader
-  that downloads nothing, run on the lines above the first staff, would bring them back; run
-  over the page, beside the staves, it would bring back the expression words too (dolce,
-  espressivo, cresc., rit., the tempo words), written as MusicXML `<words>` directions at the
-  note below them. homr already depends on rapidocr, which fetches its models on first use:
-  ship them in `engines/homr`, pinned and checked by `tools/fetch_engines.py`, point rapidocr
-  at them, and let homr's title detection load again.
+- [x] **Words of a scanned picture.** homr reads no words, so a picture's title and the
+  instruction over its music were lost (a PDF's text still gave them). RapidOCR, which homr
+  already depends on, now reads the lines above the first staff of the first page with three
+  PP-OCR models (32 MB) shipped in `engines/homr`, pinned and checked by
+  `tools/fetch_engines.py`, so it downloads nothing. `euterpes.omr_words` sorts what it read:
+  the tallest, most central line is the title, a line right of the middle under it the
+  composer, a catalogue number the opus, an *arr.* line the arranger, a centred one the
+  subtitle, and the line nearest above the staff on the left the instruction, written as
+  `<words>` before the first note. Lines the reader doubts (under 80 %), numbers and single
+  marks are left out. On the 15 test pieces' first pages it found every title and composer
+  but the one whose staff it saw too early; the packaged self-test checks the models are
+  there. Where they are missing the words are left unread, as before.
+  - [ ] The expression words between the staves (dolce, espressivo, cresc., rit., tempo
+    changes): read over the whole page and written as `<words>` at the note below them.
 - [ ] **Marks from scans.** homr finds fewer articulations and dynamics than Audiveris did
   (40 % against 59 % of the test pieces' marks).
 - [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
@@ -306,8 +312,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   piece (homr read 15 of 153 notes of brahms-vals3; Audiveris 138). Decided: homr alone. It
   runs as `euterpes.omr_worker`, a process of its own (the packaged `euterpes-cli
   --read-music`), with its fp32 models in `engines/homr` (157 MB, where Audiveris and its data
-  took 229 MB); its title reader (rapidocr, which downloads its models on first use) is kept
-  from loading, so it reads no words. The packaged self-test reads the Seikilos PDF with it.
+  took 229 MB); its title reader (rapidocr) runs on models shipped beside homr's (see *Words of
+  a scanned picture*), so it downloads nothing. The packaged self-test reads the Seikilos PDF with it.
   Int8-quantised models read the same but ten times slower on x86 (126 s against 13 s on
   BWV 510), so fp32 ships; phones may differ.
 - [x] **Screenshots and small cut-outs import.** A picture whose staff lines stand under 10

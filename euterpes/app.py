@@ -345,6 +345,11 @@ def _reads_printed_music(pdf: Path) -> bool:
     if not engine.available():
         print("self-test failed: homr or its models are missing", file=sys.stderr)
         return False
+    from euterpes.omr_worker import can_read_words
+
+    if not can_read_words(engine.models() or Path()):
+        print("self-test failed: the models that read words are missing", file=sys.stderr)
+        return False
     with tempfile.TemporaryDirectory(prefix="euterpes-self-test-") as folder:
         try:
             score = read_musicxml(engine.recognise(pdf, Path(folder)).read_bytes())

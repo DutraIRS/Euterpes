@@ -12,6 +12,8 @@ root = Path(SPECPATH).parent  # Go up one level to project root
 datas = [(str(root / "euterpes" / "resources"), "euterpes/resources")]
 # homr, which reads printed music: its tokenizers. Its models are in engines/homr, beside.
 datas += collect_data_files("homr")
+# RapidOCR, which reads the words of a page: its settings. Its models are in engines/homr.
+datas += collect_data_files("rapidocr", excludes=["models/*"])
 
 a = Analysis(
     [str(root / "packaging" / "launcher.py"), str(root / "packaging" / "cli_launcher.py")],
@@ -25,6 +27,7 @@ a = Analysis(
         "miniaudio",
         "euterpes.omr_worker",
         *collect_submodules("homr"),
+        *collect_submodules("rapidocr"),
     ],
     hookspath=[],
     runtime_hooks=[],
@@ -33,7 +36,6 @@ a = Analysis(
         "PySide6.QtWebEngineCore",
         "PySide6.QtQml",
         "PySide6.QtQuick",
-        "rapidocr",  # homr's title reader: never loaded (euterpes.omr_worker)
     ],
     cipher=block_cipher,
     noarchive=False,

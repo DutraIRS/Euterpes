@@ -5,6 +5,7 @@ import sys
 import types
 from xml.etree import ElementTree
 
+import numpy
 import pytest
 
 from euterpes import omr_worker
@@ -39,11 +40,17 @@ def homr(monkeypatch):
     def process_image(picture, config, arguments):
         if picture.endswith("bad.png"):
             raise ValueError("No noteheads or clefs found")
-        assert config.title_detection is False and config.transformer_use_gpu is False
+        assert config.transformer_use_gpu is False
         main.parse_staffs(None, [types.SimpleNamespace(staffs=[1, 2])])
         written = picture.replace(".png", ".musicxml")
         with open(written, "w", encoding="utf-8") as out:
-            out.write("<score-partwise/>")
+            if config.title_detection:  # as homr does: the title in, the rest of the page unread
+                page = types.SimpleNamespace(original_image=numpy.zeros((300, 1500, 3), "uint8"))
+                title = main.detect_title(page, types.SimpleNamespace(min_y=260)).result(10)
+                out.write(f"<score-partwise><work><work-title>{title}</work-title></work>")
+                out.write("<part id='P1'><measure><note/></measure></part></score-partwise>")
+            else:
+                out.write("<score-partwise/>")
         return written
 
     def process_concat(paths):
@@ -78,6 +85,12 @@ def models(tmp_path):
     for name in ("segnet_1.onnx", "encoder_2.onnx", "decoder_2.onnx"):
         (folder / name).write_bytes(b"model")
     return folder
+
+
+@pytest.fixture(autouse=True)
+def no_words(monkeypatch):
+    """No reader of words unless a test brings one."""
+    monkeypatch.setattr(omr_worker, "_words", None)
 
 
 def test_homr_is_pointed_at_the_shipped_models_and_never_loads_its_title_reader(homr, models):
@@ -123,3 +136,77 @@ def test_when_no_page_can_be_read_nothing_is_written(homr, tmp_path):
 def test_the_worker_misused_says_how_to_use_it(capsys):
     assert omr_worker.main(["only", "two"]) == 2
     assert "PICTURE" in capsys.readouterr().err
+
+
+def _reads(*lines):
+    """A reader of words that finds ``(text, left, top, height)`` lines, as RapidOCR gives them."""
+
+    def reader(image):
+        boxes = [
+            numpy.array([[x, y], [x + 12 * len(text), y], [x + 12 * len(text), y + h], [x, y + h]])
+            for text, x, y, h in lines
+        ]
+        return types.SimpleNamespace(
+            boxes=boxes, txts=[each[0] for each in lines], scores=[0.99] * len(lines)
+        )
+
+    return reader
+
+
+def test_the_words_of_the_first_page_are_written_into_its_score(homr, tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        omr_worker,
+        "_words",
+        _reads(("Gavotte", 650, 40, 45), ("Georg Friedrich Händel", 1000, 120, 30)),
+    )
+    told = io.StringIO()
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    score = ElementTree.parse(tmp_path / "out.musicxml").getroot()
+    assert score.findtext("work/work-title") == "Gavotte"
+    assert score.findtext("identification/creator[@type='composer']") == "Georg Friedrich Händel"
+
+
+def test_only_the_first_page_is_asked_for_words(homr, tmp_path, monkeypatch):
+    asked = []
+
+    def reader(image):
+        asked.append(image.shape)
+        return None
+
+    monkeypatch.setattr(omr_worker, "_words", reader)
+    pages = [str(tmp_path / name) for name in ("one.png", "two.png")]
+    assert omr_worker.read(pages, tmp_path / "out.musicxml", io.StringIO())
+    assert asked == [(260, 1500, 3)], "once, and only above the first staff"
+
+
+def test_a_reader_that_fails_costs_the_page_its_words_and_nothing_else(homr, tmp_path, monkeypatch):
+    def reader(image):
+        raise RuntimeError("model refused")
+
+    monkeypatch.setattr(omr_worker, "_words", reader)
+    told = io.StringIO()
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    assert "words not read: model refused" in told.getvalue()
+    assert (tmp_path / "out.musicxml").exists()
+
+
+def test_the_word_models_are_loaded_from_the_models_folder_and_nowhere_else(
+    homr, models, monkeypatch
+):
+    made = []
+
+    class RapidOCR:
+        def __init__(self, params):
+            made.append(params)
+
+    _module(monkeypatch, "rapidocr", RapidOCR=RapidOCR)
+    omr_worker.point_homr_at(models)
+    assert omr_worker._words is None, "without its models there is no reader"
+    for name in omr_worker.WORD_MODELS:
+        (models / name).write_bytes(b"model")
+    _module(monkeypatch, "rapidocr", RapidOCR=RapidOCR)  # the first call put a stand-in there
+    omr_worker.point_homr_at(models)
+    assert omr_worker._words is not None
+    assert made[0]["Det.model_path"] == str(models / "PP-OCRv6_det_small.onnx")
+    assert made[0]["Rec.model_path"] == str(models / "PP-OCRv6_rec_small.onnx")
+    assert made[0]["Cls.model_path"] == str(models / "ch_ppocr_mobile_v2.0_cls_mobile.onnx")

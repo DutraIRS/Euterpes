@@ -14,7 +14,7 @@
 
 Zum Abschalten entferne den Haken bei *Hilfe ▸ Beim Start nach Updates suchen* (oder dieselbe Option in den Optionen). Danach stellt Euterpes von sich aus keine Netzwerkanfrage mehr.
 
-LilyPond, homr und deine Soundfont werden **auf diesem Computer** ausgeführt oder gelesen. Ihre Arbeit wird nie hochgeladen.
+LilyPond, homr, seine Texterkennung und deine Soundfont werden **auf diesem Computer** ausgeführt oder gelesen. Ihre Arbeit wird nie hochgeladen.
 
 ## Das Mikrofon
 

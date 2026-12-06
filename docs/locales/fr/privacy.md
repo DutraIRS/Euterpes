@@ -14,7 +14,7 @@
 
 Pour arrêter la vérification, décochez *Aide ▸ Rechercher des mises à jour au démarrage* (ou son équivalent dans Options). Euterpes n'effectue alors aucune requête réseau de sa propre initiative.
 
-LilyPond, homr et les soundfonts s'exécutent ou sont lus **sur cet ordinateur**. Leur travail n'est jamais envoyé.
+LilyPond, homr, son lecteur de texte et les soundfonts s'exécutent ou sont lus **sur cet ordinateur**. Leur travail n'est jamais envoyé.
 
 ## Le microphone
 

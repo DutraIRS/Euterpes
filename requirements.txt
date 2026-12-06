@@ -13,3 +13,6 @@ pypdfium2==5.15.2
 homr==0.7.1
 onnxruntime==1.32.0
 opencv-python-headless==4.14.0.94
+# RapidOCR reads a scanned page's words, with the models of this version in engines/homr
+# (tools/fetch_engines.py, whose RAPIDOCR names it).
+rapidocr==3.10.0

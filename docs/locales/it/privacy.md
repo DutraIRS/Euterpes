@@ -14,7 +14,7 @@
 
 Per fermare il controllo degli aggiornamenti, togli la spunta da *Aiuto ▸ Controlla gli aggiornamenti all'avvio* (o dalla stessa casella nelle Opzioni). Euterpes allora non fa nessuna richiesta di rete di sua iniziativa.
 
-LilyPond, homr e il tuo soundfont girano o vengono letti **su questo computer**. Il loro lavoro non viene mai caricato in rete.
+LilyPond, homr, il suo lettore di testo e il tuo soundfont girano o vengono letti **su questo computer**. Il loro lavoro non viene mai caricato in rete.
 
 ## Il microfono
 

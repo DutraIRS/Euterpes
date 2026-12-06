@@ -1,8 +1,9 @@
 """Fetch what Euterpes' packages carry beside the program, into ``engines/``.
 
-The three models homr reads printed music with (``engines/homr``). Each file is one fixed
-version, refused unless its SHA-256 matches. The packaging scripts run this before they build;
-run it once to import scans from the source tree.
+The three models homr reads printed music with, and the three RapidOCR reads a page's words
+with (``engines/homr``). Each file is one fixed version, refused unless its SHA-256 matches.
+The packaging scripts run this before they build; run it once to import scans from the source
+tree.
 
     python tools/fetch_engines.py
 
@@ -30,6 +31,11 @@ HOMR = "0.7.1"
 
 _MODELS = "https://github.com/liebharc/homr/releases/download/onnx_checkpoints/"
 _TRANSFORMER = "pytorch_model_509-2293bba14bfea47d9d28411339362af15fce4c31"
+
+RAPIDOCR = "3.10.0"
+"""The version of RapidOCR the word models go with: the one homr's requirements bring."""
+
+_OCR = f"https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v{RAPIDOCR}/onnx/"
 
 
 @dataclass(frozen=True)
@@ -61,10 +67,36 @@ MODELS = (
 """What finds the staves and symbols on a page, and the two halves of what reads each staff:
 about 157 MB unpacked."""
 
+OCR_MODELS = (
+    Fetched(
+        "PP-OCRv6_det_small.onnx",
+        _OCR + "PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+        "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+    ),
+    Fetched(
+        "PP-OCRv6_rec_small.onnx",
+        _OCR + "PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+        "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+    ),
+    Fetched(
+        "ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+        _OCR + "PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+        "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+    ),
+)
+"""What finds the lines of words on a page, reads them, and tells which way up they are, as
+they come, no archive: about 32 MB."""
+
 LICENCE = Fetched(
     "homr-LICENSE.txt",
     f"https://raw.githubusercontent.com/liebharc/homr/v{HOMR}/LICENSE",
     "a6de0dc64ada3b5141517c0167b109dfc2adb3d1d8b27ff1745f337331b2a5f4",
+)
+
+OCR_LICENCE = Fetched(
+    "rapidocr-LICENSE.txt",
+    f"https://raw.githubusercontent.com/RapidAI/RapidOCR/v{RAPIDOCR}/LICENSE",
+    "3e0af25fdd06aa9586ae97adb00ea927ebe5a3805ac77d2d3a81ce5f55693333",
 )
 
 SOURCE_NOTE = f"""The models of homr {HOMR}, unmodified, as its authors release them.
@@ -72,6 +104,11 @@ homr is free software under the GNU Affero General Public License, version 3 (LI
 
 Its source code: https://github.com/liebharc/homr/tree/v{HOMR}
 The models: {_MODELS}
+
+The three PP-OCR models, unmodified, that read the words of a page (OCR-LICENSE.txt, Apache
+License 2.0), as RapidOCR {RAPIDOCR} releases them.
+Their source: https://github.com/RapidAI/RapidOCR/tree/v{RAPIDOCR}
+The models: {_OCR}
 """
 
 
@@ -122,6 +159,9 @@ def main() -> int:
         for wanted in MODELS:
             unpack(fetch(wanted), homr)
         shutil.copy2(fetch(LICENCE), homr / "LICENSE.txt")
+        for wanted in OCR_MODELS:
+            shutil.copy2(fetch(wanted), homr / wanted.name)
+        shutil.copy2(fetch(OCR_LICENCE), homr / "OCR-LICENSE.txt")
         stamp.write_text(SOURCE_NOTE, encoding="utf-8")
     for old in ("audiveris", "tessdata"):  # what came before homr
         shutil.rmtree(ENGINES / old, ignore_errors=True)

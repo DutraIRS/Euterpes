@@ -26,6 +26,13 @@ License: AGPL-3.0
  engines/homr/SOURCE.txt. ONNX Runtime (MIT), OpenCV (Apache 2.0), Pillow (MIT-CMU) and
  requests (Apache 2.0) come with it in _internal.
 
+Files: usr/lib/Euterpes/engines/homr/PP-OCRv6_*.onnx usr/lib/Euterpes/engines/homr/ch_ppocr_*.onnx usr/lib/Euterpes/_internal/rapidocr/*
+Copyright: the RapidOCR authors; the PaddlePaddle authors (the PP-OCR models)
+License: Apache-2.0
+ RapidOCR 3.10.0 and its three PP-OCR models, unmodified, read the words of a scanned page
+ (its title, composer, instruction). The licence text is in engines/homr/OCR-LICENSE.txt and
+ the link to the source in engines/homr/SOURCE.txt.
+
 License: Unlicense
  This is free and unencumbered software released into the public domain.
 

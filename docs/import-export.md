@@ -17,7 +17,7 @@ An exported file can carry the score text for reopening: see [A copy of the scor
 
 ### Scans and homr (experimental)
 
-Printed music is read by **homr**, a free program (AGPL) that comes with Euterpes with the models it reads with: there is nothing to install, and nothing is uploaded. It reads the notes and the marks; it does not read words, so a title, the lyrics and the instrument names are not read from a picture. (Run from the source code, `python tools/fetch_engines.py` fetches the models.)
+Printed music is read by **homr**, a free program (AGPL) that comes with Euterpes with the models it reads with: there is nothing to install, and nothing is uploaded. It reads the notes and the marks. A text reader that comes with it too (RapidOCR, Apache 2.0, with its models, also nothing to install and nothing uploaded) reads the words over the first staff of the first page: the title, the composer, a catalogue number, a subtitle and the tempo word (*Allegretto*). The lyrics, the instrument names and the words between the staves are not read from a picture. (Run from the source code, `python tools/fetch_engines.py` fetches the models.)
 
 A window shows how far the reading is. **Continue in the background** moves it to the bottom bar, where you can stop it, and where **Open** waits for you when it is done: your open score is never replaced unasked. A page takes some fifteen to thirty seconds.
 

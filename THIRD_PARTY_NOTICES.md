@@ -20,6 +20,7 @@ licence texts are in the repositories linked from each entry.
 | Hypothesis, pytest and the other development tools | MIT / BSD / MPL-2.0 as marked on PyPI | Development only, not distributed |
 | LilyPond | GPL v3 or later | Never required. Detected when installed; if bundled, as an unmodified separate program with its licence and a source link |
 | homr 0.7.1 and its three models | AGPL v3 | Bundled by the desktop packages, unmodified: the Python package with the program, the models in `engines/homr` with its licence (`LICENSE.txt`) and a link to its source (`SOURCE.txt`, <https://github.com/liebharc/homr/tree/v0.7.1>). Runs in a process of its own (`euterpes.omr_worker`) to read printed music |
+| RapidOCR 3.10.0 and three PP-OCR models (PP-OCRv6 detection and recognition, small; the mobile direction classifier) | Apache 2.0 | Bundled by the desktop packages, unmodified: the Python package with the program, the models in `engines/homr` with its licence (`OCR-LICENSE.txt`) and a link to its source (`SOURCE.txt`, <https://github.com/RapidAI/RapidOCR/tree/v3.10.0>). Reads the words over the first staff of a scanned page, in the same process as homr |
 | ONNX Runtime | MIT | Bundled with homr; runs its models |
 | OpenCV (opencv-python-headless) | Apache 2.0 (OpenCV); MIT (the Python package) | Bundled with homr |
 | Pillow, requests | MIT-CMU (Pillow); Apache 2.0 (requests) | Bundled with homr, which imports them; Euterpes never lets homr download anything |

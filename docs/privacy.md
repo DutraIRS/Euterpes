@@ -14,7 +14,7 @@
 
 To stop the update check, untick *Help ▸ Check for updates at startup* (or the same box in Options). Euterpes then makes no network request of its own.
 
-LilyPond, homr and your soundfont run or are read **on this computer**. Their work is never uploaded.
+LilyPond, homr, its text reader and your soundfont run or are read **on this computer**. Their work is never uploaded.
 
 ## The microphone
 

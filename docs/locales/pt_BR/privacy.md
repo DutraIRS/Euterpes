@@ -17,7 +17,7 @@ Estas são todas as solicitações de rede que ele pode fazer:
 Para interromper a verificação de atualização, desmarque *Ajuda ▸ Procurar atualizações ao iniciar*
 (ou a mesma opção em Opções). O Euterpes deixa então de fazer qualquer solicitação de rede própria.
 
-LilyPond, homr e seu soundfont são executados ou lidos **neste computador**. Seu trabalho nunca
+LilyPond, homr, o leitor de texto dele e seu soundfont são executados ou lidos **neste computador**. Seu trabalho nunca
 é enviado.
 
 ## O microfone

@@ -22,8 +22,11 @@ incluídas nessa cópia.
 ### Digitalizações e homr (experimental)
 
 Música impressa é lida pelo **homr**, programa livre (AGPL) incluído com o Euterpes junto aos
-modelos com que ele lê: nada precisa ser instalado ou enviado. Ele lê as notas e os sinais; não lê
-palavras, então título, letra e nomes dos instrumentos não são lidos de uma imagem. (A partir do
+modelos com que ele lê: nada precisa ser instalado ou enviado. Ele lê as notas e os sinais.
+Um leitor de texto que vem junto (RapidOCR, Apache 2.0, com os próprios modelos; também sem nada
+a instalar ou enviar) lê as palavras acima da primeira pauta da primeira página: o título, o
+compositor, um número de catálogo, um subtítulo e a indicação de andamento (*Allegretto*). A letra,
+os nomes dos instrumentos e as palavras entre as pautas não são lidos de uma imagem. (A partir do
 código-fonte, `python tools/fetch_engines.py` busca os modelos.)
 
 Uma janela mostra o andamento da leitura. **Continuar em segundo plano** a move para a barra

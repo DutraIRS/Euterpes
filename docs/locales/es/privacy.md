@@ -14,7 +14,7 @@
 
 Para desactivar la comprobación de actualizaciones, desmarca *Ayuda ▸ Buscar actualizaciones al iniciar* (o la misma casilla en Opciones). Entonces Euterpes no hace ninguna solicitud de red por su cuenta.
 
-LilyPond, homr y tu soundfont se ejecutan o se leen **en este ordenador**. Su trabajo nunca se sube a ningún sitio.
+LilyPond, homr, su lector de texto y tu soundfont se ejecutan o se leen **en este ordenador**. Su trabajo nunca se sube a ningún sitio.
 
 ## El micrófono
 

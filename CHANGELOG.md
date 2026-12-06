@@ -17,6 +17,10 @@ All notable changes to Euterpes are documented here. The format follows
   early or late, orange wrong, a set for light themes and one for dark ones, over the
   program's theme and the score's alike. The stylesheet rings the control the keys act on,
   and every focusable button of the main window has an accessible name.
+- The words of a scanned picture are read: the title, the composer, a catalogue number, a
+  subtitle and the tempo word over the first staff of the first page, by a text reader
+  (RapidOCR, with three PP-OCR models that come with the program, 32 MB) that runs on this
+  computer and downloads nothing. Before, only a PDF that held its words as text gave them.
 - A file dragged from Explorer or a file manager onto the window opens, if it is a LilyPond
   score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
   file used to do nothing at all.
@@ -45,8 +49,8 @@ All notable changes to Euterpes are documented here. The format follows
   two thirds of the time, and the Seikilos epitaph of the library comes in note for note. It
   runs in a process of its own, beside the program, with its three models in the package
   (157 MB, where Audiveris, its Java runtime and its text data took 229 MB), and Stop ends it.
-  It reads no words: a title comes from a PDF's text, as before, but not from a picture, and it
-  finds fewer articulations and dynamics than Audiveris did. A PDF page it finds no music on is
+  It reads no words itself (a text reader beside it does, see above), and it finds fewer
+  articulations and dynamics than Audiveris did. A PDF page it finds no music on is
   left out and the others kept. The *Get Audiveris* window is gone with it.
 
 - A recording being imported shows how much of it has been listened to, and Stop stops it.
