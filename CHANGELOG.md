@@ -181,6 +181,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- On Android, what the staff's tools say ("Nothing armed: a tap selects", "Bar 2 of 3", "3
+  selected", "Copied 3", a refusal) was English in every language; it is now in the app's
+  language, and says *tap* where the desktop says *click*, as does the Instruments window's
+  range check ("Tap one to see it").
 - The ribbon is as tall as its tabs and groups: height left over went to the row of tabs, which
   stood apart from its groups, by more on one page than on another. The Practice page's two
   input switches stand apart instead of running into each other.

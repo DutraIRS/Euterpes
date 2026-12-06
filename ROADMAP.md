@@ -187,15 +187,21 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Found while bringing Record to Android: "Recorded and rounded to …" lowercased the
     rounding's note value in German, where a noun keeps its capital. `RecordingDialog.grid_name()`
     now makes only the first letter small, and in German none.
+  - [x] Found while trying Android on the emulator: what the staff's tools say on the phone
+    (`ArmedTools`) was never translated, and "{count} selected" and "Copied {count}" were
+    built in English. They now go through the app's catalogue, counted with `n_()`, and the
+    desktop's *click* messages are worded for touch: twelve new strings, in all ten languages.
+  - [ ] Left in English on both: why a file cannot be imported (the f-strings of
+    `ImportFailedError`) and the phone's own refusals in `mobile_library` ("Android reads
+    LilyPond, MusicXML, MIDI and LaTeX files for now.").
   - [ ] Arabic, Japanese, Korean, Russian and Chinese: the guides (but `android.md` and
     `import-export.md`) and the desktop catalogues are reviewed, and a seeded sample of 184 of
     their units found 2 wrong, both fixed. Not yet reviewed in these five: the Android
     `strings.xml`, `android.md` and `import-export.md`.
   - [ ] The final sample of 367 units, for the 99–100 % interval: not started.
-  - [ ] Not yet translated, in every language: about fifty new English strings of the code; the
-    two changed tremolo strings ("A tremolo between notes needs two notes, or a run of two by
-    two" and the **a~b** tool tip, the old two still in the catalogues as stale); the new
-    sentence on a run tremolo in `docs/writing.md`.
+  - [x] Not yet translated, in every language: about fifty new English strings of the code and
+    the two changed tremolo strings (the catalogues now hold every string and none stale); the
+    sentence on a run tremolo in `docs/writing.md`, now in all ten guides.
   - [ ] Left in the English source: one practice switch is called two ways, "Make the current
     note pulse" in the panel (`practice_panel.py`, `docs/practice.md` line 65) and "Make the note
     at the cursor throb" in Options (`option_pages.py`, `docs/practice.md` line 72); the
@@ -362,7 +368,10 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     the Instruments, Titles and Transpose windows, Loop (its shading and its jump back at the
     end of the bars), Solo, a tap to start from, the Selection keys, Help, and Open with and
     Share from a file manager. They are built and their core is tested, but no one has used
-    them on a screen yet.
+    them on a screen yet. Tried on the emulator so far: the Titles and Transpose windows (a
+    key's ♭ and ♯, Undo) and the Instruments window (*Played by*, the range check, a note
+    outside the range tapped and chosen). Found there and fixed: the range check said *Click*,
+    and the staff's tools spoke English in every language.
   - [x] Opening and saving a `.ly` file in place, as the desktop does: a LilyPond file opened
     from a file manager or with Import is itself, its text unchanged, and Save writes back to
     it wherever Android lets the app write (elsewhere Save puts it in the library). A file

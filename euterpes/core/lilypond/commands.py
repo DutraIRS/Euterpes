@@ -57,6 +57,9 @@ from euterpes.core.model import EventKind, Score
 from euterpes.core.pitch import Pitch
 from euterpes.core.text import N_
 
+COPIED = "Copied {count}"
+"""Copy's message: told with the number of notes kept (``len(clips)``), counted in its plural."""
+
 SPANS = ("hairpin", "legato", "ottava", "line", "twin")
 """The command words that mark a run of notes, from its first note to its last."""
 
@@ -127,7 +130,8 @@ class Outcome:
     Attributes:
         text: The score's text afterwards (unchanged if the command was refused).
         chosen: The selected events afterwards.
-        message: What to tell the player (a refusal, or "Copied 3"), or empty.
+        message: What to tell the player (a refusal, or :data:`COPIED`), or empty; marked for
+            translation, the teller translates it.
         clips: What Copy keeps, to paste later.
     """
 
@@ -281,7 +285,7 @@ def _clipboard(text: str, command: str, chosen: Sequence[int], clips: Sequence[C
         raise EditError(N_("This command is not available here yet"))
     kept = copy_events(parse(text), list(chosen))
     if command == "copy":
-        return Outcome(text, list(chosen), f"Copied {len(kept)}", kept)
+        return Outcome(text, list(chosen), COPIED, kept)
     if command == "cut":
         outcome = once(text, delete_many, list(chosen), keep=chosen)
         return Outcome(outcome.text, outcome.chosen, clips=kept)

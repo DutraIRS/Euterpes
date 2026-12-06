@@ -874,6 +874,12 @@
    "euterpes/ui/main_window.py:942"
   ]
  },
+ "Bar {number} of {count}": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:76"
+  ]
+ },
  "Bar {number} of {count}: Ins adds, Ctrl+D copies, Del removes, Alt+arrows move": {
   "plural": null,
   "where": [
@@ -912,6 +918,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/palette.py:313"
+  ]
+ },
+ "Bars {first} to {last}": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:77"
   ]
  },
  "Bars {first} to {last}: Ctrl+D copies, Del removes, Alt+arrows move": {
@@ -1287,7 +1299,7 @@
  "Click a note first, then choose what to do with it": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:214",
+   "euterpes/core/lilypond/commands.py:218",
    "euterpes/ui/staff_editor.py:525"
   ]
  },
@@ -1498,7 +1510,7 @@
  "Copy some notes first": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:277"
+   "euterpes/core/lilypond/commands.py:281"
   ]
  },
  "Copy the report": {
@@ -2027,6 +2039,7 @@
  "Drop the note on a note or rest of its own voice to move it in time": {
   "plural": null,
   "where": [
+   "euterpes/core/editing/armed.py:49",
    "euterpes/ui/staff_editor.py:403"
   ]
  },
@@ -4128,6 +4141,12 @@
    "euterpes/ui/staff_editor.py:498"
   ]
  },
+ "Nothing armed: a tap selects": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:44"
+  ]
+ },
  "Nothing was played. Press Start to try again.": {
   "plural": null,
   "where": [
@@ -4138,6 +4157,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/staff_editor.py:271"
+  ]
+ },
+ "Now tap the note it ends on": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:45"
   ]
  },
  "Number of the first page": {
@@ -4233,8 +4258,13 @@
  "One note falls outside {instrument}'s range. Click it to see it.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:580",
    "euterpes/ui/instruments_dialog.py:240"
+  ]
+ },
+ "One note falls outside {instrument}'s range. Tap it to see it.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_editing.py:580"
   ]
  },
  "Only a note can be tied": {
@@ -4252,7 +4282,7 @@
  "Only a note can have an accidental": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:83",
+   "euterpes/core/lilypond/commands.py:86",
    "euterpes/core/lilypond/note_edits.py:634"
   ]
  },
@@ -4304,6 +4334,7 @@
  "Only the rest's own length fits there": {
   "plural": null,
   "where": [
+   "euterpes/core/editing/armed.py:47",
    "euterpes/ui/staff_editor.py:751"
   ]
  },
@@ -6166,6 +6197,12 @@
    "euterpes/core/lilypond/note_edits.py:1656"
   ]
  },
+ "Take the whole octave sign: tap its first and last note": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:83"
+  ]
+ },
  "Take this staff out of the score": {
   "plural": null,
   "where": [
@@ -6180,6 +6217,36 @@
    "euterpes/ui/metronome_page.py:171"
   ]
  },
+ "Tap a bar with a Bar tool first, or select a note in it": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:79"
+  ]
+ },
+ "Tap a note first, then choose what to do with it": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:80"
+  ]
+ },
+ "Tap a note that takes its own chord": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:62"
+  ]
+ },
+ "Tap a note that takes its own syllable": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:61"
+  ]
+ },
+ "Tap a note: there is no music there": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:46"
+  ]
+ },
  "Tap any note in time with the clicks.": {
   "plural": null,
   "where": [
@@ -6191,6 +6258,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/metronome_page.py:172"
+  ]
+ },
+ "Tap inside a bar to select it": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:78"
   ]
  },
  "Tap Play and let the old song sound, just to hear the strings again.": {
@@ -7211,7 +7284,7 @@
  "This command is not available here yet": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:281"
+   "euterpes/core/lilypond/commands.py:285"
   ]
  },
  "This copy of Euterpes lacks the files it reads printed music with. Install Euterpes again to import scans and pictures.": {
@@ -7618,6 +7691,12 @@
    "euterpes/mobile_quest.py:57"
   ]
  },
+ "Type the chord, Am7 for example; Enter to stop": {
+  "plural": null,
+  "where": [
+   "euterpes/core/editing/armed.py:58"
+  ]
+ },
  "Type the chord, Am7 for example; Tab for the next note, Enter to stop": {
   "plural": null,
   "where": [
@@ -7627,6 +7706,7 @@
  "Type the syllable; Space for the next note, - to join, Enter to stop": {
   "plural": null,
   "where": [
+   "euterpes/core/editing/armed.py:57",
    "euterpes/ui/lyric_entry.py:62"
   ]
  },
@@ -7951,6 +8031,7 @@
  "Write the first note of a staff in the text": {
   "plural": null,
   "where": [
+   "euterpes/core/editing/armed.py:48",
    "euterpes/ui/staff_editor.py:747"
   ]
  },
@@ -8102,8 +8183,13 @@
  "{count} note falls outside {instrument}'s range. Click one to see it.": {
   "plural": "{count} notes fall outside {instrument}'s range. Click one to see it.",
   "where": [
-   "euterpes/mobile_editing.py:584",
    "euterpes/ui/instruments_dialog.py:242"
+  ]
+ },
+ "{count} note falls outside {instrument}'s range. Tap one to see it.": {
+  "plural": "{count} notes fall outside {instrument}'s range. Tap one to see it.",
+  "where": [
+   "euterpes/mobile_editing.py:584"
   ]
  },
  "{count} page.": {

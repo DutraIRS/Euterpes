@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from euterpes import mobile, paths
+from euterpes import i18n, mobile, paths
 from euterpes.core import carrier, quest
 from euterpes.core.editing.armed import ArmedTools
 from euterpes.core.engraving import (
@@ -30,6 +30,7 @@ from euterpes.core.engraving.pages import page_breaks
 from euterpes.core.model import Section
 from euterpes.core.take import PlayedKey, SoundEvent, Take, sounded_notes
 from euterpes.core.timing import Timeline
+from euterpes.mobile_runtime import _translated_tools
 from euterpes.services import app_practice
 from tests.builders import minuet, simple_score
 
@@ -411,6 +412,20 @@ def _notes():
     return [e.notes[0].pitch.midi for e in mobile._current().score.events() if e.notes]
 
 
+def test_what_the_tools_tell_is_in_the_app_s_language(monkeypatch):
+    i18n.load("de")
+    try:
+        monkeypatch.setattr(mobile._state, "tools", _translated_tools())
+        held = _Staff(r"\relative c' { c1 | d | e | }")
+        held.tool("bar all")
+        assert held.tap(1)["message"] == "Takt 2 von 3"
+        held.tool("bar all")  # put down
+        assert held.tool("mark accent")["message"] == ""
+        assert held.tool("mark accent")["message"] == "Nichts aktiv: Ein Tippen wählt aus"
+    finally:
+        i18n.load("en")
+
+
 def test_a_bar_tool_shows_its_signs_and_a_tapped_sign_adds_a_bar(monkeypatch):
     held = _bars(monkeypatch)
     marks = json.loads(mobile.staff_marks())
@@ -698,7 +713,7 @@ def test_the_range_check_lists_the_notes_outside_and_where():
     checked = json.loads(mobile.range_check(0))
     assert checked["instrument"] == "Flute"
     assert [words for _event, words in checked["notes"]] == ["C3 in bar 1", "C3 in bar 3"]
-    assert "2 notes fall outside Flute's range" in checked["message"]
+    assert "2 notes fall outside Flute's range. Tap one to see it." in checked["message"]
     assert json.loads(mobile.range_check(0, "Piano"))["notes"] == []
 
 

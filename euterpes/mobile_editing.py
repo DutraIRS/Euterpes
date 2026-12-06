@@ -577,13 +577,13 @@ def range_check(staff: int, name: str = "") -> str:
     if not found:
         message = _("Every note fits {instrument}'s range.").format(instrument=shown)
     elif len(found) == 1:
-        message = _("One note falls outside {instrument}'s range. Click it to see it.").format(
+        message = _("One note falls outside {instrument}'s range. Tap it to see it.").format(
             instrument=shown
         )
     else:
         message = n_(
-            "{count} note falls outside {instrument}'s range. Click one to see it.",
-            "{count} notes fall outside {instrument}'s range. Click one to see it.",
+            "{count} note falls outside {instrument}'s range. Tap one to see it.",
+            "{count} notes fall outside {instrument}'s range. Tap one to see it.",
             len(found),
         ).format(count=len(found), instrument=shown)
 
@@ -657,7 +657,7 @@ def extract_instrument_part(staff: int) -> str:
     try:
         return json.dumps({"error": "", "text": write_score(extract_part(opened.score, staff))})
     except ValueError as error:
-        return json.dumps({"error": str(error), "text": ""})
+        return json.dumps({"error": _(str(error)), "text": ""}, ensure_ascii=False)
 
 
 _SIGNS = {-2: "𝄫", -1: "♭", 0: "", 1: "♯", 2: "𝄪"}
@@ -720,7 +720,7 @@ def _transpose(interval: Interval, chosen: list[int]) -> str:
     try:
         change = transpose_notes(parse(opened.text), interval, chosen or None)
     except (ValueError, KeyError, EditError) as error:
-        return json.dumps({"error": str(error)})
+        return json.dumps({"error": _(str(error))}, ensure_ascii=False)
     return _edited(opened, change.apply(opened.text), "")
 
 
@@ -730,7 +730,7 @@ def transpose_score(interval: str) -> str:
     try:
         change = transpose_notes(parse(opened.text), _parse_interval(interval))
     except (ValueError, KeyError, EditError) as error:
-        return json.dumps({"error": str(error)})
+        return json.dumps({"error": _(str(error))}, ensure_ascii=False)
     return _edited(opened, change.apply(opened.text), "")
 
 

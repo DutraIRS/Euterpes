@@ -14,10 +14,17 @@ from fractions import Fraction
 
 from euterpes.core.duration import Duration
 from euterpes.core.editing import tools, writing
-from euterpes.core.editing.bar_tools import ONE_BAR, SOME_BARS, BarHost, BarTools
+from euterpes.core.editing.bar_tools import (
+    CLICK_A_BAR,
+    NO_BAR,
+    ONE_BAR,
+    SOME_BARS,
+    BarHost,
+    BarTools,
+)
 from euterpes.core.engraving import Place
 from euterpes.core.lilypond import Document, parse
-from euterpes.core.lilypond.commands import Outcome, each, once, run, run_between
+from euterpes.core.lilypond.commands import COPIED, Outcome, each, once, run, run_between
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.lyric_edits import find_singable_note, set_syllable, singable_notes
 from euterpes.core.lilypond.note_edits import (
@@ -32,24 +39,27 @@ from euterpes.core.lilypond.note_edits import (
     set_text_mark,
 )
 from euterpes.core.model import Event, EventKind, Score
+from euterpes.core.text import N_
 
-NOTHING_ARMED = "Nothing armed: a tap selects"
-SPAN_LAST = "Now tap the note it ends on"
-NO_MUSIC = "Tap a note: there is no music there"
-CUT_SHORT = "Only the rest's own length fits there"
-EMPTY_STAFF = "Write the first note of a staff in the text"
-OWN_VOICE = "Drop the note on a note or rest of its own voice to move it in time"
+NOTHING_ARMED = N_("Nothing armed: a tap selects")
+SPAN_LAST = N_("Now tap the note it ends on")
+NO_MUSIC = N_("Tap a note: there is no music there")
+CUT_SHORT = N_("Only the rest's own length fits there")
+EMPTY_STAFF = N_("Write the first note of a staff in the text")
+OWN_VOICE = N_("Drop the note on a note or rest of its own voice to move it in time")
+SELECTED = "{count} selected"
+"""Said when a box drawn chooses notes, counted in its plural."""
 
 LYRICS, CHORD = "lyrics", "chord"
 """The tools that open a box on the note tapped, to type its words."""
 
 _TYPE = {
-    LYRICS: "Type the syllable; Space for the next note, - to join, Enter to stop",
-    CHORD: "Type the chord, Am7 for example; Enter to stop",
+    LYRICS: N_("Type the syllable; Space for the next note, - to join, Enter to stop"),
+    CHORD: N_("Type the chord, Am7 for example; Enter to stop"),
 }
 _NOT_SUNG = {
-    LYRICS: "Tap a note that takes its own syllable",
-    CHORD: "Tap a note that takes its own chord",
+    LYRICS: N_("Tap a note that takes its own syllable"),
+    CHORD: N_("Tap a note that takes its own chord"),
 }
 
 MOVE = "move"
@@ -62,8 +72,27 @@ REPEATS = tools.REPEATS
 BAR_TOOLS = ("bar one", "bar all")
 """The Bar tools: bars of the staff tapped, or of every staff."""
 
-_BY_TOUCH = {ONE_BAR: "Bar {number} of {count}", SOME_BARS: "Bars {first} to {last}"}
-"""What a chosen bar is called without the desktop's keys."""
+_BY_TOUCH = {
+    ONE_BAR: N_("Bar {number} of {count}"),
+    SOME_BARS: N_("Bars {first} to {last}"),
+    CLICK_A_BAR: N_("Tap inside a bar to select it"),
+    NO_BAR: N_("Tap a bar with a Bar tool first, or select a note in it"),
+    "Click a note first, then choose what to do with it": N_(
+        "Tap a note first, then choose what to do with it"
+    ),
+    "Take the whole octave sign: click its first and last note": N_(
+        "Take the whole octave sign: tap its first and last note"
+    ),
+}
+"""The desktop's words a touch screen says otherwise: without its keys, a tap for a click."""
+
+
+def _english(text: str) -> str:
+    return text
+
+
+def _counted_in_english(singular: str, plural: str, count: int) -> str:
+    return singular if count == 1 else plural
 
 
 def arms(command: str) -> bool:
@@ -120,10 +149,16 @@ class ArmedTools:
     """The tool in the hand and the notes selected, over a score's text.
 
     Call :meth:`open` with the text as it is now, then one gesture or command, then
-    :meth:`done`.
+    :meth:`done`. ``translate`` and ``count`` (as gettext's and ngettext's) put what is told in
+    the player's language; without them it is English.
     """
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        translate: Callable[[str], str] = _english,
+        count: Callable[[str, str, int], str] = _counted_in_english,
+    ) -> None:
+        self._translate, self._count = translate, count
         self.armed: str | None = None
         self.chosen: list[int] = []
         self.entry: Entry | None = None
@@ -143,7 +178,7 @@ class ArmedTools:
                 self._choose_bars,
                 self._edit_bars,
                 lambda: None,
-                lambda words: _BY_TOUCH.get(words, words),
+                self._words,
             )
         )
         """The bars chosen with a Bar tool, and what is done to them."""
@@ -175,7 +210,7 @@ class ArmedTools:
         self.entry = None
         if command == self.armed:
             self.stop()
-            self._message = NOTHING_ARMED
+            self._tell(NOTHING_ARMED)
         elif arms(command):
             self.armed, self._anchor = command, None
             self.bars.forget()
@@ -228,7 +263,7 @@ class ArmedTools:
         else:
             here = writing.sounding_at(self.score, place)
             if here is None:
-                self._message = NO_MUSIC
+                self._tell(NO_MUSIC)
             else:
                 self._stamp(self.armed, here.id, 0 if here.notes else -1)
 
@@ -257,7 +292,8 @@ class ArmedTools:
         self.chosen = list(dict.fromkeys([*self.chosen, *found] if extend else found))
         self._note = -1
         if found:
-            self._message = f"{len(self.chosen)} selected"
+            many = len(self.chosen)
+            self._message = self._count(SELECTED, SELECTED, many).format(count=many)
 
     # The Move tool ----------------------------------------------------------------------
 
@@ -286,7 +322,7 @@ class ArmedTools:
             try:
                 self._take(once(self._text, move_many, list(self.chosen), steps, keep=self.chosen))
             except EditError as error:
-                self._message = str(error)
+                self._tell(str(error))
         else:
             self._make(move, event_id, note, steps)
 
@@ -301,7 +337,7 @@ class ArmedTools:
             return
         target = writing.beat_target(score, event_id, position)
         if target is None:
-            self._message = OWN_VOICE
+            self._tell(OWN_VOICE)
             return
         if target.id == event_id:
             if steps and note >= 0:
@@ -340,14 +376,22 @@ class ArmedTools:
         self.chosen = list(ids)
 
     def _say(self, words: str) -> None:
+        """What the Bar tools tell, already in the player's words (through :meth:`_words`)."""
         self._message = words
+
+    def _words(self, message: str) -> str:
+        """A message marked for translation, worded for a touch screen, in the player's language."""
+        return self._translate(_BY_TOUCH.get(message, message))
+
+    def _tell(self, message: str) -> None:
+        self._message = self._words(message)
 
     def _edit_bars(self, make: Callable[..., TextEdit], *arguments: object) -> TextEdit | None:
         """Make an edit of whole bars; None, saying why, when it is refused."""
         try:
             edit = make(self._read, *arguments)
         except EditError as error:
-            self._message = str(error)
+            self._tell(str(error))
             return None
         self._change(edit.apply(self._text))
         self.chosen = []
@@ -368,7 +412,7 @@ class ArmedTools:
             asked = "rest" if command == "delete" else command
             outcome = run(self._text, asked, self.chosen, max(self._note, 0), self._clips)
         except EditError as error:
-            self._message = str(error)
+            self._tell(str(error))
             return
         if outcome.clips:
             self._clips = outcome.clips
@@ -397,7 +441,7 @@ class ArmedTools:
             try:
                 change = make(self._read, entry.event, *arguments)
             except EditError as error:
-                self._message = str(error)
+                self._tell(str(error))
                 return
             self._change(change.apply(self._text))
             notes = singable_notes(self._read, notes[0]) or notes  # ids after reading again
@@ -410,7 +454,7 @@ class ArmedTools:
         _notes, target = find_singable_note(self._read, event_id)
         event = None if target is None else self._event(target)
         if event is None:
-            self._message = _NOT_SUNG[kind]
+            self._tell(_NOT_SUNG[kind])
             return
         if kind == LYRICS:
             held = event.lyrics[0].text if event.lyrics else ""
@@ -430,7 +474,7 @@ class ArmedTools:
             self.armed = None
             self._open_entry(command, event_id)
             if self.entry is not None:
-                self._message = _TYPE[command]  # said as the box opens, not note by note
+                self._tell(_TYPE[command])  # said as the box opens, not note by note
             return
         if command in tools.STEPS:
             self._step(event_id, note, tools.STEPS[command])
@@ -441,7 +485,7 @@ class ArmedTools:
         if _spans(command):
             if self._anchor is None:
                 self._anchor, self.chosen = event_id, [event_id]
-                self._message = SPAN_LAST
+                self._tell(SPAN_LAST)
                 return
             anchor, self._anchor = self._anchor, None
             self._span(command, run_between(self.score, anchor, event_id))
@@ -481,27 +525,30 @@ class ArmedTools:
             return
         found = writing.writing_at(staves[place.staff], place, duration)
         if found is None:
-            self._message = EMPTY_STAFF
+            self._tell(EMPTY_STAFF)
             return
         if self._make(found.make, *found.arguments):
             self._sound = found.pitch.midi
             if found.cut_short:
-                self._message = CUT_SHORT
+                self._tell(CUT_SHORT)
 
     def _make(self, make: Callable[..., TextEdit], *arguments: object) -> bool:
         """Make one edit of the text; False, saying why, when it is refused."""
         try:
             self._take(once(self._text, make, *arguments))
         except EditError as error:
-            self._message = str(error)
+            self._tell(str(error))
             return False
         return True
 
     def _take(self, outcome: Outcome) -> None:
         self._change(outcome.text)
         self.chosen = list(outcome.chosen)
-        if outcome.message:
-            self._message = outcome.message
+        if outcome.message == COPIED:
+            kept = len(outcome.clips)
+            self._message = self._count(COPIED, COPIED, kept).format(count=kept)
+        elif outcome.message:
+            self._tell(outcome.message)
 
     def _change(self, text: str) -> None:
         self._text = text

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from euterpes import i18n
 from euterpes.core import quest
 from euterpes.core.editing.armed import ArmedTools
 from euterpes.core.engraving import Layout
@@ -19,6 +20,11 @@ from euterpes.services.app_practice import Session
 if TYPE_CHECKING:
     from euterpes.mobile_recording import Recording
     from euterpes.mobile_score import ScoreLook, Sheets, _Open
+
+
+def _translated_tools() -> ArmedTools:
+    """The staff's tools, telling the player in the app's language."""
+    return ArmedTools(i18n._, i18n.n_)
 
 
 def _default_look() -> ScoreLook:
@@ -37,7 +43,7 @@ class MobileState:
     taps: TapTempo = field(default_factory=TapTempo)
     tuning: TuningLog = field(default_factory=TuningLog)
     practice: Session | None = None
-    tools: ArmedTools = field(default_factory=ArmedTools)
+    tools: ArmedTools = field(default_factory=_translated_tools)
     journey: quest.Journey = field(default_factory=quest.Journey)
     look: ScoreLook = field(default_factory=_default_look)
     replay: tuple[Take, Score, tuple[Layout, Sheets], Timeline] | None = None
