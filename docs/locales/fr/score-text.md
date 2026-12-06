@@ -16,7 +16,7 @@ Une partition minimale :
 }
 ```
 
-Le fichier fourni `euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.ly` (*L’Épitaphe de Seikilos*, avec un dessin au-dessus du nom du compositeur, une page de texte sous la musique, et ses paroles en grec et en lettres latines) est un exemple plus grand.
+Le fichier fourni `euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.ly` (*L’Épitaphe de Seikilos*, avec un dessin au-dessus du nom du compositeur, une page de texte sous la musique, et ses paroles en grec et en lettres latines) est un exemple plus complet.
 
 ## Ce qui est compris
 
@@ -26,7 +26,7 @@ Euterpes lit la partie courante de LilyPond, y compris les dix pièces de la bib
 - les accords, liaisons de prolongation, liaisons de phrasé, n-olets (aussi `\scaleDurations`), notes d’agrément, et plusieurs voix et portées (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
 - les clés, tonalités, chiffrages de mesure, indications de tempo et reprises,
 - les nuances, articulations, points d’orgue, trilles et les autres ornements et signes courants,
-- la pédale de sustain (`\sustainOn`, `\sustainOff`), le texte sur les notes (`^"dolce"`, `-\markup`),
+- la pédale forte (`\sustainOn`, `\sustainOff`), le texte sur les notes (`^"dolce"`, `-\markup`),
 - une image au-dessus du nom du compositeur : `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }` dans le `\header`, le PNG à côté de la partition (16 est sa hauteur en
   interlignes), l’image et le nom centrés l’un sur l’autre à la marge droite ; ou
@@ -50,7 +50,7 @@ façons sans danger pour LilyPond :
 
 - **des champs `\header` personnalisés**, dont les noms peuvent contenir des traits d’union (`euterpes-source = "..."`) ;
   LilyPond conserve sans se plaindre les champs d’en-tête inconnus, et
-- **des fonctions sans effet aux arguments de simple chaîne**, définies dans un bloc en haut du fichier
+- **des fonctions sans effet dont les arguments sont de simples chaînes**, définies dans un bloc en haut du fichier
   (`euterpes-note = #(define-void-function (text) (string?) #t)`) et appelées au premier niveau,
   dans la musique ou autour de la musique (`\euterpes-note "from page 12 of the scan"`). Le fichier se compile
   avec n’importe quel LilyPond sans include, et Euterpes conserve chaque appel et ses arguments octet pour octet.

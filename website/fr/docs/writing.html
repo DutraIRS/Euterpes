@@ -22,13 +22,13 @@
 <p><strong>Masquer le texte.</strong> Le bouton à gauche de la barre d'outils, <strong>Ctrl+T</strong>, ou le ruban du séparateur fait glisser le texte vers la gauche et le ramène, à la largeur où vous l'avez laissé. <em>Affichage ▸ Afficher le texte</em> fait de même. La taille du texte se règle dans les Options.</p>
 <h2 id="ecrire-sur-la-portee">Écrire sur la portée</h2>
 <h3 id="lire-et-modifier">Lire et Modifier</h3>
-<p>Une pièce s'ouvre en <strong>Lire</strong> : rien de ce que vous faites sur la portée ne la change, ni un clic, ni un glisser, ni une
+<p>Une pièce s'ouvre en mode <strong>Lire</strong> : rien de ce que vous faites sur la portée ne la change, ni un clic, ni un glissement, ni une
 touche. Un clic sur une note déplace le point où Lecture commence, pour que vous puissiez écouter à partir de là. Appuyez sur <strong>E</strong> ou sur le
-bouton crayon à côté d'Annuler pour passer en <strong>Modifier</strong>, où les clics sélectionnent et où la palette, les touches et
-les glisser modifient la partition, et de nouveau sur <strong>E</strong> pour revenir à Lire. Le curseur de lecture ne bouge jamais en Modifier :
-il ne gêne donc jamais. En Lire, une modification tentée affiche « Appuyez sur E pour modifier la partition » dans la
+bouton crayon à côté d'Annuler pour passer en mode <strong>Modifier</strong>, où les clics sélectionnent et où la palette, les touches et
+les glissements modifient la partition, et de nouveau sur <strong>E</strong> pour revenir à Lire. Le curseur de lecture ne bouge jamais en mode Modifier :
+il ne gêne donc jamais. En mode Lire, une modification tentée affiche « Appuyez sur E pour modifier la partition » dans la
 barre du bas ; cliquer sur un outil qui s'active (un signe, une altération, une durée, Déplacer ou un mode Mesure)
-passe en Modifier et l'y active à la place.</p>
+passe en mode Modifier et l'y active à la place.</p>
 <h3 id="selectionner">Sélectionner</h3>
 <ul>
 <li>Cliquez sur une note ou un silence pour le sélectionner. Un clic sur une note la fait aussi entendre.</li>
@@ -37,12 +37,12 @@ passe en Modifier et l'y active à la place.</p>
 <li><strong>Ctrl+A</strong> sélectionne toutes les notes et tous les silences (<em>Édition ▸ Sélectionner toutes les notes</em>).</li>
 <li>Cliquez sur la portée vide, sans valeur de note choisie dans la palette, pour désélectionner.</li>
 </ul>
-<p><strong>Où Lecture commence.</strong> En <strong>Lire</strong>, quand la musique est arrêtée ou en pause, un clic sur une note ou sur la portée vide y déplace le curseur de lecture, et Lecture part de là. En <strong>Modifier</strong>, le curseur ne bouge jamais : les clics sélectionnent. Le pointeur montre ce que fera un clic : une croix là où il écrit une note, la flèche simple partout ailleurs (sur une note, il sélectionne ; sur la portée vide, il déplace le curseur de lecture en Lire). Le curseur du texte sert au texte que vous tapez, jamais à la portée.</p>
+<p><strong>Où Lecture commence.</strong> En mode <strong>Lire</strong>, quand la musique est arrêtée ou en pause, un clic sur une note ou sur la portée vide y déplace le curseur de lecture, et Lecture part de là. En mode <strong>Modifier</strong>, le curseur ne bouge jamais : les clics sélectionnent. Le pointeur montre ce que fera un clic : une croix là où il écrit une note, la flèche simple partout ailleurs (sur une note, il sélectionne ; sur la portée vide, il déplace le curseur de lecture en mode Lire). Le curseur du texte sert au texte que vous tapez, jamais à la portée.</p>
 <h3 id="deplacer">Déplacer</h3>
 <ul>
 <li>Appuyez sur une note et faites-la glisser vers le haut ou le bas. Elle avance degré par degré sur la portée ; la lâcher change la hauteur dans le texte. Avec plusieurs notes sélectionnées, appuyez sur l'une d'elles pour les déplacer toutes.</li>
 <li><strong>Haut</strong> et <strong>Bas</strong> déplacent la sélection d'un degré. <strong>Ctrl+Haut</strong> et <strong>Ctrl+Bas</strong> la déplacent d'une octave.</li>
-<li>Faites glisser une note <strong>horizontalement</strong> vers un autre temps de sa voix, et verticalement dans le même mouvement pour changer sa hauteur. Lorsqu'elle fait partie de plusieurs notes sélectionnées qui se suivent, elles se déplacent ensemble : elle prend la place de la note ou du silence de même durée, son ancien emplacement devient un silence et la mesure reste complète. Un seul Annuler revient en arrière. Un déplacement dans le temps demande un glisser de plus que la largeur d'une note ; un mouvement surtout vertical ne change que la hauteur.</li>
+<li>Faites glisser une note <strong>horizontalement</strong> vers un autre temps de sa voix, et verticalement dans le même mouvement pour changer sa hauteur. Lorsqu'elle fait partie de plusieurs notes sélectionnées qui se suivent, elles se déplacent ensemble : elle prend la place de la note ou du silence de même durée, son ancien emplacement devient un silence et la mesure reste complète. Un seul Annuler revient en arrière. Pour un déplacement dans le temps, faites glisser la note horizontalement de plus que sa largeur ; un mouvement surtout vertical ne change que la hauteur.</li>
 </ul>
 <h3 id="la-palette">La palette</h3>
 <p>La palette se trouve au-dessus de la portée, dans les onglets du ruban :</p>
@@ -50,9 +50,9 @@ passe en Modifier et l'y active à la place.</p>
 <li><strong>Écrire</strong> : le mode souris, les mesures, les annotations, le presse-papiers et les mots (paroles).</li>
 <li><strong>Notes</strong> : valeurs de notes, silences et altérations (sur Android, ils restent dans Écrire).</li>
 <li><strong>Signes</strong> : tout ce qui s'écrit sur les notes pour être joué et lu : articulations, ornements, nuances, signes, expression, tempo, reprises et pédales.</li>
-<li><strong>Partition</strong> : la façon dont la pièce est établie : clé, tonalité, chiffrage de mesure, mesures et titres.</li>
+<li><strong>Partition</strong> : la configuration de la pièce : clé, tonalité, chiffrage de mesure, mesures et titres.</li>
 <li><strong>Instruments</strong> : ajouter la portée d'un instrument, vérifier les étendues, extraire une partie et transposer.</li>
-<li><strong>Affichage</strong> : le zoom, la façon dont la partition est montrée, les pages et le texte.</li>
+<li><strong>Affichage</strong> : le zoom, la façon dont la partition est affichée, les pages et le texte.</li>
 </ul>
 <p>Nouveau, Ouvrir, Sauvegarder, Annuler et Rétablir se trouvent juste après les onglets, et Importer, Enregistrer et Exporter tout à droite, sur chaque onglet.</p>
 <h3 id="annotations">Annotations</h3>
@@ -64,8 +64,8 @@ celui indiqué dans les Options (Général ▸ LaTeX), sinon <code>pdflatex</cod
 double-cliquez sur un bloc de texte ou LaTeX pour le modifier, ou sélectionnez-le puis appuyez sur
 Suppr pour le retirer. Cliquez avec le bouton droit ou appuyez sur Échap pour arrêter l'outil.</p>
 <p>Choisissez <strong>À main levée</strong> pour activer les réglages de couleur, d'épaisseur (en interlignes) et
-d'opacité du stylo dans <strong>Écrire ▸ Annotations</strong>. L'épaisseur par défaut est 0,2 ; les flèches la
-modifient par 0,1 et l'opacité par 10 %. Chaque trait conserve ses propres réglages, y compris
+d'opacité du stylo dans <strong>Écrire ▸ Annotations</strong>. L'épaisseur par défaut est 0,2 ; les flèches font
+varier l'épaisseur de 0,1 et l'opacité de 10 %. Chaque trait conserve ses propres réglages, y compris
 dans les exports rendus.</p>
 <p><strong>Texte sur note</strong> et <strong>Émoji sur note</strong>, dans le même groupe, ajoutent des marques au-dessus d'une
 note plutôt que de placer librement des blocs d'annotation sur la page.</p>
@@ -78,7 +78,7 @@ peuvent être créés ou modifiés que sur ordinateur.</p>
 <code>&lt;nom du fichier de partition&gt;.annotations.json</code> ; gardez les deux fichiers ensemble. Elles ne sont
 pas du texte LilyPond et ne participent pas à l'annulation du texte de partition. Voir les
 <a href="import-export.html#exporter">exports</a> pour savoir quels formats les contiennent.</p>
-<p>Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-le glisser sur une note. Le même signe, les mêmes mots, le même émoji ou la même lettre de repère une deuxième fois le retire. Une altération change la seule note de l'accord sur laquelle vous cliquez. <strong>Paroles</strong> et <strong>Accord</strong> fonctionnent de la même façon : cliquez sur le bouton, puis sur une note, et tapez. Une tonalité, une clé ou un chiffrage de mesure peut être déposé n'importe où dans une mesure.</p>
+<p>Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-le glisser sur une note. Appliquer une deuxième fois le même signe, les mêmes mots, le même émoji ou la même lettre de repère le retire. Une altération change la seule note de l'accord sur laquelle vous cliquez. <strong>Paroles</strong> et <strong>Accord</strong> fonctionnent de la même façon : cliquez sur le bouton, puis sur une note, et tapez. Une tonalité, une clé ou un chiffrage de mesure peut être déposé n'importe où dans une mesure.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -121,7 +121,7 @@ pas du texte LilyPond et ne participent pas à l'annulation du texte de partitio
 </tr>
 <tr>
 <td>Octave</td>
-<td>8va et 8vb : cliquez sur la première note, puis sur la dernière. Les notes sonnent comme avant et sont imprimées une octave plus loin ; la même chose de nouveau sur les mêmes notes retire le signe.</td>
+<td>8va et 8vb : cliquez sur la première note, puis sur la dernière. Les notes sonnent comme avant et sont imprimées à une octave d'écart ; le même signe appliqué de nouveau aux mêmes notes le retire.</td>
 </tr>
 <tr>
 <td>Nuances</td>
@@ -141,15 +141,15 @@ pas du texte LilyPond et ne participent pas à l'annulation du texte de partitio
 </tr>
 <tr>
 <td>Pédale</td>
-<td>enfoncer la pédale de sustain (<em>Ped.</em>), la relâcher (✱), la changer (relâcher et enfoncer de nouveau) à la note sélectionnée ; la même chose de nouveau la retire. Les notes continuent de sonner jusqu'à ce que la pédale se relâche, et la pédale d'un piano tient les deux mains. La pédale de <strong>sostenuto</strong> (<em>Sost. Ped.</em>, et son relâchement) ne tient que les notes qui sonnent déjà quand elle s'enfonce. <strong>Una corda</strong> et <strong>tre corde</strong> mettent et relâchent la pédale douce : les notes frappées sous elle jouent plus doucement. Chaque pédale est séparée : en régler une laisse les autres. L'outil de ligne de pédale dessine la pédale comme une ligne de la première note cliquée à la dernière.</td>
+<td>enfoncer la pédale forte (<em>Ped.</em>), la relâcher (✱), la changer (relâcher et enfoncer de nouveau) à la note sélectionnée ; la même indication appliquée de nouveau la retire. Les notes continuent de sonner jusqu'à ce que la pédale se relâche, et la pédale d'un piano tient les deux mains. La pédale de <strong>sostenuto</strong> (<em>Sost. Ped.</em>, et son relâchement) ne tient que les notes qui sonnent déjà quand elle s'enfonce. <strong>Una corda</strong> et <strong>tre corde</strong> mettent et relâchent la pédale douce : les notes frappées sous elle jouent plus doucement. Chaque pédale est indépendante : en régler une ne touche pas aux autres. L'outil de ligne de pédale dessine la pédale comme une ligne de la première note cliquée à la dernière.</td>
 </tr>
 <tr>
 <td>Trémolo à deux notes</td>
-<td><strong>a~b</strong> prend deux notes de même valeur qui se suivent (cliquez sur la première, puis sur la seconde) et les écrit comme un trémolo entre elles, <code>\repeat tremolo</code> ; recommencer sur les mêmes deux notes le retire. Il est dessiné comme un seul élément et les deux notes sont jouées à tour de rôle</td>
+<td><strong>a~b</strong> prend deux notes de même valeur qui se suivent (cliquez sur la première, puis sur la seconde) et les écrit comme un trémolo entre elles, <code>\repeat tremolo</code> ; recommencer sur les deux mêmes notes le retire. Il est dessiné comme un seul élément et les deux notes sont jouées à tour de rôle.</td>
 </tr>
 <tr>
 <td>Deuxième voix</td>
-<td><strong>2e</strong> met la mesure de la note cliquée à deux voix : la mesure reste telle quelle, et une deuxième voix, avec les hampes vers le bas, contient un silence dans lequel vous cliquez pour écrire des notes</td>
+<td><strong>2nd</strong> met la mesure de la note cliquée à deux voix : la mesure reste telle quelle, et une deuxième voix, avec les hampes vers le bas, contient un silence dans lequel vous cliquez pour écrire des notes.</td>
 </tr>
 <tr>
 <td>Triolets et notes d'agrément</td>
@@ -169,7 +169,7 @@ pas du texte LilyPond et ne participent pas à l'annulation du texte de partitio
 </tr>
 <tr>
 <td>Césure et respiration</td>
-<td>une césure est dessinée à travers la ligne du haut et s'entend comme un temps de silence ; un signe de respiration s'entend comme une courte levée avant la note suivante. Les deux sont dans l'onglet Signes.</td>
+<td>une césure est dessinée à travers la ligne du haut et s'entend comme un temps de silence ; un signe de respiration s'entend comme une brève coupure avant la note suivante. Les deux sont dans l'onglet Signes.</td>
 </tr>
 <tr>
 <td>Barres de mesure</td>
@@ -185,7 +185,7 @@ pas du texte LilyPond et ne participent pas à l'annulation du texte de partitio
 </tr>
 </tbody>
 </table></div>
-<p>Choisir une valeur de note change les notes sélectionnées à cette valeur, et <strong>les nouvelles notes prennent cette valeur</strong>.</p>
+<p>Choisir une valeur de note la donne aux notes sélectionnées, et <strong>les nouvelles notes prennent cette valeur</strong>.</p>
 <h3 id="ecrire-de-nouvelles-notes">Écrire de nouvelles notes</h3>
 <ul>
 <li>Avec une valeur de note choisie, cliquez sur un endroit vide de la portée : une note y est écrite, dans un silence ou après la dernière note.</li>
@@ -262,12 +262,12 @@ pas du texte LilyPond et ne participent pas à l'annulation du texte de partitio
 </tr>
 </tbody>
 </table></div>
-<p>Sur une seule portée, une mesure insérée, dupliquée ou supprimée déplace la musique suivante de cette portée, et des silences comblent la fin de la portée qui se retrouve plus courte. Les signes écrits entre les mesures, comme un changement de tonalité ou un signe de reprise, restent où ils sont quand les mesures bougent. Chaque action est un seul Annuler.</p>
-<p>Chaque modification est vérifiée : à moins que chaque mesure de chaque portée ne contienne alors exactement ses notes, rien n'est modifié et la barre du bas le signale. Cela arrive avec certaine musique écrite de façon inhabituelle, comme des voix qui traversent les barres de mesure ou <code>\parallelMusic</code>, et quand un déplacement mettrait une mesure à la place d'une mesure d'une autre durée. Modifiez ces mesures dans le texte.</p>
+<p>Sur une seule portée, une mesure insérée, dupliquée ou supprimée déplace la musique suivante de cette portée, et des silences comblent la fin de la portée qui se retrouve plus courte. Les signes écrits entre les mesures, comme un changement de tonalité ou un signe de reprise, restent où ils sont quand les mesures bougent. Chaque action s'annule en une seule étape.</p>
+<p>Chaque modification est vérifiée : à moins que chaque mesure de chaque portée ne contienne alors exactement ses notes, rien n'est modifié et la barre du bas le signale. Cela arrive avec certaines partitions écrites de façon inhabituelle, comme des voix qui traversent les barres de mesure ou <code>\parallelMusic</code>, et quand un déplacement mettrait une mesure à la place d'une mesure d'une autre durée. Modifiez ces mesures dans le texte.</p>
 <h2 id="tonalites-chiffrages-de-mesure-et-cles">Tonalités, chiffrages de mesure et clés</h2>
 <p>Faites glisser une clé ou un chiffrage de mesure de la palette sur une note pour mettre <code>\clef</code> ou <code>\time</code> avant elle. Pour une nouvelle tonalité, choisissez-en une dans le groupe <strong>Tonalité</strong> de l'onglet Partition et cliquez sur une note (sept tonalités courantes, ou <em>Une autre tonalité…</em> pour les trente) ; elle est écrite <code>\key d \major</code> au début de cette mesure. Un changement de tonalité ou de chiffrage de mesure va à toutes les portées de la partition, et la portée d'un instrument transpositeur reçoit la tonalité qu'il lit (ré majeur en sons réels est mi majeur pour une clarinette en si bémol) ; une clé ne change que sa propre portée. Ajoutez des portées d'instruments entières avec <strong>Ajouter un instrument</strong> de l'onglet Instruments (<a href="composition.html">Composition</a>).</p>
 <h2 id="jouer-pendant-lecriture">Jouer pendant l'écriture</h2>
-<p>Lecture (<strong>Ctrl+Espace</strong>) à tout moment. Les portées sans aucune note dans une ligne sont omises de cette ligne, comme le demande le prélude de Rachmaninov, et les clics trouvent toujours la bonne portée.</p>
+<p>Lancez la lecture (<strong>Ctrl+Espace</strong>) à tout moment. Les portées sans aucune note dans une ligne sont omises de cette ligne, comme le demande le prélude de Rachmaninov, et les clics trouvent toujours la bonne portée.</p>
 <p>Les lignes de la partition sont espacées selon ce qui est dessiné : lorsqu'une note, une marque ou un
 mot d'une portée touche ceux de la portée du dessous, la ligne est redessinée avec assez d'espace.
 Le nom d'un instrument figure à gauche de chaque ligne, en dehors des accolades ; un nom de
@@ -275,8 +275,8 @@ plusieurs mots passe sur deux lignes lorsque cela rétrécit sa colonne. Un mot 
 phrasé traverserait est écarté, et un signe d'octave portant sur plusieurs voix d'une même portée
 n'est dessiné qu'une fois.</p>
 <h2 id="les-pages-de-la-partition">Les pages de la partition</h2>
-<p>La partition peut afficher une page à la fois (<strong>Affichage ▸ Afficher une page à la fois</strong>, Ctrl+Maj+P), en tournant les pages avec <strong>Ctrl+Gauche</strong> et <strong>Ctrl+Droite</strong> à côté des flèches de page au-dessus de la partition, ou suivre le curseur sur une seule ligne de musique. Une page est une feuille de papier : Options ▸ Général choisit son papier (A3, A4, A5, Letter, Legal ou Tabloid, une feuille mesurée vous-même en millimètres, en portrait ou en paysage), et les pages se coupent aux barres de mesure, si bien qu'une ligne de musique n'est jamais coupée en deux. Le papier est A4 avec des marges de 2 cm tant que vous n'en choisissez pas un autre ; <em>Ajuster à la fenêtre</em> donne plutôt aux pages la taille de la fenêtre.</p>
-<p>La page à l'écran est un aperçu de l'impression : <em>Exporter en PDF</em> met ses pages en page sur le même papier, à la taille à laquelle une imprimante l'imprimerait.</p>
+<p>La partition peut afficher une page à la fois (<strong>Affichage ▸ Afficher une page à la fois</strong>, Ctrl+Maj+P), en tournant les pages avec <strong>Ctrl+Gauche</strong> et <strong>Ctrl+Droite</strong> ou avec les flèches de page au-dessus de la partition, ou suivre le curseur sur une seule ligne de musique. Une page est une feuille de papier : Options ▸ Général choisit son papier (A3, A4, A5, Letter, Legal ou Tabloid, une feuille mesurée vous-même en millimètres, en portrait ou en paysage), et les pages se coupent aux barres de mesure, si bien qu'une ligne de musique n'est jamais coupée en deux. Le papier est A4 avec des marges de 2 cm tant que vous n'en choisissez pas un autre ; <em>Ajuster à la fenêtre</em> donne plutôt aux pages la taille de la fenêtre.</p>
+<p>La page à l'écran est un aperçu de l'impression : <em>Exporter en PDF</em> dispose ses pages sur le même papier, à la taille à laquelle une imprimante les imprimerait.</p>
 <h2 id="gravure-de-qualite-imprimerie">Gravure de qualité imprimerie</h2>
 <p>La portée que vous modifiez est la gravure rapide propre à Euterpes. Si <a href="https://lilypond.org/">LilyPond</a> est installé, <em>Exporter</em> propose aussi des PDF, PNG et SVG gravés par LilyPond, et un aperçu avant impression. LilyPond est cherché aux endroits habituels ; sinon, indiquez où il se trouve dans les Options. Quand LilyPond ne peut pas graver une partition, une fenêtre montre ce qu'il a dit, avec un bouton <strong>Aller à la ligne</strong>. Voir <a href="lilypond.html">Gravure avec LilyPond</a>.</p>
 <h2 id="securite">Sécurité</h2>

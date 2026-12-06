@@ -38,13 +38,13 @@ Arrêtez de taper un instant et la portée suit. La barre du bas joue la musique
 
 ### Lire et Modifier
 
-Une pièce s'ouvre en **Lire** : rien de ce que vous faites sur la portée ne la change, ni un clic, ni un glisser, ni une
+Une pièce s'ouvre en mode **Lire** : rien de ce que vous faites sur la portée ne la change, ni un clic, ni un glissement, ni une
 touche. Un clic sur une note déplace le point où Lecture commence, pour que vous puissiez écouter à partir de là. Appuyez sur **E** ou sur le
-bouton crayon à côté d'Annuler pour passer en **Modifier**, où les clics sélectionnent et où la palette, les touches et
-les glisser modifient la partition, et de nouveau sur **E** pour revenir à Lire. Le curseur de lecture ne bouge jamais en Modifier :
-il ne gêne donc jamais. En Lire, une modification tentée affiche « Appuyez sur E pour modifier la partition » dans la
+bouton crayon à côté d'Annuler pour passer en mode **Modifier**, où les clics sélectionnent et où la palette, les touches et
+les glissements modifient la partition, et de nouveau sur **E** pour revenir à Lire. Le curseur de lecture ne bouge jamais en mode Modifier :
+il ne gêne donc jamais. En mode Lire, une modification tentée affiche « Appuyez sur E pour modifier la partition » dans la
 barre du bas ; cliquer sur un outil qui s'active (un signe, une altération, une durée, Déplacer ou un mode Mesure)
-passe en Modifier et l'y active à la place.
+passe en mode Modifier et l'y active à la place.
 
 ### Sélectionner
 
@@ -54,13 +54,13 @@ passe en Modifier et l'y active à la place.
 - **Ctrl+A** sélectionne toutes les notes et tous les silences (*Édition ▸ Sélectionner toutes les notes*).
 - Cliquez sur la portée vide, sans valeur de note choisie dans la palette, pour désélectionner.
 
-**Où Lecture commence.** En **Lire**, quand la musique est arrêtée ou en pause, un clic sur une note ou sur la portée vide y déplace le curseur de lecture, et Lecture part de là. En **Modifier**, le curseur ne bouge jamais : les clics sélectionnent. Le pointeur montre ce que fera un clic : une croix là où il écrit une note, la flèche simple partout ailleurs (sur une note, il sélectionne ; sur la portée vide, il déplace le curseur de lecture en Lire). Le curseur du texte sert au texte que vous tapez, jamais à la portée.
+**Où Lecture commence.** En mode **Lire**, quand la musique est arrêtée ou en pause, un clic sur une note ou sur la portée vide y déplace le curseur de lecture, et Lecture part de là. En mode **Modifier**, le curseur ne bouge jamais : les clics sélectionnent. Le pointeur montre ce que fera un clic : une croix là où il écrit une note, la flèche simple partout ailleurs (sur une note, il sélectionne ; sur la portée vide, il déplace le curseur de lecture en mode Lire). Le curseur du texte sert au texte que vous tapez, jamais à la portée.
 
 ### Déplacer
 
 - Appuyez sur une note et faites-la glisser vers le haut ou le bas. Elle avance degré par degré sur la portée ; la lâcher change la hauteur dans le texte. Avec plusieurs notes sélectionnées, appuyez sur l'une d'elles pour les déplacer toutes.
 - **Haut** et **Bas** déplacent la sélection d'un degré. **Ctrl+Haut** et **Ctrl+Bas** la déplacent d'une octave.
-- Faites glisser une note **horizontalement** vers un autre temps de sa voix, et verticalement dans le même mouvement pour changer sa hauteur. Lorsqu'elle fait partie de plusieurs notes sélectionnées qui se suivent, elles se déplacent ensemble : elle prend la place de la note ou du silence de même durée, son ancien emplacement devient un silence et la mesure reste complète. Un seul Annuler revient en arrière. Un déplacement dans le temps demande un glisser de plus que la largeur d'une note ; un mouvement surtout vertical ne change que la hauteur.
+- Faites glisser une note **horizontalement** vers un autre temps de sa voix, et verticalement dans le même mouvement pour changer sa hauteur. Lorsqu'elle fait partie de plusieurs notes sélectionnées qui se suivent, elles se déplacent ensemble : elle prend la place de la note ou du silence de même durée, son ancien emplacement devient un silence et la mesure reste complète. Un seul Annuler revient en arrière. Pour un déplacement dans le temps, faites glisser la note horizontalement de plus que sa largeur ; un mouvement surtout vertical ne change que la hauteur.
 
 ### La palette
 
@@ -69,9 +69,9 @@ La palette se trouve au-dessus de la portée, dans les onglets du ruban :
 - **Écrire** : le mode souris, les mesures, les annotations, le presse-papiers et les mots (paroles).
 - **Notes** : valeurs de notes, silences et altérations (sur Android, ils restent dans Écrire).
 - **Signes** : tout ce qui s'écrit sur les notes pour être joué et lu : articulations, ornements, nuances, signes, expression, tempo, reprises et pédales.
-- **Partition** : la façon dont la pièce est établie : clé, tonalité, chiffrage de mesure, mesures et titres.
+- **Partition** : la configuration de la pièce : clé, tonalité, chiffrage de mesure, mesures et titres.
 - **Instruments** : ajouter la portée d'un instrument, vérifier les étendues, extraire une partie et transposer.
-- **Affichage** : le zoom, la façon dont la partition est montrée, les pages et le texte.
+- **Affichage** : le zoom, la façon dont la partition est affichée, les pages et le texte.
 
 Nouveau, Ouvrir, Sauvegarder, Annuler et Rétablir se trouvent juste après les onglets, et Importer, Enregistrer et Exporter tout à droite, sur chaque onglet.
 
@@ -86,8 +86,8 @@ double-cliquez sur un bloc de texte ou LaTeX pour le modifier, ou sélectionnez-
 Suppr pour le retirer. Cliquez avec le bouton droit ou appuyez sur Échap pour arrêter l'outil.
 
 Choisissez **À main levée** pour activer les réglages de couleur, d'épaisseur (en interlignes) et
-d'opacité du stylo dans **Écrire ▸ Annotations**. L'épaisseur par défaut est 0,2 ; les flèches la
-modifient par 0,1 et l'opacité par 10 %. Chaque trait conserve ses propres réglages, y compris
+d'opacité du stylo dans **Écrire ▸ Annotations**. L'épaisseur par défaut est 0,2 ; les flèches font
+varier l'épaisseur de 0,1 et l'opacité de 10 %. Chaque trait conserve ses propres réglages, y compris
 dans les exports rendus.
 
 **Texte sur note** et **Émoji sur note**, dans le même groupe, ajoutent des marques au-dessus d'une
@@ -104,7 +104,7 @@ Les annotations sont sauvegardées séparément, à côté de la partition, dans
 pas du texte LilyPond et ne participent pas à l'annulation du texte de partition. Voir les
 [exports](import-export.md#exporter) pour savoir quels formats les contiennent.
 
-Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-le glisser sur une note. Le même signe, les mêmes mots, le même émoji ou la même lettre de repère une deuxième fois le retire. Une altération change la seule note de l'accord sur laquelle vous cliquez. **Paroles** et **Accord** fonctionnent de la même façon : cliquez sur le bouton, puis sur une note, et tapez. Une tonalité, une clé ou un chiffrage de mesure peut être déposé n'importe où dans une mesure.
+Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-le glisser sur une note. Appliquer une deuxième fois le même signe, les mêmes mots, le même émoji ou la même lettre de repère le retire. Une altération change la seule note de l'accord sur laquelle vous cliquez. **Paroles** et **Accord** fonctionnent de la même façon : cliquez sur le bouton, puis sur une note, et tapez. Une tonalité, une clé ou un chiffrage de mesure peut être déposé n'importe où dans une mesure.
 
 | Groupe | Symboles |
 |---|---|
@@ -116,24 +116,24 @@ Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-l
 | Ornements | trille, mordant, trille « prall », gruppetto, arpège et césure. La lecture joue les notes des ornements. Un gruppetto écrit avec des altérations est dessiné avec elles. |
 | Ligne de trille | **tr~** prend une première et une dernière note (cliquez d'abord sur la première, puis sur la dernière) : *tr* au-dessus de la première et une ligne ondulée jusqu'à la dernière. |
 | Cordes et vents | coup d'archet tiré, coup d'archet poussé, harmonique, pizzicato claqué, son bouché, corde à vide et signe de respiration |
-| Octave | 8va et 8vb : cliquez sur la première note, puis sur la dernière. Les notes sonnent comme avant et sont imprimées une octave plus loin ; la même chose de nouveau sur les mêmes notes retire le signe. |
+| Octave | 8va et 8vb : cliquez sur la première note, puis sur la dernière. Les notes sonnent comme avant et sont imprimées à une octave d'écart ; le même signe appliqué de nouveau aux mêmes notes le retire. |
 | Nuances | de ppp à fff, sfz et fp ; crescendo et decrescendo, en soufflets ou en *cresc.* et *dim.* avec une ligne pointillée. La lecture les suit. Avec plusieurs notes sélectionnées, un seul soufflet va de la première à la dernière. Pour *p* < *f* : sélectionnez les notes, choisissez crescendo, puis cliquez sur la première note et choisissez *p*, et sur la dernière et choisissez *f*. |
 | Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, en italique à la note sélectionnée ; *T* dans Signes écrit n'importe quels autres mots ; sa zone, comme celle des Titres, a un bouton **☺** qui ouvre une grille de symboles et d'émojis (signes musicaux, flèches, maths et grec, lettres accentuées, émojis) à cliquer dans le texte |
 | Tempo | une indication de tempo à la note sélectionnée : un mot (Allegro, Andante… ou le vôtre), des noires par minute, ou les deux, écrit `\tempo "Allegro" 4 = 132` ; choisir un mot propose sa vitesse habituelle. *rit.*, *accel.* et *a tempo* en italique. |
 | Reprises | barres de reprise, et reprise avec deux fins : s'active comme une liaison de phrasé ; cliquez sur la note où commence la reprise, puis sur celle où elle finit (avec deux fins, la mesure de cette dernière note est la première fin et la mesure suivante la seconde) ; segno ; coda ; *D.C. al Fine*, *D.S. al Coda* et *Fine* sur la note sélectionnée |
-| Pédale | enfoncer la pédale de sustain (*Ped.*), la relâcher (✱), la changer (relâcher et enfoncer de nouveau) à la note sélectionnée ; la même chose de nouveau la retire. Les notes continuent de sonner jusqu'à ce que la pédale se relâche, et la pédale d'un piano tient les deux mains. La pédale de **sostenuto** (*Sost. Ped.*, et son relâchement) ne tient que les notes qui sonnent déjà quand elle s'enfonce. **Una corda** et **tre corde** mettent et relâchent la pédale douce : les notes frappées sous elle jouent plus doucement. Chaque pédale est séparée : en régler une laisse les autres. L'outil de ligne de pédale dessine la pédale comme une ligne de la première note cliquée à la dernière. |
-| Trémolo à deux notes | **a~b** prend deux notes de même valeur qui se suivent (cliquez sur la première, puis sur la seconde) et les écrit comme un trémolo entre elles, `\repeat tremolo` ; recommencer sur les mêmes deux notes le retire. Il est dessiné comme un seul élément et les deux notes sont jouées à tour de rôle |
-| Deuxième voix | **2e** met la mesure de la note cliquée à deux voix : la mesure reste telle quelle, et une deuxième voix, avec les hampes vers le bas, contient un silence dans lequel vous cliquez pour écrire des notes |
+| Pédale | enfoncer la pédale forte (*Ped.*), la relâcher (✱), la changer (relâcher et enfoncer de nouveau) à la note sélectionnée ; la même indication appliquée de nouveau la retire. Les notes continuent de sonner jusqu'à ce que la pédale se relâche, et la pédale d'un piano tient les deux mains. La pédale de **sostenuto** (*Sost. Ped.*, et son relâchement) ne tient que les notes qui sonnent déjà quand elle s'enfonce. **Una corda** et **tre corde** mettent et relâchent la pédale douce : les notes frappées sous elle jouent plus doucement. Chaque pédale est indépendante : en régler une ne touche pas aux autres. L'outil de ligne de pédale dessine la pédale comme une ligne de la première note cliquée à la dernière. |
+| Trémolo à deux notes | **a~b** prend deux notes de même valeur qui se suivent (cliquez sur la première, puis sur la seconde) et les écrit comme un trémolo entre elles, `\repeat tremolo` ; recommencer sur les deux mêmes notes le retire. Il est dessiné comme un seul élément et les deux notes sont jouées à tour de rôle. |
+| Deuxième voix | **2nd** met la mesure de la note cliquée à deux voix : la mesure reste telle quelle, et une deuxième voix, avec les hampes vers le bas, contient un silence dans lequel vous cliquez pour écrire des notes. |
 | Triolets et notes d'agrément | **Triolet** divise une note en un triolet de même durée. Les deux outils de notes d'agrément en écrivent une avant une note, un degré au-dessus. |
 | Doigtés | nombres de 0 à 5 au-dessus d'une note, placés depuis le groupe Doigtés de l'onglet Signes sur la note cliquée ; échangés par MusicXML |
 | Glissando | une ligne d'une note à la suivante, jouée comme un glissé à travers les demi-tons intermédiaires ; se place depuis l'onglet Signes |
 | Trémolo | des traits en travers de la hampe, joués comme la note répétée ; se place depuis l'onglet Signes en croches, doubles croches ou triples croches. Un trémolo entre deux notes est le trémolo à deux notes ci-dessus. |
-| Césure et respiration | une césure est dessinée à travers la ligne du haut et s'entend comme un temps de silence ; un signe de respiration s'entend comme une courte levée avant la note suivante. Les deux sont dans l'onglet Signes. |
+| Césure et respiration | une césure est dessinée à travers la ligne du haut et s'entend comme un temps de silence ; un signe de respiration s'entend comme une brève coupure avant la note suivante. Les deux sont dans l'onglet Signes. |
 | Barres de mesure | doubles barres et barres finales, écrites à la fin de la mesure de la note cliquée |
 | Clés | sol, ut quatrième ligne (ténor), fa, ut troisième ligne (alto) |
 | Chiffrages de mesure | 2/4, 3/4, 4/4, 6/8 |
 
-Choisir une valeur de note change les notes sélectionnées à cette valeur, et **les nouvelles notes prennent cette valeur**.
+Choisir une valeur de note la donne aux notes sélectionnées, et **les nouvelles notes prennent cette valeur**.
 
 ### Écrire de nouvelles notes
 
@@ -170,9 +170,9 @@ Activez un outil **Mesure** (*Écrire ▸ Mesures*) : **Toutes les portées**, o
 | La vider, en laissant des silences | *Actions sur la mesure ▸ La vider (silences)* |
 | La déplacer plus tôt ou plus tard | **Alt+Gauche**, **Alt+Droite** |
 
-Sur une seule portée, une mesure insérée, dupliquée ou supprimée déplace la musique suivante de cette portée, et des silences comblent la fin de la portée qui se retrouve plus courte. Les signes écrits entre les mesures, comme un changement de tonalité ou un signe de reprise, restent où ils sont quand les mesures bougent. Chaque action est un seul Annuler.
+Sur une seule portée, une mesure insérée, dupliquée ou supprimée déplace la musique suivante de cette portée, et des silences comblent la fin de la portée qui se retrouve plus courte. Les signes écrits entre les mesures, comme un changement de tonalité ou un signe de reprise, restent où ils sont quand les mesures bougent. Chaque action s'annule en une seule étape.
 
-Chaque modification est vérifiée : à moins que chaque mesure de chaque portée ne contienne alors exactement ses notes, rien n'est modifié et la barre du bas le signale. Cela arrive avec certaine musique écrite de façon inhabituelle, comme des voix qui traversent les barres de mesure ou `\parallelMusic`, et quand un déplacement mettrait une mesure à la place d'une mesure d'une autre durée. Modifiez ces mesures dans le texte.
+Chaque modification est vérifiée : à moins que chaque mesure de chaque portée ne contienne alors exactement ses notes, rien n'est modifié et la barre du bas le signale. Cela arrive avec certaines partitions écrites de façon inhabituelle, comme des voix qui traversent les barres de mesure ou `\parallelMusic`, et quand un déplacement mettrait une mesure à la place d'une mesure d'une autre durée. Modifiez ces mesures dans le texte.
 
 ## Tonalités, chiffrages de mesure et clés
 
@@ -180,7 +180,7 @@ Faites glisser une clé ou un chiffrage de mesure de la palette sur une note pou
 
 ## Jouer pendant l'écriture
 
-Lecture (**Ctrl+Espace**) à tout moment. Les portées sans aucune note dans une ligne sont omises de cette ligne, comme le demande le prélude de Rachmaninov, et les clics trouvent toujours la bonne portée.
+Lancez la lecture (**Ctrl+Espace**) à tout moment. Les portées sans aucune note dans une ligne sont omises de cette ligne, comme le demande le prélude de Rachmaninov, et les clics trouvent toujours la bonne portée.
 
 Les lignes de la partition sont espacées selon ce qui est dessiné : lorsqu'une note, une marque ou un
 mot d'une portée touche ceux de la portée du dessous, la ligne est redessinée avec assez d'espace.
@@ -191,9 +191,9 @@ n'est dessiné qu'une fois.
 
 ## Les pages de la partition
 
-La partition peut afficher une page à la fois (**Affichage ▸ Afficher une page à la fois**, Ctrl+Maj+P), en tournant les pages avec **Ctrl+Gauche** et **Ctrl+Droite** à côté des flèches de page au-dessus de la partition, ou suivre le curseur sur une seule ligne de musique. Une page est une feuille de papier : Options ▸ Général choisit son papier (A3, A4, A5, Letter, Legal ou Tabloid, une feuille mesurée vous-même en millimètres, en portrait ou en paysage), et les pages se coupent aux barres de mesure, si bien qu'une ligne de musique n'est jamais coupée en deux. Le papier est A4 avec des marges de 2 cm tant que vous n'en choisissez pas un autre ; *Ajuster à la fenêtre* donne plutôt aux pages la taille de la fenêtre.
+La partition peut afficher une page à la fois (**Affichage ▸ Afficher une page à la fois**, Ctrl+Maj+P), en tournant les pages avec **Ctrl+Gauche** et **Ctrl+Droite** ou avec les flèches de page au-dessus de la partition, ou suivre le curseur sur une seule ligne de musique. Une page est une feuille de papier : Options ▸ Général choisit son papier (A3, A4, A5, Letter, Legal ou Tabloid, une feuille mesurée vous-même en millimètres, en portrait ou en paysage), et les pages se coupent aux barres de mesure, si bien qu'une ligne de musique n'est jamais coupée en deux. Le papier est A4 avec des marges de 2 cm tant que vous n'en choisissez pas un autre ; *Ajuster à la fenêtre* donne plutôt aux pages la taille de la fenêtre.
 
-La page à l'écran est un aperçu de l'impression : *Exporter en PDF* met ses pages en page sur le même papier, à la taille à laquelle une imprimante l'imprimerait.
+La page à l'écran est un aperçu de l'impression : *Exporter en PDF* dispose ses pages sur le même papier, à la taille à laquelle une imprimante les imprimerait.
 
 ## Gravure de qualité imprimerie
 

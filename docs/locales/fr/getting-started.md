@@ -27,7 +27,7 @@ Chaque paquet se trouve dans la [dernière version](https://github.com/DutraIRS/
 
 Le son nécessite PortAudio (`libportaudio2`), que le .deb installe ; pour une gravure de qualité imprimerie, `sudo apt install lilypond`. Le Flatpak peut lire votre dossier personnel et utilise les périphériques audio ; le snap demande la même chose par ses interfaces (plugs).
 
-Euterpes n'exige ni compte ni internet.
+Euterpes n'exige ni compte ni connexion Internet.
 
 ## Le premier lancement
 
@@ -56,13 +56,13 @@ La barre du bas contient Lecture, Arrêter, le tempo, un bouton vers le métrono
 
 ## Ouvrir une partition
 
-Appuyez sur **Ctrl+O** et choisissez un fichier `.ly`. Vous pouvez aussi lancer Euterpes avec un fichier : `Euterpes.exe piece.ly`. Pour les autres types de fichiers, voyez [Import et export](import-export.md).
+Appuyez sur **Ctrl+O** et choisissez un fichier `.ly`. Vous pouvez aussi lancer Euterpes avec un fichier : `Euterpes.exe piece.ly`. Pour les autres types de fichiers, voir [Import et export](import-export.md).
 
 Appuyez sur **Ctrl+S** pour sauvegarder. Euterpes sauvegarde exactement le texte que vous voyez.
 
 ## Thèmes et langue
 
-*Affichage ▸ Thème* (ou les Options) propose Suivre Windows (sous Linux, Suivre le système), Clair, Sombre, Sépia, Minuit et Contraste élevé. Le choix est mémorisé. Les Options proposent aussi *Couper les longues lignes de l'éditeur au bord de la fenêtre* : désactivé par défaut, pour qu'une longue mesure reste sur une seule ligne du texte ; cochez-le pour que le texte revienne à la ligne à la largeur du panneau.
+*Affichage ▸ Thème du programme* (ou les Options) propose Suivre Windows (sous Linux, Suivre le système), Clair, Sombre, Sépia, Minuit et Contraste élevé. Le choix est mémorisé. Les Options proposent aussi *Couper les longues lignes de l'éditeur au bord de la fenêtre* : désactivé par défaut, pour qu'une longue mesure reste sur une seule ligne du texte ; cochez-le pour que le texte revienne à la ligne à la largeur du panneau.
 
 ## Mises à jour
 
@@ -72,8 +72,8 @@ Pour désactiver la vérification, décochez *Aide ▸ Rechercher des mises à j
 
 ## Désinstaller
 
-Utilisez *Paramètres ▸ Applications* ou le désinstallateur du dossier d'installation. Il demande s'il faut supprimer **votre bibliothèque et toutes les données d'Euterpes** (réglages, journaux, caches, copies de soundfonts). Par défaut, tout est conservé, pour réinstaller sans rien perdre. Voyez [Confidentialité](privacy.md#where-your-data-lives) pour savoir ce qui est où.
+Utilisez *Paramètres ▸ Applications* ou le désinstallateur du dossier d'installation. Il demande s'il faut supprimer **votre bibliothèque et toutes les données d'Euterpes** (réglages, journaux, caches, copies de soundfonts). Par défaut, tout est conservé, pour réinstaller sans rien perdre. Voir [Confidentialité](privacy.md#where-your-data-lives) pour savoir ce qui est où.
 
 ## Lancer depuis les sources
 
-Les développeurs peuvent lancer Euterpes depuis un environnement Python 3.12 ; voyez [Développement](development.md).
+Les développeurs peuvent lancer Euterpes depuis un environnement Python 3.12 ; voir [Développement](development.md).

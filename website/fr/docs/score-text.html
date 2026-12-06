@@ -11,7 +11,7 @@
   \layout { }
 }
 </code></pre>
-<p>Le fichier fourni <code>euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.ly</code> (<em>L’Épitaphe de Seikilos</em>, avec un dessin au-dessus du nom du compositeur, une page de texte sous la musique, et ses paroles en grec et en lettres latines) est un exemple plus grand.</p>
+<p>Le fichier fourni <code>euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.ly</code> (<em>L’Épitaphe de Seikilos</em>, avec un dessin au-dessus du nom du compositeur, une page de texte sous la musique, et ses paroles en grec et en lettres latines) est un exemple plus complet.</p>
 <h2 id="ce-qui-est-compris">Ce qui est compris</h2>
 <p>Euterpes lit la partie courante de LilyPond, y compris les dix pièces de la bibliothèque :</p>
 <ul>
@@ -19,7 +19,7 @@
 <li>les accords, liaisons de prolongation, liaisons de phrasé, n-olets (aussi <code>\scaleDurations</code>), notes d’agrément, et plusieurs voix et portées (<code>\new Staff</code>, <code>\new PianoStaff</code>, <code>\parallelMusic</code>, <code>\change Staff</code>),</li>
 <li>les clés, tonalités, chiffrages de mesure, indications de tempo et reprises,</li>
 <li>les nuances, articulations, points d’orgue, trilles et les autres ornements et signes courants,</li>
-<li>la pédale de sustain (<code>\sustainOn</code>, <code>\sustainOff</code>), le texte sur les notes (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
+<li>la pédale forte (<code>\sustainOn</code>, <code>\sustainOff</code>), le texte sur les notes (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
 <li>une image au-dessus du nom du compositeur : <code>composer = \markup \center-column { \image #Y #16 &quot;picture.png&quot; &quot;Name&quot; }</code> dans le <code>\header</code>, le PNG à côté de la partition (16 est sa hauteur en
 interlignes), l’image et le nom centrés l’un sur l’autre à la marge droite ; ou
 au-dessus du titre, comme <code>dedication</code> ; LilyPond 2.24 et ultérieur l’impriment aussi,</li>
@@ -39,7 +39,7 @@ façons sans danger pour LilyPond :</p>
 <ul>
 <li><strong>des champs <code>\header</code> personnalisés</strong>, dont les noms peuvent contenir des traits d’union (<code>euterpes-source = &quot;...&quot;</code>) ;
 LilyPond conserve sans se plaindre les champs d’en-tête inconnus, et</li>
-<li><strong>des fonctions sans effet aux arguments de simple chaîne</strong>, définies dans un bloc en haut du fichier
+<li><strong>des fonctions sans effet dont les arguments sont de simples chaînes</strong>, définies dans un bloc en haut du fichier
 (<code>euterpes-note = #(define-void-function (text) (string?) #t)</code>) et appelées au premier niveau,
 dans la musique ou autour de la musique (<code>\euterpes-note &quot;from page 12 of the scan&quot;</code>). Le fichier se compile
 avec n’importe quel LilyPond sans include, et Euterpes conserve chaque appel et ses arguments octet pour octet.</li>

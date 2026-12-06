@@ -19,7 +19,7 @@ Appuyez sur **Ctrl+Espace** ou sur le bouton vert Lecture, en bas à gauche.
 
 **Vous devriez voir** un curseur traverser la portée pendant que la musique joue. **Ctrl+Espace** de nouveau met en pause ; **Ctrl+.** arrête et revient au début.
 
-Essayez la zone **Tempo** à côté de Lecture : 50 joue à demi-vitesse. La partition ne change pas ; seule la lecture est plus lente.
+Essayez la zone **Tempo** à côté de Lecture : à 50, la musique joue à demi-vitesse. La partition ne change pas ; seule la lecture est plus lente.
 
 ## 3. Garder le tempo
 
@@ -38,11 +38,11 @@ Cliquez sur le bouton **Métronome** de la barre du bas : le métronome se met �
 
 Tapez `zz4` quelque part entre les notes.
 
-**Vous devriez voir** ce non-sens souligné dans le texte. Laissez la souris dessus pour lire ce qui ne va pas. La barre du bas compte les problèmes ; cliquez sur son signe pour aller au suivant. Supprimez `zz4` et le trait disparaît. Tout le reste a continué de sonner et de s'afficher : Euterpes garde ce qu'il ne sait pas lire, et vous le dit.
+**Vous devriez voir** le texte invalide souligné. Laissez la souris dessus pour lire ce qui ne va pas. La barre du bas compte les problèmes ; cliquez sur son signe pour aller au suivant. Supprimez `zz4` et le trait disparaît. Tout le reste a continué de sonner et de s'afficher : Euterpes garde ce qu'il ne sait pas lire, et vous le dit.
 
 ## 6. Cliquer sur une note
 
-Une pièce s'ouvre en **Lire**, où cliquer sur une note ne fait que placer le début de la lecture, afin de ne rien modifier accidentellement. Appuyez sur **E**, ou sur le bouton en forme de crayon à côté d'Annuler, pour passer en **Modifier**. Cliquez ensuite sur une tête de note de la portée.
+Une pièce s'ouvre en mode **Lire**, où cliquer sur une note ne fait que placer le début de la lecture, afin de ne rien modifier accidentellement. Appuyez sur **E**, ou sur le bouton en forme de crayon à côté d'Annuler, pour passer en mode **Modifier**. Cliquez ensuite sur une tête de note de la portée.
 
 **Vous devriez voir** la note en surbrillance et son texte sélectionné dans l'éditeur. Cela marche aussi dans l'autre sens : déplacez le curseur du texte et la note correspondante s'allume.
 
@@ -58,7 +58,7 @@ Cliquez sur un symbole du ruban au-dessus de la portée pour l'activer : une aut
 
 Avec une valeur activée, cliquez sur un endroit vide de la portée pour y écrire une note.
 
-**Vous devriez voir** le texte changer en conséquence. Essayez aussi le clavier : avec une note sélectionnée, **Haut** et **Bas** la déplacent d'un degré, **Ctrl+Haut** d'une octave, **3** en fait une noire, **.** ajoute un point, **+** un dièse, **Suppr** la remplace par un silence. Les lettres **A** à **G** ajoutent une note après elle. Voyez [Écrire de la musique](writing.md).
+**Vous devriez voir** le texte changer en conséquence. Essayez aussi le clavier : avec une note sélectionnée, **Haut** et **Bas** la déplacent d'un degré, **Ctrl+Haut** d'une octave, **3** en fait une noire, **.** ajoute un point, **+** un dièse, **Suppr** la remplace par un silence. Les lettres **A** à **G** ajoutent une note après elle. Voir [Écrire de la musique](writing.md).
 
 ## 9. Sélectionner, copier et transposer
 
@@ -82,7 +82,7 @@ Appuyez sur **Ctrl+S** et nommez la partition. Puis cliquez sur **Exporter** dan
 
 ## 12. S'exercer
 
-Ouvrez **Exercice** (**Ctrl+2**). Choisissez votre partie, par exemple *Main droite*, laissez l'entrée sur *Touches à l'écran et du clavier* et appuyez sur **Commencer l'exercice**.
+Ouvrez la page **Exercice** (**Ctrl+2**). Choisissez votre partie, par exemple *Main droite*, laissez l'entrée sur *Touches à l'écran et du clavier* et appuyez sur **Commencer l'exercice**.
 
 ![La page Exercice](../../../website/assets/screenshots/practice-light.png)
 
@@ -94,11 +94,11 @@ Jouez la note en surbrillance sur le clavier à l'écran (ou la rangée A, S, D,
 
 Maintenez **Alt** et faites glisser sur deux ou trois mesures, puis appuyez sur le bouton Boucle de la barre du bas. Cochez *Commencer plus lentement, puis accélérer* pour commencer à 60 pour cent et gagner 10 pour cent à chaque passage.
 
-**Vous devriez voir** les mesures ombrées et la musique revenir à leur début à chaque fois. Voyez [S'exercer](practice.md).
+**Vous devriez voir** les mesures ombrées et la musique revenir à leur début à chaque fois. Voir [S'exercer](practice.md).
 
 ## 14. Accorder un instrument (facultatif)
 
-Ouvrez **Accordeur** (**Ctrl+3**). Choisissez un instrument, par exemple *Violon*, et appuyez sur **Son long** pour entendre la note d'une corde. Ou appuyez sur **Écouter** et jouez une corde.
+Ouvrez la page **Accordeur** (**Ctrl+3**). Choisissez un instrument, par exemple *Violon*, et appuyez sur **Son long** pour entendre la note d'une corde. Ou appuyez sur **Écouter** et jouez une corde.
 
 ![La page Accordeur](../../../website/assets/screenshots/tuner-light.png)
 
@@ -106,9 +106,9 @@ Ouvrez **Accordeur** (**Ctrl+3**). Choisissez un instrument, par exemple *Violon
 
 ## 15. Faire le tour
 
-- **Métronome** (**Ctrl+4**) : un clic autonome avec tempo tapé.
+- **Métronome** (**Ctrl+4**) : un clic autonome, dont on peut taper le tempo.
 - **Bibliothèque** (**Ctrl+5**) : les pièces que vous gardez. *Ouvrir ce morceau* en ouvre une.
-- *Affichage ▸ Thème* : essayez Sombre ou Sépia.
+- *Affichage ▸ Thème du programme* : essayez Sombre ou Sépia.
 
 ## Et ensuite ?
 
