@@ -177,7 +177,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   second chiptune with drums and a Mario Paint-like set with a clear free licence (LibrePlumber
   is GPL 3 but one of its sample sets has an unclear redistribution licence: check first).
 
-## 1.1.1
+## 1.2.0
 
 - [ ] **Translations to 99 % and over.** A sample of 734 units found 98.8 % correct (95 %
   interval 97.7–99.4 %), about 280 wrong of some 23,600. Review again in smaller batches, each
@@ -516,7 +516,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   BWV 510), so fp32 ships; phones may differ.
 - [x] **Screenshots and small cut-outs import.** A picture whose staff lines stand under 10
   pixels apart is drawn again with Lanczos resampling at two sizes and read at both, the reading
-  whose bars add up more often kept: the Chopin prelude of the 1.1.1 report reads 37 of its 48
+  whose bars add up more often kept: the Chopin prelude of the 1.2.0 report reads 37 of its 48
   notes right, not 15, the Elgar 57 of 65, not 44, in 15 s, not 40 s; pages of six Mutopia
   pieces drawn at 96 and 120 DPI, of which none read before, read. The notes before a key
   signature Audiveris missed take its sharps, and an instruction printed over the music comes

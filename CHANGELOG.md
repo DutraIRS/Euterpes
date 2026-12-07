@@ -252,8 +252,8 @@ All notable changes to Euterpes are documented here. The format follows
   and reads right. Such a picture is measured first and drawn again at once, with Lanczos
   resampling (which keeps noteheads, dots and thin beams apart), at two sizes (lines 17 and
   21 pixels apart), binarised so grey lines count as ink; Audiveris reads both at the same
-  time and the reading whose bars add up more often is kept. The Chopin prelude of the 1.1.1
-  report reads 37 of its 48 notes right instead of 15, its first system no longer lost; the
+  time and the reading whose bars add up more often is kept. The Chopin prelude that was
+  reported reads 37 of its 48 notes right instead of 15, its first system no longer lost; the
   Elgar 57 of 65 instead of 44; each in about 15 s instead of 40 to 50. Pages of six Mutopia
   pieces drawn at 96 and 120 DPI, from which nothing was read, now read. Pictures with
   transparency (as screenshots often are) are read as ink on white paper.
@@ -282,8 +282,8 @@ All notable changes to Euterpes are documented here. The format follows
   truly short window still scrolls the tabs under an arrow.
 - A scanned page whose key signature the engine missed at the start no longer reads in
   C major until the bar where it finally declared it: one late declaration on a staff
-  that opens in the plain key is that key from the first bar. The Elgar cut-out of the
-  1.1.1 report now reads in D major from the first note, sharps and all.
+  that opens in the plain key is that key from the first bar. The reported Elgar cut-out
+  now reads in D major from the first note, sharps and all.
 - The two accidentals of such a missed key signature, which the engine read as a chord
   of grace notes before the first note, are taken out again: a piece declaring a key
   later, with none at its opening, has no ornament there. The Elgar cut-out opens on
