@@ -7,6 +7,8 @@
 | Vous importez | Types de fichier | Remarques |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (compressé) | Lecture directe. |
+| MEI | `.mei` ou `.xml` | Les portées, notes, accords, silences, altérations, liaisons de prolongation et de phrasé, n-olets, tonalités, clés, chiffrages de mesure, tempo, nuances, soufflets, articulations, mots, paroles, reprises et fins de reprise. Chaque `mdiv` est un morceau à part entière. |
+| ABC | `.abc` | Tous les airs d'un recueil : titres, compositeur, chiffrage de mesure, durée unitaire, tempo, tonalité et mode, notes, rythmes pointés abrégés (*broken rhythm*), accords, liaisons de prolongation et de phrasé, n-olets, notes d'agrément, décorations, reprises avec fins numérotées, paroles (`w:`) et voix (`V:`), chaque voix sur sa propre portée. Les symboles d'accords et les superpositions de voix (`&`) sont omis. Si le fichier contient plusieurs airs, Euterpes demande *Lequel ?* |
 | MIDI | `.mid`, `.midi` | Noté par quantification sur une grille : accords, silences et liaisons à travers les barres de mesure. |
 | LilyPond | `.ly`, `.ily` | Le texte d'origine, inchangé. Il doit être en UTF-8. |
 | LaTeX | `.tex`, `.lytex` | Le LilyPond contenu dans le document. S'il contient plusieurs morceaux, Euterpes demande *Lequel ?* |
@@ -47,7 +49,9 @@ Cliquez sur **Exporter** dans la barre d'outils, ou ouvrez *Fichier ▸ Exporter
 | Exporter en image SVG | La même, sous forme de dessin vectoriel. |
 | Exporter en MIDI | L'interprétation en fichier MIDI standard, avec indications de tempo et chiffrages de mesure, afin qu'un autre programme (ou Euterpes lors d'une nouvelle importation) retrouve le chiffrage de mesure et les durées écrites. |
 | Exporter en WAV | L'interprétation en audio 16 bits. |
+| Exporter en FLAC | Les mêmes échantillons, compressés sans perte dans environ moitié moins de place, par l'encodeur propre au programme. |
 | Exporter en MP3 | L'interprétation en MP3 mono 192 kbit/s, 44,1 kHz. |
+| Exporter en Ogg Vorbis | L'interprétation en Ogg Vorbis, un format ouvert et léger que lisent les lecteurs libres, environ six fois plus petit que le WAV. |
 | Exporter en MusicXML | La partition pour d'autres logiciels de notation. |
 | Sauvegarder une copie en LilyPond | Le texte tel quel. |
 
@@ -62,7 +66,7 @@ il peut être désactivé dans les options d'export.
 
 ### Audio
 
-Les WAV et MP3 sont générés en arrière-plan, avec indication d'avancement, à l'aide du synthétiseur intégré ou de la [soundfont](playback.md#votre-propre-soundfont) choisie. Le MP3 est encodé par LAME via `lameenc`, fourni avec le programme (LGPL, indiqué dans `THIRD_PARTY_NOTICES.md`) ; s'il manque, l'entrée du menu le signale.
+Les WAV, FLAC, MP3 et Ogg Vorbis sont générés en arrière-plan, avec indication d'avancement, à l'aide du synthétiseur intégré ou de la [soundfont](playback.md#votre-propre-soundfont) choisie. Le FLAC est écrit par le programme lui-même (avec numpy seulement, mono 16 bits, les échantillons exactement tels que le WAV les contient). Le MP3 est encodé par LAME via `lameenc`, et l'Ogg Vorbis par libsndfile via `soundfile` ; tous deux sont fournis avec le programme (LGPL, indiqués dans `THIRD_PARTY_NOTICES.md`), et s'il en manque un, son entrée du menu le signale.
 
 ### MusicXML
 
@@ -76,7 +80,7 @@ Avant d'écrire un format incapable de tout conserver, Euterpes liste, pour cett
 
 ### Une copie de la partition dans chaque fichier
 
-Chaque fichier exporté par Euterpes contient aussi le texte LilyPond de la partition, dans une zone de métadonnées ignorée des autres programmes : une pièce jointe `score.ly` dans un PDF (les lecteurs PDF peuvent l'extraire), un bloc de texte PNG, des commentaires JPEG, MusicXML et SVG, une piste supplémentaire MIDI, un bloc WAV et une balise MP3. Importez un tel fichier pour récupérer exactement votre partition, commentaires compris, même après une chaîne de formats (MIDI exporté, ouvert, exporté en MP3 puis rouvert).
+Chaque fichier exporté par Euterpes contient aussi le texte LilyPond de la partition, dans une zone de métadonnées ignorée des autres programmes : une pièce jointe `score.ly` dans un PDF (les lecteurs PDF peuvent l'extraire), un bloc de texte PNG, des commentaires JPEG, MusicXML et SVG, une piste supplémentaire MIDI, un bloc WAV, un commentaire FLAC et Ogg Vorbis, et une balise MP3. Importez un tel fichier pour récupérer exactement votre partition, commentaires compris, même après une chaîne de formats (MIDI exporté, ouvert, exporté en MP3 puis rouvert).
 
 Sous Android, les exports PDF ne contiennent pas le texte de partition intégré. Sur aucune des
 deux plateformes, cette copie intégrée ne contient d'annotations.

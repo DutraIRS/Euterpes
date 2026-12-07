@@ -7,10 +7,10 @@ biblioteca.
 
 ```
 euterpes-cli check piece.ly                      # problemas; código 1 se houver algum
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, digitalização ou gravação
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MEI, ABC, MIDI, LaTeX, digitalização ou gravação
 euterpes-cli convert take.mp3 -o take.musicxml   # qualquer formato em qualquer outro, via LilyPond
-euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
-euterpes-cli render piece.ly -o piece.mp3        # som (.wav ou .mp3); --soundfont your.sf2 para o seu próprio
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .flac .mp3 .ogg .musicxml .ly
+euterpes-cli render piece.ly -o piece.mp3        # som (.wav, .flac, .mp3 ou .ogg); --soundfont your.sf2 para o seu próprio
 euterpes-cli --json check *.ly                   # respostas JSON, para scripts
 euterpes-cli info piece.ly                       # títulos, fórmula de compasso, tonalidade, andamento, duração, pautas
 euterpes-cli transpose piece.ly --to Bb -o b.ly  # para uma tonalidade, ou --interval "up M3"
@@ -28,20 +28,23 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   use `\include` em outro que possa defini-lo.
 - **convert** importa um arquivo de outro tipo e escreve texto LilyPond em `-o` ou na saída padrão;
   quando `-o` indica outro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, tudo que `export` produz), a
-  música segue para ele. `--piece N` escolhe um fragmento de um arquivo LaTeX com vários.
+  música segue para ele. `--piece N` escolhe um fragmento de um arquivo LaTeX com vários, uma melodia de um cancioneiro ABC
+  ou uma peça de um arquivo MEI.
   Digitalizações (PDF, PNG, JPG, TIFF, SVG) são lidas pelo [homr](https://github.com/liebharc/homr),
   incluído no Euterpes; gravações (WAV, MP3, FLAC, Ogg) são transcritas como uma voz. Um arquivo exportado pelo
   Euterpes devolve a partitura exatamente ([a cópia dentro dele](import-export.md#uma-copia-da-partitura-em-cada-arquivo)).
-- **export** escreve uma imagem (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, áudio, MusicXML
-  (`.musicxml` ou `.xml`) ou uma cópia do texto, conforme o sufixo de `-o`. O arquivo carrega uma
+- **export** escreve uma imagem (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, áudio (`.wav`, `.flac`,
+  `.mp3`, `.ogg`), MusicXML (`.musicxml` ou `.xml`) ou uma cópia do texto, conforme o sufixo de `-o`. O arquivo carrega uma
   cópia da partitura, salvo com `--no-copy`, e o que o formato não pode guardar desta partitura é
   indicado no erro padrão (em `"loses"` com `--json`). Imagens são pintadas pelo motor de notação do
   próprio programa; com `--engraver lilypond`, `.pdf`, `.png` ou `.svg` é gerado pelo [LilyPond](lilypond.md)
   (forneça `--lilypond PATH` quando ele não estiver no PATH). Imagens de várias páginas viram
   `name-1`, `name-2` e assim por diante.
-- **render** escreve a execução como WAV de 16 bits, ou MP3 mono de 192 kbit/s a 44,1 kHz quando
-  `-o` termina em `.mp3`. MP3 exige o codificador `lameenc`, distribuído com o programa; se faltar,
-  o comando informa e sai com 1. `--soundfont FILE.sf2` usa o seu próprio
+- **render** escreve a execução como WAV de 16 bits, como FLAC com as mesmas amostras em cerca de
+  metade do espaço quando `-o` termina em `.flac`, como MP3 mono de 192 kbit/s a 44,1 kHz quando
+  `-o` termina em `.mp3`, ou como Ogg Vorbis quando termina em `.ogg`. MP3 exige o codificador
+  `lameenc` e Ogg o pacote `soundfile`, distribuídos com o programa; se um deles faltar, o comando
+  informa e sai com 1. `--soundfont FILE.sf2` usa o seu próprio
   [soundfont](soundfonts.md) (`--preset BANK:PROGRAM`, por padrão o primeiro); arquivo inutilizável é
   informado e sai com 1.
 - **info** informa o conteúdo de uma partitura: título e compositor, número de compassos, fórmulas
@@ -55,8 +58,8 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 - **part** lista as pautas de uma partitura ou, com `--staff` e o número ou nome de uma pauta,
   escreve-a como partitura própria: o texto sem as demais pautas, preservando ligaduras, letras e
   cabeçalho, como *Extrair parte* na aba Instrumentos.
-- **library** trabalha na [biblioteca](library.md), a própria do programa, a menos que `--root
-  FOLDER` indique outra. `list` mostra cada peça em suas pastas; `add FILE` adiciona um `.ly` ou
+- **library** trabalha na [biblioteca](library.md), a própria do programa, a menos que
+  `--root FOLDER` indique outra. `list` mostra cada peça em suas pastas; `add FILE` adiciona um `.ly` ou
   qualquer arquivo que `convert` leia, com PDF, MIDI e áudio; `--folder` escolhe a pasta
   (`romantic/chopin`, em kebab-case), e `--title` e `--composer` substituem o que o arquivo diz;
   `move PIECE-OR-FOLDER INTO` move uma peça (pelo slug) ou pasta, sendo `/` o nível superior;

@@ -39,6 +39,7 @@ core/       纯 Python 领域层，仅用标准库：LilyPond 子集、乐谱模
 | `core/metronome.py`、`transport.py`、`looping.py` | 节拍声和预备拍；播放、定位、速度；循环和速度渐变 |
 | `core/engraving/`、`engraved.py` | 实时排版引擎的布局；LilyPond 的排版结果 |
 | `core/practice/` | 预期音符、跟随器、评判、校准、薄弱点统计、建议 |
+| `core/exercises/` | 练习的音乐（乐句规划、节奏、旋律）及听写的批改 |
 | `core/recording.py` | 实时演奏的音符，转换为乐谱 |
 | `core/importers/`、`core/exporters/` | 导入 MusicXML、MIDI、LaTeX；导出 MusicXML |
 | `core/instruments.py`、`tuning.py` | 乐器音域；调音器的数学计算和琴弦 |
@@ -49,9 +50,9 @@ core/       纯 Python 领域层，仅用标准库：LilyPond 子集、乐谱模
 
 | 层 | 示例 |
 |---|---|
-| `dsp/` | `synth.py`（内置音色）、`sf2.py` 和 `soundfont.py`（SoundFont 2 文件）、`switching.py`、`offline.py`（渲染为采样）、`pitch.py`（YIN）、`click.py` |
-| `adapters/` | `audio.py`（声卡）、`midi.py`、`lilypond.py`、`omr.py`（homr，由 `omr_worker.py` 在独立进程中运行）、`mp3.py`（LAME）、`updates.py` |
+| `dsp/` | `synth.py`（内置音色）、`sf2.py` 和 `soundfont.py`（SoundFont 2 文件）、`switching.py`、`offline.py`（渲染为采样）、`flac.py`（FLAC 导出，仅用 numpy）、`pitch.py`（YIN）、`click.py`、`woodblock.py`（节奏游戏的声音） |
+| `adapters/` | `audio.py`（声卡）、`midi.py`、`lilypond.py`、`omr.py`（homr，由 `omr_worker.py` 在独立进程中运行）、`mp3.py`（LAME）、`ogg.py`（Ogg Vorbis，通过 soundfile）、`updates.py` |
 | `services/` | `session.py`、`player.py`、`practice.py`、`progress.py`、`recorder.py`、`library.py`、`importing.py`、`listening.py` |
-| `ui/` | `main_window.py`（连接各部分；`window_parts.py` 构建其组成部分，`*_controller.py` 文件承载其各项功能）、各页面、`staff_editor.py`（把谱表手势转换为文本编辑）、`score_view.py`、`theme.py`、`tutorial.py` |
+| `ui/` | `main_window.py`（连接各部分；`window_parts.py` 构建其组成部分，`*_controller.py` 文件承载其各项功能）、各页面、`exercises.py`（练习选项卡）、`staff_editor.py`（把谱表手势转换为文本编辑）、`score_view.py`、`theme.py`、`tutorial.py` |
 
 可变状态只存在于少数几个服务中；`core` 中的模型是冻结的（`slots` 数据类）。

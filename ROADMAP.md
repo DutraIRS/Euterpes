@@ -208,7 +208,10 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     on Android and the desktop, Arabic and Japanese word a few options slightly differently
     ("Keep a copy of the score", "Do not tell me again"), and Arabic and Korean call the Words
     group and the Lyrics tool by one name.
-  - [ ] The final sample of 367 units, for the 99–100 % interval: not started.
+  - [ ] The final sample of 367 units, for the 99–100 % interval. A first draw of 369 found 3
+    wrong, all guide paragraphs left behind by the English rather than mistranslated; every
+    translated guide was then brought up to the English, in all ten languages, so a fresh
+    sample (a new seed) is to be drawn once the guides settle for 1.2.0.
   - [x] Not yet translated, in every language: about fifty new English strings of the code and
     the two changed tremolo strings (the catalogues now hold every string and none stale); the
     sentence on a run tremolo in `docs/writing.md`, now in all ten guides.

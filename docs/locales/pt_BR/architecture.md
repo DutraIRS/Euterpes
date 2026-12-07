@@ -49,6 +49,7 @@ texto como fonte única (ADR 3), dois motores de notação (ADR 4) e um relógio
 | `core/metronome.py`, `transport.py`, `looping.py` | Cliques e contagem; tocar, buscar e andamento; repetição e aceleração |
 | `core/engraving/`, `engraved.py` | Layout do motor de notação ao vivo; resultado gerado pelo LilyPond |
 | `core/practice/` | Notas esperadas, seguidores, avaliação, calibração, estatísticas de pontos fracos e sugestões |
+| `core/exercises/` | A música dos exercícios (planos de frase, ritmos, melodias) e a correção do ditado |
 | `core/recording.py` | Notas tocadas ao vivo transformadas em partitura |
 | `core/importers/`, `core/exporters/` | MusicXML, MIDI e LaTeX na entrada; MusicXML na saída |
 | `core/instruments.py`, `tuning.py` | Extensões; matemática e cordas do afinador |
@@ -59,9 +60,9 @@ texto como fonte única (ADR 3), dois motores de notação (ADR 4) e um relógio
 
 | Camada | Exemplos |
 |---|---|
-| `dsp/` | `synth.py` (vozes internas), `sf2.py` e `soundfont.py` (arquivos SoundFont 2), `switching.py`, `offline.py` (renderização em amostras), `pitch.py` (YIN), `click.py` |
-| `adapters/` | `audio.py` (placa de som), `midi.py`, `lilypond.py`, `omr.py` (homr, executado por `omr_worker.py` em um processo próprio), `mp3.py` (LAME), `updates.py` |
+| `dsp/` | `synth.py` (vozes internas), `sf2.py` e `soundfont.py` (arquivos SoundFont 2), `switching.py`, `offline.py` (renderização em amostras), `flac.py` (exportação FLAC, só com numpy), `pitch.py` (YIN), `click.py`, `woodblock.py` (o som do jogo de ritmo) |
+| `adapters/` | `audio.py` (placa de som), `midi.py`, `lilypond.py`, `omr.py` (homr, executado por `omr_worker.py` em um processo próprio), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, pelo soundfile), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py` (ligação; `window_parts.py` monta as partes e `*_controller.py` guarda recursos), páginas, `staff_editor.py` (gestos na pauta convertidos em edições de texto), `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py` (ligação; `window_parts.py` monta as partes e `*_controller.py` guarda recursos), páginas, `exercises.py` (as abas de exercícios), `staff_editor.py` (gestos na pauta convertidos em edições de texto), `score_view.py`, `theme.py`, `tutorial.py` |
 
 Estado mutável fica em poucos serviços; o modelo em `core` é congelado (`slots` dataclasses).

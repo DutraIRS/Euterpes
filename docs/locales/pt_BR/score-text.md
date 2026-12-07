@@ -61,7 +61,7 @@ duas formas seguras para o LilyPond:
   (`euterpes-source = "..."`); o LilyPond preserva campos desconhecidos sem reclamar; e
 - **funções sem efeito com argumentos de string simples**, definidas num bloco no topo do arquivo
   (`euterpes-note = #(define-void-function (text) (string?) #t)`) e chamadas no nível superior,
-  dentro da música ou ao redor dela (`\euterpes-note "da página 12 da digitalização"`). O arquivo
+  dentro da música ou ao redor dela (`\euterpes-note "from page 12 of the scan"`). O arquivo
   compila em qualquer LilyPond sem inclusão, e o Euterpes mantém cada chamada e argumento byte por
   byte.
 

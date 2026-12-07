@@ -7,10 +7,10 @@
 
 ```
 euterpes-cli check piece.ly                      # المشكلات؛ رمز الخروج 1 إن وُجدت
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML أو MIDI أو LaTeX أو صفحة ممسوحة أو تسجيل
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML أو MEI أو ABC أو MIDI أو LaTeX أو صفحة ممسوحة أو تسجيل
 euterpes-cli convert take.mp3 -o take.musicxml   # أي صيغة إلى أخرى، عبر LilyPond
-euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
-euterpes-cli render piece.ly -o piece.mp3        # الصوت (.wav أو .mp3)؛ أضف --soundfont your.sf2 لاستخدام ملفك الخاص
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .flac .mp3 .ogg .musicxml .ly
+euterpes-cli render piece.ly -o piece.mp3        # الصوت (.wav أو .flac أو .mp3 أو .ogg)؛ أضف --soundfont your.sf2 لاستخدام ملفك الخاص
 euterpes-cli --json check *.ly                   # إجابات JSON، للسكربتات
 euterpes-cli info piece.ly                       # العناوين والميزان والمقام والسرعة والمدة وكل مدرّج
 euterpes-cli transpose piece.ly --to Bb -o b.ly  # إلى مقام، أو --interval "up M3"
@@ -28,20 +28,22 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 - **convert** يستورد ملفًا من نوع آخر ويكتب نص LilyPond إلى `-o` أو إلى المخرج
   القياسي. حين يعيّن `-o` صيغة أخرى (`.musicxml`، `.mid`، `.pdf`، `.mp3`، أو أي
   شيء يكتبه `export`)، تنتقل الموسيقى إليه. يختار `--piece N` مقطعًا واحدًا من ملف LaTeX
-  يحوي عدة مقاطع. تُقرأ الصفحات الممسوحة ضوئيًا (PDF وPNG وJPG وTIFF وSVG) بـ
+  يحوي عدة مقاطع، أو لحنًا واحدًا من كتاب ألحان ABC، أو قطعة واحدة من ملف MEI. تُقرأ الصفحات الممسوحة ضوئيًا (PDF وPNG وJPG وTIFF وSVG) بـ
   [homr](https://github.com/liebharc/homr)، الذي يأتي مع Euterpes؛ وتُدوَّن التسجيلات (WAV
   وMP3 وFLAC وOgg) بصوت واحد. يعيد الملف الذي صدّره Euterpes مدونته تمامًا
   ([النسخة المضمّنة فيه](import-export.md#a-copy-of-the-score-in-every-file)).
-- **export** يكتب صورة (`.pdf`، `.png`، `.jpg`، `.svg`)، أو MIDI، أو صوتًا، أو
-  MusicXML (`.musicxml` أو `.xml`)، أو نسخة من النص، وفق امتداد `-o`. يحمل الملف
+- **export** يكتب صورة (`.pdf`، `.png`، `.jpg`، `.svg`)، أو MIDI، أو صوتًا (`.wav`، `.flac`،
+  `.mp3`، `.ogg`)، أو MusicXML (`.musicxml` أو `.xml`)، أو نسخة من النص، وفق امتداد `-o`. يحمل الملف
   نسخة من المدونة إلا إذا استُخدم `--no-copy`، ويُذكر على الخطأ القياسي ما لا
   تستوعبه الصيغة من هذه المدونة (تحت `"loses"` مع `--json`). يرسم الصور ناقش البرنامج
   نفسه؛ ومع `--engraver lilypond` تُنقش `.pdf` و`.png` و`.svg` باستخدام
   [LilyPond](lilypond.md) بدلًا منه (استخدم `--lilypond PATH` إن لم يكن في PATH).
   تُكتب الصورة متعددة الصفحات باسم `name-1` ثم `name-2` وهكذا.
-- **render** يكتب الأداء في ملف WAV من 16 بت، أو MP3 أحاديًا بسرعة 192 كيلوبت/ث
-  وتردد 44.1 كيلوهرتز عندما ينتهي `-o` بـ `.mp3`. يتطلب MP3 مشفّر `lameenc` المرفق
-  بالبرنامج؛ إن غاب، يُبلغ الأمر بذلك ويخرج بالرمز 1. يشغّل `--soundfont FILE.sf2`
+- **render** يكتب الأداء في ملف WAV من 16 بت، أو في ملف FLAC بالعيّنات نفسها في نحو نصف
+  الحجم عندما ينتهي `-o` بـ `.flac`، أو MP3 أحاديًا بمعدل 192 كيلوبت/ث وتردد 44.1 كيلوهرتز
+  عندما ينتهي `-o` بـ `.mp3`، أو بصيغة Ogg Vorbis عندما ينتهي بـ `.ogg`. يتطلب MP3 مشفّر
+  `lameenc` ويتطلب Ogg حزمة `soundfile`، وكلاهما مرفق بالبرنامج؛ إن غاب أحدهما، يُبلغ الأمر
+  بذلك ويخرج بالرمز 1. يشغّل `--soundfont FILE.sf2`
   الموسيقى باستخدام [ملف SoundFont الخاص بك](soundfonts.md) (`--preset BANK:PROGRAM`، والأول
   افتراضيًا)؛ ويُبلغ عن الملف غير الصالح ويخرج بالرمز 1.
 - **info** يصف محتوى المدونة: العنوان والملحّن وعدد المازورات والموازين

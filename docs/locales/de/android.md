@@ -8,6 +8,7 @@ Geprüft mit einem tabletgroßen Emulator (1280 × 800 dp, Querformat), hell und
 
 - **Fenster** wie am Desktop: Seitenleiste (Spenden und Optionen unten), Seite und untere Leiste (Abspielen, Stoppen, Schleife, Solo, Tempo 25 bis 400 % in Fünferschritten, Metronom, Takt/Zeit, Klang).
 - **Wiedergabe** wie am Desktop: Außerhalb des Bearbeitungsmodus setzt ein Tipp auf die Musik den Cursor auf die Note dort, und *Wiedergeben* beginnt bei ihr. *Schleife* wiederholt die Takte der gewählten Noten, in der Partitur getönt, bis sie ausgeschaltet wird; nach einer Bearbeitung bleiben es dieselben Takte. *Solo* spielt ein einzelnes Notensystem allein oder *Alle Stimmen*.
+- **Soundfonts** wie am Desktop (*Optionen ▸ Klang*): Füge eine beliebige SoundFont-2-Datei vom Handy hinzu oder lade Leicht, Standard, Optimal oder die verspielten aus der Liste des Desktops herunter (der Download wird mit der Datei abgeglichen, die die Liste nennt, und ist das einzige Mal, dass die App ins Internet geht, nur auf Wunsch). Die Musik spielt im gewählten Klang, jedes Notensystem mit seinem eigenen Instrument, wenn die Soundfont es hat; auch die WAV- und MP3-Exporte verwenden ihn. Androids eigener Synthesizer kann keine Soundfont laden, daher berechnet das Handy den Klang der Partitur zuerst, mit dem Synthesizer des Desktops, in einem eigenen Thread: Der eingebaute Klang spielt, bis der berechnete fertig ist (ein Hinweis zeigt, wie weit er ist), und macht ihm dann an derselben Stelle der Musik Platz. Der Klang wird schon während der Berechnung geschrieben; eine lange Partitur braucht daher nicht mehr Arbeitsspeicher als eine kurze. Die drei zuletzt berechneten Klänge bleiben erhalten, sodass dasselbe beim nächsten Abspielen sofort beginnt.
 - **Öffnen mit und Teilen**: Eine LilyPond-, MusicXML-, MEI-, ABC-, MIDI- oder LaTeX-Datei, die du in einem Dateimanager öffnest oder aus einer anderen App teilst, öffnet sich in Euterpes als neue Partitur. Eine Aufnahme (WAV, MP3, FLAC, Ogg, Opus, M4A oder AAC), aus einer Rekorder-App geteilt oder mit *Importieren* oder *Stück hinzufügen…* gewählt, hört das Handy so ab, wie der Desktop eine abhört, und die gehörten Noten werden zur Partitur: Eine einzelne Melodie, gesungen oder auf einem Instrument gespielt, gelingt am besten. Androids eigene Decoder machen daraus Klang, den der Kern liest, und nichts verlässt das Handy. Eine Datei mit mehreren Stücken, wie ein LaTeX-Dokument sie enthalten kann, fragt wie am Desktop, welches genommen wird; ebenso *Importieren* und *Stück hinzufügen…*. Eine LilyPond-Datei, aus einem Dateimanager oder mit *Importieren* geöffnet, öffnet sich als sie selbst, ihr Text unverändert, und *Speichern* schreibt wie am Desktop in sie zurück, wo Android Euterpes schreiben lässt; anderswo (etwa bei einer aus einer anderen App geteilten Datei) legt *Speichern* sie in die Bibliothek. Eine Datei außerhalb der Bibliothek behält ihren Text, nicht ihre Anmerkungen.
 - **Schreiben**: das Menüband (Reiter Schreiben, Zeichen, Partitur, Instrumente und Ansicht; Neu, Öffnen, Speichern, Importieren, Aufnehmen und Exportieren rechts), der LilyPond-Text, farbig wie am Desktop, mit seiner Schiebelasche (ein Tipp blendet den Text aus oder ein, seitliches Ziehen macht ihn breiter oder schmaler; die Breite bleibt erhalten), und die Partitur, gesetzt vom eigenen Notensetzer von Euterpes auf A4-Blättern mit 2 cm Rand: Zoomen mit zwei Fingern, Ziehen zum Scrollen, Einpassen, Umblättern und ein Cursor, der der Wiedergabe folgt. Die Partitur ist unabhängig vom Design des Programms hell, wie am Desktop.
 - **Bearbeiten: erst scharfschalten, dann anwenden, wie am Desktop** ([ADR 9](../../adr/009-read-and-edit.md)): Ein Symbol im Menüband wird scharfgeschaltet und bleibt gedrückt; eine Zeile darunter nennt das aktive Werkzeug; jeder Tipp auf eine Note wendet es an. Dasselbe Symbol erneut oder *Stopp* legt es ab. Ein Notenwert schreibt, wo auf das Notensystem getippt wird, und ändert die Länge einer angetippten Note. Legatobögen, Gabeln und Oktavzeichen benötigen zwei Tipps – erste und letzte Note – wie Wiederholungen für erste und letzte Note ihrer Takte. Der Reiter Schreiben enthält Verschieben, die Taktwerkzeuge, Notenwerte, Pausen, Vorzeichen und die Zwischenablage (darin Löschen, am Desktop eine Taste). Am Desktop liegen Notenwerte, Pausen und Vorzeichen im eigenen Reiter Noten. Der Reiter Zeichen enthält Artikulationen, Verzierungen, Dynamik, Wörter, Wiederholungen und Pedal; der Reiter Partitur Schlüssel, Tonarten (*Andere Tonart…* listet alle dreißig) und Taktarten. Langer Druck benennt ein Symbol. Auf Handys wird jeweils ein Abschnitt eines Reiters angezeigt, in einer Zeile darunter benannt.
@@ -30,7 +31,7 @@ Geprüft mit einem tabletgroßen Emulator (1280 × 800 dp, Querformat), hell und
 - **Metronom** wie am Desktop: Den Stab des Pendels ziehen, um das Tempo zu setzen (stumm, solange gehalten; beginnt an der losgelassenen Stelle), antippen zum Stoppen; 30 bis 250 pro Minute, Schläge pro Takt, Akzent, Tempo tippen und ein Vorzähler von bis zu vier Takten vor der Partitur. Es ist das einzige Metronom der unteren Leiste: Beim Abspielen der Partitur klickt es zu deren Schlägen (Holzblockklänge in der wiedergegebenen MIDI-Datei), sonst eigenständig.
 - **Stimmgerät** wie am Desktop: Notenrad per Ziehen, Tipp neben dem Visier oder Schritttasten drehen; Cent-Nadel innen und *Zuhören* in der Nabe; *Als Zielnote festlegen*; A4 von 400 bis 480 Hz; Referenzton haltend oder angeschlagen, für jede Saite eines Instruments oder jede Note; Verlaufsdiagramm und Sitzungsübersicht. Die YIN-Tonhöhenerkennung (`euterpes/dsp/pitch.py`, Kotlin in `Listening.kt`) hört von 40 bis 4300 Hz; der Kern speichert die Sitzung. Beim Verlassen des Stimmgeräts enden Hören und Ton. Android fragt beim ersten Mal nach Mikrofonzugriff; Gehörtes wird nicht gespeichert.
 - **Globales Mikrofon-Stummschalten** in der unteren Leiste wie am Desktop: Ist es stumm, hört nichts zu.
-- **Optionen** in den Seiten des Desktops. *Allgemein*: Notennamen (Buchstaben, deutsche Buchstaben oder Solfège), mit dem letzten Stück starten, Partiturkopie in exportierten Dateien (nicht im PDF) und die Warnung, was ein Format nicht speichern kann, Spenden und das Hilfe-Menü des Desktops (*Dokumentation*, *Ein Problem melden…*, beide im Browser). *Erscheinungsbild*: die Designs, eigene Akzent-, Text- und Auswahlfarben, das Design der Partitur sowie Größe und Zeilenumbrüche des Texteditors. *Partituransicht*: Papier, Ausrichtung, Ränder, Druckgröße der Partitur und Abstände (die Blätter eines Tablets und das PDF; ein Handy setzt die Musik auf seine Breite) sowie Noten, zum leichteren Lesen eingefärbt. *Üben*: Modus, Eingabe und Schalter des Durchlaufs, langsame Schleife, Eingabeverzögerung, Effekte und Cursor. *Klang*: Stummschalten, Mikrofon-Stummschaltung, Vorzähler, Tonhöhe von A4 und Bild hinter dem Klang (0 bis 500 ms, nach Gehör bei tickendem Metronom eingestellt). Sprache, Bibliotheksordner, Updateprüfung, Mikrofonwahl und Soundfonts des Desktops fehlen hier.
+- **Optionen** in den Seiten des Desktops. *Allgemein*: Notennamen (Buchstaben, deutsche Buchstaben oder Solfège), mit dem letzten Stück starten, Partiturkopie in exportierten Dateien (nicht im PDF) und die Warnung, was ein Format nicht speichern kann, Spenden und das Hilfe-Menü des Desktops (*Dokumentation*, *Ein Problem melden…*, beide im Browser). *Erscheinungsbild*: die Designs, eigene Akzent-, Text- und Auswahlfarben, das Design der Partitur sowie Größe und Zeilenumbrüche des Texteditors. *Partituransicht*: Papier, Ausrichtung, Ränder, Druckgröße der Partitur und Abstände (die Blätter eines Tablets und das PDF; ein Handy setzt die Musik auf seine Breite) sowie Noten, zum leichteren Lesen eingefärbt. *Üben*: Modus, Eingabe und Schalter des Durchlaufs, langsame Schleife, Eingabeverzögerung, Effekte und Cursor. *Klang*: Stummschalten, Mikrofon-Stummschaltung, Vorzähler, Tonhöhe von A4, Soundfonts und Bild hinter dem Klang (0 bis 500 ms, nach Gehör bei tickendem Metronom eingestellt). Sprache, Bibliotheksordner, Updateprüfung und Mikrofonwahl des Desktops fehlen hier.
 - **Druckgröße der Partitur** ist ein Prozentsatz der automatischen physischen Notensystemgröße, unabhängig vom Bildschirmzoom. Ein größerer Wert kann mehr PDF-Seiten brauchen; ein System, das zu hoch für ein Blatt ist, wird passend verkleinert. Auf Handys ist das Blatt am Bildschirm schmaler als das für das PDF gewählte Papier.
 - **Instrumentnamen nach der ersten Seite abkürzen**, anfangs aus: nutzt auf späteren Seiten der Ansicht und des PDFs den in Anführungszeichen gesetzten `shortInstrumentName` aus dem `\with`-Block eines Systems oder ein `\set Staff.shortInstrumentName` am Anfang; die Systeme der ersten Seite und Systeme ohne Kurznamen behalten den vollen Namen.
 - **Seitengestaltung**, in *Optionen ▸ Partituransicht* und im Reiter Partitur der Seite Schreiben, gilt für die Seitenansicht und den PDF-Export: Position der Seitenzahl oder keine, ob die erste Seite eine Nummer trägt, und die erste Nummer. Vorlagen für Kopf- und Fußzeile kennen `{title}`, `{composer}`, `{page}` und `{pages}`; die Kopfzeile beginnt auf der zweiten Seite.
@@ -39,7 +40,7 @@ Geprüft mit einem tabletgroßen Emulator (1280 × 800 dp, Querformat), hell und
 - **Das Symbol** ist adaptiv, aus der Zeichnung des Desktops (`tools/lyre.svg`) mit `tools/make_icon.py` erzeugt: Der Launcher maskiert es in seine eigene Form, und thematische Symbole färben die Leier ein.
 - **Handys** (zuerst im Hochformat; eine einzige App, die auf einem Bildschirm schmaler als 600 dp oder niedriger als 480 dp das Handylayout annimmt und sofort wechselt, wenn ein Tablet gedreht oder ein Handy aufgeklappt wird): Schreiben, Üben, Werkzeuge, Bibliothek und Optionen (≡) liegen unten, mit Kurzwegen zu Stimmgerät und Metronom in der Steuerleiste. Eine schmale obere Leiste enthält den Seitennamen (auf Schreiben den Partiturtitel, mit Bearbeiten, Rückgängig, Wiederherstellen, dem Text und den Dateibefehlen; bei Werkzeuge die beiden Namen zum Umschalten). Die Reiter des Menübands liegen am Fuß von Schreiben und öffnen jeweils eine Zeile ihrer Abschnitte (bei Zeichen etwa Artikulationen, Verzierungen, Dynamik usw.); darüber liegen die Symbole des gewählten Abschnitts, sodass die Partitur zum Antippen von Noten sichtbar bleibt. Der Text erscheint an der Stelle der Partitur. Die Partitur wird auf 100 mm breitem Papier gesetzt, damit das Notensystem gut lesbar bleibt und die Musik sich dem Bildschirm anpasst. Wiedergabe, Stopp, die Position in der Musik, Stimmgerät, Metronom, Tempo (sein Menü enthält den Schalter des Metronoms), Mikrofon und Klang bleiben sichtbar; Bibliotheksdetails stehen unter dem Baum, die Metronombedienung bricht um und Stimmgerät-Karten rollen.
 
-Noch nicht auf Android: beim Üben Schleifentakte in der Partitur auswählen und eine Aufnahme als Video exportieren; Desktop-Soundfonts (für Wiedergabe wird Androids General-MIDI-Synth verwendet und der Stimmgerätton ist einfach), der Import von PDF-Scans und ein Handylayout im Querformat. Der Schatten einer Note unter dem Zeiger und ihre Hilfslinien, die der Desktop zeigt, während die Maus darüberfährt, haben auf einem Touchscreen keinen Platz.
+Noch nicht auf Android: beim Üben Schleifentakte in der Partitur auswählen und eine Aufnahme als Video exportieren; der Ton des Stimmgeräts in einer Soundfont (er ist der einfache), der Import von PDF-Scans und ein Handylayout im Querformat. Der Schatten einer Note unter dem Zeiger und ihre Hilfslinien, die der Desktop zeigt, während die Maus darüberfährt, haben auf einem Touchscreen keinen Platz.
 
 ## Bauen
 
@@ -72,6 +73,10 @@ Das Gradle-Projekt liegt in `android/`.
   installiere es mit [bundletool](https://github.com/google/bundletool):
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
   --connected-device`, dann `java -jar bundletool.jar install-apks --apks=app.apks`.
+- Weitere Einstellungen in `android/local.properties`: `euterpes.buildRoot=<folder>` baut jedes Modul
+  dort (`<folder>/app`) statt im Repository, für ein Laufwerk mit mehr Platz;
+  `euterpes.x86=true` fügt x86_64 für den Emulator hinzu, und `euterpes.x86=only` baut nur x86_64,
+  eine Emulator-APK von halber Größe. Kein Release enthält x86_64.
 - Der Bibliotheksquelltext von LAME 3.100 steht unter LGPL Version 2 oder später; das Wheel `lameenc` 1.7.0 gibt
   LGPL Version 3 an. Ihre Lizenzdateien bleiben in den gepackten Abhängigkeiten. Der Builder verwendet das
   unveränderte [LAME-Quellarchiv](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz)
@@ -86,7 +91,8 @@ Das Gradle-Projekt liegt in `android/`.
   sind fest; identische Bytes auf verschiedenen Rechnern oder Toolchains sind nicht
   garantiert.
 - Führe nach dem Bauen `python android/verify_16k.py android/app/build/outputs/apk/debug/app-debug.apk`
-  aus und denselben Befehl mit `android/app/build/outputs/bundle/release/app-release.aab` nach
+  (unter dem Build-Stammordner, falls einer gesetzt ist) aus und denselben Befehl mit
+  `android/app/build/outputs/bundle/release/app-release.aab` nach
   `bundleRelease`. Diese prüfen die ELF-Ladesegmente, auch in den verschachtelten Archiven von Chaquopy, nicht die ZIP-Ausrichtung.
   Prüfe die APK getrennt mit `zipalign -c -P 16 4 <apk>` aus dem SDK. Ein Release-Bundle
   braucht außerdem eine Signatur, die APK-Ausrichtungsprüfung von Play und einen Test auf einem Android-Gerät oder Emulator
@@ -97,6 +103,25 @@ Das Gradle-Projekt liegt in `android/`.
   Emulator. Ein Tablet-Layout im Handy-Emulator: `adb shell wm size 2560x1600` und
   `adb shell wm density 320` (rückgängig mit `wm size reset` und `wm density reset`, was das
   Handylayout zurückbringt, während die App läuft).
+- Debug-Builds enthalten einen Selbsttest (`app/src/debug`), der nie in einem Release ausgeliefert
+  wird. Er läuft mit Dateien, die mit
+  `adb exec-in run-as io.github.dutrairs.euterpes sh -c 'cat > files/NAME' < FILE` in den Ordner
+  der App gelegt werden, und wird mit
+  `adb shell am start -n io.github.dutrairs.euterpes/.SelfCheckActivity` gestartet; der Bericht
+  steht in `adb logcat -s EuterpesCheck` und in `files/selfcheck.txt`.
+  - `cv2_cases.json`, erstellt mit `python android/make_cv2_cases.py cv2_cases.json`: die
+    OpenCV-Aufrufe, die homr macht, erneut mit dem `cv2` der App (`app/src/main/python/cv2`)
+    ausgeführt und mit dem OpenCV des Desktops verglichen.
+  - `scan.png` mit den sechs Modellen in `files/models/` (oder der Kopie, die der erste Scan der
+    App angelegt hat): Die Seite wird gelesen, wie die App ein Foto liest; das Ergebnis wird in
+    `files/scan-read.json` geschrieben, und der Bericht nennt den Arbeitsspeicher der App vor und
+    nach der Seite sowie jede noch geladene Modellsitzung.
+  - `bench/<piece>/page<n>.png`, die Seiten eines Stücks aus dem Testsatz für die Genauigkeit, mit
+    den Modellen: Die Seiten jedes Ordners werden in einem Durchlauf gelesen; seine `read.musicxml`
+    bleibt neben ihnen liegen, um am Computer mit `tools/accuracy` bewertet zu werden, und der
+    Bericht nennt die Zeit sowie den Arbeitsspeicher vorher, auf dem Höchststand und nachher. Gib
+    jeder Seite einen eigenen Ordner: Die App liest jeweils eine Seite, und zwei Seiten in einem
+    Durchlauf überstiegen den Speicher eines Emulators mit 2,5 GB.
 
 ## Wo der Code liegt
 
@@ -108,15 +133,18 @@ Das Gradle-Projekt liegt in `android/`.
 | Fenster, Leisten, Optionen, Layoutwahl | `android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt` |
 | Handyfenster, untere Seiten und Bedienelemente | `Phone.kt` |
 | Seiten | `WritePage.kt`, `LibraryPage.kt`, `ToolsPage.kt` |
+| Die Fenster der Partitur: Instrumente, Titel, Transponieren | `ScoreDialogs.kt` |
 | Bibliothek | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Üben | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
 | Aufnehmen | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
+| Scannen: die Modelle, das Wartefenster; homr im Prozess der App; sein `cv2` und `onnxruntime` | `Scan.kt`; `euterpes/mobile_scan.py`; `android/app/src/main/python/`; das Paket der Modelle in `android/models/` |
 | Werkzeuge | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |
 | Partiturzeichnung und Cursor | `ScoreView.kt`, `Engraving.kt` |
 | Zustand und Python-Aufrufe | `AppState.kt`, `Python.kt` |
 | Wiedergabe, Klick, Ton | `Player.kt`, `Sound.kt` |
+| Soundfonts: die Dateien, Downloads, der berechnete Klang | `SoundFonts.kt`, `euterpes/mobile_sound.py` |
 | Mikrofon und YIN | `Listening.kt` (Tests in `app/src/test/`) |
-| Export und WAV | `Exports.kt`, `Rendering.kt` |
+| Export: PDF- und PNG-Zeichnung, Glyphenkonturen für SVG; WAV-Rendering | `Exports.kt`, `Rendering.kt` |
 | SVG-Schreiber | `euterpes/core/engraving/svg.py` |
 | Abenteuer: Geschichte und Regeln; Text für Touch; Karte | `euterpes/core/quest.py`; `mobile.py`; `Quest.kt`, `QuestCard.kt` |
 | Farben und Widgets | `Theme.kt`, `Widgets.kt` |

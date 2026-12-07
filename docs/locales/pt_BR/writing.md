@@ -132,7 +132,7 @@ era, para você corrigir. O bloco é guardado como uma imagem do mesmo tamanho d
 aparece igual nos dois; as fórmulas podem parecer um pouco diferentes das do TeX.
 
 As anotações são salvas separadamente ao lado da partitura, como
-`<nome do arquivo da partitura>.annotations.json`; mantenha os dois arquivos juntos. Não são texto
+`<score filename>.annotations.json`; mantenha os dois arquivos juntos. Não são texto
 LilyPond nem participam do Desfazer do texto da partitura. Veja [exportações](import-export.md#exportar)
 para saber quais formatos as incluem.
 

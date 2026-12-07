@@ -39,6 +39,7 @@ Las decisiones que lo sustentan están en los [registros de decisiones](https://
 | `core/metronome.py`, `transport.py`, `looping.py` | Clics y cuenta previa; reproducir, buscar, tempo; bucle y rampa de tempo |
 | `core/engraving/`, `engraved.py` | La disposición del motor de grabado en vivo; el resultado grabado de LilyPond |
 | `core/practice/` | Notas esperadas, seguidores, evaluación, calibración, estadísticas de puntos débiles, sugerencias |
+| `core/exercises/` | La música de los ejercicios (planes de frase, ritmos, melodías) y la corrección del dictado |
 | `core/recording.py` | Notas tocadas en vivo convertidas en partitura |
 | `core/importers/`, `core/exporters/` | Entrada de MusicXML, MIDI y LaTeX; salida de MusicXML |
 | `core/instruments.py`, `tuning.py` | Registros de los instrumentos; cálculos y cuerdas del afinador |
@@ -49,9 +50,9 @@ Las decisiones que lo sustentan están en los [registros de decisiones](https://
 
 | Capa | Ejemplos |
 |---|---|
-| `dsp/` | `synth.py` (voces internas), `sf2.py` y `soundfont.py` (archivos SoundFont 2), `switching.py`, `offline.py` (generación de muestras), `pitch.py` (YIN), `click.py` |
-| `adapters/` | `audio.py` (tarjeta de sonido), `midi.py`, `lilypond.py`, `omr.py` (homr, que ejecuta `omr_worker.py` en un proceso propio), `mp3.py` (LAME), `updates.py` |
+| `dsp/` | `synth.py` (voces internas), `sf2.py` y `soundfont.py` (archivos SoundFont 2), `switching.py`, `offline.py` (generación de muestras), `flac.py` (exportación FLAC, solo con numpy), `pitch.py` (YIN), `click.py`, `woodblock.py` (el sonido del juego de ritmo) |
+| `adapters/` | `audio.py` (tarjeta de sonido), `midi.py`, `lilypond.py`, `omr.py` (homr, que ejecuta `omr_worker.py` en un proceso propio), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, mediante soundfile), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py` (conexión principal; `window_parts.py` construye sus partes, los archivos `*_controller.py` mantienen sus funciones), páginas, `staff_editor.py` (de gestos en el pentagrama a ediciones de texto), `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py` (conexión principal; `window_parts.py` construye sus partes, los archivos `*_controller.py` mantienen sus funciones), páginas, `exercises.py` (las pestañas de los ejercicios), `staff_editor.py` (de gestos en el pentagrama a ediciones de texto), `score_view.py`, `theme.py`, `tutorial.py` |
 
 El estado mutable vive en unos pocos servicios; el modelo en `core` está congelado (clases de datos `slots`).

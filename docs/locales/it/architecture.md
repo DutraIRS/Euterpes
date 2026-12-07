@@ -39,6 +39,7 @@ Le decisioni alla base sono nei [registri delle decisioni](https://github.com/Du
 | `core/metronome.py`, `transport.py`, `looping.py` | Clic e conteggio; riproduzione, spostamento, tempo; ciclo e rampa di tempo |
 | `core/engraving/`, `engraved.py` | L'impaginazione dell'incisore dal vivo; il risultato inciso da LilyPond |
 | `core/practice/` | Note attese, inseguitori, giudizio, calibrazione, statistiche dei punti deboli, suggerimenti |
+| `core/exercises/` | La musica degli esercizi (piani delle frasi, ritmi, melodie) e la correzione del dettato |
 | `core/recording.py` | Note suonate dal vivo, trasformate in partitura |
 | `core/importers/`, `core/exporters/` | MusicXML, MIDI, LaTeX in entrata; MusicXML in uscita |
 | `core/instruments.py`, `tuning.py` | Estensioni degli strumenti; matematica e corde dell'accordatore |
@@ -49,9 +50,9 @@ Le decisioni alla base sono nei [registri delle decisioni](https://github.com/Du
 
 | Livello | Esempi |
 |---|---|
-| `dsp/` | `synth.py` (voci integrate), `sf2.py` e `soundfont.py` (file SoundFont 2), `switching.py`, `offline.py` (generazione in campioni), `pitch.py` (YIN), `click.py` |
-| `adapters/` | `audio.py` (scheda audio), `midi.py`, `lilypond.py`, `omr.py` (homr, eseguito da `omr_worker.py` in un processo a sé), `mp3.py` (LAME), `updates.py` |
+| `dsp/` | `synth.py` (voci integrate), `sf2.py` e `soundfont.py` (file SoundFont 2), `switching.py`, `offline.py` (generazione in campioni), `flac.py` (esportazione FLAC, solo numpy), `pitch.py` (YIN), `click.py`, `woodblock.py` (il suono del gioco del ritmo) |
+| `adapters/` | `audio.py` (scheda audio), `midi.py`, `lilypond.py`, `omr.py` (homr, eseguito da `omr_worker.py` in un processo a sé), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, tramite soundfile), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py` (i collegamenti; `window_parts.py` ne costruisce le parti, i file `*_controller.py` ne contengono le funzionalità), le pagine, `staff_editor.py` (dai gesti sul rigo alle modifiche al testo), `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py` (i collegamenti; `window_parts.py` ne costruisce le parti, i file `*_controller.py` ne contengono le funzionalità), le pagine, `exercises.py` (le schede degli esercizi), `staff_editor.py` (dai gesti sul rigo alle modifiche al testo), `score_view.py`, `theme.py`, `tutorial.py` |
 
 Lo stato mutabile vive in pochi servizi; il modello in `core` è congelato (dataclass con `slots`).

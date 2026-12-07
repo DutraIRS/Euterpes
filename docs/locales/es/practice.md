@@ -6,7 +6,7 @@ Abre **Práctica** (**Ctrl+2**). Euterpes toca el resto de la música mientras t
 
 ## Dónde está cada cosa
 
-Las opciones de una sesión están en la pestaña **Práctica** de la cinta (solo aparece en esta página, junto a Vista): **Parte**, **Tempo**, **Entrada** y **En la partitura**. El panel de la izquierda, en el lugar que ocupa el texto en la página Escribir, contiene **Bucle**, **Empezar a practicar**, **Cómo fue** y **Qué practicar después**. Su lengüeta en el divisor lo recoge y lo vuelve a mostrar, y arrastrar el divisor fija su ancho; ambas cosas se recuerdan.
+Las opciones de una sesión están en la pestaña **Práctica** de la cinta (solo aparece en esta página, junto a Vista): **Parte**, **Tempo**, **Entrada** y **En la partitura**. A su lado hay tres ejercicios, cada uno en su propia pestaña y con su propio pentagrama: el [juego de ritmo](#juego-de-ritmo), la [lectura a primera vista](#lectura-a-primera-vista) y el [dictado](#dictado). Ninguno de ellos toca la pieza abierta. El panel de la izquierda, en el lugar que ocupa el texto en la página Escribir, contiene **Bucle**, **Empezar a practicar**, **Cómo fue** y **Qué practicar después**. Su lengüeta en el divisor lo recoge y lo vuelve a mostrar, y arrastrar el divisor fija su ancho; ambas cosas se recuerdan.
 
 ## Iniciar una sesión
 
@@ -74,6 +74,46 @@ En **En la partitura** hay tres opciones, cada una independiente y recordada:
 Para sentirlo como un juego de ritmo, elige **Seguimiento** en la pestaña Vista de la cinta (o *Ver ▸ Seguir el cursor en una línea*): la pieza se convierte en una línea sin fin en el centro de la vista, la clave, la armadura y el compás se quedan fijos a la izquierda, y los compases se deslizan hacia un cursor que no se mueve. Con el cursor **Punto que rebota** (*Opciones ▸ Práctica ▸ Estilo del cursor*) una bola cae sobre cada nota en el momento justo. El estilo del cursor (una barra, un punto, el punto que rebota o un emoji) se aplica en cuanto se elige, tanto al reproducir la partitura como al practicar.
 
 *Opciones ▸ Práctica* también elige los **efectos**. En la nota acertada, **Palpitar la cabeza de cada nota acertada** hace que su cabeza se hinche una vez, y **Agrandar y agitar toda la nota acertada** sacude la nota entera; el palpitar de la nota del cursor, mientras espera, es un interruptor propio de arriba: **Hacer que la nota del cursor palpite**. Los demás brotan de cada nota acertada: un anillo que se expande, un aura brillante, chispas volando, estrellas titilantes, corazones flotantes o **fuegos artificiales** (chispas que suben, describen un arco y caen), solos o juntos. El anillo y el aura dicen cómo fue la nota: verde si fue correcta y a tiempo, ámbar si fue correcta pero adelantada o atrasada. Las chispas, las estrellas, los corazones y los fuegos artificiales brillan en todos los colores. Una nota incorrecta u omitida no lanza nada, y su color en la partitura dice qué pasó.
+
+## Juego de ritmo
+
+La pestaña **Ritmo** muestra unos compases de ritmo para tocar a tiempo. La música está hecha como una frase: un compás vuelve, otro le responde y el último compás cierra con una nota larga.
+
+1. Elige un **nivel**: el *1* tiene negras, blancas y silencios; el *2* añade corcheas, notas con puntillo y 6/8; el *3* añade semicorcheas, síncopas y 5/4. Elige cuántos **Compases** (de 1 a 8) y el **Tempo**, en pulsos por minuto.
+2. **Escuchar** toca el ritmo después de un compás de clics, para que oigas cómo va.
+3. Pulsa **Iniciar**, o Espacio. Después de un compás de clics, toca el ritmo: pulsa cualquier tecla del ordenador o el botón **Pulsar**, o toca cualquier nota en la entrada elegida en la pestaña Práctica, un teclado MIDI o el micrófono. Solo cuenta cuándo tocas, nunca la altura. **Clic en cada pulso** mantiene los clics mientras tocas. **Detener**, o Esc, termina el intento.
+
+**Deberías ver** cada nota coloreada en el pentagrama a medida que se evalúa, como en *Mantener el tempo*: a tiempo, adelantada, atrasada u omitida, con la misma tolerancia y el mismo [retardo de entrada](#retardo-de-entrada). Al final, una cifra grande da la proporción a tiempo, y una línea debajo cuenta cada tipo. Pulsa **Iniciar** para volver a intentar los mismos compases, o **Ritmo nuevo** para otros.
+
+## Lectura a primera vista
+
+La pestaña **Lectura a primera vista** muestra unos compases que nunca has visto, para tocarlos una sola vez, a primera vista, a tiempo y a la altura escrita.
+
+1. Elige un **nivel** (el mismo que en el dictado, más abajo), una **Clave**, cuántos **Compases** y el **Tempo**. Cada nivel empieza con un tempo lento propio.
+2. Lee los compases. **Escuchar** los toca, si quieres oírlos antes; **Compases nuevos** crea otros.
+3. Pulsa **Iniciar**, o Espacio. Después de un compás de clics, toca los compases una vez en la entrada elegida en la pestaña Práctica: un teclado MIDI, el micrófono o el piano en pantalla.
+
+**Deberías ver** cada nota coloreada a medida que se evalúa, la altura y el momento a la vez, como en una sesión de práctica, y al final la proporción de notas correctas y una línea que cuenta cada tipo.
+
+## Dictado
+
+La pestaña **Dictado** toca una melodía breve para que la escribas, en un pentagrama propio dentro de la pestaña. Las herramientas de escritura están en la cinta de la pestaña, y la pieza abierta nunca se toca.
+
+1. Elige un **nivel**: el *1* avanza por grados conjuntos en do, sol o fa mayor; el *2* añade saltos hasta la quinta, corcheas y silencios; el *3* añade tonalidades menores, ligaduras, articulación y dinámica. Elige cuántos **Compases** y una clave. La tonalidad y la indicación de compás se muestran encima del pentagrama. Como en el juego de ritmo, un compás vuelve, otro le responde y la melodía termina en casa, en la tónica.
+2. **Reproducir** toca la melodía después de un compás de clics. Escúchala tantas veces como quieras.
+3. Escribe lo que oyes en el pentagrama, que ya tiene la clave, la armadura y el compás de la melodía: elige un valor en **Nota** y haz clic en el pentagrama, como en la página Escribir, con **Silencios**, **Alteraciones**, **Articulaciones** y **Dinámicas** al lado. Con **Dar la primera nota**, el pentagrama empieza con la primera nota de la melodía. **Deshacer** (o Ctrl+Z) quita el último cambio, y **Borrar** vuelve a empezar.
+4. Pulsa **Comprobar**.
+
+**Deberías ver** el total sobre 100 y, debajo, seis apartados, cada uno evaluado por separado:
+
+- **Intervalos** (20): los pasos de cada nota a la siguiente. Una melodía escrita un tono más alta tiene bien todos los intervalos.
+- **Altura** (20): las notas mismas, en la octava correcta.
+- **Ritmo** (20): dónde empieza cada nota y cuánto dura (una ligadura une sus notas).
+- **Articulación** (15): staccato, acentos y las demás marcas.
+- **Dinámicas** (10): la dinámica de cada nota.
+- **Silencios y ligaduras** (15): los silencios, dónde están y cuánto duran, y las notas ligadas.
+
+Cuando la melodía no tiene marcas de un tipo, ese apartado sigue a las notas que tienes en el momento correcto, así que un pentagrama vacío no puntúa nada. Después, la melodía aparece bajo tu respuesta tal como se escribió, cada nota en verde cuando tu respuesta la tiene a la altura y en el momento correctos, y en rojo cuando no. **Melodía nueva** crea otra.
 
 ## Graba una sesión y vuelve a verla
 

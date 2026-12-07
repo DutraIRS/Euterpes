@@ -86,11 +86,11 @@ Partituras, metadados e histórico são salvos com `core.files.write_safely`: in
 
 | Ferramenta | Função |
 |---|---|
-| `tools/screenshots.py <pasta>` | Renderiza cada página real, clara e escura, em PNG. |
+| `tools/screenshots.py <folder>` | Renderiza cada página real, clara e escura, em PNG. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Gera `docs/` e o site em `website/`. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | O ícone e o subconjunto da fonte musical. |
 
-A documentação fica em `docs/`; traduções, em `docs/locales/<código>/`. O site é gerado: não edite
+A documentação fica em `docs/`; traduções, em `docs/locales/<code>/`. O site é gerado: não edite
 HTML manualmente e inclua `website/` reconstruído em alterações de documentação. Limite afirmações
 ao que código e testes demonstram.
 

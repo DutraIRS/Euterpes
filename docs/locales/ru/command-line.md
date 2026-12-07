@@ -7,10 +7,10 @@
 
 ```
 euterpes-cli check piece.ly                      # проблемы; код выхода 1, если они есть
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, скан или запись
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MEI, ABC, MIDI, LaTeX, скан или запись
 euterpes-cli convert take.mp3 -o take.musicxml   # любой формат в любой другой, через LilyPond
-euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
-euterpes-cli render piece.ly -o piece.mp3        # звук (.wav или .mp3); --soundfont your.sf2 — со своим саундфонтом
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .flac .mp3 .ogg .musicxml .ly
+euterpes-cli render piece.ly -o piece.mp3        # звук (.wav, .flac, .mp3 или .ogg); --soundfont your.sf2 — со своим саундфонтом
 euterpes-cli --json check *.ly                   # ответы в JSON, для скриптов
 euterpes-cli info piece.ly                       # заголовки, размер, тональность, темп, длительность, каждый стан
 euterpes-cli transpose piece.ly --to Bb -o b.ly  # в тональность или --interval "up M3"
@@ -27,20 +27,22 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 - **convert** импортирует файл другого вида и пишет текст LilyPond в `-o` или в стандартный
   вывод; когда `-o` называет другой формат (`.musicxml`, `.mid`, `.pdf`, `.mp3`, всё, что пишет
   `export`), музыка идёт дальше в него. `--piece N` выбирает один фрагмент файла LaTeX,
-  в котором их несколько. Сканы (PDF, PNG, JPG, TIFF, SVG) читает
+  в котором их несколько, одну мелодию сборника ABC или одно произведение файла MEI. Сканы (PDF, PNG, JPG, TIFF, SVG) читает
   [homr](https://github.com/liebharc/homr), который поставляется вместе с Euterpes; записи (WAV, MP3,
   FLAC, Ogg) записываются нотами как один голос. Файл, экспортированный Euterpes, возвращает свою партитуру в точности
   ([копия внутри него](import-export.md#a-copy-of-the-score-in-every-file)).
-- **export** пишет картинку (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, аудио, MusicXML
-  (`.musicxml` или `.xml`) или копию текста — по расширению `-o`. Файл содержит копию
+- **export** пишет картинку (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, аудио (`.wav`, `.flac`,
+  `.mp3`, `.ogg`), MusicXML (`.musicxml` или `.xml`) или копию текста — по расширению `-o`. Файл содержит копию
   партитуры, если не указан `--no-copy`, а то, чего формат не может вместить из этой партитуры,
   сообщается в стандартный поток ошибок (под `"loses"` с `--json`).
   Картинки рисует собственный движок вёрстки программы; с `--engraver lilypond` файлы `.pdf`,
   `.png` или `.svg` верстает [LilyPond](lilypond.md) (укажите `--lilypond PATH`, если его
   нет в PATH). Картинка из нескольких страниц записывается как `name-1`, `name-2` и так далее.
-- **render** записывает исполнение в 16-битный файл WAV или в моно MP3 192 кбит/с с частотой
-  44,1 кГц, если `-o` заканчивается на `.mp3`. Для MP3 нужен кодировщик `lameenc`, который поставляется с
-  программой; если его нет, команда сообщает об этом и завершается с кодом 1. `--soundfont FILE.sf2`
+- **render** записывает исполнение в 16-битный файл WAV, в файл FLAC с теми же сэмплами
+  примерно вдвое меньшего размера, если `-o` заканчивается на `.flac`, в моно MP3 192 кбит/с с частотой
+  44,1 кГц, если `-o` заканчивается на `.mp3`, или в Ogg Vorbis, если на `.ogg`. Для MP3 нужен
+  кодировщик `lameenc`, а для Ogg — пакет `soundfile`, которые поставляются с программой; если
+  одного из них нет, команда сообщает об этом и завершается с кодом 1. `--soundfont FILE.sf2`
   играет вашим собственным [саундфонтом](soundfonts.md) (`--preset BANK:PROGRAM`, по умолчанию
   первый); о непригодном файле сообщается, и команда завершается с кодом 1.
 

@@ -6,7 +6,7 @@
 
 ## Wo was ist
 
-Die Einstellungen eines Durchlaufs liegen im Reiter **Üben** des Menübands (er erscheint nur auf dieser Seite, neben Ansicht): **Stimme**, **Tempo**, **Eingabe** und **In der Partitur**. Der Bereich links, an der Stelle, wo auf der Seite „Schreiben“ der Text steht, enthält **Schleife**, **Üben beginnen**, **Wie es lief** und **Was als Nächstes zu üben ist**. Seine Lasche am Trenner klappt ihn ein und wieder aus, und Ziehen am Trenner stellt seine Breite ein; beides wird gespeichert.
+Die Einstellungen eines Durchlaufs liegen im Reiter **Üben** des Menübands (er erscheint nur auf dieser Seite, neben Ansicht): **Stimme**, **Tempo**, **Eingabe** und **In der Partitur**. Daneben liegen drei Übungen, jede ein eigener Reiter mit eigenem Notensystem: das [Rhythmusspiel](#rhythm-game), das [Vom-Blatt-Spiel](#sight-reading) und das [Diktat](#dictation). Keine davon verändert das geöffnete Stück. Der Bereich links, an der Stelle, wo auf der Seite „Schreiben“ der Text steht, enthält **Schleife**, **Üben beginnen**, **Wie es lief** und **Was als Nächstes zu üben ist**. Seine Lasche am Trenner klappt ihn ein und wieder aus, und Ziehen am Trenner stellt seine Breite ein; beides wird gespeichert.
 
 ## Einen Durchlauf starten
 
@@ -69,7 +69,47 @@ Unter **In der Partitur** gibt es drei Schalter, jeder für sich und gespeichert
 
 Für das Gefühl eines Rhythmusspiels wähle **Folgen** im Reiter Ansicht des Menübands (oder *Ansicht ▸ Cursor in einer Zeile folgen*): Das Stück wird zu einer endlosen Zeile quer durch die Mitte der Ansicht, Schlüssel, Tonart und Taktart bleiben links stehen, und die Takte gleiten auf einen Cursor zu, der stillsteht. Mit dem Cursor **Hüpfender Punkt** (*Optionen ▸ Üben ▸ Cursorstil*) landet ein Ball auf jeder Note, wenn sie fällig ist. Der Cursorstil (ein senkrechter Strich, ein Punkt, der hüpfende Punkt oder ein Emoji) gilt sofort, sobald er gewählt ist, beim Abspielen der Partitur ebenso wie beim Üben.
 
-*Optionen ▸ Üben* wählt auch die **Effekte**. An der getroffenen Note lässt **Den Kopf jeder getroffenen Note pulsieren lassen** ihren Kopf einmal anschwellen, und **Die ganze getroffene Note vergrößern und schütteln** schüttelt die ganze Note; das Pulsieren der Note am Cursor, während sie wartet, ist ein eigener Schalter oben: **Note am Cursor pulsieren lassen**. Die anderen brechen aus jeder getroffenen Note hervor: ein sich ausdehnender Lichtring, eine leuchtende Aura, fliegende Funken, funkelnde Sterne, schwebende Herzen oder **Feuerwerk** (Funken, die aufsteigen, einen Bogen schlagen und fallen), einzeln oder zusammen. Lichtring und Aura zeigen, wie die Note lief: grün, wenn sie richtig und pünktlich war, bernsteinfarben, wenn sie richtig, aber zu früh oder zu spät war. Funken, Sterne, Herzen und Feuerwerk leuchten in allen Farben. Eine falsche oder ausgelassene Note bricht nicht aus, und ihre Farbe in der Partitur sagt, was passiert ist.
+*Optionen ▸ Üben* wählt auch die **Effekte**. An der getroffenen Note lässt **Den Kopf jeder getroffenen Note pulsieren lassen** ihren Kopf einmal anschwellen, und **Die ganze getroffene Note vergrößern und schütteln** schüttelt die ganze Note; das Pulsieren der Note am Cursor, während sie wartet, ist ein eigener Schalter, **Note am Cursor pulsieren lassen**, ebenfalls auf der Seite „Üben“. Die anderen brechen aus jeder getroffenen Note hervor: ein sich ausdehnender Lichtring, eine leuchtende Aura, fliegende Funken, funkelnde Sterne, schwebende Herzen oder **Feuerwerk** (Funken, die aufsteigen, einen Bogen schlagen und fallen), einzeln oder zusammen. Lichtring und Aura zeigen, wie die Note lief: grün, wenn sie richtig und pünktlich war, bernsteinfarben, wenn sie richtig, aber zu früh oder zu spät war. Funken, Sterne, Herzen und Feuerwerk leuchten in allen Farben. Eine falsche oder ausgelassene Note bricht nicht aus, und ihre Farbe in der Partitur sagt, was passiert ist.
+
+## Rhythmusspiel
+
+Der Reiter **Rhythmus** zeigt ein paar Takte Rhythmus, die du im Takt spielst. Die Musik ist wie eine Phrase gebaut: Ein Takt kehrt wieder, ein anderer antwortet ihm, und der letzte Takt schließt mit einer gehaltenen Note.
+
+1. Wähle eine **Stufe**: *1* hat Viertel, Halbe und Pausen; *2* fügt Achtel, punktierte Noten und 6/8 hinzu; *3* fügt Sechzehntel, Synkopen und 5/4 hinzu. Wähle, wie viele **Takte** (1 bis 8), und das **Tempo** in Schlägen pro Minute.
+2. **Zuhören** spielt den Rhythmus nach einem Takt Klicks, damit du hörst, wie er geht.
+3. Drücke **Start** oder die Leertaste. Spiele nach einem Takt Klicks den Rhythmus: Tippe auf eine beliebige Taste des Computers oder auf die Schaltfläche **Tippen**, oder spiele eine beliebige Note über die im Reiter Üben gewählte Eingabe, ein MIDI-Keyboard oder das Mikrofon. Nur das Timing zählt, nie die Tonhöhe. **Klick auf jedem Schlag** lässt die Klicks weiterlaufen, während du spielst. **Stopp** oder Esc beendet den Durchlauf.
+
+**Du solltest sehen:** Jede Note wird im Notensystem gefärbt, sobald sie bewertet ist, wie bei Tempo halten: im Takt, zu früh, zu spät oder ausgelassen, mit derselben Toleranz und derselben [Eingabeverzögerung](#input-delay). Am Ende nennt eine große Zahl den Anteil im Takt, und eine Zeile darunter zählt jede Art. Drücke **Start**, um dieselben Takte noch einmal zu versuchen, oder **Neuer Rhythmus** für andere.
+
+## Vom-Blatt-Spiel
+
+Der Reiter **Vom-Blatt-Spiel** zeigt ein paar Takte, die du noch nie gesehen hast, um sie einmal vom Blatt zu spielen, im Takt und in der notierten Tonhöhe.
+
+1. Wähle eine **Stufe** (dieselben wie beim Diktat, siehe unten), einen **Notenschlüssel**, wie viele **Takte** und das **Tempo**. Jede Stufe beginnt mit einem eigenen langsamen Tempo.
+2. Lies die Takte. **Zuhören** spielt sie, wenn du sie zuerst hören möchtest; **Neue Takte** erzeugt andere.
+3. Drücke **Start** oder die Leertaste. Spiele nach einem Takt Klicks die Takte einmal über die im Reiter Üben gewählte Eingabe: ein MIDI-Keyboard, das Mikrofon oder die Bildschirmklaviatur.
+
+**Du solltest sehen:** Jede Note wird gefärbt, sobald sie bewertet ist, Tonhöhe und Timing zusammen, wie bei einem Übungsdurchlauf, und am Ende stehen der Anteil richtiger Noten und eine Zeile, die jede Art zählt.
+
+## Diktat
+
+Der Reiter **Diktat** spielt eine kurze Melodie, die du aufschreibst, auf einem eigenen Notensystem im Reiter. Die Schreibwerkzeuge liegen im Menüband des Reiters, und das geöffnete Stück wird nie verändert.
+
+1. Wähle eine **Stufe**: *1* bewegt sich in Sekundschritten in C-, G- oder F-Dur; *2* fügt Sprünge bis zur Quinte, Achtel und Pausen hinzu; *3* fügt Molltonarten, Haltebögen, Artikulation und Dynamik hinzu. Wähle, wie viele **Takte**, und einen Notenschlüssel. Tonart und Taktart stehen über dem Notensystem. Wie beim Rhythmusspiel kehrt ein Takt wieder, ein anderer antwortet ihm, und die Melodie kehrt zur Tonika heim.
+2. **Wiedergeben** spielt die Melodie nach einem Takt Klicks. Spiele sie so oft ab, wie du willst.
+3. Schreibe, was du hörst, in das Notensystem, das schon Schlüssel, Tonart und Taktart der Melodie hat: Wähle einen Wert unter **Note** und klicke ins Notensystem, wie auf der Seite „Schreiben“, mit **Pausen**, **Vorzeichen**, **Artikulationen** und **Dynamik** daneben. Mit **Erste Note vorgeben** beginnt das Notensystem mit der ersten Note der Melodie. **Rückgängig** (oder Strg+Z) nimmt die letzte Änderung zurück, und **Leeren** beginnt von vorn.
+4. Drücke **Prüfen**.
+
+**Du solltest sehen:** die Gesamtpunktzahl von 100 und darunter sechs Teilwertungen, jede für sich bewertet:
+
+- **Intervalle** (20): die Abstände von jeder Note zur nächsten. Eine Melodie, die einen Ganzton zu hoch notiert ist, hat jedes Intervall richtig.
+- **Tonhöhe** (20): die Noten selbst, in der richtigen Oktave.
+- **Rhythmus** (20): wo jede Note beginnt und wie lange sie dauert (ein Haltebogen verbindet seine Noten).
+- **Artikulation** (15): Staccato, Akzente und die anderen Zeichen.
+- **Dynamik** (10): die Dynamik an jeder Note.
+- **Pausen und Haltebögen** (15): die Pausen, wo sie stehen und wie lang sie sind, und die übergebundenen Noten.
+
+Wo die Melodie keine Zeichen einer Art hat, folgt diese Wertung den Noten, die du im richtigen Moment hast, sodass ein leeres Notensystem nichts erzielt. Danach erscheint die Melodie unter deiner Antwort, wie sie notiert war, jede Note grün, wenn deine Antwort sie in der richtigen Tonhöhe und im richtigen Moment hat, und rot, wenn nicht. **Neue Melodie** erzeugt eine andere.
 
 ## Einen Durchlauf aufnehmen und wieder ansehen
 

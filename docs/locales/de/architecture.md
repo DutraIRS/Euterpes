@@ -39,6 +39,7 @@ Die Entscheidungen dahinter stehen in den [Entscheidungsprotokollen](https://git
 | `core/metronome.py`, `transport.py`, `looping.py` | Klicks und Vorzähler; Wiedergabe, Springen, Tempo; Schleife und Temporampe |
 | `core/engraving/`, `engraved.py` | Das Layout des Live-Notensetzers; das von LilyPond gesetzte Ergebnis |
 | `core/practice/` | Erwartete Noten, Follower, Bewertung, Kalibrierung, Schwächenstatistik, Vorschläge |
+| `core/exercises/` | Die Musik der Übungen (Phrasenpläne, Rhythmen, Melodien) und die Bewertung des Diktats |
 | `core/recording.py` | Live gespielte Noten, in eine Partitur verwandelt |
 | `core/importers/`, `core/exporters/` | MusicXML, MIDI, LaTeX hinein; MusicXML hinaus |
 | `core/instruments.py`, `tuning.py` | Tonumfänge der Instrumente; Stimmgerät-Mathematik und Saiten |
@@ -49,9 +50,9 @@ Die Entscheidungen dahinter stehen in den [Entscheidungsprotokollen](https://git
 
 | Schicht | Beispiele |
 |---|---|
-| `dsp/` | `synth.py` (integrierte Stimmen), `sf2.py` und `soundfont.py` (SoundFont-2-Dateien), `switching.py`, `offline.py` (Rendern in Samples), `pitch.py` (YIN), `click.py` |
-| `adapters/` | `audio.py` (Soundkarte), `midi.py`, `lilypond.py`, `omr.py` (homr, ausgeführt von `omr_worker.py` in einem eigenen Prozess), `mp3.py` (LAME), `updates.py` |
+| `dsp/` | `synth.py` (integrierte Stimmen), `sf2.py` und `soundfont.py` (SoundFont-2-Dateien), `switching.py`, `offline.py` (Rendern in Samples), `flac.py` (FLAC-Export, nur mit numpy), `pitch.py` (YIN), `click.py`, `woodblock.py` (der Klang des Rhythmusspiels) |
+| `adapters/` | `audio.py` (Soundkarte), `midi.py`, `lilypond.py`, `omr.py` (homr, ausgeführt von `omr_worker.py` in einem eigenen Prozess), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, über soundfile), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py` (die Verdrahtung; `window_parts.py` baut seine Teile, die Dateien `*_controller.py` enthalten seine Funktionen), die Seiten, `staff_editor.py` (Gesten im Notensystem zu Textänderungen), `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py` (die Verdrahtung; `window_parts.py` baut seine Teile, die Dateien `*_controller.py` enthalten seine Funktionen), die Seiten, `exercises.py` (die Reiter der Übungen), `staff_editor.py` (Gesten im Notensystem zu Textänderungen), `score_view.py`, `theme.py`, `tutorial.py` |
 
 Veränderlicher Zustand lebt in wenigen Services; das Modell in `core` ist eingefroren (`slots`-Dataclasses).

@@ -39,6 +39,7 @@ core/       표준 라이브러리만 쓰는 순수 Python 도메인: LilyPond �
 | `core/metronome.py`, `transport.py`, `looping.py` | 클릭과 박자 세기. 재생, 탐색, 빠르기. 구간 반복과 빠르기 증가 |
 | `core/engraving/`, `engraved.py` | 실시간 조판기의 레이아웃. LilyPond의 조판 결과 |
 | `core/practice/` | 예상 음표, 팔로워, 판정, 보정, 약점 통계, 제안 |
+| `core/exercises/` | 연습 문제의 음악(프레이즈 계획, 리듬, 선율)과 받아쓰기 채점 |
 | `core/recording.py` | 실시간으로 연주한 음을 악보로 변환 |
 | `core/importers/`, `core/exporters/` | MusicXML, MIDI, LaTeX 가져오기. MusicXML 내보내기 |
 | `core/instruments.py`, `tuning.py` | 악기 음역. 튜너 계산과 현 |
@@ -49,9 +50,9 @@ core/       표준 라이브러리만 쓰는 순수 Python 도메인: LilyPond �
 
 | 계층 | 예 |
 |---|---|
-| `dsp/` | `synth.py`(내장 음색), `sf2.py`와 `soundfont.py`(SoundFont 2 파일), `switching.py`, `offline.py`(샘플로 렌더링), `pitch.py`(YIN), `click.py` |
-| `adapters/` | `audio.py`(사운드 카드), `midi.py`, `lilypond.py`, `omr.py`(homr, 별도 프로세스의 `omr_worker.py`가 실행), `mp3.py`(LAME), `updates.py` |
+| `dsp/` | `synth.py`(내장 음색), `sf2.py`와 `soundfont.py`(SoundFont 2 파일), `switching.py`, `offline.py`(샘플로 렌더링), `flac.py`(FLAC 내보내기, numpy만 사용), `pitch.py`(YIN), `click.py`, `woodblock.py`(리듬 게임의 소리) |
+| `adapters/` | `audio.py`(사운드 카드), `midi.py`, `lilypond.py`, `omr.py`(homr, 별도 프로세스의 `omr_worker.py`가 실행), `mp3.py`(LAME), `ogg.py`(Ogg Vorbis, soundfile 사용), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py`(연결부. `window_parts.py`가 부품을 만들고, `*_controller.py` 파일에 기능이 있음), 각 페이지, `staff_editor.py`(오선 위 제스처를 텍스트 편집으로), `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py`(연결부. `window_parts.py`가 부품을 만들고, `*_controller.py` 파일에 기능이 있음), 각 페이지, `exercises.py`(연습 문제 탭), `staff_editor.py`(오선 위 제스처를 텍스트 편집으로), `score_view.py`, `theme.py`, `tutorial.py` |
 
 변경 가능한 상태는 몇몇 서비스에만 있으며, `core`의 모델은 고정되어 있습니다(`slots` 데이터클래스).

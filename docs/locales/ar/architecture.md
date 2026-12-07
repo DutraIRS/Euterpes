@@ -39,6 +39,7 @@ core/       المجال بلغة Python الخالصة، بالمكتبة ال�
 | `core/metronome.py`، `transport.py`، `looping.py` | النقرات والعدّ التمهيدي؛ التشغيل والانتقال والسرعة؛ التكرار وتدرّج السرعة |
 | `core/engraving/`، `engraved.py` | تخطيط الناقش الحي؛ نتيجة نقش LilyPond |
 | `core/practice/` | النوتات المتوقعة، والمتتبّعات، والتقييم، والمعايرة، وإحصاءات مواطن الضعف، والاقتراحات |
+| `core/exercises/` | موسيقى التمارين (خطط الجمل الموسيقية، والإيقاعات، والألحان) وتقييم الإملاء |
 | `core/recording.py` | النوتات المعزوفة مباشرة، محوَّلة إلى مدونة |
 | `core/importers/`، `core/exporters/` | إدخال MusicXML وMIDI وLaTeX؛ إخراج MusicXML |
 | `core/instruments.py`، `tuning.py` | مديات الآلات؛ حسابات الموالف وأوتاره |
@@ -49,9 +50,9 @@ core/       المجال بلغة Python الخالصة، بالمكتبة ال�
 
 | الطبقة | أمثلة |
 |---|---|
-| `dsp/` | `synth.py` (الأصوات المدمجة)، و`sf2.py` و`soundfont.py` (ملفات SoundFont 2)، و`switching.py`، و`offline.py` (التوليد إلى عينات)، و`pitch.py` (YIN)، و`click.py` |
-| `adapters/` | `audio.py` (بطاقة الصوت)، و`midi.py`، و`lilypond.py`، و`omr.py` (homr، يشغّله `omr_worker.py` في عملية خاصة به)، و`mp3.py` (LAME)، و`updates.py` |
+| `dsp/` | `synth.py` (الأصوات المدمجة)، و`sf2.py` و`soundfont.py` (ملفات SoundFont 2)، و`switching.py`، و`offline.py` (التوليد إلى عينات)، و`flac.py` (التصدير بصيغة FLAC، بـ numpy وحدها)، و`pitch.py` (YIN)، و`click.py`، و`woodblock.py` (صوت لعبة الإيقاع) |
+| `adapters/` | `audio.py` (بطاقة الصوت)، و`midi.py`، و`lilypond.py`، و`omr.py` (homr، يشغّله `omr_worker.py` في عملية خاصة به)، و`mp3.py` (LAME)، و`ogg.py` (Ogg Vorbis، عبر soundfile)، و`updates.py` |
 | `services/` | `session.py`، و`player.py`، و`practice.py`، و`progress.py`، و`recorder.py`، و`library.py`، و`importing.py`، و`listening.py` |
-| `ui/` | `main_window.py` (الربط؛ و`window_parts.py` يبني أجزاءها، وملفات `*_controller.py` تحمل ميزاتها)، والصفحات، و`staff_editor.py` (إيماءات المدرج إلى تعديلات نصية)، و`score_view.py`، و`theme.py`، و`tutorial.py` |
+| `ui/` | `main_window.py` (الربط؛ و`window_parts.py` يبني أجزاءها، وملفات `*_controller.py` تحمل ميزاتها)، والصفحات، و`exercises.py` (تبويبات التمارين)، و`staff_editor.py` (إيماءات المدرج إلى تعديلات نصية)، و`score_view.py`، و`theme.py`، و`tutorial.py` |
 
 الحالة القابلة للتغيير موجودة في عدد قليل من الخدمات؛ أما النموذج في `core` فمجمَّد (فئات بيانات `slots`).

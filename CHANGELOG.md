@@ -171,6 +171,9 @@ All notable changes to Euterpes are documented here. The format follows
 - The Arabic, Japanese, Korean, Russian and Chinese guides to Android and to importing and
   exporting caught up with the English: Scan, the MEI and ABC imports, the FLAC and Ogg Vorbis
   exports and the building steps, with the app's own labels throughout.
+- Every translated guide was compared with the English and brought up to it, in all ten
+  languages: practice and its exercises, the command line, the architecture notes, importing and
+  exporting, and the Android page, which now tells of soundfonts on the phone.
 - *Fit the window*, the paper that follows the window, is translated; it showed in English in
   every language. The messages after adding a staff or changing its instrument name the
   instrument as the menu does, no longer through an unrelated string ("Piano" was the dynamic).

@@ -7,6 +7,8 @@
 | Tú traes | Tipos de archivos | Notas |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (comprimido) | Se lee directamente. |
+| MEI | `.mei` o `.xml` | Los pentagramas, notas, acordes, silencios, alteraciones, ligaduras de prolongación y de expresión, quiálteras, armaduras, claves, indicaciones de compás, tempo, dinámicas, reguladores, articulaciones, palabras, letra, repeticiones y casillas de primera y segunda vez. Cada `mdiv` es una pieza aparte. |
+| ABC | `.abc` | Todas las melodías de un cancionero: títulos, compositor, compás, duración unitaria, tempo, tonalidad y modo, notas, ritmos con puntillo abreviados (*broken rhythm*), acordes, ligaduras de prolongación y de expresión, quiálteras, apoyaturas, decoraciones, repeticiones con finales numerados, letra (`w:`) y voces (`V:`), cada voz en su propio pentagrama. Los cifrados de acorde y las superposiciones de voces (`&`) se omiten. Si el archivo contiene varias melodías, Euterpes pregunta *¿Cuál?* |
 | MIDI | `.mid`, `.midi` | Se escribe en notación cuantizando a una cuadrícula: acordes, silencios, ligaduras que cruzan barras de compás. |
 | LilyPond | `.ly`, `.ily` | El texto propio del archivo, sin cambios. Debe ser UTF-8. |
 | LaTeX | `.tex`, `.lytex` | El código LilyPond dentro del documento. Si contiene varias piezas, Euterpes pregunta *¿Cuál?* |
@@ -55,7 +57,9 @@ Pulsa **Exportar** en la barra de herramientas o abre *Archivo ▸ Exportar*. Eu
 | Exportar como imagen SVG | Lo mismo, como dibujo escalable. |
 | Exportar como MIDI | La interpretación como archivo MIDI estándar, con las indicaciones de tempo y de compás de la partitura, para que otro programa (o Euterpes, al volver a importarlo) encuentre el compás y las duraciones escritas. |
 | Exportar como WAV | La interpretación como audio de 16 bits. |
+| Exportar como FLAC | Las mismas muestras, comprimidas sin pérdida en cerca de la mitad de espacio, con el codificador propio del programa. |
 | Exportar como MP3 | La interpretación como MP3 mono a 192 kbit/s y 44,1 kHz. |
+| Exportar como Ogg Vorbis | La interpretación como Ogg Vorbis, un formato abierto y ligero que leen los reproductores libres, con cerca de una sexta parte del tamaño del WAV. |
 | Exportar como MusicXML | La partitura para otros programas de notación. |
 | Guardar una copia como LilyPond | El texto tal como está. |
 
@@ -71,7 +75,7 @@ editables; se puede desactivar en las opciones de exportación.
 
 ### Audio
 
-WAV y MP3 se generan en segundo plano, con una indicación de progreso, usando el sintetizador interno o el [soundfont](playback.md#tu-propio-soundfont) que elegiste. MP3 se codifica con LAME mediante `lameenc`, incluido con el programa (LGPL; consulta `THIRD_PARTY_NOTICES.md`); si falta, la entrada de menú lo indica.
+WAV, FLAC, MP3 y Ogg Vorbis se generan en segundo plano, con una indicación de progreso, usando el sintetizador interno o el [soundfont](playback.md#tu-propio-soundfont) que elegiste. FLAC lo escribe el propio programa (solo con numpy, mono de 16 bits, con las muestras exactamente como las contiene el WAV). MP3 se codifica con LAME mediante `lameenc`, y Ogg Vorbis con libsndfile mediante `soundfile`; ambos vienen con el programa (LGPL; consulta `THIRD_PARTY_NOTICES.md`), y si falta uno, su entrada de menú lo indica.
 
 ### MusicXML
 
@@ -85,7 +89,7 @@ Antes de escribir un formato que no puede guardar toda tu partitura, Euterpes en
 
 ### Una copia de la partitura en cada archivo
 
-Cada archivo que exporta Euterpes incluye también el texto LilyPond de la partitura, en un espacio de datos privados que otros programas ignoran: un archivo adjunto llamado `score.ly` en PDF (los lectores de PDF pueden guardarlo), un bloque de texto en PNG, comentarios en JPEG, MusicXML y SVG, una pista adicional en MIDI, un bloque en WAV y una etiqueta en MP3. Al importar ese archivo recuperarás la partitura exacta, incluidos los comentarios, incluso a través de una cadena de formatos (por ejemplo, MIDI exportado, abierto, vuelto a exportar como MP3 y abierto de nuevo).
+Cada archivo que exporta Euterpes incluye también el texto LilyPond de la partitura, en un espacio de datos privados que otros programas ignoran: un archivo adjunto llamado `score.ly` en PDF (los lectores de PDF pueden guardarlo), un bloque de texto en PNG, comentarios en JPEG, MusicXML y SVG, una pista adicional en MIDI, un bloque en WAV, un comentario en FLAC y Ogg Vorbis, y una etiqueta en MP3. Al importar ese archivo recuperarás la partitura exacta, incluidos los comentarios, incluso a través de una cadena de formatos (por ejemplo, MIDI exportado, abierto, vuelto a exportar como MP3 y abierto de nuevo).
 
 En Android, las exportaciones PDF no incluyen el texto incrustado de la partitura. La
 copia incrustada en cualquiera de las dos plataformas no contiene anotaciones.

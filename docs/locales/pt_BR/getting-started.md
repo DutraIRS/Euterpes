@@ -17,7 +17,7 @@
 2. O instalador pergunta qual soundfont baixar, se alguma, e onde manter sua **biblioteca** de peças
    (*Documents\Euterpes\Library*, salvo outra escolha); veja [A
    biblioteca](library.md#escolher-onde-ela-fica). Uma instalação silenciosa aceita
-   `/LIBRARY=<pasta>` e `/SOUNDFONT=light|standard|best|none`.
+   `/LIBRARY=<folder>` e `/SOUNDFONT=light|standard|best|none`.
 3. O instalador também pode criar ícone na área de trabalho e associar arquivos `.ly` ao Euterpes,
    para um duplo clique abri-los. O Euterpes mantém uma janela: um arquivo aberto enquanto ele roda
    vai para essa janela, que pede para salvar alterações antes e é trazida à frente.

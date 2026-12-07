@@ -7,6 +7,8 @@
 | Cosa importi | Tipi di file | Note |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (compresso) | Letto direttamente. |
+| MEI | `.mei`, o `.xml` | I righi, le note, gli accordi, le pause, le alterazioni, le legature di valore, le legature di portamento, i gruppi irregolari, le tonalità, le chiavi, i metri, il tempo, la dinamica, le forcelle, le articolazioni, le parole, i testi, le ripetizioni e i finali. Ogni `mdiv` è un brano a sé. |
+| ABC | `.abc` | Ogni melodia di una raccolta: titoli, compositore, metro, durata unitaria, tempo, tonalità e modo, note, ritmo puntato, accordi, legature di valore, legature di portamento, gruppi irregolari, appoggiature, abbellimenti, ripetizioni con finali numerati, testi (`w:`) e voci (`V:`), ciascuna voce su un rigo a sé. Le sigle degli accordi e le sovrapposizioni di voci (`&`) vengono tralasciate. Se il file contiene più melodie, Euterpes chiede *Quale?* |
 | MIDI | `.mid`, `.midi` | Trascritto quantizzando su una griglia: accordi, pause, legature di valore attraverso le linee di battuta. |
 | LilyPond | `.ly`, `.ily` | Il testo del file, invariato. Deve essere in UTF-8. |
 | LaTeX | `.tex`, `.lytex` | Il LilyPond contenuto nel documento. Se ne contiene più brani, Euterpes chiede *Quale?* |
@@ -47,7 +49,9 @@ Clicca **Esporta** nella barra degli strumenti, oppure apri *File ▸ Esporta*. 
 | Esporta come immagine SVG | La stessa cosa, come disegno scalabile. |
 | Esporta come MIDI | L'esecuzione come Standard MIDI File, con le indicazioni di andamento e le indicazioni di tempo della partitura, così un altro programma (o Euterpes, reimportandolo) ritrova il metro e le durate scritte. |
 | Esporta come WAV | L'esecuzione come audio a 16 bit. |
+| Esporta come FLAC | Gli stessi campioni, compressi senza perdita in circa metà dello spazio, dal codificatore del programma. |
 | Esporta come MP3 | L'esecuzione come MP3 mono a 192 kbit/s, 44,1 kHz. |
+| Esporta come Ogg Vorbis | L'esecuzione come Ogg Vorbis, un formato aperto e leggero che i lettori liberi leggono, a circa un sesto della dimensione del WAV. |
 | Esporta come MusicXML | La partitura per altri programmi di notazione. |
 | Salva una copia come LilyPond | Il testo così com'è. |
 
@@ -61,7 +65,7 @@ si può disattivare nelle opzioni di esportazione.
 
 ### Audio
 
-WAV e MP3 vengono generati in secondo piano, con una nota di avanzamento, usando il sintetizzatore integrato o il [soundfont](playback.md#il-tuo-soundfont) che hai scelto. L'MP3 è codificato da LAME tramite `lameenc`, che è incluso nel programma (LGPL, elencato in `THIRD_PARTY_NOTICES.md`); se manca, la voce di menu lo dice.
+WAV, FLAC, MP3 e Ogg Vorbis vengono generati in secondo piano, con una nota di avanzamento, usando il sintetizzatore integrato o il [soundfont](playback.md#il-tuo-soundfont) che hai scelto. Il FLAC è scritto dal programma stesso (solo numpy, mono a 16 bit, i campioni esattamente come li contiene il WAV). L'MP3 è codificato da LAME tramite `lameenc`, e l'Ogg Vorbis da libsndfile tramite `soundfile`; entrambi sono inclusi nel programma (LGPL, elencati in `THIRD_PARTY_NOTICES.md`), e se uno manca, la sua voce di menu lo dice.
 
 ### MusicXML
 
@@ -75,7 +79,7 @@ Prima di scrivere un formato che non può contenere tutta la tua partitura, Eute
 
 ### Una copia della partitura in ogni file
 
-Ogni file che Euterpes esporta porta anche il testo LilyPond della tua partitura, dove il formato conserva dati privati e gli altri programmi li ignorano: un allegato chiamato `score.ly` in un PDF (i lettori PDF possono salvarlo), un blocco di testo in PNG, commenti in JPEG, MusicXML e SVG, una traccia in più in MIDI, un blocco in WAV e un tag in MP3. Importa un file così e riavrai la tua partitura esattamente, commenti compresi, anche attraverso una catena di formati (un MIDI esportato, aperto, esportato come MP3 e riaperto).
+Ogni file che Euterpes esporta porta anche il testo LilyPond della tua partitura, dove il formato conserva dati privati e gli altri programmi li ignorano: un allegato chiamato `score.ly` in un PDF (i lettori PDF possono salvarlo), un blocco di testo in PNG, commenti in JPEG, MusicXML e SVG, una traccia in più in MIDI, un blocco in WAV, un commento in FLAC e Ogg Vorbis, e un tag in MP3. Importa un file così e riavrai la tua partitura esattamente, commenti compresi, anche attraverso una catena di formati (un MIDI esportato, aperto, esportato come MP3 e riaperto).
 
 Su Android, le esportazioni PDF non portano il testo incorporato della partitura. La copia incorporata, su entrambe
 le piattaforme, non contiene le annotazioni.

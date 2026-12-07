@@ -39,6 +39,7 @@ Les décisions qui sous-tendent cette structure figurent dans les [journaux de d
 | `core/metronome.py`, `transport.py`, `looping.py` | Clics et décompte ; lecture, déplacement, tempo ; boucle et accélération progressive |
 | `core/engraving/`, `engraved.py` | Mise en page du moteur de gravure en direct ; résultat gravé par LilyPond |
 | `core/practice/` | Notes attendues, suiveurs, évaluation, calibration, statistiques des points faibles, suggestions |
+| `core/exercises/` | La musique des exercices (plans de phrase, rythmes, mélodies) et la correction de la dictée |
 | `core/recording.py` | Notes jouées en direct, transformées en partition |
 | `core/importers/`, `core/exporters/` | MusicXML, MIDI, LaTeX en entrée ; MusicXML en sortie |
 | `core/instruments.py`, `tuning.py` | Étendues des instruments ; calculs et cordes de l’accordeur |
@@ -49,9 +50,9 @@ Les décisions qui sous-tendent cette structure figurent dans les [journaux de d
 
 | Couche | Exemples |
 |---|---|
-| `dsp/` | `synth.py` (voix intégrées), `sf2.py` et `soundfont.py` (fichiers SoundFont 2), `switching.py`, `offline.py` (rendu en échantillons), `pitch.py` (YIN), `click.py` |
-| `adapters/` | `audio.py` (carte son), `midi.py`, `lilypond.py`, `omr.py` (homr, exécuté par `omr_worker.py` dans un processus à part), `mp3.py` (LAME), `updates.py` |
+| `dsp/` | `synth.py` (voix intégrées), `sf2.py` et `soundfont.py` (fichiers SoundFont 2), `switching.py`, `offline.py` (rendu en échantillons), `flac.py` (export FLAC, avec numpy seulement), `pitch.py` (YIN), `click.py`, `woodblock.py` (le son du jeu de rythme) |
+| `adapters/` | `audio.py` (carte son), `midi.py`, `lilypond.py`, `omr.py` (homr, exécuté par `omr_worker.py` dans un processus à part), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, via soundfile), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py` (le câblage ; `window_parts.py` construit ses parties, les fichiers `*_controller.py` portent ses fonctionnalités), les pages, `staff_editor.py` (des gestes sur la portée aux modifications du texte), `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py` (le câblage ; `window_parts.py` construit ses parties, les fichiers `*_controller.py` portent ses fonctionnalités), les pages, `exercises.py` (les onglets des exercices), `staff_editor.py` (des gestes sur la portée aux modifications du texte), `score_view.py`, `theme.py`, `tutorial.py` |
 
 L’état modifiable vit dans quelques services ; le modèle de `core` est figé (dataclasses avec `slots`).

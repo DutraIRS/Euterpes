@@ -7,6 +7,8 @@
 | Importiert | Dateitypen | Hinweis |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (komprimiert) | Direkt gelesen. |
+| MEI | `.mei` oder `.xml` | Notensysteme, Noten, Akkorde, Pausen, Vorzeichen, Haltebögen, Bögen, N-Tolen, Tonarten, Schlüssel, Taktarten, Tempo, Dynamik, Gabeln, Artikulationen, Wörter, Liedtext, Wiederholungen und Volten. Jedes `mdiv` ist ein eigenes Stück. |
+| ABC | `.abc` | Jede Melodie einer Melodiensammlung: Titel, Komponist, Taktart, Grundnotenlänge, Tempo, Tonart und Modus, Noten, punktierte Paare (Broken Rhythm), Akkorde, Haltebögen, Bögen, N-Tolen, Vorschlagsnoten, Verzierungen, Wiederholungen mit nummerierten Volten, Liedtext (`w:`) und Stimmen (`V:`), jede Stimme in einem eigenen Notensystem. Akkordsymbole und Stimmüberlagerungen (`&`) werden ausgelassen. Enthält die Datei mehrere Melodien, fragt Euterpes *Welches?*. |
 | MIDI | `.mid`, `.midi` | Auf ein Raster quantisiert: Akkorde, Pausen, Haltebögen über Taktstriche. |
 | LilyPond | `.ly`, `.ily` | Eigener Text unverändert; muss UTF-8 sein. |
 | LaTeX | `.tex`, `.lytex` | Enthaltenes LilyPond; bei mehreren Stücken fragt Euterpes *Welches?*. |
@@ -47,7 +49,9 @@ Klicke in der Werkzeugleiste auf **Exportieren** oder öffne *Datei ▸ Exportie
 | Als SVG-Bild exportieren | Dieselbe Partitur als skalierbare Zeichnung. |
 | Als MIDI exportieren | Aufführung als Standard-MIDI-Datei mit den Tempoangaben und Taktarten der Partitur, damit ein anderes Programm (oder Euterpes beim Wiedereinlesen) die Taktart und die notierten Längen findet. |
 | Als WAV exportieren | Aufführung als 16-Bit-Audio. |
+| Als FLAC exportieren | Dieselben Samples, verlustfrei auf etwa die Hälfte komprimiert, mit dem programmeigenen Encoder. |
 | Als MP3 exportieren | Aufführung als Mono-MP3 mit 192 kbit/s und 44,1 kHz. |
+| Als Ogg Vorbis exportieren | Aufführung als Ogg Vorbis, ein kleines, offenes Format, das freie Player lesen, mit etwa einem Sechstel der Größe des WAV. |
 | Als MusicXML exportieren | Partitur für andere Notationsprogramme. |
 | Kopie als LilyPond speichern | Text unverändert. |
 
@@ -62,7 +66,7 @@ Exportoptionen ausschalten.
 
 ### Audio
 
-WAV und MP3 werden im Hintergrund mit Fortschritt und dem integrierten Synthesizer oder der gewählten [Soundfont](playback.md#your-own-soundfont) berechnet. MP3 kodiert LAME über das mitgelieferte `lameenc` (LGPL, in `THIRD_PARTY_NOTICES.md`); fehlt es, meldet der Menüpunkt dies.
+WAV, FLAC, MP3 und Ogg Vorbis werden im Hintergrund mit Fortschritt und dem integrierten Synthesizer oder der gewählten [Soundfont](playback.md#your-own-soundfont) berechnet. FLAC schreibt das Programm selbst (nur mit numpy, 16 Bit mono, die Samples genau so, wie das WAV sie enthält). MP3 kodiert LAME über `lameenc`, Ogg Vorbis libsndfile über `soundfile`; beide werden mitgeliefert (LGPL, in `THIRD_PARTY_NOTICES.md`), und fehlt eines davon, meldet sein Menüpunkt dies.
 
 ### MusicXML
 
@@ -76,7 +80,7 @@ Bevor Euterpes ein Format schreibt, das nicht alles in deiner Partitur speichern
 
 ### Eine Kopie der Partitur in jeder Datei
 
-Jede Datei, die Euterpes exportiert, trägt auch den LilyPond-Text deiner Partitur, an einer Stelle, an der das Format private Daten aufbewahrt und andere Programme sie ignorieren: ein Anhang `score.ly` im PDF (PDF-Reader können ihn speichern), ein Textblock in PNG, Kommentare in JPEG, MusicXML und SVG, eine Extraspur in MIDI, ein Block in WAV und ein Tag in MP3. Importierst du eine solche Datei, bekommst du deine Partitur exakt zurück, samt Kommentaren, selbst über eine Kette von Formaten (ein exportiertes MIDI, geöffnet, als MP3 exportiert und wieder geöffnet).
+Jede Datei, die Euterpes exportiert, trägt auch den LilyPond-Text deiner Partitur, an einer Stelle, an der das Format private Daten aufbewahrt und andere Programme sie ignorieren: ein Anhang `score.ly` im PDF (PDF-Reader können ihn speichern), ein Textblock in PNG, Kommentare in JPEG, MusicXML und SVG, eine Extraspur in MIDI, ein Block in WAV, ein Kommentar in FLAC und Ogg Vorbis und ein Tag in MP3. Importierst du eine solche Datei, bekommst du deine Partitur exakt zurück, samt Kommentaren, selbst über eine Kette von Formaten (ein exportiertes MIDI, geöffnet, als MP3 exportiert und wieder geöffnet).
 
 Unter Android enthalten PDF-Exporte den eingebetteten Partiturtext nicht. Die eingebettete Kopie
 enthält auf keiner Plattform Anmerkungen.

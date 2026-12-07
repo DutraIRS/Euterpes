@@ -39,6 +39,7 @@ core/       Предметная область на чистом Python, тол
 | `core/metronome.py`, `transport.py`, `looping.py` | Щелчки и отсчёт; воспроизведение, переход, темп; цикл и разгон темпа |
 | `core/engraving/`, `engraved.py` | Раскладка живого движка вёрстки; результат вёрстки LilyPond |
 | `core/practice/` | Ожидаемые ноты, отслеживание, оценка, калибровка, статистика слабых мест, советы |
+| `core/exercises/` | Музыка упражнений (планы фраз, ритмы, мелодии) и проверка диктанта |
 | `core/recording.py` | Ноты, сыгранные вживую, превращённые в партитуру |
 | `core/importers/`, `core/exporters/` | Ввод MusicXML, MIDI, LaTeX; вывод MusicXML |
 | `core/instruments.py`, `tuning.py` | Диапазоны инструментов; математика тюнера и струны |
@@ -49,9 +50,9 @@ core/       Предметная область на чистом Python, тол
 
 | Слой | Примеры |
 |---|---|
-| `dsp/` | `synth.py` (встроенные голоса), `sf2.py` и `soundfont.py` (файлы SoundFont 2), `switching.py`, `offline.py` (рендеринг в сэмплы), `pitch.py` (YIN), `click.py` |
-| `adapters/` | `audio.py` (звуковая карта), `midi.py`, `lilypond.py`, `omr.py` (homr, запускаемый `omr_worker.py` в отдельном процессе), `mp3.py` (LAME), `updates.py` |
+| `dsp/` | `synth.py` (встроенные голоса), `sf2.py` и `soundfont.py` (файлы SoundFont 2), `switching.py`, `offline.py` (рендеринг в сэмплы), `flac.py` (экспорт FLAC, только numpy), `pitch.py` (YIN), `click.py`, `woodblock.py` (звук ритмической игры) |
+| `adapters/` | `audio.py` (звуковая карта), `midi.py`, `lilypond.py`, `omr.py` (homr, запускаемый `omr_worker.py` в отдельном процессе), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, через soundfile), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py` (связывание; `window_parts.py` строит его части, файлы `*_controller.py` содержат его функции), страницы, `staff_editor.py` (жесты на нотном стане в правки текста), `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py` (связывание; `window_parts.py` строит его части, файлы `*_controller.py` содержат его функции), страницы, `exercises.py` (вкладки упражнений), `staff_editor.py` (жесты на нотном стане в правки текста), `score_view.py`, `theme.py`, `tutorial.py` |
 
 Изменяемое состояние живёт в нескольких сервисах; модель в `core` заморожена (dataclass со `slots`).

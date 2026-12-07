@@ -39,6 +39,7 @@ core/       純粋な Python と標準ライブラリだけで実装したドメ
 | `core/metronome.py`、`transport.py`、`looping.py` | クリックとカウントイン。再生、シーク、テンポ。ループとテンポの漸増 |
 | `core/engraving/`、`engraved.py` | ライブ組版エンジンのレイアウト。LilyPond の組版結果 |
 | `core/practice/` | 期待ノート、追従、判定、較正、苦手の統計、提案 |
+| `core/exercises/` | 練習問題の音楽（フレーズの設計、リズム、旋律）と聴音の採点 |
 | `core/recording.py` | ライブ演奏の音符を楽譜にする |
 | `core/importers/`、`core/exporters/` | MusicXML、MIDI、LaTeX の読み込み。MusicXML の書き出し |
 | `core/instruments.py`、`tuning.py` | 楽器の音域。チューナーの計算と弦 |
@@ -49,9 +50,9 @@ core/       純粋な Python と標準ライブラリだけで実装したドメ
 
 | レイヤー | 例 |
 |---|---|
-| `dsp/` | `synth.py`（内蔵の音色）、`sf2.py` と `soundfont.py`（SoundFont 2 ファイル）、`switching.py`、`offline.py`（サンプルへのレンダリング）、`pitch.py`（YIN）、`click.py` |
-| `adapters/` | `audio.py`（サウンドカード）、`midi.py`、`lilypond.py`、`omr.py`（homr。`omr_worker.py` が独立したプロセスで実行）、`mp3.py`（LAME）、`updates.py` |
+| `dsp/` | `synth.py`（内蔵の音色）、`sf2.py` と `soundfont.py`（SoundFont 2 ファイル）、`switching.py`、`offline.py`（サンプルへのレンダリング）、`flac.py`（FLAC 書き出し、numpy のみ）、`pitch.py`（YIN）、`click.py`、`woodblock.py`（リズムゲームの音） |
+| `adapters/` | `audio.py`（サウンドカード）、`midi.py`、`lilypond.py`、`omr.py`（homr。`omr_worker.py` が独立したプロセスで実行）、`mp3.py`（LAME）、`ogg.py`（Ogg Vorbis。soundfile を使用）、`updates.py` |
 | `services/` | `session.py`、`player.py`、`practice.py`、`progress.py`、`recorder.py`、`library.py`、`importing.py`、`listening.py` |
-| `ui/` | `main_window.py`（配線。`window_parts.py` が部品を組み立て、`*_controller.py` が各機能を持つ）、各ページ、`staff_editor.py`（譜表上の操作をテキスト編集に変換）、`score_view.py`、`theme.py`、`tutorial.py` |
+| `ui/` | `main_window.py`（配線。`window_parts.py` が部品を組み立て、`*_controller.py` が各機能を持つ）、各ページ、`exercises.py`（練習問題のタブ）、`staff_editor.py`（譜表上の操作をテキスト編集に変換）、`score_view.py`、`theme.py`、`tutorial.py` |
 
 変更可能な状態は少数のサービスにだけあり、`core` のモデルは不変です（`slots` 付きの dataclass）。

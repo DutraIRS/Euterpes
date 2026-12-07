@@ -17,6 +17,16 @@ novembro de 2026:
   ali, e Tocar começa dela. *Repetir* repete os compassos das notas escolhidas, sombreados na
   partitura, até ser desligado; uma edição mantém os mesmos compassos. *Solo* toca uma pauta
   sozinha, ou todas as partes.
+- **Soundfonts**, como no desktop (*Opções ▸ Som*): adicione qualquer arquivo SoundFont 2 do
+  telefone, ou baixe Leve, Padrão, Melhor ou os divertidos da lista do desktop (o download é
+  conferido com o arquivo que a lista indica, e é a única vez que o aplicativo vai à internet, só
+  quando você pede). A música toca no som escolhido, cada pauta com seu próprio instrumento quando
+  o soundfont o tem; as exportações WAV e MP3 também o usam. O sintetizador do próprio Android não
+  consegue carregar um soundfont, por isso o telefone gera primeiro o som da partitura, com o
+  sintetizador do desktop, numa thread própria: o som integrado toca até o gerado ficar pronto (uma
+  mensagem mostra o progresso), e então lhe dá lugar no mesmo momento da música. O som é escrito à
+  medida que é gerado, de modo que uma partitura longa não precisa de mais memória que uma curta.
+  Os três últimos sons gerados ficam guardados, e assim tocar a mesma coisa de novo começa na hora.
 - **Abrir com e Compartilhar:** um arquivo LilyPond, MusicXML, MEI, ABC, MIDI ou LaTeX aberto num
   gerenciador de arquivos, ou compartilhado por outro aplicativo, abre no Euterpes como uma nova
   partitura. Uma gravação (WAV, MP3, FLAC, Ogg, Opus, M4A ou AAC), compartilhada por um aplicativo
@@ -184,11 +194,11 @@ novembro de 2026:
   telefone, a música se distribui pela largura) e notas coloridas para leitura. *Prática*: modo da
   rodada, entrada e opções, repetição lenta, atraso de entrada, efeitos e cursor. *Som*: silêncio,
   mudo do microfone, contagem,
-  altura do Lá4 e atraso da imagem em relação ao som (0 a 500 ms, ajustado de ouvido com o
-  metrônomo). Idioma, pasta da biblioteca, verificação de atualizações, escolha de microfone e
-  soundfonts do desktop não estão aqui.
+  altura do Lá4, soundfonts e atraso da imagem em relação ao som (0 a 500 ms, ajustado de ouvido
+  com o metrônomo). Idioma, pasta da biblioteca, verificação de atualizações e escolha de microfone
+  do desktop não estão aqui.
 - **Tamanho da partitura impressa** é uma porcentagem do tamanho físico automático da pauta, separado do zoom da tela. Um valor maior pode precisar de mais páginas de PDF; um sistema alto demais para uma folha é reduzido para caber. No telefone, a folha na tela é mais estreita que o papel escolhido para o PDF.
-- **Abreviar os nomes dos instrumentos depois da primeira página**, desligado no início: usa o `shortInstrumentName` entre aspas de uma pauta nas páginas seguintes da exibição e do PDF; os sistemas da primeira página e as pautas sem nome curto mantêm o nome completo.
+- **Abreviar os nomes dos instrumentos depois da primeira página**, desligado no início: usa o `shortInstrumentName` entre aspas de uma pauta, no seu bloco `\with` ou num `\set Staff.shortInstrumentName` inicial, nas páginas físicas seguintes da exibição e do PDF; os sistemas da primeira página e as pautas sem nome curto mantêm o nome completo.
 - **Decoração das páginas**, em *Opções ▸ Visão da partitura* e na aba Partitura da página Escrever, vale para a exibição de páginas e a exportação PDF: posição do número da página ou nenhum, se a primeira página é numerada e o primeiro número. Os modelos de cabeçalho e rodapé aceitam `{title}`, `{composer}`, `{page}` e `{pages}`; o cabeçalho começa na segunda página.
 - **Jornada de Orfeu**, a aventura do desktop, oferecida uma vez no primeiro início e mantida em
   *Opções ▸ Geral* (retomar, recomeçar). A história, a ordem dos onze capítulos e a solução de
@@ -214,9 +224,8 @@ novembro de 2026:
   Afinador rolam.
 
 Ainda não estão no Android: na Prática, escolher compassos de repetição na partitura e exportar
-uma gravação em vídeo; os soundfonts do desktop (a reprodução usa o sintetizador General MIDI do
-Android, e o tom do afinador é o padrão), importar digitalizações em PDF, e layout paisagem
-para telefone deitado. A sombra da nota sob o
+uma gravação em vídeo; o tom do afinador num soundfont (é o simples), importar digitalizações em
+PDF, e layout paisagem para telefone deitado. A sombra da nota sob o
 ponteiro e suas linhas suplementares, que o desktop mostra quando o mouse passa, não têm lugar
 numa tela de toque.
 
@@ -240,7 +249,7 @@ O projeto Gradle fica em `android/`.
   visa a API 26, embora a etiqueta herdada do wheel diga API 21; a compilação do Gradle exige API 26
   ou superior. O gerador precisa de acesso à rede para obter suas entradas fixadas. O Chaquopy
   precisa do Python 3.13 no computador, igual ao do aplicativo. Se o `python` padrão for outro,
-  defina `euterpes.buildPython=<caminho para um python>` em `android/local.properties`.
+  defina `euterpes.buildPython=<path to a python>` em `android/local.properties`.
 - Os wheels da digitalização com a câmera (numpy e Pillow, com as bibliotecas que eles ligam) vêm
   do índice de pacotes do Chaquopy, fixados por hash e verificados quanto ao alinhamento de 16 KB:
   `python android/fetch_wheels.py`, uma vez, antes da primeira compilação.
@@ -252,6 +261,10 @@ O projeto Gradle fica em `android/`.
   instale-o com [bundletool](https://github.com/google/bundletool):
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
   --connected-device`, depois `java -jar bundletool.jar install-apks --apks=app.apks`.
+- Outras configurações de `android/local.properties`: `euterpes.buildRoot=<folder>` compila cada
+  módulo ali (`<folder>/app`) em vez de no repositório, para um disco com mais espaço;
+  `euterpes.x86=true` acrescenta x86_64 para o emulador, e `euterpes.x86=only` compila só x86_64,
+  um APK de emulador com metade do tamanho. Nenhum lançamento tem x86_64.
 - A fonte da biblioteca do LAME 3.100 é LGPL versão 2 ou posterior; o wheel `lameenc` 1.7.0 declara
   LGPL versão 3. Os arquivos de licença deles permanecem nos requisitos empacotados. O gerador usa o
   [arquivo de fonte do LAME](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz)
@@ -266,7 +279,7 @@ O projeto Gradle fica em `android/`.
   Os carimbos de data dos arquivos do wheel recompilado são fixos; bytes idênticos em máquinas ou
   conjuntos de ferramentas diferentes não são garantidos.
 - Depois de compilar, execute `python android/verify_16k.py android/app/build/outputs/apk/debug/app-debug.apk`
-  e o mesmo comando com `android/app/build/outputs/bundle/release/app-release.aab` depois de
+  (sob a raiz de compilação, se houver uma) e o mesmo comando com `android/app/build/outputs/bundle/release/app-release.aab` depois de
   `bundleRelease`. Eles conferem os segmentos de carga ELF, inclusive os arquivos aninhados do
   Chaquopy, não o alinhamento do ZIP. Confira o APK à parte com o `zipalign -c -P 16 4 <apk>` do SDK.
   Um pacote de lançamento também exige assinatura, a verificação de alinhamento dos APKs gerados pela
@@ -274,9 +287,26 @@ O projeto Gradle fica em `android/`.
 - A compilação copia o pacote `euterpes` do repositório para o aplicativo, sem `ui/`, adaptadores do
   desktop e linha de comando, além da fonte Bravura e do ícone como recursos Android.
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` instala num dispositivo ou
-  emulador. Para experimentar o layout de tablet num emulador de telefone: `adb shell wm size
-  2560x1600` e `adb shell wm density 320` (desfaça com `wm size reset` e `wm density reset`, que
-  volta ao layout de telefone enquanto o aplicativo roda).
+  emulador. Para experimentar o layout de tablet num emulador de telefone:
+  `adb shell wm size 2560x1600` e `adb shell wm density 320` (desfaça com `wm size reset` e
+  `wm density reset`, que volta ao layout de telefone enquanto o aplicativo roda).
+- As compilações de depuração trazem uma autoverificação (`app/src/debug`), que nunca vai num
+  lançamento. Ela roda sobre arquivos postos na pasta do aplicativo com
+  `adb exec-in run-as io.github.dutrairs.euterpes sh -c 'cat > files/NAME' < FILE`, e é iniciada
+  com `adb shell am start -n io.github.dutrairs.euterpes/.SelfCheckActivity`; o relatório fica em
+  `adb logcat -s EuterpesCheck` e em `files/selfcheck.txt`.
+  - `cv2_cases.json`, feito com `python android/make_cv2_cases.py cv2_cases.json`: as chamadas
+    de OpenCV que o homr faz, executadas de novo com o `cv2` do aplicativo
+    (`app/src/main/python/cv2`) e comparadas com o OpenCV do desktop.
+  - `scan.png` com os seis modelos em `files/models/` (ou a cópia que a primeira digitalização do
+    aplicativo fez): a página lida como o aplicativo lê uma fotografia; o resultado é escrito em
+    `files/scan-read.json`, e o relatório dá a memória do aplicativo antes e depois da página e
+    qualquer sessão de modelo ainda carregada.
+  - `bench/<piece>/page<n>.png`, as páginas de uma peça do conjunto de teste de precisão, com os
+    modelos: as páginas de cada pasta lidas numa só execução; o `read.musicxml` dela fica ao lado,
+    para ser avaliado no computador com `tools/accuracy`, e o relatório dá o tempo e a memória
+    antes, no máximo e depois. Dê a cada página uma pasta própria: o aplicativo lê uma página por
+    vez, e duas páginas numa só execução excederam um emulador de 2,5 GB.
 
 ## Onde fica o código
 
@@ -288,13 +318,16 @@ O projeto Gradle fica em `android/`.
 | A janela: barra lateral, barra inferior, Opções; escolha do layout | `android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt` |
 | Janela do telefone: barra superior, páginas ao pé, controles | `Phone.kt` |
 | Páginas | `WritePage.kt`, `LibraryPage.kt`, `ToolsPage.kt` |
+| As janelas da partitura: Instrumentos, Títulos, Transpor | `ScoreDialogs.kt` |
 | Biblioteca | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Prática | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
 | Gravar | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
+| Digitalizar: os modelos, a janela de espera; o homr no processo do aplicativo; seu `cv2` e `onnxruntime` | `Scan.kt`; `euterpes/mobile_scan.py`; `android/app/src/main/python/`; o pacote dos modelos em `android/models/` |
 | Ferramentas | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |
 | Desenho da partitura e cursor | `ScoreView.kt`, `Engraving.kt` |
 | Estado e chamadas a Python | `AppState.kt`, `Python.kt` |
 | Som: reprodução, cliques, tom | `Player.kt`, `Sound.kt` |
+| Soundfonts: os arquivos, os downloads, o som gerado | `SoundFonts.kt`, `euterpes/mobile_sound.py` |
 | Audição: microfone e rastreador YIN | `Listening.kt` (testes em `app/src/test/`) |
 | Exportar: desenho PDF e PNG, contornos de glifos para SVG; renderização WAV | `Exports.kt`, `Rendering.kt` |
 | Escritor de SVG (núcleo compartilhado) | `euterpes/core/engraving/svg.py` |
