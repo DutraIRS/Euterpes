@@ -49,6 +49,7 @@ from euterpes.core.model import (
 )
 from euterpes.core.pitch import C_MAJOR, Key, Pitch
 from euterpes.core.repeats import from_signs, play_order, volta_label
+from euterpes.core.text import N_, MarkedError
 
 LARGEST_FILE = 50_000_000
 """The largest MusicXML text the importer reads, in bytes."""
@@ -110,8 +111,8 @@ SPACER_VOICE = "~spacers"
 """The voice holding spacer rests, sorted after every voice of the file."""
 
 
-class MusicXmlError(ValueError):
-    """The file is not MusicXML the importer can read."""
+class MusicXmlError(MarkedError, ValueError):
+    """The file is not MusicXML the importer can read. The message is marked for translation."""
 
 
 def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
@@ -125,9 +126,9 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
     """
     root = _root(data)
     if root.tag == "score-timewise":
-        raise MusicXmlError("timewise MusicXML is not supported; save it as partwise")
+        raise MusicXmlError(N_("timewise MusicXML is not supported; save it as partwise"))
     if root.tag != "score-partwise":
-        raise MusicXmlError("this is not a MusicXML score")
+        raise MusicXmlError(N_("this is not a MusicXML score"))
     reader = _Reader(
         _part_names(root), grid(root.findall("part")) if fit_bars else None, _part_sounds(root)
     )
@@ -153,11 +154,11 @@ def _root(data: bytes) -> ElementTree.Element:
     if data[:2] == b"PK":
         data = _unzip(data)
     if len(data) > LARGEST_FILE:
-        raise MusicXmlError("the file is too large")
+        raise MusicXmlError(N_("the file is too large"))
     try:
         return ElementTree.fromstring(data)
     except ElementTree.ParseError as error:
-        raise MusicXmlError(f"not well-formed XML: {error}") from error
+        raise MusicXmlError(N_("not well-formed XML: {error}"), error=str(error)) from error
 
 
 def _unzip(data: bytes) -> bytes:
@@ -167,10 +168,12 @@ def _unzip(data: bytes) -> bytes:
         name = _rootfile(archive)
         info = archive.getinfo(name)
         if info.file_size > LARGEST_FILE:
-            raise MusicXmlError("the compressed score is too large")
+            raise MusicXmlError(N_("the compressed score is too large"))
         return archive.read(info)
     except (zipfile.BadZipFile, KeyError) as error:
-        raise MusicXmlError(f"not a compressed MusicXML file: {error}") from error
+        raise MusicXmlError(
+            N_("not a compressed MusicXML file: {error}"), error=str(error)
+        ) from error
 
 
 def _rootfile(archive: zipfile.ZipFile) -> str:
@@ -187,7 +190,7 @@ def _rootfile(archive: zipfile.ZipFile) -> str:
         if name.endswith((".xml", ".musicxml")) and not name.startswith("META-INF")
     ]
     if not names:
-        raise MusicXmlError("the compressed file holds no score")
+        raise MusicXmlError(N_("the compressed file holds no score"))
     return names[0]
 
 
@@ -622,7 +625,9 @@ class _Reader:
     ) -> None:
         divisions = int(element.findtext("divisions") or state.divisions)
         if divisions <= 0:
-            raise MusicXmlError(f"the file keeps time with {divisions} divisions")
+            raise MusicXmlError(
+                N_("the file keeps time with {divisions} divisions"), divisions=divisions
+            )
         state.divisions = divisions
         state.staves = max(state.staves, int(element.findtext("staves") or 1))
         for key in element.findall("key"):

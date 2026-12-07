@@ -218,7 +218,7 @@
     <string name="delete_recording_sure">أتحذف هذا التسجيل من هذا الجهاز؟</string>
     <string name="on_the_score">على المدونة</string>
     <string name="show_shadow">أظهر ما عزفته كظل</string>
-    <string name="pulse_note">اجعل النوتة الحالية تنبض</string>
+    <string name="pulse_note">اجعل النوتة عند المؤشر تنبض</string>
     <string name="length_bars">أظهر أطوال النوتات كأشرطة</string>
     <string name="note_you_hit">النوتة التي أصبتها</string>
     <string name="effect_head">اجعل رأس كل نوتة تصيبها ينبض</string>

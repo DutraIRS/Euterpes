@@ -72,7 +72,7 @@ Pour désactiver la vérification, décochez *Aide ▸ Rechercher des mises à j
 
 ## Désinstaller
 
-Utilisez *Paramètres ▸ Applications* ou le désinstallateur du dossier d'installation. Il demande s'il faut supprimer **votre bibliothèque et toutes les données d'Euterpes** (réglages, journaux, caches, copies de soundfonts). Par défaut, tout est conservé, pour réinstaller sans rien perdre. Voir [Confidentialité](privacy.md#where-your-data-lives) pour savoir ce qui est où.
+Utilisez *Paramètres ▸ Applications* ou le désinstallateur du dossier d'installation. Il affiche une case non cochée, **Delete the library, the settings, the logs and the caches** (le désinstallateur n'existe qu'en anglais) : cliquez sur *OK* sans la cocher et seul le programme est supprimé, pour réinstaller sans rien perdre. Voir [Confidentialité](privacy.md#where-your-data-lives) pour savoir ce qui est où.
 
 ## Lancer depuis les sources
 

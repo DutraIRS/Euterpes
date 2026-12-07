@@ -19,7 +19,7 @@ Une installation silencieuse ne télécharge rien sauf demande explicite : `/SOU
 
 ## Télécharger depuis Options
 
-Ouvrez Options, puis Son. Sous *Soundfonts gratuites à télécharger* se trouvent les trois choix de l'installateur (Light, Standard et Best, comme dans le tableau ci-dessus), avec taille et licence.
+Ouvrez Options, puis Son. Sous *Soundfonts gratuites à télécharger* se trouvent les trois choix de l'installateur (Léger, Standard et Supérieur ; Light, Standard et Best dans le tableau ci-dessus), avec taille et licence.
 
 En dessous, sous *Juste pour s'amuser*, se trouvent des soundfonts ludiques que l'installateur ne propose pas :
 

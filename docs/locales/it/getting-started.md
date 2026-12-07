@@ -72,7 +72,7 @@ Per disattivare il controllo, togli la spunta a *Aiuto ▸ Controlla gli aggiorn
 
 ## Disinstallare
 
-Usa *Impostazioni ▸ App* o il programma di disinstallazione nella cartella di installazione. Chiede se eliminare **la tua libreria e tutti i dati di Euterpes** (impostazioni, log, cache, copie dei soundfont). Per impostazione predefinita si conserva tutto, così puoi reinstallare senza perdere nulla. Vedi [Privacy](privacy.md#dove-sono-i-tuoi-dati) per sapere cosa c'è dove.
+Usa *Impostazioni ▸ App* o il programma di disinstallazione nella cartella di installazione. Mostra una casella non spuntata, **Delete the library, the settings, the logs and the caches** (è solo in inglese): premi *OK* così com'è e se ne va solo il programma, così puoi reinstallare senza perdere nulla. Vedi [Privacy](privacy.md#dove-sono-i-tuoi-dati) per sapere cosa c'è dove.
 
 ## Avviare dal codice sorgente
 

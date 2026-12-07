@@ -214,7 +214,7 @@
     <string name="delete_recording_sure">Supprimer cet enregistrement de cet appareil ?</string>
     <string name="on_the_score">Sur la partition</string>
     <string name="show_shadow">Afficher ce que j\'ai joué, en ombre</string>
-    <string name="pulse_note">Faire pulser la note actuelle</string>
+    <string name="pulse_note">Faire battre la note au niveau du curseur</string>
     <string name="length_bars">Afficher la durée des notes sous forme de barres</string>
     <string name="note_you_hit">La note que vous avez jouée</string>
     <string name="effect_head">Faire battre la tête de chaque note jouée</string>
@@ -531,7 +531,7 @@
     <string name="grid_semiquavers_inline">doubles croches (1/16)</string>
     <string name="grid_demisemiquavers_inline">triples croches (1/32)</string>
     <string name="record_choose">Choisissez comment jouer, puis appuyez sur Démarrer.</string>
-    <string name="record_going">Enregistrement… jouez quand le décompte se termine, puis appuyez sur Arrêter.</string>
+    <string name="record_going">Enregistrement… jouez quand le décompte se termine, puis appuyez sur « Arrêter et créer la partition ».</string>
     <string name="record_counting">Décompte… préparez-vous.</string>
     <string name="record_at">Enregistrement : mesure %1$d, temps %2$d.</string>
     <string name="record_nothing">Rien n’a été joué. Appuyez sur Démarrer pour recommencer.</string>

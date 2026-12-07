@@ -72,7 +72,7 @@ Euterpes 无需账号，也无需联网。
 
 ## 卸载
 
-使用*设置 ▸ 应用*，或安装文件夹中的卸载程序。它会询问是否删除**你的曲库和 Euterpes 的所有数据**（设置、日志、缓存、音色库副本）。默认保留全部内容，因此重新安装不会丢失任何东西。各项内容的位置请参见[隐私](privacy.md#where-your-data-lives)。
+使用*设置 ▸ 应用*，或安装文件夹中的卸载程序。它会显示一个未勾选的复选框 **Delete the library, the settings, the logs and the caches**（卸载程序只有英文）。保持不勾选并按 *OK* 只移除程序，因此重新安装不会丢失任何东西。各项内容的位置请参见[隐私](privacy.md#where-your-data-lives)。
 
 ## 从源代码运行
 

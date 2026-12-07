@@ -214,7 +214,7 @@
     <string name="delete_recording_sure">Eliminare questa registrazione da questo dispositivo?</string>
     <string name="on_the_score">Sulla partitura</string>
     <string name="show_shadow">Mostra quello che ho suonato, come un\'ombra</string>
-    <string name="pulse_note">Fai pulsare la nota corrente</string>
+    <string name="pulse_note">Fai vibrare la nota al cursore</string>
     <string name="length_bars">Mostra le durate delle note come barre</string>
     <string name="note_you_hit">La nota che hai colpito</string>
     <string name="effect_head">Fai pulsare la testa di ogni nota che colpisci</string>
@@ -531,7 +531,7 @@
     <string name="grid_semiquavers_inline">semicrome (1/16)</string>
     <string name="grid_demisemiquavers_inline">biscrome (1/32)</string>
     <string name="record_choose">Scegli come suonare, poi premi Avvia.</string>
-    <string name="record_going">Registrazione… suona quando finisce il conteggio, poi premi Ferma.</string>
+    <string name="record_going">Registrazione… suona quando finisce il conteggio, poi premi «Ferma e crea la partitura».</string>
     <string name="record_counting">Conteggio… preparati.</string>
     <string name="record_at">Registrazione: battuta %1$d, battito %2$d.</string>
     <string name="record_nothing">Non è stato suonato nulla. Premi Avvia per riprovare.</string>

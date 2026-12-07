@@ -27,6 +27,7 @@ from euterpes.core.importers.partwise import Bar, Part, Sounding, Tempo, to_musi
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.model import Clef, Score
 from euterpes.core.pitch import C_MAJOR, Key, Pitch
+from euterpes.core.text import N_, MarkedError
 
 LARGEST_FILE = 50_000_000
 """The largest MEI text the importer reads, in bytes."""
@@ -53,8 +54,8 @@ _ORNAMENTS |= {"breath": "breathe"}
 _WORD_PLACES = {"i": "begin", "m": "middle", "t": "end"}
 
 
-class MeiError(ValueError):
-    """The file is not MEI the importer can read."""
+class MeiError(MarkedError, ValueError):
+    """The file is not MEI the importer can read. The message is marked for translation."""
 
 
 def read_mei(data: bytes) -> list[Score]:
@@ -73,21 +74,21 @@ def mei_to_musicxml(data: bytes) -> list[bytes]:
         MeiError: If it is not MEI, or holds no music.
     """
     if len(data) > LARGEST_FILE:
-        raise MeiError("the file is too large")
+        raise MeiError(N_("the file is too large"))
     try:
         root = ElementTree.fromstring(data)
     except ElementTree.ParseError as error:
-        raise MeiError(f"not well-formed XML: {error}") from error
+        raise MeiError(N_("not well-formed XML: {error}"), error=str(error)) from error
     for element in root.iter():
         if isinstance(element.tag, str) and "}" in element.tag:
             element.tag = element.tag.split("}", 1)[1]
     if root.tag not in ("mei", "meiCorpus", "music"):
-        raise MeiError("this is not an MEI file")
+        raise MeiError(N_("this is not an MEI file"))
     header = _header(root)
     scores = [element for element in root.iter("score")]
     found = [xml for xml in (_Piece(score, header).musicxml() for score in scores) if xml]
     if not found:
-        raise MeiError("the file holds no music")
+        raise MeiError(N_("the file holds no music"))
     return found
 
 

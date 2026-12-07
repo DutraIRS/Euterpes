@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QWidget
 
 from euterpes import APP_NAME, settings
 from euterpes.core.ports import Watch
-from euterpes.i18n import _, n_
+from euterpes.i18n import N_, _, explained, n_
 from euterpes.services.importing import (
     SLOW,
     FileKind,
@@ -36,10 +36,21 @@ from euterpes.services.importing import (
 from euterpes.ui.background import run_in_background
 from euterpes.ui.import_progress import ImportDialog, ImportStatus
 
-IMPORT_FILTER = (
-    "Music (*.ly *.ily *.musicxml *.xml *.mxl *.mei *.abc *.mid *.midi *.tex *.lytex *.pdf "
-    "*.png *.jpg *.jpeg *.tif *.tiff *.svg *.wav *.mp3 *.flac *.ogg);;All files (*)"
+ALL_FILES = N_("All files (*)")
+"""The last choice of every file dialog's filter, marked for translation."""
+
+IMPORT_PATTERNS = (
+    "*.ly *.ily *.musicxml *.xml *.mxl *.mei *.abc *.mid *.midi *.tex *.lytex *.pdf "
+    "*.png *.jpg *.jpeg *.tif *.tiff *.svg *.wav *.mp3 *.flac *.ogg"
 )
+"""The files Import offers."""
+
+
+def import_filter() -> str:
+    """Import's file filter, in the reader's language."""
+    music = _("Music ({patterns})").format(patterns=IMPORT_PATTERNS)
+    return f"{music};;{_(ALL_FILES)}"
+
 
 PAGE_PIXELS = 2480
 """The width an SVG page is drawn at for recognition: an A4 page at 300 dots an inch."""
@@ -56,7 +67,7 @@ def draw_svg(path: Path, page: Path) -> None:
     """
     renderer = QSvgRenderer(str(path))
     if not renderer.isValid():
-        raise ImportFailedError(f"{path.name} is not a picture that can be read")
+        raise ImportFailedError(N_("{name} is not a picture that can be read"), name=path.name)
     size = renderer.defaultSize()
     scale = max(PAGE_PIXELS / max(size.width(), 1), 1.0)
     image = QImage(
@@ -67,7 +78,7 @@ def draw_svg(path: Path, page: Path) -> None:
     renderer.render(painter)
     painter.end()
     if not image.save(str(page), "PNG"):
-        raise ImportFailedError(f"{path.name} could not be drawn as a picture")
+        raise ImportFailedError(N_("{name} could not be drawn as a picture"), name=path.name)
 
 
 def _named_pictures(path: Path) -> list[Path]:
@@ -148,7 +159,7 @@ class Imports(QObject):
     def ask(self, folder: str, to_library: bool = False) -> None:
         """Choose a file of music, then read it."""
         title = _("Add to library") if to_library else _("Import music")
-        name, _filter = QFileDialog.getOpenFileName(self._window, title, folder, IMPORT_FILTER)
+        name, _filter = QFileDialog.getOpenFileName(self._window, title, folder, import_filter())
         if name:
             self.read(Path(name), to_library)
 
@@ -321,10 +332,11 @@ class Imports(QObject):
             self._no_engine()
             return
         if not isinstance(result, Imported):
+            reason = explained(result) if isinstance(result, BaseException) else str(result)
             QMessageBox.warning(
                 self._window,
                 APP_NAME,
-                _("Could not import the music: {error}").format(error=result),
+                _("Could not import the music: {error}").format(error=reason),
             )
             return
         text = self._choose(result)

@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 
 from euterpes import settings
 from euterpes.dsp.sf2 import SoundFont, SoundfontError
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.paths import ensure_dir
 from euterpes.ui import soundfonts
 from euterpes.ui.soundfont_downloads import SoundfontDownloads
@@ -244,9 +244,13 @@ class SoundOptions(QGroupBox):
         self.presets.clear()
         self.presets.setVisible(font is not None)  # an empty list says nothing
         if font is not None:
+            presets, instruments = len(font.presets), len(font.instruments)
             self.status.setText(
-                _("{presets} presets, {instruments} instruments.").format(
-                    presets=len(font.presets), instruments=len(font.instruments)
+                _("{presets}, {instruments}.").format(
+                    presets=n_("{count} preset", "{count} presets", presets).format(count=presets),
+                    instruments=n_("{count} instrument", "{count} instruments", instruments).format(
+                        count=instruments
+                    ),
                 )
             )
             for preset in soundfonts.in_order(font):

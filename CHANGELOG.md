@@ -229,6 +229,12 @@ All notable changes to Euterpes are documented here. The format follows
   H, as the desktop's; the practice panel's heading is *Recording*, the text-size tips name
   Ctrl+Plus and Ctrl+Minus as the menu does, and the unit of a delay is translated.
 - Android's practice suggestions were in English in every language; they are translated.
+- Why a file could not be imported or a page could not be read (a damaged MusicXML file, an
+  MEI or ABC file with no music, a MIDI file timed in frames, homr's missing models), the
+  phone's own refusals, Import's file filter and the soundfont names Light, Standard and Best
+  in Options were in English in every language; they are translated. The practice switch for
+  the note at the cursor is called one way in the panel and in Options, and the recording
+  status names the *Stop and make the score* button.
 - Android 8.0: the light theme's navigation bar could hide its own buttons, as a light bar
   needs Android 8.1; there it is black now.
 - In Arabic, the arrows of a menu path point from right to left (◂), as the text reads; they

@@ -28,7 +28,7 @@ from euterpes.core.lilypond.editing import (
 from euterpes.core.lilypond.instrument_edits import assign_instrument, rename_staff
 from euterpes.core.parts import extract_part
 from euterpes.i18n import _
-from euterpes.ui.file_controller import SCORE_FILTER, Files
+from euterpes.ui.file_controller import Files, score_filter
 from euterpes.ui.instruments_dialog import staff_label
 from euterpes.ui.nav_rail import PRACTICE, WRITE
 from euterpes.ui.window_parts import Host, Parts
@@ -166,7 +166,7 @@ class StaffActions(QObject):
         stem = staff.instrument or staff.name or part.title or "part"
         suggestion = str(Path(self._files.folder()) / (slugify(stem) + ".ly"))
         name, _filter = QFileDialog.getSaveFileName(
-            self._window, _("Extract this part"), suggestion, SCORE_FILTER
+            self._window, _("Extract this part"), suggestion, score_filter()
         )
         if not name:
             return

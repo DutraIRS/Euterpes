@@ -31,6 +31,7 @@ from euterpes.core.importers.scanned import PageLine, prose, tidy
 from euterpes.core.lilypond import parse
 from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener, Watch
 from euterpes.core.recording import MAX_SECONDS
+from euterpes.core.text import N_, MarkedError
 from euterpes.core.transcription import transcribe
 
 log = logging.getLogger(__name__)
@@ -88,8 +89,8 @@ SLOW = frozenset({FileKind.SCAN, FileKind.PICTURE, FileKind.AUDIO})
 """The kinds whose reading can take a while, and is done in the background."""
 
 
-class ImportFailedError(Exception):
-    """A file that cannot be imported, with the reason."""
+class ImportFailedError(MarkedError):
+    """A file that cannot be imported, with the reason: marked English, translated where shown."""
 
 
 class NoEngineError(ImportFailedError):
@@ -149,16 +150,18 @@ class Importer:
         """
         kind = kind_of(path)
         if kind is None:
-            raise ImportFailedError(f"{path.name} is not a file that can be imported")
+            raise ImportFailedError(N_("{name} is not a file that can be imported"), name=path.name)
         if path.stat().st_size > LONGEST_FILE:
-            raise ImportFailedError(f"{path.name} is too large to import")
+            raise ImportFailedError(N_("{name} is too large to import"), name=path.name)
         copy = self.copy_in(path)
         if copy is not None:
             return Imported((copy,), path.stem, exact=True)
         if kind is FileKind.SCAN:
             return self._scan(path, watch)
         if kind is FileKind.PICTURE:
-            raise ImportFailedError(f"{path.name} is a drawing: open it in the window to read it")
+            raise ImportFailedError(
+                N_("{name} is a drawing: open it in the window to read it"), name=path.name
+            )
         if kind is FileKind.AUDIO:
             return self._listen(path, watch)
         if kind is FileKind.LILYPOND:
@@ -181,14 +184,16 @@ class Importer:
 
     def _listen(self, path: Path, watch: Watch | None = None) -> Imported:
         if self._listener is None or not self._listener.can_read(path.suffix):
-            raise ImportFailedError(f"{path.suffix} recordings cannot be read on this computer")
+            raise ImportFailedError(
+                N_("{suffix} recordings cannot be read on this computer"), suffix=path.suffix
+            )
         frames = self._listener.listen(path, MAX_SECONDS, watch)
         if watch is not None and watch.stopped.is_set():
-            raise ImportFailedError(f"the listening to {path.name} was stopped")
+            raise ImportFailedError(N_("the listening to {name} was stopped"), name=path.name)
         try:
             score = transcribe(frames, title=path.stem)
         except ValueError as error:
-            raise ImportFailedError(f"{path.name}: {error}") from error
+            raise ImportFailedError(N_("{name}: {reason}"), name=path.name, reason=error) from error
         return Imported((write_score(score),), path.stem)
 
     def _texts(self, kind: FileKind, path: Path) -> tuple[str, ...]:
@@ -205,10 +210,11 @@ class Importer:
             if kind is FileKind.MIDI:
                 return (write_score(read_midi(path.read_bytes())),)
         except ValueError as error:
-            raise ImportFailedError(str(error)) from error
+            # The reader's own words, translated where shown if the reader marked them.
+            raise ImportFailedError("{reason}", reason=error) from error
         fragments = lilypond_fragments(path.read_text(encoding="utf-8", errors="replace"))
         if not fragments:
-            raise ImportFailedError(f"{path.name} holds no LilyPond music")
+            raise ImportFailedError(N_("{name} holds no LilyPond music"), name=path.name)
         return tuple(_with_version(fragment) for fragment in fragments)
 
     def _words(self, path: Path) -> list[PageLine]:
@@ -223,7 +229,7 @@ class Importer:
     def _scan(self, path: Path, watch: Watch | None) -> Imported:
         engine = self._engine
         if engine is None or not engine.available():
-            raise NoEngineError("no recognition engine is installed")
+            raise NoEngineError(N_("no recognition engine is installed"))
         watch = watch or Watch()
         folder = Path(tempfile.mkdtemp(prefix="euterpes-scan-"))
         try:
@@ -232,7 +238,12 @@ class Importer:
             score, words = prose(tidy(read, self._words(path)))
             text = write_score(score)
         except (RuntimeError, ValueError, OSError) as error:
-            raise ImportFailedError(f"{engine.name} could not read {path.name}: {error}") from error
+            raise ImportFailedError(
+                N_("{engine} could not read {name}: {reason}"),
+                engine=engine.name,
+                name=path.name,
+                reason=error,
+            ) from error
         finally:
             _remove(folder)
         return Imported((text,), path.stem, words=words)
@@ -269,9 +280,9 @@ def _own_text(path: Path) -> str:
     try:
         text = path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError as error:
-        raise ImportFailedError(f"{path.name} is not UTF-8 text") from error
+        raise ImportFailedError(N_("{name} is not UTF-8 text"), name=path.name) from error
     if not parse(text).score.staves:
-        raise ImportFailedError(f"{path.name} holds no music that can be read")
+        raise ImportFailedError(N_("{name} holds no music that can be read"), name=path.name)
     return text
 
 

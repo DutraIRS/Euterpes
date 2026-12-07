@@ -214,7 +214,7 @@
     <string name="delete_recording_sure">要从此设备中删除这段录音吗？</string>
     <string name="on_the_score">在乐谱上</string>
     <string name="show_shadow">以阴影显示我的演奏</string>
-    <string name="pulse_note">让当前音符呈脉动效果</string>
+    <string name="pulse_note">让光标处的音符产生脉动</string>
     <string name="length_bars">以条形显示音符时长</string>
     <string name="note_you_hit">你演奏的音符</string>
     <string name="effect_head">让每个演奏音符的符头产生脉动</string>

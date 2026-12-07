@@ -214,7 +214,7 @@
     <string name="delete_recording_sure">Excluir esta gravação deste dispositivo?</string>
     <string name="on_the_score">Na partitura</string>
     <string name="show_shadow">Mostrar o que toquei, como sombra</string>
-    <string name="pulse_note">Fazer a nota atual pulsar</string>
+    <string name="pulse_note">Fazer a nota no cursor pulsar</string>
     <string name="length_bars">Mostrar a duração das notas como barras</string>
     <string name="note_you_hit">A nota acertada</string>
     <string name="effect_head">Pulsar a cabeça de cada nota acertada</string>
@@ -531,7 +531,7 @@
     <string name="grid_semiquavers_inline">semicolcheias (1/16)</string>
     <string name="grid_demisemiquavers_inline">fusas (1/32)</string>
     <string name="record_choose">Escolha como tocar e pressione Iniciar.</string>
-    <string name="record_going">Gravando… toque quando a contagem acabar e depois pressione Parar.</string>
+    <string name="record_going">Gravando… toque quando a contagem acabar e depois pressione “Parar e montar a partitura”.</string>
     <string name="record_counting">Contagem… prepare-se.</string>
     <string name="record_at">Gravando: compasso %1$d, tempo %2$d.</string>
     <string name="record_nothing">Nada foi tocado. Pressione Iniciar para tentar de novo.</string>

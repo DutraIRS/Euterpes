@@ -66,7 +66,7 @@ En **Espérame**, la música espera en las notas del bucle en cada pasada. En **
 En **En la partitura** hay tres opciones, cada una independiente y recordada:
 
 - **Mostrar lo que toqué, como sombra** rodea en azul cada nota que tocas, a la altura y en el momento en que la tocaste, con una fina barra azul debajo que dura lo que mantuviste la tecla. Una nota tocada bien aparece rodeada alrededor de la cabeza escrita, para que también la veas; las notas adelantadas, atrasadas e incorrectas se distinguen aparte. Las teclas pulsadas durante una cuenta previa no dejan sombra.
-- **Hacer que la nota actual pulse** hace que la nota del cursor se hinche y se encoja una vez. En Espérame, el acorde que espera la música late hasta que lo tocas.
+- **Hacer que la nota del cursor palpite** hace que se hinche y se encoja una vez. En Espérame, el acorde que espera la música late hasta que lo tocas.
 - **Mostrar la duración de las notas como barras** dibuja tras cada nota una barra de su duración, como en un editor de piano, coloreada según cómo la tocaste.
 
 ## Como un juego de ritmo

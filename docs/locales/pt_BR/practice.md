@@ -96,7 +96,7 @@ Em **Na partitura**, três opções independentes, lembradas:
   executados, com uma barra azul fina abaixo tão longa quanto a tecla foi mantida. Uma nota correta
   fica contornada ao redor da cabeça escrita, para ser vista também; notas adiantadas, atrasadas e
   erradas ficam separadas. Teclas pressionadas na contagem não deixam sombra.
-- **Fazer a nota atual pulsar** faz a nota no cursor crescer e diminuir uma vez. Em Esperar por mim,
+- **Fazer a nota no cursor pulsar** faz a nota crescer e diminuir uma vez. Em Esperar por mim,
   o acorde esperado “respira” até ser tocado.
 - **Mostrar a duração das notas como barras** desenha depois de cada nota uma barra tão longa quanto
   sua duração, como num piano roll, colorida segundo a execução.

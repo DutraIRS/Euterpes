@@ -19,7 +19,7 @@ Una instalación silenciosa no descarga nada salvo que se pida: `/SOUNDFONT=ligh
 
 ## Descargar uno desde Opciones
 
-Abre Opciones y busca Sonido. En *Soundfonts gratuitos para descargar* aparecen los tres del instalador (Light, Standard y Best, como en la tabla anterior), cada uno con su tamaño y licencia.
+Abre Opciones y busca Sonido. En *Soundfonts gratuitos para descargar* aparecen los tres del instalador (Ligero, Estándar y Superior; en la tabla anterior, Light, Standard y Best), cada uno con su tamaño y licencia.
 
 Debajo, en *Solo por diversión*, hay otros juguetones que el instalador no ofrece:
 

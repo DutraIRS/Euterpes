@@ -216,7 +216,7 @@
     <string name="delete_recording_sure">Удалить эту запись с устройства?</string>
     <string name="on_the_score">На партитуре</string>
     <string name="show_shadow">Показывать сыгранное — тенью</string>
-    <string name="pulse_note">Заставить текущую ноту пульсировать</string>
+    <string name="pulse_note">Заставить ноту у курсора пульсировать</string>
     <string name="length_bars">Показывать длительности нот полосами</string>
     <string name="note_you_hit">Нота, в которую вы попали</string>
     <string name="effect_head">Заставить головку каждой ноты, в которую вы попали, пульсировать</string>
@@ -534,7 +534,7 @@
     <string name="grid_semiquavers_inline">шестнадцатых (1/16)</string>
     <string name="grid_demisemiquavers_inline">тридцать вторых (1/32)</string>
     <string name="record_choose">Выберите, как играть, и нажмите «Начать».</string>
-    <string name="record_going">Запись… играйте после отсчёта, затем нажмите «Остановить».</string>
+    <string name="record_going">Запись… играйте после отсчёта, затем нажмите «Остановить и собрать партитуру».</string>
     <string name="record_counting">Отсчёт… приготовьтесь.</string>
     <string name="record_at">Запись: такт %1$d, доля %2$d.</string>
     <string name="record_nothing">Ничего не сыграно. Нажмите «Начать», чтобы попробовать снова.</string>

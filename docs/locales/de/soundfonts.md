@@ -19,7 +19,7 @@ Eine stille Installation lädt ohne ausdrückliche Auswahl nichts herunter: `/SO
 
 ## Über die Optionen herunterladen
 
-Öffne die Optionen und wähle „Klang“. Unter *Kostenlose Soundfonts zum Herunterladen* stehen dieselben drei Auswahlen des Installationsprogramms (Light, Standard und Best, wie in der Tabelle oben), jeweils mit Größe und Lizenz.
+Öffne die Optionen und wähle „Klang“. Unter *Kostenlose Soundfonts zum Herunterladen* stehen dieselben drei Auswahlen des Installationsprogramms (Leicht, Standard und Optimal; in der Tabelle oben Light, Standard und Best), jeweils mit Größe und Lizenz.
 
 Darunter, unter *Nur zum Spaß*, stehen verspielte, die das Installationsprogramm nicht anbietet:
 

@@ -23,12 +23,15 @@ from euterpes.services.importing import FileKind, kind_of
 from euterpes.services.player import Player
 from euterpes.ui import score_painter
 from euterpes.ui.export_controller import EXPORTS, ExportController, Exported
+from euterpes.ui.imports import ALL_FILES
 from euterpes.ui.lilypond_controller import ExportPlace, LilyPondController
 from euterpes.ui.nav_rail import WRITE
 from euterpes.ui.window_parts import Host, Parts
 
-SCORE_FILTER = "LilyPond (*.ly *.ily);;All files (*)"
-"""The files offered when a score is opened or saved."""
+
+def score_filter() -> str:
+    """The files offered when a score is opened or saved, in the reader's language."""
+    return f"LilyPond (*.ly *.ily);;{_(ALL_FILES)}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,7 +182,7 @@ class Files(QObject):
         if not self.confirm_discard():
             return
         name, _filter = QFileDialog.getOpenFileName(
-            self._window, _("Open a score"), self.folder(), SCORE_FILTER
+            self._window, _("Open a score"), self.folder(), score_filter()
         )
         if name:
             self.open_path(Path(name))
@@ -260,7 +263,7 @@ class Files(QObject):
     def save_as(self) -> bool:
         """Save under a new name. Returns whether it saved."""
         name, _filter = QFileDialog.getSaveFileName(
-            self._window, _("Save the score"), self.folder(), SCORE_FILTER
+            self._window, _("Save the score"), self.folder(), score_filter()
         )
         if not name:
             return False

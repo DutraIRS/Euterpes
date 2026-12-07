@@ -232,7 +232,7 @@
     <string name="delete_recording_sure">Delete this recording from this device?</string>
     <string name="on_the_score">On the score</string>
     <string name="show_shadow">Show what I played, as a shadow</string>
-    <string name="pulse_note">Make the current note pulse</string>
+    <string name="pulse_note">Make the note at the cursor throb</string>
     <string name="length_bars">Show note lengths as bars</string>
     <string name="note_you_hit">The note you hit</string>
     <string name="effect_head">Throb the head of each note you hit</string>
@@ -534,7 +534,7 @@
     <string name="grid_semiquavers_inline">semiquavers (1/16)</string>
     <string name="grid_demisemiquavers_inline">demisemiquavers (1/32)</string>
     <string name="record_choose">Choose how to play, then press Start.</string>
-    <string name="record_going">Recording… play when the count-in ends, then press Stop.</string>
+    <string name="record_going">Recording… play when the count-in ends, then press Stop and make the score.</string>
     <string name="record_counting">Count-in… get ready.</string>
     <string name="record_at">Recording: bar %1$d, beat %2$d.</string>
     <string name="record_nothing">Nothing was played. Press Start to try again.</string>

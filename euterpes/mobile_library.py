@@ -39,6 +39,7 @@ from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.midifile import write_midi
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
+from euterpes.i18n import _, explained
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import Measurer, Paper, _engraved, _Open
 from euterpes.paths import (
@@ -230,9 +231,10 @@ def library_change(action: str, path: str, argument: str = "") -> str:
         else:
             raise ValueError(f"unknown change: {action}")
     except FileExistsError:
-        return json.dumps({"error": "A folder of that name is already there."})
+        return json.dumps({"error": _("A folder of that name is already there.")})
     except (OSError, ValueError) as error:
-        return json.dumps({"error": f"The library could not be changed: {error}"})
+        words = _("The library could not be changed: {error}").format(error=explained(error))
+        return json.dumps({"error": words})
     return json.dumps({"error": ""})
 
 
@@ -267,12 +269,12 @@ def read_import(path: str) -> str:
     file = Path(path)
     if kind_of(file) not in (FileKind.LILYPOND, FileKind.MUSICXML, FileKind.MIDI, FileKind.TEX):
         return json.dumps(
-            {"error": "Android reads LilyPond, MusicXML, MIDI and LaTeX files for now."}
+            {"error": _("Android reads LilyPond, MusicXML, MIDI and LaTeX files for now.")}
         )
     try:
         texts = Importer().read(file).texts
     except (ImportFailedError, OSError) as error:
-        return json.dumps({"error": str(error)})
+        return json.dumps({"error": explained(error)})
     pieces = [_piece_read(text, file.stem) for text in texts]
     return json.dumps({"error": "", **pieces[0], "pieces": pieces})
 
@@ -288,15 +290,15 @@ def scan_picture(path: str, models: str) -> str:
 
     file = Path(path)
     if file.suffix.lower() not in PICTURES:
-        return json.dumps({"error": "Android reads the music of PNG and JPEG pictures."})
+        return json.dumps({"error": _("Android reads the music of PNG and JPEG pictures.")})
     engine = PhoneHomr(Path(models))
     if not engine.available():
-        return json.dumps({"error": "The models that read music are missing."})
+        return json.dumps({"error": _("The models that read music are missing.")})
     _scratch_room()
     try:
         texts = Importer(engine=engine).read(file).texts
     except (ImportFailedError, OSError) as error:
-        return json.dumps({"error": str(error)})
+        return json.dumps({"error": explained(error)})
     pieces = [_piece_read(text, file.stem) for text in texts]
     return json.dumps({"error": "", **pieces[0], "pieces": pieces})
 
@@ -474,7 +476,7 @@ def _marks(text: str, diagnostics: Iterable[Diagnostic]) -> list[dict[str, Any]]
                 "end": unit(end),
                 "line": line,
                 "written": lines[line - 1].strip(),
-                "message": i18n._(item.message).format(**dict(item.arguments)),
+                "message": _(item.message).format(**dict(item.arguments)),
                 "error": item.severity is Severity.ERROR,
             }
         )

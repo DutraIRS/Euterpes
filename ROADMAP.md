@@ -191,9 +191,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     (`ArmedTools`) was never translated, and "{count} selected" and "Copied {count}" were
     built in English. They now go through the app's catalogue, counted with `n_()`, and the
     desktop's *click* messages are worded for touch: twelve new strings, in all ten languages.
-  - [ ] Left in English on both: why a file cannot be imported (the f-strings of
+  - [x] Left in English on both: why a file cannot be imported (the f-strings of
     `ImportFailedError`) and the phone's own refusals in `mobile_library` ("Android reads
-    LilyPond, MusicXML, MIDI and LaTeX files for now.").
+    LilyPond, MusicXML, MIDI and LaTeX files for now."). The importers' and engines' errors are
+    now a `MarkedError` that carries its marked message and arguments, translated where it is
+    shown (`i18n.explained`); the phone's refusals and Import's file filters are in the
+    catalogue, in all ten languages.
   - [x] Arabic, Japanese, Korean, Russian and Chinese: the guides and the desktop catalogues
     are reviewed, and a seeded sample of 184 of their units found 2 wrong, both fixed. Their
     Android `strings.xml` are reviewed too, each label beside the screen that shows it and the
@@ -209,25 +212,26 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Not yet translated, in every language: about fifty new English strings of the code and
     the two changed tremolo strings (the catalogues now hold every string and none stale); the
     sentence on a run tremolo in `docs/writing.md`, now in all ten guides.
-  - [ ] Left in the English source: one practice switch is called two ways, "Make the current
+  - [x] Left in the English source: one practice switch is called two ways, "Make the current
     note pulse" in the panel (`practice_panel.py`, `docs/practice.md` line 65) and "Make the note
     at the cursor throb" in Options (`option_pages.py`, `docs/practice.md` line 72); the
     recording status says "press Stop" where the button is *Stop and make the score*;
     `docs/getting-started.md` words the uninstaller's question unlike the box `privacy.md`
     quotes; *Just for fun* and the soundfont names Light, Standard and Best are not in the
-    catalogue.
-  - [ ] Android names differently: Russian «Инструменты» for Instruments, the name of the
-    Tools page too. The phone's Tools page is now «Утилиты», in its strings and its guide; the
-    phone's quest that sends the player to it is to follow in the catalogue. The Chinese
+    catalogue. All now say one thing, on the desktop, on Android and in the ten guides; the
+    guides name the three soundfonts as Options does, beside the installer's English names.
+  - [x] Android names differently: Russian «Инструменты» for Instruments, the name of the
+    Tools page too. The phone's Tools page is now «Утилиты», in its strings, its guide and the
+    quest that sends the player to it. The Chinese
     `android.md` now says 导航栏 and 批注, as the desktop does; the Korean one keeps 레일 where
     the English still tells of a tablet's rail.
-  - [ ] Also found: the Arabic, Japanese and Russian `tuner.html` and the Arabic `privacy.html`
+  - [x] Also found: the Arabic, Japanese and Russian `tuner.html` and the Arabic `privacy.html`
     were behind their guides (now built again with `tools/build_site.py`: the warming flute
     rises, the uninstaller's single box; the other pages a build would change, such as every
-    `writing.html`, are left to the build that publishes the site); Arabic messages that count without
-    `n_()` ("{errors} of {notes} notes …") cannot agree in number; a test could keep the file
-    filters' brackets ASCII, as Qt needs (the Chinese MP3 and MP4 export dialogs had lost
-    theirs, now fixed).
+    `writing.html`, are left to the build that publishes the site); Arabic messages that count
+    without `n_()` ("{errors} of {notes} notes …") could not agree in number (the practice
+    suggestions are now counted by their notes); a test now keeps the file filters' brackets
+    ASCII, as Qt needs (the Chinese MP3 and MP4 export dialogs had lost theirs, now fixed).
 - [x] **What the translation review left in the English source.** Counted messages are built
   with `n_()` (the notes that fall outside a range, the pieces of a file, the pages saved or
   previewed, "Copied {count}", "{count} selected", the sharps and flats of a practice

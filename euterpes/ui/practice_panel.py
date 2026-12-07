@@ -75,9 +75,11 @@ def staff_labels(score: Score) -> list[str]:
 
 def detail_text(summary: Summary) -> str:
     """How many notes of a run were found, and what share of them on time."""
-    return _("{found} of {expected} notes · on time {on_time} %").format(
-        found=summary.found, expected=summary.expected, on_time=round(summary.on_time * 100)
-    )
+    return n_(
+        "{found} of {expected} note · on time {on_time} %",
+        "{found} of {expected} notes · on time {on_time} %",
+        summary.expected,
+    ).format(found=summary.found, expected=summary.expected, on_time=round(summary.on_time * 100))
 
 
 def counts_text(summary: Summary) -> str:

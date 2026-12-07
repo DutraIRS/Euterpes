@@ -26,8 +26,8 @@ Uma instalação silenciosa não baixa nada sem pedido: `/SOUNDFONT=light`, `sta
 
 ## Baixar um pelas Opções
 
-Abra Opções e vá a Som. Em *Soundfonts gratuitos para baixar* estão os três do instalador (Light,
-Standard e Best, como na tabela acima), cada um com tamanho e licença. Abaixo deles, em *Só por
+Abra Opções e vá a Som. Em *Soundfonts gratuitos para baixar* estão os três do instalador (Leve,
+Padrão e Melhor; na tabela acima, Light, Standard e Best), cada um com tamanho e licença. Abaixo deles, em *Só por
 diversão*, há outros, divertidos, que o instalador não oferece:
 
 | Soundfont | Tamanho | Licença | O que é |

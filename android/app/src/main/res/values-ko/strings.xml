@@ -231,7 +231,7 @@
     <string name="delete_recording_sure">이 기기에서 이 녹음을 삭제할까요?</string>
     <string name="on_the_score">악보에 표시</string>
     <string name="show_shadow">내가 연주한 내용을 그림자로 표시</string>
-    <string name="pulse_note">현재 음표를 박자에 맞춰 깜박이게 하기</string>
+    <string name="pulse_note">커서의 음표를 고동치게 하기</string>
     <string name="length_bars">음 길이를 막대로 표시</string>
     <string name="note_you_hit">연주한 음표</string>
     <string name="effect_head">연주한 각 음표의 머리를 고동치게 하기</string>

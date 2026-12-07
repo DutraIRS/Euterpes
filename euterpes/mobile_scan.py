@@ -21,7 +21,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from euterpes import omr_worker
-from euterpes.core.ports import Watch
+from euterpes.core.ports import RecognitionError, Watch
+from euterpes.core.text import N_
 
 MODEL_PATTERNS = ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx")
 """The models homr reads the notes with."""
@@ -53,9 +54,9 @@ class PhoneHomr:
                 no music in it.
         """
         if not self.available():
-            raise RuntimeError("homr's models are missing")
+            raise RecognitionError(N_("homr's models are missing"))
         if page.suffix.lower() not in PICTURES:
-            raise RuntimeError("only a picture can be read on the phone")
+            raise RecognitionError(N_("only a picture can be read on the phone"))
         if not _pointed:
             _refusing_what_the_phone_lacks()
             omr_worker.point_homr_at(self._models)
@@ -69,7 +70,8 @@ class PhoneHomr:
             read = omr_worker.read([str(picture)], output, said)
         if not read or not output.is_file():
             failures = [line for line in said.getvalue().splitlines() if line.startswith("failed")]
-            raise RuntimeError(f"homr found no music ({failures[-1] if failures else 'no page'})")
+            detail = failures[-1] if failures else "no page"
+            raise RecognitionError(N_("homr found no music ({detail})"), detail=detail)
         return output
 
 

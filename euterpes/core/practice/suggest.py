@@ -30,7 +30,7 @@ from euterpes.core.practice.weakness import (
     Stats,
     Tally,
 )
-from euterpes.core.text import N_, NP_
+from euterpes.core.text import NP_
 
 MIN_NOTES = 8
 """The fewest notes of one kind that can show a pattern."""
@@ -55,28 +55,45 @@ MIN_PART_NOTES = 16
 PART_RATIO = 2.0
 """A part must go wrong at least this many times as often as the others together."""
 
+# Counted by {notes}, so that every language can make the notes agree with their number; the
+# sharps and flats of a key are counted by {count}.
 _KIND_TEXTS = {
-    LEAP: N_(
+    LEAP: NP_(
+        "Leaps of a sixth or more: {errors} of {notes} note went wrong. "
+        "Practice them slowly, one jump at a time.",
         "Leaps of a sixth or more: {errors} of {notes} notes went wrong. "
-        "Practice them slowly, one jump at a time."
+        "Practice them slowly, one jump at a time.",
     ),
-    ACCIDENTAL: N_(
+    ACCIDENTAL: NP_(
         "Notes with accidentals: {errors} of {notes} went wrong. "
-        "Play the passages that have them slowly, naming each accidental."
+        "Play the passages that have them slowly, naming each accidental.",
+        "Notes with accidentals: {errors} of {notes} went wrong. "
+        "Play the passages that have them slowly, naming each accidental.",
     ),
-    DOTTED: N_("Dotted rhythms: {errors} of {notes} notes went wrong. Count the short note aloud."),
-    SYNCOPATED: N_(
-        "Syncopated rhythms: {errors} of {notes} notes went wrong. Clap them before you play."
+    DOTTED: NP_(
+        "Dotted rhythms: {errors} of {notes} note went wrong. Count the short note aloud.",
+        "Dotted rhythms: {errors} of {notes} notes went wrong. Count the short note aloud.",
     ),
-    FAST: N_(
+    SYNCOPATED: NP_(
+        "Syncopated rhythms: {errors} of {notes} note went wrong. Clap them before you play.",
+        "Syncopated rhythms: {errors} of {notes} notes went wrong. Clap them before you play.",
+    ),
+    FAST: NP_(
+        "Fast passages (sixteenth notes or shorter): {errors} of {notes} note went wrong. "
+        "Start slowly and speed up a little at a time.",
         "Fast passages (sixteenth notes or shorter): {errors} of {notes} notes went wrong. "
-        "Start slowly and speed up a little at a time."
+        "Start slowly and speed up a little at a time.",
     ),
-    LEDGER: N_(
+    LEDGER: NP_(
         "Notes on ledger lines: {errors} of {notes} went wrong. "
-        "Learn where they lie, one at a time."
+        "Learn where they lie, one at a time.",
+        "Notes on ledger lines: {errors} of {notes} went wrong. "
+        "Learn where they lie, one at a time.",
     ),
-    CHORD: N_("Chords of three notes or more: {errors} of {notes} went wrong."),
+    CHORD: NP_(
+        "Chords of three notes or more: {errors} of {notes} went wrong.",
+        "Chords of three notes or more: {errors} of {notes} went wrong.",
+    ),
 }
 _SHARPS = NP_(
     "Music with {count} sharp in the key: {errors} of {notes} notes went wrong.",
@@ -86,27 +103,43 @@ _FLATS = NP_(
     "Music with {count} flat in the key: {errors} of {notes} notes went wrong.",
     "Music with {count} flats in the key: {errors} of {notes} notes went wrong.",
 )
-_ONE_SHARP = N_("Music with one sharp in the key: {errors} of {notes} notes went wrong.")
-_ONE_FLAT = N_("Music with one flat in the key: {errors} of {notes} notes went wrong.")
-_RUSHED = N_(
+_ONE_SHARP = NP_(
+    "Music with one sharp in the key: {errors} of {notes} note went wrong.",
+    "Music with one sharp in the key: {errors} of {notes} notes went wrong.",
+)
+_ONE_FLAT = NP_(
+    "Music with one flat in the key: {errors} of {notes} note went wrong.",
+    "Music with one flat in the key: {errors} of {notes} notes went wrong.",
+)
+_RUSHED = NP_(
+    "Playing ahead of the beat: {errors} of {notes} note came early. "
+    "Practice with the metronome, and listen for each beat.",
     "Playing ahead of the beat: {errors} of {notes} notes came early. "
-    "Practice with the metronome, and listen for each beat."
+    "Practice with the metronome, and listen for each beat.",
 )
-_DRAGGED = N_(
+_DRAGGED = NP_(
+    "Playing behind the beat: {errors} of {notes} note came late. "
+    "Practice with the metronome, a little slower, and speed up step by step.",
     "Playing behind the beat: {errors} of {notes} notes came late. "
-    "Practice with the metronome, a little slower, and speed up step by step."
+    "Practice with the metronome, a little slower, and speed up step by step.",
 )
-_ONE_PART = N_(
+_ONE_PART = NP_(
+    "{part} goes wrong more than the other parts: {errors} of {notes} note. "
+    "Practice it alone first.",
     "{part} goes wrong more than the other parts: {errors} of {notes} notes. "
-    "Practice it alone first."
+    "Practice it alone first.",
 )
-_BARS = N_(
+_BARS = NP_(
+    "{part}, bars {first} to {last}: {errors} of {notes} note went wrong over {runs} runs. "
+    "Practice it slowly.",
     "{part}, bars {first} to {last}: {errors} of {notes} notes went wrong over {runs} runs. "
-    "Practice it slowly."
+    "Practice it slowly.",
 )
-_BAR = N_(
+_BAR = NP_(
+    "{part}, bar {first}: {errors} of {notes} note went wrong over {runs} runs. "
+    "Practice it slowly.",
     "{part}, bar {first}: {errors} of {notes} notes went wrong over {runs} runs. "
-    "Practice it slowly."
+    "Practice it slowly.",
 )
 
 
@@ -122,7 +155,8 @@ class Suggestion:
         first_bar: The printed number of the first bar to loop, or None if no bars are named.
         last_bar: The printed number of the last bar to loop.
         plural: For a counted message, its English plural; ``message`` is then the singular,
-            and ``arguments["count"]`` the number it is counted by.
+            and ``arguments[counted]`` the number it is counted by.
+        counted: Which of the arguments a counted message is counted by.
     """
 
     message: str
@@ -132,6 +166,7 @@ class Suggestion:
     first_bar: int | None = None
     last_bar: int | None = None
     plural: str = ""
+    counted: str = "notes"
 
     def words(
         self,
@@ -141,7 +176,7 @@ class Suggestion:
     ) -> str:
         """The suggestion in words, naming ``part``, through the translators given (or English)."""
         if self.plural:
-            count = self.arguments["count"]
+            count = self.arguments[self.counted]
             if ngettext is None:
                 template = self.message if count == 1 else self.plural
             else:
@@ -182,20 +217,17 @@ def _kind_suggestions(stats: Stats) -> list[Suggestion]:
         )
         message = _kind_message(kind, tally) if weak else None
         if message is not None:
-            template, arguments = message
+            (singular, plural), arguments = message
             severity = tally.errors * (tally.rate - rest.rate)
-            if isinstance(template, tuple):
-                singular, plural = template
-                found.append(Suggestion(singular, arguments, severity, plural=plural))
-            else:
-                found.append(Suggestion(template, arguments, severity))
+            counted = "count" if "count" in arguments else "notes"
+            found.append(Suggestion(singular, arguments, severity, plural=plural, counted=counted))
     return found
 
 
 def _timing_suggestions(stats: Stats) -> list[Suggestion]:
     """A habit of playing early or late, of the notes that were played at all."""
     found = []
-    for kind, template in ((EARLY, _RUSHED), (LATE, _DRAGGED)):
+    for kind, (singular, plural) in ((EARLY, _RUSHED), (LATE, _DRAGGED)):
         tally = stats.kinds.get(kind, Tally())
         if (
             tally.notes >= MIN_NOTES
@@ -203,7 +235,8 @@ def _timing_suggestions(stats: Stats) -> list[Suggestion]:
             and tally.rate >= MIN_TIMING_RATE
         ):
             arguments = {"errors": tally.errors, "notes": tally.notes}
-            found.append(Suggestion(template, arguments, tally.errors * tally.rate))
+            severity = tally.errors * tally.rate
+            found.append(Suggestion(singular, arguments, severity, plural=plural))
     return found
 
 
@@ -232,11 +265,12 @@ def _part_suggestions(stats: Stats, score: Score) -> list[Suggestion]:
         ):
             arguments = {"errors": tally.errors, "notes": tally.notes}
             severity = tally.errors * (tally.rate - others.rate)
-            found.append(Suggestion(_ONE_PART, arguments, severity, staff))
+            singular, plural = _ONE_PART
+            found.append(Suggestion(singular, arguments, severity, staff, plural=plural))
     return found
 
 
-def _kind_message(kind: str, tally: Tally) -> tuple[str | tuple[str, str], dict[str, int]] | None:
+def _kind_message(kind: str, tally: Tally) -> tuple[tuple[str, str], dict[str, int]] | None:
     arguments = {"errors": tally.errors, "notes": tally.notes}
     if kind in _KIND_TEXTS:
         return _KIND_TEXTS[kind], arguments
@@ -294,7 +328,6 @@ def _range_suggestion(staff: int, group: list[int], records: list[BarRecord]) ->
         "notes": tally.notes,
         "runs": max(record.runs for record in records),
     }
-    template = _BAR if len(group) == 1 else _BARS
-    return Suggestion(
-        template, arguments, tally.errors * tally.rate * 1.5, staff, group[0], group[-1]
-    )
+    singular, plural = _BAR if len(group) == 1 else _BARS
+    severity = tally.errors * tally.rate * 1.5
+    return Suggestion(singular, arguments, severity, staff, group[0], group[-1], plural=plural)

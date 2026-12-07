@@ -51,6 +51,7 @@
   "A brace is not closed": "波括弧が閉じられていません",
   "A chord is not closed": "和音が閉じられていません",
   "A context type is missing": "コンテキストの種類がありません",
+  "A folder of that name is already there.": "その名前のフォルダーはすでにあります。",
   "A grace note goes before a note": "装飾音符は音符の前に置きます",
   "A key signature goes at the start of a bar": "調号は小節の始めに置きます",
   "A LaTeX block needs a LaTeX program (such as pdflatex), and none was found. Install one, or name it in Options.": "LaTeX ブロックには LaTeX プログラム（pdflatex など）が必要ですが、見つかりません。インストールするか、オプションで指定してください。",
@@ -108,6 +109,7 @@
   "Adding the pieces Euterpes comes with…": "Euterpes 付属の曲を追加しています…",
   "Adding {name}…": "{name} を追加しています…",
   "Agitato: agitated": "Agitato: 興奮して",
+  "All files (*)": "すべてのファイル (*)",
   "All of it right. Try a new melody, or the next level.": "すべて正解です。新しいメロディーか、次のレベルに挑戦しましょう。",
   "All parts": "すべてのパート",
   "All staves": "すべての譜",
@@ -117,6 +119,8 @@
   "An altered note takes its accidental's colour; the others take their name's.": "変化記号の付いた音符はその変化記号の色を、それ以外の音符は音名の色を使います。",
   "An optional adventure · about 10 minutes": "自由参加の冒険 · 約 10 分",
   "Ancient": "古風",
+  "Android reads LilyPond, MusicXML, MIDI and LaTeX files for now.": "Android で今読めるのは LilyPond、MusicXML、MIDI、LaTeX のファイルです。",
+  "Android reads the music of PNG and JPEG pictures.": "Android で楽譜を読み取れるのは PNG と JPEG の画像です。",
   "Annotations": "注釈",
   "Another key…": "別の調…",
   "Another metre…": "別の拍子…",
@@ -165,6 +169,7 @@
   "Begin at": "開始値",
   "Begin the adventure": "冒険を始める",
   "Begin the run again from the start (Ctrl+R)": "最初からやり直す（Ctrl+R）",
+  "Best: {name}": "最高：{name}",
   "Beyond the meadows a golden fork stands in the sand, left there by Apollo.": "草原の先の砂の中に、アポロが置いていった黄金の音叉が立っています。",
   "Black": "ブラック",
   "Both notes must be in one voice": "両方の音符が同じ声部にある必要があります",
@@ -207,7 +212,9 @@
   "Choose your library": "ライブラリを選択",
   "Choose your part and press Start practicing.": "パートを選び、「練習を始める」を押してください。",
   "Chord": "コード",
-  "Chords of three notes or more: {errors} of {notes} went wrong.": "3 音以上の和音: {notes} 音中 {errors} 音が間違っていました。",
+  "Chords of three notes or more: {errors} of {notes} went wrong.": [
+    "3 音以上の和音: {notes} 音中 {errors} 音が間違っていました。"
+  ],
   "Circle": "円",
   "Classical": "古典派",
   "Clear": "クリア",
@@ -314,7 +321,9 @@
   "Donate on Ko-fi": "Ko-fi で寄付",
   "Dot (.)": "付点（.）",
   "Dot above the staff": "譜の上の点",
-  "Dotted rhythms: {errors} of {notes} notes went wrong. Count the short note aloud.": "付点リズム: {notes} 音中 {errors} 音が間違っていました。短い音を声に出して数えてください。",
+  "Dotted rhythms: {errors} of {notes} note went wrong. Count the short note aloud.": [
+    "付点リズム: {notes} 音中 {errors} 音が間違っていました。短い音を声に出して数えてください。"
+  ],
   "Double bar line at the end of the bar": "小節末の複縦線",
   "Double flat": "ダブルフラット",
   "Double sharp": "ダブルシャープ",
@@ -396,7 +405,9 @@
   "Extract this part…": "このパートを取り出す…",
   "E♭ major or C minor: three flats": "変ホ長調またはハ短調: フラット 3 つ",
   "F major or D minor: one flat": "ヘ長調またはニ短調: フラット 1 つ",
-  "Fast passages (sixteenth notes or shorter): {errors} of {notes} notes went wrong. Start slowly and speed up a little at a time.": "速い経過句（16 分音符以下）: {notes} 音中 {errors} 音が間違っていました。ゆっくり始めて、少しずつ速くしましょう。",
+  "Fast passages (sixteenth notes or shorter): {errors} of {notes} note went wrong. Start slowly and speed up a little at a time.": [
+    "速い経過句（16 分音符以下）: {notes} 音中 {errors} 音が間違っていました。ゆっくり始めて、少しずつ速くしましょう。"
+  ],
   "Faster": "速く",
   "Faster by": "速くする幅",
   "Faster by, each pass": "周回ごとに速くする幅",
@@ -466,6 +477,10 @@
   "Hide the text of the score (Ctrl+T), or drag to resize it": "スコアのテキストを隠す（Ctrl+T）、またはドラッグでサイズ変更",
   "High contrast": "高コントラスト",
   "Hold the note on the wheel at the tuning of {note}": "ホイール上の音を、{note} の調律で鳴らし続けます",
+  "homr did not finish: it took too long": "homr が終わりませんでした: 時間がかかりすぎました",
+  "homr did not start: {error}": "homr を起動できませんでした: {error}",
+  "homr found no music ({detail})": "homr は楽譜を見つけられませんでした（{detail}）",
+  "homr's models are missing": "homr のモデルがありません",
   "Horizontal": "横向き",
   "How a note went": "音符の出来",
   "How big the dot or the emoji is; 100 % is the usual size.": "ドットや絵文字の大きさです。100 % が標準のサイズです。",
@@ -499,7 +514,7 @@
   "Interval": "音程",
   "Intervals": "音程",
   "its folder holds no LilyPond file": "そのフォルダには LilyPond ファイルがありません",
-  "Just for fun: playful sounds, not made for every piece": "お遊び用：どの曲にも向くわけではない、楽しい音色",
+  "Just for fun": "お遊び用",
   "Keep a copy in this program's own folder": "このプログラム自身のフォルダにコピーを取っておく",
   "Keep a copy of the score inside exported files": "エクスポートしたファイルの中にスコアのコピーを保持する",
   "Keep practicing and suggestions will appear here.": "練習を続けると、提案がここに表示されます。",
@@ -522,7 +537,9 @@
   "LaTeX program (optional)": "LaTeX プログラム（任意）",
   "LaTeX text block": "LaTeX テキストブロック",
   "Lay the page out sideways": "ページを横向きにする",
-  "Leaps of a sixth or more: {errors} of {notes} notes went wrong. Practice them slowly, one jump at a time.": "6 度以上の跳躍: {notes} 音中 {errors} 音が間違っていました。ひとつずつ跳躍を、ゆっくり練習しましょう。",
+  "Leaps of a sixth or more: {errors} of {notes} note went wrong. Practice them slowly, one jump at a time.": [
+    "6 度以上の跳躍: {notes} 音中 {errors} 音が間違っていました。ひとつずつ跳躍を、ゆっくり練習しましょう。"
+  ],
   "Left hand": "左手",
   "Legato": "レガート",
   "Legato needs two notes": "レガートには 2 つの音符が必要です",
@@ -540,6 +557,7 @@
   "Lift the sostenuto pedal": "ソステヌートペダルを上げる",
   "Lift the sustain pedal": "サステインペダルを上げる",
   "Light": "ライト",
+  "Light: {name}": "軽量：{name}",
   "LilyPond": "LilyPond",
   "LilyPond could not engrave this score": "LilyPond はこのスコアを組版できませんでした",
   "LilyPond could not engrave this score.": "LilyPond はこのスコアを組版できませんでした。",
@@ -598,6 +616,7 @@
   "Microphone muted": "マイクをミュート中",
   "Microphone muted: click to allow listening": "マイクはミュート中: クリックで聴取を許可",
   "Microphone off: click to keep it muted": "マイクはオフ: クリックでミュートしたままにします",
+  "MIDI files timed in SMPTE frames are not supported": "SMPTE フレームで時間を刻む MIDI ファイルには対応していません",
   "MIDI: {name}": "MIDI: {name}",
   "Midnight": "ミッドナイト",
   "Minimise": "最小化",
@@ -631,8 +650,13 @@
   "MP4 video (*.mp4)": "MP4 動画 (*.mp4)",
   "ms": "ms",
   "Music": "音楽",
-  "Music with one flat in the key: {errors} of {notes} notes went wrong.": "調にフラット 1 つの曲: {notes} 音中 {errors} 音が間違っていました。",
-  "Music with one sharp in the key: {errors} of {notes} notes went wrong.": "調にシャープ 1 つの曲: {notes} 音中 {errors} 音が間違っていました。",
+  "Music ({patterns})": "音楽 ({patterns})",
+  "Music with one flat in the key: {errors} of {notes} note went wrong.": [
+    "調にフラット 1 つの曲: {notes} 音中 {errors} 音が間違っていました。"
+  ],
+  "Music with one sharp in the key: {errors} of {notes} note went wrong.": [
+    "調にシャープ 1 つの曲: {notes} 音中 {errors} 音が間違っていました。"
+  ],
   "Music with {count} flat in the key: {errors} of {notes} notes went wrong.": [
     "調にフラット {count} 個の曲: {notes} 音中 {errors} 音が間違っていました。"
   ],
@@ -664,23 +688,32 @@
   "New melody": "新しいメロディー",
   "New rhythm": "新しいリズム",
   "Next problem": "次の問題",
+  "no ABC tune was found": "ABC の曲が見つかりませんでした",
   "No bar can go before the pickup; write it in the text": "アウフタクトの小節の前には小節を置けません。テキストに書いてください",
   "No library yet. Choose a folder to keep your pieces in.": "ライブラリはまだありません。曲を保管するフォルダを選択してください。",
+  "no notes were heard": "音が聞こえませんでした",
+  "no recognition engine is installed": "認識エンジンがインストールされていません",
   "No recordings yet: tick Record this run on the Practice page, then practice.": "記録はまだありません: 練習ページで「この練習を記録」にチェックを入れてから練習してください。",
   "No soundfont: the built-in synthesizer plays. You can add a soundfont of your own.": "サウンドフォントなし: 内蔵シンセサイザーが鳴ります。自分のサウンドフォントを追加できます。",
   "Nocturne": "ノクターン",
   "None": "なし",
+  "not a compressed MusicXML file: {error}": "圧縮 MusicXML ファイルではありません: {error}",
   "Not a duration multiplier": "長さの倍数ではありません",
   "Not chosen yet": "未選択",
   "Not now": "後で",
   "Not that note": "違う音符です",
+  "not well-formed XML: {error}": "整形式の XML ではありません: {error}",
   "Note": "音符",
   "Note names": "音名",
   "Note wheel": "音のホイール",
   "Notes": "音符",
-  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": "加線上の音符: {notes} 中 {errors} 個が間違っていました。位置をひとつずつ覚えましょう。",
+  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": [
+    "加線上の音符: {notes} 中 {errors} 個が間違っていました。位置をひとつずつ覚えましょう。"
+  ],
   "Notes that did not go right (click one to go there)": "うまく弾けなかった音符（クリックでその位置へ移動）",
-  "Notes with accidentals: {errors} of {notes} went wrong. Play the passages that have them slowly, naming each accidental.": "変化記号の付いた音符: {notes} 中 {errors} 個が間違っていました。変化記号を口に出しながら、その箇所をゆっくり弾きましょう。",
+  "Notes with accidentals: {errors} of {notes} went wrong. Play the passages that have them slowly, naming each accidental.": [
+    "変化記号の付いた音符: {notes} 中 {errors} 個が間違っていました。変化記号を口に出しながら、その箇所をゆっくり弾きましょう。"
+  ],
   "Nothing armed: a click selects; click a tool to arm it": "待機中のツールはありません: クリックで選択します。ツールをクリックすると待機します",
   "Nothing armed: a tap selects": "待機中のツールはありません: タップで選択します",
   "Nothing was played. Press Start to try again.": "何も演奏されませんでした。「開始」を押してやり直してください。",
@@ -705,6 +738,7 @@
   "Only a note can be tied": "タイを付けられるのは音符だけです",
   "Only a note can have a tremolo": "トレモロを付けられるのは音符だけです",
   "Only a note can have an accidental": "変化記号を付けられるのは音符だけです",
+  "only a picture can be read on the phone": "スマートフォンで読み取れるのは画像だけです",
   "Only a plain note or rest, outside a tuplet, makes a triplet": "三連符にできるのは、連符の外側の普通の音符か休符だけです",
   "Only a written note can be moved": "移動できるのはテキストに書かれた音符だけです",
   "Only a written note can be sung": "歌詞を付けられるのはテキストに書かれた音符だけです",
@@ -793,8 +827,13 @@
   "Play with the mouse, or with the keys from A to K. Z and X change the octave.": "マウスで演奏するか、A〜K のキーで演奏します。Z と X でオクターブを変えられます。",
   "Play your part while the program plays the rest": "プログラムが残りを再生している間に、自分のパートを弾きます",
   "Played by": "演奏する楽器",
-  "Playing ahead of the beat: {errors} of {notes} notes came early. Practice with the metronome, and listen for each beat.": "拍より先に弾いています: {notes} 音中 {errors} 音が早すぎました。メトロノームで、毎拍を聴きながら練習しましょう。",
-  "Playing behind the beat: {errors} of {notes} notes came late. Practice with the metronome, a little slower, and speed up step by step.": "拍より遅れています: {notes} 音中 {errors} 音が遅すぎました。メトロノームで少しゆっくり、段階的に速くして練習しましょう。",
+  "Playful sounds, not made for every piece": "どの曲にも向くわけではない、楽しい音色",
+  "Playing ahead of the beat: {errors} of {notes} note came early. Practice with the metronome, and listen for each beat.": [
+    "拍より先に弾いています: {notes} 音中 {errors} 音が早すぎました。メトロノームで、毎拍を聴きながら練習しましょう。"
+  ],
+  "Playing behind the beat: {errors} of {notes} note came late. Practice with the metronome, a little slower, and speed up step by step.": [
+    "拍より遅れています: {notes} 音中 {errors} 音が遅すぎました。メトロノームで少しゆっくり、段階的に速くして練習しましょう。"
+  ],
   "Playing sound: click to mute": "音を出しています: クリックでミュート",
   "Polonaise in F major": "ポロネーズ ヘ長調",
   "Portato": "ポルタート",
@@ -840,7 +879,9 @@
   "Recorded and rounded to {grid}: edit the text to tidy the rhythm, or record again from File > Record from keyboard or microphone.": "録音し、{grid} 単位で丸めました: テキストを編集してリズムを整えるか、ファイル > キーボードやマイクから録音 でもう一度録音してください。",
   "Recorded runs": "記録済みの練習",
   "Recording": "録音",
-  "Recording stopped at {minutes} minutes.": "録音は {minutes} 分で停止しました。",
+  "Recording stopped at {minutes} minute.": [
+    "録音は {minutes} 分で停止しました。"
+  ],
   "Recording: bar {bar}, beat {beat}.": "録音中: 小節 {bar}、拍 {beat}。",
   "Recordings…": "記録…",
   "Recording… play when the count-in ends, then press Stop and make the score.": "録音中… カウントインが終わったら演奏し、「停止してスコアを作る」を押してください。",
@@ -985,6 +1026,7 @@
   "staff": "譜",
   "Staff {number}": "譜 {number}",
   "Staff {number} ({clef})": "譜 {number}（{clef}）",
+  "Standard: {name}": "標準：{name}",
   "Start": "開始",
   "Start a new score (Ctrl+N)": "新しいスコアを始めます（Ctrl+N）",
   "Start on the piece that was open last time": "前回開いていた曲から始めます",
@@ -1014,7 +1056,9 @@
   "Swinging ball": "揺れる玉",
   "Symbols and emoji": "記号と絵文字",
   "Symphony No. 5, I. Allegro con brio": "交響曲 第5番 第1楽章 Allegro con brio",
-  "Syncopated rhythms: {errors} of {notes} notes went wrong. Clap them before you play.": "シンコペーションのリズム: {notes} 音中 {errors} 音が間違っていました。弾く前に手拍子で取ってみましょう。",
+  "Syncopated rhythms: {errors} of {notes} note went wrong. Clap them before you play.": [
+    "シンコペーションのリズム: {notes} 音中 {errors} 音が間違っていました。弾く前に手拍子で取ってみましょう。"
+  ],
   "Take back the last change to the answer": "解答への最後の変更を取り消す",
   "Take the whole octave sign: click its first and last note": "オクターブ記号全体を指定: 最初と最後の音符をクリックしてください",
   "Take the whole octave sign: tap its first and last note": "オクターブ記号全体を指定: 最初と最後の音符をタップしてください",
@@ -1065,6 +1109,8 @@
   "The Chorus of Shades": "魂たちの合唱",
   "the clefs": "音部記号",
   "The colours on the staff show each note. Start to try again.": "五線上の色が各音の結果を示します。「開始」でもう一度挑戦できます。",
+  "the compressed file holds no score": "圧縮ファイルにスコアが入っていません",
+  "the compressed score is too large": "圧縮されたスコアが大きすぎます",
   "The Cracked Lyre": "ひび割れた竪琴",
   "The cursor": "カーソル",
   "The damp of the cave has loosened the pegs, and one note has slipped.": "洞窟の湿気で弦のペグがゆるみ、ひとつの音がずれてしまいました。",
@@ -1074,6 +1120,9 @@
   "The end": "終わり",
   "The Epitaph of Seikilos": "セイキロスの墓碑銘",
   "The Eye of the Ferryman": "渡し守の目",
+  "the file holds no music": "ファイルに楽譜が入っていません",
+  "the file is too large": "ファイルが大きすぎます",
+  "the file keeps time with {divisions} divisions": "ファイルの時間分解能が {divisions} です",
   "the fingerings": "運指",
   "The fork hums, and your string hums with it, true as sunlight.": "音叉が低く鳴ると、あなたの弦もそれに合わせて鳴ります。光のように正確に。",
   "The fork in the bar under the page opens the Tuner. Long tone sounds the note shown.": "ページの下のバーにある音叉でチューナーが開きます。ロングトーンは表示された音を鳴らします。",
@@ -1090,6 +1139,7 @@
   "The LaTeX block contains no visible text.": "LaTeX ブロックに表示できる文字がありません。",
   "The library could not be changed: {error}": "ライブラリは変更できません: {error}",
   "The library is ready": "ライブラリの準備ができました",
+  "the listening to {name} was stopped": "{name} の聴き取りを停止しました",
   "the lyrics": "歌詞",
   "The melody": "正解のメロディー",
   "The Metronome button beside the tempo, in the bottom bar, starts and stops it; its arrow opens the Metronome page.": "下のバーのテンポの横にあるメトロノームのボタンで開始/停止します。矢印でメトロノームのページを開きます。",
@@ -1099,6 +1149,7 @@
   "The microphone is muted. Unmute it in the bottom bar to practice with it.": "マイクはミュートされています。下のバーでミュートを解除すると練習に使えます。",
   "The microphone is muted: click its icon below to listen.": "マイクはミュートされています: 下のアイコンをクリックすると聴き取りを始めます。",
   "The microphone opens only while the tuner or practice listens; nothing is kept.": "マイクは、チューナーや練習が聴いている間だけ開きます。何も保存されません。",
+  "The models that read music are missing.": "楽譜を読み取るモデルがありません。",
   "The music has been read: add it to the library": "楽譜を読み取りました: ライブラリに追加します",
   "The music has been read: open it as a new score": "楽譜を読み取りました: 新しいスコアとして開きます",
   "The music is the text on the left. Pause a moment after typing; the score follows.": "楽譜は左のテキストです。入力したら少し待つと、スコアが追従します。",
@@ -1119,6 +1170,7 @@
   "The page be&fore": "前のページ(&F)",
   "The page before (Ctrl+Left)": "前のページ（Ctrl+Left）",
   "The paper the score's pages and a PDF export are laid out on.": "楽譜のページと PDF エクスポートの土台となる用紙です。",
+  "the PDF could not be drawn: {error}": "PDF を描画できませんでした: {error}",
   "the pedal marks": "ペダルマーク",
   "The phone cannot draw \\{command} in a LaTeX block.": "スマートフォンでは LaTeX ブロック内の \\{command} を描けません。",
   "The phone cannot draw the {name} environment in a LaTeX block.": "スマートフォンでは LaTeX ブロック内の {name} 環境を描けません。",
@@ -1126,6 +1178,7 @@
   "the pictures in the titles": "タイトルの画像",
   "The program": "プログラム",
   "The program that sets LaTeX text blocks, when the program does not find it by itself: pdflatex, xelatex or tectonic.": "自動で見つからない場合に、LaTeX テキストブロックを組版するプログラム：pdflatex、xelatex、tectonic。",
+  "the reading was stopped": "読み取りを停止しました",
   "The recording could not be saved: {error}": "記録を保存できませんでした: {error}",
   "The repeat would cross a brace of the text; make it in the text": "繰り返しがテキストの波括弧にまたがります。テキストで行ってください",
   "the repeats, which are written out in full": "繰り返し（すべて書き出されます）",
@@ -1164,6 +1217,9 @@
   "The themes are on the Appearance page; the colours of the notes, to read them, are on the Score view page.": "テーマは「外観」ページに、音符を読みやすくする色分けは「スコアビュー」ページにあります。",
   "The tombstone from Tralles, now in the National Museum of Denmark": "トラッレスの墓石（現デンマーク国立博物館蔵）",
   "the tremolo strokes": "トレモロの斜線",
+  "the tune has no K: line": "曲に K: 行がありません",
+  "the tune holds no notes": "曲に音符がありません",
+  "the tune {title} holds no notes": "曲 {title} に音符がありません",
   "The Tuner is in the rail on the left (Ctrl+3). Long tone sounds the note you pick.": "チューナーは左のレールにあります（Ctrl+3）。「ロングトーン」で選んだ音が鳴ります。",
   "The Tuner is on the Tools page, in the rail on the left. Long tone sounds the note shown.": "チューナーは左のレールのツールページにあります。ロングトーンは表示された音を鳴らします。",
   "The Tuning of the Lyre": "竪琴の調律",
@@ -1202,6 +1258,9 @@
   "This file holds {count} piece of music. Which one?": [
     "このファイルには {count} 曲の音楽が入っています。どれですか？"
   ],
+  "this is not a MIDI file": "MIDI ファイルではありません",
+  "this is not a MusicXML score": "MusicXML のスコアではありません",
+  "this is not an MEI file": "MEI ファイルではありません",
   "This mark is written somewhere the staff cannot change": "この記号は譜を変更できない場所に書かれています",
   "This needs more than a double sharp or flat; not transposed": "ダブルシャープやダブルフラットでは足りません。移調しませんでした",
   "This note cannot be spelled inside its transposition": "この音符は移調後の調の中で書き表わせません",
@@ -1224,6 +1283,7 @@
   "Time": "拍子",
   "Time bends like water around you, and you cross where it runs smooth.": "時間は水のようにあなたの周りでたわみ、流れのなめらかな場所を渡れます。",
   "Time signature": "拍子記号",
+  "timewise MusicXML is not supported; save it as partwise": "小節単位の MusicXML（timewise）には対応していません。パート単位（partwise）で保存してください",
   "Timing": "タイミング",
   "Title": "タイトル",
   "Titles": "タイトル",
@@ -1348,6 +1408,9 @@
   "{count} early": [
     "早い {count}"
   ],
+  "{count} instrument": [
+    "{count} 楽器"
+  ],
   "{count} late": [
     "遅い {count}"
   ],
@@ -1363,6 +1426,9 @@
   "{count} page.": [
     "{count} ページ。"
   ],
+  "{count} preset": [
+    "{count} プリセット"
+  ],
   "{count} right": [
     "正確 {count}"
   ],
@@ -1373,32 +1439,51 @@
     "間違い {count}"
   ],
   "{date}: {minutes} min, {share} in tune, {drift}": "{date}: {minutes} 分、音が合っていた割合 {share}、{drift}",
+  "{engine} could not read {name}: {reason}": "{engine} は {name} を読み取れませんでした: {reason}",
   "{format} cannot hold everything in this score. It loses:": "{format} にはこのスコアのすべてを保持できません。失われるもの:",
-  "{found} of {expected} notes · on time {on_time} %": "{expected} 音中 {found} 音 · 時間どおり {on_time} %",
+  "{found} of {expected} note · on time {on_time} %": [
+    "{expected} 音中 {found} 音 · 時間どおり {on_time} %"
+  ],
   "{key} · {time}": "{key} · {time}",
   "{megabytes:.0f} MB": "{megabytes:.0f} MB",
   "{name} (bank {bank}, program {program})": "{name}（バンク {bank}、プログラム {program}）",
   "{name} ({megabytes:.0f} MB)": "{name}（{megabytes:.0f} MB）",
+  "{name} could not be drawn as a picture": "{name} を画像として描画できませんでした",
   "{name} could not be moved to the bin": "{name} をごみ箱へ移動できませんでした",
   "{name} could not be opened: {error}": "{name} を開けませんでした: {error}",
   "{name} could not be read": "{name} を読み取れませんでした",
   "{name} hit an error it does not know how to handle.": "{name} が対処方法の分からないエラーに遭遇しました。",
+  "{name} holds no LilyPond music": "{name} に LilyPond の楽譜が入っていません",
+  "{name} holds no music that can be read": "{name} に読み取れる楽譜が入っていません",
+  "{name} is a drawing: open it in the window to read it": "{name} は図です。ウィンドウで開いて読み取ってください",
   "{name} is free. Donate on Ko-fi to support it": "{name} は無料です。Ko-fi での寄付で支援できます",
   "{name} is given no value": "{name} に値が与えられていません",
   "{name} is not a file of music Euterpes can open or import.": "{name} は Euterpes で開いたり読み込んだりできる音楽ファイルではありません。",
+  "{name} is not a file that can be imported": "{name} は読み込めるファイルではありません",
+  "{name} is not a picture that can be read": "{name} は読み取れる画像ではありません",
+  "{name} is not UTF-8 text": "{name} は UTF-8 のテキストではありません",
   "{name} is ready, and plays from now on.": "{name} の準備ができました。今後はこれが使われます。",
   "{name} is still being read. Stop it and quit?": "{name} はまだ読み込み中です。停止して終了しますか？",
+  "{name} is too large to import": "{name} は大きすぎて読み込めません",
   "{name} keeps a small library of pieces to try: the LilyPond source, MIDI, audio and engraved PDF of each, kept together, one folder per piece.": "{name} には試すための小さなライブラリが付いています: 各曲の LilyPond ソース・MIDI・オーディオ・組版済み PDF を 1 曲 1 フォルダでまとめて収めています。",
   "{name} keeps your scores and settings on this computer.": "{name} はこのコンピュータにあなたのスコアと設定を保持します。",
   "{name} was deleted.": "{name} を削除しました。",
   "{name} {version} is available": "{name} {version} が利用できます",
   "{name} {version} is ready to download.": "{name} {version} のダウンロード準備ができました。",
+  "{name}: {reason}": "{name}: {reason}",
   "{note} =": "{note} =",
-  "{part} goes wrong more than the other parts: {errors} of {notes} notes. Practice it alone first.": "{part} は他のパートより間違いが多いパートです: {notes} 音中 {errors} 音。まずそのパートだけで練習しましょう。",
-  "{part}, bar {first}: {errors} of {notes} notes went wrong over {runs} runs. Practice it slowly.": "{part}、小節 {first}: {runs} 回の練習で {notes} 音中 {errors} 音が間違っていました。ゆっくり練習しましょう。",
-  "{part}, bars {first} to {last}: {errors} of {notes} notes went wrong over {runs} runs. Practice it slowly.": "{part}、小節 {first}〜{last}: {runs} 回の練習で {notes} 音中 {errors} 音が間違っていました。ゆっくり練習しましょう。",
+  "{part} goes wrong more than the other parts: {errors} of {notes} note. Practice it alone first.": [
+    "{part} は他のパートより間違いが多いパートです: {notes} 音中 {errors} 音。まずそのパートだけで練習しましょう。"
+  ],
+  "{part}, bar {first}: {errors} of {notes} note went wrong over {runs} runs. Practice it slowly.": [
+    "{part}、小節 {first}: {runs} 回の練習で {notes} 音中 {errors} 音が間違っていました。ゆっくり練習しましょう。"
+  ],
+  "{part}, bars {first} to {last}: {errors} of {notes} note went wrong over {runs} runs. Practice it slowly.": [
+    "{part}、小節 {first}〜{last}: {runs} 回の練習で {notes} 音中 {errors} 音が間違っていました。ゆっくり練習しましょう。"
+  ],
   "{pitch} in bar {bar}": "小節 {bar} の {pitch}",
-  "{presets} presets, {instruments} instruments.": "{presets} プリセット、{instruments} 楽器。",
+  "{presets}, {instruments}.": "{presets}、{instruments}。",
+  "{suffix} recordings cannot be read on this computer": "{suffix} の録音はこのコンピュータでは読み取れません",
   "{tempo} a minute": "1 分に {tempo}",
   "{time}  {note}  {verdict}, bar {bar}": "{time}  {note}  {verdict}、小節 {bar}",
   "{value} is not a note value": "{value} は音符の長さではありません",

@@ -98,9 +98,10 @@ atualizações ao iniciar* em Opções.
 
 ## Desinstalar
 
-Use *Configurações ▸ Aplicativos* ou o desinstalador na pasta de instalação. Ele pergunta se deve
-excluir **sua biblioteca e todos os dados do Euterpes** (configurações, registros, caches e cópias
-de soundfont). O padrão é manter tudo, para reinstalar sem perder nada. Veja
+Use *Configurações ▸ Aplicativos* ou o desinstalador na pasta de instalação. Ele mostra uma caixa
+desmarcada, **Delete the library, the settings, the logs and the caches** (o desinstalador só existe
+em inglês): clique em *OK* sem marcá-la e somente o programa é removido, para reinstalar sem perder
+nada. Veja
 [Privacidade](privacy.md#onde-seus-dados-ficam) para saber o que fica onde.
 
 ## Executar a partir do código-fonte

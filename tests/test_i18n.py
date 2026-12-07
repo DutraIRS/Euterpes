@@ -6,6 +6,7 @@ import re
 import pytest
 
 from euterpes import i18n
+from euterpes.core.text import MarkedError
 from tools import i18n as tool
 
 
@@ -159,11 +160,25 @@ def test_the_message_list_is_up_to_date():
 def test_a_translated_file_filter_keeps_its_patterns_in_ascii_brackets():
     """Qt reads a dialog's file filter only from ``(*.ext …)``: full-width brackets lose it."""
     pattern = re.compile(r"\((\*\.[^()]*)\)")
+    checked = 0
     for code, catalogue in tool.catalogues().items():
         for english, translated in catalogue.items():
             wanted = pattern.findall(english)
             if wanted and isinstance(translated, str) and translated:
                 assert pattern.findall(translated) == wanted, (code, english, translated)
+                checked += 1
+    assert checked, "no file filter was found in the catalogues: is the pattern still right?"
+
+
+def test_a_marked_error_is_translated_with_the_reason_it_carries(portuguese):
+    catalogue = json.loads((portuguese / "pt_BR.json").read_text(encoding="utf-8"))
+    catalogue |= {"{name}: {reason}": "{name} — {reason}", "no notes": "nenhuma nota"}
+    (portuguese / "pt_BR.json").write_text(json.dumps(catalogue), encoding="utf-8")
+    error = MarkedError("{name}: {reason}", name="a.wav", reason=MarkedError("no notes"))
+    assert str(error) == "a.wav: no notes"
+    i18n.load("pt_BR")
+    assert i18n.explained(error) == "a.wav — nenhuma nota"
+    assert i18n.explained(OSError("disk full")) == "disk full"
 
 
 def test_every_catalogue_is_complete_and_sound():

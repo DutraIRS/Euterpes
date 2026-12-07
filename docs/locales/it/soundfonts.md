@@ -27,7 +27,7 @@ Un'installazione silenziosa non scarica nulla se non le viene chiesto: `/SOUNDFO
 ## Scaricarne uno dalle Opzioni
 
 Apri le Opzioni e trova Suono. In *Soundfont gratuiti da scaricare* ci sono i tre del programma di installazione
-(Light, Standard e Best, come nella tabella qui sopra), ciascuno con dimensione e licenza. Sotto,
+(Leggero, Standard e Migliore; nella tabella qui sopra Light, Standard e Best), ciascuno con dimensione e licenza. Sotto,
 in *Solo per divertimento*, ci sono soundfont giocosi che il programma di installazione non propone:
 
 | Soundfont | Dimensione | Licenza | Che cos'è |

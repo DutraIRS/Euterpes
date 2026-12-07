@@ -62,7 +62,7 @@ Bei **Warte auf mich** wartet die Musik bei jedem Durchgang an den Noten der Sch
 Unter **In der Partitur** gibt es drei Schalter, jeder für sich und gespeichert:
 
 - **Mein Spiel als Schatten anzeigen** umkreist jede Note, die du spielst, in Blau, in der Tonhöhe und in dem Moment, in dem du sie gespielt hast, mit einem dünnen blauen Balken darunter, so lang, wie du die Taste gehalten hast. Eine richtig gespielte Note wird um den notierten Kopf herum umkreist, sodass du ihn ebenfalls siehst; zu frühe, zu späte und falsche Noten stehen abseits. Tasten, die während des Vorzählens gedrückt werden, hinterlassen keinen Schatten.
-- **Aktuelle Note pulsieren lassen** lässt die Note am Cursor einmal anschwellen und schrumpfen. Bei Warte auf mich atmet der Akkord, auf den die Musik wartet, bis du ihn spielst.
+- **Note am Cursor pulsieren lassen** lässt sie einmal anschwellen und schrumpfen. Bei Warte auf mich atmet der Akkord, auf den die Musik wartet, bis du ihn spielst.
 - **Notenlängen als Balken anzeigen** zeichnet hinter jede Note einen Balken, so lang, wie die Note dauert, wie bei einer Pianorolle, gefärbt danach, wie du sie gespielt hast.
 
 ## Wie ein Rhythmusspiel

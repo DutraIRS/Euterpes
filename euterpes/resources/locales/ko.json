@@ -51,6 +51,7 @@
   "A brace is not closed": "중괄호가 닫히지 않았습니다",
   "A chord is not closed": "화음이 닫히지 않았습니다",
   "A context type is missing": "콘텍스트 유형이 없습니다",
+  "A folder of that name is already there.": "같은 이름의 폴더가 이미 있습니다.",
   "A grace note goes before a note": "꾸밈음은 음표 앞에 옵니다",
   "A key signature goes at the start of a bar": "조표는 마디의 시작 부분에 놓입니다",
   "A LaTeX block needs a LaTeX program (such as pdflatex), and none was found. Install one, or name it in Options.": "LaTeX 블록에는 LaTeX 프로그램(pdflatex 등)이 필요한데 찾지 못했습니다. 설치하거나 옵션에서 지정하세요.",
@@ -108,6 +109,7 @@
   "Adding the pieces Euterpes comes with…": "Euterpes 기본 곡을 추가하는 중…",
   "Adding {name}…": "{name} 추가 중…",
   "Agitato: agitated": "Agitato: 격렬하게",
+  "All files (*)": "모든 파일 (*)",
   "All of it right. Try a new melody, or the next level.": "모두 맞았습니다. 새 선율이나 다음 레벨에 도전해 보세요.",
   "All parts": "모든 파트",
   "All staves": "모든 보표",
@@ -117,6 +119,8 @@
   "An altered note takes its accidental's colour; the others take their name's.": "임시표가 붙은 음표는 그 임시표의 색상을, 나머지는 음이름의 색상을 사용합니다.",
   "An optional adventure · about 10 minutes": "선택형 모험 · 약 10분",
   "Ancient": "고대의",
+  "Android reads LilyPond, MusicXML, MIDI and LaTeX files for now.": "Android에서는 현재 LilyPond, MusicXML, MIDI, LaTeX 파일을 읽을 수 있습니다.",
+  "Android reads the music of PNG and JPEG pictures.": "Android는 PNG와 JPEG 그림의 음악을 읽습니다.",
   "Annotations": "주석",
   "Another key…": "다른 조성…",
   "Another metre…": "다른 박자…",
@@ -165,6 +169,7 @@
   "Begin at": "시작 속도",
   "Begin the adventure": "모험 시작",
   "Begin the run again from the start (Ctrl+R)": "처음부터 연습 다시 시작(Ctrl+R)",
+  "Best: {name}": "최고: {name}",
   "Beyond the meadows a golden fork stands in the sand, left there by Apollo.": "초원 너머 모래밭에는 아폴론이 두고 간 황금 소리굽쇠가 서 있습니다.",
   "Black": "검정",
   "Both notes must be in one voice": "두 음표는 같은 성부에 있어야 합니다",
@@ -207,7 +212,9 @@
   "Choose your library": "라이브러리 선택",
   "Choose your part and press Start practicing.": "파트를 선택한 뒤 '연습 시작'을 누르세요.",
   "Chord": "코드",
-  "Chords of three notes or more: {errors} of {notes} went wrong.": "세 음 이상의 화음: {notes}개 중 {errors}개가 틀렸습니다.",
+  "Chords of three notes or more: {errors} of {notes} went wrong.": [
+    "세 음 이상의 화음: {notes}개 중 {errors}개가 틀렸습니다."
+  ],
   "Circle": "원",
   "Classical": "고전",
   "Clear": "지우기",
@@ -314,7 +321,9 @@
   "Donate on Ko-fi": "Ko-fi에서 후원",
   "Dot (.)": "점(.)",
   "Dot above the staff": "보표 위의 점",
-  "Dotted rhythms: {errors} of {notes} notes went wrong. Count the short note aloud.": "점리듬: {notes}개 음표 중 {errors}개를 틀렸습니다. 짧은 음표를 소리 내어 세어 보세요.",
+  "Dotted rhythms: {errors} of {notes} note went wrong. Count the short note aloud.": [
+    "점리듬: {notes}개 음표 중 {errors}개를 틀렸습니다. 짧은 음표를 소리 내어 세어 보세요."
+  ],
   "Double bar line at the end of the bar": "마디 끝의 겹세로줄",
   "Double flat": "겹내림표",
   "Double sharp": "겹올림표",
@@ -396,7 +405,9 @@
   "Extract this part…": "이 파트 추출…",
   "E♭ major or C minor: three flats": "내림마장조 또는 다단조: 내림표 3개",
   "F major or D minor: one flat": "바장조 또는 라단조: 내림표 1개",
-  "Fast passages (sixteenth notes or shorter): {errors} of {notes} notes went wrong. Start slowly and speed up a little at a time.": "빠른 구간(16분음표 이하): 음표 {notes}개 중 {errors}개가 잘못되었습니다. 천천히 시작해 조금씩 속도를 올리세요.",
+  "Fast passages (sixteenth notes or shorter): {errors} of {notes} note went wrong. Start slowly and speed up a little at a time.": [
+    "빠른 구간(16분음표 이하): 음표 {notes}개 중 {errors}개가 잘못되었습니다. 천천히 시작해 조금씩 속도를 올리세요."
+  ],
   "Faster": "더 빠르게",
   "Faster by": "빠르기 증가량",
   "Faster by, each pass": "회차마다 빨라지는 정도",
@@ -466,6 +477,10 @@
   "Hide the text of the score (Ctrl+T), or drag to resize it": "악보 텍스트를 숨기거나(Ctrl+T) 드래그하여 크기 조절",
   "High contrast": "고대비",
   "Hold the note on the wheel at the tuning of {note}": "휠의 음을 {note} 음높이에 맞춰 길게 울립니다",
+  "homr did not finish: it took too long": "homr가 끝나지 않았습니다: 너무 오래 걸렸습니다",
+  "homr did not start: {error}": "homr를 시작하지 못했습니다: {error}",
+  "homr found no music ({detail})": "homr가 음악을 찾지 못했습니다({detail})",
+  "homr's models are missing": "homr 모델이 없습니다",
   "Horizontal": "가로",
   "How a note went": "음표 연주 결과",
   "How big the dot or the emoji is; 100 % is the usual size.": "점이나 이모지의 크기입니다. 일반 크기는 100%입니다.",
@@ -499,7 +514,7 @@
   "Interval": "음정",
   "Intervals": "음정",
   "its folder holds no LilyPond file": "폴더에 LilyPond 파일이 없습니다",
-  "Just for fun: playful sounds, not made for every piece": "재미로: 모든 곡에 맞지는 않는 장난스러운 소리",
+  "Just for fun": "재미로",
   "Keep a copy in this program's own folder": "이 프로그램의 폴더에 사본 보관",
   "Keep a copy of the score inside exported files": "내보낸 파일 안에 악보 사본 보관",
   "Keep practicing and suggestions will appear here.": "계속 연습하면 여기에 제안이 표시됩니다.",
@@ -522,7 +537,9 @@
   "LaTeX program (optional)": "LaTeX 프로그램(선택)",
   "LaTeX text block": "LaTeX 텍스트 블록",
   "Lay the page out sideways": "페이지를 가로로 배치",
-  "Leaps of a sixth or more: {errors} of {notes} notes went wrong. Practice them slowly, one jump at a time.": "6도 이상 도약: 음표 {notes}개 중 {errors}개가 잘못되었습니다. 한 번에 한 도약씩 천천히 연습하세요.",
+  "Leaps of a sixth or more: {errors} of {notes} note went wrong. Practice them slowly, one jump at a time.": [
+    "6도 이상 도약: 음표 {notes}개 중 {errors}개가 잘못되었습니다. 한 번에 한 도약씩 천천히 연습하세요."
+  ],
   "Left hand": "왼손",
   "Legato": "레가토",
   "Legato needs two notes": "레가토에는 음표 두 개가 필요합니다",
@@ -540,6 +557,7 @@
   "Lift the sostenuto pedal": "소스테누토 페달 떼기",
   "Lift the sustain pedal": "서스테인 페달 떼기",
   "Light": "밝게",
+  "Light: {name}": "경량: {name}",
   "LilyPond": "LilyPond",
   "LilyPond could not engrave this score": "LilyPond가 이 악보를 조판할 수 없습니다",
   "LilyPond could not engrave this score.": "LilyPond가 이 악보를 조판할 수 없습니다.",
@@ -598,6 +616,7 @@
   "Microphone muted": "마이크 음소거됨",
   "Microphone muted: click to allow listening": "마이크 음소거됨: 클릭하여 듣기 허용",
   "Microphone off: click to keep it muted": "마이크 꺼짐: 클릭하여 음소거 유지",
+  "MIDI files timed in SMPTE frames are not supported": "SMPTE 프레임 단위로 시간을 재는 MIDI 파일은 지원하지 않습니다",
   "MIDI: {name}": "MIDI: {name}",
   "Midnight": "한밤중",
   "Minimise": "최소화",
@@ -631,8 +650,13 @@
   "MP4 video (*.mp4)": "MP4 동영상(*.mp4)",
   "ms": "ms",
   "Music": "음악",
-  "Music with one flat in the key: {errors} of {notes} notes went wrong.": "내림표가 하나인 조의 음악: {notes}개 음 중 {errors}개가 틀렸습니다.",
-  "Music with one sharp in the key: {errors} of {notes} notes went wrong.": "올림표가 하나인 조의 음악: {notes}개 음 중 {errors}개가 틀렸습니다.",
+  "Music ({patterns})": "음악 ({patterns})",
+  "Music with one flat in the key: {errors} of {notes} note went wrong.": [
+    "내림표가 하나인 조의 음악: {notes}개 음 중 {errors}개가 틀렸습니다."
+  ],
+  "Music with one sharp in the key: {errors} of {notes} note went wrong.": [
+    "올림표가 하나인 조의 음악: {notes}개 음 중 {errors}개가 틀렸습니다."
+  ],
   "Music with {count} flat in the key: {errors} of {notes} notes went wrong.": [
     "내림표가 {count}개인 조의 음악: {notes}개 음 중 {errors}개가 틀렸습니다."
   ],
@@ -664,23 +688,32 @@
   "New melody": "새 선율",
   "New rhythm": "새 리듬",
   "Next problem": "다음 문제",
+  "no ABC tune was found": "ABC 곡을 찾지 못했습니다",
   "No bar can go before the pickup; write it in the text": "못갖춘마디 앞에는 마디를 넣을 수 없습니다. 텍스트에 입력하세요",
   "No library yet. Choose a folder to keep your pieces in.": "아직 라이브러리가 없습니다. 곡을 보관할 폴더를 선택하세요.",
+  "no notes were heard": "음이 들리지 않았습니다",
+  "no recognition engine is installed": "인식 엔진이 설치되어 있지 않습니다",
   "No recordings yet: tick Record this run on the Practice page, then practice.": "아직 녹음이 없습니다. 연습 페이지에서 '이번 연주 녹음'을 선택한 다음 연습하세요.",
   "No soundfont: the built-in synthesizer plays. You can add a soundfont of your own.": "사운드폰트가 없습니다. 내장 신시사이저가 재생됩니다. 직접 사운드폰트를 추가할 수 있습니다.",
   "Nocturne": "녹턴",
   "None": "없음",
+  "not a compressed MusicXML file: {error}": "압축된 MusicXML 파일이 아닙니다: {error}",
   "Not a duration multiplier": "길이 배수가 아닙니다",
   "Not chosen yet": "아직 선택하지 않음",
   "Not now": "나중에",
   "Not that note": "그 음표가 아닙니다",
+  "not well-formed XML: {error}": "올바른 형식의 XML이 아닙니다: {error}",
   "Note": "음표",
   "Note names": "음 이름",
   "Note wheel": "음 휠",
   "Notes": "음표",
-  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": "덧줄 음표: {notes}개 음 중 {errors}개가 틀렸습니다. 위치를 하나씩 익혀 보세요.",
+  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": [
+    "덧줄 음표: {notes}개 음 중 {errors}개가 틀렸습니다. 위치를 하나씩 익혀 보세요."
+  ],
   "Notes that did not go right (click one to go there)": "잘못 연주한 음표(클릭하면 해당 위치로 이동)",
-  "Notes with accidentals: {errors} of {notes} went wrong. Play the passages that have them slowly, naming each accidental.": "임시표가 있는 음표: {notes}개 음 중 {errors}개가 틀렸습니다. 해당 부분을 천천히 연주하며 임시표를 하나씩 확인하세요.",
+  "Notes with accidentals: {errors} of {notes} went wrong. Play the passages that have them slowly, naming each accidental.": [
+    "임시표가 있는 음표: {notes}개 음 중 {errors}개가 틀렸습니다. 해당 부분을 천천히 연주하며 임시표를 하나씩 확인하세요."
+  ],
   "Nothing armed: a click selects; click a tool to arm it": "활성화된 도구 없음: 클릭하면 선택합니다. 사용할 도구를 클릭하세요",
   "Nothing armed: a tap selects": "활성화된 도구 없음: 탭하면 선택합니다",
   "Nothing was played. Press Start to try again.": "아무것도 연주되지 않았습니다. 시작을 눌러 다시 시도하세요.",
@@ -705,6 +738,7 @@
   "Only a note can be tied": "음표에만 타이를 붙일 수 있습니다",
   "Only a note can have a tremolo": "음표에만 트레몰로를 적용할 수 있습니다",
   "Only a note can have an accidental": "음표에만 임시표를 붙일 수 있습니다",
+  "only a picture can be read on the phone": "휴대전화에서는 그림만 읽을 수 있습니다",
   "Only a plain note or rest, outside a tuplet, makes a triplet": "잇단음표 밖의 일반 음표나 쉼표만 셋잇단음표를 만들 수 있습니다",
   "Only a written note can be moved": "입력된 음표만 이동할 수 있습니다",
   "Only a written note can be sung": "입력된 음표에만 가사를 붙일 수 있습니다",
@@ -793,8 +827,13 @@
   "Play with the mouse, or with the keys from A to K. Z and X change the octave.": "마우스나 A부터 K까지의 키로 연주하세요. Z와 X는 옥타브를 바꿉니다.",
   "Play your part while the program plays the rest": "프로그램이 나머지 파트를 재생하는 동안 내 파트 연주",
   "Played by": "연주 악기",
-  "Playing ahead of the beat: {errors} of {notes} notes came early. Practice with the metronome, and listen for each beat.": "박보다 앞서 연주: {notes}개 음표 중 {errors}개가 빨리 나왔습니다. 메트로놈으로 매 박을 들으며 연습하세요.",
-  "Playing behind the beat: {errors} of {notes} notes came late. Practice with the metronome, a little slower, and speed up step by step.": "박보다 늦게 연주: {notes}개 음표 중 {errors}개가 늦게 나왔습니다. 메트로놈으로 조금 느리게 시작해 차츰 빠르게 연습하세요.",
+  "Playful sounds, not made for every piece": "모든 곡에 맞지는 않는 장난스러운 소리",
+  "Playing ahead of the beat: {errors} of {notes} note came early. Practice with the metronome, and listen for each beat.": [
+    "박보다 앞서 연주: {notes}개 음표 중 {errors}개가 빨리 나왔습니다. 메트로놈으로 매 박을 들으며 연습하세요."
+  ],
+  "Playing behind the beat: {errors} of {notes} note came late. Practice with the metronome, a little slower, and speed up step by step.": [
+    "박보다 늦게 연주: {notes}개 음표 중 {errors}개가 늦게 나왔습니다. 메트로놈으로 조금 느리게 시작해 차츰 빠르게 연습하세요."
+  ],
   "Playing sound: click to mute": "소리 재생 중: 클릭하여 음소거",
   "Polonaise in F major": "바장조 폴로네즈",
   "Portato": "포르타토",
@@ -840,7 +879,9 @@
   "Recorded and rounded to {grid}: edit the text to tidy the rhythm, or record again from File > Record from keyboard or microphone.": "{grid} 단위로 녹음하고 박자를 반올림했습니다. 리듬을 다듬으려면 텍스트를 편집하거나, 파일 > 키보드 또는 마이크에서 녹음 메뉴에서 다시 녹음하세요.",
   "Recorded runs": "녹음된 연주",
   "Recording": "녹음",
-  "Recording stopped at {minutes} minutes.": "{minutes}분에서 녹음을 중지했습니다.",
+  "Recording stopped at {minutes} minute.": [
+    "{minutes}분에서 녹음을 중지했습니다."
+  ],
   "Recording: bar {bar}, beat {beat}.": "녹음 중: {bar}마디, {beat}박.",
   "Recordings…": "녹음 목록…",
   "Recording… play when the count-in ends, then press Stop and make the score.": "녹음 중… 박자 세기가 끝나면 연주하고, 마치면 '중지하고 악보 만들기'를 누르세요.",
@@ -985,6 +1026,7 @@
   "staff": "보표",
   "Staff {number}": "보표 {number}",
   "Staff {number} ({clef})": "보표 {number}({clef})",
+  "Standard: {name}": "표준: {name}",
   "Start": "시작",
   "Start a new score (Ctrl+N)": "새 악보 시작(Ctrl+N)",
   "Start on the piece that was open last time": "마지막으로 열어 둔 곡에서 시작",
@@ -1014,7 +1056,9 @@
   "Swinging ball": "흔들리는 공",
   "Symbols and emoji": "기호 및 이모지",
   "Symphony No. 5, I. Allegro con brio": "교향곡 5번, 1악장 Allegro con brio",
-  "Syncopated rhythms: {errors} of {notes} notes went wrong. Clap them before you play.": "당김음 리듬: {notes}개 음표 중 {errors}개가 틀렸습니다. 연주하기 전에 손뼉으로 쳐 보세요.",
+  "Syncopated rhythms: {errors} of {notes} note went wrong. Clap them before you play.": [
+    "당김음 리듬: {notes}개 음표 중 {errors}개가 틀렸습니다. 연주하기 전에 손뼉으로 쳐 보세요."
+  ],
   "Take back the last change to the answer": "답안의 마지막 변경 취소",
   "Take the whole octave sign: click its first and last note": "옥타브 기호 전체 선택: 첫 음표와 마지막 음표를 클릭하세요",
   "Take the whole octave sign: tap its first and last note": "옥타브 기호 전체 선택: 첫 음표와 마지막 음표를 탭하세요",
@@ -1065,6 +1109,8 @@
   "The Chorus of Shades": "망자들의 합창",
   "the clefs": "음자리표",
   "The colours on the staff show each note. Start to try again.": "오선 위의 색이 각 음의 결과를 보여 줍니다. 시작을 눌러 다시 해 보세요.",
+  "the compressed file holds no score": "압축 파일에 악보가 없습니다",
+  "the compressed score is too large": "압축된 악보가 너무 큽니다",
   "The Cracked Lyre": "금 간 리라",
   "The cursor": "커서",
   "The damp of the cave has loosened the pegs, and one note has slipped.": "동굴의 습기로 줄감개가 느슨해져 한 음이 어긋났습니다.",
@@ -1074,6 +1120,9 @@
   "The end": "끝",
   "The Epitaph of Seikilos": "세이킬로스의 비문",
   "The Eye of the Ferryman": "뱃사공의 눈",
+  "the file holds no music": "파일에 음악이 없습니다",
+  "the file is too large": "파일이 너무 큽니다",
+  "the file keeps time with {divisions} divisions": "파일이 {divisions} 분할로 시간을 잽니다",
   "the fingerings": "운지법",
   "The fork hums, and your string hums with it, true as sunlight.": "소리굽쇠가 울리고, 현도 햇살처럼 정확하게 함께 울립니다.",
   "The fork in the bar under the page opens the Tuner. Long tone sounds the note shown.": "페이지 아래 막대의 소리굽쇠가 튜너를 엽니다. 긴 음은 표시된 음을 울립니다.",
@@ -1090,6 +1139,7 @@
   "The LaTeX block contains no visible text.": "LaTeX 블록에 보이는 텍스트가 없습니다.",
   "The library could not be changed: {error}": "라이브러리를 변경할 수 없습니다: {error}",
   "The library is ready": "라이브러리가 준비되었습니다",
+  "the listening to {name} was stopped": "{name} 듣기를 중지했습니다",
   "the lyrics": "가사",
   "The melody": "정답 선율",
   "The Metronome button beside the tempo, in the bottom bar, starts and stops it; its arrow opens the Metronome page.": "하단 막대의 빠르기 옆에 있는 메트로놈 버튼은 시작과 정지를 제어하며, 화살표를 누르면 메트로놈 페이지가 열립니다.",
@@ -1099,6 +1149,7 @@
   "The microphone is muted. Unmute it in the bottom bar to practice with it.": "마이크가 음소거되었습니다. 마이크를 사용해 연습하려면 하단 막대에서 음소거를 해제하세요.",
   "The microphone is muted: click its icon below to listen.": "마이크가 음소거되었습니다. 듣게 하려면 아래 마이크 아이콘을 클릭하세요.",
   "The microphone opens only while the tuner or practice listens; nothing is kept.": "마이크는 튜너나 연습 기능이 듣는 동안에만 열리며, 아무것도 저장되지 않습니다.",
+  "The models that read music are missing.": "음악을 읽는 모델이 없습니다.",
   "The music has been read: add it to the library": "악보를 읽었습니다: 라이브러리에 추가",
   "The music has been read: open it as a new score": "악보를 읽었습니다: 새 악보로 열기",
   "The music is the text on the left. Pause a moment after typing; the score follows.": "왼쪽 텍스트가 음악입니다. 입력 후 잠시 멈추면 악보가 따라 바뀝니다.",
@@ -1119,6 +1170,7 @@
   "The page be&fore": "이전 페이지(&F)",
   "The page before (Ctrl+Left)": "이전 페이지(Ctrl+왼쪽 화살표)",
   "The paper the score's pages and a PDF export are laid out on.": "총보 페이지와 PDF 내보내기에 사용할 용지입니다.",
+  "the PDF could not be drawn: {error}": "PDF를 그릴 수 없습니다: {error}",
   "the pedal marks": "페달 기호",
   "The phone cannot draw \\{command} in a LaTeX block.": "휴대전화에서는 LaTeX 블록의 \\{command}을(를) 그릴 수 없습니다.",
   "The phone cannot draw the {name} environment in a LaTeX block.": "휴대전화에서는 LaTeX 블록의 {name} 환경을 그릴 수 없습니다.",
@@ -1126,6 +1178,7 @@
   "the pictures in the titles": "제목의 그림",
   "The program": "프로그램",
   "The program that sets LaTeX text blocks, when the program does not find it by itself: pdflatex, xelatex or tectonic.": "자동으로 찾지 못할 때 LaTeX 텍스트 블록을 조판할 프로그램: pdflatex, xelatex 또는 tectonic.",
+  "the reading was stopped": "읽기를 중지했습니다",
   "The recording could not be saved: {error}": "녹음을 저장할 수 없습니다: {error}",
   "The repeat would cross a brace of the text; make it in the text": "도돌이표가 텍스트의 중괄호를 가로지르게 됩니다. 텍스트에서 만드세요",
   "the repeats, which are written out in full": "전체 기보된 반복 구간",
@@ -1164,6 +1217,9 @@
   "The themes are on the Appearance page; the colours of the notes, to read them, are on the Score view page.": "테마는 '모양' 페이지에, 음표를 읽기 쉽게 하는 색상은 '악보 보기' 페이지에 있습니다.",
   "The tombstone from Tralles, now in the National Museum of Denmark": "트랄레스의 비석(현재 덴마크 국립박물관 소장)",
   "the tremolo strokes": "트레몰로 선",
+  "the tune has no K: line": "곡에 K: 줄이 없습니다",
+  "the tune holds no notes": "곡에 음표가 없습니다",
+  "the tune {title} holds no notes": "곡 {title}에 음표가 없습니다",
   "The Tuner is in the rail on the left (Ctrl+3). Long tone sounds the note you pick.": "튜너는 왼쪽 레일에 있습니다(Ctrl+3). '긴 음'을 누르면 선택한 음이 들립니다.",
   "The Tuner is on the Tools page, in the rail on the left. Long tone sounds the note shown.": "튜너는 왼쪽 레일의 도구 페이지에 있습니다. 긴 음은 표시된 음을 울립니다.",
   "The Tuning of the Lyre": "리라 조율",
@@ -1202,6 +1258,9 @@
   "This file holds {count} piece of music. Which one?": [
     "이 파일에는 곡이 {count}개 있습니다. 어떤 곡을 선택하시겠습니까?"
   ],
+  "this is not a MIDI file": "MIDI 파일이 아닙니다",
+  "this is not a MusicXML score": "MusicXML 악보가 아닙니다",
+  "this is not an MEI file": "MEI 파일이 아닙니다",
   "This mark is written somewhere the staff cannot change": "이 기호는 보표에서 변경할 수 없는 위치에 기록되어 있습니다",
   "This needs more than a double sharp or flat; not transposed": "겹올림표 또는 겹내림표보다 큰 변화가 필요하여 조옮김하지 못했습니다",
   "This note cannot be spelled inside its transposition": "조옮김 범위에서 이 음의 표기법을 결정할 수 없습니다",
@@ -1224,6 +1283,7 @@
   "Time": "박자",
   "Time bends like water around you, and you cross where it runs smooth.": "시간이 당신 주위에서 물처럼 휘어지고, 물살이 잔잔한 곳을 건넙니다.",
   "Time signature": "박자표",
+  "timewise MusicXML is not supported; save it as partwise": "마디 단위 MusicXML(timewise)은 지원하지 않습니다. 파트 단위(partwise)로 저장하세요",
   "Timing": "타이밍",
   "Title": "제목",
   "Titles": "제목 정보",
@@ -1348,6 +1408,9 @@
   "{count} early": [
     "빠름 {count}"
   ],
+  "{count} instrument": [
+    "악기 {count}개"
+  ],
   "{count} late": [
     "늦음 {count}"
   ],
@@ -1363,6 +1426,9 @@
   "{count} page.": [
     "{count}페이지."
   ],
+  "{count} preset": [
+    "프리셋 {count}개"
+  ],
   "{count} right": [
     "정확 {count}"
   ],
@@ -1373,32 +1439,51 @@
     "틀림 {count}"
   ],
   "{date}: {minutes} min, {share} in tune, {drift}": "{date}: {minutes}분, 음정 일치 {share}, {drift}",
+  "{engine} could not read {name}: {reason}": "{engine}이(가) {name}을(를) 읽지 못했습니다: {reason}",
   "{format} cannot hold everything in this score. It loses:": "{format} 형식은 이 악보의 모든 내용을 담지 못하며 다음이 손실됩니다:",
-  "{found} of {expected} notes · on time {on_time} %": "{expected}개 중 {found}개 음표 · 제때 {on_time}%",
+  "{found} of {expected} note · on time {on_time} %": [
+    "{expected}개 중 {found}개 음표 · 제때 {on_time}%"
+  ],
   "{key} · {time}": "{key} · {time}",
   "{megabytes:.0f} MB": "{megabytes:.0f}MB",
   "{name} (bank {bank}, program {program})": "{name}(뱅크 {bank}, 프로그램 {program})",
   "{name} ({megabytes:.0f} MB)": "{name}({megabytes:.0f}MB)",
+  "{name} could not be drawn as a picture": "{name}을(를) 그림으로 그릴 수 없습니다",
   "{name} could not be moved to the bin": "{name}을(를) 휴지통으로 이동할 수 없습니다",
   "{name} could not be opened: {error}": "{name}을(를) 열 수 없습니다: {error}",
   "{name} could not be read": "{name}을(를) 읽을 수 없습니다",
   "{name} hit an error it does not know how to handle.": "{name}에서 처리 방법을 알 수 없는 오류가 발생했습니다.",
+  "{name} holds no LilyPond music": "{name}에 LilyPond 음악이 없습니다",
+  "{name} holds no music that can be read": "{name}에 읽을 수 있는 음악이 없습니다",
+  "{name} is a drawing: open it in the window to read it": "{name}은(는) 그림입니다. 창에서 열어 읽으세요",
   "{name} is free. Donate on Ko-fi to support it": "{name}은(는) 무료입니다. Ko-fi에서 후원해 주세요",
   "{name} is given no value": "{name}에 값이 지정되지 않았습니다",
   "{name} is not a file of music Euterpes can open or import.": "{name}은(는) Euterpes가 열거나 가져올 수 있는 음악 파일이 아닙니다.",
+  "{name} is not a file that can be imported": "{name}은(는) 가져올 수 있는 파일이 아닙니다",
+  "{name} is not a picture that can be read": "{name}은(는) 읽을 수 있는 그림이 아닙니다",
+  "{name} is not UTF-8 text": "{name}은(는) UTF-8 텍스트가 아닙니다",
   "{name} is ready, and plays from now on.": "{name}이(가) 준비되어 지금부터 재생됩니다.",
   "{name} is still being read. Stop it and quit?": "아직 {name}을(를) 읽는 중입니다. 중지하고 종료하시겠습니까?",
+  "{name} is too large to import": "{name}은(는) 너무 커서 가져올 수 없습니다",
   "{name} keeps a small library of pieces to try: the LilyPond source, MIDI, audio and engraved PDF of each, kept together, one folder per piece.": "{name}에는 연습용 소규모 곡 라이브러리가 있습니다. 곡별 폴더에 각 곡의 LilyPond 원본, MIDI, 오디오 및 조판된 PDF가 함께 보관됩니다.",
   "{name} keeps your scores and settings on this computer.": "{name}은(는) 악보와 설정을 이 컴퓨터에 저장합니다.",
   "{name} was deleted.": "{name}을(를) 삭제했습니다.",
   "{name} {version} is available": "{name} {version} 업데이트가 있습니다",
   "{name} {version} is ready to download.": "{name} {version} 다운로드 준비가 완료되었습니다.",
+  "{name}: {reason}": "{name}: {reason}",
   "{note} =": "{note} =",
-  "{part} goes wrong more than the other parts: {errors} of {notes} notes. Practice it alone first.": "{part}은(는) 다른 파트보다 더 많이 틀립니다: {notes}개 음표 중 {errors}개. 먼저 이 파트만 따로 연습하세요.",
-  "{part}, bar {first}: {errors} of {notes} notes went wrong over {runs} runs. Practice it slowly.": "{part}, {first}마디: {runs}회 연주에서 {notes}개 음표 중 {errors}개가 틀렸습니다. 천천히 연습하세요.",
-  "{part}, bars {first} to {last}: {errors} of {notes} notes went wrong over {runs} runs. Practice it slowly.": "{part}, {first}~{last}마디: {runs}회 연주에서 {notes}개 음표 중 {errors}개가 틀렸습니다. 천천히 연습하세요.",
+  "{part} goes wrong more than the other parts: {errors} of {notes} note. Practice it alone first.": [
+    "{part}은(는) 다른 파트보다 더 많이 틀립니다: {notes}개 음표 중 {errors}개. 먼저 이 파트만 따로 연습하세요."
+  ],
+  "{part}, bar {first}: {errors} of {notes} note went wrong over {runs} runs. Practice it slowly.": [
+    "{part}, {first}마디: {runs}회 연주에서 {notes}개 음표 중 {errors}개가 틀렸습니다. 천천히 연습하세요."
+  ],
+  "{part}, bars {first} to {last}: {errors} of {notes} note went wrong over {runs} runs. Practice it slowly.": [
+    "{part}, {first}~{last}마디: {runs}회 연주에서 {notes}개 음표 중 {errors}개가 틀렸습니다. 천천히 연습하세요."
+  ],
   "{pitch} in bar {bar}": "{bar}마디의 {pitch}",
-  "{presets} presets, {instruments} instruments.": "프리셋 {presets}개, 악기 {instruments}개.",
+  "{presets}, {instruments}.": "{presets}, {instruments}.",
+  "{suffix} recordings cannot be read on this computer": "이 컴퓨터에서는 {suffix} 녹음을 읽을 수 없습니다",
   "{tempo} a minute": "분당 {tempo}",
   "{time}  {note}  {verdict}, bar {bar}": "{time}  {note}  {verdict}, {bar}마디",
   "{value} is not a note value": "{value}은(는) 음표 길이가 아닙니다",

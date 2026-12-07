@@ -62,7 +62,7 @@ En **Attendez-moi**, la musique attend aux notes de la boucle à chaque passage.
 Sous **Sur la partition**, trois interrupteurs, chacun indépendant et mémorisé :
 
 - **Afficher ce que j'ai joué, en ombre** entoure de bleu chaque note que vous jouez, à la hauteur et au moment où vous l'avez jouée, avec sous elle une fine barre bleue aussi longue que vous avez tenu la touche. Une note jouée juste est entourée autour de la tête écrite, pour que vous la voyiez aussi ; les notes en avance, en retard et fausses se détachent à part. Les touches enfoncées pendant un décompte ne laissent pas d'ombre.
-- **Faire pulser la note actuelle** fait gonfler puis rétrécir une fois la note au curseur. En Attendez-moi, l'accord que la musique attend respire jusqu'à ce que vous le jouiez.
+- **Faire battre la note au niveau du curseur** la fait gonfler puis rétrécir une fois. En Attendez-moi, l'accord que la musique attend respire jusqu'à ce que vous le jouiez.
 - **Afficher la durée des notes sous forme de barres** dessine après chaque note une barre aussi longue que la note dure, comme un piano roll, colorée selon la façon dont vous l'avez jouée.
 
 ## Comme un jeu de rythme

@@ -139,9 +139,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   to be heard from a MIDI file kept in step with it. The input is the on-screen keys, a MIDI
   keyboard (USB or Bluetooth, through Android's MIDI service) or the microphone, one voice; and
   *Calibrate* measures the input delay by tapping along with clicks. *On the score* shows the
-  notes played as a shadow, makes the current note pulse and draws note lengths as bars; Options
-  holds the effects of a note hit (shake, halo, glow, sparks, stars, hearts, fireworks), their
-  palette, and the cursor's look (bar, dot, bouncing dot, emoji), as the desktop's. *Record this
+  notes played as a shadow, makes the note at the cursor throb and draws note lengths as bars;
+  Options holds the effects of a note hit (shake, halo, glow, sparks, stars, hearts, fireworks),
+  their palette, and the cursor's look (bar, dot, bouncing dot, emoji), as the desktop's. *Record this
   run* keeps the run on the device, with the microphone's sound when that is the input;
   *Recordings…* replays it on the score, lists its mistakes, renames, deletes and exports its
   sound as WAV or MP3. There is no video export.

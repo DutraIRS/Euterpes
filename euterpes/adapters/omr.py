@@ -26,7 +26,8 @@ import time
 from pathlib import Path
 
 from euterpes.adapters.omr_pages import draw_pages
-from euterpes.core.ports import Watch
+from euterpes.core.ports import RecognitionError, Watch
+from euterpes.core.text import N_
 
 log = logging.getLogger(__name__)
 
@@ -71,14 +72,16 @@ class HomrEngine:
         """
         models = self.models()
         if models is None:
-            raise RuntimeError("homr's models are missing")
+            raise RecognitionError(N_("homr's models are missing"))
         watch = watch or Watch()
         out_dir.mkdir(parents=True, exist_ok=True)
         if page.suffix.lower() == ".pdf":
             try:
                 pictures = [path for _, path in sorted(draw_pages(page, out_dir / "pages").items())]
             except (ImportError, OSError, RuntimeError, ValueError) as error:
-                raise RuntimeError(f"the PDF could not be drawn: {error}") from error
+                raise RecognitionError(
+                    N_("the PDF could not be drawn: {error}"), error=str(error)
+                ) from error
         else:
             pictures = [out_dir / f"page{page.suffix.lower()}"]
             shutil.copyfile(page, pictures[0])  # homr writes beside the picture: not beside yours
@@ -89,7 +92,7 @@ class HomrEngine:
         if code != 0 or not output.is_file():
             failures = [line for line in said if line.startswith("failed ")]
             detail = failures[-1] if failures else f"exit code {code}"
-            raise RuntimeError(f"homr found no music ({detail})")
+            raise RecognitionError(N_("homr found no music ({detail})"), detail=detail)
         return output
 
 
@@ -116,7 +119,7 @@ def _run(command: list[str], progress: Path, watch: Watch, pages: int) -> tuple[
         RuntimeError: If it cannot be started, takes too long, or was asked to stop.
     """
     if watch.stopped.is_set():
-        raise RuntimeError("the reading was stopped")
+        raise RecognitionError(N_("the reading was stopped"))
     log_file = progress.with_name("homr.log")
     with log_file.open("wb") as output:
         try:
@@ -130,7 +133,7 @@ def _run(command: list[str], progress: Path, watch: Watch, pages: int) -> tuple[
                 start_new_session=sys.platform != "win32",  # so it can be ended with its child
             )
         except OSError as error:
-            raise RuntimeError(f"homr did not start: {error}") from error
+            raise RecognitionError(N_("homr did not start: {error}"), error=str(error)) from error
         began = time.monotonic()
         said: list[str] = []
         while process.poll() is None:
@@ -138,10 +141,10 @@ def _run(command: list[str], progress: Path, watch: Watch, pages: int) -> tuple[
             said = _heard(progress, watch)
             if watch.stopped.is_set():
                 _end(process)
-                raise RuntimeError("the reading was stopped")
+                raise RecognitionError(N_("the reading was stopped"))
             if time.monotonic() - began > TIMEOUT_SECONDS * pages:
                 _end(process)
-                raise RuntimeError("homr did not finish: it took too long")
+                raise RecognitionError(N_("homr did not finish: it took too long"))
     said = _heard(progress, watch)
     if process.returncode not in (0, 1):
         with contextlib.suppress(OSError):

@@ -231,7 +231,7 @@
     <string name="delete_recording_sure">この記録をこの端末から削除しますか？</string>
     <string name="on_the_score">スコア上</string>
     <string name="show_shadow">弾いた内容を影として表示します</string>
-    <string name="pulse_note">現在の音符を脈動させます</string>
+    <string name="pulse_note">カーソルの音符を脈動させます</string>
     <string name="length_bars">音符の長さを帯で表示します</string>
     <string name="note_you_hit">弾いた音符</string>
     <string name="effect_head">弾いた音符の符頭を脈動させる</string>

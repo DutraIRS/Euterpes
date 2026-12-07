@@ -20,6 +20,7 @@ from euterpes.core.importers.scanned import PageLine
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
 from euterpes.core.render_plan import StemJob
+from euterpes.core.text import MarkedError
 
 type Samples = Any
 """A block of mono sound: a float32 numpy array of shape ``(frames,)`` with values in -1 to 1.
@@ -348,6 +349,10 @@ class Watch:
             self._progress(share)
 
 
+class RecognitionError(MarkedError, RuntimeError):
+    """Why an engine read no music from a page. The message is marked for translation."""
+
+
 class OmrEngine(Protocol):
     """A program on this computer that reads printed music from a picture and writes MusicXML."""
 
@@ -362,7 +367,8 @@ class OmrEngine(Protocol):
         """Read a page (a picture or a PDF) and return the MusicXML file written in ``out_dir``.
 
         Raises:
-            RuntimeError: If the engine fails, finds no music, or was asked to stop.
+            RuntimeError: If the engine fails, finds no music, or was asked to stop: a
+                :class:`RecognitionError` when it says why for people.
         """
         ...
 

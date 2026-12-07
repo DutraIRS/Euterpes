@@ -62,7 +62,7 @@ In **Aspettami** la musica aspetta alle note del ciclo a ogni passaggio. In **Ma
 In **Sulla partitura**, tre interruttori, ciascuno indipendente e ricordato:
 
 - **Mostra quello che ho suonato, come un'ombra** cerchia in blu ogni nota che suoni, all'altezza e nel momento in cui l'hai suonata, con una sottile barra blu sotto, lunga quanto hai tenuto il tasto. Una nota suonata giusta è cerchiata attorno alla testa scritta, così vedi anche quella; le note in anticipo, in ritardo e sbagliate restano a parte. I tasti premuti durante un conteggio non lasciano ombra.
-- **Fai pulsare la nota corrente** fa gonfiare e sgonfiare una volta la nota al cursore. In Aspettami, l'accordo che la musica aspetta respira finché non lo suoni.
+- **Fai vibrare la nota al cursore** la fa gonfiare e sgonfiare una volta. In Aspettami, l'accordo che la musica aspetta respira finché non lo suoni.
 - **Mostra le durate delle note come barre** disegna dopo ogni nota una barra lunga quanto la nota, come un rullo di pianola, colorata secondo come l'hai suonata.
 
 ## Come un gioco ritmico

@@ -214,7 +214,7 @@
     <string name="delete_recording_sure">Diese Aufnahme von diesem Gerät löschen?</string>
     <string name="on_the_score">In der Partitur</string>
     <string name="show_shadow">Mein Spiel als Schatten anzeigen</string>
-    <string name="pulse_note">Aktuelle Note pulsieren lassen</string>
+    <string name="pulse_note">Note am Cursor pulsieren lassen</string>
     <string name="length_bars">Notenlängen als Balken anzeigen</string>
     <string name="note_you_hit">Die getroffene Note</string>
     <string name="effect_head">Den Kopf jeder getroffenen Note pulsieren lassen</string>

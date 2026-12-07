@@ -26,6 +26,7 @@ from euterpes.core.importers.notate import note_values
 from euterpes.core.importers.partwise import Bar, Part, Sounding, Tempo, to_musicxml
 from euterpes.core.model import Clef, Score
 from euterpes.core.pitch import C_MAJOR, Key, Pitch
+from euterpes.core.text import N_, MarkedError
 
 LARGEST_FILE = 5_000_000
 """The largest ABC text the importer reads, in characters."""
@@ -123,8 +124,8 @@ _INLINE = re.compile(r"\[([A-Za-z]):([^\]]*)\]")
 _TEMPO = re.compile(r"(\d+)/(\d+)")
 
 
-class AbcError(ValueError):
-    """The text is not ABC the importer can read."""
+class AbcError(MarkedError, ValueError):
+    """The text is not ABC the importer can read. The message is marked for translation."""
 
 
 def read_abc(text: str) -> list[Score]:
@@ -134,10 +135,10 @@ def read_abc(text: str) -> list[Score]:
         AbcError: If it holds no tune, or a tune holds no notes.
     """
     if len(text) > LARGEST_FILE:
-        raise AbcError("the file is too large")
+        raise AbcError(N_("the file is too large"))
     scores = [read_musicxml(xml) for xml in abc_to_musicxml(text)]
     if not scores:
-        raise AbcError("no ABC tune was found")
+        raise AbcError(N_("no ABC tune was found"))
     return scores
 
 
@@ -790,7 +791,7 @@ class _Tune:
 
     def musicxml(self) -> bytes:
         if not self.in_body:
-            raise AbcError("the tune has no K: line")
+            raise AbcError(N_("the tune has no K: line"))
         parts = []
         for voice in self.voices.values() or [self.default]:
             if voice.notes:
@@ -801,7 +802,10 @@ class _Tune:
                 name = voice.name if voice.name not in self.voices else ""
                 parts.append(Part(name=name, bars=voice.bars))
         if not parts:
-            raise AbcError(f"the tune {self.header.get('title', '')!r} holds no notes".strip())
+            title = self.header.get("title", "")
+            if not title:
+                raise AbcError(N_("the tune holds no notes"))
+            raise AbcError(N_("the tune {title} holds no notes"), title=repr(title))
         return to_musicxml(parts, self.header)
 
 
