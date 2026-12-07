@@ -155,6 +155,9 @@ All notable changes to Euterpes are documented here. The format follows
   musical theme in German, the dynamic *p* as the instrument in Russian, tempo as rhythm in
   Arabic, and about thirty more. A random sample of 734 units found 98.8 % correct (95 %
   interval 97.7–99.4 %); the README says so.
+- The Arabic, Russian, Japanese, Chinese and Korean Android strings were reviewed beside the
+  screens that show them and the desktop's words for the same things: 185 labels put right.
+  The Russian Tools page is «Утилиты», no longer named like the Instruments window.
 - *Fit the window*, the paper that follows the window, is translated; it showed in English in
   every language. The messages after adding a staff or changing its instrument name the
   instrument as the menu does, no longer through an unrelated string ("Piano" was the dynamic).

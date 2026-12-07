@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Interface text, in British English as on the desktop, but always "practice", never
-     "practise". The words match the desktop's own, so its translations can follow later. -->
+<!-- Android interface text, in Korean, with the desktop's words for the same things. -->
 <resources>
     <string name="app_name">Euterpes</string>
     <string name="starting">시작하는 중…</string>
@@ -25,7 +24,7 @@
     <string name="tab_view">보기</string>
     <string name="group_instruments">악기</string>
     <string name="no_staff">이 악보에는 아직 보표가 없습니다</string>
-    <string name="group_words">가사</string>
+    <string name="group_words">가사·코드</string>
     <string name="group_titles">제목 정보</string>
     <string name="group_transpose">조옮김</string>
     <string name="group_zoom">확대/축소</string>
@@ -50,7 +49,7 @@
     <string name="pages_across">가로</string>
     <string name="text">텍스트</string>
     <string name="page_of">%1$d / %2$d</string>
-    <string name="new_score">새 악보</string>
+    <string name="new_score">새로 만들기</string>
     <string name="open_score">열기</string>
     <string name="save_score">저장</string>
     <string name="import_score">가져오기</string>
@@ -131,7 +130,7 @@
     <string name="move_into">이동할 카테고리:</string>
     <string name="move">이동</string>
     <string name="add_to_library_title">라이브러리에 추가</string>
-    <string name="add_to_library_intro">스캔한 파일과 MIDI 파일에는 제목이나 작곡가 정보가 없는 경우가 많습니다. 라이브러리에 추가하기 전에 확인하세요.</string>
+    <string name="add_to_library_intro">스캔 파일과 MIDI 파일에는 제목이나 작곡가 정보가 없는 경우가 많습니다. 라이브러리에 추가하기 전에 확인하세요.</string>
     <string name="field_title">제목</string>
     <string name="field_composer">작곡가</string>
     <string name="field_catalogue">작품 번호</string>
@@ -169,7 +168,7 @@
     </plurals>
     <string name="fewer_bars">박자 세기 마디 줄이기</string>
     <string name="more_bars">박자 세기 마디 늘리기</string>
-    <string name="metronome_with_score">악보가 연주되는 동안 메트로놈은 악보의 빠르기로 울립니다.</string>
+    <string name="metronome_with_score">악보가 재생되는 동안 메트로놈이 악보의 빠르기에 맞춰 박자를 냅니다.</string>
 
     <!-- The tuner -->
     <string name="listen">듣기</string>
@@ -219,7 +218,7 @@
     <string name="recordings">녹음 목록…</string>
     <string name="run_recorded">연주가 녹음되었습니다</string>
     <string name="recordings_title">연습 녹음</string>
-    <string name="no_recordings">아직 녹음이 없습니다. 연습 페이지에서 ‘이번 연주 녹음’을 체크한 뒤 연습하세요.</string>
+    <string name="no_recordings">아직 녹음이 없습니다. 연습 페이지에서 ‘이번 연주 녹음’을 선택한 다음 연습하세요.</string>
     <string name="play">재생</string>
     <string name="pause">일시 정지</string>
     <string name="preparing_sound">소리 준비 중…</string>
@@ -235,7 +234,7 @@
     <string name="pulse_note">현재 음표를 박자에 맞춰 깜박이게 하기</string>
     <string name="length_bars">음 길이를 막대로 표시</string>
     <string name="note_you_hit">연주한 음표</string>
-    <string name="effect_head">연주하는 각 음표 머리를 고동치듯 강조</string>
+    <string name="effect_head">연주한 각 음표의 머리를 고동치게 하기</string>
     <string name="effect_shake">연주한 음표 전체를 키우고 흔들기</string>
     <string name="effect_halo">퍼져 나가는 빛무리</string>
     <string name="effect_glow">빛나는 광채</string>
@@ -244,7 +243,7 @@
     <string name="effect_hearts">떠다니는 하트</string>
     <string name="effect_fireworks">불꽃놀이: 솟아오르고, 퍼지고, 떨어짐</string>
     <string name="effect_colours">효과 색상</string>
-    <string name="effect_colours_hint">빛무리와 광채는 음을 연주한 결과에 따라 항상 색이 바뀝니다(정박은 녹색, 빠르거나 늦으면 황색). 불똥, 별, 하트와 불꽃놀이에도 이 팔레트가 사용됩니다.</string>
+    <string name="effect_colours_hint">빛무리와 광채는 음을 연주한 결과에 따라 항상 색이 바뀝니다(제때는 초록, 빠르거나 늦으면 호박색). 불똥, 별, 하트와 불꽃놀이에는 이 팔레트가 사용됩니다.</string>
     <string name="palette_rainbow">무지개</string>
     <string name="palette_warm">따뜻한 색: 빨강, 주황, 노랑</string>
     <string name="palette_cool">차가운 색: 파랑, 청록, 보라</string>
@@ -280,7 +279,7 @@
     <string name="from_bar">시작 마디</string>
     <string name="to_bar">~</string>
     <string name="start_slower">천천히 시작한 다음 점점 빠르게</string>
-    <string name="begin_at">시작 빠르기</string>
+    <string name="begin_at">시작 속도</string>
     <string name="faster_by">빠르기 증가량</string>
     <string name="each_time">씩</string>
     <string name="less">줄이기</string>
@@ -339,7 +338,7 @@
     <string name="something_wrong">문제가 발생했습니다: %1$s</string>
 
     <!-- Editing on the staff -->
-    <string name="span_last">이제 끝나는 음표를 탭하세요</string>
+    <string name="span_last">끝낼 음표를 탭하세요</string>
     <string name="edit">편집</string>
     <string name="editing_on">편집: 도구를 고른 뒤 놓을 곳을 탭하세요</string>
     <string name="editing_off">읽기: 드래그로 이동, 핀치나 두 번 탭으로 확대/축소</string>
@@ -423,9 +422,9 @@
     <string name="not_again">다시 알리지 않기</string>
     <string name="accent_colour">강조 색상</string>
     <string name="text_colour">텍스트 색상</string>
-    <string name="selection_colour">선택 색</string>
+    <string name="selection_colour">선택 색상</string>
     <string name="theme_own_colour">테마 색상</string>
-    <string name="change_colour">바꾸기</string>
+    <string name="change_colour">변경</string>
     <string name="use_theme_colour">테마 색상 사용</string>
     <string name="the_score">악보</string>
     <string name="score_theme">악보 테마</string>
@@ -450,7 +449,7 @@
     <string name="colour_notes">음표를 색상으로 구분하여 읽기</string>
     <string name="colour_accidentals">올림표와 내림표에 색상 표시</string>
     <string name="colour_names">모든 음표를 음이름별 색상으로 표시(모든 C는 같은 색…)</string>
-    <string name="colour_notes_hint">임시표가 붙은 음표는 그 임시표 색을, 나머지는 음이름 색을 입습니다.</string>
+    <string name="colour_notes_hint">임시표가 붙은 음표는 그 임시표의 색상을, 나머지는 음이름의 색상을 사용합니다.</string>
     <string name="sharps">올림표</string>
     <string name="flats">내림표</string>
     <string name="lyrics_tool">가사</string>
@@ -532,7 +531,7 @@
     <string name="grid_semiquavers_inline">16분음표(1/16)</string>
     <string name="grid_demisemiquavers_inline">32분음표(1/32)</string>
     <string name="record_choose">연주 방법을 선택한 뒤 시작을 누르세요.</string>
-    <string name="record_going">녹음 중… 박자 세기가 끝나면 연주하고, 마치면 중지를 누르세요.</string>
+    <string name="record_going">녹음 중… 박자 세기가 끝나면 연주하고, 마치면 ‘중지하고 악보 만들기’를 누르세요.</string>
     <string name="record_counting">박자 세기… 준비하세요.</string>
     <string name="record_at">녹음 중: %1$d마디, %2$d박.</string>
     <string name="record_nothing">아무것도 연주되지 않았습니다. 시작을 눌러 다시 시도하세요.</string>

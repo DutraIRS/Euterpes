@@ -196,8 +196,10 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     LilyPond, MusicXML, MIDI and LaTeX files for now.").
   - [ ] Arabic, Japanese, Korean, Russian and Chinese: the guides (but `android.md` and
     `import-export.md`) and the desktop catalogues are reviewed, and a seeded sample of 184 of
-    their units found 2 wrong, both fixed. Not yet reviewed in these five: the Android
-    `strings.xml`, `android.md` and `import-export.md`.
+    their units found 2 wrong, both fixed. Their Android `strings.xml` are reviewed too, each
+    label beside the screen that shows it and the desktop's word for the same thing: 185
+    strings put right (94 Arabic, 43 Russian, 18 Japanese, 17 Chinese, 13 Korean). Not yet
+    reviewed in these five: `android.md` and `import-export.md`.
   - [ ] The final sample of 367 units, for the 99–100 % interval: not started.
   - [x] Not yet translated, in every language: about fifty new English strings of the code and
     the two changed tremolo strings (the catalogues now hold every string and none stale); the
@@ -210,8 +212,10 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     quotes; *Just for fun* and the soundfont names Light, Standard and Best are not in the
     catalogue.
   - [ ] Android names differently: Russian «Инструменты» for Instruments, the name of the
-    Tools page too; the Korean `android.md` says 레일 and older labels; the Chinese one says
-    侧栏 and 注释 where the desktop now says 导航栏 and 批注.
+    Tools page too (the phone's Tools page is now «Утилиты»; the Russian catalogue's name for
+    it and `android.md`, lines 27, 141, 190 and 192, are to follow); the Korean `android.md`
+    says 레일 and older labels; the Chinese one says 侧栏 and 注释 where the desktop now says
+    导航栏 and 批注.
   - [ ] Also found: the Arabic, Japanese and Russian `tuner.html` and the Arabic `privacy.html`
     were behind their guides (now built again with `tools/build_site.py`: the warming flute
     rises, the uninstaller's single box; the other pages a build would change, such as every
@@ -370,9 +374,13 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     the Instruments, Titles and Transpose windows, Loop (its shading and its jump back at the
     end of the bars), Solo, a tap to start from, the Selection keys, Help, and Open with and
     Share from a file manager. They are built and their core is tested, but no one has used
-    them on a screen yet. Tried on the emulator so far: the Titles and Transpose windows (a
-    key's ♭ and ♯, Undo); the Instruments window (*Played by*, the range check, a note outside
-    the range tapped and chosen); a tap to start from, Play and pause; Loop (its shading on
+    them on a screen yet. Left to try: Record with a MIDI keyboard and with the microphone, which
+    the emulator has neither of. Tried on the emulator so far: Record on the screen's keys (a
+    take becomes a score); the Titles and Transpose windows (a key's ♭ and ♯, Undo); the
+    Instruments window (*Played by*, the range check, a note outside the range tapped and
+    chosen, *Add staff*, *Move up*, *Remove*, Undo); Open with, from the Files app, and Share
+    (sent from the shell, with the read grant a share sheet gives), each opening the `.ly` file
+    as the current score; a tap to start from, Play and pause; Loop (its shading on
     every staff, and playback going back from the end of the bars again and again); Solo (the
     staves offered, the choice kept while playing: that the others fall silent needs ears); a
     practice run on the screen's keys, with *Wait for me* and the Practice page's own loop; the

@@ -8,7 +8,7 @@
     <!-- The navigation rail -->
     <string name="page_write">Ноты</string>
     <string name="page_practice">Практика</string>
-    <string name="page_tools">Инструменты</string>
+    <string name="page_tools">Утилиты</string>
     <string name="page_tuner">Тюнер</string>
     <string name="page_metronome">Метроном</string>
     <string name="page_library">Библиотека</string>
@@ -49,7 +49,7 @@
     <string name="pages_across">Альбомная</string>
     <string name="text">Текст</string>
     <string name="page_of">%1$d из %2$d</string>
-    <string name="new_score">Новая</string>
+    <string name="new_score">Создать</string>
     <string name="open_score">Открыть</string>
     <string name="save_score">Сохранить</string>
     <string name="import_score">Импорт</string>
@@ -58,23 +58,23 @@
     <string name="scan_score">Сканировать страницу камерой</string>
     <string name="scan_reading">Чтение нот…</string>
     <string name="scan_wait">Страница читается на телефоне, примерно за минуту. Ничто не покидает телефон.</string>
-    <string name="scan_no_models">Эта копия приложения пришла без моделей, которые читают ноты</string>
+    <string name="scan_no_models">В этой копии приложения нет моделей, которые читают ноты</string>
     <string name="scan_no_camera">Приложение камеры не найдено</string>
     <string name="export">Экспорт</string>
-    <string name="export_pdf">Экспортировать в PDF…</string>
-    <string name="export_png">Экспортировать в PNG…</string>
-    <string name="export_svg">Экспортировать в SVG…</string>
-    <string name="export_midi">Экспортировать в MIDI…</string>
-    <string name="export_wav">Экспортировать в WAV…</string>
-    <string name="export_mp3">Экспортировать в MP3…</string>
-    <string name="export_musicxml">Экспортировать в MusicXML…</string>
+    <string name="export_pdf">Экспорт в PDF…</string>
+    <string name="export_png">Экспорт в изображение PNG…</string>
+    <string name="export_svg">Экспорт в изображение SVG…</string>
+    <string name="export_midi">Экспорт в MIDI…</string>
+    <string name="export_wav">Экспорт в WAV…</string>
+    <string name="export_mp3">Экспорт в MP3…</string>
+    <string name="export_musicxml">Экспорт в MusicXML…</string>
     <string name="export_lilypond">Сохранить копию как LilyPond…</string>
     <string name="still_exporting">Ещё идёт запись прошлого экспорта: подождите.</string>
-    <string name="rendering">Рендеринг звука: это займёт несколько секунд…</string>
+    <string name="rendering">Рендеринг звука: это может занять несколько секунд…</string>
     <string name="not_written">Файл не удалось записать</string>
 
     <!-- The transport bar -->
-    <string name="play_pause">Играть или пауза</string>
+    <string name="play_pause">Воспроизведение или пауза</string>
     <string name="stop">Остановить и вернуться к началу</string>
     <string name="loop">Повторять выбранные такты</string>
     <string name="tempo">Темп</string>
@@ -124,7 +124,7 @@
     <string name="field_folder">Папка (необязательно, например romantic/chopin)</string>
     <string name="added_piece">Добавлено в библиотеку: %1$s</string>
     <string name="preview">Предпросмотр</string>
-    <string name="no_preview">Показать его нечего.</string>
+    <string name="no_preview">У этого произведения нечего показать.</string>
     <string name="not_read">Файл не удалось прочитать</string>
     <string name="library_empty">Библиотека пуста.</string>
 
@@ -158,7 +158,7 @@
     <!-- The tuner -->
     <string name="listen">Слушать</string>
     <string name="a4">%1$s =</string>
-    <string name="hz">%1$.1f Hz</string>
+    <string name="hz">%1$.1f Гц</string>
     <string name="long_tone">Длинный тон</string>
     <string name="stop_tone">Остановить тон</string>
     <string name="strike">Удар</string>
@@ -219,28 +219,28 @@
     <string name="pulse_note">Заставить текущую ноту пульсировать</string>
     <string name="length_bars">Показывать длительности нот полосами</string>
     <string name="note_you_hit">Нота, в которую вы попали</string>
-    <string name="effect_head">Пульсация на головке каждой ноты, в которую вы попали</string>
-    <string name="effect_shake">Увеличивает и трясёт всю ноту, в которую вы попали</string>
+    <string name="effect_head">Заставить головку каждой ноты, в которую вы попали, пульсировать</string>
+    <string name="effect_shake">Увеличить и встряхнуть всю ноту, в которую вы попали</string>
     <string name="effect_halo">Расходящееся кольцо ореола</string>
     <string name="effect_glow">Сияющая аура</string>
     <string name="effect_sparks">Летящие искры</string>
     <string name="effect_stars">Мерцающие звёзды</string>
     <string name="effect_hearts">Парящие сердечки</string>
-    <string name="effect_fireworks">Фейерверк: вверх, через вершину и вниз</string>
+    <string name="effect_fireworks">Фейерверк: вверх, вспышка и падение</string>
     <string name="effect_colours">Цвета эффектов</string>
     <string name="effect_colours_hint">Ореол и свечение всегда принимают цвет того, как сыграна нота (зелёный — в срок, янтарный — раньше или позже). Искры, звёзды, сердечки и фейерверки используют эту палитру.</string>
     <string name="palette_rainbow">Радуга</string>
     <string name="palette_warm">Тёплая: красные, оранжевые и жёлтые тона</string>
     <string name="palette_cool">Холодная: синие, бирюзовые и фиолетовые тона</string>
     <string name="palette_pastel">Пастельная: мягкие тона</string>
-    <string name="palette_gold">Золото</string>
+    <string name="palette_gold">Золотая</string>
     <string name="palette_custom">Свои три цвета</string>
     <string name="the_cursor">Курсор</string>
     <string name="cursor_bar">Вертикальная черта</string>
     <string name="cursor_dot">Точка над нотным станом</string>
     <string name="cursor_bounce">Прыгающая точка</string>
     <string name="cursor_emoji_style">Эмодзи</string>
-    <string name="cursor_bounce_emoji">Прыгающий эмодзи</string>
+    <string name="cursor_bounce_emoji">Подпрыгивающие эмодзи</string>
     <string name="cursor_emoji_own">Эмодзи курсора</string>
     <string name="cursor_size">Размер курсора</string>
     <string name="wait_for_me">Подожди меня</string>
@@ -250,22 +250,22 @@
     <string name="input_microphone">Микрофон (один голос)</string>
     <string name="find_keyboards">Найти клавиатуры</string>
     <string name="calibrate">Калибровать</string>
-    <string name="delay_ms">Задержка ввода: %1$d ms</string>
+    <string name="delay_ms">Задержка ввода: %1$d мс</string>
     <string name="midi_failed">Не удалось открыть %1$s</string>
     <string name="calibration_title">Измерить задержку ввода</string>
     <string name="calibration_tap">Отстучите в такт щелчкам: по пэду, клавише или своей клавиатуре. Засчитано: %1$d</string>
-    <string name="calibration_found">Задержка ввода: %1$d ms. Она настроена для практики.</string>
+    <string name="calibration_found">Задержка ввода: %1$d мс. Она настроена для практики.</string>
     <string name="calibration_too_few">Засчитано слишком мало касаний.</string>
     <string name="try_again">Попробовать снова</string>
     <string name="hear_my_part">Слышать и свою партию</string>
     <string name="sound_my_notes">Озвучивать ноты, которые я играю</string>
-    <string name="any_octave">Засчитывается любая октава</string>
+    <string name="any_octave">Годится любая октава</string>
     <string name="repeat_bars">Повтор тактов</string>
     <string name="from_bar">С такта</string>
     <string name="to_bar">до</string>
     <string name="start_slower">Начинайте медленнее, затем ускоряйтесь</string>
     <string name="begin_at">Начать с</string>
-    <string name="faster_by">Ускоряться на</string>
+    <string name="faster_by">Ускорение на</string>
     <string name="each_time">каждый раз</string>
     <string name="less">Меньше</string>
     <string name="more_of">Больше</string>
@@ -284,8 +284,8 @@
     <string name="wrong">неверно</string>
     <string name="missed">пропущена</string>
     <string name="last_right">Верно</string>
-    <string name="last_early">Раньше на %1$d ms</string>
-    <string name="last_late">Позже на %1$d ms</string>
+    <string name="last_early">Раньше на %1$d мс</string>
+    <string name="last_late">Позже на %1$d мс</string>
     <string name="last_wrong">Не та нота</string>
     <string name="last_missed">Пропущена нота</string>
     <string name="practice_next">Что разучивать дальше</string>
@@ -314,7 +314,7 @@
     <string name="about_title">О программе</string>
     <string name="sound">Звук</string>
     <string name="picture_delay">Задержать курсор, чтобы он совпадал со звуком</string>
-    <string name="picture_delay_ms">%1$d ms</string>
+    <string name="picture_delay_ms">%1$d мс</string>
     <string name="picture_delay_hint">Если ноты или щелчки слышны после того, как курсор или маятник их прошли, увеличьте её, пока они не совпадут: запустите метроном и, передвигая ползунок, следите за его маятником на панели ниже.</string>
     <string name="try_metronome">Запустить метроном, чтобы проверить</string>
     <string name="stop_trying">Остановить метроном</string>
@@ -323,10 +323,10 @@
     <string name="something_wrong">Что-то пошло не так: %1$s</string>
 
     <!-- Editing on the staff -->
-    <string name="span_last">Теперь нажмите на ноту, на которой он заканчивается</string>
+    <string name="span_last">Теперь нажмите на последнюю ноту</string>
     <string name="edit">Правка</string>
     <string name="editing_on">Правка: выберите инструмент и нажмите, где его применить</string>
-    <string name="editing_off">Чтение: тащите, чтобы переместить; сведите пальцы или дважды нажмите, чтобы масштабировать</string>
+    <string name="editing_off">Чтение: перетаскивайте, чтобы сдвинуть; сведите пальцы или дважды нажмите, чтобы масштабировать</string>
     <string name="text_title">Текст над нотой</string>
     <string name="text_prompt">Введите текст или эмодзи, либо оставьте пустым, чтобы убрать:</string>
     <string name="tempo_title">Темп</string>
@@ -351,14 +351,14 @@
     <string name="delete">Удалить</string>
     <string name="stop_tool">Стоп</string>
     <string name="armed_value">%1$s: нажмите на место, чтобы записать, или на ноту, чтобы изменить её длительность</string>
-    <string name="armed_span">%1$s: нажмите на ноту, где он начинается, затем где заканчивается</string>
+    <string name="armed_span">%1$s: нажмите на первую ноту, затем на последнюю</string>
     <string name="armed_tool">%1$s: нажимайте на ноты, чтобы применить</string>
     <string name="group_mouse">Мышь</string>
     <string name="move_tool">Перемещение</string>
-    <string name="armed_move">Перемещение: тащите ноту вверх или вниз — высота, вбок — доля</string>
+    <string name="armed_move">Перемещение: перетащите ноту вверх или вниз, чтобы сменить высоту, вбок — долю</string>
     <string name="group_bars">Такты</string>
     <string name="bar_one">Этот нотный стан</string>
-    <string name="bar_all">Все станы</string>
+    <string name="bar_all">Все нотные станы</string>
     <string name="bar_menu">Действия с тактами</string>
     <string name="bar_insert">Вставить такт перед</string>
     <string name="bar_append">Добавить такт в конец</string>
@@ -367,8 +367,8 @@
     <string name="bar_clear">Очистить</string>
     <string name="bar_left">Сдвинуть раньше</string>
     <string name="bar_right">Сдвинуть позже</string>
-    <string name="armed_bar_one">Такты, этот стан: нажмите, чтобы выбрать, тащите вбок, чтобы переместить, ⊕ — добавить</string>
-    <string name="armed_bar_all">Такты, все станы: нажмите, чтобы выбрать, тащите вбок, чтобы переместить, ⊕ — добавить</string>
+    <string name="armed_bar_one">Такты, этот стан: нажмите на такт, чтобы выбрать его, перетащите вбок, чтобы переместить, нажмите ⊕, чтобы добавить</string>
+    <string name="armed_bar_all">Такты, все станы: нажмите на такт, чтобы выбрать его, перетащите вбок, чтобы переместить, нажмите ⊕, чтобы добавить</string>
     <string name="options_general">Общие</string>
     <string name="options_appearance">Внешний вид</string>
     <string name="keeps_on_device">Euterpes хранит ваши партитуры и настройки на этом устройстве. Микрофон открывается, только когда слушают тюнер или практика.</string>
@@ -379,7 +379,7 @@
     <string name="faster_by_each">Ускорение на каждый проход</string>
     <string name="timing">Синхронизация</string>
     <string name="input_delay">Задержка ввода при практике</string>
-    <string name="input_delay_hint">Увеличьте его, если ноты, сыгранные вовремя, считаются поздними.</string>
+    <string name="input_delay_hint">Увеличьте её, если ноты, сыгранные вовремя, считаются поздними.</string>
     <string name="effects_title">Эффекты и курсор</string>
     <string name="silence_all">Заглушить всю программу</string>
     <string name="keep_mic_closed">Держать микрофон закрытым, кто бы его ни просил</string>
@@ -402,14 +402,14 @@
     <string name="export_keep_copy_hint">Картинка, MIDI, MusicXML или аудиофайл несёт текст партитуры, но не аннотации, если только другая программа не изменила его. PDF, созданный здесь, копии не несёт.</string>
     <string name="export_say_losses">Предупреждать, чего формат не может вместить, перед экспортом в него</string>
     <string name="loses_title">%1$s не может вместить всё из этой партитуры. Он теряет:</string>
-    <string name="loses_but_kept">Euterpes хранит копию вашей партитуры внутри файла, поэтому повторное открытие здесь вернёт всё, если только другая программа не изменила файл.</string>
+    <string name="loses_but_kept">Euterpes сохраняет копию вашей партитуры внутри файла, поэтому повторное открытие здесь возвращает всё, если другая программа не изменила файл.</string>
     <string name="loses_for_good">Повторное открытие файла не вернёт их: копии партитуры внутри него нет.</string>
-    <string name="not_again">Больше не сообщать</string>
+    <string name="not_again">Больше не напоминать</string>
     <string name="accent_colour">Акцентный цвет</string>
     <string name="text_colour">Цвет текста</string>
     <string name="selection_colour">Цвет выделения</string>
     <string name="theme_own_colour">Как в теме</string>
-    <string name="change_colour">Изменить</string>
+    <string name="change_colour">Сменить</string>
     <string name="use_theme_colour">Как у темы</string>
     <string name="the_score">Партитура</string>
     <string name="score_theme">Тема партитуры</string>
@@ -417,7 +417,7 @@
     <string name="editor_size">Размер текста редактора</string>
     <string name="editor_wrap">Переносить длинные строки в редакторе по его краю</string>
     <string name="paper_title">Бумага</string>
-    <string name="paper_custom">Свой размер…</string>
+    <string name="paper_custom">Свой…</string>
     <string name="custom_width">Своя ширина</string>
     <string name="custom_height">Своя высота</string>
     <string name="paper_sideways">Развернуть страницу по горизонтали</string>
@@ -427,12 +427,12 @@
     <string name="line_space">Расстояние между строками музыки</string>
     <string name="staff_space">Расстояние между нотными станами</string>
     <string name="title_space">Расстояние между заголовком и подзаголовком</string>
-    <string name="composer_space">Пространство над композитором</string>
+    <string name="composer_space">Отступ над композитором</string>
     <string name="spacing_hint">В промежутках между линейками нотоносца: зазор между двумя линейками стана.</string>
-    <string name="colour_notes">Красить ноты, чтобы их различать</string>
+    <string name="colour_notes">Красить ноты, чтобы их легче читать</string>
     <string name="colour_accidentals">Красить диезы и бемоли</string>
     <string name="colour_names">Окрашивать каждую ноту по её имени (все «до» — одним цветом…)</string>
-    <string name="colour_notes_hint">Альтерированная нота берёт цвет своего знака; остальные — цвет своего имени.</string>
+    <string name="colour_notes_hint">Нота со знаком альтерации получает цвет этого знака; остальные — цвет своего имени.</string>
     <string name="sharps">Диезы</string>
     <string name="flats">Бемоли</string>
     <string name="lyrics_tool">Текст песни</string>
@@ -455,7 +455,7 @@
     <string name="quest_hint">Нужна подсказка?</string>
     <string name="quest_fold">Показать только задание</string>
     <string name="quest_unfold">Показать историю</string>
-    <string name="export_jpeg">Экспортировать в JPEG…</string>
+    <string name="export_jpeg">Экспорт в изображение JPEG…</string>
     <string name="group_annotations">Аннотации</string>
     <string name="annotation_freehand">От руки</string>
     <string name="annotation_text">Текстовый блок</string>
@@ -543,10 +543,10 @@
     <string name="recording_name">Запись</string>
     <string name="record_done">Записано и округлено до %1$s: поправьте ритм в тексте.</string>
     <plurals name="record_limit">
-        <item quantity="one">Запись остановлена на %1$d минуте.</item>
-        <item quantity="few">Запись остановлена на %1$d минутах.</item>
-        <item quantity="many">Запись остановлена на %1$d минутах.</item>
-        <item quantity="other">Запись остановлена на %1$d минуты.</item>
+        <item quantity="one">Запись остановлена через %1$d минуту.</item>
+        <item quantity="few">Запись остановлена через %1$d минуты.</item>
+        <item quantity="many">Запись остановлена через %1$d минут.</item>
+        <item quantity="other">Запись остановлена через %1$d минуты.</item>
     </plurals>
 
     <!-- The problems of the text, as the desktop's button and window -->
