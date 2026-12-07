@@ -12,8 +12,13 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   che si trova lì, e Riproduci parte da essa. *Ciclo* ripete le battute delle note scelte, ombreggiate sulla
   partitura, finché non lo si disattiva; una modifica mantiene le stesse battute. *Solo* fa suonare un rigo da solo,
   oppure tutte le parti.
-- **Apri con e Condividi:** un file LilyPond, MusicXML, MIDI o LaTeX aperto da un gestore di file,
-  o condiviso da un'altra app, si apre in Euterpes come nuova partitura. Un file che contiene più
+- **Apri con e Condividi:** un file LilyPond, MusicXML, MEI, ABC, MIDI o LaTeX aperto da un gestore
+  di file, o condiviso da un'altra app, si apre in Euterpes come nuova partitura. Una registrazione
+  (WAV, MP3, FLAC, Ogg, Opus, M4A o AAC), condivisa da un'app di registrazione o scelta con *Importa*
+  o *Aggiungi un pezzo…*, viene ascoltata sul telefono come il desktop ne ascolta una, e le note
+  udite diventano la partitura: una sola melodia, cantata o suonata su un solo strumento, riesce
+  meglio. I decodificatori di Android la trasformano in suono che il nucleo legge, e nulla lascia
+  il telefono. Un file che contiene più
   pezzi, come può fare un documento LaTeX, chiede quale prendere, come il desktop; così anche
   *Importa* e *Aggiungi un pezzo…*. Un file LilyPond, aperto da un gestore di file o con
   *Importa*, si apre così com'è, con il suo testo invariato, e *Salva* scrive su di esso, come
@@ -195,7 +200,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
 
 Non ancora su Android: nella Pratica, scegliere le battute del ciclo sulla partitura ed esportare una
 registrazione come video; i soundfont del desktop (la riproduzione usa il sintetizzatore General MIDI di
-Android, e il tono dell'accordatore è quello puro), l'importazione di scansioni PDF e registrazioni, e un
+Android, e il tono dell'accordatore è quello puro), l'importazione di scansioni PDF, e un
 telefono di lato con una disposizione orizzontale. L'ombra di una nota sotto il puntatore
 e i suoi tagli addizionali, che il desktop mostra al passaggio del mouse, non hanno posto su uno schermo
 tattile.

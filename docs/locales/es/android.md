@@ -16,8 +16,13 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   en la nota que hay allí, y Reproducir empieza desde ella. *Bucle* repite los compases de las
   notas elegidas, sombreados en la partitura, hasta que se desactiva; una edición conserva los
   mismos compases. *Solo* reproduce un solo pentagrama, o todas las partes.
-- **Abrir con y Compartir:** un archivo LilyPond, MusicXML, MIDI o LaTeX abierto desde un gestor
-  de archivos, o compartido desde otra aplicación, se abre en Euterpes como una partitura nueva.
+- **Abrir con y Compartir:** un archivo LilyPond, MusicXML, MEI, ABC, MIDI o LaTeX abierto desde
+  un gestor de archivos, o compartido desde otra aplicación, se abre en Euterpes como una partitura
+  nueva. Una grabación (WAV, MP3, FLAC, Ogg, Opus, M4A o AAC), compartida desde una aplicación de
+  grabación o elegida con *Importar* o *Añadir una pieza…*, se escucha en el teléfono como la
+  escucha el escritorio, y las notas oídas se vuelven la partitura: una sola melodía, cantada o
+  tocada en un solo instrumento, es lo que mejor sale. Los propios decodificadores de Android la
+  convierten en sonido que lee el núcleo, y nada sale del teléfono.
   Un archivo con varias piezas, como puede tenerlas un documento LaTeX, pregunta cuál tomar,
   como el escritorio; también *Importar* y *Añadir una pieza…*. Un archivo LilyPond, abierto
   desde un gestor de archivos o con *Importar*, se abre tal cual, con su texto sin cambios, y
@@ -222,7 +227,7 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
 
 Todavía no en Android: en Práctica, elegir compases de bucle en la partitura y exportar una
 grabación como vídeo; los soundfonts del escritorio (la reproducción usa el sintetizador General
-MIDI de Android y el tono del afinador es el sencillo), importar escaneos en PDF y grabaciones, y
+MIDI de Android y el tono del afinador es el sencillo), importar escaneos en PDF, y
 un diseño horizontal para un teléfono girado.
 La sombra de una nota bajo el puntero y sus líneas adicionales, que el escritorio muestra al
 pasar el ratón, no tienen sentido en una pantalla táctil.

@@ -17,8 +17,13 @@ novembro de 2026:
   ali, e Tocar começa dela. *Repetir* repete os compassos das notas escolhidas, sombreados na
   partitura, até ser desligado; uma edição mantém os mesmos compassos. *Solo* toca uma pauta
   sozinha, ou todas as partes.
-- **Abrir com e Compartilhar:** um arquivo LilyPond, MusicXML, MIDI ou LaTeX aberto num gerenciador
-  de arquivos, ou compartilhado por outro aplicativo, abre no Euterpes como uma nova partitura.
+- **Abrir com e Compartilhar:** um arquivo LilyPond, MusicXML, MEI, ABC, MIDI ou LaTeX aberto num
+  gerenciador de arquivos, ou compartilhado por outro aplicativo, abre no Euterpes como uma nova
+  partitura. Uma gravação (WAV, MP3, FLAC, Ogg, Opus, M4A ou AAC), compartilhada por um aplicativo
+  gravador ou escolhida com *Importar* ou *Adicionar uma peça…*, é ouvida no telefone como o
+  desktop ouve uma, e as notas ouvidas viram a partitura: uma só melodia, cantada ou tocada num só
+  instrumento, sai melhor. Os próprios decodificadores do Android a transformam em som que o núcleo
+  lê, e nada sai do telefone.
   Um arquivo com várias peças, como pode ter um documento LaTeX, pergunta qual usar, como o
   desktop; o mesmo vale para *Importar* e *Adicionar uma peça…*. Um arquivo LilyPond, aberto num
   gerenciador de arquivos ou com *Importar*, abre como ele mesmo, com o texto inalterado, e
@@ -210,7 +215,7 @@ novembro de 2026:
 
 Ainda não estão no Android: na Prática, escolher compassos de repetição na partitura e exportar
 uma gravação em vídeo; os soundfonts do desktop (a reprodução usa o sintetizador General MIDI do
-Android, e o tom do afinador é o padrão), importar digitalizações em PDF e gravações, e layout paisagem
+Android, e o tom do afinador é o padrão), importar digitalizações em PDF, e layout paisagem
 para telefone deitado. A sombra da nota sob o
 ponteiro e suas linhas suplementares, que o desktop mostra quando o mouse passa, não têm lugar
 numa tela de toque.
