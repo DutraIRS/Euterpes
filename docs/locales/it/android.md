@@ -107,6 +107,16 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   ai clic così come li ha suonati l'altoparlante, meno il ritardo dell'input che *Calibra* misura nella
   Pratica. Il microfono è analizzato e mai registrato, le note restano in memoria finché la partitura non viene
   salvata, e una ripresa si ferma dopo venti minuti.
+- **Scansiona**, accanto a Importa (nel menu ⋮ su un telefono): l'app della fotocamera fotografa una
+  pagina, e homr ne legge la musica sul telefono, come il desktop legge una scansione, in un minuto o
+  pochi (Annulla smette di aspettare). La partitura si apre come nuova, non ancora salvata. Importa e
+  *Aggiungi un pezzo…* leggono allo stesso modo un'immagine PNG o JPEG, e anche una foto condivisa con
+  Euterpes dalla galleria si apre così. Il telefono legge in un'immagine ciò che vi legge il desktop, con
+  gli stessi lettori (homr e RapidOCR): le note, i segni, il pedale e le parole (titolo, compositore,
+  *dolce*, nomi degli accordi). Nulla lascia il telefono: l'immagine è eliminata appena letta, e l'app
+  stessa non apre mai la fotocamera, quindi non chiede alcun permesso. I modelli di homr e quelli del
+  lettore di testo arrivano con l'app da Google Play, in un pacchetto di risorse; la prima scansione li
+  copia nella memoria dell'app (circa 190 MB), e la loro memoria viene restituita dopo ogni pagina.
 - **Libreria**, come quella del desktop: una casella di ricerca (titolo, compositore, numero o cartella), l'albero
   delle cartelle, i dettagli del pezzo scelto con *Apri questo pezzo*, e le sue pagine (fino a dodici, dal suo
   PDF, o incise dal core se non ne ha). Una pressione lunga crea, rinomina, sposta (*Sposta in…*, al
@@ -124,7 +134,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   da sentire da un file MIDI tenuto al passo con esso. L'input sono i tasti a schermo, una tastiera MIDI
   (USB o Bluetooth, tramite il servizio MIDI di Android) o il microfono, una voce; e
   *Calibra* misura il ritardo dell'input toccando a tempo con i clic. *Sulla partitura* mostra le
-  note suonate come un'ombra, fa pulsare la nota corrente e disegna le durate delle note come barre; le Opzioni
+  note suonate come un'ombra, fa vibrare la nota al cursore e disegna le durate delle note come barre; le Opzioni
   contengono gli effetti di una nota colpita (tremolio, alone, bagliore, scintille, stelle, cuori, fuochi d'artificio), la loro
   palette, e l'aspetto del cursore (barra, punto, punto rimbalzante, emoji), come sul desktop. *Registra questa
   prova* conserva la prova sul dispositivo, con il suono del microfono quando è quello l'input;
@@ -185,7 +195,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
 
 Non ancora su Android: nella Pratica, scegliere le battute del ciclo sulla partitura ed esportare una
 registrazione come video; i soundfont del desktop (la riproduzione usa il sintetizzatore General MIDI di
-Android, e il tono dell'accordatore è quello puro), l'importazione di scansioni e registrazioni, e un
+Android, e il tono dell'accordatore è quello puro), l'importazione di scansioni PDF e registrazioni, e un
 telefono di lato con una disposizione orizzontale. L'ombra di una nota sotto il puntatore
 e i suoi tagli addizionali, che il desktop mostra al passaggio del mouse, non hanno posto su uno schermo
 tattile.
@@ -210,6 +220,17 @@ Il progetto Gradle è in `android/`.
   la build di Gradle impone l'API 26 o superiore. Il costruttore ha bisogno della rete per i suoi input fissati.
   Chaquopy ha bisogno di Python 3.13 sul computer, come nell'app. Se il `python` predefinito è
   un altro, imposta `euterpes.buildPython=<percorso di un python>` in `android/local.properties`.
+- I wheel della scansione con la fotocamera (numpy e Pillow, con le librerie che collegano) vengono
+  dall'indice dei pacchetti di Chaquopy, fissati per hash e verificati per l'allineamento a 16 KB:
+  `python android/fetch_wheels.py`, una volta, prima della prima build.
+- I tre modelli di homr e i tre del lettore di testo sono in un pacchetto di risorse installato con l'app
+  (`android/models`), che solo un bundle porta con sé: `python tools/fetch_engines.py` li mette in
+  `engines/homr`, e la build del bundle li collega nel pacchetto (collegamenti fisici, o copie dove
+  il disco non ne consente). Un APK di `assembleDebug` non ha il pacchetto di risorse, quindi non ha il
+  pulsante Scansiona. Per provare Scansiona su un dispositivo o emulatore, compila `bundleDebug` e
+  installalo con [bundletool](https://github.com/google/bundletool):
+  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
+  --connected-device`, poi `java -jar bundletool.jar install-apks --apks=app.apks`.
 - Il sorgente della libreria di LAME 3.100 è LGPL versione 2 o successiva; il wheel `lameenc` 1.7.0 dichiara
   la LGPL versione 3. I loro file di licenza restano nei requisiti impacchettati. Il costruttore usa
   l'[archivio sorgente di LAME](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz)

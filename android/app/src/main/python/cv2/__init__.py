@@ -4,9 +4,10 @@ OpenCV's Python package has no Android build for Chaquopy's Python, so this modu
 it inside the app: each call copies its numpy arrays into OpenCV matrices, runs the same
 function of the same OpenCV version the desktop runs (4.14), through Chaquopy's bridge to Java,
 and copies the result back. Its names, arguments and results are those of ``cv2``, for the calls
-homr and ``euterpes.omr_wedges`` make. The calls that only draw homr's debugging pictures
-(text, circles, lines, rectangles, ellipses) leave the picture as it is: copying a page to Java
-and back for each mark would cost seconds and change nothing that is read.
+homr, RapidOCR (which reads a page's words) and ``euterpes.omr_wedges`` make. The calls that
+only draw homr's debugging pictures (text, circles, lines, rectangles, ellipses) leave the
+picture as it is: copying a page to Java and back for each mark would cost seconds and change
+nothing that is read.
 """
 
 from __future__ import annotations
@@ -245,6 +246,31 @@ def resize(
 
 
 @_raising_cv_errors
+def rotate(src: Any, rotateCode: int, dst: Any = None) -> np.ndarray:
+    return _unary(lambda a, b: _Core.rotate(a, b, int(rotateCode)), src)
+
+
+@_raising_cv_errors
+def copyMakeBorder(
+    src: Any,
+    top: int,
+    bottom: int,
+    left: int,
+    right: int,
+    borderType: int,
+    dst: Any = None,
+    value: Any = 0,
+) -> np.ndarray:
+    fill = _scalar(value)
+    return _unary(
+        lambda a, b: _Core.copyMakeBorder(
+            a, b, int(top), int(bottom), int(left), int(right), int(borderType), fill
+        ),
+        src,
+    )
+
+
+@_raising_cv_errors
 def threshold(
     src: Any, thresh: float, maxval: float, type: int, dst: Any = None
 ) -> tuple[float, np.ndarray]:
@@ -427,6 +453,12 @@ def bitwise_not(src: Any, dst: Any = None, mask: Any = None) -> np.ndarray:
     return _array(out)
 
 
+@_raising_cv_errors
+def mean(src: Any, mask: Any = None) -> tuple[float, float, float, float]:
+    found = _Core.mean(_mat(src)) if mask is None else _Core.mean(_mat(src), _mat(mask))
+    return tuple(float(part) for part in found.val)  # type: ignore[return-value]
+
+
 # Contours and shapes --------------------------------------------------------------------------
 
 
@@ -605,6 +637,35 @@ def warpAffine(
     size, fill = _size(dsize), _scalar(borderValue)
     return _unary(
         lambda a, b: _Imgproc.warpAffine(a, b, matrix, size, int(flags), int(borderMode), fill), src
+    )
+
+
+@_raising_cv_errors
+def getPerspectiveTransform(src: Any, dst: Any, solveMethod: int = 0) -> np.ndarray:
+    return _array(
+        _Imgproc.getPerspectiveTransform(
+            _points(src, floats=True), _points(dst, floats=True), int(solveMethod)
+        )
+    )
+
+
+@_raising_cv_errors
+def warpPerspective(
+    src: Any,
+    M: Any,
+    dsize: Sequence[int],
+    dst: Any = None,
+    flags: int = INTER_LINEAR,
+    borderMode: int = BORDER_CONSTANT,
+    borderValue: Any = 0,
+) -> np.ndarray:
+    matrix = _mat(np.asarray(M, dtype=np.float64))
+    size, fill = _size(dsize), _scalar(borderValue)
+    return _unary(
+        lambda a, b: _Imgproc.warpPerspective(
+            a, b, matrix, size, int(flags), int(borderMode), fill
+        ),
+        src,
     )
 
 

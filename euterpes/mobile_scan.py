@@ -66,7 +66,7 @@ class PhoneHomr:
         shutil.copyfile(page, picture)  # homr writes beside the picture
         output = out_dir / "read.musicxml"
         said = io.StringIO()
-        with _homr_as_it_was():
+        with _homr_as_it_was(self._models):
             read = omr_worker.read([str(picture)], output, said)
         if not read or not output.is_file():
             failures = [line for line in said.getvalue().splitlines() if line.startswith("failed")]
@@ -82,38 +82,49 @@ class _RefusedError(OSError):
 def _refusing_what_the_phone_lacks() -> None:
     """Stand in for the packages homr imports but the phone never runs: they refuse if called.
 
-    homr imports ``requests`` for its model downloader and ``pypdfium2`` for PDF pages. On the
-    phone the models come with the app and the page is a picture, so neither is shipped; a
-    stand-in lets homr load, and refuses any download, so nothing can leave the phone. Where the
-    real package is there (the desktop), it is left alone.
+    homr and RapidOCR (its reader of words) import ``requests`` for their model downloaders,
+    ``tqdm`` for a download's progress bar and ``pypdfium2`` for PDF pages. On the phone the
+    models come with the app and the page is a picture, so none is shipped; a stand-in lets them
+    load, and refuses any download, so nothing can leave the phone. Where the real package is
+    there (the desktop), it is left alone.
     """
 
     def refuse(*_args: object, **_kwargs: object) -> None:
         raise _RefusedError("not on the phone")
 
-    for name in ("requests", "pypdfium2"):
+    class Response:
+        """Named in RapidOCR's annotations; never made."""
+
+    for name in ("requests", "tqdm", "pypdfium2"):
         try:
             importlib.import_module(name)
         except ImportError:
             stand_in = types.ModuleType(name)
             stand_in.get = refuse  # type: ignore[attr-defined]
+            stand_in.tqdm = refuse  # type: ignore[attr-defined]
             stand_in.PdfDocument = refuse  # type: ignore[attr-defined]
+            stand_in.Response = Response  # type: ignore[attr-defined]
+            stand_in.RequestException = _RefusedError  # type: ignore[attr-defined]
             stand_in.exceptions = types.SimpleNamespace(RequestException=_RefusedError)  # type: ignore[attr-defined]
             sys.modules[name] = stand_in
 
 
 @contextmanager
-def _homr_as_it_was() -> Iterator[None]:
+def _homr_as_it_was(models: Path) -> Iterator[None]:
     """Leave homr after a reading as it was before.
 
     The functions the worker wraps are put back, so a second reading does not wrap twice, and
     the models homr keeps loaded are let go of: about a gigabyte, which a phone wants back (and
-    which would otherwise get the app stopped in the background).
+    which would otherwise get the app stopped in the background). The reader of words, built
+    from ``models`` for the page, is let go of too: kept, it held some 550 MB after each page,
+    and a second page outgrew a phone of 2.5 GB.
     """
     from homr import main as homr
     from homr import staff_parsing, staff_parsing_tromr
     from homr.segmentation import inference_segnet
 
+    if omr_worker._words is None:
+        omr_worker._words = omr_worker._words_reader(models)
     kept = homr.parse_staffs, homr.detect_title, staff_parsing.parse_staff_image
     try:
         yield
@@ -121,4 +132,5 @@ def _homr_as_it_was() -> Iterator[None]:
         homr.parse_staffs, homr.detect_title, staff_parsing.parse_staff_image = kept
         inference_segnet._segnet_inference = None
         staff_parsing_tromr.inference = None
+        omr_worker._words = None
         gc.collect()

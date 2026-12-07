@@ -122,6 +122,18 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   se mide contra los clics tal como los tocó el altavoz, menos el retardo de entrada que mide
   *Calibrar* en Práctica. El micrófono se analiza y nunca se graba, las notas quedan en memoria
   hasta que se guarda la partitura y una toma se detiene a los veinte minutos.
+- **Escanear**, al lado de Importar (en el menú ⋮ en un teléfono): la aplicación de cámara
+  fotografía una página y homr lee su música en el teléfono, como el escritorio lee un escaneo,
+  en un minuto o unos pocos (Cancelar deja de esperar). La partitura se abre como una nueva, aún
+  sin guardar. Importar y *Añadir una pieza…* leen del mismo modo una imagen PNG o JPEG, y una
+  foto compartida con Euterpes desde la galería también se abre así. El teléfono lee de una imagen
+  lo mismo que el escritorio, con los mismos lectores (homr y RapidOCR): las notas, las marcas,
+  el pedal y las palabras (título, compositor, *dolce*, nombres de acordes). Nada sale del
+  teléfono: la imagen se borra en cuanto se ha leído, y la propia aplicación nunca abre la
+  cámara, así que no pide ningún permiso. Los modelos de homr y los del lector de texto llegan
+  con la aplicación desde Google Play, en un paquete de recursos; el primer escaneo los copia en
+  el almacenamiento de la aplicación (unos 190 MB), y su memoria se devuelve después de cada
+  página.
 - **Biblioteca**, como la del escritorio: un cuadro de búsqueda (título, compositor, número o
   carpeta), el árbol de carpetas, los detalles de la pieza elegida con *Abrir esta pieza*
   y sus páginas (hasta doce, tomadas de su PDF o dibujadas por el núcleo si no tiene). Una
@@ -143,7 +155,7 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   sincronizado con él. La entrada puede ser las teclas en pantalla, un teclado MIDI (USB o
   Bluetooth, mediante el servicio MIDI de Android) o el micrófono, una voz; *Calibrar* mide el
   retardo de entrada pulsando al ritmo de los clics. *En la partitura* muestra como sombra las
-  notas tocadas, hace palpitar la nota actual y dibuja las duraciones como barras; Opciones
+  notas tocadas, hace palpitar la nota del cursor y dibuja las duraciones como barras; Opciones
   guarda los efectos al acertar una nota (sacudida, anillo, aura, chispas, estrellas,
   corazones, fuegos artificiales), su paleta y el aspecto del cursor (barra, punto, punto que
   rebota, emoji), como en el escritorio. *Grabar esta sesión* la guarda en el dispositivo,
@@ -210,7 +222,7 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
 
 Todavía no en Android: en Práctica, elegir compases de bucle en la partitura y exportar una
 grabación como vídeo; los soundfonts del escritorio (la reproducción usa el sintetizador General
-MIDI de Android y el tono del afinador es el sencillo), importar desde escaneos y grabaciones, y
+MIDI de Android y el tono del afinador es el sencillo), importar escaneos en PDF y grabaciones, y
 un diseño horizontal para un teléfono girado.
 La sombra de una nota bajo el puntero y sus líneas adicionales, que el escritorio muestra al
 pasar el ratón, no tienen sentido en una pantalla táctil.
@@ -235,6 +247,18 @@ El proyecto Gradle está en `android/`.
   la compilación de Gradle exige la API 26 o superior. El generador necesita acceso a la red para sus entradas fijadas.
   Chaquopy necesita Python 3.13 en el ordenador, igual que la aplicación. Si el `python` predeterminado
   es otro, establece `euterpes.buildPython=<path to a python>` en `android/local.properties`.
+- Los wheels del escaneo con la cámara (numpy y Pillow, con las bibliotecas que enlazan) vienen
+  del índice de paquetes de Chaquopy, fijados por hash y comprobados para la alineación de 16 KB:
+  `python android/fetch_wheels.py`, una vez, antes de la primera compilación.
+- Los tres modelos de homr y los tres del lector de texto van en un paquete de recursos de
+  instalación (`android/models`), que solo lleva un bundle: `python tools/fetch_engines.py` los
+  pone en `engines/homr`, y la compilación del bundle los enlaza en el paquete (enlaces duros, o
+  copias donde el disco no los admite). Un APK de `assembleDebug` no tiene paquete de recursos,
+  así que no tiene el botón Escanear. Para probar Escanear en un dispositivo o
+  emulador, compila `bundleDebug` e instálalo con
+  [bundletool](https://github.com/google/bundletool):
+  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
+  --connected-device`, y luego `java -jar bundletool.jar install-apks --apks=app.apks`.
 - El código fuente de la biblioteca LAME 3.100 tiene licencia LGPL versión 2 o posterior; el wheel `lameenc` 1.7.0 declara
   la LGPL versión 3. Sus archivos de licencia se conservan en las dependencias empaquetadas. El generador usa el
   [archivo de código fuente de LAME](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz) sin modificar

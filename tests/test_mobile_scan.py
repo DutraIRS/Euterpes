@@ -93,7 +93,7 @@ def test_a_picture_with_no_music_says_so(tmp_path, models, monkeypatch):
 def test_what_the_phone_lacks_lets_homr_load_and_refuses_any_download(monkeypatch):
     import sys
 
-    for name in ("requests", "pypdfium2"):
+    for name in ("requests", "tqdm", "pypdfium2"):
         monkeypatch.setitem(sys.modules, name, None)  # not importable, as on the phone
     mobile_scan._refusing_what_the_phone_lacks()
     requests = sys.modules["requests"]
@@ -101,6 +101,11 @@ def test_what_the_phone_lacks_lets_homr_load_and_refuses_any_download(monkeypatc
         requests.get("https://example.com/model.onnx")
     with pytest.raises(requests.exceptions.RequestException):
         requests.get("https://example.com/model.onnx")
+    with pytest.raises(requests.RequestException):
+        requests.get("https://example.com/model.onnx")
+    assert isinstance(requests.Response, type)  # RapidOCR names it in an annotation
+    with pytest.raises(OSError):
+        sys.modules["tqdm"].tqdm(total=100)
     with pytest.raises(OSError):
         sys.modules["pypdfium2"].PdfDocument("page.pdf")
 
@@ -112,3 +117,16 @@ def test_where_the_packages_are_they_are_left_alone():
 
     mobile_scan._refusing_what_the_phone_lacks()
     assert sys.modules["requests"] is requests
+
+
+def test_the_word_reader_lives_for_one_page_only(monkeypatch, models):
+    built = []
+    monkeypatch.setattr(
+        omr_worker, "_words_reader", lambda folder: built.append(folder) or "reader"
+    )
+    monkeypatch.setattr(omr_worker, "_words", None)
+    for _page in range(2):
+        with mobile_scan._homr_as_it_was(models):
+            assert omr_worker._words == "reader"
+        assert omr_worker._words is None  # its memory is the phone's again
+    assert built == [models, models]

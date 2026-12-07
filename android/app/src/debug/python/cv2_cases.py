@@ -60,6 +60,13 @@ def _affine(d: Inputs) -> tuple[Any, Any]:
     return source, target
 
 
+def _perspective(d: Inputs) -> tuple[Any, Any]:
+    """A slanted box of words and the upright one RapidOCR straightens it into."""
+    source = np.array([[40, 40], [130, 50], [120, 110], [30, 100]], np.float32)
+    target = np.array([[0, 0], [100, 0], [100, 64], [0, 64]], np.float32)
+    return source, target
+
+
 def _maps(d: Inputs) -> tuple[Any, Any]:
     height, width = d["grey"].shape
     x, y = np.meshgrid(np.arange(width), np.arange(height))
@@ -79,6 +86,13 @@ CASES: dict[str, Callable[[Any, Inputs], Any]] = {
     "resize cubic floats": lambda cv2, d: cv2.resize(
         d["field"], (320, 240), interpolation=cv2.INTER_CUBIC
     ),
+    "rotate half a turn": lambda cv2, d: cv2.rotate(d["bgr"], cv2.ROTATE_180),
+    "rotate a quarter turn": lambda cv2, d: cv2.rotate(d["grey"], cv2.ROTATE_90_COUNTERCLOCKWISE),
+    "copyMakeBorder": lambda cv2, d: cv2.copyMakeBorder(
+        d["bgr"], 3, 9, 0, 14, cv2.BORDER_CONSTANT, value=(0, 0, 0)
+    ),
+    "mean with a mask": lambda cv2, d: cv2.mean(d["field"][2:20, 3:30], d["ones"][:18, :27]),
+    "mean": lambda cv2, d: cv2.mean(d["bgr"]),
     "threshold": lambda cv2, d: cv2.threshold(d["grey"], 97, 255, cv2.THRESH_BINARY),
     "threshold a fraction": lambda cv2, d: cv2.threshold(d["ones"], 0.1, 1, cv2.THRESH_BINARY),
     "adaptiveThreshold": lambda cv2, d: cv2.adaptiveThreshold(
@@ -146,6 +160,14 @@ CASES: dict[str, Callable[[Any, Inputs], Any]] = {
         flags=cv2.INTER_LINEAR,
         borderMode=cv2.BORDER_CONSTANT,
         borderValue=255,
+    ),
+    "getPerspectiveTransform": lambda cv2, d: cv2.getPerspectiveTransform(*_perspective(d)),
+    "warpPerspective": lambda cv2, d: cv2.warpPerspective(
+        d["bgr"],
+        cv2.getPerspectiveTransform(*_perspective(d)),
+        (100, 64),
+        borderMode=cv2.BORDER_REPLICATE,
+        flags=cv2.INTER_CUBIC,
     ),
     "remap": lambda cv2, d: cv2.remap(
         d["bgr"],

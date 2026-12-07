@@ -99,11 +99,33 @@ val bundlePython by tasks.registering(Copy::class) {
     // homr, which reads printed music (AGPL 3, as on the desktop), from the repository's virtual
     // environment; its training code is left behind. Its cv2 and onnxruntime are the app's own
     // (src/main/python), handing each call to OpenCV's and ONNX Runtime's Android libraries.
-    // typing_extensions, one file of pure Python, comes with it: homr imports it.
+    // typing_extensions, one file of pure Python, comes with it: homr imports it. RapidOCR, which
+    // reads a page's words, comes too, with omegaconf and PyYAML's pure Python, which it reads its
+    // settings with; not its models (they are in the asset pack, beside homr's) nor the engines it
+    // does not run. Its pyclipper, shapely and colorlog are the app's own; requests and tqdm are
+    // stood in for by mobile_scan, as homr's are.
     from(fileTree(repoRoot.dir(".venv")).matching {
-        include("**/site-packages/homr/**", "**/site-packages/typing_extensions.py")
+        include(
+            "**/site-packages/homr/**",
+            "**/site-packages/typing_extensions.py",
+            "**/site-packages/rapidocr/**",
+            "**/site-packages/omegaconf/**",
+            "**/site-packages/yaml/**",
+        )
     }) {
-        exclude("**/__pycache__/**", "**/*.pyc", "**/homr/training/**")
+        exclude(
+            "**/__pycache__/**",
+            "**/*.pyc",
+            "**/*.pyd",
+            "**/*.so",
+            "**/homr/training/**",
+            "**/rapidocr/models/**",
+            "**/rapidocr/inference_engine/mnn/**",
+            "**/rapidocr/inference_engine/openvino/**",
+            "**/rapidocr/inference_engine/paddle/**",
+            "**/rapidocr/inference_engine/pytorch/**",
+            "**/rapidocr/inference_engine/tensorrt/**",
+        )
         eachFile { path = path.substringAfter("site-packages/") }
         includeEmptyDirs = false
     }
@@ -143,8 +165,8 @@ chaquopy {
             install("latex2mathml==3.81.1")
         }
         // The bundled resources (seed library, SMuFL metrics, pictures) are read as files, and
-        // latex2mathml reads its table of symbols from beside its code.
-        extractPackages("euterpes", "latex2mathml")
+        // latex2mathml and RapidOCR read their tables and settings from beside their code.
+        extractPackages("euterpes", "latex2mathml", "rapidocr")
     }
     sourceSets {
         getByName("main") {

@@ -358,9 +358,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     `onnxruntime` of the app's own hand homr's calls to OpenCV 4.14 and ONNX Runtime 1.32 for
     Android, the versions the desktop runs. A debug-only self-check (`docs/android.md`) runs on
     the emulator: 47 of 47 OpenCV calls give the desktop's results, and a printed page (Brahms'
-    lullaby, 200 dpi) is read in 56 s with the desktop's notes, bar for bar. The phone reads
-    notes and marks but no words or pedal yet: RapidOCR needs shapely, pyclipper and omegaconf,
-    which have no Android builds. Found on the way: homr's title reader's stand-in must be a
+    lullaby, 200 dpi) is read in 56 s with the desktop's notes, bar for bar. The words and
+    the pedal came later (*Android, the words and the pedal of a scanned page*). Found on the way: homr's title reader's stand-in must be a
     class (Python 3.13 evaluates `RapidOCR | None`), Android may empty the temporary folder, and
     homr imports `requests` and `pypdfium2`, which the phone gets as stand-ins that refuse.
     Builds can go to another drive (`euterpes.buildRoot`), and an emulator-only build skips arm64.
@@ -448,10 +447,30 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     on 8.0, where a light bar may hide its buttons). CI does not run lint yet; it could.
   - [x] The translated guides' Android page tells of the new windows, Loop, Solo and Help, as
     the English one does.
-- [ ] **Android, the words and the pedal of a scanned page:** RapidOCR needs shapely, pyclipper
+- [x] **Android, the words and the pedal of a scanned page:** RapidOCR needs shapely, pyclipper
   and omegaconf, which have no Android builds for Chaquopy's Python. omegaconf is plain Python;
   shapely and pyclipper serve a few polygon steps, which stand-ins over OpenCV can take, as
   `onnxruntime`'s did for homr.
+  - [x] RapidOCR 3.10 runs on the phone: its pure Python, omegaconf and PyYAML's pure part are
+    copied from the build's environment without the engines it does not run; its three models
+    join homr's in the asset pack (about 190 MB in all). A `pyclipper` (the rounded offset of a
+    convex box, the same rectangles as the real one on 3,000 random boxes), a `shapely`
+    (`Polygon`'s area and length) and a `colorlog` of the app's own stand in, and
+    `mobile_scan` stands in for `requests` and `tqdm` as for homr's, refusing any download.
+    The app's `cv2` gained the five calls RapidOCR makes; 54 of 54 OpenCV cases match the
+    desktop on the emulator.
+  - [x] Measured on the accuracy test set (5 Mutopia pieces, 8 pages drawn at 300 dpi, read as
+    pictures, without a PDF's text): the phone's readings are the desktop's, page for page,
+    identical once finished as scores. So the phone scores what the desktop does: 80.6 % of
+    pitches and 73.2 % of pitches with their lengths (2,138 notes); marks 73 % of articulations,
+    85 % of dynamics, 79 % of hairpins, 80 % of words. A page takes 40 to 180 s on the x86
+    emulator (37 to 90 s on the desktop).
+  - [x] Found by the measuring: the reader of words was kept loaded after a page and held
+    some 550 MB, so a second page outgrew the emulator's 2.5 GB and the app was killed. It is
+    now built for each page and let go of with homr's models: memory goes back to about 190 MB
+    after each page, and three pages in a row read in one process. A page still needs about
+    1.5 GB at its peak (homr's segmentation of a full page): phones with 3 GB or less may stop
+    the app while it reads; reading a smaller picture would be the remedy, if one is reported.
 - [ ] **Android, import of recordings** (the desktop's transcription, on the phone), its model
   through ONNX Runtime as homr's.
 - [ ] **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through

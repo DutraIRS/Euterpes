@@ -17,19 +17,23 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * homr's models, which read a photographed page. Google Play installs them with the app, in an
- * install-time asset pack (`android/models`), where they are assets under `homr/`. homr opens
- * each as a file, so the first scan copies them into the app's own storage; an update of the
- * app copies them again.
+ * homr's models, which read a photographed page, and RapidOCR's, which read its words. Google
+ * Play installs them with the app, in an install-time asset pack (`android/models`), where they
+ * are assets under `homr/`. Both open each as a file, so the first scan copies them into the
+ * app's own storage; an update of the app copies them again.
  */
 object ScanModels {
     private const val FOLDER = "homr"
     private val MODELS = listOf("segnet_", "encoder_", "decoder_")
 
-    /** The models' names among the app's assets, or null where the app came without them. */
+    /**
+     * The models' names among the app's assets, homr's and any others (the words' readers), or
+     * null where the app came without homr's.
+     */
     private fun names(context: Context): List<String>? {
         val found = context.assets.list(FOLDER).orEmpty().filter { it.endsWith(".onnx") }
-        return MODELS.map { prefix -> found.singleOrNull { it.startsWith(prefix) } ?: return null }
+        if (MODELS.any { prefix -> found.count { it.startsWith(prefix) } != 1 }) return null
+        return found.sorted()
     }
 
     /** Whether the app came with the models: an APK built without its asset pack has none. */

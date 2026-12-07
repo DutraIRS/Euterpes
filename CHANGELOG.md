@@ -30,11 +30,12 @@ All notable changes to Euterpes are documented here. The format follows
     melody under the answer, each note green or red.
   - Space starts a run and Esc stops it; the choices of each exercise are remembered.
 - **Scan a page on Android:** *Scan*, beside Import (in the ⋮ menu on a phone), photographs a
-  page with the camera app, and homr reads its music on the phone in about a minute; the score
-  opens as a new one, not saved yet. Import, *Add a piece…* and a photo shared from the gallery
-  read a PNG or JPEG picture the same way. The phone reads the notes and the marks, not yet the
-  words or the pedal. Nothing leaves the phone, and the app asks for no camera permission. The
-  models come with the app from Google Play.
+  page with the camera app, and homr reads its music on the phone in a minute or a few; the
+  score opens as a new one, not saved yet. Import, *Add a piece…* and a photo shared from the
+  gallery read a PNG or JPEG picture the same way. The phone reads what the desktop reads of a
+  picture, note for note: the notes, the marks, the pedal and the words (title, composer,
+  *dolce*, chord names). Nothing leaves the phone, and the app asks for no camera permission.
+  The models come with the app from Google Play.
 - **FLAC export**, from the window (*Export ▸ Export as FLAC*) and from the command line
   (`export` and `render` to a `.flac` file): the WAV's 16-bit samples exactly, in about half the
   room, written by the program's own encoder (numpy only, nothing to install). The file carries

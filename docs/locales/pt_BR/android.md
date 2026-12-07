@@ -117,6 +117,17 @@ novembro de 2026:
   alto-falante os tocou, menos o atraso da entrada que *Calibrar* mede na Prática. O microfone é
   analisado e nunca gravado, as notas ficam na memória até a partitura ser salva, e uma tomada para
   depois de vinte minutos.
+- **Digitalizar**, ao lado de Importar (no menu ⋮ no telefone): o aplicativo de câmera fotografa
+  uma página, e o homr lê a música dela no telefone, como o desktop lê uma digitalização, em um
+  minuto ou alguns (Cancelar para de esperar). A partitura abre como uma nova, ainda não salva.
+  Importar e *Adicionar uma peça…* leem do mesmo modo uma imagem PNG ou JPEG, e uma foto
+  compartilhada com o Euterpes a partir da galeria também abre assim. O telefone lê numa imagem o
+  mesmo que o desktop, com os mesmos leitores (homr e RapidOCR): as notas, as marcas, o pedal e as
+  palavras (título, compositor, *dolce*, nomes de acordes). Nada sai do telefone: a imagem é
+  apagada assim que lida, e o próprio aplicativo nunca abre a câmera, por isso não pede nenhuma
+  permissão. Os modelos do homr e os do leitor de texto vêm com o aplicativo pelo Google Play, num
+  pacote de recursos; a primeira digitalização os copia para o armazenamento do aplicativo (cerca
+  de 190 MB), e a memória deles é devolvida depois de cada página.
 - **Biblioteca**, como no desktop: campo de busca (título, compositor, número ou pasta), árvore de
   pastas, detalhes da peça escolhida com *Abrir esta peça* e suas páginas (até doze, obtidas do
   PDF ou geradas pelo núcleo na ausência dele). Um toque longo cria, renomeia, move (*Mover para…*,
@@ -136,7 +147,7 @@ novembro de 2026:
   aplicativo faz soar as partes a serem ouvidas por meio de um arquivo MIDI sincronizado com ele. A entrada pode ser o teclado na tela, um teclado
   MIDI (USB ou Bluetooth, pelo serviço MIDI do Android) ou o microfone, uma voz; *Calibrar* mede o
   atraso da entrada ao tocar junto com os cliques. *Na partitura* mostra as notas tocadas como
-  sombra, faz a nota atual pulsar e desenha durações como barras; Opções guarda os efeitos ao acertar
+  sombra, faz a nota no cursor pulsar e desenha durações como barras; Opções guarda os efeitos ao acertar
   uma nota (tremor, halo, brilho, faíscas, estrelas, corações, fogos de artifício), sua paleta e a
   aparência do cursor (barra, ponto, ponto saltitante, emoji), como no desktop. *Gravar esta
   rodada* guarda a rodada no aparelho, incluindo o som do microfone quando ele for a entrada;
@@ -199,7 +210,7 @@ novembro de 2026:
 
 Ainda não estão no Android: na Prática, escolher compassos de repetição na partitura e exportar
 uma gravação em vídeo; os soundfonts do desktop (a reprodução usa o sintetizador General MIDI do
-Android, e o tom do afinador é o padrão), importar digitalizações e gravações, e layout paisagem
+Android, e o tom do afinador é o padrão), importar digitalizações em PDF e gravações, e layout paisagem
 para telefone deitado. A sombra da nota sob o
 ponteiro e suas linhas suplementares, que o desktop mostra quando o mouse passa, não têm lugar
 numa tela de toque.
@@ -225,6 +236,17 @@ O projeto Gradle fica em `android/`.
   ou superior. O gerador precisa de acesso à rede para obter suas entradas fixadas. O Chaquopy
   precisa do Python 3.13 no computador, igual ao do aplicativo. Se o `python` padrão for outro,
   defina `euterpes.buildPython=<caminho para um python>` em `android/local.properties`.
+- Os wheels da digitalização com a câmera (numpy e Pillow, com as bibliotecas que eles ligam) vêm
+  do índice de pacotes do Chaquopy, fixados por hash e verificados quanto ao alinhamento de 16 KB:
+  `python android/fetch_wheels.py`, uma vez, antes da primeira compilação.
+- Os três modelos do homr e os três do leitor de texto vão num pacote de recursos de instalação
+  (`android/models`), que só um bundle leva: `python tools/fetch_engines.py` os coloca em
+  `engines/homr`, e a compilação do bundle os liga ao pacote (links físicos, ou cópias onde o disco
+  não permite links). Um APK de `assembleDebug` não tem pacote de recursos, por isso não tem o botão
+  Digitalizar. Para testar Digitalizar num dispositivo ou emulador, compile `bundleDebug` e
+  instale-o com [bundletool](https://github.com/google/bundletool):
+  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
+  --connected-device`, depois `java -jar bundletool.jar install-apks --apks=app.apks`.
 - A fonte da biblioteca do LAME 3.100 é LGPL versão 2 ou posterior; o wheel `lameenc` 1.7.0 declara
   LGPL versão 3. Os arquivos de licença deles permanecem nos requisitos empacotados. O gerador usa o
   [arquivo de fonte do LAME](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz)

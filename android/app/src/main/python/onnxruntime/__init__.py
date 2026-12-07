@@ -1,4 +1,4 @@
-"""The part of ``onnxruntime`` homr uses, on ONNX Runtime's Android library (its Java API).
+"""The part of ``onnxruntime`` homr and RapidOCR use, on ONNX Runtime's Android library (Java).
 
 The desktop's ``onnxruntime`` has no Android build for Chaquopy's Python, so this module stands
 in for it inside the app: sessions, IO binding and values, run on the CPU by the same ONNX
@@ -49,8 +49,19 @@ def set_default_logger_severity(level: int) -> None:
 
 
 def get_available_providers() -> list[str]:
-    """Only the CPU: homr then takes its CPU path."""
+    """Only the CPU: homr and RapidOCR then take their CPU paths."""
     return ["CPUExecutionProvider"]
+
+
+def get_device() -> str:
+    """The CPU, as the desktop's CPU build says."""
+    return "CPU"
+
+
+class GraphOptimizationLevel:
+    """Kept for RapidOCR, which asks for every optimisation: the Android library's default."""
+
+    ORT_DISABLE_ALL, ORT_ENABLE_BASIC, ORT_ENABLE_EXTENDED, ORT_ENABLE_ALL = 0, 1, 2, 99
 
 
 def preload_dlls(*_args: Any, **_kwargs: Any) -> None:
@@ -113,6 +124,13 @@ class _Node:
         self.name = name
 
 
+class _ModelMetadata:
+    """What a model says of itself: RapidOCR reads its recogniser's characters from here."""
+
+    def __init__(self, custom: dict[str, str]) -> None:
+        self.custom_metadata_map = custom
+
+
 class SessionOptions:
     """Kept for callers that make one; the Android library's defaults are used."""
 
@@ -162,6 +180,13 @@ class InferenceSession:
         session = getattr(self, "_session", None)
         if session is not None:
             session.close()
+
+    def get_providers(self) -> list[str]:
+        return get_available_providers()
+
+    def get_modelmeta(self) -> _ModelMetadata:
+        custom = self._session.getMetadata().getCustomMetadata()
+        return _ModelMetadata({str(key): str(custom.get(key)) for key in custom.keySet().toArray()})
 
     def get_inputs(self) -> list[_Node]:
         return [_Node(name) for name in self._input_names]
