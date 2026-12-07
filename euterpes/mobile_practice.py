@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Collection, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
 from typing import cast
@@ -15,7 +15,7 @@ from euterpes.core.engraving import (
 from euterpes.core.engraving.played import bar_end, played_place
 from euterpes.core.lilypond import parse
 from euterpes.core.looping import bars_region, loop_seconds
-from euterpes.core.metronome import clicks
+from euterpes.core.metronome import Click, clicks
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
 from euterpes.core.playback import PlayedNote, performance
@@ -67,8 +67,68 @@ def write_midi_file(
     seconds of count-in at the start of the file; and the ``clicks`` heard, each as
     ``[seconds of the file, accented, beat of its bar]``.
     """
+    heard = hearing(percent, metronome, count_in, silent, solo)
+    with Path(path).open("wb") as target:
+        if percent == 100 and not heard.clicks:
+            write_midi(heard.notes, target, score=heard.score)
+        else:  # moved in time, with no tempo marks of its own to contradict it
+            write_midi(
+                heard.moved_notes(),
+                target,
+                clicks=[(at, accent) for at, accent, _beat in heard.knocks()],
+            )
+    return json.dumps(heard.about())
+
+
+@dataclass(frozen=True, slots=True)
+class Hearing:
+    """The score shown as it is to be heard, MIDI file or rendered sound alike.
+
+    Attributes:
+        score: The score.
+        notes: The notes heard, at the written tempo, from the music's start.
+        clicks: The clicks heard: the count-in (before zero) and the metronome's.
+        lead: The written seconds of count-in before the music.
+        stretch: What every time is multiplied by: 100 / the tempo in per cent.
+        duration: The written seconds of the music.
+    """
+
+    score: Score
+    notes: list[PlayedNote]
+    clicks: list[Click]
+    lead: float
+    stretch: float
+    duration: float
+
+    def moved_notes(self) -> list[PlayedNote]:
+        """The notes in seconds of the file: after the count-in, at the tempo."""
+        return [_moved(item, self.lead, self.stretch) for item in self.notes]
+
+    def knocks(self) -> list[tuple[float, bool, int]]:
+        """Each click as ``(seconds of the file, accented, beat of its bar)``."""
+        return [
+            ((click.time + self.lead) * self.stretch, click.accent, click.beat)
+            for click in self.clicks
+        ]
+
+    def about(self) -> dict[str, object]:
+        """The length, the lead and the clicks, as the player is told them."""
+        return {
+            "seconds": round(self.duration * self.stretch, _DIGITS),
+            "lead": round(self.lead * self.stretch, _DIGITS),
+            "clicks": [[_r(at), accent, beat] for at, accent, beat in self.knocks()],
+        }
+
+
+def hearing(
+    percent: int = 100,
+    metronome: bool = False,
+    count_in: int = 0,
+    silent: str = "",
+    solo: int = -1,
+) -> Hearing:
+    """The score shown as it is to be heard; the arguments are :func:`write_midi_file`'s."""
     opened = _current()
-    stretch = 100.0 / percent
     left_out = set(json.loads(silent)) if silent else set()
     if solo >= 0:
         left_out |= {staff.number for staff in opened.score.staves if staff.number != solo}
@@ -81,23 +141,7 @@ def write_midi_file(
         if metronome or click.time < 0
     ]
     lead = max([0.0, *(-click.time for click in heard)])
-    knocks = [((click.time + lead) * stretch, click.accent, click.beat) for click in heard]
-    with Path(path).open("wb") as target:
-        if percent == 100 and not heard:
-            write_midi(notes, target, score=opened.score)
-        else:  # moved in time, with no tempo marks of its own to contradict it
-            write_midi(
-                [_moved(item, lead, stretch) for item in notes],
-                target,
-                clicks=[(at, accent) for at, accent, _beat in knocks],
-            )
-    return json.dumps(
-        {
-            "seconds": round(opened.timeline.duration * stretch, _DIGITS),
-            "lead": round(lead * stretch, _DIGITS),
-            "clicks": [[_r(at), accent, beat] for at, accent, beat in knocks],
-        }
-    )
+    return Hearing(opened.score, notes, heard, lead, 100.0 / percent, opened.timeline.duration)
 
 
 def play_loop(chosen: str, first: int = -1, last: int = -1) -> str:

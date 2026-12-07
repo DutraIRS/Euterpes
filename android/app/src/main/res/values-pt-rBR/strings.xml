@@ -562,4 +562,27 @@
     <string name="piece_number">Peça %1$d</string>
     <string name="not_saved">Não foi possível salvar %1$s: %2$s</string>
     <string name="saved_text_only">%1$s salvo. Um arquivo fora da biblioteca guarda seu texto, não suas anotações.</string>
+    <string name="soundfont_yours">Seus soundfonts</string>
+    <string name="soundfont_builtin">Sintetizador interno</string>
+    <string name="soundfont_size">%1$s (%2$d MB)</string>
+    <string name="soundfont_add">Adicionar um soundfont…</string>
+    <string name="soundfont_music">Som da música</string>
+    <string name="soundfont_free">Soundfonts gratuitos para baixar</string>
+    <string name="soundfont_playful">Sons divertidos, não feitos para qualquer peça</string>
+    <string name="soundfont_in_use">Em uso</string>
+    <string name="soundfont_use">Usar</string>
+    <string name="soundfont_about_size">cerca de %1$d MB · %2$s</string>
+    <string name="soundfont_download">Baixar</string>
+    <string name="soundfont_downloading">Baixando %1$s… %2$d %%</string>
+    <string name="soundfont_light">Leve: %1$s</string>
+    <string name="soundfont_standard">Padrão: %1$s</string>
+    <string name="soundfont_best">Melhor: %1$s</string>
+    <string name="soundfont_ready">%1$s está pronto e toca a partir de agora.</string>
+    <string name="soundfont_unusable">Não foi possível usar este arquivo: %1$s</string>
+    <string name="download_cancelled">Download cancelado.</string>
+    <string name="download_failed">Não foi possível baixar: %1$s</string>
+    <string name="soundfont_hint">Um soundfont toca a música com instrumentos gravados, cada pauta com o seu. O celular prepara o som primeiro: o som integrado toca até ele ficar pronto.</string>
+    <string name="soundfont_preparing">Soundfont: %1$d %%</string>
+    <string name="soundfont_failed">O soundfont não pôde tocar: %1$s</string>
+    <string name="download_not_the_file">o arquivo baixado não é o esperado (o SHA-256 dele é diferente)</string>
 </resources>

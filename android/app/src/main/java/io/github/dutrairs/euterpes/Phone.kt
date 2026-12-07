@@ -70,7 +70,12 @@ fun PhoneApp(state: AppState) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 CurrentPage(state)
                 // Over the page, so nothing under it moves while it shows.
-                if (state.message.isNotEmpty()) Note(state.message, Modifier.align(Alignment.TopCenter))
+                val share = state.soundShare
+                if (state.message.isNotEmpty()) {
+                    Note(state.message, Modifier.align(Alignment.TopCenter))
+                } else if (share != null) { // the soundfont's sound, while it is rendered
+                    Note(stringResource(R.string.soundfont_preparing, (share * 100).toInt()), Modifier.align(Alignment.TopCenter))
+                }
             }
             if (!typing) PhoneTransport(state)
         }

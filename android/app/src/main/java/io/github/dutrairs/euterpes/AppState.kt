@@ -158,6 +158,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     val practice by lazy { PracticeRun(this, context, scope) }
     val recordings by lazy { Recordings(this, context, scope) }
+    val soundFonts by lazy { SoundFonts(this, context, scope) }
+
+    /** How far the soundfont's sound is rendered, 0 to 1, while it is; null otherwise. */
+    var soundShare by mutableStateOf<Float?>(null)
+        private set
+    private var soundJob: Job? = null
     val recorder by lazy { Recorder(this, context, scope) }
     val quest by lazy { Quest(this, context, scope) }
 
@@ -432,6 +438,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             refreshTempoWord()
             loadStrings()
             loadNoteNames()
+            soundFonts.load()
             val handed = handedOver
             handedOver = null
             if (handed == null || !importFrom(handed.first, handed.second)) openFirst()
@@ -889,12 +896,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         return found
     }
 
-    /** Open a library piece, engrave it and get it ready to play, then show the Write page. */
-    fun openPiece(path: String, showWrite: Boolean = true, announce: Boolean = true) = whenSaved {
+    /**
+     * Open a library piece, engrave it and get it ready to play, then show the Write page, or
+     * the Practice page for the Library's *Open to practice*.
+     */
+    fun openPiece(path: String, showWrite: Boolean = true, announce: Boolean = true, toPractice: Boolean = false) = whenSaved {
         scope.launch {
             val opened = guarded { JSONObject(Core.call("open_piece", path)) } ?: return@launch
             options.lastPiece = path
-            begin(opened, opened.optBoolean("own"), showWrite)
+            begin(opened, opened.optBoolean("own"), showWrite || toPractice, if (toPractice) Page.PRACTICE else Page.WRITE)
             if (announce) flash(context.getString(R.string.opened, title))
         }
     }
@@ -922,8 +932,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
-    /** Show a score just opened: its text with a new history, engraved and ready to play. */
-    private suspend fun begin(opened: JSONObject, own: Boolean, showWrite: Boolean) {
+    /**
+     * Show a score just opened: its text with a new history, engraved and ready to play. With
+     * [showWrite], [shown] (the Write page, or Practice) comes up at once, before the engraving.
+     */
+    private suspend fun begin(opened: JSONObject, own: Boolean, showWrite: Boolean, shown: Page = Page.WRITE) {
         stop()
         solo = null // a part or bars chosen in the last piece mean nothing in this one
         loop = null
@@ -948,7 +961,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         problemShown = null
         textMark = null
         foundProblems(opened)
-        if (showWrite) page = Page.WRITE
+        if (showWrite) page = shown
         prepareScore()
         if (problems > 0) flash(context.getString(R.string.problems, problems))
     }
@@ -1168,7 +1181,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                     if (kind == ExportKind.PNG) writer.png(sheets) else writer.jpeg(sheets)
                 }
             }
-            ExportKind.WAV, ExportKind.MP3 -> {
+            ExportKind.WAV, ExportKind.MP3 -> soundFonts.chosen?.let { soundfontBytes(kind, it) } ?: run {
                 val rows = JSONArray(Core.call("performance_notes"))
                 withContext(Dispatchers.Default) {
                     val notes = (0 until rows.length()).map {
@@ -1181,13 +1194,38 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
+    /**
+     * The score's sound in the chosen soundfont, as a WAV or MP3 file's bytes: rendered as the
+     * desktop renders it, at the written tempo. A playback render it stops is begun again.
+     */
+    private suspend fun soundfontBytes(kind: ExportKind, font: File): ByteArray {
+        val wasRendering = soundJob?.isActive == true
+        val made = JSONObject(
+            Core.call("prepare_sound", soundFonts.sounds.absolutePath, font.absolutePath, soundFonts.preset, 100, false, 0, "", -1),
+        )
+        try {
+            if (!made.getBoolean("ready")) {
+                val problem = Core.render(made.getInt("token"))
+                if (problem.isNotEmpty()) error(problem)
+            }
+            val wav = withContext(Dispatchers.IO) { File(made.getString("file")).readBytes() }
+            if (kind == ExportKind.WAV) return wav
+            return mp3(wav.copyOfRange(WAV_HEADER, wav.size), made.getInt("rate"))
+        } finally {
+            if (wasRendering) soundChanged()
+        }
+    }
+
     /** Samples as an MP3 file's bytes: LAME, in the core, through files in the cache. */
-    suspend fun mp3(samples: FloatArray): ByteArray {
+    suspend fun mp3(samples: FloatArray): ByteArray = mp3(Renderer.pcm(samples), Renderer.RATE)
+
+    /** Raw 16-bit mono samples at [rate] as an MP3 file's bytes. */
+    private suspend fun mp3(pcm: ByteArray, rate: Int): ByteArray {
         val raw = File(context.cacheDir, "sound.pcm")
         val coded = File(context.cacheDir, "sound.mp3")
         return try {
-            withContext(Dispatchers.IO) { raw.writeBytes(Renderer.pcm(samples)) }
-            val failure = Core.call("encode_mp3", raw.absolutePath, coded.absolutePath, Renderer.RATE)
+            withContext(Dispatchers.IO) { raw.writeBytes(pcm) }
+            val failure = Core.call("encode_mp3", raw.absolutePath, coded.absolutePath, rate)
             if (failure.isNotEmpty()) error(failure)
             withContext(Dispatchers.IO) { coded.readBytes() }
         } finally {
@@ -1991,19 +2029,40 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         sound.await()
     }
 
-    /** Write the score as it is to be heard (tempo, metronome, count-in) and load it. */
+    /**
+     * Write the score as it is to be heard (tempo, metronome, count-in) and load it.
+     *
+     * With a soundfont chosen, a sound rendered before for exactly this plays at once; else the
+     * built-in sound plays while the soundfont's is rendered, and gives way to it when it is
+     * ready, at the same moment of the music.
+     */
     private suspend fun prepareMidi() = loading.withLock {
         val file = File(context.cacheDir, "score.mid")
         val percent = tempoPercent
         val alone = solo ?: -1
         val looped = loop
+        val font = soundFonts.chosen
+        soundJob?.cancel()
+        soundShare = null
         guarded {
-            val made = JSONObject(
+            val rendered = font?.let {
+                JSONObject(
+                    Core.call(
+                        "prepare_sound", soundFonts.sounds.absolutePath, it.absolutePath, soundFonts.preset,
+                        percent, metronomeOn, countIn, "", alone,
+                    ),
+                )
+            }
+            val ready = rendered?.getBoolean("ready") == true
+            if (font == null) Core.call("cancel_sound")
+            val made = if (ready) rendered!! else JSONObject(
                 Core.call("write_midi_file", file.absolutePath, percent, metronomeOn, countIn, "", alone),
             )
             // The loop keeps its bars through an edit, wherever they now fall in time.
             if (looped != null) loop = PlayLoop.parse(Core.call("play_loop", "[]", looped.first, looped.last))
-            if (!withContext(Dispatchers.IO) { player.load(file) }) return@guarded
+            val heard = if (ready) File(rendered!!.getString("file")) else file
+            if (!withContext(Dispatchers.IO) { player.load(heard) }) return@guarded
+            if (rendered != null && !ready) renderSound(rendered.getInt("token"), File(rendered.getString("file")))
             lead = made.getDouble("lead").toFloat()
             val rows = made.getJSONArray("clicks")
             scoreClicks = (0 until rows.length()).map {
@@ -2013,6 +2072,42 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
         stretch = 100f / percent
     }
+
+    /** Render the soundfont's sound on its own thread, and play it when it is ready. */
+    private fun renderSound(token: Int, file: File) {
+        soundShare = 0f
+        soundJob = scope.launch {
+            val watcher = launch {
+                while (true) {
+                    delay(400)
+                    soundShare = Core.number("sound_progress", token).toFloat()
+                }
+            }
+            val problem = try {
+                Core.render(token)
+            } finally {
+                watcher.cancel()
+            }
+            soundShare = null
+            when (problem) {
+                "" -> loading.withLock { useSound(file) }
+                "cancelled" -> {}
+                else -> flash(context.getString(R.string.soundfont_failed, problem))
+            }
+        }
+    }
+
+    /** Change to a rendered sound at the moment the music is at, playing on if it was. */
+    private suspend fun useSound(file: File) {
+        val wasPlaying = player.playing
+        val at = player.seconds
+        if (!withContext(Dispatchers.IO) { player.load(file) }) return
+        if (at > 0f) player.seek(at)
+        if (wasPlaying) player.play()
+    }
+
+    /** The soundfont or its sound was changed in Options: hear the score with it. */
+    fun soundChanged() = reload {}
 
     /**
      * Make a change to what is heard and write the sound again, keeping the place in the music:

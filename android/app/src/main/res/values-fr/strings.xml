@@ -562,4 +562,27 @@
     <string name="piece_number">Pièce %1$d</string>
     <string name="not_saved">Impossible de sauvegarder %1$s : %2$s</string>
     <string name="saved_text_only">%1$s sauvegardé. Un fichier hors de la bibliothèque garde son texte, pas ses annotations.</string>
+    <string name="soundfont_yours">Vos soundfonts</string>
+    <string name="soundfont_builtin">Synthétiseur intégré</string>
+    <string name="soundfont_size">%1$s (%2$d Mo)</string>
+    <string name="soundfont_add">Ajouter une soundfont…</string>
+    <string name="soundfont_music">Son de la musique</string>
+    <string name="soundfont_free">Soundfonts gratuites à télécharger</string>
+    <string name="soundfont_playful">Des sons ludiques, pas faits pour tous les morceaux</string>
+    <string name="soundfont_in_use">En cours d\'utilisation</string>
+    <string name="soundfont_use">Utiliser</string>
+    <string name="soundfont_about_size">environ %1$d Mo · %2$s</string>
+    <string name="soundfont_download">Télécharger</string>
+    <string name="soundfont_downloading">Téléchargement de %1$s… %2$d %%</string>
+    <string name="soundfont_light">Léger : %1$s</string>
+    <string name="soundfont_standard">Standard : %1$s</string>
+    <string name="soundfont_best">Supérieur : %1$s</string>
+    <string name="soundfont_ready">%1$s est prêt et sera utilisé dès maintenant.</string>
+    <string name="soundfont_unusable">Impossible d\'utiliser ce fichier : %1$s</string>
+    <string name="download_cancelled">Téléchargement annulé.</string>
+    <string name="download_failed">Impossible de le télécharger : %1$s</string>
+    <string name="soundfont_hint">Une soundfont joue la musique avec des instruments enregistrés, chaque portée avec le sien. Le téléphone prépare d\'abord le son : le son intégré joue jusqu\'à ce qu\'il soit prêt.</string>
+    <string name="soundfont_preparing">Soundfont : %1$d %%</string>
+    <string name="soundfont_failed">La soundfont n\'a pas pu jouer : %1$s</string>
+    <string name="download_not_the_file">le fichier téléchargé n\'est pas celui attendu (son SHA-256 diffère)</string>
 </resources>

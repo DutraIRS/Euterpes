@@ -481,8 +481,17 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   take a recording; not *Open with*, so Euterpes is not offered as a player for every sound.
   MEI and ABC, plain Python, are read on the phone too. Tried on the emulator: an MP3 shared
   to the app opens as its score, the notes the desktop hears.
-- [ ] **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
-  Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
+- [x] **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
+  Chaquopy, with a soundfont read from the app's storage. Android's MediaPlayer cannot load a
+  soundfont, so the score is rendered to a WAV (`euterpes/mobile_sound.py`, 32 kHz) on a thread
+  of its own, at the lowest priority; the built-in MIDI plays meanwhile and gives way to the
+  render at the same moment. The last three renders are kept, so a replay is instant. Options
+  adds a file or downloads the desktop's list (SHA-256 checked); WAV and MP3 exports use it.
+  Each block is written to the file as soon as it is rendered, so memory stays flat: the whole
+  sound held at once took the 30-minute Beethoven concerto to 750 MB. The phone's sound is the
+  desktop's offline render, sample for sample (tested). On the emulator (x86, near a desktop's
+  speed): Chopin's nocturne, 3½ minutes, renders in 17 s; the concerto in 160 s.
+  - [ ] Measure the render on a real phone (a page of piano, a full score) and play with it.
 - [x] **Translations, reviewed by hand.** Many were machine-made without context, on the desktop
   and on Android alike, and some are wrong or comic: in Italian "Metro TOP" (metronome), "Vista
   di terrore" (score view), "Memorie per bar" (beats per bar), a score as "punteggio"; in

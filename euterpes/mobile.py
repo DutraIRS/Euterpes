@@ -432,6 +432,24 @@ from euterpes.mobile_score import (
 from euterpes.mobile_score import (
     score_look as score_look,
 )
+from euterpes.mobile_sound import (
+    cancel_sound as cancel_sound,
+)
+from euterpes.mobile_sound import (
+    prepare_sound as prepare_sound,
+)
+from euterpes.mobile_sound import (
+    render_sound as render_sound,
+)
+from euterpes.mobile_sound import (
+    sound_progress as sound_progress,
+)
+from euterpes.mobile_sound import (
+    soundfont_about as soundfont_about,
+)
+from euterpes.mobile_sound import (
+    soundfont_offers as soundfont_offers,
+)
 from euterpes.mobile_tools import (
     _note as _note,
 )

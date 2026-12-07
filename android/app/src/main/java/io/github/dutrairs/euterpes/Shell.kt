@@ -270,9 +270,10 @@ private fun TransportBar(state: AppState) {
         )
         CheckRow(stringResource(R.string.constant_speed), state.options.constantSpeed, state::setConstantSpeed)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            if (state.message.isNotEmpty()) {
+            val share = state.soundShare
+            if (state.message.isNotEmpty() || share != null) {
                 Text(
-                    state.message,
+                    state.message.ifEmpty { stringResource(R.string.soundfont_preparing, ((share ?: 0f) * 100).toInt()) },
                     color = palette.textSecondary,
                     fontSize = 13.sp,
                     maxLines = 1,

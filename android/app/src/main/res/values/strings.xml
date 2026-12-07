@@ -567,4 +567,27 @@
     <!-- A LilyPond file opened in place and saved back to itself, as the desktop saves it -->
     <string name="not_saved">Could not save %1$s: %2$s</string>
     <string name="saved_text_only">Saved %1$s. A file outside the library keeps its text, not its annotations.</string>
+    <string name="soundfont_yours">Your soundfonts</string>
+    <string name="soundfont_builtin">Built-in synthesizer</string>
+    <string name="soundfont_size">%1$s (%2$d MB)</string>
+    <string name="soundfont_add">Add a soundfont…</string>
+    <string name="soundfont_music">Sound of the music</string>
+    <string name="soundfont_free">Free soundfonts to download</string>
+    <string name="soundfont_playful">Playful sounds, not made for every piece</string>
+    <string name="soundfont_in_use">In use</string>
+    <string name="soundfont_use">Use</string>
+    <string name="soundfont_about_size">about %1$d MB · %2$s</string>
+    <string name="soundfont_download">Download</string>
+    <string name="soundfont_downloading">Downloading %1$s… %2$d %%</string>
+    <string name="soundfont_light">Light: %1$s</string>
+    <string name="soundfont_standard">Standard: %1$s</string>
+    <string name="soundfont_best">Best: %1$s</string>
+    <string name="soundfont_ready">%1$s is ready, and plays from now on.</string>
+    <string name="soundfont_unusable">Could not use this file: %1$s</string>
+    <string name="download_cancelled">Download cancelled.</string>
+    <string name="download_failed">Could not download it: %1$s</string>
+    <string name="soundfont_hint">A soundfont plays the music with recorded instruments, each staff in its own. The phone renders the sound first: the built-in sound plays until it is ready.</string>
+    <string name="soundfont_preparing">Soundfont: %1$d %%</string>
+    <string name="soundfont_failed">The soundfont could not play: %1$s</string>
+    <string name="download_not_the_file">the file downloaded is not the one expected (its SHA-256 differs)</string>
 </resources>

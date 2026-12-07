@@ -16,6 +16,16 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   there, and Play starts from it. *Loop* repeats the bars of the notes chosen, shaded on the
   score, until it is switched off; an edit keeps the same bars. *Solo* plays one staff alone, or
   all parts.
+- **Soundfonts**, as on the desktop (*Options ▸ Sound*): add any SoundFont 2 file from the
+  phone, or download Light, Standard, Best or the playful ones from the desktop's list (the
+  download is checked against the file the list names, and is the one time this goes on the
+  internet, only when asked). The music plays in the sound chosen, each staff in its own
+  instrument when the soundfont has it; WAV and MP3 exports use it too. Android's own
+  synthesiser cannot load a soundfont, so the phone renders the score's sound first, with the
+  desktop's synthesiser, on a thread of its own: the built-in sound plays until it is ready
+  (a note shows how far it is), then gives way to it at the same moment of the music. The
+  sound is written as it is rendered, so a long score needs no more memory than a short one.
+  The last three sounds rendered are kept, so playing the same thing again starts at once.
 - **Open with and Share:** a LilyPond, MusicXML, MEI, ABC, MIDI or LaTeX file opened from a
   file manager, or shared from another app, opens in Euterpes as a new score. A recording (WAV,
   MP3, FLAC, Ogg, Opus, M4A or AAC), shared from a recorder app or chosen with Import or *Add a
@@ -175,9 +185,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   paper, orientation, margins, printed score size and spacing (a tablet's sheets and the PDF; a phone lays the
   music out to its width), and notes coloured to read them. *Practice*: the run's mode, input
   and switches, the slow loop, the input delay, effects and cursor. *Sound*: silence, the
-  microphone's mute, count-in, the pitch of A4, and the picture's delay behind the sound (0 to
-  500 ms, set by ear with the metronome ticking). The desktop's language, library folder,
-  update check, microphone choice and soundfonts are not here.
+  microphone's mute, count-in, the pitch of A4, the soundfonts, and the picture's delay behind
+  the sound (0 to 500 ms, set by ear with the metronome ticking). The desktop's language,
+  library folder, update check and microphone choice are not here.
 - **Printed score size** is a percentage of the automatic physical staff size, separate from
   screen zoom. A larger value may need more PDF pages; a system too tall for a sheet is reduced
   to fit. On phones the on-screen sheet is narrower than the paper chosen for PDF.
@@ -213,8 +223,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   under the tree; the Metronome's controls wrap, and the Tuner's cards scroll.
 
 Not yet on Android: in Practice, choosing loop bars on the score and exporting a recording as
-video; the desktop's soundfonts (playback uses Android's General MIDI synthesiser, and the
-tuner's tone is the plain one), importing PDF scans, and a phone on its side
+video; the tuner's tone in a soundfont (it is the plain one), importing PDF scans, and a phone on its side
 laid out for landscape. A note's ghost under the pointer and its ledger lines, which the desktop
 shows as a mouse hovers, have no place on a touch screen.
 
@@ -281,10 +290,10 @@ The Gradle project lives in `android/`.
   `adb shell wm density 320` (undo with `wm size reset` and `wm density reset`, which brings
   back the phone's layout while the app runs).
 - Debug builds carry a self-check (`app/src/debug`), which never ships in a release. It runs on
-  files put in the app's folder with `adb exec-in run-as io.github.dutrairs.euterpes sh -c 'cat
-  > files/NAME' < FILE`, and is started with `adb shell am start -n
-  io.github.dutrairs.euterpes/.SelfCheckActivity`; the report is in `adb logcat -s
-  EuterpesCheck` and in `files/selfcheck.txt`.
+  files put in the app's folder with
+  `adb exec-in run-as io.github.dutrairs.euterpes sh -c 'cat > files/NAME' < FILE`, and is
+  started with `adb shell am start -n io.github.dutrairs.euterpes/.SelfCheckActivity`; the
+  report is in `adb logcat -s EuterpesCheck` and in `files/selfcheck.txt`.
   - `cv2_cases.json`, made with `python android/make_cv2_cases.py cv2_cases.json`: the OpenCV
     calls homr makes, run again with the app's `cv2` (`app/src/main/python/cv2`) and compared
     with the desktop's OpenCV.
@@ -317,6 +326,7 @@ The Gradle project lives in `android/`.
 | The score's drawing and the cursor | `ScoreView.kt`, `Engraving.kt` |
 | State and calls to Python | `AppState.kt`, `Python.kt` |
 | Sound: playback, clicks, the tone | `Player.kt`, `Sound.kt` |
+| Soundfonts: the files, downloads, the rendered sound | `SoundFonts.kt`, `euterpes/mobile_sound.py` |
 | Listening: the microphone and the YIN pitch tracker | `Listening.kt` (tests in `app/src/test/`) |
 | Export: PDF and PNG drawing, glyph outlines for SVG; WAV rendering | `Exports.kt`, `Rendering.kt` |
 | The SVG writer (shared core) | `euterpes/core/engraving/svg.py` |

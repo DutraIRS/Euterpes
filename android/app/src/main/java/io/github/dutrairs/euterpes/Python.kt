@@ -62,6 +62,19 @@ object Core {
     suspend fun listen(recording: String): String = withContext(scanner) {
         mobile.callAttr("read_import", recording).toString()
     }
+
+    private val sounder = Executors.newSingleThreadExecutor { job ->
+        Thread(job, "soundfont").apply { priority = Thread.MIN_PRIORITY }
+    }.asCoroutineDispatcher()
+
+    /**
+     * Render a sound prepared with `prepare_sound` in the player's soundfont (`render_sound`), on
+     * a thread of its own, below the screen's: it takes a while, and the rest goes on meanwhile.
+     * Gives back "" when it is written, "cancelled" when a newer one took its place, or why not.
+     */
+    suspend fun render(token: Int): String = withContext(sounder) {
+        mobile.callAttr("render_sound", token).toString()
+    }
 }
 
 /**

@@ -560,4 +560,27 @@
     <string name="piece_number">Stück %1$d</string>
     <string name="not_saved">%1$s konnte nicht gespeichert werden: %2$s</string>
     <string name="saved_text_only">%1$s gespeichert. Eine Datei außerhalb der Bibliothek behält ihren Text, nicht ihre Anmerkungen.</string>
+    <string name="soundfont_yours">Deine Soundfonts</string>
+    <string name="soundfont_builtin">Integrierter Synthesizer</string>
+    <string name="soundfont_size">%1$s (%2$d MB)</string>
+    <string name="soundfont_add">Soundfont hinzufügen…</string>
+    <string name="soundfont_music">Klang der Musik</string>
+    <string name="soundfont_free">Kostenlose Soundfonts zum Herunterladen</string>
+    <string name="soundfont_playful">Verspielte Klänge, nicht für jedes Stück gedacht</string>
+    <string name="soundfont_in_use">In Verwendung</string>
+    <string name="soundfont_use">Verwenden</string>
+    <string name="soundfont_about_size">etwa %1$d MB · %2$s</string>
+    <string name="soundfont_download">Herunterladen</string>
+    <string name="soundfont_downloading">%1$s wird heruntergeladen… %2$d %%</string>
+    <string name="soundfont_light">Leicht: %1$s</string>
+    <string name="soundfont_standard">Standard: %1$s</string>
+    <string name="soundfont_best">Optimal: %1$s</string>
+    <string name="soundfont_ready">%1$s ist bereit und spielt ab jetzt.</string>
+    <string name="soundfont_unusable">Diese Datei konnte nicht verwendet werden: %1$s</string>
+    <string name="download_cancelled">Download abgebrochen.</string>
+    <string name="download_failed">Es konnte nicht heruntergeladen werden: %1$s</string>
+    <string name="soundfont_hint">Eine Soundfont spielt die Musik mit aufgenommenen Instrumenten, jedes System mit seinem eigenen. Das Telefon berechnet den Klang zuerst: Bis er fertig ist, spielt der eingebaute Klang.</string>
+    <string name="soundfont_preparing">Soundfont: %1$d %%</string>
+    <string name="soundfont_failed">Die Soundfont konnte nicht spielen: %1$s</string>
+    <string name="download_not_the_file">die heruntergeladene Datei ist nicht die erwartete (ihr SHA-256 weicht ab)</string>
 </resources>

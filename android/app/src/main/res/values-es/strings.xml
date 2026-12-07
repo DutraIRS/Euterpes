@@ -562,4 +562,27 @@
     <string name="piece_number">Pieza %1$d</string>
     <string name="not_saved">No se pudo guardar %1$s: %2$s</string>
     <string name="saved_text_only">%1$s guardado. Un archivo fuera de la biblioteca conserva su texto, no sus anotaciones.</string>
+    <string name="soundfont_yours">Tus soundfonts</string>
+    <string name="soundfont_builtin">Sintetizador interno</string>
+    <string name="soundfont_size">%1$s (%2$d MB)</string>
+    <string name="soundfont_add">Añadir un soundfont…</string>
+    <string name="soundfont_music">Sonido de la música</string>
+    <string name="soundfont_free">Soundfonts gratuitos para descargar</string>
+    <string name="soundfont_playful">Sonidos juguetones, no hechos para cualquier pieza</string>
+    <string name="soundfont_in_use">En uso</string>
+    <string name="soundfont_use">Usar</string>
+    <string name="soundfont_about_size">aproximadamente %1$d MB · %2$s</string>
+    <string name="soundfont_download">Descargar</string>
+    <string name="soundfont_downloading">Descargando %1$s… %2$d %%</string>
+    <string name="soundfont_light">Ligero: %1$s</string>
+    <string name="soundfont_standard">Estándar: %1$s</string>
+    <string name="soundfont_best">Superior: %1$s</string>
+    <string name="soundfont_ready">%1$s está listo, y suena a partir de ahora.</string>
+    <string name="soundfont_unusable">No se pudo usar este archivo: %1$s</string>
+    <string name="download_cancelled">Descarga cancelada.</string>
+    <string name="download_failed">No se pudo descargar: %1$s</string>
+    <string name="soundfont_hint">Una soundfont toca la música con instrumentos grabados, cada pentagrama con el suyo. El teléfono prepara el sonido primero: suena el sonido integrado hasta que esté listo.</string>
+    <string name="soundfont_preparing">Soundfont: %1$d %%</string>
+    <string name="soundfont_failed">La soundfont no pudo sonar: %1$s</string>
+    <string name="download_not_the_file">el archivo descargado no es el esperado (su SHA-256 es distinto)</string>
 </resources>

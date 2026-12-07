@@ -567,4 +567,27 @@
     <string name="piece_number">Произведение %1$d</string>
     <string name="not_saved">Не удалось сохранить %1$s: %2$s</string>
     <string name="saved_text_only">Сохранено: %1$s. Файл вне библиотеки хранит свой текст, но не аннотации.</string>
+    <string name="soundfont_yours">Ваши саундфонты</string>
+    <string name="soundfont_builtin">Встроенный синтезатор</string>
+    <string name="soundfont_size">%1$s (%2$d МБ)</string>
+    <string name="soundfont_add">Добавить саундфонт…</string>
+    <string name="soundfont_music">Звук музыки</string>
+    <string name="soundfont_free">Бесплатные саундфонты для загрузки</string>
+    <string name="soundfont_playful">Шуточные звуки, подходят не для всякого произведения</string>
+    <string name="soundfont_in_use">Используется</string>
+    <string name="soundfont_use">Использовать</string>
+    <string name="soundfont_about_size">около %1$d МБ · %2$s</string>
+    <string name="soundfont_download">Скачать</string>
+    <string name="soundfont_downloading">Загрузка %1$s… %2$d %%</string>
+    <string name="soundfont_light">Лёгкий: %1$s</string>
+    <string name="soundfont_standard">Стандартный: %1$s</string>
+    <string name="soundfont_best">Лучший: %1$s</string>
+    <string name="soundfont_ready">%1$s готов и отныне играет.</string>
+    <string name="soundfont_unusable">Невозможно использовать этот файл: %1$s</string>
+    <string name="download_cancelled">Загрузка отменена.</string>
+    <string name="download_failed">Не удалось скачать: %1$s</string>
+    <string name="soundfont_hint">Саундфонт играет музыку записанными инструментами, каждый нотный стан — своим. Телефон сначала готовит звук: пока он не готов, играет встроенный звук.</string>
+    <string name="soundfont_preparing">Саундфонт: %1$d %%</string>
+    <string name="soundfont_failed">Саундфонт не смог играть: %1$s</string>
+    <string name="download_not_the_file">скачанный файл не тот, что ожидался (его SHA-256 отличается)</string>
 </resources>

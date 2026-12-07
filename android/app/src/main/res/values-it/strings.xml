@@ -562,4 +562,27 @@
     <string name="piece_number">Pezzo %1$d</string>
     <string name="not_saved">Impossibile salvare %1$s: %2$s</string>
     <string name="saved_text_only">Salvato %1$s. Un file fuori dalla libreria conserva il suo testo, non le sue annotazioni.</string>
+    <string name="soundfont_yours">I tuoi soundfont</string>
+    <string name="soundfont_builtin">Sintetizzatore integrato</string>
+    <string name="soundfont_size">%1$s (%2$d MB)</string>
+    <string name="soundfont_add">Aggiungi un soundfont…</string>
+    <string name="soundfont_music">Suono della musica</string>
+    <string name="soundfont_free">Soundfont gratuiti da scaricare</string>
+    <string name="soundfont_playful">Suoni giocosi, non adatti a ogni brano</string>
+    <string name="soundfont_in_use">In uso</string>
+    <string name="soundfont_use">Usa</string>
+    <string name="soundfont_about_size">circa %1$d MB · %2$s</string>
+    <string name="soundfont_download">Scarica</string>
+    <string name="soundfont_downloading">Scaricamento di %1$s… %2$d %%</string>
+    <string name="soundfont_light">Leggero: %1$s</string>
+    <string name="soundfont_standard">Standard: %1$s</string>
+    <string name="soundfont_best">Migliore: %1$s</string>
+    <string name="soundfont_ready">%1$s è pronto, e suona da ora in poi.</string>
+    <string name="soundfont_unusable">Impossibile usare questo file: %1$s</string>
+    <string name="download_cancelled">Scaricamento annullato.</string>
+    <string name="download_failed">Impossibile scaricarlo: %1$s</string>
+    <string name="soundfont_hint">Un soundfont suona la musica con strumenti registrati, ogni rigo con il suo. Il telefono prepara prima il suono: finché non è pronto suona il suono integrato.</string>
+    <string name="soundfont_preparing">Soundfont: %1$d %%</string>
+    <string name="soundfont_failed">Il soundfont non ha potuto suonare: %1$s</string>
+    <string name="download_not_the_file">il file scaricato non è quello atteso (il suo SHA-256 è diverso)</string>
 </resources>

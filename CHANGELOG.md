@@ -40,6 +40,11 @@ All notable changes to Euterpes are documented here. The format follows
   app (WAV, MP3, FLAC, Ogg, Opus, M4A, AAC) are listened to on the phone as the desktop listens,
   and the notes heard become the score. Android's own decoders read the sound; nothing leaves
   the phone. MEI and ABC files are read on the phone too.
+- **Soundfonts on Android** (*Options ▸ Sound*): add any SoundFont 2 file, or download the
+  desktop's list (Light, Standard, Best and the playful ones, each checked against its SHA-256).
+  The score plays in the sound chosen, each staff in its own instrument, rendered by the
+  desktop's own synthesiser on the phone; the built-in sound plays until the render is ready,
+  then gives way to it at the same moment. WAV and MP3 exports use the soundfont too.
 - **FLAC export**, from the window (*Export ▸ Export as FLAC*) and from the command line
   (`export` and `render` to a `.flac` file): the WAV's 16-bit samples exactly, in about half the
   room, written by the program's own encoder (numpy only, nothing to install). The file carries
@@ -208,6 +213,10 @@ All notable changes to Euterpes are documented here. The format follows
   octave*) squeezed the last one into a column a letter wide; it now goes on a second row.
 - On a phone, the windows were laid out as on a tablet: the Record window's keyboard showed five
   octaves, each key too narrow for a finger. It now shows two, as the Practice page does.
+- On a phone, a setting's name in *Options* could break one letter to a line beside a wide
+  control (*Note names*); on a narrow screen the name now stands above its control.
+- Android: *Open to practice* in the Library opened the piece on the Write page; it opens on the
+  Practice page, which shows at once, before the score is engraved.
 - The ribbon is as tall as its tabs and groups: height left over went to the row of tabs, which
   stood apart from its groups, by more on one page than on another. The Practice page's two
   input switches stand apart instead of running into each other.

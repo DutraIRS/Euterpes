@@ -506,6 +506,7 @@ private fun SoundOptions(state: AppState) {
             Number("${state.reference.roundToInt()} Hz") { state.changeReference(state.reference + it) }
         }
     }
+    SoundfontOptions(state)
     Section(stringResource(R.string.picture_delay)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PushButton("−", { state.changePictureDelay(state.pictureDelay - STEP) })
@@ -539,20 +540,165 @@ private fun SoundOptions(state: AppState) {
     }
 }
 
+/**
+ * The desktop's soundfonts: the player's own, the sound the music plays in, and the free ones
+ * to download. Choosing one renders the score's sound with it; see [SoundFonts].
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SoundfontOptions(state: AppState) {
+    val fonts = state.soundFonts
+    val palette = colours
+    Section(stringResource(R.string.soundfont_yours)) {
+        Hint(R.string.soundfont_hint)
+        Spacer(Modifier.height(8.dp))
+        FontRow(stringResource(R.string.soundfont_builtin), fonts.chosenName.isEmpty(), { fonts.choose("") })
+        for (name in fonts.installed) {
+            key(name) {
+                FontRow(
+                    stringResource(R.string.soundfont_size, name, fonts.megabytes(name)),
+                    name == fonts.chosenName,
+                    { fonts.choose(name) },
+                    { fonts.delete(name) },
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        PushButton(stringResource(R.string.soundfont_add), { state.chooseFile?.invoke { uri -> uri?.let(fonts::add) } })
+        if (fonts.chosen != null && fonts.presets.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.soundfont_music), color = palette.text, fontSize = 15.sp)
+            Spacer(Modifier.height(4.dp))
+            val keys = fonts.presets.map { it.first }
+            Choice(
+                fonts.presets.map { it.second.ifBlank { it.first } },
+                keys.indexOf(fonts.preset).coerceAtLeast(0),
+                { fonts.choosePreset(keys[it]) },
+            )
+        }
+    }
+    Section(stringResource(R.string.soundfont_free)) {
+        var playfulShown = false
+        for (offer in fonts.offers) {
+            if (offer.playful && !playfulShown) {
+                playfulShown = true
+                Spacer(Modifier.height(6.dp))
+                Hint(R.string.soundfont_playful)
+            }
+            key(offer.key) { OfferRow(fonts, offer) }
+        }
+    }
+}
+
+/** A soundfont of the player's own, or the built-in sound: Use, or In use; and Delete. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FontRow(label: String, inUse: Boolean, use: () -> Unit, delete: (() -> Unit)? = null) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            label,
+            Modifier.weight(1f).align(Alignment.CenterVertically).padding(end = 4.dp),
+            color = colours.text,
+            fontSize = 15.sp,
+            fontWeight = if (inUse) FontWeight.SemiBold else FontWeight.Normal,
+        )
+        PushButton(stringResource(if (inUse) R.string.soundfont_in_use else R.string.soundfont_use), use, checked = inUse)
+        if (delete != null) PushButton(stringResource(R.string.delete), delete)
+    }
+}
+
+/** A soundfont to download: its name, size and licence; Download, Use or In use; Delete. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OfferRow(fonts: SoundFonts, offer: SoundfontOffer) {
+    val palette = colours
+    val label = offerLabel(offer)
+    val here = offer.file in fonts.installed
+    val inUse = here && fonts.chosenName == offer.file
+    val mine = fonts.downloading == offer.key
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Column(Modifier.weight(1f).align(Alignment.CenterVertically).padding(end = 4.dp)) {
+                Text(label, color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(R.string.soundfont_about_size, offer.megabytes, offer.licence),
+                    color = palette.textSecondary,
+                    fontSize = 13.sp,
+                )
+            }
+            when {
+                mine -> PushButton(stringResource(R.string.cancel), fonts::cancelDownload)
+                here -> PushButton(
+                    stringResource(if (inUse) R.string.soundfont_in_use else R.string.soundfont_use),
+                    { fonts.choose(offer.file) },
+                    checked = inUse,
+                )
+                else -> PushButton(
+                    stringResource(R.string.soundfont_download),
+                    { fonts.download(offer) },
+                    enabled = fonts.downloading == null,
+                )
+            }
+            if (here && !mine) PushButton(stringResource(R.string.delete), { fonts.delete(offer.file) })
+        }
+        if (mine) {
+            Text(
+                stringResource(R.string.soundfont_downloading, label, (fonts.downloaded * 100).roundToInt()),
+                color = palette.textSecondary,
+                fontSize = 13.sp,
+            )
+        }
+    }
+}
+
+/** An offer's name as shown: Light, Standard or Best translated, the soundfont's own name not. */
+@Composable
+private fun offerLabel(offer: SoundfontOffer): String {
+    val own = offer.name.substringAfter(": ", offer.name)
+    return when (offer.key) {
+        "light" -> stringResource(R.string.soundfont_light, own)
+        "standard" -> stringResource(R.string.soundfont_standard, own)
+        "best" -> stringResource(R.string.soundfont_best, own)
+        else -> offer.name
+    }
+}
+
 /** An option's name, with what chooses it at its right; a long name breaks beside it. */
 @Composable
 private fun Labelled(label: Int, content: @Composable () -> Unit) = Labelled(stringResource(label), content)
 
 @Composable
 private fun Labelled(label: String, content: @Composable () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, Modifier.weight(1f).padding(end = 12.dp), color = colours.text, fontSize = 15.sp)
-        content()
+    // On a phone a wide control (a list of naming systems) would squeeze the name to a letter a
+    // line: there the name goes above what chooses it.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < NARROW_OPTIONS) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Text(label, Modifier.padding(bottom = 4.dp), color = colours.text, fontSize = 15.sp)
+                content()
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, Modifier.weight(1f).padding(end = 12.dp), color = colours.text, fontSize = 15.sp)
+                content()
+            }
+        }
     }
 }
+
+/** Below this width an option's name goes above its control, not beside it. */
+private val NARROW_OPTIONS = 480.dp
 
 /** The naming systems in the order Options lists them. */
 private val NamingSystems = listOf(LETTERS, GERMAN, SOLFEGE)

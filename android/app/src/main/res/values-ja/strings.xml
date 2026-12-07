@@ -558,4 +558,27 @@
     <string name="piece_number">曲 %1$d</string>
     <string name="not_saved">%1$s を保存できませんでした: %2$s</string>
     <string name="saved_text_only">%1$s を保存しました。ライブラリ外のファイルにはテキストだけが保存され、注釈は保存されません。</string>
+    <string name="soundfont_yours">自分のサウンドフォント</string>
+    <string name="soundfont_builtin">内蔵シンセサイザー</string>
+    <string name="soundfont_size">%1$s（%2$d MB）</string>
+    <string name="soundfont_add">サウンドフォントを追加…</string>
+    <string name="soundfont_music">音楽の音色</string>
+    <string name="soundfont_free">ダウンロードできる無料のサウンドフォント</string>
+    <string name="soundfont_playful">どの曲にも向くわけではない、楽しい音色</string>
+    <string name="soundfont_in_use">使用中</string>
+    <string name="soundfont_use">使用する</string>
+    <string name="soundfont_about_size">約 %1$d MB · %2$s</string>
+    <string name="soundfont_download">ダウンロード</string>
+    <string name="soundfont_downloading">%1$s をダウンロード中… %2$d %%</string>
+    <string name="soundfont_light">軽量：%1$s</string>
+    <string name="soundfont_standard">標準：%1$s</string>
+    <string name="soundfont_best">最高：%1$s</string>
+    <string name="soundfont_ready">%1$s の準備ができました。今後はこれが使われます。</string>
+    <string name="soundfont_unusable">このファイルを使えませんでした: %1$s</string>
+    <string name="download_cancelled">ダウンロードをキャンセルしました。</string>
+    <string name="download_failed">ダウンロードできませんでした: %1$s</string>
+    <string name="soundfont_hint">サウンドフォントは録音された楽器で、譜表ごとにその楽器の音で曲を演奏します。端末はまず音を作ります。できあがるまでは内蔵の音で演奏します。</string>
+    <string name="soundfont_preparing">サウンドフォント: %1$d %%</string>
+    <string name="soundfont_failed">サウンドフォントで演奏できませんでした: %1$s</string>
+    <string name="download_not_the_file">ダウンロードしたファイルは想定のものではありません (SHA-256 が異なります)</string>
 </resources>

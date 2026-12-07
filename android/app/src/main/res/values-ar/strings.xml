@@ -572,4 +572,27 @@
     <string name="piece_number">القطعة %1$d</string>
     <string name="not_saved">تعذّر حفظ %1$s: %2$s</string>
     <string name="saved_text_only">حُفظ %1$s. الملف الذي خارج المكتبة يحتفظ بنصه، لا بتعليقاته.</string>
+    <string name="soundfont_yours">ملفات SoundFont لديك</string>
+    <string name="soundfont_builtin">المركّب المدمج</string>
+    <string name="soundfont_size">%1$s (%2$d MB)</string>
+    <string name="soundfont_add">أضف SoundFont…</string>
+    <string name="soundfont_music">صوت الموسيقى</string>
+    <string name="soundfont_free">ملفات SoundFont مجانية للتنزيل</string>
+    <string name="soundfont_playful">أصوات مرحة، ليست لكل مقطوعة</string>
+    <string name="soundfont_in_use">في الاستخدام</string>
+    <string name="soundfont_use">استخدم</string>
+    <string name="soundfont_about_size">نحو %1$d MB · %2$s</string>
+    <string name="soundfont_download">تنزيل</string>
+    <string name="soundfont_downloading">جارٍ تنزيل %1$s… %2$d %%</string>
+    <string name="soundfont_light">خفيف: %1$s</string>
+    <string name="soundfont_standard">قياسي: %1$s</string>
+    <string name="soundfont_best">الأفضل: %1$s</string>
+    <string name="soundfont_ready">%1$s جاهزة، وتُعزف من الآن فصاعدًا.</string>
+    <string name="soundfont_unusable">تعذّر استخدام هذا الملف: %1$s</string>
+    <string name="download_cancelled">أُلغي التنزيل.</string>
+    <string name="download_failed">تعذّر تنزيله: %1$s</string>
+    <string name="soundfont_hint">يعزف ملف SoundFont الموسيقى بآلات مسجلة، كل مدرج بآلته. يُعدّ الهاتف الصوت أولًا: يعزف الصوت المدمج حتى يجهز.</string>
+    <string name="soundfont_preparing">SoundFont: %1$d %%</string>
+    <string name="soundfont_failed">تعذر العزف بملف SoundFont: %1$s</string>
+    <string name="download_not_the_file">الملف الذي نُزّل ليس الملف المتوقع (يختلف SHA-256 الخاص به)</string>
 </resources>

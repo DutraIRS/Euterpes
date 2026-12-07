@@ -558,4 +558,27 @@
     <string name="piece_number">乐曲 %1$d</string>
     <string name="not_saved">无法保存 %1$s：%2$s</string>
     <string name="saved_text_only">已保存 %1$s。曲库之外的文件只保存其文本，不保存批注。</string>
+    <string name="soundfont_yours">你的音色库</string>
+    <string name="soundfont_builtin">内置合成器</string>
+    <string name="soundfont_size">%1$s（%2$d MB）</string>
+    <string name="soundfont_add">添加音色库…</string>
+    <string name="soundfont_music">音乐声音</string>
+    <string name="soundfont_free">可下载的免费音色库</string>
+    <string name="soundfont_playful">俏皮的音色，并非适合每首曲子</string>
+    <string name="soundfont_in_use">使用中</string>
+    <string name="soundfont_use">使用</string>
+    <string name="soundfont_about_size">约 %1$d MB · %2$s</string>
+    <string name="soundfont_download">下载</string>
+    <string name="soundfont_downloading">正在下载 %1$s… %2$d %%</string>
+    <string name="soundfont_light">轻量：%1$s</string>
+    <string name="soundfont_standard">标准：%1$s</string>
+    <string name="soundfont_best">最佳：%1$s</string>
+    <string name="soundfont_ready">%1$s 已就绪，之后的播放将使用它。</string>
+    <string name="soundfont_unusable">无法使用此文件：%1$s</string>
+    <string name="download_cancelled">已取消下载。</string>
+    <string name="download_failed">无法下载：%1$s</string>
+    <string name="soundfont_hint">音色库用录制的乐器演奏音乐，每个谱表用它自己的乐器。手机会先生成声音：在准备好之前，播放内置的声音。</string>
+    <string name="soundfont_preparing">音色库：%1$d %%</string>
+    <string name="soundfont_failed">无法用音色库播放：%1$s</string>
+    <string name="download_not_the_file">下载的文件不是预期的文件（其 SHA-256 不同）</string>
 </resources>

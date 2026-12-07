@@ -157,5 +157,9 @@ module = ["homr", "homr.*", "onnxruntime"]
 ignore_missing_imports = true  # the score reader and its runtime have no stubs
 
 [[tool.mypy.overrides]]
+module = ["euterpes.dsp.click", "euterpes.dsp.stem_render"]
+ignore_errors = true  # the desktop's sound engine, outside the files checked; the phone's soundfont playback reaches it
+
+[[tool.mypy.overrides]]
 module = "euterpes.omr_worker"
 ignore_errors = true  # the phone's scan reaches it; it drives untyped homr, checked by its tests
