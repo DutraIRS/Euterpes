@@ -182,6 +182,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             if (value != Page.TOOLS) leaveTuner()
             if (value != Page.PRACTICE && shownPage == Page.PRACTICE) practice.leave()
             if (value == Page.PRACTICE && shownPage != Page.PRACTICE) stop()
+            if (value != shownPage && messagePage != null) {
+                messageJob?.cancel()
+                message = ""
+                messagePage = null
+            }
             shownPage = value
         }
 
@@ -287,6 +292,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var message by mutableStateOf("")
         private set
     private var messageJob: Job? = null
+
+    /** The page the message speaks of, if only one: it goes when another page is shown. */
+    private var messagePage: Page? = null
 
     /** The seconds of count-in at the start of the file being played, and its clicks. */
     private var lead = 0f
@@ -479,8 +487,16 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         guarded { Core.call("score_look", options.look()) }
     }
 
-    /** The page of Options shown. */
-    var optionsPage by mutableIntStateOf(0)
+    private var shownOptionsPage by mutableIntStateOf(preferences.getInt("options_page", 0))
+
+    /** The page of Options shown, remembered between runs, as Tools' page is. */
+    var optionsPage: Int
+        get() = shownOptionsPage
+        set(value) {
+            if (value == shownOptionsPage) return
+            shownOptionsPage = value
+            save { putInt("options_page", value) }
+        }
 
     /** Open the piece that was open last time, if Options asks and it is still there. */
     private suspend fun openFirst() {
@@ -502,9 +518,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         save { putString("theme", name) }
     }
 
-    /** Show a short message in the bar for a few seconds. */
-    fun flash(text: String) {
+    /** Show a short message in the bar for a few seconds; one [about] a page goes as it is left. */
+    fun flash(text: String, about: Page? = null) {
         message = text
+        messagePage = about
         messageJob?.cancel()
         messageJob = scope.launch {
             delay(6000)
@@ -529,18 +546,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         return withContext(Dispatchers.Default) { folder(JSONObject(json)) }
     }
 
-    /** Read the library again; the piece chosen stays chosen while it is still there. */
+    /** Read the library again; the piece chosen stays chosen while it is still shown. */
     private suspend fun loadLibrary() {
         library = readLibrary("") ?: return
         foundPieces = if (librarySearch.isBlank()) null else readLibrary(librarySearch)
         val chosen = chosenPiece?.path ?: return
-        fun find(folder: LibraryFolder): LibraryPiece? =
-            folder.pieces.firstOrNull { it.path == chosen }
-                ?: folder.folders.firstNotNullOfOrNull(::find)
-        chosenPiece = library?.let(::find)
+        chosenPiece = (foundPieces ?: library)?.let { pieceIn(it, chosen) }
     }
 
-    /** Show the pieces a search finds, as it is typed. */
+    /** Show the pieces a search finds, as it is typed; a piece chosen and not found is let go. */
     fun searchLibrary(query: String) {
         librarySearch = query
         if (query.isBlank()) {
@@ -549,9 +563,16 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
         scope.launch {
             val found = readLibrary(query)
-            if (query == librarySearch) foundPieces = found // an older search answers too late
+            if (query != librarySearch) return@launch // an older search answers too late
+            foundPieces = found
+            val chosen = chosenPiece?.path ?: return@launch
+            if (found != null && pieceIn(found, chosen) == null) chosenPiece = null // its details would stand alone
         }
     }
+
+    /** The piece at [path] in [folder] or in a folder within it, if there. */
+    private fun pieceIn(folder: LibraryFolder, path: String): LibraryPiece? =
+        folder.pieces.firstOrNull { it.path == path } ?: folder.folders.firstNotNullOfOrNull { pieceIn(it, path) }
 
     /** Make, rename, move or remove a category or a piece, as the core does it. */
     fun changeLibrary(action: String, path: String, argument: String = "") {
@@ -1729,7 +1750,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             selectedAnnotation = null
             staff { Core.call("staff_stop") }
         }
-        flash(context.getString(if (editing) R.string.editing_on else R.string.editing_off))
+        flash(context.getString(if (editing) R.string.editing_on else R.string.editing_off), Page.WRITE)
     }
 
     /**

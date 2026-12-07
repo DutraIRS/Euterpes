@@ -145,7 +145,11 @@ class Planner:
         return self._options.width - self._indent
 
     def _break_lines(self) -> list[list[int]]:
-        """Fill lines with whole bars while they fit; a bar too wide stands alone."""
+        """Fill lines with whole bars while they fit; a bar too wide stands alone.
+
+        A pickup keeps the bar after it on its line, closer together if need be, as long as
+        no two notes touch: alone, its note or two would be all the first line held.
+        """
         if self._options.single_line:
             return [[bar.index for bar in self._score.bars]]
         lines: list[list[int]] = []
@@ -155,7 +159,8 @@ class Planner:
             first = not current
             width = self._bar_width(bar, first=first)
             start = self._prefix(bar.index) + BAR_PADDING if first else 0.0
-            if current and used + width > self._room(len(lines)):
+            room = self._room(len(lines))
+            if current and used + width > room and not self._joins_pickup(current, bar, room):
                 lines.append(current)
                 current, used = [], 0.0
                 width = self._bar_width(bar, first=True)
@@ -165,6 +170,17 @@ class Planner:
         if current:
             lines.append(current)
         return lines
+
+    def _is_pickup_line(self, bars: list[int]) -> bool:
+        """Whether a line holds the pickup bar alone."""
+        return bars == [0] and self._score.bars[0].number == 0
+
+    def _joins_pickup(self, current: list[int], bar: Bar, room: float) -> bool:
+        """Whether ``bar`` fits on the line of the pickup before it, at the least room."""
+        if not self._is_pickup_line(current):
+            return False
+        together = Plan([0, bar.index], self._prefix(0), self._time_starts(0))
+        return self._engraved_width(together, 0.0) <= room
 
     def _bar_width(self, bar: Bar, first: bool) -> float:
         """The natural width of a bar: what it needs at its natural spacing."""
@@ -224,10 +240,12 @@ class Planner:
         if self._options.single_line:
             return 1.0
         natural = self._engraved_width(plan, 1.0)
-        if natural > target and len(plan.bars) == 1:
-            return self._squeezed(plan, target)  # a cadenza or other bar too wide for a line
+        if natural > target:
+            return self._squeezed(plan, target)  # a cadenza too wide, or a pickup and its bar
         if natural >= target or (last and natural < STRETCH_LIMIT * target):
             return 1.0
+        if self._is_pickup_line(plan.bars):
+            return 1.0  # a pickup with no room for its bar: as it is, not spread over the line
         low, high = 1.0, 64.0
         for _ in range(40):
             middle = (low + high) / 2
@@ -238,7 +256,10 @@ class Planner:
         return low
 
     def _squeezed(self, plan: Plan, target: float) -> float:
-        """The factor that packs a lone bar into ``target``, no tighter than the notes allow."""
+        """The factor that packs a line too wide into ``target``, no tighter than notes allow.
+
+        Such a line is a lone bar too wide for any, or a pickup kept with the bar after it.
+        """
         if self._engraved_width(plan, 0.0) >= target:
             return -self._tightest(plan, target)  # not even at the least room: tighter still
         low, high = 0.0, 1.0

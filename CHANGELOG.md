@@ -220,6 +220,14 @@ All notable changes to Euterpes are documented here. The format follows
   control (*Note names*); on a narrow screen the name now stands above its control.
 - Android: *Open to practice* in the Library opened the piece on the Write page; it opens on the
   Practice page, which shows at once, before the score is engraved.
+- Android: the Write page's hint "Reading: drag to move, pinch or double-tap to zoom" stayed
+  over the next page shown; it goes with the Write page. A search of the Library lets go of a
+  piece chosen before that it does not find, whose details stood beside pieces they were not
+  about. *Options* keeps the page last shown, between runs too, as Tools does.
+- A pickup no longer stands alone on the first line, spread across it, when the first full bar
+  does not fit beside it (Chopin's nocturne on a phone): the two share the line, closer
+  together, as long as no two notes touch; where even that cannot be, the pickup keeps its
+  own width.
 - The ribbon is as tall as its tabs and groups: height left over went to the row of tabs, which
   stood apart from its groups, by more on one page than on another. The Practice page's two
   input switches stand apart instead of running into each other.

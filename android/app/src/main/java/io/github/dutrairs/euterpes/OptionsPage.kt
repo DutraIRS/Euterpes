@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.drop
 
 private val ThemeNames = mapOf(
     "system" to R.string.theme_system, "light" to R.string.theme_light,
@@ -81,7 +82,8 @@ fun OptionsPage(state: AppState) {
         if (pager.targetPage != chosen) pager.animateScrollToPage(chosen)
     }
     androidx.compose.runtime.LaunchedEffect(pager) {
-        androidx.compose.runtime.snapshotFlow { pager.settledPage }.collect { state.optionsPage = it }
+        // Where a swipe came to rest; the page it began with is already the chosen one.
+        androidx.compose.runtime.snapshotFlow { pager.settledPage }.drop(1).collect { state.optionsPage = it }
     }
     Column(Modifier.fillMaxSize()) {
         if (!LocalCompact.current) { // a phone names the page in its top bar
