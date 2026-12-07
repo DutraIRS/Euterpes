@@ -158,6 +158,9 @@ All notable changes to Euterpes are documented here. The format follows
 - The Arabic, Russian, Japanese, Chinese and Korean Android strings were reviewed beside the
   screens that show them and the desktop's words for the same things: 185 labels put right.
   The Russian Tools page is «Утилиты», no longer named like the Instruments window.
+- The Arabic, Japanese, Korean, Russian and Chinese guides to Android and to importing and
+  exporting caught up with the English: Scan, the MEI and ABC imports, the FLAC and Ogg Vorbis
+  exports and the building steps, with the app's own labels throughout.
 - *Fit the window*, the paper that follows the window, is translated; it showed in English in
   every language. The messages after adding a staff or changing its instrument name the
   instrument as the menu does, no longer through an unrelated string ("Piano" was the dynamic).

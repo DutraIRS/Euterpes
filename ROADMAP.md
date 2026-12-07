@@ -194,12 +194,17 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [ ] Left in English on both: why a file cannot be imported (the f-strings of
     `ImportFailedError`) and the phone's own refusals in `mobile_library` ("Android reads
     LilyPond, MusicXML, MIDI and LaTeX files for now.").
-  - [ ] Arabic, Japanese, Korean, Russian and Chinese: the guides (but `android.md` and
-    `import-export.md`) and the desktop catalogues are reviewed, and a seeded sample of 184 of
-    their units found 2 wrong, both fixed. Their Android `strings.xml` are reviewed too, each
-    label beside the screen that shows it and the desktop's word for the same thing: 185
-    strings put right (94 Arabic, 43 Russian, 18 Japanese, 17 Chinese, 13 Korean). Not yet
-    reviewed in these five: `android.md` and `import-export.md`.
+  - [x] Arabic, Japanese, Korean, Russian and Chinese: the guides and the desktop catalogues
+    are reviewed, and a seeded sample of 184 of their units found 2 wrong, both fixed. Their
+    Android `strings.xml` are reviewed too, each label beside the screen that shows it and the
+    desktop's word for the same thing: 185 strings put right (94 Arabic, 43 Russian, 18
+    Japanese, 17 Chinese, 13 Korean). Their `android.md` and `import-export.md`, the last
+    pages, had fallen behind the English: they gained Scan, the MEI and ABC imports, the FLAC
+    and Ogg Vorbis exports and the building steps, and lost a garbled Japanese paragraph on
+    recordings and the wrong verbs for arming a tool in Korean and Japanese. Left as they are:
+    on Android and the desktop, Arabic and Japanese word a few options slightly differently
+    ("Keep a copy of the score", "Do not tell me again"), and Arabic and Korean call the Words
+    group and the Lyrics tool by one name.
   - [ ] The final sample of 367 units, for the 99–100 % interval: not started.
   - [x] Not yet translated, in every language: about fifty new English strings of the code and
     the two changed tremolo strings (the catalogues now hold every string and none stale); the
@@ -212,10 +217,10 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     quotes; *Just for fun* and the soundfont names Light, Standard and Best are not in the
     catalogue.
   - [ ] Android names differently: Russian «Инструменты» for Instruments, the name of the
-    Tools page too (the phone's Tools page is now «Утилиты»; the Russian catalogue's name for
-    it and `android.md`, lines 27, 141, 190 and 192, are to follow); the Korean `android.md`
-    says 레일 and older labels; the Chinese one says 侧栏 and 注释 where the desktop now says
-    导航栏 and 批注.
+    Tools page too. The phone's Tools page is now «Утилиты», in its strings and its guide; the
+    phone's quest that sends the player to it is to follow in the catalogue. The Chinese
+    `android.md` now says 导航栏 and 批注, as the desktop does; the Korean one keeps 레일 where
+    the English still tells of a tablet's rail.
   - [ ] Also found: the Arabic, Japanese and Russian `tuner.html` and the Arabic `privacy.html`
     were behind their guides (now built again with `tools/build_site.py`: the warming flute
     rises, the uninstaller's single box; the other pages a build would change, such as every

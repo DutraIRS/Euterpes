@@ -7,9 +7,11 @@
 | 导入内容 | 文件类型 | 说明 |
 |---|---|---|
 | MusicXML | `.musicxml`、`.xml`、`.mxl`（压缩） | 直接读取。 |
+| MEI | `.mei` 或 `.xml` | 读取谱表、音符、和弦、休止符、变音记号、延音线、圆滑线、连音、调号、谱号、拍号、速度、力度、渐变符、奏法、文字、歌词、反复和房子。每个 `mdiv` 是一首单独的乐曲。 |
+| ABC | `.abc` | 读取曲集中的每一首曲子：标题、作曲者、拍号、单位时值、速度、调与调式、音符、附点节奏（broken rhythm）、和弦、延音线、圆滑线、连音、倚音、装饰记号、带编号房子的反复、歌词（`w:`）和声部（`V:`），每个声部各占一行谱表。和弦符号和声部叠写（`&`）不读取。若文件含多首曲子，Euterpes 会询问*要选择哪一首？* |
 | MIDI | `.mid`、`.midi` | 量化到网格记谱，包括和弦、休止符、跨小节线的延音线。 |
 | LilyPond | `.ly`、`.ily` | 保持原文本不变；必须为 UTF-8。 |
-| LaTeX | `.tex`、`.lytex` | 读取文档中的 LilyPond。若含多首，Euterpes 会询问*选择哪一首？* |
+| LaTeX | `.tex`、`.lytex` | 读取文档中的 LilyPond。若含多首，Euterpes 会询问*要选择哪一首？* |
 | 印刷乐谱扫描或图片 | `.pdf`、`.png`、`.jpg`、`.jpeg`、`.tif`、`.tiff`、`.svg` | 由 [homr](https://github.com/liebharc/homr) 识别。 |
 | 录音 | `.wav`、`.mp3`、`.flac`、`.ogg` | 记写为单声部；参见[录音（实验性）](#录音实验性)。 |
 
@@ -47,7 +49,9 @@ Euterpes 像调音器聆听麦克风一样分析录音，将听到的单声部�
 | 导出为 SVG 图片 | 同上，以可缩放图形保存。 |
 | 导出为 MIDI | 标准 MIDI 文件形式的演奏，带乐谱速度和拍号，其他程序或再次导入的 Euterpes 可还原拍号与记写时值。 |
 | 导出为 WAV | 16 位音频演奏。 |
+| 导出为 FLAC | 同样的采样，由程序自带的编码器无损压缩，约占一半空间。 |
 | 导出为 MP3 | 44.1 kHz、192 kbit/s 单声道 MP3 演奏。 |
+| 导出为 Ogg Vorbis | Ogg Vorbis 格式的演奏：一种体积小的开放格式，免费播放器都能播放，大小约为 WAV 的六分之一。 |
 | 导出为 MusicXML | 供其他记谱程序使用的乐谱。 |
 | 将副本另存为 LilyPond | 原样文本。 |
 
@@ -57,7 +61,7 @@ Euterpes 像调音器聆听麦克风一样分析录音，将听到的单声部�
 
 ### 音频
 
-WAV 和 MP3 使用内置合成器或所选[音色库](playback.md#your-own-soundfont)在后台渲染并显示进度。MP3 通过 `lameenc` 调用 LAME 编码，程序附带 LAME（LGPL，见 `THIRD_PARTY_NOTICES.md`）；缺失时菜单项会说明。
+WAV、FLAC、MP3 和 Ogg Vorbis 使用内置合成器或所选[音色库](playback.md#your-own-soundfont)在后台渲染并显示进度。FLAC 由程序自己写出（只用 numpy，16 位单声道，采样与 WAV 中的完全相同）。MP3 通过 `lameenc` 由 LAME 编码，Ogg Vorbis 通过 `soundfile` 由 libsndfile 编码；两者都随程序附带（LGPL，见 `THIRD_PARTY_NOTICES.md`），缺少其中之一时，相应的菜单项会说明。
 
 ### MusicXML
 
@@ -71,7 +75,7 @@ MIDI 保存音符、速度、拍号、调号、标题、各谱表乐器与音色
 
 ### 每个文件中的乐谱副本
 
-Euterpes 导出的每个文件还会在格式允许私有数据且其他程序会忽略的位置保存 LilyPond 文本：PDF 中名为 `score.ly` 的附件（PDF 阅读器可保存它）、PNG 文本块、JPEG、MusicXML 和 SVG 注释、MIDI 额外音轨、WAV 数据块以及 MP3 标签。重新导入可精确恢复乐谱及所有注释，甚至跨多次格式转换（例如导出 MIDI、打开、导出 MP3、再打开）也可恢复。
+Euterpes 导出的每个文件还会在格式允许私有数据且其他程序会忽略的位置保存 LilyPond 文本：PDF 中名为 `score.ly` 的附件（PDF 阅读器可保存它）、PNG 文本块、JPEG、MusicXML 和 SVG 注释、MIDI 额外音轨、WAV 数据块、FLAC 和 Ogg Vorbis 注释以及 MP3 标签。重新导入这样的文件可精确恢复乐谱，连注释也不例外，甚至跨多次格式转换（例如导出 MIDI、打开、导出 MP3、再打开）也可恢复。
 
 Android 的 PDF 导出不包含内嵌乐谱文本。无论在哪个平台，内嵌副本都不包含批注。
 
