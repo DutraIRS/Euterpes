@@ -1287,3 +1287,40 @@ def test_a_piece_the_user_deleted_stays_deleted_and_a_new_one_is_added(home):
     assert mobile.seed_library(shelf) == 1
     assert shelf.find("petzold-minuet-in-g") is not None
     assert shelf.find("seikilos-epitaph") is None
+
+
+def test_a_recording_decoded_to_wav_is_listened_to_as_the_desktop_listens(
+    home, tmp_path, monkeypatch
+):
+    import wave
+
+    import numpy as np
+
+    from euterpes.adapters import sound_files
+
+    monkeypatch.setattr(sound_files, "_miniaudio", lambda: None)  # none on the phone
+    rate = 44100  # the app writes the WAV at the recording's own rate
+    notes = [261.63, 293.66, 329.63, 349.23] * 2  # C D E F, twice, half a second each
+    times = np.arange(int(rate * 0.5)) / rate
+    fade = np.minimum(1, np.minimum(times, times[::-1]) * 40)
+    samples = np.concatenate([0.4 * np.sin(2 * np.pi * pitch * times) * fade for pitch in notes])
+    source = tmp_path / "decoded" / "hum.wav"
+    source.parent.mkdir()
+    with wave.open(str(source), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes((samples * 32767).astype(np.int16).tobytes())
+    read = json.loads(mobile.read_import(str(source)))
+    assert read["error"] == ""
+    assert read["title"] == "hum"
+    assert re.search(r"\\fixed c' \{.*c4 d e f \|\s*c d e f \|", read["text"], re.DOTALL)
+    refused = json.loads(mobile.read_import(str(tmp_path / "hum.mp3")))["error"]
+    assert refused  # the app decodes it to WAV first
+
+
+def test_mei_and_abc_are_read_on_the_phone_too(home, tmp_path):
+    tune = tmp_path / "jig.abc"
+    tune.write_text("X:1\nT:Jig\nM:6/8\nK:G\nGAB cde|\n", encoding="utf-8")
+    read = json.loads(mobile.read_import(str(tune)))
+    assert (read["error"], read["title"]) == ("", "Jig")

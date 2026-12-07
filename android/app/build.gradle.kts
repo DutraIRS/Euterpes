@@ -95,6 +95,11 @@ val bundlePython by tasks.registering(Copy::class) {
             "euterpes/resources/icon.ico",
         )
     }
+    // One adapter has no desktop library in it: the listener to sound files, numpy and the
+    // standard library's WAV reader (the app decodes other recordings to WAV with Android's).
+    from(repoRoot) {
+        include("euterpes/adapters/__init__.py", "euterpes/adapters/sound_files.py")
+    }
     into(pySrcDir)
     // homr, which reads printed music (AGPL 3, as on the desktop), from the repository's virtual
     // environment; its training code is left behind. Its cv2 and onnxruntime are the app's own

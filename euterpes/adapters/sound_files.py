@@ -132,7 +132,7 @@ def _pcm_blocks(reader: wave.Wave_read, name: str) -> Iterator[np.ndarray]:
     if width not in (1, 2, 4):
         raise OSError(f"cannot read {name}: {8 * width}-bit samples")
     kind = {1: np.uint8, 2: np.int16, 4: np.int32}[width]
-    scale = float(np.iinfo(kind).max)
+    scale = {1: 255.0, 2: 32767.0, 4: 2147483647.0}[width]  # the kind's largest value
     step = rate / RATE
     start = 0.0
     while chunk := reader.readframes(BLOCK):

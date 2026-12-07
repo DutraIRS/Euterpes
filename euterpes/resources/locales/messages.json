@@ -314,7 +314,7 @@
  "A folder of that name is already there.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_library.py:234"
+   "euterpes/mobile_library.py:247"
   ]
  },
  "A grace note goes before a note": {
@@ -724,16 +724,16 @@
    "euterpes/ui/library_seed.py:46"
   ]
  },
- "Android reads LilyPond, MusicXML, MIDI and LaTeX files for now.": {
+ "Android cannot read this kind of file.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_library.py:272"
+   "euterpes/mobile_library.py:292"
   ]
  },
  "Android reads the music of PNG and JPEG pictures.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_library.py:293"
+   "euterpes/mobile_library.py:312"
   ]
  },
  "Annotations": {
@@ -6803,7 +6803,7 @@
  "The library could not be changed: {error}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_library.py:236",
+   "euterpes/mobile_library.py:249",
    "euterpes/ui/library_controller.py:170",
    "euterpes/ui/library_page.py:321"
   ]
@@ -6881,7 +6881,7 @@
  "The models that read music are missing.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_library.py:296"
+   "euterpes/mobile_library.py:315"
   ]
  },
  "The music has been read: add it to the library": {

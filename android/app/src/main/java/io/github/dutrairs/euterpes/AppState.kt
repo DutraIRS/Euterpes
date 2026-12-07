@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 
 /** The pages of the navigation rail, in the desktop's order. */
 enum class Page { WRITE, PRACTICE, TOOLS, LIBRARY, OPTIONS }
@@ -662,11 +663,44 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * importer. Null when the player called the reading off.
      */
     private suspend fun readCopy(copy: File): JSONObject? =
-        if (copy.extension.lowercase() in PICTURE_ENDINGS) {
-            scanned(copy)
-        } else {
-            JSONObject(Core.call("read_import", copy.absolutePath))
+        when (copy.extension.lowercase()) {
+            in PICTURE_ENDINGS -> scanned(copy)
+            in RECORDING_ENDINGS -> listenedTo(copy)
+            else -> JSONObject(Core.call("read_import", copy.absolutePath))
         }
+
+    /** Whether the reading [ScanningDialog] waits for is a recording's, not a page's. */
+    var hearingRecording by mutableStateOf(false)
+        private set
+
+    /**
+     * The music of a recording, decoded by Android into a WAV beside it and listened to by the
+     * core as the desktop listens; null if the player called it off meanwhile.
+     */
+    private suspend fun listenedTo(recording: File): JSONObject? {
+        val turn = ++scanTurn
+        scanning = true
+        hearingRecording = true
+        try {
+            // Its own folder, inside the copy's (deleted with it), so the title is the file's name.
+            val wav = File(recording.parentFile, "decoded/${recording.nameWithoutExtension}.wav")
+            wav.parentFile?.mkdirs()
+            val read = withContext(Dispatchers.IO) {
+                try {
+                    decodeToWav(recording, wav)
+                } catch (_: IOException) {
+                    return@withContext JSONObject().put("error", context.getString(R.string.listen_cannot_decode))
+                }
+                JSONObject(Core.listen(wav.absolutePath))
+            }
+            return read.takeIf { turn == scanTurn }
+        } finally {
+            if (turn == scanTurn) {
+                scanning = false
+                hearingRecording = false
+            }
+        }
+    }
 
     /** Whether the app came with homr's models, and so has Scan. */
     val canScan: Boolean by lazy { ScanModels.shipped(context) }
@@ -790,7 +824,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private suspend fun copyIn(uri: android.net.Uri, type: String? = null): File = withContext(Dispatchers.IO) {
         val given = displayName(uri).substringAfterLast('/').ifBlank { "score" }
         val ending = given.substringAfterLast('.', "").lowercase()
-        val name = if (ending in READABLE_ENDINGS) given else given + (ENDING_OF_TYPE[type?.lowercase()] ?: "")
+        val kind = type?.lowercase()
+        // Android's decoders tell a recording by its content, so any sound named one is read.
+        val sound = ".m4a".takeIf { kind?.startsWith("audio/") == true && "midi" !in kind }
+        val name = if (ending in READABLE_ENDINGS) given else given + (ENDING_OF_TYPE[kind] ?: sound ?: "")
         val folder = File(context.cacheDir, "import").apply { mkdirs() }
         val copy = File(folder, name)
         val source = context.contentResolver.openInputStream(uri)
@@ -2490,8 +2527,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         val PICTURE_ENDINGS = setOf("png", "jpg", "jpeg")
 
         /** The file endings the core reads on Android (`read_import`, and pictures by homr). */
-        val READABLE_ENDINGS = setOf("ly", "ily", "musicxml", "xml", "mxl", "mid", "midi", "tex", "lytex", "latex") +
-            PICTURE_ENDINGS
+        val READABLE_ENDINGS = setOf(
+            "ly", "ily", "musicxml", "xml", "mxl", "mei", "abc", "mid", "midi", "tex", "lytex", "latex",
+        ) + PICTURE_ENDINGS + RECORDING_ENDINGS
 
         /** The ending a handed-over file without one is given, by the type its sender named. */
         val ENDING_OF_TYPE = mapOf(
@@ -2508,6 +2546,18 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             "text/x-tex" to ".tex",
             "image/png" to ".png",
             "image/jpeg" to ".jpg",
+            "application/mei+xml" to ".mei",
+            "text/vnd.abc" to ".abc",
+            "audio/wav" to ".wav",
+            "audio/x-wav" to ".wav",
+            "audio/mpeg" to ".mp3",
+            "audio/flac" to ".flac",
+            "audio/x-flac" to ".flac",
+            "audio/ogg" to ".ogg",
+            "audio/opus" to ".opus",
+            "audio/mp4" to ".m4a",
+            "audio/x-m4a" to ".m4a",
+            "audio/aac" to ".aac",
         )
 
         /** How many steps Undo goes back. */

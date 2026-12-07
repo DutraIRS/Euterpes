@@ -57,7 +57,10 @@
     <string name="scan">Сканировать</string>
     <string name="scan_score">Сканировать страницу камерой</string>
     <string name="scan_reading">Чтение нот…</string>
-    <string name="scan_wait">Страница читается на телефоне, примерно за минуту. Ничто не покидает телефон.</string>
+    <string name="scan_wait">Страница читается на телефоне, за минуту или несколько. Ничто не покидает телефон.</string>
+    <string name="listen_reading">Слушаем запись…</string>
+    <string name="listen_wait">Запись прослушивается на телефоне, как на компьютере. Ничто не покидает телефон.</string>
+    <string name="listen_cannot_decode">Эту запись нельзя декодировать на этом телефоне</string>
     <string name="scan_no_models">В этой копии приложения нет моделей, которые читают ноты</string>
     <string name="scan_no_camera">Приложение камеры не найдено</string>
     <string name="export">Экспорт</string>

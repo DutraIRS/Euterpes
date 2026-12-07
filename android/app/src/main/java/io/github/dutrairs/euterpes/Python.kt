@@ -54,6 +54,14 @@ object Core {
     suspend fun scan(picture: String, models: String): String = withContext(scanner) {
         mobile.callAttr("scan_picture", picture, models).toString()
     }
+
+    /**
+     * Listen to a [recording] decoded to WAV (`read_import`), on the same thread as [scan]: it
+     * takes a while and keeps no score, so the core's other calls go on meanwhile.
+     */
+    suspend fun listen(recording: String): String = withContext(scanner) {
+        mobile.callAttr("read_import", recording).toString()
+    }
 }
 
 /**

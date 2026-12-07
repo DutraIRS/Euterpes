@@ -60,22 +60,27 @@ object ScanModels {
 }
 
 /**
- * Shown while a page is read: it takes about a minute. *Cancel* lets the reading finish unseen;
- * nothing of it is opened.
+ * Shown while a page is read (a minute or a few) or a recording listened to. *Cancel* lets the
+ * reading finish unseen; nothing of it is opened.
  */
 @Composable
 fun ScanningDialog(state: AppState) {
     if (!state.scanning) return
     val palette = colours
+    val (title, wait) = if (state.hearingRecording) {
+        R.string.listen_reading to R.string.listen_wait
+    } else {
+        R.string.scan_reading to R.string.scan_wait
+    }
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         containerColor = palette.surface,
-        title = { Text(stringResource(R.string.scan_reading), color = palette.text) },
+        title = { Text(stringResource(title), color = palette.text) },
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(color = palette.accent)
-                Text(stringResource(R.string.scan_wait), color = palette.textSecondary)
+                Text(stringResource(wait), color = palette.textSecondary)
             }
         },
         confirmButton = {

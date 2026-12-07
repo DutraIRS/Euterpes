@@ -149,6 +149,10 @@ module = "lameenc"
 ignore_missing_imports = true  # the MP3 encoder has no stubs, and only Android's build has it
 
 [[tool.mypy.overrides]]
+module = "miniaudio"
+ignore_missing_imports = true  # the desktop's audio decoder has no stubs; the phone reaches its listener
+
+[[tool.mypy.overrides]]
 module = ["homr", "homr.*", "onnxruntime"]
 ignore_missing_imports = true  # the score reader and its runtime have no stubs
 

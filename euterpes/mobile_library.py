@@ -51,6 +51,19 @@ from euterpes.paths import (
 from euterpes.services.importing import FileKind, Importer, ImportFailedError, kind_of
 from euterpes.services.library import METADATA_FILE, Library, file_in
 
+READ_HERE = frozenset(
+    {
+        FileKind.LILYPOND,
+        FileKind.MUSICXML,
+        FileKind.MEI,
+        FileKind.ABC,
+        FileKind.MIDI,
+        FileKind.TEX,
+        FileKind.AUDIO,
+    }
+)
+"""The files ``read_import`` reads on the phone; pictures go to :func:`scan_picture`."""
+
 SEED_DIR = "library_seed"
 OFFERED_FILE = "offered-pieces.json"
 SEED_FORMATS = ("ly", "mid", "pdf")
@@ -259,20 +272,26 @@ def _followed(old: tuple[str, ...], new: tuple[str, ...] | None) -> None:
 
 
 def read_import(path: str) -> str:
-    """Read a file of music to add to the library: LilyPond, MusicXML, MIDI or LaTeX.
+    """Read a file of music to add to the library, or a recording.
+
+    LilyPond, MusicXML, MEI, ABC, MIDI and LaTeX are read as on the desktop; a recording comes
+    as a WAV file (the app decodes the others to WAV first, with Android's decoders).
 
     Returns JSON with its ``text`` and a first guess at its ``title`` and ``composer`` for the
     player to put right, or an ``error``. A file that holds several pieces, as a LaTeX document
     may, gives each in ``pieces`` (its ``text``, ``title`` and ``composer``), for the player to
-    choose one as the desktop asks; the first is also given on its own.
+    choose one as the desktop asks; the first is also given on its own. A recording takes a
+    while (it is listened to as the desktop listens): call this away from the screen's thread.
     """
+    from euterpes.adapters.sound_files import SoundFiles
+
     file = Path(path)
-    if kind_of(file) not in (FileKind.LILYPOND, FileKind.MUSICXML, FileKind.MIDI, FileKind.TEX):
-        return json.dumps(
-            {"error": _("Android reads LilyPond, MusicXML, MIDI and LaTeX files for now.")}
-        )
+    if kind_of(file) not in READ_HERE or (
+        kind_of(file) is FileKind.AUDIO and file.suffix.lower() != ".wav"
+    ):
+        return json.dumps({"error": _("Android cannot read this kind of file.")})
     try:
-        texts = Importer().read(file).texts
+        texts = Importer(listener=SoundFiles()).read(file).texts
     except (ImportFailedError, OSError) as error:
         return json.dumps({"error": explained(error)})
     pieces = [_piece_read(text, file.stem) for text in texts]

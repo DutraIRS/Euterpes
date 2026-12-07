@@ -119,7 +119,7 @@
   "An altered note takes its accidental's colour; the others take their name's.": "임시표가 붙은 음표는 그 임시표의 색상을, 나머지는 음이름의 색상을 사용합니다.",
   "An optional adventure · about 10 minutes": "선택형 모험 · 약 10분",
   "Ancient": "고대의",
-  "Android reads LilyPond, MusicXML, MIDI and LaTeX files for now.": "Android에서는 현재 LilyPond, MusicXML, MIDI, LaTeX 파일을 읽을 수 있습니다.",
+  "Android cannot read this kind of file.": "Android에서는 이 종류의 파일을 읽을 수 없습니다.",
   "Android reads the music of PNG and JPEG pictures.": "Android는 PNG와 JPEG 그림의 음악을 읽습니다.",
   "Annotations": "주석",
   "Another key…": "다른 조성…",

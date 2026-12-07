@@ -60,12 +60,17 @@
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <!-- Not plain text here: every link and note shared would offer Euterpes. A photo
-                 of a page, shared from the gallery, is read by homr as Scan reads one. -->
+                 of a page, shared from the gallery, is read by homr as Scan reads one; a
+                 recording shared from a recorder app is listened to as Import listens. Only
+                 shared, never opened with: Euterpes is no player for every sound file. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/png" />
                 <data android:mimeType="image/jpeg" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/mei+xml" />
+                <data android:mimeType="text/vnd.abc" />
                 <data android:mimeType="text/x-lilypond" />
                 <data android:mimeType="application/vnd.recordare.musicxml+xml" />
                 <data android:mimeType="application/vnd.recordare.musicxml" />

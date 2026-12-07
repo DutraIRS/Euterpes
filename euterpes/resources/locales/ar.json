@@ -119,7 +119,7 @@
   "An altered note takes its accidental's colour; the others take their name's.": "النوتة التي تحمل علامة عارضة تتلون بلونها، وغيرها تتلون بلون اسمها.",
   "An optional adventure · about 10 minutes": "مغامرة اختيارية · نحو 10 دقائق",
   "Ancient": "قديم",
-  "Android reads LilyPond, MusicXML, MIDI and LaTeX files for now.": "يقرأ Android حاليًا ملفات LilyPond وMusicXML وMIDI وLaTeX.",
+  "Android cannot read this kind of file.": "لا يستطيع Android قراءة هذا النوع من الملفات.",
   "Android reads the music of PNG and JPEG pictures.": "يقرأ Android الموسيقى من صور PNG وJPEG.",
   "Annotations": "التعليقات",
   "Another key…": "مقام آخر…",

@@ -57,7 +57,10 @@
     <string name="scan">مسح</string>
     <string name="scan_score">مسح صفحة بالكاميرا</string>
     <string name="scan_reading">جارٍ قراءة الموسيقى…</string>
-    <string name="scan_wait">تُقرأ الصفحة على الهاتف في نحو دقيقة. لا يغادر شيء الهاتف.</string>
+    <string name="scan_wait">تُقرأ الصفحة على الهاتف في دقيقة أو بضع دقائق. لا يغادر شيء الهاتف.</string>
+    <string name="listen_reading">الاستماع إلى التسجيل…</string>
+    <string name="listen_wait">يُستمع إلى التسجيل على الهاتف كما يستمع سطح المكتب. لا يغادر شيء الهاتف.</string>
+    <string name="listen_cannot_decode">لا يمكن فك ترميز هذا التسجيل على هذا الهاتف</string>
     <string name="scan_no_models">لا تتضمن هذه النسخة من التطبيق النماذج التي تقرأ الموسيقى</string>
     <string name="scan_no_camera">لم يُعثر على تطبيق كاميرا</string>
     <string name="export">تصدير</string>

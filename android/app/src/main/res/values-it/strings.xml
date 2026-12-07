@@ -57,7 +57,10 @@
     <string name="scan">Scansiona</string>
     <string name="scan_score">Scansiona una pagina con la fotocamera</string>
     <string name="scan_reading">Lettura della musica…</string>
-    <string name="scan_wait">La pagina viene letta sul telefono, in circa un minuto. Nulla lascia il telefono.</string>
+    <string name="scan_wait">La pagina viene letta sul telefono, in uno o pochi minuti. Nulla lascia il telefono.</string>
+    <string name="listen_reading">Ascolto della registrazione…</string>
+    <string name="listen_wait">La registrazione viene ascoltata sul telefono, come sul computer. Nulla lascia il telefono.</string>
+    <string name="listen_cannot_decode">Questa registrazione non può essere decodificata su questo telefono</string>
     <string name="scan_no_models">Questa copia dell’app è arrivata senza i modelli che leggono la musica</string>
     <string name="scan_no_camera">Nessuna app fotocamera trovata</string>
     <string name="export">Esporta</string>

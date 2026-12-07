@@ -119,7 +119,7 @@
   "An altered note takes its accidental's colour; the others take their name's.": "Uma nota alterada usa a cor do acidente; as outras, a do nome.",
   "An optional adventure · about 10 minutes": "Uma aventura opcional · cerca de 10 minutos",
   "Ancient": "Antigo",
-  "Android reads LilyPond, MusicXML, MIDI and LaTeX files for now.": "Por enquanto, o Android lê arquivos LilyPond, MusicXML, MIDI e LaTeX.",
+  "Android cannot read this kind of file.": "O Android não consegue ler este tipo de arquivo.",
   "Android reads the music of PNG and JPEG pictures.": "O Android lê a música de imagens PNG e JPEG.",
   "Annotations": "Anotações",
   "Another key…": "Outra tonalidade…",

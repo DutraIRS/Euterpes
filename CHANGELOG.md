@@ -36,6 +36,10 @@ All notable changes to Euterpes are documented here. The format follows
   picture, note for note: the notes, the marks, the pedal and the words (title, composer,
   *dolce*, chord names). Nothing leaves the phone, and the app asks for no camera permission.
   The models come with the app from Google Play.
+- **Recordings import on Android:** Import, *Add a piece…* and a recording shared from a recorder
+  app (WAV, MP3, FLAC, Ogg, Opus, M4A, AAC) are listened to on the phone as the desktop listens,
+  and the notes heard become the score. Android's own decoders read the sound; nothing leaves
+  the phone. MEI and ABC files are read on the phone too.
 - **FLAC export**, from the window (*Export ▸ Export as FLAC*) and from the command line
   (`export` and `render` to a `.flac` file): the WAV's 16-bit samples exactly, in about half the
   room, written by the program's own encoder (numpy only, nothing to install). The file carries

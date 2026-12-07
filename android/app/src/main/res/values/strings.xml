@@ -58,7 +58,10 @@
     <string name="scan">Scan</string>
     <string name="scan_score">Scan a page with the camera</string>
     <string name="scan_reading">Reading the music…</string>
-    <string name="scan_wait">The page is read on the phone, in about a minute. Nothing leaves the phone.</string>
+    <string name="scan_wait">The page is read on the phone, in a minute or a few. Nothing leaves the phone.</string>
+    <string name="listen_reading">Listening to the recording…</string>
+    <string name="listen_wait">The recording is listened to on the phone, as the desktop listens. Nothing leaves the phone.</string>
+    <string name="listen_cannot_decode">This recording cannot be decoded on this phone</string>
     <string name="scan_no_models">This copy of the app came without the models that read music</string>
     <string name="scan_no_camera">No camera app was found</string>
     <string name="export">Export</string>

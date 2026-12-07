@@ -16,8 +16,12 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   there, and Play starts from it. *Loop* repeats the bars of the notes chosen, shaded on the
   score, until it is switched off; an edit keeps the same bars. *Solo* plays one staff alone, or
   all parts.
-- **Open with and Share:** a LilyPond, MusicXML, MIDI or LaTeX file opened from a file manager,
-  or shared from another app, opens in Euterpes as a new score. A file that holds several
+- **Open with and Share:** a LilyPond, MusicXML, MEI, ABC, MIDI or LaTeX file opened from a
+  file manager, or shared from another app, opens in Euterpes as a new score. A recording (WAV,
+  MP3, FLAC, Ogg, Opus, M4A or AAC), shared from a recorder app or chosen with Import or *Add a
+  piece…*, is listened to on the phone as the desktop listens to one, and the notes heard become
+  the score: one tune, sung or played on one instrument, comes out best. Android's own decoders
+  turn it into sound the core reads, and nothing leaves the phone. A file that holds several
   pieces, as a LaTeX document may, asks which one to take, as the desktop does; so do Import
   and *Add a piece…*. A LilyPond file, opened from a file manager or with Import, opens as
   itself, its text unchanged, and Save writes back to it, as on the desktop, wherever Android
@@ -210,7 +214,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 
 Not yet on Android: in Practice, choosing loop bars on the score and exporting a recording as
 video; the desktop's soundfonts (playback uses Android's General MIDI synthesiser, and the
-tuner's tone is the plain one), importing PDF scans and recordings, and a phone on its side
+tuner's tone is the plain one), importing PDF scans, and a phone on its side
 laid out for landscape. A note's ghost under the pointer and its ledger lines, which the desktop
 shows as a mouse hovers, have no place on a touch screen.
 

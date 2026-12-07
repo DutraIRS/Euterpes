@@ -57,7 +57,10 @@
     <string name="scan">スキャン</string>
     <string name="scan_score">カメラでページをスキャン</string>
     <string name="scan_reading">楽譜を読み取っています…</string>
-    <string name="scan_wait">ページは端末上で約 1 分で読み取られます。データが端末の外に出ることはありません。</string>
+    <string name="scan_wait">ページは端末上で 1 分から数分で読み取られます。データが端末の外に出ることはありません。</string>
+    <string name="listen_reading">録音を聴き取っています…</string>
+    <string name="listen_wait">録音はパソコン版と同じように端末上で聴き取られます。データが端末の外に出ることはありません。</string>
+    <string name="listen_cannot_decode">この録音はこの端末ではデコードできません</string>
     <string name="scan_no_models">このアプリには楽譜を読み取るモデルが含まれていません</string>
     <string name="scan_no_camera">カメラアプリが見つかりません</string>
     <string name="export">エクスポート</string>

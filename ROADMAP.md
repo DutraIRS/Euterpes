@@ -471,8 +471,16 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     after each page, and three pages in a row read in one process. A page still needs about
     1.5 GB at its peak (homr's segmentation of a full page): phones with 3 GB or less may stop
     the app while it reads; reading a smaller picture would be the remedy, if one is reported.
-- [ ] **Android, import of recordings** (the desktop's transcription, on the phone), its model
-  through ONNX Runtime as homr's.
+- [x] **Android, import of recordings** (the desktop's transcription, on the phone). It needed
+  no model: the desktop listens with YIN in numpy (`adapters/sound_files.py`), which the app
+  now carries, and transcribes with the core. Only the decoding was missing (miniaudio has no
+  Android build), so Android's own MediaCodec decodes WAV, MP3, FLAC, Ogg, Opus, M4A, AAC and
+  AMR to a mono 16-bit WAV (`AudioDecode.kt`, the first twenty minutes, as the desktop keeps),
+  which the core reads with the standard library, on the scan's thread, under the scan's
+  waiting window worded for listening. Import, *Add a piece…* and Share (from a recorder app)
+  take a recording; not *Open with*, so Euterpes is not offered as a player for every sound.
+  MEI and ABC, plain Python, are read on the phone too. Tried on the emulator: an MP3 shared
+  to the app opens as its score, the notes the desktop hears.
 - [ ] **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
   Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
 - [x] **Translations, reviewed by hand.** Many were machine-made without context, on the desktop
