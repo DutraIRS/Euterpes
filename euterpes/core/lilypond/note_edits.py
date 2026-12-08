@@ -3,36 +3,46 @@ r"""Editing notes on the staff, as edits of the text that keep every other note 
 Each edit says what it changes in the text: a pitch, a duration, a mark, a note added. Then it
 is settled: the new text is read, and any note the edit did not mean to touch is compared with
 what it was. In LilyPond a change can spread: in ``\relative`` mode the octave of a note
-depends on the note before it, and a note without a duration takes the one before it. Such a
-note gets its octave marks or its duration written out, and the text is read again, until
-every untouched note keeps its pitch and length. An edit that cannot be settled is refused.
+depends on the one read before it, a note without a duration takes the one before it, and a
+duration without a note takes the pitches before it. Such a note gets its octave marks, its
+duration or its pitches written out, and the text is read again, until every untouched note
+keeps its pitch and length. An edit that cannot be settled is refused.
+
+The order in which ``\relative`` reads notes is not the order of a voice: the interpreter
+records every reading (:class:`.syntax.PitchUse`), and octave marks are worked out along that.
 """
 
 from __future__ import annotations
 
 import re
-from collections import defaultdict
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections import Counter, defaultdict
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
+from functools import wraps
+from typing import Concatenate
 
 from euterpes.core.duration import Duration
 from euterpes.core.engraving.notation import MIDDLE_LINE, TOP_LINE
 from euterpes.core.importers.notate import note_values, pieces
 from euterpes.core.lilypond.document import Document, parse
-from euterpes.core.lilypond.editing import TextEdit
-from euterpes.core.lilypond.interpreter import ABSOLUTE_OCTAVE, relative_pitch
-from euterpes.core.lilypond.lexer import TokenKind
+from euterpes.core.lilypond.editing import TextEdit, note_language
+from euterpes.core.lilypond.interpreter import (
+    ABSOLUTE_OCTAVE,
+    RELATIVE_START,
+    checked_reference,
+    relative_pitch,
+)
+from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.names import DUTCH, note_name, spell
-from euterpes.core.lilypond.syntax import NoteSyntax, PitchMode
+from euterpes.core.lilypond.syntax import NoteSyntax, PitchMode, PitchSyntax, PitchUse
 from euterpes.core.lilypond.words import (
     PEDAL_FORMS_OF,
     duration_text,
-    key_text,
     pitch_text,
     tonic_of,
 )
-from euterpes.core.model import Clef, Event, EventKind, Score, Span, Staff, Voice
+from euterpes.core.model import Clef, Event, EventKind, Score, Span, Staff, Tuplet, Voice
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.core.text import N_
 
@@ -109,6 +119,34 @@ def _touched(start: int, end: int, edits: list[_Edit]) -> bool:
     return any((s < end and start < e) if s != e else start < s < end for s, e, _new in edits)
 
 
+def _placed(edits: list[_Edit]) -> list[int]:
+    """Where the text of each edit starts once :func:`apply_edits` has made them all."""
+
+    def place(index: int) -> tuple[int, int, int]:
+        start, _end, new = edits[index]
+        return start, 0 if new and set(new) <= {"'", ","} else 1, index
+
+    found = [0] * len(edits)
+    shift = 0
+    for index in sorted(range(len(edits)), key=place):
+        start, end, new = edits[index]
+        found[index] = start + shift
+        shift += len(new) - (end - start)
+    return found
+
+
+def apart(text: str, edit: _Edit) -> _Edit:
+    """The edit with a space after it where two words would run together.
+
+    ``g'r`` is a note and a rest; without its octave mark it must be written ``g r``.
+    """
+    start, end, new = edit
+    last = new[-1:] or text[max(start - 1, 0) : start]
+    if (new or end > start) and last.isalpha() and text[end : end + 1].isalpha():
+        return (start, end, new + " ")
+    return edit
+
+
 def one_edit(old: str, new: str, focus: int) -> TextEdit:
     """The smallest single replacement that turns ``old`` into ``new``."""
     start = 0
@@ -122,67 +160,346 @@ def one_edit(old: str, new: str, focus: int) -> TextEdit:
     return TextEdit(start, end_old, new[start:end_new], focus)
 
 
+_MOVES_OTHERS = N_("This change would move other notes; make it in the text instead")
+
+
 def _settle(
-    document: Document, edits: list[_Edit], touched: set[int], focus: int, skip: int = 0
+    document: Document,
+    edits: list[_Edit],
+    touched: set[int],
+    focus: int,
+    skip: int = 0,
+    meant: Mapping[int, Sequence[Pitch]] | None = None,
 ) -> TextEdit:
     """Make the edits, repairing every note they disturb; refuse what cannot be repaired.
 
     ``focus`` is where the changed music starts in the old text, and ``skip`` how far past it
-    the music to select begins in the new text.
+    the music to select begins in the new text. ``meant`` says, for an edit by its place in
+    ``edits``, what the pitches written in its text are to sound, in the order of that text.
     """
+    edits = [apart(document.text, edit) for edit in edits]
+    text = apply_edits(document.text, edits)
+    layers = [edits]
     for _ in range(REPAIRS):
-        text = apply_edits(document.text, edits)
-        repair = _repair(document, parse(text), edits, touched)
-        if repair is None:
-            return one_edit(document.text, text, _moved(focus, edits, before=False) + skip)
-        edits = [*edits, repair]
-    raise EditError(N_("This change would move other notes; make it in the text instead"))
+        fixes = _repairs(document, parse(text), layers, touched, meant or {})
+        if not fixes:
+            for layer in layers:
+                focus = _moved(focus, layer, before=False)
+            return one_edit(document.text, text, focus + skip)
+        text = apply_edits(text, fixes)
+        layers.append(fixes)
+    raise EditError(_MOVES_OTHERS)
 
 
-def _repair(old: Document, new: Document, edits: list[_Edit], touched: set[int]) -> _Edit | None:
-    """A repair for the first untouched note the edits disturbed, or None if there is none."""
+def _forward(offset: int, layers: Sequence[list[_Edit]]) -> int:
+    """Where a place of the old text is after the edit and its repairs.
+
+    What the edit itself inserts at the place comes before it.
+    """
+    return _repaired(_moved(offset, layers[0]), layers[1:])
+
+
+def _repaired(offset: int, repairs: Sequence[list[_Edit]]) -> int:
+    """Where a place is after repairs.
+
+    What a repair inserts at the start of a note, the pitches of a duration alone, is part of
+    that note.
+    """
+    for layer in repairs:
+        offset = _moved(offset, layer, before=False)
+    return offset
+
+
+def _repairs(
+    old: Document,
+    new: Document,
+    layers: Sequence[list[_Edit]],
+    touched: set[int],
+    meant: Mapping[int, Sequence[Pitch]],
+) -> list[_Edit]:
+    """What to change next in ``new`` to give every note back what the edits took from it.
+
+    A length or a lost pitch is written out one at a time, as what follows may depend on it;
+    the octave marks are then worked out all at once. Empty when nothing is left to mend.
+    """
+    wanted: dict[int, Pitch] = {}
     seen: dict[int, int] = defaultdict(int)
     for event in old.events_in_id_order():
         span = event.span
-        if span is None or event.id in touched or _touched(span.start, span.end, edits):
+        if span is None or event.id in touched or _touched(span.start, span.end, layers[0]):
             continue
         index = seen[span.start]
         seen[span.start] += 1
-        twins = new.events_at_start(_moved(span.start, edits))
+        twins = new.events_at_start(_forward(span.start, layers))
         if index >= len(twins):
-            raise EditError(N_("This change would move other notes; make it in the text instead"))
-        fix = _difference(old, event, twins[index])
+            raise EditError(_MOVES_OTHERS)
+        fix = _mend(old, event, new, twins[index], layers, wanted)
         if fix is not None:
-            return fix
-    return None
+            return [fix]
+    _meant_readings(new, layers, meant, wanted)
+    try:
+        return _tuned(new, wanted)
+    except _ClashError:
+        raise EditError(_MOVES_OTHERS) from None
 
 
-def _difference(old: Document, before: Event, after: Event) -> _Edit | None:
-    syntax = old.syntax_of(before.id)
-    unfixable = EditError(N_("This change would move other notes; make it in the text instead"))
+def _mend(
+    old: Document,
+    before: Event,
+    new: Document,
+    after: Event,
+    layers: Sequence[list[_Edit]],
+    wanted: dict[int, Pitch],
+) -> _Edit | None:
+    """The length or the pitches to write out for one note, if the edits took them from it.
+
+    Otherwise notes down in ``wanted``, by reading, the pitches it is to keep.
+    """
+    was, now = old.syntax_of(before.id), new.syntax_of(after.id)
+    if was is None or now is None:
+        if before.kind is not after.kind or before.length != after.length:
+            raise EditError(_MOVES_OTHERS)
+        return None
+    heard = _heard(old, before)
+    lost = was.repeat and before.kind is EventKind.NOTE and after.kind is EventKind.REST
+    if lost:  # a q or a duration alone whose chord or note is gone
+        return written_out(after, now, heard)
     if before.kind is not after.kind:
-        raise unfixable
+        raise EditError(_MOVES_OTHERS)
     if before.duration != after.duration or before.length != after.length:
-        if syntax is None or syntax.duration_span is not None or syntax.duration_at < 0:
-            raise unfixable
-        return (syntax.duration_at, syntax.duration_at, duration_text(before.duration))
-    if syntax is None or not syntax.pitches:
-        return None  # a q repeats the chord before it, and follows it
-    for index, (was, now) in enumerate(zip(before.notes, after.notes, strict=False)):
-        if was.pitch == now.pitch:
-            continue
-        if (was.pitch.step, was.pitch.alter) != (now.pitch.step, now.pitch.alter):
-            raise unfixable
-        if index >= len(syntax.pitches):
-            raise unfixable
-        written = syntax.pitches[index]
-        marks = written.marks + was.pitch.octave - now.pitch.octave
-        return (written.marks_span.start, written.marks_span.end, _marks_text(marks))
+        return _length_written(before, now)
+    if now.repeat and not now.uses:
+        if _heard(new, after) == heard or _follows(was, now, layers):
+            return None
+        return written_out(after, now, heard)
+    if len(now.uses) == len(heard):
+        wanted.update((use.order, pitch) for use, pitch in zip(now.uses, heard, strict=True))
+    elif _heard(new, after) != heard:  # a chord partly copied
+        raise EditError(_MOVES_OTHERS)
     return None
+
+
+def _length_written(before: Event, now: NoteSyntax) -> _Edit:
+    """The edit writing a note's old length out, where it took it from the note before."""
+    if now.duration_span is not None or now.duration_at < 0:
+        raise EditError(_MOVES_OTHERS)
+    return (now.duration_at, now.duration_at, duration_text(before.duration))
+
+
+def _follows(was: NoteSyntax, now: NoteSyntax, layers: Sequence[list[_Edit]]) -> bool:
+    """Whether a ``q`` still repeats the chord it did, and so changes along with it."""
+    sources = {_forward(use.written.name_span.start, layers) for use in was.copies}
+    return not now.bare and sources <= {use.written.name_span.start for use in now.copies}
+
+
+def _meant_readings(
+    new: Document,
+    layers: Sequence[list[_Edit]],
+    meant: Mapping[int, Sequence[Pitch]],
+    wanted: dict[int, Pitch],
+) -> None:
+    """Note down in ``wanted`` what the pitches the edits wrote are to sound."""
+    if not meant:
+        return
+    starts = _placed(layers[0])
+    readings = _readings(new)
+    for index, pitches in meant.items():
+        low = _repaired(starts[index], layers[1:])
+        high = _repaired(starts[index] + len(layers[0][index][2]), layers[1:])
+        inside = [use for use in readings if low <= use.written.name_span.start < high]
+        places = sorted({use.written.name_span.start for use in inside})
+        if len(places) != len(pitches):
+            raise EditError(_MOVES_OTHERS)
+        by_place = dict(zip(places, pitches, strict=True))
+        wanted.update((use.order, by_place[use.written.name_span.start]) for use in inside)
 
 
 def _marks_text(marks: int) -> str:
     return "'" * marks if marks > 0 else "," * -marks
+
+
+# Pitches as they are read -----------------------------------------------------------------
+
+
+class _ClashError(Exception):
+    """One written pitch would have to be written two ways at once."""
+
+
+def _readings(document: Document) -> list[PitchUse]:
+    """Every reading of every written pitch, in the order LilyPond reads them."""
+    found = {use.order: use for syntax in document.syntax.values() for use in syntax.uses}
+    return [found[order] for order in sorted(found)]
+
+
+def _sounding(pitch: Pitch, transpositions: Sequence[Interval]) -> Pitch:
+    """What a pitch read from the text sounds inside these transpositions."""
+    for interval in transpositions:
+        try:
+            pitch = pitch.transposed(interval)
+        except ValueError:
+            continue  # as the interpreter does: too many accidentals, left as it was
+    return pitch
+
+
+def _heard(document: Document, event: Event) -> tuple[Pitch, ...]:
+    """The sounding pitches of an event, or the heights of a pitched rest."""
+    if event.kind is EventKind.NOTE:
+        return tuple(note.pitch for note in event.notes)
+    syntax = document.syntax_of(event.id)
+    uses = syntax.uses if syntax is not None else ()
+    return tuple(_sounding(use.pitch, use.transpositions) for use in uses)
+
+
+def _read(use: PitchUse, step: int, alter: int, marks: int, reference: Pitch) -> Pitch:
+    """What a name and its octave marks mean where this reading is written."""
+    if use.mode is PitchMode.ABSOLUTE:
+        return Pitch(step, alter, ABSOLUTE_OCTAVE + marks)
+    if use.mode is PitchMode.FIXED:
+        return Pitch(step, alter, use.fixed_octave + marks)
+    return relative_pitch(reference, step, alter, marks)
+
+
+def _as_pitch(written: PitchSyntax) -> Pitch:
+    return Pitch(written.step, written.alter, ABSOLUTE_OCTAVE + written.marks)
+
+
+def _measured_from(use: PitchUse, read: Mapping[int, Pitch], anchors: Mapping[int, Pitch]) -> Pitch:
+    r"""What a relative reading is measured from, given the readings before it.
+
+    ``anchors`` gives new pitches for the ``\relative`` and ``\octaveCheck`` pitches that are
+    being changed, by where they are written.
+    """
+    if use.after is not None:
+        reference = read[use.after]
+    elif use.start is not None:
+        reference = anchors.get(use.start.name_span.start, _as_pitch(use.start))
+    else:
+        reference = RELATIVE_START
+    for check in use.checks:
+        pitch = anchors.get(check.name_span.start, _as_pitch(check))
+        reference = checked_reference(reference, pitch)
+    return reference
+
+
+def _respelled(written: PitchSyntax, language: str, pitch: Pitch, marks: int) -> _Edit | None:
+    """The smallest change of a written pitch to this name and these octave marks."""
+    if (pitch.step, pitch.alter) != (written.step, written.alter):
+        word = pitch_text(pitch, marks, language or DUTCH)
+        return (written.name_span.start, written.marks_span.end, word)
+    if marks != written.marks:
+        return (written.marks_span.start, written.marks_span.end, _marks_text(marks))
+    return None
+
+
+def _tuned(
+    document: Document, wanted: Mapping[int, Pitch], anchors: Mapping[int, Pitch] | None = None
+) -> list[_Edit]:
+    """The changes of written pitches after which every reading in ``wanted`` sounds so.
+
+    ``wanted`` maps the ``order`` of a reading to its sounding pitch; a reading not named
+    stays as it is written. One pass along the order of reading is enough, since each
+    reading is measured from one before it.
+
+    Raises:
+        _ClashError: If a pitch read twice would have to be written two ways.
+        EditError: If a pitch cannot be written where it is.
+    """
+    anchors = anchors or {}
+    read: dict[int, Pitch] = {}
+    spelled: dict[int, tuple[tuple[int, int, int], _Edit | None]] = {}
+    anchored: dict[int, _Edit] = {}
+    for use in _readings(document):
+        reference = _measured_from(use, read, anchors)
+        anchored.update(_anchor_changes(use, anchors))
+        written = use.written
+        now = _read(use, written.step, written.alter, written.marks, reference)
+        if written.check is not None:
+            now = Pitch(now.step, now.alter, ABSOLUTE_OCTAVE + written.check)
+        target = wanted.get(use.order)
+        if target is None:
+            read[use.order] = now
+            continue
+        if target == _sounding(use.pitch, use.transpositions):
+            pitch = use.pitch
+        else:
+            pitch = _untransposed(target, use.transpositions)
+        read[use.order] = pitch
+        if written.check is not None and pitch != use.pitch:
+            raise EditError(N_("A note with an octave check must be changed in the text"))
+        marks = written.marks
+        if now != pitch:
+            marks = pitch.octave - _read(use, pitch.step, pitch.alter, 0, reference).octave
+        shape = (pitch.step, pitch.alter, marks)
+        change = _respelled(written, use.language, pitch, marks)
+        known = spelled.setdefault(written.name_span.start, (shape, change))
+        if known[0] != shape:
+            raise _ClashError
+    changes = [change for _shape, change in spelled.values() if change] + list(anchored.values())
+    return [apart(document.text, change) for change in changes]
+
+
+def _anchor_changes(use: PitchUse, anchors: Mapping[int, Pitch]) -> dict[int, _Edit]:
+    r"""The new text of the ``\relative`` and ``\octaveCheck`` pitches a reading starts from."""
+    changes: dict[int, _Edit] = {}
+    for anchor in (use.start, *use.checks):
+        if anchor is not None and anchor.name_span.start in anchors:
+            pitch = anchors[anchor.name_span.start]
+            change = _respelled(anchor, use.language, pitch, pitch.octave - ABSOLUTE_OCTAVE)
+            if change is not None:
+                changes[change[0]] = change
+    return changes
+
+
+# Where commands begin and end -------------------------------------------------------------
+
+_WRAPPERS = frozenset(
+    {"\\tuplet", "\\times", "\\grace", "\\acciaccatura", "\\appoggiatura", "\\slashedGrace"}
+)
+"""The commands whose music takes its length from them."""
+
+
+def whole_commands(tokens: Sequence[Token], start: int, end: int) -> tuple[int, int]:
+    """``start`` to ``end`` widened until no tuplet or grace command is cut in two."""
+    words = [t for t in tokens if t.kind not in (TokenKind.SPACE, TokenKind.COMMENT)]
+    pairs = _brace_pairs(words)
+    while True:
+        first = next((i for i, t in enumerate(words) if t.start >= start), len(words))
+        wrapper = None
+        if first and words[first - 1].text in _WRAPPERS:
+            wrapper = first - 1
+        for brace in sorted((i for i, close in pairs.items() if i < first <= close), reverse=True):
+            command = _command_of(words, brace)
+            if command is not None:
+                wrapper = command
+                end = max(end, words[pairs[brace]].end)
+                break
+        if wrapper is None:
+            break
+        start = words[wrapper].start
+    for brace, close in sorted(pairs.items()):
+        if start <= words[brace].start < end:  # opened inside: take it to its end
+            end = max(end, words[close].end)
+    return start, end
+
+
+def _brace_pairs(words: Sequence[Token]) -> dict[int, int]:
+    """Each opening brace among ``words``, and the brace that closes it, by their places."""
+    pairs: dict[int, int] = {}
+    open_ones: list[int] = []
+    for index, token in enumerate(words):
+        if token.kind is TokenKind.OPEN_BRACE:
+            open_ones.append(index)
+        elif token.kind is TokenKind.CLOSE_BRACE and open_ones:
+            pairs[open_ones.pop()] = index
+    return pairs
+
+
+def _command_of(words: Sequence[Token], brace: int) -> int | None:
+    r"""Where the tuplet or grace command of the braces at ``brace`` is, if they have one."""
+    index = brace - 1
+    while index >= 0 and words[index].kind in (TokenKind.NUMBER, TokenKind.PUNCTUATION):
+        index -= 1
+    return index if index >= 0 and words[index].text in _WRAPPERS else None
 
 
 # What an edit needs to know about a note ------------------------------------------------
@@ -196,14 +513,19 @@ def _event(document: Document, event_id: int) -> tuple[Event, NoteSyntax, Span]:
     return event, syntax, event.span
 
 
-def _written(pitch: Pitch, syntax: NoteSyntax) -> Pitch:
+def _untransposed(pitch: Pitch, transpositions: Sequence[Interval]) -> Pitch:
     r"""The pitch to write for a sounding pitch, undoing any ``\transpose`` around it."""
     try:
-        for interval in reversed(syntax.transpositions):
+        for interval in reversed(transpositions):
             pitch = pitch.transposed(-interval)
     except ValueError as error:
         raise EditError(N_("This note cannot be spelled inside its transposition")) from error
     return pitch
+
+
+def _written(pitch: Pitch, syntax: NoteSyntax) -> Pitch:
+    r"""The pitch to write for a sounding pitch of this note."""
+    return _untransposed(pitch, syntax.transpositions)
 
 
 def _marks(target: Pitch, syntax: NoteSyntax, reference: Pitch | None) -> int:
@@ -226,6 +548,50 @@ def _reference_after(event: Event, syntax: NoteSyntax) -> Pitch | None:
     if event.kind is EventKind.NOTE and event.notes:
         return _written(event.notes[0].pitch, syntax)
     return syntax.reference
+
+
+def written_out(event: Event, syntax: NoteSyntax, pitches: Sequence[Pitch]) -> _Edit:
+    """``q`` or a duration alone, given its pitches in writing."""
+    assert event.span is not None
+    words = []
+    reference = syntax.reference
+    for pitch in pitches:
+        words.append(_spelled(pitch, syntax, reference))
+        reference = _written(pitch, syntax)
+    word = words[0] if len(words) == 1 else f"<{' '.join(words)}>"
+    return (event.span.start, syntax.duration_at, word)
+
+
+def _on_written_pitches[**P](
+    operation: Callable[Concatenate[Document, int, P], TextEdit],
+) -> Callable[Concatenate[Document, int, P], TextEdit]:
+    """Let an edit that works on written pitches take a duration alone: write them first."""
+
+    @wraps(operation)
+    def run(document: Document, event_id: int, /, *args: P.args, **options: P.kwargs) -> TextEdit:
+        ready = with_pitches_written(document, [event_id])
+        edit = operation(ready, event_id, *args, **options)
+        if ready is document:
+            return edit
+        return one_edit(document.text, edit.apply(ready.text), edit.focus or 0)
+
+    return run
+
+
+def with_pitches_written(document: Document, event_ids: Iterable[int]) -> Document:
+    """The score with the pitches of any duration alone among these events written out."""
+    edits: list[_Edit] = []
+    meant: dict[int, Sequence[Pitch]] = {}
+    ids = set(event_ids)
+    for event in document.events_in_id_order():
+        syntax = document.syntax_of(event.id)
+        if event.id in ids and syntax and syntax.bare and event.kind is EventKind.NOTE:
+            pitches = _heard(document, event)
+            meant[len(edits)] = pitches
+            edits.append(written_out(event, syntax, pitches))
+    if not edits:
+        return document
+    return parse(_settle(document, edits, ids, 0, meant=meant).apply(document.text))
 
 
 def _duration_end(syntax: NoteSyntax) -> int:
@@ -255,25 +621,129 @@ def set_pitch(document: Document, event_id: int, note: int, pitch: Pitch) -> Tex
     Raises:
         EditError: If the note is not written on its own, or the change cannot be settled.
     """
-    event, syntax, _span = _event(document, event_id)
-    if event.kind is not EventKind.NOTE or not syntax.pitches or note >= len(syntax.pitches):
+    event, syntax, span = _event(document, event_id)
+    if event.kind is not EventKind.NOTE or note >= len(event.notes):
         raise EditError(N_("Only a written note can be moved"))
-    written = syntax.pitches[note]
-    if written.check is not None:
+    if note < len(syntax.pitches) and syntax.pitches[note].check is not None:
         raise EditError(N_("This note has an octave check; change it in the text"))
-    reference = syntax.reference if note == 0 else _written(event.notes[note - 1].pitch, syntax)
-    text = _spelled(pitch, syntax, reference)
-    edits: list[_Edit] = [(written.name_span.start, written.marks_span.end, text)]
-    following = note + 1
-    if following < min(len(syntax.pitches), len(event.notes)):
-        # In relative mode a chord's next note is read from this one: spell it again from the
-        # new pitch, so it keeps its own.
-        after = syntax.pitches[following]
-        if after.check is not None:
-            raise EditError(N_("This note has an octave check; change it in the text"))
-        again = _spelled(event.notes[following].pitch, syntax, _written(pitch, syntax))
-        edits.append((after.name_span.start, after.marks_span.end, again))
-    return _settle(document, edits, {event_id}, written.name_span.start)
+    pitches = list(_heard(document, event))
+    pitches[note] = pitch
+    changes: dict[int, tuple[Pitch, ...]] = {event_id: tuple(pitches)}
+    focus = span.start
+    if len(syntax.uses) == len(event.notes):
+        use = syntax.uses[note]
+        focus = use.written.name_span.start
+        changes |= _same_text(document, event_id, use, event.notes[note].pitch, pitch)
+    try:
+        return _repitched(document, changes, focus)
+    except _ClashError:
+        raise EditError(_MOVES_OTHERS) from None
+
+
+def _same_text(
+    document: Document, event_id: int, use: PitchUse, old: Pitch, new: Pitch
+) -> dict[int, tuple[Pitch, ...]]:
+    """What the other readings of one written pitch become when it changes from ``old``."""
+    was = _untransposed(old, use.transpositions)
+    now = _untransposed(new, use.transpositions)
+    found: dict[int, tuple[Pitch, ...]] = {}
+    for event in document.events_in_id_order():
+        syntax = document.syntax_of(event.id)
+        if event.id == event_id or syntax is None:
+            continue
+        heard = _heard(document, event)
+        if len(heard) != len(syntax.uses):
+            continue
+        pitches = list(heard)
+        for index, other in enumerate(syntax.uses):
+            if other.written.name_span.start == use.written.name_span.start:
+                pitches[index] = _moved_alike(heard[index], other, was, now)
+        if tuple(pitches) != heard:
+            found[event.id] = tuple(pitches)
+    return found
+
+
+def _repitched(
+    document: Document,
+    changes: Mapping[int, tuple[Pitch, ...]],
+    focus: int,
+    anchors: Mapping[int, Pitch] | None = None,
+    interval: Interval | None = None,
+) -> TextEdit:
+    r"""Give events other pitches, by their ids, and leave every other pitch as it is.
+
+    ``interval`` transposes the key signatures as well, and ``anchors`` are new ``\relative``
+    and ``\octaveCheck`` pitches. The new text is read and every note of it compared with what
+    it should be.
+
+    Raises:
+        _ClashError: If a pitch read twice would have to be written two ways.
+        EditError: If the notes cannot be written to sound as they should.
+    """
+    wanted, spelled = _spelling_needed(document, changes)
+    ready = parse(apply_edits(document.text, spelled)) if spelled else document
+    readings: dict[int, Pitch] = {}
+    for event in ready.events_in_id_order():
+        syntax = ready.syntax_of(event.id)
+        if syntax is None or not syntax.uses:
+            continue
+        pitches = wanted.get(event.id, ())
+        if len(pitches) == len(syntax.uses):  # not so for a chord partly copied: only checked
+            readings.update((use.order, p) for use, p in zip(syntax.uses, pitches, strict=True))
+    edits = _tuned(ready, readings, anchors)
+    if interval is not None:
+        edits += _key_edits(ready, interval)
+    text = apply_edits(ready.text, edits)
+    _check_pitches(document, parse(text), wanted)
+    focus = _moved(_moved(focus, spelled, before=False), edits, before=False)
+    return one_edit(document.text, text, focus)
+
+
+def _spelling_needed(
+    document: Document, changes: Mapping[int, tuple[Pitch, ...]]
+) -> tuple[dict[int, tuple[Pitch, ...]], list[_Edit]]:
+    """What every event is to sound, and the ``q`` and durations alone to write out for it.
+
+    A ``q`` that is not changed itself follows its chord; a duration alone keeps its pitches.
+    """
+    wanted: dict[int, tuple[Pitch, ...]] = {}
+    edits: dict[int, _Edit] = {}
+    owners: dict[int, tuple[int, int]] = {}  # a reading's order -> its event and note
+    spelled_out = -1  # the last event written out, which what follows would now repeat
+    for event in document.events_in_id_order():
+        syntax = document.syntax_of(event.id)
+        old = _heard(document, event)
+        pitches = changes.get(event.id, old)
+        if syntax is not None:
+            owners.update((use.order, (event.id, i)) for i, use in enumerate(syntax.uses))
+        if syntax is not None and syntax.repeat and not syntax.uses and old:
+            sources = [owners[use.order] for use in syntax.copies if use.order in owners]
+            sound = tuple(wanted[source][note] for source, note in sources)
+            if sources and spelled_out > max(source for source, _note in sources):
+                sound = wanted[spelled_out]
+            if not syntax.bare and event.id not in changes:
+                pitches = sound
+            elif pitches != sound and event.span is not None:
+                edits.setdefault(event.span.start, written_out(event, syntax, pitches))
+                spelled_out = event.id
+        wanted[event.id] = pitches
+    return wanted, list(edits.values())
+
+
+def _check_pitches(old: Document, new: Document, wanted: Mapping[int, tuple[Pitch, ...]]) -> None:
+    """Refuse a change of pitches after which any note or rest is not as it should be."""
+    before, after = old.events_in_id_order(), new.events_in_id_order()
+    if len(before) != len(after):
+        raise EditError(_MOVES_OTHERS)
+    for was, now in zip(before, after, strict=True):
+        same = (was.id, was.kind, was.onset, was.length) == (
+            now.id,
+            now.kind,
+            now.onset,
+            now.length,
+        )
+        if not same or _heard(new, now) != wanted[was.id]:
+            raise EditError(_MOVES_OTHERS)
 
 
 def move_in_time(
@@ -311,8 +781,9 @@ def move_in_time(
                 run = _run(voice, moving)
                 landing = _landing(document, voice, run, target.onset - event.onset)
                 only = note if len(moving) == 1 else None
-                edits = _moved_words(document, staff, voice, run, landing, (steps, only))
-                return _settle(document, edits, moving | set(landing), target_span.start)
+                edits, meant = _moved_words(document, staff, voice, run, landing, (steps, only))
+                touched = moving | set(landing)
+                return _settle(document, edits, touched, target_span.start, meant=meant)
     raise EditError(N_("A note moves along its own voice only"))
 
 
@@ -353,15 +824,17 @@ def _moved_words(
     run: Sequence[Event],
     landing: dict[int, Event],
     pitch_move: tuple[int, int | None],
-) -> list[_Edit]:
-    """Notes where the run lands and rests where it leaves, in the order of the text.
+) -> tuple[list[_Edit], dict[int, Sequence[Pitch]]]:
+    """Notes where the run lands and rests where it leaves, and what the notes are to sound.
 
     ``pitch_move`` is the steps along the staff, and the one note of a chord they move, or
-    None for all of them.
+    None for all of them. The octave marks written here are a first guess, put right when
+    the edit is settled.
     """
     steps, only = pitch_move
     affected = {each.id for each in run} | set(landing)
     edits: list[_Edit] = []
+    meant: dict[int, Sequence[Pitch]] = {}
     chain: Pitch | None = None
     previous = -2
     for index, each in enumerate(voice.events):
@@ -373,17 +846,21 @@ def _moved_words(
         previous, chain = index, reference
         source = landing.get(each.id)
         words = []
+        sounds = []
         for number, written in enumerate(source.notes if source else ()):
             pitch = written.pitch
             if steps and only in (None, number):
                 pitch = _stepped(pitch, steps, staff, each.onset)
+            sounds.append(pitch)
             words.append(_spelled(pitch, here, reference))
             reference = _written(pitch, here)
             if number == 0:
                 chain = reference
         text = "r" if not words else words[0] if len(words) == 1 else f"<{' '.join(words)}>"
+        if sounds:
+            meant[len(edits)] = sounds
         edits.append((span.start, here.duration_at, text))
-    return edits
+    return edits, meant
 
 
 def _stepped(pitch: Pitch, steps: int, staff: Staff, position: Fraction) -> Pitch:
@@ -502,6 +979,7 @@ def _landing_edits(
     return edits, touched, span.start
 
 
+@_on_written_pitches
 def move_to_staff(document: Document, event_id: int, staff_index: int, steps: int = 0) -> TextEdit:
     """Move a written note to another staff: a rest takes its place, the pitch comes along.
 
@@ -537,7 +1015,8 @@ def move_to_staff(document: Document, event_id: int, staff_index: int, steps: in
     landed, touched, focus = _landing_edits(document, target, position, pitch, event)
     leaving = _rest_words("r", position, event.duration.length, event, document)
     edits: list[_Edit] = [(span.start, _duration_end(syntax), leaving)]
-    return _settle(document, [*edits, *landed], {event_id} | touched, focus)
+    meant = {1: [pitch]}  # the first of the landing edits writes the note
+    return _settle(document, [*edits, *landed], {event_id} | touched, focus, meant=meant)
 
 
 def set_alteration(document: Document, event_id: int, note: int, alter: int) -> TextEdit:
@@ -617,6 +1096,7 @@ def toggle_finger(document: Document, event_id: int, finger: int | str, note: in
     return _settle(document, [edit], {event_id}, span.start)
 
 
+@_on_written_pitches
 def toggle_reminder(
     document: Document, event_id: int, sign: str, note: int | None = None
 ) -> TextEdit:
@@ -764,9 +1244,10 @@ def fill_rest(
     if event.kind is EventKind.MEASURE_REST:
         return _fill_bar(document, event, syntax, pitch, duration)
     note = _spelled(pitch, syntax, syntax.reference)
+    meant = {0: [pitch]}
     if duration is None or duration.length >= event.duration.length:
         edit = (span.start, syntax.duration_at, note)
-        return _settle(document, [edit], {event_id}, span.start)
+        return _settle(document, [edit], {event_id}, span.start, meant=meant)
     word = "s" if event.kind is EventKind.SKIP else "r"
     scale = event.length / event.duration.length if event.duration.length else Fraction(1)
     rests = _rest_words(
@@ -780,7 +1261,7 @@ def fill_rest(
         (span.start, _duration_end(syntax), note + duration_text(duration)),
         (span.end, span.end, " " + rests),
     ]
-    return _settle(document, edits, {event_id}, span.start)
+    return _settle(document, edits, {event_id}, span.start, meant=meant)
 
 
 def _fill_bar(
@@ -790,7 +1271,8 @@ def _fill_bar(
     span = event.span
     assert span is not None
     words, at, ids = _bar_note_words(document, event, syntax, pitch, duration)
-    return _settle(document, [(span.start, _duration_end(syntax), words)], ids, span.start + at)
+    edit = (span.start, _duration_end(syntax), words)
+    return _settle(document, [edit], ids, span.start + at, meant={0: [pitch]})
 
 
 def insert_after(
@@ -804,9 +1286,70 @@ def insert_after(
     event, syntax, span = _event(document, event_id)
     word = "r" if pitch is None else _spelled(pitch, syntax, _reference_after(event, syntax))
     edit = (span.end, span.end, " " + word + duration_text(duration))
-    return _settle(document, [edit], {event_id}, span.end, skip=1)
+    meant = {} if pitch is None else {0: [pitch]}
+    added = _settle(document, [edit], {event_id}, span.end, skip=1, meant=meant)
+    if _past_a_second_voice(document, event, added):
+        return _into_the_next_bar(document, event, pitch, duration)
+    return added
 
 
+def _past_a_second_voice(document: Document, event: Event, added: TextEdit) -> bool:
+    """Whether a note added after a full second voice pushed the music of the other voice on."""
+    bar = document.score.bar_at(event.onset)
+    voice = next(v for s in document.score.staves for v in s.voices if event in v.events)
+    if voice.number < 2 or bar is None or event.end < bar.end:
+        return False
+
+    def others(score: Score) -> Counter[tuple[int, Fraction]]:
+        return Counter(
+            (note.pitch.midi, each.onset)
+            for staff in score.staves
+            for other in staff.voices
+            if other.number != voice.number
+            for each in other.events
+            for note in each.notes
+        )
+
+    return bool(others(document.score) - others(parse(added.apply(document.text)).score))
+
+
+def _into_the_next_bar(
+    document: Document, event: Event, pitch: Pitch | None, duration: Duration
+) -> TextEdit:
+    """Carry a second voice on: give the next bar one, and write the note at its start."""
+    from euterpes.core.lilypond.voice_edits import add_voice  # which builds on this module
+
+    full = N_("The second voice of this bar is full")
+    bar = document.score.bar_at(event.onset)
+    assert bar is not None
+    staff, voice = next(
+        (s, v) for s in document.score.staves for v in s.voices if event in v.events
+    )
+    there = [(v.number, e) for v in staff.voices for e in v.events if e.onset == bar.end]
+    if any(number == voice.number for number, _e in there) or not there:
+        raise EditError(full)
+    ready = parse(add_voice(document, there[0][1].id).apply(document.text))
+    rest = next(
+        (
+            e
+            for s in ready.score.staves
+            if s.number == staff.number
+            for v in s.voices
+            if v.number == 2
+            for e in v.events
+            if e.onset == bar.end and e.kind is EventKind.REST
+        ),
+        None,
+    )
+    if rest is None or rest.span is None:
+        raise EditError(full)
+    if pitch is None:
+        return one_edit(document.text, ready.text, rest.span.start)
+    written = fill_rest(ready, rest.id, pitch, duration)
+    return one_edit(document.text, written.apply(ready.text), written.focus or 0)
+
+
+@_on_written_pitches
 def make_triplet(document: Document, event_id: int) -> TextEdit:
     r"""Split a note or rest into a triplet of the same length: the note, then two rests.
 
@@ -828,7 +1371,8 @@ def make_triplet(document: Document, event_id: int) -> TextEdit:
     opening = "\\tuplet 3/2 { "
     words = f"{opening}{first} r{value} r{value} }}"
     edit = (span.start, span.end, words)
-    return _settle(document, [edit], {event_id}, span.start, skip=len(opening))
+    meant = {0: _heard(document, event)} if syntax.uses else {}
+    return _settle(document, [edit], {event_id}, span.start, skip=len(opening), meant=meant)
 
 
 GRACE_KINDS = ("acciaccatura", "appoggiatura")
@@ -856,7 +1400,7 @@ def add_grace(document: Document, event_id: int, kind: str) -> TextEdit:
     pitch = Pitch.from_diatonic(above, key.alteration(above % 7))
     words = f"\\{kind} {_spelled(pitch, syntax, syntax.reference)}8 "
     edit = (span.start, span.start, words)
-    return _settle(document, [edit], set(), span.start, skip=len(words))
+    return _settle(document, [edit], set(), span.start, skip=len(words), meant={0: [pitch]})
 
 
 _BAR_LINE = re.compile(r'\s*\\bar\s*"([^"]*)"')
@@ -869,12 +1413,16 @@ def set_bar_line(document: Document, event_id: int, sign: str) -> TextEdit:
         EditError: If the note is not written on its own, or the bar's last note is not.
     """
     event, _syntax, _span = _event(document, event_id)
-    bar = document.score.bar_at(event.onset)
+    bars = document.score.bars
+    if not bars:
+        raise EditError(N_("This note is not in a bar of its own staff"))
+    # Grace notes after the last note stand past the last bar: theirs is the last bar.
+    bar = document.score.bar_at(event.onset) or bars[-1]
     voice = next(
         voice for staff in document.score.staves for voice in staff.voices if event in voice.events
     )
-    assert bar is not None
-    last = [e for e in voice.events if e.onset < bar.end and e.span is not None][-1]
+    inside = [e for e in voice.events if e.onset < bar.end and e.span is not None]
+    last = inside[-1] if inside else event
     _last, _written_as, span = _event(document, last.id)
     found = _BAR_LINE.match(document.text, span.end)
     if found is None:
@@ -886,6 +1434,7 @@ def set_bar_line(document: Document, event_id: int, sign: str) -> TextEdit:
     return _settle(document, [edit], set(), _span.start)
 
 
+@_on_written_pitches
 def add_to_chord(document: Document, event_id: int, pitch: Pitch) -> TextEdit:
     """Add a pitch to a note, making it a chord, or to a chord.
 
@@ -901,10 +1450,12 @@ def add_to_chord(document: Document, event_id: int, pitch: Pitch) -> TextEdit:
     text = document.text
     if syntax.chord:
         closing = syntax.duration_at - 1
-        return _settle(document, [(closing, closing, " " + word)], {event_id}, span.start)
+        edit = (closing, closing, " " + word)
+        return _settle(document, [edit], {event_id}, span.start, meant={0: [pitch]})
     written = text[span.start : syntax.duration_at]
     edit = (span.start, syntax.duration_at, f"<{written} {word}>")
-    return _settle(document, [edit], {event_id}, span.start)
+    meant = {0: [event.notes[0].pitch, pitch]}
+    return _settle(document, [edit], {event_id}, span.start, meant=meant)
 
 
 # Marks ------------------------------------------------------------------------------------
@@ -1033,7 +1584,7 @@ def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
     A clef belongs to its staff. A time or key signature belongs to the whole score: it goes to
     the first note of the bar, where a musician looks for it, on every staff that has one there,
     and a transposing staff gets the key it reads (concert D major is E major for a clarinet in
-    B flat).
+    B flat). ``command`` names its tonic in Dutch; the text gets it in its own note names.
 
     Raises:
         EditError: If the note is not written on its own, or there is no note at the start
@@ -1050,7 +1601,11 @@ def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
     edits: dict[int, _Edit] = {}
     for staff, first in _bar_starts(document.score, event):
         assert first.span is not None
-        written = command if concert is None else key_text(_written_key(concert, staff.sounding))
+        written = command
+        if concert is not None:
+            syntax = document.syntax_of(first.id)
+            language = syntax.language if syntax else note_language(document.text)
+            written = _key_command(command, concert, staff.sounding, language or DUTCH)
         edits.setdefault(first.span.start, _command_edit(document, first.span.start, kind, written))
     mine = edits[event.span.start]
     return _settle(document, sorted(edits.values()), set(), event.span.start, skip=len(mine[2]))
@@ -1089,6 +1644,21 @@ def _written_key(concert: Key, sounding: int) -> Key:
     fifths = concert.fifths + (-sounding * 7) % 12
     fifths = min((fifths - 12, fifths, fifths + 12), key=lambda f: (abs(f), -f))
     return Key(fifths, concert.mode)
+
+
+def _key_command(command: str, concert: Key, sounding: int, language: str) -> str:
+    r"""A ``\key`` command, given in Dutch, as a staff reads it that names notes in ``language``.
+
+    ``sounding`` is how far the staff's notes sound from what is written, in semitones.
+    """
+    word, name, *mode = command.split()
+    found = note_name(name, DUTCH)
+    if found is None or (not sounding and note_name(name, language) == found):
+        return command
+    step, alter = found
+    fifths = (0, 2, 4, -1, 1, 3, 5)[step] + 7 * alter  # the tonic's place among the fifths
+    tonic = tonic_of(Key(fifths + _written_key(concert, sounding).fifths - concert.fifths))
+    return " ".join((word, spell(tonic.step, tonic.alter, language), *mode))
 
 
 def _bar_start(document: Document, event: Event, kind: str = "time") -> Event:
@@ -1132,50 +1702,73 @@ Change = Callable[[Pitch, Staff, Event], Pitch]
 """How a batch edit changes each pitch: the old pitch, its staff and event, the new pitch."""
 
 
-def _retarget_edits(document: Document, event_ids: Iterable[int], change: Change) -> list[_Edit]:
-    r"""The edits that give every note of the chosen events another pitch.
+def _changed(
+    document: Document, event_ids: Collection[int], change: Change, rests: bool = False
+) -> dict[int, tuple[Pitch, ...]]:
+    """What the notes become when ``change`` is made to the chosen events, by event id.
 
-    In ``\relative`` mode a note is written from the one before it, so each chosen note is
-    spelled from the *new* pitch of the chosen note before it; notes not chosen are repaired
-    by the settling afterwards.
+    An event written by the same text as a chosen one (a variable used twice, a repeat) changes
+    with it. ``rests`` moves pitched rests too.
     """
-    chosen = set(event_ids)
-    edits: list[_Edit] = []
-    for staff in document.score.staves:
-        for voice in staff.voices:
-            reference: Pitch | None = None
-            for event in voice.events:
-                syntax = document.syntax_of(event.id)
-                if syntax is None or not syntax.pitches or event.kind is not EventKind.NOTE:
-                    continue
-                if event.id not in chosen:
-                    reference = None
-                    continue
-                reference = _retarget_event(event, syntax, staff, change, reference, edits)
-    return edits
+    staves = {
+        e.id: staff for staff in document.score.staves for v in staff.voices for e in v.events
+    }
+    kinds = (EventKind.NOTE, EventKind.REST) if rests else (EventKind.NOTE,)
+    events = [e for e in document.events_in_id_order() if e.kind in kinds and e.id in staves]
+    written: dict[int, tuple[Pitch, Pitch]] = {}  # a written pitch: what it was and becomes
+    copies: dict[int, tuple[Pitch, ...]] = {}  # the same for a q or a duration alone
+    for event in events:
+        syntax = document.syntax_of(event.id)
+        if event.id not in event_ids or syntax is None or event.span is None:
+            continue
+        old = _heard(document, event)
+        new = tuple(change(pitch, staves[event.id], event) for pitch in old)
+        if len(syntax.uses) != len(old):
+            copies.setdefault(event.span.start, new)
+            continue
+        for use, was, now in zip(syntax.uses, old, new, strict=True):
+            pair = _untransposed(was, use.transpositions), _untransposed(now, use.transpositions)
+            written.setdefault(use.written.name_span.start, pair)
+    return _following(document, events, written, copies)
 
 
-def _retarget_event(
-    event: Event,
-    syntax: NoteSyntax,
-    staff: Staff,
-    change: Change,
-    reference: Pitch | None,
-    edits: list[_Edit],
-) -> Pitch | None:
-    """Add the edits of one event; returns the reference its successor is written from."""
-    chain = reference if reference is not None else syntax.reference
-    first: Pitch | None = None
-    for note, written in zip(event.notes, syntax.pitches, strict=False):
-        if written.check is not None:
-            raise EditError(N_("A note with an octave check must be changed in the text"))
-        pitch = change(note.pitch, staff, event)
-        edits.append(
-            (written.name_span.start, written.marks_span.end, _spelled(pitch, syntax, chain))
-        )
-        chain = _written(pitch, syntax)
-        first = first or chain
-    return first
+def _following(
+    document: Document,
+    events: Sequence[Event],
+    written: Mapping[int, tuple[Pitch, Pitch]],
+    copies: Mapping[int, tuple[Pitch, ...]],
+) -> dict[int, tuple[Pitch, ...]]:
+    """What every event written by a changed text becomes, by event id.
+
+    ``written`` tells, for each written pitch by its place, what it was and becomes;
+    ``copies`` does the same for a ``q`` or a duration alone.
+    """
+    changes: dict[int, tuple[Pitch, ...]] = {}
+    for event in events:
+        syntax = document.syntax_of(event.id)
+        if syntax is None or event.span is None:
+            continue
+        old = _heard(document, event)
+        new = old
+        if len(syntax.uses) != len(old):
+            new = copies.get(event.span.start, old)
+        else:
+            pitches = list(old)
+            for index, use in enumerate(syntax.uses):
+                if use.written.name_span.start in written:
+                    was, now = written[use.written.name_span.start]
+                    pitches[index] = _moved_alike(old[index], use, was, now)
+            new = tuple(pitches)
+        if new != old:
+            changes[event.id] = new
+    return changes
+
+
+def _moved_alike(heard: Pitch, use: PitchUse, was: Pitch, now: Pitch) -> Pitch:
+    """What a reading sounds once its written pitch has gone from ``was`` to ``now``."""
+    had = _untransposed(heard, use.transpositions)
+    moved = Pitch(now.step, now.alter, had.octave + now.octave - was.octave)
+    return _sounding(moved, use.transpositions)
 
 
 def _first_span(document: Document, event_ids: Iterable[int]) -> int:
@@ -1216,10 +1809,13 @@ def move_many(document: Document, event_ids: Iterable[int], steps: int) -> TextE
         EditError: If a note is not written on its own, or the change cannot be settled.
     """
     ids = set(event_ids)
-    edits = _retarget_edits(document, ids, _shifted(steps))
-    if not edits:
+    if not any(e.id in ids and e.kind is EventKind.NOTE for e in document.score.events()):
         raise EditError(N_("Select some notes first"))
-    return _settle(document, edits, ids, _first_span(document, ids))
+    changes = _changed(document, ids, _shifted(steps))
+    try:
+        return _repitched(document, changes, _first_span(document, ids))
+    except _ClashError:
+        raise EditError(_MOVES_OTHERS) from None
 
 
 def delete_many(document: Document, event_ids: Iterable[int]) -> TextEdit:
@@ -1252,12 +1848,37 @@ def transpose(
     """
     whole = event_ids is None
     ids = {e.id for e in document.score.events()} if whole else set(event_ids or ())
-    edits = _retarget_edits(document, ids, _transposed(interval))
-    if whole:
-        edits += _key_edits(document, interval)
-    if not edits:
+    notes = any(e.id in ids and e.kind is EventKind.NOTE for e in document.score.events())
+    if not notes and not (whole and _key_edits(document, interval)):
         raise EditError(N_("Select some notes first"))
-    return _settle(document, edits, ids, _first_span(document, ids))
+    changes = _changed(document, ids, _transposed(interval), rests=whole)
+    focus = _first_span(document, ids)
+    key = interval if whole else None
+    # The \relative starting pitches stay if they can; a pitch read twice, from two places,
+    # may need them to move along with the music.
+    for starts in (False, True) if whole else (False,):
+        anchors = _anchors(document, interval, starts) if whole else None
+        try:
+            return _repitched(document, changes, focus, anchors, key)
+        except _ClashError:
+            continue
+    raise EditError(_MOVES_OTHERS)
+
+
+def _anchors(document: Document, interval: Interval, starts: bool) -> dict[int, Pitch]:
+    r"""The ``\octaveCheck`` pitches transposed, and with ``starts`` the ``\relative`` ones."""
+    found: dict[int, Pitch] = {}
+    for use in _readings(document):
+        for written in (*use.checks, use.start if starts else None):
+            if written is None:
+                continue
+            try:
+                found[written.name_span.start] = _as_pitch(written).transposed(interval)
+            except ValueError as error:
+                raise EditError(
+                    N_("This needs more than a double sharp or flat; not transposed")
+                ) from error
+    return found
 
 
 def _key_edits(document: Document, interval: Interval) -> list[_Edit]:
@@ -1327,6 +1948,13 @@ class Clip:
     tie: bool = False
     articulations: tuple[str, ...] = ()
     dynamic: str = ""
+    tuplets: tuple[Tuplet, ...] = ()
+    """The tuplets it stood under, outermost first."""
+    silence: str = "r"
+    """What is written without pitches: a rest ``r``, a bar rest ``R`` or a skip ``s``."""
+
+
+_SILENCES = {EventKind.REST: "r", EventKind.MEASURE_REST: "R", EventKind.SKIP: "s"}
 
 
 def copy_events(document: Document, event_ids: Iterable[int]) -> list[Clip]:
@@ -1359,9 +1987,11 @@ def copy_events(document: Document, event_ids: Iterable[int]) -> list[Clip]:
             all(note.tie for note in e.notes) if e.notes else False,
             e.articulations,
             e.dynamic,
+            e.tuplets,
+            _SILENCES.get(e.kind, "r"),
         )
         for e in events
-        if e.kind in (EventKind.NOTE, EventKind.REST)
+        if e.kind is EventKind.NOTE or e.kind in _SILENCES
     ]
 
 
@@ -1370,9 +2000,38 @@ def clips_text(clips: Sequence[Clip]) -> str:
     words = []
     for clip in clips:
         pitches = [pitch_text(p, p.octave - 4) for p in clip.pitches]
-        body = "r" if not pitches else pitches[0] if len(pitches) == 1 else f"<{' '.join(pitches)}>"
+        body = _clip_body(clip, pitches)
         words.append(body + duration_text(clip.duration) + ("~" if clip.tie else ""))
-    return "\\fixed c' { " + " ".join(words) + " }"
+    return "\\fixed c' { " + " ".join(_bracketed(clips, words)) + " }"
+
+
+def _clip_body(clip: Clip, pitches: Sequence[str]) -> str:
+    """A clip without its length: a note, a chord or a silence."""
+    if not pitches:
+        return clip.silence
+    return pitches[0] if len(pitches) == 1 else f"<{' '.join(pitches)}>"
+
+
+def _bracketed(clips: Sequence[Clip], words: Sequence[str], depth: int = 0) -> list[str]:
+    r"""The words of the clips, with ``\tuplet n/d { }`` around those that shared a bracket."""
+    found: list[str] = []
+    index = 0
+    while index < len(clips):
+        if len(clips[index].tuplets) <= depth:
+            found.append(words[index])
+            index += 1
+            continue
+        bracket = clips[index].tuplets[depth]
+        end = index
+        while end < len(clips) and [t.id for t in clips[end].tuplets[depth : depth + 1]] == [
+            bracket.id
+        ]:
+            end += 1
+        found.append(f"\\tuplet {bracket.numerator}/{bracket.denominator} {{")
+        found += _bracketed(clips[index:end], words[index:end], depth + 1)
+        found.append("}")
+        index = end
+    return found
 
 
 def paste_after(document: Document, event_id: int, clips: Sequence[Clip]) -> TextEdit:
@@ -1394,19 +2053,21 @@ def paste_after(document: Document, event_id: int, clips: Sequence[Clip]) -> Tex
             chain = _written(pitch, syntax)
         if clip.pitches:
             reference = _written(clip.pitches[0], syntax)
-        body = "r" if not spelled else spelled[0] if len(spelled) == 1 else f"<{' '.join(spelled)}>"
         marks = "".join(
             ARTICULATION_FORMS[a][0] for a in clip.articulations if a in ARTICULATION_FORMS
         )
         words.append(
-            body
+            _clip_body(clip, spelled)
             + duration_text(clip.duration)
             + ("~" if clip.tie else "")
             + marks
             + (f"\\{clip.dynamic}" if clip.dynamic else "")
         )
-    edit = (span.end, span.end, " " + " ".join(words))
-    return _settle(document, [edit], {event_id}, span.end, skip=1)
+    # Inside a tuplet the copies would be shortened by it: they go after the whole of it.
+    after = whole_commands(document.tokens, span.start, span.end)[1] if event.tuplets else span.end
+    edit = (after, after, " " + " ".join(_bracketed(clips, words)))
+    pitches = [pitch for clip in clips for pitch in clip.pitches]
+    return _settle(document, [edit], {event_id}, after, skip=1, meant={0: pitches})
 
 
 HAIRPIN_FORMS = {

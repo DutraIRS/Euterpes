@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from math import lcm
@@ -40,7 +40,7 @@ from euterpes.core.model import (
     grace_slurs,
 )
 from euterpes.core.musicxml_names import ARTICULATIONS, CREATORS, NOTE_TYPES, ORNAMENTS, TECHNICAL
-from euterpes.core.pitch import Key, Pitch
+from euterpes.core.pitch import Key, Pitch, instrument_pitch
 from euterpes.core.repeats import volta_numbers
 
 _PROLOG = (
@@ -190,6 +190,11 @@ class _Measure:
     pickup: bool = False
     left_repeat: bool = False
     right: Barline = Barline.NORMAL
+    closes: bool = False
+    """Whether a repeat ends here, and :attr:`opens` whether one begins."""
+    opens: bool = False
+    times: int = 0
+    """How often the repeat that ends here is played, when more than twice."""
     ending_start: str = ""
     ending_stop: str = ""
 
@@ -234,6 +239,8 @@ def _bar_by_bar_rests(score: Score) -> Score:
 def _measures(score: Score) -> list[_Measure]:
     """Cut the score into measures at its bars. A long event stretches the measure it starts in."""
     events = sorted(score.events(), key=lambda event: event.onset)
+    unshown = dict(score.inner_signs)  # some stand at a bar line drawn as something else
+    passes = dict(score.repeat_passes)
     measures: list[_Measure] = []
     cursor = Fraction(0)
     taken = 0
@@ -245,15 +252,19 @@ def _measures(score: Score) -> list[_Measure]:
             if events[taken].onset >= cursor:
                 end = max(end, events[taken].end)
             taken += 1
-        previous = measures[-1].right if measures else Barline.NORMAL
+        right = bar.barline if bar.end == end else Barline.NORMAL
+        signs = (right, unshown.get(end, Barline.NORMAL))
         measures.append(
             _Measure(
                 cursor,
                 end,
                 bar.number,
                 pickup=not measures and bar.number == 0,
-                left_repeat=previous in _FORWARD,
-                right=bar.barline if bar.end == end else Barline.NORMAL,
+                left_repeat=bool(measures) and measures[-1].opens,
+                right=right,
+                closes=any(sign in _BACKWARD for sign in signs),
+                opens=any(sign in _FORWARD for sign in signs),
+                times=passes.get(end, 0),
                 ending_start=_ending(score, cursor, opening=True),
                 ending_stop=_ending(score, end, opening=False),
             )
@@ -354,7 +365,7 @@ class _Part:
         self._starts = [measure.start for measure in measures]
         self._times = {change.position: change.time for change in score.times}
         self._numeric_time = score.numeric_time
-        self._changes: dict[int, list[tuple[int, str, Clef | Key]]] = {}
+        self._changes: dict[int, list[tuple[int, str, Clef | Key | int]]] = {}
         self._voice_lanes: dict[int, _Lane] = {}
         """The lane of each voice with notes, by the voice's ``id``."""
         self._lanes = self._make_lanes()
@@ -364,7 +375,7 @@ class _Part:
                 lane.add(self._index(event.onset), event.onset, 1, event)
         self._place_changes()
         self._place_spacer_marks()
-        self._place_inner_signs(score.inner_signs)
+        self._place_inner_signs(score.inner_signs, dict(score.repeat_passes))
         if lead:
             self._place_tempos(score.tempos)
 
@@ -411,9 +422,13 @@ class _Part:
     def _place_changes(self) -> None:
         for number, staff in enumerate(self._staves, 1):
             lane = self._lane_of(number)
-            changes: list[tuple[Fraction, str, Clef | Key]] = [
+            sounding = dict(staff.sounding_changes)
+            if staff.sounding:
+                sounding.setdefault(Fraction(0), staff.sounding)
+            changes: list[tuple[Fraction, str, Clef | Key | int]] = [
                 *((c.position, "clef", c.clef) for c in staff.clefs),
                 *((c.position, "key", c.key) for c in staff.keys),
+                *((position, "transpose", value) for position, value in sorted(sounding.items())),
             ]
             for position, kind, value in changes:
                 index = self._index(position)
@@ -424,17 +439,24 @@ class _Part:
                     self._attribute(attributes, number, kind, value)
                     lane.add(index, position, 0, attributes)
 
-    def _place_inner_signs(self, signs: Sequence[tuple[Fraction, Barline]]) -> None:
+    def _place_inner_signs(
+        self, signs: Sequence[tuple[Fraction, Barline]], passes: Mapping[Fraction, int]
+    ) -> None:
         """Repeat signs inside a bar, as bar lines in the middle of its measure."""
         if signs and not self._lanes:
             self._lanes.append(_Lane(1, "1", []))
+        ends = {measure.end for measure in self._measures}  # written at the measure's end
         for position, sign in signs:
+            if position in ends:
+                continue
             for signs_of, direction in ((_BACKWARD, "backward"), (_FORWARD, "forward")):
                 if sign in signs_of:
                     barline = Element("barline", location="middle")
                     style = "light-heavy" if direction == "backward" else "heavy-light"
                     _text(barline, "bar-style", style)
-                    SubElement(barline, "repeat", direction=direction)
+                    repeat = SubElement(barline, "repeat", direction=direction)
+                    if direction == "backward" and position in passes:
+                        repeat.set("times", str(passes[position]))
                     self._lanes[0].add(self._index(position), position, 0, barline)
 
     def _place_tempos(self, tempos: Sequence[TempoMark]) -> None:
@@ -479,18 +501,23 @@ class _Part:
             _time(attributes, time, self._numeric_time)
         if index == 0 and self._multi:
             _text(attributes, "staves", len(self._staves))
-        for number, kind, value in changes:
-            if kind == "clef":
-                self._attribute(attributes, number, kind, value)
+        for wanted in ("clef", "transpose"):
+            for number, kind, value in changes:
+                if kind == wanted:
+                    self._attribute(attributes, number, kind, value)
         if len(attributes):
             parent.append(attributes)
 
-    def _attribute(self, attributes: Element, staff: int, kind: str, value: Clef | Key) -> None:
+    def _attribute(
+        self, attributes: Element, staff: int, kind: str, value: Clef | Key | int
+    ) -> None:
         number = str(staff) if self._multi else None
         if isinstance(value, Key):
             _key(attributes, value, number)
         elif isinstance(value, Clef):
             _clef(attributes, value, number)
+        else:
+            _transpose(attributes, value, number)
 
     def _lane(
         self, element: Element, lane: _Lane, index: int, measure: _Measure, cursor: Fraction
@@ -878,6 +905,19 @@ def _clef(attributes: Element, clef: Clef, number: str | None) -> None:
         _text(element, "clef-octave-change", octave)
 
 
+def _transpose(attributes: Element, semitones: int, number: str | None) -> None:
+    """How far from what is written a staff sounds: steps, semitones and whole octaves."""
+    element = SubElement(attributes, "transpose")
+    if number:
+        element.set("number", number)
+    octaves = int(semitones / 12)  # towards zero: a tenor saxophone is a second and an octave
+    steps = instrument_pitch(semitones).diatonic - instrument_pitch(0).diatonic
+    _text(element, "diatonic", steps - 7 * octaves)
+    _text(element, "chromatic", semitones - 12 * octaves)
+    if octaves:
+        _text(element, "octave-change", octaves)
+
+
 def _metronome(direction: Element, mark: TempoMark) -> Element:
     """Add the metronome mark to a direction and return the ``sound`` that goes with it."""
     unit = Duration.from_length(mark.beat) or Duration(2)
@@ -909,15 +949,16 @@ def _left_barline(measure: Element, spec: _Measure) -> None:
 
 
 def _right_barline(measure: Element, spec: _Measure) -> None:
-    style = _BAR_STYLES.get(spec.right)
+    style = _BAR_STYLES[Barline.REPEAT_END] if spec.closes else _BAR_STYLES.get(spec.right)
     if not (style or spec.ending_stop):
         return
-    backward = spec.right in _BACKWARD
     barline = SubElement(measure, "barline", location="right")
     if style:
         _text(barline, "bar-style", style)
     if spec.ending_stop:
-        kind = "stop" if backward else "discontinue"
+        kind = "stop" if spec.closes else "discontinue"
         SubElement(barline, "ending", number=_ending_numbers(spec.ending_stop), type=kind)
-    if backward:
-        SubElement(barline, "repeat", direction="backward")
+    if spec.closes:
+        repeat = SubElement(barline, "repeat", direction="backward")
+        if spec.times:
+            repeat.set("times", str(spec.times))

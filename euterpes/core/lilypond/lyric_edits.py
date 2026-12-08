@@ -1,20 +1,27 @@
 r"""Lyrics written on the staff: the syllable of one note, changed as one edit of the text.
 
-A note's syllable is changed inside its line of lyrics, which is written out again. A voice
-with no line yet gets one: ``\addlyrics { ... }`` straight after the block of music that holds
-the voice, with ``_`` for the notes before the one sung, as LilyPond reads it.
+A note's syllable is changed where it is written; the comments, commands and other syllables of
+its line stay as they are. A voice with no line yet gets one: ``\addlyrics { ... }`` straight
+after the block of music that holds the voice, with ``_`` for the notes before the one sung, as
+LilyPond reads it.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 
-from euterpes.core.lilypond.document import Document
+from euterpes.core.lilypond.document import Document, parse
 from euterpes.core.lilypond.editing import TextEdit
-from euterpes.core.lilypond.note_edits import EditError
-from euterpes.core.lyrics import line_text, singable
-from euterpes.core.model import Event, EventKind, LyricLine, Syllable
+from euterpes.core.lilypond.note_edits import EditError, apply_edits, one_edit
+from euterpes.core.lyrics import line_text, singable, word
+from euterpes.core.model import Event, EventKind, LyricLine, Span, Syllable
 from euterpes.core.text import N_
+
+_Edit = tuple[int, int, str]
+
+_LENGTH_AFTER = re.compile(r".*?[^\d.](\d+\.*)")
+"""A syllable written with its length, as in ``lo8``: the length is kept when it changes."""
 
 
 def set_syllable(
@@ -23,7 +30,8 @@ def set_syllable(
     """Sing ``text`` on a note in a verse; an empty text takes its syllable away.
 
     Raises:
-        EditError: For a rest, or a note a slur or a tie keeps on the syllable before it.
+        EditError: For a rest, a note a slur or a tie keeps on the syllable before it, or a
+            syllable that cannot be changed from the staff.
     """
     event = _note(document, event_id)
     syllable = Syllable(text, verse, hyphen) if text else None
@@ -32,9 +40,7 @@ def set_syllable(
         None,
     )
     if line is not None:
-        syllables = list(line.syllables)
-        syllables[line.notes.index(event_id)] = syllable
-        return _rewrite(line.body.start, line.body.end, syllables)
+        return _changed_line(document, line, line.notes.index(event_id), syllable)
     return _new_line(document, event, syllable, verse)
 
 
@@ -91,10 +97,83 @@ def _holds(events: Sequence[Event], event_id: int) -> bool:
     return any(event.id == event_id for event in events)
 
 
-def _rewrite(start: int, end: int, syllables: Sequence[Syllable | None]) -> TextEdit:
-    """The braces of a line of lyrics written out again with these syllables."""
-    words = line_text(syllables)
-    return TextEdit(start, end, "{ " + words + " }" if words else "{ }", start)
+def _changed_line(
+    document: Document, line: LyricLine, index: int, syllable: Syllable | None
+) -> TextEdit:
+    """The edit that gives note ``index`` of a line this syllable, or none."""
+    text = document.text
+    written, mark = line.places[index]
+    old = line.syllables[index]
+    if syllable is not None and old is not None and old.extender and not syllable.hyphen:
+        syllable = Syllable(syllable.text, syllable.verse, extender=True)
+    edits: list[_Edit] = []
+    if syllable is None and old is None:
+        return TextEdit(line.body.start, line.body.start, "", line.body.start)
+    if syllable is None:
+        assert written is not None
+        if any(s is not None for s in line.syllables[index + 1 :]):
+            edits.append((written.start, written.end, "_"))
+        else:  # nothing is sung after it: no skip is needed to hold its place
+            edits.append((_before_gap(text, written.start), written.end, ""))
+        if mark is not None:
+            edits.append((_before_gap(text, mark.start), mark.end, ""))
+    else:
+        sign = " --" if syllable.hyphen else " __" if syllable.extender else ""
+        if written is None:
+            edits.append(_appended(line, index, word(syllable.text) + sign))
+        else:
+            edits.append((written.start, written.end, _spelled(text, written, old, syllable)))
+            if mark is None:
+                edits.append((written.end, written.end, sign))
+            elif not sign:
+                edits.append((_before_gap(text, mark.start), mark.end, ""))
+            elif text[mark.start : mark.end] != sign.strip():
+                edits.append((mark.start, mark.end, sign.strip()))
+    new = apply_edits(text, edits)
+    _check(parse(new), line, index, syllable)
+    return one_edit(text, new, written.start if written is not None else line.body.start)
+
+
+def _spelled(text: str, written: Span, old: Syllable | None, new: Syllable) -> str:
+    """The new syllable as it replaces what was written, with any length written after it."""
+    before = text[written.start : written.end]
+    length = _LENGTH_AFTER.fullmatch(before) if old is not None and before[0] != '"' else None
+    if old is not None and new.text == old.text:
+        return before
+    return word(new.text) + (length.group(1) if length else "")
+
+
+def _appended(line: LyricLine, index: int, words: str) -> _Edit:
+    """A syllable for a note the line stops short of, with ``_`` for the notes between."""
+    last = max((i for i in range(index) if line.places[i][0] is not None), default=-1)
+    skips = "_ " * (index - last - 1)
+    if last < 0:
+        at = line.body.start + 1
+    else:
+        written, mark = line.places[last]
+        assert written is not None
+        at = max(written.end, mark.end if mark is not None else 0)
+    return at, at, f" {skips}{words}"
+
+
+def _before_gap(text: str, start: int) -> int:
+    """``start`` moved back over the spaces before it on its line."""
+    while start > 0 and text[start - 1] in " \t":
+        start -= 1
+    return start
+
+
+def _check(new: Document, line: LyricLine, index: int, syllable: Syllable | None) -> None:
+    """Refuse an edit after which the line is not sung as it should be."""
+    expected = list(line.syllables)
+    expected[index] = syllable
+    found = [
+        list(other.syllables)
+        for other in new.score.lyrics
+        if other.verse == line.verse and other.notes == line.notes
+    ]
+    if expected not in found:
+        raise EditError(N_("This syllable cannot be changed from the staff; change it in the text"))
 
 
 def _new_line(document: Document, event: Event, syllable: Syllable | None, verse: int) -> TextEdit:

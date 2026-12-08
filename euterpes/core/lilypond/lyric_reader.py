@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
-from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, MarkupReader
+from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, MarkupReader, unquoted
 from euterpes.core.lilypond.syntax import LyricsNode, LyricToken, Node, Severity
 from euterpes.core.model import Span
 from euterpes.core.text import N_
@@ -30,7 +30,7 @@ def _lyric_words(words: list[list[Token]]) -> list[LyricToken]:
         if text == "|" or text.replace(".", "").isdigit():
             continue
         if len(word) == 1 and word[0].kind is TokenKind.STRING:
-            text = text[1:-1]
+            text = unquoted(text)
         else:
             duration = _DURATION_AFTER.fullmatch(text)
             text = duration.group(1) if duration else text
@@ -57,7 +57,7 @@ class LyricReader(MarkupReader):
         r"""``\lyricsto "name" { ... }``: syllables for the notes of the voice of that name."""
         start = self._take().start
         target = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
-        voice = target.text.strip('"') if target is not None else ""
+        voice = unquoted(target.text) if target is not None else ""
         if self._at_command("lyricmode", "lyrics"):
             self._take()
         tokens, body = self._lyric_block()
@@ -112,8 +112,9 @@ class LyricReader(MarkupReader):
         if isinstance(held, LyricsNode):
             return list(held.tokens)
         if name == "skip":
-            self._accept(TokenKind.NUMBER)
-            return [LyricToken("skip", "", token.span)]
+            length = self._accept(TokenKind.NUMBER)
+            end = length.end if length is not None else token.end
+            return [LyricToken("skip", "", Span(token.start, end))]
         if name in PATH_COMMANDS:
             self._skip_path_and_value(assigns=name in ("override", "set"))
         elif name == "markup":

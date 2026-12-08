@@ -19,6 +19,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import chain
 
 from euterpes.core.duration import Duration
 from euterpes.core.importers.musicxml import read_musicxml
@@ -307,6 +308,22 @@ class _Voice:
             if notes:
                 return notes[-1]
         return None
+
+    def tied(self, step: int, octave: int, otherwise: int) -> int:
+        """The alteration of the note tied to here on this line or space, or ``otherwise``."""
+        finished = self.bars[-1].voices.get("1", []) if self.bars else []
+        before = chain(reversed(self.notes), reversed(finished))
+        last = next((note for note in before if not note.grace), None)
+        if last is None:
+            return otherwise
+        return next(
+            (
+                pitch.alter
+                for pitch, tie in zip(last.pitches, last.ties, strict=False)
+                if tie and (pitch.step, pitch.octave) == (step, octave)
+            ),
+            otherwise,
+        )
 
 
 class _Tune:
@@ -633,6 +650,8 @@ class _Tune:
             voice.accidentals[(step, octave)] = alter
         else:
             alter = voice.accidentals.get((step, octave), voice.key.alters.get(step, 0))
+            # A note tied to is the same note: its accidental goes with it over a bar line.
+            alter = voice.tied(step, octave, alter)
         return Pitch(step, alter, octave)
 
     def _chord(self, line: str, at: int) -> int:

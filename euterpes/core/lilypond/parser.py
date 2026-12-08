@@ -25,6 +25,7 @@ from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, image_of, unquot
 from euterpes.core.lilypond.mutopia import copyright_lines
 from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
 from euterpes.core.lilypond.syntax import (
+    AlternativeNode,
     BarCheckNode,
     BarNode,
     CadenzaNode,
@@ -61,7 +62,7 @@ from euterpes.core.lilypond.syntax import (
     VoiceNumberNode,
 )
 from euterpes.core.lilypond.token_reader import ParsedFile
-from euterpes.core.lilypond.value_reader import ValueReader
+from euterpes.core.lilypond.value_reader import LONG_DURATIONS, SHORTEST_VALUE, ValueReader
 from euterpes.core.model import (
     Barline,
     Clef,
@@ -161,6 +162,11 @@ KEPT_BLOCKS = frozenset(
 ONE_ARGUMENT = frozenset(
     {"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck", "tupletSpan"}
 )
+NUMBER_TAKERS = frozenset(
+    {"after", "shiftDurations", "voices", "magnifyMusic", "magnifyStaff", "enablePolymeter"}
+    | {"overrideTimeSignatureSettings", "revertTimeSignatureSettings"}
+)
+"""Commands not read here that are followed by numbers, which are not durations of notes."""
 REMINDER_STYLES = frozenset({"piano", "piano-cautionary", "modern", "modern-cautionary"})
 r"""The ``\accidentalStyle`` names that print reminders; the others are left to the usual rule."""
 VOICE_NUMBERS = {"oneVoice": 0, "voiceOne": 1, "voiceTwo": 2, "voiceThree": 3, "voiceFour": 4}
@@ -235,6 +241,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def __init__(self, tokens: Sequence[Token]) -> None:
         super().__init__(tokens)
         self._score_header: dict[str, str] = {}
+        self._depth = 0
+        """How many braces or ``<< >>`` of music the reader is inside."""
+        self._repeating = 0
+        r"""How many ``\repeat`` bodies the reader is inside."""
         self._defined = {
             match.group(1)
             for token in self._tokens
@@ -335,7 +345,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         start = self._take().start
         token = self._accept(TokenKind.SCHEME)
         names = re.findall(r"[A-Za-z]+", token.text[2:]) if token else []
-        music = self._music()
+        music = self._music() if self._peek() is not None else None  # the file may stop here
         if not names or not isinstance(music, SequentialNode):
             message = N_("\\parallelMusic needs a list of names and music in braces")
             self._report(Severity.ERROR, message, self._end(start))
@@ -374,7 +384,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return
         value = self._accept(TokenKind.STRING)
         if value is not None:
-            target[name] = value.text[1:-1]
+            target[name] = unquoted(value.text)
         elif self._at_command("markup"):
             self._take()
             start = self._index
@@ -483,7 +493,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _sequential(self) -> Node:
         start = self._take().start
+        self._depth += 1
         items = self._items_until(TokenKind.CLOSE_BRACE)
+        self._depth -= 1
         if not self._accept(TokenKind.CLOSE_BRACE):
             self._report(Severity.ERROR, N_("A brace is not closed"), Span(start, start + 1))
         return SequentialNode(self._end(start), tuple(items))
@@ -499,6 +511,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _simultaneous(self) -> Node:
         start = self._take().start
         groups: list[list[Node]] = [[]]
+        self._depth += 1
         while self._peek() is not None and not self._at(TokenKind.CLOSE_SIMULTANEOUS):
             if self._at_command("\\"):
                 self._take()
@@ -507,6 +520,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             item = self._music()
             if item is not None:
                 groups[-1].append(item)
+        self._depth -= 1
         if not self._accept(TokenKind.CLOSE_SIMULTANEOUS):
             self._report(Severity.ERROR, N_("A << is not closed"), Span(start, start + 2))
         return SimultaneousNode(self._end(start), tuple(tuple(group) for group in groups))
@@ -576,6 +590,53 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             duration_at=self._duration_at,
         )
 
+    def _number(self) -> Node | None:
+        """A number where music is expected: a duration alone, or a stray number."""
+        if self._depth and self._duration_alone():
+            return self._bare()
+        self._unexpected()
+        return None
+
+    def _duration_alone(self) -> bool:
+        """Whether the number or long value ahead can only be a note value of its own."""
+        token = self._peek()
+        assert token is not None
+        if token.kind is TokenKind.NUMBER:
+            value = int(token.text)
+            if not (0 < value <= SHORTEST_VALUE and value & (value - 1) == 0):
+                return False
+        before = self._tokens[self._index - 1].text if self._index else ""
+        after = self._peek(1)
+        if before in ("/", "=", "*", ","):  # part of a fraction, a setting or a list
+            return False
+        if before in ("'", "\\"):  # stray characters: LilyPond rejects them, number and all
+            return False
+        return after is None or after.text not in ("/", "=", ",")
+
+    def _bare(self) -> Node:
+        """``c4 8``: a duration alone, which repeats the note or chord before it."""
+        token = self._peek()
+        assert token is not None
+        start = token.start
+        written = self._duration()
+        assert written is not None
+        self._inherited = written[0]
+        marks, tie, rest = self._marks()
+        return NoteNode(
+            self._end(start),
+            (),
+            False,
+            written[0],
+            written[1],
+            tie,
+            marks,
+            rest,
+            repeat=True,
+            language=self._language,
+            duration_at=start,
+            bare=True,
+        )
+
     def _chord_repeat(self) -> Node:
         start = self._take().start
         duration, written = self._duration_or_inherited()
@@ -608,7 +669,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         token = self._peek()
         assert token is not None
         base = token.text[1:]
-        handler = _MUSIC_COMMANDS.get(base)
+        # \breve, \longa and \maxima alone in music are durations of their own.
+        alone = _Parser._bare if base in LONG_DURATIONS and self._depth else None
+        handler = _MUSIC_COMMANDS.get(base, alone)
         if handler is not None:
             return handler(self)
         name = self._joined_command()
@@ -679,19 +742,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if name in LAYOUT_ONLY:
             return None
         if name in ("override", "revert"):
-            argument = self._index
-            self._skip_path_and_value(assigns=name == "override", command=name)
-            written = "".join(token.text for token in self._tokens[argument : self._index])
-            shown = not written.endswith("##f")
-            if "TupletNumber.stencil" in written:
-                return TupletStyleNode(self._end(start), number=shown, once=once)
-            if "TupletBracket.stencil" in written:
-                return TupletStyleNode(self._end(start), bracket=shown, once=once)
-            spanner = _SPANNER_TEXT.search(written) if name == "override" else None
-            if spanner is not None:
-                return SpannerTextNode(self._end(start), spanner[1])
-            self._kept(name, start)
-            return None
+            return self._override(name, start, once)
         if self._skip_arguments(name):
             self._kept(name, start)
         elif name == "\\":
@@ -701,7 +752,32 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         else:
             message = N_("Unknown command \\{name}, read as taking no arguments")
             self._report(Severity.INFO, message, self._end(start), name=name)
+            if name in NUMBER_TAKERS:
+                self._skip_numbers()
         return None
+
+    def _override(self, name: str, start: int, once: bool) -> Node | None:
+        r"""``\override`` or ``\revert``: only what shows tuplets and spanner words is read."""
+        argument = self._index
+        self._skip_path_and_value(assigns=name == "override", command=name)
+        written = "".join(token.text for token in self._tokens[argument : self._index])
+        shown = not written.endswith("##f")
+        if "TupletNumber.stencil" in written:
+            return TupletStyleNode(self._end(start), number=shown, once=once)
+        if "TupletBracket.stencil" in written:
+            return TupletStyleNode(self._end(start), bracket=shown, once=once)
+        spanner = _SPANNER_TEXT.search(written) if name == "override" else None
+        if spanner is not None:
+            return SpannerTextNode(self._end(start), spanner[1])
+        self._kept(name, start)
+        return None
+
+    def _skip_numbers(self) -> None:
+        """Skip the numbers after a command: ``0.63``, ``1,2``, ``4.``, ``1 0``."""
+        while self._at(TokenKind.NUMBER) or (
+            self._at(TokenKind.PUNCTUATION) and self._peek().text in ",./"  # type: ignore[union-attr]
+        ):
+            self._take()
 
     def _set(self) -> ShortInstrumentNameNode | None:
         start = self._take().start
@@ -871,7 +947,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         for _ in range(2):
             if self._accept(TokenKind.PUNCTUATION, "="):
                 token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
-                name = token.text.strip('"') if token else ""
+                name = unquoted(token.text) if token else ""
             elif self._at_command("with"):
                 self._take()
                 start = self._index
@@ -879,7 +955,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 words = "".join(t.text for t in self._tokens[start : self._index])
                 removal = _removal(words) or removal
                 found = INSTRUMENT_NAME.search(words)
-                instrument = found.group(1) if found else instrument
+                instrument = unquoted(f'"{found.group(1)}"') if found else instrument
                 short = SHORT_INSTRUMENT_NAME.search(words)
                 short_instrument = unquoted(f'"{short.group(1)}"') if short else short_instrument
                 played = MIDI_INSTRUMENT.search(words)
@@ -890,24 +966,43 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         start = self._take().start
         kind = self._accept(TokenKind.WORD) or self._accept(TokenKind.STRING)
         count = self._accept(TokenKind.NUMBER)
+        self._repeating += 1
         body = self._body()
+        self._repeating -= 1
         alternatives: list[Node] = []
         if self._at_command("alternative"):
             self._take()
-            if self._accept(TokenKind.OPEN_BRACE):
-                alternatives = self._items_until(TokenKind.CLOSE_BRACE)
-                self._accept(TokenKind.CLOSE_BRACE)
+            alternatives = self._endings()
         written = kind.text.strip('"') if kind else "volta"
         if written == "percent":
             self._report(Severity.INFO, N_("This repeat is shown written out"), self._end(start))
         times = max(int(count.text), 1) if count else 2
         return RepeatNode(self._end(start), written, times, body, tuple(alternatives))
 
+    def _endings(self) -> list[Node]:
+        r"""The endings in the braces after ``\alternative``."""
+        if not self._accept(TokenKind.OPEN_BRACE):
+            return []
+        self._depth += 1
+        endings = self._items_until(TokenKind.CLOSE_BRACE)
+        self._depth -= 1
+        self._accept(TokenKind.CLOSE_BRACE)
+        return endings
+
     def _alternative(self) -> Node | None:
         start = self._take().start
+        if self._repeating:  # inside the braces of its repeat, as LilyPond 2.24 allows
+            endings = self._endings()
+            return AlternativeNode(self._end(start), tuple(endings))
         self._skip_block()
         self._report(Severity.ERROR, N_("\\alternative must follow a \\repeat"), self._end(start))
         return None
+
+    def _volta(self) -> Node | None:
+        r"""``\volta 1,2 music``: the passes an ending is for; the repeat counts them itself."""
+        self._take()
+        self._skip_numbers()
+        return self._body()
 
     def _tuplet(self) -> Node | None:
         start = self._take().start
@@ -961,6 +1056,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _after_grace(self) -> Node | None:
         start = self._take().start
+        if self._at(TokenKind.NUMBER):
+            self._fraction()  # how late the grace notes come: only for printing
+        self._accept(TokenKind.SCHEME)
         main = self._body()
         grace = self._body()
         items = [item for item in (main, GraceNode(grace.span, grace) if grace else None) if item]
@@ -968,6 +1066,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _time(self) -> Node | None:
         start = self._take().start
+        self._accept(TokenKind.SCHEME)  # a beat structure written as Scheme: #'(2 3)
         while self._at(TokenKind.NUMBER) and (following := self._peek(1)) and following.text == ",":
             self._take()
             self._take()  # a beat structure such as 2,2,3 before 7/8
@@ -1005,6 +1104,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         start = self._take().start
         token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
         name = token.text.strip('"') if token else ""
+        if token is not None and token.kind is TokenKind.WORD:  # treble_8, written bare
+            sign = self._attached(TokenKind.DIRECTION, "_") or self._attached(
+                TokenKind.DIRECTION, "^"
+            )
+            if sign is not None:
+                octave = self._attached(TokenKind.NUMBER)
+                name += sign.text + (octave.text if octave else "")
         if name not in CLEFS:
             self._report(Severity.WARNING, N_("Unknown clef {name}"), self._end(start), name=name)
             return None
@@ -1014,7 +1120,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         start = self._take().start
         text = ""
         if self._at(TokenKind.STRING):
-            text = self._take().text[1:-1]
+            text = unquoted(self._take().text)
         elif self._at_command("markup"):
             self._take()
             self._skip_markup()
@@ -1058,7 +1164,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if written is None:
             self._report(Severity.ERROR, N_("\\skip needs a duration"), self._end(start))
             return None
-        return RestNode(self._end(start), EventKind.SKIP, written[0], written[1])
+        return RestNode(
+            self._end(start), EventKind.SKIP, written[0], written[1], language=self._language
+        )
 
 
 _SKIPPERS: dict[str, Callable[[_Parser], None]] = {
@@ -1076,6 +1184,7 @@ _MUSIC_BY_KIND: dict[TokenKind, Callable[[_Parser], Node | None]] = {
     TokenKind.WORD: _Parser._word,
     TokenKind.COMMAND: _Parser._command,
     TokenKind.BAR_CHECK: _Parser._bar_check,
+    TokenKind.NUMBER: _Parser._number,
 }
 
 _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
@@ -1087,6 +1196,7 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "context": _Parser._context,
     "repeat": _Parser._repeat,
     "alternative": _Parser._alternative,
+    "volta": _Parser._volta,
     "tuplet": _Parser._tuplet,
     "times": _Parser._times,
     "scaleDurations": _Parser._scale_durations,

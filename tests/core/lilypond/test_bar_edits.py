@@ -3,7 +3,13 @@
 import pytest
 
 from euterpes.core.lilypond import parse
-from euterpes.core.lilypond.bar_edits import delete_bars, duplicate_bars, move_bars
+from euterpes.core.lilypond.bar_edits import (
+    clear_bars,
+    delete_bars,
+    duplicate_bars,
+    insert_bar,
+    move_bars,
+)
 from euterpes.core.lilypond.note_edits import EditError
 
 
@@ -115,3 +121,64 @@ def test_a_bar_that_cannot_be_cut_out_of_the_text_is_refused():
     text = r"{ c'1 | R1*2 | d'1 }"  # one rest written for two bars: neither can go alone
     with pytest.raises(EditError):
         delete_bars(parse(text), 1, 1)
+
+
+SONG = r"{ c'4 d' e' f' | g'2 a' | b'1 | } \addlyrics { one two three four five six seven }"
+FIRST, SECOND, THIRD = ["one", "two", "three", "four"], ["five", "six"], ["seven"]
+
+
+def _sung(text):
+    return [s.text for event in parse(text).score.events() for s in event.lyrics]
+
+
+@pytest.mark.parametrize(
+    ("make", "arguments", "words"),
+    [
+        (delete_bars, (0, 0), SECOND + THIRD),
+        (delete_bars, (1, 1), FIRST + THIRD),
+        (clear_bars, (0, 0), SECOND + THIRD),
+        (duplicate_bars, (0, 0), FIRST + FIRST + SECOND + THIRD),
+        (duplicate_bars, (1, 2), FIRST + SECOND + THIRD + SECOND + THIRD),
+        (move_bars, (0, 0, 1), SECOND + FIRST + THIRD),
+        (move_bars, (2, 2, 0), THIRD + FIRST + SECOND),
+        (insert_bar, (1,), FIRST + SECOND + THIRD),
+    ],
+    ids=[
+        "delete first",
+        "delete second",
+        "clear",
+        "copy",
+        "copy two",
+        "move",
+        "to start",
+        "insert",
+    ],
+)
+def test_the_words_stay_with_their_notes(make, arguments, words):
+    assert _sung(SONG) == FIRST + SECOND + THIRD
+    done = make(parse(SONG), *arguments).apply(SONG)
+    assert _sung(done) == words
+
+
+def test_words_taken_out_with_their_bar_leave_the_rest_of_the_lyrics_as_written():
+    text = (
+        "{ c'2 d' | e' f' | g'1 | }\n"
+        "\\addlyrics {\n  % verse\n  Ky -- ri -- % bar one\n  e e -- % bar two\n  lei\n}\n"
+    )
+    done = delete_bars(parse(text), 1, 1).apply(text)
+    assert done == (
+        "{ c'2 d' | g'1 | }\n\\addlyrics {\n  % verse\n  Ky -- ri -- % bar one\n % bar two\n"
+        "  lei\n}\n"
+    )
+    assert _sung(done) == ["Ky", "ri", "lei"]
+
+
+def test_words_of_one_staff_alone_move_with_its_bars():
+    text = (
+        r"<< \new Staff { c''1 | d''1 | } \addlyrics { high up }"
+        r" \new Staff { c'1 | d'1 | } \addlyrics { low down } >>"
+    )
+    done = delete_bars(parse(text), 0, 0).apply(text)
+    assert _sung(done) == ["up", "down"]
+    one = clear_bars(parse(text), 0, 0, 1).apply(text)
+    assert _sung(one) == ["high", "up", "down"]

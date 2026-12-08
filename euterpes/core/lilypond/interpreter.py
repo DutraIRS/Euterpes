@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
-from typing import Any
+from typing import Any, NamedTuple
 
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
@@ -20,6 +20,7 @@ from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, with_jump
 from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS
 from euterpes.core.lilypond.syntax import (
+    AlternativeNode,
     BarCheckNode,
     BarNode,
     CadenzaNode,
@@ -43,6 +44,7 @@ from euterpes.core.lilypond.syntax import (
     PartialNode,
     PitchMode,
     PitchSyntax,
+    PitchUse,
     RepeatNode,
     RestNode,
     SequentialNode,
@@ -154,15 +156,15 @@ class _Voice:
         r"""What ``\once`` asks of the next tuplet only."""
         self._lanes: dict[int, list[list[Event]]] = {}
 
-    def add(self, event: Event) -> bool:
-        """Add an event. Returns False when it was merged into a chord already there."""
+    def add(self, event: Event) -> int:
+        """Add an event. Returns the id of the event holding it: its own, or the chord's."""
         lanes = self._lanes.setdefault(self.number, [])
         for lane in lanes:
             placed = _place(lane, event)
             if placed is not None:
                 return placed
         lanes.append([event])
-        return True
+        return event.id
 
     def build(self) -> Iterator[Voice]:
         """The model voices of this context: one per number and lane."""
@@ -181,18 +183,18 @@ class _Voice:
         return [event.id for event in sorted(events, key=lambda event: (event.onset, event.id))]
 
 
-def _place(lane: list[Event], event: Event) -> bool | None:
-    """Put an event in a lane: True if appended, False if merged, None if it does not fit."""
+def _place(lane: list[Event], event: Event) -> int | None:
+    """Put an event in a lane; the id of the event holding it, or None if it does not fit."""
     if not lane or lane[-1].end <= event.onset:
         lane.append(event)
-        return True
+        return event.id
     for index in range(len(lane) - 1, -1, -1):
         existing = lane[index]
         if existing.onset < event.onset:
             break
         if existing.onset == event.onset and _mergeable(existing, event):
             lane[index] = replace(existing, notes=existing.notes + event.notes)
-            return False
+            return existing.id
     return None
 
 
@@ -327,6 +329,53 @@ class _Staff:
         return replace(voice, events=tuple(events))
 
 
+# These three are tuples because new ones are made for every note read.
+
+
+class _Relative(NamedTuple):
+    r"""What the next relative note is measured from, and where that came from.
+
+    The attributes after the pitch are those of :class:`PitchUse`: an edit that changes the
+    notes before needs to know them.
+    """
+
+    pitch: Pitch = RELATIVE_START
+    after: int | None = None
+    start: PitchSyntax | None = None
+    checks: tuple[PitchSyntax, ...] = ()
+
+
+class _Heard(NamedTuple):
+    """The sounding pitches of a note or chord, and the readings that gave them."""
+
+    pitches: tuple[Pitch, ...] = ()
+    uses: tuple[PitchUse, ...] = ()
+
+
+class _Memory(NamedTuple):
+    """What a note takes from the music before it."""
+
+    relative: _Relative
+    chord: _Heard
+    """The last chord, which ``q`` repeats."""
+    note: _Heard
+    """The last note or chord, which a duration alone repeats."""
+
+
+@dataclass
+class _Frame:
+    r"""A repeat being read, for an ``\alternative`` written inside its braces."""
+
+    count: int
+    number: int | None = None
+    """The pass being written out, from 0; None for a repeat that is not written out."""
+    start: Fraction | None = None
+    """Where the endings begin."""
+    endings: list[tuple[Fraction, Fraction]] = field(default_factory=list)
+    ends: dict[int, _Memory] = field(default_factory=dict)
+    """What each ending written out left for the next one to be measured from."""
+
+
 @dataclass(frozen=True, slots=True)
 class _Value:
     """What an event is, beyond where it stands: its kind, lengths and notes.
@@ -375,13 +424,15 @@ class _Interpreter:
         self._times: dict[Fraction, TimeSignature] = {}
         self._tempos: list[TempoMark] = []
         self._pickup: Fraction | None = None
+        self._partials: dict[Fraction, Fraction] = {}
         self._barlines: dict[Fraction, Barline] = {}
         self._cadenzas: dict[Fraction, bool] = {}
         self._checks: dict[Span, Fraction] = {}
         self._repeats: list[Repeat] = []
+        self._frames: list[_Frame] = []
         self._syntax: dict[int, NoteSyntax] = {}
-        self._reference = RELATIVE_START
-        self._last_chord: tuple[Pitch, ...] = ()
+        self._memory = _Memory(_Relative(), _Heard(), _Heard())
+        self._next_use = 0
         self._next_id = 0
         self._next_tuplet = 0
         self._last_voice: _Voice | None = None
@@ -434,8 +485,15 @@ class _Interpreter:
         return position
 
     def _octave_check(self, node: OctaveCheckNode, where: _Where, position: Fraction) -> Fraction:
-        if where.mode is PitchMode.RELATIVE:
-            self._reference = _absolute(node.pitch)
+        r"""``\octaveCheck``: the note measured from moves by the octaves the check is out."""
+        if where.mode is not PitchMode.RELATIVE:
+            return position
+        measured = self._memory.relative
+        pitch = checked_reference(measured.pitch, _absolute(node.pitch))
+        if pitch != measured.pitch:
+            self._report(Severity.WARNING, N_("Octave check failed; corrected"), node.span)
+        measured = measured._replace(pitch=pitch, checks=(*measured.checks, node.pitch))
+        self._memory = self._memory._replace(relative=measured)
         return position
 
     def _change(self, node: ChangeNode, where: _Where, position: Fraction) -> Fraction:
@@ -457,7 +515,16 @@ class _Interpreter:
     def _simultaneous(self, node: SimultaneousNode, where: _Where, position: Fraction) -> Fraction:
         ends = [position]
         if not node.voices:
-            ends += [self._walk(item, where, position) for group in node.groups for item in group]
+            items = [item for group in node.groups for item in group]
+            # In << { music } \new Voice { more } >> the first part stays in the voice around
+            # it, and lyrics written after the whole belong to that voice, not to the new one.
+            beside = any(isinstance(i, ContextNode) and i.kind == "Voice" for i in items)
+            home = None
+            for item in items:
+                ends.append(self._walk(item, where, position))
+                if beside and isinstance(item, SequentialNode):
+                    home = self._last_voice
+            self._last_voice = home or self._last_voice
             return max(ends)
         staff = self._staff_for(where)
         for index, group in enumerate(node.groups):
@@ -524,19 +591,22 @@ class _Interpreter:
     # Pitch modes and transformations ------------------------------------------------------
 
     def _mode(self, node: ModeNode, where: _Where, position: Fraction) -> Fraction:
-        saved = self._reference
+        saved = self._memory.relative
         start = _absolute(node.start) if node.start else None
         if node.mode is PitchMode.RELATIVE:
-            self._reference = start or RELATIVE_START
+            measured = _Relative(start or RELATIVE_START, start=node.start)
+            self._memory = self._memory._replace(relative=measured)
         octave = start.octave if start else ABSOLUTE_OCTAVE
         inner = replace(where, mode=node.mode, fixed_octave=octave)
         end = self._walk(node.body, inner, position) if node.body else position
-        self._reference = saved
+        self._memory = self._memory._replace(relative=saved)
         return end
 
     def _transpose(self, node: TransposeNode, where: _Where, position: Fraction) -> Fraction:
         interval = Interval.between(_absolute(node.origin), _absolute(node.target))
         inner = replace(where, transpositions=(*where.transpositions, interval))
+        if where.mode is PitchMode.RELATIVE:  # \relative leaves the inside of \transpose alone
+            inner = replace(inner, mode=PitchMode.ABSOLUTE)
         return self._walk(node.body, inner, position) if node.body else position
 
     def _tuplet(self, node: TupletNode, where: _Where, position: Fraction) -> Fraction:
@@ -593,15 +663,41 @@ class _Interpreter:
     def _repeat(self, node: RepeatNode, where: _Where, position: Fraction) -> Fraction:
         if node.kind in ("unfold", "percent", "tremolo"):
             return self._unfold(node, where, position)
+        frame = _Frame(node.count)
+        self._frames.append(frame)
         body_end = self._walk(node.body, where, position) if node.body else position
-        endings = []
+        self._frames.pop()
+        endings: list[tuple[Fraction, Fraction]] = []
         cursor = body_end
         for alternative in node.alternatives:
             end = self._walk(alternative, where, cursor)
             endings.append((cursor, end))
             cursor = end
+        if frame.start is not None and not endings:  # the endings stood inside the braces
+            body_end, endings = frame.start, frame.endings
         self._repeats.append(Repeat(position, body_end, tuple(endings), node.count))
         return cursor
+
+    def _alternative(self, node: AlternativeNode, where: _Where, position: Fraction) -> Fraction:
+        r"""``\alternative`` inside the braces of its repeat."""
+        frame = self._frames[-1] if self._frames else None
+        if frame is None or frame.number is None:
+            if frame is not None:
+                frame.start = position
+            for ending in node.endings:
+                end = self._walk(ending, where, position)
+                if frame is not None:
+                    frame.endings.append((position, end))
+                position = end
+            return position
+        if not node.endings:
+            return position
+        spare = tuple((position, position) for _ in node.endings)
+        taken = Repeat(position, position, spare, frame.count).ending_of(frame.number)
+        self._memory = frame.ends.get(taken - 1, self._memory)
+        position = self._walk(node.endings[taken], where, position)
+        frame.ends.setdefault(taken, self._memory)
+        return position
 
     def _unfold(self, node: RepeatNode, where: _Where, position: Fraction) -> Fraction:
         """Write a repeat out: the body and the right ending, once per pass."""
@@ -611,11 +707,25 @@ class _Interpreter:
         layout = Repeat(
             position, position, tuple((position, position) for _ in node.alternatives), node.count
         )
+        # LilyPond reads the music once: every pass sounds what the first one did, and each
+        # ending is measured from the one written before it.
+        before = self._memory
+        ends: dict[int, _Memory] = {}
+        frame = _Frame(node.count)
+        self._frames.append(frame)
         for number in range(layout.passes):
+            self._memory = before
+            frame.number = number
             if node.body is not None:
                 position = self._walk(node.body, where, position)
             if node.alternatives:
-                position = self._walk(node.alternatives[layout.ending_of(number)], where, position)
+                ending = layout.ending_of(number)
+                self._memory = ends.get(ending - 1, self._memory)
+                position = self._walk(node.alternatives[ending], where, position)
+                ends.setdefault(ending, self._memory)
+        self._frames.pop()
+        if ends:
+            self._memory = ends[max(ends)]
         return position
 
     # Settings ------------------------------------------------------------------------------
@@ -650,9 +760,8 @@ class _Interpreter:
     def _partial(self, node: PartialNode, where: _Where, position: Fraction) -> Fraction:
         if position == 0:
             self._pickup = node.length
-        else:
-            message = N_("A pickup bar is only read at the start of the piece")
-            self._report(Severity.WARNING, message, node.span)
+        else:  # later on it says how much of the bar is still to come
+            self._partials[position] = node.length
         return position
 
     def _bar(self, node: BarNode, where: _Where, position: Fraction) -> Fraction:
@@ -671,21 +780,35 @@ class _Interpreter:
     # Notes and rests -----------------------------------------------------------------------
 
     def _note(self, node: NoteNode, where: _Where, position: Fraction) -> Fraction:
-        reference = self._reference
-        pitches = self._last_chord if node.repeat else self._pitches(node, where)
-        if node.repeat and not pitches:
-            self._report(Severity.ERROR, N_("q has no chord before it to repeat"), node.span)
+        reference = self._memory.relative.pitch
+        if node.repeat:
+            heard = self._memory.note if node.bare else self._memory.chord
+            uses: tuple[PitchUse, ...] = ()
+            copies = heard.uses
+            if not heard.pitches:
+                message = (
+                    N_("A duration alone has no note before it to repeat")
+                    if node.bare
+                    else N_("q has no chord before it to repeat")
+                )
+                self._report(Severity.ERROR, message, node.span)
+        else:
+            heard = self._pitches(node, where)
+            uses, copies = heard.uses, ()
+        pitches = heard.pitches
         if node.chord and not node.repeat:
-            self._last_chord = pitches
+            self._memory = self._memory._replace(chord=heard)
         length = Fraction(0) if where.grace else node.duration.length * where.scale
         shape = node.duration
         if where.pair:  # the two notes of a tremolo each last as long as all its repeats of one
             length *= where.pair
             shape = Duration.from_length(node.duration.length * where.pair) or shape
         kind = EventKind.NOTE if pitches and not node.rest else EventKind.REST
+        if kind is EventKind.NOTE:
+            self._memory = self._memory._replace(note=heard)
         notes = tuple(_note(pitch, node, index) for index, pitch in enumerate(pitches))
         event = self._event(node, where, position, _Value(kind, length, shape, notes))
-        self._add(event, where, self._syntax_of(node, where, reference))
+        self._add(event, where, self._syntax_of(node, where, reference, (uses, copies)))
         return position + length
 
     def _rest(self, node: RestNode, where: _Where, position: Fraction) -> Fraction:
@@ -694,7 +817,7 @@ class _Interpreter:
         if node.kind is EventKind.MEASURE_REST and duration.multiplier.denominator == 1:
             count = int(duration.multiplier)
             duration = Duration(duration.log2, duration.dots)
-        syntax = self._syntax_of(node, where, self._reference)
+        syntax = self._syntax_of(node, where, self._memory.relative.pitch)
         for _ in range(count):
             length = Fraction(0) if where.grace else duration.length * where.scale
             value = _Value(node.kind, length, duration)
@@ -755,8 +878,14 @@ class _Interpreter:
         staff = self._staff_for(where)
         if staff.waiting and event.kind is not EventKind.SKIP and not event.grace:
             event = replace(event, texts=event.texts + staff.take_waiting(event.onset))
-        if voice.add(event):
+        held = voice.add(event)
+        if held == event.id:
             self._syntax[event.id] = syntax
+        elif held in self._syntax:  # merged into a chord: its readings go with the chord's
+            chord = self._syntax[held]
+            self._syntax[held] = replace(
+                chord, uses=chord.uses + syntax.uses, copies=chord.copies + syntax.copies
+            )
         self._last_voice = voice
 
     def _lyrics(self, node: LyricsNode, _where: _Where, position: Fraction) -> Fraction:
@@ -786,16 +915,26 @@ class _Interpreter:
             notes = singable([events[i] for i in voice.event_ids() if i in events])
             verse = verses.get(id(voice), 0)
             verses[id(voice)] = verse + 1
-            syllables = _align(node.tokens, len(notes), verse)
-            lines.append(LyricLine(node.body, tuple(e.id for e in notes), syllables, verse))
+            syllables, places = _align(node.tokens, len(notes), verse)
+            ids = tuple(e.id for e in notes)
+            lines.append(LyricLine(node.body, ids, syllables, verse, places))
             for event, syllable in zip(notes, syllables, strict=True):
                 if syllable is not None:
                     sung.setdefault(event.id, []).append(syllable)
         return [_with_lyrics(staff, sung) for staff in staves], tuple(lines)
 
-    def _syntax_of(self, node: NoteNode | RestNode, where: _Where, reference: Pitch) -> NoteSyntax:
+    def _syntax_of(
+        self,
+        node: NoteNode | RestNode,
+        where: _Where,
+        reference: Pitch,
+        read: tuple[tuple[PitchUse, ...], tuple[PitchUse, ...]] = ((), ()),
+    ) -> NoteSyntax:
+        """How an event is written; ``read`` holds its own readings and those it copies."""
         relative = where.mode is PitchMode.RELATIVE
         return NoteSyntax(
+            uses=read[0],
+            copies=read[1],
             span=node.span,
             pitches=node.pitches if isinstance(node, NoteNode) else (),
             duration_span=node.duration_span,
@@ -807,19 +946,37 @@ class _Interpreter:
             duration_at=node.duration_at,
             fixed_octave=where.fixed_octave,
             transpositions=where.transpositions,
+            repeat=isinstance(node, NoteNode) and node.repeat,
+            bare=isinstance(node, NoteNode) and node.bare,
         )
 
-    def _pitches(self, node: NoteNode, where: _Where) -> tuple[Pitch, ...]:
+    def _pitches(self, node: NoteNode, where: _Where) -> _Heard:
         """The sounding pitches of a note or chord, moving the relative reference on."""
-        resolved: list[Pitch] = []
-        reference = self._reference
+        uses: list[PitchUse] = []
+        measured = self._memory.relative
         for written in node.pitches:
-            pitch = self._checked(written, self._resolve(written, where, reference))
-            resolved.append(pitch)
-            reference = pitch
-        if where.mode is PitchMode.RELATIVE and resolved:
-            self._reference = resolved[0]
-        return tuple(self._transposed(pitch, where, node.span) for pitch in resolved)
+            pitch = self._checked(written, self._resolve(written, where, measured.pitch))
+            uses.append(
+                PitchUse(
+                    self._next_use,
+                    written,
+                    where.mode,
+                    where.fixed_octave,
+                    where.transpositions,
+                    node.language,
+                    pitch,
+                    measured.after,
+                    measured.start,
+                    measured.checks,
+                )
+            )
+            measured = _Relative(pitch, self._next_use)
+            self._next_use += 1
+        if where.mode is PitchMode.RELATIVE and uses:
+            first = _Relative(uses[0].pitch, uses[0].order)
+            self._memory = self._memory._replace(relative=first)
+        sounding = tuple(self._transposed(use.pitch, where, node.span) for use in uses)
+        return _Heard(sounding, tuple(uses))
 
     def _resolve(self, written: PitchSyntax, where: _Where, reference: Pitch) -> Pitch:
         if where.mode is PitchMode.ABSOLUTE:
@@ -873,6 +1030,7 @@ class _Interpreter:
             self._pickup,
             lines,
             _cadenza_spans(self._cadenzas, length, times, lines),
+            self._partials,
         )
         self._check_bars(bars, length)
         events = [event for staff in built for voice in staff.voices for event in voice.events]
@@ -893,7 +1051,12 @@ class _Interpreter:
             bars=bars,
             play_order=sections,
             voltas=voltas,
-            inner_signs=_inside_bars(signs, bars),
+            inner_signs=_unwritten_signs(signs, bars),
+            repeat_passes=tuple(
+                (repeat.body_end, repeat.passes)
+                for repeat in self._outer_repeats()
+                if not repeat.endings and repeat.passes > 2
+            ),
             header=tuple(header.items()),
             lyrics=lyrics,
         )
@@ -967,6 +1130,16 @@ def relative_pitch(reference: Pitch, step: int, alter: int, marks: int) -> Pitch
         distance -= STEPS_PER_OCTAVE
     target = Pitch.from_diatonic(reference.diatonic + distance)
     return Pitch(step, alter, target.octave + marks)
+
+
+def checked_reference(reference: Pitch, check: Pitch) -> Pitch:
+    r"""What a relative note is measured from after ``\octaveCheck``, as LilyPond reads it.
+
+    The note measured from stays, moved by as many octaves as the checked pitch, read from it,
+    is away from the octave the check says.
+    """
+    read = relative_pitch(reference, check.step, check.alter, 0)
+    return Pitch(reference.step, reference.alter, reference.octave + check.octave - read.octave)
 
 
 def _absolute(written: PitchSyntax) -> Pitch:
@@ -1043,12 +1216,15 @@ def _note(pitch: Pitch, node: NoteNode, index: int) -> Note:
     )
 
 
-def _inside_bars(
+def _unwritten_signs(
     signs: dict[Fraction, Barline], bars: tuple[Bar, ...]
 ) -> tuple[tuple[Fraction, Barline], ...]:
-    """The repeat signs that fall where no bar ends."""
-    ends = {bar.end for bar in bars}
-    return tuple((at, sign) for at, sign in sorted(signs.items()) if at not in ends)
+    r"""The repeat signs that no bar line shows.
+
+    Those that fall where no bar ends, and those a ``\bar`` is drawn in place of.
+    """
+    lines = {bar.end: bar.barline for bar in bars}
+    return tuple((at, sign) for at, sign in sorted(signs.items()) if lines.get(at) is not sign)
 
 
 def _combined(old: Barline | None, new: Barline) -> Barline:
@@ -1066,6 +1242,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     ModeNode: _Interpreter._mode,
     TransposeNode: _Interpreter._transpose,
     RepeatNode: _Interpreter._repeat,
+    AlternativeNode: _Interpreter._alternative,
     TupletNode: _Interpreter._tuplet,
     TupletStyleNode: _Interpreter._tuplet_style,
     SpannerTextNode: _Interpreter._spanner_text,
@@ -1093,23 +1270,33 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
 }
 
 
-def _align(tokens: Sequence[LyricToken], count: int, verse: int) -> tuple[Syllable | None, ...]:
-    """The syllable each of ``count`` notes is given by a line of lyrics; None where none is."""
+def _align(
+    tokens: Sequence[LyricToken], count: int, verse: int
+) -> tuple[tuple[Syllable | None, ...], tuple[tuple[Span | None, Span | None], ...]]:
+    """The syllable each of ``count`` notes is given by a line of lyrics; None where none is.
+
+    Also where each is written, as :attr:`LyricLine.places`.
+    """
     syllables: list[Syllable | None] = [None] * count
+    written: list[Span | None] = [None] * count
+    marks: list[Span | None] = [None] * count
     index = 0
     last: int | None = None
     for token in tokens:
         sung = syllables[last] if last is not None else None
-        if token.kind == "hyphen" and sung is not None and last is not None:
-            syllables[last] = replace(sung, hyphen=True)
-        elif token.kind == "extender" and sung is not None and last is not None:
-            syllables[last] = replace(sung, extender=True)
+        if token.kind in ("hyphen", "extender"):
+            if sung is not None and last is not None:
+                hyphen = token.kind == "hyphen"
+                more = replace(sung, hyphen=True) if hyphen else replace(sung, extender=True)
+                syllables[last] = more
+                marks[last] = marks[last] or token.span
         elif token.kind in ("word", "skip") and index < count:
             if token.kind == "word":
                 syllables[index] = Syllable(token.text, verse)
                 last = index
+            written[index] = token.span
             index += 1
-    return tuple(syllables)
+    return tuple(syllables), tuple(zip(written, marks, strict=True))
 
 
 def _with_lyrics(staff: Staff, sung: dict[int, list[Syllable]]) -> Staff:

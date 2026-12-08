@@ -17,6 +17,7 @@ def build_bars(
     partial: Fraction | None = None,
     barlines: Mapping[Fraction, Barline] | None = None,
     cadenzas: Sequence[tuple[Fraction, Fraction]] = (),
+    partials: Mapping[Fraction, Fraction] | None = None,
 ) -> tuple[Bar, ...]:
     r"""Cut a piece of ``length`` whole notes into bars.
 
@@ -31,12 +32,15 @@ def build_bars(
             Bars without an entry end with a normal line.
         cadenzas: Stretches of music with no bar lines of their own (``\cadenzaOn`` to
             ``\cadenzaOff``): the bar that holds the start of one lasts to its end.
+        partials: ``\partial`` written after the start of the piece, by position: how much
+            of the bar there is still to come from that point.
 
     Returns:
         The bars in order, with no gaps. Empty when ``length`` is zero. A pickup bar has
         number 0 and the bars after it count from 1.
     """
     requested = barlines or {}
+    remaining = sorted((partials or {}).items(), reverse=True)
     bars: list[Bar] = []
     start = Fraction(0)
     number = 0 if partial else 1
@@ -46,6 +50,10 @@ def build_bars(
         for began, stopped in cadenzas:
             if start <= began < end:
                 end = min(max(end, stopped), length)
+        while remaining and remaining[-1][0] < end:  # latest first, so the next is at the end
+            position, left = remaining.pop()
+            if position >= start and left > 0:
+                end = min(position + left, length)
         barline = requested.get(end, Barline.NORMAL)
         bars.append(Bar(len(bars), number, start, end - start, barline))
         start, number = end, number + 1

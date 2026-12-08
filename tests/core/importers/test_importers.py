@@ -134,6 +134,28 @@ def test_two_voices_on_a_staff_are_written_as_voices():
     assert sorted(v.number for v in document.score.staves[0].voices) == [1, 2]
 
 
+def test_writing_a_long_score_does_not_look_through_every_bar_line_for_every_note(monkeypatch):
+    """Comparisons, not seconds, are counted: twice the bars should cost about twice as many."""
+    equal = Fraction.__eq__
+    count = 0
+
+    def counted(self, other):
+        nonlocal count
+        count += 1
+        return equal(self, other)
+
+    found = {}
+    for bars in (100, 200):
+        long = simple_score("C4:1/4 " * 4 * bars)
+        count = 0
+        with monkeypatch.context() as patch:
+            patch.setattr(Fraction, "__eq__", counted)
+            text = write_score(long)
+        found[bars] = count
+        assert text.count("|\n") == bars
+    assert found[200] < 3 * found[100]
+
+
 def test_a_pickup_bar_is_written_as_partial():
     text = write_score(simple_score("G4:1/4 C5:3/4", time=(3, 4), partial=F(1, 4)))
     assert "\\partial 4" in text

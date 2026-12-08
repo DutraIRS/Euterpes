@@ -81,7 +81,7 @@ def tempo_display(command: str, written: str) -> str | None:
 def unquoted(text: str) -> str:
     """A LilyPond string without its quotes, with its escaped quotes and backslashes undone."""
     inner = text[1:-1] if len(text) >= 2 and text[0] == text[-1] == '"' else text
-    return inner.replace('\\"', '"').replace("\\\\", "\\")
+    return re.sub(r'\\(["\\])', r"\1", inner)
 
 
 def url_of(tokens: Sequence[Token]) -> str:

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import gc
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -92,6 +94,22 @@ class Document:
         return min(start + max(column, 0), end)
 
 
+@contextmanager
+def _collection_paused() -> Iterator[None]:
+    """Hold back Python's cycle collector for as long as the block runs.
+
+    A long score is read into hundreds of thousands of objects that all stay alive, and the
+    collector would look through them again and again while they are being made.
+    """
+    was_collecting = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if was_collecting:
+            gc.enable()
+
+
 @lru_cache(maxsize=2)
 def parse(text: str) -> Document:
     """Read LilyPond text. Never raises: what cannot be read becomes a diagnostic.
@@ -99,8 +117,9 @@ def parse(text: str) -> Document:
     The last two texts read are kept: one edit asks for the old text and the new one several
     times over. A document is never changed, so those who ask can share it.
     """
-    tokens = tokenize(text)
-    parsed = parse_tokens(significant(tokens))
-    score, syntax = interpret(parsed)
-    diagnostics = sorted(parsed.diagnostics, key=lambda item: item.span.start)
-    return Document(text, tokens, score, tuple(diagnostics), syntax)
+    with _collection_paused():
+        tokens = tokenize(text)
+        parsed = parse_tokens(significant(tokens))
+        score, syntax = interpret(parsed)
+        diagnostics = sorted(parsed.diagnostics, key=lambda item: item.span.start)
+        return Document(text, tokens, score, tuple(diagnostics), syntax)

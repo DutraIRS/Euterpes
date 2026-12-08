@@ -13,7 +13,14 @@ from itertools import pairwise
 from euterpes.core.duration import Duration
 from euterpes.core.lilypond.document import Document
 from euterpes.core.lilypond.editing import TextEdit
-from euterpes.core.lilypond.note_edits import EditError, _duration_end, _event, _settle
+from euterpes.core.lilypond.note_edits import (
+    EditError,
+    _duration_end,
+    _event,
+    _settle,
+    one_edit,
+    with_pitches_written,
+)
 from euterpes.core.lilypond.syntax import NoteSyntax
 from euterpes.core.lilypond.words import duration_text
 from euterpes.core.model import Event, EventKind
@@ -36,6 +43,10 @@ def span_twin(document: Document, event_ids: Iterable[int]) -> TextEdit:
             each two of one length and written on their own.
     """
     ids = list(dict.fromkeys(event_ids))
+    ready = with_pitches_written(document, ids)
+    if ready is not document:  # a duration alone has no name to carry into the tremolo
+        edit = span_twin(ready, ids)
+        return one_edit(document.text, edit.apply(ready.text), edit.focus or 0)
     found = sorted((_event(document, event_id) for event_id in ids), key=lambda f: f[0].onset)
     if len(found) < 2 or len(found) % 2:
         raise EditError(N_("A tremolo between notes needs two notes, or a run of two by two"))

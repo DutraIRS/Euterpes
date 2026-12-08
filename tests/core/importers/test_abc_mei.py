@@ -67,6 +67,22 @@ def test_an_abc_accidental_holds_to_the_end_of_its_bar():
     assert names == ["F#4", "F#4", "F4", "F4", "F4"]
 
 
+@pytest.mark.parametrize(
+    ("body", "names"),
+    [
+        ("^F4-|F2 F2|", [["F#4"], ["F#4"], ["F4"]]),
+        ("^F4-|F4-|F4|", [["F#4"], ["F#4"], ["F#4"]]),
+        ("[^C_e]4-|[Ce]2 [Ce]2|", [["C#4", "Eb5"], ["C#4", "Eb5"], ["C4", "E5"]]),
+        ("^F4-|{g}F4|", [["F#4"], ["G5"], ["F#4"]]),
+        ("^F4-|=F4|", [["F#4"], ["F4"]]),
+        ("^F4|F4|", [["F#4"], ["F4"]]),
+    ],
+)
+def test_an_abc_accidental_goes_with_its_tie_over_the_bar_line(body, names):
+    (score,) = read_abc(f"X:1\nM:4/4\nL:1/4\nK:C\n{body}\n")
+    assert [notes for _onset, _length, notes in pitches(score)] == names
+
+
 def test_abc_lengths_broken_rhythm_rests_and_chords():
     (score,) = read_abc("X:1\nM:4/4\nL:1/8\nK:C\nC2 D/E/ F>G z2 [CEG]2|\n")
     found = [(e.length, len(e.notes)) for e in score.events()]
@@ -297,6 +313,48 @@ def _mei(layer: str, controls: str = "", key: str = "") -> bytes:
         f'<section><measure n="1"><staff n="1"><layer n="1">{layer}</layer></staff>{controls}'
         "</measure></section></score></mdiv></body></music></mei>"
     ).encode()
+
+
+def _mei_measures(*layers: str, controls: str = "") -> bytes:
+    """A piece of one staff, a measure for each layer; ``controls`` go in the first measure."""
+    measures = "".join(
+        f'<measure n="{number}"><staff n="1"><layer n="1">{layer}</layer></staff>'
+        f"{controls if number == 1 else ''}</measure>"
+        for number, layer in enumerate(layers, 1)
+    )
+    one = _mei("").decode()
+    start, end = one.index("<section>") + len("<section>"), one.index("</section>")
+    return (one[:start] + measures + one[end:]).encode()
+
+
+@pytest.mark.parametrize("tie", ["attribute", "element"])
+def test_an_mei_accidental_goes_with_its_tie_over_the_bar_line(tie):
+    first = '<note xml:id="a" pname="f" oct="4" dur="1" accid="s" {}/>'
+    second = '<note xml:id="b" pname="f" oct="4" dur="2" {}/><note pname="f" oct="4" dur="2"/>'
+    if tie == "attribute":
+        data = _mei_measures(first.format('tie="i"'), second.format('tie="t"'))
+    else:
+        data = _mei_measures(
+            first.format(""), second.format(""), controls='<tie startid="#a" endid="#b"/>'
+        )
+    (score,) = read_mei(data)
+    assert [names for _onset, _length, names in pitches(score)] == [["F#4"], ["F#4"], ["F4"]]
+
+
+def test_an_mei_rest_of_several_bars_lasts_all_of_them():
+    data = _mei_measures('<multiRest num="3"/>', '<note pname="c" oct="4" dur="1"/>')
+    (score,) = read_mei(data)
+    assert len(score.bars) == 4
+    assert [onset for onset, _length, _names in pitches(score)] == [3]
+    assert sum(event.length for event in score.events() if not event.notes) == 3
+
+
+def test_an_mei_repeated_measure_sign_plays_the_measure_before():
+    bar = "".join(f'<note pname="{name}" oct="4" dur="4"/>' for name in "cdef")
+    (score,) = read_mei(_mei_measures(bar, "<mRpt/>", "<mRpt/>"))
+    found = [names[0] for _onset, _length, names in pitches(score)]
+    assert found == ["C4", "D4", "E4", "F4"] * 3
+    assert len(reads_back(score).bars) == 3
 
 
 def test_an_mei_tuplet_of_no_notes_is_read_as_plain_notes():

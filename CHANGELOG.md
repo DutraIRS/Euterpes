@@ -72,6 +72,31 @@ All notable changes to Euterpes are documented here. The format follows
 - An export of a library piece or an unsaved score is offered under its name, not `score`; a
   recording's under the recording's name, without characters a file name cannot hold.
 - Closing *Options* no longer engraves the score again when the spacing did not change.
+- Transposing, or moving several notes, in `\relative` music no longer changes the octave of other
+  notes. A variable read from two places that would need two spellings is refused.
+- Repeats that are written out no longer climb an octave at each pass in `\relative` music.
+- Repeat endings written inside the repeat's braces are no longer lost.
+- A duration on its own (`c'4 4 4`) repeats the note before it instead of disappearing.
+- Quotes and backslashes in names, tempo words and lyrics are read correctly.
+- Repeats of three or more times, measures that are short, long or empty, and a `\partial` in the
+  middle of a piece now work.
+- `\transpose` and `\octaveCheck` inside `\relative`, an unquoted `\clef treble_8`, `\afterGrace`
+  with a fraction, `\volta`, a beat structure in `\time` and `\addlyrics` after two voices in one
+  staff are read as LilyPond reads them.
+- Adding a second voice keeps the bar's lyrics, ties, slurs, tuplets and grace notes; typing past
+  a full second voice goes on in the next bar.
+- Changing one syllable leaves the rest of the lyrics as written.
+- Deleting, copying or moving bars takes their lyrics along; copying and pasting keeps triplets
+  and whole-bar rests.
+- The bar-line tool works where grace notes end the piece, and a key signature is placed in the
+  score's own note names.
+- MusicXML export keeps a repeat that has a bar line written on it.
+- Transposing instruments keep their transposition through MusicXML and MEI.
+- Importing ABC and MEI carries an accidental tied over a bar line, and reads MEI's rests of
+  several measures and its repeated-measure signs. A long piece imports much sooner.
+- A file that ends after `\parallelMusic` is reported instead of raising an error.
+- Practicing in tempo no longer counts a miss when two voices share a key.
+- The key of a recorded tune is guessed right much more often.
 
 ## [1.2.0] - 2026-12-08
 

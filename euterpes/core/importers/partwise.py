@@ -112,6 +112,8 @@ class Bar:
     key: Key | None = None
     time: tuple[int, int, str] | None = None
     clefs: dict[int, Clef] = field(default_factory=dict)
+    transposes: dict[int, int] = field(default_factory=dict)
+    """For a staff, semitones from a written note to the note that sounds from here on."""
     tempo: Tempo | None = None
     pickup: bool = False
     repeat_start: bool = False
@@ -217,7 +219,8 @@ def _right_barline(measure: ElementTree.Element, bar: Bar) -> None:
 
 
 def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: int | None) -> None:
-    if divisions is None and bar.key is None and bar.time is None and not bar.clefs:
+    changes = (bar.key, bar.time, bar.clefs or None, bar.transposes or None)
+    if divisions is None and all(change is None for change in changes):
         return
     attributes = ElementTree.SubElement(measure, "attributes")
     if divisions is not None:
@@ -244,6 +247,16 @@ def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: i
         ElementTree.SubElement(element, "line").text = line
         if clef is Clef.TREBLE_8VB:
             ElementTree.SubElement(element, "clef-octave-change").text = "-1"
+    _transposes(attributes, bar, part)
+
+
+def _transposes(attributes: ElementTree.Element, bar: Bar, part: Part) -> None:
+    """How far each staff of a transposing part sounds from what is written."""
+    for staff, semitones in sorted(bar.transposes.items()):
+        element = ElementTree.SubElement(attributes, "transpose")
+        if part.staves > 1:
+            element.set("number", str(staff))
+        ElementTree.SubElement(element, "chromatic").text = str(semitones)
 
 
 def _tempo(measure: ElementTree.Element, tempo: Tempo) -> None:
