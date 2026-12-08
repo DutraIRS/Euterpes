@@ -114,6 +114,7 @@ All notable changes to Euterpes are documented here. The format follows
   raises an error.
 - Android: the list of problems shows only the part of a very long line around each problem, so a
   damaged file no longer makes the app handle many megabytes of it.
+- Recording from a muted microphone now says so instead of recording silence, as practice does.
 
 ## [1.2.0] - 2026-12-08
 

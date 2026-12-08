@@ -42,11 +42,12 @@ class FakeMidi:
 class FakeListener:
     def __init__(self):
         self.started = self.stopped = 0
+        self.muted = False
 
-    def start(self):
+    def start(self, _user=""):
         self.started += 1
 
-    def stop(self):
+    def stop(self, _user=None):
         self.stopped += 1
 
 
@@ -122,6 +123,18 @@ def test_the_microphone_is_opened_for_recording_and_closed_after(setup):
     controller.finish()
     assert listener.stopped == 1
     assert len(scores) == 1
+
+
+def test_recording_from_a_muted_microphone_says_so_and_does_not_start(setup):
+    controller, _player, _clock, _midi, listener, _scores, problems = setup
+    listener.muted = True
+    choose(controller, MICROPHONE)
+    controller.start()
+    assert not controller.running and listener.started == 0
+    assert problems and "muted" in problems[0]
+    listener.muted = False
+    controller.start()
+    assert controller.running and listener.started == 1
 
 
 def test_nothing_played_makes_no_score(setup):

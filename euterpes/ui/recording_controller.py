@@ -132,6 +132,11 @@ class RecordingController(QObject):
         if self._listener is None:
             self.problem.emit(_("There is no microphone to listen with."))
             return False
+        if self._listener.muted:  # it would hear nothing of what is played
+            self.problem.emit(
+                _("The microphone is muted. Unmute it in the bottom bar to record with it.")
+            )
+            return False
         try:
             self._listener.start()
         except RuntimeError as error:
