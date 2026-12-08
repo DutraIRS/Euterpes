@@ -25,9 +25,6 @@ from euterpes import omr_worker
 from euterpes.core.ports import RecognitionError, Watch
 from euterpes.core.text import N_
 
-MODEL_PATTERNS = ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx")
-"""The models homr reads the notes with."""
-
 PICTURES = frozenset({".png", ".jpg", ".jpeg"})
 """The pictures a phone takes or keeps that homr reads."""
 
@@ -58,7 +55,7 @@ class PhoneHomr:
 
     def available(self) -> bool:
         """Whether homr's three models are in the folder."""
-        return all(any(self._models.glob(pattern)) for pattern in MODEL_PATTERNS)
+        return omr_worker.has_models(self._models)
 
     def recognise(self, page: Path, out_dir: Path, watch: Watch | None = None) -> Path:
         """Read one picture and return the MusicXML file written in ``out_dir``.
@@ -93,9 +90,7 @@ class PhoneHomr:
         except omr_worker.StoppedError as error:
             raise RecognitionError(N_("the reading was stopped")) from error
         if not read or not output.is_file():
-            failures = [line for line in said.getvalue().splitlines() if line.startswith("failed")]
-            detail = failures[-1] if failures else "no page"
-            raise RecognitionError(N_("homr found no music ({detail})"), detail=detail)
+            raise omr_worker.found_no_music(said.getvalue().splitlines(), "no page")
         return output
 
 
@@ -137,23 +132,20 @@ def _refusing_what_the_phone_lacks() -> None:
 def _homr_as_it_was(models: Path) -> Iterator[None]:
     """Leave homr after a reading as it was before.
 
-    The functions the worker wraps are put back, so a second reading does not wrap twice, and
-    the models homr keeps loaded are let go of: about a gigabyte, which a phone wants back (and
-    which would otherwise get the app stopped in the background). The reader of words, built
-    from ``models`` for the page, is let go of too: kept, it held some 550 MB after each page,
-    and a second page outgrew a phone of 2.5 GB.
+    The worker puts back the functions it wraps itself (:func:`euterpes.omr_worker.read`);
+    here the models homr keeps loaded are let go of: about a gigabyte, which a phone wants back
+    (and which would otherwise get the app stopped in the background). The reader of words,
+    built from ``models`` for the page, is let go of too: kept, it held some 550 MB after each
+    page, and a second page outgrew a phone of 2.5 GB.
     """
-    from homr import main as homr
-    from homr import staff_parsing, staff_parsing_tromr
+    from homr import staff_parsing_tromr
     from homr.segmentation import inference_segnet
 
     if omr_worker._words is None:
         omr_worker._words = omr_worker._words_reader(models)
-    kept = homr.parse_staffs, homr.detect_title, staff_parsing.parse_staff_image
     try:
         yield
     finally:
-        homr.parse_staffs, homr.detect_title, staff_parsing.parse_staff_image = kept
         inference_segnet._segnet_inference = None
         staff_parsing_tromr.inference = None
         omr_worker._words = None

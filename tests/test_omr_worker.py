@@ -196,6 +196,21 @@ def test_a_reading_asked_to_stop_gives_up_after_the_staff_it_is_reading(homr, tm
     assert len(asked) == 3
 
 
+def test_what_a_reading_wraps_is_put_back_even_when_it_stops(homr, tmp_path):
+    """The phone reads page after page in one process: a second reading must not wrap twice."""
+    import homr.staff_parsing as staff_parsing
+
+    before = homr.parse_staffs, staff_parsing.parse_staff_image
+    omr_worker.read([str(tmp_path / "one.png")], tmp_path / "out.musicxml", io.StringIO())
+    assert (homr.parse_staffs, staff_parsing.parse_staff_image) == before
+    assert not hasattr(homr, "detect_title"), "what was not there before is not left behind"
+    with pytest.raises(omr_worker.StoppedError):
+        omr_worker.read(
+            [str(tmp_path / "two.png")], tmp_path / "o.musicxml", io.StringIO(), lambda: True
+        )
+    assert (homr.parse_staffs, staff_parsing.parse_staff_image) == before
+
+
 def test_a_reading_stopped_before_it_starts_reads_no_page(homr, tmp_path, monkeypatch):
     def never(*arguments):
         raise AssertionError("a page was read")

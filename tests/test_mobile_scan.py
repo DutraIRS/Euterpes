@@ -21,16 +21,13 @@ def models(tmp_path):
 
 @pytest.fixture
 def homr_reads(monkeypatch):
-    """homr, faked: it reads the minuet from any picture, wrapping a function as the worker does."""
-    from homr import main as homr
-
+    """homr, faked: it reads the minuet from any picture."""
     pictures = []
 
     def read(given, output, progress, stopped=None):
         if stopped is not None and stopped():
             raise omr_worker.StoppedError("the reading was stopped")
         pictures.extend(given)
-        homr.parse_staffs = lambda *args, **kwargs: None  # the worker wraps it each time
         output.write_text(write_musicxml(parse(minuet()).score), encoding="utf-8")
         return True
 
@@ -41,11 +38,9 @@ def homr_reads(monkeypatch):
 
 
 def test_a_photographed_page_is_read_as_an_import_is(tmp_path, models, homr_reads, monkeypatch):
-    from homr import main as homr
     from homr import staff_parsing_tromr
     from homr.segmentation import inference_segnet
 
-    before = homr.parse_staffs
     monkeypatch.setattr(inference_segnet, "_segnet_inference", object())  # loaded by the reading
     monkeypatch.setattr(staff_parsing_tromr, "inference", object())
     photo = tmp_path / "photo.jpg"
@@ -57,7 +52,6 @@ def test_a_photographed_page_is_read_as_an_import_is(tmp_path, models, homr_read
     assert any(event.notes for event in parse(read["text"]).score.events()), "the notes came back"
     assert read["pieces"][0]["text"] == read["text"]
     assert homr_reads[0].endswith("page.jpg"), "a copy is read: homr writes beside it"
-    assert homr.parse_staffs is before, "what the worker wraps is put back for the next page"
     assert inference_segnet._segnet_inference is None, "the models are let go of after a page"
     assert staff_parsing_tromr.inference is None
 
@@ -93,17 +87,14 @@ def test_a_picture_with_no_music_says_so(tmp_path, models, monkeypatch):
 
 
 def test_a_cancelled_scan_stops_reading_and_lets_its_models_go(tmp_path, models, monkeypatch):
-    from homr import main as homr
     from homr import staff_parsing_tromr
 
     monkeypatch.setattr(omr_worker, "point_homr_at", lambda folder: None)
     monkeypatch.setattr(mobile_scan, "_pointed", [])
     monkeypatch.setattr(staff_parsing_tromr, "inference", object())
-    before = homr.parse_staffs
     staves = []
 
     def reads_until_stopped(given, output, progress, stopped):
-        homr.parse_staffs = lambda *args, **kwargs: None
         for staff in range(10):  # the worker asks after each staff
             if staff == 2:
                 mobile_scan.stop_scan()  # the player taps Cancel, on another thread
@@ -118,7 +109,7 @@ def test_a_cancelled_scan_stops_reading_and_lets_its_models_go(tmp_path, models,
     with pytest.raises(RuntimeError, match="stopped"):
         mobile_scan.PhoneHomr(models).recognise(photo, tmp_path / "out")
     assert staves == [0, 1]
-    assert homr.parse_staffs is before and staff_parsing_tromr.inference is None
+    assert staff_parsing_tromr.inference is None
 
 
 def test_a_cancel_after_the_page_was_read_does_not_stop_the_next(tmp_path, models, homr_reads):

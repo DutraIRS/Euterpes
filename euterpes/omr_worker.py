@@ -32,12 +32,17 @@ import tempfile
 import time
 import types
 import xml.etree.ElementTree as ElementTree
-from collections.abc import Callable
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import Future
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 from typing import Any, TextIO
 
+from euterpes.core.ports import RecognitionError
+from euterpes.core.text import N_
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
@@ -77,6 +82,9 @@ PageWedges = tuple[list[Wedge], list[list[Staff]]]
 NOTHING_READ = 3
 """The exit code when no page could be read: not 1, which Python gives a worker that broke."""
 
+MODEL_PATTERNS = ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx")
+"""The models homr reads with: one finds the staves and symbols, two read each staff."""
+
 SCRATCH_PATTERNS = ("euterpes-scan-*", "euterpes-self-test-*")
 """The temporary folders readings work in (``services/importing.py``, ``app.py``)."""
 
@@ -89,6 +97,22 @@ saw each note."""
 
 _words: Callable[..., Any] | None = None
 """The reader of words, once :func:`point_homr_at` has found it a home; ``None`` without one."""
+
+
+def has_models(folder: Path) -> bool:
+    """Whether homr's three models are in ``folder``."""
+    return all(any(folder.glob(pattern)) for pattern in MODEL_PATTERNS)
+
+
+def found_no_music(said: Iterable[str], otherwise: str) -> RecognitionError:
+    """Why no page was read, from what the worker said: its last failure, else ``otherwise``.
+
+    The desktop reads it from the worker's progress file, the phone from the reading in its
+    own process.
+    """
+    failures = [line for line in said if line.startswith("failed ")]
+    detail = failures[-1] if failures else otherwise
+    return RecognitionError(N_("homr found no music ({detail})"), detail=detail)
 
 
 def _one(models: Path, pattern: str) -> str:
@@ -323,10 +347,33 @@ def _page_wedges(image: Any, systems: list[Any], to_input: ToInput) -> PageWedge
     )
 
 
+@dataclass
+class PageFound:
+    """What was found on a page beside homr's notes, to be written into what homr wrote.
+
+    A new reading pass adds a field here, not a parameter to every function on the way.
+
+    Attributes:
+        header: The first page's title, composer and instruction.
+        between: The words between the staves.
+        hairpins: The hairpins.
+        pedals: The pedal's signs, found by the same reading as the words.
+    """
+
+    header: Header | None = None
+    between: PageWords | None = None
+    hairpins: PageWedges | None = None
+    pedals: PageWords | None = None
+
+
+Found = dict[int, PageFound]
+"""What was found on each page, by its number from 0."""
+
+
 def _word_reader(
-    state: dict[str, int], headers: dict[int, Header], progress: TextIO
+    state: dict[str, int], found: Found, progress: TextIO
 ) -> Callable[[Any, Any], Future[str]]:
-    """A stand-in for homr's title reader that keeps the first page's header in ``headers``.
+    """A stand-in for homr's title reader that keeps the first page's header in ``found``.
 
     It reads at once, not in a thread as homr's does: homr gives up the whole page when its
     title takes over a minute, and a page's words are not worth its notes.
@@ -336,26 +383,21 @@ def _word_reader(
         page, staff_top = state["page"], int(top_staff.min_y)
         if _words is not None and page == 0 and staff_top >= 30:  # later pages have no header
             try:
-                headers[page] = _page_header(_words, debug.original_image, staff_top)
+                found[page].header = _page_header(_words, debug.original_image, staff_top)
             except Exception as error:  # whatever the reader raises, the notes go on
                 progress.write(f"words not read: {error}\n")
+        header = found[page].header
         title: Future[str] = Future()
-        title.set_result(headers[page].title if page in headers else "")
+        title.set_result(header.title if header is not None else "")
         return title
 
     return read_words
 
 
 def _between_staves(
-    state: dict[str, int],
-    found: dict[int, PageWords],
-    progress: TextIO,
-    pedals: dict[int, PageWords] | None = None,
+    state: dict[str, int], found: Found, progress: TextIO
 ) -> Callable[[Any, list[Any], dict[str, Any]], None]:
-    """What reads a page's words between its staves into ``found``, once homr has its staves.
-
-    Its pedal signs, which the same reading finds, go into ``pedals``.
-    """
+    """What reads a page's words between its staves, and its pedal signs, into ``found``."""
 
     def read_words(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
         if _words is None:
@@ -364,9 +406,7 @@ def _between_staves(
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
             words, signs = _page_words(_words, debug.original_image, systems, to_input, page == 0)
-            found[page] = words
-            if pedals is not None:
-                pedals[page] = signs
+            found[page].between, found[page].pedals = words, signs
         except Exception as error:  # whatever the reader raises, the notes go on
             progress.write(f"words not read: {error}\n")
 
@@ -374,14 +414,14 @@ def _between_staves(
 
 
 def _hairpins(
-    state: dict[str, int], found: dict[int, PageWedges], progress: TextIO
+    state: dict[str, int], found: Found, progress: TextIO
 ) -> Callable[[Any, list[Any], dict[str, Any]], None]:
     """What finds a page's hairpins into ``found``, once homr has its staves."""
 
     def find(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
-            found[state["page"]] = _page_wedges(debug.original_image, systems, to_input)
+            found[state["page"]].hairpins = _page_wedges(debug.original_image, systems, to_input)
         except Exception as error:  # whatever goes wrong, the notes go on
             progress.write(f"hairpins not read: {error}\n")
 
@@ -428,13 +468,9 @@ def _write_pedals(score: ElementTree.Element, pedals: PageWords) -> None:
     write_pedal([(notes[i][0], kind) for i, kind in placed], score)
 
 
-def _changes(
-    header: Header | None,
-    between: PageWords | None,
-    hairpins: PageWedges | None,
-    pedals: PageWords | None,
-) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
+def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
     """What to write into a score of what was found, each named for what it adds."""
+    header, between, hairpins, pedals = found.header, found.between, found.hairpins, found.pedals
     changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
     if between and between[0]:
         changes.append(("words", lambda score: _write_between(score, between)))
@@ -447,20 +483,13 @@ def _changes(
     return changes
 
 
-def _write_found(
-    header: Header | None,
-    between: PageWords | None,
-    hairpins: PageWedges | None,
-    musicxml: Path,
-    progress: TextIO,
-    pedals: PageWords | None = None,
-) -> None:
+def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
     """Add what was found beside homr to the MusicXML file it wrote.
 
     That is the header, the words between the staves, the hairpins and the pedal. What does not
     fit is left out, and the file as homr wrote it where nothing does: its notes are worth more.
     """
-    changes = _changes(header, between, hairpins, pedals)
+    changes = _changes(found)
     if not changes:
         return
     try:
@@ -533,13 +562,10 @@ def read(
     )
     pages = len(pictures)
     state = {"page": 0, "staff": 0, "staves": 1}
-    headers: dict[int, Header] = {}
-    between: dict[int, PageWords] = {}
-    hairpins: dict[int, PageWedges] = {}
-    pedals: dict[int, PageWords] = {}
-    read_words = _word_reader(state, headers, progress)
-    read_between = _between_staves(state, between, progress, pedals)
-    find_hairpins = _hairpins(state, hairpins, progress)
+    found: Found = defaultdict(PageFound)
+    read_words = _word_reader(state, found, progress)
+    read_between = _between_staves(state, found, progress)
+    find_hairpins = _hairpins(state, found, progress)
 
     def tell(share_of_page: float) -> None:
         progress.write(f"{(state['page'] + share_of_page) / pages:.3f}\n")
@@ -561,27 +587,51 @@ def read(
         tell(SEGMENTATION_SHARE + (1 - SEGMENTATION_SHARE) * state["staff"] / state["staves"])
         return result
 
-    homr.parse_staffs = counted_staves
-    homr.detect_title = read_words
-    staff_parsing.parse_staff_image = counted_staff
     written: list[str] = []
-    for page, picture in enumerate(pictures):
-        state["page"] = page
-        _stop_if(stopped)
-        try:
-            result = homr.process_image(picture, config, XmlGeneratorArguments())
-        except StoppedError:
-            raise
-        except Exception as error:  # homr raises plain Exception; one page leaves the others
-            progress.write(f"failed {Path(picture).name}: {error}\n")
-        else:
-            found = (headers.get(page), between.get(page), hairpins.get(page))
-            _write_found(*found, Path(result), progress, pedals.get(page))
-            written.append(result)
-        tell(1.0)
+    with _patched(
+        (homr, "parse_staffs", counted_staves),
+        (homr, "detect_title", read_words),
+        (staff_parsing, "parse_staff_image", counted_staff),
+    ):
+        for page, picture in enumerate(pictures):
+            state["page"] = page
+            _stop_if(stopped)
+            try:
+                result = homr.process_image(picture, config, XmlGeneratorArguments())
+            except StoppedError:
+                raise
+            except Exception as error:  # homr raises plain Exception; one page leaves the others
+                progress.write(f"failed {Path(picture).name}: {error}\n")
+            else:
+                _write_found(found[page], Path(result), progress)
+                written.append(result)
+            tell(1.0)
     if written:
         _join(written, output, process_concat)
     return bool(written)
+
+
+_MISSING = object()
+
+
+@contextmanager
+def _patched(*patches: tuple[Any, str, Any]) -> Iterator[None]:
+    """Put each ``(owner, name, value)`` in place for a reading, and what was there back after.
+
+    The one place homr's functions are wrapped and unwrapped: the phone reads page after page
+    in one process, and must not wrap a wrapper.
+    """
+    kept = [(owner, name, getattr(owner, name, _MISSING)) for owner, name, _value in patches]
+    for owner, name, value in patches:
+        setattr(owner, name, value)
+    try:
+        yield
+    finally:
+        for owner, name, value in kept:
+            if value is _MISSING:
+                delattr(owner, name)
+            else:
+                setattr(owner, name, value)
 
 
 def _join(written: list[str], output: Path, concat: Callable[[list[str]], Any]) -> None:

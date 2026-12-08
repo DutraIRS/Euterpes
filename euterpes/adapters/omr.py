@@ -28,15 +28,12 @@ from pathlib import Path
 from euterpes.adapters.omr_pages import draw_pages
 from euterpes.core.ports import RecognitionError, Watch
 from euterpes.core.text import N_
-from euterpes.omr_worker import NOTHING_READ, sweep_stale
+from euterpes.omr_worker import NOTHING_READ, found_no_music, has_models, sweep_stale
 
 log = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 600
 """How long one page may take before the reading is given up."""
-
-MODEL_PATTERNS = ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx")
-"""The models homr reads with: one finds the staves and symbols, two read each staff."""
 
 WORKER_SWITCH = "--read-music"
 """What tells the packaged command line to be the worker (``packaging/cli_launcher.py``)."""
@@ -57,7 +54,7 @@ class HomrEngine:
     def models(self) -> Path | None:
         """The folder of homr's models, or None when one of them is missing."""
         folder = self._models
-        if folder is None or not all(any(folder.glob(pattern)) for pattern in MODEL_PATTERNS):
+        if folder is None or not has_models(folder):
             return None
         return folder
 
@@ -99,9 +96,7 @@ class HomrEngine:
                 log.info("homr: %s", line)
         if code != 0 or not output.is_file():
             _log_tail(progress.with_name("homr.log"), code)
-            failures = [line for line in said if line.startswith("failed ")]
-            detail = failures[-1] if failures else f"exit code {code}"
-            raise RecognitionError(N_("homr found no music ({detail})"), detail=detail)
+            raise found_no_music(said, f"exit code {code}")
         return output
 
 
