@@ -29,6 +29,9 @@ TICK_MS = 40
 HEARD_VELOCITY = 80
 """The loudness given to notes heard through the microphone."""
 
+LISTENING = "recording"
+"""Who the microphone is held for here: practice may be listening at the same time."""
+
 
 class RecordingController(QObject):
     """Opens the recording window and turns what is played into a score."""
@@ -138,7 +141,7 @@ class RecordingController(QObject):
             )
             return False
         try:
-            self._listener.start()
+            self._listener.start(LISTENING)
         except RuntimeError as error:
             self.problem.emit(_("The microphone could not be opened: {error}").format(error=error))
             return False
@@ -152,7 +155,7 @@ class RecordingController(QObject):
             self._midi_open = False
             self.midi_freed.emit()
         if self._listener is not None and self._microphone_open:
-            self._listener.stop()
+            self._listener.stop(LISTENING)
         self._microphone_open = False
         self._dialog.keyboard.release_all()
         self._dialog.set_running(False)

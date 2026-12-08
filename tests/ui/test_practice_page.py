@@ -162,6 +162,20 @@ def test_an_exercise_closes_the_microphone_it_opened(practice):
     assert not source.open
 
 
+def test_a_run_that_stops_leaves_the_microphone_to_the_record_window(practice):
+    shown, _clock, source, _midi = practice
+    pick(shown, MICROPHONE)
+    shown._practice.start()
+    recording = record_with(shown, MICROPHONE)
+    shown._practice.stop()
+    assert source.open and recording.running
+    shown._practice.start()
+    recording.dialog.reject()
+    assert source.open  # and the other way round
+    shown._practice.stop()
+    assert not source.open
+
+
 def test_a_calibration_tapped_on_a_midi_keyboard_stays_off_the_midi_thread(
     practice, qt, monkeypatch
 ):

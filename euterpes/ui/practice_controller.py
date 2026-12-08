@@ -38,6 +38,9 @@ LIVE_LIMIT = 256
 HEARD_VELOCITY = 80
 """The loudness given to notes heard through the microphone."""
 
+LISTENING = "practice"
+"""Who the microphone is held for here: the Record window may be listening at the same time."""
+
 
 @dataclass(frozen=True, slots=True)
 class PracticeExtras:
@@ -256,7 +259,7 @@ class PracticeController(QObject):
             )
             return False
         try:
-            self._listener.start()
+            self._listener.start(LISTENING)
         except RuntimeError as error:
             self.problem.emit(_("The microphone could not be opened: {error}").format(error=error))
             return False
@@ -266,7 +269,7 @@ class PracticeController(QObject):
     def _release_microphone(self) -> None:
         """Close the microphone if it was opened here, whatever input is chosen now."""
         if self._microphone_taken and self._listener is not None:
-            self._listener.stop()
+            self._listener.stop(LISTENING)
         self._microphone_taken = False
         self._singing = None
 

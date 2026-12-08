@@ -15,6 +15,9 @@ from euterpes.ui.nav_rail import TUNER
 from euterpes.ui.transport_bar import MicState
 from euterpes.ui.window_parts import Outside, Parts
 
+TUNING = "tuner"
+"""Who the microphone is held for by the Tuner page: others may be listening too."""
+
 
 class Sound(QObject):
     """Opens and mutes the microphone and the speaker, for whichever page listens or sounds."""
@@ -148,11 +151,11 @@ class Sound(QObject):
             )
             return
         if not on:
-            self._listener.stop()
+            self._listener.stop(TUNING)
             return
         self._parts.metronome.stop()  # the tuner listens to a quiet room
         try:
-            self._listener.start()
+            self._listener.start(TUNING)
         except RuntimeError as error:
             self._tuner.set_listening(False)
             self._warn_unopened(error)
@@ -163,7 +166,7 @@ class Sound(QObject):
     def stop_tuner(self) -> None:
         """Close what the Tuner page opened: its ear and its tone."""
         if self._listener is not None and self._listener.wanted:
-            self._listener.stop()
+            self._listener.stop(TUNING)
         self._tuner.set_listening(False)
         self._tuner.show_frame(None)
         self._tuner.stop_tone()
