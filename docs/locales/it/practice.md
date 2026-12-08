@@ -89,7 +89,7 @@ La scheda **Lettura a prima vista** mostra qualche battuta che non hai mai visto
 2. Leggi le battute. **Ascolta** le suona, se vuoi sentirle prima; **Nuove battute** ne crea altre.
 3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona le battute una volta sull'input scelto nella scheda Pratica: una tastiera MIDI, il microfono o il pianoforte a schermo. **Ferma**, o Esc, termina la prova.
 
-**Dovresti vedere** ogni nota colorata man mano che viene giudicata, l'altezza e il tempo insieme, come in una prova di pratica, e alla fine la parte giusta e una riga che conta ogni tipo.
+**Dovresti vedere** ogni nota colorata man mano che viene giudicata, l'altezza e il tempo insieme, come in una prova di esercitazione, e alla fine la percentuale di note giuste e una riga che conta ogni tipo.
 
 ## Dettato
 

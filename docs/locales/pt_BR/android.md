@@ -190,7 +190,7 @@ novembro de 2026:
 - **Afinador**, como no desktop: a roda de notas, girada por arrasto, toque ao lado do visor ou
   botões de passo, com a agulha de cents dentro e *Escutar* no centro; *Definir como nota-alvo*; Lá4
   de 400 a 480 Hz; tom de referência, contínuo ou tocado uma vez, para cada corda de instrumento ou
-  qualquer nota; e gráfico e resumo da sessão. O rastreador YIN
+  qualquer nota; e gráfico e resumo da sessão. O rastreador de altura YIN
   (`euterpes/dsp/pitch.py`, em Kotlin em `Listening.kt`) ouve de 40 a 4300 Hz; o núcleo mantém a
   sessão. Sair do afinador para a escuta e o tom. O Android pede acesso ao microfone na primeira
   vez; nada do que for ouvido fica guardado.
@@ -324,7 +324,7 @@ O projeto Gradle fica em `android/`.
 | Parte | Local |
 |---|---|
 | Fachada chamada pelo Kotlin (biblioteca, desenho da partitura, MIDI, metrônomo, afinador) | `euterpes/mobile.py` |
-| Layout de página compartilhado com a visualização do desktop | `euterpes/core/engraving/pages.py` |
+| Layout de página compartilhado com a visualização em páginas do desktop | `euterpes/core/engraving/pages.py` |
 | Caminhos do Android (`IS_ANDROID`, pasta privada do aplicativo) | `euterpes/paths.py` |
 | A janela: barra lateral, barra inferior, Opções; escolha do layout | `android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt` |
 | Janela do telefone: barra superior, páginas ao pé, controles | `Phone.kt` |
@@ -339,7 +339,7 @@ O projeto Gradle fica em `android/`.
 | Estado e chamadas a Python | `AppState.kt`, `Python.kt` |
 | Som: reprodução, cliques, tom | `Player.kt`, `Sound.kt` |
 | Soundfonts: os arquivos, os downloads, o som gerado | `SoundFonts.kt`, `euterpes/mobile_sound.py` |
-| Audição: microfone e rastreador YIN | `Listening.kt` (testes em `app/src/test/`) |
+| Audição: microfone e rastreador de altura YIN | `Listening.kt` (testes em `app/src/test/`) |
 | Exportar: desenho PDF e PNG, contornos de glifos para SVG; renderização WAV | `Exports.kt`, `Rendering.kt` |
 | Escritor de SVG (núcleo compartilhado) | `euterpes/core/engraving/svg.py` |
 | A aventura: história e regras; textos para toque; cartão | `euterpes/core/quest.py`; `mobile.py`; `Quest.kt`, `QuestCard.kt` |

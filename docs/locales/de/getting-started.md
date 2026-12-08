@@ -72,7 +72,7 @@ Zum Abschalten entfernst du den Haken bei *Hilfe ▸ Beim Start nach Updates suc
 
 ## Deinstallieren
 
-Nutze *Einstellungen ▸ Apps* oder das Deinstallationsprogramm im Installationsordner. Es zeigt ein leeres Kästchen, **Delete the library, the settings, the logs and the caches** (das Deinstallationsprogramm ist nur englisch): Klickst du auf *OK*, ohne es anzuhaken, wird nur das Programm entfernt, sodass du neu installieren kannst, ohne etwas zu verlieren. Was wo liegt, steht unter [Datenschutz](privacy.md#where-your-data-lives).
+Nutze *Einstellungen ▸ Apps* oder das Deinstallationsprogramm im Installationsordner. Es zeigt ein leeres Kästchen, **Delete the library, the settings, the logs and the caches** (dieses Kästchen ist nur englisch beschriftet): Klickst du auf *OK*, ohne es anzuhaken, wird nur das Programm entfernt, sodass du neu installieren kannst, ohne etwas zu verlieren. Was wo liegt, steht unter [Datenschutz](privacy.md#where-your-data-lives).
 
 ## Aus dem Quellcode starten
 

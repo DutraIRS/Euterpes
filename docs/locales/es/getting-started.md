@@ -72,7 +72,7 @@ Para desactivar la comprobación, desmarca *Ayuda ▸ Buscar actualizaciones al 
 
 ## Desinstalar
 
-Usa *Configuración ▸ Aplicaciones* o el desinstalador de la carpeta de instalación. Muestra una casilla sin marcar, **Delete the library, the settings, the logs and the caches** (el desinstalador está solo en inglés): pulsa *OK* sin marcarla y solo se quita el programa, para que puedas reinstalar sin perder nada. Consulta [Privacidad](privacy.md#dónde-residen-tus-datos) para saber qué se guarda y dónde.
+Usa *Configuración ▸ Aplicaciones* o el desinstalador de la carpeta de instalación. Muestra una casilla sin marcar, **Delete the library, the settings, the logs and the caches** (el texto de esa casilla está solo en inglés): pulsa *OK* sin marcarla y solo se quita el programa, para que puedas reinstalar sin perder nada. Consulta [Privacidad](privacy.md#dónde-residen-tus-datos) para saber qué se guarda y dónde.
 
 ## Ejecutar desde el código fuente
 

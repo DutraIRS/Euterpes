@@ -103,7 +103,7 @@ atualizações ao iniciar* em Opções.
 ## Desinstalar
 
 Use *Configurações ▸ Aplicativos* ou o desinstalador na pasta de instalação. Ele mostra uma caixa
-desmarcada, **Delete the library, the settings, the logs and the caches** (o desinstalador só existe
+desmarcada, **Delete the library, the settings, the logs and the caches** (o texto dessa caixa só existe
 em inglês): clique em *OK* sem marcá-la e somente o programa é removido, para reinstalar sem perder
 nada. Veja
 [Privacidade](privacy.md#onde-seus-dados-ficam) para saber o que fica onde.
