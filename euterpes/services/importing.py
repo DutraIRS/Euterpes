@@ -205,8 +205,7 @@ class Importer:
             if kind is FileKind.MEI:
                 return tuple(write_score(score) for score in read_mei(path.read_bytes()))
             if kind is FileKind.ABC:
-                text = path.read_text(encoding="utf-8-sig", errors="replace")
-                return tuple(write_score(score) for score in read_abc(text))
+                return tuple(write_score(score) for score in read_abc(_read_text(path)))
             if kind is FileKind.MIDI:
                 return (write_score(read_midi(path.read_bytes())),)
         except ValueError as error:
@@ -215,7 +214,7 @@ class Importer:
         except (ArithmeticError, RecursionError) as error:
             # A file built so oddly that a reader trips over it: unreadable all the same.
             raise ImportFailedError(N_("{name} could not be read"), name=path.name) from error
-        fragments = lilypond_fragments(path.read_text(encoding="utf-8", errors="replace"))
+        fragments = lilypond_fragments(_read_text(path))
         if not fragments:
             raise ImportFailedError(N_("{name} holds no LilyPond music"), name=path.name)
         return tuple(_with_version(fragment) for fragment in fragments)
@@ -287,6 +286,17 @@ def _own_text(path: Path) -> str:
     if not parse(text).score.staves:
         raise ImportFailedError(N_("{name} holds no music that can be read"), name=path.name)
     return text
+
+
+def _read_text(path: Path) -> str:
+    """The text of an ABC or LaTeX file, its accented letters kept.
+
+    UTF-8, or else the Windows Western encoding that older programs wrote.
+    """
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        return path.read_text(encoding="cp1252", errors="replace")
 
 
 def _with_version(fragment: str) -> str:

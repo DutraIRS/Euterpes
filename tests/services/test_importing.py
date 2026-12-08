@@ -51,6 +51,13 @@ def test_midi_becomes_lilypond(tmp_path):
     assert notes_of(text) == [60, 64]
 
 
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "cp1252"])
+def test_accented_letters_of_an_abc_file_survive_the_encoding_it_was_written_in(tmp_path, encoding):
+    tune = tmp_path / "tune.abc"
+    tune.write_text("X:1\nT:Canción\nK:C\nCDE|\n", encoding=encoding)
+    assert "Canción" in Importer().read(tune).texts[0]
+
+
 def test_abc_and_mei_become_lilypond_and_mei_is_known_inside_an_xml_file(tmp_path):
     assert kind_of(Path("tune.ABC")) is FileKind.ABC
     assert kind_of(Path("edition.mei")) is FileKind.MEI

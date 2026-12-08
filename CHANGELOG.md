@@ -56,6 +56,8 @@ All notable changes to Euterpes are documented here. The format follows
   such as a composer with the years in small print; OK with nothing changed changes nothing.
 - Android: after an edit that changes nothing (OK in *Titles* as it was, or a refused staff
   change), the score answers taps again.
+- Importing an ABC or LaTeX file written in the older Windows encoding keeps its accented
+  letters instead of showing `�`.
 
 ## [1.2.0] - 2026-12-08
 
