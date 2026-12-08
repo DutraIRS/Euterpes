@@ -10,7 +10,7 @@ PAGE_DPI = 300.0
 """The resolution a page is drawn at: as fine as a scan worth reading."""
 
 
-def draw_pages(pdf: Path, out_dir: Path, dpi: float = PAGE_DPI, only: int | None = None) -> dict:
+def draw_pages(pdf: Path, out_dir: Path, dpi: float = PAGE_DPI) -> dict[int, Path]:
     """The pages of a PDF as grey PNG files in ``out_dir``, numbered from 0.
 
     Raises:
@@ -22,7 +22,7 @@ def draw_pages(pdf: Path, out_dir: Path, dpi: float = PAGE_DPI, only: int | None
     document = pdfium.PdfDocument(str(pdf))
     try:
         pictures: dict[int, Path] = {}
-        for number in range(len(document)) if only is None else [only]:
+        for number in range(len(document)):
             bitmap = document[number].render(scale=dpi / 72.0, grayscale=True)
             rows = bitmap.to_numpy()
             path = out_dir / f"page{number}.png"

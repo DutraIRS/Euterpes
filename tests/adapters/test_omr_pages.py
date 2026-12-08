@@ -22,4 +22,3 @@ def test_a_pdf_is_drawn_a_picture_to_a_page(tmp_path):
     document.save(str(pdf))
     pictures = draw_pages(pdf, tmp_path / "pages", dpi=72.0)
     assert sorted(pictures) == [0, 1] and all(path.is_file() for path in pictures.values())
-    assert list(draw_pages(pdf, tmp_path / "one", dpi=72.0, only=1)) == [1]
