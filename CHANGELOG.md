@@ -163,6 +163,8 @@ All notable changes to Euterpes are documented here. The format follows
   *Enregistrer*, the word used for recording.
 - Android: words typed in the text panel are no longer lost when a note is changed on the score,
   or Undo is used, right after typing them.
+- Android: exporting a long piece as WAV or MP3, and playing or exporting a long recording, no
+  longer run out of memory: the sound is made and written a block at a time, with the same result.
 
 ## [1.2.0] - 2026-12-08
 

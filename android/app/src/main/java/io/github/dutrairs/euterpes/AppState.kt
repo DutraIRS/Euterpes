@@ -439,8 +439,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * open the opening one.
      */
     fun start() = scope.launch {
-        // Copies of files imported when the app was last closed midway: nothing reads them now.
-        withContext(Dispatchers.IO) { File(context.cacheDir, IMPORTS).deleteRecursively() }
+        // Copies of files imported, and sounds being written, when the app was last closed
+        // midway: nothing reads them now.
+        withContext(Dispatchers.IO) {
+            File(context.cacheDir, IMPORTS).deleteRecursively()
+            File(context.cacheDir, SOUNDS).deleteRecursively()
+        }
         try {
             val left = withContext(Dispatchers.IO) { drafts.read() }
             val names = Core.start(context)
@@ -551,9 +555,16 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     } catch (stopped: CancellationException) {
         throw stopped // called off, as a drag is when the note is let go: nothing went wrong
     } catch (error: Exception) {
+        failed(error)
+        null
+    } catch (error: OutOfMemoryError) {
+        failed(error) // a picture or a file too large for the phone is said, not a crash
+        null
+    }
+
+    private fun failed(error: Throwable) {
         Log.e(TAG, "A call to the core failed", error)
         flash(context.getString(R.string.something_wrong, error.message ?: error.toString()))
-        null
     }
 
     // The library ---------------------------------------------------------------------------
@@ -1297,16 +1308,29 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /** Ask where, then write what [bytes] gives to a file of a name and type. */
-    fun writeFile(name: String, mime: String, bytes: suspend () -> ByteArray) {
+    fun writeFile(name: String, mime: String, bytes: suspend () -> ByteArray) = askAndWrite(name, mime) { uri ->
+        val made = bytes()
+        put(uri) { it.write(made) }
+    }
+
+    /** Ask where, then write the sound [made] gives as a WAV or MP3 file, however long it is. */
+    fun writeSound(name: String, kind: ExportKind, made: suspend () -> Samples) = askAndWrite(name, kind.mime) { uri ->
+        val spare = spareSound(kind.suffix)
+        try {
+            writeSoundFile(made(), kind, spare)
+            put(uri) { out -> spare.inputStream().use { it.copyTo(out) } }
+        } finally {
+            spare.delete()
+        }
+    }
+
+    /** Ask where, then [write] to the place chosen and say it is saved. */
+    private fun askAndWrite(name: String, mime: String, write: suspend (android.net.Uri) -> Unit) {
         createFile?.invoke(name, mime) { uri ->
             if (uri == null) return@invoke
             scope.launch {
                 val written = guarded {
-                    val made = bytes()
-                    withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(made) }
-                            ?: error(context.getString(R.string.not_written))
-                    }
+                    write(uri)
                     displayName(uri)
                 }
                 if (written != null) flash(context.getString(R.string.saved, written))
@@ -1314,36 +1338,71 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
+    /** Write over the place the player chose. */
+    private suspend fun put(uri: android.net.Uri, write: (java.io.OutputStream) -> Unit) = withContext(Dispatchers.IO) {
+        context.contentResolver.openOutputStream(uri, "wt")?.use(write)
+            ?: error(context.getString(R.string.not_written))
+    }
+
+    /** A file of its own in the cache for a sound being written; any left behind go at the next start. */
+    private fun spareSound(suffix: String): File =
+        File.createTempFile("sound", ".$suffix", File(context.cacheDir, SOUNDS).apply { mkdirs() })
+
+    /** Write [sound] to [file] as WAV or MP3, a block at a time: half an hour is never held whole. */
+    private suspend fun writeSoundFile(sound: Samples, kind: ExportKind, file: File) {
+        if (kind != ExportKind.MP3) {
+            withContext(Dispatchers.Default) { sound.writeWav(file) }
+            return
+        }
+        val raw = spareSound("pcm")
+        try {
+            withContext(Dispatchers.Default) { raw.outputStream().use { sound.writePcm(it) } }
+            val failure = Core.call("encode_mp3", raw.absolutePath, file.absolutePath, Renderer.RATE)
+            if (failure.isNotEmpty()) error(failure)
+        } finally {
+            raw.delete()
+        }
+    }
+
     private fun writeExport(kind: ExportKind, uri: android.net.Uri) = scope.launch {
         exporting = kind
-        if (kind == ExportKind.WAV || kind == ExportKind.MP3) flash(context.getString(R.string.rendering))
-        val font = if (kind == ExportKind.WAV || kind == ExportKind.MP3) soundFonts.chosen else null
+        val audio = kind == ExportKind.WAV || kind == ExportKind.MP3
+        if (audio) flash(context.getString(R.string.rendering))
+        val font = if (audio) soundFonts.chosen else null
         val written = guarded {
-            if (font != null) {
+            if (audio) {
                 // A long piece's sound is never held whole: it goes from file to file to the place chosen.
-                val spare = File(context.cacheDir, "carry.${kind.suffix}")
+                val spare = spareSound(kind.suffix)
                 try {
-                    val sound = soundfontFile(kind, font, spare)
+                    val sound = if (font != null) soundfontFile(kind, font, spare) else builtInFile(kind, spare)
                     if (carries(kind)) Core.call("export_carry", sound.absolutePath)
-                    withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
-                            sound.inputStream().use { it.copyTo(out) }
-                        } ?: error(context.getString(R.string.not_written))
-                    }
+                    put(uri) { out -> sound.inputStream().use { it.copyTo(out) } }
                 } finally {
                     spare.delete()
                 }
             } else {
                 val bytes = carrying(kind, exportBytes(kind))
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
-                        ?: error(context.getString(R.string.not_written))
-                }
+                put(uri) { it.write(bytes) }
             }
             displayName(uri)
         }
         exporting = null
         if (written != null) flash(context.getString(R.string.saved, written))
+    }
+
+    /** The score's sound in the built-in sound, written to [spare] as a WAV or MP3 file. */
+    private suspend fun builtInFile(kind: ExportKind, spare: File): File {
+        flushTyping()
+        val told = Core.call("performance_notes")
+        val notes = withContext(Dispatchers.Default) {
+            val rows = JSONArray(told)
+            (0 until rows.length()).map {
+                val row = rows.getJSONArray(it)
+                RenderedNote(row.getDouble(0), row.getDouble(1), row.getInt(2), row.getInt(3))
+            }
+        }
+        writeSoundFile(Performance(notes), kind, spare)
+        return spare
     }
 
     /** The file's bytes, from the core's latest reading of the text (typing read at once). */
@@ -1377,16 +1436,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                     if (kind == ExportKind.PNG) writer.png(sheets) else writer.jpeg(sheets)
                 }
             }
-            ExportKind.WAV, ExportKind.MP3 -> run { // the built-in sound; a soundfont's is soundfontFile's
-                val rows = JSONArray(Core.call("performance_notes"))
-                withContext(Dispatchers.Default) {
-                    val notes = (0 until rows.length()).map {
-                        val row = rows.getJSONArray(it)
-                        RenderedNote(row.getDouble(0), row.getDouble(1), row.getInt(2), row.getInt(3))
-                    }
-                    Renderer.render(notes)
-                }.let { if (kind == ExportKind.MP3) mp3(it) else withContext(Dispatchers.Default) { Renderer.wav(it) } }
-            }
+            // Written from file to file: soundfontFile and builtInFile.
+            ExportKind.WAV, ExportKind.MP3 -> error("a sound is not held whole")
         }
     }
 
@@ -1430,24 +1481,6 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             raw.delete()
         }
         return spare
-    }
-
-    /** Samples as an MP3 file's bytes: LAME, in the core, through files in the cache. */
-    suspend fun mp3(samples: FloatArray): ByteArray = mp3(Renderer.pcm(samples), Renderer.RATE)
-
-    /** Raw 16-bit mono samples at [rate] as an MP3 file's bytes. */
-    private suspend fun mp3(pcm: ByteArray, rate: Int): ByteArray {
-        val raw = File(context.cacheDir, "sound.pcm")
-        val coded = File(context.cacheDir, "sound.mp3")
-        return try {
-            withContext(Dispatchers.IO) { raw.writeBytes(pcm) }
-            val failure = Core.call("encode_mp3", raw.absolutePath, coded.absolutePath, rate)
-            if (failure.isNotEmpty()) error(failure)
-            withContext(Dispatchers.IO) { coded.readBytes() }
-        } finally {
-            raw.delete()
-            coded.delete()
-        }
     }
 
     /** The name the picker gave the file, as the player sees it in their files. */
@@ -2898,6 +2931,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** The folder in the cache where each file imported is copied, in a folder of its own. */
         const val IMPORTS = "import"
+
+        /** The folder in the cache where a sound being exported is written. */
+        const val SOUNDS = "sounds"
 
         /** The file of the unsaved score, and how long changes pause before it is written, in ms. */
         const val DRAFT = "draft"

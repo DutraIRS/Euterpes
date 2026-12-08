@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import shutil
+import struct
+import tempfile
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
@@ -55,6 +60,7 @@ STAFF_SPACE_MM = DEFAULT_SPACE_MM
 PAGES, SCROLL, FOLLOW = "pages", "scroll", "follow"
 VIEWS = (PAGES, SCROLL, FOLLOW)
 MP3_KBPS = 192
+_SOUND_BLOCK = 1 << 20  # how much of a sound is read at a time: even, its samples two bytes
 STRIP_RIM = 2.0
 PICTURE_WIDTH = 120.0
 _DIGITS = 3
@@ -647,7 +653,65 @@ def export_carry(path: str) -> bool:
 
     Opening it again then loses nothing. False for a format that cannot carry a copy.
     """
-    return carrier.embed_file(Path(path), _current().text)
+    file, source = Path(path), _current().text
+    return _carry_in_blocks(file, source) or carrier.embed_file(file, source)
+
+
+def _carry_in_blocks(path: Path, source: str) -> bool:
+    """:func:`carrier.embed_file` for a sound the app wrote, without holding the sound.
+
+    Half an hour of it is hundreds of megabytes, which embedding in memory needs several times
+    over. False, with the file untouched, for any other kind or shape of file.
+    """
+    form = carrier.form_of(path)
+    if form == "wav":
+        if not _plain_wav(path):
+            return False
+    elif form == "mp3":
+        with path.open("rb") as sound:
+            if sound.read(3) == b"ID3":
+                return False
+    else:
+        return False
+    with path.open("rb") as sound:
+        stamp = hashlib.file_digest(sound, "sha256").hexdigest()
+    # What the carrier puts round or after a file with nothing in it is the copy's own part.
+    empty = b"RIFF\x04\x00\x00\x00WAVE" if form == "wav" else b""
+    added = carrier._INSERT[form](empty, carrier.pack(source, stamp))[len(empty) :]
+    handle, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(handle, "wb") as target, path.open("rb") as sound:
+            if form == "wav":
+                size = path.stat().st_size - 8 + len(added)
+                target.write(b"RIFF" + struct.pack("<I", size))
+                sound.seek(8)
+                shutil.copyfileobj(sound, target, _SOUND_BLOCK)
+                target.write(added)
+            else:
+                target.write(added)
+                shutil.copyfileobj(sound, target, _SOUND_BLOCK)
+        os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
+    return True
+
+
+def _plain_wav(path: Path) -> bool:
+    """Whether a WAV file is whole chunks to its end, with no copy of a score among them."""
+    size = path.stat().st_size
+    with path.open("rb") as file:
+        head = file.read(12)
+        if head != b"RIFF" + struct.pack("<I", max(size - 8, 0)) + b"WAVE":
+            return False
+        at = 12
+        while at + 8 <= size:
+            file.seek(at)
+            kind, length = struct.unpack("<4sI", file.read(8))
+            if kind == b"eutp":
+                return False
+            at += 8 + length + (length & 1)
+    return at == size
 
 
 def encode_mp3(source: str, target: str, rate: int) -> str:
@@ -665,8 +729,11 @@ def encode_mp3(source: str, target: str, rate: int) -> str:
     encoder.set_in_sample_rate(rate)
     encoder.set_channels(1)
     encoder.set_quality(2)
-    sound = Path(source).read_bytes()
-    Path(target).write_bytes(bytes(encoder.encode(sound) + encoder.flush()))
+    # A block at a time, which LAME makes the same file of: a long piece is never held whole.
+    with Path(source).open("rb") as sound, Path(target).open("wb") as coded:
+        while block := sound.read(_SOUND_BLOCK):
+            coded.write(encoder.encode(block))
+        coded.write(encoder.flush())
     return ""
 
 
