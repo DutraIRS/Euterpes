@@ -29,6 +29,7 @@ from fractions import Fraction
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 
+from euterpes import settings
 from euterpes.core.engraving import Layout
 from euterpes.core.engraving.played import bar_end, nearest_staff, played_place, spell_midi
 from euterpes.core.model import Event, EventKind, Score, Staff
@@ -67,6 +68,16 @@ BURST_SECONDS = 0.7
 
 _BURSTING = frozenset({Verdict.CORRECT, Verdict.EARLY, Verdict.LATE})
 """The verdicts whose notes burst; the others do not burst, their colour says it."""
+
+
+def chosen_effects() -> set[str]:
+    """The practice effects switched on, or the usual ones if none was ever chosen.
+
+    A list of one comes back from some stores as plain text, so it is read as a list.
+    """
+    if not settings.has(settings.PRACTICE_EFFECTS):
+        return set(settings.DEFAULTS[settings.PRACTICE_EFFECTS])
+    return set(settings.get_list(settings.PRACTICE_EFFECTS))
 
 
 def pulse_scale(elapsed: float) -> float:

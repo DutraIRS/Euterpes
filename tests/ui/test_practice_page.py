@@ -1,11 +1,101 @@
-"""Opening the Practice page finds its piano out."""
+"""The Practice page: its piano, its microphone and its MIDI keyboard."""
 
+import threading
+
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from PySide6.QtWidgets import QProgressBar
+
+from euterpes import settings
+from euterpes.dsp.pitch import YinTracker
+from euterpes.services.listening import Listener
 from euterpes.services.player import Player
 from euterpes.services.session import Session
-from euterpes.ui.main_window import PRACTICE, MainWindow
+from euterpes.ui.main_window import PRACTICE, WRITE, MainWindow
+from euterpes.ui.practice_panel import KEYBOARD, MICROPHONE, MIDI_PREFIX
 from euterpes.ui.score_view import load_music_font
+from euterpes.ui.window_parts import Outside
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
+
+KEYS = MIDI_PREFIX + "Keys"
+
+
+class FakeSource:
+    """A microphone that only says whether it is open."""
+
+    sample_rate = 44100
+
+    def __init__(self):
+        self.open = False
+
+    def names(self):
+        return []
+
+    def choose(self, name):
+        pass
+
+    def start(self, on_block):
+        self.open = True
+
+    def stop(self):
+        self.open = False
+
+
+class FakeMidi:
+    """MIDI keyboards, one port open at a time, as the real adapter."""
+
+    def __init__(self):
+        self.callback = None
+
+    def port_names(self):
+        return ["Keys", "Broken"]
+
+    def open(self, name, on_note):
+        self.callback = None  # the port open before is closed first
+        if name == "Broken":
+            raise RuntimeError("busy")
+        self.callback = on_note
+
+    def close(self):
+        self.callback = None
+
+
+@pytest.fixture
+def practice(qt, tmp_path):
+    clock = FakeClock(10.0)
+    source, midi = FakeSource(), FakeMidi()
+    listener = Listener(source, YinTracker(source.sample_rate), clock)
+    shown = MainWindow(
+        Session(minuet()),
+        Player(clock, RecordingSynth()),
+        load_music_font(),
+        Outside(listener=listener, midi=midi, takes_dir=tmp_path / "takes"),
+    )
+    shown.show()
+    shown.show_page(PRACTICE)
+    qt.processEvents()
+    yield shown, clock, source, midi
+    shown.close()
+
+
+def pick(shown, data):
+    """Choose a practice input, as a click in the list does."""
+    box = shown._panel._input
+    box.setCurrentIndex(box.findData(data))
+    box.activated.emit(box.currentIndex())
+
+
+def record_with(shown, data):
+    """Open the Record window and start recording from an input."""
+    shown.files.record_dialog()
+    recording = shown._parts.recording
+    box = recording.dialog._input
+    box.setCurrentIndex(box.findData(data))
+    recording.start()
+    return recording
 
 
 def test_the_practice_page_always_raises_its_piano(qt):
@@ -21,3 +111,123 @@ def test_the_practice_page_always_raises_its_piano(qt):
         assert shown._keyboard.isVisible()
     finally:
         shown.close()
+
+
+def test_the_microphone_follows_an_input_chosen_during_a_run(practice):
+    shown, _clock, source, _midi = practice
+    pick(shown, MICROPHONE)
+    shown._practice.start()
+    assert source.open
+    pick(shown, KEYBOARD)
+    assert not source.open
+    pick(shown, MICROPHONE)
+    assert source.open and shown._practice.running
+    pick(shown, KEYBOARD)
+    shown._practice.stop()
+    assert not source.open
+
+
+def test_a_run_closes_its_microphone_even_when_options_changed_the_input(practice):
+    shown, _clock, source, _midi = practice
+    pick(shown, MICROPHONE)
+    shown._practice.start()
+    settings.put(settings.PRACTICE_INPUT, KEYBOARD)
+    shown.apply_preferences()
+    shown._practice.stop()
+    assert not source.open
+
+
+def test_restarting_with_another_input_closes_the_microphone(practice):
+    shown, _clock, source, _midi = practice
+    pick(shown, MICROPHONE)
+    shown._practice.start()
+    settings.put(settings.PRACTICE_INPUT, KEYBOARD)
+    shown.apply_preferences()
+    shown._practice.restart()
+    assert not source.open
+
+
+def test_an_exercise_closes_the_microphone_it_opened(practice):
+    shown, _clock, source, _midi = practice
+    pick(shown, MICROPHONE)
+    shown._practice.divert(lambda *_note: None)
+    assert source.open
+    pick(shown, KEYBOARD)
+    assert not source.open
+    pick(shown, MICROPHONE)
+    assert source.open
+    settings.put(settings.PRACTICE_INPUT, KEYBOARD)
+    shown.apply_preferences()
+    shown._practice.divert(None)
+    assert not source.open
+
+
+def test_a_calibration_tapped_on_a_midi_keyboard_stays_off_the_midi_thread(
+    practice, qt, monkeypatch
+):
+    shown, clock, _source, _midi = practice
+    pick(shown, KEYS)
+    shown._practice.calibrate()
+    dialog = shown._practice._calibrating
+    clock.time = dialog._begin + dialog._state.clicks[0] + 0.1
+    on_main = []
+    set_value = QProgressBar.setValue
+
+    def watched(bar, value):
+        on_main.append(threading.current_thread() is threading.main_thread())
+        set_value(bar, value)
+
+    monkeypatch.setattr(QProgressBar, "setValue", watched)
+    keyboard = threading.Thread(target=lambda: shown._practice._midi_note(60, 90))
+    keyboard.start()
+    keyboard.join()
+    assert on_main == [], "a widget was touched from the MIDI thread"
+    clock.advance(0.4)  # the tap counts from when the key was pressed, not from when it is shown
+    qt.processEvents()
+    assert on_main == [True]
+    assert [tap.at for tap in dialog._state.taps] == [pytest.approx(dialog._state.clicks[0] + 0.1)]
+    dialog.reject()
+
+
+def test_the_tap_button_of_a_calibration_counts(practice):
+    shown, clock, _source, _midi = practice
+    shown._practice.calibrate()
+    dialog = shown._practice._calibrating
+    clock.time = dialog._begin + dialog._state.clicks[0] + 0.1
+    dialog._tap.click()  # whose signal says whether it is checked, which is no time
+    assert [tap.at for tap in dialog._state.taps] == [pytest.approx(dialog._state.clicks[0] + 0.1)]
+    dialog.reject()
+
+
+def test_the_practice_keyboard_listens_again_after_the_record_window_used_it(practice):
+    shown, _clock, _source, midi = practice
+    pick(shown, KEYS)
+    assert midi.callback == shown._practice._midi_note
+    recording = record_with(shown, KEYS)
+    assert midi.callback == recording._midi_note
+    recording.dialog.reject()
+    assert midi.callback == shown._practice._midi_note
+
+
+def test_leaving_practice_does_not_close_the_keyboard_being_recorded(practice):
+    shown, _clock, _source, midi = practice
+    pick(shown, KEYS)
+    recording = record_with(shown, KEYS)
+    shown.show_page(WRITE)
+    assert midi.callback == recording._midi_note
+    recording.dialog.reject()
+    assert midi.callback is None
+    shown.show_page(PRACTICE)
+    assert midi.callback == shown._practice._midi_note
+
+
+def test_a_keyboard_the_record_window_could_not_open_stays_with_practice(practice, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    shown, _clock, _source, midi = practice
+    pick(shown, KEYS)
+    said = []
+    monkeypatch.setattr(QMessageBox, "information", lambda _parent, _title, text: said.append(text))
+    record_with(shown, MIDI_PREFIX + "Broken")
+    assert len(said) == 1
+    assert midi.callback == shown._practice._midi_note

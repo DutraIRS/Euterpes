@@ -241,6 +241,64 @@ def test_the_effects_turn_off_with_the_practice_page(qt):
     window.close()
 
 
+def test_a_single_effect_kept_from_an_earlier_start_is_still_one_effect(qt):
+    """An INI file holds a list of one as plain text, which the next start reads as a string."""
+    import os
+    from pathlib import Path
+
+    from euterpes import settings
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import PRACTICE, MainWindow
+    from euterpes.ui.replay import ReplayStage
+    from euterpes.ui.score_view import load_music_font
+    from euterpes.ui.settings_dialog import OptionsDialog
+    from tests.builders import minuet
+    from tests.fakes import FakeClock, RecordingSynth
+
+    stored = Path(os.environ[settings.SETTINGS_FILE_VARIABLE])
+    stored.write_text("[practice]\neffects=sparks\n", encoding="utf-8")
+    window = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    window.show_page(PRACTICE)
+    assert window._view.practice.effects == {"sparks"}
+
+    stage = ReplayStage(load_music_font())
+    stage.load(_take(minuet()))
+    assert stage.view.practice.effects == {"sparks"}
+
+    dialog = OptionsDialog()
+    assert dialog._effect_boxes["sparks"].isChecked()
+    dialog._effect_boxes["stars"].setChecked(True)
+    assert settings.get_list(settings.PRACTICE_EFFECTS) == ["sparks", "stars"]
+    window.close()
+
+
+def test_effects_never_chosen_are_the_usual_ones(qt):
+    from euterpes.ui.practice_display import chosen_effects
+
+    assert chosen_effects() == {"head"}
+
+
+def _take(text: str):
+    from euterpes.core.take import Take
+
+    return Take(
+        title="t",
+        created="2026-01-01 10:00:00",
+        score=text,
+        staves=(0,),
+        mode="wait",
+        duration=5.0,
+        track=((0.0, 0.0), (5.0, 5.0)),
+        sounds=(),
+        keys=(),
+        marks=(),
+        microphone=None,
+    )
+
+
 def test_painting_with_an_unknown_effect_is_quiet():
     """An effect the view does not draw is simply not drawn; it must not raise."""
     display = PracticeDisplay()

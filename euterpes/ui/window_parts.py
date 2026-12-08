@@ -196,6 +196,9 @@ def build_parts(
         outside.woodblock,
     )
     controller = PracticeController(practice, player, panel, keyboard, view, extras)
+    # One MIDI port is open at a time: practice lends it to the Record window.
+    recording.midi_taken.connect(controller.lend_midi)
+    recording.midi_freed.connect(controller.take_back_midi)
     loop = LoopController(panel.loop, player, view, bar, selected_onsets)
     return Parts(
         editor=editor,

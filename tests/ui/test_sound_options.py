@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -9,7 +10,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from euterpes import settings
 from euterpes.dsp.switching import SwitchingSynth, SwitchingTone
@@ -158,6 +159,39 @@ def test_adding_a_soundfont_gives_the_tuner_the_playback_preset(options, tmp_pat
     assert options.add_soundfont(path)
 
     assert settings.get(settings.SOUNDFONT_TUNER) == "0:0"
+
+
+def _kept_alone(tmp_path, monkeypatch):
+    """Options opened on a list of one soundfont, as an earlier start left it.
+
+    An INI file holds a list of one as plain text, which the next start reads as a string.
+    """
+    monkeypatch.setattr(soundfonts, "copies_dir", lambda: tmp_path / "copies")
+    soundfonts._listeners.clear()
+    soundfonts._opened = None
+    font = simple_font(tmp_path / "kept.sf2")
+    written = str(font).replace("\\", "\\\\")
+    stored = Path(os.environ[settings.SETTINGS_FILE_VARIABLE])
+    stored.write_text(f"[sound]\nknownFiles={written}\n", encoding="utf-8")
+    return str(font), OptionsDialog()
+
+
+def test_a_single_soundfont_kept_from_an_earlier_start_stays_listed(qt, tmp_path, monkeypatch):
+    kept, dialog = _kept_alone(tmp_path, monkeypatch)
+    assert kept in dialog.sound.use_buttons
+    second = simple_font(tmp_path / "second.sf2")
+    assert dialog.sound.add_soundfont(second)
+    assert settings.get_list(settings.SOUNDFONT_KNOWN) == [kept, str(second)]
+    dialog.deleteLater()
+
+
+def test_removing_the_only_soundfont_of_the_list_empties_it(qt, tmp_path, monkeypatch):
+    monkeypatch.setattr(QMessageBox, "question", lambda *_args: QMessageBox.StandardButton.Yes)
+    kept, dialog = _kept_alone(tmp_path, monkeypatch)
+    dialog.sound.delete_font(Path(kept))
+    assert settings.get_list(settings.SOUNDFONT_KNOWN) == []
+    assert Path(kept).is_file()
+    dialog.deleteLater()
 
 
 def test_the_tuner_preset_survives_adding_another_soundfont(options, monkeypatch, tmp_path):

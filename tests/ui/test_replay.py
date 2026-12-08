@@ -6,6 +6,9 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
+from PySide6.QtCore import QEvent
+from PySide6.QtWidgets import QApplication
+
 from euterpes import settings
 from euterpes.core.practice import Verdict
 from euterpes.services.player import Player
@@ -126,6 +129,27 @@ def test_playing_renders_the_sound_and_moves_the_score(window, qt):
     replay.pause()
     assert replay._track.calls[-1] == ("stop",)
     replay.deleteLater()
+
+
+def test_closing_the_recordings_while_the_sound_is_prepared_plays_nothing(window, monkeypatch):
+    _record(window)
+    pending = []
+    monkeypatch.setattr(
+        "euterpes.ui.replay.run_in_background", lambda work, done: pending.append((work, done))
+    )
+    replay = window.recordings_window()
+    track = replay._track
+    replay.show()
+    replay.play()
+    replay.reject()
+    work, done = pending[0]
+    result = work()
+    track.calls.clear()
+    done(result)  # the window has closed, and may be gone altogether
+    assert not replay.playing and track.calls == []
+    replay.deleteLater()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    done(result)
 
 
 def test_a_take_exports_as_wav_and_video(window, tmp_path):

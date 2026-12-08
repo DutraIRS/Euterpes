@@ -92,7 +92,7 @@ class CalibrationDialog(QDialog):
         self._tap.setFocus()
 
     def _connect(self) -> None:
-        self._tap.clicked.connect(self.tap)
+        self._tap.clicked.connect(lambda _checked=False: self.tap())  # a tap is timed now
         self._again.clicked.connect(self.start)
         self._close.clicked.connect(self.reject)
         self.finished.connect(self._went)

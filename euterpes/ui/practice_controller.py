@@ -3,6 +3,7 @@
 MIDI notes arrive on the MIDI thread. They go straight to the practice service, which is safe
 for that, and into a small bounded queue that the interface empties on each tick to show the
 keys held. The MIDI port and the microphone are open only while the Practice page needs them.
+The Record window borrows the MIDI port for as long as it records.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtWidgets import QWidget
 
 from euterpes import settings
@@ -27,6 +28,7 @@ from euterpes.services.progress import Progress
 from euterpes.services.takes import RunInfo, TakeRecorder
 from euterpes.ui.calibration_dialog import CalibrationDialog
 from euterpes.ui.keyboard import PianoKeyboard
+from euterpes.ui.practice_display import chosen_effects
 from euterpes.ui.practice_panel import MICROPHONE, MIDI_PREFIX, PracticePanel
 from euterpes.ui.score_view import ScoreView
 
@@ -70,6 +72,9 @@ class PracticeController(QObject):
     recorded = Signal()
     """A recording of a run was kept."""
 
+    _midi_tapped = Signal(float)
+    """A MIDI key pressed during a calibration, with its time: sent from the MIDI thread."""
+
     def __init__(
         self,
         practice: Practice,
@@ -99,15 +104,20 @@ class PracticeController(QObject):
         self._singing: int | None = None
         """The note the microphone is hearing, not yet ended."""
         self._midi_open = ""
+        self._midi_lent = False
+        """Whether the Record window has the MIDI port."""
+        self._microphone_taken = False
+        """Whether the microphone was opened here, for a run or an exercise, and not closed."""
         self._was_running = False
         self._active = False
         self._calibrating: CalibrationDialog | None = None
         self._sink: Callable[[int, int, float | None], None] | None = None
         """Where notes go instead of a run while an exercise is open."""
+        self._midi_tapped.connect(self._tap_calibration)
         panel.start_clicked.connect(self.start)
         panel.stop_clicked.connect(self.stop)
         panel.restart_clicked.connect(self.restart)
-        panel.input_chosen.connect(lambda _choice: self.open_input())
+        panel.input_chosen.connect(lambda _choice: self._input_chosen())
         panel.refresh_clicked.connect(self.refresh_ports)
         panel.calibrate_clicked.connect(self.calibrate)
         panel.display_changed.connect(self._show_display)
@@ -152,7 +162,7 @@ class PracticeController(QObject):
         display = self._view.practice
         display.shadow, display.pulse, display.bars = shadow, pulse, bars
         display.calm = settings.get(settings.CALM_MOTION)
-        display.effects = set(settings.get(settings.PRACTICE_EFFECTS)) if self._active else set()
+        display.effects = chosen_effects() if self._active else set()
         if not self._active:
             display.clear_bursts()
         self._view.set_cursor_style(
@@ -193,6 +203,8 @@ class PracticeController(QObject):
 
     def open_input(self) -> None:
         """Open the MIDI keyboard chosen in the panel, or close the one that is open."""
+        if self._midi_lent:
+            return  # opened again once the Record window gives it back
         choice = self._panel.input()
         name = choice.removeprefix(MIDI_PREFIX) if choice.startswith(MIDI_PREFIX) else ""
         if name == self._midi_open:
@@ -213,6 +225,51 @@ class PracticeController(QObject):
             self._midi.close()
         self._midi_open = ""
 
+    def lend_midi(self) -> None:
+        """The Record window is about to open a MIDI port: the one open here is closed by that."""
+        self._midi_lent = True
+        self._midi_open = ""
+
+    def take_back_midi(self) -> None:
+        """The Record window is done with MIDI: listen to the chosen keyboard again."""
+        self._midi_lent = False
+        if self._active:
+            self.open_input()
+
+    def _input_chosen(self) -> None:
+        """Another input was picked, perhaps in the middle of a run or an exercise."""
+        self.open_input()
+        if self._panel.input() != MICROPHONE:
+            self._release_heard(None)
+            self._release_microphone()
+        elif self.running or self._sink is not None:
+            self._take_microphone()
+
+    def _take_microphone(self) -> bool:
+        """Open the microphone, or say why it cannot be. Returns whether it was asked to."""
+        if self._listener is None:
+            self.problem.emit(_("There is no microphone to listen with."))
+            return False
+        if self._listener.muted:
+            self.problem.emit(
+                _("The microphone is muted. Unmute it in the bottom bar to practice with it.")
+            )
+            return False
+        try:
+            self._listener.start()
+        except RuntimeError as error:
+            self.problem.emit(_("The microphone could not be opened: {error}").format(error=error))
+            return False
+        self._microphone_taken = True
+        return True
+
+    def _release_microphone(self) -> None:
+        """Close the microphone if it was opened here, whatever input is chosen now."""
+        if self._microphone_taken and self._listener is not None:
+            self._listener.stop()
+        self._microphone_taken = False
+        self._singing = None
+
     # Running ---------------------------------------------------------------------------------
 
     def start(self) -> None:
@@ -221,22 +278,8 @@ class PracticeController(QObject):
         if not options.staves:
             self.problem.emit(_("Tick at least one staff as your part."))
             return
-        if self._panel.input() == MICROPHONE:
-            if self._listener is None:
-                self.problem.emit(_("There is no microphone to listen with."))
-                return
-            if self._listener.muted:
-                self.problem.emit(
-                    _("The microphone is muted. Unmute it in the bottom bar to practice with it.")
-                )
-                return
-            try:
-                self._listener.start()
-            except RuntimeError as error:
-                self.problem.emit(
-                    _("The microphone could not be opened: {error}").format(error=error)
-                )
-                return
+        if self._panel.input() == MICROPHONE and not self._take_microphone():
+            return
         self._view.set_marks({})
         self._record(options)
         self._practice.start(options)
@@ -287,8 +330,7 @@ class PracticeController(QObject):
             self._was_running = False  # an abandoned run does not count
             if self._recorder is not None:
                 self._recorder.discard()
-            if self._listener is not None and self._panel.input() == MICROPHONE:
-                self._listener.stop()
+            self._release_microphone()
         self.start()
 
     def stop(self) -> None:
@@ -299,8 +341,7 @@ class PracticeController(QObject):
 
     def _finished(self) -> None:
         self._keep_recording()
-        if self._listener is not None and self._panel.input() == MICROPHONE:
-            self._listener.stop()
+        self._release_microphone()
         self._panel.set_running(False)
         self._view.key_sink = None
         self._view.set_awaited(())
@@ -339,9 +380,10 @@ class PracticeController(QObject):
             self._calibrating.deleteLater()
         self._calibrating = None
 
-    def _tap_calibration(self) -> None:
+    @Slot(float)
+    def _tap_calibration(self, at: float | None = None) -> None:
         if self._calibrating is not None:
-            self._calibrating.tap()
+            self._calibrating.tap(at)
 
     # Exercises ---------------------------------------------------------------------------------
 
@@ -361,25 +403,10 @@ class PracticeController(QObject):
         ``sink`` is called with the pitch, the velocity (0 for a release) and the clock time
         (None for now), from any thread.
         """
-        self.stop()
+        self.stop()  # which closes the microphone of the exercise left
         self._sink = sink
-        listener = self._listener
-        if listener is None or self._panel.input() != MICROPHONE:
-            return
-        if sink is None:
-            listener.stop()
-            self._singing = None
-        elif listener.muted:
-            self.problem.emit(
-                _("The microphone is muted. Unmute it in the bottom bar to practice with it.")
-            )
-        else:
-            try:
-                listener.start()
-            except RuntimeError as error:
-                self.problem.emit(
-                    _("The microphone could not be opened: {error}").format(error=error)
-                )
+        if sink is not None and self._listener is not None and self._panel.input() == MICROPHONE:
+            self._take_microphone()
 
     def _note(self, pitch: int, velocity: int, at: float | None = None) -> None:
         """Hand a played note to the open exercise, or to the run."""
@@ -402,7 +429,7 @@ class PracticeController(QObject):
     def _midi_note(self, pitch: int, velocity: int) -> None:
         """A key of a MIDI keyboard, on the MIDI thread: no widgets are touched here."""
         if velocity > 0 and self._calibrating is not None:
-            self._calibrating.tap()
+            self._midi_tapped.emit(self._player.now())  # the dialog takes it on its own thread
         self._note(pitch, velocity)
         if self._panel.echo:
             self._player.sound(pitch, velocity)

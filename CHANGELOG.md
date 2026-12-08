@@ -34,6 +34,12 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: the score redraws again as you type in the text panel.
 - Library folders keep names written in any alphabet, instead of becoming `untitled`.
 - Two pieces of one name added one right after the other are both kept.
+- The *Tap* button of the input delay window counts again.
+- Fixed a possible crash when measuring the input delay with a MIDI keyboard.
+- Practice hears your MIDI keyboard again after you record with it.
+- Changing the practice input in the middle of a run opens or closes the microphone to match.
+- A single practice effect or soundfont is remembered after restarting.
+- Closing *Recordings* while its sound is being prepared no longer causes an error.
 
 ## [1.2.0] - 2026-12-08
 

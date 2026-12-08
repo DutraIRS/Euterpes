@@ -49,7 +49,7 @@ from euterpes.services.practice import Played
 from euterpes.services.takes import TakeStore
 from euterpes.ui import names, soundfonts
 from euterpes.ui.background import run_in_background
-from euterpes.ui.practice_display import PracticeDisplay
+from euterpes.ui.practice_display import PracticeDisplay, chosen_effects
 from euterpes.ui.score_view import ScoreView
 
 TICK_MS = 30
@@ -113,7 +113,7 @@ class ReplayStage(QScrollArea):
         display.shadow = True
         display.pulse = settings.get(settings.PRACTICE_PULSE)
         display.bars = settings.get(settings.PRACTICE_BARS)
-        display.effects = set(settings.get(settings.PRACTICE_EFFECTS))
+        display.effects = chosen_effects()
         self.view.set_score(score, timeline.written_seconds)
         self.show_time(0.0)
 
@@ -234,6 +234,8 @@ class ReplayWindow(QDialog):
         self._folders: list[Path] = []
         self._mix: object | None = None
         self._mixing = False
+        self._closed = False
+        """Whether the window was closed: sound that arrives late is then not wanted."""
         self._playing = False
         self._started = 0.0
         self.time = 0.0
@@ -444,6 +446,7 @@ class ReplayWindow(QDialog):
         take = self.take
         if take is None:
             return
+        self._closed = False
         if self.time >= take.duration:
             self.seek(0.0)
         if self._track is not None and self._mix is None:
@@ -524,8 +527,8 @@ class ReplayWindow(QDialog):
 
         def done(result: object) -> None:
             self._mixing = False
-            if take is not self.take:
-                return
+            if self._closed or take is not self.take:
+                return  # closed, perhaps deleted by now: nothing of it may be touched
             if isinstance(result, Exception):
                 self.status.setText(_("Could not make the sound: {error}").format(error=result))
                 return
@@ -537,6 +540,7 @@ class ReplayWindow(QDialog):
 
     def done(self, result: int) -> None:
         """Close the window, silencing the replay."""
+        self._closed = True
         self.pause()
         super().done(result)
 
