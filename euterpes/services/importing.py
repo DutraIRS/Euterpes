@@ -212,6 +212,9 @@ class Importer:
         except ValueError as error:
             # The reader's own words, translated where shown if the reader marked them.
             raise ImportFailedError("{reason}", reason=error) from error
+        except (ArithmeticError, RecursionError) as error:
+            # A file built so oddly that a reader trips over it: unreadable all the same.
+            raise ImportFailedError(N_("{name} could not be read"), name=path.name) from error
         fragments = lilypond_fragments(path.read_text(encoding="utf-8", errors="replace"))
         if not fragments:
             raise ImportFailedError(N_("{name} holds no LilyPond music"), name=path.name)
@@ -237,7 +240,7 @@ class Importer:
             read = read_musicxml(found.read_bytes(), fit_bars=True)
             score, words = prose(tidy(read, self._words(path)))
             text = write_score(score)
-        except (RuntimeError, ValueError, OSError) as error:
+        except (RuntimeError, ValueError, ArithmeticError, OSError) as error:
             raise ImportFailedError(
                 N_("{engine} could not read {name}: {reason}"),
                 engine=engine.name,

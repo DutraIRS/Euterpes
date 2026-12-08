@@ -31,6 +31,14 @@ from euterpes.core.text import N_, MarkedError
 LARGEST_FILE = 5_000_000
 """The largest ABC text the importer reads, in characters."""
 
+MOST_BARS = 10_000
+"""The most bars a voice of a tune may have. A few characters can ask for millions (``Z99999999``),
+far beyond any piece, and building them would take minutes and all the memory there is."""
+
+LONGEST_NOTE = 16
+"""The longest a single note may last, in whole notes. A note is written as tied breves, so
+``C99999999`` would otherwise ask for millions of them."""
+
 _STEPS = "CDEFGAB"
 _MODES = {
     "": "major",
@@ -132,7 +140,7 @@ def read_abc(text: str) -> list[Score]:
     """Read every tune of an ABC file, each into a score model of its own.
 
     Raises:
-        AbcError: If it holds no tune, or a tune holds no notes.
+        AbcError: If it holds no tune, a tune holds no notes, or is far too long.
     """
     if len(text) > LARGEST_FILE:
         raise AbcError(N_("the file is too large"))
@@ -146,7 +154,7 @@ def abc_to_musicxml(text: str) -> list[bytes]:
     """Each tune of an ABC file as a MusicXML file.
 
     Raises:
-        AbcError: If a tune holds no notes.
+        AbcError: If a tune holds no notes, or is far too long.
     """
     return [_Tune(lines).musicxml() for lines in _tunes(text)]
 
@@ -599,6 +607,8 @@ class _Tune:
             return
         compound = voice.meter is not None and voice.meter[0] % 3 == 0 and voice.meter[0] > 3
         q = int(time) if time else {2: 3, 3: 2, 4: 3, 6: 2, 8: 3}.get(p, 3 if compound else 2)
+        if q < 1:
+            return  # notes in the time of none: read as plain notes
         voice.tuplet = (p, q, int(count) if count else p)
         voice.tuplet_first = True
 
@@ -689,6 +699,10 @@ class _Tune:
             voice.tuplet_first = False
             note.tuplet_stop = left == 1
             voice.tuplet = (p, q, left - 1) if left > 1 else None
+        if max(length, note.length) > LONGEST_NOTE:
+            raise AbcError(
+                N_("a note longer than {count} whole notes cannot be read"), count=LONGEST_NOTE
+            )
         voice.marks, voice.words = [], []
         voice.dynamic, voice.hairpin, voice.slurs = "", "", 0
         voice.notes.append(note)
@@ -700,6 +714,8 @@ class _Tune:
         voice = self._current()
         meter = voice.meter
         length = Fraction(meter[0], meter[1]) if meter else Fraction(1)
+        if len(voice.bars) + count > MOST_BARS:
+            raise AbcError(N_("a tune longer than {count} bars cannot be read"), count=MOST_BARS)
         for number in range(count):
             if number:
                 self._close(voice)
@@ -735,6 +751,8 @@ class _Tune:
 
     def _close(self, voice: _Voice) -> None:
         """End the bar being filled and begin the next."""
+        if len(voice.bars) >= MOST_BARS:
+            raise AbcError(N_("a tune longer than {count} bars cannot be read"), count=MOST_BARS)
         bar = voice.bar
         if not voice.bars:
             bar.key = bar.key or voice.key.key

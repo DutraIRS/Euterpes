@@ -4,8 +4,8 @@ MusicXML is what notation programs and recognition engines exchange. The importe
 partwise form: parts and their staves, voices, chords, rests, ties, tuplets, grace notes, keys,
 clefs, time signatures, tempo, dynamics, hairpins, articulations, slurs, lyrics, words at
 notes, the sustain pedal, bar lines, the names of the parts and the title, subtitle, composer,
-poet and arranger. Layout is left out. Files are untrusted: sizes are limited and entities
-are never resolved.
+poet and arranger. Layout is left out. Files are untrusted: sizes are limited, and a file that
+declares entities is refused (:mod:`euterpes.core.importers.untrusted`).
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from euterpes.core.general_midi import program_for_name
 from euterpes.core.importers.fit import Grid, complete_bars, fitted, grid
 from euterpes.core.importers.notate import pieces
 from euterpes.core.importers.tempo_text import metronome_words
+from euterpes.core.importers.untrusted import parse_xml
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
     DEFAULT_TIME,
@@ -155,10 +156,7 @@ def _root(data: bytes) -> ElementTree.Element:
         data = _unzip(data)
     if len(data) > LARGEST_FILE:
         raise MusicXmlError(N_("the file is too large"))
-    try:
-        return ElementTree.fromstring(data)
-    except ElementTree.ParseError as error:
-        raise MusicXmlError(N_("not well-formed XML: {error}"), error=str(error)) from error
+    return parse_xml(data, MusicXmlError)
 
 
 def _unzip(data: bytes) -> bytes:
@@ -178,7 +176,10 @@ def _unzip(data: bytes) -> bytes:
 
 def _rootfile(archive: zipfile.ZipFile) -> str:
     try:
-        container = ElementTree.fromstring(archive.read("META-INF/container.xml"))
+        info = archive.getinfo("META-INF/container.xml")
+        if info.file_size > LARGEST_FILE:
+            raise MusicXmlError(N_("the compressed score is too large"))
+        container = parse_xml(archive.read(info), MusicXmlError)
         found = container.find(".//rootfile")
         if found is not None and found.get("full-path"):
             return str(found.get("full-path"))
@@ -677,7 +678,7 @@ class _Reader:
             if pitch is not None:
                 # The chord of the note before, also where it is written on the other staff.
                 chord = self._events[(part, *previous)]
-                added = Note(pitch, tie=tie, finger=_finger(element))
+                added = self._note_of(pitch, tie, element)
                 chord[-1] = replace(chord[-1], notes=(*chord[-1].notes, added))
             return position, previous
         lane = self._events.setdefault((part, staff, voice), [])
@@ -696,7 +697,7 @@ class _Reader:
                 onset=onset,
                 length=length,
                 duration=duration,
-                notes=(Note(pitch, tie=tie, finger=_finger(element)),) if pitch is not None else (),
+                notes=(self._note_of(pitch, tie, element),) if pitch is not None else (),
                 tuplets=tuplets,
                 grace=grace,
                 grace_slash=grace_mark is not None and grace_mark.get("slash") == "yes",
@@ -719,6 +720,20 @@ class _Reader:
         self._next_id += 1
         return position + length, (staff, voice)
 
+    def _note_of(self, pitch: Pitch, tie: bool, element: ElementTree.Element) -> Note:
+        """A note of a chord. On a scanned page a natural printed before it is kept as forced.
+
+        An engine gives an F with a natural and an F with no sign alike as F; only the sign
+        tells them apart when a key the engine missed is put back (``scanned.tidy``).
+        """
+        printed = (element.findtext("accidental") or "").strip() == "natural"
+        return Note(
+            pitch,
+            tie=tie,
+            finger=_finger(element),
+            forced_accidental=self._grid is not None and printed and pitch.alter == 0,
+        )
+
     def _tuplets(self, element: ElementTree.Element, state: _PartState) -> tuple[Tuplet, ...]:
         """The tuplets the note sits in, outermost first, from the open stack and this note."""
         modification = element.find("time-modification")
@@ -727,6 +742,9 @@ class _Reader:
             return ()
         actual = int(modification.findtext("actual-notes") or 3)
         normal = int(modification.findtext("normal-notes") or 2)
+        if actual <= 0 or normal <= 0:  # a tuplet of no notes: the note is read as a plain one
+            state.tuplets.clear()
+            return ()
         starts = any(mark.get("type") == "start" for mark in element.findall("notations/tuplet"))
         if starts or not state.tuplets:
             state.tuplets.append(self._next_tuplet)

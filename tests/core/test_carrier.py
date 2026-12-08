@@ -1,5 +1,6 @@
 """A copy of the score inside exported files: put in, read back, refused once changed."""
 
+import base64
 import io
 import struct
 import wave
@@ -251,3 +252,59 @@ def test_a_file_of_an_odd_shape_is_left_alone(tmp_path):
     path.write_bytes(bytes(data))
     assert not carrier.embed_file(path, SOURCE)
     assert path.read_bytes() == bytes(data)
+
+
+def _bomb(own: bytes, size: int) -> bytes:
+    """An XML file whose copy, a few kilobytes, unpacks to ``size`` bytes of nothing."""
+    body = base64.b64encode(zlib.compress(b"\0" * size, 9))
+    stamp = carrier.fingerprint(own).encode("ascii")
+    return own + b"<!--" + carrier.MARK + b" " + body + b" " + stamp + b"-->\n"
+
+
+def test_a_copy_that_unpacks_to_far_more_than_any_score_is_not_read():
+    own = b"<score-partwise/>\n"
+    bomb = _bomb(own, carrier.LONGEST_SOURCE + 1)
+    assert len(bomb) < 100_000
+    assert carrier.extract(bomb, "xml") is None
+    copy = bomb[len(own) + 4 : -4]
+    assert carrier.unpack(copy) is None
+
+
+def test_a_copy_cut_short_is_not_read():
+    copy = carrier.pack(SOURCE, "stamp")
+    mark, body, stamp = copy.split(b" ")
+    packed = base64.b64decode(body)[:-6]
+    assert carrier.unpack(b" ".join((mark, base64.b64encode(packed), stamp))) is None
+
+
+def test_a_copy_in_a_file_changed_since_is_not_even_unpacked(monkeypatch):
+    carried = carrier.embed(_wav(), "wav", SOURCE)
+    changed = carried.replace(b"data", b"DATA", 1)
+
+    def unpack(copy):
+        raise AssertionError("unpacked a copy whose fingerprint does not match")
+
+    monkeypatch.setattr(carrier, "unpack", unpack)
+    assert carrier.extract(changed, "wav") is None
+
+
+def test_a_file_that_cannot_take_its_copy_is_left_as_it_was_written(tmp_path, monkeypatch):
+    path = tmp_path / "piece.wav"
+    path.write_bytes(_wav())
+
+    def full_disk(_source, _target):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(carrier.os, "replace", full_disk)
+    with pytest.raises(OSError, match="No space"):
+        carrier.embed_file(path, SOURCE)
+    assert path.read_bytes() == _wav()
+    assert [found.name for found in tmp_path.iterdir()] == ["piece.wav"]
+
+
+def test_a_copy_put_in_leaves_no_file_beside_the_export(tmp_path):
+    path = tmp_path / "piece.wav"
+    path.write_bytes(_wav())
+    assert carrier.embed_file(path, SOURCE)
+    assert [found.name for found in tmp_path.iterdir()] == ["piece.wav"]
+    assert carrier.extract_file(path) == SOURCE

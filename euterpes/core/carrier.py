@@ -16,14 +16,21 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import os
 import re
+import stat
 import struct
+import tempfile
 import zlib
 from collections.abc import Callable
 from pathlib import Path
 
 MARK = b"euterpes-score/1"
 """What every copy begins with: the name and the version of the way it is written."""
+
+LONGEST_SOURCE = 10_000_000
+"""The longest score text a copy may unpack to, in bytes: far beyond any real score. A copy that
+says it holds more is not read, so a small file cannot unpack to gigabytes."""
 
 FORMS: dict[str, str] = {
     ".png": "png",
@@ -73,7 +80,14 @@ def unpack(copy: bytes) -> tuple[str, str] | None:
     if len(parts) != 3 or parts[0] != MARK:
         return None
     try:
-        source = zlib.decompress(base64.b64decode(parts[1], validate=True)).decode("utf-8")
+        inflater = zlib.decompressobj()
+        packed = base64.b64decode(parts[1], validate=True)
+        unpacked = inflater.decompress(packed, LONGEST_SOURCE + 1)
+        if len(unpacked) > LONGEST_SOURCE or inflater.unconsumed_tail:
+            return None  # far longer than any score: a file built to fill the memory
+        if not inflater.eof:
+            return None  # cut short
+        source = unpacked.decode("utf-8")
     except (ValueError, zlib.error):
         return None
     return source, parts[2].decode("ascii", errors="replace")
@@ -96,10 +110,10 @@ def extract(data: bytes, form: str) -> str | None:
         own, copy = _SPLIT[form](data)
     except (ValueError, IndexError, struct.error):
         return None
-    found = unpack(copy) if copy else None
-    if found is None or found[1] != fingerprint(own):
-        return None
-    return found[0]
+    if not copy or copy.rsplit(b" ", 1)[-1] != fingerprint(own).encode("ascii"):
+        return None  # changed since, or no copy: nothing is unpacked
+    found = unpack(copy)
+    return found[0] if found is not None else None
 
 
 def embed_file(path: Path, source: str) -> bool:
@@ -115,7 +129,16 @@ def embed_file(path: Path, source: str) -> bool:
         carried = embed(path.read_bytes(), form, source)
     except (ValueError, IndexError, struct.error):
         return False  # a file of an unusual shape is left as it is
-    path.write_bytes(carried)
+    # Written beside it and then put in its place, so a full disk leaves the file as it was.
+    handle, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(carried)
+        os.chmod(name, stat.S_IMODE(path.stat().st_mode))  # not the temporary file's own 0600
+        os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
     return True
 
 

@@ -256,3 +256,94 @@ def test_what_is_not_mei_is_refused():
         read_mei(b"<score-partwise/>")
     with pytest.raises(MeiError, match="no music"):
         read_mei(b'<mei xmlns="http://www.music-encoding.org/ns/mei"/>')
+
+
+# Files built oddly or to do harm ---------------------------------------------------------------
+
+
+def test_an_abc_tuplet_in_the_time_of_no_notes_is_read_as_plain_notes():
+    (score,) = read_abc("X:1\nL:1/8\nK:C\n(3:0CDE|\n")
+    assert [length for _onset, length, _names in pitches(score)] == [F(1, 8)] * 3
+
+
+@pytest.mark.parametrize(
+    ("tune", "message"),
+    [
+        ("Z99999999|", "longer than 10000 bars"),
+        ("Z9999|Z9999|", "longer than 10000 bars"),
+        ("C|" * 10_001, "longer than 10000 bars"),
+        ("C99999999|", "longer than 16 whole notes"),
+        ("(2:99999999CD|", "longer than 16 whole notes"),
+    ],
+)
+def test_a_few_characters_of_abc_cannot_ask_for_millions_of_bars_or_notes(tune, message):
+    with pytest.raises(AbcError, match=message):
+        read_abc(f"X:1\nK:C\n{tune}\n")
+    with pytest.raises(AbcError, match="longer than 16 whole notes"):
+        read_abc("X:1\nL:9999/1\nK:C\nC|\n")
+
+
+def test_long_abc_notes_and_bar_rests_within_reason_are_read():
+    (score,) = read_abc("X:1\nM:4/4\nL:1/8\nK:C\nZ4|C64|\n")
+    assert len(score.bars) == 5
+    assert sum(length for _onset, length, _names in pitches(score)) == 8
+
+
+def _mei(layer: str, controls: str = "", key: str = "") -> bytes:
+    return (
+        '<mei xmlns="http://www.music-encoding.org/ns/mei"><music><body><mdiv><score>'
+        f'<scoreDef meter.count="4" meter.unit="4" {key}><staffGrp>'
+        '<staffDef n="1" lines="5" clef.shape="G" clef.line="2"/></staffGrp></scoreDef>'
+        f'<section><measure n="1"><staff n="1"><layer n="1">{layer}</layer></staff>{controls}'
+        "</measure></section></score></mdiv></body></music></mei>"
+    ).encode()
+
+
+def test_an_mei_tuplet_of_no_notes_is_read_as_plain_notes():
+    eighths = (
+        '<note xml:id="a" pname="c" oct="4" dur="8"/><note xml:id="b" pname="d" oct="4" dur="8"/>'
+    )
+    for data in (
+        _mei(f'<tuplet num="0" numbase="2">{eighths}</tuplet>'),
+        _mei(f'<tuplet num="3" numbase="0">{eighths}</tuplet>'),
+        _mei(eighths, '<tupletSpan num="0" numbase="2" startid="#a" endid="#b"/>'),
+    ):
+        (score,) = read_mei(data)
+        assert [length for _onset, length, _names in pitches(score)] == [F(1, 8)] * 2
+
+
+def test_an_mei_mark_at_a_beat_that_divides_by_nought_is_left_out():
+    (score,) = read_mei(
+        _mei('<note pname="c" oct="4" dur="1"/>', '<dynam staff="1" tstamp="1/0">p</dynam>')
+    )
+    assert [names for _onset, _length, names in pitches(score)] == [["C4"]]
+
+
+def test_mei_nested_past_any_real_music_is_refused():
+    deep = "<beam>" * 1200 + '<note pname="c" oct="4" dur="8"/>' + "</beam>" * 1200
+    with pytest.raises(MeiError, match="nested too deeply"):
+        read_mei(_mei(deep))
+    shallow = "<beam>" * 5 + '<note pname="c" oct="4" dur="8"/>' + "</beam>" * 5
+    assert pitches(read_mei(_mei(shallow))[0])[0][2] == ["C4"]
+
+
+def test_an_mei_key_of_millions_of_sharps_is_left_out_at_once():
+    notes = '<note pname="f" oct="4" dur="4"/>' * 4
+    for signature in ("999999999s", "9" * 5000 + "f", "8s"):
+        (score,) = read_mei(_mei(notes, key=f'key.sig="{signature}"'))
+        assert [names for _onset, _length, names in pitches(score)] == [["F4"]] * 4
+    (score,) = read_mei(_mei(notes, key='key.sig="07s"'))
+    assert pitches(score)[0][2] == ["F#4"]
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_mei_that_declares_entities_is_refused_before_they_are_expanded(encoding):
+    laughs = (
+        '<?xml version="1.0"?><!DOCTYPE mei [<!ENTITY a "aaaaaaaaaa">'
+        '<!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]>'
+    )
+    data = laughs + _mei('<note pname="c" oct="4" dur="1"/>', "<dir>&b;</dir>").decode()
+    if encoding == "utf-16":
+        data = data.replace('version="1.0"', 'version="1.0" encoding="UTF-16"')
+    with pytest.raises(MeiError, match="declares XML entities"):
+        read_mei(data.encode(encoding))

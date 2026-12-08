@@ -59,6 +59,16 @@ MODULE_RULES: dict[str, tuple[set[str], set[str]]] = {
     ),
 }
 
+# Single imports past the rules above, each for a reason: (layer or root module, module).
+EXCEPTIONS: set[tuple[str, str]] = {
+    # The phone listens to an imported recording as the desktop does; the Android build copies
+    # this one adapter (numpy only) and no other.
+    ("mobile", "euterpes.adapters.sound_files"),
+    # The scan adapter reads its worker's exit code and sweeps the folders a killed worker left;
+    # both live with the worker, which the phone runs without the adapters.
+    ("adapters", "euterpes.omr_worker"),
+}
+
 
 def imported_modules(path: Path, package_root: Path) -> set[str]:
     """Every module a file imports, as absolute dotted names."""
@@ -97,6 +107,9 @@ def violations(package_root: Path) -> list[str]:
         for module in sorted(imported_modules(path, package_root)):
             top, _, rest = module.partition(".")
             target_layer = rest.split(".")[0] if top == name else None
+            facade = "mobile" if layer == "" and path.stem.startswith("mobile") else layer
+            if (facade, module) in EXCEPTIONS:
+                continue
             if not _allowed(layer, path.stem, top, target_layer, top == name):
                 problems.append(f"{path.relative_to(package_root.parent)}: imports {module}")
     return problems

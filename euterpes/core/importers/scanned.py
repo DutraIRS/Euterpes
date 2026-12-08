@@ -16,6 +16,7 @@ guitar's treble clef.
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
@@ -159,7 +160,7 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
     tidied = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
-    staves = _opening_keys(_joined_names(tidied))
+    staves = _opening_keys(_joined_names(tidied), [bar.start for bar in score.bars])
     return replace(score, header=tuple(header.items()), staves=staves, tempos=_opening_tempo(score))
 
 
@@ -202,17 +203,18 @@ def _is_prose(line: str) -> bool:
     return sum(1 for word in line.split() if any(map(str.isalpha, word))) >= PROSE_WORDS
 
 
-def _opening_keys(staves: tuple[Staff, ...]) -> tuple[Staff, ...]:
+def _opening_keys(staves: tuple[Staff, ...], starts: Sequence[Fraction]) -> tuple[Staff, ...]:
     """The staves with a key an engine missed at the start put back.
 
     An engine often misses the key signature at the head of the page and declares it only
     where it finally spots it, mid-page. One such late change on a staff whose first key is
     the plain default is the piece's key from the first bar, and the change itself nothing.
+    ``starts`` are where the bars begin.
     """
-    return tuple(_opening_key(staff) for staff in staves)
+    return tuple(_opening_key(staff, starts) for staff in staves)
 
 
-def _opening_key(staff: Staff) -> Staff:
+def _opening_key(staff: Staff, starts: Sequence[Fraction]) -> Staff:
     if (
         len(staff.keys) == 2
         and staff.keys[0].position == 0
@@ -220,31 +222,54 @@ def _opening_key(staff: Staff) -> Staff:
         and staff.keys[1].position > 0
     ):
         late = staff.keys[1]
-        voices = tuple(_in_key(voice, late.key, late.position) for voice in staff.voices)
-        return replace(staff, keys=(KeyChange(Fraction(0), late.key),), voices=voices)
-    return staff
+        voices = tuple(_in_key(voice, late.key, late.position, starts) for voice in staff.voices)
+        staff = replace(staff, keys=(KeyChange(Fraction(0), late.key),), voices=voices)
+    return replace(staff, voices=tuple(_unforced(voice) for voice in staff.voices))
 
 
-def _in_key(voice: Voice, key: Key, until: Fraction) -> Voice:
+def _in_key(voice: Voice, key: Key, until: Fraction, starts: Sequence[Fraction]) -> Voice:
     """The voice with the notes before ``until`` raised or lowered as the key says.
 
     The engine read those notes in C major: an F it saw no sign before is F natural to it, but
     under the key it missed, it is the F sharp the page means. A note that carries a sign of
-    its own was read with it and keeps it.
+    its own was read with it and keeps it: a sharp or a flat in its pitch, a natural as the
+    forced accidental the MusicXML reader marks it with. A natural holds to the end of its
+    bar, so the same note after it in the bar stays natural too.
+    """
+    naturals: dict[tuple[int, int], int] = {}  # the bar each note was last made natural in
+    events: list[Event] = []
+    for event in voice.events:
+        if event.onset >= until or not event.notes:
+            events.append(event)
+            continue
+        bar = bisect_right(starts, event.onset)
+        notes = []
+        for note in event.notes:
+            place = (note.pitch.step, note.pitch.octave)
+            if note.pitch.alter == 0 and note.forced_accidental:
+                naturals[place] = bar
+            elif note.pitch.alter == 0 and naturals.get(place) != bar:
+                alter = key.alteration(note.pitch.step)
+                note = replace(note, pitch=replace(note.pitch, alter=alter))
+            notes.append(note)
+        events.append(replace(event, notes=tuple(notes)))
+    return replace(voice, events=tuple(events))
+
+
+def _unforced(voice: Voice) -> Voice:
+    """The voice without the naturals the reader marked as forced.
+
+    They were marked only so that the key put back passes them by: the engraver prints a
+    natural wherever the key or a sign before it in the bar asks for one.
     """
 
-    def keyed(event: Event) -> Event:
-        if event.onset >= until or not event.notes:
+    def plain(event: Event) -> Event:
+        if not any(note.forced_accidental for note in event.notes):
             return event
-        notes = tuple(
-            replace(note, pitch=replace(note.pitch, alter=key.alteration(note.pitch.step)))
-            if note.pitch.alter == 0
-            else note
-            for note in event.notes
-        )
+        notes = tuple(replace(note, forced_accidental=False) for note in event.notes)
         return replace(event, notes=notes)
 
-    return replace(voice, events=tuple(map(keyed, voice.events)))
+    return replace(voice, events=tuple(map(plain, voice.events)))
 
 
 def _opening_tempo(score: Score) -> tuple[TempoMark, ...]:

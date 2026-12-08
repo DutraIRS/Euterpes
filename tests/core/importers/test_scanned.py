@@ -3,6 +3,7 @@
 from dataclasses import replace
 from fractions import Fraction
 
+from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.scanned import PageLine, prose, tidy, titles
 from euterpes.core.lilypond import parse
 from euterpes.core.model import KeyChange
@@ -126,6 +127,40 @@ def test_the_notes_before_a_late_key_take_its_sharps():
     tidied = tidy(replace(scanned, staves=(staff,)), [])
     names = [event.notes[0].pitch.name() for event in tidied.events()]
     assert names == ["F#4", "C#5", "G#4", "F#4", "F#4"]
+
+
+def _scanned_page(first_bar: str) -> bytes:
+    """A page whose G major signature the engine missed until the second bar."""
+    return (
+        '<score-partwise><part-list><score-part id="P1"><part-name>A</part-name></score-part>'
+        '</part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions>'
+        "<time><beats>4</beats><beat-type>4</beat-type></time></attributes>"
+        f'{first_bar}</measure><measure number="2"><attributes><key><fifths>1</fifths></key>'
+        "</attributes><note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch>"
+        "<duration>4</duration><type>whole</type></note></measure></part></score-partwise>"
+    ).encode()
+
+
+def _f(accidental: str = "") -> str:
+    sign = f"<accidental>{accidental}</accidental>" if accidental else ""
+    return (
+        "<note><pitch><step>F</step><octave>4</octave></pitch><duration>1</duration>"
+        f"<type>quarter</type>{sign}</note>"
+    )
+
+
+def test_a_natural_printed_before_a_late_key_stays_natural_to_the_end_of_its_bar():
+    """F, F natural, F, F in a G major bar: the first is F sharp, the rest stay natural."""
+    read = read_musicxml(_scanned_page(_f() + _f("natural") + _f() + _f()), fit_bars=True)
+    tidied = tidy(read, [])
+    names = [event.notes[0].pitch.name() for event in tidied.events() if event.notes]
+    assert names == ["F#4", "F4", "F4", "F4", "F#4"]
+    assert not any(note.forced_accidental for event in tidied.events() for note in event.notes)
+
+
+def test_a_natural_marks_nothing_in_a_file_that_was_not_scanned():
+    read = read_musicxml(_scanned_page(_f("natural") + _f() * 3))
+    assert not any(note.forced_accidental for event in read.events() for note in event.notes)
 
 
 def _headed(**fields):

@@ -8,7 +8,8 @@ bar rests, spaces, grace notes, durations and dots, written and sounding acciden
 slurs, tuplets (``tuplet`` and ``tupletSpan``), articulations, fermatas, trills and other
 ornaments, dynamics, hairpins, tempo marks, words (``dir``), lyrics, bar lines, repeats and
 endings. Each ``mdiv`` is a piece of its own. Layout (system and page breaks, positions) is
-left out. Files are untrusted: sizes are limited and entities are never resolved.
+left out. Files are untrusted: sizes and nesting are limited, and a file that declares
+entities is refused (:mod:`euterpes.core.importers.untrusted`).
 
 The notes are written as MusicXML (:mod:`euterpes.core.importers.partwise`) and read by the
 MusicXML reader, as the ABC reader does.
@@ -24,13 +25,17 @@ from xml.etree import ElementTree
 from euterpes.core.duration import Duration
 from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.partwise import Bar, Part, Sounding, Tempo, to_musicxml
+from euterpes.core.importers.untrusted import parse_xml
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.model import Clef, Score
-from euterpes.core.pitch import C_MAJOR, Key, Pitch
+from euterpes.core.pitch import C_MAJOR, STEPS_PER_OCTAVE, Key, Pitch
 from euterpes.core.text import N_, MarkedError
 
 LARGEST_FILE = 50_000_000
 """The largest MEI text the importer reads, in bytes."""
+
+DEEPEST = 100
+"""How deep beams, tuplets and the like may nest in a layer; real music nests a few deep."""
 
 _XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 _STEPS = "CDEFGAB"
@@ -75,10 +80,7 @@ def mei_to_musicxml(data: bytes) -> list[bytes]:
     """
     if len(data) > LARGEST_FILE:
         raise MeiError(N_("the file is too large"))
-    try:
-        root = ElementTree.fromstring(data)
-    except ElementTree.ParseError as error:
-        raise MeiError(N_("not well-formed XML: {error}"), error=str(error)) from error
+    root = parse_xml(data, MeiError)
     for element in root.iter():
         if isinstance(element.tag, str) and "}" in element.tag:
             element.tag = element.tag.split("}", 1)[1]
@@ -126,7 +128,10 @@ def _key(signature: str | None, mode: str | None) -> Key | None:
     found = re.fullmatch(r"(\d+)([sf]?)", signature.strip())
     if found is None:
         return C_MAJOR if signature.strip() in ("0", "none") else None
-    count = int(found.group(1))
+    digits = found.group(1).lstrip("0") or "0"
+    if len(digits) > 1 or int(digits) > STEPS_PER_OCTAVE:
+        return None  # no signature has more than seven sharps or flats
+    count = int(digits)
     return Key(-count if found.group(2) == "f" else count, mode or "major")
 
 
@@ -238,8 +243,19 @@ def _span(found: _Controls, element: ElementTree.Element, start: str, end: str) 
         if end:
             found.hairpin_stops.add(end)
     elif element.tag == "tupletSpan" and end:
-        numbers = (int(element.get("num", "3")), int(element.get("numbase", "2")))
-        found.tuplets[start] = (*numbers, end)
+        numbers = _ratio(element)
+        if numbers is not None:
+            found.tuplets[start] = (*numbers, end)
+
+
+def _ratio(element: ElementTree.Element) -> tuple[int, int] | None:
+    """A tuplet's notes and the notes in whose time they sound, or None for no tuplet at all.
+
+    Raises:
+        ValueError: If either is not a number.
+    """
+    numbers = (int(element.get("num", "3")), int(element.get("numbase", "2")))
+    return numbers if min(numbers) > 0 else None
 
 
 def _mark(found: _Controls, element: ElementTree.Element, start: str) -> None:
@@ -279,6 +295,8 @@ class _Layer:
     ratios: list[tuple[int, int]] = field(default_factory=list)
     spans: list[tuple[int, int, str]] = field(default_factory=list)
     clef: Clef | None = None
+    depth: int = 0
+    """How many elements deep the walk through the layer is."""
 
 
 class _Piece:
@@ -482,15 +500,13 @@ class _Piece:
         staff: _Staff,
         accidentals: dict[tuple[int, int], int],
     ) -> None:
+        read.depth += 1
+        if read.depth > DEEPEST:
+            raise MeiError(N_("the music is nested too deeply"))
         for child in element:
             tag = child.tag
             if tag == "tuplet":
-                ratio = (int(child.get("num", "3")), int(child.get("numbase", "2")))
-                read.ratios.append(ratio)
-                first = len(read.notes)
-                self._walk(child, read, staff, accidentals)
-                read.ratios.pop()
-                self._bracket(read, first, ratio)
+                self._tuplet(child, read, staff, accidentals)
             elif tag in ("note", "chord", "rest", "space"):
                 self._event(child, read, staff, accidentals)
             elif tag == "mRest":
@@ -520,6 +536,24 @@ class _Piece:
                 chosen = _first(child, "corr", "reg", "lem")
                 if chosen is not None:
                     self._walk(chosen, read, staff, accidentals)
+        read.depth -= 1
+
+    def _tuplet(
+        self,
+        element: ElementTree.Element,
+        read: _Layer,
+        staff: _Staff,
+        accidentals: dict[tuple[int, int], int],
+    ) -> None:
+        ratio = _ratio(element)
+        if ratio is None:  # a tuplet of no notes: its notes are read as plain ones
+            self._walk(element, read, staff, accidentals)
+            return
+        read.ratios.append(ratio)
+        first = len(read.notes)
+        self._walk(element, read, staff, accidentals)
+        read.ratios.pop()
+        self._bracket(read, first, ratio)
 
     @staticmethod
     def _bracket(read: _Layer, first: int, ratio: tuple[int, int]) -> None:
@@ -644,7 +678,7 @@ class _Piece:
                 continue
             try:
                 beat = Fraction(element.get("tstamp", "1")) - 1
-            except ValueError:
+            except (ValueError, ZeroDivisionError):
                 continue
             offset = beat / meter[1]
             target = next(

@@ -206,6 +206,18 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Opening a file built oddly, or to do harm, gives the ordinary "could not be read" or opens what
+  makes sense, instead of a programming error, a freeze or the memory filling up:
+  - ABC or MEI with a tuplet of no notes, a mark at an impossible beat, or music nested hundreds
+    of levels deep;
+  - a few characters of ABC asking for millions of bar rests or one enormously long note;
+  - an MEI key of millions of sharps;
+  - MusicXML or MEI declaring XML entities, refused before anything is expanded;
+  - a carried copy of the score that would unpack to gigabytes.
+- A scanned page whose opening key signature was missed no longer turns a printed natural into a
+  sharp or flat.
+- Putting the score's copy into an exported file can no longer leave a broken file when the disk
+  fills up: the export stays as it was first written.
 - On Android, the soundfont sound:
   - a font damaged inside no longer closes the app when the score plays; the phone says so
     and goes on with the built-in sound;
