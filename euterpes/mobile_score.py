@@ -44,7 +44,7 @@ from euterpes.core.model import Score, Section
 from euterpes.core.page_scale import DEFAULT_SPACE_MM, fit_page_layout, staff_space_mm
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
-from euterpes.i18n import _
+from euterpes.i18n import explained
 from euterpes.mobile_runtime import current as _runtime_current
 from euterpes.mobile_runtime import state
 from euterpes.paths import (
@@ -406,8 +406,7 @@ def latex_page(text: str) -> str:
     try:
         return json.dumps({"page": block_page(text, _mathml), "error": ""}, ensure_ascii=False)
     except LatexPageError as error:
-        words = _(error.message).format(**error.values)
-        return json.dumps({"page": "", "error": words}, ensure_ascii=False)
+        return json.dumps({"page": "", "error": explained(error)}, ensure_ascii=False)
 
 
 def annotation_move(

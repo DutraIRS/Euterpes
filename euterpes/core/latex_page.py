@@ -15,9 +15,8 @@ import html
 import re
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass, field
 
-from euterpes.core.text import N_
+from euterpes.core.text import N_, MarkedError
 
 UNKNOWN_COMMAND = N_("The phone cannot draw \\{command} in a LaTeX block.")
 UNKNOWN_ENVIRONMENT = N_("The phone cannot draw the {name} environment in a LaTeX block.")
@@ -194,15 +193,8 @@ _COMMAND = re.compile(r"\\([A-Za-z]+\*?|.)", re.DOTALL)
 _ITEM = "\x00"  # where a list's \item starts one, until the list is written
 
 
-@dataclass
-class LatexPageError(ValueError):
+class LatexPageError(MarkedError, ValueError):
     """What in a block the phone cannot draw: an English message, marked, and its values."""
-
-    message: str
-    values: dict[str, str] = field(default_factory=dict)
-
-    def __str__(self) -> str:
-        return self.message.format(**self.values)
 
 
 MathML = Callable[[str, bool], str]
@@ -254,7 +246,7 @@ class _Reader:
                 return "".join(out)
             out.append(self.next_piece())
         if closing is not None:
-            raise LatexPageError(UNCLOSED, {"opened": closing})
+            raise LatexPageError(UNCLOSED, opened=closing)
         return "".join(out)
 
     def next_piece(self) -> str:
@@ -282,7 +274,7 @@ class _Reader:
         while end > 0 and self.text[end - 1] == "\\" and closing == "$":
             end = self.text.find(closing, end + 1)  # \$ is a dollar inside the formula
         if end < 0:
-            raise LatexPageError(UNCLOSED, {"opened": self.text[self.at : self.at + skip]})
+            raise LatexPageError(UNCLOSED, opened=self.text[self.at : self.at + skip])
         self.at = end + len(closing)
         return self.formula(self.text[start:end], display)
 
@@ -291,7 +283,7 @@ class _Reader:
         try:
             return self.mathml(latex, display)
         except Exception as error:  # a converter raises many kinds of error on a bad formula
-            raise LatexPageError(BAD_FORMULA, {"formula": latex.strip()}) from error
+            raise LatexPageError(BAD_FORMULA, formula=latex.strip()) from error
 
     def skip_spaces(self) -> None:
         """Pass the spaces and line ends here."""
@@ -358,7 +350,7 @@ class _Reader:
             return _ITEM
         if name == "begin":
             return self.environment(self.raw_argument())
-        raise LatexPageError(UNKNOWN_COMMAND, {"command": name})
+        raise LatexPageError(UNKNOWN_COMMAND, command=name)
 
     def rest_of_group(self) -> str:
         """Read to the end of the group a declaration is in, leaving its brace to be read."""
@@ -375,7 +367,7 @@ class _Reader:
         if name in _DISPLAYED:
             stop = self.text.find(end, self.at)
             if stop < 0:
-                raise LatexPageError(UNCLOSED, {"opened": f"\\begin{{{name}}}"})
+                raise LatexPageError(UNCLOSED, opened=f"\\begin{{{name}}}")
             inner = self.text[self.at : stop]
             self.at = stop + len(end)
             return self.formula(_DISPLAYED[name].format(inner), True)
@@ -387,4 +379,4 @@ class _Reader:
             items = [item for item in inner.split(_ITEM) if item.strip()]
             tag = "ul" if name == "itemize" else "ol"
             return f"<{tag}>" + "".join(f"<li>{item}</li>" for item in items) + f"</{tag}>"
-        raise LatexPageError(UNKNOWN_ENVIRONMENT, {"name": name})
+        raise LatexPageError(UNKNOWN_ENVIRONMENT, name=name)
