@@ -148,6 +148,9 @@ All notable changes to Euterpes are documented here. The format follows
 - A damaged MusicXML, MEI, ABC or MIDI file asking for an impossible octave, number of staves,
   dots or length no longer makes the import use gigabytes of memory: the value is brought within
   reason, or music longer than 20,000 bars is refused with a message.
+- A text with an enormous duration such as `R1*999999` no longer takes most of a minute and
+  hundreds of megabytes to read: the multiplier is cut to 20,000 whole notes and reported as a
+  problem.
 
 ## [1.2.0] - 2026-12-08
 

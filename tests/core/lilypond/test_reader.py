@@ -115,6 +115,18 @@ def test_a_skip_multiplied_by_zero_takes_no_time():
     assert [e.onset for e in score.events() if e.kind is EventKind.NOTE] == [0, Fraction(1, 4)]
 
 
+def test_a_duration_longer_than_any_piece_is_cut_short_and_reported():
+    for text, most, length in (
+        (r"{ R1*30000 }", 20_000, 20_000),
+        (r"{ c'\breve*30000 }", 10_000, 20_000),
+        (r"{ s4*" + "9" * 5000 + " }", 20_000, 5000),
+    ):
+        said = f"This duration is too long to read; its multiplier is read as {most}"
+        assert _problems(text) == [said]
+        assert sum(event.length for event in parse(text).score.events()) == length
+    assert _problems(r"{ R1*20000 }") == []
+
+
 def test_an_octave_check_resets_the_relative_reference():
     assert _notes(r"\relative c' { c4 \octaveCheck c'' d }") == ["C4", "D5"]
 
