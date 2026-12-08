@@ -1120,7 +1120,15 @@ class MainWindow(QMainWindow):
         return super().nativeEvent(kind, message)  # type: ignore[arg-type]
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
-        """Offer to save, then stop playback and close every device."""
+        """Offer to save, then stop playback and close every device.
+
+        An audio export is finished first, with the window open: quitting under it would lose
+        the file.
+        """
+        if self.files.exports.defer(self.restart if self.restarting else self.close):
+            self._bar.flash(_("Euterpes will close once the audio file is written."))
+            event.ignore()
+            return
         if not (self.files.confirm_discard() and self._parts.imports.confirm_close()):
             event.ignore()
             return

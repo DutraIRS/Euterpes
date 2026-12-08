@@ -119,6 +119,10 @@ All notable changes to Euterpes are documented here. The format follows
   a run, that is still listening.
 - Starting practice on a score with no staff says there is nothing to practice, instead of asking
   you to tick a staff.
+- Quitting during a long audio export no longer loses the file: Euterpes closes once it is
+  written.
+- Asking for a second audio export while one is being made says so at once, not after its
+  questions have been answered.
 
 ## [1.2.0] - 2026-12-08
 

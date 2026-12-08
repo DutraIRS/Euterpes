@@ -147,6 +147,8 @@ class ExportController(QObject):
         self._mp3 = mp3
         self.rendering = False
         """Whether an audio export is being rendered now."""
+        self._then: Callable[[], object] | None = None
+        """What was asked for while rendering, to be done once the file is written."""
         self._writers: dict[str, Callable[[Path, Exported], None]] = {
             "pdf": self._pdf,
             "png": lambda path, it: export_png(
@@ -185,6 +187,8 @@ class ExportController(QObject):
 
     def ask(self, kind: str, folder: str) -> None:
         """Ask where, starting in ``folder``, then write the export of this kind."""
+        if kind in AUDIO_EXPORTS and self._still_rendering():
+            return  # said before any question is asked of the user
         if kind == "mp3" and not (self._mp3 and self._mp3.available()):
             QMessageBox.information(self._window, APP_NAME, _(MP3_MISSING))
             return
@@ -225,21 +229,41 @@ class ExportController(QObject):
 
     def _write_in_background(self, kind: str, path: Path, current: Exported) -> None:
         """Render the performance on a worker thread and write it to ``path`` when ready."""
-        if self.rendering:
-            self._flash(_("Still rendering the last export: please wait."))
+        if self._still_rendering():  # one was started while the dialogs were open
             return
         self.rendering = True
         self._flash(_("Rendering {name}: this can take a few seconds…").format(name=path.name))
 
         def done(result: object) -> None:
             self.rendering = False
+            then, self._then = self._then, None
             self.share.emit(1.0)
             if isinstance(result, Exception):
                 self._failed(path, result)
                 return
             self._saved(path)
+            if then is not None:
+                then()
 
         run_in_background(lambda: self.write(kind, path, current), done)
+
+    def defer(self, then: Callable[[], object]) -> bool:
+        """Keep ``then`` for when the audio file being rendered is written.
+
+        A failed export drops it, so that the message saying so is seen.
+
+        Returns:
+            Whether it was kept: False when nothing is being rendered.
+        """
+        if self.rendering:
+            self._then = then
+        return self.rendering
+
+    def _still_rendering(self) -> bool:
+        """Whether an audio export is under way, and say so if it is."""
+        if self.rendering:
+            self._flash(_("Still rendering the last export: please wait."))
+        return self.rendering
 
     def _pdf(self, path: Path, current: Exported) -> None:
         look = Look(
