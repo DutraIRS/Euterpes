@@ -6,6 +6,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
 ### Added
 
 - **LaTeX blocks on Android.** *Write ▸ Annotations ▸ LaTeX block* places one on a phone, and
