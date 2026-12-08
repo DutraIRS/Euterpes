@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import itertools
+from dataclasses import dataclass, replace
 from pathlib import Path
 
+from euterpes.core.anchors import Place, Places, mover
 from euterpes.core.annotations import Annotation, read_annotations, write_annotations
 from euterpes.core.files import write_safely
 from euterpes.core.lilypond import Document, parse
@@ -13,6 +15,15 @@ UNTITLED = "Untitled"
 
 _MARK = "﻿"
 """A byte order mark, which some editors put at the start of a UTF-8 file."""
+
+
+@dataclass(frozen=True, slots=True)
+class Marks:
+    """The annotations as they stood, and where their notes were written then."""
+
+    annotations: tuple[Annotation, ...]
+    places: tuple[Place | None, ...]
+    text: str
 
 
 class Session:
@@ -34,8 +45,48 @@ class Session:
         """Which score is open: counted up for each one started or opened, kept by saving."""
         self.title = ""
         """What an unsaved score is called, such as the library piece it was opened from."""
-        self.annotations: list[Annotation] = []
+        self._annotations: list[Annotation] = []
+        self._places: list[Place | None] = []
+        """Where the note of each annotation is written, followed through the edits."""
         self._saved_annotations: list[Annotation] = []
+
+    @property
+    def annotations(self) -> list[Annotation]:
+        """What is scribbled over the score, each naming its note as this reading numbers it."""
+        return list(self._annotations)
+
+    @annotations.setter
+    def annotations(self, items: list[Annotation]) -> None:
+        # One left as it was keeps its place, even if its note cannot be read just now.
+        known = dict(zip(self._annotations, self._places, strict=True))
+        if any(item not in known for item in items):
+            places = Places(self._document.score)
+            self._places = [
+                known[item] if item in known else places.of(item.anchor) for item in items
+            ]
+        else:
+            self._places = [known[item] for item in items]
+        self._annotations = list(items)
+
+    def marks(self) -> Marks:
+        """The annotations as they stand, for an Undo to bring back, after later edits even."""
+        return Marks(tuple(self._annotations), tuple(self._places), self.text)
+
+    def restore_marks(self, marks: Marks) -> None:
+        """Bring annotations back, each to its note as the text now has it."""
+        self._annotations, self._places = list(marks.annotations), list(marks.places)
+        self._follow_notes(marks.text)
+
+    def _follow_notes(self, before: str) -> None:
+        """Keep each annotation with its note, wherever the edits since ``before`` have put it."""
+        if not self._annotations:
+            return
+        moved = mover(before, self.text)
+        self._places = [place and (moved(place[0]), place[1]) for place in self._places]
+        places = Places(self._document.score)
+        for index, place in enumerate(self._places):
+            if place is not None and (number := places.number(place)) is not None:
+                self._annotations[index] = replace(self._annotations[index], anchor=number)
 
     @property
     def document(self) -> Document:
@@ -50,7 +101,7 @@ class Session:
     @property
     def dirty(self) -> bool:
         """Whether the text differs from what was last opened or saved."""
-        return self.text != self._saved or self.annotations != self._saved_annotations
+        return self.text != self._saved or self._annotations != self._saved_annotations
 
     @property
     def name(self) -> str:
@@ -62,7 +113,9 @@ class Session:
     def set_text(self, text: str) -> Document:
         """Change the text and read it again. Returns the new document."""
         if text != self.text:
+            before = self.text
             self._document = parse(text)
+            self._follow_notes(before)
         return self._document
 
     def new(self, text: str = "", title: str = "") -> Document:
@@ -76,7 +129,7 @@ class Session:
         self._on_disk = None
         self._saved = text
         self._document = document
-        self.annotations = []
+        self._annotations, self._places = [], []
         self._saved_annotations = []
         return self._document
 
@@ -103,6 +156,7 @@ class Session:
         self._on_disk = held
         self._saved = text
         self._document = document
+        self._annotations, self._places = [], []  # none of the score before is known here
         self.annotations = annotations
         self._saved_annotations = list(annotations)
         return self._document
@@ -144,11 +198,11 @@ class Session:
         write_safely(target, written)
         if target == self.path:  # known at once, should what follows fail
             self._on_disk = written.encode("utf-8")
-        write_annotations(target, self.annotations)
+        write_annotations(target, self._annotations)
         self.path = target
         self._on_disk = written.encode("utf-8")
         self._saved = self.text
-        self._saved_annotations = list(self.annotations)
+        self._saved_annotations = list(self._annotations)
         return target
 
 

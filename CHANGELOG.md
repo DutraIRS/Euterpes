@@ -154,6 +154,8 @@ All notable changes to Euterpes are documented here. The format follows
   problem.
 - Opening a file with braces nested thousands deep reports a problem in the text instead of
   raising an error.
+- Annotations stay with their notes when music is added or removed before them, instead of
+  moving to other notes.
 
 ## [1.2.0] - 2026-12-08
 

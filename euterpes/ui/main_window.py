@@ -50,7 +50,7 @@ from euterpes.core.transport import TransportState
 from euterpes.i18n import _
 from euterpes.paths import resource_path
 from euterpes.services.player import Player
-from euterpes.services.session import Session
+from euterpes.services.session import Marks, Session
 from euterpes.ui import icons, theme, title_bar
 from euterpes.ui.background import wait_for_background
 from euterpes.ui.exercises import (
@@ -182,8 +182,8 @@ class MainWindow(QMainWindow):
         self._output_latency = outside.output_latency or (lambda: 0.0)
         self._document = session.document
         self._cursor_waiting = False
-        self._annotation_undo: list[list] = []
-        self._annotation_redo: list[list] = []
+        self._annotation_undo: list[Marks] = []
+        self._annotation_redo: list[Marks] = []
         self._annotation_last = False
         """Whether the last thing done was a scribble, so that Undo takes it back first."""
         self._annotation_score = session.serial
@@ -695,7 +695,7 @@ class MainWindow(QMainWindow):
 
         Each change is a step Undo can take back, ahead of the text's own.
         """
-        self._annotation_undo.append(list(self._session.annotations))
+        self._annotation_undo.append(self._session.marks())
         self._annotation_redo.clear()
         self._annotation_last = True
         self._session.annotations = annotations
@@ -708,9 +708,9 @@ class MainWindow(QMainWindow):
         self._annotation_last = False
         self._annotation_redo.clear()
 
-    def _restore_annotations(self, annotations: list) -> None:
-        self._session.annotations = annotations
-        self._view.set_annotations(annotations)
+    def _restore_annotations(self, marks: Marks) -> None:
+        self._session.restore_marks(marks)
+        self._view.set_annotations(self._session.annotations)
         self.files.update_title()
         self._editor.undoAvailable.emit(
             bool(self._annotation_undo and self._annotation_last)
@@ -724,7 +724,7 @@ class MainWindow(QMainWindow):
         """Take back the last scribble if it came after the last edit of the text."""
         if not (self._annotation_last and self._annotation_undo):
             return False
-        self._annotation_redo.append(list(self._session.annotations))
+        self._annotation_redo.append(self._session.marks())
         self._restore_annotations(self._annotation_undo.pop())
         return True
 
@@ -732,7 +732,7 @@ class MainWindow(QMainWindow):
         """Do a scribble again."""
         if not self._annotation_redo:
             return False
-        self._annotation_undo.append(list(self._session.annotations))
+        self._annotation_undo.append(self._session.marks())
         self._annotation_last = True
         self._restore_annotations(self._annotation_redo.pop())
         return True
