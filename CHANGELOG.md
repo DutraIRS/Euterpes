@@ -58,6 +58,8 @@ All notable changes to Euterpes are documented here. The format follows
   change), the score answers taps again.
 - Importing an ABC or LaTeX file written in the older Windows encoding keeps its accented
   letters instead of showing `�`.
+- A damaged compressed MusicXML file (`.mxl`) is reported as unreadable instead of raising an
+  error.
 
 ## [1.2.0] - 2026-12-08
 

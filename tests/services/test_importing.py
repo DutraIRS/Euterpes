@@ -58,6 +58,19 @@ def test_accented_letters_of_an_abc_file_survive_the_encoding_it_was_written_in(
     assert "Canción" in Importer().read(tune).texts[0]
 
 
+def test_a_damaged_compressed_score_is_said_to_be_unreadable(tmp_path):
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("score.xml", "<score-partwise/>" * 200)
+    data = bytearray(packed.getvalue())
+    start = data.index(b"score.xml") + len("score.xml")
+    data[start : start + 8] = b"\xff" * 8  # the compressed bytes no longer unpack
+    damaged = tmp_path / "damaged.mxl"
+    damaged.write_bytes(bytes(data))
+    with pytest.raises(ImportFailedError):
+        Importer().read(damaged)
+
+
 def test_abc_and_mei_become_lilypond_and_mei_is_known_inside_an_xml_file(tmp_path):
     assert kind_of(Path("tune.ABC")) is FileKind.ABC
     assert kind_of(Path("edition.mei")) is FileKind.MEI

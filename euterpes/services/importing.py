@@ -14,6 +14,7 @@ import logging
 import shutil
 import tempfile
 import time
+import zlib
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -211,8 +212,8 @@ class Importer:
         except ValueError as error:
             # The reader's own words, translated where shown if the reader marked them.
             raise ImportFailedError("{reason}", reason=error) from error
-        except (ArithmeticError, RecursionError) as error:
-            # A file built so oddly that a reader trips over it: unreadable all the same.
+        except (ArithmeticError, RuntimeError, EOFError, zlib.error) as error:
+            # Damaged, or built so oddly that a reader trips over it: unreadable all the same.
             raise ImportFailedError(N_("{name} could not be read"), name=path.name) from error
         fragments = lilypond_fragments(_read_text(path))
         if not fragments:
