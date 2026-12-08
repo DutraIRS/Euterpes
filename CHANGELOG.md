@@ -187,6 +187,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: restarting a practice run that records closes the recording of the run before, a MIDI
   keyboard opened twice no longer gives each note twice, a microphone that stops answering is
   reported, and keeping the unsaved score no longer holds up the screen.
+- The text's colors stay in place after an emoji or a musical symbol such as 𝄞, and typing `%{`,
+  a quote or `#(` colors the lines it takes in at once, not only as each is edited.
 
 ## [1.2.0] - 2026-12-08
 

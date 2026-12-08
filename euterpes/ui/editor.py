@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 
@@ -53,14 +54,23 @@ def _format(colour: str, bold: bool, italic: bool) -> QTextCharFormat:
     return style
 
 
+_NUMBERS = {kind: number for number, kind in enumerate(_STYLES, 1)}
+"""A number for each coloured kind, from 1, for the state of a line."""
+
+
 class LilyPondHighlighter(QSyntaxHighlighter):
-    """Colours the text by token kind. After a change, only what it touched is lexed again."""
+    """Colours the text by token kind. After a change, only what it touched is lexed again.
+
+    Python counts characters and Qt counts UTF-16 units, so the places Qt gives are turned into
+    the tokens' and back wherever the text has a character beyond U+FFFF.
+    """
 
     def __init__(self, document: QTextDocument) -> None:
         super().__init__(None)
         self.setParent(document)
         self._formats: dict[TokenKind, QTextCharFormat] = {}
         self._tokens = Tokens()
+        self._wide: list[int] = []  # where Qt has each character that it counts twice
         self._stale = True  # whether the text may have changed since the tokens were taken
         # Connected before Qt connects its own, so that a change is known before lines are done.
         document.contentsChange.connect(self._changed)
@@ -81,17 +91,34 @@ class LilyPondHighlighter(QSyntaxHighlighter):
         self._stale = True
 
     def highlightBlock(self, text: str) -> None:  # noqa: N802 - Qt's name
-        """Colour one line from the tokens that overlap it."""
+        """Colour one line from the tokens that overlap it.
+
+        The line's state tells which token goes on past its end, and how far before the end of
+        the text it stops (0 for none): when that changes, as it does when ``%{`` is typed, Qt
+        colours the next line too.
+        """
         if self._stale:  # once per change: asking for the whole text is slow on a long one
             self._stale = False
-            self._tokens.update(self.document().toPlainText())
-        begin = self.currentBlock().position()
+            whole = self.document().toPlainText()
+            self._tokens.update(whole)
+            self._wide = [found.start() + n for n, found in enumerate(_ASTRAL.finditer(whole))]
+        position = self.currentBlock().position()
+        begin = position - bisect_left(self._wide, position)
         end = begin + len(text)
-        for kind, start, stop in self._tokens.overlapping(begin, end):
+        inside = [found.start() for found in _ASTRAL.finditer(text)]
+        carried = 0
+        for kind, start, stop in self._tokens.overlapping(begin, end + 1):  # the line's break too
             style = self._formats.get(kind)
-            if style is not None:
-                first = max(start, begin)
-                self.setFormat(first - begin, min(stop, end) - first, style)
+            if style is None:
+                continue
+            if stop > end + 1:
+                carried = (len(self._tokens.text) - stop) * (len(_NUMBERS) + 1) + _NUMBERS[kind]
+            first, last = max(start, begin) - begin, min(stop, end) - begin
+            first += bisect_left(inside, first)
+            last += bisect_left(inside, last)
+            if last > first:
+                self.setFormat(first, last - first, style)
+        self.setCurrentBlockState(carried)
 
 
 def problem_text(diagnostic: Diagnostic) -> str:
