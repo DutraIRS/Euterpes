@@ -55,6 +55,7 @@ All notable changes to Euterpes are documented here. The format follows
   or the headphones are unplugged; unplugged, the metronome and the tone stop too.
 - Android: drawing, moving or undoing an annotation no longer lays the score out again; on a
   symphony that took several seconds each time.
+- Android: the library's search waits for a pause in typing instead of searching at each letter.
 
 ### Fixed
 

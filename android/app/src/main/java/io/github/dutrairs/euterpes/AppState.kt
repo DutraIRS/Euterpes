@@ -585,14 +585,18 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         chosenPiece = (foundPieces ?: library)?.let { pieceIn(it, chosen) }
     }
 
+    private var searching: Job? = null
+
     /** Show the pieces a search finds, as it is typed; a piece chosen and not found is let go. */
     fun searchLibrary(query: String) {
         librarySearch = query
+        searching?.cancel()
         if (query.isBlank()) {
             foundPieces = null
             return
         }
-        scope.launch {
+        searching = scope.launch {
+            delay(SEARCH_PAUSE) // one search for a word typed, not one for each of its letters
             val found = readLibrary(query)
             if (query != librarySearch) return@launch // an older search answers too late
             foundPieces = found
@@ -3089,6 +3093,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** How long typing pauses before the score is read again, in milliseconds. */
         const val TYPING_PAUSE = 600L
+
+        /** How long the library's search waits for another letter, in milliseconds. */
+        const val SEARCH_PAUSE = 200L
 
         /** The tempo's bounds, in per cent of the written tempo, as the desktop's. */
         const val TEMPO_LOWEST = 25
