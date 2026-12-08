@@ -41,6 +41,8 @@ class LibraryController(QObject):
         self._window = window
         self.page = page
         self._music_font = music_font
+        self._adding: set[str] = set()
+        """The slugs of pieces being added, which the library cannot show yet."""
         page.open_requested.connect(self.opened)
         page.setup_requested.connect(self.choose_location)
 
@@ -141,8 +143,9 @@ class LibraryController(QObject):
         if chosen != QDialog.DialogCode.Accepted:
             return
         piece = dialog.piece().with_formats(frozenset())
-        piece = piece.with_slug(library.unique_slug(piece.slug))
+        piece = piece.with_slug(library.unique_slug(piece.slug, self._adding))
         folder = "/".join(slugify(name) for name in dialog.folder().split("/") if name.strip())
+        self._adding.add(piece.slug)
         self._work(
             _("Adding {name}…").format(name=piece.title),
             lambda: self._store(library, piece, text, folder, pictures),
@@ -159,9 +162,12 @@ class LibraryController(QObject):
         folder: str,
         pictures: Sequence[Path],
     ) -> None:
-        with tempfile.TemporaryDirectory(prefix="euterpes-library-") as scratch:
-            files = render_piece_files(piece, text, self._music_font, Path(scratch))
-            library.add_piece(piece, files, under=folder, extras=pictures)
+        try:
+            with tempfile.TemporaryDirectory(prefix="euterpes-library-") as scratch:
+                files = render_piece_files(piece, text, self._music_font, Path(scratch))
+                library.add_piece(piece, files, under=folder, extras=pictures)
+        finally:
+            self._adding.discard(piece.slug)  # on the disk now, or never going to be
 
     def _say_failed(self, error: object) -> None:
         QMessageBox.warning(

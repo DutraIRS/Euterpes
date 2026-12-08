@@ -32,6 +32,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: Save works after you remove the open piece from the library; it asks for a title.
 - Android: saving a library piece can no longer leave it half written.
 - Android: the score redraws again as you type in the text panel.
+- Library folders keep names written in any alphabet, instead of becoming `untitled`.
+- Two pieces of one name added one right after the other are both kept.
 
 ## [1.2.0] - 2026-12-08
 

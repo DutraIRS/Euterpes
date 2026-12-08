@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path, PurePath
 
@@ -48,12 +48,19 @@ class Library:
         """Whether a piece of this slug is already in the library."""
         return self.find(slug) is not None
 
-    def unique_slug(self, slug: str) -> str:
-        """``slug``, or a numbered variant if the library already has a piece of that slug."""
-        if not self.has_piece(slug):
+    def unique_slug(self, slug: str, taken: Collection[str] = ()) -> str:
+        """``slug``, or a numbered variant if the library already has a piece of that slug.
+
+        ``taken`` names pieces still being added, which the library cannot show yet.
+        """
+
+        def used(name: str) -> bool:
+            return name in taken or self.has_piece(name)
+
+        if not used(slug):
             return slug
         number = 2
-        while self.has_piece(f"{slug}-{number}"):
+        while used(f"{slug}-{number}"):
             number += 1
         return f"{slug}-{number}"
 

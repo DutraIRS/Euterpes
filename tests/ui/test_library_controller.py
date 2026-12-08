@@ -109,6 +109,91 @@ def test_pieces_a_newer_version_ships_are_added_once_and_not_after_the_user_remo
     assert len(calls) == 1, "everything was offered; nothing more is added"
 
 
+def _adding(monkeypatch, tmp_path):
+    """A controller whose additions wait until the test lets them finish.
+
+    The dialog is accepted as filled in, and only the score is written, not its renderings.
+    Returns the library, the controller and the work waiting.
+    """
+    from PySide6.QtWidgets import QDialog
+
+    from euterpes.ui import library_controller
+
+    class Accepted:
+        def __init__(self, guess, _parent):
+            self._guess = guess
+
+        def exec(self):
+            return QDialog.DialogCode.Accepted
+
+        def deleteLater(self):
+            pass
+
+        def piece(self):
+            return self._guess
+
+        def folder(self):
+            return ""
+
+    def only_the_score(piece, text, _font, scratch):
+        written = scratch / f"{piece.slug}.ly"
+        written.write_text(text, encoding="utf-8")
+        return {"ly": written}
+
+    pending: list = []
+    monkeypatch.setattr(library_controller, "LibraryPieceDialog", Accepted)
+    monkeypatch.setattr(library_controller, "render_piece_files", only_the_score)
+    monkeypatch.setattr(
+        library_controller, "run_in_background", lambda work, done: pending.append((work, done))
+    )
+    library = Library(tmp_path / "library")
+    library.root.mkdir()
+    settings.put(settings.LIBRARY_PATH, str(library.root))
+    page = LibraryPage()
+    return library, LibraryController(page, page, "Bravura"), pending
+
+
+FIRST = "\\header { title = \"Minuet\" composer = \"Bach\" }\n{ c'4 d' e' f' }\n"
+SECOND = "\\header { title = \"Minuet\" composer = \"Bach\" }\n{ g'4 a' b' c'' }\n"
+
+
+def test_two_pieces_of_one_name_added_at_once_are_both_kept(qt, tmp_path, monkeypatch):
+    library, controller, pending = _adding(monkeypatch, tmp_path)
+    controller.add(FIRST, "a")
+    controller.add(SECOND, "b")  # while the first is still being rendered
+    for work, done in pending:
+        done(work())
+    assert [piece.slug for piece in library.list_pieces()] == ["bach-minuet", "bach-minuet-2"]
+    assert library.path_of("bach-minuet", "ly").read_text(encoding="utf-8") == FIRST
+    assert library.path_of("bach-minuet-2", "ly").read_text(encoding="utf-8") == SECOND
+
+
+def test_a_piece_that_could_not_be_added_gives_its_name_back(qt, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    from euterpes.ui import library_controller
+
+    library, controller, pending = _adding(monkeypatch, tmp_path)
+    monkeypatch.setattr(QMessageBox, "warning", lambda *_args: None)
+    render = library_controller.render_piece_files
+
+    def full_disk(*_args):
+        raise OSError("the disk is full")
+
+    monkeypatch.setattr(library_controller, "render_piece_files", full_disk)
+    controller.add(FIRST, "a")
+    work, done = pending.pop()
+    try:
+        done(work())
+    except OSError as error:
+        done(error)  # as the worker thread hands it over
+    monkeypatch.setattr(library_controller, "render_piece_files", render)
+    controller.add(FIRST, "a")
+    work, done = pending.pop()
+    done(work())
+    assert [piece.slug for piece in library.list_pieces()] == ["bach-minuet"]
+
+
 def test_a_bundled_piece_already_offered_is_not_added_again(tmp_path):
     library = Library(tmp_path / "library")
     slugs = library_seed.seed_slugs()
