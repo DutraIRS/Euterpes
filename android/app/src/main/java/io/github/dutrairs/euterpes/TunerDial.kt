@@ -268,8 +268,7 @@ private class Dial(val scope: DrawScope, val centre: Offset, val reach: Float) {
             val label = if (cents > 0) "+$cents" else "$cents"
             write(label, at(low - 0.06f, cents / 50f * SWEEP), 0.05f, palette.textSecondary)
         }
-        // Between the arc and the visor's pointer.
-        write("0", at(GAUGE + 0.03f, 0f), 0.042f, palette.textSecondary)
+        // No 0: the visor's pointer marks the middle, and a 0 there ran into the wheel's edge.
     }
 
     fun needle(colour: Color, cents: Float) = with(scope) {

@@ -219,6 +219,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The tuner's gauge loses its 0, which ran into the edge of the note wheel above it; the wheel's
+  pointer marks the middle. On the desktop and the phone.
 - A soundfont damaged in a part read only when a note first needs it is reported as damaged, on
   the desktop as on the phone, instead of stopping the playback or export with a programming
   error.
