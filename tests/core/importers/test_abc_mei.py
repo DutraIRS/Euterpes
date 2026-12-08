@@ -316,6 +316,22 @@ def test_a_few_characters_of_abc_cannot_ask_for_millions_of_bars_or_notes(tune, 
         read_abc("X:1\nL:9999/1\nK:C\nC|\n")
 
 
+def test_octaves_and_dots_beyond_reason_are_brought_within_it():
+    (score,) = read_mei(_mei('<note pname="c" oct="999" dur="4" dots="999"/>'))
+    (event,) = [event for event in score.events() if event.notes]
+    assert (event.notes[0].pitch.octave, event.duration.dots) == (9, 8)
+    (score,) = read_abc("X:1\nL:1/4\nK:C\nc" + "'" * 99 + " C" + "," * 99 + "|\n")
+    assert [names for _onset, _length, names in pitches(score)] == [["C9"], ["C-1"]]
+
+
+def test_a_bar_rest_of_a_metre_longer_than_any_piece_is_refused():
+    huge = _mei("<mRest/>").replace(b'meter.count="4"', b'meter.count="100000"')
+    with pytest.raises(ValueError, match="longer than 20000 bars"):
+        read_mei(huge)
+    with pytest.raises(ValueError, match="longer than 20000 bars"):
+        read_abc("X:1\nM:100000/4\nK:C\nZ|\n")
+
+
 def test_long_abc_notes_and_bar_rests_within_reason_are_read():
     (score,) = read_abc("X:1\nM:4/4\nL:1/8\nK:C\nZ4|C64|\n")
     assert len(score.bars) == 5

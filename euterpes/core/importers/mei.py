@@ -40,6 +40,9 @@ DEEPEST = 100
 MOST_BARS = 10_000
 """The most bars a rest of several may bring a piece to."""
 
+MOST_DOTS = 8
+"""The most dots a duration is given; a file asking for more is read with these."""
+
 _XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 _STEPS = "CDEFGAB"
 _DURATIONS = {"maxima": -3, "long": -2, "breve": -1, "1": 0, "2": 1, "4": 2, "8": 3}
@@ -527,7 +530,7 @@ class _Piece:
         beat = Fraction(1, 4)
         unit = _DURATIONS.get(element.get("mm.unit", ""))
         if unit is not None and element.get("mm"):
-            beat = Duration(unit, int(element.get("mm.dots") or 0)).length
+            beat = Duration(unit, min(int(element.get("mm.dots") or 0), MOST_DOTS)).length
         return Tempo(beat, per_minute, _text(element))
 
     def _layer(
@@ -639,7 +642,7 @@ class _Piece:
             first = element.find("note")
             log2 = _DURATIONS.get(first.get("dur", "") if first is not None else "", 2)
         dots = int(element.get("dots") or 0) or len(element.findall("dot"))
-        shown = Duration(log2, dots)
+        shown = Duration(log2, min(dots, MOST_DOTS))
         length = shown.length
         ratio = None
         for numerator, denominator in [*read.ratios, *((n, d) for n, d, _end in read.spans)]:

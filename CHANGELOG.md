@@ -143,6 +143,9 @@ All notable changes to Euterpes are documented here. The format follows
 - In Arabic and other right-to-left interfaces the writing screen works again: the score, the
   music of exercises and recordings and the LilyPond text read from the left, and the text
   panel's edge and arrow sit where the panels meet.
+- A damaged MusicXML, MEI, ABC or MIDI file asking for an impossible octave, number of staves,
+  dots or length no longer makes the import use gigabytes of memory: the value is brought within
+  reason, or music longer than 20,000 bars is refused with a message.
 
 ## [1.2.0] - 2026-12-08
 

@@ -24,7 +24,7 @@ from euterpes.core.general_midi import program_for_name
 from euterpes.core.importers.fit import Grid, complete_bars, fitted, grid, shared_spans
 from euterpes.core.importers.notate import pieces
 from euterpes.core.importers.tempo_text import metronome_words
-from euterpes.core.importers.untrusted import parse_xml
+from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
     DEFAULT_TIME,
@@ -58,6 +58,12 @@ LARGEST_FILE = 50_000_000
 
 MOST_PASSES = 64
 """The most times a repeat is played, whatever a file asks."""
+
+MOST_STAVES = 64
+"""The most staves a part is given; a note naming one beyond is read on the first."""
+
+OCTAVES = (-1, 9)
+"""The lowest and highest octave a note is read in: what lies beyond is no instrument's."""
 
 _TYPES = {name: power for power, name in xml_names.NOTE_TYPES.items()}
 _CLEFS = {("G", 2): Clef.TREBLE, ("F", 4): Clef.BASS, ("C", 3): Clef.ALTO, ("C", 4): Clef.TENOR}
@@ -332,7 +338,13 @@ def _notation_lines(element: ElementTree.Element, staff: int, state: _PartState)
 
 def _staves_used(part: ElementTree.Element) -> int:
     """The staves a part's notes are on: an engine may write on a second one it never declares."""
-    return max((int(note.findtext("staff") or 1) for note in part.iter("note")), default=1)
+    return max((_staff_of(note) for note in part.iter("note")), default=1)
+
+
+def _staff_of(element: ElementTree.Element) -> int:
+    """The staff a note or direction names, or the first."""
+    number = int(element.findtext("staff") or 1)
+    return number if number <= MOST_STAVES else 1
 
 
 def _lyrics(element: ElementTree.Element) -> tuple[Syllable, ...]:
@@ -621,7 +633,8 @@ class _Reader:
                 N_("the file keeps time with {divisions} divisions"), divisions=divisions
             )
         state.divisions = divisions
-        state.staves = max(state.staves, int(element.findtext("staves") or 1))
+        declared = min(int(element.findtext("staves") or 1), MOST_STAVES)
+        state.staves = max(state.staves, declared)
         for key in element.findall("key"):
             fifths = int(key.findtext("fifths") or 0)
             mode = key.findtext("mode") or "major"
@@ -666,7 +679,7 @@ class _Reader:
         previous: tuple[int, str] | None,
     ) -> tuple[Fraction, tuple[int, str] | None]:
         """Read one note; returns the position after it and where it went (staff, voice)."""
-        staff = int(element.findtext("staff") or 1)
+        staff = _staff_of(element)
         voice = element.findtext("voice") or "1"
         grace_mark = element.find("grace")
         grace = grace_mark is not None
@@ -718,7 +731,7 @@ class _Reader:
                 hairpin_text=marks.hairpin_text,
                 pedal=marks.pedal,
                 trill_span=marks.trill_span,
-                ottava=state.ottava.get(int(element.findtext("staff") or 1), 0),
+                ottava=state.ottava.get(staff, 0),
             )
         )
         self._next_id += 1
@@ -761,7 +774,7 @@ class _Reader:
     def _direction(
         self, part: int, element: ElementTree.Element, position: Fraction, state: _PartState
     ) -> None:
-        staff = int(element.findtext("staff") or 1)
+        staff = _staff_of(element)
         if state.pending_at.get(staff, position) != position:
             self._to_spacer(part, staff, state)  # marks elsewhere that no note took
         self._direction_marks(element, staff, position, state)
@@ -891,6 +904,10 @@ class _Reader:
         times.setdefault(Fraction(0), DEFAULT_TIME)
         changes = tuple(TimeChange(at, time) for at, time in sorted(times.items()))
         length = self._length
+        if too_long(changes, length):
+            raise MusicXmlError(
+                N_("a tune longer than {count} bars cannot be read"), count=MOST_BARS
+            )
         short = {} if self._grid else self._short_measures(changes)
         pickup = self._pickup or short.pop(Fraction(0), None)  # marked as one or not
         overlong = self._overlong(changes)
@@ -1039,16 +1056,18 @@ def _pitch(element: ElementTree.Element) -> Pitch | None:
         if unpitched is None:
             return None
         pitch = unpitched
-        step, octave = (
-            pitch.findtext("display-step") or "C",
-            int(pitch.findtext("display-octave") or 4),
-        )
-        return Pitch(_STEPS.index(step), 0, octave)
+        step = pitch.findtext("display-step") or "C"
+        return Pitch(_STEPS.index(step), 0, _octave(pitch.findtext("display-octave")))
     step = pitch.findtext("step") or "C"
     alter = round(float(pitch.findtext("alter") or 0))
     return Pitch(
-        _STEPS.index(step.upper()), max(min(alter, 2), -2), int(pitch.findtext("octave") or 4)
+        _STEPS.index(step.upper()), max(min(alter, 2), -2), _octave(pitch.findtext("octave"))
     )
+
+
+def _octave(written: str | None) -> int:
+    lowest, highest = OCTAVES
+    return max(min(int(written or 4), highest), lowest)
 
 
 def _duration(

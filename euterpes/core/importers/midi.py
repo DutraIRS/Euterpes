@@ -16,6 +16,7 @@ from fractions import Fraction
 from euterpes.core.bars import build_bars
 from euterpes.core.general_midi import program_for_name
 from euterpes.core.importers.notate import pieces
+from euterpes.core.importers.untrusted import MOST_BARS, too_long
 from euterpes.core.model import (
     Clef,
     ClefChange,
@@ -236,7 +237,7 @@ class _Track:
             tempo = 60_000_000 / max(int.from_bytes(data, "big"), 1)
             into.tempos[self._tick] = tempo
             into.tempo = tempo if into.tempo is None else into.tempo
-        elif kind == 0x58 and len(data) >= 2 and data[0]:
+        elif kind == 0x58 and len(data) >= 2 and data[0] and data[1] <= 7:  # to 1/128
             time = TimeSignature(data[0], 2 ** data[1])
             into.times[self._tick] = time
             into.time = time if into.time is None else into.time
@@ -281,6 +282,8 @@ def notate(midi: MidiFile, grid: Fraction = GRID) -> Score:
     times = tuple(TimeChange(at, new) for at, new in metres if at < end or not at)
     since = times[-1].position
     length = since + _whole_bars(end - since, times[-1].time.bar_length)
+    if too_long(times, length):
+        raise MidiError(N_("a tune longer than {count} bars cannot be read"), count=MOST_BARS)
     bars = build_bars(times, length)
     lines = [bar.end for bar in bars]
     counter = iter(range(1_000_000_000))
