@@ -15,6 +15,7 @@ import importlib
 import io
 import shutil
 import sys
+import threading
 import types
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -33,6 +34,19 @@ PICTURES = frozenset({".png", ".jpg", ".jpeg"})
 _pointed: list[Path] = []
 """The models folder homr was pointed at, once: homr reads it when its modules load."""
 
+_stop = threading.Event()
+"""Set by :func:`stop_scan` to stop the page being read; cleared as each reading begins."""
+
+
+def stop_scan() -> None:
+    """Stop the page being read, from another thread than the one reading it.
+
+    The phone has no process of homr's own to end: the reading looks after each staff it reads
+    and gives up, its models let go of. A new scan waits on the same thread (``Python.kt``), so
+    it no longer waits for the cancelled page to finish unseen.
+    """
+    _stop.set()
+
 
 class PhoneHomr:
     """An ``OmrEngine`` that reads a picture with homr in this process."""
@@ -50,24 +64,34 @@ class PhoneHomr:
         """Read one picture and return the MusicXML file written in ``out_dir``.
 
         Raises:
-            RuntimeError: If the models are missing, the file is not a picture, or homr finds
-                no music in it.
+            RuntimeError: If the models are missing, the file is not a picture, homr finds
+                no music in it, or the reading was stopped (:func:`stop_scan`, ``watch``).
         """
         if not self.available():
             raise RecognitionError(N_("homr's models are missing"))
         if page.suffix.lower() not in PICTURES:
             raise RecognitionError(N_("only a picture can be read on the phone"))
+        _stop.clear()  # a stop asked for when nothing was being read is not this reading's
         if not _pointed:
             _refusing_what_the_phone_lacks()
             omr_worker.point_homr_at(self._models)
             _pointed.append(self._models)
+        omr_worker.sweep_stale(keep=out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         picture = out_dir / f"page{page.suffix.lower()}"
         shutil.copyfile(page, picture)  # homr writes beside the picture
         output = out_dir / "read.musicxml"
         said = io.StringIO()
-        with _homr_as_it_was(self._models):
-            read = omr_worker.read([str(picture)], output, said)
+        asked = watch.stopped if watch is not None else None
+
+        def stopped() -> bool:
+            return _stop.is_set() or (asked is not None and asked.is_set())
+
+        try:
+            with _homr_as_it_was(self._models):
+                read = omr_worker.read([str(picture)], output, said, stopped)
+        except omr_worker.StoppedError as error:
+            raise RecognitionError(N_("the reading was stopped")) from error
         if not read or not output.is_file():
             failures = [line for line in said.getvalue().splitlines() if line.startswith("failed")]
             detail = failures[-1] if failures else "no page"

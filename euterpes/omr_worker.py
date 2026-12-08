@@ -9,7 +9,8 @@ is given back when it ends and a reading can be stopped by ending the process:
 (``tools/fetch_engines.py``); ``PROGRESS`` a file
 it appends what share of the work is done to, a line at a time, and why a page could not be read;
 ``OUTPUT`` the MusicXML file it writes, the pages that could be read joined one after the other.
-The exit code is 0 when it was written, 1 when no page could be read, 2 when misused.
+The exit code is 0 when it was written, :data:`NOTHING_READ` when no page could be read, 2 when
+misused; 1 is Python's own, for a worker that broke, its traceback on the standard error.
 
 homr reads the notes and marks. The words are read by RapidOCR, from the models beside homr's,
 which is kept from downloading others on first use: the first page's header (title, composer,
@@ -25,7 +26,10 @@ from __future__ import annotations
 
 import copy
 import re
+import shutil
 import sys
+import tempfile
+import time
 import types
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
@@ -70,6 +74,15 @@ PageWords = tuple[list[Line], list[Staff]]
 PageWedges = tuple[list[Wedge], list[list[Staff]]]
 """The hairpins of a page and its staves, line by line, in the input picture's pixels."""
 
+NOTHING_READ = 3
+"""The exit code when no page could be read: not 1, which Python gives a worker that broke."""
+
+SCRATCH_PATTERNS = ("euterpes-scan-*", "euterpes-self-test-*")
+"""The temporary folders readings work in (``services/importing.py``, ``app.py``)."""
+
+STALE_SECONDS = 24 * 60 * 60
+"""How long untouched a reading's folder must be to be taken for one a killed program left."""
+
 ToInput = Callable[[tuple[float, float]], tuple[float, float]]
 """What turns a point of the page homr reads into one of the input picture, where homr says it
 saw each note."""
@@ -85,24 +98,43 @@ def _one(models: Path, pattern: str) -> str:
     return str(found[0])
 
 
+class DownloadRefusedError(OSError):
+    """What RapidOCR's downloader raises here: nothing it reads with is fetched."""
+
+
+def _refuse_download(*_args: object, **_kwargs: object) -> None:
+    raise DownloadRefusedError("RapidOCR may not download anything")
+
+
 def _words_reader(models: Path) -> Callable[..., Any] | None:
-    """The word reader, built from the models in ``models``; ``None`` where it cannot be."""
+    """The word reader, built from the models in ``models``; ``None`` where it cannot be.
+
+    RapidOCR's downloader is made to refuse first: it fetches a recogniser's dictionary of
+    characters when the model holds none, and nothing may leave the computer. The models that
+    come with Euterpes hold theirs (``tests/test_omr_worker.py`` checks), so a model that does
+    not leaves the words unread rather than fetching it.
+    """
     found = [models / name for name in WORD_MODELS]
     if not all(path.is_file() for path in found):
         return None
     try:
         from rapidocr import RapidOCR
+        from rapidocr.utils.download_file import DownloadFile
     except ImportError:
         return None
+    DownloadFile.run = _refuse_download  # type: ignore[method-assign,assignment]
     detector, recogniser, direction = (str(path) for path in found)
-    return RapidOCR(
-        params={
-            "Global.log_level": "error",
-            "Det.model_path": detector,
-            "Rec.model_path": recogniser,
-            "Cls.model_path": direction,
-        }
-    )  # type: ignore[no-any-return]
+    try:
+        return RapidOCR(  # type: ignore[no-any-return]
+            params={
+                "Global.log_level": "error",
+                "Det.model_path": detector,
+                "Rec.model_path": recogniser,
+                "Cls.model_path": direction,
+            }
+        )
+    except DownloadRefusedError:
+        return None
 
 
 def can_read_words(models: Path) -> bool:
@@ -450,10 +482,36 @@ def _write_found(
         ElementTree.ElementTree(score).write(musicxml, encoding="UTF-8", xml_declaration=True)
 
 
-def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
+class StoppedError(Exception):
+    """Raised out of :func:`read` when it was asked to stop."""
+
+
+def _stop_if(stopped: Callable[[], bool] | None) -> None:
+    """Give up the reading where ``stopped`` says so."""
+    if stopped is not None and stopped():
+        raise StoppedError("the reading was stopped")
+
+
+def read(
+    pictures: list[str],
+    output: Path,
+    progress: TextIO,
+    stopped: Callable[[], bool] | None = None,
+) -> bool:
     """Read each picture as a page and write what was read to ``output``.
 
     Returns whether any page was read.
+
+    Args:
+        pictures: The pages, one picture each.
+        output: The MusicXML file to write.
+        progress: Where the share done and why a page could not be read are written.
+        stopped: Asked before each page, once its staves are found and after each staff;
+            where it says so the reading gives up. The phone, which cannot end a process, stops
+            a reading with it.
+
+    Raises:
+        StoppedError: If ``stopped`` said so.
     """
     import onnxruntime
     from homr import main as homr
@@ -486,6 +544,7 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
     def tell(share_of_page: float) -> None:
         progress.write(f"{(state['page'] + share_of_page) / pages:.3f}\n")
         progress.flush()
+        _stop_if(stopped)
 
     find_staves, read_staff = homr.parse_staffs, staff_parsing.parse_staff_image
 
@@ -508,8 +567,11 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
     written: list[str] = []
     for page, picture in enumerate(pictures):
         state["page"] = page
+        _stop_if(stopped)
         try:
             result = homr.process_image(picture, config, XmlGeneratorArguments())
+        except StoppedError:
+            raise
         except Exception as error:  # homr raises plain Exception; one page leaves the others
             progress.write(f"failed {Path(picture).name}: {error}\n")
         else:
@@ -517,14 +579,41 @@ def read(pictures: list[str], output: Path, progress: TextIO) -> bool:
             _write_found(*found, Path(result), progress, pedals.get(page))
             written.append(result)
         tell(1.0)
-    if not written:
-        return False
+    if written:
+        _join(written, output, process_concat)
+    return bool(written)
+
+
+def _join(written: list[str], output: Path, concat: Callable[[list[str]], Any]) -> None:
+    """Write the pages homr wrote to ``output``, one after the other, with ``concat``'s help."""
     if len(written) == 1:
         Path(written[0]).replace(output)
     else:
-        joined, _, _ = process_concat(written)
+        joined, _, _ = concat(written)
         ElementTree.ElementTree(joined).write(output, encoding="UTF-8", xml_declaration=True)
-    return True
+
+
+def sweep_stale(keep: Path | None = None, now: float | None = None) -> None:
+    """Delete the folders of readings that a program ended in the middle of one left behind.
+
+    A reading's folder, page pictures and all, is deleted when it ends, but not when the program
+    is killed first. A folder nothing in has changed for :data:`STALE_SECONDS` is taken for one
+    of those; ``keep`` is the reading's own, and what cannot be deleted is left.
+    """
+    now = time.time() if now is None else now
+    scratch = Path(tempfile.gettempdir())
+    for pattern in SCRATCH_PATTERNS:
+        for folder in scratch.glob(pattern):
+            if keep is not None and folder.resolve() == keep.resolve():
+                continue
+            try:
+                if not folder.is_dir():
+                    continue
+                touched = max(path.stat().st_mtime for path in (folder, *folder.rglob("*")))
+            except OSError:
+                continue
+            if now - touched > STALE_SECONDS:
+                shutil.rmtree(folder, ignore_errors=True)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -536,7 +625,7 @@ def main(argv: list[str] | None = None) -> int:
     models, progress, output, *pictures = arguments
     point_homr_at(Path(models))
     with open(progress, "a", encoding="utf-8") as told:
-        return 0 if read(pictures, Path(output), told) else 1
+        return 0 if read(pictures, Path(output), told) else NOTHING_READ
 
 
 if __name__ == "__main__":

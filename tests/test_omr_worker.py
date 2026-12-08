@@ -3,6 +3,7 @@
 import io
 import sys
 import types
+from typing import ClassVar
 from xml.etree import ElementTree
 
 import numpy
@@ -172,6 +173,59 @@ def test_the_worker_misused_says_how_to_use_it(capsys):
     assert "PICTURE" in capsys.readouterr().err
 
 
+def test_no_page_read_has_an_exit_code_of_its_own_not_a_crashs(homr, models, tmp_path):
+    progress, output = tmp_path / "progress.txt", tmp_path / "out.musicxml"
+    picture = str(tmp_path / "bad.png")
+    code = omr_worker.main([str(models), str(progress), str(output), picture])
+    assert code == omr_worker.NOTHING_READ != 1, "Python exits with 1 on an uncaught exception"
+
+
+def test_a_reading_asked_to_stop_gives_up_after_the_staff_it_is_reading(homr, tmp_path):
+    asked = []
+
+    def stopped():
+        asked.append(True)
+        return len(asked) > 2  # before the page, once its staves are found, then stop
+
+    told = io.StringIO()
+    pages = [str(tmp_path / "one.png"), str(tmp_path / "two.png")]
+    with pytest.raises(omr_worker.StoppedError):
+        omr_worker.read(pages, tmp_path / "out.musicxml", told, stopped)
+    assert "failed" not in told.getvalue(), "a stop is not a page that could not be read"
+    assert not (tmp_path / "out.musicxml").exists()
+    assert len(asked) == 3
+
+
+def test_a_reading_stopped_before_it_starts_reads_no_page(homr, tmp_path, monkeypatch):
+    def never(*arguments):
+        raise AssertionError("a page was read")
+
+    monkeypatch.setattr(homr, "process_image", never)
+    with pytest.raises(omr_worker.StoppedError):
+        omr_worker.read(
+            [str(tmp_path / "a.png")], tmp_path / "o.musicxml", io.StringIO(), lambda: True
+        )
+
+
+def test_stale_reading_folders_are_swept_and_the_rest_left(tmp_path, monkeypatch):
+    import os
+
+    monkeypatch.setattr(omr_worker.tempfile, "tempdir", str(tmp_path))
+    old, fresh, own, other = (
+        tmp_path / name
+        for name in ("euterpes-scan-old", "euterpes-scan-new", "euterpes-scan-own", "other")
+    )
+    for folder in (old, fresh, own, other):
+        folder.mkdir()
+        (folder / "page.png").write_bytes(b"picture")
+    (tmp_path / "euterpes-self-test-old").mkdir()
+    now = old.stat().st_mtime + omr_worker.STALE_SECONDS + 60
+    os.utime(fresh / "page.png", (now, now))  # a page still being written to
+    omr_worker.sweep_stale(keep=own, now=now)
+    assert not old.exists() and not (tmp_path / "euterpes-self-test-old").exists()
+    assert fresh.exists() and own.exists() and other.exists()
+
+
 def _reads(*lines):
     """A reader of words that finds ``(text, left, top, height)`` lines, as RapidOCR gives them.
 
@@ -312,6 +366,49 @@ def test_a_reader_that_fails_costs_the_page_its_words_and_nothing_else(homr, tmp
     assert (tmp_path / "out.musicxml").exists()
 
 
+class _Downloader:
+    """RapidOCR's downloader, as a stand-in: it would fetch from the internet."""
+
+    fetched: ClassVar[list] = []
+
+    @classmethod
+    def run(cls, input_params):
+        cls.fetched.append(input_params)
+
+
+def _rapidocr(monkeypatch, reader):
+    """A stand-in for RapidOCR: its reader, and its downloader where RapidOCR keeps it."""
+    _module(monkeypatch, "rapidocr", RapidOCR=reader)
+    _module(monkeypatch, "rapidocr.utils")
+    _module(monkeypatch, "rapidocr.utils.download_file", DownloadFile=_Downloader)
+    monkeypatch.setattr(_Downloader, "run", _Downloader.run)  # put back after the test
+    monkeypatch.setattr(_Downloader, "fetched", [])
+
+
+def test_rapidocr_may_not_download_a_dictionary_its_model_lacks(models, monkeypatch):
+    class RapidOCR:
+        def __init__(self, params):  # as RapidOCR does for a recogniser without its characters
+            sys.modules["rapidocr.utils.download_file"].DownloadFile.run("https://example.com")
+
+    _rapidocr(monkeypatch, RapidOCR)
+    for name in omr_worker.WORD_MODELS:
+        (models / name).write_bytes(b"model")
+    assert omr_worker._words_reader(models) is None, "the words are left unread"
+    assert _Downloader.fetched == []
+
+
+def test_the_shipped_recogniser_holds_its_own_characters():
+    """RapidOCR downloads a dictionary for a recogniser without one: a swapped model fails here."""
+    from euterpes.paths import engines_dir
+
+    model = engines_dir() / "homr" / "PP-OCRv6_rec_small.onnx"
+    if not model.is_file():
+        pytest.skip("the word models are not fetched here (tools/fetch_engines.py)")
+    onnxruntime = pytest.importorskip("onnxruntime")
+    session = onnxruntime.InferenceSession(str(model), providers=["CPUExecutionProvider"])
+    assert session.get_modelmeta().custom_metadata_map.get("character")
+
+
 def test_the_word_models_are_loaded_from_the_models_folder_and_nowhere_else(
     homr, models, monkeypatch
 ):
@@ -321,12 +418,12 @@ def test_the_word_models_are_loaded_from_the_models_folder_and_nowhere_else(
         def __init__(self, params):
             made.append(params)
 
-    _module(monkeypatch, "rapidocr", RapidOCR=RapidOCR)
+    _rapidocr(monkeypatch, RapidOCR)
     omr_worker.point_homr_at(models)
     assert omr_worker._words is None, "without its models there is no reader"
     for name in omr_worker.WORD_MODELS:
         (models / name).write_bytes(b"model")
-    _module(monkeypatch, "rapidocr", RapidOCR=RapidOCR)  # the first call put a stand-in there
+    _rapidocr(monkeypatch, RapidOCR)  # the first call put a stand-in there
     omr_worker.point_homr_at(models)
     assert omr_worker._words is not None
     assert made[0]["Det.model_path"] == str(models / "PP-OCRv6_det_small.onnx")

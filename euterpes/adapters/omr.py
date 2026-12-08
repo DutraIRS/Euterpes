@@ -28,6 +28,7 @@ from pathlib import Path
 from euterpes.adapters.omr_pages import draw_pages
 from euterpes.core.ports import RecognitionError, Watch
 from euterpes.core.text import N_
+from euterpes.omr_worker import NOTHING_READ, sweep_stale
 
 log = logging.getLogger(__name__)
 
@@ -39,6 +40,9 @@ MODEL_PATTERNS = ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx")
 
 WORKER_SWITCH = "--read-music"
 """What tells the packaged command line to be the worker (``packaging/cli_launcher.py``)."""
+
+NOTED = ("words not ", "hairpins not ", "pedal not ")
+"""How the worker's lines begin that say what it left unread or unwritten on a page it read."""
 
 
 class HomrEngine:
@@ -74,6 +78,7 @@ class HomrEngine:
         if models is None:
             raise RecognitionError(N_("homr's models are missing"))
         watch = watch or Watch()
+        sweep_stale(keep=out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         if page.suffix.lower() == ".pdf":
             try:
@@ -89,7 +94,11 @@ class HomrEngine:
         progress = out_dir / "progress.txt"
         command = [*worker_command(), str(models), str(progress), str(output)]
         code, said = _run([*command, *map(str, pictures)], progress, watch, len(pictures))
+        for line in said:  # what was left unread on a page that was read, before it is deleted
+            if any(line.startswith(what) for what in NOTED):
+                log.info("homr: %s", line)
         if code != 0 or not output.is_file():
+            _log_tail(progress.with_name("homr.log"), code)
             failures = [line for line in said if line.startswith("failed ")]
             detail = failures[-1] if failures else f"exit code {code}"
             raise RecognitionError(N_("homr found no music ({detail})"), detail=detail)
@@ -135,22 +144,28 @@ def _run(command: list[str], progress: Path, watch: Watch, pages: int) -> tuple[
         except OSError as error:
             raise RecognitionError(N_("homr did not start: {error}"), error=str(error)) from error
         began = time.monotonic()
-        said: list[str] = []
         while process.poll() is None:
             time.sleep(0.2)
-            said = _heard(progress, watch)
+            _heard(progress, watch)
             if watch.stopped.is_set():
                 _end(process)
                 raise RecognitionError(N_("the reading was stopped"))
             if time.monotonic() - began > TIMEOUT_SECONDS * pages:
                 _end(process)
                 raise RecognitionError(N_("homr did not finish: it took too long"))
-    said = _heard(progress, watch)
-    if process.returncode not in (0, 1):
-        with contextlib.suppress(OSError):
-            tail = log_file.read_text(encoding="utf-8", errors="replace").strip().splitlines()
-            log.warning("homr failed: %s", "\n".join(tail[-10:]))
-    return process.returncode, said
+    return process.returncode, _heard(progress, watch)
+
+
+def _log_tail(log_file: Path, code: int) -> None:
+    """Log the end of what the worker printed, a traceback where it broke, before it is deleted."""
+    try:
+        tail = log_file.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+    except OSError:
+        return
+    if code == NOTHING_READ:  # homr's own account of the pages it could not read
+        log.info("homr read no page: %s", "\n".join(tail[-10:]))
+    else:
+        log.warning("homr failed (exit code %s): %s", code, "\n".join(tail[-20:]))
 
 
 def _heard(progress: Path, watch: Watch) -> list[str]:

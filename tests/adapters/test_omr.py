@@ -1,6 +1,9 @@
 """The homr adapter, with its worker replaced: no model is run in the tests."""
 
+import logging
+import os
 import sys
+import tempfile
 import threading
 
 import pytest
@@ -8,6 +11,15 @@ import pytest
 from euterpes.adapters import omr
 from euterpes.adapters.omr import HomrEngine
 from euterpes.core.ports import Watch
+
+
+@pytest.fixture(autouse=True)
+def own_temp(monkeypatch, tmp_path):
+    """A folder for temporary files of the test's own, which a reading sweeps."""
+    folder = tmp_path / "temp"
+    folder.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(folder))
+    return folder
 
 
 @pytest.fixture
@@ -38,12 +50,14 @@ class FakeProcess:
 
     pid = 0
 
-    def __init__(self, told=(), writes=True, code=0):
-        self.told, self.writes, self.code = told, writes, code
+    def __init__(self, told=(), writes=True, code=0, printed=b""):
+        self.told, self.writes, self.code, self.printed = told, writes, code, printed
         self.returncode = None
 
-    def start(self, command):
+    def start(self, command, options):
         self.command = command
+        options["stdout"].write(self.printed)
+        options["stdout"].flush()
         progress, output = command[4], command[5]  # after python -m worker MODELS
         with open(progress, "a", encoding="utf-8") as out:
             out.writelines(f"{line}\n" for line in self.told)
@@ -69,7 +83,7 @@ def run_as(monkeypatch, *processes):
 
     def popen(command, **options):
         calls.append((command, options))
-        return waiting.pop(0).start(command)
+        return waiting.pop(0).start(command, options)
 
     monkeypatch.setattr(omr.subprocess, "Popen", popen)
     monkeypatch.setattr(omr.time, "sleep", lambda seconds: None)
@@ -124,9 +138,52 @@ def test_how_far_it_is_is_told(monkeypatch, tmp_path, shipped):
 def test_a_worker_that_writes_nothing_says_why(monkeypatch, tmp_path, shipped):
     page = tmp_path / "page.png"
     page.write_bytes(b"picture")
-    run_as(monkeypatch, FakeProcess(["failed page.png: No noteheads", "1.000"], False, 1))
+    told = ["failed page.png: No noteheads", "1.000"]
+    run_as(monkeypatch, FakeProcess(told, False, omr.NOTHING_READ))
     with pytest.raises(RuntimeError, match="No noteheads"):
         HomrEngine(shipped).recognise(page, tmp_path / "out")
+
+
+def test_a_worker_that_breaks_leaves_its_traceback_in_the_log(
+    monkeypatch, tmp_path, shipped, caplog
+):
+    page = tmp_path / "page.png"
+    page.write_bytes(b"picture")
+    traceback = b"Traceback (most recent call last):\nImportError: DLL load failed: onnxruntime\n"
+    run_as(monkeypatch, FakeProcess(writes=False, code=1, printed=traceback))
+    with caplog.at_level(logging.INFO, logger=omr.__name__), pytest.raises(RuntimeError):
+        HomrEngine(shipped).recognise(page, tmp_path / "out")
+    [record] = [each for each in caplog.records if each.levelno == logging.WARNING]
+    assert "exit code 1" in record.getMessage()
+    assert "DLL load failed: onnxruntime" in record.getMessage()
+
+
+def test_what_was_left_unread_on_a_page_is_logged(monkeypatch, tmp_path, shipped, caplog):
+    page = tmp_path / "page.png"
+    page.write_bytes(b"picture")
+    told = ["0.400", "words not read: model refused", "hairpins not read: no lines", "1.000"]
+    run_as(monkeypatch, FakeProcess(told))
+    with caplog.at_level(logging.INFO, logger=omr.__name__):
+        HomrEngine(shipped).recognise(page, tmp_path / "out")
+    said = [record.getMessage() for record in caplog.records]
+    assert said == ["homr: words not read: model refused", "homr: hairpins not read: no lines"]
+
+
+def test_a_reading_sweeps_the_folders_a_killed_program_left(
+    monkeypatch, tmp_path, shipped, own_temp
+):
+    stale = own_temp / "euterpes-scan-old"
+    (stale / "pages").mkdir(parents=True)
+    (stale / "pages" / "page0.png").write_bytes(b"picture")
+    day_and_more = 25 * 60 * 60
+    for path in (stale / "pages" / "page0.png", stale / "pages", stale):
+        os.utime(path, (path.stat().st_mtime - day_and_more,) * 2)
+    page = tmp_path / "page.png"
+    page.write_bytes(b"picture")
+    run_as(monkeypatch, FakeProcess())
+    HomrEngine(shipped).recognise(page, own_temp / "euterpes-scan-now")
+    assert not stale.exists()
+    assert (own_temp / "euterpes-scan-now" / "read.musicxml").is_file()
 
 
 class Endless(FakeProcess):

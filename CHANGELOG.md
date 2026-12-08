@@ -206,6 +206,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- When reading a scanned or photographed score breaks, the cause is written to the log instead
+  of being thrown away, and no longer looks like "no music found"; the words, hairpins and pedal
+  marks left unread on a page are logged too. Pictures left by a reading the program was closed
+  in the middle of are cleaned up at the next scan.
+- Cancel stops a scan on the phone within moments and frees its memory, so the next photo is
+  read at once.
+- The word reader of scanning can no longer download anything, on the computer or the phone:
+  all it needs comes with Euterpes.
 - Dictation and Sight-reading no longer crash at level 3 with one bar, nor at every start
   afterwards; a melody of one note sits on its clef's staff, not far above the bass staff.
 - Dictation marks only what is written: the given first note no longer earns points on an
