@@ -171,6 +171,8 @@ All notable changes to Euterpes are documented here. The format follows
   same for listening stopped and started again at once.
 - Android: typing on while a long score is still being read or drawn no longer leaves Undo steps
   that do nothing.
+- Android: a second tap or drag on the score while it is still being drawn again is ignored,
+  instead of being read against the new layout, where it could change another note.
 
 ## [1.2.0] - 2026-12-08
 

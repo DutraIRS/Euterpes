@@ -1497,7 +1497,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      */
     private var shownEngraving: EngravingRequest? = null
 
+    /** The engravings under way: the score is being drawn anew while there is any. */
+    private var drawing = 0
+
     private suspend fun engrave(keepView: Boolean = false) {
+        drawing++
         engraving = true
         try {
             var paper: Boolean
@@ -1528,7 +1532,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 }
             } while (paper != compact) // the screen changed size while engraving
         } finally {
-            engraving = false
+            if (--drawing == 0) engraving = false
         }
     }
 
@@ -2029,7 +2033,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** A tap on a sheet, in its staff spaces; held, it adds a note to those chosen. */
     fun staffTap(page: Int, x: Float, y: Float, hold: Boolean = false) {
         if (sheets?.noteAt(page, x, y) != null) noteTaps++
-        staff({ Core.call("staff_tap", page, x.toDouble(), y.toDouble(), hold) }) { after ->
+        placed({ Core.call("staff_tap", page, x.toDouble(), y.toDouble(), hold) }) { after ->
             // One note chosen by a tap: the text panel selects where it is written.
             if (!hold && after.size == 1 && showText) selectInText(after[0])
         }
@@ -2037,7 +2041,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A box drawn on a sheet from one corner to the other. */
     fun staffBox(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
-        staff { Core.call("staff_box", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) }
+        placed({ Core.call("staff_box", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) })
 
     /** The signs and the chosen bars a Bar tool shows on the score. */
     var barMarks by mutableStateOf(BarMarks())
@@ -2059,7 +2063,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A bar is dragged onto another with a Bar tool. */
     fun staffBarDropped(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
-        staff { Core.call("staff_bar_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) }
+        placed({ Core.call("staff_bar_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) })
 
     /** Where a note held by the Move tool would land: its sheet and the place on it. */
     var ghost by mutableStateOf<Pair<Int, Offset>?>(null)
@@ -2095,7 +2099,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** The note is let go: it moves there. */
     fun staffDropped(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) {
         dragCancelled()
-        staff { Core.call("staff_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble(), true) }
+        placed({ Core.call("staff_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble(), true) })
     }
 
     fun dragCancelled() {
@@ -2108,9 +2112,22 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Do something with the staff's tools and show what came of it. */
     private fun staff(call: suspend () -> String) = staff(call, null)
 
-    /** As [staff], then [chose] with the notes chosen when the text did not change. */
-    private fun staff(call: suspend () -> String, chose: (suspend (List<Int>) -> Unit)?) {
+    /**
+     * As [staff], for a gesture placed on the sheets shown: its places mean nothing on another
+     * engraving, so it is dropped when the score is drawn anew before the core can read it.
+     */
+    private fun placed(call: suspend () -> String, chose: (suspend (List<Int>) -> Unit)? = null) {
+        val on = sheets ?: return
+        if (!engraving) staff(call, chose, on)
+    }
+
+    /**
+     * As [staff], then [chose] with the notes chosen when the text did not change; [on] is the
+     * engraving a gesture was placed on, if it was placed.
+     */
+    private fun staff(call: suspend () -> String, chose: (suspend (List<Int>) -> Unit)?, on: Sheets? = null) {
         afterTyping {
+            if (on != null && (on !== sheets || engraving)) return@afterTyping
             val before = scoreText
             val json = guarded { call() } ?: return@afterTyping
             val done = JSONObject(json)
