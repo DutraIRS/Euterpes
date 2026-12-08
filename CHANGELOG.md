@@ -206,6 +206,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- In the Chinese, Japanese, Korean and Arabic guides, bold labels followed by a colon or a
+  particle (**Expected:**, **Rename…** and the like) showed their asterisks on the website, or
+  made the wrong words bold. A test now renders every guide as the website does and fails on any
+  stray `**`.
 - On Android, what the staff's tools say ("Nothing armed: a tap selects", "Bar 2 of 3", "3
   selected", "Copied 3", a refusal) was English in every language; it is now in the app's
   language, and says *tap* where the desktop says *click*, as does the Instruments window's
