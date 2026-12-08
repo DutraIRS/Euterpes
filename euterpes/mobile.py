@@ -1,6 +1,8 @@
 """Qt-free JSON facade for Android (Chaquopy calls it from Kotlin).
 
-Implementations live in focused internal modules. Keep this module as the stable import surface.
+Implementations live in focused internal modules. Keep this module as the stable import surface:
+it re-exports what the app calls and nothing private, but ``_current``, the open piece the tests
+look into.
 """
 
 from __future__ import annotations
@@ -21,36 +23,6 @@ from euterpes.mobile_editing import (
 )
 from euterpes.mobile_editing import (
     SOON as SOON,
-)
-from euterpes.mobile_editing import (
-    _bar_under as _bar_under,
-)
-from euterpes.mobile_editing import (
-    _chosen_bands as _chosen_bands,
-)
-from euterpes.mobile_editing import (
-    _edited as _edited,
-)
-from euterpes.mobile_editing import (
-    _ghost as _ghost,
-)
-from euterpes.mobile_editing import (
-    _near as _near,
-)
-from euterpes.mobile_editing import (
-    _on_layout as _on_layout,
-)
-from euterpes.mobile_editing import (
-    _parse_interval as _parse_interval,
-)
-from euterpes.mobile_editing import (
-    _place as _place,
-)
-from euterpes.mobile_editing import (
-    _staff as _staff,
-)
-from euterpes.mobile_editing import (
-    _tap_sign as _tap_sign,
 )
 from euterpes.mobile_editing import (
     add_instrument as add_instrument,
@@ -152,21 +124,6 @@ from euterpes.mobile_library import (
     _current as _current,
 )
 from euterpes.mobile_library import (
-    _folder_of as _folder_of,
-)
-from euterpes.mobile_library import (
-    _followed as _followed,
-)
-from euterpes.mobile_library import (
-    _node as _node,
-)
-from euterpes.mobile_library import (
-    _piece as _piece,
-)
-from euterpes.mobile_library import (
-    _score_of as _score_of,
-)
-from euterpes.mobile_library import (
     add_piece as add_piece,
 )
 from euterpes.mobile_library import (
@@ -207,21 +164,6 @@ from euterpes.mobile_library import (
 )
 from euterpes.mobile_library import (
     seed_library as seed_library,
-)
-from euterpes.mobile_practice import (
-    _moved as _moved,
-)
-from euterpes.mobile_practice import (
-    _on_sheet as _on_sheet,
-)
-from euterpes.mobile_practice import (
-    _session as _session,
-)
-from euterpes.mobile_practice import (
-    _shadow as _shadow,
-)
-from euterpes.mobile_practice import (
-    _take_folder as _take_folder,
 )
 from euterpes.mobile_practice import (
     play_loop as play_loop,
@@ -276,12 +218,6 @@ from euterpes.mobile_practice import (
 )
 from euterpes.mobile_quest import (
     QUEST_WORDS as QUEST_WORDS,
-)
-from euterpes.mobile_quest import (
-    _quest_card as _quest_card,
-)
-from euterpes.mobile_quest import (
-    _quest_face as _quest_face,
 )
 from euterpes.mobile_quest import (
     quest_do as quest_do,
@@ -341,48 +277,6 @@ from euterpes.mobile_score import (
 )
 from euterpes.mobile_score import (
     Sheets as Sheets,
-)
-from euterpes.mobile_score import (
-    _anchor_on_page as _anchor_on_page,
-)
-from euterpes.mobile_score import (
-    _annotation_sheets as _annotation_sheets,
-)
-from euterpes.mobile_score import (
-    _engraved as _engraved,
-)
-from euterpes.mobile_score import (
-    _measure_with as _measure_with,
-)
-from euterpes.mobile_score import (
-    _named as _named,
-)
-from euterpes.mobile_score import (
-    _Open as _Open,
-)
-from euterpes.mobile_score import (
-    _page as _page,
-)
-from euterpes.mobile_score import (
-    _picture_layout as _picture_layout,
-)
-from euterpes.mobile_score import (
-    _picture_ratio as _picture_ratio,
-)
-from euterpes.mobile_score import (
-    _r as _r,
-)
-from euterpes.mobile_score import (
-    _sections as _sections,
-)
-from euterpes.mobile_score import (
-    _stops as _stops,
-)
-from euterpes.mobile_score import (
-    _text_json as _text_json,
-)
-from euterpes.mobile_score import (
-    _tints as _tints,
 )
 from euterpes.mobile_score import (
     annotation_create as annotation_create,
@@ -449,12 +343,6 @@ from euterpes.mobile_sound import (
 )
 from euterpes.mobile_sound import (
     soundfont_offers as soundfont_offers,
-)
-from euterpes.mobile_tools import (
-    _note as _note,
-)
-from euterpes.mobile_tools import (
-    _summary as _summary,
 )
 from euterpes.mobile_tools import (
     note as note,
