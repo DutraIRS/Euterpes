@@ -1073,6 +1073,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     ) {
         typing?.cancel() // letters of the last score never reach this one
         unread = false
+        typedFrom = null
         stop()
         solo = null // a part or bars chosen in the last piece mean nothing in this one
         loop = null
@@ -1635,7 +1636,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** The reading of what was typed: waiting for typing to pause, or under way. */
     private var typing: Job? = null
-    private var typedFrom = ""
+
+    /** The text before the typing that Undo does not hold yet, or null. */
+    private var typedFrom: String? = null
 
     /** Whether the core has yet to read what was typed. */
     private var unread = false
@@ -2203,7 +2206,17 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /** The annotations are about to change: a step Undo can take back, as on the desktop. */
-    private fun rememberAnnotations() = remember(scoreText)
+    private fun rememberAnnotations() {
+        rememberTyping() // first, so that Undo takes the two back in the order they were made
+        remember(scoreText)
+    }
+
+    /** Make the burst of typing a step of Undo's, if it is not one yet. */
+    private fun rememberTyping() {
+        val before = typedFrom ?: return
+        typedFrom = null
+        if (before != scoreText) remember(before)
+    }
 
     /** Show a score's text the core has read again: the text, its problems, the score, sound. */
     private suspend fun show(read: JSONObject) {
@@ -2247,7 +2260,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         scope.launch {
             gestures.withLock {
                 // Typing not read yet is a step too: Undo right after it takes it back.
-                if (unread) remember(typedFrom)
+                rememberTyping()
                 val written = take(Written(scoreText, annotationData)) ?: return@withLock
                 canUndo = history.canUndo
                 canRedo = history.canRedo
@@ -2275,7 +2288,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Text typed in the text panel: shown at once, read again once typing pauses. */
     fun type(text: String) {
         if (text == scoreText) return
-        if (typing?.isActive != true) typedFrom = scoreText // one Undo takes back the whole burst
+        // One Undo takes back the whole burst. A burst ends once it is in Undo's history, though
+        // the score may still be being read or engraved when typing goes on.
+        if (typedFrom == null) typedFrom = scoreText
         scoreText = text
         unread = true
         typing?.cancel()
@@ -2291,7 +2306,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Have the core read what was typed and show it. Called holding [gestures]. */
     private suspend fun readTyped() {
         if (!unread) return
-        remember(typedFrom)
+        rememberTyping()
         val text = scoreText
         val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return
         if (text != scoreText) return // typed on meanwhile: its own reading follows

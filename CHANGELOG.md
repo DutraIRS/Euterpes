@@ -169,6 +169,8 @@ All notable changes to Euterpes are documented here. The format follows
   taller than the format allows.
 - Android: changing the metronome while it ticks no longer leaves two ticking at once, and the
   same for listening stopped and started again at once.
+- Android: typing on while a long score is still being read or drawn no longer leaves Undo steps
+  that do nothing.
 
 ## [1.2.0] - 2026-12-08
 
