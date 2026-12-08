@@ -6,11 +6,13 @@ from pathlib import Path
 
 from PySide6.QtCore import QFile
 from PySide6.QtGui import QDesktopServices
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QMessageBox
 
 from euterpes.core.library import LibraryPiece
 from euterpes.services.library import Library
 from euterpes.ui.library_page import LibraryPage, _piece_lines
+from euterpes.ui.pdf_preview import REST_DELAY_MS
 
 
 def test_piece_lines_is_empty_for_no_piece():
@@ -292,7 +294,7 @@ class FakePdfPages:
 
     def render(self, path, width, limit):
         self.asked.append((path, limit))
-        return [(width, width, b"\xff" * width * width * 3)] * 2
+        return [(width, width, b"\xff" * width * width * 3)] * min(2, limit)
 
 
 def test_a_piece_with_a_pdf_shows_its_pages_and_one_without_shows_none(tmp_path, qt):
@@ -306,9 +308,19 @@ def test_a_piece_with_a_pdf_shows_its_pages_and_one_without_shows_none(tmp_path,
     page.set_library(library)
 
     page.find_item(("b-piece",)).setSelected(True)
-    assert pages.asked == [(library.root / "b-piece" / "b-piece.pdf", 12)]
-    assert page._preview.page_count == 2 and page._preview.isVisible()
+    pdf = library.root / "b-piece" / "b-piece.pdf"
+    assert pages.asked == [(pdf, 1)]  # the first page at once
+    assert page._preview.page_count == 1 and page._preview.isVisible()
+    QTest.qWait(3 * REST_DELAY_MS)
+    assert pages.asked[1] == (pdf, 12) and page._preview.page_count == 2
 
     page._tree.clearSelection()
     page.find_item(("a-piece",)).setSelected(True)
     assert page._preview.page_count == 0 and not page._preview.isVisible()
+
+    page.find_item(("a-piece",)).setSelected(False)
+    page.find_item(("b-piece",)).setSelected(True)
+    page._tree.clearSelection()  # chosen away before the other pages were drawn
+    pages.asked.clear()
+    QTest.qWait(3 * REST_DELAY_MS)
+    assert not pages.asked and page._preview.page_count == 0
