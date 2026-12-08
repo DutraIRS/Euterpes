@@ -43,6 +43,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Typing in a long score's text is far quicker, with the same colors: only what a change touched
   is read again. On a symphony a key press takes a few milliseconds instead of more than a tenth
   of a second, and opening the text is faster too.
+- Where Euterpes draws its own icons (Linux), they are drawn about three times sooner, with the
+  same pictures: each file is read once, which shortens start-up and a change of theme.
 
 ### Fixed
 
