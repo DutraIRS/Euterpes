@@ -39,4 +39,3 @@ Euterpes est stable depuis la 1.0 ; l'application Android est une alpha. Gardez 
 - [Architecture](architecture.md) : les couches et leurs règles.
 - [Développement](development.md) : préparer, vérifier, compiler et tester l'installateur.
 - [Journaux de décisions](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr) : pourquoi les choses sont comme elles sont.
-- [Feuille de route](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

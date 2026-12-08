@@ -39,4 +39,3 @@ Euterpes стабилен начиная с версии 1.0; приложени
 - [Архитектура](architecture.md): слои и правила между ними.
 - [Разработка](development.md): настройка, проверки, сборка и проверка установщика.
 - [Записи решений](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): почему всё устроено так, как устроено.
-- [Дорожная карта](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

@@ -41,4 +41,3 @@ Die Oberfläche ist auf Deutsch und in den anderen unterstützten Sprachen verf�
 - [Architektur](architecture.md): die Schichten und die Regeln zwischen ihnen.
 - [Entwicklung](development.md): einrichten, prüfen, bauen und das Installationsprogramm testen.
 - [Entscheidungsprotokolle](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): warum die Dinge so sind, wie sie sind.
-- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

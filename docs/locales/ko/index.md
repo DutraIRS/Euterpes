@@ -39,4 +39,3 @@ Euterpes는 1.0부터 안정 버전이며, Android 앱은 알파입니다. 소�
 - [아키텍처](architecture.md): 계층과 계층 사이의 규칙.
 - [개발](development.md): 환경 준비, 검사, 빌드, 설치 프로그램 테스트.
 - [결정 기록](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): 지금의 모습이 된 이유.
-- [로드맵](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

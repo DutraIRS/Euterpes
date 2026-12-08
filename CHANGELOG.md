@@ -134,6 +134,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The roadmap is retired. Beyond bug fixes, only two things are planned, now told in the README:
+  method books offered by the installer, and more accurate PDF import.
 - The guides, the README, the tutorial and the website's landing page were checked against
   the program, sentence by sentence, and brought up to date with this version. PRIVACY.md now
   also names the Tectonic download for LaTeX blocks and the chiptune soundfont's address.

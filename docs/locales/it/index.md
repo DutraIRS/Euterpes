@@ -41,4 +41,3 @@ Euterpes è disponibile anche in italiano. Queste pagine usano gli stessi nomi m
 - [Architettura](architecture.md): i livelli e le regole tra di essi.
 - [Sviluppo](development.md): preparare, verificare, compilare e provare il programma di installazione.
 - [Registri delle decisioni](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): perché le cose sono come sono.
-- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

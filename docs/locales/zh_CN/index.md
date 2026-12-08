@@ -39,4 +39,3 @@ Euterpes 自 1.0 起就已稳定；Android 应用是 alpha 版。请为重要的
 - [架构](architecture.md)：各层结构及层间规则。
 - [开发](development.md)：环境设置、检查、构建和测试安装程序。
 - [决策记录](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)：事物为何如此设计。
-- [路线图](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)。

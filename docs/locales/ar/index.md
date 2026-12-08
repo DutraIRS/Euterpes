@@ -39,4 +39,3 @@ Euterpes مستقر منذ الإصدار 1.0؛ أما تطبيق Android فإص
 - [البنية](architecture.md): الطبقات والقواعد التي تحكم العلاقة بينها.
 - [التطوير](development.md): الإعداد، والفحص، والبناء، واختبار المثبّت.
 - [سجلات القرارات](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): لماذا الأمور على ما هي عليه.
-- [خارطة الطريق](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

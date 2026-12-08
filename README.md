@@ -45,6 +45,17 @@ which reads a page photographed with the camera. The exercises and the *Accessib
 the desktop only. No release carries the app yet: [Euterpes on Android](docs/android.md) tells how
 to build it. *Scan* needs the models, which only a bundle carries; a debug APK has none.
 
+## What's next
+
+No new major features are planned beyond two, and bug fixes:
+
+- **Method books and exercises** (Hanon, Wohlfahrt, Taffanel & Gaubert…), offered by the
+  installer.
+- **More accurate PDF import:** 95 % of notes right in pitch and length, from 64 % now over
+  fifteen Mutopia pieces (98–100 % on simple two-staff ones). The benchmark will separate what
+  the importer can fix, and bars that do not add up will be repaired from what homr read of each
+  staff, where dense piano and unmarked tuplets go wrong today.
+
 ## Try from source
 
 Requires Python 3.12 or later. From the repository root:
@@ -75,7 +86,7 @@ LilyPond is optional. Playback needs a sound device. To read scans from the sour
 .venv\Scripts\python -m mypy
 ```
 
-Read [architecture](docs/architecture.md), [development](docs/development.md), the [decision records](docs/adr/), [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](ROADMAP.md). The code and tests define what works.
+Read [architecture](docs/architecture.md), [development](docs/development.md), the [decision records](docs/adr/) and [CONTRIBUTING.md](CONTRIBUTING.md). The code and tests define what works.
 
 ## Licence
 

@@ -48,4 +48,3 @@ O Euterpes é estável desde a 1.0; o aplicativo Android é alfa. Guarde uma có
 - [Desenvolvimento](development.md): configurar, verificar, compilar e testar o instalador.
 - [Registros de decisões](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): por que as coisas
   são como são.
-- [Roteiro](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

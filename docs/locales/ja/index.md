@@ -39,4 +39,3 @@ Euterpes は 1.0 から安定しています。Android アプリはアルファ�
 - [アーキテクチャ](architecture.md): 各層と、層の間の規則。
 - [開発](development.md): セットアップ、チェック、ビルド、インストーラーのテスト。
 - [設計判断の記録](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): 今の形になっている理由。
-- [ロードマップ](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)。
