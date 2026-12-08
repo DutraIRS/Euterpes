@@ -202,6 +202,42 @@ class SoundFont:
         self._regions: dict[int, list[Region]] = {}
         if not self.presets:
             raise SoundfontError(f"{self.path.name} has no presets")
+        self._check_references()
+
+    def _check_references(self) -> None:
+        """Refuse a file that names an instrument or a sample it does not hold.
+
+        The zones are otherwise read only when a note first needs them, which is too late to say
+        that the file is damaged: it has been chosen by then.
+        """
+        named: set[int] = set()
+        for index in range(len(self.presets)):
+            named.update(
+                zone[_INSTRUMENT] for zone in self._preset_zones(index) if _INSTRUMENT in zone
+            )
+        for instrument in sorted(named):
+            if not 0 <= instrument < len(self._inst) - 1:
+                raise SoundfontError(
+                    f"{self.path.name} is damaged: a preset names a missing instrument"
+                    f" ({instrument})"
+                )
+            for zone in self._instrument_zones(instrument):
+                sample = zone.get(_SAMPLE_ID)
+                if sample is not None and not 0 <= sample < len(self._sample_headers):
+                    raise SoundfontError(
+                        f"{self.path.name} is damaged: an instrument names a missing sample"
+                        f" ({sample})"
+                    )
+
+    def _preset_zones(self, index: int) -> list[_Zone]:
+        first = struct.unpack("<H", self._phdr[index][24:26])[0]
+        last = struct.unpack("<H", self._phdr[index + 1][24:26])[0]
+        return _generators(self._pgen, self._pbag, first, last)
+
+    def _instrument_zones(self, instrument: int) -> list[_Zone]:
+        first = struct.unpack("<H", self._inst[instrument][20:22])[0]
+        last = struct.unpack("<H", self._inst[instrument + 1][20:22])[0]
+        return _generators(self._igen, self._ibag, first, last)
 
     @staticmethod
     def _scan(stream, total: int):  # type: ignore[no-untyped-def]
@@ -271,31 +307,21 @@ class SoundFont:
         return [region for region in self.regions(preset) if region.matches(key, velocity)]
 
     def _build_regions(self, index: int) -> list[Region]:
-        first, last = self._phdr[index][24:26], self._phdr[index + 1][24:26]
-        zones = _generators(
-            self._pgen, self._pbag, struct.unpack("<H", first)[0], struct.unpack("<H", last)[0]
-        )
         global_zone: _Zone = {}
         regions: list[Region] = []
-        for position, zone in enumerate(zones):
+        for position, zone in enumerate(self._preset_zones(index)):
             if _INSTRUMENT not in zone:
                 if position == 0:
                     global_zone = zone
                 continue
             merged = {**global_zone, **zone}
-            instrument = merged[_INSTRUMENT]
-            if not 0 <= instrument < len(self._inst) - 1:
-                raise SoundfontError(f"a preset names a missing instrument ({instrument})")
-            regions += self._instrument_regions(instrument, merged)
+            regions += self._instrument_regions(merged[_INSTRUMENT], merged)
         return regions
 
     def _instrument_regions(self, instrument: int, preset_zone: _Zone) -> list[Region]:
-        first = struct.unpack("<H", self._inst[instrument][20:22])[0]
-        last = struct.unpack("<H", self._inst[instrument + 1][20:22])[0]
-        zones = _generators(self._igen, self._ibag, first, last)
         global_zone: _Zone = {}
         regions = []
-        for position, zone in enumerate(zones):
+        for position, zone in enumerate(self._instrument_zones(instrument)):
             if _SAMPLE_ID not in zone:
                 if position == 0:
                     global_zone = zone
@@ -306,9 +332,7 @@ class SoundFont:
         return regions
 
     def _region(self, zone: _Zone, preset_zone: _Zone) -> Region | None:
-        sample = zone[_SAMPLE_ID]
-        if not 0 <= sample < len(self._sample_headers):
-            raise SoundfontError(f"an instrument names a missing sample ({sample})")
+        sample = zone[_SAMPLE_ID]  # checked when the file was opened, as the instrument was
         header = self._sample_headers[sample]
         keys = _intersect(zone.get(_KEY_RANGE, 0x7F00), preset_zone.get(_KEY_RANGE, 0x7F00))
         velocities = _intersect(

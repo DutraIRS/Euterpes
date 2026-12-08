@@ -108,6 +108,8 @@ All notable changes to Euterpes are documented here. The format follows
 - A file that ends after `\parallelMusic` is reported instead of raising an error.
 - Practicing in tempo no longer counts a miss when two voices share a key.
 - The key of a recorded tune is guessed right much more often.
+- A damaged soundfont whose presets point at missing sounds is refused with a message when it is
+  added, instead of failing when a note first plays.
 
 ## [1.2.0] - 2026-12-08
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import struct
 from pathlib import Path
 
 import numpy as np
@@ -74,6 +75,26 @@ def test_damage_found_only_when_a_preset_is_first_played_is_a_soundfont_error(fo
     font._pbag = font._pbag[:1]  # zones pointing past the end of a damaged table
     with pytest.raises(SoundfontError, match="damaged"):
         font.regions(font.presets[1])
+
+
+@pytest.mark.parametrize(
+    "generator, index, missing",
+    [
+        (41, 1, "a preset names a missing instrument"),
+        (53, 0, "an instrument names a missing sample"),
+    ],
+)
+def test_a_file_naming_what_it_does_not_hold_is_refused_when_opened(
+    tmp_path, generator, index, missing
+):
+    path = simple_font(tmp_path / "broken.sf2")
+    named = struct.pack("<Hh", generator, index)
+    whole = path.read_bytes()
+    at = whole.rindex(named)  # the generators come after the sample data
+    path.write_bytes(whole[:at] + struct.pack("<Hh", generator, 9) + whole[at + len(named) :])
+
+    with pytest.raises(SoundfontError, match=rf"broken\.sf2 is damaged: {missing} \(9\)"):
+        SoundFont(path)
 
 
 def test_a_region_has_the_sample_root_and_loop(font):
