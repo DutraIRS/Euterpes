@@ -6,6 +6,7 @@ pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtWidgets import QMessageBox
 
+from euterpes import i18n
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow
@@ -24,6 +25,19 @@ def shown(qt):
     yield window
     window._session.set_text(window._session._saved)  # nothing unsaved: close without asking
     window.close()
+
+
+def test_qts_save_button_says_what_the_file_menu_says(qt):
+    i18n.load("fr")
+    words = i18n.save_button_translator(qt)
+    qt.installTranslator(words)
+    try:
+        buttons = QMessageBox.StandardButton
+        box = QMessageBox(QMessageBox.Icon.Question, "?", "?", buttons.Save | buttons.Cancel)
+        assert sorted(button.text() for button in box.buttons()) == ["&Sauvegarder", "Cancel"]
+    finally:
+        qt.removeTranslator(words)
+        i18n.load("en")
 
 
 def test_save_asks_before_replacing_what_another_program_put_in_the_file(
