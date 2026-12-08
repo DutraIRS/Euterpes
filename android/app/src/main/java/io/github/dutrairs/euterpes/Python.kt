@@ -14,8 +14,9 @@ import java.util.concurrent.Executors
 /**
  * The bridge to Euterpes' Python core, through its Qt-free facade `euterpes.mobile`.
  *
- * Every call runs on one thread of its own: the facade keeps the open score between calls, and
- * the screen never waits on the main thread for an engraving.
+ * Every call that reads or changes what the facade keeps between calls runs on one thread of its
+ * own, and the screen never waits on the main thread for an engraving. The slow calls that keep
+ * nothing have threads of their own, so the others go on meanwhile.
  */
 object Core {
     private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
@@ -61,6 +62,16 @@ object Core {
      */
     suspend fun listen(recording: String): String = withContext(scanner) {
         mobile.callAttr("read_import", recording).toString()
+    }
+
+    private val previewer = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+
+    /**
+     * A library piece engraved for its preview (`preview_piece`), on a thread of its own: it
+     * keeps no score, and Open must not wait behind a long piece's.
+     */
+    suspend fun preview(path: String, measurer: Measurer): String = withContext(previewer) {
+        mobile.callAttr("preview_piece", path, measurer).toString()
     }
 
     private val sounder = Executors.newSingleThreadExecutor { job ->

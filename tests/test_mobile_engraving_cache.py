@@ -73,6 +73,29 @@ def test_annotations_are_placed_on_the_engraving_already_made(opened, monkeypatc
     assert list(json.loads(first))[-5:] == ["pages", "annotations", "signs", "cursor", "tints"]
 
 
+def test_a_preview_leaves_the_open_score_s_engravings_alone(opened, monkeypatch):
+    # The app engraves previews on a thread of their own, beside the open score's calls.
+    added = json.loads(mobile.add_piece("{ g'1 }", json.dumps({"title": "Other"})))
+    shown = mobile.engrave()
+    laid = mobile._state.laid
+    remembered = dict(mobile_score._engraving_cache)
+    calls = 0
+    original = mobile_score.layout_score
+
+    def counted(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(mobile_score, "layout_score", counted)
+    assert json.loads(mobile.preview_piece(added["path"]))["pages"]
+
+    assert mobile_score._engraving_cache == remembered
+    assert mobile._state.laid is laid
+    assert mobile.engrave() == shown
+    assert calls == 1  # the preview's own
+
+
 def test_the_cached_page_layout_is_restored_for_edits(opened):
     mobile.engrave(view="pages")
     first = mobile._state.laid

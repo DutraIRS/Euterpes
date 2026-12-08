@@ -215,8 +215,13 @@ def _engraved(
     line: float = 0.0,
     constant: bool = False,
     annotations: Sequence[Annotation] = (),
+    cached_views: bool = True,
 ) -> tuple[str, tuple[Layout, Sheets]]:
-    """A score engraved for a view, as JSON, with the layout and sheets it was made of."""
+    """A score engraved for a view, as JSON, with the layout and sheets it was made of.
+
+    ``cached_views`` is false for a score that is not the one shown, whose engraving neither
+    takes from the shown score's views kept nor adds to them.
+    """
     if view not in VIEWS:
         raise ValueError(f"no such view: {view}")
     space_mm = staff_space_mm(opened.score, state().look.page_scale)
@@ -235,7 +240,7 @@ def _engraved(
         opened.folder,
         _picture_inputs(opened) if view != FOLLOW else (),
     )
-    cached = _remembered(opened.score, key)
+    cached = _remembered(opened.score, key) if cached_views else None
     if cached is not None:
         return cached.shown(annotations), cached.laid
     text_width = None if measurer is None else _measure_with(measurer)
@@ -300,7 +305,8 @@ def _engraved(
         }
     )
     result = _Engraved(before.removesuffix("}"), after.removeprefix("{"), (layout, sheets))
-    _remember(opened.score, key, result)
+    if cached_views:
+        _remember(opened.score, key, result)
     return result.shown(annotations), result.laid
 
 

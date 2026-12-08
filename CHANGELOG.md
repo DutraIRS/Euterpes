@@ -56,6 +56,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: drawing, moving or undoing an annotation no longer lays the score out again; on a
   symphony that took several seconds each time.
 - Android: the library's search waits for a pause in typing instead of searching at each letter.
+- Android: opening a piece, and the rest of the app, no longer wait while the library engraves
+  the preview of a long piece.
 
 ### Fixed
 

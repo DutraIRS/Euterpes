@@ -989,7 +989,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A piece without a PDF, engraved by the core and drawn as pictures [width] pixels wide. */
     suspend fun engravedPages(piece: LibraryPiece, width: Int): List<android.graphics.Bitmap> {
-        val json = guarded { Core.call("preview_piece", piece.path, measurer) } ?: return emptyList()
+        val json = guarded { Core.preview(piece.path, measurer) } ?: return emptyList()
         return withContext(Dispatchers.Default) {
             SheetWriter(music).pictures(Sheets.parse(json), width, PREVIEW_PAGES)
         }

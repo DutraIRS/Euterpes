@@ -244,12 +244,15 @@ def open_draft(text: str, owner: str = "") -> str:
 def preview_piece(key: str, measurer: Measurer | None = None) -> str:
     """A library piece engraved on A4 sheets, as :func:`engrave` does, for the page's preview.
 
-    For a piece without a PDF; the score shown on the Write page is left alone.
+    For a piece without a PDF; the score shown on the Write page is left alone. The app calls
+    this on a thread of its own, beside the other calls, so that they need not wait for it:
+    nothing they change may be changed here.
     """
-    path = _score_of(library(), key)
+    path = _score_of(Library(default_library_dir()), key)  # listed, so the library is seeded
     text = path.read_text(encoding="utf-8")
     score = parse(text).score
-    return _engraved(_Open(text, score, Timeline(score), path.parent), Paper(), measurer)[0]
+    opened = _Open(text, score, Timeline(score), path.parent)
+    return _engraved(opened, Paper(), measurer, cached_views=False)[0]
 
 
 def library_change(action: str, path: str, argument: str = "") -> str:
