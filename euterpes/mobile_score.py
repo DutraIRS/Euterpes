@@ -234,11 +234,10 @@ def _engraved(
         _Identity(measurer),
         opened.folder,
         _picture_inputs(opened) if view != FOLLOW else (),
-        tuple(json.dumps(item.json(), ensure_ascii=False, sort_keys=True) for item in annotations),
     )
     cached = _remembered(opened.score, key)
     if cached is not None:
-        return cached
+        return cached.shown(annotations), cached.laid
     text_width = None if measurer is None else _measure_with(measurer)
 
     def layout_at(scale: float) -> Layout:
@@ -279,7 +278,7 @@ def _engraved(
         _page(layout, systems, number, sheets, opened.folder)
         for number, systems in enumerate(sheets.pages)
     ]
-    shown = json.dumps(
+    before = _compact(
         {
             "view": view,
             "width": _r(sheet[0]),
@@ -291,25 +290,47 @@ def _engraved(
             "title": opened.score.title,
             "composer": opened.score.header_field("composer"),
             "pages": placed,
-            "annotations": _annotation_sheets(annotations, layout, sheets),
+        }
+    )
+    after = _compact(
+        {
             "signs": held_signs(opened.score, layout, sheets) if view == FOLLOW else [],
             "cursor": cursor_table(opened.score, opened.timeline, layout, sheets),
             "tints": _tints(opened.score),
-        },
-        ensure_ascii=False,
-        separators=(",", ":"),
+        }
     )
-    result = shown, (layout, sheets)
+    result = _Engraved(before.removesuffix("}"), after.removeprefix("{"), (layout, sheets))
     _remember(opened.score, key, result)
-    return result
+    return result.shown(annotations), result.laid
 
 
-_EngravingResult = tuple[str, tuple[Layout, "Sheets"]]
+def _compact(value: object) -> str:
+    """An engraving's JSON, written as short as it goes."""
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+@dataclass(frozen=True, slots=True)
+class _Engraved:
+    """A view engraved: its JSON on either side of the annotations, and what they go on.
+
+    The annotations are not part of the engraving, so a stroke of the pen lays nothing out again.
+    """
+
+    before: str
+    after: str
+    laid: tuple[Layout, Sheets]
+
+    def shown(self, annotations: Sequence[Annotation]) -> str:
+        """The view's JSON with these annotations placed on it."""
+        placed = _compact(_annotation_sheets(annotations, *self.laid))
+        return f'{self.before},"annotations":{placed},{self.after}'
+
+
 _engraving_score: Score | None = None
-_engraving_cache: dict[tuple[Any, ...], _EngravingResult] = {}
+_engraving_cache: dict[tuple[Any, ...], _Engraved] = {}
 
 
-def _remembered(score: Score, key: tuple[Any, ...]) -> _EngravingResult | None:
+def _remembered(score: Score, key: tuple[Any, ...]) -> _Engraved | None:
     """Return a previous view of the same parsed score without engraving or serialising it."""
     global _engraving_score
     if _engraving_score is not score:
@@ -318,7 +339,7 @@ def _remembered(score: Score, key: tuple[Any, ...]) -> _EngravingResult | None:
     return _engraving_cache.get(key)
 
 
-def _remember(score: Score, key: tuple[Any, ...], result: _EngravingResult) -> None:
+def _remember(score: Score, key: tuple[Any, ...], result: _Engraved) -> None:
     """Keep the last few display views, dropping the oldest when the phone switches among them."""
     if _engraving_score is not score:
         return

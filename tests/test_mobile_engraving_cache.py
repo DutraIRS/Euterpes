@@ -15,6 +15,8 @@ def opened(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(mobile, "_state", mobile._MobileState())
     # bootstrap sets the Android home for the whole process; put it back after each test.
     monkeypatch.setattr(paths, "_android_home", None)
+    # The same text parses to the same score, whose engravings would outlive the test.
+    monkeypatch.setattr(mobile_score, "_engraving_score", None)
     mobile.bootstrap(str(tmp_path))
     mobile.open_text(
         '\\header { title = "Cache" copyright = "Public domain" }'
@@ -41,7 +43,7 @@ def test_switching_back_to_a_view_reuses_engraving_and_json(opened, monkeypatch)
     assert calls == 2
 
 
-def test_annotations_are_part_of_the_cache_key(opened, monkeypatch):
+def test_annotations_are_placed_on_the_engraving_already_made(opened, monkeypatch):
     calls = 0
     original = mobile_score.layout_score
 
@@ -51,13 +53,24 @@ def test_annotations_are_part_of_the_cache_key(opened, monkeypatch):
         return original(*args, **kwargs)
 
     monkeypatch.setattr(mobile_score, "layout_score", counted)
-    annotation = json.dumps([{"number": 1, "kind": "text", "points": [[1, 1]], "text": "note"}])
+    note = {"number": 1, "kind": "text", "points": [[1, 1]], "text": "note"}
+    moved = {**note, "points": [[2, 3]]}
 
-    mobile.engrave()
-    mobile.engrave(annotations_json=annotation)
-    mobile.engrave(annotations_json=annotation)
+    bare = mobile.engrave()
+    first = mobile.engrave(annotations_json=json.dumps([note]))
+    second = mobile.engrave(annotations_json=json.dumps([moved]))
+    again = mobile.engrave()
 
-    assert calls == 2
+    assert calls == 1
+    assert again == bare
+    assert json.loads(bare)["annotations"] == []
+    assert [each["text"] for each in json.loads(first)["annotations"]] == ["note"]
+    assert json.loads(first)["annotations"] != json.loads(second)["annotations"]
+    rest = {key: value for key, value in json.loads(bare).items() if key != "annotations"}
+    assert {k: v for k, v in json.loads(second).items() if k != "annotations"} == rest
+    # Written as the whole would be written at once, the annotations where they were.
+    assert first == json.dumps(json.loads(first), ensure_ascii=False, separators=(",", ":"))
+    assert list(json.loads(first))[-5:] == ["pages", "annotations", "signs", "cursor", "tints"]
 
 
 def test_the_cached_page_layout_is_restored_for_edits(opened):
