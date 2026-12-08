@@ -89,8 +89,18 @@ THEME_ICONS = (
     '<svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" '
     'focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>'
 )
-SHOT_SIZES = {"write": (1440, 900)}
-DEFAULT_SHOT_SIZE = (1440, 1186)
+SHOT_SIZES: dict[str, tuple[int, int]] = {}
+DEFAULT_SHOT_SIZE = (1440, 900)
+"""The window of tools/screenshots.py."""
+PHONE_SHOT_SIZE = (540, 1200)
+"""A phone screenshot: the emulator's 1080 × 2400 screen at half size."""
+PHONE_SHOTS = (
+    ("write", "shot_write"),
+    ("practice", "shot_practice"),
+    ("tools", "phone_tools"),
+    ("library", "shot_library"),
+)
+"""The phone pages shown, each ``assets/screenshots/phone-<name>-<theme>.png``, and caption."""
 
 
 def rel(src: str, dest: str) -> str:
@@ -410,23 +420,70 @@ def footer(c: Ctx, targets):
 # --- landing page ---------------------------------------------------------------------------
 
 
-def shot(c: Ctx, name: str, eager: bool = False):
-    """A screenshot in both colour schemes; the stylesheet shows the one that matches."""
-    width, height = SHOT_SIZES.get(name, DEFAULT_SHOT_SIZE)
+def shot(c: Ctx, name: str, eager: bool = False, phone: bool = False):
+    """A screenshot in both colour schemes; the stylesheet shows the one that matches.
+
+    A phone's (``phone-<name>-<theme>.png``) stands in a frame of its own.
+    """
+    if phone:
+        width, height = PHONE_SHOT_SIZE
+        file, alt = f"phone-{name}", c.t(f"alt_phone_{name}")
+    else:
+        width, height = SHOT_SIZES.get(name, DEFAULT_SHOT_SIZE)
+        file, alt = name, c.t(f"alt_{name}")
 
     def image(theme: str):
         return h(
             "img",
             class_=f"for-{theme}",
-            src=c.to(f"assets/screenshots/{name}-{theme}.png"),
+            src=c.to(f"assets/screenshots/{file}-{theme}.png"),
             width=str(width),
             height=str(height),
-            alt=c.t(f"alt_{name}"),
+            alt=alt,
             loading=None if eager else "lazy",
             decoding="async",
         )
 
-    return h("figure", image("light"), image("dark"), class_="shot")
+    return h("figure", image("light"), image("dark"), class_="shot phone" if phone else "shot")
+
+
+def phone_section(c: Ctx):
+    """The Android app: its pages in phone frames, in light or dark like the rest."""
+    t = c.t
+    return h(
+        "section",
+        h(
+            "div",
+            h("h2", t("phone_title"), class_="section-title"),
+            h("p", t("phone_lead"), class_="section-lead"),
+            h(
+                "ul",
+                [
+                    h("li", shot(c, name, phone=True), h("p", t(caption), class_="caption"))
+                    for name, caption in PHONE_SHOTS
+                ],
+                class_="phones",
+            ),
+            play_badge(c, class_="actions"),
+            class_="wrap",
+        ),
+        class_="section",
+        id="android",
+    )
+
+
+def store_badge(c: Ctx, asset: str, alt: str, width: int, href: str):
+    """A store's own badge, kept with the site (the page loads nothing from elsewhere)."""
+    image = h("img", src=c.to(f"assets/{asset}"), alt=alt, width=str(width), height="56")
+    return h("a", image, class_="store-badge", href=href, rel="noopener")
+
+
+def play_badge(c: Ctx, class_: str):
+    """Google Play's badge in a row of its own; nothing while there is no listing."""
+    if not PLAY_STORE_URL:
+        return []
+    badge = store_badge(c, "google-play.png", c.t("download_play"), 188, PLAY_STORE_URL)
+    return h("div", badge, class_=class_)
 
 
 def video_section(c: Ctx):
@@ -539,19 +596,13 @@ def downloads(c: Ctx):
             rel="noopener",
         )
 
-    def badge(asset: str, alt: str, width: int, href: str):
-        image = h("img", src=c.to(f"assets/{asset}"), alt=alt, width=str(width), height="56")
-        return h("a", image, class_="store-badge", href=href, rel="noopener")
-
     windows = [
         button(t("download_exe"), f"{DOWNLOADS}/Euterpes-Setup.exe", primary=not MS_STORE_URL),
         button(t("download_zip"), f"{DOWNLOADS}/Euterpes-Portable.zip"),
     ]
     if MS_STORE_URL:
-        windows.insert(0, badge("microsoft-store.svg", t("download_store"), 205, MS_STORE_URL))
-    android = []
-    if PLAY_STORE_URL:
-        android.append(badge("google-play.png", t("download_play"), 188, PLAY_STORE_URL))
+        store = store_badge(c, "microsoft-store.svg", t("download_store"), 205, MS_STORE_URL)
+        windows.insert(0, store)
     linux = [
         button(t("download_deb"), f"{DOWNLOADS}/Euterpes-Linux-amd64.deb"),
         button(t("download_tar"), f"{DOWNLOADS}/Euterpes-Linux-x86_64.tar.gz"),
@@ -559,7 +610,7 @@ def downloads(c: Ctx):
     ]
     if SNAP_URL:
         snap_alt = t("download_snap_label").rstrip(":： ")
-        linux.insert(0, badge("snap-store.svg", snap_alt, 182, SNAP_URL))
+        linux.insert(0, store_badge(c, "snap-store.svg", snap_alt, 182, SNAP_URL))
         snap = h(
             "p",
             t("download_snap_label"),
@@ -570,8 +621,8 @@ def downloads(c: Ctx):
     else:
         snap = h("p", t("download_snap_soon"), class_="fine")
     android_row = (
-        [h("p", t("download_android"), class_="eyebrow"), h("div", android, class_="actions")]
-        if android
+        [h("p", t("download_android"), class_="eyebrow"), play_badge(c, class_="actions")]
+        if PLAY_STORE_URL
         else []
     )
     return h(
@@ -781,6 +832,7 @@ def landing_body(c: Ctx, targets, docs: dict[tuple[str, str], Doc]):
             split(c, "tuner", False),
             split(c, "composition", True),
             gallery,
+            phone_section(c),
             videos,
             more_section,
             privacy,
