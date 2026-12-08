@@ -40,6 +40,9 @@ All notable changes to Euterpes are documented here. The format follows
   seconds at a time. Writing a piece of three and a half minutes takes 3 to 15 MB beyond the
   sound itself instead of 74.
 - Exporting FLAC takes about half as long, with the same file.
+- Typing in a long score's text is far quicker, with the same colors: only what a change touched
+  is read again. On a symphony a key press takes a few milliseconds instead of more than a tenth
+  of a second, and opening the text is faster too.
 
 ### Fixed
 

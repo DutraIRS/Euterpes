@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bisect import bisect_right
+import re
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 
@@ -20,10 +20,14 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QPlainTextEdit, QTextEdit, QToolTip, QWidget
 
 from euterpes import settings
-from euterpes.core.lilypond import Diagnostic, Severity, Token, TokenKind, tokenize
+from euterpes.core.lilypond import Diagnostic, Severity, TokenKind
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.i18n import _
 from euterpes.ui import theme
+from euterpes.ui.relexing import Tokens
+
+_ASTRAL = re.compile("[\U00010000-\U0010ffff]")
+"""A character that Qt counts twice, being two UTF-16 units."""
 
 _STYLES = {
     TokenKind.COMMENT: ("comment", False, True),
@@ -50,14 +54,17 @@ def _format(colour: str, bold: bool, italic: bool) -> QTextCharFormat:
 
 
 class LilyPondHighlighter(QSyntaxHighlighter):
-    """Colours the text by token kind. The whole text is lexed once per change."""
+    """Colours the text by token kind. After a change, only what it touched is lexed again."""
 
     def __init__(self, document: QTextDocument) -> None:
-        super().__init__(document)
+        super().__init__(None)
+        self.setParent(document)
         self._formats: dict[TokenKind, QTextCharFormat] = {}
-        self._text: str | None = None
-        self._tokens: tuple[Token, ...] = ()
-        self._starts: list[int] = []
+        self._tokens = Tokens()
+        self._stale = True  # whether the text may have changed since the tokens were taken
+        # Connected before Qt connects its own, so that a change is known before lines are done.
+        document.contentsChange.connect(self._changed)
+        self.setDocument(document)
         self.refresh_colours()
 
     def refresh_colours(self) -> None:
@@ -67,28 +74,24 @@ class LilyPondHighlighter(QSyntaxHighlighter):
             kind: _format(syntax.get(name, theme.current().text), bold, italic)
             for kind, (name, bold, italic) in _STYLES.items()
         }
+        self._stale = True
         self.rehighlight()
+
+    def _changed(self, *_span: int) -> None:
+        self._stale = True
 
     def highlightBlock(self, text: str) -> None:  # noqa: N802 - Qt's name
         """Colour one line from the tokens that overlap it."""
-        document = self.document()
-        # Key the one lexing on the text itself, not the revision: a wholesale replace lexes
-        # the empty in-between text at the same revision, and nothing would be coloured again.
-        now = document.toPlainText()
-        if now != self._text:
-            self._text = now
-            self._tokens = tokenize(now)
-            self._starts = [token.start for token in self._tokens]
+        if self._stale:  # once per change: asking for the whole text is slow on a long one
+            self._stale = False
+            self._tokens.update(self.document().toPlainText())
         begin = self.currentBlock().position()
         end = begin + len(text)
-        index = max(bisect_right(self._starts, begin) - 1, 0)
-        while index < len(self._tokens) and self._tokens[index].start < end:
-            token = self._tokens[index]
-            style = self._formats.get(token.kind)
-            if style is not None and token.end > begin:
-                start = max(token.start, begin)
-                self.setFormat(start - begin, min(token.end, end) - start, style)
-            index += 1
+        for kind, start, stop in self._tokens.overlapping(begin, end):
+            style = self._formats.get(kind)
+            if style is not None:
+                first = max(start, begin)
+                self.setFormat(first - begin, min(stop, end) - first, style)
 
 
 def problem_text(diagnostic: Diagnostic) -> str:
@@ -156,16 +159,20 @@ class LilyPondEditor(QPlainTextEdit):
         Python counts characters; Qt counts UTF-16 units, two for a character beyond U+FFFF,
         such as an emoji or a musical symbol in a comment.
         """
-        text = self.toPlainText()
-        return offset + sum(1 for character in text[:offset] if ord(character) > 0xFFFF)
+        return offset + len(_ASTRAL.findall(self.toPlainText()[:offset]))
 
     def offset(self, position: int) -> int:
         """The text offset of an editor position: the opposite of :meth:`position`."""
         text, units, offset = self.toPlainText(), 0, 0
-        while offset < len(text) and units < position:
-            units += 2 if ord(text[offset]) > 0xFFFF else 1
-            offset += 1
-        return offset
+        for found in _ASTRAL.finditer(text):  # between two of them, units and offsets agree
+            before = found.start() - offset
+            if units + before >= position:
+                break
+            units += before + 2
+            offset = found.start() + 1
+            if units >= position:
+                return offset
+        return offset + min(max(position - units, 0), len(text) - offset)
 
     def select_span(self, start: int, end: int) -> None:
         """Select a stretch of the text, given as offsets, and scroll to it."""
