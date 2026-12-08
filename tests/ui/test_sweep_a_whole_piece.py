@@ -38,9 +38,13 @@ def test_ctrl_a_with_a_mark_armed_marks_every_note_in_one_step(window, qt):
 
     window._staff_editor.tool("mark staccato")
     window._view.setFocus()
+    engraved = []
+    show = window._view.set_score
+    window._view.set_score = lambda *given: (engraved.append(1), show(*given))
     QTest.keyClick(window._view, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
-    qt.processEvents()
 
+    assert len(engraved) == 1, "the score is engraved once, not after each note"
+    qt.processEvents()
     marked = [e for e in window._document.score.events() if "staccato" in e.articulations]
     assert len(marked) == notes
     window._editor.undo()

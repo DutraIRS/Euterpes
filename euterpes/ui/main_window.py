@@ -202,7 +202,7 @@ class MainWindow(QMainWindow):
         self.title_bar: title_bar.TitleBar | None = None
         self._frame: title_bar.WindowFrame | None = None
         self.setAcceptDrops(True)  # files dragged in from outside open or import
-        host = Host(session, lambda: self._document, self._reread_now, self.flash)
+        host = Host(session, lambda: self._document, self._reread_now, self.flash, self._read_now)
         parts = build(self, player, music_font, outside, host)
         self._take(parts)
         self.apply_picture_delay()
@@ -652,9 +652,13 @@ class MainWindow(QMainWindow):
 
     # Reading the text ---------------------------------------------------------------------------
 
+    def _read_now(self) -> None:
+        """Read the text but show nothing: for the edits of one step, shown when it is over."""
+        self._document = self._session.set_text(self._editor.toPlainText())
+
     def _reread_now(self) -> None:
         self._reread.stop()
-        self._document = self._session.set_text(self._editor.toPlainText())
+        self._read_now()
         self._player.load(self._document.score)
         timeline = self._player.timeline
         assert timeline is not None

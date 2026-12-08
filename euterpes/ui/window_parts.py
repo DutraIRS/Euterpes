@@ -97,12 +97,14 @@ class Host:
         document: Gives the score's text as it was last read.
         reread: Reads the text again, after an edit.
         flash: Shows a short message.
+        read: Reads the text again without showing it, between the edits of one step.
     """
 
     session: Session
     document: Callable[[], Document]
     reread: Callable[[], None]
     flash: Callable[[str], None]
+    read: Callable[[], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +155,10 @@ def build_parts(
     keyboard = PianoKeyboard()
     palette = Palette(music_font)
     staff_editor = StaffEditor(
-        view, palette, editor, EditorHost(host.document, host.reread, host.flash, player.sound)
+        view,
+        palette,
+        editor,
+        EditorHost(host.document, host.reread, host.flash, player.sound, host.read),
     )
 
     def sing(edit: TextEdit) -> None:
