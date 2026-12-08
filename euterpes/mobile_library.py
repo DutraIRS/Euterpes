@@ -69,6 +69,8 @@ SEED_DIR = "library_seed"
 OFFERED_FILE = "offered-pieces.json"
 SEED_FORMATS = ("ly", "mid", "pdf")
 _DIGITS = 3
+_LINE_SHOWN = 200
+"""The most of its line a problem shows, in characters."""
 
 
 def bootstrap(files_dir: str, language: str = "en") -> str:
@@ -518,8 +520,8 @@ def _marks(text: str, diagnostics: Iterable[Diagnostic]) -> list[dict[str, Any]]
 
     Each tells where it is (``start`` and ``end`` in UTF-16 code units, as Kotlin counts, the
     end at least one past the start inside the text), its ``line`` from 1 and what is
-    ``written`` there, what it says in the app's language, and whether it is an ``error``
-    rather than a warning.
+    ``written`` there (see :func:`_excerpt`), what it says in the app's language, and whether
+    it is an ``error`` rather than a warning.
     """
     found = sorted(
         (item for item in diagnostics if item.severity is not Severity.INFO),
@@ -543,12 +545,27 @@ def _marks(text: str, diagnostics: Iterable[Diagnostic]) -> list[dict[str, Any]]
                 "start": unit(start),
                 "end": unit(end),
                 "line": line,
-                "written": lines[line - 1].strip(),
+                "written": _excerpt(lines[line - 1], start - text.rfind("\n", 0, start) - 1),
                 "message": _(item.message).format(**dict(item.arguments)),
                 "error": item.severity is Severity.ERROR,
             }
         )
     return marks
+
+
+def _excerpt(line: str, column: int) -> str:
+    """``line`` without its indentation, a long one cut to what is around ``column``.
+
+    Every problem carries its own: a score written on one line would otherwise be sent to the
+    screen again for each of them.
+    """
+    bare = line.strip()
+    if len(bare) <= _LINE_SHOWN:
+        return bare
+    at = column - (len(line) - len(line.lstrip()))
+    first = max(0, min(at - _LINE_SHOWN // 3, len(bare) - _LINE_SHOWN))
+    last = first + _LINE_SHOWN
+    return ("…" if first else "") + bare[first:last] + ("…" if last < len(bare) else "")
 
 
 def _current() -> _Open:
