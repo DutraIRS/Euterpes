@@ -20,6 +20,7 @@ import numpy as np
 from euterpes.core.model import Score
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
+from euterpes.dsp.flac import pcm16
 from euterpes.dsp.stem_render import BLOCK_FRAMES as BLOCK_FRAMES
 from euterpes.dsp.stem_render import TAIL_SECONDS as TAIL_SECONDS
 from euterpes.dsp.stem_render import RenderingSynth as RenderingSynth
@@ -52,7 +53,7 @@ def write_wav(path: Path, samples: np.ndarray, sample_rate: int = 44100) -> None
     Raises:
         OSError: If the file cannot be written.
     """
-    pcm = (np.clip(samples, -1.0, 1.0) * 32767.0).astype(np.int16)
+    pcm = pcm16(samples)
     with wave.open(str(path), "wb") as writer:
         writer.setnchannels(1)
         writer.setsampwidth(2)

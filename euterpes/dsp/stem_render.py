@@ -26,6 +26,7 @@ from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
 from euterpes.core.render_plan import CACHE_LIMIT_BYTES, CachePolicy, StemJob, discard
 from euterpes.core.scheduler import sounds_of
+from euterpes.dsp.flac import pcm16
 from euterpes.dsp.sf2 import SoundFont
 from euterpes.dsp.soundfont import SoundfontSynth
 from euterpes.dsp.synth import AdditiveSynth
@@ -311,7 +312,7 @@ class SegmentStore:
         The segment lands whole: it is written under a temporary name and renamed, so
         a reader (the mixer, or ``has`` counting files) never sees one half written.
         """
-        pcm = (np.clip(np.asarray(block, dtype=np.float32), -1.0, 1.0) * 32767.0).astype(np.int16)
+        pcm = pcm16(np.asarray(block, dtype=np.float32))
         final = self._path(key, index)
         temp = self.directory / f"{key}.{index:04d}.{os.getpid()}.part"
         try:

@@ -22,11 +22,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
-
 from euterpes import PLAYFUL_SOUNDFONT_DOWNLOADS, SOUNDFONT_DOWNLOADS, __version__
 from euterpes.core.playback import PlayedNote
 from euterpes.core.scheduler import sounds_of
+from euterpes.dsp.flac import pcm16
 from euterpes.dsp.sf2 import PresetInfo, SoundFont, SoundfontError
 from euterpes.dsp.soundfont import SoundfontSynth
 from euterpes.dsp.stem_render import BLOCK_FRAMES, TAIL_SECONDS
@@ -273,8 +272,7 @@ def _render(job: _Job, font: SoundFont, target: Path, told: Callable[[float], No
                 else:
                     synth.click(what, at)
                 upcoming += 1
-            block = np.clip(synth.render(frames), -1.0, 1.0) * 32767.0
-            writer.writeframes(block.astype("<i2").tobytes())
+            writer.writeframes(pcm16(synth.render(frames)).astype("<i2", copy=False).tobytes())
             told((begin + frames) / total)
 
 

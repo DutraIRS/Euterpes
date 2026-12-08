@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-import numpy as np
+from euterpes.dsp.flac import pcm16
 
 BITRATE_KBPS = 192
 """Constant bitrate, plenty for a synthesised piano."""
@@ -41,7 +41,7 @@ class LameEncoder:
         lame = _module()
         if lame is None:
             raise RuntimeError(MISSING)
-        pcm = (np.clip(samples, -1.0, 1.0) * 32767.0).astype(np.int16)
+        pcm = pcm16(samples)
         encoder = lame.Encoder()
         encoder.set_bit_rate(BITRATE_KBPS)
         encoder.set_in_sample_rate(sample_rate)

@@ -59,7 +59,8 @@ def _crc16(data: bytes) -> int:
 
 def pcm16(samples: np.ndarray) -> np.ndarray:
     """Float samples within -1 to 1 as 16-bit integers, as the WAV export writes them."""
-    return (np.clip(samples, -1.0, 1.0) * 32767.0).astype(np.int16)
+    pcm: np.ndarray = (np.clip(samples, -1.0, 1.0) * 32767.0).astype(np.int16)
+    return pcm
 
 
 def encode_flac(samples: np.ndarray, sample_rate: int) -> bytes:
