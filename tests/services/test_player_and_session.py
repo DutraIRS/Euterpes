@@ -255,6 +255,32 @@ def test_a_new_score_is_not_given_the_endings_of_the_file_open_before(tmp_path):
     assert (tmp_path / "new.ly").read_bytes() == b"{ d'4 }\n"
 
 
+def test_a_file_that_cannot_be_read_leaves_the_session_as_it_was(tmp_path, monkeypatch):
+    first = tmp_path / "first.ly"
+    first.write_text("{ c'4 }", encoding="utf-8")
+    other = tmp_path / "other.ly"
+    other.write_text("{ d'4 }", encoding="utf-8")
+    session = Session()
+    session.open(first)
+
+    def fail(text):
+        raise IndexError(text)
+
+    monkeypatch.setattr("euterpes.services.session.parse", fail)
+    with pytest.raises(IndexError):
+        session.open(other)
+    with pytest.raises(IndexError):
+        session.new("{ e'4 }")
+    assert session.path == first and session.text == "{ c'4 }" and session.serial == 1
+    session.save()  # must not write the first score's text over the other file
+    assert other.read_text(encoding="utf-8") == "{ d'4 }"
+
+
+def test_a_header_cut_short_at_the_end_of_a_file_is_reported_not_fatal():
+    session = Session("\\header { title")
+    assert [d.message for d in session.document.diagnostics] == ["Unexpected {text}"]
+
+
 def test_the_picture_waits_for_the_sound_by_its_delay(player, clock):
     player.set_picture_delay(0.25)
     player.play()

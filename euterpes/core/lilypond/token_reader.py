@@ -116,7 +116,12 @@ class TokenReader:
         self.result.diagnostics.append(Diagnostic(severity, message, tuple(values.items()), span))
 
     def _unexpected(self) -> None:
-        token = self._take()
+        """Report the next token and step past it; at the end of the file, the last one taken."""
+        token = self._peek()
+        if token is None:  # the file ends where more was due: \header { title
+            token = self._tokens[self._index - 1]
+        else:
+            self._index += 1
         self._report(Severity.ERROR, N_("Unexpected {text}"), token.span, text=token.text)
 
     def _kept(self, what: str, start: int) -> None:

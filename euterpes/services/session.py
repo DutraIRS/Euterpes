@@ -65,12 +65,13 @@ class Session:
     def new(self, text: str = "", title: str = "") -> Document:
         """Start a new, unsaved score: empty, or with a text it is not yet changed from."""
         text = text.removeprefix(_MARK)
+        document = parse(text)
         self.serial += 1
         self.path = None
         self.title = title
         self._mark, self._newline = "", "\n"
         self._saved = text
-        self._document = parse(text)
+        self._document = document
         self.annotations = []
         self._saved_annotations = []
         return self._document
@@ -87,12 +88,15 @@ class Session:
         written = written.removeprefix(_MARK)
         text = written.replace("\r\n", "\n").replace("\r", "\n")
         annotations = read_annotations(path)
+        # Read before anything changes: a failure must not leave Save aimed at this file
+        # while the text is still the previous score's.
+        document = parse(text)
         self.serial += 1
         self.path = path
         self.title = ""
         self._mark, self._newline = mark, _newline_of(written)
         self._saved = text
-        self._document = parse(text)
+        self._document = document
         self.annotations = annotations
         self._saved_annotations = list(annotations)
         return self._document

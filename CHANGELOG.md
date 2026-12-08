@@ -48,6 +48,8 @@ All notable changes to Euterpes are documented here. The format follows
 - A file name typed without its extension no longer replaces an existing file unasked.
 - Quitting during a LilyPond export no longer loses the file.
 - Undo no longer brings back the annotations of the unsaved score open before.
+- Opening a file that ends inside its header (`\header { title`) no longer fails half way, after
+  which Save could write the previous score over that file.
 
 ## [1.2.0] - 2026-12-08
 
