@@ -29,6 +29,7 @@ CHUNK = 1 << 18
 _MAX_ORDER = 4
 _MAX_PARTITION_ORDER = 6
 _MAX_RICE = 14  # 15 means "escape" with four-bit parameters
+_PARAMETERS = np.arange(_MAX_RICE + 1)[:, None]  # every Rice parameter, one to a row
 
 
 def _crc_table(polynomial: int, width: int) -> list[int]:
@@ -239,38 +240,39 @@ def _fold(residual: np.ndarray) -> np.ndarray:
 
 
 def _rice_plan(residual: np.ndarray, size: int, order: int) -> tuple[int, int, list[int]]:
-    """The cheapest partitioning: its cost in bits, its order and each partition's parameter."""
-    folded = _fold(residual)
+    """The cheapest partitioning: its cost in bits, its order and each partition's parameter.
+
+    With parameter p, Rice codes take for a partition's numbers their sum shifted right by p,
+    and p + 1 bits each. Those sums are taken once, over the finest partitions, and added in
+    pairs for the coarser ones. For each partition the parameters near the logarithm of its
+    mean are weighed.
+    """
+    finest = 0
+    while (
+        finest < _MAX_PARTITION_ORDER and not size % (2 << finest) and size >> (finest + 1) > order
+    ):
+        finest += 1
+    padded = np.zeros(size, dtype=np.int64)  # the warm-up samples add nothing to a sum
+    padded[order:] = _fold(residual)
+    # One row for each parameter, one column for each of the finest partitions.
+    sums = (padded >> _PARAMETERS).reshape(len(_PARAMETERS), 1 << finest, -1).sum(axis=2)
+    levels = [sums]
+    for _ in range(finest):
+        sums = sums[:, 0::2] + sums[:, 1::2]
+        levels.append(sums)
     best: tuple[int, int, list[int]] | None = None
-    for partition_order in range(_MAX_PARTITION_ORDER + 1):
-        if size % (1 << partition_order) or (size >> partition_order) <= order:
-            break
-        part = size >> partition_order
-        cost, parameters = 6, []
-        at = 0
-        for index in range(1 << partition_order):
-            count = part - order if index == 0 else part
-            piece_cost, parameter = _rice_cost(folded[at : at + count])
-            cost += 4 + piece_cost
-            parameters.append(parameter)
-            at += count
+    for partition_order, sums in enumerate(reversed(levels)):
+        parts = 1 << partition_order
+        counts = np.full(parts, size >> partition_order)
+        counts[0] -= order
+        guess = np.log2(np.maximum(sums[0] / counts, 1.0)).astype(np.int64)  # of the mean
+        costs = sums + counts * (_PARAMETERS + 1)
+        lowest = np.clip(guess - 1, 0, _MAX_RICE)
+        costs[(lowest > _PARAMETERS) | (guess + 2 < _PARAMETERS)] = np.iinfo(np.int64).max
+        parameters = costs.argmin(axis=0)  # the smallest parameter of equal cost
+        cost = 6 + 4 * parts + int(costs[parameters, np.arange(parts)].sum())
         if best is None or cost < best[0]:
-            best = (cost, partition_order, parameters)
-    assert best is not None
-    return best
-
-
-def _rice_cost(folded: np.ndarray) -> tuple[int, int]:
-    """The fewest bits Rice codes take for these numbers, and the parameter that does it."""
-    if not len(folded):
-        return 0, 0
-    mean = float(folded.mean())
-    guess = max(int(np.log2(mean)) if mean >= 1 else 0, 0)
-    best: tuple[int, int] | None = None
-    for parameter in range(max(guess - 1, 0), min(guess + 2, _MAX_RICE) + 1):
-        cost = int((folded >> parameter).sum()) + len(folded) * (parameter + 1)
-        if best is None or cost < best[0]:
-            best = (cost, parameter)
+            best = (cost, partition_order, parameters.tolist())
     assert best is not None
     return best
 
