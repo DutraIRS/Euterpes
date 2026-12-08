@@ -51,8 +51,9 @@ downloads a soundfont, `-Interactive` drives the uninstaller's window.
    logos and Start menu entry, runs the packaged program's self-test through its `euterpes`
    alias, opens a `.ly` file in it, uninstalls it, checks nothing is left and takes the trust
    back (a second UAC prompt).
-3. For the Store, build with the publisher Partner Center gives under *Product identity*
-   (`make_msix.ps1 -Publisher "CN=..."`, without `-Sign`) and upload it; the Store signs it.
+3. For the Store, build without `-Sign` and upload the package; the Store signs it. The name,
+   publisher and publisher display name in `make_msix.ps1` are the ones Partner Center gives
+   under *Product identity*; the release workflow's package is made with them too.
 
 An MSIX installs to a read-only folder and keeps what the program writes to `%LOCALAPPDATA%`
 and to the registry in private copies of its own, removed when it is uninstalled; the library,

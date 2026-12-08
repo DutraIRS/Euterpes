@@ -20,7 +20,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root ".venv\Scripts\python.exe"
 $version = & $python -c "import euterpes; print(euterpes.__version__)"
 $msix = Join-Path $root "dist\msix\Euterpes-$version.msix"
-$name = "31733IagoDutra.Euterpes"
+$name = "DutraIRS.Euterpes"
 $alias = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\euterpes.exe"
 if (-not (Test-Path $msix)) { throw "No package: build it with packaging\make_msix.ps1 -Sign." }
 $signature = Get-AuthenticodeSignature $msix
