@@ -15,7 +15,7 @@ import multiprocessing
 import os
 import time
 import wave
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -97,7 +97,7 @@ def render_notes(
     synth = synth_factory(sample_rate)
     synth.use_sounds(sounds_of(notes, lambda note: note.staff))
     total = _length_of(last, scale, sample_rate)
-    return _render_blocks(synth, sample_rate, changes, total, _hand_note, progress)
+    return _render_blocks(synth, sample_rate, changes, total, hand_note, progress)
 
 
 def render_clicks(
@@ -125,7 +125,7 @@ def render_clicks(
     return _render_blocks(synth, sample_rate, changes, total, _hand_click)
 
 
-def _hand_note(synth: RenderingSynth, change: tuple[float, int, Any], at: float) -> None:
+def hand_note(synth: RenderingSynth, change: tuple[float, int, Any], at: float) -> None:
     """One change of a note: an attack or a release, on the note's staff channel."""
     _, attack, note = change
     if attack:
@@ -152,14 +152,34 @@ def _render_blocks(
     hand: Callable[[RenderingSynth, tuple[float, int, Any], float], None],
     progress: Callable[[float], None] | None = None,
 ) -> np.ndarray:
-    """The one block-scheduling loop, shared with the whole-score offline render.
+    """The whole of :func:`render_blocks` in one array, as the stems and the offline render keep it.
+
+    After every block ``progress`` is told the share of the whole rendered, when given.
+    """
+    keep = np.empty(total, dtype=np.float32)
+    begin = 0
+    for block in render_blocks(synth, sample_rate, changes, total, hand):
+        keep[begin : begin + len(block)] = block
+        begin += len(block)
+        if progress is not None:
+            progress(begin / total)
+    return keep
+
+
+def render_blocks(
+    synth: RenderingSynth,
+    sample_rate: int,
+    changes: Sequence[tuple[float, int, Any]],
+    total: int,
+    hand: Callable[[RenderingSynth, tuple[float, int, Any], float], None],
+) -> Iterator[np.ndarray]:
+    """The one block-scheduling loop: the desktop's stems and offline render, the phone's sound.
 
     Every change is handed to the synthesiser just before the block it falls in, so
     the synthesiser never holds more than the notes sounding at once. A change begins
-    with the time it sounds at in the render, which ``hand`` is given with it. After
-    every block ``progress`` is told the share of the whole rendered, when given.
+    with the time it sounds at in the render, which ``hand`` is given with it. Yields each
+    block of ``total`` frames as float32 as it is rendered, so a caller can write it at once.
     """
-    keep = np.empty(total, dtype=np.float32)
     upcoming = 0
     for begin in range(0, total, BLOCK_FRAMES):
         frames = min(BLOCK_FRAMES, total - begin)
@@ -167,11 +187,7 @@ def _render_blocks(
         while upcoming < len(changes) and changes[upcoming][0] < until:
             hand(synth, changes[upcoming], changes[upcoming][0])
             upcoming += 1
-        block = np.asarray(synth.render(frames), dtype=np.float32)
-        keep[begin : begin + frames] = block
-        if progress is not None:
-            progress((begin + frames) / total)
-    return keep
+        yield np.asarray(synth.render(frames), dtype=np.float32)
 
 
 class _StemSound:
@@ -233,7 +249,7 @@ class _StemSound:
         until = (self._at - self._first + frames) / self._rate
         changes = self._changes
         while self._upcoming < len(changes) and changes[self._upcoming][0] < until:
-            _hand_note(self._synth, changes[self._upcoming], changes[self._upcoming][0])
+            hand_note(self._synth, changes[self._upcoming], changes[self._upcoming][0])
             self._upcoming += 1
         self._at += frames
         return np.asarray(self._synth.render(frames), dtype=np.float32)

@@ -21,6 +21,7 @@ import wave
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from euterpes import PLAYFUL_SOUNDFONT_DOWNLOADS, SOUNDFONT_DOWNLOADS, __version__
 from euterpes.core.playback import PlayedNote
@@ -28,7 +29,7 @@ from euterpes.core.scheduler import sounds_of
 from euterpes.dsp.flac import pcm16
 from euterpes.dsp.sf2 import PresetInfo, SoundFont, SoundfontError
 from euterpes.dsp.soundfont import SoundfontSynth
-from euterpes.dsp.stem_render import BLOCK_FRAMES, TAIL_SECONDS
+from euterpes.dsp.stem_render import TAIL_SECONDS, RenderingSynth, hand_note, render_blocks
 from euterpes.mobile_practice import hearing
 
 logger = logging.getLogger(__name__)
@@ -240,10 +241,18 @@ def _render(job: _Job, font: SoundFont, target: Path, told: Callable[[float], No
 
     Each block is written as soon as it is rendered, so a long score needs no more memory than
     a short one: the whole sound is never held. The scheduling is the desktop's offline
-    render's (``euterpes.dsp.stem_render``): every change is handed over just before the block
-    it falls in, a release before an attack at one moment; the samples are the same 16-bit PCM.
+    render's own loop (:func:`euterpes.dsp.stem_render.render_blocks`): every change is handed
+    over just before the block it falls in, a release before an attack at one moment; the
+    samples are the same 16-bit PCM.
     """
     synth = SoundfontSynth(font, _preset(font, job.preset), RATE)
+
+    def hand(playing: RenderingSynth, change: tuple[float, int, Any], at: float) -> None:
+        if isinstance(change[2], PlayedNote):
+            hand_note(playing, change, at)
+        else:
+            synth.click(change[2], at)  # the one synthesiser render_blocks is playing
+
     synth.use_sounds(sounds_of(job.notes, lambda note: note.staff))
     changes: list[tuple[float, int, PlayedNote | bool]] = sorted(
         [(note.end, 0, note) for note in job.notes]
@@ -254,26 +263,15 @@ def _render(job: _Job, font: SoundFont, target: Path, told: Callable[[float], No
     last = max([0.0, *(note.end for note in job.notes), *(at for at, _ in job.knocks)])
     total = max(round(last * RATE) + round(TAIL_SECONDS * RATE), 1)
     target.parent.mkdir(parents=True, exist_ok=True)
-    upcoming = 0
     with wave.open(str(target), "wb") as writer:
         writer.setnchannels(1)
         writer.setsampwidth(2)
         writer.setframerate(RATE)
-        for begin in range(0, total, BLOCK_FRAMES):
-            frames = min(BLOCK_FRAMES, total - begin)
-            until = (begin + frames) / RATE
-            while upcoming < len(changes) and changes[upcoming][0] < until:
-                at, kind, what = changes[upcoming]
-                if isinstance(what, PlayedNote):
-                    if kind:
-                        synth.note_on(what.pitch, what.velocity, what.staff, at)
-                    else:
-                        synth.note_off(what.pitch, what.staff, at)
-                else:
-                    synth.click(what, at)
-                upcoming += 1
-            writer.writeframes(pcm16(synth.render(frames)).astype("<i2", copy=False).tobytes())
-            told((begin + frames) / total)
+        done = 0
+        for block in render_blocks(synth, RATE, changes, total, hand):
+            writer.writeframes(pcm16(block).astype("<i2", copy=False).tobytes())
+            done += len(block)
+            told(done / total)
 
 
 def _font(path: Path) -> SoundFont:
