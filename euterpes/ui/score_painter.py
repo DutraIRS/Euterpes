@@ -213,7 +213,9 @@ class ScorePainter:
         self._font.setPixelSize(FONT_PIXELS)
         self._as_paths = as_paths
         """Draw words and glyphs as filled outlines, so an SVG keeps them without the fonts."""
-        self._scaled: dict[tuple[str, int], QImage] = {}
+        self._scaled: dict[tuple[int, int], QImage] = {}
+        """Pictures resized to the pixels they cover, for one zoom and screen scale only."""
+        self._scaled_at = (0.0, 0.0)
         self._sorted_for: Layout | None = None
         self._sorted: dict[int, _Across] = {}
         """The lines of one layout sorted by place, as they are first painted in part."""
@@ -322,7 +324,10 @@ class ScorePainter:
         # Scaled once to the pixels it covers: line art drawn far smaller in one step aliases.
         scale = painter.transform().m22() * painter.device().devicePixelRatioF()
         pixels = max(1, round(height * abs(scale)))
-        key = (picture.path, pixels)
+        if self._scaled_at != (zoom, scale):  # or every zoom passed through would be kept
+            self._scaled.clear()
+            self._scaled_at = (zoom, scale)
+        key = (image.cacheKey(), pixels)  # not the name: two folders may each have one so named
         if key not in self._scaled:
             self._scaled[key] = image.scaledToHeight(
                 pixels, Qt.TransformationMode.SmoothTransformation

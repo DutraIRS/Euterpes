@@ -69,6 +69,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Memory no longer grows each time you zoom a score that has pictures: only the size on screen
+  is kept.
+- Two scores whose pictures have the same file name no longer show each other's picture.
 - Android: the microphone is closed if a practice run fails to start.
 - Android: unsaved work is no longer lost when Android closes or restarts the app; it comes back
   as you left it.
