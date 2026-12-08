@@ -96,7 +96,7 @@ class BeamDrawer:
 
     def beams(self) -> None:
         """Every beam of the line whose stems have all been given, and the tremolo strokes."""
-        for staff, group in self._canvas.analysis.beams:
+        for staff, group in self._canvas.analysis.beams_of(self._stems):
             for hidden, events in groupby(group, key=lambda event: event.hidden):
                 if hidden:
                     continue

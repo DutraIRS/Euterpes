@@ -6,13 +6,15 @@ mouse to the notes.
 
 from __future__ import annotations
 
+import gc
 from bisect import bisect_right
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
-from euterpes.core.engraving.analysis import Analysis, analyse
+from euterpes.core.engraving.analysis import Analysis, analyse, positions_kept
 from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
 from euterpes.core.engraving.metrics import Box
@@ -303,6 +305,24 @@ class Layout:
         return self.boxes.get(event_id)
 
 
+@contextmanager
+def _collector_held() -> Iterator[None]:
+    """Hold back the search for reference cycles while a layout is built.
+
+    A layout makes objects by the hundred thousand, all of them kept, so the search ran over and
+    over and freed nothing; it runs again as soon as the layout is done.
+    """
+    enabled = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if enabled:
+            gc.enable()
+
+
+@_collector_held()
+@positions_kept()
 def layout_score(
     score: Score, options: LayoutOptions, seconds_at: Callable[[Fraction], float] | None = None
 ) -> Layout:
