@@ -21,7 +21,7 @@ from euterpes.i18n import _
 from euterpes.paths import default_scores_dir
 from euterpes.services.importing import FileKind, kind_of
 from euterpes.services.player import Player
-from euterpes.services.session import UNTITLED
+from euterpes.services.session import UNTITLED, keep_copy, spare_name
 from euterpes.services.takes import safe_name
 from euterpes.ui import score_painter
 from euterpes.ui.export_checks import ask_save_path
@@ -277,9 +277,14 @@ class Files(QObject):
         return self.write(path)
 
     def write(self, path: Path) -> bool:
-        """Save the score to a path. Returns whether it saved."""
+        """Save the score to a path. Returns whether it saved.
+
+        Changes another program made to the open file are not replaced unasked.
+        """
         self._session.set_text(self._parts.editor.toPlainText())
         try:
+            if self._session.changed_outside(path) and not self._set_aside(path):
+                return False
             self._session.save(path)
             settings.put(settings.LAST_PIECE, f"file:{path}")
         except OSError as error:
@@ -291,6 +296,31 @@ class Files(QObject):
             return False
         self.save_count += 1
         self.update_title()
+        return True
+
+    def _set_aside(self, path: Path) -> bool:
+        """Ask before saving over another program's changes, and keep a copy of them.
+
+        Returns:
+            Whether to go on and save.
+
+        Raises:
+            OSError: If the copy cannot be made.
+        """
+        copy = spare_name(path)
+        answer = QMessageBox.question(
+            self._window,
+            APP_NAME,
+            _(
+                "{name} has been changed by another program. Save over it? "
+                "The changed file is first kept beside it as {copy}."
+            ).format(name=path.name, copy=copy.name),
+            QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if answer != QMessageBox.StandardButton.Save:
+            return False
+        keep_copy(path, copy)
         return True
 
     # Export -------------------------------------------------------------------------------------

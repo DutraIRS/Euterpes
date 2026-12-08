@@ -39,6 +39,7 @@ All notable changes to Euterpes are documented here. The format follows
 - Exporting audio takes much less memory, with the same files: the sound is converted a few
   seconds at a time. Writing a piece of three and a half minutes takes 3 to 15 MB beyond the
   sound itself instead of 74.
+- Exporting FLAC takes about half as long, with the same file.
 
 ### Fixed
 
@@ -123,6 +124,8 @@ All notable changes to Euterpes are documented here. The format follows
   written.
 - Asking for a second audio export while one is being made says so at once, not after its
   questions have been answered.
+- Save no longer silently replaces changes another program made to the open file: it asks first,
+  and keeps the changed file beside it under another name.
 
 ## [1.2.0] - 2026-12-08
 

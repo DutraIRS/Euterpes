@@ -8,7 +8,7 @@ import pytest
 from euterpes.core.looping import LoopRegion, Ramp
 from euterpes.core.transport import TransportState
 from euterpes.services.player import Player
-from euterpes.services.session import Session
+from euterpes.services.session import Session, keep_copy, spare_name
 from tests.builders import simple_score
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -274,6 +274,29 @@ def test_a_file_that_cannot_be_read_leaves_the_session_as_it_was(tmp_path, monke
     assert session.path == first and session.text == "{ c'4 }" and session.serial == 1
     session.save()  # must not write the first score's text over the other file
     assert other.read_text(encoding="utf-8") == "{ d'4 }"
+
+
+def test_a_session_knows_when_another_program_changed_its_file(tmp_path):
+    path = tmp_path / "score.ly"
+    path.write_bytes(b"\xef\xbb\xbf{ c'4 }\r\n")
+    session = Session()
+    session.open(path)
+    assert not session.changed_outside(path)
+    path.write_bytes(b"\xef\xbb\xbf{ d'4 }\r\n")
+    assert session.changed_outside(path)
+    assert not session.changed_outside(tmp_path / "other.ly")  # the save dialog asks for those
+    session.set_text("{ d'4 }\n")
+    assert not session.changed_outside(path)  # it holds what would be written already
+    session.save()
+    session.set_text("{ e'4 }\n")
+    assert not session.changed_outside(path)
+    session.new("{ e'4 }")
+    assert not session.changed_outside(path)
+    spare = spare_name(path)
+    keep_copy(path, spare)
+    assert spare.name == "score (2).ly" and spare.read_bytes() == path.read_bytes()
+    with pytest.raises(FileExistsError):
+        keep_copy(path, spare)
 
 
 def test_a_header_cut_short_at_the_end_of_a_file_is_reported_not_fatal():
