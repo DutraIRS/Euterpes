@@ -161,6 +161,7 @@ class Recordings(
         }
         if (time >= take.duration) time = 0f
         sound.seek(time)
+        state.claimAudio()
         sound.play()
         playing = true
     }

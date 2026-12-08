@@ -51,6 +51,8 @@ All notable changes to Euterpes are documented here. The format follows
   them.
 - With a large library the window shows sooner: the pieces are listed just after it appears.
 - A library piece's PDF shows its first page at once; the other pages follow a moment later.
+- Android: the music, practice and a recording's replay pause when another app takes the sound
+  or the headphones are unplugged; unplugged, the metronome and the tone stop too.
 
 ### Fixed
 

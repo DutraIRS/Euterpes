@@ -445,6 +445,7 @@ class PracticeRun(
 
     private fun begin() {
         state.stop() // the score's own playback
+        state.claimAudio()
         if (running) dropTake() // begun again: the run before is not kept
         val mine = ++generation
         running = true

@@ -170,6 +170,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     val recorder by lazy { Recorder(this, context, scope) }
     val quest by lazy { Quest(this, context, scope) }
 
+    /** What tells of another app taking the audio, or the headphones being unplugged. */
+    private val audio = AudioGuard(context, taken = { interrupted(false) }, unplugged = { interrupted(true) })
+
     /** Notes tapped in the score, edits made on it and scores saved: the adventure watches them. */
     var noteTaps = 0
         private set
@@ -2485,7 +2488,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         val at = player.seconds
         if (!withContext(Dispatchers.IO) { player.load(file) }) return
         if (at > 0f) player.seek(at)
-        if (wasPlaying) player.play()
+        if (wasPlaying && playing) player.play() // unless paused while the sound loaded
     }
 
     /** The soundfont or its sound was changed in Options: hear the score with it. */
@@ -2529,10 +2532,29 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         } else {
             // With a loop, playing starts at its start if the cursor is outside it.
             loop?.let { if (writtenSeconds < it.start || writtenSeconds >= it.end) startAt(it.start) }
+            claimAudio()
             player.play()
             playing = player.playing
         }
         followMetronome()
+    }
+
+    /** Music is about to sound: other apps' music pauses, and this one's when theirs comes back. */
+    fun claimAudio() = audio.claim()
+
+    /**
+     * Another app took the audio, or the headphones were [unplugged]: pause what plays. Unplugged,
+     * the metronome and the tone stop too, rather than carry on out of the speaker.
+     */
+    private fun interrupted(unplugged: Boolean) {
+        val sounding = playing || practice.running
+        if (player.playing) player.pause()
+        playing = false
+        practice.stop()
+        recordings.pause()
+        // The metronome's clicks within the music pause with it: it must not tick on by itself.
+        if ((unplugged || sounding) && metronomeOn) setMetronome(false)
+        if (unplugged && toneOn) toggleTone()
     }
 
     /** Move where the music plays from to a moment at the written tempo, playing or not. */
@@ -2964,9 +2986,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         recorder.finish()
         if (metronomeOn) setMetronome(false)
         leaveTuner()
+        audio.letGo()
     }
 
     fun release() {
+        audio.close()
         soundJob?.cancel()
         Core.stopSounds() // a render left going would write a sound for no one, at the battery's cost
         player.release()
