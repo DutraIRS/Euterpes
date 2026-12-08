@@ -567,6 +567,24 @@ def test_mobile_annotations_follow_reflow_and_can_be_moved(home):
     assert len(json.loads(mobile.engrave_picture(None, items))["annotations"]) == 1
 
 
+def test_a_mark_stays_with_its_note_through_edits_of_the_text(home):
+    before, after = "{ c'4 d' e' f' }\n", "{ b4 c'4 d' e' f' }\n"
+    mobile.open_text(before)
+    notes = [event.id for event in mobile._state.opened.score.events()]
+    marks = json.dumps(
+        [
+            {"number": 1, "kind": "ink", "points": [[0, 0]], "anchor": notes[2]},
+            {"number": 2, "kind": "ink", "points": [[0, 0]]},
+        ]
+    )
+    mobile.set_text(after)
+    now = [event.id for event in mobile._state.opened.score.events()]
+    assert json.loads(mobile.annotations_follow(before, marks)) == [now[3], None]
+    mobile.set_text(before)
+    moved = json.dumps([{"number": 1, "kind": "ink", "points": [[0, 0]], "anchor": now[3]}])
+    assert json.loads(mobile.annotations_follow(after, moved)) == [notes[2]]
+
+
 def test_picture_and_svg_include_annotations_outside_the_score(home):
     mobile.open_text("{ c'1 }")
     annotations = json.dumps(

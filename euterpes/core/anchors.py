@@ -55,6 +55,25 @@ class Places:
         return found[min(nth, len(found) - 1)]
 
 
+def renumbered(
+    numbers: Sequence[int | None], before: str, old: Score, after: str, new: Score
+) -> list[int | None]:
+    """The numbers the same notes have once the text ``before``, read as ``old``, is ``after``.
+
+    One that names no known note stays as it is.
+    """
+    places, there, moved = Places(old), Places(new), mover(before, after)
+
+    def found(number: int | None) -> int | None:
+        place = places.of(number)
+        if place is None:
+            return number
+        now = there.number((moved(place[0]), place[1]))
+        return number if now is None else now
+
+    return [found(number) for number in numbers]
+
+
 def mover(before: str, after: str) -> Callable[[int], int]:
     """A function giving, for an offset of ``before``, where that stands in ``after``."""
     # commonprefix compares character by character, which is what is wanted here.

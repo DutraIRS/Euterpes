@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from euterpes.core import carrier, naming, note_colours
+from euterpes.core.anchors import renumbered
 from euterpes.core.annotations import (
     Annotation,
     anchored,
@@ -45,6 +46,7 @@ from euterpes.core.engraving.pages import page_breaks, page_top
 from euterpes.core.engraving.svg import write_svg
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.latex_page import LatexPageError, block_page
+from euterpes.core.lilypond import parse
 from euterpes.core.model import Score, Section
 from euterpes.core.page_scale import DEFAULT_SPACE_MM, fit_page_layout, staff_space_mm
 from euterpes.core.playback import performance
@@ -425,6 +427,17 @@ def annotation_create(
         }
     )
     return json.dumps(_anchor_on_page(item, layout, sheets, page).json())
+
+
+def annotations_follow(before: str, annotations_json: str) -> str:
+    """The number each annotation's note has in the open score, as a JSON list.
+
+    The annotations count in the score as ``before`` reads: a mark stays with its note wherever
+    the edits since have put it, as on the desktop.
+    """
+    opened = _current()
+    numbers = [item.anchor for item in parse_annotations(annotations_json)]
+    return json.dumps(renumbered(numbers, before, parse(before).score, opened.text, opened.score))
 
 
 def _mathml(latex: str, display: bool) -> str:

@@ -171,7 +171,7 @@ All notable changes to Euterpes are documented here. The format follows
 - Opening a file with braces nested thousands deep reports a problem in the text instead of
   raising an error.
 - Annotations stay with their notes when music is added or removed before them, instead of
-  moving to other notes.
+  moving to other notes, on the desktop and on Android.
 - The *Save* button of the program's questions is worded as the File menu: in French it said
   *Enregistrer*, the word used for recording.
 - Android: words typed in the text panel are no longer lost when a note is changed on the score,

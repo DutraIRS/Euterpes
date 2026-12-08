@@ -1104,6 +1104,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         canRedo = false
         chosen = emptyList()
         problems = opened.getInt("problems")
+        countedIn()
         problemShown = null
         textMark = null
         foundProblems(opened)
@@ -1648,8 +1649,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A command that needs words, a number or a choice first: its dialog is open. */
     var asking by mutableStateOf<String?>(null)
-    /** The text and the annotations as they were before each change, for Undo and Redo. */
-    private data class Written(val text: String, val annotations: List<String>)
+    /**
+     * The text and the annotations as they were before each change, for Undo and Redo, and the
+     * text the annotations count in.
+     */
+    private data class Written(val text: String, val annotations: List<String>, val anchored: String)
+
+    /** The text the annotations' numbers count in, and how many errors it has. */
+    private var anchored = ""
+    private var anchoredProblems = 0
 
     private val history = History<Written>(HISTORY)
     var canUndo by mutableStateOf(false)
@@ -2236,7 +2244,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** The text is about to change from [before]: a step Undo can take back. */
     private fun remember(before: String) {
-        history.remember(Written(before, annotationData))
+        history.remember(Written(before, annotationData, anchored))
         canUndo = true
         canRedo = false
     }
@@ -2245,6 +2253,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private fun rememberAnnotations() {
         rememberTyping() // first, so that Undo takes the two back in the order they were made
         remember(scoreText)
+        if (!unread) countedIn() // the marks as they show are the ones being changed
     }
 
     /** Make the burst of typing a step of Undo's, if it is not one yet. */
@@ -2260,7 +2269,37 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         textVersion++
         problems = read.getInt("problems")
         foundProblems(read)
+        followNotes()
         prepareScore(keepView = true)
+    }
+
+    /**
+     * Keep each annotation with its note through the edit just read, as the desktop does. A text
+     * with more errors than the one they count in is most likely half typed: they wait for it.
+     */
+    private suspend fun followNotes() {
+        if (annotationData.isNotEmpty() && anchored != scoreText) {
+            if (problems > anchoredProblems) return
+            val before = annotationData
+            val found = guarded { JSONArray(Core.call("annotations_follow", anchored, annotationJson(before))) }
+                ?: return
+            if (annotationData !== before) return // changed meanwhile
+            annotationData = before.mapIndexed { index, raw ->
+                val item = JSONObject(raw)
+                if (found.isNull(index) || item.optInt("anchor", -1) == found.getInt(index)) {
+                    raw
+                } else {
+                    item.put("anchor", found.getInt(index)).toString()
+                }
+            }
+        }
+        countedIn()
+    }
+
+    /** The annotations count in the score as it now reads. */
+    private fun countedIn() {
+        anchored = scoreText
+        anchoredProblems = problems
     }
 
     /** The problems of the text just read: the window closes if the one it showed is gone. */
@@ -2297,10 +2336,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             gestures.withLock {
                 // Typing not read yet is a step too: Undo right after it takes it back.
                 rememberTyping()
-                val written = take(Written(scoreText, annotationData)) ?: return@withLock
+                val written = take(Written(scoreText, annotationData, anchored)) ?: return@withLock
                 canUndo = history.canUndo
                 canRedo = history.canRedo
                 chosen = emptyList()
+                anchored = written.anchored // what the annotations coming back count in
                 if (written.annotations != annotationData) {
                     annotationGeneration++ // a stroke on its way belonged to what was there
                     annotationData = written.annotations
@@ -2352,6 +2392,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         chosen = emptyList()
         problems = read.getInt("problems")
         foundProblems(read)
+        followNotes()
         prepareScore(keepView = true)
     }
 

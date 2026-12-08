@@ -291,6 +291,9 @@ from euterpes.mobile_score import (
     annotation_move as annotation_move,
 )
 from euterpes.mobile_score import (
+    annotations_follow as annotations_follow,
+)
+from euterpes.mobile_score import (
     cursor_table as cursor_table,
 )
 from euterpes.mobile_score import (
