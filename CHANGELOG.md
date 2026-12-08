@@ -161,6 +161,8 @@ All notable changes to Euterpes are documented here. The format follows
   moving to other notes.
 - The *Save* button of the program's questions is worded as the File menu: in French it said
   *Enregistrer*, the word used for recording.
+- Android: words typed in the text panel are no longer lost when a note is changed on the score,
+  or Undo is used, right after typing them.
 
 ## [1.2.0] - 2026-12-08
 

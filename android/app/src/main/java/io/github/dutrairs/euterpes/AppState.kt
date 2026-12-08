@@ -1061,6 +1061,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         left: Draft? = null,
     ) {
         typing?.cancel() // letters of the last score never reach this one
+        unread = false
         stop()
         solo = null // a part or bars chosen in the last piece mean nothing in this one
         loop = null
@@ -1245,7 +1246,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             return
         }
         scope.launch {
-            if (typing?.isActive == true) Core.call("set_text", scoreText)
+            flushTyping()
             val format = if (kind == ExportKind.JPEG) "jpg" else kind.name.lowercase()
             val lost = if (kind == ExportKind.LILYPOND) emptyList() else
                 guarded { JSONArray(Core.call("export_losses", format)).strings() } ?: return@launch
@@ -1347,7 +1348,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** The file's bytes, from the core's latest reading of the text (typing read at once). */
     private suspend fun exportBytes(kind: ExportKind): ByteArray {
-        if (typing?.isActive == true) Core.call("set_text", scoreText)
+        flushTyping()
         return when (kind) {
             ExportKind.LILYPOND -> scoreText.toByteArray()
             ExportKind.MUSICXML -> Core.call("export_musicxml").toByteArray()
@@ -1398,7 +1399,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * holds the MP3, or the WAV's copy that takes the score inside it.
      */
     private suspend fun soundfontFile(kind: ExportKind, font: File, spare: File): File {
-        if (typing?.isActive == true) Core.call("set_text", scoreText)
+        flushTyping()
         val made = JSONObject(
             Core.call(
                 "prepare_sound", soundFonts.sounds.absolutePath, font.absolutePath, soundFonts.preset,
@@ -1598,8 +1599,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var canRedo by mutableStateOf(false)
         private set
+
+    /** The reading of what was typed: waiting for typing to pause, or under way. */
     private var typing: Job? = null
     private var typedFrom = ""
+
+    /** Whether the core has yet to read what was typed. */
+    private var unread = false
 
     /** Counts readings of typed text by the core: each one asks for a new engraving. */
     private var typedVersion = 0
@@ -1699,8 +1705,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** Open the Titles window, filled in with the header as it is. */
     fun askTitles() {
-        scope.launch {
-            val json = guarded { Core.call("titles") } ?: return@launch
+        afterTyping {
+            val json = guarded { Core.call("titles") } ?: return@afterTyping
             val rows = JSONArray(json)
             titleFields = (0 until rows.length()).map {
                 rows.getJSONArray(it).let { row -> TitleField(row.getString(0), row.getString(1), row.getString(2)) }
@@ -1736,23 +1742,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun transpose(steps: Int, semitones: Int, toKey: Int?, whole: Boolean) {
         transposeChoices = null
         val notes = JSONArray(if (whole) emptyList() else chosen).toString()
-        scope.launch {
-            val json = guarded {
-                if (toKey == null) Core.call("transpose_by", steps, semitones, notes)
-                else Core.call("transpose_to", toKey, notes)
-            } ?: return@launch
-            val error = JSONObject(json).optString("error")
-            if (error.isNotEmpty()) flash(error) else change { json }
+        change {
+            if (toKey == null) Core.call("transpose_by", steps, semitones, notes)
+            else Core.call("transpose_to", toKey, notes)
         }
     }
 
     fun extractPart(staff: Int) {
-        scope.launch {
-            val result = guarded { JSONObject(Core.call("extract_instrument_part", staff)) } ?: return@launch
+        afterTyping {
+            val result = guarded { JSONObject(Core.call("extract_instrument_part", staff)) } ?: return@afterTyping
             val error = result.optString("error")
             if (error.isNotEmpty()) {
                 flash(error)
-                return@launch
+                return@afterTyping
             }
             val name = instruments?.staves?.firstOrNull { it.number == staff }?.label
                 ?: context.getString(R.string.untitled)
@@ -2072,30 +2074,44 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** As [staff], then [chose] with the notes chosen when the text did not change. */
     private fun staff(call: suspend () -> String, chose: (suspend (List<Int>) -> Unit)?) {
+        afterTyping {
+            val before = scoreText
+            val json = guarded { call() } ?: return@afterTyping
+            val done = JSONObject(json)
+            armed = if (done.isNull("armed")) null else done.getString("armed")
+            waiting = done.getBoolean("waiting")
+            entry = done.optJSONObject("entry")?.let {
+                WordEntry(it.getString("kind"), it.getString("text"))
+            }
+            if (entry == null) entryPlace = null
+            val message = done.getString("message")
+            if (message.isNotEmpty()) flash(message)
+            val ids = done.getJSONArray("chosen")
+            val after = (0 until ids.length()).map { ids.getInt(it) }
+            if (done.getBoolean("changed")) {
+                // Typed while the edit was made: what was typed stays, and is read again.
+                if (scoreText != before) return@afterTyping
+                remember(scoreText)
+                chosen = after
+                staffEdits++
+                show(done)
+            } else {
+                chosen = after
+                chose?.invoke(after)
+            }
+            if (!done.isNull("sound")) sound(done.getInt("sound"))
+        }
+    }
+
+    /**
+     * Do something with the score's text as it stands, one such thing at a time: what was typed
+     * and still waits for the pause is read first, since an edit made without it would lose it.
+     */
+    private fun afterTyping(act: suspend () -> Unit) {
         scope.launch {
             gestures.withLock {
-                val json = guarded { call() } ?: return@withLock
-                val done = JSONObject(json)
-                armed = if (done.isNull("armed")) null else done.getString("armed")
-                waiting = done.getBoolean("waiting")
-                entry = done.optJSONObject("entry")?.let {
-                    WordEntry(it.getString("kind"), it.getString("text"))
-                }
-                if (entry == null) entryPlace = null
-                val message = done.getString("message")
-                if (message.isNotEmpty()) flash(message)
-                val ids = done.getJSONArray("chosen")
-                val after = (0 until ids.length()).map { ids.getInt(it) }
-                if (done.getBoolean("changed")) {
-                    remember(scoreText)
-                    chosen = after
-                    staffEdits++
-                    show(done)
-                } else {
-                    chosen = after
-                    chose?.invoke(after)
-                }
-                if (!done.isNull("sound")) sound(done.getInt("sound"))
+                readTyped()
+                if (!unread) act()
             }
         }
     }
@@ -2120,13 +2136,20 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * again), told whether the score changed: the core may refuse.
      */
     private fun change(call: suspend () -> String, then: ((changed: Boolean) -> Unit)?) {
-        scope.launch {
-            val json = guarded { call() } ?: return@launch
+        afterTyping {
+            val before = scoreText
+            val json = guarded { call() } ?: return@afterTyping
             val done = JSONObject(json)
+            val error = done.optString("error")
+            if (error.isNotEmpty()) {
+                flash(error)
+                return@afterTyping
+            }
             val message = done.optString("message")
             if (message.isNotEmpty()) flash(message)
             val changed = done.getBoolean("changed")
             if (changed) {
+                if (scoreText != before) return@afterTyping // typed meanwhile: that stays
                 remember(scoreText)
                 show(done)
             }
@@ -2179,29 +2202,40 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         problemShown = null
     }
 
-    fun undo() = step(history.undo(Written(scoreText, annotationData)))
+    fun undo() = step { history.undo(it) }
 
-    fun redo() = step(history.redo(Written(scoreText, annotationData)))
+    fun redo() = step { history.redo(it) }
 
-    /** Go back or forward to [written]: its text read again if it differs, its annotations shown. */
-    private fun step(written: Written?) {
-        written ?: return
-        canUndo = history.canUndo
-        canRedo = history.canRedo
-        chosen = emptyList()
-        if (written.annotations != annotationData) {
-            annotationGeneration++ // a stroke on its way belonged to what was there
-            annotationData = written.annotations
-            if (annotationData.none { JSONObject(it).getInt("number") == selectedAnnotation }) selectedAnnotation = null
-        }
-        val text = written.text
+    /**
+     * Go back or forward to what [take] gives for the score as it is: its text read again if it
+     * differs, its annotations shown.
+     */
+    private fun step(take: (Written) -> Written?) {
         scope.launch {
-            if (text == scoreText) {
-                engrave(keepView = true)
-                return@launch
+            gestures.withLock {
+                // Typing not read yet is a step too: Undo right after it takes it back.
+                if (unread) remember(typedFrom)
+                val written = take(Written(scoreText, annotationData)) ?: return@withLock
+                canUndo = history.canUndo
+                canRedo = history.canRedo
+                chosen = emptyList()
+                if (written.annotations != annotationData) {
+                    annotationGeneration++ // a stroke on its way belonged to what was there
+                    annotationData = written.annotations
+                    if (annotationData.none { JSONObject(it).getInt("number") == selectedAnnotation }) selectedAnnotation = null
+                }
+                val text = written.text
+                if (text == scoreText && !unread) {
+                    engrave(keepView = true)
+                    return@withLock
+                }
+                typing?.cancel()
+                val before = scoreText
+                val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@withLock
+                if (scoreText != before) return@withLock // typed meanwhile: that stays
+                unread = false
+                show(read)
             }
-            val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@launch
-            show(read)
         }
     }
 
@@ -2210,18 +2244,31 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (text == scoreText) return
         if (typing?.isActive != true) typedFrom = scoreText // one Undo takes back the whole burst
         scoreText = text
+        unread = true
         typing?.cancel()
         typing = scope.launch {
             delay(TYPING_PAUSE)
-            remember(typedFrom)
-            val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@launch
-            // Not textVersion, which would make the text panel's field anew under the cursor.
-            typedVersion++
-            chosen = emptyList()
-            problems = read.getInt("problems")
-            foundProblems(read)
-            prepareScore(keepView = true)
+            gestures.withLock { readTyped() }
         }
+    }
+
+    /** Have the core read now what was typed, if it has not yet. */
+    private suspend fun flushTyping() = gestures.withLock { readTyped() }
+
+    /** Have the core read what was typed and show it. Called holding [gestures]. */
+    private suspend fun readTyped() {
+        if (!unread) return
+        remember(typedFrom)
+        val text = scoreText
+        val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return
+        if (text != scoreText) return // typed on meanwhile: its own reading follows
+        unread = false
+        // Not textVersion, which would make the text panel's field anew under the cursor.
+        typedVersion++
+        chosen = emptyList()
+        problems = read.getInt("problems")
+        foundProblems(read)
+        prepareScore(keepView = true)
     }
 
     /** The note the text panel's cursor last chose on the score, as the desktop's score follows it. */
