@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
+from PySide6.QtWidgets import QMessageBox, QWidget
 
 from euterpes import APP_NAME, settings
 from euterpes.adapters import ogg
@@ -26,7 +26,7 @@ from euterpes.dsp.offline import render_score, write_wav
 from euterpes.i18n import N_, _
 from euterpes.ui import papers, soundfonts
 from euterpes.ui.background import run_in_background
-from euterpes.ui.export_checks import carry, confirm_losses
+from euterpes.ui.export_checks import ask_save_path, carry, confirm_losses
 from euterpes.ui.exporting import Look, export_jpg, export_pdf, export_png, export_svg
 
 EXPORTS = {
@@ -196,10 +196,9 @@ class ExportController(QObject):
             return
         title, pattern, suffix = EXPORTS[kind]
         suggestion = str(Path(folder) / (current.name + suffix))
-        name, _filter = QFileDialog.getSaveFileName(self._window, _(title), suggestion, pattern)
-        if not name:
+        path = ask_save_path(self._window, _(title), suggestion, pattern, suffix)
+        if path is None:
             return
-        path = Path(name) if Path(name).suffix else Path(name).with_suffix(suffix)
         if kind in AUDIO_EXPORTS:
             self._write_in_background(kind, path, current)
             return

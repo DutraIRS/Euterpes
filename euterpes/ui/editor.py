@@ -121,6 +121,16 @@ class LilyPondEditor(QPlainTextEdit):
         if self.before_redo is None or not self.before_redo():
             super().redo()
 
+    def toPlainText(self) -> str:  # noqa: N802 - Qt's name
+        """The text as it was written, no-break spaces included.
+
+        Qt's own gives a plain space for each of them, which would change a file on saving.
+        """
+        text = self.document().toRawText()
+        for break_ in (" ", " ", "﷐", "﷑"):  # Qt's ends of lines
+            text = text.replace(break_, "\n")
+        return text
+
     def set_wrap(self, on: bool) -> None:
         """Break long lines at the window's edge, or keep each bar on one line."""
         self.setLineWrapMode(

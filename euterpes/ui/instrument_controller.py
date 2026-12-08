@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import QObject
-from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QWidget
+from PySide6.QtWidgets import QMenu, QMessageBox, QWidget
 
 from euterpes import APP_NAME
 from euterpes.core.importers.writing import write_score
@@ -28,6 +28,7 @@ from euterpes.core.lilypond.editing import (
 from euterpes.core.lilypond.instrument_edits import assign_instrument, rename_staff
 from euterpes.core.parts import extract_part
 from euterpes.i18n import _
+from euterpes.ui.export_checks import ask_save_path
 from euterpes.ui.file_controller import Files, score_filter
 from euterpes.ui.instruments_dialog import staff_label
 from euterpes.ui.nav_rail import PRACTICE, WRITE
@@ -165,12 +166,11 @@ class StaffActions(QObject):
         staff = part.staves[0]
         stem = staff.instrument or staff.name or part.title or "part"
         suggestion = str(Path(self._files.folder()) / (slugify(stem) + ".ly"))
-        name, _filter = QFileDialog.getSaveFileName(
-            self._window, _("Extract this part"), suggestion, score_filter()
+        path = ask_save_path(
+            self._window, _("Extract this part"), suggestion, score_filter(), ".ly"
         )
-        if not name:
+        if path is None:
             return
-        path = Path(name) if Path(name).suffix else Path(name).with_suffix(".ly")
         try:
             path.write_text(cut or write_score(part), encoding="utf-8", newline="")
         except OSError as error:

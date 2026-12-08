@@ -40,6 +40,11 @@ All notable changes to Euterpes are documented here. The format follows
 - Changing the practice input in the middle of a run opens or closes the microphone to match.
 - A single practice effect or soundfont is remembered after restarting.
 - Closing *Recordings* while its sound is being prepared no longer causes an error.
+- A finished recording asks before replacing changes you made while the Record window was open.
+- Saving keeps a file's line endings, byte order mark and non-breaking spaces.
+- A file name typed without its extension no longer replaces an existing file unasked.
+- Quitting during a LilyPond export no longer loses the file.
+- Undo no longer brings back the annotations of the unsaved score open before.
 
 ## [1.2.0] - 2026-12-08
 

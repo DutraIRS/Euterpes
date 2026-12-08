@@ -2,7 +2,7 @@
 
 The entries sit in the Export menu and appear only when LilyPond is found; the menu looks again
 each time it opens, so installing LilyPond or choosing its place in Options shows them at once.
-Engraving runs on a worker thread, and files are written only where the user chose.
+Engraving and writing run on a worker thread, and files are written only where the user chose.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QFileDialog, QMenu, QMessageBox, QWidget
+from PySide6.QtWidgets import QMenu, QMessageBox, QWidget
 
 from euterpes import APP_NAME
 from euterpes.core.engraved import EngravingError, offset_at, runs_code
@@ -33,6 +33,30 @@ FORMS = {
     "svg": (N_("Export as SVG with LilyPond"), "SVG (*.svg)", ".svg"),
 }
 """Each engraved export by form: its menu text, file filter and suffix."""
+
+
+class _NotWrittenError(Exception):
+    """The score was engraved, and its pages could not be written."""
+
+
+def _write_pages(pages: tuple[bytes, ...], path: Path, text: str) -> list[Path]:
+    """Write the pages: one file as chosen, or one per page named after it. Returns the files.
+
+    Each keeps a copy of the score, as the window's own exports do, when Options asks. Safe to
+    run on a worker thread.
+
+    Raises:
+        OSError: If a file cannot be written.
+    """
+    targets = [path]
+    if len(pages) > 1:
+        targets = [
+            path.with_name(f"{path.stem}-{n}{path.suffix}") for n in range(1, len(pages) + 1)
+        ]
+    for target, page in zip(targets, pages, strict=True):
+        target.write_bytes(page)
+        export_checks.carry(target, text)
+    return targets
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,12 +184,11 @@ class LilyPondController(QObject):
         text = self._editor.toPlainText()
         if not self._confirmed(text):
             return
-        name, _filter = QFileDialog.getSaveFileName(
-            self._window, _(title), self._suggest(suffix), pattern
+        path = export_checks.ask_save_path(
+            self._window, _(title), self._suggest(suffix), pattern, suffix
         )
-        if not name:
+        if path is None:
             return
-        path = Path(name) if Path(name).suffix else Path(name).with_suffix(suffix)
         engraver = self.engraver
         assert engraver is not None  # _ready found it
         self._busy = True
@@ -173,47 +196,41 @@ class LilyPondController(QObject):
             _("Engraving {name} with LilyPond: this can take a minute…").format(name=path.name)
         )
         folders = tuple(image_folders)  # the score's own folder: pictures beside it
-        run_in_background(
-            lambda: engraver.engrave(text, form, folders=folders),
-            lambda result: self._finished(result, path, text),
-        )
 
-    def _finished(self, result: object, path: Path, text: str) -> None:
+        def work() -> list[Path]:
+            pages = engraver.engrave(text, form, folders=folders)
+            # Written here, not once the window hears of it: quitting meanwhile ends the
+            # window's event loop, but the program still waits for its worker threads.
+            try:
+                return _write_pages(pages, path, text)
+            except OSError as error:
+                raise _NotWrittenError(str(error)) from error
+
+        run_in_background(work, lambda result: self._finished(result, path))
+
+    def _finished(self, result: object, path: Path) -> None:
         self._busy = False
         if isinstance(result, EngravingError):
             self.show_error(result)
-        elif isinstance(result, Exception):
-            QMessageBox.warning(self._window, APP_NAME, str(result))
-        else:
-            self._write(result, path, text)  # type: ignore[arg-type]
-
-    def _write(self, pages: tuple[bytes, ...], path: Path, text: str) -> None:
-        """Write the pages: one file as chosen, or one per page named after it.
-
-        Each keeps a copy of the score, as the window's own exports do, when Options asks.
-        """
-        targets = [path]
-        if len(pages) > 1:
-            targets = [
-                path.with_name(f"{path.stem}-{n}{path.suffix}") for n in range(1, len(pages) + 1)
-            ]
-        try:
-            for target, page in zip(targets, pages, strict=True):
-                target.write_bytes(page)
-                export_checks.carry(target, text)
-        except OSError as error:
+        elif isinstance(result, _NotWrittenError):
             QMessageBox.warning(
                 self._window,
                 APP_NAME,
-                _("Could not write {name}: {error}").format(name=path.name, error=error),
+                _("Could not write {name}: {error}").format(name=path.name, error=result),
             )
-            return
+        elif isinstance(result, Exception):
+            QMessageBox.warning(self._window, APP_NAME, str(result))
+        else:
+            self._written(result, path)  # type: ignore[arg-type]
+
+    def _written(self, targets: list[Path], path: Path) -> None:
+        """Say which files were written, and keep their folder."""
         self._remember(path)
-        if len(pages) > 1:
+        if len(targets) > 1:
             saved = n_(
-                "Saved {count} page as {name}, …", "Saved {count} pages as {name}, …", len(pages)
+                "Saved {count} page as {name}, …", "Saved {count} pages as {name}, …", len(targets)
             )
-            self._flash(saved.format(count=len(pages), name=targets[0].name))
+            self._flash(saved.format(count=len(targets), name=targets[0].name))
         else:
             self._flash(_("Saved {name}").format(name=path.name))
 

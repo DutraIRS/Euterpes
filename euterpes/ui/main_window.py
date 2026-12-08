@@ -185,7 +185,8 @@ class MainWindow(QMainWindow):
         self._annotation_redo: list[list] = []
         self._annotation_last = False
         """Whether the last thing done was a scribble, so that Undo takes it back first."""
-        self._annotation_path: object = None
+        self._annotation_score = session.serial
+        """The score the scribbles Undo holds belong to."""
         self._reread = QTimer(self)
         self._ticker = QTimer(self)
         self._run_began = False
@@ -658,8 +659,8 @@ class MainWindow(QMainWindow):
         timeline = self._player.timeline
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
-        if self._session.path != self._annotation_path:  # another file: its scribbles are its own
-            self._annotation_path = self._session.path
+        if self._session.serial != self._annotation_score:  # another score has its own scribbles
+            self._annotation_score = self._session.serial
             self._annotation_undo.clear()
             self._annotation_redo.clear()
         self._view.set_annotations(self._session.annotations)

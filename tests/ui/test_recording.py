@@ -4,13 +4,21 @@ from fractions import Fraction
 
 import pytest
 
+pytest.importorskip("PySide6.QtWidgets")
+
+from PySide6.QtWidgets import QMessageBox
+
 from euterpes import i18n
 from euterpes.core.practice import HeardNote
 from euterpes.services.player import Player
 from euterpes.services.recorder import Recorder
+from euterpes.services.session import Session
+from euterpes.ui.main_window import MainWindow
 from euterpes.ui.practice_panel import MICROPHONE, MIDI_PREFIX
 from euterpes.ui.recording_controller import RecordingController
 from euterpes.ui.recording_dialog import RecordingDialog
+from euterpes.ui.score_view import load_music_font
+from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
 
 
@@ -139,6 +147,89 @@ def test_closing_the_window_throws_the_recording_away(setup):
     controller.dialog.reject()
     assert not controller.running and midi.closed == 1
     assert scores == []
+
+
+@pytest.fixture
+def main_window(qt):
+    clock = FakeClock(10.0)
+    shown = MainWindow(Session(minuet()), Player(clock, RecordingSynth()), load_music_font())
+    shown.show()
+    yield shown, clock
+    shown._session.set_text(shown._session._saved)  # nothing unsaved: close without asking
+    shown.close()
+
+
+def play_one_note(shown, clock):
+    """Record one note with the on-screen keys, ready to be made into a score."""
+    recording = shown._parts.recording
+    recording.dialog._count_in.setValue(0)
+    recording.start()
+    clock.time = shown._player.pulse_origin
+    recording.dialog.keyboard.note.emit(60, 90)
+    clock.time += 1.0
+    recording.dialog.keyboard.note.emit(60, 0)
+
+
+def answering(monkeypatch, *answers):
+    """Answer the questions asked, one answer each; returns the list of questions."""
+    asked, waiting = [], list(answers)
+
+    def question(*args, **_kwargs):
+        asked.append(args[2])
+        return waiting.pop(0)
+
+    monkeypatch.setattr(QMessageBox, "question", question)
+    return asked
+
+
+def test_a_recording_asks_before_it_replaces_edits_made_while_its_window_was_open(
+    main_window, monkeypatch
+):
+    shown, clock = main_window
+    buttons = QMessageBox.StandardButton
+    asked = answering(monkeypatch, buttons.Cancel, buttons.Discard)
+    shown.files.record_dialog()
+    recording = shown._parts.recording
+    shown._editor.insertPlainText("% my unsaved work\n")
+    play_one_note(shown, clock)
+    recording.finish()
+    assert len(asked) == 1
+    assert "my unsaved work" in shown._editor.toPlainText()
+    # Refused, the take waits: Stop and make the score offers it again.
+    assert recording.dialog.isVisible() and recording.dialog._stop.isEnabled()
+    recording.dialog._stop.click()
+    assert len(asked) == 2
+    assert "my unsaved work" not in shown._editor.toPlainText()
+    assert "\\score" in shown._editor.toPlainText()
+    assert not recording.dialog.isVisible()
+
+
+def test_changes_given_up_when_recording_was_asked_for_are_not_asked_about_again(
+    main_window, monkeypatch
+):
+    shown, clock = main_window
+    asked = answering(monkeypatch, QMessageBox.StandardButton.Discard)
+    shown._editor.insertPlainText("% scrap\n")
+    shown.files.record_dialog()
+    play_one_note(shown, clock)
+    shown._parts.recording.finish()
+    assert len(asked) == 1
+    assert "scrap" not in shown._editor.toPlainText()
+
+
+def test_a_waiting_recording_is_thrown_away_when_its_window_closes(main_window, monkeypatch):
+    shown, clock = main_window
+    asked = answering(monkeypatch, QMessageBox.StandardButton.Cancel)
+    shown.files.record_dialog()
+    recording = shown._parts.recording
+    shown._editor.insertPlainText("% mine\n")
+    play_one_note(shown, clock)
+    recording.finish()
+    recording.dialog.reject()
+    assert not recording.dialog._stop.isEnabled()
+    recording.finish()
+    assert len(asked) == 1
+    assert "mine" in shown._editor.toPlainText()
 
 
 @pytest.mark.parametrize(

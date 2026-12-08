@@ -14,7 +14,7 @@ from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QFileDialog, QMainWindow, QMenu, QMessageBox
 
 from euterpes import APP_NAME, settings
-from euterpes.core.annotations import positioned
+from euterpes.core.annotations import Annotation, positioned
 from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.ports import Engraver, Mp3Encoder
 from euterpes.i18n import _
@@ -22,6 +22,7 @@ from euterpes.paths import default_scores_dir
 from euterpes.services.importing import FileKind, kind_of
 from euterpes.services.player import Player
 from euterpes.ui import score_painter
+from euterpes.ui.export_checks import ask_save_path
 from euterpes.ui.export_controller import EXPORTS, ExportController, Exported
 from euterpes.ui.imports import ALL_FILES
 from euterpes.ui.lilypond_controller import ExportPlace, LilyPondController
@@ -93,6 +94,8 @@ class Files(QObject):
         """Where the pictures of a score opened from the library are, besides its own folder."""
         self.save_count = 0
         """Scores saved, which the tutorial watches for."""
+        self._given_up: tuple[str, list[Annotation]] | None = None
+        """The score as it was when the Record window was asked for: saved or given up."""
         self.export_menu = QMenu(_("Export"), window)
         self.exports = ExportController(
             window, self.exported, host.flash, writers.music_font, writers.mp3
@@ -120,6 +123,7 @@ class Files(QObject):
         parts.imports.words_found.connect(parts.view.add_words_above_music)
         parts.imports.may_replace = self.confirm_discard
         parts.recording.opened.connect(self.open_text)
+        parts.recording.may_replace = self._may_take_recording
         parts.recording.problem.connect(
             lambda text: QMessageBox.information(self._window, APP_NAME, text)
         )
@@ -262,12 +266,11 @@ class Files(QObject):
 
     def save_as(self) -> bool:
         """Save under a new name. Returns whether it saved."""
-        name, _filter = QFileDialog.getSaveFileName(
-            self._window, _("Save the score"), self.folder(), score_filter()
+        path = ask_save_path(
+            self._window, _("Save the score"), self.folder(), score_filter(), ".ly"
         )
-        if not name:
+        if path is None:
             return False
-        path = Path(name) if Path(name).suffix else Path(name).with_suffix(".ly")
         settings.put(settings.LAST_FOLDER, str(path.parent))
         return self.write(path)
 
@@ -363,4 +366,18 @@ class Files(QObject):
     def record_dialog(self) -> None:
         """Open the window for playing a piece in and getting it written as a new score."""
         if self.confirm_discard():
+            self._given_up = self._content()
             self._parts.recording.show()
+
+    def _content(self) -> tuple[str, list[Annotation]]:
+        return self._session.text, list(self._session.annotations)
+
+    def _may_take_recording(self) -> bool:
+        """Whether a finished recording may take the score's place.
+
+        The Record window leaves the score open to editing: what was changed since it was asked
+        for is offered for saving first.
+        """
+        if self._screen.reading_pending():
+            self._host.reread()
+        return self._content() == self._given_up or self.confirm_discard()

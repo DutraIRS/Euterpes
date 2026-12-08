@@ -10,14 +10,25 @@ from euterpes.core.lilypond import Document, parse
 
 UNTITLED = "Untitled"
 
+_MARK = "﻿"
+"""A byte order mark, which some editors put at the start of a UTF-8 file."""
+
 
 class Session:
-    """One open score. Its text is the truth; the document is read from it."""
+    """One open score. Its text is the truth; the document is read from it.
+
+    The text has Unix line endings and no byte order mark, as the editor holds it. How the file it
+    came from wrote them is remembered, and saving writes them that way again.
+    """
 
     def __init__(self, text: str = "", path: Path | None = None) -> None:
         self._document = parse(text)
         self._saved = text
+        self._mark = ""
+        self._newline = "\n"
         self.path = path
+        self.serial = 0
+        """Which score is open: counted up for each one started or opened, kept by saving."""
         self.title = ""
         """What an unsaved score is called, such as the library piece it was opened from."""
         self.annotations: list[Annotation] = []
@@ -53,8 +64,11 @@ class Session:
 
     def new(self, text: str = "", title: str = "") -> Document:
         """Start a new, unsaved score: empty, or with a text it is not yet changed from."""
+        text = text.removeprefix(_MARK)
+        self.serial += 1
         self.path = None
         self.title = title
+        self._mark, self._newline = "", "\n"
         self._saved = text
         self._document = parse(text)
         self.annotations = []
@@ -68,10 +82,15 @@ class Session:
             OSError: If the file cannot be read.
             UnicodeDecodeError: If it is not UTF-8 text.
         """
-        text = path.read_text(encoding="utf-8")
+        written = path.read_bytes().decode("utf-8")
+        mark = _MARK if written.startswith(_MARK) else ""
+        written = written.removeprefix(_MARK)
+        text = written.replace("\r\n", "\n").replace("\r", "\n")
         annotations = read_annotations(path)
+        self.serial += 1
         self.path = path
         self.title = ""
+        self._mark, self._newline = mark, _newline_of(written)
         self._saved = text
         self._document = parse(text)
         self.annotations = annotations
@@ -88,9 +107,19 @@ class Session:
         target = path or self.path
         if target is None:
             raise ValueError("a new score needs a file name to be saved")
-        write_safely(target, self.text)
+        text = self.text
+        if self._newline != "\n":
+            text = text.replace("\r\n", "\n").replace("\n", self._newline)
+        write_safely(target, self._mark + text)
         write_annotations(target, self.annotations)
         self.path = target
         self._saved = self.text
         self._saved_annotations = list(self.annotations)
         return target
+
+
+def _newline_of(text: str) -> str:
+    """The line ending most lines of a file have; the Unix one for a file of one line."""
+    both = text.count("\r\n")
+    counts = {"\n": text.count("\n") - both, "\r\n": both, "\r": text.count("\r") - both}
+    return max(counts, key=lambda ending: counts[ending])

@@ -4,7 +4,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtWidgets import QMenu
+from PySide6.QtWidgets import QFileDialog, QMenu
 
 from euterpes import app as application
 from euterpes import settings
@@ -236,6 +236,88 @@ def test_saving_and_opening(window, tmp_path):
     target.write_text(r"\relative { a'4 b c2 }", encoding="utf-8")
     shown.open_path(target)
     assert shown._editor.toPlainText() == r"\relative { a'4 b c2 }"
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"{ c'4 }\r\n% x\r\n",
+        b'\xef\xbb\xbf\\version "2.24.0"\n{ c\'4 }\n',
+        "{ c'4 } % a b\n".encode(),
+        "﻿% keep together\r\n{ c'4 }\r\n".encode(),
+    ],
+    ids=["crlf", "bom", "no-break-space", "all"],
+)
+def test_opening_and_saving_leave_the_file_as_it_was_written(window, tmp_path, data):
+    shown, _clock, _synth = window
+    path = tmp_path / "score.ly"
+    path.write_bytes(data)
+    shown.files.open_path(path)
+    assert not shown._session.dirty
+    assert shown.files.save()
+    assert path.read_bytes() == data
+
+
+def test_an_edit_keeps_the_rest_of_a_windows_file_as_it_was(window, tmp_path):
+    shown, _clock, _synth = window
+    path = tmp_path / "score.ly"
+    path.write_bytes("﻿% a b\r\n{ c'4 }\r\n".encode())
+    shown.files.open_path(path)
+    cursor = shown._editor.textCursor()
+    cursor.movePosition(cursor.MoveOperation.End)
+    cursor.insertText("% c\n")
+    shown._reread_now()
+    assert shown.files.save()
+    assert path.read_bytes() == "﻿% a b\r\n{ c'4 }\r\n% c\r\n".encode()
+
+
+def _save_dialog(monkeypatch, *names):
+    """Answer the save dialog with these names in turn; returns what it offered each time."""
+    offered, waiting = [], [str(name) for name in names]
+
+    def ask(_parent, _title, start="", *_args, **_kwargs):
+        offered.append(start)
+        return waiting.pop(0), ""
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", ask)
+    return offered
+
+
+def test_a_name_typed_without_its_extension_does_not_replace_a_score_unasked(
+    window, tmp_path, monkeypatch
+):
+    shown, _clock, _synth = window
+    existing = tmp_path / "piece.ly"
+    existing.write_text("PRECIOUS", encoding="utf-8")
+    offered = _save_dialog(monkeypatch, tmp_path / "piece", "")
+    assert not shown.files.save_as()
+    assert existing.read_text(encoding="utf-8") == "PRECIOUS"
+    # Asked again with the whole name, so that the dialog itself asks about replacing it.
+    assert offered[1] == str(existing)
+
+    _save_dialog(monkeypatch, tmp_path / "piece", existing)
+    assert shown.files.save_as()
+    assert existing.read_text(encoding="utf-8") == shown._editor.toPlainText()
+
+
+def test_a_new_name_typed_without_its_extension_is_saved_at_once(window, tmp_path, monkeypatch):
+    shown, _clock, _synth = window
+    offered = _save_dialog(monkeypatch, tmp_path / "fresh")
+    assert shown.files.save_as()
+    assert (tmp_path / "fresh.ly").is_file() and len(offered) == 1
+
+
+def test_an_export_named_without_its_extension_does_not_replace_a_file_unasked(
+    window, tmp_path, monkeypatch
+):
+    shown, _clock, _synth = window
+    existing = tmp_path / "piece.mid"
+    existing.write_bytes(b"PRECIOUS")
+    offered = _save_dialog(monkeypatch, tmp_path / "piece", "")
+    monkeypatch.setattr("euterpes.ui.export_controller.confirm_losses", lambda *_args: True)
+    shown.files.export("midi")
+    assert existing.read_bytes() == b"PRECIOUS"
+    assert offered[1] == str(existing)
 
 
 def test_the_self_test_passes(qt):

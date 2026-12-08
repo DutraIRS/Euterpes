@@ -222,6 +222,39 @@ def test_a_session_saves_and_opens_files(tmp_path):
     assert other.path is None and other.text == "c4" and not other.dirty
 
 
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"{ c'4 }\r\n% x\r\n",
+        b"\xef\xbb\xbf{ c'4 }\n",
+        b"\xef\xbb\xbf{ c'4 }\r\n% x\r\n",
+        b"{ c'4 }\r% x\r",
+    ],
+)
+def test_saving_keeps_the_line_endings_and_the_byte_order_mark_of_a_file(tmp_path, data):
+    path = tmp_path / "score.ly"
+    path.write_bytes(data)
+    session = Session()
+    session.open(path)
+    assert "\r" not in session.text and "﻿" not in session.text
+    assert not session.dirty
+    session.save()
+    assert path.read_bytes() == data
+    session.save(tmp_path / "copy.ly")
+    assert (tmp_path / "copy.ly").read_bytes() == data
+
+
+def test_a_new_score_is_not_given_the_endings_of_the_file_open_before(tmp_path):
+    path = tmp_path / "windows.ly"
+    path.write_bytes(b"\xef\xbb\xbf{ c'4 }\r\n")
+    session = Session()
+    session.open(path)
+    session.new("﻿{ d'4 }\n")  # a library piece read with its mark
+    assert session.text == "{ d'4 }\n" and not session.dirty
+    session.save(tmp_path / "new.ly")
+    assert (tmp_path / "new.ly").read_bytes() == b"{ d'4 }\n"
+
+
 def test_the_picture_waits_for_the_sound_by_its_delay(player, clock):
     player.set_picture_delay(0.25)
     player.play()
