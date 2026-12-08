@@ -6,11 +6,12 @@ import hashlib
 import io
 import threading
 from pathlib import Path
-from typing import NamedTuple
-
-import pypdfium2 as pdfium
+from typing import TYPE_CHECKING, NamedTuple
 
 from euterpes.core.importers.scanned import PageLine
+
+if TYPE_CHECKING:  # imported where used, so that starting the program does not wait for it
+    import pypdfium2 as pdfium
 
 _ONE_AT_A_TIME = threading.RLock()
 """PDFium cannot be used from two threads at once: an export's worker waits for a preview."""
@@ -42,6 +43,8 @@ class PdfiumPages:
             return self._render(path, width, limit)
 
     def _render(self, path: Path, width: int, limit: int) -> list[tuple[int, int, bytes]]:
+        import pypdfium2 as pdfium
+
         try:
             document = pdfium.PdfDocument(path)
         except pdfium.PdfiumError as error:
@@ -188,6 +191,8 @@ def _pieces(row: list[_Char]) -> list[list[_Char]]:
 
 
 def _open(path: Path) -> pdfium.PdfDocument:
+    import pypdfium2 as pdfium
+
     try:
         return pdfium.PdfDocument(path.read_bytes())
     except pdfium.PdfiumError as error:
@@ -195,6 +200,8 @@ def _open(path: Path) -> pdfium.PdfDocument:
 
 
 def _value(attachment: pdfium.PdfAttachment, key: str) -> str:
+    import pypdfium2 as pdfium
+
     try:
         return str(attachment.get_str_value(key))
     except pdfium.PdfiumError:
