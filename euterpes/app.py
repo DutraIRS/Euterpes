@@ -256,7 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     _configure_logging()
     from PySide6.QtCore import QTimer
 
-    from euterpes import blas, i18n, settings
+    from euterpes import i18n, settings
+    from euterpes.dsp import blas
     from euterpes.services.session import Session
     from euterpes.ui import scale
 

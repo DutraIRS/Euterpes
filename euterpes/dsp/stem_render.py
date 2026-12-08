@@ -22,11 +22,11 @@ from typing import Any, Protocol
 
 import numpy as np
 
-from euterpes import blas
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
 from euterpes.core.render_plan import CACHE_LIMIT_BYTES, CachePolicy, StemJob, discard
 from euterpes.core.scheduler import sounds_of
+from euterpes.dsp import blas
 from euterpes.dsp.flac import pcm16
 from euterpes.dsp.sf2 import SoundFont
 from euterpes.dsp.soundfont import SoundfontSynth

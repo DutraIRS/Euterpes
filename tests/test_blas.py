@@ -2,7 +2,7 @@
 
 import os
 
-from euterpes import blas
+from euterpes.dsp import blas
 
 
 def test_one_thread_is_asked_for_inside_the_block_only(monkeypatch):
