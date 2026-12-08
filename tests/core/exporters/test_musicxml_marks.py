@@ -210,7 +210,7 @@ def test_ornaments_bowing_arpeggios_and_dashed_hairpins_come_back():
     score = parse(
         r"{ c''4\upbow d''\trill <c' e'>\arpeggio\cresc f''\downbow\! g''\flageolet a''\mordent }"
     ).score
-    back = read_musicxml(write_musicxml(score)).staves[0].voices[0].events
+    back = read_musicxml(write_musicxml(score).encode("utf-8")).staves[0].voices[0].events
     assert [e.articulations for e in back] == [
         ("upbow",),
         ("trill",),
