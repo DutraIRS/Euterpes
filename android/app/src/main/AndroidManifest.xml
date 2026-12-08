@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The tuner listens to the microphone; nothing heard is kept or sent anywhere. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- The one use of the network: downloading a free soundfont the user picks in Options ▸
+         Sound (SoundFonts.kt). There is no update check on the phone, and nothing is sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- ONNX Runtime (Scan) merges this in for its usage reporting alone, removed below with
+         the provider that starts it; the app never asks about the network. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
 
     <!-- Practice can be played on a MIDI keyboard; the app works without one. -->
     <uses-feature android:name="android.software.midi" android:required="false" />
@@ -95,6 +105,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- ONNX Runtime's library starts its own telemetry client (device model, Android ID,
+             locale) with this provider when the app opens. Euterpes sends nothing: it is left
+             out, and the stand-in onnxruntime module also turns telemetry off. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
     </application>
 
 </manifest>

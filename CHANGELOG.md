@@ -34,7 +34,10 @@ All notable changes to Euterpes are documented here. The format follows
   score opens as a new one, not saved yet. Import, *Add a piece…* and a photo shared from the
   gallery read a PNG or JPEG picture the same way. The phone reads what the desktop reads of a
   picture, note for note: the notes, the marks, the pedal and the words (title, composer,
-  *dolce*, chord names). Nothing leaves the phone, and the app asks for no camera permission.
+  *dolce*, chord names). Nothing leaves the phone, and the app asks for no camera permission;
+  the usage reporting the ONNX Runtime library would start on its own is left out, with the
+  network-state permission it asks for, so the app's one use of the internet stays the
+  soundfont download.
   The models come with the app from Google Play.
 - **Recordings import on Android:** Import, *Add a piece…* and a recording shared from a recorder
   app (WAV, MP3, FLAC, Ogg, Opus, M4A, AAC) are listened to on the phone as the desktop listens,

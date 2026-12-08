@@ -41,6 +41,9 @@ def _env() -> Any:
     global _environment
     if _environment is None:
         _environment = _OrtEnvironment.getEnvironment()
+        # The library's own usage reporting: its starter is left out of the manifest, and this
+        # keeps it off should anything start it all the same. Euterpes sends nothing.
+        _environment.setTelemetry(False)
     return _environment
 
 
