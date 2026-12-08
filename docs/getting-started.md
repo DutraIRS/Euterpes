@@ -58,7 +58,7 @@ The bar along the bottom has Play, Stop, the tempo, a button to the metronome, t
 
 Press **Ctrl+O** and choose a `.ly` file. You can also start Euterpes with a file: `Euterpes.exe piece.ly`, or drag a file from Explorer or a file manager onto the window: a `.ly` file opens, and any other (MusicXML, MIDI, a recording, a scanned page) is imported. To bring in other kinds of file see [Import and export](import-export.md).
 
-Press **Ctrl+S** to save. Euterpes saves exactly the text you see.
+Press **Ctrl+S** to save. Euterpes saves exactly the text you see. If another program has changed the file since Euterpes read it, you are asked first, and that version is kept beside it under another name.
 
 ## Themes and language
 

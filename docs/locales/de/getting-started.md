@@ -58,7 +58,7 @@ Die Leiste unten enthält Wiedergeben, Stopp, das Tempo, eine Schaltfläche zum 
 
 Drücke **Strg+O** und wähle eine `.ly`-Datei. Du kannst Euterpes auch mit einer Datei starten: `Euterpes.exe piece.ly`, oder zieh eine Datei aus dem Explorer oder einem Dateimanager auf das Fenster: Eine `.ly`-Datei wird geöffnet, jede andere (MusicXML, MIDI, eine Aufnahme, eine gescannte Seite) wird importiert. Andere Dateiarten siehe [Import und Export](import-export.md).
 
-Mit **Strg+S** speicherst du. Euterpes speichert genau den Text, den du siehst.
+Mit **Strg+S** speicherst du. Euterpes speichert genau den Text, den du siehst. Hat ein anderes Programm die Datei geändert, seit Euterpes sie gelesen hat, wirst du vorher gefragt, und diese Fassung wird unter einem anderen Namen daneben aufbewahrt.
 
 ## Designs und Sprache
 

@@ -58,7 +58,7 @@ La barra in basso ha Riproduci, Ferma, il tempo, un pulsante per il metronomo, g
 
 Premi **Ctrl+O** e scegli un file `.ly`. Puoi anche avviare Euterpes con un file: `Euterpes.exe piece.ly`, oppure trascinare un file da Esplora file o da un gestore di file sulla finestra: un file `.ly` si apre, e qualsiasi altro (MusicXML, MIDI, una registrazione, una pagina scansionata) viene importato. Per altri tipi di file vedi [Importare ed esportare](import-export.md).
 
-Premi **Ctrl+S** per salvare. Euterpes salva esattamente il testo che vedi.
+Premi **Ctrl+S** per salvare. Euterpes salva esattamente il testo che vedi. Se un altro programma ha modificato il file da quando Euterpes lo ha letto, prima ti viene chiesta conferma, e quella versione viene conservata accanto con un altro nome.
 
 ## Temi e lingua
 

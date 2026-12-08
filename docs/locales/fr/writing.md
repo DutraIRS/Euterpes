@@ -106,7 +106,9 @@ s'affiche donc pareil sur les deux ; les formules peuvent différer un peu de ce
 Les annotations sont sauvegardées séparément, à côté de la partition, dans
 `<nom du fichier de partition>.annotations.json` ; gardez les deux fichiers ensemble. Elles ne sont
 pas du texte LilyPond et ne participent pas à l'annulation du texte de partition. Voir les
-[exports](import-export.md#exporter) pour savoir quels formats les contiennent.
+[exports](import-export.md#exporter) pour savoir quels formats les contiennent. Sur ordinateur, une
+marque reste avec la note la plus proche d'elle quand de la musique est ajoutée ou supprimée avant
+cette note.
 
 Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-le glisser sur une note. Appliquer une deuxième fois le même signe, les mêmes mots, le même émoji ou la même lettre de repère le retire. Une altération change la seule note de l'accord sur laquelle vous cliquez. **Paroles** et **Accord** fonctionnent de la même façon : cliquez sur le bouton, puis sur une note, et tapez. Une tonalité, une clé ou un chiffrage de mesure peut être déposé n'importe où dans une mesure.
 

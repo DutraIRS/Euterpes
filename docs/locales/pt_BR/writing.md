@@ -136,7 +136,8 @@ aparece igual nos dois; as fórmulas podem parecer um pouco diferentes das do Te
 As anotações são salvas separadamente ao lado da partitura, como
 `<score filename>.annotations.json`; mantenha os dois arquivos juntos. Não são texto
 LilyPond nem participam do Desfazer do texto da partitura. Veja [exportações](import-export.md#exportar)
-para saber quais formatos as incluem.
+para saber quais formatos as incluem. No desktop, uma marca continua junto à nota mais próxima dela
+quando se acrescenta ou remove música antes dessa nota.
 
 Clique em um símbolo para ativá-lo e depois nas notas de destino, ou arraste-o sobre uma nota. O
 mesmo sinal, palavras, emoji ou letra de ensaio aplicado uma segunda vez o remove. Um acidente

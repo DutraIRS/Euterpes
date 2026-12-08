@@ -58,7 +58,7 @@ Euterpes 无需账号，也无需联网。
 
 按 **Ctrl+O** 并选择一个 `.ly` 文件。也可以带着文件启动 Euterpes：`Euterpes.exe piece.ly`，或者从资源管理器或文件管理器把文件拖到窗口上：`.ly` 文件会被打开，其他文件（MusicXML、MIDI、录音、扫描页）则会被导入。要导入其他类型的文件，请参见[导入与导出](import-export.md)。
 
-按 **Ctrl+S** 保存。Euterpes 保存的正是你看到的文本。
+按 **Ctrl+S** 保存。Euterpes 保存的正是你看到的文本。如果在 Euterpes 读取之后有其他程序修改了该文件，会先询问你，并把那个版本以另一个名称保留在它旁边。
 
 ## 主题和语言
 

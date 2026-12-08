@@ -79,7 +79,9 @@ Pressione **Ctrl+O** e escolha um arquivo `.ly`. Também é possível iniciar o 
 arquivos para a janela: um arquivo `.ly` é aberto, e qualquer outro (MusicXML, MIDI, uma gravação,
 uma página digitalizada) é importado. Para outros tipos, veja [Importar e exportar](import-export.md).
 
-Pressione **Ctrl+S** para salvar. O Euterpes salva exatamente o texto exibido.
+Pressione **Ctrl+S** para salvar. O Euterpes salva exatamente o texto exibido. Se outro programa tiver
+alterado o arquivo desde que o Euterpes o leu, você é consultado antes, e essa versão é guardada ao
+lado dele com outro nome.
 
 ## Temas e idioma
 
