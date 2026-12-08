@@ -36,6 +36,9 @@ All notable changes to Euterpes are documented here. The format follows
   times less work, most on dense pages.
 - A layout made a moment ago is used again instead of being engraved anew: zooming a page back,
   going between Write and Practice and showing or hiding the text are quicker.
+- Exporting audio takes much less memory, with the same files: the sound is converted a few
+  seconds at a time. Writing a piece of three and a half minutes takes 3 to 15 MB beyond the
+  sound itself instead of 74.
 
 ### Fixed
 

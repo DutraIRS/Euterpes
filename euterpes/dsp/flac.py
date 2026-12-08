@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import struct
+from collections.abc import Iterator
 
 import numpy as np
 
@@ -21,6 +22,9 @@ BLOCK = 4096
 
 BITS = 16
 """Bits a sample is written with."""
+
+CHUNK = 1 << 18
+"""Samples :func:`pcm16_chunks` converts at a time: about six seconds of exported sound."""
 
 _MAX_ORDER = 4
 _MAX_PARTITION_ORDER = 6
@@ -63,6 +67,17 @@ def pcm16(samples: np.ndarray) -> np.ndarray:
     return pcm
 
 
+def pcm16_chunks(samples: np.ndarray) -> Iterator[np.ndarray]:
+    """:func:`pcm16` of one channel, :data:`CHUNK` samples at a time, in order.
+
+    A writer that takes them one by one never holds a second copy of a long sound. Something is
+    always yielded, for no samples one empty chunk.
+    """
+    flat = np.asarray(samples).reshape(-1)
+    for start in range(0, max(len(flat), 1), CHUNK):
+        yield pcm16(flat[start : start + CHUNK])
+
+
 def encode_flac(samples: np.ndarray, sample_rate: int) -> bytes:
     """Mono float samples within -1 to 1 as the bytes of a 16-bit FLAC file.
 
@@ -71,17 +86,19 @@ def encode_flac(samples: np.ndarray, sample_rate: int) -> bytes:
     """
     if not 0 < sample_rate < 1 << 20:
         raise ValueError(f"FLAC cannot hold a sample rate of {sample_rate}")
-    pcm = pcm16(np.asarray(samples).reshape(-1))
-    frames = [
-        _frame(pcm[start : start + BLOCK].astype(np.int64), number)
-        for number, start in enumerate(range(0, len(pcm), BLOCK))
-    ]
+    flat = np.asarray(samples).reshape(-1)
+    signature = hashlib.md5(usedforsecurity=False)  # of the samples as little-endian integers
+    frames = []
+    for number, start in enumerate(range(0, len(flat), BLOCK)):
+        pcm = pcm16(flat[start : start + BLOCK])  # a block at a time: no copy of the whole
+        signature.update(pcm.astype("<i2", copy=False).tobytes())
+        frames.append(_frame(pcm.astype(np.int64), number))
     sizes = [len(frame) for frame in frames] or [0]
-    info = _stream_info(len(pcm), sample_rate, min(sizes), max(sizes), pcm)
-    return b"fLaC" + info + b"".join(frames)
+    info = _stream_info(len(flat), sample_rate, min(sizes), max(sizes), signature.digest())
+    return b"".join([b"fLaC", info, *frames])
 
 
-def _stream_info(count: int, rate: int, smallest: int, largest: int, pcm: np.ndarray) -> bytes:
+def _stream_info(count: int, rate: int, smallest: int, largest: int, signature: bytes) -> bytes:
     """The STREAMINFO block, marked as the last block of metadata.
 
     Every block holds :data:`BLOCK` samples but the last, which the smallest size leaves out.
@@ -92,7 +109,7 @@ def _stream_info(count: int, rate: int, smallest: int, largest: int, pcm: np.nda
         + smallest.to_bytes(3, "big")
         + largest.to_bytes(3, "big")
         + packed.to_bytes(8, "big")
-        + hashlib.md5(pcm.astype("<i2").tobytes(), usedforsecurity=False).digest()
+        + signature
     )
     return bytes([0x80]) + len(body).to_bytes(3, "big") + body
 
@@ -258,4 +275,4 @@ def _rice_cost(folded: np.ndarray) -> tuple[int, int]:
     return best
 
 
-__all__ = ["BITS", "BLOCK", "encode_flac", "pcm16"]
+__all__ = ["BITS", "BLOCK", "CHUNK", "encode_flac", "pcm16", "pcm16_chunks"]
