@@ -158,7 +158,7 @@ All notable changes to Euterpes are documented here. The format follows
   Practice, Tools and Library pages in phone frames, in the light and the dark theme, with the
   Google Play badge under them. The screenshots' descriptions now name the Epitaph of Seikilos
   they show, and the desktop pictures keep their own proportions (the page gave most of them a
-  taller height than they have).
+  taller height than they have). The tuner is shown without the 0 its gauge has lost.
 - **Scans and pictures are read by homr, in place of Audiveris.** On fifteen test pieces homr
   gets more notes right in pitch and length (73 % against 64 % on the five held out) in about
   two thirds of the time, and the Seikilos epitaph of the library comes in note for note. It
