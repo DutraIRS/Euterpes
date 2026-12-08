@@ -107,6 +107,8 @@ class LilyPondEditor(QPlainTextEdit):
         self.set_wrap(settings.get(settings.EDITOR_WRAP))
         self._highlighter = LilyPondHighlighter(self.document())
         self._diagnostics: tuple[Diagnostic, ...] = ()
+        self._groups = 0  # how many grouped steps are open
+        self._focus: QTextCursor | None = None  # where the cursor goes once they are closed
         self.before_undo: Callable[[], bool] | None = None
         """Asked before Undo: True when it took back something that is not text (a scribble)."""
         self.before_redo: Callable[[], bool] | None = None
@@ -182,20 +184,36 @@ class LilyPondEditor(QPlainTextEdit):
         cursor.insertText(edit.text)
         cursor.endEditBlock()
         if edit.focus is not None:
-            focus = self.textCursor()
+            focus = QTextCursor(self.document())  # kept in place by Qt through later edits
             focus.setPosition(self.position(edit.focus))
-            self.setTextCursor(focus)
-        self.ensureCursorVisible()
+            self._focus = focus
+        if not self._groups:
+            self._show_focus()
 
     @contextmanager
     def grouped(self) -> Iterator[None]:
-        """Make every edit inside the block one step that Undo takes back."""
+        """Make every edit inside the block one step that Undo takes back.
+
+        The cursor moves only when the block is over: Qt has not laid the changed text out
+        before that, and moving or scrolling to a place in it can crash the program.
+        """
         cursor = QTextCursor(self.document())
         cursor.beginEditBlock()
+        self._groups += 1
         try:
             yield
         finally:
+            self._groups -= 1
             cursor.endEditBlock()
+            if not self._groups:
+                self._show_focus()
+
+    def _show_focus(self) -> None:
+        """Put the cursor at the focus of the last edit, and scroll to the cursor."""
+        if self._focus is not None:
+            self.setTextCursor(self._focus)
+            self._focus = None
+        self.ensureCursorVisible()
 
     def mark(self, diagnostics: Iterable[Diagnostic]) -> None:
         """Underline the places of errors and warnings, which then explain themselves."""
