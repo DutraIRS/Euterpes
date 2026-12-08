@@ -100,7 +100,10 @@ class TabbedWall(QWidget):
                 tab.setVisible(False)
                 continue
             top_left = self.mapTo(parent, QPoint(0, 0))
-            side = (self.width() - tab.width() - TAB_FOOT) if tab.end == "end" else 0
+            if tab.end == "end":
+                side = self.width() - tab.width() - TAB_FOOT
+            else:  # mirrored, an upright tab pops out to the left, where the score then is
+                side = self.width() - tab.width() if tab.mirrored else 0
             foot = 0 if tab.lying else TAB_FOOT
             corner = QPoint(top_left.x() + side, top_left.y() + self.height() - tab.height() - foot)
             tab.setGeometry(QRect(corner, tab.size()))
@@ -202,7 +205,10 @@ class PanelSash(TabbedWall):
             return
         local = self._splitter.mapFromParent(point)
         sizes = self._splitter.sizes()
-        asked = local.x() - first.x()
+        if self._splitter.isRightToLeft():  # the first pane stands at the right
+            asked = first.x() + first.width() - local.x()
+        else:
+            asked = local.x() - first.x()
         self._dragged_closed = asked <= 0
         width = min(max(asked, 0), sum(sizes[:2]))
         rest = max(sum(sizes[:2]) - width, 0)
@@ -231,11 +237,14 @@ class PanelSash(TabbedWall):
             return
         first = self._splitter.widget(self._index)
         corner = self._splitter.mapTo(parent, QPoint(0, 0))
-        edge = corner.x()
-        if first is not None and not first.isHidden():
-            edge += first.width()
+        taken = first.width() if first is not None and not first.isHidden() else 0
+        if self._splitter.isRightToLeft():  # the first pane stands at the right
+            end = corner.x() + self._splitter.width()
+            left = min(end - taken - SASH_WIDTH // 2, end - SASH_WIDTH)
+        else:
+            left = max(corner.x() + taken - SASH_WIDTH // 2, 0)
         height = self._splitter.height()
-        self.setGeometry(max(edge - SASH_WIDTH // 2, 0), corner.y(), SASH_WIDTH, max(height, 1))
+        self.setGeometry(left, corner.y(), SASH_WIDTH, max(height, 1))
         self.raise_()
         self.setVisible(
             self._available and self._splitter.isVisible() and self._splitter.count() > 1
@@ -319,6 +328,20 @@ class CollapseButton(QToolButton):
 
     # Painting ---------------------------------------------------------------------------
 
+    @property
+    def mirrored(self) -> bool:
+        """Whether it is drawn the other way round: upright, in an interface read from the right.
+
+        The pane it folds then stands at the right of its wall and the score at the left.
+        """
+        return not self.lying and self._sash.isRightToLeft()
+
+    def _drawn(self) -> QTransform:
+        """How a shape drawn upright, popping out to the right, is turned to stand here."""
+        if self.mirrored:
+            return QTransform(-1, 0, 0, 1, SASH_WIDTH + TAB_REACH, 0)
+        return self._turn
+
     def tab_path(self) -> QPainterPath:
         """The outline: square on the wall it grows out of, rounded where it stands free."""
         path = QPainterPath()
@@ -329,7 +352,7 @@ class CollapseButton(QToolButton):
         )
         wall = QPainterPath()
         wall.addRect(QRectF(0.0, 0.0, SASH_WIDTH + TAB_REACH, TAB_HEIGHT))
-        return self._turn.map(path.intersected(wall))
+        return self._drawn().map(path.intersected(wall))
 
     def paintEvent(self, event) -> None:  # noqa: N802 - Qt's names
         """The tab in the accent colour, the chevron on it; the grip dots stay on the sash."""
@@ -356,7 +379,7 @@ class CollapseButton(QToolButton):
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawPath(self._turn.map(path))
+        painter.drawPath(self._drawn().map(path))
 
     def enterEvent(self, event) -> None:  # noqa: N802 - Qt's names
         """Light the tab up while the mouse is over it."""
@@ -390,7 +413,8 @@ class CollapseButton(QToolButton):
                 self.setDown(False)  # no click when this press lets go
             if self._dragging:
                 # The divide keeps its distance from the mouse: where the tab was taken hold of.
-                grab = round(self._pressed_at.x() - SASH_WIDTH / 2)
+                middle = self.width() - SASH_WIDTH / 2 if self.mirrored else SASH_WIDTH / 2
+                grab = round(self._pressed_at.x() - middle)
                 point = self.mapToParent(event.position().toPoint()) - QPoint(grab, 0)
                 assert isinstance(self._sash, PanelSash)  # an upright tab's wall
                 self._sash.drag_to(point)

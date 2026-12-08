@@ -96,6 +96,7 @@ class ReplayStage(QScrollArea):
 
     def __init__(self, music_font: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setLayoutDirection(Qt.LayoutDirection.LeftToRight)  # music reads from the left
         self.view = ScoreView(music_font)
         self.take: takes.Take | None = None
         self._timeline: Timeline | None = None

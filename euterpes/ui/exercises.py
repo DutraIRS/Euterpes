@@ -205,6 +205,7 @@ class ExerciseStage(QScrollArea):
 
     def __init__(self, music_font: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setLayoutDirection(Qt.LayoutDirection.LeftToRight)  # music reads from the left
         self.view = ScoreView(music_font)
         self.view.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setWidget(self.view)

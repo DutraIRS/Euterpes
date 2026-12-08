@@ -138,6 +138,9 @@ All notable changes to Euterpes are documented here. The format follows
 - Error messages say in plain words what went wrong when a file is not UTF-8 text, a folder to
   save into is gone, a library piece is moved onto a folder of the same name, or a recording was
   deleted by other means.
+- In Arabic and other right-to-left interfaces the writing screen works again: the score, the
+  music of exercises and recordings and the LilyPond text read from the left, and the text
+  panel's edge and arrow sit where the panels meet.
 
 ## [1.2.0] - 2026-12-08
 

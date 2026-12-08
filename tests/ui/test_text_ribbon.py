@@ -210,6 +210,75 @@ def test_the_text_panel_can_be_narrower_than_its_wrap_label(qt, shown):
     assert shown._editor.width() < 180
 
 
+@pytest.fixture
+def from_the_right(qt):
+    """The interface as Arabic has it, set before a window is made, as at startup."""
+    before = qt.layoutDirection()
+    qt.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    yield
+    qt.setLayoutDirection(before)
+
+
+def test_in_a_right_to_left_interface_the_music_and_its_text_still_read_from_the_left(
+    qt, from_the_right, shown
+):
+    left_to_right = Qt.LayoutDirection.LeftToRight
+    from euterpes.ui.replay import ReplayStage
+    from euterpes.ui.score_view import load_music_font
+
+    editor = shown._editor
+    assert editor.layoutDirection() == left_to_right
+    assert editor.document().defaultTextOption().textDirection() == left_to_right
+    editor.setPlainText("% مرحبا\n{ " + "c'4 " * 80 + "}")
+    qt.processEvents()
+    editor.moveCursor(editor.textCursor().MoveOperation.Start)
+    assert editor.horizontalScrollBar().value() == 0
+    assert 0 <= editor.cursorRect().x() < 30, "the text begins at the left, in sight"
+    assert shown._view.layoutDirection() == left_to_right
+    assert shown._view.x() == 0, "the score opens with its left side in sight"
+    for stage in (shown.rhythm_page.stage, ReplayStage(load_music_font())):
+        assert stage.view.layoutDirection() == left_to_right
+
+
+def test_in_a_right_to_left_interface_the_sash_and_tab_stand_on_the_divide(
+    qt, from_the_right, shown
+):
+    side = shown._side
+    side.splitter.setSizes([400, 700, 290])
+    qt.processEvents()
+    pane, sash, tab = side.left, side.sash, side.tab
+
+    def divide() -> int:
+        return pane.mapTo(shown.centralWidget(), QPoint(0, 0)).x()
+
+    def middle(widget) -> int:
+        return widget.mapTo(shown.centralWidget(), QPoint(0, 0)).x() + widget.width() // 2
+
+    assert pane.x() > 0, "the pane stands at the right"
+    assert abs(middle(sash) - divide()) <= SASH_SLACK
+    assert tab.geometry().right() == sash.geometry().right()  # it grows out of the wall...
+    assert tab.geometry().left() < sash.geometry().left() - 8  # ...towards the score, at the left
+    assert tab.tab_path().contains(QPointF(tab.width() - 0.5, 0.5))  # square at the wall
+    assert not tab.tab_path().contains(QPointF(0.5, 0.5))
+
+    before = pane.width()
+    _drag(qt, sash, QPoint(3, 200), -20)  # towards the score: the text widens
+    assert shown._text_toggle.isChecked()
+    assert pane.width() == pytest.approx(before + 20, abs=2)
+    _drag(qt, sash, QPoint(3, 200), 90)
+    assert pane.width() == pytest.approx(before - 70, abs=2)
+    before = pane.width()
+    _drag(qt, tab, QPoint(tab.width() // 2, tab.height() // 2), -60)
+    assert shown._text_toggle.isChecked(), "a drag is not a click"
+    assert pane.width() == pytest.approx(before + 60, abs=DRAG_START + 2)
+
+    shown.show_text_panel(False)
+    qt.processEvents()
+    assert tab.isVisible()
+    assert tab.geometry().right() >= side.splitter.geometry().right() - SASH_SLACK
+    shown.show_text_panel(True)
+
+
 @pytest.mark.parametrize("shown_at_start", [True, False])
 def test_the_arrow_points_the_right_way_from_the_first_frame(qt, shown_at_start):
     """Started with the text hidden, the arrow points out (to show it); shown, it points in."""

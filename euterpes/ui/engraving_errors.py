@@ -32,6 +32,7 @@ class EngravingErrorDialog(QDialog):
         self.problems = QListWidget()
         self.output = QPlainTextEdit(error.output)
         self.output.setReadOnly(True)
+        self.output.setLayoutDirection(Qt.LayoutDirection.LeftToRight)  # a program's own words
         self.go_button = QPushButton(_("Go to line"))
         for problem in error.problems:
             self.problems.addItem(self._item(problem))

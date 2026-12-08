@@ -114,6 +114,7 @@ class PreviewDialog(QDialog):
         self.column = QVBoxLayout()
         self.column.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         self.scroll = QScrollArea()
+        self.scroll.setLayoutDirection(Qt.LayoutDirection.LeftToRight)  # music reads from the left
         self.setWindowTitle(_("Print preview with LilyPond"))
         self.resize(900, 700)
         holder = QWidget()

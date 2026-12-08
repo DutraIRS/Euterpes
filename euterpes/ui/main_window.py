@@ -345,6 +345,9 @@ class MainWindow(QMainWindow):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         column.addWidget(self._toolbar)
+        # Music reads from the left, also where the interface reads the other way: in a
+        # mirrored area the score would open with its left side, clefs and all, out of sight.
+        self._scroll.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         self._scroll.setWidget(self._view)
         self._scroll.setWidgetResizable(True)
         # Under the ribbon, the score (with its side pane) shares its place with the two

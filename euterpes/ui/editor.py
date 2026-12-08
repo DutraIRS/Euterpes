@@ -105,6 +105,12 @@ class LilyPondEditor(QPlainTextEdit):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("Editor")
+        # LilyPond is written from left to right, also where the interface reads the other way:
+        # the widget, and each line whatever letters its words and comments begin with.
+        self.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        written = self.document().defaultTextOption()
+        written.setTextDirection(Qt.LayoutDirection.LeftToRight)
+        self.document().setDefaultTextOption(written)
         self.set_font_size(settings.get(settings.EDITOR_FONT_SIZE))
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.set_wrap(settings.get(settings.EDITOR_WRAP))
