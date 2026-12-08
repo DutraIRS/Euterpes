@@ -17,6 +17,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from xml.etree import ElementTree
 
+from euterpes.core import musicxml_names as xml_names
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_for_name
@@ -55,43 +56,13 @@ from euterpes.core.text import N_, MarkedError
 LARGEST_FILE = 50_000_000
 """The largest MusicXML text the importer reads, in bytes."""
 
-_TYPES = {
-    "maxima": -3,
-    "long": -2,
-    "breve": -1,
-    "whole": 0,
-    "half": 1,
-    "quarter": 2,
-    "eighth": 3,
-    "16th": 4,
-    "32nd": 5,
-    "64th": 6,
-    "128th": 7,
-}
+_TYPES = {name: power for power, name in xml_names.NOTE_TYPES.items()}
 _CLEFS = {("G", 2): Clef.TREBLE, ("F", 4): Clef.BASS, ("C", 3): Clef.ALTO, ("C", 4): Clef.TENOR}
 _STEPS = "CDEFGAB"
-_ARTICULATIONS = {
-    "staccato": "staccato",
-    "staccatissimo": "staccatissimo",
-    "accent": "accent",
-    "tenuto": "tenuto",
-    "strong-accent": "marcato",
-    "detached-legato": "portato",
-    "breath-mark": "breathe",
-    "caesura": "caesura",
-}
+_ARTICULATIONS = {tag: name for name, tag in xml_names.ARTICULATIONS.items()}
 _NOTATIONS = {
-    "notations/ornaments/trill-mark": "trill",
-    "notations/ornaments/mordent": "mordent",
-    "notations/ornaments/inverted-mordent": "prall",
-    "notations/ornaments/turn": "turn",
-    "notations/ornaments/inverted-turn": "reverseturn",
-    "notations/technical/up-bow": "upbow",
-    "notations/technical/down-bow": "downbow",
-    "notations/technical/harmonic": "flageolet",
-    "notations/technical/stopped": "stopped",
-    "notations/technical/open-string": "open",
-    "notations/technical/snap-pizzicato": "snappizzicato",
+    **{f"notations/ornaments/{tag}": name for name, tag in xml_names.ORNAMENTS.items()},
+    **{f"notations/technical/{tag}": name for name, tag in xml_names.TECHNICAL.items()},
     "notations/arpeggiate": "arpeggio",
     "notations/fermata": "fermata",
     "notations/glissando[@type='start']": "glissando",

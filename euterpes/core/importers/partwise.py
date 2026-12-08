@@ -15,22 +15,10 @@ from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
 from euterpes.core.model import Clef
+from euterpes.core.musicxml_names import CREATORS, NOTE_TYPES
 from euterpes.core.pitch import Key, Pitch
 
 _STEPS = "CDEFGAB"
-_TYPES = {
-    -3: "maxima",
-    -2: "long",
-    -1: "breve",
-    0: "whole",
-    1: "half",
-    2: "quarter",
-    3: "eighth",
-    4: "16th",
-    5: "32nd",
-    6: "64th",
-    7: "128th",
-}
 _CLEFS = {
     Clef.TREBLE: ("G", "2"),
     Clef.BASS: ("F", "4"),
@@ -38,7 +26,6 @@ _CLEFS = {
     Clef.TENOR: ("C", "4"),
     Clef.TREBLE_8VB: ("G", "2"),
 }
-_CREATORS = {"composer": "composer", "poet": "lyricist", "arranger": "arranger"}
 
 MARKS = {
     "staccato": "articulations/staccato",
@@ -163,7 +150,7 @@ def _header(root: ElementTree.Element, header: dict[str, str]) -> None:
         work = ElementTree.SubElement(root, "work")
         ElementTree.SubElement(work, "work-title").text = header["title"]
     identification = ElementTree.SubElement(root, "identification")
-    for name, kind in _CREATORS.items():
+    for name, kind in CREATORS.items():
         if header.get(name):
             ElementTree.SubElement(identification, "creator", type=kind).text = header[name]
     if header.get("subtitle"):
@@ -265,11 +252,11 @@ def _tempo(measure: ElementTree.Element, tempo: Tempo) -> None:
         words = ElementTree.SubElement(ElementTree.SubElement(direction, "direction-type"), "words")
         words.text = tempo.words
     shown = Duration.from_length(tempo.beat)
-    if tempo.per_minute > 0 and shown is not None and shown.log2 in _TYPES:
+    if tempo.per_minute > 0 and shown is not None and shown.log2 in NOTE_TYPES:
         metronome = ElementTree.SubElement(
             ElementTree.SubElement(direction, "direction-type"), "metronome"
         )
-        ElementTree.SubElement(metronome, "beat-unit").text = _TYPES[shown.log2]
+        ElementTree.SubElement(metronome, "beat-unit").text = NOTE_TYPES[shown.log2]
         for _dot in range(shown.dots):
             ElementTree.SubElement(metronome, "beat-unit-dot")
         ElementTree.SubElement(metronome, "per-minute").text = f"{tempo.per_minute:g}"
@@ -348,8 +335,8 @@ def _look(
     element: ElementTree.Element, shown: Duration | None, tuplet: tuple[int, int] | None
 ) -> None:
     """The note value, its dots and the tuplet a note sits in."""
-    if shown is not None and shown.log2 in _TYPES:
-        ElementTree.SubElement(element, "type").text = _TYPES[shown.log2]
+    if shown is not None and shown.log2 in NOTE_TYPES:
+        ElementTree.SubElement(element, "type").text = NOTE_TYPES[shown.log2]
         for _dot in range(shown.dots):
             ElementTree.SubElement(element, "dot")
     if tuplet is not None:
