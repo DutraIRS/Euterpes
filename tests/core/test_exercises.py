@@ -178,6 +178,27 @@ def test_a_melody_reads_back_with_its_key_and_its_notes():
     assert heard == [value.pitch for bar in made.bars for value in bar if value.pitch]
 
 
+@pytest.mark.parametrize("clef", sorted(RANGES))
+@pytest.mark.parametrize("level", LEVELS)
+def test_a_melody_of_one_bar_is_made_at_every_level_in_every_time_and_clef(level, clef):
+    low, high = RANGES[clef]
+    for meter in meters(level):
+        for seed in range(12):
+            made = melody(level, bars=1, seed=seed, meter=meter, clef=clef)
+            pitches = [value.pitch for bar in made.bars for value in bar if value.pitch]
+            assert all(low <= pitch.diatonic <= high for pitch in pitches)
+
+
+def test_a_single_note_in_the_bass_clef_is_the_tonic_on_the_bass_staff():
+    made = melody(1, bars=1, meter=Meter(2, 4), key=Key(1), clef="bass")
+    low, high = RANGES["bass"]
+    assert [value.pitch.diatonic for value in made.bars[0] if value.pitch] == [
+        made.first.pitch.diatonic
+    ]
+    assert low <= made.first.pitch.diatonic <= high
+    assert (made.first.pitch.step, made.first.pitch.alter) == _tonic(made.key)
+
+
 def test_the_same_seed_makes_the_same_melody():
     assert melody(2, seed=11) == melody(2, seed=11)
     assert melody(2, seed=11) != melody(2, seed=12)
@@ -302,3 +323,36 @@ def test_a_generated_melody_marks_full_against_itself_and_its_sheet_less():
         made = melody(3, seed=seed)
         assert mark(score_of(made.text()), score_of(made.text())).total == 100
         assert mark(score_of(made.text()), score_of(made.answer_sheet())).total < 100
+
+
+def test_both_halves_of_a_tie_are_right_and_a_dynamic_on_a_tied_note_is_marked():
+    tied = r"""{ \time 4/4 c'4 d'2.\f~ | d'4 e' f' g' | c'1 }"""
+    untied = r"""{ \time 4/4 c'4 d'2. | d'4 e' f' g' | c'1 }"""
+    melody_score = score_of(tied)
+    marking = mark(melody_score, melody_score)
+    note_ids = {e.id for v in melody_score.staves[0].voices for e in v.events if e.notes}
+    assert marking.total == 100
+    assert marking.right == note_ids  # the tie's second half as well as its first
+    found, _marking = points(untied, tied)
+    assert found["dynamics"] == 0  # the forte on the tied note is wanted
+    for seed in range(20):
+        made = score_of(melody(3, bars=6, seed=seed).text())
+        ids = {e.id for v in made.staves[0].voices for e in v.events if e.notes}
+        assert mark(made, made).right == ids
+
+
+def test_the_given_first_note_earns_nothing_on_an_untouched_sheet():
+    for level in LEVELS:
+        for seed in range(10):
+            made = melody(level, seed=seed)
+            wanted = score_of(made.text())
+            sheet = mark(wanted, score_of(made.answer_sheet()), first_given=True)
+            assert sheet.total == 0
+            assert len(sheet.right) == 1  # the given note is shown right all the same
+            assert mark(wanted, wanted, first_given=True).total == 100
+
+
+def test_a_lone_given_note_leaves_nothing_to_write():
+    made = melody(1, bars=1, meter=Meter(2, 4), key=Key(0))
+    wanted = score_of(made.text())
+    assert mark(wanted, score_of(made.answer_sheet()), first_given=True).total == 100

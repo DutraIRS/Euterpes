@@ -20,7 +20,7 @@ time, whatever the pitches. Only the first staff of each score is read, its top 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import pairwise
 
@@ -50,14 +50,14 @@ class Sounded:
         pitch: Its MIDI number.
         articulations: The marks on it, such as ``staccato``.
         dynamic: The dynamic on it, such as ``mf``; empty for none.
-        event_id: The written event it begins with.
+        event_ids: The written events it is made of, the one it begins with first.
     """
 
     onset: Fraction
     length: Fraction
     pitch: int
     articulations: frozenset[str]
-    event_id: int
+    event_ids: tuple[int, ...]
     dynamic: str = ""
 
 
@@ -106,7 +106,8 @@ def line(score: Score, staff: int = 0) -> Line:
                 before.length + event.length,
                 pitch,
                 before.articulations,
-                before.event_id,
+                (*before.event_ids, event.id),
+                before.dynamic,
             )
         else:
             notes.append(
@@ -115,7 +116,7 @@ def line(score: Score, staff: int = 0) -> Line:
                     event.length,
                     pitch,
                     frozenset(event.articulations),
-                    event.id,
+                    (event.id,),
                     event.dynamic,
                 )
             )
@@ -166,14 +167,28 @@ class Marking:
         return sum(POINTS_OF.values())
 
 
-def mark(melody: Score, answer: Score) -> Marking:
+def mark(melody: Score, answer: Score, first_given: bool = False) -> Marking:
     """Mark the first staff of ``answer`` against the first staff of ``melody``.
 
-    An answer without a note has nothing right.
+    With ``first_given`` the answer staff was handed out with the melody's first note on it:
+    that note, whatever stands in its place, and the step from it are left out of the marks,
+    so only what was written earns points. It still counts among the notes :attr:`Marking.right`.
+    An answer without a note of its own has nothing right.
     """
     wanted, given = line(melody), line(answer)
-    if not given.notes:
-        return Marking()
+    heard = {(note.onset, note.pitch) for note in given.notes}
+    right = frozenset(
+        event_id
+        for note in wanted.notes
+        if (note.onset, note.pitch) in heard
+        for event_id in note.event_ids
+    )
+    if first_given and wanted.notes:
+        start = wanted.notes[0].onset
+        wanted = replace(wanted, notes=wanted.notes[1:])
+        given = replace(given, notes=tuple(note for note in given.notes if note.onset != start))
+    if not given.notes and (wanted.notes or not first_given):  # a lone given note: all done
+        return Marking(right=right)
     return Marking(
         intervals=_intervals(wanted.notes, given.notes),
         pitch=_alike([note.pitch for note in wanted.notes], [note.pitch for note in given.notes]),
@@ -181,11 +196,7 @@ def mark(melody: Score, answer: Score) -> Marking:
         articulation=_marks(wanted.notes, given.notes, _articulations),
         dynamics=_marks(wanted.notes, given.notes, _dynamics),
         rests=_rests_and_ties(wanted, given),
-        right=frozenset(
-            note.event_id
-            for note in wanted.notes
-            if (note.onset, note.pitch) in {(other.onset, other.pitch) for other in given.notes}
-        ),
+        right=right,
     )
 
 

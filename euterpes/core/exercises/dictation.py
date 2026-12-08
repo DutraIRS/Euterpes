@@ -327,9 +327,9 @@ def _degrees(
             made[letter] = (notes, bar)
         degrees += notes
     count = len(degrees)
-    if count < 2:
+    if not count:
         return [0]
-    free = degrees[-3] if count >= 3 else degrees[0]
+    free = degrees[-3] if count >= 3 else degrees[0]  # one note alone is the tonic in range too
     homes = [height for height in (0, 7, -7) if low <= height <= high]
     home = min(homes, key=lambda height: abs(height - free))
     degrees[-1] = home
@@ -353,6 +353,8 @@ def _dynamics(rng: random.Random, bars: list[list[Value]]) -> None:
             if not value.rest and not tied and not final:
                 places.append((number, index))
             tied = value.tie
+    if not places:  # a single note held to the end: the last note, left plain
+        return
     third = len(places) // 3
     chosen = list(dict.fromkeys([places[0], places[third], places[2 * third]]))
     loudness = rng.randrange(len(DYNAMICS))

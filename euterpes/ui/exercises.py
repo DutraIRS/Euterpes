@@ -398,8 +398,8 @@ class PlayAlongPage(ExercisePage):
     def new_piece(self) -> None:
         """Make other bars at the chosen level and show them."""
         self.stop()
-        self._remember()
         made = self._make(self.chosen_level, self.bars.value(), self._random.randrange(2**31))
+        self._remember()  # only a choice that made bars is kept for the next start
         self._use(replace(made, tempo=self.tempo.value()))
         self.clear_result()
         self.say(self._ready_text())
@@ -765,10 +765,10 @@ class DictationPage(ExercisePage):
         self.player.stop()
         level = int(self.level.currentData())
         clef = str(self.clef.currentData())
-        settings.put(settings.DICTATION_LEVEL, level)
+        made = melody(level, self.bars.value(), seed=self._random.randrange(2**31), clef=clef)
+        settings.put(settings.DICTATION_LEVEL, level)  # kept only once a melody was made
         settings.put(settings.DICTATION_BARS, self.bars.value())
         settings.put(settings.DICTATION_CLEF, clef)
-        made = melody(level, self.bars.value(), seed=self._random.randrange(2**31), clef=clef)
         self.melody = made
         self.score = parse(made.text()).score
         self.player.load(self.score)
@@ -797,7 +797,7 @@ class DictationPage(ExercisePage):
         """Mark the answer, and show the melody as it was written under it."""
         if self.score is None:
             return
-        marking = mark(self.score, self._document.score)
+        marking = mark(self.score, self._document.score, self.first_note.isChecked())
         self.marking = marking
         self.stage.view.set_marks(
             {

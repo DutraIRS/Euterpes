@@ -13,6 +13,7 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication
 
 from euterpes.core.engraving import Place
+from euterpes.core.practice import Verdict
 from euterpes.services.player import Player
 from euterpes.ui.exercises import DictationPage, RhythmGamePage, SightReadingPage
 from euterpes.ui.score_view import load_music_font
@@ -151,6 +152,25 @@ def test_dictation_is_written_on_its_own_staff_and_marked_six_ways(qt, player):
     assert player.playing
     page.deactivate()
     assert not player.playing
+
+
+def test_a_one_bar_dictation_at_level_three_is_made_and_the_given_note_scores_nothing(qt, player):
+    page = DictationPage(player, load_music_font(), seed=0)
+    page.level.setCurrentIndex(page.level.count() - 1)
+    page.level.activated.emit(page.level.currentIndex())
+    for _attempt in range(8):  # a single held note, most times: it once raised IndexError
+        page.bars.setValue(2)
+        page.bars.setValue(1)
+        assert page.melody is not None and len(page.melody.bars) == 1
+    page.bars.setValue(3)
+    page.check_button.click()  # the staff as it was handed out, the first note on it
+    assert page.marking is not None and page.marking.total == 0
+    page.answer_editor.setPlainText(page.melody.text())
+    page._reread()
+    page.check_button.click()
+    assert page.hero.text() == "100 / 100"
+    assert set(page.stage.view._marks.values()) == {Verdict.CORRECT}  # every note shown right
+    page.deactivate()
 
 
 def test_the_writing_tools_write_on_the_answer_staff_and_undo_takes_it_back(qt, player):

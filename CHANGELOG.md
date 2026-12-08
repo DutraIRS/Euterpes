@@ -206,6 +206,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Dictation and Sight-reading no longer crash at level 3 with one bar, nor at every start
+  afterwards; a melody of one note sits on its clef's staff, not far above the bass staff.
+- Dictation marks only what is written: the given first note no longer earns points on an
+  empty answer, both halves of a tied note show green when right, and a dynamic on a tied note
+  is marked.
 - In the Chinese, Japanese, Korean and Arabic guides, bold labels followed by a colon or a
   particle (**Expected:**, **Rename…** and the like) showed their asterisks on the website, or
   made the wrong words bold. A test now renders every guide as the website does and fails on any

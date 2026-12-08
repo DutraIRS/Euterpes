@@ -584,3 +584,18 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - Common method books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert…) offered by the
   installer.
 - Tutorial videos for the main workflows.
+- **Refactors found by the 1.2.0 review** (none changes what the user sees):
+  - Android's `AppState` (about 2,900 lines) split by page, its small helpers shared across files;
+    the soundfont download, check and note naming the Kotlin repeats taken from the Python core.
+  - The phone's `_render` reusing the desktop's `stem_render` loop; the scan worker's "run, then
+    explain the failure" and model paths shared by desktop and phone, and homr's patches applied
+    and undone in one place; each new reading pass no longer widening signatures.
+  - `pcm16()` used in the six places that still convert floats by hand; notation tables shared by
+    the importers and the exporter; the exercises' tempos and saved choices kept one way, in the
+    core; `DictationPage` no longer setting the staff editor's state from outside.
+  - Smaller: `playback.py`'s next-note scan (quadratic), `can_read_words` loading the three OCR
+    models to answer yes or no, `draw_pages`' unused parameter, the ABC reader's `_signs`
+    rebuilt per character, `mobile.py` re-exporting about 40 private names, `LatexPageError`
+    re-implementing `MarkedError`, the cv2 stand-in's missing calls and dropped arguments, the
+    PDF pages drawn up front with no limit, Options holding every `settings.put` while open, and
+    the soundfont cache keeping up to 64 MB of samples.
