@@ -2,7 +2,9 @@
 <h3 id="euterpes-は無料てすか">Euterpes は無料ですか?</h3>
 <p>はい。無料のオープンソースで、<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">Unlicense</a> のもとパブリックドメインとして公開されています。プログラム内の <strong>寄付する</strong>（Ko-fi）や<a href="https://dutrairs.github.io/Euterpes/">ウェブサイト</a>から支援できます。</p>
 <h3 id="日常的に使えますか">日常的に使えますか?</h3>
-<p>はい。Euterpes 1.0 は安定版で、テストも十分です。大切な楽譜はコピーを取っておいてください。</p>
+<p>はい。Euterpes は 1.0 から安定しており、テストも十分です。Android アプリはまだアルファ版です。大切な楽譜はコピーを取っておいてください。</p>
+<h3 id="android-て動きますか">Android で動きますか?</h3>
+<p>はい。アルファ版として、タブレットとスマートフォンで動きます。同じエディター、再生（サウンドフォントでも）、練習、演奏の記譜、インポートとカメラによるページのスキャン、チューナー、メトロノーム、ライブラリを、タッチ操作向けの配置で備えています。スキャンには読み取りモデルが必要で、Google Play から入れたアプリにはそれが付いてきます。練習問題（リズムゲーム、初見演奏、聴音）はデスクトップ版だけにあります。<a href="android.html">Android 版 Euterpes</a>を参照してください。アプリのビルド方法もそこにあります。</p>
 <h3 id="インターネットは必要てすか">インターネットは必要ですか?</h3>
 <p>いいえ。すべてオフラインで動きます。自分から行うリクエストは、起動時の小さな更新確認だけで、オフにできます。<a href="privacy.html">プライバシー</a>を参照してください。</p>
 <h3 id="すへての-lilypond-ファイルに対応していますか">すべての LilyPond ファイルに対応していますか?</h3>
@@ -14,21 +16,23 @@
 <h3 id="入力に楽譜かついてきません">入力に楽譜がついてきません</h3>
 <p>入力を止めて少し後に追従します。行に下線があれば、テキストに問題があります。マウスを載せてください。</p>
 <h3 id="スキャンmidi-ファイルmusicxml-を取り込めますか">スキャン、MIDI ファイル、MusicXML を取り込めますか?</h3>
-<p>はい。<em>ファイル ▸ インポート…</em> を使います。MusicXML、MIDI、LaTeX は直接読み込みます。スキャン（PDF、PNG、JPG、TIFF）は Euterpes に同梱の <a href="https://github.com/liebharc/homr">homr</a> で読み取ります。これは実験的な機能なので、結果を原本と照らし合わせてください。<a href="import-export.html">インポートとエクスポート</a>を参照してください。</p>
+<p>はい。<em>ファイル ▸ インポート…</em> を使うか、ファイルをウィンドウにドロップします。MusicXML、MEI、ABC、MIDI、LaTeX は直接読み込みます。スキャンや画像（PDF、PNG、JPG、TIFF、SVG）は Euterpes に同梱の <a href="https://github.com/liebharc/homr">homr</a> で読み取り、1 声部の録音（WAV、MP3、FLAC、Ogg）は耳で聴き取って書き取ります。どちらも実験的な機能なので、結果を確認してください。Android の「インポート」も同じファイルを読みますが、スキャンしたページは PNG か JPEG の画像に限られ、<em>スキャン</em> でカメラを使ってページを撮影できます。<a href="import-export.html">インポートとエクスポート</a>を参照してください。</p>
 <h3 id="曲を弾いて楽譜にてきますか">曲を弾いて楽譜にできますか?</h3>
-<p>はい。MIDI キーボード、画面の鍵盤、マイクで <em>ファイル ▸ キーボードやマイクから録音…</em> を使います。<a href="recording.html">演奏を記譜する</a>を参照してください。</p>
+<p>はい。MIDI キーボード、画面の鍵盤、マイクで <em>ファイル ▸ キーボードやマイクから録音…</em>、またはリボンの<strong>録音</strong>を使います。Android では、<strong>録音</strong>は「書く」ページにあります（スマートフォンでは ⋮ メニューの中）。<a href="recording.html">演奏を記譜する</a>を参照してください。</p>
 <h3 id="マイクや-midi-キーホートて練習てきますか">マイクや MIDI キーボードで練習できますか?</h3>
 <p>はい。「練習」ページの <em>入力</em> で MIDI キーボードまたはマイク（一度に 1 声部）を選びます。時間どおりに弾いた音が遅れと判定されるときは、入力遅延を測定してください。<a href="practice.html">練習</a>を参照してください。</p>
 <h3 id="自分の楽器の音を使えますか">自分の楽器の音を使えますか?</h3>
-<p>はい。<em>オプション ▸ サウンド</em> で SoundFont 2（<code>.sf2</code>）ファイルを追加できます。<a href="playback.html#独自のサウントフォント">再生とメトロノーム</a>を参照してください。</p>
+<p>はい。デスクトップ版でも Android でも、<em>オプション ▸ サウンド</em> で一覧にある無料のサウンドフォントをダウンロードするか、手持ちの SoundFont 2（<code>.sf2</code>）ファイルを追加できます。<a href="soundfonts.html">独自のサウンドフォント</a>を参照してください。</p>
 <h3 id="マイクは録音されますか">マイクは録音されますか?</h3>
-<p>いいえ。マイクは、チューナー、練習、録音が聴いている間だけ開きます。音は届いた時点で解析され、保存も送信もされません。<a href="privacy.html#マイク">プライバシー</a>を参照してください。</p>
+<p>頼まない限り、されません。マイクは、チューナー、練習、録音が聴いている間だけ開きます。音は届いた時点で解析され、送信されることはありません。保存されるのは 1 つの場合だけです。「練習」ページで<strong>この練習を記録</strong>にチェックを入れてマイクで演奏したときで、その録音は削除するまでコンピューターに残ります。<a href="privacy.html#マイク">プライバシー</a>を参照してください。</p>
 <h3 id="euterpes-はアッフテートを確認しますか">Euterpes はアップデートを確認しますか?</h3>
 <p>はい。起動時に 1 回、プロジェクトのウェブサイトの小さなファイルを要求します。あなたや楽譜に関する情報は含まれません。新しいバージョンがあれば通知が 1 回出ます。<em>ヘルプ ▸ 起動時にアップデートを確認</em> でオフにできます。</p>
 <h3 id="アンインストール方法とファイルはとうなりますか">アンインストール方法と、ファイルはどうなりますか?</h3>
 <p><em>設定 ▸ アプリ</em> を使います。アンインストーラーが、ライブラリと Euterpes のすべてのデータを削除するか確認します。既定では残します。ほかの場所に保存した楽譜は常に残ります。<a href="getting-started.html#アンインストール">はじめに</a>を参照してください。</p>
 <h3 id="との言語に対応していますか">どの言語に対応していますか?</h3>
 <p>プログラムとドキュメントは、アラビア語、ドイツ語、英語、スペイン語、フランス語、イタリア語、日本語、韓国語、ブラジルのポルトガル語、ロシア語、簡体字中国語で利用できます。プログラムはシステムの言語に従い、<em>オプション</em> で別の言語を選べます。</p>
+<h3 id="フロクラムを大きくしたり動きを止めたりてきますか">プログラムを大きくしたり、動きを止めたりできますか?</h3>
+<p>はい。デスクトップ版では、<em>オプション ▸ アクセシビリティ</em> の<strong>プログラムのサイズ</strong>で大きさを設定できます（100% から 200%、次回の起動から）。<strong>控えめな動き</strong>は脈動や弾ける効果などの動きを止め、<strong>判定の色</strong>で練習から赤と緑を外せます。<a href="options.html#アクセシヒリティ">オプション</a>を参照してください。</p>
 <h3 id="不具合はとこへ報告しますか">不具合はどこへ報告しますか?</h3>
 <p><em>ヘルプ ▸ 問題を報告…</em> で <a href="https://github.com/DutraIRS/Euterpes/issues">GitHub の課題トラッカー</a>のフォームが開き、<em>ヘルプ ▸ ログ フォルダを開く</em> でプログラムのログ（このコンピューターにだけ保存されます）を確認できます。エラーウィンドウが出たら、<strong>GitHub で報告…</strong> で報告内容がコピーされるので課題に貼り付けてください。再現手順と、共有できるなら小さな楽譜を添えてください。</p>
 <p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/faq.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付する</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/faq.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/faq.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/faq.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/faq.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/faq.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/faq.html" lang="it" hreflang="it">Italiano</a></li><li><a href="faq.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/faq.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/faq.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/faq.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/faq.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

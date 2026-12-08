@@ -2,15 +2,21 @@
 <p><strong>オプション</strong>（レール下部の歯車、<em>ヘルプ ▸ オプション…</em>、または <strong>Ctrl+,</strong>）には Euterpes のすべての設定があります。Windows 自身の設定ウィンドウと同じく、変更は <strong>適用</strong>（何か変更するまでは灰色）か、適用して閉じる <strong>OK</strong> を押すまで保留されます。<strong>キャンセル</strong>、Esc、ウィンドウの閉じるボタンでは、適用していない変更は破棄されます。そのため、印刷する楽譜のサイズのような数値を何段階か変えても、大きな楽譜のレイアウトのやり直しは 1 回だけで済みます。サウンドフォントの追加・ダウンロード・削除やライブラリのフォルダーの選択など、その場でファイルを操作するボタンは、すぐに反映されます。練習パネルの練習切替や「表示」タブのページモードなど、他の場所にもある選択肢は同じ設定です。どちらで変更しても、もう一方も追従します。</p>
 <h2 id="一般">一般</h2>
 <ul>
-<li>プログラムの <strong>テーマ</strong>：Windows に従う、ライト、ダーク、セピア、ミッドナイト、ブラック、高コントラスト。<strong>ブラック</strong>は純黒を使うダークテーマで、OLED では黒い画素が消灯して節電し、暗い部屋でも深い黒になります。</li>
-<li><strong>アクセントカラー</strong>、<strong>テキストの色</strong>、<strong>リンクの色</strong>、<strong>選択範囲の色</strong>：選択テーマ上の独自色です。リンクの色はチュートリアルカードなどのリンク、選択範囲の色は選択テキストと楽譜上の選択音符に使います。指定しない場合、リンクと選択にはアクセントカラーを使います。見本をクリックして色を選ぶと、「適用」でプログラムに反映されて保持され、テーマを切り替えても維持されます。<strong>テーマの色を使う</strong>でテーマ固有色へ戻せます。アクセント色または選択色上の文字は、読みやすい黒または白になります。</li>
 <li>インターフェースの <strong>言語</strong>。次回起動時から使用します。</li>
 <li><strong>音名</strong>：<strong>文字</strong>（C D E F G A B）、<strong>ドイツ式の文字</strong>（C D E F G A H、B♭ は B）、<strong>ソルフェージュ</strong>（Do Re Mi Fa Sol La Si、Do は常に C）のいずれか。ドラッグ中の音、移調ウィンドウの調、チューナー（その A4 も含む）、音域外音符一覧など、プログラムが表示する名称を変更します。楽譜テキストは LilyPond の音名のままです。</li>
-<li><strong>ライブラリ</strong>：曲の保存場所。**変更…**で別フォルダーへ移動します（<a href="library.html">ライブラリ</a>）。</li>
-<li><strong>エディタのテキストサイズ</strong>と、長い行を<strong>ウィンドウの端で折り返す</strong>かどうか。</li>
-<li><strong>起動時にアップデートを確認</strong>：Euterpes がネットワークを使う唯一の場面（<a href="privacy.html">プライバシー</a>）。</li>
+<li><strong>ライブラリ</strong>：曲の保存場所。<strong>変更…⁠</strong>で別フォルダーへ移動します（<a href="library.html">ライブラリ</a>）。</li>
+<li><strong>前回開いていた曲から始めます</strong>は初期状態でオフです。オフのときは <em>セイキロスの墓碑銘</em> で開きます。</li>
+<li><strong>起動時にアップデートを確認</strong>：Euterpes が自分から行う唯一のリクエスト（<a href="privacy.html">プライバシー</a>）。</li>
 <li><strong>エクスポートしたファイルの中にスコアのコピーを保持する</strong>は初期状態でオンです。PDF、画像、MIDI、MusicXML、音声を再度開いたとき、何も失いません（<a href="import-export.html#すへてのファイル内の楽譜コヒー">インポートとエクスポート</a>）。ファイル送信先にもコピーが渡ります。</li>
 <li><strong>その形式が保持できない内容を、エクスポートの前に教えます</strong>も初期状態でオンです（<a href="import-export.html#各形式か保持する内容">各形式が保持する内容</a>）。</li>
+<li><strong>LaTeX プログラム（任意）</strong>：LaTeX テキストブロックを組むプログラム（pdflatex、xelatex、tectonic）。Euterpes が自分で見つけられないときに指定します。</li>
+</ul>
+<h2 id="外観">外観</h2>
+<ul>
+<li>プログラムの <strong>テーマ</strong>：Windows に従う、ライト、ダーク、セピア、ミッドナイト、ブラック、高コントラスト。<strong>ブラック</strong>は純黒を使うダークテーマで、OLED では黒い画素が消灯して節電し、暗い部屋でも深い黒になります。</li>
+<li><strong>アクセントカラー</strong>、<strong>テキストの色</strong>、<strong>リンクの色</strong>、<strong>選択範囲の色</strong>：選択テーマ上の独自色です。リンクの色はチュートリアルカードなどのリンク、選択範囲の色は選択テキストと楽譜上の選択音符に使います。指定しない場合、リンクと選択にはアクセントカラーを使います。見本をクリックして色を選ぶと、「適用」でプログラムに反映されて保持され、テーマを切り替えても維持されます。<strong>テーマの色を使う</strong>でテーマ固有色へ戻せます。アクセント色または選択色上の文字は、読みやすい黒または白になります。</li>
+<li><strong>スコアのテーマ</strong>：プログラムテーマとは別の、用紙色とインク色。</li>
+<li><strong>エディタのテキストサイズ</strong>と、長い行を<strong>ウィンドウの端で折り返す</strong>かどうか。</li>
 </ul>
 <h2 id="アクセシヒリティ">アクセシビリティ</h2>
 <ul>
@@ -21,7 +27,6 @@
 <p>テーマは <em>外観</em> ページに、音符の色（読み取り用）は <em>スコアビュー</em> ページにあります。キーボードが操作する対象は常に表示されます。ボタン、チェックボックス、リストの行、タブはフォーカスがあるとリングが付き、テキストフィールドは下線を保ちます。</p>
 <h2 id="スコアヒュー">スコアビュー</h2>
 <ul>
-<li><strong>スコアのテーマ</strong>：プログラムテーマとは別の、用紙色とインク色。</li>
 <li><strong>用紙</strong>（横向きにするかどうか、または<strong>カスタム</strong>サイズ）、<strong>ページ余白</strong>、<strong>音楽の段の間隔</strong>、<strong>譜の間隔</strong>、<strong>タイトルとサブタイトルの間隔</strong>、<strong>作曲者の上の余白</strong>。ページ表示と PDF エクスポートに反映します。</li>
 <li><strong>印刷する楽譜のサイズ</strong>は、画面のズームとは別に、用紙と PDF での音楽の実寸を変えます。100% が自動のサイズで、大きくするとページが増えることがあります。選んだ用紙より高い段は、収まるように縮小されます。</li>
 <li><strong>ページ番号・ヘッダー・フッター</strong>：ページ番号の位置（右上、上中央、下中央、右下、またはなし）、最初のページの番号とそのページに番号を付けるか、2 ページ目以降の<strong>ヘッダー</strong>、全ページの<strong>フッター</strong>。ヘッダーとフッターでは <code>{title}</code>、<code>{composer}</code>、<code>{page}</code> が曲名、作曲者、ページ番号になります。</li>
@@ -34,7 +39,7 @@
 <ul>
 <li><strong>練習モード</strong>：<em>私を待って</em>（各正音まで楽譜が待つ）または <em>テンポを保つ</em>。</li>
 <li><strong>演奏に使うもの</strong>：画面の鍵盤とコンピュータのキー、マイク、または練習パネルで選ぶ MIDI キーボード。</li>
-<li><strong>自分のパートも再生して聞く</strong>、<strong>弾いた音符を鳴らします</strong>、<strong>正しい音ならどのオクターブでも受け付けます</strong>。</li>
+<li><strong>自分のパートも再生して聞く</strong>、<strong>弾いた音符を鳴らします</strong>、<strong>正しい音ならどのオクターブでも受け付けます</strong>、<strong>練習のたびに記録して、もう一度見られるようにします</strong>。</li>
 <li>演奏中の楽譜表示：演奏音を<strong>影</strong>、カーソル上の音を<strong>脈動</strong>、<strong>各音の保持時間</strong>として表示。</li>
 <li><strong>ループは遅く始まり、次第に速くなります</strong>：遅いループの開始値と、周回ごとに速くする幅。ループの小節は曲ごとのもので、練習パネルから選びます。</li>
 <li><strong>タイミング</strong>：<strong>入力遅延</strong>とクリックに合わせて揺れる<strong>振り子</strong>。</li>
@@ -46,11 +51,12 @@
 <h2 id="サウント">サウンド</h2>
 <ul>
 <li><strong>プログラム全体を消音します</strong>と、<strong>どんな要求があってもマイクを閉じておく</strong>。下部バー右側の 2 ボタンも同じ設定です。</li>
+<li><strong>マイク</strong>：聴き取りに使うマイク、または <em>システムに合わせる</em>。後から接続したマイクは、プログラムを起動し直すと一覧に出ます。</li>
 <li><strong>再生前のカウントイン（小節数）</strong>。0 ならすぐ音楽を開始します。</li>
 <li><strong>チューナーの A4 のピッチ</strong>（400～480 Hz）。</li>
 <li><strong>音に合わせてカーソルを遅らせる</strong>：音が聞こえるのを待つカーソル、振り子、その他の拍表示の遅延です。サウンドカードへの渡し後、音が少し遅れて再生されるため、補正なしではカーソルが音符を通過、または振り子が端へ達してから音が聞こえます。<strong>自動</strong>はサウンドカード申告値だけ待ち、まだ遅ければ音楽またはメトロノーム再生中に一致するまで上げます（最大 500 ms）。音が鳴る時刻や練習での演奏判定は変えません。</li>
 <li>音楽とチューナー基準音の <strong>サウンドフォント</strong>（<a href="soundfonts.html">独自のサウンドフォント</a>）、LilyPond の場所（<a href="lilypond.html">LilyPond による組版</a>）。</li>
 </ul>
 <h2 id="使用した場所て保持する設定">使用した場所で保持する設定</h2>
-<p>一部は使用ページで記憶され、オプションでは繰り返されません。ウィンドウの大きさと位置、最近使ったファイル、拡大率、楽譜横のテキストと幅、折りたたんだリボン、ループ小節、メトロノームページのテンポと拍、チューナーページの楽器・音・比較対象、冒険の進捗です。</p>
+<p>一部は使用ページで記憶され、オプションでは繰り返されません。ウィンドウの大きさと位置、最近使ったファイル、拡大率、楽譜横のテキストと幅、折りたたんだリボン、ループ小節、「練習」ページの各練習問題の設定、メトロノームページのテンポと拍、チューナーページの楽器・音・比較対象、冒険の進捗です。</p>
 <p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/options.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付する</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/options.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/options.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/options.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/options.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/options.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/options.html" lang="it" hreflang="it">Italiano</a></li><li><a href="options.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/options.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/options.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/options.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/options.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

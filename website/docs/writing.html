@@ -3,7 +3,7 @@
 <p><img loading="lazy" src="../assets/screenshots/write-light.png" alt="The Write page" /></p>
 <h2 id="the-text-is-the-truth">The text is the truth</h2>
 <p>Euterpes never keeps a separate copy of the music that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know. Freehand and text annotations are an exception: they are kept in a separate sidecar.</p>
-<p>This also means <strong>Ctrl+Z</strong> undoes a staff edit like any typing, one step for each action. The <strong>Undo</strong> and <strong>Redo</strong> arrows sit just after the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.</p>
+<p>This also means <strong>Ctrl+Z</strong> undoes a staff edit like any typing, one step for each action. The <strong>Undo</strong> and <strong>Redo</strong> arrows sit at the far left of the ribbon, before its tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.</p>
 <h2 id="writing-in-the-text">Writing in the text</h2>
 <p>Type LilyPond. A minimal score:</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -19,13 +19,13 @@
 <p>Stop typing for a moment and the staff follows. The bottom bar plays the music you see.</p>
 <p><strong>Problems.</strong> What Euterpes cannot read is underlined in the text. Rest the mouse on the underline to read why. A sign in the bottom bar counts the problems; click it to go to the next. A problem does not stop the rest of the score from showing and playing. Things the reader keeps but does not draw are not problems. <a href="score-text.html">Score text</a> lists what is understood.</p>
 <p><strong>Text and staff together.</strong> Click a note on the staff and its text is selected. Move the text cursor and its note is highlighted.</p>
-<p><strong>Hiding the text.</strong> The button at the left of the toolbar, <strong>Ctrl+T</strong>, or the ribbon on the splitter slides the text away to the left and back, at the width you left it. <em>View ▸ Show the text</em> does the same. The text size is set in Options.</p>
+<p><strong>Hiding the text.</strong> <strong>Ctrl+T</strong>, the tab on the divide beside the text, or <strong>Text</strong> in the View tab slides the text away to the left and back, at the width you left it. <em>View ▸ Show the text</em> does the same. Drag the divide to make the text wider or narrower. The text size is set in <em>Options ▸ Appearance ▸ Text size of the editor</em>.</p>
 <h2 id="writing-on-the-staff">Writing on the staff</h2>
 <h3 id="read-and-edit">Read and Edit</h3>
 <p>A piece opens in <strong>Read</strong>: nothing you do on the staff changes it — not a click, not a drag, not a
-key. A click on a note moves where Play starts, so you can listen from there. Press <strong>E</strong> or the
-pencil button beside Undo to switch to <strong>Edit</strong>, where clicks select and the palette, the keys and
-drags change the score, and <strong>E</strong> again to return to Read. The playback cursor never moves in Edit,
+key. A click on a note moves where Play starts, so you can listen from there. Press <strong>E</strong>, or
+<em>Edit</em> in the Write tab's <strong>Mouse</strong> group, to switch to <strong>Edit</strong>, where clicks select and the
+palette, the keys and drags change the score, and <strong>E</strong> again (or <em>View</em>) to return to Read. The playback cursor never moves in Edit,
 so it is never in the way. In Read a change you attempt says &quot;Press E to change the score&quot; in the
 bottom bar; clicking a tool that arms — a mark, an accidental, a duration, Move or a Bar mode —
 passes into Edit and arms there instead.</p>
@@ -54,7 +54,7 @@ passes into Edit and arms there instead.</p>
 <li><strong>Instruments</strong>: add an instrument's staff, check ranges, extract a part, and transpose.</li>
 <li><strong>View</strong>: zoom, how the score is shown, the pages and the text.</li>
 </ul>
-<p>New, Open, Save, Undo and Redo stand just after the tabs, and Import, Record and Export at the far right, on every tab.</p>
+<p>New, Open, Save, Undo and Redo stand at the far left, before the tabs, and Import, Record and Export at the far right, on every tab. In a narrow window Import, Record and Export show only their icons.</p>
 <h3 id="annotations">Annotations</h3>
 <p>On the <strong>Write</strong> tab, choose <strong>Freehand</strong> in <strong>Annotations</strong> and drag to draw,
 or choose <strong>Text block</strong> and click to enter multiple lines. Text blocks wrap at the page's right
@@ -70,10 +70,14 @@ press Delete to remove it. Right-click or press Escape to stop the tool.</p>
 settings, including in rendered exports.</p>
 <p><strong>Text on note</strong> and <strong>Emoji on note</strong> in the same group add marks above a note, rather than
 placing annotation blocks freely on the page.</p>
-<p>On Android, use <strong>Write ▸ Annotations</strong> to draw or place a text block. Choose <strong>Move annotations</strong>
-to select and drag a mark; use the edit and delete controls for the selected mark. The <strong>Pen</strong>
-dialog sets the colour, width and opacity. Existing LaTeX blocks are displayed and exported,
-but creating and editing them is available only on desktop.</p>
+<p>On Android, use <strong>Write ▸ Annotations</strong> to draw or place a text or LaTeX block. Choose <strong>Move
+annotations</strong> to select and drag a mark; use the edit and delete controls for the selected mark.
+The <strong>Pen</strong> dialog sets the colour, width and opacity. A phone has no LaTeX program, so it draws a
+LaTeX block itself: its formulas (<code>$…$</code>, <code>$$…$$</code>, <code>\[…\]</code>, <code>equation</code>, <code>align</code>, <code>gather</code>) through
+the phone's web view as MathML, and its words with the common text commands (<code>\textbf</code>, <code>\emph</code>,
+sizes, accents, <code>\\</code>, lists). Anything else is refused with what it was, to be put right. The block
+is kept as a picture of the same size as the desktop's, so it shows the same on both; formulas can
+look a little different from TeX's.</p>
 <p>Annotations are saved separately beside the score as <code>&lt;score filename&gt;.annotations.json</code>;
 keep both files together. They are not LilyPond text and do not participate in score-text
 Undo. See <a href="import-export.html#export">exports</a> for which formats include them.</p>
@@ -91,8 +95,8 @@ Undo. See <a href="import-export.html#export">exports</a> for which formats incl
 <td>whole, half, quarter, eighth, sixteenth, thirty-second (keys 1 to 6)</td>
 </tr>
 <tr>
-<td>Dots and ties</td>
-<td>dot (.), tie to the next note</td>
+<td>Dot</td>
+<td>dot (.), in the <em>Note</em> group after the values: it makes the note half as long again</td>
 </tr>
 <tr>
 <td>Rests</td>
@@ -104,7 +108,7 @@ Undo. See <a href="import-export.html#export">exports</a> for which formats incl
 </tr>
 <tr>
 <td>Articulations</td>
-<td>staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long</td>
+<td>legato: a slur from the first note you click to the last; staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long</td>
 </tr>
 <tr>
 <td>Ornaments</td>
@@ -144,7 +148,7 @@ Undo. See <a href="import-export.html#export">exports</a> for which formats incl
 </tr>
 <tr>
 <td>Two-note tremolo</td>
-<td><strong>a~b</strong> takes two notes of one length that follow each other (click the first, then the second) and writes them as a tremolo between them, <code>\repeat tremolo</code>; the same two notes again take it away. It is drawn as one, and sounds as the two notes in turn.</td>
+<td><strong>a~b</strong> takes two notes of one length that follow each other (click the first, then the second) and writes them as a tremolo between them, <code>\repeat tremolo</code>; the same two notes again take it away. It is drawn as one, and sounds as the two notes in turn. Click the last note of a longer run instead and the run is taken two by two, a tremolo for each two, as string parts write a tremolo that moves.</td>
 </tr>
 <tr>
 <td>Second voice</td>
@@ -180,14 +184,14 @@ Undo. See <a href="import-export.html#export">exports</a> for which formats incl
 </tr>
 <tr>
 <td>Metres</td>
-<td>2/4, 3/4, 4/4, 6/8</td>
+<td>2/4, 3/4, 4/4, 6/8, 5/4, 7/8, and <em>Another metre…</em> for any other, such as 3+2/8</td>
 </tr>
 </tbody>
 </table></div>
 <p>Choosing a note value changes the selected notes to it, and <strong>new notes get that value</strong>.</p>
 <h3 id="write-new-notes">Write new notes</h3>
 <ul>
-<li>With a note value chosen, click an empty place on the staff: a note is written there, into a rest or after the last note.</li>
+<li>With a note value chosen, click an empty place on the staff: a note is written there, into a rest or after the last note. Above or below the staff, the ledger lines the note would need are drawn faintly under the pointer, so you see where it lands before you click.</li>
 <li>Press <strong>A</strong> to <strong>G</strong> to add that note after the selection, at the value chosen.</li>
 <li>Drop a note value from the palette onto the staff to write one where you drop it.</li>
 </ul>
@@ -268,8 +272,8 @@ Undo. See <a href="import-export.html#export">exports</a> for which formats incl
 <h2 id="playing-as-you-write">Playing as you write</h2>
 <p>Play (<strong>Ctrl+Space</strong>) at any time. Staves with no note in a line are left out of that line, as the prelude by Rachmaninoff asks, and clicks still find the right staff.</p>
 <p>The score's lines are spaced from what is drawn: where the notes, marks or words of one staff touch those of the staff under it, that line is drawn again with room between them. An instrument's name stands at the left of every line, kept clear of the braces; a name of several words goes on two lines when that makes its column narrower. A word that a slur would cross is moved clear of it, and an octave sign over several voices of one staff is drawn once.</p>
-<h2 id="the-pages-of-the-partiture">The pages of the partiture</h2>
-<p>The partiture can show one page at a time (<strong>View ▸ Show one page at a time</strong>, Ctrl+Shift+P), turning pages with <strong>Ctrl+Left</strong> and <strong>Ctrl+Right</strong> beside the page arrows above the score, or follow the cursor along one line of music. A page is a sheet of paper: Options ▸ General chooses its paper — A3, A4, A5, Letter, Legal or Tabloid, a sheet measured yourself in millimetres, laid upright or sideways — and the pages break at bar lines so a line of music is never cut in two. The paper is A4 with 2 cm margins until you choose another; <em>Fit the window</em> gives the pages the size of the window instead.</p>
+<h2 id="the-pages-of-the-score">The pages of the score</h2>
+<p>The score can show one page at a time (<strong>View ▸ Show one page at a time</strong>, Ctrl+Shift+P), turning pages with <strong>Ctrl+Left</strong> and <strong>Ctrl+Right</strong> beside the page arrows above the score, or follow the cursor along one line of music. A page is a sheet of paper: <em>Options ▸ Score view ▸ Paper</em> chooses it — A3, A4, A5, Letter, Legal or Tabloid, a sheet measured yourself in millimetres, laid upright or sideways — and the pages break at bar lines so a line of music is never cut in two. The paper is A4 with 2 cm margins until you choose another; <em>Fit the window</em> gives the pages the size of the window instead.</p>
 <p>The screen page is a preview of the print: <em>Export as PDF</em> lays its pages out on the same paper, at the same size a printer would print it.</p>
 <h2 id="print-quality-engraving">Print-quality engraving</h2>
 <p>The staff you edit is Euterpes' own quick engraving. If <a href="https://lilypond.org/">LilyPond</a> is installed, <em>Export</em> also offers PDF, PNG and SVG engraved by LilyPond, and a print preview. LilyPond is found in the usual places; if not, say where it is in Options. When LilyPond cannot engrave a score, a window shows what it said, with a <strong>Go to line</strong> button. See <a href="lilypond.html">LilyPond engraving</a>.</p>

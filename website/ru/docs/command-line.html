@@ -4,10 +4,10 @@
 пакетной работы: проверить папку партитур, преобразовать кучу файлов MusicXML или отрендерить
 аудио библиотеки.</p>
 <pre><code>euterpes-cli check piece.ly                      # проблемы; код выхода 1, если они есть
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, скан или запись
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MEI, ABC, MIDI, LaTeX, скан или запись
 euterpes-cli convert take.mp3 -o take.musicxml   # любой формат в любой другой, через LilyPond
-euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
-euterpes-cli render piece.ly -o piece.mp3        # звук (.wav или .mp3); --soundfont your.sf2 — со своим саундфонтом
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .flac .mp3 .ogg .musicxml .ly
+euterpes-cli render piece.ly -o piece.mp3        # звук (.wav, .flac, .mp3 или .ogg); --soundfont your.sf2 — со своим саундфонтом
 euterpes-cli --json check *.ly                   # ответы в JSON, для скриптов
 euterpes-cli info piece.ly                       # заголовки, размер, тональность, темп, длительность, каждый стан
 euterpes-cli transpose piece.ly --to Bb -o b.ly  # в тональность или --interval &quot;up M3&quot;
@@ -26,14 +26,14 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 <p><strong>convert</strong> импортирует файл другого вида и пишет текст LilyPond в <code>-o</code> или в стандартный
 вывод; когда <code>-o</code> называет другой формат (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, всё, что пишет
 <code>export</code>), музыка идёт дальше в него. <code>--piece N</code> выбирает один фрагмент файла LaTeX,
-в котором их несколько. Сканы (PDF, PNG, JPG, TIFF, SVG) читает
+в котором их несколько, одну мелодию сборника ABC или одно произведение файла MEI. Сканы (PDF, PNG, JPG, TIFF, SVG) читает
 <a href="https://github.com/liebharc/homr">homr</a>, который поставляется вместе с Euterpes; записи (WAV, MP3,
 FLAC, Ogg) записываются нотами как один голос. Файл, экспортированный Euterpes, возвращает свою партитуру в точности
 (<a href="import-export.html#копия-партитуры-в-каждом-фаиле">копия внутри него</a>).</p>
 </li>
 <li>
-<p><strong>export</strong> пишет картинку (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, аудио, MusicXML
-(<code>.musicxml</code> или <code>.xml</code>) или копию текста — по расширению <code>-o</code>. Файл содержит копию
+<p><strong>export</strong> пишет картинку (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, аудио (<code>.wav</code>, <code>.flac</code>,
+<code>.mp3</code>, <code>.ogg</code>), MusicXML (<code>.musicxml</code> или <code>.xml</code>) или копию текста — по расширению <code>-o</code>. Файл содержит копию
 партитуры, если не указан <code>--no-copy</code>, а то, чего формат не может вместить из этой партитуры,
 сообщается в стандартный поток ошибок (под <code>&quot;loses&quot;</code> с <code>--json</code>).
 Картинки рисует собственный движок вёрстки программы; с <code>--engraver lilypond</code> файлы <code>.pdf</code>,
@@ -41,9 +41,11 @@ FLAC, Ogg) записываются нотами как один голос. Ф�
 нет в PATH). Картинка из нескольких страниц записывается как <code>name-1</code>, <code>name-2</code> и так далее.</p>
 </li>
 <li>
-<p><strong>render</strong> записывает исполнение в 16-битный файл WAV или в моно MP3 192 кбит/с с частотой
-44,1 кГц, если <code>-o</code> заканчивается на <code>.mp3</code>. Для MP3 нужен кодировщик <code>lameenc</code>, который поставляется с
-программой; если его нет, команда сообщает об этом и завершается с кодом 1. <code>--soundfont FILE.sf2</code>
+<p><strong>render</strong> записывает исполнение в 16-битный файл WAV, в файл FLAC с теми же сэмплами
+примерно вдвое меньшего размера, если <code>-o</code> заканчивается на <code>.flac</code>, в моно MP3 192 кбит/с с частотой
+44,1 кГц, если <code>-o</code> заканчивается на <code>.mp3</code>, или в Ogg Vorbis, если на <code>.ogg</code>. Для MP3 нужен
+кодировщик <code>lameenc</code>, а для Ogg — пакет <code>soundfile</code>, которые поставляются с программой; если
+одного из них нет, команда сообщает об этом и завершается с кодом 1. <code>--soundfont FILE.sf2</code>
 играет вашим собственным <a href="soundfonts.html">саундфонтом</a> (<code>--preset BANK:PROGRAM</code>, по умолчанию
 первый); о непригодном файле сообщается, и команда завершается с кодом 1.</p>
 </li>

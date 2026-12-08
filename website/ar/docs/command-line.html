@@ -4,10 +4,10 @@
 والأعمال الدفعية: فحص مجلد من المدونات، أو تحويل مجموعة من ملفات MusicXML، أو
 توليد صوت مكتبة.</p>
 <pre><code>euterpes-cli check piece.ly                      # المشكلات؛ رمز الخروج 1 إن وُجدت
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML أو MIDI أو LaTeX أو صفحة ممسوحة أو تسجيل
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML أو MEI أو ABC أو MIDI أو LaTeX أو صفحة ممسوحة أو تسجيل
 euterpes-cli convert take.mp3 -o take.musicxml   # أي صيغة إلى أخرى، عبر LilyPond
-euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
-euterpes-cli render piece.ly -o piece.mp3        # الصوت (.wav أو .mp3)؛ أضف --soundfont your.sf2 لاستخدام ملفك الخاص
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .flac .mp3 .ogg .musicxml .ly
+euterpes-cli render piece.ly -o piece.mp3        # الصوت (.wav أو .flac أو .mp3 أو .ogg)؛ أضف --soundfont your.sf2 لاستخدام ملفك الخاص
 euterpes-cli --json check *.ly                   # إجابات JSON، للسكربتات
 euterpes-cli info piece.ly                       # العناوين والميزان والمقام والسرعة والمدة وكل مدرّج
 euterpes-cli transpose piece.ly --to Bb -o b.ly  # إلى مقام، أو --interval &quot;up M3&quot;
@@ -24,20 +24,22 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 <li><strong>convert</strong> يستورد ملفًا من نوع آخر ويكتب نص LilyPond إلى <code>-o</code> أو إلى المخرج
 القياسي. حين يعيّن <code>-o</code> صيغة أخرى (<code>.musicxml</code>، <code>.mid</code>، <code>.pdf</code>، <code>.mp3</code>، أو أي
 شيء يكتبه <code>export</code>)، تنتقل الموسيقى إليه. يختار <code>--piece N</code> مقطعًا واحدًا من ملف LaTeX
-يحوي عدة مقاطع. تُقرأ الصفحات الممسوحة ضوئيًا (PDF وPNG وJPG وTIFF وSVG) بـ
+يحوي عدة مقاطع، أو لحنًا واحدًا من كتاب ألحان ABC، أو قطعة واحدة من ملف MEI. تُقرأ الصفحات الممسوحة ضوئيًا (PDF وPNG وJPG وTIFF وSVG) بـ
 <a href="https://github.com/liebharc/homr">homr</a>، الذي يأتي مع Euterpes؛ وتُدوَّن التسجيلات (WAV
 وMP3 وFLAC وOgg) بصوت واحد. يعيد الملف الذي صدّره Euterpes مدونته تمامًا
 (<a href="import-export.html#نسخة-من-المدونة-في-كل-ملف">النسخة المضمّنة فيه</a>).</li>
-<li><strong>export</strong> يكتب صورة (<code>.pdf</code>، <code>.png</code>، <code>.jpg</code>، <code>.svg</code>)، أو MIDI، أو صوتًا، أو
-MusicXML (<code>.musicxml</code> أو <code>.xml</code>)، أو نسخة من النص، وفق امتداد <code>-o</code>. يحمل الملف
+<li><strong>export</strong> يكتب صورة (<code>.pdf</code>، <code>.png</code>، <code>.jpg</code>، <code>.svg</code>)، أو MIDI، أو صوتًا (<code>.wav</code>، <code>.flac</code>،
+<code>.mp3</code>، <code>.ogg</code>)، أو MusicXML (<code>.musicxml</code> أو <code>.xml</code>)، أو نسخة من النص، وفق امتداد <code>-o</code>. يحمل الملف
 نسخة من المدونة إلا إذا استُخدم <code>--no-copy</code>، ويُذكر على الخطأ القياسي ما لا
 تستوعبه الصيغة من هذه المدونة (تحت <code>&quot;loses&quot;</code> مع <code>--json</code>). يرسم الصور ناقش البرنامج
 نفسه؛ ومع <code>--engraver lilypond</code> تُنقش <code>.pdf</code> و<code>.png</code> و<code>.svg</code> باستخدام
 <a href="lilypond.html">LilyPond</a> بدلًا منه (استخدم <code>--lilypond PATH</code> إن لم يكن في PATH).
 تُكتب الصورة متعددة الصفحات باسم <code>name-1</code> ثم <code>name-2</code> وهكذا.</li>
-<li><strong>render</strong> يكتب الأداء في ملف WAV من 16 بت، أو MP3 أحاديًا بسرعة 192 كيلوبت/ث
-وتردد 44.1 كيلوهرتز عندما ينتهي <code>-o</code> بـ <code>.mp3</code>. يتطلب MP3 مشفّر <code>lameenc</code> المرفق
-بالبرنامج؛ إن غاب، يُبلغ الأمر بذلك ويخرج بالرمز 1. يشغّل <code>--soundfont FILE.sf2</code>
+<li><strong>render</strong> يكتب الأداء في ملف WAV من 16 بت، أو في ملف FLAC بالعيّنات نفسها في نحو نصف
+الحجم عندما ينتهي <code>-o</code> بـ <code>.flac</code>، أو MP3 أحاديًا بمعدل 192 كيلوبت/ث وتردد 44.1 كيلوهرتز
+عندما ينتهي <code>-o</code> بـ <code>.mp3</code>، أو بصيغة Ogg Vorbis عندما ينتهي بـ <code>.ogg</code>. يتطلب MP3 مشفّر
+<code>lameenc</code> ويتطلب Ogg حزمة <code>soundfile</code>، وكلاهما مرفق بالبرنامج؛ إن غاب أحدهما، يُبلغ الأمر
+بذلك ويخرج بالرمز 1. يشغّل <code>--soundfont FILE.sf2</code>
 الموسيقى باستخدام <a href="soundfonts.html">ملف SoundFont الخاص بك</a> (<code>--preset BANK:PROGRAM</code>، والأول
 افتراضيًا)؛ ويُبلغ عن الملف غير الصالح ويخرج بالرمز 1.</li>
 <li><strong>info</strong> يصف محتوى المدونة: العنوان والملحّن وعدد المازورات والموازين

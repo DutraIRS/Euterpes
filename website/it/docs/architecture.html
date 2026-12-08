@@ -2,7 +2,7 @@
 <p>Euterpes è fatto di cinque livelli, e un test (<code>tests/test_architecture.py</code>) fa fallire la build quando un import viola una regola.</p>
 <pre><code class="language-text">ui/         Widget Qt. L'unico pacchetto che importa i widget di PySide6.
 services/   Casi d'uso senza Qt: il documento aperto, riproduzione, pratica, registrazione, importazione.
-adapters/   Hardware e programmi esterni: scheda audio, porte MIDI, LilyPond, homr, MP3.
+adapters/   Hardware e programmi esterni: scheda audio, porte MIDI, LilyPond, homr, MP3, Ogg.
 dsp/        Elaborazione del segnale con numpy: voci del sintetizzatore, soundfont, clic, rilevamento dell'altezza.
 core/       Il dominio in Python puro, solo libreria standard: il sottoinsieme di LilyPond, il
             modello della partitura, la temporizzazione, l'impaginazione, la logica della pratica e le porte.
@@ -12,7 +12,8 @@ core/       Il dominio in Python puro, solo libreria standard: il sottoinsieme d
 <li><code>dsp</code> importa numpy e <code>core</code>.</li>
 <li><code>adapters</code> importano la loro libreria di terze parti, <code>core</code> e <code>dsp</code>; mai Qt.</li>
 <li><code>services</code> importano solo <code>core</code>. Ricevono gli adapter come argomenti del costruttore.</li>
-<li><code>ui</code> può importare tutto. Nulla importa <code>ui</code> tranne <code>app.py</code>, la radice di composizione, e <code>cli.py</code>, che disegna immagini fuori schermo con il painter dell'incisore.</li>
+<li><code>ui</code> può importare tutto. Nulla importa <code>ui</code> tranne <code>app.py</code>, la radice di composizione, <code>__main__.py</code>, e <code>cli.py</code> con <code>cli_tools.py</code>, che disegnano immagini fuori schermo con il painter dell'incisore.</li>
+<li><code>mobile.py</code>, la facciata dell'app Android, e le sue parti <code>mobile_*.py</code> importano <code>core</code>, <code>dsp</code>, <code>services</code>, <code>paths</code> e <code>i18n</code>, <code>omr_worker</code> con homr per la scansione con la fotocamera, e latex2mathml per i blocchi LaTeX; mai Qt né <code>ui</code>.</li>
 </ul>
 <p>Ogni dipendenza esterna (l'orologio, la scheda audio, la porta MIDI, il sintetizzatore, l'incisore per la stampa, i motori di riconoscimento, il codificatore MP3) è un piccolo <code>Protocol</code> in <code>core/ports.py</code>, con un'implementazione finta nei test. È questo che permette di testare l'intero programma senza hardware.</p>
 <p>Tre regole danno forma al codice:</p>
@@ -21,7 +22,7 @@ core/       Il dominio in Python puro, solo libreria standard: il sottoinsieme d
 <li><strong>Tempo esatto.</strong> Le posizioni e le durate scritte sono <code>Fraction</code> di una semibreve. Diventano secondi in virgola mobile solo al confine.</li>
 <li><strong>Porte, non hardware.</strong> Una porta si aggiunge insieme al suo primo utilizzatore.</li>
 </ol>
-<p>Le decisioni alla base sono nei <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">registri delle decisioni</a>: lo stack (ADR 1), i livelli (ADR 2), il testo come unica fonte di verità (ADR 3), i due incisori (ADR 4) e l'unico orologio (ADR 5).</p>
+<p>Le decisioni alla base sono nei <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">registri delle decisioni</a>: lo stack (ADR 1), i livelli (ADR 2), il testo come unica fonte di verità (ADR 3), i due incisori (ADR 4), l'unico orologio (ADR 5), il formato della partitura che resta LilyPond (ADR 6), Android con Chaquopy (ADR 7), la riproduzione generata prima (ADR 8), lettura e modifica (ADR 9), le aggiunte al testo della partitura (ADR 10) e un solo core per ogni piattaforma (ADR 11).</p>
 <h2 id="i-moduli-del-core">I moduli del core</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -44,6 +45,10 @@ core/       Il dominio in Python puro, solo libreria standard: il sottoinsieme d
 <td>Analizzatore lessicale, parser, interprete, writer, modifiche al testo, documento</td>
 </tr>
 <tr>
+<td><code>core/editing/</code></td>
+<td>Gli strumenti del rigo come semplici dati, condivisi dal desktop e da Android: strumenti armati, selezioni, posizionamenti, azioni sulle battute</td>
+</tr>
+<tr>
 <td><code>core/bars.py</code>, <code>timing.py</code></td>
 <td>Taglio del tempo in battute; mappa del tempo, ordine di riproduzione</td>
 </tr>
@@ -64,12 +69,24 @@ core/       Il dominio in Python puro, solo libreria standard: il sottoinsieme d
 <td>Note attese, inseguitori, giudizio, calibrazione, statistiche dei punti deboli, suggerimenti</td>
 </tr>
 <tr>
-<td><code>core/recording.py</code></td>
-<td>Note suonate dal vivo, trasformate in partitura</td>
+<td><code>core/exercises/</code></td>
+<td>La musica degli esercizi (piani delle frasi, ritmi, melodie) e la correzione del dettato</td>
+</tr>
+<tr>
+<td><code>core/recording.py</code>, <code>transcription.py</code></td>
+<td>Note suonate dal vivo, trasformate in partitura; l'unica voce sentita in una registrazione, messa per iscritto</td>
 </tr>
 <tr>
 <td><code>core/importers/</code>, <code>core/exporters/</code></td>
-<td>MusicXML, MIDI, LaTeX in entrata; MusicXML in uscita</td>
+<td>MusicXML, MEI, ABC, MIDI e LaTeX in entrata, con le riparazioni di cui ha bisogno una pagina scansionata; MusicXML in uscita</td>
+</tr>
+<tr>
+<td><code>core/carrier.py</code></td>
+<td>La copia della partitura dentro ogni file esportato</td>
+</tr>
+<tr>
+<td><code>core/latex_page.py</code></td>
+<td>Un blocco LaTeX come pagina web con MathML, per un telefono senza TeX</td>
 </tr>
 <tr>
 <td><code>core/instruments.py</code>, <code>tuning.py</code></td>
@@ -96,19 +113,19 @@ core/       Il dominio in Python puro, solo libreria standard: il sottoinsieme d
 <tbody>
 <tr>
 <td><code>dsp/</code></td>
-<td><code>synth.py</code> (voci integrate), <code>sf2.py</code> e <code>soundfont.py</code> (file SoundFont 2), <code>switching.py</code>, <code>offline.py</code> (generazione in campioni), <code>pitch.py</code> (YIN), <code>click.py</code></td>
+<td><code>synth.py</code> (voci integrate), <code>sf2.py</code> e <code>soundfont.py</code> (file SoundFont 2), <code>switching.py</code>, <code>offline.py</code> (generazione in campioni), <code>flac.py</code> (esportazione FLAC, solo numpy), <code>pitch.py</code> (YIN), <code>click.py</code>, <code>woodblock.py</code> (il suono del gioco del ritmo)</td>
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code> (scheda audio), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, eseguito da <code>omr_worker.py</code> in un processo a sé), <code>mp3.py</code> (LAME), <code>updates.py</code></td>
+<td><code>audio.py</code> (scheda audio), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, eseguito da <code>omr_worker.py</code> in un processo a sé; <code>omr_words.py</code>, <code>omr_wedges.py</code> e <code>omr_pedal.py</code>, accanto al worker in <code>euterpes/</code>, leggono le parole, le forcelle e il pedale di una pagina), <code>mp3.py</code> (LAME), <code>ogg.py</code> (Ogg Vorbis, tramite soundfile), <code>sound_files.py</code> (registrazioni, tramite miniaudio), <code>updates.py</code>, <code>downloads.py</code> (soundfont e Tectonic, verificati con SHA-256)</td>
 </tr>
 <tr>
 <td><code>services/</code></td>
-<td><code>session.py</code>, <code>player.py</code>, <code>practice.py</code>, <code>progress.py</code>, <code>recorder.py</code>, <code>library.py</code>, <code>importing.py</code>, <code>listening.py</code></td>
+<td><code>session.py</code>, <code>player.py</code>, <code>render_playback.py</code>, <code>practice.py</code>, <code>progress.py</code>, <code>recorder.py</code>, <code>library.py</code>, <code>importing.py</code>, <code>listening.py</code></td>
 </tr>
 <tr>
 <td><code>ui/</code></td>
-<td><code>main_window.py</code> (i collegamenti; <code>window_parts.py</code> ne costruisce le parti, i file <code>*_controller.py</code> ne contengono le funzionalità), le pagine, <code>staff_editor.py</code> (dai gesti sul rigo alle modifiche al testo), <code>score_view.py</code>, <code>theme.py</code>, <code>tutorial.py</code></td>
+<td><code>main_window.py</code> (i collegamenti; <code>window_parts.py</code> ne costruisce le parti, i file <code>*_controller.py</code> ne contengono le funzionalità), le pagine, <code>exercises.py</code> (le schede degli esercizi), <code>staff_editor.py</code> (dai gesti sul rigo alle modifiche al testo), <code>score_view.py</code>, <code>theme.py</code>, <code>tutorial.py</code></td>
 </tr>
 </tbody>
 </table></div>

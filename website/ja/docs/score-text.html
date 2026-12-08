@@ -20,6 +20,7 @@
 <li>音部記号、調、拍子、テンポ記号、リピート。</li>
 <li>強弱記号、アーティキュレーション、フェルマータ、トリル、その他の一般的な装飾記号と記号。</li>
 <li>サステインペダル（<code>\sustainOn</code>、<code>\sustainOff</code>）、音符に付けた言葉（<code>^&quot;dolce&quot;</code>、<code>-\markup</code>）。</li>
+<li>ファイル独自の記号の短縮名。ファイルの定義どおりに読みます。<code>sn = \sustainOn</code> と <code>sf = \sustainOff</code> があれば、<code>\sf</code> はスフォルツァンドではなくペダルを離す意味になります。</li>
 <li>作曲者名の上の絵: <code>\header</code> の中に <code>composer = \markup \center-column { \image #Y #16 &quot;picture.png&quot; &quot;Name&quot; }</code> と書き、PNG を楽譜の横に置きます（16 は譜線間隔を単位とする高さ）。絵と名前は右余白で互いに中央揃えになります。タイトルの上に <code>dedication</code> として置くこともできます。LilyPond 2.24 以降でも印刷されます。</li>
 <li>楽譜の下の言葉: その後に置いたトップレベルの <code>\markup</code> はそれぞれ 1 つの段落になり、段落の間には余白が入ります。<code>\justify-string</code> は幅いっぱいに揃え（Euterpes は 1 行目を字下げしますが、LilyPond はしません）、<code>\wordwrap-string</code> は行末を揃えずに組み、<code>\fill-line</code> は 1 行を中央揃えにし、<code>\center-column { ... }</code> はまとめた複数行を中央揃えにします。それぞれを <code>\italic</code> や <code>\bold</code> にできます。<code>\with-url</code> はクリックで開くリンクを作ります。</li>
 <li>空の間は隠される譜。1 段目でも <code>\with { \override VerticalAxisGroup.remove-first = ##t }</code> で隠せます。</li>

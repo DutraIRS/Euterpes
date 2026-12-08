@@ -20,13 +20,15 @@
 <li>clefs, keys, metres, tempo marks and repeats,</li>
 <li>dynamics, articulations, fermatas, trills and the other common ornaments and marks,</li>
 <li>the sustain pedal (<code>\sustainOn</code>, <code>\sustainOff</code>), words at notes (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
+<li>a file's own short names for marks, read as the file defines them: with <code>sn = \sustainOn</code>
+and <code>sf = \sustainOff</code>, <code>\sf</code> lets the pedal go instead of meaning a sforzando,</li>
 <li>a picture over the composer's name: <code>composer = \markup \center-column { \image #Y #16 &quot;picture.png&quot; &quot;Name&quot; }</code> in the <code>\header</code>, the PNG beside the score (16 is its height in
 staff spaces), the picture and the name centred on each other at the right margin; or
 over the title, as a <code>dedication</code>; LilyPond 2.24 and later print it too,</li>
 <li>words under the music: each top-level <code>\markup</code> after it is a paragraph, with room
 between paragraphs: <code>\justify-string</code> fills the width (Euterpes also indents its first
-line; LilyPond does not), <code>\wordwrap-string</code> sets it ragged, <code>\fill-line</code> centres one line,
-<code>\center-column { ... }</code> centres several lines kept together, each in its own <code>\italic</code>
+line; LilyPond does not), <code>\wordwrap-string</code> sets it ragged, <code>\fill-line</code> centers one line,
+<code>\center-column { ... }</code> centers several lines kept together, each in its own <code>\italic</code>
 or <code>\bold</code>; <code>\with-url</code> makes a link that opens with a click,</li>
 <li>staves hidden while empty, also on the first line, with
 <code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>.</li>

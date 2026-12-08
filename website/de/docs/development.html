@@ -4,6 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>(Unter Linux und macOS: <code>.venv/bin/python</code>.) Python 3.12 oder neuer. Alles wird in <code>.venv</code> installiert; nichts landet in der System-Python-Installation.</p>
+<p>Um Scans aus dem Quellbaum zu importieren, führe einmal <code>.venv\Scripts\python tools\fetch_engines.py</code> aus: Es holt die drei Modelle, mit denen homr Musik liest, und die drei, mit denen RapidOCR Wörter liest, nach <code>engines/homr</code>, und weist jedes zurück, dessen SHA-256 nicht stimmt. Die Paketierungsskripte führen es vor dem Bauen aus.</p>
 <p>Unter Linux kommen zuerst zwei Systempakete: die ALSA-Header, weil <code>python-rtmidi</code> kein Linux-Wheel
 hat und bei der Installation kompiliert wird, und PortAudio für den Ton (Debian und Ubuntu:
 <code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code> baut den App-Ordner,
@@ -23,10 +24,11 @@ das <code>.tar.gz</code> und das <code>.deb</code>; <code>packaging/make_appimag
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li><strong>pytest</strong>: Unit-, Property- (Hypothesis), Golden-, Architektur- und Vertragstests mit Branch-Coverage (Schwelle: 85 Prozent). Die Tests spiegeln das Paket: <code>tests/core/test_model.py</code> für <code>core/model.py</code>. Gemeinsame Partitur-Builder liegen in <code>tests/builders.py</code>, Fakes für die Ports in <code>tests/fakes.py</code>. UI-Tests laufen offscreen.</li>
+<li><strong>pytest</strong>: Unit-, Property- (Hypothesis), Golden-, Architektur- und Vertragstests mit Branch-Coverage (Schwelle: 85 Prozent, und 90 für <code>euterpes/core</code>). Die Tests spiegeln das Paket: <code>tests/core/test_model.py</code> für <code>core/model.py</code>. Gemeinsame Partitur-Builder liegen in <code>tests/builders.py</code>, Fakes für die Ports in <code>tests/fakes.py</code>. UI-Tests laufen offscreen.</li>
 <li><strong>ruff</strong>: Linting mit Docstring-Regeln (Google-Stil) und einer Komplexitätsgrenze von 10 pro Funktion.</li>
-<li><strong>mypy</strong>: strict, über <code>euterpes/core</code> und <code>euterpes/services</code>.</li>
+<li><strong>mypy</strong>: strict, über <code>euterpes/core</code>, <code>euterpes/services</code> und <code>euterpes/mobile.py</code>.</li>
 </ul>
+<p>Die CI prüft außerdem die Abhängigkeiten auf bekannte Sicherheitslücken (<code>pip-audit</code>) und baut die Android-App mit ihren Kotlin-Unit-Tests (siehe <a href="android.html#bauen">Euterpes unter Android</a>).</p>
 <p>Markierungen: <code>-m &quot;not lilypond&quot;</code> überspringt Tests, die LilyPond brauchen; <code>-m hardware</code> führt nur die Tests aus, die ein echtes Gerät brauchen.</p>
 <p><code>tests/test_architecture.py</code> setzt die Schichten durch. Führe ihn nach jedem neuen Import aus.</p>
 <h3 id="im-echten-fenster-prufen-nicht-nur-in-tests">Im echten Fenster prüfen, nicht nur in Tests</h3>
@@ -96,12 +98,20 @@ oder gar nicht.</p>
 <td>Rendert <code>docs/</code> und die Website nach <code>website/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/fetch_engines.py</code></td>
+<td>Die Modelle von homr und seinem Texterkenner, per SHA-256 festgelegt, nach <code>engines/</code>.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>, <code>check</code></td>
+<td>Sammelt die Texte der Oberfläche in <code>messages.json</code> und meldet fehlende, veraltete und fehlerhafte Übersetzungen.</td>
+</tr>
+<tr>
 <td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
 <td>Das Symbol und die Teilmenge der Notenschrift.</td>
 </tr>
 </tbody>
 </table></div>
-<p>Die Dokumentation liegt in <code>docs/</code>, die Übersetzungen in <code>docs/locales/&lt;code&gt;/</code>. Die Website wird generiert: Bearbeite generiertes HTML nicht von Hand, und committe das neu gebaute <code>website/</code> zusammen mit Änderungen an der Dokumentation. Beschränke Aussagen auf das, was Code und Tests zeigen.</p>
+<p>Die Dokumentation liegt in <code>docs/</code>, die Übersetzungen in <code>docs/locales/&lt;code&gt;/</code>. Die Website wird generiert und bei jeder Änderung an <code>main</code> neu aus <code>docs/</code> gebaut (<code>.github/workflows/pages.yml</code>): Bearbeite generiertes HTML nicht von Hand, und committe das neu gebaute <code>website/</code> zusammen mit Änderungen an der Dokumentation. Beschränke Aussagen auf das, was Code und Tests zeigen.</p>
 <h2 id="windows-pakete-erstellen">Windows-Pakete erstellen</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

@@ -5,6 +5,10 @@
 </code></pre>
 <p>(No Linux e macOS: <code>.venv/bin/python</code>.) Python 3.12 ou posterior. Tudo é instalado dentro de
 <code>.venv</code>; nada entra no Python do sistema.</p>
+<p>Para importar digitalizações a partir do código-fonte, execute uma vez
+<code>.venv\Scripts\python tools\fetch_engines.py</code>: ele baixa para <code>engines/homr</code> os três modelos com
+que o homr lê música e os três com que o RapidOCR lê palavras, cada um recusado se o SHA-256 não
+conferir. Os scripts de empacotamento o executam antes de compilar.</p>
 <p>No Linux, dois pacotes de sistema vêm antes: cabeçalhos ALSA, porque <code>python-rtmidi</code> não tem wheel
 para Linux e é compilado na instalação, e PortAudio para o som (Debian e Ubuntu:
 <code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code> constrói a pasta
@@ -26,12 +30,15 @@ no programa empacotado.</p>
 </code></pre>
 <ul>
 <li><strong>pytest</strong>: testes unitários, de propriedade (Hypothesis), golden, arquitetura e contrato, com
-cobertura de ramificações (limite: 85%). Os testes espelham o pacote:
+cobertura de ramificações (limite: 85%, e 90% para <code>euterpes/core</code>). Os testes espelham o pacote:
 <code>tests/core/test_model.py</code> para <code>core/model.py</code>. Construtores comuns ficam em
 <code>tests/builders.py</code>; dublês das portas, em <code>tests/fakes.py</code>. Testes da UI rodam offscreen.</li>
 <li><strong>ruff</strong>: lint com regras de docstring (estilo Google) e limite de complexidade 10 por função.</li>
-<li><strong>mypy</strong>: estrito, sobre <code>euterpes/core</code> e <code>euterpes/services</code>.</li>
+<li><strong>mypy</strong>: estrito, sobre <code>euterpes/core</code>, <code>euterpes/services</code> e <code>euterpes/mobile.py</code>.</li>
 </ul>
+<p>A CI também audita as dependências em busca de vulnerabilidades conhecidas (<code>pip-audit</code>) e compila
+o aplicativo Android com seus testes unitários em Kotlin (veja
+<a href="android.html#compilar">Euterpes no Android</a>).</p>
 <p>Marcadores: <code>-m &quot;not lilypond&quot;</code> ignora testes que precisam do LilyPond; <code>-m hardware</code> executa apenas
 os que precisam de dispositivo real.</p>
 <p><code>tests/test_architecture.py</code> impõe as camadas. Execute-o depois de acrescentar qualquer importação.</p>
@@ -101,7 +108,7 @@ migração. <code>tests/test_formats.py</code> falha quando um formato quebra.</
 </thead>
 <tbody>
 <tr>
-<td><code>tools/screenshots.py &lt;pasta&gt;</code></td>
+<td><code>tools/screenshots.py &lt;folder&gt;</code></td>
 <td>Renderiza cada página real, clara e escura, em PNG.</td>
 </tr>
 <tr>
@@ -109,12 +116,21 @@ migração. <code>tests/test_formats.py</code> falha quando um formato quebra.</
 <td>Gera <code>docs/</code> e o site em <code>website/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/fetch_engines.py</code></td>
+<td>Os modelos do homr e do seu leitor de texto, fixados por SHA-256, em <code>engines/</code>.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>, <code>check</code></td>
+<td>Reúne o texto da interface em <code>messages.json</code> e aponta traduções ausentes, obsoletas e quebradas.</td>
+</tr>
+<tr>
 <td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
 <td>O ícone e o subconjunto da fonte musical.</td>
 </tr>
 </tbody>
 </table></div>
-<p>A documentação fica em <code>docs/</code>; traduções, em <code>docs/locales/&lt;código&gt;/</code>. O site é gerado: não edite
+<p>A documentação fica em <code>docs/</code>; traduções, em <code>docs/locales/&lt;code&gt;/</code>. O site é gerado, e é
+reconstruído a partir de <code>docs/</code> sempre que <code>main</code> muda (<code>.github/workflows/pages.yml</code>): não edite
 HTML manualmente e inclua <code>website/</code> reconstruído em alterações de documentação. Limite afirmações
 ao que código e testes demonstram.</p>
 <h2 id="compilar-os-pacotes-do-windows">Compilar os pacotes do Windows</h2>

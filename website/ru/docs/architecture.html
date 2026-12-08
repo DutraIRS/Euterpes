@@ -2,7 +2,7 @@
 <p>Euterpes состоит из пяти слоёв; тест (<code>tests/test_architecture.py</code>) прерывает сборку, если импорт нарушает правила.</p>
 <pre><code class="language-text">ui/         Виджеты Qt. Единственный пакет, импортирующий виджеты PySide6.
 services/   Сценарии использования без Qt: открытый документ, воспроизведение, практика, запись, импорт.
-adapters/   Оборудование и внешние программы: звуковая карта, MIDI-порты, LilyPond, homr, MP3.
+adapters/   Оборудование и внешние программы: звуковая карта, MIDI-порты, LilyPond, homr, MP3, Ogg.
 dsp/        Обработка сигналов с numpy: голоса синтезатора, саундфонты, щелчки, отслеживание высоты.
 core/       Предметная область на чистом Python, только стандартная библиотека: подмножество
             LilyPond, модель партитуры, время, раскладка вёрстки, логика практики и порты.
@@ -12,7 +12,8 @@ core/       Предметная область на чистом Python, тол
 <li><code>dsp</code> импортирует numpy и <code>core</code>.</li>
 <li><code>adapters</code> импортируют свою стороннюю библиотеку, <code>core</code> и <code>dsp</code>; никогда — Qt.</li>
 <li><code>services</code> импортируют только <code>core</code>. Адаптеры передаются им аргументами конструктора.</li>
-<li><code>ui</code> может импортировать всё. <code>ui</code> не импортирует никто, кроме <code>app.py</code> — корня композиции — и <code>cli.py</code>, который рисует картинки вне экрана средствами рисовальщика движка вёрстки.</li>
+<li><code>ui</code> может импортировать всё. <code>ui</code> не импортирует никто, кроме <code>app.py</code> — корня композиции, — <code>__main__.py</code> и <code>cli.py</code> с <code>cli_tools.py</code>, которые рисуют картинки вне экрана средствами рисовальщика движка вёрстки.</li>
+<li><code>mobile.py</code>, фасад приложения для Android, и его части <code>mobile_*.py</code> импортируют <code>core</code>, <code>dsp</code>, <code>services</code>, <code>paths</code> и <code>i18n</code>, а также <code>omr_worker</code> с homr для сканирования камерой и latex2mathml для блоков LaTeX; но никогда Qt и <code>ui</code>.</li>
 </ul>
 <p>Каждая внешняя зависимость (часы, звуковая карта, MIDI-порт, синтезатор, движок вёрстки для печати, движки распознавания, кодировщик MP3) представлена небольшим <code>Protocol</code> в <code>core/ports.py</code>, а в тестах ей соответствует подделка. Благодаря этому всю программу можно тестировать без оборудования.</p>
 <p>Код подчиняется трём правилам:</p>
@@ -21,7 +22,7 @@ core/       Предметная область на чистом Python, тол
 <li><strong>Точное время.</strong> Записанные позиции и длительности — это <code>Fraction</code>, доли целой ноты. В секунды с плавающей точкой они превращаются только на границе.</li>
 <li><strong>Порты, а не оборудование.</strong> Порт добавляется вместе с первым, кто им пользуется.</li>
 </ol>
-<p>Решения, лежащие в основе этой структуры, описаны в <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">записях решений</a>: стек (ADR 1), слои (ADR 2), текст как единственный источник истины (ADR 3), два движка вёрстки (ADR 4) и единые часы (ADR 5).</p>
+<p>Решения, лежащие в основе этой структуры, описаны в <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">записях решений</a>: стек (ADR 1), слои (ADR 2), текст как единственный источник истины (ADR 3), два движка вёрстки (ADR 4), единые часы (ADR 5), формат партитуры, который остаётся LilyPond (ADR 6), Android через Chaquopy (ADR 7), заранее отрендеренное воспроизведение (ADR 8), чтение и правка (ADR 9), дополнение текста партитуры (ADR 10) и одно ядро для всех платформ (ADR 11).</p>
 <h2 id="модули-core">Модули core</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -44,6 +45,10 @@ core/       Предметная область на чистом Python, тол
 <td>Лексер, синтаксический анализатор, интерпретатор, запись, правки текста, документ</td>
 </tr>
 <tr>
+<td><code>core/editing/</code></td>
+<td>Инструменты нотного стана как простые данные, общие для настольной версии и Android: активные инструменты, выделения, размещения, действия с тактами</td>
+</tr>
+<tr>
 <td><code>core/bars.py</code>, <code>timing.py</code></td>
 <td>Разбиение времени на такты; карта темпа, порядок воспроизведения</td>
 </tr>
@@ -64,12 +69,24 @@ core/       Предметная область на чистом Python, тол
 <td>Ожидаемые ноты, отслеживание, оценка, калибровка, статистика слабых мест, советы</td>
 </tr>
 <tr>
-<td><code>core/recording.py</code></td>
-<td>Ноты, сыгранные вживую, превращённые в партитуру</td>
+<td><code>core/exercises/</code></td>
+<td>Музыка упражнений (планы фраз, ритмы, мелодии) и проверка диктанта</td>
+</tr>
+<tr>
+<td><code>core/recording.py</code>, <code>transcription.py</code></td>
+<td>Ноты, сыгранные вживую, превращённые в партитуру; единственный голос, слышимый в записи, записанный нотами</td>
 </tr>
 <tr>
 <td><code>core/importers/</code>, <code>core/exporters/</code></td>
-<td>Ввод MusicXML, MIDI, LaTeX; вывод MusicXML</td>
+<td>Ввод MusicXML, MEI, ABC, MIDI и LaTeX, с исправлениями, которые нужны отсканированной странице; вывод MusicXML</td>
+</tr>
+<tr>
+<td><code>core/carrier.py</code></td>
+<td>Копия партитуры внутри каждого экспортированного файла</td>
+</tr>
+<tr>
+<td><code>core/latex_page.py</code></td>
+<td>Блок LaTeX как веб-страница с MathML, для телефона без TeX</td>
 </tr>
 <tr>
 <td><code>core/instruments.py</code>, <code>tuning.py</code></td>
@@ -96,19 +113,19 @@ core/       Предметная область на чистом Python, тол
 <tbody>
 <tr>
 <td><code>dsp/</code></td>
-<td><code>synth.py</code> (встроенные голоса), <code>sf2.py</code> и <code>soundfont.py</code> (файлы SoundFont 2), <code>switching.py</code>, <code>offline.py</code> (рендеринг в сэмплы), <code>pitch.py</code> (YIN), <code>click.py</code></td>
+<td><code>synth.py</code> (встроенные голоса), <code>sf2.py</code> и <code>soundfont.py</code> (файлы SoundFont 2), <code>switching.py</code>, <code>offline.py</code> (рендеринг в сэмплы), <code>flac.py</code> (экспорт FLAC, только numpy), <code>pitch.py</code> (YIN), <code>click.py</code>, <code>woodblock.py</code> (звук ритмической игры)</td>
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code> (звуковая карта), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, запускаемый <code>omr_worker.py</code> в отдельном процессе), <code>mp3.py</code> (LAME), <code>updates.py</code></td>
+<td><code>audio.py</code> (звуковая карта), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, запускаемый <code>omr_worker.py</code> в отдельном процессе; <code>omr_words.py</code>, <code>omr_wedges.py</code> и <code>omr_pedal.py</code>, лежащие рядом с ним в <code>euterpes/</code>, читают слова, вилки и педаль на странице), <code>mp3.py</code> (LAME), <code>ogg.py</code> (Ogg Vorbis, через soundfile), <code>sound_files.py</code> (записи, через miniaudio), <code>updates.py</code>, <code>downloads.py</code> (саундфонты и Tectonic, с проверкой SHA-256)</td>
 </tr>
 <tr>
 <td><code>services/</code></td>
-<td><code>session.py</code>, <code>player.py</code>, <code>practice.py</code>, <code>progress.py</code>, <code>recorder.py</code>, <code>library.py</code>, <code>importing.py</code>, <code>listening.py</code></td>
+<td><code>session.py</code>, <code>player.py</code>, <code>render_playback.py</code>, <code>practice.py</code>, <code>progress.py</code>, <code>recorder.py</code>, <code>library.py</code>, <code>importing.py</code>, <code>listening.py</code></td>
 </tr>
 <tr>
 <td><code>ui/</code></td>
-<td><code>main_window.py</code> (связывание; <code>window_parts.py</code> строит его части, файлы <code>*_controller.py</code> содержат его функции), страницы, <code>staff_editor.py</code> (жесты на нотном стане в правки текста), <code>score_view.py</code>, <code>theme.py</code>, <code>tutorial.py</code></td>
+<td><code>main_window.py</code> (связывание; <code>window_parts.py</code> строит его части, файлы <code>*_controller.py</code> содержат его функции), страницы, <code>exercises.py</code> (вкладки упражнений), <code>staff_editor.py</code> (жесты на нотном стане в правки текста), <code>score_view.py</code>, <code>theme.py</code>, <code>tutorial.py</code></td>
 </tr>
 </tbody>
 </table></div>

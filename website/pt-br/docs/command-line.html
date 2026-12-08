@@ -4,10 +4,10 @@
 lote: verificar uma pasta de partituras, converter vários MusicXML ou renderizar o áudio de uma
 biblioteca.</p>
 <pre><code>euterpes-cli check piece.ly                      # problemas; código 1 se houver algum
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, digitalização ou gravação
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MEI, ABC, MIDI, LaTeX, digitalização ou gravação
 euterpes-cli convert take.mp3 -o take.musicxml   # qualquer formato em qualquer outro, via LilyPond
-euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
-euterpes-cli render piece.ly -o piece.mp3        # som (.wav ou .mp3); --soundfont your.sf2 para o seu próprio
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .flac .mp3 .ogg .musicxml .ly
+euterpes-cli render piece.ly -o piece.mp3        # som (.wav, .flac, .mp3 ou .ogg); --soundfont your.sf2 para o seu próprio
 euterpes-cli --json check *.ly                   # respostas JSON, para scripts
 euterpes-cli info piece.ly                       # títulos, fórmula de compasso, tonalidade, andamento, duração, pautas
 euterpes-cli transpose piece.ly --to Bb -o b.ly  # para uma tonalidade, ou --interval &quot;up M3&quot;
@@ -24,20 +24,23 @@ preserva, mas não desenha, não são problemas. Um comando desconhecido é avis
 use <code>\include</code> em outro que possa defini-lo.</li>
 <li><strong>convert</strong> importa um arquivo de outro tipo e escreve texto LilyPond em <code>-o</code> ou na saída padrão;
 quando <code>-o</code> indica outro formato (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, tudo que <code>export</code> produz), a
-música segue para ele. <code>--piece N</code> escolhe um fragmento de um arquivo LaTeX com vários.
+música segue para ele. <code>--piece N</code> escolhe um fragmento de um arquivo LaTeX com vários, uma melodia de um cancioneiro ABC
+ou uma peça de um arquivo MEI.
 Digitalizações (PDF, PNG, JPG, TIFF, SVG) são lidas pelo <a href="https://github.com/liebharc/homr">homr</a>,
 incluído no Euterpes; gravações (WAV, MP3, FLAC, Ogg) são transcritas como uma voz. Um arquivo exportado pelo
 Euterpes devolve a partitura exatamente (<a href="import-export.html#uma-copia-da-partitura-em-cada-arquivo">a cópia dentro dele</a>).</li>
-<li><strong>export</strong> escreve uma imagem (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, áudio, MusicXML
-(<code>.musicxml</code> ou <code>.xml</code>) ou uma cópia do texto, conforme o sufixo de <code>-o</code>. O arquivo carrega uma
+<li><strong>export</strong> escreve uma imagem (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, áudio (<code>.wav</code>, <code>.flac</code>,
+<code>.mp3</code>, <code>.ogg</code>), MusicXML (<code>.musicxml</code> ou <code>.xml</code>) ou uma cópia do texto, conforme o sufixo de <code>-o</code>. O arquivo carrega uma
 cópia da partitura, salvo com <code>--no-copy</code>, e o que o formato não pode guardar desta partitura é
 indicado no erro padrão (em <code>&quot;loses&quot;</code> com <code>--json</code>). Imagens são pintadas pelo motor de notação do
 próprio programa; com <code>--engraver lilypond</code>, <code>.pdf</code>, <code>.png</code> ou <code>.svg</code> é gerado pelo <a href="lilypond.html">LilyPond</a>
 (forneça <code>--lilypond PATH</code> quando ele não estiver no PATH). Imagens de várias páginas viram
 <code>name-1</code>, <code>name-2</code> e assim por diante.</li>
-<li><strong>render</strong> escreve a execução como WAV de 16 bits, ou MP3 mono de 192 kbit/s a 44,1 kHz quando
-<code>-o</code> termina em <code>.mp3</code>. MP3 exige o codificador <code>lameenc</code>, distribuído com o programa; se faltar,
-o comando informa e sai com 1. <code>--soundfont FILE.sf2</code> usa o seu próprio
+<li><strong>render</strong> escreve a execução como WAV de 16 bits, como FLAC com as mesmas amostras em cerca de
+metade do espaço quando <code>-o</code> termina em <code>.flac</code>, como MP3 mono de 192 kbit/s a 44,1 kHz quando
+<code>-o</code> termina em <code>.mp3</code>, ou como Ogg Vorbis quando termina em <code>.ogg</code>. MP3 exige o codificador
+<code>lameenc</code> e Ogg o pacote <code>soundfile</code>, distribuídos com o programa; se um deles faltar, o comando
+informa e sai com 1. <code>--soundfont FILE.sf2</code> usa o seu próprio
 <a href="soundfonts.html">soundfont</a> (<code>--preset BANK:PROGRAM</code>, por padrão o primeiro); arquivo inutilizável é
 informado e sai com 1.</li>
 <li><strong>info</strong> informa o conteúdo de uma partitura: título e compositor, número de compassos, fórmulas
@@ -51,7 +54,8 @@ armaduras também mudam; o restante do texto é preservado como estava.</li>
 <li><strong>part</strong> lista as pautas de uma partitura ou, com <code>--staff</code> e o número ou nome de uma pauta,
 escreve-a como partitura própria: o texto sem as demais pautas, preservando ligaduras, letras e
 cabeçalho, como <em>Extrair parte</em> na aba Instrumentos.</li>
-<li><strong>library</strong> trabalha na <a href="library.html">biblioteca</a>, a própria do programa, a menos que <code>--root FOLDER</code> indique outra. <code>list</code> mostra cada peça em suas pastas; <code>add FILE</code> adiciona um <code>.ly</code> ou
+<li><strong>library</strong> trabalha na <a href="library.html">biblioteca</a>, a própria do programa, a menos que
+<code>--root FOLDER</code> indique outra. <code>list</code> mostra cada peça em suas pastas; <code>add FILE</code> adiciona um <code>.ly</code> ou
 qualquer arquivo que <code>convert</code> leia, com PDF, MIDI e áudio; <code>--folder</code> escolhe a pasta
 (<code>romantic/chopin</code>, em kebab-case), e <code>--title</code> e <code>--composer</code> substituem o que o arquivo diz;
 <code>move PIECE-OR-FOLDER INTO</code> move uma peça (pelo slug) ou pasta, sendo <code>/</code> o nível superior;

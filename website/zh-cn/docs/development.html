@@ -4,6 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>（Linux 和 macOS：<code>.venv/bin/python</code>。）需要 Python 3.12 或更高版本。所有内容均安装在 <code>.venv</code> 中；不会安装到系统 Python。</p>
+<p>要从源码树导入扫描稿，请运行一次 <code>.venv\Scripts\python tools\fetch_engines.py</code>：它会把 homr 读取乐谱所用的三个模型和 RapidOCR 读取文字所用的三个模型下载到 <code>engines/homr</code>，SHA-256 不匹配的一律拒绝。打包脚本在构建前会先运行它。</p>
 <p>在 Linux 上，需要先安装两个系统软件包：ALSA 头文件（因为 <code>python-rtmidi</code> 没有 Linux
 wheel，会在安装时编译），以及用于声音的 PortAudio（Debian 和 Ubuntu：
 <code>sudo apt install libasound2-dev libportaudio2</code>）。<code>bash packaging/build-linux.sh</code> 会构建应用
@@ -23,10 +24,11 @@ wheel，会在安装时编译），以及用于声音的 PortAudio（Debian 和 
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li><strong>pytest</strong>：单元、属性（Hypothesis）、黄金样例、架构和契约测试，并统计分支覆盖率（门槛：85%）。测试目录与软件包一一对应：<code>core/model.py</code> 的测试是 <code>tests/core/test_model.py</code>。共享的乐谱构建器在 <code>tests/builders.py</code> 中；端口的伪实现在 <code>tests/fakes.py</code> 中。UI 测试在屏幕外运行。</li>
+<li><strong>pytest</strong>：单元、属性（Hypothesis）、黄金样例、架构和契约测试，并统计分支覆盖率（门槛：85%，<code>euterpes/core</code> 为 90%）。测试目录与软件包一一对应：<code>core/model.py</code> 的测试是 <code>tests/core/test_model.py</code>。共享的乐谱构建器在 <code>tests/builders.py</code> 中；端口的伪实现在 <code>tests/fakes.py</code> 中。UI 测试在屏幕外运行。</li>
 <li><strong>ruff</strong>：lint 检查，包含文档字符串规则（Google 风格），每个函数的复杂度上限为 10。</li>
-<li><strong>mypy</strong>：严格模式，检查 <code>euterpes/core</code> 和 <code>euterpes/services</code>。</li>
+<li><strong>mypy</strong>：严格模式，检查 <code>euterpes/core</code>、<code>euterpes/services</code> 和 <code>euterpes/mobile.py</code>。</li>
 </ul>
+<p>CI 还会审计依赖中的已知漏洞（<code>pip-audit</code>），并构建 Android 应用、运行其 Kotlin 单元测试（参见<a href="android.html#构建">Android 版 Euterpes</a>）。</p>
 <p>标记：<code>-m &quot;not lilypond&quot;</code> 跳过需要 LilyPond 的测试；<code>-m hardware</code> 只运行需要真实设备的测试。</p>
 <p><code>tests/test_architecture.py</code> 负责强制执行分层规则。每次添加导入后都要运行它。</p>
 <h3 id="在真实窗口中检查而不只是在测试中">在真实窗口中检查，而不只是在测试中</h3>
@@ -95,12 +97,20 @@ wheel，会在安装时编译），以及用于声音的 PortAudio（Debian 和 
 <td>将 <code>docs/</code> 和网站渲染到 <code>website/</code>。</td>
 </tr>
 <tr>
+<td><code>tools/fetch_engines.py</code></td>
+<td>将 homr 及其文字识别器的模型（以 SHA-256 固定）下载到 <code>engines/</code>。</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>、<code>check</code></td>
+<td>将界面文字收集到 <code>messages.json</code>，并报告缺失、过时和损坏的翻译。</td>
+</tr>
+<tr>
 <td><code>tools/make_icon.py</code>、<code>make_smufl_subset.py</code></td>
 <td>图标，以及音乐字体子集。</td>
 </tr>
 </tbody>
 </table></div>
-<p>文档位于 <code>docs/</code>；译文位于 <code>docs/locales/&lt;code&gt;/</code>。网站是生成的：不要手动编辑生成的 HTML，文档变更时请把重新构建的 <code>website/</code> 一并提交。只陈述代码和测试能证明的内容。</p>
+<p>文档位于 <code>docs/</code>；译文位于 <code>docs/locales/&lt;code&gt;/</code>。网站是生成的，每当 <code>main</code> 变化时都会从 <code>docs/</code> 重新构建（<code>.github/workflows/pages.yml</code>）：不要手动编辑生成的 HTML，文档变更时请把重新构建的 <code>website/</code> 一并提交。只陈述代码和测试能证明的内容。</p>
 <h2 id="构建-windows-软件包">构建 Windows 软件包</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

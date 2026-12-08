@@ -32,15 +32,21 @@
 </tr>
 <tr>
 <td>Вы нажимаете <strong>«Скачать»</strong> рядом с бесплатным саундфонтом в <em>Настройки ▸ Звук</em></td>
-<td>Те же адреса, что и у установщика</td>
+<td>Для трёх саундфонтов установщика — его адреса; GitHub или Internet Archive — для игривых</td>
 <td>Одна HTTPS-загрузка этого файла с заголовком <code>User-Agent: Euterpes/&lt;version&gt;</code>; файл сохраняется, только если его контрольная сумма SHA-256 верна. Ничего о вас или вашем компьютере.</td>
+</tr>
+<tr>
+<td>Вы добавляете текстовый блок LaTeX, программа LaTeX не найдена, и вы соглашаетесь скачать Tectonic (Windows)</td>
+<td>GitHub, одна фиксированная версия Tectonic</td>
+<td>Одна HTTPS-загрузка; файл сохраняется, только если его контрольная сумма SHA-256 верна. Когда Tectonic впервые верстает блок, он сам скачивает из интернета нужные ему пакеты TeX.</td>
 </tr>
 </tbody>
 </table></div>
 <p>Чтобы отключить проверку обновлений, снимите флажок <em>Справка ▸ Проверять обновления при запуске</em> (или такой же флажок в «Настройках»). Тогда Euterpes сам не делает ни одного сетевого запроса.</p>
-<p>LilyPond, homr, его средство распознавания текста и ваш саундфонт работают или читаются <strong>на этом компьютере</strong>. Результаты их работы никогда никуда не загружаются.</p>
+<p>На Android проверки обновлений нет: приложение выходит в интернет, только чтобы скачать саундфонт, выбранный вами в <em>Настройки ▸ Звук</em>, а его веб-ссылки открываются в вашем браузере.</p>
+<p>LilyPond, homr, его средство распознавания текста, программа LaTeX и ваш саундфонт работают или читаются <strong>на этом компьютере</strong>. Результаты их работы никогда никуда не загружаются.</p>
 <h2 id="микрофон">Микрофон</h2>
-<p>Микрофон открыт, только пока слушают тюнер, практика или запись. Звук анализируется по мере поступления, чтобы определить высоту, и <strong>никогда не отправляется</strong> и не пишется в журналы. Он сохраняется только в одном случае: вы отметили <strong>«Записывать занятие»</strong> на странице «Практика» и играете с микрофоном. Тогда запись хранится в <code>Documents\Euterpes\Recordings</code>, пока вы её не удалите — в <em>«Записи…»</em> или вручную. Запись в нотацию держит сыгранные ноты только в памяти, пока вы не сохраните партитуру.</p>
+<p>Микрофон открыт, только пока слушают тюнер, практика (включая её упражнения) или запись. Звук анализируется по мере поступления, чтобы определить высоту, и <strong>никогда не отправляется</strong> и не пишется в журналы. Он сохраняется только в одном случае: вы отметили <strong>«Записывать занятие»</strong> на странице «Практика» и играете с микрофоном. Тогда запись хранится в <code>Documents\Euterpes\Recordings</code>, пока вы её не удалите — в <em>«Записи…»</em> или вручную. Запись в нотацию держит сыгранные ноты только в памяти, пока вы не сохраните партитуру.</p>
 <p>Два выключателя на нижней панели важнее всего остального: выключатель <strong>микрофона</strong> держит микрофон закрытым, кто бы его ни просил, а выключатель <strong>звука</strong> заглушает всю программу. Их состояние запоминается.</p>
 <h2 id="где-хранятся-ваши-данные">Где хранятся ваши данные</h2>
 <div class="table-wrap"><table>
@@ -72,8 +78,12 @@
 <td><code>%LOCALAPPDATA%\Euterpes\Logs</code>, ротация примерно при 1 МБ, четыре файла. В них записываются ошибки, а не ваша музыка.</td>
 </tr>
 <tr>
-<td>Копии саундфонтов, добавленных с <em>«Хранить копию в папке программы»</em></td>
+<td>Скачанные саундфонты и копии саундфонтов, добавленных с <em>«Хранить копию в папке программы»</em></td>
 <td><code>%LOCALAPPDATA%\Euterpes\Soundfonts</code></td>
+</tr>
+<tr>
+<td>Tectonic, если вы разрешили Euterpes его скачать</td>
+<td><code>%LOCALAPPDATA%\Euterpes\Tools</code></td>
 </tr>
 <tr>
 <td>Копия текста партитуры</td>
@@ -85,5 +95,5 @@
 <h2 id="безопасность-фаилов-партитур">Безопасность файлов партитур</h2>
 <p>Файл <code>.ly</code> может содержать код Scheme. Собственное средство чтения Euterpes никогда его не выполняет. LilyPond выполняет его при вёрстке, с вашим доступом к компьютеру (безопасного режима у LilyPond нет с версии 2.23.12), поэтому Euterpes спрашивает, прежде чем верстать партитуру, содержащую <code>\include</code> или Scheme, и запускает LilyPond с ограничением времени во временной папке. См. <a href="lilypond.html#безопасность">Вёрстка в LilyPond</a>.</p>
 <h2 id="удаление-всего">Удаление всего</h2>
-<p>Программа удаления спрашивает: <strong>«Удалить также вашу библиотеку Euterpes и все данные Euterpes?»</strong> Ответьте <em>«Нет»</em> (по умолчанию), и удалится только программа. Ответьте <em>«Да»</em>, и будут удалены также папка библиотеки, настройки, журналы и локальные данные. Тихое удаление (<code>/VERYSILENT</code>) сохраняет ваши данные, если не добавить <code>/DELETEDATA</code>. Чтобы удалить всё вручную, удалите папку библиотеки, <code>%LOCALAPPDATA%\Euterpes</code> и указанный выше раздел реестра.</p>
+<p>Когда программа удалена, появляется окно с одним неотмеченным флажком <strong>Delete the library, the settings, the logs and the caches</strong> (программа удаления есть только на английском). Нажмите <em>OK</em>, не отмечая его, и удалится только программа; отметьте его сначала, и будут удалены также папка библиотеки, настройки, журналы и локальные данные. Тихое удаление (<code>/VERYSILENT</code>) сохраняет ваши данные, если не добавить <code>/DELETEDATA</code>. Чтобы удалить всё вручную, удалите папку библиотеки, <code>%LOCALAPPDATA%\Euterpes</code> и указанный выше раздел реестра.</p>
 <p class="doc-footer">Нашли ошибку? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ru/privacy.md">Править страницу на GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · общественное достояние (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Проблемы</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Пожертвовать</a></li></ul></div><ul class="nav lang-row" aria-label="Языки"><li><a href="../../docs/privacy.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/privacy.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/privacy.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/privacy.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/privacy.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/privacy.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/privacy.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/privacy.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/privacy.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="privacy.html" lang="ru" hreflang="ru" aria-current="true">Русский</a></li><li><a href="../../zh-cn/docs/privacy.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

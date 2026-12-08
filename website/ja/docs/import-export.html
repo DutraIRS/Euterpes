@@ -1,6 +1,7 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>インポートとエクスポート – Euterpes ドキュメント</title><meta name="description" content="ファイル ▸ インポート…（Ctrl+I）またはツールバーの インポートを使います。結果は LilyPond テキストとして新しい未保存の楽譜に開かれます。保持するには保存してください。開いている楽譜に未保存の変更がある場合、先に確認します。"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ja/docs/import-export.html"></head><body><div><a class="skip" href="#content">本文へスキップ</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="メイン"><ul class="nav"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 寄付する</a></li><li><a class="nav-cta" href="../#download">ダウンロード</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">言語</span></summary><ul class="lang-switch-panel" aria-label="言語"><li><a href="../../docs/import-export.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/import-export.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/import-export.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/import-export.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/import-export.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/import-export.html" lang="it" hreflang="it">Italiano</a></li><li><a href="import-export.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/import-export.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/import-export.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/import-export.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/import-export.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="テーマ" title="テーマ" data-label="テーマ" data-system="システム" data-light="ライト" data-dark="ダーク"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">テーマ</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="寄付する"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">寄付する</span></a><a class="hbtn cta" href="../#download">ダウンロード</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">メニュー</span></summary><ul class="menu-panel"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="ドキュメント"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">ドキュメント</span><span class="docs-menu-current">インポートとエクスポート</span></span></summary><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html">音楽を書く</a></li><li><a href="score-text.html">楽譜テキスト</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html" aria-current="page">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html">開発</a></li><li><a href="android.html">Android 版 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></details><div class="docs-list"><h2>ドキュメント</h2><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html">音楽を書く</a></li><li><a href="score-text.html">楽譜テキスト</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html" aria-current="page">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html">開発</a></li><li><a href="android.html">Android 版 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></div></nav><main class="doc" id="content"><h1 id="インホートとエクスホート">インポートとエクスポート</h1>
 <h2 id="インホート">インポート</h2>
 <p><em>ファイル ▸ インポート…</em>（<strong>Ctrl+I</strong>）またはツールバーの <strong>インポート</strong>を使います。結果は LilyPond テキストとして<strong>新しい未保存の楽譜</strong>に開かれます。保持するには保存してください。開いている楽譜に未保存の変更がある場合、先に確認します。</p>
+<p>エクスプローラーやファイルマネージャーからファイルをウィンドウにドラッグすることもできます。LilyPond ファイルは開き、下の表にあるそれ以外のファイルはインポートされます。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -14,6 +15,16 @@
 <td>MusicXML</td>
 <td><code>.musicxml</code>, <code>.xml</code>, <code>.mxl</code>（圧縮）</td>
 <td>直接読み込みます。</td>
+</tr>
+<tr>
+<td>MEI</td>
+<td><code>.mei</code> または <code>.xml</code></td>
+<td>譜表、音符、和音、休符、変化記号、タイ、スラー、連符、調、音部記号、拍子、テンポ、強弱記号、ヘアピン、アーティキュレーション、語句、歌詞、リピートと番号付きかっこを読み込みます。<code>mdiv</code> はそれぞれ別の曲になります。</td>
+</tr>
+<tr>
+<td>ABC</td>
+<td><code>.abc</code></td>
+<td>曲集に入ったすべての曲を読み込みます。タイトル、作曲者、拍子、基本音長、テンポ、調と旋法、音符、ブロークンリズム、和音、タイ、スラー、連符、装飾音符、装飾記号、番号付きかっこのあるリピート、歌詞（<code>w:</code>）、声部（<code>V:</code>）で、声部はそれぞれ独立した譜表に置かれます。コードネームと声部の重ね書き（<code>&amp;</code>）は読み込みません。複数の曲を含む場合、Euterpes が <em>どれですか？</em> と尋ねます。</td>
 </tr>
 <tr>
 <td>MIDI</td>
@@ -45,12 +56,12 @@
 <p>エクスポートしたファイルには、再度開くための楽譜テキストを含められます。<a href="#すへてのファイル内の楽譜コヒー">すべてのファイル内の楽譜コピー</a>を参照してください。個別の注釈はそのコピーに含まれません。</p>
 <h3 id="スキャンと-homr実験的">スキャンと homr（実験的）</h3>
 <p>印刷譜は、Euterpes に同梱された無料ソフトウェア <strong>homr</strong>（AGPL）で読み取ります。読み取りに使うモデルも同梱されているため、インストールやアップロードは不要です。読み取るのは音符と記号です。同じく同梱の文字認識ソフトウェア（RapidOCR、Apache 2.0、モデル付き。こちらもインストールやアップロードは不要です）が、1 ページ目の最初の譜表より上にある文字を読み取ります。対象は、タイトル、作曲者、カタログ番号、サブタイトル、速度標語（<em>Allegretto</em>）です。さらに各ページで、譜表の上・下・間に書かれた文字（<em>dolce</em>、<em>cresc.</em>、<em>poco rit.</em>、<em>a tempo</em>）も読み取り、それぞれを書き始めの音符に付けます。Euterpes はヘアピン（クレッシェンドとデクレッシェンド）も見つけ、それぞれを始まりの音符から終わりの音符まで付けます。段をまたぐヘアピンも同様です。ダンパーペダルも読み取ります。踏むところの <em>Ped.</em> と、離すところの星印です。歌詞と楽器名は画像からは読み取られません。（ソースコードから実行する場合、<code>python tools/fetch_engines.py</code> がモデルを取得します。）</p>
-<p>ウィンドウに読取状況が表示されます。<strong>バックグラウンドで続行</strong>を押すと下部バーへ移動し、そこで停止できます。完了すると <strong>開く</strong>が待機しますが、現在開いている楽譜が無断で置き換わることはありません。1 ページにおよそ 15～30 秒かかります。</p>
-<p>PDF 内に文字情報がある場合、タイトル、サブタイトル、作曲者、カタログ番号も読み取ります。破線の <em>cresc.</em>／<em>dim.</em> 線がテヌート記号として認識された場合は元に戻します。ギター名のパートには小さな 8 付きのト音記号を使います。ギター音楽の実音は記譜より 1 オクターブ低いためです。</p>
-<p>PDF は 1 ページずつ読み取り、読み取れたページを結合します。タイトルページのように homr が音楽を見つけられないページは除外し、それ以外のページは残します。単独で立つスタッカート点は汚れと見なして除去し、音符の下のフェルマータはフェルマータのまま保持します。</p>
+<p>読み取りの進み具合はウィンドウに表示されます。<strong>バックグラウンドで続行</strong>を押すと下部バーに移り、そこで停止できます。読み終わると、そこに <strong>開く</strong> が現れて待っています。開いている楽譜が断りなく置き換えられることはありません。1 ページにおよそ 15～30 秒かかります。</p>
+<p>文字をテキストとして持つ PDF からは、タイトル、サブタイトル、作曲者、カタログ番号も読み取ります。破線の <em>cresc.</em>／<em>dim.</em> 線がテヌート記号として読まれた場合は元に戻します。ギターの名前が付いたパートには、小さな 8 の付いたト音記号を使います。ギターの音楽は記譜より 1 オクターブ低く響くためです。</p>
+<p>PDF は 1 ページずつ読み取り、読み取れたページを結合します。タイトルページのように homr が音楽を見つけられないページは除外し、それ以外のページは残します。スタッカート点は保持します。ただし、スラーのどちらかの端にある単独の点は、スラーの先端を点と誤読したものなので除きます。音符の下のフェルマータはフェルマータのまま保持します。</p>
 <p>認識は、特にオーケストラの全ページでは、完全とは限りません。各小節は拍子どおりの長さに収めるため、誤認識された音価が壊すのはその小節だけです。小節からはみ出た内容は除外され、不足分は休符になります。結果を原画像と比較し、テキストで誤りを修正して（<a href="writing.html">音楽を書く</a>）、再生して確認してください。</p>
 <h3 id="録音実験的">録音（実験的）</h3>
-<p>Euterpes はチューナーがマイクを聴くように録音を聴き、1 つの声部を書き出します。各音の高さ、開始位置、長さ、発生位置からテンポ、音から調を推定します。長く大きな音が 3 拍ごとに来る場合は 3/4、それ以外は 4/4 とし、最初の音から小節を数えます（弱起の曲は小節を移動する必要があります）。再度弾かれた音と保持音はアタックで区別します。楽器 1 つ、または歌手 1 人で最もよく動作し、和音や複数楽器は 1 つの旋律として出力されます。処理はこのコンピューター上でバックグラウンド実行されます。MP3、FLAC、Ogg はプログラム同梱の miniaudio（MIT）でデコードします。</p>
+<p>Euterpes はチューナーがマイクを聴くように録音を聴き、聞こえた 1 つの声部を書き取ります。各音の高さ、始まる位置、長さです。テンポは音の並ぶ位置から、調は音そのものから求めます。長く大きな音が 3 拍ごとに来る場合は 3/4、それ以外は 4/4 とし、最初の音から小節を数えます（弱起で始まる曲は小節を移動する必要があります）。弾き直された音と伸ばしている音は、アタックで区別します。楽器 1 つ、または歌手 1 人のときに最もよく働き、和音や複数の楽器は 1 本の旋律として出てきます。書き取るのは最初の 20 分です。処理はこのコンピューター上で、スキャンと同じウィンドウで行われます。ウィンドウはどこまで聴いたかを示し、<strong>バックグラウンドで続行</strong>で下部バーへ移し、<strong>キャンセル</strong>で止めます。MP3、FLAC、Ogg はプログラム同梱の miniaudio（MIT）でデコードします。</p>
 <h3 id="演奏を記譜する">演奏を記譜する</h3>
 <p>演奏から入力することもできます。<a href="recording.html">演奏を記譜する</a>を参照してください。</p>
 <h2 id="エクスホート">エクスポート</h2>
@@ -88,8 +99,16 @@
 <td>16 ビット音声として演奏を出力。</td>
 </tr>
 <tr>
+<td>FLAC としてエクスポート</td>
+<td>同じサンプルを、プログラム独自のエンコーダーで可逆圧縮し、約半分の容量で出力。</td>
+</tr>
+<tr>
 <td>MP3 としてエクスポート</td>
 <td>44.1 kHz モノラル 192 kbit/s MP3 として演奏を出力。</td>
+</tr>
+<tr>
+<td>Ogg Vorbis としてエクスポート</td>
+<td>無料のプレイヤーでも再生できる、小さくオープンな形式 Ogg Vorbis として演奏を出力。WAV の約 6 分の 1 の大きさです。</td>
 </tr>
 <tr>
 <td>MusicXML としてエクスポート</td>
@@ -101,17 +120,17 @@
 </tr>
 </tbody>
 </table></div>
-<p>LilyPond がインストール済みなら、<em>LilyPond で PDF／PNG／SVG としてエクスポート</em>と印刷プレビューも表示されます。<a href="lilypond.html">LilyPond での組版</a>を参照してください。</p>
+<p>LilyPond がインストール済みなら、<em>LilyPond で PDF／PNG／SVG としてエクスポート</em>と印刷プレビューも表示されます。<a href="lilypond.html">LilyPond による組版</a>を参照してください。</p>
 <p>通常の PDF、PNG、JPEG、SVG エクスポートには表示中の注釈が含まれます。LilyPond のエクスポートとプレビューには含まれず、Euterpes は注釈を除外する前に警告します。その他の形式と埋め込み楽譜コピーも注釈を保持しません。再編集するには楽譜の <code>.annotations.json</code> サイドカーを保管してください。Android では、警告で表示用の注釈と編集可能な注釈を区別し、エクスポート設定で無効にできます。</p>
 <h3 id="オーティオ">オーディオ</h3>
-<p>WAV と MP3 は、内蔵シンセサイザーまたは選択した<a href="soundfonts.html">サウンドフォント</a>を使い、進捗表示付きでバックグラウンドレンダリングされます。MP3 はプログラム同梱の <code>lameenc</code> を介して LAME でエンコードされます（LGPL、<code>THIRD_PARTY_NOTICES.md</code> に記載）。ない場合、メニュー項目がその旨を示します。</p>
+<p>WAV、FLAC、MP3、Ogg Vorbis は、内蔵シンセサイザーまたは選択した<a href="soundfonts.html">サウンドフォント</a>を使い、進捗表示付きでバックグラウンドでレンダリングされます。FLAC はプログラム自身が書き出します（numpy のみを使用、16 ビットモノラル、サンプルは WAV とまったく同じ）。MP3 は <code>lameenc</code> を介して LAME で、Ogg Vorbis は <code>soundfile</code> を介して libsndfile でエンコードされます。どちらもプログラムに同梱されており（LGPL、<code>THIRD_PARTY_NOTICES.md</code> に記載）、どちらかが欠けている場合は、そのメニュー項目がその旨を示します。</p>
 <h3 id="musicxml">MusicXML</h3>
-<p>エクスポートには、音符、タイ、和音、連符、装飾音符、声部、ピアノ譜表、調、音部記号、拍子、テンポ、強弱記号、ヘアピン、アーティキュレーション、スラー、歌詞、音符上の語句、サステインペダル、小節線、リピートとその 1 番・2 番かっこ、譜表名、すべてのヘッダーフィールドが含まれます。音楽下の語句（<code>\markup</code> 段落）と画像には MusicXML 上の場所がありません。Euterpes で読み戻すと、音符と記号は記述どおり戻ります。スペーサー休符（ピアニストが音符間に書く <code>s</code>）上の強弱記号やヘアピンもスペーサー上へ戻り、装飾音符も保持されます。リピートは <code>\alternative</code> のかっこ付きの <code>\repeat volta</code> として戻り、記述どおり再生されます。他のプログラム由来で、音符が始まらない位置の記号はスペーサー休符上に置かれます。</p>
+<p>エクスポートには、音符、タイ、和音、連符、装飾音符、声部、ピアノ譜表、調、音部記号、拍子、テンポ、強弱記号、ヘアピン、アーティキュレーション、スラー、歌詞、音符上の語句、サステインペダル、小節線、リピートとその 1 番・2 番かっこ、譜表名、すべてのヘッダーフィールドが含まれます。音楽下の語句（<code>\markup</code> 段落）と画像には MusicXML 上の場所がありません。Euterpes で読み戻すと、音符と記号は記述どおり戻ります。スペーサー休符（ピアニストが音符間に書く <code>s</code>）上の強弱記号やヘアピンもスペーサー上へ戻り、装飾音符もその記号を保ちます。リピートは <code>\alternative</code> のかっこ付きの <code>\repeat volta</code> として戻り、記述どおり再生されます。他のプログラム由来で、音符が始まらない位置の記号はスペーサー休符上に置かれます。</p>
 <p>MIDI には音符、テンポ、拍子、調、タイトル、各譜表の楽器と音色（<code>midiInstrument</code>）、歌詞が含まれますが、スラー、音部記号、連符、装飾音符、音の綴り方は含まれません。</p>
 <h3 id="各形式か保持する内容">各形式が保持する内容</h3>
 <p>楽譜全体を保持できない形式へ書き出す前、Euterpes はその楽譜で失われる内容を一覧表示します。MusicXML では音楽下の語句、MIDI ではスラーと音部記号、録音では記譜情報全般などです。続けるには <strong>エクスポート</strong>、中止するには <strong>キャンセル</strong>を押します。<em>次から表示しない</em>にチェックを入れると一覧を止められ、<em>オプション ▸ 一般 ▸ その形式が保持できない内容を、エクスポートの前に教えます</em>で戻せます。</p>
 <h3 id="すへてのファイル内の楽譜コヒー">すべてのファイル内の楽譜コピー</h3>
-<p>Euterpes がエクスポートする各ファイルには、形式がプライベートデータを保持でき、他のプログラムが無視する場所に、楽譜の LilyPond テキストも含まれます。PDF では <code>score.ly</code> という添付（PDF リーダーで保存可能）、PNG ではテキストチャンク、JPEG・MusicXML・SVG ではコメント、MIDI では追加トラック、WAV ではチャンク、MP3 ではタグです。このようなファイルをインポートすれば、コメントを含め楽譜を正確に復元できます。MIDI へエクスポートし、開き、MP3 へエクスポートし、再度開くなど、形式を連続変換しても同様です。</p>
+<p>Euterpes がエクスポートする各ファイルには、形式がプライベートデータを保持でき、他のプログラムが無視する場所に、楽譜の LilyPond テキストも含まれます。PDF では <code>score.ly</code> という添付（PDF リーダーで保存可能）、PNG ではテキストチャンク、JPEG・MusicXML・SVG ではコメント、MIDI では追加トラック、WAV ではチャンク、FLAC と Ogg Vorbis ではコメント、MP3 ではタグです。このようなファイルをインポートすれば、コメントを含め楽譜を正確に復元できます。MIDI へエクスポートし、開き、MP3 へエクスポートし、再度開くなど、形式を連続変換しても同様です。</p>
 <p>Android での PDF エクスポートには、埋め込み楽譜テキストが含まれません。どちらのプラットフォームでも埋め込みコピーには注釈が含まれません。</p>
 <p>コピーにはファイル残部のフィンガープリントが含まれます。別プログラムがファイルを変更すると一致しなくなるため、Euterpes は通常どおりそのファイルを読み、別所での編集を取り消すことはありません。送信相手にもコピーが渡ります。<em>オプション ▸ 一般 ▸ エクスポートしたファイルの中にスコアのコピーを保持する</em>、またはコマンドラインの <code>--no-copy</code> で無効にできます。</p>
 <h3 id="スクリフトから">スクリプトから</h3>

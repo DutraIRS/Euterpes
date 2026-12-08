@@ -2,7 +2,7 @@
 <p>曲库是 Euterpes 集中保存乐曲的文件夹，类似 Calibre 管理书籍。</p>
 <p><img loading="lazy" src="../../assets/screenshots/library-light.png" alt="曲库页面" /></p>
 <h2 id="选择曲库位置">选择曲库位置</h2>
-<p>Windows 安装程序会在<em>曲库</em>页面询问；建议位置是 <em>Documents\Euterpes\Library</em>，或你之前使用的文件夹；可选择任意文件夹。再次安装会保留曲库位置且不添加内容。便携 zip 和 Linux 没有安装程序，因此 Euterpes 会在首次运行时询问<strong>应存放在哪里？</strong>。之后可在曲库页面通过<strong>更改曲库位置…<strong>调整；尚未选定时会显示</strong>选择曲库…</strong>。</p>
+<p>Windows 安装程序会在<em>曲库</em>页面询问；建议位置是 <em>Documents\Euterpes\Library</em>，或你之前使用的文件夹；可选择任意文件夹。再次安装会保留曲库位置且不添加内容。便携 zip 和 Linux 没有安装程序，因此 Euterpes 会在首次运行时询问<strong>应存放在哪里？</strong>。之后可在曲库页面通过<strong>更改曲库位置…⁠</strong>调整；尚未选定时会显示<strong>选择曲库…</strong>。</p>
 <p>新曲库包含十首试用作品，按时代和作曲者分入文件夹（<code>antiquity/seikilos/seikilos-epitaph/</code>、<code>romantic/chopin/…</code>）：</p>
 <ul>
 <li>Seikilos，<em>塞基洛斯墓志铭</em>，位于<em>古代</em>（Euterpes 启动时打开的乐谱，附有其绘图）</li>
@@ -20,17 +20,17 @@
 <h2 id="浏览和打开">浏览和打开</h2>
 <p>打开<strong>曲库</strong>（<strong>Ctrl+5</strong>）。树顶部的<strong>搜索</strong>会保留标题、作曲者、作品编号、年份、风格、来源或文件夹包含所有输入词的作品，不区分大小写和重音。目录树与磁盘文件夹完全一致：每个文件夹是一类，每部作品是叶节点。文件夹名在磁盘上采用 kebab-case，在界面中以标题大小写显示（<code>late-romantic</code> 显示为 <em>Late Romantic</em>）；作品显示标题。点击作品可查看作曲者、作品编号、年份、风格、来源和许可证；若作品文件夹含 PDF，其前十二页会显示在详情旁并可滚动。</p>
 <h2 id="整理">整理</h2>
-<p>右键目录树可<strong>新建分类…</strong>、<strong>重命名分类…<strong>和</strong>移除分类</strong>（仅空分类）。作品上可通过**重命名乐曲…**改变标题，以及与标题对应的文件夹和文件（<code>.ly</code>、<code>.pdf</code>、<code>.wav</code>、<code>.mid</code>）名称；**移除乐曲…**会先询问，再将文件夹移入回收站，之后可恢复。<strong>在文件夹中显示</strong>会在文件管理器中打开作品或分类目录。将作品或分类拖到另一分类可移动，拖到空白处可移至顶层。操作会立即同步到磁盘文件夹，因此页面与曲库目录不会不一致；反向也成立：在文件管理器中新建、重命名、移动或删除文件夹，或编辑作品 <code>metadata.json</code>，页面稍后会显示变化。旧版本中将作品直接放在时代文件夹下的曲库，下次打开时会按时代和作曲者整理；你放在其他位置的作品保持不变。</p>
+<p>右键目录树可<strong>新建分类…</strong>、<strong>重命名分类…⁠</strong>和<strong>移除分类</strong>（仅空分类）。作品上可通过<strong>重命名乐曲…⁠</strong>改变标题，以及与标题对应的文件夹和文件（<code>.ly</code>、<code>.pdf</code>、<code>.wav</code>、<code>.mid</code>）名称；<strong>移除乐曲…⁠</strong>会先询问，再将文件夹移入回收站，之后可恢复。<strong>在文件夹中显示</strong>会在文件管理器中打开作品或分类目录。将作品或分类拖到另一分类可移动，拖到空白处可移至顶层。操作会立即同步到磁盘文件夹，因此页面与曲库目录不会不一致；反向也成立：在文件管理器中新建、重命名、移动或删除文件夹，或编辑作品 <code>metadata.json</code>，页面稍后会显示变化。旧版本中将作品直接放在时代文件夹下的曲库，下次打开时会按时代和作曲者整理；你放在其他位置的作品保持不变。</p>
 <p><strong>打开此曲</strong>会将作品以<strong>尚未保存的新乐谱</strong>形式打开到写谱页面。双击树中的作品可直接打开。对该副本所做操作不会改变曲库；保存（<strong>Ctrl+S</strong>）才保留修改。</p>
 <h2 id="添加乐曲">添加乐曲</h2>
-<p>按曲库页面的**添加乐曲…**或 <strong>Ctrl+Shift+I</strong>（<em>文件 ▸ 添加到曲库…</em>），选择要导入的 LilyPond、MusicXML、MIDI、LaTeX、扫描稿或录音（参见<a href="import-export.html">导入与导出</a>）。LilyPond 文件会按原样导入，包括其引用的旁置图片，不影响当前打开的乐谱。Euterpes 读取文件并推测标题与作曲者。请核对并填写<em>作品编号</em>、<em>年份</em>、<em>风格</em>、<em>来源</em>、<em>许可证</em>和<em>文件夹</em>（例如 <code>romantic/chopin</code>），然后确认。Euterpes 随后生成该作品的 PDF、MIDI 和音频。</p>
+<p>按曲库页面的<strong>添加乐曲…⁠</strong>或 <strong>Ctrl+Shift+I</strong>（<em>文件 ▸ 添加到曲库…</em>），选择要导入的 LilyPond、MusicXML、MEI、ABC、MIDI、LaTeX、扫描稿或录音（参见<a href="import-export.html">导入与导出</a>）。LilyPond 文件会按原样导入，包括其引用的旁置图片，不影响当前打开的乐谱。Euterpes 读取文件并推测标题与作曲者。请核对并填写<em>作品编号</em>、<em>年份</em>、<em>风格</em>、<em>来源</em>、<em>许可证</em>和<em>文件夹</em>（例如 <code>romantic/chopin</code>），然后确认。Euterpes 随后生成该作品的 PDF、MIDI 和音频。</p>
 <h2 id="磁盘内容">磁盘内容</h2>
 <p>每部作品有一个以作品命名的文件夹，包含：</p>
 <ul>
 <li>LilyPond 源文件（<code>.ly</code>）；</li>
 <li>MIDI 文件；</li>
 <li>排版 PDF；</li>
-<li>内置合成器渲染的音频（WAV）；</li>
+<li>音频（WAV：你添加的乐曲用“选项”中所选的音色库演奏；随 Euterpes 附带的乐曲以及重新渲染的音频使用内置合成器）；</li>
 <li><code>metadata.json</code>。</li>
 </ul>
 <p>作品文件夹上方的目录可按作曲者、时代或其他方式任意深度整理，可从页面或文件管理器操作。含 <code>metadata.json</code> 的文件夹就是作品。你可像普通目录一样复制、备份或同步整个曲库。</p>

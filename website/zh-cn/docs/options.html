@@ -2,15 +2,21 @@
 <p><strong>选项</strong>（导航栏底部齿轮、<em>帮助 ▸ 选项…</em> 或 <strong>Ctrl+,</strong>）包含 Euterpes 的全部偏好设置。与 Windows 自己的设置窗口一样，更改会等到你按<strong>应用</strong>（有更改之前显示为灰色）或<strong>确定</strong>（应用并关闭）后才生效；<strong>取消</strong>、Esc 或窗口的关闭按钮会放弃尚未应用的更改。因此，逐步调整一个数值（例如打印乐谱大小）时，大型乐谱只会重新排版一次。当场对文件进行操作的按钮，例如添加、下载或删除音色库，或选择曲库文件夹，仍会立即生效。其他位置也有的选项（如练习面板上的练习开关或“视图”选项卡的页面模式）是同一设置，在任一位置更改后另一处也会同步。</p>
 <h2 id="常规">常规</h2>
 <ul>
-<li>程序<strong>主题</strong>：跟随 Windows、浅色、深色、棕褐色、午夜色、黑色或高对比度。<strong>黑色</strong>是以纯黑为底的深色主题：在 OLED 屏幕上，黑色像素会关闭，既省电，在暗室中看起来也最深邃。</li>
-<li><strong>强调色</strong>、<strong>文字颜色</strong>、<strong>链接颜色</strong>和<strong>选区颜色</strong>：在所选主题之上使用你自己的颜色。链接颜色用于链接，例如教程卡片上的链接；选区颜色用于所选文本和乐谱上所选的音符。除非你另行选择，链接和选区都使用强调色。单击色块即可选择颜色；按“应用”后程序会采用并保留它，切换主题后也是如此。<strong>使用主题颜色</strong>会恢复主题自身的颜色。强调色和选区上的文字会变为黑色或白色，取其中更易读者。</li>
 <li>界面<strong>语言</strong>。下次启动时生效。</li>
 <li><strong>音名</strong>：<strong>字母</strong>（C D E F G A B）、<strong>德式字母</strong>（C D E F G A H，B♭ 记作 B）或<strong>唱名</strong>（Do Re Mi Fa Sol La Si，Do 始终为 C）。它会改变程序显示的名称，例如你拖动的音符、“移调”窗口中的调、调音器（包括其 A4）以及超出音域的音符列表。乐谱文本本身仍使用 LilyPond 的音名。</li>
-<li><strong>曲库</strong>：存放乐曲的位置。**更改…**可将其移到另一个文件夹（参见<a href="library.html">曲库</a>）。</li>
-<li><strong>编辑器文字大小</strong>，以及长行是否<strong>在窗口边缘换行</strong>。</li>
-<li><strong>启动时检查更新</strong>：Euterpes 唯一使用网络的时候（参见<a href="privacy.html">隐私</a>）。</li>
+<li><strong>曲库</strong>：存放乐曲的位置。<strong>更改…⁠</strong>可将其移到另一个文件夹（参见<a href="library.html">曲库</a>）。</li>
+<li><strong>启动时打开上次的乐曲</strong>，默认关闭；关闭时程序会打开《塞基洛斯墓志铭》。</li>
+<li><strong>启动时检查更新</strong>：Euterpes 唯一主动发出的请求（参见<a href="privacy.html">隐私</a>）。</li>
 <li><strong>在导出的文件中保留乐谱副本</strong>，默认开启：这样 PDF、图片、MIDI、MusicXML 或音频文件之后都能在此重新打开，且不会丢失任何内容（<a href="import-export.html#每个文件中的乐谱副本">导入与导出</a>）。你把文件发给的任何人也会收到这份副本。</li>
 <li><strong>导出前提示目标格式无法保留的内容</strong>，默认开启（<a href="import-export.html#各格式保存内容">各格式保存内容</a>）。</li>
+<li><strong>LaTeX 程序（可选）</strong>：用于排版 LaTeX 文本块的程序（pdflatex、xelatex 或 tectonic），在 Euterpes 自己找不到时指定。</li>
+</ul>
+<h2 id="外观">外观</h2>
+<ul>
+<li>程序<strong>主题</strong>：跟随 Windows、浅色、深色、棕褐色、午夜色、黑色或高对比度。<strong>黑色</strong>是以纯黑为底的深色主题：在 OLED 屏幕上，黑色像素会关闭，既省电，在暗室中看起来也最深邃。</li>
+<li><strong>强调色</strong>、<strong>文字颜色</strong>、<strong>链接颜色</strong>和<strong>选区颜色</strong>：在所选主题之上使用你自己的颜色。链接颜色用于链接，例如教程卡片上的链接；选区颜色用于所选文本和乐谱上所选的音符。除非你另行选择，链接和选区都使用强调色。单击色块即可选择颜色；按“应用”后程序会采用并保留它，切换主题后也是如此。<strong>使用主题颜色</strong>会恢复主题自身的颜色。强调色和选区上的文字会变为黑色或白色，取其中更易读者。</li>
+<li><strong>乐谱主题</strong>：乐谱的纸张和墨水颜色，独立于程序主题。</li>
+<li><strong>编辑器文字大小</strong>，以及长行是否<strong>在窗口边缘换行</strong>。</li>
 </ul>
 <h2 id="辅助功能">辅助功能</h2>
 <ul>
@@ -21,7 +27,6 @@
 <p>主题在“外观”页面，音符的颜色（便于辨读）在“乐谱视图”页面。键盘所操作的控件始终可见：按钮、复选框、列表行和选项卡获得焦点时会显示一圈轮廓，文本框则保留下划线。</p>
 <h2 id="乐谱视图">乐谱视图</h2>
 <ul>
-<li><strong>乐谱主题</strong>：乐谱的纸张和墨水颜色，独立于程序主题。</li>
 <li><strong>纸张</strong>（是否横向）或<strong>自定义</strong>尺寸；<strong>页边距</strong>；<strong>行间距</strong>、<strong>谱表间距</strong>、<strong>标题与副标题间距</strong>和<strong>作曲者上方间距</strong>。页面视图和 PDF 导出均遵循这些设置。</li>
 <li><strong>打印乐谱大小</strong>改变乐谱在纸上和 PDF 中的实际大小，与屏幕缩放无关。100% 为自动大小；更大的百分比可能需要更多页。对所选纸张过高的谱行会缩小以适合页面。</li>
 <li><strong>页码、页眉和页脚</strong>：页码的位置（右上、上方或下方居中、右下，或不显示）、第一页的页码以及第一页是否显示页码、第一页之后各页的<strong>页眉</strong>和每页的<strong>页脚</strong>。页眉和页脚中，<code>{title}</code>、<code>{composer}</code> 和 <code>{page}</code> 分别代表乐谱标题、作曲者和页码。</li>
@@ -34,7 +39,7 @@
 <ul>
 <li><strong>练习模式</strong>：<em>等待我</em>（乐谱等待每一个正确的音）或<em>保持速度</em>。</li>
 <li><strong>演奏方式</strong>：屏幕琴键和电脑键盘、麦克风，或在练习面板上选择的 MIDI 键盘。</li>
-<li><strong>同时播放我的声部</strong>、<strong>播放我演奏的音符</strong>、<strong>接受任意八度中的正确音符</strong>。</li>
+<li><strong>同时播放我的声部</strong>、<strong>播放我演奏的音符</strong>、<strong>接受任意八度中的正确音符</strong>、<strong>录制每次练习，以便回看</strong>。</li>
 <li>演奏时乐谱显示的内容：以<strong>阴影</strong>显示你演奏的音符、光标处的音符<strong>脉动</strong>、<strong>每个音符的持续时长</strong>。</li>
 <li><strong>循环先慢速开始，再逐渐加快</strong>：慢速循环从多慢开始，以及每遍加快多少。循环的小节属于乐曲本身，在练习面板上选择。</li>
 <li><strong>节奏时机</strong>：<strong>输入延迟</strong>，以及随节拍声摆动的<strong>钟摆</strong>。</li>
@@ -46,11 +51,12 @@
 <h2 id="声音">声音</h2>
 <ul>
 <li><strong>静音整个程序</strong>，以及<strong>始终关闭麦克风</strong>，不论哪个程序请求使用。底栏右侧的两个按钮作用相同。</li>
+<li><strong>麦克风</strong>：用于收音的麦克风，或<em>跟随系统</em>。之后才接入的麦克风，要在程序重新启动后才会列出。</li>
 <li><strong>播放前预备拍</strong>，以小节计：0 表示立即开始音乐。</li>
 <li><strong>调音器的 A4 音高</strong>，400 至 480 Hz。</li>
 <li><strong>延迟光标以匹配声音</strong>：光标、钟摆和其他节拍视图等待声音被听到的时长。声卡收到声音后会稍晚才播放，因此如果不设置，光标会在你听到某个音符之前就经过它，钟摆也会在你听到之前就摆到一侧。<strong>自动</strong>会按声卡报告的延迟等待；如果声音仍显得滞后，请在音乐或节拍器播放时增大此值（最多 500 毫秒），直到二者同步。它不会改变音符发声的时间，也不会改变练习中对你演奏的评判。</li>
 <li>音乐和调音器参考音的<strong>音色库</strong>（参见<a href="soundfonts.html">你自己的音色库</a>），以及 LilyPond 的位置（参见 <a href="lilypond.html">LilyPond 排版</a>）。</li>
 </ul>
 <h2 id="随使用位置保存">随使用位置保存</h2>
-<p>有些选择由使用它们的页面记住，不会在“选项”中重复：窗口的大小和位置、最近的文件、缩放、乐谱旁的文本及其宽度、折叠的功能区、循环的小节、节拍器页面的速度和拍数、调音器页面的乐器、音符和比较方式，以及冒险的进度。</p>
+<p>有些选择由使用它们的页面记住，不会在“选项”中重复：窗口的大小和位置、最近的文件、缩放、乐谱旁的文本及其宽度、折叠的功能区、循环的小节、“练习”页面上每项练习的选择、节拍器页面的速度和拍数、调音器页面的乐器、音符和比较方式，以及冒险的进度。</p>
 <p class="doc-footer">发现错误？<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/zh_CN/options.md">在 GitHub 上编辑此页</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · 公有领域（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">问题反馈</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">捐赠</a></li></ul></div><ul class="nav lang-row" aria-label="语言"><li><a href="../../docs/options.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/options.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/options.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/options.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/options.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/options.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/options.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/options.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/options.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/options.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="options.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

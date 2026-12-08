@@ -45,6 +45,7 @@
 </tbody>
 </table></div>
 <p>テンポを変える言葉も再生されます。<em>rit.</em>、<em>rall.</em>、<em>ritardando</em> は遅く、<em>accel.</em>、<em>stringendo</em> は速くなり、その音符から <em>a tempo</em>、次のテンポ記号や同様の言葉、複縦線・終止線・リピート記号の小節線、または曲の終わりまで徐々に変化します。<em>poco</em> は変化を小さく、<em>molto</em> は大きくします。メトロノームと練習もこれに従います。</p>
+<p>スラーの付いた音符はつながって聞こえます。奏者のレガートのように、各音が次の音へ少しだけ鳴り残り、スラーの最後の音は時間どおりに離されます。</p>
 <p><strong>再生 ▸ ソロ</strong> は、ピアノ曲の片手など、1 つの譜だけを再生します。<strong>すべてのパート</strong> で他の譜が戻ります。別の曲を開いても戻ります。エクスポートした音声には常にすべての譜が含まれます。</p>
 <p>対応していない楽譜の構文、アーティキュレーション、強弱記号は、期待どおりに鳴らないことがあります。常にテキストが正本です。</p>
 <h2 id="メトロノーム">メトロノーム</h2>
@@ -57,12 +58,12 @@
 <p><em>オプション ▸ サウンド</em> で SoundFont 2（<code>.sf2</code>）ファイルを追加できます。</p>
 <ol>
 <li><strong>サウンドフォントを追加…</strong> を選び、ファイルを選びます。</li>
-<li><strong>音楽</strong> を演奏する楽器と、<strong>チューナーの基準音</strong> を鳴らす楽器を選びます（または <em>内蔵シンセサイザー</em> と <em>シンプルなチューニング音</em> のままにします）。</li>
+<li><strong>音楽の音色</strong> で演奏する楽器を、<strong>チューナー基準音の音色</strong> で鳴らす楽器を選びます（または <em>内蔵シンセサイザー</em> と <em>シンプルなチューニング音</em> のままにします）。</li>
 <li><strong>このプログラム自身のフォルダにコピーを取っておく</strong> を選ぶと、ファイルが Euterpes のデータフォルダにコピーされます。選ばなければファイルは元の場所に残り、そこから読み込まれます。</li>
-<li><strong>削除</strong> で内蔵シンセサイザーに戻ります。</li>
+<li><strong>自分のサウンドフォント</strong> の一覧で、<em>内蔵シンセサイザー</em> の横の <strong>使用する</strong> を押すと内蔵シンセサイザーに戻り、以前追加したファイルの横の <strong>使用する</strong> を押すとそのファイルを再び使います。<strong>削除</strong>（コピーの場合）または <strong>リストから削除</strong> でファイルを一覧から外します。元のファイルには手を触れません。</li>
 </ol>
 <p>自分の音色を指定している譜（<a href="composition.html">譜に楽器を割り当てる</a>と書き込まれる LilyPond の <code>midiInstrument</code>）は、サウンドフォントのその General MIDI 音色で演奏されます。それ以外の譜と、ファイルにない音色を指定した譜は、選んだ楽器で演奏されます。内蔵シンセサイザーはすべてを 1 つの音色で鳴らします。</p>
-<p>エクスポートした WAV と MP3 は選んだ音色を使います。サウンドフォントがなくても、すべて内蔵シンセサイザーで動作します。使えないファイルは、理由を示して受け付けられません。</p>
+<p>エクスポートした WAV、FLAC、MP3、Ogg Vorbis は選んだ音色を使います。サウンドフォントがなくても、すべて内蔵シンセサイザーで動作します。使えないファイルは、理由を示して受け付けられません。</p>
 <h2 id="音をエクスホートする">音をエクスポートする</h2>
-<p><em>WAV としてエクスポート</em> と <em>MP3 としてエクスポート</em> は演奏をバックグラウンドでレンダリングし、選んだ場所にだけファイルを書き込みます。<a href="import-export.html#オーティオ">インポートとエクスポート</a>を参照してください。</p>
+<p><em>WAV としてエクスポート</em>、<em>FLAC としてエクスポート</em>、<em>MP3 としてエクスポート</em>、<em>Ogg Vorbis としてエクスポート</em> は、下部バーに進み具合を示しながら演奏をバックグラウンドでレンダリングし、選んだ場所にだけファイルを書き込みます。<a href="import-export.html#オーティオ">インポートとエクスポート</a>を参照してください。</p>
 <p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/playback.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付する</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/playback.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/playback.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/playback.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/playback.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/playback.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/playback.html" lang="it" hreflang="it">Italiano</a></li><li><a href="playback.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/playback.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/playback.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/playback.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/playback.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

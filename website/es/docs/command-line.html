@@ -4,10 +4,10 @@
 trabajo por lotes: comprobar una carpeta de partituras, convertir un montón de archivos MusicXML o generar
 el audio de una biblioteca.</p>
 <pre><code>euterpes-cli check piece.ly                      # problems; exit code 1 if there are any
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, a scan or a recording
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MEI, ABC, MIDI, LaTeX, a scan or a recording
 euterpes-cli convert take.mp3 -o take.musicxml   # any format to any other, through LilyPond
-euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
-euterpes-cli render piece.ly -o piece.mp3        # the sound (.wav or .mp3); add --soundfont your.sf2 for your own
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .flac .mp3 .ogg .musicxml .ly
+euterpes-cli render piece.ly -o piece.mp3        # the sound (.wav, .flac, .mp3 or .ogg); add --soundfont your.sf2 for your own
 euterpes-cli --json check *.ly                   # answers in JSON, for scripts
 euterpes-cli info piece.ly                       # titles, metre, key, tempo, length, each staff
 euterpes-cli transpose piece.ly --to Bb -o b.ly  # to a key, or --interval &quot;up M3&quot;
@@ -28,14 +28,14 @@ aviso, a menos que el archivo incluya con <code>\include</code> otro que pueda d
 <p><strong>convert</strong> importa un archivo de otro tipo y escribe texto LilyPond, en <code>-o</code> o en la salida
 estándar; cuando <code>-o</code> indica otro formato (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, cualquiera que
 escriba <code>export</code>), la música se convierte también a ese formato. <code>--piece N</code> elige un fragmento de un archivo LaTeX
-que contiene varios. Los escaneos (PDF, PNG, JPG, TIFF, SVG) los lee
+que contiene varios, una melodía de un cancionero ABC o una pieza de un archivo MEI. Los escaneos (PDF, PNG, JPG, TIFF, SVG) los lee
 <a href="https://github.com/liebharc/homr">homr</a>, que viene con Euterpes; las grabaciones (WAV, MP3, FLAC,
 Ogg) se escriben como una sola voz. Un archivo exportado por Euterpes devuelve su partitura exacta
 (<a href="import-export.html#una-copia-de-la-partitura-en-cada-archivo">la copia que contiene</a>).</p>
 </li>
 <li>
-<p><strong>export</strong> escribe una imagen (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, audio, MusicXML
-(<code>.musicxml</code> o <code>.xml</code>) o una copia del texto, según la extensión de <code>-o</code>. El archivo lleva una copia
+<p><strong>export</strong> escribe una imagen (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, audio (<code>.wav</code>, <code>.flac</code>,
+<code>.mp3</code>, <code>.ogg</code>), MusicXML (<code>.musicxml</code> o <code>.xml</code>) o una copia del texto, según la extensión de <code>-o</code>. El archivo lleva una copia
 de la partitura salvo que se indique <code>--no-copy</code>, y lo que el formato no puede guardar de esta partitura se
 indica en la salida de errores (en <code>&quot;loses&quot;</code> con <code>--json</code>).
 Las imágenes las dibuja el motor de grabado propio del programa; con <code>--engraver lilypond</code>, un <code>.pdf</code>,
@@ -43,9 +43,11 @@ Las imágenes las dibuja el motor de grabado propio del programa; con <code>--en
 no está en el PATH). Una imagen de varias páginas se escribe como <code>name-1</code>, <code>name-2</code>, etc.</p>
 </li>
 <li>
-<p><strong>render</strong> escribe la interpretación como un archivo WAV de 16 bits, o como un MP3 mono de 192 kbit/s a
-44,1 kHz cuando <code>-o</code> termina en <code>.mp3</code>. MP3 necesita el codificador <code>lameenc</code>, que viene con el
-programa; si falta, el comando lo indica y sale con 1. <code>--soundfont FILE.sf2</code>
+<p><strong>render</strong> escribe la interpretación como un archivo WAV de 16 bits, como un archivo FLAC con las
+mismas muestras en cerca de la mitad de espacio cuando <code>-o</code> termina en <code>.flac</code>, como un MP3 mono
+de 192 kbit/s a 44,1 kHz cuando <code>-o</code> termina en <code>.mp3</code>, o como Ogg Vorbis cuando termina en
+<code>.ogg</code>. MP3 necesita el codificador <code>lameenc</code> y Ogg el paquete <code>soundfile</code>, que vienen con el
+programa; si falta uno, el comando lo indica y sale con 1. <code>--soundfont FILE.sf2</code>
 la toca con tu propio <a href="soundfonts.html">soundfont</a> (<code>--preset BANK:PROGRAM</code>, por defecto el
 primero); si el archivo no se puede usar, se informa y el comando sale con 1.</p>
 </li>

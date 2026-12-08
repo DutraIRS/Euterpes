@@ -4,6 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>(On Linux and macOS: <code>.venv/bin/python</code>.) Python 3.12 or later. Everything installs inside <code>.venv</code>; nothing goes into the system Python.</p>
+<p>To import scans from the source tree, run <code>.venv\Scripts\python tools\fetch_engines.py</code> once: it fetches the three models homr reads music with and the three RapidOCR reads words with into <code>engines/homr</code>, each refused unless its SHA-256 matches. The packaging scripts run it before they build.</p>
 <p>On Linux, two system packages come first: the ALSA headers, because <code>python-rtmidi</code> has no Linux
 wheel and is compiled during the install, and PortAudio for sound (Debian and Ubuntu:
 <code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code> builds the app
@@ -23,10 +24,11 @@ folder, the <code>.tar.gz</code> and the <code>.deb</code>; <code>packaging/make
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li><strong>pytest</strong>: unit, property (Hypothesis), golden, architecture and contract tests, with branch coverage (gate: 85 per cent). Tests mirror the package: <code>tests/core/test_model.py</code> for <code>core/model.py</code>. Shared score builders are in <code>tests/builders.py</code>; fakes for the ports are in <code>tests/fakes.py</code>. UI tests run offscreen.</li>
+<li><strong>pytest</strong>: unit, property (Hypothesis), golden, architecture and contract tests, with branch coverage (gate: 85 per cent, and 90 for <code>euterpes/core</code>). Tests mirror the package: <code>tests/core/test_model.py</code> for <code>core/model.py</code>. Shared score builders are in <code>tests/builders.py</code>; fakes for the ports are in <code>tests/fakes.py</code>. UI tests run offscreen.</li>
 <li><strong>ruff</strong>: linting with docstring rules (Google style) and a complexity cap of 10 per function.</li>
-<li><strong>mypy</strong>: strict, over <code>euterpes/core</code> and <code>euterpes/services</code>.</li>
+<li><strong>mypy</strong>: strict, over <code>euterpes/core</code>, <code>euterpes/services</code> and <code>euterpes/mobile.py</code>.</li>
 </ul>
+<p>CI also audits the requirements for known vulnerabilities (<code>pip-audit</code>), and builds the Android app with its Kotlin unit tests (see <a href="android.html#building">Euterpes on Android</a>).</p>
 <p>Marks: <code>-m &quot;not lilypond&quot;</code> skips tests that need LilyPond; <code>-m hardware</code> runs only the tests that need a real device.</p>
 <p><code>tests/test_architecture.py</code> enforces the layers. Run it after adding any import.</p>
 <h3 id="check-in-the-real-window-not-only-in-tests">Check in the real window, not only in tests</h3>
@@ -96,12 +98,20 @@ not at all.</p>
 <td>Renders <code>docs/</code> and the website to <code>website/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/fetch_engines.py</code></td>
+<td>The models of homr and of its text reader, pinned by SHA-256, into <code>engines/</code>.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>, <code>check</code></td>
+<td>Collects the interface text into <code>messages.json</code>, and reports missing, stale and broken translations.</td>
+</tr>
+<tr>
 <td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
 <td>The icon, and the music font subset.</td>
 </tr>
 </tbody>
 </table></div>
-<p>The documentation lives in <code>docs/</code>; translations in <code>docs/locales/&lt;code&gt;/</code>. The site is generated: do not edit generated HTML by hand, and commit the rebuilt <code>website/</code> with documentation changes. Keep claims to what the code and tests show.</p>
+<p>The documentation lives in <code>docs/</code>; translations in <code>docs/locales/&lt;code&gt;/</code>. The site is generated, and built again from <code>docs/</code> whenever <code>main</code> changes (<code>.github/workflows/pages.yml</code>): do not edit generated HTML by hand, and commit the rebuilt <code>website/</code> with documentation changes. Keep claims to what the code and tests show.</p>
 <h2 id="build-the-windows-packages">Build the Windows packages</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

@@ -11,7 +11,7 @@
 <p>LilyPond가 없으면 이 항목들이 숨겨집니다. 내장 PDF, PNG, SVG 내보내기는 항상 사용할 수 있습니다.</p>
 <p>LilyPond가 조판한 파일에도 Euterpes 자체 내보내기처럼 악보 사본이 들어 있으므로 손실 없이 다시 열 수 있습니다. <a href="import-export.html#모든-파일-속-악보-사본">모든 파일 속 악보 사본</a>을 참고하세요.</p>
 <h2 id="위치-알리기">위치 알리기</h2>
-<p>Euterpes는 <strong>옵션</strong>에서 선택한 위치, <code>PATH</code>, 일반적인 Windows 설치 폴더(<code>Program Files\LilyPond*</code>, 그리고 로컬 앱 데이터 폴더 아래의 <code>Programs\LilyPond*</code>), 선택한 폴더의 <code>lilypond.exe</code> 순으로 찾습니다. 옵션 ▸ LilyPond에서는 찾았는지와 그 위치를 보여 주고, 파일이나 폴더를 고를 수 있으며, 설치한 뒤에 쓸 <strong>다시 찾기</strong>가 있습니다. 위치를 직접 골랐는데 그곳에 아무것도 없으면, Euterpes는 다른 프로그램을 몰래 사용하지 않습니다.</p>
+<p>Euterpes는 <strong>옵션</strong>에서 선택한 위치, <code>PATH</code>, 일반적인 Windows 설치 폴더(<code>Program Files\LilyPond*</code>, 그리고 로컬 앱 데이터 폴더 아래의 <code>Programs\LilyPond*</code>), 선택한 폴더의 <code>lilypond.exe</code> 순으로 찾습니다. <em>옵션 ▸ 소리</em>의 <strong>LilyPond</strong> 부분에서는 찾았는지와 그 위치를 보여 주고, 파일이나 폴더를 고를 수 있으며, 설치한 뒤에 쓸 <strong>다시 찾기</strong>가 있습니다. 위치를 직접 골랐는데 그곳에 아무것도 없으면, Euterpes는 다른 프로그램을 몰래 사용하지 않습니다.</p>
 <p>명령줄에서는 <code>euterpes-cli export piece.ly -o piece.pdf --engraver lilypond</code>를 사용합니다.</p>
 <h2 id="안전">안전</h2>
 <p>LilyPond는 악보를 프로그램처럼 실행합니다. 파일은 <code>\include</code>로 다른 파일을 포함하고 Scheme 코드(<code>#( ... )</code>)를 담을 수 있습니다. 따라서 Euterpes는:</p>

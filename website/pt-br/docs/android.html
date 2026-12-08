@@ -14,8 +14,23 @@ compasso e tempo, som).</li>
 ali, e Tocar começa dela. <em>Repetir</em> repete os compassos das notas escolhidas, sombreados na
 partitura, até ser desligado; uma edição mantém os mesmos compassos. <em>Solo</em> toca uma pauta
 sozinha, ou todas as partes.</li>
-<li><strong>Abrir com e Compartilhar:</strong> um arquivo LilyPond, MusicXML, MIDI ou LaTeX aberto num gerenciador
-de arquivos, ou compartilhado por outro aplicativo, abre no Euterpes como uma nova partitura.
+<li><strong>Soundfonts</strong>, como no desktop (<em>Opções ▸ Som</em>): adicione qualquer arquivo SoundFont 2 do
+telefone, ou baixe Leve, Padrão, Melhor ou os divertidos da lista do desktop (o download é
+conferido com o arquivo que a lista indica, e é a única vez que o aplicativo vai à internet, só
+quando você pede). A música toca no som escolhido, cada pauta com seu próprio instrumento quando
+o soundfont o tem; as exportações WAV e MP3 também o usam. O sintetizador do próprio Android não
+consegue carregar um soundfont, por isso o telefone gera primeiro o som da partitura, com o
+sintetizador do desktop, numa thread própria: o som integrado toca até o gerado ficar pronto (uma
+mensagem mostra o progresso), e então lhe dá lugar no mesmo momento da música. O som é escrito à
+medida que é gerado, de modo que uma partitura longa não precisa de mais memória que uma curta.
+Os três últimos sons gerados ficam guardados, e assim tocar a mesma coisa de novo começa na hora.</li>
+<li><strong>Abrir com e Compartilhar:</strong> um arquivo LilyPond, MusicXML, MEI, ABC, MIDI ou LaTeX aberto num
+gerenciador de arquivos, ou compartilhado por outro aplicativo, abre no Euterpes como uma nova
+partitura. Uma gravação (WAV, MP3, FLAC, Ogg, Opus, M4A ou AAC), compartilhada por um aplicativo
+gravador ou escolhida com <em>Importar</em> ou <em>Adicionar uma peça…</em>, é ouvida no telefone como o
+desktop ouve uma, e as notas ouvidas viram a partitura: uma só melodia, cantada ou tocada num só
+instrumento, sai melhor. Os próprios decodificadores do Android a transformam em som que o núcleo
+lê, e nada sai do telefone.
 Um arquivo com várias peças, como pode ter um documento LaTeX, pergunta qual usar, como o
 desktop; o mesmo vale para <em>Importar</em> e <em>Adicionar uma peça…</em>. Um arquivo LilyPond, aberto num
 gerenciador de arquivos ou com <em>Importar</em>, abre como ele mesmo, com o texto inalterado, e
@@ -23,7 +38,7 @@ gerenciador de arquivos ou com <em>Importar</em>, abre como ele mesmo, com o tex
 (um arquivo compartilhado por outro aplicativo, por exemplo) <em>Salvar</em> o coloca na biblioteca.
 Um arquivo fora da biblioteca guarda seu texto, não suas anotações.</li>
 <li><strong>Escrever:</strong> a faixa (abas Escrever, Marcas, Partitura, Instrumentos e Exibir; Novo, Abrir,
-Salvar, Importar, Gravar e Exportar à direita), o texto LilyPond colorido como no desktop e com aba deslizante (toque nela para ocultar ou mostrar o texto, arraste-a para o lado para alargá-lo ou estreitá-lo; a largura é mantida), e a
+Salvar, Importar, Digitalizar (quando o aplicativo tem seus modelos), Gravar e Exportar à direita), o texto LilyPond colorido como no desktop e com aba deslizante (toque nela para ocultar ou mostrar o texto, arraste-a para o lado para alargá-lo ou estreitá-lo; a largura é mantida), e a
 partitura desenhada pelo próprio motor de notação do Euterpes em folhas A4 com margens de 2 cm: pinça para zoom, arraste
 para rolar, Ajustar, virar páginas e cursor que acompanha a reprodução. A partitura é clara
 independentemente do tema, como no desktop.</li>
@@ -50,6 +65,12 @@ setas, matemática, pontuação, letras acentuadas, emoji): um toque escreve um 
 cursor. O ☺ da paleta abre a grade nos emoji, e o tocado vai acima da nota. <em>Andamento</em> pede
 uma palavra, escolhida de Grave a Presto ou escrita, e as semínimas por minuto, ambas
 opcionais; escolher uma palavra sugere sua velocidade habitual.</li>
+<li><strong>Anotações</strong>, na seção <em>Anotações</em> da aba Escrever: <em>À mão livre</em> com a <em>Caneta</em> (cor,
+espessura, opacidade), <em>Bloco de texto</em>, <em>Bloco LaTeX</em> e <em>Mover anotações</em>. O telefone não tem
+TeX, então desenha ele mesmo o bloco LaTeX: as fórmulas como MathML na visualização web do
+telefone e as palavras com os comandos de texto comuns, guardado como uma imagem do
+tamanho que o bloco tem no desktop; o que ele não consegue desenhar é indicado na janela do bloco (veja
+<a href="writing.html#anotacoes">Escrever música</a>).</li>
 <li><strong>Selecionar notas:</strong> sem ferramenta ativa, um toque seleciona a nota. Pressione e solte para
 acrescentar uma à seleção; pressione, segure e arraste para desenhar uma caixa (com uma
 ferramenta ativa, a caixa a aplica a todas as notas dentro). Somente Recortar, Copiar, Colar,
@@ -87,7 +108,9 @@ papel escolhido), <em>Rolagem</em> (uma faixa contínua, com linhas da largura d
 atual e reorganizadas ao alterar o zoom) e <em>Acompanhar</em> (uma linha sem títulos, que desliza por um
 cursor parado a um quinto do início, mantendo claves, tonalidade e compasso à esquerda sobre os
 compassos que passam). <em>Velocidade constante</em>, na barra inferior, distribui as notas pelo tempo
-para que o cursor se mova sempre à mesma velocidade, nas três opções. A escolha é lembrada.</li>
+para que o cursor se mova sempre à mesma velocidade, nas três opções. A escolha é lembrada. Em <em>Páginas</em>, <em>Duas páginas</em> mostra as folhas de duas em
+duas, como um livro aberto, e <em>Horizontal</em> as coloca numa fileira que rola para o lado, como no
+desktop.</li>
 <li><strong>Editar ou ler:</strong> <em>Editar</em> (ao lado de Desfazer) alterna entre editar e ler a partitura. Fora de
 Editar, um dedo move a música em qualquer direção e a deixa deslizar, dois dedos fazem pinça, um toque
 duplo amplia ou volta à largura da folha, e nada fica selecionado ou ativado. No telefone, a faixa
@@ -97,9 +120,10 @@ como cópia, então o primeiro Salvar pede título e a guarda como própria do u
 <em>Minhas partituras</em> na biblioteca (com as imagens); salvamentos posteriores escrevem ali. Uma
 estrela antes do título marca alterações não salvas, e Novo ou abrir peça pergunta antes se devem
 ser salvas.</li>
-<li><strong>Exportar</strong>, com a lista do desktop; cada opção pergunta onde pelo seletor Android: PDF no papel escolhido, com números de página, cabeçalho e rodapé; uma imagem PNG ou SVG alta (o SVG traz glifos
-musicais em contorno e imagens incorporadas, sem depender de fonte); MIDI, WAV (sintetizador aditivo
-do desktop, levado ao Kotlin em <code>Rendering.kt</code>), MP3 (o mesmo som a 192 kbit/s pelo LAME:
+<li><strong>Exportar</strong>, com a lista do desktop; cada opção pergunta onde pelo seletor Android: PDF no papel escolhido, com números de página, cabeçalho e rodapé; uma imagem PNG, JPEG ou SVG alta (o SVG traz glifos
+musicais em contorno e imagens incorporadas, sem depender de fonte); MIDI, WAV (o soundfont
+escolhido, ou o som embutido: o sintetizador aditivo do desktop, levado ao Kotlin em
+<code>Rendering.kt</code>), MP3 (o mesmo som a 192 kbit/s pelo LAME:
 <code>lameenc</code>, cuja versão o índice de pacotes do Chaquopy compilou para Android), MusicXML e cópia do
 texto LilyPond.</li>
 <li><strong>Gravar</strong>, como no desktop: toque uma peça e o Euterpes a escreve como uma nova partitura, ainda
@@ -114,12 +138,24 @@ seja a entrada, com duas oitavas no telefone. Cada nota é medida pelos cliques 
 alto-falante os tocou, menos o atraso da entrada que <em>Calibrar</em> mede na Prática. O microfone é
 analisado e nunca gravado, as notas ficam na memória até a partitura ser salva, e uma tomada para
 depois de vinte minutos.</li>
+<li><strong>Digitalizar</strong>, ao lado de Importar (no menu ⋮ no telefone): o aplicativo de câmera fotografa
+uma página, e o homr lê a música dela no telefone, como o desktop lê uma digitalização, em um
+minuto ou alguns (Cancelar para de esperar). A partitura abre como uma nova, ainda não salva.
+Importar e <em>Adicionar uma peça…</em> leem do mesmo modo uma imagem PNG ou JPEG, e uma foto
+compartilhada com o Euterpes a partir da galeria também abre assim. O telefone lê numa imagem o
+mesmo que o desktop, com os mesmos leitores (homr e RapidOCR): as notas, as marcas, o pedal e as
+palavras (título, compositor, <em>dolce</em>, nomes de acordes). Nada sai do telefone: a imagem é
+apagada assim que lida, e o próprio aplicativo nunca abre a câmera, por isso não pede nenhuma
+permissão. Os modelos do homr e os do leitor de texto vêm com o aplicativo pelo Google Play, num
+pacote de recursos; a primeira digitalização os copia para o armazenamento do aplicativo (cerca
+de 190 MB), e a memória deles é devolvida depois de cada página.</li>
 <li><strong>Biblioteca</strong>, como no desktop: campo de busca (título, compositor, número ou pasta), árvore de
 pastas, detalhes da peça escolhida com <em>Abrir esta peça</em> e suas páginas (até doze, obtidas do
 PDF ou geradas pelo núcleo na ausência dele). Um toque longo cria, renomeia, move (<em>Mover para…</em>,
 em vez de arrastar) ou remove categorias e peças; remover uma peça exclui seus arquivos, pois o
-Android não tem lixeira. <em>Adicionar uma peça…</em> lê um arquivo LilyPond, MusicXML, MIDI ou LaTeX e pede
-seus detalhes. A biblioteca fica no armazenamento do aplicativo: não é possível escolher sua
+Android não tem lixeira. <em>Adicionar uma peça…</em> lê um arquivo LilyPond, MusicXML, MEI, ABC, MIDI ou
+LaTeX, uma gravação ou (quando o aplicativo tem seus modelos) uma imagem PNG ou JPEG de uma
+página, e pede seus detalhes. A biblioteca fica no armazenamento do aplicativo: não é possível escolher sua
 pasta. No telefone, os detalhes aparecem sob a árvore e as páginas ocupam a tela inteira
 (<em>Prévia</em>).</li>
 <li><strong>Praticar</strong>, como no desktop: marque sua parte; <em>Esperar por mim</em> ou <em>Manter o andamento</em>; ouça
@@ -133,7 +169,7 @@ do desktop faz a avaliação (<code>euterpes/services/app_practice.py</code>) nu
 aplicativo faz soar as partes a serem ouvidas por meio de um arquivo MIDI sincronizado com ele. A entrada pode ser o teclado na tela, um teclado
 MIDI (USB ou Bluetooth, pelo serviço MIDI do Android) ou o microfone, uma voz; <em>Calibrar</em> mede o
 atraso da entrada ao tocar junto com os cliques. <em>Na partitura</em> mostra as notas tocadas como
-sombra, faz a nota atual pulsar e desenha durações como barras; Opções guarda os efeitos ao acertar
+sombra, faz a nota no cursor pulsar e desenha durações como barras; Opções guarda os efeitos ao acertar
 uma nota (tremor, halo, brilho, faíscas, estrelas, corações, fogos de artifício), sua paleta e a
 aparência do cursor (barra, ponto, ponto saltitante, emoji), como no desktop. <em>Gravar esta
 rodada</em> guarda a rodada no aparelho, incluindo o som do microfone quando ele for a entrada;
@@ -151,7 +187,7 @@ tempos dela (blocos de madeira escritos no MIDI reproduzido); fora disso, marca 
 <li><strong>Afinador</strong>, como no desktop: a roda de notas, girada por arrasto, toque ao lado do visor ou
 botões de passo, com a agulha de cents dentro e <em>Escutar</em> no centro; <em>Definir como nota-alvo</em>; Lá4
 de 400 a 480 Hz; tom de referência, contínuo ou tocado uma vez, para cada corda de instrumento ou
-qualquer nota; e gráfico e resumo da sessão. O rastreador YIN
+qualquer nota; e gráfico e resumo da sessão. O rastreador de altura YIN
 (<code>euterpes/dsp/pitch.py</code>, em Kotlin em <code>Listening.kt</code>) ouve de 40 a 4300 Hz; o núcleo mantém a
 sessão. Sair do afinador para a escuta e o tom. O Android pede acesso ao microfone na primeira
 vez; nada do que for ouvido fica guardado.</li>
@@ -165,11 +201,11 @@ orientação, margens, tamanho da partitura impressa e espaçamento (folhas do t
 telefone, a música se distribui pela largura) e notas coloridas para leitura. <em>Prática</em>: modo da
 rodada, entrada e opções, repetição lenta, atraso de entrada, efeitos e cursor. <em>Som</em>: silêncio,
 mudo do microfone, contagem,
-altura do Lá4 e atraso da imagem em relação ao som (0 a 500 ms, ajustado de ouvido com o
-metrônomo). Idioma, pasta da biblioteca, verificação de atualizações, escolha de microfone e
-soundfonts do desktop não estão aqui.</li>
+altura do Lá4, soundfonts e atraso da imagem em relação ao som (0 a 500 ms, ajustado de ouvido
+com o metrônomo). Idioma, pasta da biblioteca, verificação de atualizações, programa LaTeX, escolha
+de microfone e a página Acessibilidade do desktop não estão aqui.</li>
 <li><strong>Tamanho da partitura impressa</strong> é uma porcentagem do tamanho físico automático da pauta, separado do zoom da tela. Um valor maior pode precisar de mais páginas de PDF; um sistema alto demais para uma folha é reduzido para caber. No telefone, a folha na tela é mais estreita que o papel escolhido para o PDF.</li>
-<li><strong>Abreviar os nomes dos instrumentos depois da primeira página</strong>, desligado no início: usa o <code>shortInstrumentName</code> entre aspas de uma pauta nas páginas seguintes da exibição e do PDF; os sistemas da primeira página e as pautas sem nome curto mantêm o nome completo.</li>
+<li><strong>Abreviar os nomes dos instrumentos depois da primeira página</strong>, desligado no início: usa o <code>shortInstrumentName</code> entre aspas de uma pauta, no seu bloco <code>\with</code> ou num <code>\set Staff.shortInstrumentName</code> inicial, nas páginas físicas seguintes da exibição e do PDF; os sistemas da primeira página e as pautas sem nome curto mantêm o nome completo.</li>
 <li><strong>Decoração das páginas</strong>, em <em>Opções ▸ Visão da partitura</em> e na aba Partitura da página Escrever, vale para a exibição de páginas e a exportação PDF: posição do número da página ou nenhum, se a primeira página é numerada e o primeiro número. Os modelos de cabeçalho e rodapé aceitam <code>{title}</code>, <code>{composer}</code>, <code>{page}</code> e <code>{pages}</code>; o cabeçalho começa na segunda página.</li>
 <li><strong>Jornada de Orfeu</strong>, a aventura do desktop, oferecida uma vez no primeiro início e mantida em
 <em>Opções ▸ Geral</em> (retomar, recomeçar). A história, a ordem dos onze capítulos e a solução de
@@ -194,10 +230,10 @@ Metrônomo, andamento (seu menu contém a chave do metrônomo), microfone e som 
 Biblioteca põe os detalhes sob a árvore; os controles do Metrônomo quebram linha, e os cartões do
 Afinador rolam.</li>
 </ul>
-<p>Ainda não estão no Android: na Prática, escolher compassos de repetição na partitura e exportar
-uma gravação em vídeo; os soundfonts do desktop (a reprodução usa o sintetizador General MIDI do
-Android, e o tom do afinador é o padrão), importar digitalizações e gravações, e layout paisagem
-para telefone deitado. A sombra da nota sob o
+<p>Ainda não estão no Android: os exercícios (o jogo de ritmo, a leitura à primeira vista e o
+ditado), que existem só no desktop; na Prática, escolher compassos de repetição na partitura e
+exportar uma gravação em vídeo; as exportações FLAC e Ogg Vorbis; o tom do afinador num soundfont (é o simples), importar digitalizações em
+PDF, e layout paisagem para telefone deitado. A sombra da nota sob o
 ponteiro e suas linhas suplementares, que o desktop mostra quando o mouse passa, não têm lugar
 numa tela de toque.</p>
 <h2 id="compilar">Compilar</h2>
@@ -219,7 +255,21 @@ comando, que não é usado. Esses wheels são privados deste aplicativo: a bibli
 visa a API 26, embora a etiqueta herdada do wheel diga API 21; a compilação do Gradle exige API 26
 ou superior. O gerador precisa de acesso à rede para obter suas entradas fixadas. O Chaquopy
 precisa do Python 3.13 no computador, igual ao do aplicativo. Se o <code>python</code> padrão for outro,
-defina <code>euterpes.buildPython=&lt;caminho para um python&gt;</code> em <code>android/local.properties</code>.</li>
+defina <code>euterpes.buildPython=&lt;path to a python&gt;</code> em <code>android/local.properties</code>.</li>
+<li>Os wheels da digitalização com a câmera (numpy e Pillow, com as bibliotecas que eles ligam) vêm
+do índice de pacotes do Chaquopy, fixados por hash e verificados quanto ao alinhamento de 16 KB:
+<code>python android/fetch_wheels.py</code>, uma vez, antes da primeira compilação.</li>
+<li>Os três modelos do homr e os três do leitor de texto vão num pacote de recursos de instalação
+(<code>android/models</code>), que só um bundle leva: <code>python tools/fetch_engines.py</code> os coloca em
+<code>engines/homr</code>, e a compilação do bundle os liga ao pacote (links físicos, ou cópias onde o disco
+não permite links). Um APK de <code>assembleDebug</code> não tem pacote de recursos, por isso não tem o botão
+Digitalizar. Para testar Digitalizar num dispositivo ou emulador, compile <code>bundleDebug</code> e
+instale-o com <a href="https://github.com/google/bundletool">bundletool</a>:
+<code>java -jar bundletool.jar build-apks --bundle=&lt;aab&gt; --output=app.apks --local-testing --connected-device</code>, depois <code>java -jar bundletool.jar install-apks --apks=app.apks</code>.</li>
+<li>Outras configurações de <code>android/local.properties</code>: <code>euterpes.buildRoot=&lt;folder&gt;</code> compila cada
+módulo ali (<code>&lt;folder&gt;/app</code>) em vez de no repositório, para um disco com mais espaço;
+<code>euterpes.x86=true</code> acrescenta x86_64 para o emulador, e <code>euterpes.x86=only</code> compila só x86_64,
+um APK de emulador com metade do tamanho. Nenhum lançamento tem x86_64.</li>
 <li>A fonte da biblioteca do LAME 3.100 é LGPL versão 2 ou posterior; o wheel <code>lameenc</code> 1.7.0 declara
 LGPL versão 3. Os arquivos de licença deles permanecem nos requisitos empacotados. O gerador usa o
 <a href="https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz">arquivo de fonte do LAME</a>
@@ -234,7 +284,7 @@ conformidade.</li>
 Os carimbos de data dos arquivos do wheel recompilado são fixos; bytes idênticos em máquinas ou
 conjuntos de ferramentas diferentes não são garantidos.</li>
 <li>Depois de compilar, execute <code>python android/verify_16k.py android/app/build/outputs/apk/debug/app-debug.apk</code>
-e o mesmo comando com <code>android/app/build/outputs/bundle/release/app-release.aab</code> depois de
+(sob a raiz de compilação, se houver uma) e o mesmo comando com <code>android/app/build/outputs/bundle/release/app-release.aab</code> depois de
 <code>bundleRelease</code>. Eles conferem os segmentos de carga ELF, inclusive os arquivos aninhados do
 Chaquopy, não o alinhamento do ZIP. Confira o APK à parte com o <code>zipalign -c -P 16 4 &lt;apk&gt;</code> do SDK.
 Um pacote de lançamento também exige assinatura, a verificação de alinhamento dos APKs gerados pela
@@ -242,8 +292,29 @@ Play e testes num dispositivo ou emulador Android com páginas de 16 KB antes da
 <li>A compilação copia o pacote <code>euterpes</code> do repositório para o aplicativo, sem <code>ui/</code>, adaptadores do
 desktop e linha de comando, além da fonte Bravura e do ícone como recursos Android.</li>
 <li><code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> instala num dispositivo ou
-emulador. Para experimentar o layout de tablet num emulador de telefone: <code>adb shell wm size 2560x1600</code> e <code>adb shell wm density 320</code> (desfaça com <code>wm size reset</code> e <code>wm density reset</code>, que
-volta ao layout de telefone enquanto o aplicativo roda).</li>
+emulador. Para experimentar o layout de tablet num emulador de telefone:
+<code>adb shell wm size 2560x1600</code> e <code>adb shell wm density 320</code> (desfaça com <code>wm size reset</code> e
+<code>wm density reset</code>, que volta ao layout de telefone enquanto o aplicativo roda).</li>
+<li>As compilações de depuração trazem uma autoverificação (<code>app/src/debug</code>), que nunca vai num
+lançamento. Ela roda sobre arquivos postos na pasta do aplicativo com
+<code>adb exec-in run-as io.github.dutrairs.euterpes sh -c 'cat &gt; files/NAME' &lt; FILE</code>, e é iniciada
+com <code>adb shell am start -n io.github.dutrairs.euterpes/.SelfCheckActivity</code>; o relatório fica em
+<code>adb logcat -s EuterpesCheck</code> e em <code>files/selfcheck.txt</code>.
+<ul>
+<li><code>cv2_cases.json</code>, feito com <code>python android/make_cv2_cases.py cv2_cases.json</code>: as chamadas
+de OpenCV que o homr faz, executadas de novo com o <code>cv2</code> do aplicativo
+(<code>app/src/main/python/cv2</code>) e comparadas com o OpenCV do desktop.</li>
+<li><code>scan.png</code> com os seis modelos em <code>files/models/</code> (ou a cópia que a primeira digitalização do
+aplicativo fez): a página lida como o aplicativo lê uma fotografia; o resultado é escrito em
+<code>files/scan-read.json</code>, e o relatório dá a memória do aplicativo antes e depois da página e
+qualquer sessão de modelo ainda carregada.</li>
+<li><code>bench/&lt;piece&gt;/page&lt;n&gt;.png</code>, as páginas de uma peça do conjunto de teste de precisão, com os
+modelos: as páginas de cada pasta lidas numa só execução; o <code>read.musicxml</code> dela fica ao lado,
+para ser avaliado no computador com <code>tools/accuracy</code>, e o relatório dá o tempo e a memória
+antes, no máximo e depois. Dê a cada página uma pasta própria: o aplicativo lê uma página por
+vez, e duas páginas numa só execução excederam um emulador de 2,5 GB.</li>
+</ul>
+</li>
 </ul>
 <h2 id="onde-fica-o-codigo">Onde fica o código</h2>
 <div class="table-wrap"><table>
@@ -259,7 +330,7 @@ volta ao layout de telefone enquanto o aplicativo roda).</li>
 <td><code>euterpes/mobile.py</code></td>
 </tr>
 <tr>
-<td>Layout de página compartilhado com a visualização do desktop</td>
+<td>Layout de página compartilhado com a visualização em páginas do desktop</td>
 <td><code>euterpes/core/engraving/pages.py</code></td>
 </tr>
 <tr>
@@ -279,6 +350,10 @@ volta ao layout de telefone enquanto o aplicativo roda).</li>
 <td><code>WritePage.kt</code>, <code>LibraryPage.kt</code>, <code>ToolsPage.kt</code></td>
 </tr>
 <tr>
+<td>As janelas da partitura: Instrumentos, Títulos, Transpor</td>
+<td><code>ScoreDialogs.kt</code></td>
+</tr>
+<tr>
 <td>Biblioteca</td>
 <td><code>LibraryDialogs.kt</code>, <code>LibraryPreview.kt</code></td>
 </tr>
@@ -289,6 +364,10 @@ volta ao layout de telefone enquanto o aplicativo roda).</li>
 <tr>
 <td>Gravar</td>
 <td><code>Recorder.kt</code>, <code>RecordDialog.kt</code>; <code>euterpes/mobile_recording.py</code></td>
+</tr>
+<tr>
+<td>Digitalizar: os modelos, a janela de espera; o homr no processo do aplicativo; seu <code>cv2</code> e <code>onnxruntime</code></td>
+<td><code>Scan.kt</code>; <code>euterpes/mobile_scan.py</code>; <code>android/app/src/main/python/</code>; o pacote dos modelos em <code>android/models/</code></td>
 </tr>
 <tr>
 <td>Ferramentas</td>
@@ -307,7 +386,11 @@ volta ao layout de telefone enquanto o aplicativo roda).</li>
 <td><code>Player.kt</code>, <code>Sound.kt</code></td>
 </tr>
 <tr>
-<td>Audição: microfone e rastreador YIN</td>
+<td>Soundfonts: os arquivos, os downloads, o som gerado</td>
+<td><code>SoundFonts.kt</code>, <code>euterpes/mobile_sound.py</code></td>
+</tr>
+<tr>
+<td>Audição: microfone e rastreador de altura YIN</td>
 <td><code>Listening.kt</code> (testes em <code>app/src/test/</code>)</td>
 </tr>
 <tr>

@@ -4,6 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>(Linux와 macOS에서는 <code>.venv/bin/python</code>.) Python 3.12 이상이 필요합니다. 모든 것이 <code>.venv</code> 안에 설치되며, 시스템 Python에는 아무것도 들어가지 않습니다.</p>
+<p>소스 트리에서 스캔을 가져오려면 <code>.venv\Scripts\python tools\fetch_engines.py</code>를 한 번 실행하세요. homr가 음악을 읽는 모델 세 개와 RapidOCR가 글자를 읽는 모델 세 개를 <code>engines/homr</code>로 받아 오며, SHA-256이 맞지 않는 것은 거부합니다. 패키징 스크립트는 빌드하기 전에 이를 실행합니다.</p>
 <p>Linux에서는 먼저 시스템 패키지 두 개가 필요합니다. <code>python-rtmidi</code>에는 Linux wheel이 없어 설치 중에 컴파일되므로 ALSA 헤더가, 소리를 내려면 PortAudio가 필요합니다(Debian과 Ubuntu:
 <code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code>는 앱 폴더, <code>.tar.gz</code>, <code>.deb</code>를 빌드하고, <code>packaging/make_appimage.sh</code>는 그 폴더를 AppImage로 만듭니다.</p>
 <h2 id="실행">실행</h2>
@@ -21,10 +22,11 @@
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li><strong>pytest</strong>: 분기 커버리지(기준: 85퍼센트)를 포함한 단위, 속성(Hypothesis), 골든, 아키텍처, 계약 테스트. 테스트는 패키지 구조를 따릅니다. <code>core/model.py</code>의 테스트는 <code>tests/core/test_model.py</code>입니다. 공용 악보 빌더는 <code>tests/builders.py</code>에, 포트의 가짜 구현은 <code>tests/fakes.py</code>에 있습니다. UI 테스트는 오프스크린으로 실행됩니다.</li>
+<li><strong>pytest</strong>: 분기 커버리지(기준: 85퍼센트, <code>euterpes/core</code>는 90퍼센트)를 포함한 단위, 속성(Hypothesis), 골든, 아키텍처, 계약 테스트. 테스트는 패키지 구조를 따릅니다. <code>core/model.py</code>의 테스트는 <code>tests/core/test_model.py</code>입니다. 공용 악보 빌더는 <code>tests/builders.py</code>에, 포트의 가짜 구현은 <code>tests/fakes.py</code>에 있습니다. UI 테스트는 오프스크린으로 실행됩니다.</li>
 <li><strong>ruff</strong>: 독스트링 규칙(Google 스타일)과 함수별 복잡도 상한 10을 적용하는 린트.</li>
-<li><strong>mypy</strong>: <code>euterpes/core</code>와 <code>euterpes/services</code>에 대한 엄격 검사.</li>
+<li><strong>mypy</strong>: <code>euterpes/core</code>, <code>euterpes/services</code>, <code>euterpes/mobile.py</code>에 대한 엄격 검사.</li>
 </ul>
+<p>CI는 요구 사항의 알려진 취약점도 검사하고(<code>pip-audit</code>), Kotlin 단위 테스트와 함께 Android 앱을 빌드합니다(<a href="android.html#빌드">Android의 Euterpes</a> 참고).</p>
 <p>마크: <code>-m &quot;not lilypond&quot;</code>는 LilyPond가 필요한 테스트를 건너뛰고, <code>-m hardware</code>는 실제 장치가 필요한 테스트만 실행합니다.</p>
 <p><code>tests/test_architecture.py</code>가 계층 규칙을 강제합니다. import를 추가한 뒤에는 꼭 실행하세요.</p>
 <h3 id="테스트만이-아니라-실제-창에서-확인하기">테스트만이 아니라 실제 창에서 확인하기</h3>
@@ -93,12 +95,20 @@
 <td><code>docs/</code>와 웹사이트를 <code>website/</code>로 렌더링합니다.</td>
 </tr>
 <tr>
+<td><code>tools/fetch_engines.py</code></td>
+<td>homr와 그 글자 판독기의 모델을 SHA-256으로 고정해 <code>engines/</code>로 받습니다.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>, <code>check</code></td>
+<td>인터페이스 텍스트를 <code>messages.json</code>에 모으고, 빠졌거나 오래되었거나 깨진 번역을 알려 줍니다.</td>
+</tr>
+<tr>
 <td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
 <td>아이콘과 음악 글꼴 부분 집합.</td>
 </tr>
 </tbody>
 </table></div>
-<p>문서는 <code>docs/</code>에, 번역은 <code>docs/locales/&lt;code&gt;/</code>에 있습니다. 사이트는 생성되는 것이므로 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 <code>website/</code>를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.</p>
+<p>문서는 <code>docs/</code>에, 번역은 <code>docs/locales/&lt;code&gt;/</code>에 있습니다. 사이트는 생성되는 것이며 <code>main</code>이 바뀔 때마다 <code>docs/</code>에서 다시 빌드됩니다(<code>.github/workflows/pages.yml</code>). 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 <code>website/</code>를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.</p>
 <h2 id="windows-패키지-빌드">Windows 패키지 빌드</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

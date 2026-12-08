@@ -3,7 +3,7 @@
 <p><img loading="lazy" src="../../assets/screenshots/write-light.png" alt="Die Seite „Schreiben“" /></p>
 <h2 id="der-text-ist-maßgeblich">Der Text ist maßgeblich</h2>
 <p>Euterpes hält keine separate Musikkopie, die später in die Datei zurückgeschrieben wird. Ein Klick oder Zug im Notensystem wird als kleine Textänderung ausgeführt, als hättest du sie getippt. Der übrige Dateiinhalt bleibt exakt erhalten: Kommentare, Abstände und unbekannte Befehle. Freihand- und Textanmerkungen sind eine Ausnahme: Sie werden in einer separaten Begleitdatei gespeichert.</p>
-<p>Auch eine Bearbeitung im Notensystem nimmt <strong>Strg+Z</strong> deshalb wie jede Texteingabe zurück, pro Aktion ein Schritt. Die Pfeile <strong>Rückgängig</strong> und <strong>Wiederherstellen</strong> stehen direkt nach den Reitern des Menübands neben Neu, Öffnen und Speichern, sodass sie in jedem Reiter da sind; sie sind ausgegraut, solange es nichts rückgängig zu machen oder wiederherzustellen gibt.</p>
+<p>Auch eine Bearbeitung im Notensystem nimmt <strong>Strg+Z</strong> deshalb wie jede Texteingabe zurück, pro Aktion ein Schritt. Die Pfeile <strong>Rückgängig</strong> und <strong>Wiederherstellen</strong> stehen ganz links im Menüband vor seinen Reitern, neben Neu, Öffnen und Speichern, sodass sie in jedem Reiter da sind; sie sind ausgegraut, solange es nichts rückgängig zu machen oder wiederherzustellen gibt.</p>
 <h2 id="im-text-schreiben">Im Text schreiben</h2>
 <p>Schreibe LilyPond. Eine minimale Partitur:</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -19,10 +19,10 @@
 <p>Nach kurzer Tippause folgt das Notensystem. Die untere Leiste spielt die sichtbare Musik.</p>
 <p><strong>Probleme.</strong> Was Euterpes nicht lesen kann, wird im Text unterstrichen. Halte die Maus über die Unterstreichung, um zu lesen, warum. Ein Symbol in der unteren Leiste zählt die Probleme; ein Klick darauf springt zum nächsten. Ein Problem verhindert Anzeige und Wiedergabe des übrigen Inhalts nicht. Bewahrte, aber nicht gezeichnete Bestandteile gelten nicht als Probleme. <a href="score-text.html">Partiturtext</a> listet die verstandene Syntax.</p>
 <p><strong>Text und Notensystem gemeinsam.</strong> Ein Klick auf eine Note wählt ihren Text; der Textcursor hebt die zugehörige Note hervor.</p>
-<p><strong>Text ausblenden.</strong> Die Schaltfläche links in der Werkzeugleiste, <strong>Strg+T</strong> oder die Lasche am Trenner schiebt den Text nach links weg und mit seiner letzten Breite wieder zurück. <em>Ansicht ▸ Text anzeigen</em> tut dasselbe. Die Textgröße stellst du in den Optionen ein.</p>
+<p><strong>Text ausblenden.</strong> <strong>Strg+T</strong>, die Lasche am Trenner neben dem Text oder <strong>Text</strong> im Reiter Ansicht schiebt den Text nach links weg und mit seiner letzten Breite wieder zurück. <em>Ansicht ▸ Text anzeigen</em> tut dasselbe. Ziehe am Trenner, um den Text breiter oder schmaler zu machen. Die Textgröße stellst du unter <em>Optionen ▸ Erscheinungsbild ▸ Textgröße des Editors</em> ein.</p>
 <h2 id="im-notensystem-schreiben">Im Notensystem schreiben</h2>
 <h3 id="lesen-und-bearbeiten">Lesen und Bearbeiten</h3>
-<p>Ein Stück öffnet sich im Modus <strong>Lesen</strong>: Nichts, was du im Notensystem tust, ändert es – kein Klick, kein Ziehen, keine Taste. Ein Klick auf eine Note verschiebt die Stelle, an der die Wiedergabe beginnt, damit du von dort aus zuhören kannst. Drücke <strong>E</strong> oder die Stiftschaltfläche neben Rückgängig, um zu <strong>Bearbeiten</strong> zu wechseln, wo Klicks auswählen und Palette, Tasten und Ziehen die Partitur ändern; <strong>E</strong> führt wieder zu Lesen zurück. Der Wiedergabecursor bewegt sich in Bearbeiten nie, damit er nicht im Weg ist. Versuchst du in Lesen eine Änderung, steht in der unteren Leiste „Drücke E, um die Partitur zu ändern“; ein Klick auf ein Werkzeug, das aktiv bleibt – ein Zeichen, ein Vorzeichen, ein Notenwert, Verschieben oder ein Taktmodus –, wechselt stattdessen zu Bearbeiten und aktiviert es dort.</p>
+<p>Ein Stück öffnet sich im Modus <strong>Lesen</strong>: Nichts, was du im Notensystem tust, ändert es – kein Klick, kein Ziehen, keine Taste. Ein Klick auf eine Note verschiebt die Stelle, an der die Wiedergabe beginnt, damit du von dort aus zuhören kannst. Drücke <strong>E</strong> oder <em>Bearbeiten</em> in der Gruppe <strong>Maus</strong> des Reiters Schreiben, um zu <strong>Bearbeiten</strong> zu wechseln, wo Klicks auswählen und Palette, Tasten und Ziehen die Partitur ändern; <strong>E</strong> (oder <em>Ansicht</em>) führt wieder zu Lesen zurück. Der Wiedergabecursor bewegt sich in Bearbeiten nie, damit er nicht im Weg ist. Versuchst du in Lesen eine Änderung, steht in der unteren Leiste „Drücke E, um die Partitur zu ändern“; ein Klick auf ein Werkzeug, das aktiv bleibt – ein Zeichen, ein Vorzeichen, ein Notenwert, Verschieben oder ein Taktmodus –, wechselt stattdessen zu Bearbeiten und aktiviert es dort.</p>
 <h3 id="auswahlen">Auswählen</h3>
 <ul>
 <li>Klicke eine Note oder Pause an, um sie auszuwählen. Ein Klick auf eine Note lässt sie auch erklingen.</li>
@@ -48,7 +48,7 @@
 <li><strong>Instrumente</strong>: das Notensystem eines Instruments hinzufügen, Tonumfänge prüfen, eine Stimme extrahieren und transponieren.</li>
 <li><strong>Ansicht</strong>: Zoom, wie die Partitur angezeigt wird, die Seiten und der Text.</li>
 </ul>
-<p>Neu, Öffnen, Speichern, Rückgängig und Wiederherstellen stehen direkt nach den Reitern, Importieren, Aufnehmen und Exportieren ganz rechts, in jedem Reiter.</p>
+<p>Neu, Öffnen, Speichern, Rückgängig und Wiederherstellen stehen ganz links vor den Reitern, Importieren, Aufnehmen und Exportieren ganz rechts, in jedem Reiter. In einem schmalen Fenster zeigen Importieren, Aufnehmen und Exportieren nur ihre Symbole.</p>
 <h3 id="anmerkungen">Anmerkungen</h3>
 <p>Wähle im Reiter <strong>Schreiben</strong> in <strong>Anmerkungen</strong> <strong>Freihand</strong> und ziehe, um zu zeichnen, oder
 <strong>Textblock</strong> und klicke, um mehrere Zeilen einzugeben. Textblöcke umbrechen am rechten
@@ -66,11 +66,15 @@ die Stärke um 0,1 und die Deckkraft um 10 %. Jeder Strich behält seine eigenen
 auch in gerenderten Exporten.</p>
 <p><strong>Text an der Note</strong> und <strong>Emoji an der Note</strong> in derselben Gruppe setzen Markierungen über einer Note,
 statt Anmerkungsblöcke frei auf der Seite zu platzieren.</p>
-<p>Unter Android verwende <strong>Schreiben ▸ Anmerkungen</strong>, um zu zeichnen oder einen Textblock zu
-platzieren. Wähle <strong>Anmerkungen verschieben</strong>, um eine Markierung auszuwählen und zu ziehen;
+<p>Unter Android verwende <strong>Schreiben ▸ Anmerkungen</strong>, um zu zeichnen oder einen Text- oder
+LaTeX-Block zu platzieren. Wähle <strong>Anmerkungen verschieben</strong>, um eine Markierung auszuwählen und zu ziehen;
 benutze die Bearbeiten- und Löschen-Schaltflächen für die ausgewählte Markierung. Der Dialog
-<strong>Stift</strong> setzt Farbe, Breite und Deckkraft. Bestehende LaTeX-Blöcke werden angezeigt und
-exportiert; sie lassen sich nur am Desktop anlegen und bearbeiten.</p>
+<strong>Stift</strong> setzt Farbe, Breite und Deckkraft. Ein Telefon hat kein LaTeX-Programm, also zeichnet
+es einen LaTeX-Block selbst: die Formeln (<code>$…$</code>, <code>$$…$$</code>, <code>\[…\]</code>, <code>equation</code>, <code>align</code>, <code>gather</code>)
+als MathML über die Web-Ansicht des Telefons, die Wörter mit den üblichen Textbefehlen
+(<code>\textbf</code>, <code>\emph</code>, Größen, Akzente, <code>\\</code>, Listen). Alles andere wird mit Namen abgelehnt, damit
+du es berichtigen kannst. Der Block wird als Bild in der Größe des Desktop-Bildes gespeichert und
+sieht auf beiden gleich aus; Formeln können etwas anders aussehen als bei TeX.</p>
 <p>Anmerkungen werden separat neben der Partitur als <code>&lt;score filename&gt;.annotations.json</code> gespeichert;
 behalte beide Dateien zusammen. Sie sind kein LilyPond-Text und nehmen an Rückgängig im
 Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, welche Formate sie enthalten.</p>
@@ -88,8 +92,8 @@ Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, 
 <td>ganze, halbe, Viertel-, Achtel-, Sechzehntel-, Zweiunddreißigstelnote (Tasten 1 bis 6)</td>
 </tr>
 <tr>
-<td>Punkte und Haltebögen</td>
-<td>Punkt (.), Haltebogen zur nächsten Note</td>
+<td>Punkt</td>
+<td>Punkt (.), in der Gruppe <em>Note</em> nach den Notenwerten: Er verlängert die Note um die Hälfte ihres Werts</td>
 </tr>
 <tr>
 <td>Pausen</td>
@@ -101,7 +105,7 @@ Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, 
 </tr>
 <tr>
 <td>Artikulationen</td>
-<td>Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermate, kurz und lang</td>
+<td>Legato: ein Bogen von der ersten angeklickten Note bis zur letzten; Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermate, kurz und lang</td>
 </tr>
 <tr>
 <td>Verzierungen</td>
@@ -141,7 +145,7 @@ Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, 
 </tr>
 <tr>
 <td>Zweiton-Tremolo</td>
-<td><strong>a~b</strong> benötigt zwei aufeinanderfolgende Noten gleicher Dauer (erst die erste, dann die zweite anklicken) und schreibt sie als Tremolo zwischen den beiden mit <code>\repeat tremolo</code>; dasselbe noch einmal auf denselben beiden Noten entfernt es wieder. Es wird als ein Zeichen gezeichnet und erklingt als die beiden Noten im Wechsel.</td>
+<td><strong>a~b</strong> benötigt zwei aufeinanderfolgende Noten gleicher Dauer (erst die erste, dann die zweite anklicken) und schreibt sie als Tremolo zwischen den beiden mit <code>\repeat tremolo</code>; dasselbe noch einmal auf denselben beiden Noten entfernt es wieder. Es wird als ein Zeichen gezeichnet und erklingt als die beiden Noten im Wechsel. Klickst du stattdessen die letzte Note einer längeren Folge an, wird die Folge paarweise genommen, ein Tremolo für je zwei Noten, wie Streicherstimmen ein wanderndes Tremolo notieren.</td>
 </tr>
 <tr>
 <td>Zweite Stimme</td>
@@ -177,14 +181,14 @@ Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, 
 </tr>
 <tr>
 <td>Taktarten</td>
-<td>2/4, 3/4, 4/4, 6/8</td>
+<td>2/4, 3/4, 4/4, 6/8, 5/4, 7/8 und <em>Andere Taktart…</em> für jede andere, etwa 3+2/8</td>
 </tr>
 </tbody>
 </table></div>
 <p>Die Wahl eines Notenwerts ändert die ausgewählten Noten auf diesen Wert, und <strong>neue Noten erhalten diesen Wert</strong>.</p>
 <h3 id="neue-noten">Neue Noten</h3>
 <ul>
-<li>Klicke mit gewähltem Notenwert auf eine freie Stelle des Notensystems: Dort wird eine Note geschrieben, in eine Pause oder nach der letzten Note.</li>
+<li>Klicke mit gewähltem Notenwert auf eine freie Stelle des Notensystems: Dort wird eine Note geschrieben, in eine Pause oder nach der letzten Note. Über oder unter dem Notensystem werden die Hilfslinien, die die Note bräuchte, blass unter dem Mauszeiger gezeichnet, sodass du vor dem Klick siehst, wo sie landet.</li>
 <li>Drücke <strong>A</strong> bis <strong>G</strong>, um diese Note im gewählten Wert nach der Auswahl einzufügen.</li>
 <li>Ziehe einen Notenwert aus der Palette auf das Notensystem, um dort, wo du ihn ablegst, eine Note zu schreiben.</li>
 </ul>
@@ -271,7 +275,7 @@ Name kann in zwei Zeilen stehen, wenn die Spalte dadurch schmaler wird. Ein Wort
 Legatobogen kreuzen würde, wird aus dessen Weg verschoben, und ein Oktavzeichen über mehreren
 Stimmen eines Systems wird nur einmal gezeichnet.</p>
 <h2 id="partiturseiten">Partiturseiten</h2>
-<p>Die Partitur kann jeweils eine Seite zeigen (<strong>Ansicht ▸ Jeweils eine Seite anzeigen</strong>, Strg+Umschalt+P) und mit <strong>Strg+Links</strong> und <strong>Strg+Rechts</strong> neben den Seitenpfeilen über der Partitur umblättern, oder dem Cursor entlang einer Musikzeile folgen. Eine Seite ist ein Blatt Papier: Optionen ▸ Allgemein wählt das Papier – A3, A4, A5, Letter, Legal oder Tabloid, ein selbst in Millimetern vermessenes Blatt, hochkant oder quer –, und die Seiten brechen an Taktstrichen um, sodass eine Musikzeile nie zerschnitten wird. Das Papier ist A4 mit 2 cm Rand, bis du ein anderes wählst; <em>An Fenster anpassen</em> gibt den Seiten stattdessen die Größe des Fensters.</p>
+<p>Die Partitur kann jeweils eine Seite zeigen (<strong>Ansicht ▸ Jeweils eine Seite anzeigen</strong>, Strg+Umschalt+P) und mit <strong>Strg+Links</strong> und <strong>Strg+Rechts</strong> neben den Seitenpfeilen über der Partitur umblättern, oder dem Cursor entlang einer Musikzeile folgen. Eine Seite ist ein Blatt Papier: <em>Optionen ▸ Partituransicht ▸ Papier</em> wählt es – A3, A4, A5, Letter, Legal oder Tabloid, ein selbst in Millimetern vermessenes Blatt, hochkant oder quer –, und die Seiten brechen an Taktstrichen um, sodass eine Musikzeile nie zerschnitten wird. Das Papier ist A4 mit 2 cm Rand, bis du ein anderes wählst; <em>An Fenster anpassen</em> gibt den Seiten stattdessen die Größe des Fensters.</p>
 <p>Die Bildschirmseite ist eine Vorschau des Drucks: <em>Als PDF exportieren</em> legt ihre Seiten auf dasselbe Papier, in derselben Größe, in der ein Drucker sie drucken würde.</p>
 <h2 id="notensatz-in-druckqualitat">Notensatz in Druckqualität</h2>
 <p>Das Notensystem, das du bearbeitest, ist Euterpes’ eigener schneller Notensatz. Ist <a href="https://lilypond.org/">LilyPond</a> installiert, bietet <em>Exportieren</em> zusätzlich von LilyPond gesetzte PDF-, PNG- und SVG-Dateien sowie eine Druckvorschau. LilyPond wird an den üblichen Orten gesucht; wird es nicht gefunden, gib seinen Ort in den Optionen an. Kann LilyPond eine Partitur nicht setzen, zeigt ein Fenster, was es gemeldet hat, mit einer Schaltfläche <strong>Zur Zeile gehen</strong>. Siehe <a href="lilypond.html">Notensatz mit LilyPond</a>.</p>

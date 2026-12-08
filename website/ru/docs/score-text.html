@@ -20,6 +20,8 @@
 <li>ключи, тональности, размеры, обозначения темпа и повторы,</li>
 <li>динамику, артикуляцию, ферматы, трели и другие распространённые украшения и знаки,</li>
 <li>педаль (<code>\sustainOn</code>, <code>\sustainOff</code>), слова у нот (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
+<li>собственные краткие имена знаков, заданные в файле, — они читаются так, как их определяет файл: при <code>sn = \sustainOn</code>
+и <code>sf = \sustainOff</code> команда <code>\sf</code> снимает педаль, а не означает sforzando,</li>
 <li>картинку над именем композитора: <code>composer = \markup \center-column { \image #Y #16 &quot;picture.png&quot; &quot;Name&quot; }</code> в <code>\header</code>, PNG рядом с партитурой (16 — её высота в
 промежутках нотного стана), картинка и имя выровнены друг по другу у правого поля; или
 над заголовком, как <code>dedication</code>; LilyPond 2.24 и новее тоже её печатает,</li>

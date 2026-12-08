@@ -2,7 +2,7 @@
 <p>يتكوّن Euterpes من خمس طبقات، ويوجد اختبار (<code>tests/test_architecture.py</code>) يفشل عملية البناء إذا خالف استيرادٌ إحدى القواعد.</p>
 <pre><code class="language-text">ui/         عناصر واجهة Qt. الحزمة الوحيدة التي تستورد عناصر واجهة PySide6.
 services/   حالات استخدام بلا Qt: المستند المفتوح، والتشغيل، والتدريب، والتسجيل، والاستيراد.
-adapters/   العتاد والبرامج الخارجية: بطاقة الصوت، ومنافذ MIDI، وLilyPond، وhomr، وMP3.
+adapters/   العتاد والبرامج الخارجية: بطاقة الصوت، ومنافذ MIDI، وLilyPond، وhomr، وMP3، وOgg.
 dsp/        معالجة الإشارات بـ numpy: أصوات المركّب، وملفات SoundFont، والنقرات، وتتبّع الطبقة.
 core/       المجال بلغة Python الخالصة، بالمكتبة القياسية وحدها: الجزء المدعوم من LilyPond،
             ونموذج المدونة، والتوقيت، وتخطيط النقش، ومنطق التدريب، والمنافذ.
@@ -12,7 +12,8 @@ core/       المجال بلغة Python الخالصة، بالمكتبة ال�
 <li>تستورد <code>dsp</code> مكتبة numpy و<code>core</code>.</li>
 <li>تستورد <code>adapters</code> مكتبتها الخارجية و<code>core</code> و<code>dsp</code>، ولا تستورد Qt مطلقًا.</li>
 <li>تستورد <code>services</code> حزمة <code>core</code> فقط، وتتلقى المحوّلات كوسائط إلى الباني.</li>
-<li>يجوز لـ<code>ui</code> استيراد كل شيء. ولا يستورد <code>ui</code> أيُّ شيء سوى <code>app.py</code>، جذر تركيب التطبيق، و<code>cli.py</code> الذي يرسم الصور خارج الشاشة بأداة الرسم الخاصة بالناقش.</li>
+<li>يجوز لـ<code>ui</code> استيراد كل شيء. ولا يستورد <code>ui</code> أيُّ شيء سوى <code>app.py</code>، جذر تركيب التطبيق، و<code>__main__.py</code>، و<code>cli.py</code> مع <code>cli_tools.py</code>، اللذين يرسمان الصور خارج الشاشة بأداة الرسم الخاصة بالناقش.</li>
+<li>تستورد <code>mobile.py</code>، واجهة تطبيق Android، وأجزاؤها <code>mobile_*.py</code> كلًّا من <code>core</code> و<code>dsp</code> و<code>services</code> و<code>paths</code> و<code>i18n</code>، و<code>omr_worker</code> مع homr للمسح بالكاميرا، وlatex2mathml لكتل LaTeX؛ ولا تستورد Qt ولا <code>ui</code> أبدًا.</li>
 </ul>
 <p>كل اعتماد خارجي (الساعة، وبطاقة الصوت، ومنفذ MIDI، والمركّب، وناقش الطباعة، ومحركات التعرّف، ومرمّز MP3) ممثَّل ببروتوكول <code>Protocol</code> صغير في <code>core/ports.py</code>، وله بديل وهمي في الاختبارات. وهذا ما يتيح اختبار البرنامج كله دون أجهزة.</p>
 <p>ثلاث قواعد تشكّل الشيفرة:</p>
@@ -21,7 +22,7 @@ core/       المجال بلغة Python الخالصة، بالمكتبة ال�
 <li><strong>زمن دقيق.</strong> المواضع والأطوال المكتوبة كسور <code>Fraction</code> من النوتة الكاملة. ولا تتحول إلى ثوانٍ عشرية إلا عند الحافة.</li>
 <li><strong>منافذ لا أجهزة.</strong> يُضاف المنفذ مع أول من يستخدمه.</li>
 </ol>
-<p>القرارات التي تقف وراء ذلك موثّقة في <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">سجلات القرارات</a>: مجموعة التقنيات (ADR 1)، والطبقات (ADR 2)، والنص بوصفه المصدر الوحيد للحقيقة (ADR 3)، والناقشان (ADR 4)، والساعة الواحدة (ADR 5).</p>
+<p>القرارات التي تقف وراء ذلك موثّقة في <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">سجلات القرارات</a>: مجموعة التقنيات (ADR 1)، والطبقات (ADR 2)، والنص بوصفه المصدر الوحيد للحقيقة (ADR 3)، والناقشان (ADR 4)، والساعة الواحدة (ADR 5)، وصيغة المدونة التي تبقى LilyPond (ADR 6)، وAndroid مع Chaquopy (ADR 7)، والتشغيل المولَّد مسبقًا (ADR 8)، والقراءة والتحرير (ADR 9)، والإضافة إلى نص المدونة (ADR 10)، ونواة واحدة لكل المنصات (ADR 11).</p>
 <h2 id="وحدات-النواة">وحدات النواة</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -64,12 +65,28 @@ core/       المجال بلغة Python الخالصة، بالمكتبة ال�
 <td>النوتات المتوقعة، والمتتبّعات، والتقييم، والمعايرة، وإحصاءات مواطن الضعف، والاقتراحات</td>
 </tr>
 <tr>
-<td><code>core/recording.py</code></td>
-<td>النوتات المعزوفة مباشرة، محوَّلة إلى مدونة</td>
+<td><code>core/exercises/</code></td>
+<td>موسيقى التمارين (خطط الجمل الموسيقية، والإيقاعات، والألحان) وتقييم الإملاء</td>
+</tr>
+<tr>
+<td><code>core/editing/</code></td>
+<td>أدوات المدرج بيانات بسيطة يتشاركها سطح المكتب وAndroid: الأدوات المسلّحة، والتحديدات، والمواضع، وإجراءات المازورات</td>
+</tr>
+<tr>
+<td><code>core/recording.py</code>، <code>transcription.py</code></td>
+<td>النوتات المعزوفة مباشرة، محوَّلة إلى مدونة؛ والصوت الواحد المسموع في تسجيل، مدوَّنًا</td>
 </tr>
 <tr>
 <td><code>core/importers/</code>، <code>core/exporters/</code></td>
-<td>إدخال MusicXML وMIDI وLaTeX؛ إخراج MusicXML</td>
+<td>إدخال MusicXML وMEI وABC وMIDI وLaTeX، مع الإصلاحات التي تحتاجها الصفحة الممسوحة؛ إخراج MusicXML</td>
+</tr>
+<tr>
+<td><code>core/carrier.py</code></td>
+<td>نسخة المدونة داخل كل ملف مصدَّر</td>
+</tr>
+<tr>
+<td><code>core/latex_page.py</code></td>
+<td>كتلة LaTeX صفحةَ ويب بـ MathML، لهاتف لا TeX فيه</td>
 </tr>
 <tr>
 <td><code>core/instruments.py</code>، <code>tuning.py</code></td>
@@ -96,19 +113,19 @@ core/       المجال بلغة Python الخالصة، بالمكتبة ال�
 <tbody>
 <tr>
 <td><code>dsp/</code></td>
-<td><code>synth.py</code> (الأصوات المدمجة)، و<code>sf2.py</code> و<code>soundfont.py</code> (ملفات SoundFont 2)، و<code>switching.py</code>، و<code>offline.py</code> (التوليد إلى عينات)، و<code>pitch.py</code> (YIN)، و<code>click.py</code></td>
+<td><code>synth.py</code> (الأصوات المدمجة)، و<code>sf2.py</code> و<code>soundfont.py</code> (ملفات SoundFont 2)، و<code>switching.py</code>، و<code>offline.py</code> (التوليد إلى عينات)، و<code>flac.py</code> (التصدير بصيغة FLAC، بـ numpy وحدها)، و<code>pitch.py</code> (YIN)، و<code>click.py</code>، و<code>woodblock.py</code> (صوت لعبة الإيقاع)</td>
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code> (بطاقة الصوت)، و<code>midi.py</code>، و<code>lilypond.py</code>، و<code>omr.py</code> (homr، يشغّله <code>omr_worker.py</code> في عملية خاصة به)، و<code>mp3.py</code> (LAME)، و<code>updates.py</code></td>
+<td><code>audio.py</code> (بطاقة الصوت)، و<code>midi.py</code>، و<code>lilypond.py</code>، و<code>omr.py</code> (homr، يشغّله <code>omr_worker.py</code> في عملية خاصة به؛ وتقرأ <code>omr_words.py</code> و<code>omr_wedges.py</code> و<code>omr_pedal.py</code>، بجانب العامل في <code>euterpes/</code>، كلماتِ الصفحة وعلامات التصاعد والتخافت والدواسة)، و<code>mp3.py</code> (LAME)، و<code>ogg.py</code> (Ogg Vorbis، عبر soundfile)، و<code>sound_files.py</code> (التسجيلات، عبر miniaudio)، و<code>updates.py</code>، و<code>downloads.py</code> (ملفات SoundFont وTectonic، يُتحقق منها بـ SHA-256)</td>
 </tr>
 <tr>
 <td><code>services/</code></td>
-<td><code>session.py</code>، و<code>player.py</code>، و<code>practice.py</code>، و<code>progress.py</code>، و<code>recorder.py</code>، و<code>library.py</code>، و<code>importing.py</code>، و<code>listening.py</code></td>
+<td><code>session.py</code>، و<code>player.py</code>، و<code>render_playback.py</code>، و<code>practice.py</code>، و<code>progress.py</code>، و<code>recorder.py</code>، و<code>library.py</code>، و<code>importing.py</code>، و<code>listening.py</code></td>
 </tr>
 <tr>
 <td><code>ui/</code></td>
-<td><code>main_window.py</code> (الربط؛ و<code>window_parts.py</code> يبني أجزاءها، وملفات <code>*_controller.py</code> تحمل ميزاتها)، والصفحات، و<code>staff_editor.py</code> (إيماءات المدرج إلى تعديلات نصية)، و<code>score_view.py</code>، و<code>theme.py</code>، و<code>tutorial.py</code></td>
+<td><code>main_window.py</code> (الربط؛ و<code>window_parts.py</code> يبني أجزاءها، وملفات <code>*_controller.py</code> تحمل ميزاتها)، والصفحات، و<code>exercises.py</code> (تبويبات التمارين)، و<code>staff_editor.py</code> (إيماءات المدرج إلى تعديلات نصية)، و<code>score_view.py</code>، و<code>theme.py</code>، و<code>tutorial.py</code></td>
 </tr>
 </tbody>
 </table></div>

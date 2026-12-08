@@ -3,7 +3,7 @@
 <p><img loading="lazy" src="../../assets/screenshots/write-light.png" alt="La pagina Scrivi" /></p>
 <h2 id="il-testo-fa-fede">Il testo fa fede</h2>
 <p>Euterpes non conserva mai una copia separata della musica da riscrivere poi nel file. Quando fai clic o trascini sul rigo, il programma calcola una piccola modifica al testo e la applica, come se l'avessi digitata tu. Tutto il resto del file rimane esattamente come l'hai scritto: commenti, spazi, comandi che Euterpes non conosce. Le annotazioni a mano libera e di testo sono un'eccezione: vengono conservate in un file separato accanto alla partitura.</p>
-<p>Questo significa anche che <strong>Ctrl+Z</strong> annulla una modifica sul rigo come qualsiasi digitazione, un passo per ogni azione. Le frecce <strong>Annulla</strong> e <strong>Ripeti</strong> stanno subito dopo le schede del nastro, accanto a Nuovo, Apri e Salva, così ci sono qualunque scheda sia aperta; sono grigie finché non c'è nulla da annullare o ripetere.</p>
+<p>Questo significa anche che <strong>Ctrl+Z</strong> annulla una modifica sul rigo come qualsiasi digitazione, un passo per ogni azione. Le frecce <strong>Annulla</strong> e <strong>Ripeti</strong> stanno all'estrema sinistra del nastro, prima delle sue schede, accanto a Nuovo, Apri e Salva, così ci sono qualunque scheda sia aperta; sono grigie finché non c'è nulla da annullare o ripetere.</p>
 <h2 id="scrivere-nel-testo">Scrivere nel testo</h2>
 <p>Digita LilyPond. Una partitura minima:</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -19,13 +19,13 @@
 <p>Smetti di digitare per un momento e il rigo segue. La barra in basso suona la musica che vedi.</p>
 <p><strong>Problemi.</strong> Ciò che Euterpes non riesce a leggere è sottolineato nel testo. Appoggia il mouse sulla sottolineatura per leggerne il motivo. Un segno nella barra in basso conta i problemi; cliccalo per andare al successivo. Un problema non impedisce al resto della partitura di essere mostrato e suonato. Le cose che il lettore conserva ma non disegna non sono problemi. <a href="score-text.html">Testo della partitura</a> elenca ciò che viene capito.</p>
 <p><strong>Testo e rigo insieme.</strong> Clicca una nota sul rigo e il suo testo viene selezionato. Sposta il cursore del testo e la sua nota viene evidenziata.</p>
-<p><strong>Nascondere il testo.</strong> Il pulsante a sinistra della barra degli strumenti, <strong>Ctrl+T</strong>, o la linguetta sul divisore fanno scorrere il testo via a sinistra e lo riportano, alla larghezza in cui l'avevi lasciato. <em>Visualizza ▸ Mostra il testo</em> fa lo stesso. La dimensione del testo si imposta nelle Opzioni.</p>
+<p><strong>Nascondere il testo.</strong> <strong>Ctrl+T</strong>, la linguetta sul divisore accanto al testo, o <strong>Testo</strong> nella scheda Vista fanno scorrere il testo via a sinistra e lo riportano, alla larghezza in cui l'avevi lasciato. <em>Visualizza ▸ Mostra il testo</em> fa lo stesso. Trascina il divisore per allargare o restringere il testo. La dimensione del testo si imposta in <em>Opzioni ▸ Aspetto ▸ Dimensione testo dell'editor</em>.</p>
 <h2 id="scrivere-sul-rigo">Scrivere sul rigo</h2>
 <h3 id="lettura-e-modifica">Lettura e Modifica</h3>
 <p>Un brano si apre in <strong>Lettura</strong>: niente di ciò che fai sul rigo lo cambia, né un clic, né un trascinamento, né un
-tasto. Un clic su una nota sposta il punto da cui parte Riproduci, così puoi ascoltare da lì. Premi <strong>E</strong> o il
-pulsante con la matita accanto ad Annulla per passare a <strong>Modifica</strong>, dove i clic selezionano e la palette, i tasti e
-i trascinamenti cambiano la partitura, e di nuovo <strong>E</strong> per tornare a Lettura. In Modifica il cursore di riproduzione non si muove mai,
+tasto. Un clic su una nota sposta il punto da cui parte Riproduci, così puoi ascoltare da lì. Premi <strong>E</strong>, o
+<em>Modifica</em> nel gruppo <strong>Mouse</strong> della scheda Scrivi, per passare a <strong>Modifica</strong>, dove i clic selezionano e la palette, i tasti e
+i trascinamenti cambiano la partitura, e di nuovo <strong>E</strong> (o <em>Vista</em>) per tornare a Lettura. In Modifica il cursore di riproduzione non si muove mai,
 così non è mai d'intralcio. In Lettura, se provi a fare una modifica, la barra in basso dice «Premi E per modificare la partitura»;
 cliccare uno strumento che si arma (un segno, un'alterazione, una durata, Sposta o una modalità Battute)
 passa a Modifica e lo arma lì.</p>
@@ -54,7 +54,7 @@ passa a Modifica e lo arma lì.</p>
 <li><strong>Strumenti</strong>: aggiungi il rigo di uno strumento, controlla le estensioni, estrai una parte e trasporta.</li>
 <li><strong>Vista</strong>: ingrandimento, come è mostrata la partitura, le pagine e il testo.</li>
 </ul>
-<p>Nuovo, Apri, Salva, Annulla e Ripeti stanno subito dopo le schede, e Importa, Registra ed Esporta all'estrema destra, in ogni scheda.</p>
+<p>Nuovo, Apri, Salva, Annulla e Ripeti stanno all'estrema sinistra, prima delle schede, e Importa, Registra ed Esporta all'estrema destra, in ogni scheda. In una finestra stretta Importa, Registra ed Esporta mostrano solo le loro icone.</p>
 <h3 id="annotazioni">Annotazioni</h3>
 <p>Nella scheda <strong>Scrivi</strong>, scegli <strong>Mano libera</strong> in <strong>Annotazioni</strong> e trascina per disegnare,
 oppure scegli <strong>Blocco di testo</strong> e clicca per inserire più righe. I blocchi di testo vanno a capo al margine destro
@@ -69,7 +69,7 @@ premi Canc per rimuoverlo. Clic destro o Esc per disattivare lo strumento.</p>
 <strong>Scrivi ▸ Annotazioni</strong>. Lo spessore predefinito è 0,2; le frecce cambiano lo spessore di 0,1 e l'opacità del 10%. Ogni tratto conserva le proprie
 impostazioni, anche nelle esportazioni generate.</p>
 <p><strong>Testo sulla nota</strong> ed <strong>Emoji sulla nota</strong>, nello stesso gruppo, aggiungono segni sopra una nota invece di inserire liberamente blocchi nella pagina.</p>
-<p>Su Android usa <strong>Scrivi ▸ Annotazioni</strong> per disegnare o inserire un blocco di testo. Scegli <strong>Sposta annotazioni</strong> per selezionare e trascinare un segno; usa i controlli di modifica ed eliminazione per il segno selezionato. La finestra <strong>Penna</strong> imposta colore, larghezza e opacità. I blocchi LaTeX esistenti vengono visualizzati ed esportati, ma crearli e modificarli è disponibile soltanto sul desktop.</p>
+<p>Su Android usa <strong>Scrivi ▸ Annotazioni</strong> per disegnare o inserire un blocco di testo o LaTeX. Scegli <strong>Sposta annotazioni</strong> per selezionare e trascinare un segno; usa i controlli di modifica ed eliminazione per il segno selezionato. La finestra <strong>Penna</strong> imposta colore, larghezza e opacità. Un telefono non ha un programma LaTeX, quindi disegna da sé un blocco LaTeX: le formule (<code>$…$</code>, <code>$$…$$</code>, <code>\[…\]</code>, <code>equation</code>, <code>align</code>, <code>gather</code>) come MathML tramite la vista web del telefono, e le parole con i comandi di testo comuni (<code>\textbf</code>, <code>\emph</code>, dimensioni, accenti, <code>\\</code>, elenchi). Il resto viene rifiutato dicendo cos'era, perché tu lo corregga. Il blocco è conservato come un'immagine della stessa grandezza di quella del desktop, quindi appare uguale su entrambi; le formule possono sembrare un po' diverse da quelle di TeX.</p>
 <p>Le annotazioni vengono salvate separatamente accanto alla partitura come <code>&lt;nome del file della partitura&gt;.annotations.json</code>; conserva i due file insieme. Non sono testo LilyPond e non partecipano all'Annulla del testo della partitura. Vedi le <a href="import-export.html#esportare">esportazioni</a> per sapere quali formati le includono.</p>
 <p>Clicca un simbolo per armarlo, poi clicca le note su cui va, oppure trascinalo su una nota. Lo stesso segno, le stesse parole, la stessa emoji o la stessa lettera di chiamata una seconda volta lo tolgono. Un'alterazione cambia solo la nota dell'accordo che clicchi. <strong>Testi</strong> e <strong>Accordo</strong> funzionano allo stesso modo: clicca il pulsante, poi una nota, e digita. Una tonalità, una chiave o un metro si possono lasciare in qualsiasi punto di una battuta.</p>
 <div class="table-wrap"><table>
@@ -85,8 +85,8 @@ impostazioni, anche nelle esportazioni generate.</p>
 <td>semibreve, minima, semiminima, croma, semicroma, biscroma (tasti da 1 a 6)</td>
 </tr>
 <tr>
-<td>Punti e legature di valore</td>
-<td>punto (.), legatura di valore alla nota successiva</td>
+<td>Punto</td>
+<td>punto (.), nel gruppo <em>Nota</em> dopo i valori: allunga la nota della metà del suo valore</td>
 </tr>
 <tr>
 <td>Pause</td>
@@ -98,7 +98,7 @@ impostazioni, anche nelle esportazioni generate.</p>
 </tr>
 <tr>
 <td>Articolazioni</td>
-<td>staccato, staccatissimo, accento, tenuto, marcato, portato; fermata, breve e lunga</td>
+<td>legato: una legatura dalla prima nota su cui fai clic all'ultima; staccato, staccatissimo, accento, tenuto, marcato, portato; fermata, breve e lunga</td>
 </tr>
 <tr>
 <td>Ornamenti</td>
@@ -138,7 +138,7 @@ impostazioni, anche nelle esportazioni generate.</p>
 </tr>
 <tr>
 <td>Tremolo tra due note</td>
-<td><strong>a~b</strong> prende due note della stessa durata che si susseguono (clicca la prima, poi la seconda) e le scrive come tremolo tra loro, <code>\repeat tremolo</code>; le stesse due note di nuovo lo tolgono. Viene disegnato come un tutt'uno, e suona alternando le due note.</td>
+<td><strong>a~b</strong> prende due note della stessa durata che si susseguono (clicca la prima, poi la seconda) e le scrive come tremolo tra loro, <code>\repeat tremolo</code>; le stesse due note di nuovo lo tolgono. Viene disegnato come un tutt'uno, e suona alternando le due note. Se invece clicchi l'ultima nota di una serie più lunga, la serie viene presa a due a due, un tremolo per ogni coppia, come le parti degli archi scrivono un tremolo che si sposta.</td>
 </tr>
 <tr>
 <td>Seconda voce</td>
@@ -174,14 +174,14 @@ impostazioni, anche nelle esportazioni generate.</p>
 </tr>
 <tr>
 <td>Metri</td>
-<td>2/4, 3/4, 4/4, 6/8</td>
+<td>2/4, 3/4, 4/4, 6/8, 5/4, 7/8, e <em>Un altro metro…</em> per qualsiasi altro, come 3+2/8</td>
 </tr>
 </tbody>
 </table></div>
 <p>Scegliere un valore di nota cambia a quel valore le note selezionate, e <strong>le nuove note prendono quel valore</strong>.</p>
 <h3 id="scrivere-nuove-note">Scrivere nuove note</h3>
 <ul>
-<li>Con un valore di nota scelto, clicca un punto vuoto del rigo: lì viene scritta una nota, al posto di una pausa o dopo l'ultima nota.</li>
+<li>Con un valore di nota scelto, clicca un punto vuoto del rigo: lì viene scritta una nota, al posto di una pausa o dopo l'ultima nota. Sopra o sotto il rigo, i tagli addizionali di cui la nota avrebbe bisogno sono disegnati in trasparenza sotto il puntatore, così vedi dove cadrà prima di fare clic.</li>
 <li>Premi da <strong>A</strong> a <strong>G</strong> per aggiungere quella nota dopo la selezione, con il valore scelto.</li>
 <li>Trascina un valore di nota dalla palette sul rigo per scriverne una dove la lasci.</li>
 </ul>
@@ -263,7 +263,7 @@ impostazioni, anche nelle esportazioni generate.</p>
 <p>Riproduci (<strong>Ctrl+Spazio</strong>) in qualsiasi momento. I righi senza note in una riga vengono tolti da quella riga, come chiede il preludio di Rachmaninov, e i clic trovano comunque il rigo giusto.</p>
 <p>Le righe della partitura sono spaziate in base a ciò che è disegnato: dove le note, i segni o le parole di un rigo toccano quelli del rigo sotto, quella riga viene ridisegnata con spazio tra loro. Il nome di uno strumento sta a sinistra di ogni riga, lontano dalle graffe; un nome di più parole va su due righe quando questo rende la sua colonna più stretta. Una parola che una legatura di portamento attraverserebbe viene spostata fuori dalla sua strada, e un segno d'ottava su più voci di uno stesso rigo viene disegnato una volta sola.</p>
 <h2 id="le-pagine-della-partitura">Le pagine della partitura</h2>
-<p>La partitura può mostrare una pagina alla volta (<strong>Visualizza ▸ Mostra una pagina alla volta</strong>, Ctrl+Shift+P), girando le pagine con <strong>Ctrl+Sinistra</strong> e <strong>Ctrl+Destra</strong> accanto alle frecce di pagina sopra la partitura, oppure seguire il cursore lungo una riga di musica. Una pagina è un foglio di carta: Opzioni ▸ Generale ne sceglie la carta (A3, A4, A5, Letter, Legal o Tabloid, un foglio misurato da te in millimetri, in verticale o in orizzontale) e le pagine vanno a capo alle linee di battuta, così una riga di musica non viene mai tagliata in due. La carta è A4 con margini di 2 cm finché non ne scegli un'altra; <em>Adatta alla finestra</em> dà invece alle pagine la dimensione della finestra.</p>
+<p>La partitura può mostrare una pagina alla volta (<strong>Visualizza ▸ Mostra una pagina alla volta</strong>, Ctrl+Shift+P), girando le pagine con <strong>Ctrl+Sinistra</strong> e <strong>Ctrl+Destra</strong> accanto alle frecce di pagina sopra la partitura, oppure seguire il cursore lungo una riga di musica. Una pagina è un foglio di carta: <em>Opzioni ▸ Vista della partitura ▸ Carta</em> la sceglie (A3, A4, A5, Letter, Legal o Tabloid, un foglio misurato da te in millimetri, in verticale o in orizzontale) e le pagine vanno a capo alle linee di battuta, così una riga di musica non viene mai tagliata in due. La carta è A4 con margini di 2 cm finché non ne scegli un'altra; <em>Adatta alla finestra</em> dà invece alle pagine la dimensione della finestra.</p>
 <p>La pagina a schermo è un'anteprima della stampa: <em>Esporta come PDF</em> dispone le sue pagine sulla stessa carta, alla stessa dimensione con cui la stamperebbe una stampante.</p>
 <h2 id="incisione-di-qualita-da-stampa">Incisione di qualità da stampa</h2>
 <p>Il rigo che modifichi è l'incisione rapida di Euterpes. Se <a href="https://lilypond.org/">LilyPond</a> è installato, <em>Esporta</em> offre anche PDF, PNG e SVG incisi da LilyPond, e un'anteprima di stampa. LilyPond viene cercato nei posti abituali; altrimenti, indica dov'è nelle Opzioni. Quando LilyPond non riesce a incidere una partitura, una finestra mostra cosa ha detto, con un pulsante <strong>Vai alla riga</strong>. Vedi <a href="lilypond.html">Incisione con LilyPond</a>.</p>

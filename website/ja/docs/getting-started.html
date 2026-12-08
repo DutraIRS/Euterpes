@@ -55,7 +55,7 @@
 <tr>
 <td><strong>Snap Store</strong></td>
 <td>snapd のある Linux</td>
-<td>公開されたら <code>sudo snap install euterpes</code>。</td>
+<td><code>sudo snap install euterpes</code>、または <a href="https://snapcraft.io/euterpes">Snap Store</a> から。自動で更新されます。</td>
 </tr>
 </tbody>
 </table></div>
@@ -109,15 +109,15 @@
 <p>レールの下には <strong>寄付する</strong>（Euterpes は無料です。「寄付する」は Ko-fi を開きます）と <strong>オプション</strong>（Ctrl+,）があります。</p>
 <p>下のバーには、再生、停止、テンポ、メトロノームを開くボタン、マイクとサウンドのスイッチ、テキストの問題の数があります。</p>
 <h2 id="楽譜を開く">楽譜を開く</h2>
-<p><strong>Ctrl+O</strong> を押して <code>.ly</code> ファイルを選びます。ファイルを指定して起動することもできます: <code>Euterpes.exe piece.ly</code>。ほかの種類のファイルは<a href="import-export.html">インポートとエクスポート</a>を参照してください。</p>
+<p><strong>Ctrl+O</strong> を押して <code>.ly</code> ファイルを選びます。ファイルを指定して起動するか（<code>Euterpes.exe piece.ly</code>）、エクスプローラーやファイルマネージャーからファイルをウィンドウにドラッグすることもできます。<code>.ly</code> ファイルは開き、それ以外（MusicXML、MIDI、録音、スキャンしたページ）はインポートされます。ほかの種類のファイルは<a href="import-export.html">インポートとエクスポート</a>を参照してください。</p>
 <p><strong>Ctrl+S</strong> で保存します。Euterpes は見えているテキストをそのまま保存します。</p>
 <h2 id="テーマと言語">テーマと言語</h2>
-<p><em>表示 ▸ テーマ</em>（またはオプション）で <em>Windows に従う</em>（Linux では <em>システムに従う</em>）、<em>ライト</em>、<em>ダーク</em>、<em>セピア</em>、<em>ミッドナイト</em>、<em>高コントラスト</em> を選べます。選択は記憶されます。オプションには <em>ウィンドウの端でエディタの長い行を折り返す</em> もあります。既定ではオフなので、長い小節もテキストの 1 行に収まります。チェックを入れると、テキストがパネルの幅で折り返されます。</p>
+<p><em>表示 ▸ プログラムのテーマ</em>（またはオプション）で <em>Windows に従う</em>（Linux では <em>システムに従う</em>）、<em>ライト</em>、<em>ダーク</em>、<em>セピア</em>、<em>ミッドナイト</em>、<em>ブラック</em>、<em>高コントラスト</em> を選べます。選択は記憶されます。<em>オプション ▸ 一般 ▸ 言語</em> で言語を選び（次回の起動から使われます）、<em>オプション ▸ アクセシビリティ</em> でプログラム全体の大きさを 100% から 200% まで設定します。オプションには <em>ウィンドウの端でエディタの長い行を折り返す</em> もあります。既定ではオフなので、長い小節もテキストの 1 行に収まります。チェックを入れると、テキストがパネルの幅で折り返されます。</p>
 <h2 id="アッフテート">アップデート</h2>
 <p>起動の約 4 秒後に、Euterpes は <code>https://dutrairs.github.io/Euterpes/version.json</code> へ HTTPS リクエストを 1 回だけ送ります。送るのはユーザーエージェントに含めたプログラムのバージョンだけです。新しいバージョンがあれば小さな通知で <strong>ダウンロード</strong>（リリースページを開く）が表示され、通知はバージョンごとに 1 回だけです。失敗しても何も表示されません。</p>
 <p>確認をやめるには、<em>ヘルプ ▸ 起動時にアップデートを確認</em> またはオプションの <em>起動時にアップデートを確認</em> のチェックを外します。</p>
 <h2 id="アンインストール">アンインストール</h2>
-<p><em>設定 ▸ アプリ</em>、またはインストール先フォルダーのアンインストーラーを使います。<strong>ライブラリと Euterpes のすべてのデータ</strong>（設定、ログ、キャッシュ、サウンドフォントのコピー）を削除するか確認されます。既定ではすべて残るので、何も失わずに再インストールできます。何がどこにあるかは<a href="privacy.html#テータの場所">プライバシー</a>を参照してください。</p>
+<p><em>設定 ▸ アプリ</em>、またはインストール先フォルダーのアンインストーラーを使います。チェックの入っていないボックス <strong>Delete the library, the settings, the logs and the caches</strong> が表示されます（このボックスの文言は英語のみです）。そのまま <em>OK</em> を押すとプログラムだけが削除されるので、何も失わずに再インストールできます。何がどこにあるかは<a href="privacy.html#テータの場所">プライバシー</a>を参照してください。</p>
 <h2 id="ソースから実行">ソースから実行</h2>
 <p>開発者は Python 3.12 の環境から Euterpes を実行できます。<a href="development.html">開発</a>を参照してください。</p>
 <p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/getting-started.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付する</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/getting-started.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/getting-started.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/getting-started.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/getting-started.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/getting-started.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/getting-started.html" lang="it" hreflang="it">Italiano</a></li><li><a href="getting-started.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/getting-started.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/getting-started.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/getting-started.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/getting-started.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

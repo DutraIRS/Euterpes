@@ -11,7 +11,7 @@
 <p>LilyPond がない場合、項目は非表示です。内蔵の PDF、PNG、SVG エクスポートは常に使えます。</p>
 <p>LilyPond で組版したファイルも、Euterpes 独自のエクスポートと同様に楽譜コピーを内部に保持するため、何も失わず再度開けます。<a href="import-export.html#すへてのファイル内の楽譜コヒー">すべてのファイル内の楽譜コピー</a>を参照してください。</p>
 <h2 id="euterpes-に場所を伝える">Euterpes に場所を伝える</h2>
-<p>Euterpes は、<strong>オプション</strong>で選んだ場所、<code>PATH</code>、通常の Windows インストール先（<code>Program Files\LilyPond*</code>、ローカルアプリデータ配下の <code>Programs\LilyPond*</code>）、指定フォルダー内の <code>lilypond.exe</code> を順に探します。「オプション ▸ LilyPond」には検出結果と場所を表示し、ファイルまたはフォルダーを選択できます。インストール後に使える <strong>もう一度探す</strong>もあります。場所を指定したのに何もなければ、別のプログラムを黙って使うことはありません。</p>
+<p>Euterpes は、<strong>オプション</strong>で選んだ場所、<code>PATH</code>、通常の Windows インストール先（<code>Program Files\LilyPond*</code>、ローカルアプリデータ配下の <code>Programs\LilyPond*</code>）、指定フォルダー内の <code>lilypond.exe</code> を順に探します。<em>オプション ▸ サウンド</em> の <strong>LilyPond</strong> の部分には検出結果と場所を表示し、ファイルまたはフォルダーを選択できます。インストール後に使える <strong>もう一度探す</strong>もあります。場所を指定したのに何もなければ、別のプログラムを黙って使うことはありません。</p>
 <p>コマンドラインでは <code>euterpes-cli export piece.ly -o piece.pdf --engraver lilypond</code> を使います。</p>
 <h2 id="安全性">安全性</h2>
 <p>LilyPond は楽譜をプログラムとして実行します。ファイルは別ファイルを <code>\include</code> でき、Scheme コード（<code>#( ... )</code>）を含められます。そのため Euterpes は次の対策を取ります。</p>

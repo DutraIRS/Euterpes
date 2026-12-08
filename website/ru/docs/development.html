@@ -4,6 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>(В Linux и macOS: <code>.venv/bin/python</code>.) Нужен Python 3.12 или новее. Всё устанавливается в <code>.venv</code>; в системный Python ничего не попадает.</p>
+<p>Чтобы импортировать сканы из дерева исходников, один раз запустите <code>.venv\Scripts\python tools\fetch_engines.py</code>: он скачивает в <code>engines/homr</code> три модели, которыми homr читает музыку, и три, которыми RapidOCR читает слова, и отвергает каждую, чей SHA-256 не совпадает. Скрипты упаковки запускают его перед сборкой.</p>
 <p>В Linux сначала нужны два системных пакета: заголовки ALSA, потому что у <code>python-rtmidi</code> нет колеса
 для Linux и он компилируется при установке, и PortAudio для звука (Debian и Ubuntu:
 <code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code> собирает папку
@@ -23,10 +24,11 @@
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li><strong>pytest</strong>: модульные, property-тесты (Hypothesis), golden-, архитектурные и контрактные тесты с покрытием ветвей (порог: 85 процентов). Тесты повторяют структуру пакета: <code>tests/core/test_model.py</code> для <code>core/model.py</code>. Общие построители партитур лежат в <code>tests/builders.py</code>; подделки портов — в <code>tests/fakes.py</code>. Тесты интерфейса выполняются вне экрана.</li>
+<li><strong>pytest</strong>: модульные, property-тесты (Hypothesis), golden-, архитектурные и контрактные тесты с покрытием ветвей (порог: 85 процентов, а для <code>euterpes/core</code> — 90). Тесты повторяют структуру пакета: <code>tests/core/test_model.py</code> для <code>core/model.py</code>. Общие построители партитур лежат в <code>tests/builders.py</code>; подделки портов — в <code>tests/fakes.py</code>. Тесты интерфейса выполняются вне экрана.</li>
 <li><strong>ruff</strong>: линтинг с правилами для docstring (стиль Google) и ограничением сложности 10 на функцию.</li>
-<li><strong>mypy</strong>: строгая проверка <code>euterpes/core</code> и <code>euterpes/services</code>.</li>
+<li><strong>mypy</strong>: строгая проверка <code>euterpes/core</code>, <code>euterpes/services</code> и <code>euterpes/mobile.py</code>.</li>
 </ul>
+<p>CI также проверяет зависимости на известные уязвимости (<code>pip-audit</code>) и собирает приложение для Android с его модульными тестами на Kotlin (см. <a href="android.html#сборка">Euterpes для Android</a>).</p>
 <p>Метки: <code>-m &quot;not lilypond&quot;</code> пропускает тесты, которым нужен LilyPond; <code>-m hardware</code> запускает только тесты, которым нужно реальное устройство.</p>
 <p><code>tests/test_architecture.py</code> следит за соблюдением слоёв. Запускайте его после добавления любого импорта.</p>
 <h3 id="проверяите-в-настоящем-окне-а-не-только-в-тестах">Проверяйте в настоящем окне, а не только в тестах</h3>
@@ -96,12 +98,20 @@
 <td>Собирает <code>docs/</code> и сайт в <code>website/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/fetch_engines.py</code></td>
+<td>Модели homr и его распознавателя текста, закреплённые по SHA-256, в <code>engines/</code>.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>, <code>check</code></td>
+<td>Собирает тексты интерфейса в <code>messages.json</code> и сообщает о недостающих, устаревших и испорченных переводах.</td>
+</tr>
+<tr>
 <td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
 <td>Значок и подмножество нотного шрифта.</td>
 </tr>
 </tbody>
 </table></div>
-<p>Документация лежит в <code>docs/</code>; переводы — в <code>docs/locales/&lt;code&gt;/</code>. Сайт генерируется: не правьте сгенерированный HTML вручную и добавляйте пересобранный <code>website/</code> в коммит вместе с изменениями документации. Описывайте только то, что подтверждают код и тесты.</p>
+<p>Документация лежит в <code>docs/</code>; переводы — в <code>docs/locales/&lt;code&gt;/</code>. Сайт генерируется и заново собирается из <code>docs/</code> при каждом изменении <code>main</code> (<code>.github/workflows/pages.yml</code>): не правьте сгенерированный HTML вручную и добавляйте пересобранный <code>website/</code> в коммит вместе с изменениями документации. Описывайте только то, что подтверждают код и тесты.</p>
 <h2 id="сборка-пакетов-windows">Сборка пакетов Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

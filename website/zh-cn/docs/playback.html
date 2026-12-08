@@ -45,6 +45,7 @@
 </tbody>
 </table></div>
 <p>改变速度的文字也会播放：<em>rit.</em>、<em>rall.</em> 和 <em>ritardando</em> 渐慢，<em>accel.</em> 和 <em>stringendo</em> 渐快，从所在音开始逐渐变化，直到 <em>a tempo</em>、下一个速度标记或同类文字、双小节线、终止线或反复线，或乐曲结尾。<em>poco</em> 使变化较小，<em>molto</em> 使变化较大。节拍器和练习也会跟随。</p>
+<p>圆滑线下的音符会连起来演奏：每个音都会稍稍延续到下一个音里，就像演奏者的连奏一样，圆滑线下的最后一个音则按时放开。</p>
 <p><strong>播放 ▸ 独奏</strong>只播放一个谱表，例如钢琴曲的一只手；<strong>所有声部</strong>恢复其他谱表，打开另一首乐曲时也会恢复。导出的声音始终包含所有谱表。</p>
 <p>不受支持的乐谱语法、奏法记号或力度记号可能无法按预期发声。文本始终是权威依据。</p>
 <h2 id="节拍器">节拍器</h2>
@@ -56,13 +57,13 @@
 <h2 id="你自己的音色库">你自己的音色库</h2>
 <p><em>选项 ▸ 声音</em>可让你添加 SoundFont 2（<code>.sf2</code>）文件。</p>
 <ol>
-<li>选择**添加音色库…**并选取文件。</li>
-<li>选择由哪种乐器演奏<strong>音乐</strong>，以及由哪种乐器发出<strong>调音器参考音</strong>（或保留<em>内置合成器</em>和<em>纯净参考音</em>）。</li>
+<li>选择<strong>添加音色库…⁠</strong>并选取文件。</li>
+<li>在<strong>音乐声音</strong>下选择演奏的乐器，在<strong>调音器参考音</strong>下选择发声的乐器（或保留<em>内置合成器</em>和<em>纯净参考音</em>）。</li>
 <li><strong>在本程序自己的文件夹中保留副本</strong>会把文件复制到 Euterpes 的数据文件夹。否则，文件保留在原位置，并从那里读取。</li>
-<li><strong>移除</strong>会恢复使用内置合成器。</li>
+<li>在<strong>你的音色库</strong>下，按<em>内置合成器</em>旁的<strong>使用</strong>会恢复内置合成器，按之前添加的某个文件旁的<strong>使用</strong>会重新使用该文件。<strong>删除</strong>（针对副本）或<strong>从列表中移除</strong>会把文件从列表中去掉；你的原始文件不受影响。</li>
 </ol>
 <p>指定了自身音色的谱表（LilyPond 的 <code>midiInstrument</code>，由<a href="composition.html">为谱表指定乐器</a>写入）会使用你的音色库中对应的通用 MIDI 音色演奏；其他谱表，以及音色库中缺少其音色的谱表，则使用你选择的乐器演奏。内置合成器对所有内容只有一种音色。</p>
-<p>导出的 WAV 和 MP3 文件使用所选的音色。没有音色库时，一切都可用内置合成器完成。无法使用的文件会被拒绝，并说明原因。</p>
+<p>导出的 WAV、FLAC、MP3 和 Ogg Vorbis 文件使用所选的音色。没有音色库时，一切都可用内置合成器完成。无法使用的文件会被拒绝，并说明原因。</p>
 <h2 id="导出声音">导出声音</h2>
-<p><em>导出为 WAV</em> 和<em>导出为 MP3</em> 会在后台渲染演奏，并只把文件写到你选择的位置。参见<a href="import-export.html#音频">导入与导出</a>。</p>
+<p><em>导出为 WAV</em>、<em>导出为 FLAC</em>、<em>导出为 MP3</em> 和<em>导出为 Ogg Vorbis</em> 会在后台渲染演奏，底栏会显示进度，并只把文件写到你选择的位置。参见<a href="import-export.html#音频">导入与导出</a>。</p>
 <p class="doc-footer">发现错误？<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/zh_CN/playback.md">在 GitHub 上编辑此页</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · 公有领域（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">问题反馈</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">捐赠</a></li></ul></div><ul class="nav lang-row" aria-label="语言"><li><a href="../../docs/playback.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/playback.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/playback.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/playback.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/playback.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/playback.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/playback.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/playback.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/playback.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/playback.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="playback.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

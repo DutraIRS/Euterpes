@@ -4,6 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>(على Linux وmacOS: <code>.venv/bin/python</code>.) يلزم Python 3.12 أو أحدث. يُثبَّت كل شيء داخل <code>.venv</code>، ولا يذهب شيء إلى Python الخاص بالنظام.</p>
+<p>لتستورد الصفحات الممسوحة من شجرة المصدر، شغّل <code>.venv\Scripts\python tools\fetch_engines.py</code> مرة واحدة: يجلب إلى <code>engines/homr</code> النماذج الثلاثة التي يقرأ بها homr الموسيقى والثلاثة التي يقرأ بها RapidOCR الكلمات، ويرفض كل نموذج لا يطابق SHA-256 الخاص به. وتشغّله سكربتات التحزيم قبل البناء.</p>
 <p>على Linux، تأتي حزمتا نظام أولًا: ترويسات ALSA، لأن <code>python-rtmidi</code> ليس له wheel لنظام Linux
 فيُترجَم أثناء التثبيت، وPortAudio للصوت (على Debian وUbuntu:
 <code>sudo apt install libasound2-dev libportaudio2</code>). يبني <code>bash packaging/build-linux.sh</code> مجلد التطبيق
@@ -23,10 +24,11 @@
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li><strong>pytest</strong>: اختبارات الوحدات والخصائص (Hypothesis) والنتائج المرجعية والبنية والعقود، مع تغطية الفروع (الحد الأدنى: 85 في المئة). تحاكي الاختبارات بنية الحزمة: <code>tests/core/test_model.py</code> لـ <code>core/model.py</code>. أدوات بناء المدونات المشتركة في <code>tests/builders.py</code>؛ والبدائل الوهمية للمنافذ في <code>tests/fakes.py</code>. وتعمل اختبارات الواجهة خارج الشاشة.</li>
+<li><strong>pytest</strong>: اختبارات الوحدات والخصائص (Hypothesis) والنتائج المرجعية والبنية والعقود، مع تغطية الفروع (الحد الأدنى: 85 في المئة، و90 لـ <code>euterpes/core</code>). تحاكي الاختبارات بنية الحزمة: <code>tests/core/test_model.py</code> لـ <code>core/model.py</code>. أدوات بناء المدونات المشتركة في <code>tests/builders.py</code>؛ والبدائل الوهمية للمنافذ في <code>tests/fakes.py</code>. وتعمل اختبارات الواجهة خارج الشاشة.</li>
 <li><strong>ruff</strong>: فحص الأسلوب مع قواعد سلاسل التوثيق (أسلوب Google) وحدّ أقصى للتعقيد قدره 10 لكل دالة.</li>
-<li><strong>mypy</strong>: صارم، على <code>euterpes/core</code> و<code>euterpes/services</code>.</li>
+<li><strong>mypy</strong>: صارم، على <code>euterpes/core</code> و<code>euterpes/services</code> و<code>euterpes/mobile.py</code>.</li>
 </ul>
+<p>ويفحص CI أيضًا المتطلبات بحثًا عن ثغرات معروفة (<code>pip-audit</code>)، ويبني تطبيق Android مع اختبارات وحدات Kotlin (انظر <a href="android.html#البناء">Euterpes على Android</a>).</p>
 <p>العلامات: <code>-m &quot;not lilypond&quot;</code> يتخطى الاختبارات التي تحتاج إلى LilyPond؛ و<code>-m hardware</code> لا يشغّل إلا الاختبارات التي تحتاج إلى جهاز حقيقي.</p>
 <p>يفرض <code>tests/test_architecture.py</code> الطبقات. شغّله بعد إضافة أي استيراد.</p>
 <h3 id="تحقق-في-النافذة-الحقيقية-لا-في-الاختبارات-فقط">تحقّق في النافذة الحقيقية، لا في الاختبارات فقط</h3>
@@ -96,12 +98,20 @@
 <td>تولّد <code>docs/</code> والموقع في <code>website/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/fetch_engines.py</code></td>
+<td>نماذج homr وقارئ نصوصه، مثبَّتة بـ SHA-256، إلى <code>engines/</code>.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>، <code>check</code></td>
+<td>تجمع نصوص الواجهة في <code>messages.json</code>، وتبلّغ عن الترجمات الناقصة والقديمة والمعطوبة.</td>
+</tr>
+<tr>
 <td><code>tools/make_icon.py</code>، <code>make_smufl_subset.py</code></td>
 <td>الأيقونة، والمجموعة الفرعية من خط الموسيقى.</td>
 </tr>
 </tbody>
 </table></div>
-<p>يوجد التوثيق في <code>docs/</code>؛ والترجمات في <code>docs/locales/&lt;code&gt;/</code>. الموقع مولَّد: لا تعدّل HTML المولَّد يدويًا، وأودِع <code>website/</code> بعد إعادة بنائه مع تغييرات التوثيق. اقتصر في ادعاءاتك على ما تُظهره الشيفرة والاختبارات.</p>
+<p>يوجد التوثيق في <code>docs/</code>؛ والترجمات في <code>docs/locales/&lt;code&gt;/</code>. الموقع مولَّد، ويُبنى من جديد من <code>docs/</code> كلما تغيّر <code>main</code> (<code>.github/workflows/pages.yml</code>): لا تعدّل HTML المولَّد يدويًا، وأودِع <code>website/</code> بعد إعادة بنائه مع تغييرات التوثيق. اقتصر في ادعاءاتك على ما تُظهره الشيفرة والاختبارات.</p>
 <h2 id="بناء-حزم-windows">بناء حزم Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

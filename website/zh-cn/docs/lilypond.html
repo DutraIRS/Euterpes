@@ -11,7 +11,7 @@
 <p>未安装 LilyPond 时这些项会隐藏；内置的 PDF、PNG 和 SVG 导出始终可用。</p>
 <p>由 LilyPond 排版的文件内部仍保存乐谱副本，与 Euterpes 自己的导出文件一样，因此可重新打开而不丢失内容；参见<a href="import-export.html#每个文件中的乐谱副本">每个文件中的乐谱副本</a>。</p>
 <h2 id="告诉-euterpes-它在哪里">告诉 Euterpes 它在哪里</h2>
-<p>Euterpes 会依次查找“选项”中指定的位置、你的 <code>PATH</code>、Windows 常见安装目录（<code>Program Files\LilyPond*</code>，以及本地应用数据下的 <code>Programs\LilyPond*</code>）和所选文件夹中的 <code>lilypond.exe</code>。“选项 ▸ LilyPond”会显示是否找到及其位置，可选择文件或文件夹，安装后也可按<strong>再次查找</strong>。若指定位置中没有程序，Euterpes 不会悄悄使用另一个程序。</p>
+<p>Euterpes 会依次查找“选项”中指定的位置、你的 <code>PATH</code>、Windows 常见安装目录（<code>Program Files\LilyPond*</code>，以及本地应用数据下的 <code>Programs\LilyPond*</code>）和所选文件夹中的 <code>lilypond.exe</code>。<em>选项 ▸ 声音</em>中的 <strong>LilyPond</strong> 部分会显示是否找到及其位置，可选择文件或文件夹，安装后也可按<strong>再次查找</strong>。若指定位置中没有程序，Euterpes 不会悄悄使用另一个程序。</p>
 <p>命令行：<code>euterpes-cli export piece.ly -o piece.pdf --engraver lilypond</code>。</p>
 <h2 id="安全">安全</h2>
 <p>LilyPond 会将乐谱作为程序运行：文件可以 <code>\include</code> 其他文件，也可包含 Scheme 代码（<code>#( ... )</code>）。因此 Euterpes 会：</p>

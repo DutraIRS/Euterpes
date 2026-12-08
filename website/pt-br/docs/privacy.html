@@ -34,17 +34,25 @@ Estas são todas as solicitações de rede que ele pode fazer:</p>
 </tr>
 <tr>
 <td>Você pressiona <strong>Baixar</strong> ao lado de um soundfont gratuito em <em>Opções ▸ Som</em></td>
-<td>Os mesmos endereços do instalador</td>
+<td>Os endereços do instalador para os três dele; o GitHub ou o Internet Archive para os mais lúdicos</td>
 <td>Um download HTTPS do arquivo, com <code>User-Agent: Euterpes/&lt;version&gt;</code>, mantido apenas se o checksum SHA-256 estiver certo. Nada sobre você ou seu computador.</td>
+</tr>
+<tr>
+<td>Você adiciona um bloco de texto LaTeX, nenhum programa LaTeX é encontrado e você aceita baixar o Tectonic (Windows)</td>
+<td>GitHub, para uma versão fixa do Tectonic</td>
+<td>Um download HTTPS, mantido apenas se o checksum SHA-256 estiver certo. Na primeira vez que o Tectonic compõe um bloco, ele mesmo baixa da internet os pacotes TeX de que precisa.</td>
 </tr>
 </tbody>
 </table></div>
 <p>Para interromper a verificação de atualização, desmarque <em>Ajuda ▸ Procurar atualizações ao iniciar</em>
 (ou a mesma opção em Opções). O Euterpes deixa então de fazer qualquer solicitação de rede própria.</p>
-<p>LilyPond, homr, o leitor de texto dele e seu soundfont são executados ou lidos <strong>neste computador</strong>. Seu trabalho nunca
+<p>No Android não há verificação de atualização: o aplicativo só acessa a internet para baixar um
+soundfont que você escolher em <em>Opções ▸ Som</em>, e seus links da web abrem no seu navegador.</p>
+<p>LilyPond, homr, o leitor de texto dele, um programa LaTeX e seu soundfont são executados ou lidos <strong>neste computador</strong>. Seu trabalho nunca
 é enviado.</p>
 <h2 id="o-microfone">O microfone</h2>
-<p>O microfone abre somente enquanto o afinador, a prática ou a gravação escutam. O som é analisado
+<p>O microfone abre somente enquanto o afinador, a prática (incluindo seus exercícios) ou a gravação
+escutam. O som é analisado
 quando chega, para identificar a altura, e <strong>nunca é enviado</strong> nem escrito nos registros. Ele é
 guardado em um único caso: você marca <strong>Gravar esta rodada</strong> na página Praticar e usa o microfone. A
 gravação então fica em <code>Documents\Euterpes\Recordings</code> até você excluí-la em <em>Gravações…</em> ou
@@ -83,8 +91,12 @@ escolhas são lembradas.</p>
 <td><code>%LOCALAPPDATA%\Euterpes\Logs</code>, alternados perto de 1 MB, em quatro arquivos. Registram erros, não sua música.</td>
 </tr>
 <tr>
-<td>Cópias dos soundfonts adicionados com <em>Guardar uma cópia</em></td>
+<td>Soundfonts baixados, e cópias dos adicionados com <em>Guardar uma cópia</em></td>
 <td><code>%LOCALAPPDATA%\Euterpes\Soundfonts</code></td>
+</tr>
+<tr>
+<td>O Tectonic, se você deixar o Euterpes baixá-lo</td>
+<td><code>%LOCALAPPDATA%\Euterpes\Tools</code></td>
 </tr>
 <tr>
 <td>Uma cópia do texto da partitura</td>

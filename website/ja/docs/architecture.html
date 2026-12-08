@@ -2,7 +2,7 @@
 <p>Euterpes は5つのレイヤーで構成され、import が規則に違反するとテスト（<code>tests/test_architecture.py</code>）がビルドを失敗させます。</p>
 <pre><code class="language-text">ui/         Qt ウィジェット。PySide6 ウィジェットを import する唯一のパッケージ。
 services/   Qt を使わないユースケース：開いている文書、再生、練習、録音、インポート。
-adapters/   ハードウェアと外部プログラム：サウンドカード、MIDI ポート、LilyPond、homr、MP3。
+adapters/   ハードウェアと外部プログラム：サウンドカード、MIDI ポート、LilyPond、homr、MP3、Ogg。
 dsp/        numpy による信号処理：シンセサイザーの音色、サウンドフォント、クリック、音高追跡。
 core/       純粋な Python と標準ライブラリだけで実装したドメイン：LilyPond のサブセット、
             楽譜モデル、タイミング、組版レイアウト、練習ロジック、ポート。
@@ -12,7 +12,8 @@ core/       純粋な Python と標準ライブラリだけで実装したドメ
 <li><code>dsp</code> は numpy と <code>core</code> を import します。</li>
 <li><code>adapters</code> はそれぞれのサードパーティーライブラリ、<code>core</code>、<code>dsp</code> を import します。Qt は使用しません。</li>
 <li><code>services</code> が import するのは <code>core</code> だけです。アダプターはコンストラクター引数として受け取ります。</li>
-<li><code>ui</code> はすべてを import できます。<code>ui</code> を import するのは、コンポジションルートの <code>app.py</code> と、組版エンジンのペインターで画面外に画像を描く <code>cli.py</code> だけです。</li>
+<li><code>ui</code> はすべてを import できます。<code>ui</code> を import するのは、コンポジションルートの <code>app.py</code>、<code>__main__.py</code>、そして組版エンジンのペインターで画面外に画像を描く <code>cli.py</code> と <code>cli_tools.py</code> だけです。</li>
+<li>Android アプリのファサードである <code>mobile.py</code> と、その部品の <code>mobile_*.py</code> が import するのは <code>core</code>、<code>dsp</code>、<code>services</code>、<code>paths</code>、<code>i18n</code>、カメラスキャン用に homr を伴う <code>omr_worker</code>、LaTeX ブロック用の latex2mathml です。Qt や <code>ui</code> は決して import しません。</li>
 </ul>
 <p>外部依存（クロック、サウンドカード、MIDI ポート、シンセサイザー、印刷用組版エンジン、認識エンジン、MP3 エンコーダー）はすべて <code>core/ports.py</code> の小さな <code>Protocol</code> として定義され、テストではフェイクを使います。これによりハードウェアなしでプログラム全体をテストできます。</p>
 <p>コードを形づくる規則は 3 つです。</p>
@@ -21,7 +22,7 @@ core/       純粋な Python と標準ライブラリだけで実装したドメ
 <li><strong>正確な時間。</strong> 記譜上の位置と長さは全音符に対する <code>Fraction</code> です。float の秒になるのは境界でだけです。</li>
 <li><strong>ハードウェアではなくポート。</strong> ポートは、それを最初に使うコードと一緒に追加します。</li>
 </ol>
-<p>この構成の背景にある判断は<a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">設計判断記録</a>にあります。技術スタック（ADR 1）、レイヤー（ADR 2）、テキストを唯一の正とすること（ADR 3）、2 つの組版エンジン（ADR 4）、単一クロック（ADR 5）です。</p>
+<p>この構成の背景にある判断は<a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">設計判断記録</a>にあります。技術スタック（ADR 1）、レイヤー（ADR 2）、テキストを唯一の正とすること（ADR 3）、2 つの組版エンジン（ADR 4）、単一クロック（ADR 5）、LilyPond のままの楽譜形式（ADR 6）、Chaquopy による Android（ADR 7）、先にレンダリングする再生（ADR 8）、閲覧と編集（ADR 9）、楽譜テキストへの追加（ADR 10）、全プラットフォームに共通の 1 つのコア（ADR 11）です。</p>
 <h2 id="core-のモシュール">core のモジュール</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -44,6 +45,10 @@ core/       純粋な Python と標準ライブラリだけで実装したドメ
 <td>字句解析、パーサー、インタープリター、ライター、テキスト編集、文書</td>
 </tr>
 <tr>
+<td><code>core/editing/</code></td>
+<td>デスクトップ版と Android が共有する、単純なデータとしての譜表のツール：待機中のツール、選択、配置、小節の操作</td>
+</tr>
+<tr>
 <td><code>core/bars.py</code>、<code>timing.py</code></td>
 <td>時間を小節に区切る。テンポマップ、再生順序</td>
 </tr>
@@ -64,12 +69,24 @@ core/       純粋な Python と標準ライブラリだけで実装したドメ
 <td>期待ノート、追従、判定、較正、苦手の統計、提案</td>
 </tr>
 <tr>
-<td><code>core/recording.py</code></td>
-<td>ライブ演奏の音符を楽譜にする</td>
+<td><code>core/exercises/</code></td>
+<td>練習問題の音楽（フレーズの設計、リズム、旋律）と聴音の採点</td>
+</tr>
+<tr>
+<td><code>core/recording.py</code>、<code>transcription.py</code></td>
+<td>ライブ演奏の音符を楽譜にする。録音から聴き取った 1 つの声部を書き取る</td>
 </tr>
 <tr>
 <td><code>core/importers/</code>、<code>core/exporters/</code></td>
-<td>MusicXML、MIDI、LaTeX の読み込み。MusicXML の書き出し</td>
+<td>MusicXML、MEI、ABC、MIDI、LaTeX の読み込み（スキャンしたページに必要な修復を含む）。MusicXML の書き出し</td>
+</tr>
+<tr>
+<td><code>core/carrier.py</code></td>
+<td>エクスポートしたすべてのファイルに入れる楽譜のコピー</td>
+</tr>
+<tr>
+<td><code>core/latex_page.py</code></td>
+<td>TeX のないスマートフォン向けに、LaTeX ブロックを MathML 入りの Web ページにする</td>
 </tr>
 <tr>
 <td><code>core/instruments.py</code>、<code>tuning.py</code></td>
@@ -96,19 +113,19 @@ core/       純粋な Python と標準ライブラリだけで実装したドメ
 <tbody>
 <tr>
 <td><code>dsp/</code></td>
-<td><code>synth.py</code>（内蔵の音色）、<code>sf2.py</code> と <code>soundfont.py</code>（SoundFont 2 ファイル）、<code>switching.py</code>、<code>offline.py</code>（サンプルへのレンダリング）、<code>pitch.py</code>（YIN）、<code>click.py</code></td>
+<td><code>synth.py</code>（内蔵の音色）、<code>sf2.py</code> と <code>soundfont.py</code>（SoundFont 2 ファイル）、<code>switching.py</code>、<code>offline.py</code>（サンプルへのレンダリング）、<code>flac.py</code>（FLAC 書き出し、numpy のみ）、<code>pitch.py</code>（YIN）、<code>click.py</code>、<code>woodblock.py</code>（リズムゲームの音）</td>
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code>（サウンドカード）、<code>midi.py</code>、<code>lilypond.py</code>、<code>omr.py</code>（homr。<code>omr_worker.py</code> が独立したプロセスで実行）、<code>mp3.py</code>（LAME）、<code>updates.py</code></td>
+<td><code>audio.py</code>（サウンドカード）、<code>midi.py</code>、<code>lilypond.py</code>、<code>omr.py</code>（homr。<code>omr_worker.py</code> が独立したプロセスで実行。ワーカーとともに <code>euterpes/</code> にある <code>omr_words.py</code>、<code>omr_wedges.py</code>、<code>omr_pedal.py</code> がページの文字、ヘアピン、ペダルを読む）、<code>mp3.py</code>（LAME）、<code>ogg.py</code>（Ogg Vorbis。soundfile を使用）、<code>sound_files.py</code>（録音。miniaudio を使用）、<code>updates.py</code>、<code>downloads.py</code>（サウンドフォントと Tectonic。SHA-256 で照合）</td>
 </tr>
 <tr>
 <td><code>services/</code></td>
-<td><code>session.py</code>、<code>player.py</code>、<code>practice.py</code>、<code>progress.py</code>、<code>recorder.py</code>、<code>library.py</code>、<code>importing.py</code>、<code>listening.py</code></td>
+<td><code>session.py</code>、<code>player.py</code>、<code>render_playback.py</code>、<code>practice.py</code>、<code>progress.py</code>、<code>recorder.py</code>、<code>library.py</code>、<code>importing.py</code>、<code>listening.py</code></td>
 </tr>
 <tr>
 <td><code>ui/</code></td>
-<td><code>main_window.py</code>（配線。<code>window_parts.py</code> が部品を組み立て、<code>*_controller.py</code> が各機能を持つ）、各ページ、<code>staff_editor.py</code>（譜表上の操作をテキスト編集に変換）、<code>score_view.py</code>、<code>theme.py</code>、<code>tutorial.py</code></td>
+<td><code>main_window.py</code>（配線。<code>window_parts.py</code> が部品を組み立て、<code>*_controller.py</code> が各機能を持つ）、各ページ、<code>exercises.py</code>（練習問題のタブ）、<code>staff_editor.py</code>（譜表上の操作をテキスト編集に変換）、<code>score_view.py</code>、<code>theme.py</code>、<code>tutorial.py</code></td>
 </tr>
 </tbody>
 </table></div>

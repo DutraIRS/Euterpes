@@ -4,6 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>(Sous Linux et macOS : <code>.venv/bin/python</code>.) Python 3.12 ou ultérieur. Tout s’installe dans <code>.venv</code> ; rien ne va dans le Python du système.</p>
+<p>Pour importer des numérisations depuis l’arborescence des sources, lancez une fois <code>.venv\Scripts\python tools\fetch_engines.py</code> : il télécharge dans <code>engines/homr</code> les trois modèles avec lesquels homr lit la musique et les trois avec lesquels RapidOCR lit les mots, chacun refusé si son SHA-256 ne correspond pas. Les scripts d’empaquetage le lancent avant de construire.</p>
 <p>Sous Linux, deux paquets système doivent être installés d’abord : les en-têtes ALSA, car <code>python-rtmidi</code> n’a pas de
 wheel Linux et se compile pendant l’installation, et PortAudio pour le son (Debian et Ubuntu :
 <code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code> construit le dossier
@@ -23,10 +24,11 @@ de l’application, le <code>.tar.gz</code> et le <code>.deb</code> ; <code>pack
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li><strong>pytest</strong> : tests unitaires, de propriétés (Hypothesis), de référence, d’architecture et de contrat, avec couverture des branches (seuil : 85 %). Les tests reflètent le paquet : <code>tests/core/test_model.py</code> pour <code>core/model.py</code>. Les constructeurs de partitions partagés sont dans <code>tests/builders.py</code> ; les substituts des ports, dans <code>tests/fakes.py</code>. Les tests d’interface s’exécutent hors écran.</li>
+<li><strong>pytest</strong> : tests unitaires, de propriétés (Hypothesis), de référence, d’architecture et de contrat, avec couverture des branches (seuil : 85 %, et 90 % pour <code>euterpes/core</code>). Les tests reflètent le paquet : <code>tests/core/test_model.py</code> pour <code>core/model.py</code>. Les constructeurs de partitions partagés sont dans <code>tests/builders.py</code> ; les substituts des ports, dans <code>tests/fakes.py</code>. Les tests d’interface s’exécutent hors écran.</li>
 <li><strong>ruff</strong> : analyse statique avec règles de docstrings (style Google) et complexité maximale de 10 par fonction.</li>
-<li><strong>mypy</strong> : mode strict sur <code>euterpes/core</code> et <code>euterpes/services</code>.</li>
+<li><strong>mypy</strong> : mode strict sur <code>euterpes/core</code>, <code>euterpes/services</code> et <code>euterpes/mobile.py</code>.</li>
 </ul>
+<p>La CI vérifie aussi les dépendances à la recherche de vulnérabilités connues (<code>pip-audit</code>), et construit l’application Android avec ses tests unitaires Kotlin (voir <a href="android.html#compilation">Euterpes sur Android</a>).</p>
 <p>Marqueurs : <code>-m &quot;not lilypond&quot;</code> saute les tests qui ont besoin de LilyPond ; <code>-m hardware</code> n’exécute que les tests qui ont besoin d’un véritable périphérique.</p>
 <p><code>tests/test_architecture.py</code> fait respecter les couches. Exécutez-le après l’ajout de tout import.</p>
 <h3 id="verifier-dans-la-vraie-fenetre-pas-seulement-dans-les-tests">Vérifier dans la vraie fenêtre, pas seulement dans les tests</h3>
@@ -96,12 +98,20 @@ pas du tout.</p>
 <td>Rend <code>docs/</code> et le site web dans <code>website/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/fetch_engines.py</code></td>
+<td>Les modèles de homr et de son lecteur de texte, épinglés par SHA-256, dans <code>engines/</code>.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>, <code>check</code></td>
+<td>Rassemble le texte de l’interface dans <code>messages.json</code>, et signale les traductions manquantes, périmées et cassées.</td>
+</tr>
+<tr>
 <td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
 <td>L’icône et le sous-ensemble de la police musicale.</td>
 </tr>
 </tbody>
 </table></div>
-<p>La documentation se trouve dans <code>docs/</code> ; les traductions dans <code>docs/locales/&lt;code&gt;/</code>. Le site est généré : ne modifiez pas le HTML généré à la main, et incluez le <code>website/</code> reconstruit dans les commits qui changent la documentation. Limitez les affirmations à ce que montrent le code et les tests.</p>
+<p>La documentation se trouve dans <code>docs/</code> ; les traductions dans <code>docs/locales/&lt;code&gt;/</code>. Le site est généré, et reconstruit à partir de <code>docs/</code> à chaque changement de <code>main</code> (<code>.github/workflows/pages.yml</code>) : ne modifiez pas le HTML généré à la main, et incluez le <code>website/</code> reconstruit dans les commits qui changent la documentation. Limitez les affirmations à ce que montrent le code et les tests.</p>
 <h2 id="construction-des-paquets-windows">Construction des paquets Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

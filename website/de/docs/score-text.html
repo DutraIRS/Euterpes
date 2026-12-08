@@ -20,6 +20,8 @@
 <li>Schlüssel, Tonarten, Taktarten, Tempoangaben und Wiederholungen,</li>
 <li>Dynamik, Artikulationen, Fermaten, Triller und die anderen gängigen Verzierungen und Zeichen,</li>
 <li>das Haltepedal (<code>\sustainOn</code>, <code>\sustainOff</code>), Wörter an Noten (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
+<li>eigene Kurznamen einer Datei für Zeichen, gelesen so, wie die Datei sie definiert: Mit <code>sn = \sustainOn</code>
+und <code>sf = \sustainOff</code> hebt <code>\sf</code> das Pedal auf, statt ein Sforzando zu bedeuten,</li>
 <li>ein Bild über dem Namen des Komponisten: <code>composer = \markup \center-column { \image #Y #16 &quot;picture.png&quot; &quot;Name&quot; }</code> im <code>\header</code>, die PNG-Datei neben der Partitur (16 ist ihre Höhe in
 Linienabständen), Bild und Name aufeinander zentriert am rechten Rand; oder
 über dem Titel, als <code>dedication</code>; LilyPond 2.24 und neuer druckt es ebenfalls,</li>

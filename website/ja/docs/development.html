@@ -4,6 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>（Linux と macOS の場合：<code>.venv/bin/python</code>。）Python 3.12 以降が必要です。すべて <code>.venv</code> 内にインストールし、システムの Python には何も追加しません。</p>
+<p>ソースツリーからスキャンをインポートするには、<code>.venv\Scripts\python tools\fetch_engines.py</code> を一度実行します。homr が楽譜を読むための 3 つのモデルと、RapidOCR が文字を読むための 3 つのモデルを <code>engines/homr</code> に取得し、SHA-256 が一致しないものは拒否します。パッケージ作成スクリプトはビルド前にこれを実行します。</p>
 <p>Linux では、先に 2 つのシステムパッケージが必要です。<code>python-rtmidi</code> には Linux 用の wheel がなくインストール時にコンパイルされるため ALSA のヘッダーと、音を出すための PortAudio です（Debian と Ubuntu：<code>sudo apt install libasound2-dev libportaudio2</code>）。<code>bash packaging/build-linux.sh</code> はアプリのフォルダー、<code>.tar.gz</code>、<code>.deb</code> をビルドし、<code>packaging/make_appimage.sh</code> はそのフォルダーを AppImage にします。</p>
 <h2 id="実行">実行</h2>
 <pre><code>.venv\Scripts\python -m euterpes            # プログラム
@@ -20,10 +21,11 @@
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li><strong>pytest</strong>：ユニット、プロパティ（Hypothesis）、ゴールデン、アーキテクチャ、契約テスト。分岐カバレッジ付きで、基準は 85% です。テストはパッケージと同じ構成です（<code>core/model.py</code> には <code>tests/core/test_model.py</code>）。共通の楽譜ビルダーは <code>tests/builders.py</code>、ポートのフェイクは <code>tests/fakes.py</code> にあります。UI テストはオフスクリーンで実行します。</li>
+<li><strong>pytest</strong>：ユニット、プロパティ（Hypothesis）、ゴールデン、アーキテクチャ、契約テスト。分岐カバレッジ付きで、基準は 85%（<code>euterpes/core</code> は 90%）です。テストはパッケージと同じ構成です（<code>core/model.py</code> には <code>tests/core/test_model.py</code>）。共通の楽譜ビルダーは <code>tests/builders.py</code>、ポートのフェイクは <code>tests/fakes.py</code> にあります。UI テストはオフスクリーンで実行します。</li>
 <li><strong>ruff</strong>：docstring 規則（Google スタイル）と関数あたり複雑度上限 10 を含む静的チェック。</li>
-<li><strong>mypy</strong>：<code>euterpes/core</code> と <code>euterpes/services</code> を厳格モードで検査。</li>
+<li><strong>mypy</strong>：<code>euterpes/core</code>、<code>euterpes/services</code>、<code>euterpes/mobile.py</code> を厳格モードで検査。</li>
 </ul>
+<p>CI はさらに、依存パッケージの既知の脆弱性を監査し（<code>pip-audit</code>）、Android アプリを Kotlin のユニットテストとともにビルドします（<a href="android.html#ヒルト">Android 版 Euterpes</a>を参照）。</p>
 <p>マーク：<code>-m &quot;not lilypond&quot;</code> で LilyPond が必要なテストを省き、<code>-m hardware</code> で実機が必要なテストだけを実行します。</p>
 <p><code>tests/test_architecture.py</code> がレイヤーの規則を強制します。import を追加したら実行してください。</p>
 <h3 id="テストたけてなく実際のウィントウて確認する">テストだけでなく実際のウィンドウで確認する</h3>
@@ -91,12 +93,20 @@
 <td><code>docs/</code> とウェブサイトを <code>website/</code> に生成します。</td>
 </tr>
 <tr>
+<td><code>tools/fetch_engines.py</code></td>
+<td>homr とその文字読み取りのモデルを、SHA-256 で固定して <code>engines/</code> に取得します。</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>、<code>check</code></td>
+<td>インターフェースの文字列を <code>messages.json</code> に集め、未翻訳、古い翻訳、壊れた翻訳を報告します。</td>
+</tr>
+<tr>
 <td><code>tools/make_icon.py</code>、<code>make_smufl_subset.py</code></td>
 <td>アイコンと、音楽フォントのサブセット。</td>
 </tr>
 </tbody>
 </table></div>
-<p>ドキュメントは <code>docs/</code> に、翻訳は <code>docs/locales/&lt;code&gt;/</code> にあります。サイトは生成物です。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した <code>website/</code> も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。</p>
+<p>ドキュメントは <code>docs/</code> に、翻訳は <code>docs/locales/&lt;code&gt;/</code> にあります。サイトは生成物で、<code>main</code> が変わるたびに <code>docs/</code> から作り直されます（<code>.github/workflows/pages.yml</code>）。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した <code>website/</code> も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。</p>
 <h2 id="windows-ハッケーシのヒルト">Windows パッケージのビルド</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

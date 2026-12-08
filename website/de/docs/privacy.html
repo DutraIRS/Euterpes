@@ -32,15 +32,21 @@
 </tr>
 <tr>
 <td><strong>Herunterladen</strong> neben einer kostenlosen Soundfont in <em>Optionen ▸ Klang</em></td>
-<td>Dieselben Adressen wie im Installationsprogramm</td>
+<td>Für die drei des Installationsprogramms dessen Adressen; GitHub oder das Internet Archive für die verspielten</td>
 <td>Ein HTTPS-Download mit <code>User-Agent: Euterpes/&lt;version&gt;</code>; die Datei wird nur bei korrekter SHA-256-Prüfsumme behalten. Nichts über dich oder deinen Computer.</td>
+</tr>
+<tr>
+<td>Du fügst einen LaTeX-Textblock hinzu, es wird kein LaTeX-Programm gefunden, und du stimmst dem Download von Tectonic zu (Windows)</td>
+<td>GitHub, für eine feste Version von Tectonic</td>
+<td>Ein HTTPS-Download, nur bei korrekter SHA-256-Prüfsumme behalten. Wenn Tectonic zum ersten Mal einen Block setzt, holt es die nötigen TeX-Pakete selbst aus dem Internet.</td>
 </tr>
 </tbody>
 </table></div>
 <p>Zum Abschalten entferne den Haken bei <em>Hilfe ▸ Beim Start nach Updates suchen</em> (oder dieselbe Option in den Optionen). Danach stellt Euterpes von sich aus keine Netzwerkanfrage mehr.</p>
-<p>LilyPond, homr, seine Texterkennung und deine Soundfont werden <strong>auf diesem Computer</strong> ausgeführt oder gelesen. Ihre Arbeit wird nie hochgeladen.</p>
+<p>Unter Android gibt es keine Updateprüfung: Die App geht nur ins Internet, um eine Soundfont herunterzuladen, die du in <em>Optionen ▸ Klang</em> wählst, und ihre Weblinks öffnen sich in deinem Browser.</p>
+<p>LilyPond, homr, seine Texterkennung, ein LaTeX-Programm und deine Soundfont werden <strong>auf diesem Computer</strong> ausgeführt oder gelesen. Ihre Arbeit wird nie hochgeladen.</p>
 <h2 id="das-mikrofon">Das Mikrofon</h2>
-<p>Das Mikrofon wird nur geöffnet, während Stimmgerät, Übung oder Aufnahme zuhören. Der eintreffende Ton wird sofort zur Tonhöhenbestimmung analysiert und <strong>nie gesendet</strong> oder protokolliert. Gespeichert wird er nur, wenn du auf der Übungsseite <strong>Diesen Durchlauf aufnehmen</strong> aktivierst und mit Mikrofon spielst. Die Aufnahme bleibt dann in <code>Documents\Euterpes\Recordings</code>, bis du sie unter <em>Aufnahmen…</em> oder von Hand löschst. Beim Aufnehmen ins Notenbild bleiben die gespielten Noten nur bis zum Speichern der Partitur im Arbeitsspeicher.</p>
+<p>Das Mikrofon wird nur geöffnet, während Stimmgerät, Üben (samt seinen Übungen) oder Aufnahme zuhören. Der eintreffende Ton wird sofort zur Tonhöhenbestimmung analysiert und <strong>nie gesendet</strong> oder protokolliert. Gespeichert wird er nur, wenn du auf der Übungsseite <strong>Diesen Durchlauf aufnehmen</strong> aktivierst und mit Mikrofon spielst. Die Aufnahme bleibt dann in <code>Documents\Euterpes\Recordings</code>, bis du sie unter <em>Aufnahmen…</em> oder von Hand löschst. Beim Aufnehmen ins Notenbild bleiben die gespielten Noten nur bis zum Speichern der Partitur im Arbeitsspeicher.</p>
 <p>Zwei Schalter in der unteren Leiste haben Vorrang: <strong>Mikrofon</strong> hält das Mikrofon unabhängig von allen Anfragen geschlossen; <strong>Klang</strong> schaltet das gesamte Programm stumm. Beide Zustände werden gespeichert.</p>
 <h2 id="speicherorte-deiner-daten">Speicherorte deiner Daten</h2>
 <div class="table-wrap"><table>
@@ -72,8 +78,12 @@
 <td><code>%LOCALAPPDATA%\Euterpes\Logs</code>, rotierend bei etwa 1 MB, vier Dateien. Sie enthalten Fehler, nicht deine Musik.</td>
 </tr>
 <tr>
-<td>Kopien von Soundfonts, die du mit <em>Eine Kopie im eigenen Ordner des Programms behalten</em> hinzugefügt hast</td>
+<td>Heruntergeladene Soundfonts und Kopien derer, die du mit <em>Eine Kopie im eigenen Ordner des Programms behalten</em> hinzugefügt hast</td>
 <td><code>%LOCALAPPDATA%\Euterpes\Soundfonts</code></td>
+</tr>
+<tr>
+<td>Tectonic, wenn du Euterpes es herunterladen lässt</td>
+<td><code>%LOCALAPPDATA%\Euterpes\Tools</code></td>
 </tr>
 <tr>
 <td>Kopie des Partiturtexts</td>

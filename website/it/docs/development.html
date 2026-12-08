@@ -4,6 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>(Su Linux e macOS: <code>.venv/bin/python</code>.) Python 3.12 o successivo. Tutto si installa dentro <code>.venv</code>; nulla finisce nel Python di sistema.</p>
+<p>Per importare scansioni dai sorgenti, esegui una volta <code>.venv\Scripts\python tools\fetch_engines.py</code>: scarica in <code>engines/homr</code> i tre modelli con cui homr legge la musica e i tre con cui RapidOCR legge le parole, rifiutando ciascuno se il suo SHA-256 non corrisponde. Gli script di pacchettizzazione lo eseguono prima di compilare.</p>
 <p>Su Linux vengono prima due pacchetti di sistema: gli header di ALSA, perché <code>python-rtmidi</code> non ha una wheel
 per Linux e viene compilato durante l'installazione, e PortAudio per il suono (Debian e Ubuntu:
 <code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code> costruisce la cartella
@@ -23,10 +24,11 @@ dell'app, il <code>.tar.gz</code> e il <code>.deb</code>; <code>packaging/make_a
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li><strong>pytest</strong>: test unitari, di proprietà (Hypothesis), golden, di architettura e di contratto, con copertura dei rami (soglia: 85 per cento). I test rispecchiano il pacchetto: <code>tests/core/test_model.py</code> per <code>core/model.py</code>. I costruttori di partiture condivisi sono in <code>tests/builders.py</code>; le implementazioni finte delle porte sono in <code>tests/fakes.py</code>. I test dell'interfaccia girano fuori schermo.</li>
+<li><strong>pytest</strong>: test unitari, di proprietà (Hypothesis), golden, di architettura e di contratto, con copertura dei rami (soglia: 85 per cento, e 90 per <code>euterpes/core</code>). I test rispecchiano il pacchetto: <code>tests/core/test_model.py</code> per <code>core/model.py</code>. I costruttori di partiture condivisi sono in <code>tests/builders.py</code>; le implementazioni finte delle porte sono in <code>tests/fakes.py</code>. I test dell'interfaccia girano fuori schermo.</li>
 <li><strong>ruff</strong>: controllo statico con regole per le docstring (stile Google) e un limite di complessità di 10 per funzione.</li>
-<li><strong>mypy</strong>: rigoroso, su <code>euterpes/core</code> ed <code>euterpes/services</code>.</li>
+<li><strong>mypy</strong>: rigoroso, su <code>euterpes/core</code>, <code>euterpes/services</code> ed <code>euterpes/mobile.py</code>.</li>
 </ul>
+<p>La CI controlla anche le dipendenze in cerca di vulnerabilità note (<code>pip-audit</code>), e compila l'app Android con i suoi test unitari Kotlin (vedi <a href="android.html#compilazione">Euterpes su Android</a>).</p>
 <p>Marcatori: <code>-m &quot;not lilypond&quot;</code> salta i test che richiedono LilyPond; <code>-m hardware</code> esegue solo i test che richiedono un dispositivo reale.</p>
 <p><code>tests/test_architecture.py</code> fa rispettare i livelli. Eseguilo dopo aver aggiunto qualsiasi import.</p>
 <h3 id="verifica-nella-finestra-vera-non-solo-nei-test">Verifica nella finestra vera, non solo nei test</h3>
@@ -96,12 +98,20 @@ per niente.</p>
 <td>Genera <code>docs/</code> e il sito web in <code>website/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/fetch_engines.py</code></td>
+<td>I modelli di homr e del suo lettore di testo, fissati con SHA-256, in <code>engines/</code>.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>, <code>check</code></td>
+<td>Raccoglie il testo dell'interfaccia in <code>messages.json</code>, e segnala le traduzioni mancanti, superate e rotte.</td>
+</tr>
+<tr>
 <td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
 <td>L'icona, e il sottoinsieme del font musicale.</td>
 </tr>
 </tbody>
 </table></div>
-<p>La documentazione sta in <code>docs/</code>; le traduzioni in <code>docs/locales/&lt;codice&gt;/</code>. Il sito è generato: non modificare a mano l'HTML generato, e fai il commit della <code>website/</code> ricostruita insieme alle modifiche alla documentazione. Limita le affermazioni a ciò che mostrano il codice e i test.</p>
+<p>La documentazione sta in <code>docs/</code>; le traduzioni in <code>docs/locales/&lt;codice&gt;/</code>. Il sito è generato, e ricostruito da <code>docs/</code> ogni volta che <code>main</code> cambia (<code>.github/workflows/pages.yml</code>): non modificare a mano l'HTML generato, e fai il commit della <code>website/</code> ricostruita insieme alle modifiche alla documentazione. Limita le affermazioni a ciò che mostrano il codice e i test.</p>
 <h2 id="costruire-i-pacchetti-windows">Costruire i pacchetti Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

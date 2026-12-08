@@ -10,6 +10,28 @@ outros lugares — como as opções da prática no painel de prática ou o modo 
 são a mesma configuração: alterá-las em um lugar atualiza o outro.</p>
 <h2 id="geral">Geral</h2>
 <ul>
+<li><strong>Idioma</strong> da interface. Vale a partir da próxima abertura.</li>
+<li><strong>Nomes das notas</strong>: <strong>Letras</strong> (C D E F G A B), <strong>Letras alemãs</strong> (C D E F G A H, com B para
+B♭) ou <strong>Solfejo</strong> (Dó Ré Mi Fá Sol Lá Si, com Dó sempre sendo C). Muda os nomes exibidos — por
+exemplo, a nota arrastada, as teclas da janela Transpor, o afinador (inclusive o seu Lá4) e as listas de notas fora da extensão. O texto próprio da partitura
+mantém os nomes do LilyPond.</li>
+<li><strong>Biblioteca</strong>: onde ficam suas peças. <strong>Mudar…</strong> a move para outra pasta (veja <a href="library.html">A
+biblioteca</a>).</li>
+<li><strong>Começar com a peça aberta da última vez</strong>, desligado no início; senão o programa abre no
+<em>Epitáfio de Seikilos</em>.</li>
+<li><strong>Procurar atualizações ao iniciar</strong>: a única requisição que o Euterpes faz por conta própria (veja
+<a href="privacy.html">Privacidade</a>).</li>
+<li><strong>Guardar uma cópia da partitura dentro dos arquivos exportados</strong>, ativado inicialmente: PDF,
+imagem, MIDI, MusicXML ou áudio podem ser reabertos aqui sem perdas (<a href="import-export.html#uma-copia-da-partitura-em-cada-arquivo">Importar e
+exportar</a>). Quem receber o arquivo
+também recebe a cópia.</li>
+<li><strong>Avisar o que um formato não guarda antes de exportar</strong>, ativado inicialmente (<a href="import-export.html#o-que-cada-formato-guarda">O que
+cada formato guarda</a>).</li>
+<li><strong>Programa LaTeX (opcional)</strong>: o programa que compõe os blocos de texto LaTeX (pdflatex, xelatex
+ou tectonic), quando o Euterpes não o encontra sozinho.</li>
+</ul>
+<h2 id="aparencia">Aparência</h2>
+<ul>
 <li><strong>Tema</strong> do programa: seguir o Windows, claro, escuro, sépia, meia-noite, preto ou alto contraste.
 <strong>Preto</strong> é o tema escuro sobre preto verdadeiro: numa tela OLED, os pixels pretos se apagam,
 economizando energia e dando mais profundidade no escuro.</li>
@@ -19,22 +41,8 @@ seleção vale para texto e notas selecionados. Sem escolhas próprias, links e 
 destaque. Clique na amostra para escolher; o programa a adota ao Aplicar e a mantém, inclusive ao
 trocar o tema. <strong>Usar a cor do tema</strong> restaura a cor original. Texto sobre o destaque e a seleção fica preto
 ou branco, conforme a melhor leitura.</li>
-<li><strong>Idioma</strong> da interface. Vale a partir da próxima abertura.</li>
-<li><strong>Nomes das notas</strong>: <strong>Letras</strong> (C D E F G A B), <strong>Letras alemãs</strong> (C D E F G A H, com B para
-B♭) ou <strong>Solfejo</strong> (Dó Ré Mi Fá Sol Lá Si, com Dó sempre sendo C). Muda os nomes exibidos — por
-exemplo, a nota arrastada, as teclas da janela Transpor, o afinador (inclusive o seu Lá4) e as listas de notas fora da extensão. O texto próprio da partitura
-mantém os nomes do LilyPond.</li>
-<li><strong>Biblioteca</strong>: onde ficam suas peças. <strong>Mudar…</strong> a move para outra pasta (veja <a href="library.html">A
-biblioteca</a>).</li>
+<li><strong>Tema da partitura</strong>: cores do papel e da tinta, separadas do tema do programa.</li>
 <li><strong>Tamanho do texto no editor</strong>, e se linhas longas <strong>quebram na borda da janela</strong>.</li>
-<li><strong>Procurar atualizações ao iniciar</strong>: a única ocasião em que o Euterpes usa a rede (veja
-<a href="privacy.html">Privacidade</a>).</li>
-<li><strong>Guardar uma cópia da partitura dentro dos arquivos exportados</strong>, ativado inicialmente: PDF,
-imagem, MIDI, MusicXML ou áudio podem ser reabertos aqui sem perdas (<a href="import-export.html#uma-copia-da-partitura-em-cada-arquivo">Importar e
-exportar</a>). Quem receber o arquivo
-também recebe a cópia.</li>
-<li><strong>Avisar o que um formato não guarda antes de exportar</strong>, ativado inicialmente (<a href="import-export.html#o-que-cada-formato-guarda">O que
-cada formato guarda</a>).</li>
 </ul>
 <h2 id="acessibilidade">Acessibilidade</h2>
 <ul>
@@ -62,7 +70,6 @@ partitura. O controle sobre o qual o teclado age fica sempre visível: botões, 
 linhas de lista e abas ganham um anel quando têm o foco, e os campos de texto mantêm o sublinhado.</p>
 <h2 id="visao-da-partitura">Visão da partitura</h2>
 <ul>
-<li><strong>Tema da partitura</strong>: cores do papel e da tinta, separadas do tema do programa.</li>
 <li><strong>Papel</strong>, de pé ou deitado, ou tamanho <strong>personalizado</strong>; <strong>margens da página</strong>; <strong>espaço entre
 as linhas de música</strong>, <strong>entre pautas</strong>, <strong>entre título e subtítulo</strong> e <strong>acima do compositor</strong>. A exibição em
 páginas e a exportação PDF seguem esses ajustes.</li>
@@ -85,7 +92,7 @@ andamento</em>.</li>
 <li><strong>Tocar com</strong>: as teclas na tela e no computador, o microfone ou um teclado MIDI escolhido no
 painel de prática.</li>
 <li><strong>Ouvir também a minha parte</strong>, <strong>fazer soar as notas que toco</strong>, <strong>aceitar a nota certa em
-qualquer oitava</strong>.</li>
+qualquer oitava</strong>, <strong>gravar cada rodada de prática, para revê-la</strong>.</li>
 <li>O que a partitura mostra durante a execução: as notas tocadas como <strong>sombras</strong>, a nota no cursor
 <strong>pulsando</strong>, <strong>quanto cada nota foi sustentada</strong>.</li>
 <li><strong>A repetição começa mais lenta e depois acelera</strong>: onde uma repetição lenta começa e quanto acelera
@@ -104,6 +111,8 @@ quente, fria, pastel, dourada ou <strong>minhas três cores</strong>, escolhidas
 <ul>
 <li><strong>Silenciar o programa inteiro</strong> e <strong>manter o microfone fechado</strong>, independentemente do que o
 solicite. Os dois botões à direita da barra inferior fazem o mesmo.</li>
+<li><strong>Microfone</strong>: o que escuta, ou <em>Igual ao sistema</em>. Um microfone conectado depois aparece na
+lista quando o programa é aberto de novo.</li>
 <li><strong>Contagem antes de tocar</strong>, em compassos: 0 inicia a música imediatamente.</li>
 <li><strong>Altura do Lá4 no afinador</strong>, de 400 a 480 Hz.</li>
 <li><strong>Atrasar o cursor para acompanhar o som</strong>: quanto o cursor, os pêndulos e outras exibições do pulso esperam pelo som.
@@ -118,6 +127,6 @@ soundfonts</a>), e o local do LilyPond (veja <a href="lilypond.html">Gerar a par
 <h2 id="mantido-onde-voce-usa">Mantido onde você usa</h2>
 <p>Algumas escolhas são lembradas pela página que as usa, não pelas Opções: tamanho e posição da
 janela, arquivos recentes, zoom, texto ao lado da partitura e sua largura, faixa recolhida,
-compassos da repetição, andamento e tempos da página Metrônomo, instrumento, nota e comparação da
+compassos da repetição, escolhas de cada exercício da página Praticar, andamento e tempos da página Metrônomo, instrumento, nota e comparação da
 página Afinador e progresso da aventura.</p>
 <p class="doc-footer">Encontrou um erro? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/pt_BR/options.md">Edite esta página no GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · domínio público (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Problemas</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Doar</a></li></ul></div><ul class="nav lang-row" aria-label="Idiomas"><li><a href="../../docs/options.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/options.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/options.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/options.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/options.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/options.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/options.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/options.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="options.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li><li><a href="../../ru/docs/options.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/options.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

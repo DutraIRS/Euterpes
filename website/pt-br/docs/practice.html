@@ -4,7 +4,9 @@ diz como foi.</p>
 <p><img loading="lazy" src="../../assets/screenshots/practice-light.png" alt="A página Praticar" /></p>
 <h2 id="onde-ficam-as-opcoes">Onde ficam as opções</h2>
 <p>As escolhas da rodada ficam na aba <strong>Praticar</strong> da faixa (aparece apenas nesta página, ao lado de
-Exibir): <strong>Parte</strong>, <strong>Andamento</strong>, <strong>Entrada</strong> e <strong>Na partitura</strong>. O painel à esquerda, no
+Exibir): <strong>Parte</strong>, <strong>Andamento</strong>, <strong>Entrada</strong> e <strong>Na partitura</strong>. Ao lado ficam três exercícios, cada um com
+aba e pauta próprias: o <a href="#jogo-de-ritmo">jogo de ritmo</a>, a <a href="#leitura-a-primeira-vista">leitura à primeira
+vista</a> e o <a href="#ditado">ditado</a>. Nenhum deles mexe na peça aberta, e as escolhas de cada um são lembradas. Os exercícios existem só no desktop, não no aplicativo Android. O painel à esquerda, no
 lugar do texto na página Escrever, contém <strong>Repetir</strong>, <strong>Começar a praticar</strong>, <strong>Como foi</strong> e <strong>O que
 praticar em seguida</strong>. A aba na divisão o recolhe e expande, e arrastar a divisão define a largura;
 ambos são lembrados.</p>
@@ -40,7 +42,7 @@ encontradas e a parcela no tempo.</p>
 oitava distante.</li>
 </ul>
 <h3 id="teclas-na-tela">Teclas na tela</h3>
-<p>Com <em>Teclas na tela e no computador</em>, aparece um piano. Clique nele ou use as teclas do computador:
+<p>Com <em>Teclas na tela e no computador</em>, aparece um piano, com todas as 88 teclas, de Lá0 a Dó8. Clique nele ou use as teclas do computador:
 <strong>A W S E D F T G Y H U J</strong> percorrem uma oitava a partir de Dó; <strong>K O L P ; '</strong> continuam; <strong>Z</strong> e
 <strong>X</strong> descem e sobem uma oitava. Veja <a href="keyboard-shortcuts.html#o-teclado-na-tela">Atalhos de teclado</a>.</p>
 <h3 id="microfone">Microfone</h3>
@@ -55,7 +57,7 @@ do que recebe é guardado. O botão de microfone da barra inferior o silencia em
 <li>A distância mediana entre clique e toque é medida e usada como atraso de entrada.</li>
 </ol>
 <p><strong>Você deve ver</strong> “Atraso de entrada: n ms. Está definido para a prática.” Também é possível defini-lo
-manualmente em <em>Opções ▸ Atraso de entrada ao praticar</em> (0 a 400 ms). Aumente quando notas tocadas no
+manualmente em <em>Opções ▸ Praticar ▸ Atraso de entrada ao praticar</em> (0 a 400 ms). Aumente quando notas tocadas no
 tempo forem contadas como atrasadas.</p>
 <h2 id="repeticao">Repetição</h2>
 <p>Repita os compassos difíceis.</p>
@@ -79,7 +81,7 @@ dentro da repetição contam no resultado.</p>
 executados, com uma barra azul fina abaixo tão longa quanto a tecla foi mantida. Uma nota correta
 fica contornada ao redor da cabeça escrita, para ser vista também; notas adiantadas, atrasadas e
 erradas ficam separadas. Teclas pressionadas na contagem não deixam sombra.</li>
-<li><strong>Fazer a nota atual pulsar</strong> faz a nota no cursor crescer e diminuir uma vez. Em Esperar por mim,
+<li><strong>Fazer a nota no cursor pulsar</strong> faz a nota crescer e diminuir uma vez. Em Esperar por mim,
 o acorde esperado “respira” até ser tocado.</li>
 <li><strong>Mostrar a duração das notas como barras</strong> desenha depois de cada nota uma barra tão longa quanto
 sua duração, como num piano roll, colorida segundo a execução.</li>
@@ -97,8 +99,74 @@ inteira; a pulsação da nota no cursor, enquanto ela espera, é uma opção à 
 nota no cursor pulsar</strong>. Os demais irrompem de cada nota acertada: halo crescente, aura
 brilhante, faíscas, estrelas, corações flutuantes ou <strong>fogos de artifício</strong> (faíscas que sobem,
 arqueiam e caem), isolados ou juntos. Halo e aura dizem como foi a nota: verde se certa e no tempo,
-âmbar se certa, mas adiantada ou atrasada. Faíscas, estrelas, corações e fogos usam todas as cores.
+âmbar se certa, mas adiantada ou atrasada (ou as cores escolhidas em <em>Opções ▸ Acessibilidade ▸
+Cores do resultado</em>). <strong>Movimento calmo</strong>, na mesma página Acessibilidade, para todos esses
+movimentos de uma vez. Faíscas, estrelas, corações e fogos usam todas as cores.
 Notas erradas ou perdidas não produzem efeito, e sua cor na partitura mostra o ocorrido.</p>
+<h2 id="jogo-de-ritmo">Jogo de ritmo</h2>
+<p>A aba <strong>Ritmo</strong> mostra alguns compassos de ritmo para tocar no tempo. A música é feita como uma
+frase: um compasso volta, outro responde, e o último fecha numa nota longa.</p>
+<ol>
+<li>Escolha um <strong>nível</strong>: <em>1</em> tem semínimas, mínimas e pausas; <em>2</em> acrescenta colcheias, notas
+pontuadas e 6/8; <em>3</em> acrescenta semicolcheias, síncopes e 5/4. Escolha quantos <strong>Compassos</strong>
+(1 a 8) e o <strong>Andamento</strong>, em tempos por minuto.</li>
+<li><strong>Escutar</strong> toca o ritmo depois de um compasso de cliques, para você ouvir como ele é.</li>
+<li>Pressione <strong>Iniciar</strong>, ou Espaço. Depois de um compasso de cliques, toque o ritmo: bata em
+qualquer tecla do computador ou no botão <strong>Bater</strong>, ou toque qualquer nota na entrada escolhida
+na aba Praticar, um teclado MIDI ou o microfone. Só o tempo conta, nunca a altura. <strong>Clique em
+cada tempo</strong> mantém os cliques enquanto você toca. <strong>Parar</strong>, ou Esc, encerra a rodada.</li>
+</ol>
+<p><strong>Você deve ver</strong> cada nota colorida na pauta à medida que é julgada, como em Manter o andamento:
+no tempo, adiantada, atrasada ou perdida, com a mesma tolerância e o mesmo <a href="#atraso-de-entrada">atraso de
+entrada</a>. No fim, um número grande dá a proporção no tempo, e uma linha abaixo
+conta cada tipo. Pressione <strong>Iniciar</strong> para tentar os mesmos compassos de novo, ou <strong>Novo ritmo</strong>
+para outros.</p>
+<h2 id="leitura-a-primeira-vista">Leitura à primeira vista</h2>
+<p>A aba <strong>Leitura à primeira vista</strong> mostra alguns compassos que você nunca viu, para tocar uma vez,
+à primeira vista, no tempo e na altura escrita.</p>
+<ol>
+<li>Escolha um <strong>nível</strong> (o mesmo do ditado, abaixo), uma <strong>Clave</strong>, quantos <strong>Compassos</strong> e o
+<strong>Andamento</strong>. Cada nível começa num andamento lento próprio.</li>
+<li>Leia os compassos. <strong>Escutar</strong> os toca, se você quiser ouvi-los antes; <strong>Novos compassos</strong> cria
+outros.</li>
+<li>Pressione <strong>Iniciar</strong>, ou Espaço. Depois de um compasso de cliques, toque os compassos uma vez na
+entrada escolhida na aba Praticar: um teclado MIDI, o microfone ou o piano na tela. <strong>Parar</strong>, ou
+Esc, encerra a rodada.</li>
+</ol>
+<p><strong>Você deve ver</strong> cada nota colorida à medida que é julgada, altura e tempo juntos, como numa rodada
+de prática, e no fim a proporção certa e uma linha que conta cada tipo.</p>
+<h2 id="ditado">Ditado</h2>
+<p>A aba <strong>Ditado</strong> toca uma melodia curta para você escrever, numa pauta própria dentro da aba. As
+ferramentas de escrita ficam na faixa da aba, e a peça aberta nunca é alterada.</p>
+<ol>
+<li>Escolha um <strong>nível</strong>: <em>1</em> anda por graus conjuntos em dó, sol ou fá maior; <em>2</em> acrescenta saltos
+até a quinta, colcheias e pausas; <em>3</em> acrescenta tonalidades menores, ligaduras de prolongamento,
+articulação e dinâmica. Escolha quantos <strong>Compassos</strong> e uma clave. A tonalidade e a fórmula de
+compasso aparecem acima da pauta. Como no jogo de ritmo, um compasso volta, outro responde, e a
+melodia volta à tônica.</li>
+<li><strong>Tocar</strong> toca a melodia depois de um compasso de cliques. Toque-a quantas vezes quiser.</li>
+<li>Escreva o que ouvir na pauta, que já tem a clave, a tonalidade e a fórmula de compasso da
+melodia: escolha uma figura em <strong>Nota</strong> e clique na pauta, como na página Escrever, com
+<strong>Pausas</strong>, <strong>Acidentes</strong>, <strong>Articulações</strong> e <strong>Dinâmicas</strong> ao lado. A ligadura (‿) em <strong>Nota</strong>
+liga a nota clicada à próxima, para uma nota sustentada além da barra de compasso (nível 3).
+Com <strong>Dar a primeira nota</strong>, a pauta começa com a primeira nota da melodia. <strong>Desfazer</strong> (ou Ctrl+Z) desfaz a última mudança,
+e <strong>Limpar</strong> recomeça.</li>
+<li>Pressione <strong>Conferir</strong>.</li>
+</ol>
+<p><strong>Você deve ver</strong> a soma de 100 e, abaixo dela, seis critérios, cada um julgado por si:</p>
+<ul>
+<li><strong>Intervalos</strong> (20): os passos de cada nota para a seguinte. Uma melodia escrita um tom acima tem
+todos os intervalos certos.</li>
+<li><strong>Altura</strong> (20): as próprias notas, na oitava certa.</li>
+<li><strong>Ritmo</strong> (20): onde cada nota começa e quanto dura (uma ligadura une suas notas).</li>
+<li><strong>Articulação</strong> (15): staccato, acentos e as demais marcas.</li>
+<li><strong>Dinâmicas</strong> (10): a dinâmica de cada nota.</li>
+<li><strong>Pausas e ligaduras</strong> (15): as pausas, onde ficam e quanto duram, e as notas ligadas.</li>
+</ul>
+<p>Quando a melodia não tem marcas de um tipo, esse tipo acompanha as notas que você tem no momento
+certo, de modo que uma pauta vazia não pontua. A melodia aparece então sob a sua resposta como foi
+escrita, cada nota verde quando sua resposta a tem na altura e no momento certos e vermelha quando
+não tem. <strong>Nova melodia</strong> cria outra.</p>
 <h2 id="gravar-uma-rodada-e-assisti-la-de-novo">Gravar uma rodada e assisti-la de novo</h2>
 <p>Marque <strong>Gravar esta rodada</strong> acima de <em>Começar a praticar</em> e pratique normalmente. Ao terminar,
 ela é salva se algo foi tocado. Recomeçar descarta a gravação inacabada. Uma gravação para de crescer
@@ -116,7 +184,7 @@ teclado, as notas executadas no som do programa.</li>
 em execução com o som. Exige <a href="https://ffmpeg.org/">ffmpeg</a> instalado e no PATH; o Euterpes nunca o
 baixa e o botão fica cinza sem ele.</li>
 </ul>
-<p>Cada gravação é uma pasta em <code>Documents\Euterpes\Recordings\&lt;peça&gt;</code>, com <code>take.json</code> (texto da
+<p>Cada gravação é uma pasta em <code>Documents\Euterpes\Recordings\&lt;piece&gt;</code>, com <code>take.json</code> (texto da
 partitura como estava, notas e marcas) e, com microfone, <code>microphone.wav</code>.</p>
 <h2 id="o-que-praticar-em-seguida">O que praticar em seguida</h2>
 <p>Cada rodada encerrada alimenta um pequeno histórico de onde as notas deram errado. O painel cria

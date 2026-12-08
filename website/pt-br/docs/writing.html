@@ -10,7 +10,7 @@ tivesse digitado. Todo o restante do arquivo fica exatamente como você escreveu
 espaçamento e comandos que o Euterpes desconhece. Desenhos à mão livre e anotações de texto são uma
 exceção: ficam num arquivo auxiliar separado.</p>
 <p>Assim, <strong>Ctrl+Z</strong> desfaz uma edição na pauta como qualquer digitação, uma ação por vez. As setas
-<strong>Desfazer</strong> e <strong>Refazer</strong> ficam logo após as abas da faixa, ao lado de Novo, Abrir e Salvar, então
+<strong>Desfazer</strong> e <strong>Refazer</strong> ficam na ponta esquerda da faixa, antes das abas, ao lado de Novo, Abrir e Salvar, então
 estão disponíveis em qualquer aba; ficam cinza quando não há ação para desfazer ou refazer.</p>
 <h2 id="escrever-no-texto">Escrever no texto</h2>
 <p>Digite LilyPond. Uma partitura mínima:</p>
@@ -31,15 +31,16 @@ próximo. Um problema não impede que o restante apareça e toque. O que o leito
 desenha, não é problema. <a href="score-text.html">Texto da partitura</a> lista o que é entendido.</p>
 <p><strong>Texto e pauta juntos.</strong> Clique em uma nota na pauta e seu texto é selecionado. Mova o cursor do
 texto e a nota correspondente é destacada.</p>
-<p><strong>Ocultar o texto.</strong> O botão à esquerda da barra de ferramentas, <strong>Ctrl+T</strong>, ou a aba sobre a
-divisão desloca o texto para a esquerda e o traz de volta, na largura deixada. <em>Exibir ▸ Mostrar o
-texto</em> faz o mesmo. O tamanho do texto é definido em Opções.</p>
+<p><strong>Ocultar o texto.</strong> <strong>Ctrl+T</strong>, a aba na divisão ao lado do texto ou <strong>Texto</strong> na aba Exibir
+desloca o texto para a esquerda e o traz de volta, na largura deixada. <em>Exibir ▸ Mostrar o texto</em>
+faz o mesmo. Arraste a divisão para alargar ou estreitar o texto. O tamanho do texto é definido em
+<em>Opções ▸ Aparência ▸ Tamanho do texto no editor</em>.</p>
 <h2 id="escrever-na-pauta">Escrever na pauta</h2>
 <h3 id="ler-e-editar">Ler e Editar</h3>
 <p>Uma peça abre em <strong>Ler</strong>: nada feito na pauta a altera — nem clique, arrasto ou tecla. Um clique na
-nota muda onde a reprodução começa, para ouvir dali. Pressione <strong>E</strong> ou o botão de lápis ao lado de
-Desfazer para passar a <strong>Editar</strong>, onde cliques selecionam e a paleta, as teclas e os arrastos mudam a
-partitura; <strong>E</strong> de novo volta a Ler. Em Editar, o cursor de reprodução não se move, para não
+nota muda onde a reprodução começa, para ouvir dali. Pressione <strong>E</strong>, ou <em>Editar</em> no grupo <strong>Mouse</strong> da
+aba Escrever, para passar a <strong>Editar</strong>, onde cliques selecionam e a paleta, as teclas e os arrastos
+mudam a partitura; <strong>E</strong> de novo (ou <em>Exibir</em>) volta a Ler. Em Editar, o cursor de reprodução não se move, para não
 atrapalhar. Em Ler, uma alteração tentada diz “Pressione E para mudar a partitura” na barra inferior;
 clicar em uma ferramenta que ativa — marca, acidente, duração, Mover ou modo de Compasso — entra em
 Editar e a ativa ali.</p>
@@ -80,8 +81,9 @@ expressão, andamento, repetições e pedais.</li>
 transpor.</li>
 <li><strong>Exibir</strong>: zoom, apresentação da partitura, páginas e texto.</li>
 </ul>
-<p>Novo, Abrir, Salvar, Desfazer e Refazer ficam logo após as abas, e Importar, Gravar e Exportar à
-extrema direita, em todas as abas.</p>
+<p>Novo, Abrir, Salvar, Desfazer e Refazer ficam na ponta esquerda, antes das abas, e Importar, Gravar
+e Exportar à extrema direita, em todas as abas. Numa janela estreita, Importar, Gravar e Exportar
+mostram só os ícones.</p>
 <h3 id="anotacoes">Anotações</h3>
 <p>Na aba <strong>Escrever</strong>, escolha <strong>À mão livre</strong> em <strong>Anotações</strong> e arraste para desenhar, ou escolha
 <strong>Bloco de texto</strong> e clique para inserir várias linhas. Os blocos de texto quebram na borda direita
@@ -98,12 +100,16 @@ da caneta em <strong>Escrever ▸ Anotações</strong>. A espessura padrão é 0
 e a opacidade em 10%. Cada traço mantém suas configurações, inclusive nas exportações renderizadas.</p>
 <p><strong>Texto na nota</strong> e <strong>Emoji na nota</strong>, no mesmo grupo, acrescentam marcas acima de uma nota, em vez
 de posicionar livremente blocos de anotação na página.</p>
-<p>No Android, use <strong>Escrever ▸ Anotações</strong> para desenhar ou colocar um bloco de texto. Escolha <strong>Mover
+<p>No Android, use <strong>Escrever ▸ Anotações</strong> para desenhar ou colocar um bloco de texto ou LaTeX. Escolha <strong>Mover
 anotações</strong> para selecionar e arrastar uma marca; use os controles de editar e excluir da marca
-selecionada. A caixa <strong>Caneta</strong> define cor, espessura e opacidade. Blocos LaTeX existentes são
-exibidos e exportados, mas só podem ser criados e editados no desktop.</p>
+selecionada. A caixa <strong>Caneta</strong> define cor, espessura e opacidade. Um telefone não tem programa
+LaTeX, então ele mesmo desenha o bloco LaTeX: as fórmulas (<code>$…$</code>, <code>$$…$$</code>, <code>\[…\]</code>, <code>equation</code>,
+<code>align</code>, <code>gather</code>) como MathML pela visualização web do telefone, e as palavras com os comandos de
+texto comuns (<code>\textbf</code>, <code>\emph</code>, tamanhos, acentos, <code>\\</code>, listas). O resto é recusado dizendo o que
+era, para você corrigir. O bloco é guardado como uma imagem do mesmo tamanho da do desktop, então
+aparece igual nos dois; as fórmulas podem parecer um pouco diferentes das do TeX.</p>
 <p>As anotações são salvas separadamente ao lado da partitura, como
-<code>&lt;nome do arquivo da partitura&gt;.annotations.json</code>; mantenha os dois arquivos juntos. Não são texto
+<code>&lt;score filename&gt;.annotations.json</code>; mantenha os dois arquivos juntos. Não são texto
 LilyPond nem participam do Desfazer do texto da partitura. Veja <a href="import-export.html#exportar">exportações</a>
 para saber quais formatos as incluem.</p>
 <p>Clique em um símbolo para ativá-lo e depois nas notas de destino, ou arraste-o sobre uma nota. O
@@ -123,8 +129,8 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 <td>semibreve, mínima, semínima, colcheia, semicolcheia, fusa (teclas 1 a 6)</td>
 </tr>
 <tr>
-<td>Pontos e ligaduras</td>
-<td>ponto (.), ligadura com a próxima nota</td>
+<td>Ponto</td>
+<td>ponto (.), no grupo <em>Nota</em> depois dos valores: aumenta a nota em metade do seu valor</td>
 </tr>
 <tr>
 <td>Pausas</td>
@@ -136,7 +142,7 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 </tr>
 <tr>
 <td>Articulações</td>
-<td>staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, fermata curta e fermata longa</td>
+<td>legato: uma ligadura de expressão da primeira nota clicada até a última; staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, fermata curta e fermata longa</td>
 </tr>
 <tr>
 <td>Ornamentos</td>
@@ -176,7 +182,7 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 </tr>
 <tr>
 <td>Tremolo de duas notas</td>
-<td><strong>a~b</strong> usa duas notas seguidas e de mesmo valor (clique na primeira e depois na segunda) e as escreve como um tremolo entre elas, <code>\repeat tremolo</code>; aplicar de novo às mesmas notas o remove. É desenhado como um só e soa alternando as duas notas.</td>
+<td><strong>a~b</strong> usa duas notas seguidas e de mesmo valor (clique na primeira e depois na segunda) e as escreve como um tremolo entre elas, <code>\repeat tremolo</code>; aplicar de novo às mesmas notas o remove. É desenhado como um só e soa alternando as duas notas. Clique em vez disso na última nota de uma sequência mais longa e a sequência é tomada de duas em duas, um tremolo para cada par, como as partes de cordas escrevem um tremolo que se move.</td>
 </tr>
 <tr>
 <td>Segunda voz</td>
@@ -212,7 +218,7 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 </tr>
 <tr>
 <td>Fórmulas de compasso</td>
-<td>2/4, 3/4, 4/4, 6/8</td>
+<td>2/4, 3/4, 4/4, 6/8, 5/4, 7/8, e <em>Outra fórmula de compasso…</em> para qualquer outra, como 3+2/8</td>
 </tr>
 </tbody>
 </table></div>
@@ -220,7 +226,8 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 <h3 id="escrever-notas-novas">Escrever notas novas</h3>
 <ul>
 <li>Com um valor escolhido, clique num espaço vazio da pauta: uma nota é escrita ali, dentro de uma
-pausa ou depois da última nota.</li>
+pausa ou depois da última nota. Acima ou abaixo da pauta, as linhas suplementares de que a nota
+precisaria são desenhadas de leve sob o ponteiro, para você ver onde ela cai antes de clicar.</li>
 <li>Pressione <strong>A</strong> a <strong>G</strong> para adicionar essa nota após a seleção, no valor escolhido.</li>
 <li>Solte um valor da paleta na pauta para escrever uma nota onde ele cair.</li>
 </ul>
@@ -325,7 +332,7 @@ pauta é desenhado apenas uma vez.</p>
 <h2 id="as-paginas-da-partitura">As páginas da partitura</h2>
 <p>A partitura pode mostrar uma página por vez (<strong>Exibir ▸ Mostrar uma página de cada vez</strong>, Ctrl+Shift+P),
 virando com <strong>Ctrl+Esquerda</strong> e <strong>Ctrl+Direita</strong> ao lado das setas acima da partitura, ou seguir o
-cursor numa única linha musical. Uma página é uma folha: Opções ▸ Geral escolhe o papel — A3, A4, A5,
+cursor numa única linha musical. Uma página é uma folha: <em>Opções ▸ Visão da partitura ▸ Papel</em> o escolhe — A3, A4, A5,
 Letter, Legal ou Tabloid; tamanho próprio em milímetros; em pé ou deitado — e as quebras ficam em
 barras para nenhuma linha musical ser cortada ao meio. O papel é A4 com margens de 2 cm até outra
 escolha; <em>Ajustar à janela</em> dá às páginas o tamanho da janela.</p>

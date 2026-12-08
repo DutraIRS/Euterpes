@@ -16,7 +16,7 @@ recente</a> e execute-o. Ou extraia o
 <li>O instalador pergunta qual soundfont baixar, se alguma, e onde manter sua <strong>biblioteca</strong> de peças
 (<em>Documents\Euterpes\Library</em>, salvo outra escolha); veja <a href="library.html#escolher-onde-ela-fica">A
 biblioteca</a>. Uma instalação silenciosa aceita
-<code>/LIBRARY=&lt;pasta&gt;</code> e <code>/SOUNDFONT=light|standard|best|none</code>.</li>
+<code>/LIBRARY=&lt;folder&gt;</code> e <code>/SOUNDFONT=light|standard|best|none</code>.</li>
 <li>O instalador também pode criar ícone na área de trabalho e associar arquivos <code>.ly</code> ao Euterpes,
 para um duplo clique abri-los. O Euterpes mantém uma janela: um arquivo aberto enquanto ele roda
 vai para essa janela, que pede para salvar alterações antes e é trazida à frente.</li>
@@ -66,7 +66,7 @@ recente</a>, cada um com checksum SHA-256 em
 <tr>
 <td><strong>Snap Store</strong></td>
 <td>Qualquer Linux com snapd</td>
-<td><code>sudo snap install euterpes</code>, quando publicado.</td>
+<td><code>sudo snap install euterpes</code>, ou pela <a href="https://snapcraft.io/euterpes">Snap Store</a>, que o mantém atualizado.</td>
 </tr>
 </tbody>
 </table></div>
@@ -128,11 +128,15 @@ Windows, que já perguntou, esta etapa é pulada e a biblioteca é preenchida im
 e contador de problemas do texto.</p>
 <h2 id="abrir-uma-partitura">Abrir uma partitura</h2>
 <p>Pressione <strong>Ctrl+O</strong> e escolha um arquivo <code>.ly</code>. Também é possível iniciar o Euterpes com um arquivo:
-<code>Euterpes.exe piece.ly</code>. Para outros tipos, veja <a href="import-export.html">Importar e exportar</a>.</p>
+<code>Euterpes.exe piece.ly</code>, ou arrastar um arquivo do Explorador de Arquivos ou de um gerenciador de
+arquivos para a janela: um arquivo <code>.ly</code> é aberto, e qualquer outro (MusicXML, MIDI, uma gravação,
+uma página digitalizada) é importado. Para outros tipos, veja <a href="import-export.html">Importar e exportar</a>.</p>
 <p>Pressione <strong>Ctrl+S</strong> para salvar. O Euterpes salva exatamente o texto exibido.</p>
 <h2 id="temas-e-idioma">Temas e idioma</h2>
 <p><em>Exibir ▸ Tema do programa</em> (ou Opções) oferece Seguir o Windows (no Linux, Seguir o sistema), Claro, Escuro,
-Sépia, Meia-noite e Alto contraste. A escolha é lembrada. Opções também tem <em>Quebrar linhas longas
+Sépia, Meia-noite, Preto e Alto contraste. A escolha é lembrada. <em>Opções ▸ Geral ▸ Idioma</em> escolhe
+o idioma, usado a partir da próxima execução, e <em>Opções ▸ Acessibilidade</em>, o tamanho do programa
+inteiro, de 100 a 200%. Opções também tem <em>Quebrar linhas longas
 do editor na borda da janela</em>: desativado por padrão, para um compasso longo permanecer numa linha
 do texto; marque para quebrar o texto na largura do painel.</p>
 <h2 id="atualizacoes">Atualizações</h2>
@@ -143,9 +147,10 @@ por versão. Falhas são silenciosas.</p>
 <p>Para desligar essa procura, desmarque <em>Ajuda ▸ Procurar atualizações ao iniciar</em> ou <em>Procurar
 atualizações ao iniciar</em> em Opções.</p>
 <h2 id="desinstalar">Desinstalar</h2>
-<p>Use <em>Configurações ▸ Aplicativos</em> ou o desinstalador na pasta de instalação. Ele pergunta se deve
-excluir <strong>sua biblioteca e todos os dados do Euterpes</strong> (configurações, registros, caches e cópias
-de soundfont). O padrão é manter tudo, para reinstalar sem perder nada. Veja
+<p>Use <em>Configurações ▸ Aplicativos</em> ou o desinstalador na pasta de instalação. Ele mostra uma caixa
+desmarcada, <strong>Delete the library, the settings, the logs and the caches</strong> (o texto dessa caixa só existe
+em inglês): clique em <em>OK</em> sem marcá-la e somente o programa é removido, para reinstalar sem perder
+nada. Veja
 <a href="privacy.html#onde-seus-dados-ficam">Privacidade</a> para saber o que fica onde.</p>
 <h2 id="executar-a-partir-do-codigo-fonte">Executar a partir do código-fonte</h2>
 <p>Desenvolvedores podem executar o Euterpes em Python 3.12; veja <a href="development.html">Desenvolvimento</a>.</p>

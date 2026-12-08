@@ -21,7 +21,7 @@
 <td>Euterpes からは何も送信しません。</td>
 </tr>
 <tr>
-<td>エラーウィンドウで **GitHub で報告…**を選択</td>
+<td>エラーウィンドウで <strong>GitHub で報告…⁠</strong>を選択</td>
 <td>タイトル付きの新しい空の Issue フォームをブラウザーで開く</td>
 <td>レポートを貼り付けて自分で送信するまで何も送信しません。</td>
 </tr>
@@ -32,15 +32,21 @@
 </tr>
 <tr>
 <td><em>オプション ▸ サウンド</em>の無料サウンドフォント横で <strong>ダウンロード</strong></td>
-<td>インストーラーと同じアドレス</td>
+<td>インストーラーの 3 つはインストーラーと同じアドレス、楽しい音色のものは GitHub または Internet Archive</td>
 <td>ヘッダー <code>User-Agent: Euterpes/&lt;version&gt;</code>付きで 1 回ダウンロードし、SHA-256 チェックサムが一致したときだけ保持。利用者やコンピューター情報はありません。</td>
+</tr>
+<tr>
+<td>LaTeX テキストブロックを追加したが LaTeX プログラムが見つからず、Tectonic のダウンロードに同意した場合（Windows）</td>
+<td>GitHub（Tectonic の固定された 1 つのバージョン）</td>
+<td>HTTPS ダウンロード 1 回。SHA-256 チェックサムが一致したときだけ保持。Tectonic は初めてブロックを組むとき、必要な TeX パッケージを自分でインターネットから取得します。</td>
 </tr>
 </tbody>
 </table></div>
 <p>更新確認を止めるには、<em>ヘルプ ▸ 起動時にアップデートを確認</em>（またはオプション内の同じチェック項目）のチェックを外します。以後、Euterpes 自身からネットワークリクエストは行いません。</p>
-<p>LilyPond、homr とその文字認識ソフトウェア、サウンドフォントはすべて<strong>このコンピューター上</strong>で実行または読み込まれ、処理内容はアップロードされません。</p>
+<p>Android には更新確認がありません。アプリがインターネットにつながるのは、<em>オプション ▸ サウンド</em> で選んだサウンドフォントをダウンロードするときだけで、Web リンクはブラウザーで開きます。</p>
+<p>LilyPond、homr とその文字認識ソフトウェア、LaTeX プログラム、サウンドフォントはすべて<strong>このコンピューター上</strong>で実行または読み込まれ、処理内容はアップロードされません。</p>
 <h2 id="マイク">マイク</h2>
-<p>マイクが開くのは、チューナー、練習、録音が聴取中のときだけです。音は到着時に音高を求めるため分析され、<strong>送信されず</strong>、ログにも書き込みません。保存する例外は 1 つあり、練習ページの <strong>この練習を記録</strong>をオンにしてマイクで演奏した場合です。その記録は、*記録…*または手動で削除するまで <code>Documents\Euterpes\Recordings</code> に残ります。演奏の記譜では、楽譜を保存するまで演奏音をメモリだけに保持します。</p>
+<p>マイクが開くのは、チューナー、練習（練習問題を含む）、録音が聴取中のときだけです。音は到着時に音高を求めるため分析され、<strong>送信されず</strong>、ログにも書き込みません。保存する例外は 1 つあり、練習ページの <strong>この練習を記録</strong>をオンにしてマイクで演奏した場合です。その記録は、*記録…*または手動で削除するまで <code>Documents\Euterpes\Recordings</code> に残ります。演奏の記譜では、楽譜を保存するまで演奏音をメモリだけに保持します。</p>
 <p>下部バーの 2 つのスイッチはすべてに優先します。<strong>マイク</strong>はどこから要求されても閉じたままにし、<strong>サウンド</strong>はプログラム全体をミュートします。設定は記憶されます。</p>
 <h2 id="テータの場所">データの場所</h2>
 <div class="table-wrap"><table>
@@ -72,8 +78,12 @@
 <td><code>%LOCALAPPDATA%\Euterpes\Logs</code>。約 1 MB でローテーションし、4 ファイル。音楽ではなくエラーを記録。</td>
 </tr>
 <tr>
-<td><em>コピーを取っておく</em>で追加したサウンドフォントのコピー</td>
+<td>ダウンロードしたサウンドフォントと、<em>コピーを取っておく</em>で追加したサウンドフォントのコピー</td>
 <td><code>%LOCALAPPDATA%\Euterpes\Soundfonts</code></td>
+</tr>
+<tr>
+<td>Tectonic（Euterpes にダウンロードさせた場合）</td>
+<td><code>%LOCALAPPDATA%\Euterpes\Tools</code></td>
 </tr>
 <tr>
 <td>楽譜テキストのコピー</td>
@@ -85,5 +95,5 @@
 <h2 id="楽譜ファイルの安全性">楽譜ファイルの安全性</h2>
 <p><code>.ly</code> ファイルは Scheme コードを含められます。Euterpes 独自のリーダーは実行しません。組版時の LilyPond はコンピューターへの利用者権限で実行します（LilyPond 2.23.12 以降には安全モードがありません）。そのため Euterpes は <code>\include</code> または Scheme を含む楽譜の組版前に確認し、一時フォルダー内で時間制限付きで LilyPond を実行します。<a href="lilypond.html#安全性">LilyPond による組版</a>を参照してください。</p>
 <h2 id="すへて削除する">すべて削除する</h2>
-<p>アンインストーラーは <strong>Euterpes のライブラリとすべてのデータも削除しますか？</strong> と尋ねます。<em>いいえ</em>（既定）ならプログラムだけが削除されます。<em>はい</em>ならライブラリフォルダー、設定、ログ、ローカルデータも削除されます。サイレントアンインストール（<code>/VERYSILENT</code>）は <code>/DELETEDATA</code> を付けない限りデータを保持します。手動削除するには、ライブラリフォルダー、<code>%LOCALAPPDATA%\Euterpes</code>、上記レジストリキーを削除してください。</p>
+<p>プログラムを削除し終えると、アンインストーラーはチェックの入っていないボックス <strong>Delete the library, the settings, the logs and the caches</strong> を表示します（アンインストーラーは英語のみです）。そのまま <em>OK</em> を押すとプログラムだけが削除されます。先にチェックすると、ライブラリフォルダー、設定、ログ、ローカルデータも削除されます。サイレントアンインストール（<code>/VERYSILENT</code>）は <code>/DELETEDATA</code> を付けない限りデータを保持します。手動削除するには、ライブラリフォルダー、<code>%LOCALAPPDATA%\Euterpes</code>、上記レジストリキーを削除してください。</p>
 <p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/privacy.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付する</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/privacy.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/privacy.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/privacy.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/privacy.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/privacy.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/privacy.html" lang="it" hreflang="it">Italiano</a></li><li><a href="privacy.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/privacy.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/privacy.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/privacy.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/privacy.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>
