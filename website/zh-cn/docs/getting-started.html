@@ -35,7 +35,7 @@
 <tr>
 <td><strong>Microsoft Store</strong></td>
 <td>Windows</td>
-<td>上架后从 Store 获取；Store 会自动保持更新。</td>
+<td>从 Store 获取；Store 会自动保持更新。</td>
 </tr>
 <tr>
 <td><strong>Euterpes-Linux-amd64.deb</strong></td>
@@ -114,7 +114,7 @@
 <h2 id="主题和语言">主题和语言</h2>
 <p><em>视图 ▸ 程序主题</em>（或“选项”）提供跟随 Windows（在 Linux 上为跟随系统）、浅色、深色、棕褐色、午夜色、黑色和高对比度。所做选择会被记住。<em>选项 ▸ 常规 ▸ 语言</em>用于选择语言（下次启动时生效），<em>选项 ▸ 辅助功能</em>可把整个程序的大小设为 100% 至 200%。“选项”中还有<em>在窗口边缘将编辑器中的长行换行显示</em>：默认关闭，因此较长的小节会保持在文本的同一行；勾选后，文本会按面板宽度换行。</p>
 <h2 id="更新">更新</h2>
-<p>启动约四秒后，Euterpes 会向 <code>https://dutrairs.github.io/Euterpes/version.json</code> 发出一次 HTTPS 请求。它只在用户代理中发送程序版本，别无其他。如果有更新的版本，一条小提示会用一句话说明新内容，并提供<strong>下载</strong>；每个版本只提示一次。<strong>下载</strong>会按安装方式打开：snap 版打开 Snap Store，<code>.deb</code> 版打开最新的 <code>.deb</code>，Windows 版在 Euterpes 上架后打开 Microsoft Store，其他情况打开网站的下载列表。失败时不会有任何提示。</p>
+<p>启动约四秒后，Euterpes 会向 <code>https://dutrairs.github.io/Euterpes/version.json</code> 发出一次 HTTPS 请求。它只在用户代理中发送程序版本，别无其他。如果有更新的版本，一条小提示会用一句话说明新内容，并提供<strong>下载</strong>；每个版本只提示一次。<strong>下载</strong>会按安装方式打开：snap 版打开 Snap Store，<code>.deb</code> 版打开最新的 <code>.deb</code>，Windows 版打开 Microsoft Store，其他情况打开网站的下载列表。失败时不会有任何提示。</p>
 <p>要停止检查，请取消勾选<em>帮助 ▸ 启动时检查更新</em>，或“选项”中的<em>启动时检查更新</em>。</p>
 <h2 id="卸载">卸载</h2>
 <p>使用<em>设置 ▸ 应用</em>，或安装文件夹中的卸载程序。它会显示一个未勾选的复选框 <strong>Delete the library, the settings, the logs and the caches</strong>（卸载程序只有英文）。保持不勾选并按 <em>OK</em> 只移除程序，因此重新安装不会丢失任何东西。各项内容的位置请参见<a href="privacy.html#数据存放位置">隐私</a>。</p>
