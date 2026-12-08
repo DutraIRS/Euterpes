@@ -150,7 +150,8 @@ def test_the_pedals_come_back_from_musicxml_and_text():
 
 def test_the_searched_pedals_answer_as_a_look_at_every_stretch_would():
     # Two braced staves share their pedals, so stretches may overlap or sit one in another.
-    spans = [(Fraction(a, 4), Fraction(b, 4)) for a, b in ((0, 3), (1, 9), (2, 4), (5, 6), (12, 14))]
+    quarters = ((0, 3), (1, 9), (2, 4), (5, 6), (12, 14))
+    spans = [(Fraction(a, 4), Fraction(b, 4)) for a, b in quarters]
     pedals = playback._Pedals(spans, spans, spans)
     times = [Fraction(n, 8) for n in range(32)]
     for onset in times:

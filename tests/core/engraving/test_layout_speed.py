@@ -1,5 +1,6 @@
 """What the layout keeps or holds back to be fast leaves nothing behind."""
 
+import contextlib
 import gc
 
 from euterpes.core.engraving import LayoutOptions, analysis, layout_score
@@ -28,10 +29,8 @@ def test_the_cycle_search_is_back_after_a_layout_even_one_that_fails():
     assert gc.isenabled()
     layout_score(score, LayoutOptions(width=60.0))
     assert gc.isenabled()
-    try:
+    with contextlib.suppress(AttributeError):
         layout_score(score, None)  # type: ignore[arg-type]
-    except AttributeError:
-        pass
     assert gc.isenabled()
     gc.disable()
     try:
