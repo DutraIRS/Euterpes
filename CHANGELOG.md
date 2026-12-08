@@ -52,6 +52,8 @@ All notable changes to Euterpes are documented here. The format follows
   which Save could write the previous score over that file.
 - Exporting more than about half a minute of music as Ogg Vorbis no longer closes the program.
 - Sweeping a whole page, or pressing Ctrl+A, with a mark armed no longer closes the program.
+- The *Titles* window no longer writes a name twice into a header field made of several parts,
+  such as a composer with the years in small print; OK with nothing changed changes nothing.
 
 ## [1.2.0] - 2026-12-08
 

@@ -1,17 +1,20 @@
 r"""The dedication, the title and the rest of the header, changed in the text as one edit.
 
-A field written as a string has its string replaced. A field written as ``\markup`` (a picture
-over the composer's name) keeps its markup: only the string that holds its words changes. A
-missing field is added at the end of the header, and a missing header after ``\version``. An
-empty value takes a string field away.
+A field given the words it already shows is left as written. A field written as a string has its
+string replaced. A field written as ``\markup`` (a picture over the composer's name) keeps its
+markup when the change falls within one of its strings; a change that does not is written as a
+plain string. A missing field is added at the end of the header, and a missing header after
+``\version``. An empty value takes a string field away.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+from euterpes.core.lilypond.document import parse
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
+from euterpes.core.lilypond.markup_reader import unquoted
 from euterpes.core.lilypond.staff_head import quoted
 from euterpes.core.text import N_
 
@@ -30,9 +33,12 @@ TITLE_LABELS = {
 
 def set_titles(text: str, fields: Mapping[str, str]) -> TextEdit | None:
     """Change header fields to these values, as one edit; None when nothing changes."""
+    score = parse(text).score
     new = text
     for name, value in fields.items():
-        new = _set_field(new, name, value)
+        shown = score.header_field(name)
+        if value.split() != shown.split():  # the dialog may hand back other spacing
+            new = _set_field(new, name, value, shown)
     if new == text:
         return None
     start = 0
@@ -46,7 +52,7 @@ def set_titles(text: str, fields: Mapping[str, str]) -> TextEdit | None:
     return TextEdit(start, end_old, new[start:end_new], start)
 
 
-def _set_field(text: str, name: str, value: str) -> str:
+def _set_field(text: str, name: str, value: str, shown: str) -> str:
     tokens = significant(tokenize(text))
     header = _top_header(tokens)
     if header is None:
@@ -62,12 +68,28 @@ def _set_field(text: str, name: str, value: str) -> str:
         joint = "" if before.endswith("\n") or line_start == end else "\n"
         return before + joint + f"  {name} = {quoted(value)}\n" + text[end:]
     first, last = field
-    words = _words_token(tokens, first, last)
-    if words is None:
+    strings = _words_tokens(tokens, first, last)
+    if not strings:
         return text
-    if not value and words is tokens[last] and last == first + 2:  # a plain string field
+    plain = last == first + 2 and strings[-1] is tokens[last]  # name = "words"
+    if plain:
+        if not value:
+            return _without_line(text, tokens[first].start, tokens[last].end)
+        return text[: strings[-1].start] + quoted(value) + text[strings[-1].end :]
+    for string in reversed(strings):  # the one string of the markup the change falls within
+        held = unquoted(string.text)
+        before, found, after = shown.partition(held) if held else ("", "", "")
+        if (
+            found
+            and len(value) >= len(before) + len(after)
+            and value.startswith(before)
+            and value.endswith(after)
+        ):
+            part = value[len(before) : len(value) - len(after)]
+            return text[: string.start] + quoted(part) + text[string.end :]
+    if not value:
         return _without_line(text, tokens[first].start, tokens[last].end)
-    return text[: words.start] + quoted(value) + text[words.end :]
+    return text[: tokens[first + 2].start] + quoted(value) + text[tokens[last].end :]
 
 
 def _top_header(tokens: Sequence[Token]) -> tuple[int, int] | None:
@@ -124,16 +146,15 @@ def _value_end(tokens: Sequence[Token], start: int, close_at: int) -> int:
     return min(index, close_at - 1)
 
 
-def _words_token(tokens: Sequence[Token], first: int, last: int) -> Token | None:
-    r"""The string that holds a field's words: the last one, past an ``\image``'s file name."""
+def _words_tokens(tokens: Sequence[Token], first: int, last: int) -> list[Token]:
+    r"""The strings that hold a field's words: all but an ``\image``'s file name."""
     strings = [t for t in tokens[first + 2 : last + 1] if t.kind is TokenKind.STRING]
     files = {
         tokens[i + 3].start
         for i in range(first, last)
         if tokens[i].text == "\\image" and i + 3 <= last
     }
-    words = [t for t in strings if t.start not in files]
-    return words[-1] if words else None
+    return [t for t in strings if t.start not in files]
 
 
 def _without_line(text: str, start: int, end: int) -> str:
