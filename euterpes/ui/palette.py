@@ -355,6 +355,10 @@ class Palette(QObject):
         self.annotation_group = pages["write"].add_group(_(annotations[0].caption))
         self.annotation_buttons = annotations[1]
 
+    def extra_button(self, symbol: Symbol) -> _SymbolButton:
+        """A button for a symbol in none of the ribbon's groups, armed as the others are."""
+        return self._button(symbol)
+
     def _button(self, symbol: Symbol) -> _SymbolButton:
         button = _SymbolButton(symbol)
         button.music_font = self._music_font

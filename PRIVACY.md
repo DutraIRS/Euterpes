@@ -19,7 +19,7 @@ soundfont, or Tectonic for LaTeX blocks on Windows, when you ask for one. Nothin
   time Tectonic sets a block, it fetches the TeX packages it needs from the internet itself.
 
 There are no accounts, no telemetry, no analytics, no ads and no crash uploads. Your scores,
-library, recordings and settings stay on your computer. The microphone is analysed as it
+library, recordings and settings stay on your computer. The microphone is analyzed as it
 arrives and is never sent. Its sound is stored only when you tick **Record this run** on the
 Practice page and play with the microphone.
 

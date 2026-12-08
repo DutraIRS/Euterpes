@@ -178,6 +178,10 @@ All notable changes to Euterpes are documented here. The format follows
 - Every translated guide was compared with the English and brought up to it, in all ten
   languages: practice and its exercises, the command line, the architecture notes, importing and
   exporting, and the Android page, which now tells of soundfonts on the phone.
+- The guides, the program's new messages and the landing page are translated again after the
+  1.2.0 review of the English: the Appearance page of Options, the exercises' keys, soundfonts on
+  Android, the importers' errors and the Snap Store, in all ten languages. Some unclear English
+  was reworded (rounding the rhythm in Record, the dot, German note names in the tuner).
 - *Fit the window*, the paper that follows the window, is translated; it showed in English in
   every language. The messages after adding a staff or changing its instrument name the
   instrument as the menu does, no longer through an unrelated string ("Piano" was the dynamic).
@@ -252,6 +256,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Dictation marks only what is written: the given first note no longer earns points on an
   empty answer, both halves of a tied note show green when right, and a dynamic on a tied note
   is marked.
+- Dictation's answer staff has a tie tool (‿, under Note): level 3 melodies hold notes over the
+  bar line, and there was no way to write one.
 - In the Chinese, Japanese, Korean and Arabic guides, bold labels followed by a colon or a
   particle (**Expected:**, **Rename…** and the like) showed their asterisks on the website, or
   made the wrong words bold. A test now renders every guide as the website does and fails on any

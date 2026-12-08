@@ -6,7 +6,7 @@ Euterpes is five layers, and a test (`tests/test_architecture.py`) fails the bui
 ui/         Qt widgets. The only package that imports PySide6 widgets.
 services/   Use cases without Qt: the open document, playback, practice, recording, importing.
 adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, homr, MP3, Ogg.
-dsp/        Signal processing with numpy: synthesiser voices, soundfonts, clicks, pitch tracking.
+dsp/        Signal processing with numpy: synthesizer voices, soundfonts, clicks, pitch tracking.
 core/       The domain in pure Python, standard library only: the LilyPond subset, the
             score model, timing, engraving layout, practice logic, and the ports.
 ```
@@ -18,7 +18,7 @@ core/       The domain in pure Python, standard library only: the LilyPond subse
 - `ui` may import everything. Nothing imports `ui` except `app.py`, the composition root, `__main__.py`, and `cli.py` with `cli_tools.py`, which paint pictures offscreen with the engraver's painter.
 - `mobile.py`, the Android app's facade, and its `mobile_*.py` parts import `core`, `dsp`, `services`, `paths` and `i18n`, `omr_worker` with homr for the camera scan, and latex2mathml for LaTeX blocks; never Qt nor `ui`.
 
-Every outside dependency (the clock, the sound card, the MIDI port, the synthesiser, the print engraver, the recognition engines, the MP3 encoder) is a small `Protocol` in `core/ports.py`, with a fake in the tests. This is what lets the whole program be tested without hardware.
+Every outside dependency (the clock, the sound card, the MIDI port, the synthesizer, the print engraver, the recognition engines, the MP3 encoder) is a small `Protocol` in `core/ports.py`, with a fake in the tests. This is what lets the whole program be tested without hardware.
 
 Three rules shape the code:
 

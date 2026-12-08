@@ -211,7 +211,9 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [ ] The final sample of 367 units, for the 99–100 % interval. A first draw of 369 found 3
     wrong, all guide paragraphs left behind by the English rather than mistranslated; every
     translated guide was then brought up to the English, in all ten languages, so a fresh
-    sample (a new seed) is to be drawn once the guides settle for 1.2.0.
+    sample (a new seed) is to be drawn once the guides settle for 1.2.0. They have now: the
+    1.2.0 review's English (the guides, eight new app strings, the landing page) is in all ten
+    languages, with the check at 0 missing and 0 stale.
   - [x] Not yet translated, in every language: about fifty new English strings of the code and
     the two changed tremolo strings (the catalogues now hold every string and none stale); the
     sentence on a run tremolo in `docs/writing.md`, now in all ten guides.
@@ -340,7 +342,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   (`euterpes.core.exercises.dictation` and `.marking`).
   - [x] The answer is written on an empty staff in the Dictation tab itself, with the writing
     tools in the tab's ribbon and its own undo; never on the Write page, and the open piece is
-    never touched.
+    never touched. The ribbon's Note group has a tie (‿) for level 3's notes held over the bar.
   - [x] Melodies shaped like the rhythms' phrases, moving mostly by step, a sequence a step
     away now and then, a half close on the dominant, home to the tonic by step.
   - [x] *Check* shows the melody under the answer, each note green or red. A kind of mark the

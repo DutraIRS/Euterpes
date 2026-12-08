@@ -97,7 +97,7 @@ The **Dictation** tab plays a short melody for you to write down, on a staff of 
 
 1. Choose a **level**: *1* moves by step in C, G or F major; *2* adds leaps to a fifth, quavers and rests; *3* adds minor keys, ties, articulation and dynamics. Choose how many **Bars** and a clef. The key and the time signature are shown above the staff. As in the rhythm game, a bar comes back, another answers it, and the melody comes home to the tonic.
 2. **Play** plays the melody after a bar of clicks. Play it as often as you like.
-3. Write what you hear on the staff, which already has the melody's clef, key and time: choose a value under **Note** and click the staff, as on the Write page, with the **Rests**, **Accidentals**, **Articulations** and **Dynamics** beside it. With **Give the first note**, the staff begins with the melody's first note. **Undo** (or Ctrl+Z) takes back the last change, and **Clear** starts again.
+3. Write what you hear on the staff, which already has the melody's clef, key and time: choose a value under **Note** and click the staff, as on the Write page, with the **Rests**, **Accidentals**, **Articulations** and **Dynamics** beside it. The tie (‿) under **Note** ties the note you click to the next one, for a note held over the bar line (level 3). With **Give the first note**, the staff begins with the melody's first note. **Undo** (or Ctrl+Z) takes back the last change, and **Clear** starts again.
 4. Press **Check**.
 
 **You should see** the sum out of 100 and, under it, six marks, each judged on its own:

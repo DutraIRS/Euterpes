@@ -54,6 +54,7 @@ from euterpes.core.lilypond import Document, parse
 from euterpes.core.model import Clef, Score
 from euterpes.core.practice import Verdict
 from euterpes.core.selection import ScoreState
+from euterpes.core.symbols import Symbol
 from euterpes.core.timing import Timeline
 from euterpes.core.transport import TransportState
 from euterpes.i18n import N_, _
@@ -117,6 +118,9 @@ ANSWER_TOOLS = {
     ),
 }
 """The writing tools the answer staff offers, by the caption of their palette group."""
+
+TIE = Symbol("mark tie", "‿", N_("Tie to the next note"))
+"""The answer staff's own tool: the main palette has none, as a tie is written in the text."""
 
 Section = tuple[str, "QWidget | Sequence[QWidget]"]
 """A group of a tab: its caption, and one widget or the buttons to set in rows."""
@@ -673,6 +677,7 @@ class DictationPage(ExercisePage):
         self.answer = ExerciseStage(music_font)
         self.answer.view.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.palette = Palette(music_font, self)
+        self.tie_button = self.palette.extra_button(TIE)
         self.writer = StaffEditor(
             self.answer.view,
             self.palette,
@@ -692,6 +697,7 @@ class DictationPage(ExercisePage):
             for group, buttons in self.palette.groups
             if group.caption in ANSWER_TOOLS
         }
+        tools["Note"].append(self.tie_button)  # level 3 holds notes over the bar line
         sections: list[Section] = [
             (_("Melody"), _column(_row(self.play_button, self.new_button), self.first_note)),
             (

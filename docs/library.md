@@ -45,7 +45,7 @@ Each piece has one folder, named after the piece, holding:
 - the LilyPond source (`.ly`),
 - its MIDI file,
 - its engraved PDF,
-- its audio (WAV: a piece you add plays in the soundfont chosen in Options; the pieces that ship with Euterpes, and audio rendered again, use the built-in synthesiser),
+- its audio (WAV: a piece you add plays in the soundfont chosen in Options; the pieces that ship with Euterpes, and audio rendered again, use the built-in synthesizer),
 - `metadata.json`.
 
 Folders above a piece's own are yours to arrange by composer, era or anything else, as deep as you like, from the page or in your file manager. A folder with a `metadata.json` is a piece. You can copy, back up or sync the library folder like any other.

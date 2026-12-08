@@ -21,8 +21,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   download is checked against the file the list names, and is the one time this goes on the
   internet, only when asked). The music plays in the sound chosen, each staff in its own
   instrument when the soundfont has it; WAV and MP3 exports use it too. Android's own
-  synthesiser cannot load a soundfont, so the phone renders the score's sound first, with the
-  desktop's synthesiser, on a thread of its own: the built-in sound plays until it is ready
+  synthesizer cannot load a soundfont, so the phone renders the score's sound first, with the
+  desktop's synthesizer, on a thread of its own: the built-in sound plays until it is ready
   (a note shows how far it is), then gives way to it at the same moment of the music. The
   sound is written as it is rendered, so a long score needs no more memory than a short one.
   The last three sounds rendered are kept, so playing the same thing again starts at once.
@@ -68,7 +68,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - **Annotations**, in the Write tab's *Annotations* section: *Freehand* with the *Pen* (colour,
   width, opacity), *Text block*, *LaTeX block* and *Move annotations*. A phone has no TeX, so
   it draws a LaTeX block itself, its formulas as MathML in the phone's web view and its words
-  with the common text commands, kept as a picture the size of the desktop's; what it cannot
+  with the common text commands, kept as a picture the size the block has on the desktop; what it cannot
   draw is named in the block's window (see [Writing music](writing.md#annotations)).
 - **Choosing notes:** with nothing armed a tap chooses a note. Press and let go to add one to
   the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
@@ -119,7 +119,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - **Export**, the desktop's list, each asking where with Android's file picker: PDF on the chosen
   paper with page numbers and running header and footer, one tall PNG, JPEG or SVG picture (the SVG
   carries the music glyphs as outlines and the pictures inside it, so it needs no font), MIDI, WAV (the
-  soundfont chosen, or the built-in sound: the desktop's additive synthesiser, carried into
+  soundfont chosen, or the built-in sound: the desktop's additive synthesizer, carried into
   Kotlin in `Rendering.kt`), MP3 (the same sound,
   at 192 kbit/s, through LAME: `lameenc`, which Chaquopy's package index has built for Android),
   MusicXML and a copy of the LilyPond text.
@@ -132,7 +132,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   (`euterpes/mobile_recording.py`): chords, both hands on two staves, ties over bar lines,
   rests, and the key guessed. The window's piano can be played whatever the input, two octaves
   on a phone. A note is timed against the clicks as the speaker played them, less the input delay
-  that *Calibrate* measures in Practice. The microphone is analysed and never recorded, the
+  that *Calibrate* measures in Practice. The microphone is analyzed and never recorded, the
   notes stay in memory until the score is saved, and a take stops after twenty minutes.
 - **Scan**, beside Import (in the ⋮ menu on a phone): the camera app photographs a page, and
   homr reads its music on the phone, as the desktop reads a scan, in a minute or a few (Cancel

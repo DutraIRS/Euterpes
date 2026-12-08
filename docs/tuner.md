@@ -6,7 +6,7 @@ Open **Tuner** (**Ctrl+3**).
 
 ## Tune by needle
 
-The tuner is one dial. Its outer ring is a wheel of notes: the note in the visor at the top is the one to tune to, and the notes a semitone either side sit at 45°, so the next one is in sight. Turn it by dragging the ring, by clicking a note beside the visor, with the arrow keys (left and right a semitone, up and down an octave), or with the round buttons at the sides: *‹‹* down an octave, *‹* down a semitone, *›* up a semitone, *››* up an octave. Each note shows its name and octave with its other spelling: *C4 / B♯3*, *C♯4 / D♭4*. The names follow *Options ▸ General ▸ Note names*: in solfège they are in solfège, and in German letters B is H. Inside the wheel, the needle shows the cents, and the round **Listen** button sits in the middle.
+The tuner is one dial. Its outer ring is a wheel of notes: the note in the visor at the top is the one to tune to, and the notes a semitone either side sit at 45°, so the next one is in sight. Turn it by dragging the ring, by clicking a note beside the visor, with the arrow keys (left and right a semitone, up and down an octave), or with the round buttons at the sides: *‹‹* down an octave, *‹* down a semitone, *›* up a semitone, *››* up an octave. Each note shows its name and octave with its other spelling: *C4 / B♯3*, *C♯4 / D♭4*. The names follow *Options ▸ General ▸ Note names*: in solfège they are in solfège, and in German letters B natural is H (and B is B♭). Inside the wheel, the needle shows the cents, and the round **Listen** button sits in the middle.
 
 Press **Listen** and play one note at a time. The tuner shows:
 
@@ -16,7 +16,7 @@ Press **Listen** and play one note at a time. The tuner shows:
 
 Within 5 cents of the note, the needle is in the green zone and you are in tune. Press **Stop listening** when you are done.
 
-The tuner listens to the microphone. It opens it only while Listen is on; what it hears is analysed at once and never stored. If the microphone is muted in the bottom bar, the button says so; click it to allow listening.
+The tuner listens to the microphone. It opens it only while Listen is on; what it hears is analyzed at once and never stored. If the microphone is muted in the bottom bar, the button says so; click it to allow listening.
 
 ## Tune by ear: the tone
 

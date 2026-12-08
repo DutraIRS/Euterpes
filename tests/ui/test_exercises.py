@@ -192,6 +192,19 @@ def test_the_writing_tools_write_on_the_answer_staff_and_undo_takes_it_back(qt, 
     page.deactivate()
 
 
+def test_the_answer_staff_has_a_tie_tool_for_notes_held_over_the_bar_line(qt, player):
+    page = DictationPage(player, load_music_font(), seed=2)
+    sections = dict(page.ribbon_sections())
+    assert page.tie_button in sections["Note"]
+    given = next(e for e in page._document.score.events() if e.notes)  # the first note, given
+    page.tie_button.click()
+    page.answer.view.note_pressed.emit(given.id, -1)
+    tied = next(e for e in page._document.score.events() if e.notes)
+    assert all(note.tie for note in tied.notes)
+    assert "~" in page.answer_editor.toPlainText()
+    page.deactivate()
+
+
 def test_the_practice_page_has_a_tab_for_each_exercise_and_leaves_the_piece_alone(qt):
     from euterpes.services.session import Session
     from euterpes.ui.main_window import MainWindow

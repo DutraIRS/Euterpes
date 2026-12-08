@@ -27,7 +27,7 @@ A window shows how far the reading is. **Continue in the background** moves it t
 
 From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed *cresc.* or *dim.* line that was read as tenuto marks is put back. A part named for a guitar is given a treble clef with a small 8, as guitar music sounds an octave below what is written.
 
-A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots are kept, except a lone dot where a slur begins or ends, which is the slur's own end; a fermata under a note stays a fermata.
+A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots are kept, except a lone dot at either end of a slur, which is the tip of the slur misread as a dot; a fermata under a note stays a fermata.
 
 Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
 
@@ -67,7 +67,7 @@ it can be disabled in export options.
 
 ### Audio
 
-WAV, FLAC, MP3 and Ogg Vorbis are rendered in the background, with a progress note, using the built-in synthesiser or the [soundfont](playback.md#your-own-soundfont) you chose. FLAC is written by the program itself (numpy only, 16-bit mono, the samples exactly as the WAV holds them). MP3 is encoded by LAME through `lameenc`, and Ogg Vorbis by libsndfile through `soundfile`; both ship with the program (LGPL, listed in `THIRD_PARTY_NOTICES.md`), and if one is missing, its menu entry says so.
+WAV, FLAC, MP3 and Ogg Vorbis are rendered in the background, with a progress note, using the built-in synthesizer or the [soundfont](playback.md#your-own-soundfont) you chose. FLAC is written by the program itself (numpy only, 16-bit mono, the samples exactly as the WAV holds them). MP3 is encoded by LAME through `lameenc`, and Ogg Vorbis by libsndfile through `soundfile`; both ship with the program (LGPL, listed in `THIRD_PARTY_NOTICES.md`), and if one is missing, its menu entry says so.
 
 ### MusicXML
 

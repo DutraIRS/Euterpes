@@ -35,8 +35,8 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
   over the title, as a `dedication`; LilyPond 2.24 and later print it too,
 - words under the music: each top-level `\markup` after it is a paragraph, with room
   between paragraphs: `\justify-string` fills the width (Euterpes also indents its first
-  line; LilyPond does not), `\wordwrap-string` sets it ragged, `\fill-line` centres one line,
-  `\center-column { ... }` centres several lines kept together, each in its own `\italic`
+  line; LilyPond does not), `\wordwrap-string` sets it ragged, `\fill-line` centers one line,
+  `\center-column { ... }` centers several lines kept together, each in its own `\italic`
   or `\bold`; `\with-url` makes a link that opens with a click,
 - staves hidden while empty, also on the first line, with
   `\with { \override VerticalAxisGroup.remove-first = ##t }`.

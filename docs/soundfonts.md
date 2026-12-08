@@ -1,6 +1,6 @@
 # Your own soundfonts
 
-Euterpes plays with a small built-in synthesiser and needs nothing else. If you want a more
+Euterpes plays with a small built-in synthesizer and needs nothing else. If you want a more
 natural sound, download one of the free soundfonts Options offers, or bring any SoundFont 2
 (`.sf2`) file you have. The program bundles none and downloads one only when you ask.
 
@@ -66,7 +66,7 @@ Open Options and find Sound.
 3. Choose "Sound of the music" and "Sound of the tuner's tone" from the lists, and press
    **Apply** or **OK**. The tuner's tone is the plain tuning tone unless you choose a preset. A preset with a looped sample holds the
    tone for as long as you like; a one-shot sample (a drum, say) sounds once.
-4. Your soundfonts are listed under "Your soundfonts", each with **Use** or **In use** (the one playing is in bold) and **Delete** or **Remove from list**. **Delete** removes a copy Euterpes made, after asking; **Remove from list** leaves a file kept in place where it is. Your original file is never deleted. "Built-in synthesizer" in the same list stops using a soundfont and keeps the file.
+4. Your soundfonts are listed under "Your soundfonts", each with **Use** or **In use** (the one playing is in bold) and **Delete** or **Remove from list**. **Delete** removes a copy Euterpes made, after asking; **Remove from list** forgets a file used where it lies, and leaves the file there. Your original file is never deleted. "Built-in synthesizer" in the same list stops using a soundfont and keeps the file.
 
 Adding, **Use**, **Delete** and **Remove from list** take effect at once, without waiting for
 **Apply** and without restarting the sound. If the file cannot be read (damaged,

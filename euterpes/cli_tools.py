@@ -401,7 +401,8 @@ def add_commands(commands: Any) -> None:
     actions.add_parser("list", help="every piece, under its folders")
     adding = actions.add_parser(
         "add",
-        help="add any file convert reads: .ly, MusicXML, MEI, ABC, MIDI, LaTeX, a scan, a recording",
+        help="add any file convert reads: .ly, MusicXML, MEI, ABC, MIDI, LaTeX, a scan, "
+        "a recording",
     )
     adding.add_argument("file", type=Path)
     adding.add_argument(
