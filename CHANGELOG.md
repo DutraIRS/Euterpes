@@ -11,6 +11,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Euterpes is in the Microsoft Store: the website shows the Store's badge, and the guides say
   to get it there. The website leaves out Google Play until Euterpes is listed there.
 - The website and its documentation pages are rebuilt for 1.2.1.
+- Two library pieces of the same composer and title are always listed in the same order, by the
+  names of their folders. On Linux the order could change from one disk to another.
 - The interface tests draw words on Windows however they are run, as the program does.
 - The Microsoft Store package is made with the name and publisher the Store gives Euterpes.
 - **Faster engraving**, with the same result: a long score is laid out about a quarter sooner,

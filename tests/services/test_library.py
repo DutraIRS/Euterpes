@@ -1,6 +1,7 @@
 """The piece library on disk: pieces kept together, under any folders the user likes."""
 
 import contextlib
+from pathlib import Path
 
 from euterpes.core.library import LibraryPiece, slug_for
 from euterpes.services.library import Library
@@ -71,6 +72,23 @@ def test_added_pieces_are_listed_sorted_by_composer_then_title(tmp_path):
     pieces = library.list_pieces()
 
     assert [piece.composer for piece in pieces] == ["A", "B"]
+
+
+def test_pieces_of_one_name_are_listed_alike_whatever_order_the_disk_gives(tmp_path, monkeypatch):
+    library = Library(tmp_path)
+    library.add_piece(_piece("chopin-nocturne"), {})
+    library.add_piece(_piece("chopin-nocturne-2"), {})
+    walk = Path.rglob
+    for backwards in (False, True):
+        monkeypatch.setattr(
+            Path,
+            "rglob",
+            lambda self, pattern, backwards=backwards: sorted(
+                walk(self, pattern), reverse=backwards
+            ),
+        )
+        slugs = [piece.slug for piece in library.list_pieces()]
+        assert slugs == ["chopin-nocturne", "chopin-nocturne-2"]
 
 
 def test_path_of_is_none_for_a_format_the_library_does_not_have(tmp_path):

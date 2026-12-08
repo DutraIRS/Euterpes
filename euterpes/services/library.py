@@ -117,7 +117,8 @@ class Library:
 
         The piece's own folder is not included in the parts: a piece kept directly under
         ``Baroque/bach-polonaise-in-f-major`` pairs with ``("Baroque",)``. A folder whose
-        metadata cannot be read is skipped. Used to draw the library as a tree.
+        metadata cannot be read is skipped. Used to draw the library as a tree. Pieces of one
+        composer and title are listed by slug, not in the order the disk happens to give.
         """
         found = []
         if self.root.is_dir():
@@ -127,7 +128,9 @@ class Library:
                     continue
                 parts = metadata.parent.relative_to(self.root).parts[:-1]
                 found.append((parts, piece))
-        return sorted(found, key=lambda pair: (pair[0], pair[1].composer, pair[1].title))
+        return sorted(
+            found, key=lambda pair: (pair[0], pair[1].composer, pair[1].title, pair[1].slug)
+        )
 
     def folders(self) -> list[tuple[str, ...]]:
         """Every folder that is not a piece nor inside one, relative to the root, as parts.
