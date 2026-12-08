@@ -11,7 +11,8 @@ import logging
 import os
 import re
 import sys
-import urllib.request
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from euterpes import DEB_URL, HOMEPAGE_URL, MS_STORE_URL, SNAP_URL, __version__
@@ -25,7 +26,22 @@ DEB_FOLDER = Path("/usr/lib/Euterpes")
 """Where the .deb puts the program (packaging/build-linux.sh)."""
 MAX_RESPONSE_BYTES = 16 * 1024
 TIMEOUT_SECONDS = 8.0
+MAX_SUMMARY = 240
+"""The most characters of the sentence on what is new: more than that is not one sentence."""
 _VERSION_RE = re.compile(r"^\d{1,4}(?:\.\d{1,4}){1,3}$")
+
+
+@dataclass(frozen=True, slots=True)
+class Update:
+    """A release the website tells of.
+
+    Attributes:
+        version: Its number.
+        summary: One sentence on what is new in it, by interface language code; may be empty.
+    """
+
+    version: str
+    summary: Mapping[str, str] = field(default_factory=dict)
 
 
 def parse_version(text: object) -> tuple[int, ...] | None:
@@ -44,8 +60,10 @@ def is_newer(candidate: str, current: str = __version__) -> bool:
     return new is not None and old is not None and new > old
 
 
-def latest_version(timeout: float = TIMEOUT_SECONDS) -> str | None:
-    """Read a valid version from the website, or return None on any failure."""
+def latest_release(timeout: float = TIMEOUT_SECONDS) -> Update | None:
+    """Read the release the website tells of, or return None on any failure."""
+    import urllib.request  # here, so that starting the program does not wait for it
+
     request = urllib.request.Request(
         VERSION_URL,
         headers={"User-Agent": f"Euterpes/{__version__}", "Accept": "application/json"},
@@ -59,10 +77,25 @@ def latest_version(timeout: float = TIMEOUT_SECONDS) -> str | None:
     except Exception as error:
         log.info("Update check skipped: %s", type(error).__name__)
         return None
-    version = payload.get("version") if isinstance(payload, dict) else None
+    if not isinstance(payload, dict):
+        return None
+    version = payload.get("version")
     if isinstance(version, str) and parse_version(version) is not None:
-        return version.strip()
+        return Update(version.strip(), _sentences(payload.get("summary")))
     return None
+
+
+def _sentences(value: object) -> dict[str, str]:
+    """The summaries fit to show: each one short line of plain, printable characters."""
+    if not isinstance(value, dict):
+        return {}
+    found = {}
+    for language, sentence in value.items():
+        if isinstance(sentence, str):
+            line = "".join(c for c in " ".join(sentence.split()) if c.isprintable())
+            if 0 < len(line) <= MAX_SUMMARY:
+                found[str(language)] = line
+    return found
 
 
 def download_url() -> str:
@@ -80,7 +113,7 @@ def download_url() -> str:
     return DOWNLOAD_PAGE
 
 
-def available_update() -> str | None:
-    """The newer version available on the website, or None."""
-    version = latest_version()
-    return version if version is not None and is_newer(version) else None
+def available_update() -> Update | None:
+    """The newer release available on the website, or None."""
+    release = latest_release()
+    return release if release is not None and is_newer(release.version) else None

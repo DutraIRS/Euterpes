@@ -4,10 +4,12 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtWidgets import QFileDialog, QMenu
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QFileDialog, QLabel, QMenu, QPushButton
 
 from euterpes import app as application
 from euterpes import settings
+from euterpes.adapters.updates import Update
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow
@@ -368,15 +370,39 @@ def test_update_notice_is_shown_only_once_for_a_version(window, monkeypatch):
     monkeypatch.setattr(settings, "get", lambda key: values.get(key, False))
     monkeypatch.setattr(settings, "put", lambda key, value: values.__setitem__(key, value))
 
-    shown.updates.show_notice("0.1.1")
+    shown.updates.show_notice(Update("0.1.1"))
     notice = shown.updates.notice
     assert notice is not None and notice.isVisible()
     assert values[settings.UPDATE_NOTIFIED] == "0.1.1"
+    assert notice.findChild(QLabel, "UpdateSummary") is None
 
     notice.hide()
-    shown.updates.show_notice("0.1.1")
+    shown.updates.show_notice(Update("0.1.1"))
     assert shown.updates.notice is notice
     assert not notice.isVisible()
+
+
+@pytest.mark.parametrize(("code", "expected"), [("fr", "Du neuf."), ("de", "<b>What is new.</b>")])
+def test_the_update_notice_says_what_is_new_in_the_interface_language(
+    window, monkeypatch, qt, code, expected
+):
+    shown, _clock, _synth = window
+    values = {settings.UPDATE_CHECK: True, settings.UPDATE_NOTIFIED: ""}
+    monkeypatch.setattr(settings, "get", lambda key: values.get(key, False))
+    monkeypatch.setattr(settings, "put", lambda key, value: values.__setitem__(key, value))
+    monkeypatch.setattr("euterpes.ui.update_notice.language", lambda: code)
+
+    summary = {"en": "<b>What is new.</b>", "fr": "Du neuf."}  # German falls back to English
+    shown.updates.show_notice(Update("9.0.0", summary))
+    qt.processEvents()
+    notice = shown.updates.notice
+    news = notice.findChild(QLabel, "UpdateSummary")
+    assert news.text() == expected
+    assert news.textFormat() == Qt.TextFormat.PlainText  # what the network says is never markup
+    assert notice.accessibleDescription() == expected
+    assert news.height() >= news.heightForWidth(news.width())  # no line of it cut off
+    buttons = notice.findChild(QPushButton, "UpdateDownload")
+    assert buttons.geometry().bottom() < notice.height()
 
 
 def test_the_practice_panel_comes_back_after_the_divide_was_dragged(window, qt):

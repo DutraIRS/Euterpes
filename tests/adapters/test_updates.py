@@ -3,6 +3,7 @@
 import io
 import json
 import urllib.error
+import urllib.request
 
 import pytest
 
@@ -26,7 +27,7 @@ def _serve(monkeypatch, body: bytes | Exception):
             raise body
         return _Response(body)
 
-    monkeypatch.setattr(updates.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     return seen
 
 
@@ -43,10 +44,29 @@ def test_versions_compare_numerically():
 def test_reads_version_from_the_project_website(monkeypatch):
     body = json.dumps({"name": "Euterpes", "version": "1.4.2"}).encode()
     seen = _serve(monkeypatch, body)
-    assert updates.latest_version() == "1.4.2"
+    assert updates.latest_release() == updates.Update("1.4.2")
     url, agent, timeout = seen[0]
     assert url == updates.VERSION_URL and url.startswith("https://")
     assert agent.startswith("Euterpes/") and timeout <= 10
+
+
+def test_the_summary_is_read_as_plain_short_lines(monkeypatch):
+    summary = {
+        "en": "  Faster,\nand‮ fixed.\x07 ",
+        "fr": "Plus rapide.",
+        "de": "x" * (updates.MAX_SUMMARY + 1),
+        "es": 7,
+        "it": "   ",
+    }
+    _serve(monkeypatch, json.dumps({"version": "9.0.0", "summary": summary}).encode())
+    found = updates.latest_release()
+    assert found.summary == {"en": "Faster, and fixed.", "fr": "Plus rapide."}
+
+
+@pytest.mark.parametrize("summary", [None, "one sentence", ["a"], 3])
+def test_a_summary_of_another_shape_is_left_out(monkeypatch, summary):
+    _serve(monkeypatch, json.dumps({"version": "9.0.0", "summary": summary}).encode())
+    assert updates.latest_release() == updates.Update("9.0.0")
 
 
 @pytest.mark.parametrize(
@@ -64,7 +84,7 @@ def test_reads_version_from_the_project_website(monkeypatch):
 )
 def test_any_failure_is_silent(monkeypatch, body):
     _serve(monkeypatch, body)
-    assert updates.latest_version() is None
+    assert updates.latest_release() is None
     assert updates.available_update() is None
 
 
@@ -94,7 +114,9 @@ def test_a_newer_version_is_fetched_where_this_copy_came_from(
 
 
 def test_only_a_newer_release_is_an_update(monkeypatch):
-    monkeypatch.setattr(updates, "latest_version", lambda: "99.0.0")
-    assert updates.available_update() == "99.0.0"
-    monkeypatch.setattr(updates, "latest_version", lambda: updates.__version__)
+    newer = updates.Update("99.0.0")
+    monkeypatch.setattr(updates, "latest_release", lambda: newer)
+    assert updates.available_update() == newer
+    same = updates.Update(updates.__version__)
+    monkeypatch.setattr(updates, "latest_release", lambda: same)
     assert updates.available_update() is None

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QMainWindow, QScrollArea, QStackedWidget
 
+from euterpes.adapters.updates import Update
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.ports import Engraver, MidiInput, Mp3Encoder, PdfPages, Synth, VideoEncoder
@@ -54,7 +55,7 @@ class Outside:
     """What the window uses from outside the interface, each optional.
 
     Attributes:
-        update_check: Gives the newest version, or None; no checks without it.
+        update_check: Gives the newer release, or None; no checks without it.
         listener: The microphone.
         midi: The MIDI keyboards.
         volume: The master volume of the sound card's stream.
@@ -71,7 +72,7 @@ class Outside:
         woodblock: The rhythm game's own synthesiser, mixed into the sound card's stream.
     """
 
-    update_check: Callable[[], str | None] | None = None
+    update_check: Callable[[], Update | None] | None = None
     listener: Listener | None = None
     midi: MidiInput | None = None
     volume: MasterVolume | None = None

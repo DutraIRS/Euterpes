@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import posixpath
 import re
 import shutil
@@ -12,6 +13,8 @@ from urllib.parse import unquote, urlparse
 import pytest
 
 from euterpes import HOMEPAGE_URL, RELEASES_URL, SPONSOR_URL
+from euterpes.adapters.updates import MAX_RESPONSE_BYTES, MAX_SUMMARY
+from euterpes.i18n import LANGUAGES
 from tools import build_site
 from tools.website import LANGS, RATIONAL_WEB
 
@@ -175,6 +178,20 @@ def test_images_have_alt_text_and_landing_has_buttons(site):
         assert "lyre.svg" in text and "write-dark.png" in text, folder
         for name in ("write", "practice", "tuner", "composition"):
             assert f"{name}-light.png" in text, (folder, name)
+
+
+def test_the_update_file_says_what_is_new_in_every_language():
+    data = json.loads((ROOT / "tools" / "release_summary.json").read_text(encoding="utf-8"))
+    assert set(data["summary"]) == set(LANGUAGES)
+    for code, sentence in data["summary"].items():  # one line the app will show as it is
+        assert sentence == " ".join(sentence.split()) and sentence.isprintable(), code
+        assert 0 < len(sentence) <= MAX_SUMMARY, code
+    whole = json.dumps({"name": "Euterpes", "version": data["version"], **data}, indent=2)
+    assert len(whole.encode("utf-8")) < MAX_RESPONSE_BYTES
+    assert build_site.release_summary(data["version"]) == data["summary"]
+    assert build_site.release_summary("0.0.1") == {}  # written ahead of the version bump
+    with pytest.raises(SystemExit, match="what is new"):
+        build_site.release_summary("999.0.0")  # left behind by one
 
 
 def test_language_alternates_and_sitemap(site):

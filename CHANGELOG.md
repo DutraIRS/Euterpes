@@ -28,6 +28,7 @@ All notable changes to Euterpes are documented here. The format follows
 - The update notice's *Download* no longer opens GitHub's releases page. By how Euterpes was
   installed, it opens the Snap Store, the newest `.deb`, the Microsoft Store (once Euterpes is
   listed there) or the downloads on the website.
+- The update notice says in one sentence, in your language, what is new in the newer version.
 - Moving the mouse over a dense score takes far less work: the note under the pointer is found
   about eight times sooner.
 - Playback redraws only around the cursor, with the same picture: drawing each step takes several
