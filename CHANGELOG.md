@@ -134,6 +134,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The English text names note values one way, the American way already used by the note palette:
+  quarter notes, eighth notes and sixteenth notes in the time signatures, the exercise levels,
+  Record's tempo and rounding and the tempo mark, on the desktop, the phone and in the guide,
+  where crotchets, quavers and semiquavers were left. Translations are unchanged.
+  `tools/i18n.py rename` carries a reworded string's translations over.
 - The roadmap is retired. Beyond bug fixes, only two things are planned, now told in the README:
   method books offered by the installer, and more accurate PDF import.
 - The guides, the README, the tutorial and the website's landing page were checked against

@@ -76,14 +76,14 @@ TAP_PITCH = 71
 TAP_VELOCITY = 100
 
 RHYTHM_LEVELS = {
-    1: N_("Level 1: crotchets, minims and rests"),
-    2: N_("Level 2: quavers, dotted notes and 6/8"),
-    3: N_("Level 3: semiquavers, syncopation and 5/4"),
+    1: N_("Level 1: quarter notes, half notes and rests"),
+    2: N_("Level 2: eighth notes, dotted notes and 6/8"),
+    3: N_("Level 3: sixteenth notes, syncopation and 5/4"),
 }
 
 MELODY_LEVELS = {
     1: N_("Level 1: steps, in C, G and F major"),
-    2: N_("Level 2: leaps to a fifth, quavers and rests"),
+    2: N_("Level 2: leaps to a fifth, eighth notes and rests"),
     3: N_("Level 3: minor keys, ties, articulation and dynamics"),
 }
 """The levels of the melodies sight-reading and dictation make."""

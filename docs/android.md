@@ -63,7 +63,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   note, with a ☺ beside the box that opens the desktop's grid of symbols and emoji (music signs,
   arrows, maths, punctuation, accented letters, emoji): a tap writes one where the cursor is.
   The palette's ☺ opens the grid at the emoji, and the one tapped goes above the note. *Tempo*
-  asks for a word, chosen from Grave to Presto or written, and the crotchets a minute, each
+  asks for a word, chosen from Grave to Presto or written, and the quarter notes a minute, each
   optional; choosing a word offers its usual speed.
 - **Annotations**, in the Write tab's *Annotations* section: *Freehand* with the *Pen* (colour,
   width, opacity), *Text block*, *LaTeX block* and *Move annotations*. A phone has no TeX, so
@@ -125,7 +125,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   MusicXML and a copy of the LilyPond text.
 - **Record**, as the desktop's: play a piece and Euterpes writes it down as a new score, not
   saved yet. Choose what to play with (the on-screen keys, a MIDI keyboard or the microphone,
-  which hears one note at a time), the tempo in crotchets a minute, the time signature, the
+  which hears one note at a time), the tempo in quarter notes a minute, the time signature, the
   note value to round the rhythm to, and whether the metronome clicks, with up to four bars of
   count-in; press *Start*, play after the count-in, then *Stop and make the score*. The notes
   are written as the desktop writes them, by its own recorder and notation

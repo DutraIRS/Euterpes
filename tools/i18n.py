@@ -2,6 +2,7 @@
 
     python tools/i18n.py extract   write euterpes/resources/locales/messages.json
     python tools/i18n.py check     report missing, stale and broken translations
+    python tools/i18n.py rename OLD NEW   keep the translations of reworded English text
 
 ``messages.json`` lists every string passed to ``_()``, ``N_()`` and ``n_()``, with its plural
 form and where it is used. It is what translators work from. Each ``<code>.json`` catalogue maps
@@ -127,10 +128,34 @@ def check() -> int:
     return status
 
 
+def rename(old: str, new: str) -> int:
+    """Carry every catalogue's translation of ``old`` over to ``new``, the same meaning reworded.
+
+    For an English change that leaves the translations right. Returns how many catalogues
+    changed; a catalogue kept in alphabetical order stays so.
+    """
+    changed = 0
+    for language, catalogue in catalogues().items():
+        if old not in catalogue or new in catalogue:
+            continue
+        keys = list(catalogue)
+        ordered = keys == sorted(keys, key=str.casefold)
+        renamed = {new if key == old else key: value for key, value in catalogue.items()}
+        if ordered:
+            renamed = dict(sorted(renamed.items(), key=lambda item: item[0].casefold()))
+        text = json.dumps(renamed, ensure_ascii=False, indent=2) + "\n"
+        (LOCALES / f"{language}.json").write_text(text, encoding="utf-8", newline="\n")
+        changed += 1
+    return changed
+
+
 def main(argv: list[str]) -> int:
-    """Run ``extract`` or ``check`` (the default)."""
+    """Run ``extract``, ``rename OLD NEW`` or ``check`` (the default)."""
     if argv[1:2] == ["extract"]:
         print(f"{write_template()} strings written to {TEMPLATE.relative_to(ROOT)}")
+        return 0
+    if argv[1:2] == ["rename"] and len(argv) == 4:
+        print(f"{rename(argv[2], argv[3])} catalogues changed")
         return 0
     return check()
 

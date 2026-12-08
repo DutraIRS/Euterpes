@@ -1696,12 +1696,6 @@
    "euterpes/core/symbols.py:152"
   ]
  },
- "Crotchets a minute": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tempo_dialog.py:43"
-  ]
- },
  "Ctrl+Minus": {
   "plural": null,
   "where": [
@@ -1872,12 +1866,6 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:153"
-  ]
- },
- "Demisemiquavers (1/32)": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/recording_dialog.py:32"
   ]
  },
  "Dictation": {
@@ -2182,6 +2170,12 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:57"
+  ]
+ },
+ "Eighth notes (1/8)": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/recording_dialog.py:30"
   ]
  },
  "Eighth rest": {
@@ -2561,7 +2555,7 @@
    "euterpes/ui/lilypond_preview.py:127"
   ]
  },
- "Five crotchets a bar": {
+ "Five quarter notes a bar": {
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:300"
@@ -2652,7 +2646,7 @@
    "euterpes/core/symbols.py:147"
   ]
  },
- "Four crotchets a bar": {
+ "Four quarter notes a bar": {
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:298"
@@ -3288,7 +3282,7 @@
    "euterpes/ui/exercises.py:705"
   ]
  },
- "Level 1: crotchets, minims and rests": {
+ "Level 1: quarter notes, half notes and rests": {
   "plural": null,
   "where": [
    "euterpes/ui/exercises.py:79"
@@ -3300,16 +3294,16 @@
    "euterpes/ui/exercises.py:85"
   ]
  },
- "Level 2: leaps to a fifth, quavers and rests": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/exercises.py:86"
-  ]
- },
- "Level 2: quavers, dotted notes and 6/8": {
+ "Level 2: eighth notes, dotted notes and 6/8": {
   "plural": null,
   "where": [
    "euterpes/ui/exercises.py:80"
+  ]
+ },
+ "Level 2: leaps to a fifth, eighth notes and rests": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/exercises.py:86"
   ]
  },
  "Level 3: minor keys, ties, articulation and dynamics": {
@@ -3318,7 +3312,7 @@
    "euterpes/ui/exercises.py:87"
   ]
  },
- "Level 3: semiquavers, syncopation and 5/4": {
+ "Level 3: sixteenth notes, syncopation and 5/4": {
   "plural": null,
   "where": [
    "euterpes/ui/exercises.py:81"
@@ -5150,16 +5144,16 @@
    "euterpes/core/symbols.py:56"
   ]
  },
+ "Quarter notes a minute": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tempo_dialog.py:43"
+  ]
+ },
  "Quarter rest": {
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:75"
-  ]
- },
- "Quavers (1/8)": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/recording_dialog.py:30"
   ]
  },
  "Rainbow: every colour, turning from note to note": {
@@ -5724,12 +5718,6 @@
    "euterpes/ui/option_pages.py:87"
   ]
  },
- "Semiquavers (1/16)": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/recording_dialog.py:31"
-  ]
- },
  "Sepia": {
   "plural": null,
   "where": [
@@ -5749,7 +5737,7 @@
    "euterpes/ui/tuner.py:87"
   ]
  },
- "Seven quavers a bar": {
+ "Seven eighth notes a bar": {
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:301"
@@ -5882,7 +5870,7 @@
    "euterpes/ui/option_pages.py:746"
   ]
  },
- "Six quavers a bar": {
+ "Six eighth notes a bar": {
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:299"
@@ -5892,6 +5880,12 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:58"
+  ]
+ },
+ "Sixteenth notes (1/16)": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/recording_dialog.py:31"
   ]
  },
  "Sixteenth rest": {
@@ -6443,7 +6437,7 @@
    "euterpes/ui/window_ribbon.py:526"
   ]
  },
- "Tempo (crotchets a minute)": {
+ "Tempo (quarter notes a minute)": {
   "plural": null,
   "where": [
    "euterpes/ui/recording_dialog.py:106"
@@ -7503,6 +7497,12 @@
    "euterpes/core/symbols.py:59"
   ]
  },
+ "Thirty-second notes (1/32)": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/recording_dialog.py:32"
+  ]
+ },
  "Thirty-second rest": {
   "plural": null,
   "where": [
@@ -7678,7 +7678,7 @@
    "euterpes/core/lilypond/twin_edits.py:97"
   ]
  },
- "Three crotchets a bar": {
+ "Three quarter notes a bar": {
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:297"
@@ -7945,12 +7945,6 @@
    "euterpes/ui/option_pages.py:60"
   ]
  },
- "Two crotchets a bar": {
-  "plural": null,
-  "where": [
-   "euterpes/core/symbols.py:296"
-  ]
- },
  "Two numbers, such as 3/4 or 3+2/8:": {
   "plural": null,
   "where": [
@@ -7961,6 +7955,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/window_ribbon.py:597"
+  ]
+ },
+ "Two quarter notes a bar": {
+  "plural": null,
+  "where": [
+   "euterpes/core/symbols.py:296"
   ]
  },
  "Type a syllable to sing on this note": {

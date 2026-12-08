@@ -351,7 +351,7 @@
     <string name="tempo_title">Tempo</string>
     <string name="tempo_word">Word</string>
     <string name="tempo_word_hint">A word, such as Allegro, or none</string>
-    <string name="tempo_per_minute">Crotchets a minute</string>
+    <string name="tempo_per_minute">Quarter notes a minute</string>
     <!-- The grid of symbols and emoji beside a line of text, and its tabs, as the desktop's -->
     <string name="symbols_and_emoji">Symbols and emoji</string>
     <string name="symbols_music">Music</string>
@@ -526,16 +526,16 @@
 
     <!-- Record into notation, as the desktop's Record window -->
     <string name="record_title">Record into notation</string>
-    <string name="record_tempo">Tempo (crotchets a minute)</string>
+    <string name="record_tempo">Tempo (quarter notes a minute)</string>
     <string name="time_signature">Time signature</string>
     <string name="round_rhythm">Round rhythm to</string>
-    <string name="grid_quavers">Quavers (1/8)</string>
-    <string name="grid_semiquavers">Semiquavers (1/16)</string>
-    <string name="grid_demisemiquavers">Demisemiquavers (1/32)</string>
-    <!-- The same, inside record_done: "rounded to semiquavers (1/16)" -->
-    <string name="grid_quavers_inline">quavers (1/8)</string>
-    <string name="grid_semiquavers_inline">semiquavers (1/16)</string>
-    <string name="grid_demisemiquavers_inline">demisemiquavers (1/32)</string>
+    <string name="grid_quavers">Eighth notes (1/8)</string>
+    <string name="grid_semiquavers">Sixteenth notes (1/16)</string>
+    <string name="grid_demisemiquavers">Thirty-second notes (1/32)</string>
+    <!-- The same, inside record_done: "rounded to sixteenth notes (1/16)" -->
+    <string name="grid_quavers_inline">eighth notes (1/8)</string>
+    <string name="grid_semiquavers_inline">sixteenth notes (1/16)</string>
+    <string name="grid_demisemiquavers_inline">thirty-second notes (1/32)</string>
     <string name="record_choose">Choose how to play, then press Start.</string>
     <string name="record_going">Recording… play when the count-in ends, then press Stop and make the score.</string>
     <string name="record_counting">Count-in… get ready.</string>

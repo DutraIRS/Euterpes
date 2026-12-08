@@ -142,7 +142,7 @@ def test_closing_the_window_throws_the_recording_away(setup):
 
 
 @pytest.mark.parametrize(
-    ("code", "name"), [("en", "semiquavers (1/16)"), ("de", "Sechzehntelnoten (1/16)")]
+    ("code", "name"), [("en", "sixteenth notes (1/16)"), ("de", "Sechzehntelnoten (1/16)")]
 )
 def test_the_rounding_is_named_inside_a_sentence_as_the_language_writes_it(code, name):
     try:

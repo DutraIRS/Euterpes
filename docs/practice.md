@@ -75,7 +75,7 @@ For the feel of a rhythm game, choose **Follow** in the ribbon's View tab (or *V
 
 The **Rhythm** tab shows a few bars of rhythm to play in time. The music is made like a phrase: a bar comes back, another answers it, and the last bar closes on a held note.
 
-1. Choose a **level**: *1* has crotchets, minims and rests; *2* adds quavers, dotted notes and 6/8; *3* adds semiquavers, syncopation and 5/4. Choose how many **Bars** (1 to 8) and the **Tempo**, in beats a minute.
+1. Choose a **level**: *1* has quarter notes, half notes and rests; *2* adds eighth notes, dotted notes and 6/8; *3* adds sixteenth notes, syncopation and 5/4. Choose how many **Bars** (1 to 8) and the **Tempo**, in beats a minute.
 2. **Listen** plays the rhythm after a bar of clicks, so you hear how it goes.
 3. Press **Start**, or Space. After a bar of clicks, play the rhythm: tap any key of the computer or the **Tap** button, or play any note on the input chosen in the Practice tab, a MIDI keyboard or the microphone. Only the timing counts, never the pitch. **Click the beat** keeps the clicks going while you play. **Stop**, or Esc, ends the run.
 
@@ -95,7 +95,7 @@ The **Sight-reading** tab shows a few bars you have never seen, to play once, at
 
 The **Dictation** tab plays a short melody for you to write down, on a staff of its own in the tab. The writing tools are in the tab's ribbon, and the open piece is never touched.
 
-1. Choose a **level**: *1* moves by step in C, G or F major; *2* adds leaps to a fifth, quavers and rests; *3* adds minor keys, ties, articulation and dynamics. Choose how many **Bars** and a clef. The key and the time signature are shown above the staff. As in the rhythm game, a bar comes back, another answers it, and the melody comes home to the tonic.
+1. Choose a **level**: *1* moves by step in C, G or F major; *2* adds leaps to a fifth, eighth notes and rests; *3* adds minor keys, ties, articulation and dynamics. Choose how many **Bars** and a clef. The key and the time signature are shown above the staff. As in the rhythm game, a bar comes back, another answers it, and the melody comes home to the tonic.
 2. **Play** plays the melody after a bar of clicks. Play it as often as you like.
 3. Write what you hear on the staff, which already has the melody's clef, key and time: choose a value under **Note** and click the staff, as on the Write page, with the **Rests**, **Accidentals**, **Articulations** and **Dynamics** beside it. The tie (‿) under **Note** ties the note you click to the next one, for a note held over the bar line (level 3). With **Give the first note**, the staff begins with the melody's first note. **Undo** (or Ctrl+Z) takes back the last change, and **Clear** starts again.
 4. Press **Check**.

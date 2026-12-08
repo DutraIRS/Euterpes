@@ -40,7 +40,7 @@ class TempoDialog(QDialog):
         self.word.addItems(["", *TEMPO_WORDS])
         self.word.setMinimumWidth(220)
         self.word.lineEdit().setPlaceholderText(_("A word, such as Allegro, or none"))
-        self.with_number = QCheckBox(_("Crotchets a minute"))
+        self.with_number = QCheckBox(_("Quarter notes a minute"))
         self.with_number.setChecked(True)
         self.number = QSpinBox()
         self.number.setRange(20, 300)

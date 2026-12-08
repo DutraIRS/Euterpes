@@ -14,7 +14,7 @@ microphone…** or press **Record** at the right of the ribbon.
 The result opens as a new score that is not saved yet: save it to keep it. It is notated the
 way a MIDI file is when you import one. Positions are rounded to the grid you chose, notes
 that start together become chords, a piece played with both hands goes on two staves, long
-notes are tied over bar lines, a note let go a little early (less than a quaver before
+notes are tied over bar lines, a note let go a little early (less than an eighth note before
 the next, after three quarters of its time) lasts until the next, longer gaps become rests, and the key signature is guessed from the
 notes. The score is plain LilyPond text, so you can tidy anything by hand, or record again.
 
@@ -31,4 +31,4 @@ score says so.
 
 ## Not yet
 
-Triplets are not offered: they would be rounded to the nearest semiquaver.
+Triplets are not offered: they would be rounded to the nearest sixteenth note.
