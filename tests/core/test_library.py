@@ -50,7 +50,7 @@ def test_a_mapping_missing_optional_fields_reads_back_with_defaults():
 
 @pytest.mark.parametrize(
     ("written", "read"),
-    [(1905, ("1905",)), ([1, "calm"], ("1", "calm")), ("calm", ("calm",)), (None, ()), ("", ())],
+    [(1905, ("1905",)), ([1, "calm"], ("1", "calm")), ("calm", ("calm",)), ("", ())],
 )
 def test_numbers_written_by_hand_into_a_mapping_are_read_as_words(written, read):
     data = {"slug": "a", "title": "T", "composer": "C", "year": 1905, "character": written}

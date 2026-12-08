@@ -130,10 +130,16 @@ class LibraryPiece:
 
 
 def _words(value: object) -> tuple[str, ...]:
-    """Words of a ``metadata.json``, which people also write by hand: a list of them, or one."""
+    """Words of a ``metadata.json``, which people also write by hand: a list of them, or one.
+
+    Raises:
+        TypeError: If it is neither, as in another program's file.
+    """
     if isinstance(value, list | tuple):
         return tuple(str(word) for word in value)
-    return () if value is None or value == "" else (str(value),)
+    if isinstance(value, str | int | float):
+        return (str(value),) if value != "" else ()
+    raise TypeError(f"not words: {value!r}")
 
 
 def _folded(text: str) -> str:
