@@ -20,6 +20,10 @@ All notable changes to Euterpes are documented here. The format follows
 - Follow view draws only the part of the line that shows, with the same picture: on a long score
   it moves about three times more smoothly.
 
+### Fixed
+
+- Android: the microphone is closed if a practice run fails to start.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added

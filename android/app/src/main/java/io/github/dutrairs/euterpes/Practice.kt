@@ -457,7 +457,7 @@ class PracticeRun(
         scope.launch {
             percent = if (loopOn && loopSlower) loopStart else state.tempoPercent
             if (!write(percent)) {
-                if (mine == generation) running = false
+                if (mine == generation) abandon()
                 return@launch
             }
             if (mine != generation) return@launch
@@ -467,14 +467,28 @@ class PracticeRun(
                 microphone.writeTo(taking)
             }
             val json = state.guarded { Core.call("practice_start", options()) }
+            if (mine != generation) return@launch // a newer run, or stopped: not this one's to end
             if (json == null) {
-                running = false
+                abandon()
                 return@launch
             }
-            if (mine != generation) return@launch
             apply(JSONObject(json))
             live = true
         }
+    }
+
+    /** A run that could not begin: let go of what was opened for it, the microphone first. */
+    private fun abandon() {
+        running = false
+        microphone.stop()
+        microphone.writeTo(null)
+        taking?.let {
+            it.close()
+            it.file.delete()
+        }
+        taking = null
+        sound.stop()
+        state.followMetronome()
     }
 
     private fun options(): String {
