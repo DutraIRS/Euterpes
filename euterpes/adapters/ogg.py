@@ -17,6 +17,10 @@ from euterpes.core.text import N_
 QUALITY = 0.6
 """libsndfile's Vorbis quality, 0 (smallest) to 1 (best)."""
 
+BLOCK = 1 << 16
+"""Samples handed to the encoder at a time. libsndfile's Vorbis writer takes working room on the
+stack for all it is given at once: half a minute in one piece ends the whole program."""
+
 OGG_MISSING = N_("Ogg export needs the soundfile package, which this installation lacks.")
 """What is said when the encoder cannot be loaded."""
 
@@ -51,7 +55,9 @@ def encode_ogg(samples: np.ndarray, sample_rate: int) -> bytes:
             format="OGG",
             compression_level=1.0 - QUALITY,
         ) as sound:
-            sound.write(np.clip(np.asarray(samples, dtype=np.float32), -1.0, 1.0))
+            whole = np.asarray(samples, dtype=np.float32)
+            for start in range(0, len(whole), BLOCK):
+                sound.write(np.clip(whole[start : start + BLOCK], -1.0, 1.0))
     except (RuntimeError, soundfile.LibsndfileError) as error:
         raise RuntimeError(str(error)) from error
     return out.getvalue()

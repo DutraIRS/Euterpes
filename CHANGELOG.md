@@ -50,6 +50,7 @@ All notable changes to Euterpes are documented here. The format follows
 - Undo no longer brings back the annotations of the unsaved score open before.
 - Opening a file that ends inside its header (`\header { title`) no longer fails half way, after
   which Save could write the previous score over that file.
+- Exporting more than about half a minute of music as Ogg Vorbis no longer closes the program.
 
 ## [1.2.0] - 2026-12-08
 
