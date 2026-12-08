@@ -140,6 +140,10 @@ All notable changes to Euterpes are documented here. The format follows
   the program, sentence by sentence, and brought up to date with this version. PRIVACY.md now
   also names the Tectonic download for LaTeX blocks and the chiptune soundfont's address.
 - The website and *Getting started* point to Euterpes on the Snap Store, with its badge.
+- The website's screenshots were taken again from this version, on the Epitaph of Seikilos: the
+  Write page with its text readable beside the score, Practice with its panel and piano, the
+  tuner, the metronome, the library with the piece's preview, the Instruments tab and the
+  tutorial, in the light and the dark theme.
 - **Scans and pictures are read by homr, in place of Audiveris.** On fifteen test pieces homr
   gets more notes right in pitch and length (73 % against 64 % on the five held out) in about
   two thirds of the time, and the Seikilos epitaph of the library comes in note for note. It
