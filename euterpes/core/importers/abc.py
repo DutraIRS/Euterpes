@@ -838,6 +838,7 @@ class _Tune:
                 voice.bars[-1].ending_stop = True
             if voice.bars:
                 name = voice.name if voice.name not in self.voices else ""
+                _keep_first_endings_inside(voice.bars)
                 parts.append(Part(name=name, bars=voice.bars))
         if not parts:
             title = self.header.get("title", "")
@@ -845,6 +846,20 @@ class _Tune:
                 raise AbcError(N_("the tune holds no notes"))
             raise AbcError(N_("the tune {title} holds no notes"), title=repr(title))
         return to_musicxml(parts, self.header)
+
+
+def _keep_first_endings_inside(bars: list[Bar]) -> None:
+    """Read ``:|[1 ... :|[2`` as ``|[1 ... :|[2``.
+
+    Some tunes also mark a repeat just before the first ending, which would close the
+    repeat that the ending belongs to.
+    """
+    for index in range(1, len(bars)):
+        if bars[index - 1].repeat_end and bars[index].ending.split(",")[0] == "1":
+            last = next((bar for bar in bars[index:] if bar.ending_stop), None)
+            if last is not None and last.repeat_end:
+                bars[index - 1].repeat_end = False
+                bars[index].repeat_start = False  # written "::[1"
 
 
 def _strip_comment(text: str) -> str:

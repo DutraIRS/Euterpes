@@ -133,6 +133,8 @@ All notable changes to Euterpes are documented here. The format follows
   from the `#`. Changing words written without braces no longer overwrites music further on.
 - Making a tremolo between two notes no longer deletes what is written between them: a comment is
   kept, and anything else is refused with a message.
+- An ABC tune with a repeat sign both before and after its first ending (`:|[1 ... :|[2`) imports
+  as that repeat with its endings, instead of as a score with errors.
 
 ## [1.2.0] - 2026-12-08
 

@@ -126,6 +126,23 @@ def test_abc_repeats_and_numbered_endings_become_voltas():
     reads_back(score)
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        "|:abcd:|[1 efga:|[2 gabc'|]",
+        "|:abcd:|1 efga:|2 gabc'|]",
+        "abcd :| [1 efga :| [2 gabc'|]",
+        "|:abcd::[1 efga:|[2 gabc'|]",
+        "|:abcd:|\n[1 efga:|\n[2 gabc'|]",
+    ],
+)
+def test_a_repeat_marked_again_before_the_first_ending_is_the_same_repeat(body):
+    (score,) = read_abc(f"X:1\nM:4/4\nL:1/4\nK:C\n{body}\n")
+    assert "\\repeat volta 2" in write_score(score)
+    played = reads_back(score).play_order
+    assert [(section.start, section.end) for section in played] == [(0, 2), (0, 1), (2, 3)]
+
+
 def test_abc_voices_become_staves_with_their_clefs_and_names():
     text = """X:2
 T:Duet
