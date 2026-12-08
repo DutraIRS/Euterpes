@@ -21,16 +21,16 @@ import wave
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from euterpes import PLAYFUL_SOUNDFONT_DOWNLOADS, SOUNDFONT_DOWNLOADS, __version__
 from euterpes.core.playback import PlayedNote
 from euterpes.core.scheduler import sounds_of
-from euterpes.dsp.flac import pcm16
-from euterpes.dsp.sf2 import PresetInfo, SoundFont, SoundfontError
-from euterpes.dsp.soundfont import SoundfontSynth
-from euterpes.dsp.stem_render import TAIL_SECONDS, RenderingSynth, hand_note, render_blocks
 from euterpes.mobile_practice import hearing
+
+if TYPE_CHECKING:  # the synthesiser needs numpy, which the app then loads at its first sound
+    from euterpes.dsp.sf2 import PresetInfo, SoundFont
+    from euterpes.dsp.stem_render import RenderingSynth
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +106,8 @@ def soundfont_about(path: str) -> str:
     The presets are in General MIDI's order (bank, then program); ``first`` is the one a newly
     chosen soundfont plays: its piano, else the first the file lists.
     """
+    from euterpes.dsp.sf2 import SoundFont, SoundfontError
+
     try:
         font = SoundFont(Path(path))
     except SoundfontError as error:
@@ -202,6 +204,8 @@ def render_sound(token: int) -> str:
     Runs on a thread of its own: it can take a while, the phone being slower than a desktop.
     Whatever goes wrong is told, never raised: the app would close.
     """
+    from euterpes.dsp.sf2 import SoundfontError
+
     with _lock:
         job = _jobs.get(token)
     if job is None:
@@ -245,6 +249,10 @@ def _render(job: _Job, font: SoundFont, target: Path, told: Callable[[float], No
     over just before the block it falls in, a release before an attack at one moment; the
     samples are the same 16-bit PCM.
     """
+    from euterpes.dsp.flac import pcm16
+    from euterpes.dsp.soundfont import SoundfontSynth
+    from euterpes.dsp.stem_render import TAIL_SECONDS, hand_note, render_blocks
+
     synth = SoundfontSynth(font, _preset(font, job.preset), RATE)
 
     def hand(playing: RenderingSynth, change: tuple[float, int, Any], at: float) -> None:
@@ -276,6 +284,8 @@ def _render(job: _Job, font: SoundFont, target: Path, told: Callable[[float], No
 
 def _font(path: Path) -> SoundFont:
     """The soundfont, opened once while its file is unchanged."""
+    from euterpes.dsp.sf2 import SoundFont, SoundfontError
+
     global _opened
     try:
         stamp = path.stat().st_mtime_ns

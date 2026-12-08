@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import wave
 from pathlib import Path
 
@@ -12,6 +14,11 @@ import pytest
 from euterpes import mobile, paths
 from euterpes import mobile_sound as sound
 from tests.dsp.sf2_builder import simple_font
+
+
+def test_the_app_starts_without_loading_numpy():
+    code = "import sys, euterpes.mobile; sys.exit('numpy' in sys.modules)"
+    assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
 
 
 @pytest.fixture

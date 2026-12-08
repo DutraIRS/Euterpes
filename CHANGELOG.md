@@ -66,6 +66,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: the library's search waits for a pause in typing instead of searching at each letter.
 - Android: opening a piece, and the rest of the app, no longer wait while the library engraves
   the preview of a long piece.
+- Android: the app starts sooner: the math library is loaded at the first sound made with a
+  SoundFont, not at start.
 
 ### Fixed
 
