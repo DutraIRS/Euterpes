@@ -21,7 +21,7 @@ LilyPond, homr, son lecteur de texte, un programme LaTeX et les soundfonts s'ex�
 
 ## Le microphone
 
-Le microphone ne s'ouvre que pendant l'écoute de l'accordeur, de l'exercice (jeu de rythme, déchiffrage et dictée compris) ou de l'enregistrement. Le son est analysé à l'arrivée pour trouver la hauteur, **jamais envoyé** ni écrit dans les journaux. Il n'est conservé que si vous cochez **Enregistrer cette séance** sur la page Exercice en jouant au microphone. Il reste alors dans `Documents\Euterpes\Recordings` jusqu'à sa suppression, depuis *Enregistrements…* ou manuellement. L'enregistrement en notation ne garde les notes jouées qu'en mémoire, jusqu'à ce que vous sauvegardiez la partition.
+Le microphone ne s'ouvre que pendant l'écoute de l'accordeur, de l'exercice (jeu de rythme, déchiffrage et dictée compris) ou de l'enregistrement. Le son est analysé à l'arrivée pour trouver la hauteur, **jamais envoyé** ni écrit dans les journaux. Il n'est conservé que si vous cochez **Enregistrer cette séance** sur la page Exercice en jouant au microphone. Il reste alors dans `Documents\Euterpes\Recordings` jusqu'à sa suppression, depuis *Enregistrements…* ou manuellement. L'enregistrement en notation ne garde les notes jouées qu'en mémoire ; libre à vous de sauvegarder ou d'abandonner la partition écrite à partir d'elles.
 
 Les boutons **microphone** et **son** de la barre inférieure prennent le pas sur tout le reste : le premier garde le microphone fermé, le second coupe le programme entier. Leur état est mémorisé.
 
@@ -30,6 +30,7 @@ Les boutons **microphone** et **son** de la barre inférieure prennent le pas su
 | Donnée | Emplacement |
 |---|---|
 | Partitions | Là où vous les sauvegardez. |
+| Sur Android, une partition aux modifications non sauvegardées | Le stockage privé de l'application, exclu des sauvegardes de l'appareil, jusqu'à ce que vous la sauvegardiez ou l'abandonniez. |
 | Bibliothèque : LilyPond, MIDI, PDF, audio et `metadata.json` | Dossier choisi, par défaut *Documents\Euterpes\Library*. |
 | Préférences et progression de l'aventure | Registre, sous `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
 | Suggestions d'exercice | `practice-progress.json` dans `%LOCALAPPDATA%\Euterpes`. Compteurs seulement, jamais vos notes ni le nom du morceau. 200 pièces au plus. **Oublier mon historique** le supprime. |

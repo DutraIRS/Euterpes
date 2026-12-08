@@ -111,7 +111,12 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   si apre come copia, così il suo primo Salva chiede un titolo e lo conserva come pezzo tuo
   in *My Scores* nella libreria (con le sue immagini), e i salvataggi successivi scrivono lì. Un
   asterisco prima del titolo segna le modifiche non salvate, e Nuovo o l'apertura di un pezzo chiedono prima se
-  salvarle.
+  salvarle. Una partitura registrata, scansionata o importata risulta non salvata fin dall'inizio.
+- **Il lavoro non salvato resta.** Android può chiudere un'app in secondo piano, o ricrearne la
+  finestra, in qualsiasi momento. Nel frattempo una partitura con modifiche non salvate viene
+  conservata nella memoria privata dell'app, esclusa dai backup, e torna con il suo testo, le sue
+  annotazioni e la destinazione in cui scrive Salva. La cronologia di Annulla, il tempo, il solo
+  e il ciclo non vengono ripristinati.
 - **Esporta**, l'elenco del desktop, ciascuno chiedendo dove con il selettore di file di Android: PDF sulla carta
   scelta con numeri di pagina e intestazione e piè di pagina correnti, un'unica immagine alta PNG, JPEG o SVG (l'SVG
   porta i glifi musicali come contorni e le immagini al suo interno, così non ha bisogno di font), MIDI, WAV (il
@@ -127,8 +132,8 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   su due righi, legature attraverso le linee di battuta, pause e l'armatura di chiave dedotta. Il pianoforte
   della finestra si suona qualunque sia l'input, con due ottave su un telefono. Ogni nota è misurata rispetto
   ai clic così come li ha suonati l'altoparlante, meno il ritardo dell'input che *Calibra* misura nella
-  Pratica. Il microfono è analizzato e mai registrato, le note restano in memoria finché la partitura non viene
-  salvata, e una ripresa si ferma dopo venti minuti.
+  Pratica. Il microfono è analizzato e mai registrato, le note che hai suonato restano solo in
+  memoria, e una ripresa si ferma dopo venti minuti.
 - **Scansiona**, accanto a Importa (nel menu ⋮ su un telefono): l'app della fotocamera fotografa una
   pagina, e homr ne legge la musica sul telefono, come il desktop legge una scansione, in un minuto o
   pochi (Annulla smette di aspettare). La partitura si apre come nuova, non ancora salvata. Importa e

@@ -128,7 +128,12 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   incluida se abre como copia, así que su primer Guardar pide un título y la guarda como tuya
   en *Mis partituras* de la biblioteca (con sus imágenes), y los guardados siguientes escriben allí. Un
   asterisco antes del título marca los cambios sin guardar, y Nuevo o abrir una pieza preguntan antes si quieres
-  guardarlos.
+  guardarlos. Una partitura grabada, escaneada o importada está sin guardar desde el principio.
+- **El trabajo sin guardar se conserva.** Android puede cerrar una aplicación en segundo plano, o
+  volver a crear su ventana, en cualquier momento. Entretanto, una partitura con cambios sin
+  guardar se conserva en el almacenamiento privado de la aplicación, fuera de las copias de
+  seguridad, y vuelve con su texto, sus anotaciones y el lugar donde escribe Guardar. No se
+  recuperan el historial de Deshacer, el tempo, el solo ni el bucle.
 - **Exportar**, la lista del escritorio, en la que cada formato pregunta dónde con el selector de archivos de Android: PDF en el
   papel elegido con números de página, encabezado y pie de página, una imagen alta PNG, JPEG o SVG (el SVG lleva los
   glifos musicales como contornos y las imágenes dentro, así que no necesita ninguna fuente), MIDI, WAV (el
@@ -146,8 +151,8 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   pentagramas, ligaduras entre compases, silencios y la armadura inferida de las notas. El piano
   de la ventana se puede tocar sea cual sea la entrada, con dos octavas en un teléfono. Cada nota
   se mide contra los clics tal como los tocó el altavoz, menos el retardo de entrada que mide
-  *Calibrar* en Práctica. El micrófono se analiza y nunca se graba, las notas quedan en memoria
-  hasta que se guarda la partitura y una toma se detiene a los veinte minutos.
+  *Calibrar* en Práctica. El micrófono se analiza y nunca se graba, las notas que tocaste quedan
+  solo en memoria y una toma se detiene a los veinte minutos.
 - **Escanear**, al lado de Importar (en el menú ⋮ en un teléfono): la aplicación de cámara
   fotografía una página y homr lee su música en el teléfono, como el escritorio lee un escaneo,
   en un minuto o unos pocos (Cancelar deja de esperar). La partitura se abre como una nueva, aún

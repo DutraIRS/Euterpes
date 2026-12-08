@@ -21,7 +21,7 @@ LilyPond, homr, il suo lettore di testo, un programma LaTeX e il tuo soundfont g
 
 ## Il microfono
 
-Il microfono si apre solo mentre l'accordatore, la pratica (esercizi compresi) o la registrazione stanno ascoltando. Il suono viene analizzato mentre arriva, per trovarne l'altezza, e **non viene mai inviato**, né scritto nei log. Viene conservato in un solo caso: spunti **Registra questa prova** nella pagina Pratica e suoni con il microfono. La registrazione resta allora in `Documents\Euterpes\Recordings` finché non la elimini, in *Registrazioni…* o a mano. La registrazione in notazione tiene le note che hai suonato solo in memoria, finché non salvi la partitura.
+Il microfono si apre solo mentre l'accordatore, la pratica (esercizi compresi) o la registrazione stanno ascoltando. Il suono viene analizzato mentre arriva, per trovarne l'altezza, e **non viene mai inviato**, né scritto nei log. Viene conservato in un solo caso: spunti **Registra questa prova** nella pagina Pratica e suoni con il microfono. La registrazione resta allora in `Documents\Euterpes\Recordings` finché non la elimini, in *Registrazioni…* o a mano. La registrazione in notazione tiene le note che hai suonato solo in memoria; sta a te salvare o scartare la partitura scritta a partire da esse.
 
 Due interruttori nella barra in basso prevalgono su tutto: l'interruttore del **microfono** tiene il microfono chiuso qualunque cosa lo richieda, e quello del **suono** silenzia l'intero programma. Vengono ricordati.
 
@@ -30,6 +30,7 @@ Due interruttori nella barra in basso prevalgono su tutto: l'interruttore del **
 | Cosa | Dove |
 |---|---|
 | Le tue partiture | Dove le salvi. |
+| Su Android, una partitura con modifiche non salvate | La memoria privata dell'app, esclusa dai backup, finché non la salvi o la scarti. |
 | La libreria: LilyPond, MIDI, PDF, audio e `metadata.json` per ogni pezzo | La cartella che hai scelto, di base *Documents\Euterpes\Library*. |
 | Le preferenze e i progressi dell'avventura | Il registro di sistema, in `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
 | Cosa esercitare dopo | `practice-progress.json` in `%LOCALAPPDATA%\Euterpes`. Solo conteggi, mai le tue note o il nome del pezzo. Al massimo 200 pezzi. **Dimentica la mia cronologia** lo elimina. |

@@ -29,6 +29,7 @@ All notable changes to Euterpes are documented here. The format follows
   installed, it opens the Snap Store, the newest `.deb`, the Microsoft Store (once Euterpes is
   listed there) or the downloads on the website.
 - The update notice says in one sentence, in your language, what is new in the newer version.
+- The Android and privacy pages are up to date in all ten translations.
 - Moving the mouse over a dense score takes far less work: the note under the pointer is found
   about eight times sooner.
 - Playback redraws only around the cursor, with the same picture: drawing each step takes several

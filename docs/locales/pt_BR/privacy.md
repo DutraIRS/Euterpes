@@ -31,8 +31,8 @@ escutam. O som é analisado
 quando chega, para identificar a altura, e **nunca é enviado** nem escrito nos registros. Ele é
 guardado em um único caso: você marca **Gravar esta rodada** na página Praticar e usa o microfone. A
 gravação então fica em `Documents\Euterpes\Recordings` até você excluí-la em *Gravações…* ou
-manualmente. A gravação em notação mantém as notas tocadas somente na memória, até você salvar a
-partitura.
+manualmente. A gravação em notação mantém as notas tocadas somente na memória; cabe a você salvar ou
+descartar a partitura escrita a partir delas.
 
 Duas chaves na barra inferior prevalecem sobre tudo: a chave do **microfone** mantém o microfone
 fechado independentemente do que o solicite, e a chave de **som** silencia o programa inteiro. As
@@ -43,6 +43,7 @@ escolhas são lembradas.
 | O quê | Onde |
 |---|---|
 | Suas partituras | Onde você as salvar. |
+| No Android, uma partitura com alterações não salvas | O armazenamento privado do aplicativo, fora dos backups, até você salvá-la ou descartá-la. |
 | A biblioteca: LilyPond, MIDI, PDF, áudio e `metadata.json` de cada peça | A pasta escolhida, por padrão *Documents\Euterpes\Library*. |
 | Preferências e progresso da aventura | O Registro, em `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
 | O que praticar em seguida | `practice-progress.json` em `%LOCALAPPDATA%\Euterpes`. Somente contagens, nunca suas notas ou o nome da peça. No máximo 200 peças. **Esquecer meu histórico** exclui o arquivo. |
