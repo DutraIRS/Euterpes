@@ -819,6 +819,16 @@ def test_titles_are_read_and_written_as_one_edit():
     assert 'title = "New"' in written["text"] and 'composer = "Me"' in written["text"]
 
 
+def test_an_edit_that_changes_nothing_keeps_the_engraving_taps_are_read_against():
+    mobile.open_text('\\header { title = "Same" }\n\\new Staff { c\'1 }')
+    mobile.engrave()
+    laid = mobile._state.laid
+    done = json.loads(mobile.set_score_titles(json.dumps({"title": "Same"})))
+    assert not done["changed"] and mobile._state.laid is laid
+    kept = json.loads(mobile.remove_instrument(0))  # refused: the last staff stays
+    assert not kept["changed"] and mobile._state.laid is laid
+
+
 def test_solo_leaves_every_other_staff_out(tmp_path):
     mobile.open_text("<< \\new Staff { c'1 } \\new Staff { \\clef bass c1 } >>")
     both, alone = tmp_path / "both.mid", tmp_path / "alone.mid"

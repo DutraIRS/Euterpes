@@ -54,6 +54,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Sweeping a whole page, or pressing Ctrl+A, with a mark armed no longer closes the program.
 - The *Titles* window no longer writes a name twice into a header field made of several parts,
   such as a composer with the years in small print; OK with nothing changed changes nothing.
+- Android: after an edit that changes nothing (OK in *Titles* as it was, or a refused staff
+  change), the score answers taps again.
 
 ## [1.2.0] - 2026-12-08
 
