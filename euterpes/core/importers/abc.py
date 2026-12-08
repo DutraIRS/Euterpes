@@ -321,6 +321,7 @@ class _Tune:
         self.tempo: Tempo | None = None
         self.voice: _Voice | None = None
         self.in_body = False
+        self._signs = self._sign_readers()
         for line in lines:
             self._line(line)
 
@@ -479,8 +480,8 @@ class _Tune:
             return at + 1
         return self._sounding(line, at)
 
-    @property
-    def _signs(self) -> dict[str, Callable[[str, int], int]]:
+    def _sign_readers(self) -> dict[str, Callable[[str, int], int]]:
+        """What reads each sign that begins with one character of its own: built once a tune."""
         return {
             "&": self._overlay,
             '"': self._quoted,
