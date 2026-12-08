@@ -185,18 +185,15 @@ class Layout:
         """
         best: tuple[float, Hit] | None = None
         for box, event_id, note in self.targets:
-            grown = Box(
-                box.left - HIT_SIDEWAYS,
-                box.top - HIT_TOLERANCE,
-                box.right + HIT_SIDEWAYS,
-                box.bottom + HIT_TOLERANCE,
-            )
-            if grown.contains(x, y):
-                distance = (x - (box.left + box.right) / 2) ** 2 + (
-                    y - (box.top + box.bottom) / 2
-                ) ** 2
-                if best is None or distance < best[0]:
-                    best = (distance, Hit(event_id, note))
+            # Asked at every mouse move, over thousands of heads: make nothing for the far ones.
+            if not (
+                box.left - HIT_SIDEWAYS <= x <= box.right + HIT_SIDEWAYS
+                and box.top - HIT_TOLERANCE <= y <= box.bottom + HIT_TOLERANCE
+            ):
+                continue
+            distance = (x - (box.left + box.right) / 2) ** 2 + (y - (box.top + box.bottom) / 2) ** 2
+            if best is None or distance < best[0]:
+                best = (distance, Hit(event_id, note))
         if best is not None:
             return best[1]
         stem = next((event_id for box, event_id in self.stems if box.contains(x, y)), None)

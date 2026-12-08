@@ -28,6 +28,8 @@ All notable changes to Euterpes are documented here. The format follows
 - The update notice's *Download* no longer opens GitHub's releases page. By how Euterpes was
   installed, it opens the Snap Store, the newest `.deb`, the Microsoft Store (once Euterpes is
   listed there) or the downloads on the website.
+- Moving the mouse over a dense score takes far less work: the note under the pointer is found
+  about eight times sooner.
 
 ### Fixed
 
