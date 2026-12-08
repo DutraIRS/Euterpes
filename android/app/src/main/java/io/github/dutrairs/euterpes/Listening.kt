@@ -212,7 +212,11 @@ class Microphone {
         while (mine.on) {
             val read = record.read(block, 0, HOP)
             if (run.let { it != null && it !== mine }) break // listening anew: this is no one's
-            if (read <= 0) continue
+            if (read < 0) { // the microphone is gone: to read again would only spin
+                mine.on = false
+                break
+            }
+            if (read == 0) continue
             writer?.write(block, read)
             // Slide the frame along by what was read and append it.
             System.arraycopy(frame, read, frame, 0, frame.size - read)

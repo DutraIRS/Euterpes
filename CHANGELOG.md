@@ -173,6 +173,9 @@ All notable changes to Euterpes are documented here. The format follows
   that do nothing.
 - Android: a second tap or drag on the score while it is still being drawn again is ignored,
   instead of being read against the new layout, where it could change another note.
+- Android: restarting a practice run that records closes the recording of the run before, a MIDI
+  keyboard opened twice no longer gives each note twice, a microphone that stops answering is
+  reported, and keeping the unsaved score no longer holds up the screen.
 
 ## [1.2.0] - 2026-12-08
 

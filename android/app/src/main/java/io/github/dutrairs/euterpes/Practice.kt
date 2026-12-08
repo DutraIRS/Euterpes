@@ -445,6 +445,7 @@ class PracticeRun(
 
     private fun begin() {
         state.stop() // the score's own playback
+        if (running) dropTake() // begun again: the run before is not kept
         val mine = ++generation
         running = true
         live = false
@@ -481,14 +482,19 @@ class PracticeRun(
     private fun abandon() {
         running = false
         microphone.stop()
+        dropTake()
+        sound.stop()
+        state.followMetronome()
+    }
+
+    /** Close and throw away the recording of a run that is not kept. */
+    private fun dropTake() {
         microphone.writeTo(null)
         taking?.let {
             it.close()
             it.file.delete()
         }
         taking = null
-        sound.stop()
-        state.followMetronome()
     }
 
     private fun options(): String {

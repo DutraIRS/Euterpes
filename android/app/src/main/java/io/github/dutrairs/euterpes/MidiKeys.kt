@@ -56,6 +56,10 @@ class MidiKeys(context: Context) {
     private var port: MidiOutputPort? = null
     private var wanted = ""
 
+    /** Counts openings and closings: only the last opening asked for takes the keyboard. */
+    private var turn = 0
+    private var opening = false
+
     /** The keyboards connected now that send notes, by name. */
     fun names(): List<String> = sources().map(::nameOf)
 
@@ -73,7 +77,8 @@ class MidiKeys(context: Context) {
      * the clock of [SystemClock.elapsedRealtimeNanos]); [failed] when it cannot be opened.
      */
     fun open(name: String, note: (Int, Int, Long) -> Unit, failed: () -> Unit) {
-        if (name == wanted && port != null) return
+        // Asked again while it still opens, a second receiver would give every note twice.
+        if (name == wanted && (port != null || opening)) return
         close()
         wanted = name
         val info = sources().firstOrNull { nameOf(it) == name }
@@ -81,11 +86,14 @@ class MidiKeys(context: Context) {
             failed()
             return
         }
+        val mine = turn
+        opening = true
         manager.openDevice(info, { opened ->
-            if (wanted != name) { // closed or changed while opening
+            if (mine != turn) { // closed or changed while opening
                 opened?.close()
                 return@openDevice
             }
+            opening = false
             val out = opened?.openOutputPort(0)
             if (out == null) {
                 opened?.close()
@@ -107,6 +115,8 @@ class MidiKeys(context: Context) {
     }
 
     fun close() {
+        turn++
+        opening = false
         wanted = ""
         runCatching { port?.close() }
         runCatching { device?.close() }

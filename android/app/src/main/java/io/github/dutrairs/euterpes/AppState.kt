@@ -611,7 +611,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             if (error.isNotEmpty()) flash(error)
             // Save follows the open piece renamed or moved; removed, it asks for a title again.
             owner = done.getString("owner")
-            keepDraft()
+            keepDraftSoon()
             if (action != "new category") chosenPiece = null // its path may have changed
             loadLibrary()
         }
@@ -907,7 +907,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             savedText = text
             savedAnnotations = annotations
             saves++
-            keepDraft()
+            keepDraftSoon()
             // Annotations live beside a library piece; a file elsewhere keeps its text alone.
             flash(context.getString(if (annotations.isEmpty()) R.string.saved else R.string.saved_text_only, name))
             then?.invoke()
@@ -1101,7 +1101,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         textMark = null
         foundProblems(opened)
         if (showWrite) page = shown
-        keepDraft() // before the engraving: the app may be in the background, and closed there
+        keepDraftSoon() // before the engraving: the app may be in the background, and closed there
         prepareScore()
         if (problems > 0) flash(context.getString(R.string.problems, problems))
     }
@@ -1124,9 +1124,20 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             .onFailure { Log.w(TAG, "The draft could not be kept", it) }
     }
 
-    /** Keep the draft at once, or remove it once there are no changes to keep. */
+    /**
+     * Keep the draft before returning, or remove it once there are no changes to keep: for the
+     * window being left, after which Android may close the app at any time.
+     */
     fun keepDraft() {
         if (keeping) writeDraft(draft(), drafts.ticket())
+    }
+
+    /** The same without holding up the screen, which syncing the file to storage would. */
+    private fun keepDraftSoon() {
+        if (!keeping) return
+        val draft = draft()
+        val ticket = drafts.ticket()
+        scope.launch(Dispatchers.IO) { writeDraft(draft, ticket) }
     }
 
     /** Keep the draft as the score changes, once the changes pause. */
@@ -1200,7 +1211,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             savedText = text
             savedAnnotations = annotations
             saves++
-            keepDraft()
+            keepDraftSoon()
             loadLibrary() // its PDF is gone if the music changed: the preview follows
             flash(context.getString(R.string.saved, title.ifEmpty { context.getString(R.string.untitled) }))
             then?.invoke()
@@ -1223,7 +1234,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             saves++
             title = saved.getString("title")
             options.lastPiece = owner
-            keepDraft()
+            keepDraftSoon()
             loadLibrary()
             flash(context.getString(R.string.saved, title))
             then?.invoke()
@@ -1486,9 +1497,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** The name the picker gave the file, as the player sees it in their files. */
     private fun displayName(uri: android.net.Uri): String =
-        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
-            ?: uri.lastPathSegment.orEmpty()
+        runCatching { // the file's app may refuse, or be gone: the address's end then names it
+            context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment.orEmpty()
 
     /**
      * Engrave the open score; a new score starts fitted at its top, an edited one stays put.
@@ -2648,7 +2660,14 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             else -> metronome.swing(late)
         }
         if (toneOn && !tone.sounding) toneOn = false
-        if (listening) follow()
+        if (listening) {
+            if (microphone.listening) {
+                follow()
+            } else { // reading it failed: say so, rather than show a tuner that hears nothing
+                stopListening()
+                flash(context.getString(R.string.mic_failed))
+            }
+        }
         practice.tick()
         recordings.tick()
     }
