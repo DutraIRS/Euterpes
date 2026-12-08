@@ -84,9 +84,11 @@ def test_a_strip_painted_alone_looks_like_the_whole_picture(qt, pages):
         whole = _picture(view)
         for area in view._cursor_areas(position):
             area = area.intersected(QRect(0, 0, view.width(), view.height()))
-            strip = QImage(area.size(), QImage.Format.Format_RGB32)
-            view.render(strip, QPoint(), QRegion(area))
-            part = whole.copy(area)
+            # Painted where it stands, as the window paints it: drawn into a picture of its own,
+            # Qt rounds the place of a note head or a word otherwise and sets it a pixel aside.
+            window = QImage(view.size(), QImage.Format.Format_RGB32)
+            view.render(window, area.topLeft(), QRegion(area))
+            strip, part = window.copy(area), whole.copy(area)
             worst = max(
                 abs(((strip.pixel(x, y) >> shift) & 255) - ((part.pixel(x, y) >> shift) & 255))
                 for y in range(area.height())
