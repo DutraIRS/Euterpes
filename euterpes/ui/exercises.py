@@ -48,7 +48,7 @@ from euterpes.core.exercises import (
     melody,
     rhythm,
 )
-from euterpes.core.exercises.dictation import RANGES
+from euterpes.core.exercises.dictation import RANGES, SIGHT_TEMPOS
 from euterpes.core.exercises.rhythm import TEMPOS, Value, level_of
 from euterpes.core.lilypond import Document, parse
 from euterpes.core.model import Clef, Score
@@ -87,9 +87,6 @@ MELODY_LEVELS = {
     3: N_("Level 3: minor keys, ties, articulation and dynamics"),
 }
 """The levels of the melodies sight-reading and dictation make."""
-
-SIGHT_TEMPOS = {1: 60, 2: 66, 3: 72}
-"""The beats a minute sight-reading plays each level at, unless another tempo is chosen."""
 
 DIMENSION_NAMES = {
     "intervals": (
@@ -623,8 +620,12 @@ class SightReadingPage(PlayAlongPage):
         return _("New bars")
 
     def _make(self, level: int, bars: int, seed: int) -> Piece:
-        settings.put(settings.SIGHT_CLEF, str(self.clef.currentData()))
         return melody(level, bars, seed=seed, clef=str(self.clef.currentData()))
+
+    def _remember(self) -> None:
+        """Keep the clef too, with the level, the bars and the tempo."""
+        super()._remember()
+        settings.put(settings.SIGHT_CLEF, str(self.clef.currentData()))
 
     def ribbon_sections(self) -> list[Section]:
         """The groups of the play-along, the clef beside the level."""
@@ -745,9 +746,7 @@ class DictationPage(ExercisePage):
             return
         self.answer_editor.setPlainText(self.melody.answer_sheet(self.first_note.isChecked()))
         self._reread()
-        if self.writer.state is not ScoreState.EDIT:  # the staff is there to be written on:
-            self.writer.state = ScoreState.EDIT  # no word of it in the window's status line
-            self.writer.state_changed.emit(ScoreState.EDIT)
+        self.writer.set_state(ScoreState.EDIT)  # the staff is there to be written on
 
     def undo(self) -> None:
         """Take back the last change to the answer."""
@@ -772,9 +771,7 @@ class DictationPage(ExercisePage):
         level = int(self.level.currentData())
         clef = str(self.clef.currentData())
         made = melody(level, self.bars.value(), seed=self._random.randrange(2**31), clef=clef)
-        settings.put(settings.DICTATION_LEVEL, level)  # kept only once a melody was made
-        settings.put(settings.DICTATION_BARS, self.bars.value())
-        settings.put(settings.DICTATION_CLEF, clef)
+        self._remember()  # only a choice that made a melody is kept for the next start
         self.melody = made
         self.score = parse(made.text()).score
         self.player.load(self.score)
@@ -782,6 +779,12 @@ class DictationPage(ExercisePage):
         self.about.setText(_("{key} · {time}").format(key=key_name(made.key), time=str(made.meter)))
         self._sheet()
         self._forget_marks()
+
+    def _remember(self) -> None:
+        """Keep the level, the bars and the clef for the next time, as the play-alongs do."""
+        settings.put(settings.DICTATION_LEVEL, int(self.level.currentData()))
+        settings.put(settings.DICTATION_BARS, self.bars.value())
+        settings.put(settings.DICTATION_CLEF, str(self.clef.currentData()))
 
     def _forget_marks(self) -> None:
         self.marking = None

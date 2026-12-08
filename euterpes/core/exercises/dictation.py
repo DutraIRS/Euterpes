@@ -84,6 +84,9 @@ DYNAMICS = ("pp", "p", "mp", "mf", "f", "ff")
 DICTATION_TEMPOS = {1: 72, 2: 72, 3: 80}
 """The beats a minute each level is played at."""
 
+SIGHT_TEMPOS = {1: 60, 2: 66, 3: 72}
+"""The beats a minute sight-reading plays each level at, unless another tempo is chosen."""
+
 
 @dataclass(frozen=True, slots=True)
 class Melody:

@@ -524,12 +524,21 @@ class StaffEditor(QObject):
         else:
             self._flash(_("Click a note first, then choose what to do with it"))
 
+    def set_state(self, state: ScoreState) -> None:
+        """Be in Read or Edit, quietly: nothing is said in the status line.
+
+        For a staff that is there to be written on, as the dictation's answer staff.
+        """
+        if state is self.state:
+            return
+        self.state = state
+        if state is ScoreState.READ:
+            self._disarm()  # switching to Read stops the armed tool (ADR 9 §3)
+        self.state_changed.emit(state)
+
     def toggle_edit_state(self) -> None:
         """Switch between Read and Edit, with 'E' (ED1, ADR 9 §1); say which is now on."""
-        self.state = ScoreState.READ if self.state is ScoreState.EDIT else ScoreState.EDIT
-        if self.state is ScoreState.READ:
-            self._disarm()  # switching to Read stops the armed tool (ADR 9 §3)
-        self.state_changed.emit(self.state)
+        self.set_state(ScoreState.READ if self.state is ScoreState.EDIT else ScoreState.EDIT)
         self._flash(
             _("Read: a click sets where Play starts; E edits")
             if self.state is ScoreState.READ
