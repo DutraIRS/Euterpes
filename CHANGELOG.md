@@ -45,6 +45,8 @@ All notable changes to Euterpes are documented here. The format follows
   of a second, and opening the text is faster too.
 - Where Euterpes draws its own icons (Linux), they are drawn about three times sooner, with the
   same pictures: each file is read once, which shortens start-up and a change of theme.
+- The Practice, Tuner and Metronome pages use far less of the processor while nothing runs on
+  them.
 
 ### Fixed
 

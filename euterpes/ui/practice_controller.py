@@ -138,6 +138,20 @@ class PracticeController(QObject):
         """Whether a run is going on."""
         return self._practice.active
 
+    @property
+    def live(self) -> bool:
+        """Whether something may have to be shown or judged at any moment.
+
+        A run, an exercise, a measure of the delay, or an open MIDI keyboard, whose keys light
+        the piano as they are played.
+        """
+        return (
+            self.running
+            or self._sink is not None
+            or self._calibrating is not None
+            or bool(self._midi_open)
+        )
+
     # The page --------------------------------------------------------------------------------
 
     def activate(self) -> None:

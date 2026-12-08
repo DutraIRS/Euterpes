@@ -13,7 +13,8 @@ from euterpes.dsp.pitch import YinTracker
 from euterpes.services.listening import Listener
 from euterpes.services.player import Player
 from euterpes.services.session import Session
-from euterpes.ui.main_window import PRACTICE, WRITE, MainWindow
+from euterpes.ui.main_window import IDLE_TICK_MS, PRACTICE, TICK_MS, WRITE, MainWindow
+from euterpes.ui.nav_rail import METRONOME, TUNER
 from euterpes.ui.practice_panel import KEYBOARD, MICROPHONE, MIDI_PREFIX
 from euterpes.ui.score_view import load_music_font
 from euterpes.ui.window_parts import Outside
@@ -186,6 +187,32 @@ def test_there_is_nothing_to_practice_in_a_score_without_staves(practice):
     shown._practice.start()
     assert said == ["There is nothing to practice yet: the score has no staff."]
     assert not shown._practice.running
+
+
+def test_the_window_ticks_slowly_until_there_is_something_to_move(practice):
+    shown, _clock, _source, _midi = practice
+
+    def interval():
+        shown._tick()
+        return shown._ticker.interval()
+
+    pick(shown, KEYBOARD)
+    assert interval() == IDLE_TICK_MS
+    pick(shown, KEYS)  # its keys light the piano as they are played
+    assert interval() == TICK_MS
+    pick(shown, MICROPHONE)
+    assert interval() == IDLE_TICK_MS  # not opened until a run
+    shown._practice.start()
+    assert interval() == TICK_MS
+    shown._practice.stop()
+    shown.show_page(METRONOME)
+    assert interval() == IDLE_TICK_MS
+    shown._metronome.toggle()
+    assert interval() == TICK_MS
+    shown._metronome.toggle()
+    assert interval() == IDLE_TICK_MS
+    shown.show_page(TUNER)
+    assert interval() == IDLE_TICK_MS
 
 
 def test_a_calibration_tapped_on_a_midi_keyboard_stays_off_the_midi_thread(
