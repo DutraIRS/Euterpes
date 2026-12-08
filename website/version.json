@@ -1,4 +1,17 @@
 {
   "name": "Euterpes",
-  "version": "1.2.0"
+  "version": "1.2.1",
+  "summary": {
+    "ar": "يصلح عدة حالات انهيار ومواضع قد يضيع فيها العمل وأخطاء في النقل والتكرار، ويجعل البرنامج كله أسرع وأخف.",
+    "de": "Behebt mehrere Abstürze, mögliche Datenverluste und Fehler beim Transponieren und bei Wiederholungen und macht das ganze Programm schneller und sparsamer.",
+    "en": "Fixes several crashes, ways of losing work and mistakes in transposing and repeats, and makes the whole program faster and lighter.",
+    "es": "Corrige varios cierres inesperados, formas de perder trabajo y errores al transportar y en las repeticiones, y hace todo el programa más rápido y ligero.",
+    "fr": "Corrige plusieurs plantages, des pertes de travail possibles et des erreurs de transposition et de reprises, et rend tout le programme plus rapide et plus léger.",
+    "it": "Risolve diversi arresti anomali, possibili perdite di lavoro ed errori di trasposizione e di ritornelli, e rende tutto il programma più veloce e leggero.",
+    "ja": "いくつかの異常終了、作業が失われる不具合、移調と繰り返しの誤りを直し、プログラム全体を速く軽くしました。",
+    "ko": "여러 비정상 종료와 작업이 사라지던 문제, 조옮김과 도돌이표 오류를 고치고 프로그램 전체를 더 빠르고 가볍게 했습니다.",
+    "pt_BR": "Corrige várias falhas que fechavam o programa, formas de perder trabalho e erros de transposição e de repetições, e deixa o programa todo mais rápido e leve.",
+    "ru": "Исправляет несколько сбоев, возможные потери работы и ошибки при транспонировании и в повторах; вся программа стала быстрее и легче.",
+    "zh_CN": "修复了多处崩溃、可能丢失内容的问题以及移调和反复记号的错误，整个程序也更快、更轻。"
+  }
 }

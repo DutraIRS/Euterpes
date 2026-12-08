@@ -54,7 +54,7 @@
 <p>选择<strong>手绘</strong>后，可启用<strong>写谱 ▸ 批注</strong>中的画笔颜色、宽度（以谱线间距为单位）和不透明度控件。默认宽度为 0.2；箭头每次将宽度改变 0.1、将不透明度改变 10%。每笔都会保留自己的设置，也会用于渲染导出。</p>
 <p>同一组中的<strong>音符文字</strong>和<strong>音符表情</strong>会在音符上方添加标记，而不是在页面任意位置放置批注块。</p>
 <p>在 Android 上，使用<strong>写谱 ▸ 批注</strong>绘图或放置文本块或 LaTeX 块。选择<strong>移动批注</strong>以选中并拖动标记，并使用所选标记的编辑和删除控件。<strong>画笔</strong>对话框可设置颜色、宽度和不透明度。手机没有 LaTeX 程序，因此由它自己绘制 LaTeX 块：公式（<code>$…$</code>、<code>$$…$$</code>、<code>\[…\]</code>、<code>equation</code>、<code>align</code>、<code>gather</code>）通过手机的 WebView 以 MathML 绘制，文字使用常见的文本命令（<code>\textbf</code>、<code>\emph</code>、字号、重音符、<code>\\</code>、列表）。其他内容会被拒绝并说明是什么，以便你改正。该块保存为与桌面版同样大小的图片，因此在两边显示相同；公式的样子可能与 TeX 略有不同。</p>
-<p>批注单独保存在乐谱旁的 <code>&lt;score filename&gt;.annotations.json</code> 中；请将两个文件放在一起。它们不是 LilyPond 文本，也不参与乐谱文本的撤销。哪些导出格式会包含批注，参见<a href="import-export.html#导出">导出</a>。</p>
+<p>批注单独保存在乐谱旁的 <code>&lt;score filename&gt;.annotations.json</code> 中；请将两个文件放在一起。它们不是 LilyPond 文本，也不参与乐谱文本的撤销。哪些导出格式会包含批注，参见<a href="import-export.html#导出">导出</a>。在桌面版上，当在离标记最近的音符之前添加或删除音乐时，标记会一直跟随该音符。</p>
 <p>点击符号启用，再点击目标音符，或直接拖到音符。再次点击相同记号、文字、表情或排练字母可移除。变音记号只改变和弦中被点击的那个音。<strong>歌词</strong>和<strong>和弦</strong>也一样：点击按钮、点击音符并输入。调号、谱号或拍号可拖放到小节中的任意位置。</p>
 <div class="table-wrap"><table>
 <thead>

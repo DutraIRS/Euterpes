@@ -46,7 +46,7 @@
 <p>Sur Android, il n'y a pas de vérification des mises à jour : l'application ne va sur Internet que pour télécharger une soundfont que vous choisissez dans <em>Options ▸ Son</em>, et ses liens web s'ouvrent dans votre navigateur.</p>
 <p>LilyPond, homr, son lecteur de texte, un programme LaTeX et les soundfonts s'exécutent ou sont lus <strong>sur cet ordinateur</strong>. Leur travail n'est jamais envoyé.</p>
 <h2 id="le-microphone">Le microphone</h2>
-<p>Le microphone ne s'ouvre que pendant l'écoute de l'accordeur, de l'exercice (jeu de rythme, déchiffrage et dictée compris) ou de l'enregistrement. Le son est analysé à l'arrivée pour trouver la hauteur, <strong>jamais envoyé</strong> ni écrit dans les journaux. Il n'est conservé que si vous cochez <strong>Enregistrer cette séance</strong> sur la page Exercice en jouant au microphone. Il reste alors dans <code>Documents\Euterpes\Recordings</code> jusqu'à sa suppression, depuis <em>Enregistrements…</em> ou manuellement. L'enregistrement en notation ne garde les notes jouées qu'en mémoire, jusqu'à ce que vous sauvegardiez la partition.</p>
+<p>Le microphone ne s'ouvre que pendant l'écoute de l'accordeur, de l'exercice (jeu de rythme, déchiffrage et dictée compris) ou de l'enregistrement. Le son est analysé à l'arrivée pour trouver la hauteur, <strong>jamais envoyé</strong> ni écrit dans les journaux. Il n'est conservé que si vous cochez <strong>Enregistrer cette séance</strong> sur la page Exercice en jouant au microphone. Il reste alors dans <code>Documents\Euterpes\Recordings</code> jusqu'à sa suppression, depuis <em>Enregistrements…</em> ou manuellement. L'enregistrement en notation ne garde les notes jouées qu'en mémoire ; libre à vous de sauvegarder ou d'abandonner la partition écrite à partir d'elles.</p>
 <p>Les boutons <strong>microphone</strong> et <strong>son</strong> de la barre inférieure prennent le pas sur tout le reste : le premier garde le microphone fermé, le second coupe le programme entier. Leur état est mémorisé.</p>
 <h2 id="emplacement-des-donnees">Emplacement des données</h2>
 <div class="table-wrap"><table>
@@ -60,6 +60,10 @@
 <tr>
 <td>Partitions</td>
 <td>Là où vous les sauvegardez.</td>
+</tr>
+<tr>
+<td>Sur Android, une partition aux modifications non sauvegardées</td>
+<td>Le stockage privé de l'application, exclu des sauvegardes de l'appareil, jusqu'à ce que vous la sauvegardiez ou l'abandonniez.</td>
 </tr>
 <tr>
 <td>Bibliothèque : LilyPond, MIDI, PDF, audio et <code>metadata.json</code></td>
