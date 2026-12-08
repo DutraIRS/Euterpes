@@ -167,6 +167,8 @@ All notable changes to Euterpes are documented here. The format follows
   longer run out of memory: the sound is made and written a block at a time, with the same result.
 - Android: a very long piece is exported as a JPEG instead of failing: its picture is made no
   taller than the format allows.
+- Android: changing the metronome while it ticks no longer leaves two ticking at once, and the
+  same for listening stopped and started again at once.
 
 ## [1.2.0] - 2026-12-08
 

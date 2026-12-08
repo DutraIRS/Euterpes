@@ -17,17 +17,24 @@ const val SAMPLE_RATE = 44100
  * desktop's speaker button does.
  */
 abstract class SoundStream {
-    @Volatile private var running = false
-    private var thread: Thread? = null
+    /**
+     * One run of the stream: its thread goes on while its own flag is up. A flag shared with the
+     * run after it would let a thread still writing when closed see it up again, and play on.
+     */
+    private class Run {
+        @Volatile var on = true
+    }
+
+    private var run: Run? = null
     protected var track: AudioTrack? = null
 
     /** Fill [block] (samples from -1 to 1) for the frames from [first] on. */
     protected abstract fun render(block: FloatArray, first: Long)
 
-    val playing: Boolean get() = running
+    val playing: Boolean get() = run?.on == true
 
     protected fun open() {
-        if (running) return
+        if (playing) return
         val size = AudioTrack.getMinBufferSize(
             SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
         ).coerceAtLeast(BLOCK * 4)
@@ -50,25 +57,26 @@ abstract class SoundStream {
             .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
             .build()
         track = made
-        running = true
+        val mine = Run()
+        run = mine
         made.play()
-        thread = Thread({ pump(made) }, "euterpes-sound").apply {
+        Thread({ pump(made, mine) }, "euterpes-sound").apply {
             priority = Thread.MAX_PRIORITY
             start()
         }
     }
 
-    private fun pump(made: AudioTrack) {
+    private fun pump(made: AudioTrack, mine: Run) {
         val block = FloatArray(BLOCK)
         val samples = ShortArray(BLOCK)
         var frame = 0L
-        while (running) {
+        while (mine.on) {
             render(block, frame)
             val gain = if (muted) 0f else 1f
             for (i in 0 until BLOCK) {
                 samples[i] = (block[i].coerceIn(-1f, 1f) * gain * Short.MAX_VALUE).toInt().toShort()
             }
-            made.write(samples, 0, BLOCK)
+            if (made.write(samples, 0, BLOCK) < 0) mine.on = false // the track is gone
             frame += BLOCK
         }
         made.stop()
@@ -77,8 +85,8 @@ abstract class SoundStream {
 
     /** Stop the sound and let its thread end. */
     open fun close() {
-        running = false
-        thread = null
+        run?.on = false
+        run = null
         track = null
     }
 

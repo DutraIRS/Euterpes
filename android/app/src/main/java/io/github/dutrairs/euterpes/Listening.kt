@@ -144,9 +144,15 @@ class MicFrame(val at: Long, val frequency: Double?, val level: Double)
  * sent anywhere; the sound is gone once analysed.
  */
 class Microphone {
-    @Volatile private var running = false
-    private var thread: Thread? = null
-    private val tracker = YinTracker()
+    /**
+     * One run of listening: its thread goes on while its own flag is up. A flag shared with the
+     * run after it would let a thread still reading when stopped see it up again, and go on.
+     */
+    private class Run {
+        @Volatile var on = true
+    }
+
+    @Volatile private var run: Run? = null
 
     /** Frames tracked since listening started, and the pitch of the newest (null in silence). */
     @Volatile var frames = 0L
@@ -154,7 +160,7 @@ class Microphone {
     @Volatile var latest: Double? = null
         private set
 
-    val listening: Boolean get() = running
+    val listening: Boolean get() = run?.on == true
 
     private val kept = java.util.concurrent.ConcurrentLinkedQueue<MicFrame>()
 
@@ -171,7 +177,7 @@ class Microphone {
     /** Start listening; false when the microphone could not be opened. */
     @SuppressLint("MissingPermission") // the caller asks for the permission first
     fun start(): Boolean {
-        if (running) return true
+        if (listening) return true
         val minimum = AudioRecord.getMinBufferSize(
             SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
         )
@@ -188,21 +194,24 @@ class Microphone {
             record.release()
             return false
         }
-        running = true
+        val mine = Run()
+        run = mine
         frames = 0
         latest = null
         kept.clear()
         record.startRecording()
-        thread = Thread({ hear(record) }, "euterpes-microphone").apply { start() }
+        Thread({ hear(record, mine) }, "euterpes-microphone").start()
         return true
     }
 
-    private fun hear(record: AudioRecord) {
+    private fun hear(record: AudioRecord, mine: Run) {
+        val tracker = YinTracker() // its own: the thread before may still be on its last frame
         val block = ShortArray(HOP)
         val frame = FloatArray(YinTracker.FRAME)
         var filled = 0
-        while (running) {
+        while (mine.on) {
             val read = record.read(block, 0, HOP)
+            if (run.let { it != null && it !== mine }) break // listening anew: this is no one's
             if (read <= 0) continue
             writer?.write(block, read)
             // Slide the frame along by what was read and append it.
@@ -223,8 +232,8 @@ class Microphone {
 
     /** Stop listening and let the microphone go. */
     fun stop() {
-        running = false
-        thread = null
+        run?.on = false
+        run = null
         latest = null
     }
 
