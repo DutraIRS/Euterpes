@@ -60,6 +60,8 @@ All notable changes to Euterpes are documented here. The format follows
   letters instead of showing `�`.
 - A damaged compressed MusicXML file (`.mxl`) is reported as unreadable instead of raising an
   error.
+- Saving a score that has no annotations no longer leaves an empty `.annotations.json` beside
+  it.
 
 ## [1.2.0] - 2026-12-08
 

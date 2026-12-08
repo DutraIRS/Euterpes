@@ -104,7 +104,10 @@ def read_annotations(path: Path) -> list[Annotation]:
 
 
 def write_annotations(path: Path, annotations: list[Annotation]) -> None:
-    """Write a score's annotations to its sidecar."""
+    """Write a score's annotations to its sidecar; a score with none has no sidecar."""
+    if not annotations:
+        annotation_path(path).unlink(missing_ok=True)
+        return
     write_safely(
         annotation_path(path), json.dumps([item.json() for item in annotations], indent=2) + "\n"
     )
