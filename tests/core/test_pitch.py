@@ -137,3 +137,15 @@ def test_a_key_past_seven_sharps_doubles_its_first_accidentals():
     assert g_sharp_major.alteration(3) == 2  # F double sharp
     assert g_sharp_major.alteration(0) == 1
     assert len(g_sharp_major.altered_steps()) == 7
+
+
+def test_a_signature_of_millions_of_accidentals_is_counted_at_once():
+    """A file can ask for any number; the count is worked out, not walked through."""
+    for fifths in range(-21, 22):
+        key = Key(fifths)
+        order = (3, 0, 4, 1, 5, 2, 6) if fifths > 0 else (6, 2, 5, 1, 4, 0, 3)
+        walked = [sum(order[i % 7] == step for i in range(abs(fifths))) for step in range(7)]
+        sign = 1 if fifths > 0 else -1
+        assert [key.alteration(step) for step in range(7)] == [sign * n for n in walked]
+    assert Key(999_999_999).alteration(3) == 142_857_143
+    assert Key(-999_999_999).alteration(6) == -142_857_143

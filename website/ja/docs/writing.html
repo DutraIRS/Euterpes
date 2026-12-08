@@ -1,9 +1,9 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>音楽を書く – Euterpes ドキュメント</title><meta name="description" content="Euterpes の楽譜は LilyPond の .ly テキストファイルです。書くページでは、テキストと譜表の 2 通りで並行して編集できます。どちらも同じテキストを変更するため、いつでも切り替えられます。"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ja/docs/writing.html"></head><body><div><a class="skip" href="#content">本文へスキップ</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="メイン"><ul class="nav"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 寄付</a></li><li><a class="nav-cta" href="../#download">ダウンロード</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">言語</span></summary><ul class="lang-switch-panel" aria-label="言語"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="writing.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="テーマ" title="テーマ" data-label="テーマ" data-system="システム" data-light="ライト" data-dark="ダーク"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">テーマ</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="寄付"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">寄付</span></a><a class="hbtn cta" href="../#download">ダウンロード</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">メニュー</span></summary><ul class="menu-panel"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="ドキュメント"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">ドキュメント</span><span class="docs-menu-current">音楽を書く</span></span></summary><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html" aria-current="page">音楽を書く</a></li><li><a href="score-text.html">楽譜テキストと編集</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html">開発</a></li><li><a href="android.html">Android 版 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></details><div class="docs-list"><h2>ドキュメント</h2><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html" aria-current="page">音楽を書く</a></li><li><a href="score-text.html">楽譜テキストと編集</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html">開発</a></li><li><a href="android.html">Android 版 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></div></nav><main class="doc" id="content"><h1 id="音楽を書く">音楽を書く</h1>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>音楽を書く – Euterpes ドキュメント</title><meta name="description" content="Euterpes の楽譜は LilyPond の .ly テキストファイルです。書くページでは、テキストと譜表の 2 通りで並行して編集できます。どちらも同じテキストを変更するため、いつでも切り替えられます。"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ja/docs/writing.html"></head><body><div><a class="skip" href="#content">本文へスキップ</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="メイン"><ul class="nav"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 寄付する</a></li><li><a class="nav-cta" href="../#download">ダウンロード</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">言語</span></summary><ul class="lang-switch-panel" aria-label="言語"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="writing.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="テーマ" title="テーマ" data-label="テーマ" data-system="システム" data-light="ライト" data-dark="ダーク"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">テーマ</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="寄付する"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">寄付する</span></a><a class="hbtn cta" href="../#download">ダウンロード</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">メニュー</span></summary><ul class="menu-panel"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="ドキュメント"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">ドキュメント</span><span class="docs-menu-current">音楽を書く</span></span></summary><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html" aria-current="page">音楽を書く</a></li><li><a href="score-text.html">楽譜テキスト</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html">開発</a></li><li><a href="android.html">Android 版 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></details><div class="docs-list"><h2>ドキュメント</h2><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html" aria-current="page">音楽を書く</a></li><li><a href="score-text.html">楽譜テキスト</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html">開発</a></li><li><a href="android.html">Android 版 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></div></nav><main class="doc" id="content"><h1 id="音楽を書く">音楽を書く</h1>
 <p>Euterpes の楽譜は LilyPond の <code>.ly</code> テキストファイルです。<strong>書く</strong>ページでは、テキストと譜表の 2 通りで並行して編集できます。どちらも同じテキストを変更するため、いつでも切り替えられます。</p>
-<p><img loading="lazy" src="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/website/assets/screenshots/write-light.png" alt="「書く」ページ" /></p>
+<p><img loading="lazy" src="../../assets/screenshots/write-light.png" alt="「書く」ページ" /></p>
 <h2 id="テキストか正本">テキストが正本</h2>
 <p>Euterpes は、ファイルへ戻し書きする別の音楽コピーを保持しません。譜表上でクリックやドラッグをすると、テキストへの小さな変更を計算し、入力したかのように適用します。コメント、空白、Euterpes が知らないコマンドなど、その他は書いたまま正確に保ちます。フリーハンドとテキストの注釈は例外で、別のサイドカーファイルに保存されます。</p>
-<p>そのため <strong>Ctrl+Z</strong> は譜表編集も通常入力と同じく、操作ごとに 1 回で取り消します。リボンのタブ直後、<strong>新規</strong>、<strong>開く</strong>、<strong>保存</strong>の横に <strong>元に戻す</strong>と <strong>やり直し</strong>の矢印があり、どのタブでも表示されます。操作がなければ灰色です。</p>
+<p>そのため <strong>Ctrl+Z</strong> は譜表編集も通常入力と同じく、操作ごとに 1 回で取り消します。リボンの左端、タブの手前で、<strong>新規</strong>、<strong>開く</strong>、<strong>保存</strong>の横に <strong>元に戻す</strong>と <strong>やり直し</strong>の矢印があり、どのタブでも表示されます。操作がなければ灰色です。</p>
 <h2 id="テキストて書く">テキストで書く</h2>
 <p>LilyPond を入力します。最小の楽譜：</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -17,12 +17,12 @@
 }
 </code></pre>
 <p>入力を少し止めると譜表が追従し、下部バーで表示中の音楽を再生します。</p>
-<p><strong>問題</strong>：読めなかった内容はテキストに下線表示されます。下線へマウスを置くと理由を読み、下部バーの記号が問題数を示し、クリックで次へ移動します。問題があっても楽譜の残りは表示・再生できます。保持して描画しない内容は問題ではありません。理解対象は<a href="score-text.html">楽譜テキスト</a>にあります。</p>
+<p><strong>問題</strong>：読めなかった内容はテキストに下線表示されます。下線へマウスを置くと理由が表示されます。下部バーの記号が問題数を示し、クリックで次の問題へ移動します。問題があっても楽譜の残りは表示・再生できます。保持して描画しない内容は問題ではありません。理解対象は<a href="score-text.html">楽譜テキスト</a>にあります。</p>
 <p><strong>テキストと譜表を併用</strong>：譜表の音符をクリックするとテキストの対応部分を選択し、テキストカーソルを動かすとその音が強調されます。</p>
-<p><strong>テキストを隠す</strong>：ツールバー左のボタン、<strong>Ctrl+T</strong>、または分割線上のリボンタブで、最後の幅のまま左へ隠し、戻せます。<em>表示 ▸ テキストを表示</em>も同じです。文字サイズはオプションで設定します。</p>
+<p><strong>テキストを隠す</strong>：<strong>Ctrl+T</strong>、テキスト横の分割部にあるタブ、または「表示」タブの <strong>テキスト</strong> で、最後の幅のまま左へ隠し、戻せます。<em>表示 ▸ テキストを表示</em>も同じです。分割部をドラッグすると、テキストの幅を広げたり狭めたりできます。文字サイズは <em>オプション ▸ 外観 ▸ エディタのテキストサイズ</em> で設定します。</p>
 <h2 id="譜表上て書く">譜表上で書く</h2>
 <h3 id="閲覧と編集">閲覧と編集</h3>
-<p>曲は<strong>閲覧</strong>で開きます。譜表へのクリック、ドラッグ、キー操作は何も変更しません。音符をクリックすると再生開始位置を動かし、そこから聴けます。<strong>E</strong> または「元に戻す」横の鉛筆ボタンで<strong>編集</strong>へ切り替えると、クリックで選択し、パレット、キー、ドラッグで楽譜を変更します。もう一度 <strong>E</strong> で閲覧に戻ります。編集時は再生カーソルが動かないため邪魔になりません。閲覧中の変更操作では下部バーに「楽譜を変更するには E を押してください」と表示します。記号、臨時記号、音価、移動、小節モードなど入力を準備するツールをクリックすると編集へ切り替わり、そのツールが準備されます。</p>
+<p>曲は<strong>閲覧</strong>で開きます。譜表へのクリック、ドラッグ、キー操作は何も変更しません。音符をクリックすると再生開始位置を動かし、そこから聴けます。<strong>E</strong>、または「書く」タブの <strong>マウス</strong> グループにある <em>編集</em> で<strong>編集</strong>へ切り替えると、クリックで選択し、パレット、キー、ドラッグで楽譜を変更します。もう一度 <strong>E</strong>（または <em>表示</em>）で閲覧に戻ります。編集時は再生カーソルが動かないため邪魔になりません。閲覧中に変更しようとすると、下部バーに「E を押すとスコアを変更できます」と表示されます。記号、変化記号、音価、移動、小節モードなど待機させるツールをクリックすると編集へ切り替わり、そこでそのツールが待機します。</p>
 <h3 id="選択">選択</h3>
 <ul>
 <li>音符または休符をクリックして選択します。音符のクリックではその音も鳴ります。</li>
@@ -35,27 +35,27 @@
 <h3 id="移動">移動</h3>
 <ul>
 <li>音符を押して上下へドラッグすると譜表上を段階移動し、離すとテキストの音高が変わります。複数選択では 1 つを押すと全音を動かせます。</li>
-<li><strong>Up</strong>、<strong>Down</strong> で選択を 1 段、<strong>Ctrl+Up</strong>、<strong>Ctrl+Down</strong> で 1 オクターブ移動します。</li>
+<li><strong>Up</strong>、<strong>Down</strong> で選択を 1 音、<strong>Ctrl+Up</strong>、<strong>Ctrl+Down</strong> で 1 オクターブ移動します。</li>
 <li>音符を同じ声部の別の拍へ<strong>横移動</strong>し、同じドラッグ中に上下して音高も変えられます。複数の連続した音符を選択している場合、ひとつを動かすとまとめて移動します。移動先にある同じ長さの音符または休符の位置へ入り、元の位置は休符になるため、小節の合計は保たれます。1 回の「元に戻す」で戻せます。拍を移動するには音符幅以上、横へドラッグする必要があり、主に上下の移動は音高だけを変えます。</li>
 </ul>
 <h3 id="ハレット">パレット</h3>
 <p>譜表上のリボンタブにパレットがあります。</p>
 <ul>
-<li><strong>書く</strong>：マウスモード、小節、注釈、クリップボード、語句（歌詞）。</li>
-<li><strong>音符</strong>：音価、休符、臨時記号（Android では「書く」のまま）。</li>
-<li><strong>記号</strong>：演奏・読譜のため音符へ付ける、アーティキュレーション、装飾音、強弱、記号、表情、テンポ、反復、ペダル。</li>
-<li><strong>楽譜</strong>：音部記号、調、拍子、小節、タイトルなど曲設定。</li>
+<li><strong>書く</strong>：マウスモード、小節、注釈、クリップボード、言葉（歌詞）。</li>
+<li><strong>音符</strong>：音価、休符、変化記号（Android では「書く」のまま）。</li>
+<li><strong>記号</strong>：演奏・読譜のため音符へ付けるものすべて。アーティキュレーション、装飾記号、強弱記号、記号、表情、テンポ、リピート、ペダル。</li>
+<li><strong>スコア</strong>：音部記号、調、拍子、小節、タイトルなど曲設定。</li>
 <li><strong>楽器</strong>：楽器譜表の追加、音域確認、パート抽出、移調。</li>
 <li><strong>表示</strong>：拡大縮小、楽譜の表示、ページ、テキスト。</li>
 </ul>
-<p>「新規」「開く」「保存」「元に戻す」「やり直し」はタブ直後、右端の「インポート」「録音」「エクスポート」は全タブにあります。</p>
+<p>「新規」「開く」「保存」「元に戻す」「やり直し」は左端のタブの手前、右端の「インポート」「録音」「エクスポート」は全タブにあります。幅の狭いウィンドウでは、「インポート」「録音」「エクスポート」はアイコンだけになります。</p>
 <h3 id="注釈">注釈</h3>
-<p><strong>書く</strong>タブの<strong>注釈</strong>で<strong>フリーハンド</strong>を選び、ドラッグして描くか、<strong>テキストブロック</strong>を選んでクリックし、複数行を入力します。テキストブロックはページ右端で折り返します。<strong>LaTeX ブロック</strong>は <code>$x^2$</code> のような数式を含む LaTeX テキスト断片を受け付けます。作成・編集にはローカルに <code>pdflatex</code> が必要です。Euterpes はオプション（一般 ▸ LaTeX）で指定した LaTeX プログラム、なければインストール済みの <code>pdflatex</code> か <code>xelatex</code> を使います。どれもない場合、Windows では同意したときだけ小さなプログラム（Tectonic）のダウンロードを提案します。初回は、ブロックに必要な TeX パッケージをインターネットから取得します。<strong>注釈を移動</strong>を選んで記号をドラッグし、テキストまたは LaTeX ブロックをダブルクリックして編集します。選んで Delete を押せば削除できます。右クリックまたは Escape でツールを終了します。</p>
-<p><strong>フリーハンド</strong>を選ぶと、<strong>書く ▸ 注釈</strong>でペンの色、幅（譜間単位）、不透明度を設定できます。既定幅は 0.2 で、矢印を押すごとに幅は 0.1、不透明度は 10% 変わります。各ストロークは、レンダリングしたエクスポートを含め、個別の設定を保持します。</p>
+<p><strong>書く</strong>タブの<strong>注釈</strong>で<strong>フリーハンド</strong>を選び、ドラッグして描くか、<strong>テキストブロック</strong>を選んでクリックし、複数行を入力します。テキストブロックはページ右端で折り返します。<strong>LaTeX ブロック</strong>は <code>$x^2$</code> のような数式を含む LaTeX テキスト断片を受け付けます。作成・編集には LaTeX プログラムが必要です。オプション（一般 ▸ LaTeX）で指定したもの、なければインストール済みの <code>pdflatex</code> か <code>xelatex</code> を使います。どれもない場合、Windows 版の Euterpes は小さなプログラム（Tectonic）のダウンロードを提案し、同意したときだけダウンロードします。Tectonic は初回に、ブロックに必要な TeX パッケージをインターネットから取得します。ここでツールを待機させると閲覧から編集に切り替わり、「元に戻す」で記号を取り消せます。<strong>注釈を移動</strong>を選んで記号をドラッグし、テキストまたは LaTeX ブロックをダブルクリックして編集します。選んで Delete を押せば削除できます。右クリックまたは Escape でツールを終了します。</p>
+<p><strong>フリーハンド</strong>を選ぶと、<strong>書く ▸ 注釈</strong>でペンの色、太さ（譜線間隔単位）、不透明度を設定できます。既定の太さは 0.2 で、矢印を押すごとに太さは 0.1、不透明度は 10% 変わります。各ストロークは、レンダリングしたエクスポートを含め、個別の設定を保持します。</p>
 <p>同じグループの<strong>音符にテキスト</strong>と<strong>音符に絵文字</strong>は、ページ上の自由な位置へ注釈ブロックを置くのではなく、音符上に記号を追加します。</p>
-<p>Android では、<strong>書く ▸ 注釈</strong>からフリーハンドで描くか、テキストブロックを配置します。<strong>注釈を移動</strong>を選ぶと記号を選択・ドラッグでき、選択中の記号用の編集・削除コントロールを使えます。<strong>ペン</strong>ダイアログで色、幅、不透明度を設定します。既存の LaTeX ブロックは表示・エクスポートできますが、作成と編集はデスクトップ版だけで利用できます。</p>
+<p>Android では、<strong>書く ▸ 注釈</strong>からフリーハンドで描くか、テキストブロックや LaTeX ブロックを配置します。<strong>注釈を移動</strong>を選ぶと記号を選択・ドラッグでき、選択中の記号用の編集・削除コントロールを使えます。<strong>ペン</strong>ダイアログで色、太さ、不透明度を設定します。スマートフォンには LaTeX プログラムがないため、LaTeX ブロックは自分で描きます。数式（<code>$…$</code>、<code>$$…$$</code>、<code>\[…\]</code>、<code>equation</code>、<code>align</code>、<code>gather</code>）はスマートフォンの WebView で MathML として、文字はよく使うテキストコマンド（<code>\textbf</code>、<code>\emph</code>、サイズ、アクセント、<code>\\</code>、リスト）で描きます。それ以外は何だったかを示して受け付けないので、直してください。ブロックはデスクトップ版と同じ大きさの画像として保存され、どちらでも同じように表示されます。数式の見た目は TeX と少し異なることがあります。</p>
 <p>注釈は楽譜の横に <code>&lt;score filename&gt;.annotations.json</code> として別保存されるため、両方のファイルをまとめて保管してください。LilyPond テキストではなく、楽譜テキストの「元に戻す」にも含まれません。どの形式に注釈が含まれるかは<a href="import-export.html#エクスホート">エクスポート</a>を参照してください。</p>
-<p>記号をクリックして準備し、対象音をクリック、または音符上へドラッグします。同じ記号、語句、絵文字、練習記号を 2 回目に使うと削除します。臨時記号はクリックした和音内の 1 音だけに変化します。<strong>歌詞</strong>と<strong>コード</strong>も同じで、ボタン、音符を選んで入力します。調号、音部記号、拍子は小節内の任意位置へドロップできます。</p>
+<p>記号をクリックして待機させ、対象音をクリック、または音符上へドラッグします。同じ記号、語句、絵文字、リハーサルマークを 2 回目に使うと削除します。変化記号は、和音のうちクリックした 1 音だけを変えます。<strong>歌詞</strong>と<strong>コード</strong>も同じで、ボタン、音符を選んで入力します。調号、音部記号、拍子は小節内の任意位置へドロップできます。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -69,24 +69,24 @@
 <td>全、2 分、4 分、8 分、16 分、32 分（キー 1～6）</td>
 </tr>
 <tr>
-<td>付点とタイ</td>
-<td>付点（.）、次音へのタイ</td>
+<td>付点</td>
+<td>付点（.）。<em>音符</em> グループの音価の後にあり、音の長さを 1.5 倍にします</td>
 </tr>
 <tr>
 <td>休符</td>
 <td>同じ長さの休符（Delete）。全、2 分、4 分、8 分、16 分、32 分休符。選択をその音価の休符へ変更</td>
 </tr>
 <tr>
-<td>臨時記号</td>
+<td>変化記号</td>
 <td>シャープ（+）、フラット（-）、ナチュラル（=）、ダブルシャープ、ダブルフラット。強制表示（!）またはかっこ付きの注意記号（?）。ない音へのナチュラルは注意記号を表示</td>
 </tr>
 <tr>
 <td>アーティキュレーション</td>
-<td>スタッカート、スタッカーティッシモ、アクセント、テヌート、マルカート、ポルタート、短・長フェルマータ</td>
+<td>レガート：最初にクリックした音から最後の音までのスラー。スタッカート、スタッカティッシモ、アクセント、テヌート、マルカート、ポルタート、短・長フェルマータ</td>
 </tr>
 <tr>
-<td>装飾音</td>
-<td>トリル、モルデント、プラルトリラー、ターン、アルペジオ、カエズラ。装飾音の音も再生されます。臨時記号付きのターンは、それらの記号も描画</td>
+<td>装飾記号</td>
+<td>トリル、モルデント、プラルトリル、ターン、アルペジオ、カエズラ。装飾記号の音も再生されます。変化記号付きのターンは、それらの記号も描画</td>
 </tr>
 <tr>
 <td>トリル線</td>
@@ -94,14 +94,14 @@
 </tr>
 <tr>
 <td>弦・管楽器</td>
-<td>ダウンボウ、アップボウ、ハーモニクス、スナップピッツィカート、ストップ、開放、ブレス記号</td>
+<td>ダウンボウ、アップボウ、ハーモニクス、バルトーク・ピッツィカート、ストップ、開放、ブレス記号</td>
 </tr>
 <tr>
 <td>オクターブ</td>
 <td>8va、8vb。最初と最後の音をクリック。鳴りは変えず表記を 1 オクターブ離し、同音へ再度指定すると解除</td>
 </tr>
 <tr>
-<td>強弱</td>
+<td>強弱記号</td>
 <td>ppp～fff、sfz、fp。ヘアピン、または破線付きの <em>cresc.</em>、<em>dim.</em>。再生が追従。複数選択で 1 つのヘアピンを最初から最後へ。<em>p</em> &lt; <em>f</em> では音を選択し、クレッシェンド、最初の音をクリックして <em>p</em>、最後をクリックして <em>f</em></td>
 </tr>
 <tr>
@@ -113,8 +113,8 @@
 <td>選択音上の語（Allegro、Andante…、任意語）、4 分音符/分、または両方を <code>\tempo &quot;Allegro&quot; 4 = 132</code> と記述。語を選ぶと通常速度を提案。イタリックの <em>rit.</em>、<em>accel.</em>、<em>a tempo</em></td>
 </tr>
 <tr>
-<td>反復</td>
-<td>選択小節の反復、2 つの終止を持つ反復（最後の選択小節が第 1 終止、選択直後の小節が第 2 終止）、セーニョ、コーダ、選択音上の <em>D.C. al Fine</em>、<em>D.S. al Coda</em>、<em>Fine</em></td>
+<td>リピート</td>
+<td>繰り返す小節と、1 番・2 番かっこ付きの繰り返し: スラーと同じように待機させ、繰り返しの始まりの音符、次に終わりの音符をクリックします（1 番・2 番かっこ付きでは、その最後の音符の小節が 1 番かっこ、その次の小節が 2 番かっこになります）。セーニョ、コーダ、選択音上の <em>D.C. al Fine</em>、<em>D.S. al Coda</em>、<em>Fine</em></td>
 </tr>
 <tr>
 <td>ペダル</td>
@@ -122,15 +122,15 @@
 </tr>
 <tr>
 <td>2 音トレモロ</td>
-<td><strong>a~b</strong> は同じ長さで連続する 2 音（最初、続いて 2 音目をクリック）を <code>\repeat tremolo</code> の 2 音間トレモロとして書きます。もう一度同じ 2 音に使うと解除。1 つとして描画し、2 音を交互に再生</td>
+<td><strong>a~b</strong> は同じ長さで連続する 2 音（最初、続いて 2 音目をクリック）を <code>\repeat tremolo</code> の 2 音間トレモロとして書きます。もう一度同じ 2 音に使うと解除。1 つとして描画し、2 音を交互に再生。代わりにもっと長い連なりの最後の音符をクリックすると、2 音ずつ組にして組ごとにトレモロを書きます（弦楽器のパートが動いていくトレモロを書くように）</td>
 </tr>
 <tr>
 <td>第 2 声部</td>
 <td><strong>2nd</strong> はクリックした音の小節を 2 声部にします。小節の元の内容は変えず、符幹が下向きで休符を持つ第 2 声部を作ります。その休符をクリックして音符を入力</td>
 </tr>
 <tr>
-<td>3 連符と装飾小音符</td>
-<td><strong>3 連符</strong>は音符を同じ長さの三連へ分割。2 つの装飾小音符ツールは音前に 1 段高い音を記す</td>
+<td>3 連符と装飾音符</td>
+<td><strong>3 連符</strong>は音符を同じ長さの三連へ分割。2 つの装飾音符ツールは、音符の前に 1 音高い装飾音符を 1 つ書く</td>
 </tr>
 <tr>
 <td>運指</td>
@@ -145,8 +145,8 @@
 <td>符幹を横切る線で、音の反復として再生。「記号」タブで 8 分、16 分、32 分。2 音間のトレモロは上記の 2 音トレモロ</td>
 </tr>
 <tr>
-<td>短休止とブレス</td>
-<td>短休止は最上線を横切って描き、1 拍分の無音。ブレス記号は次音前の短い離れ。「記号」タブ</td>
+<td>カエズラとブレス</td>
+<td>カエズラは最上線を横切って描き、1 拍分の無音。ブレス記号は次音前の短い離れ。「記号」タブ</td>
 </tr>
 <tr>
 <td>小節線</td>
@@ -158,14 +158,14 @@
 </tr>
 <tr>
 <td>拍子</td>
-<td>2/4, 3/4, 4/4, 6/8</td>
+<td>2/4, 3/4, 4/4, 6/8, 5/4, 7/8。3+2/8 のようなその他の拍子は <em>別の拍子…</em></td>
 </tr>
 </tbody>
 </table></div>
 <p>音価を選ぶと選択音がその値になり、<strong>新しい音もその値</strong>になります。</p>
 <h3 id="新しい音を書く">新しい音を書く</h3>
 <ul>
-<li>音価を選び、譜表の空き位置をクリックすると、休符内または最終音後へ音を記します。</li>
+<li>音価を選び、譜表の空き位置をクリックすると、休符内または最終音後へ音を記します。譜表の上や下では、その音に必要な加線がポインターの下に薄く描かれるので、クリックする前に音の位置がわかります。</li>
 <li><strong>A</strong>～<strong>G</strong> で、選んだ音価の音を選択後へ追加します。</li>
 <li>パレットの音価を譜表へドロップすると、その位置へ音を記します。</li>
 </ul>
@@ -197,13 +197,14 @@
 </tr>
 <tr>
 <td>タイトル</td>
-<td><em>楽譜 ▸ タイトル</em>、またはページ上部のタイトルをダブルクリック。献辞、タイトル、サブタイトル、作曲者、作品番号（<em>Op.</em>、<em>BWV</em>）を <code>\header</code> に記入。作曲者名上の画像は保持。1 回の「元に戻す」で戻る</td>
+<td><em>スコア ▸ タイトル</em>、またはページ上部のタイトルをダブルクリック。献呈、タイトル、サブタイトル、作曲者、カタログ番号（<em>Op.</em>、<em>BWV</em>）を <code>\header</code> に記入。作曲者名上の画像は保持。1 回の「元に戻す」で戻る</td>
 </tr>
 </tbody>
 </table></div>
-<p>いずれも 1 回の「元に戻す」で戻り、選択外の音は変わりません。すべて<em>編集</em>メニューにもあります。</p>
+<p>いずれも 1 回の「元に戻す」で戻り、選択外の音は変わりません。</p>
+<p>すべて<em>編集</em>メニューにもあります。</p>
 <h2 id="小節単位">小節単位</h2>
-<p><strong>小節</strong>ツール（<em>書く ▸ 小節</em>）を選びます。<strong>すべての譜表</strong>、または <strong>この譜表</strong>で 1 譜表だけを操作します。各小節線上（<em>この譜表</em>では各譜表上）に <strong>⊕</strong> が現れ、クリックで空小節を挿入します。小節を別の小節へ<strong>ドラッグ</strong>するとその位置へ移動します。小節クリックで選択し、<strong>Shift</strong>+別小節クリックでその間を選択し、いずれかをドラッグするとまとめて移動します。その後、2 ツール下の<em>小節の操作</em>、またはキーを使います。</p>
+<p><strong>小節</strong>ツール（<em>書く ▸ 小節</em>）を選びます。<strong>すべての譜</strong>、または <strong>この譜</strong>で 1 つの譜の音楽だけを動かします。各小節線上（<em>この譜</em>では各譜表上）に <strong>⊕</strong> が現れ、クリックで空小節を挿入します。小節を別の小節へ<strong>ドラッグ</strong>するとその位置へ移動します。小節クリックで選択し、<strong>Shift</strong>+別小節クリックでその間を選択し、いずれかをドラッグするとまとめて移動します。その後、2 ツール下の<em>小節の操作</em>、またはキーを使います。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -218,7 +219,7 @@
 </tr>
 <tr>
 <td>末尾に空小節を追加</td>
-<td><em>小節の操作 ▸ 末尾に空小節を追加</em></td>
+<td><em>小節の操作 ▸ 最後に空の小節を追加します</em></td>
 </tr>
 <tr>
 <td>複製</td>
@@ -230,7 +231,7 @@
 </tr>
 <tr>
 <td>空にして休符を残す</td>
-<td><em>小節の操作 ▸ 空にする：休符</em></td>
+<td><em>小節の操作 ▸ 空にする（休符に）</em></td>
 </tr>
 <tr>
 <td>前後へ移動</td>
@@ -241,15 +242,15 @@
 <p>1 譜表では、挿入、複製、削除した小節により以降の音が動き、短い譜表の末尾は休符で埋めます。調変更や反復など小節間に書かれた記号は、小節移動時も位置を保ちます。各操作は 1 回で元に戻せます。</p>
 <p>変更前に検査し、全譜表の各小節が正しい長さにならなければ、何も変えず下部バーに理由を示します。声部が小節線をまたぐ、<code>\parallelMusic</code>、異なる長さの小節へ移動するなどの特殊記譜で起きるため、テキストで変更してください。</p>
 <h2 id="調拍子音部記号">調、拍子、音部記号</h2>
-<p>パレットから音符へ音部記号や拍子をドラッグすると、その直前へ <code>\clef</code> または <code>\time</code> を置きます。新しい調は「楽譜」タブの <strong>調</strong>グループから選び、音符をクリックします（一般的な 7 調、または <em>別の調…</em> の全 30 種類）。小節先頭へ <code>\key d \major</code> と記されます。調・拍子の変更は全譜表へ、音部記号はその譜表だけへ適用し、移調楽器の譜表には演奏者向け調を設定します（コンサートピッチのニ長調は B♭クラリネットではホ長調）。「楽器」タブの <strong>楽器を追加</strong>で楽器譜表を丸ごと追加できます（<a href="composition.html">作曲</a>）。</p>
+<p>パレットから音符へ音部記号や拍子をドラッグすると、その直前へ <code>\clef</code> または <code>\time</code> を置きます。新しい調は「スコア」タブの <strong>調</strong>グループから選び、音符をクリックします（一般的な 7 調、または <em>別の調…</em> の全 30 種類）。小節先頭へ <code>\key d \major</code> と記されます。調・拍子の変更は全譜表へ、音部記号はその譜表だけへ適用し、移調楽器の譜表には演奏者向け調を設定します（コンサートピッチのニ長調は B♭クラリネットではホ長調）。「楽器」タブの <strong>楽器の追加</strong>で楽器譜表を丸ごと追加できます（<a href="composition.html">作曲</a>）。</p>
 <h2 id="書きなから再生する">書きながら再生する</h2>
 <p>いつでも再生（<strong>Ctrl+Space</strong>）できます。ラフマニノフの前奏曲のように、ある段に音がない譜表はその段から除外され、クリックは正しい譜表を識別します。</p>
 <p>楽譜の行間は描画結果を基に空けます。ある譜表の音符、記号、語句が直下の譜表と接する場所では、その行を再描画して間隔を確保します。楽器名は各行の左側に置き、括弧から離します。複数語の名前は、列を狭くできる場合 2 行にします。スラーと重なる語句は避けた位置へ移動し、1 譜表の複数声部にまたがるオクターブ記号は 1 回だけ描画されます。</p>
-<h2 id="ハートのヘーシ">パートのページ</h2>
-<p>楽譜は 1 ページずつ表示（<strong>表示 ▸ 1 ページずつ表示</strong>、Ctrl+Shift+P）し、楽譜上のページ矢印の横で <strong>Ctrl+Left</strong>、<strong>Ctrl+Right</strong> を使ってページ送りしたり、1 行音楽上でカーソルへ追従できます。ページは用紙です。<em>オプション ▸ 一般</em>で A3、A4、A5、Letter、Legal、Tabloid、ミリメートル指定の独自サイズ、縦／横向きを選べます。音楽の行が途中で切れないよう小節線で改ページします。別設定まで A4、余白 2 cm です。<em>ウィンドウに合わせる</em>では用紙をウィンドウ幅に合わせます。</p>
+<h2 id="総譜のヘーシ">総譜のページ</h2>
+<p>総譜は 1 ページずつ表示（<strong>表示 ▸ 一度に 1 ページだけ表示</strong>、Ctrl+Shift+P）し、楽譜上のページ矢印の横で <strong>Ctrl+Left</strong>、<strong>Ctrl+Right</strong> を使ってページ送りしたり、1 行の音楽に沿ってカーソルを追ったりできます。ページは用紙です。<em>オプション ▸ スコアビュー ▸ 用紙</em>で A3、A4、A5、Letter、Legal、Tabloid、ミリメートル指定の独自サイズ、縦／横向きを選べます。音楽の行が途中で切れないよう小節線で改ページします。別設定まで A4、余白 2 cm です。<em>ウィンドウに合わせる</em>では用紙をウィンドウ幅に合わせます。</p>
 <p>画面ページは印刷プレビューです。<em>PDF としてエクスポート</em>は同じ用紙に同じ大きさで配置し、プリンターが印刷する構成になります。</p>
 <h2 id="印刷品質の組版">印刷品質の組版</h2>
 <p>編集する譜表は Euterpes 独自の高速組版です。<a href="https://lilypond.org/">LilyPond</a> がインストールされていれば、<em>エクスポート</em>から LilyPond 組版の PDF、PNG、SVG、印刷プレビューも選べます。LilyPond は通常の場所を探し、ない場合はオプションで場所を指定します。組版できない場合、メッセージと<strong>行へ移動</strong>ボタンを表示します。<a href="lilypond.html">LilyPond による組版</a>を参照してください。</p>
 <h2 id="安全性">安全性</h2>
 <p>LilyPond ファイルはプログラム（Scheme）を含められます。Euterpes 独自のリーダーは実行しませんが、組版時に LilyPond が実行します。信頼できない相手の楽譜は、内容を確認せず組版しないでください。</p>
-<p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/writing.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="writing.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>
+<p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/writing.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付する</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="writing.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

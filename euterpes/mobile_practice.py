@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Collection, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
 from typing import cast
@@ -14,7 +14,8 @@ from euterpes.core.engraving import (
 )
 from euterpes.core.engraving.played import bar_end, played_place
 from euterpes.core.lilypond import parse
-from euterpes.core.metronome import clicks
+from euterpes.core.looping import bars_region, loop_seconds
+from euterpes.core.metronome import Click, clicks
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
 from euterpes.core.playback import PlayedNote, performance
@@ -34,6 +35,7 @@ from euterpes.core.timing import Timeline
 from euterpes.core.tuning import (
     note_name,
 )
+from euterpes.i18n import _, n_
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import Measurer, Paper, Sheets, _current, _engraved, _named, _Open, _r
 from euterpes.paths import (
@@ -47,21 +49,89 @@ _DIGITS = 3
 
 
 def write_midi_file(
-    path: str, percent: int = 100, metronome: bool = False, count_in: int = 0, silent: str = ""
+    path: str,
+    percent: int = 100,
+    metronome: bool = False,
+    count_in: int = 0,
+    silent: str = "",
+    solo: int = -1,
 ) -> str:
     """Write the score shown as a MIDI file to play, at a tempo in per cent of the written one.
 
     ``metronome`` writes a click on every beat of the score; ``count_in`` bars of clicks come
     before the music (with or without the metronome, as on the desktop). ``silent`` (a JSON
-    list of staff numbers) leaves those staves out: the part the player practices.
+    list of staff numbers) leaves those staves out: the part the player practices. ``solo``, a
+    staff's number, leaves out every other staff, as the desktop's Solo menu does.
 
     Returns JSON with the length of the performance at that tempo, in seconds; ``lead``, the
     seconds of count-in at the start of the file; and the ``clicks`` heard, each as
     ``[seconds of the file, accented, beat of its bar]``.
     """
+    heard = hearing(percent, metronome, count_in, silent, solo)
+    with Path(path).open("wb") as target:
+        if percent == 100 and not heard.clicks:
+            write_midi(heard.notes, target, score=heard.score)
+        else:  # moved in time, with no tempo marks of its own to contradict it
+            write_midi(
+                heard.moved_notes(),
+                target,
+                clicks=[(at, accent) for at, accent, _beat in heard.knocks()],
+            )
+    return json.dumps(heard.about())
+
+
+@dataclass(frozen=True, slots=True)
+class Hearing:
+    """The score shown as it is to be heard, MIDI file or rendered sound alike.
+
+    Attributes:
+        score: The score.
+        notes: The notes heard, at the written tempo, from the music's start.
+        clicks: The clicks heard: the count-in (before zero) and the metronome's.
+        lead: The written seconds of count-in before the music.
+        stretch: What every time is multiplied by: 100 / the tempo in per cent.
+        duration: The written seconds of the music.
+    """
+
+    score: Score
+    notes: list[PlayedNote]
+    clicks: list[Click]
+    lead: float
+    stretch: float
+    duration: float
+
+    def moved_notes(self) -> list[PlayedNote]:
+        """The notes in seconds of the file: after the count-in, at the tempo."""
+        return [_moved(item, self.lead, self.stretch) for item in self.notes]
+
+    def knocks(self) -> list[tuple[float, bool, int]]:
+        """Each click as ``(seconds of the file, accented, beat of its bar)``."""
+        return [
+            ((click.time + self.lead) * self.stretch, click.accent, click.beat)
+            for click in self.clicks
+        ]
+
+    def about(self) -> dict[str, object]:
+        """The length, the lead and the clicks, as the player is told them."""
+        return {
+            "seconds": round(self.duration * self.stretch, _DIGITS),
+            "lead": round(self.lead * self.stretch, _DIGITS),
+            "clicks": [[_r(at), accent, beat] for at, accent, beat in self.knocks()],
+        }
+
+
+def hearing(
+    percent: int = 100,
+    metronome: bool = False,
+    count_in: int = 0,
+    silent: str = "",
+    solo: int = -1,
+) -> Hearing:
+    """The score shown as it is to be heard; the arguments are :func:`write_midi_file`'s."""
     opened = _current()
-    stretch = 100.0 / percent
     left_out = set(json.loads(silent)) if silent else set()
+    if solo >= 0:
+        left_out |= {staff.number for staff in opened.score.staves if staff.number != solo}
     notes = [
         note for note in performance(opened.score, opened.timeline) if note.staff not in left_out
     ]
@@ -71,23 +141,31 @@ def write_midi_file(
         if metronome or click.time < 0
     ]
     lead = max([0.0, *(-click.time for click in heard)])
-    knocks = [((click.time + lead) * stretch, click.accent, click.beat) for click in heard]
-    with Path(path).open("wb") as target:
-        if percent == 100 and not heard:
-            write_midi(notes, target, score=opened.score)
-        else:  # moved in time, with no tempo marks of its own to contradict it
-            write_midi(
-                [_moved(item, lead, stretch) for item in notes],
-                target,
-                clicks=[(at, accent) for at, accent, _beat in knocks],
-            )
-    return json.dumps(
-        {
-            "seconds": round(opened.timeline.duration * stretch, _DIGITS),
-            "lead": round(lead * stretch, _DIGITS),
-            "clicks": [[_r(at), accent, beat] for at, accent, beat in knocks],
-        }
-    )
+    return Hearing(opened.score, notes, heard, lead, 100.0 / percent, opened.timeline.duration)
+
+
+def play_loop(chosen: str, first: int = -1, last: int = -1) -> str:
+    """The bars the Loop button repeats: those of the chosen notes, or of numbers given.
+
+    ``chosen`` is a JSON list of note ids; with none chosen, the bars numbered ``first`` to
+    ``last`` are taken, as the loop is found again after an edit. Returns JSON with the
+    ``first`` and ``last`` bar numbers and the written seconds where the loop ``start``s and
+    ``end``s, the first time it is played; ``{}`` when no note is chosen, the bars are gone or
+    they are never played.
+    """
+    opened = _current()
+    wanted = set(json.loads(chosen))
+    bars = opened.score.bars
+    if wanted:
+        onsets = [event.onset for event in opened.score.events() if event.id in wanted]
+        found = [bar.number for bar in bars for onset in onsets if bar.start <= onset < bar.end]
+        first, last = (min(found), max(found)) if found else (-1, -1)
+    region = bars_region(bars, first, last) if min(first, last) >= 0 else None  # a pickup is 0
+    seconds = loop_seconds(opened.timeline, region) if region is not None else None
+    if seconds is None:
+        return "{}"
+    low, high = sorted((first, last))
+    return json.dumps({"first": low, "last": high, "start": _r(seconds[0]), "end": _r(seconds[1])})
 
 
 def _moved(played: PlayedNote, lead: float, factor: float) -> PlayedNote:
@@ -98,7 +176,7 @@ def _moved(played: PlayedNote, lead: float, factor: float) -> PlayedNote:
 def _session() -> Session:
 
     if state().practice is None:
-        state().practice = Session(local_data_dir(), default_takes_dir())
+        state().practice = Session(local_data_dir(), default_takes_dir(), gettext=_, ngettext=n_)
     return cast(Session, state().practice)
 
 

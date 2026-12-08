@@ -10,6 +10,11 @@ py -3.12 -m venv .venv
 (No Linux e macOS: `.venv/bin/python`.) Python 3.12 ou posterior. Tudo é instalado dentro de
 `.venv`; nada entra no Python do sistema.
 
+Para importar digitalizações a partir do código-fonte, execute uma vez
+`.venv\Scripts\python tools\fetch_engines.py`: ele baixa para `engines/homr` os três modelos com
+que o homr lê música e os três com que o RapidOCR lê palavras, cada um recusado se o SHA-256 não
+conferir. Os scripts de empacotamento o executam antes de compilar.
+
 No Linux, dois pacotes de sistema vêm antes: cabeçalhos ALSA, porque `python-rtmidi` não tem wheel
 para Linux e é compilado na instalação, e PortAudio para o som (Debian e Ubuntu:
 `sudo apt install libasound2-dev libportaudio2`). `bash packaging/build-linux.sh` constrói a pasta
@@ -39,11 +44,15 @@ Execute tudo antes de cada commit; a CI executa o mesmo conjunto.
 ```
 
 - **pytest**: testes unitários, de propriedade (Hypothesis), golden, arquitetura e contrato, com
-  cobertura de ramificações (limite: 85%). Os testes espelham o pacote:
+  cobertura de ramificações (limite: 85%, e 90% para `euterpes/core`). Os testes espelham o pacote:
   `tests/core/test_model.py` para `core/model.py`. Construtores comuns ficam em
   `tests/builders.py`; dublês das portas, em `tests/fakes.py`. Testes da UI rodam offscreen.
 - **ruff**: lint com regras de docstring (estilo Google) e limite de complexidade 10 por função.
-- **mypy**: estrito, sobre `euterpes/core` e `euterpes/services`.
+- **mypy**: estrito, sobre `euterpes/core`, `euterpes/services` e `euterpes/mobile.py`.
+
+A CI também audita as dependências em busca de vulnerabilidades conhecidas (`pip-audit`) e compila
+o aplicativo Android com seus testes unitários em Kotlin (veja
+[Euterpes no Android](android.md#compilar)).
 
 Marcadores: `-m "not lilypond"` ignora testes que precisam do LilyPond; `-m hardware` executa apenas
 os que precisam de dispositivo real.
@@ -65,7 +74,7 @@ tela. Um recurso só está pronto quando usado na janela real e inspecionado.
   `window._tick()`. Leia o texto da sessão e o que `RecordingSynth` recebeu, salve
   `window.grab()` e veja a imagem.
 - **Teste os limites**: duas pautas, acordes, pausas, ligaduras, quiálteras, primeira e última nota,
-  modos página, rolagem e seguir, zoom, outro tema, peça grande da biblioteca, Desfazer e Refazer.
+  modos Páginas, Rolagem e Acompanhar, zoom, outro tema, peça grande da biblioteca, Desfazer e Refazer.
 
 ## O que fica no disco
 
@@ -76,21 +85,24 @@ migração. `tests/test_formats.py` falha quando um formato quebra.
 |---|---|---|
 | Uma partitura | arquivo `.ly` | A própria do LilyPond |
 | Uma peça da biblioteca | `metadata.json` ao lado da partitura, em pasta nomeada pela peça | `format`, 1 (arquivo sem ele é 1); campos novos são preservados |
-| Uma sessão gravada | `take.json` e `microphone.wav` | `format`, 1 |
+| Uma rodada gravada | `take.json` e `microphone.wav` | `format`, 1 |
 | Histórico de prática | `practice-progress.json` | `version`, 1; arquivo de versão posterior é deixado; ilegível vira `.unreadable` |
 | Preferências | QSettings: chaves de `euterpes/settings.py` | nenhuma chave removida ou com outro tipo |
 
-Partituras, metadados e histórico são gravados com `core.files.write_safely`: inteiro ou nada.
+Partituras, metadados e histórico são salvos com `core.files.write_safely`: inteiro ou nada.
 
 ## Ferramentas
 
 | Ferramenta | Função |
 |---|---|
-| `tools/screenshots.py <pasta>` | Renderiza cada página real, clara e escura, em PNG. |
+| `tools/screenshots.py <folder>` | Renderiza cada página real, clara e escura, em PNG. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Gera `docs/` e o site em `website/`. |
+| `tools/fetch_engines.py` | Os modelos do homr e do seu leitor de texto, fixados por SHA-256, em `engines/`. |
+| `tools/i18n.py extract`, `check` | Reúne o texto da interface em `messages.json` e aponta traduções ausentes, obsoletas e quebradas. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | O ícone e o subconjunto da fonte musical. |
 
-A documentação fica em `docs/`; traduções, em `docs/locales/<código>/`. O site é gerado: não edite
+A documentação fica em `docs/`; traduções, em `docs/locales/<code>/`. O site é gerado, e é
+reconstruído a partir de `docs/` sempre que `main` muda (`.github/workflows/pages.yml`): não edite
 HTML manualmente e inclua `website/` reconstruído em alterações de documentação. Limite afirmações
 ao que código e testes demonstram.
 
@@ -131,7 +143,7 @@ Acrescentar um recurso normalmente toca, nesta ordem:
 
 1. `core/`: lógica de domínio, com testes unitários e de propriedade.
 2. `services/`: caso de uso, com dublês nos testes.
-3. `adapters/`: hardware ou programa real, com testes de contrato.
+3. `adapters/`: hardware ou programa real, com testes de contrato contra o dublê.
 4. `ui/`: componentes, testados offscreen.
 5. `docs/` e `CHANGELOG.md`.
 

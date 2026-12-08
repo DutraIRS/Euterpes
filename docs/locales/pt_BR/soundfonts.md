@@ -1,35 +1,34 @@
-# Suas próprias soundfonts
+# Seus próprios soundfonts
 
-O Euterpes toca com um sintetizador embutido pequeno e não precisa de mais nada. Para um som mais
-natural, baixe uma de três soundfonts gratuitas em Opções ou traga qualquer arquivo SoundFont 2
-(`.sf2`). O programa não traz nenhuma incluída e só baixa uma quando você pede.
+O Euterpes toca com um pequeno sintetizador interno e não precisa de mais nada. Para um som mais
+natural, baixe um dos soundfonts gratuitos oferecidos em Opções ou traga qualquer arquivo SoundFont 2
+(`.sf2`) que você tenha. O programa não traz nenhum incluído e só baixa um quando você pede.
 
 ## Pelo instalador
 
-O instalador do Windows tem uma página Som que oferece uma de três soundfonts General MIDI gratuitas,
-ou nenhuma:
+O instalador do Windows tem uma página Sound que oferece um de três soundfonts General MIDI gratuitos,
+ou nenhum. O instalador fala só inglês, então suas opções aparecem aqui com os nomes que ele mostra:
 
 | Escolha | Soundfont | Tamanho | Licença |
 |---|---|---|---|
-| Nenhuma | o sintetizador embutido | nada para baixar | |
-| Leve | TimGM6mb | cerca de 6 MB | GPL 2 |
-| Padrão (recomendada) | GeneralUser GS 2.0.3 | cerca de 32 MB | Licença GeneralUser GS |
-| Melhor | MuseScore General | cerca de 216 MB | MIT |
+| None | o sintetizador interno | nada para baixar | |
+| Light | TimGM6mb | cerca de 6 MB | GPL 2 |
+| Standard (recommended) | GeneralUser GS 2.0.3 | cerca de 32 MB | Licença GeneralUser GS |
+| Best | MuseScore General | cerca de 216 MB | MIT |
 
-O arquivo é baixado durante a instalação, com barra de progresso, de um endereço que identifica uma
-versão fixa, e conferido pelo checksum SHA-256 dessa versão; um arquivo que não corresponda é
+O arquivo é baixado durante a instalação, com barra de progresso, de um endereço fixo, e conferido
+pelo checksum SHA-256 de uma versão conhecida dele; um arquivo que não corresponda é
 recusado. Ele fica na pasta `Soundfonts` dos dados locais do Euterpes, escolhido para a música e para
-o tom do afinador (seu piano de cauda) e listado em Soundfonts instaladas nas Opções. Se o download
-falhar ou for cancelado, o Euterpes é instalado com o sintetizador embutido.
+o tom do afinador (seu piano de cauda) e listado em *Seus soundfonts* nas Opções. Se o
+download falhar ou for cancelado, o Euterpes é instalado com o sintetizador interno.
 
 Uma instalação silenciosa não baixa nada sem pedido: `/SOUNDFONT=light`, `standard` ou `best`.
 
-## Baixar uma pelas Opções
+## Baixar um pelas Opções
 
-Abra Opções e vá a Som. Em *Soundfonts gratuitas para baixar* estão as três do instalador (Leve,
-Padrão e Melhor, como na tabela), cada uma com tamanho e licença.
-
-Abaixo delas, em *Só por diversão*, há outras brincalhonas que o instalador não oferece:
+Abra Opções e vá a Som. Em *Soundfonts gratuitos para baixar* estão os três do instalador (Leve,
+Padrão e Melhor; na tabela acima, Light, Standard e Best), cada um com tamanho e licença. Abaixo deles, em *Só por
+diversão*, há outros, divertidos, que o instalador não oferece:
 
 | Soundfont | Tamanho | Licença | O que é |
 |---|---|---|---|
@@ -37,40 +36,42 @@ Abaixo delas, em *Só por diversão*, há outras brincalhonas que o instalador n
 | Toy keyboard: Hi-Fi Toy Keyboard | cerca de 9 MB | CC0 | harpa, acordeão, flauta, celesta e mais, de brinquedo |
 | Cartoon: LibreAnimals | cerca de 1 MB | CC0 | alguns sons de jogos de desenho animado: piano, marimba, harpa submarina, coro |
 
-Não servem para qualquer peça (a de desenho animado tem quatro instrumentos, e as outras deixam de fora alguns instrumentos General MIDI, que então tocam como piano).
+Não servem para qualquer peça (o de desenho animado tem quatro instrumentos, e os outros deixam de fora alguns instrumentos General MIDI, que então tocam como piano).
 
-- **Baixar** obtém o arquivo, com barra de progresso e **Cancelar**, no mesmo endereço fixo do
-  instalador, e só o mantém se o checksum SHA-256 estiver correto. Ele toca a música imediatamente
+- **Baixar** obtém o arquivo, com barra de progresso e **Cancelar**, num endereço fixo (para os
+  três do instalador, o do próprio instalador), e só o mantém se o checksum SHA-256 estiver correto. Ele toca a música imediatamente
   (com o piano de cauda); o botão passa a dizer *Em uso*.
-- **Usar** volta para uma baixada anteriormente, sem outro download. Trocar nunca exclui as demais.
-- **Excluir** remove-a do computador, após confirmação. Se ela estiver em uso, o sintetizador
-  embutido assume.
+- **Usar** volta para um baixado anteriormente, sem outro download. Trocar nunca exclui os demais.
+- **Excluir** remove-o do computador, após confirmação. Se ele estiver em uso, o sintetizador
+  interno assume.
 
-As soundfonts baixadas ficam na pasta `Soundfonts` dos dados locais do Euterpes, ao lado de qualquer
-cópia acrescentada, e também aparecem em Soundfonts instaladas. **Abrir a pasta de soundfonts**
+Os soundfonts baixados ficam na pasta `Soundfonts` dos dados locais do Euterpes, ao lado de qualquer
+cópia acrescentada, e também aparecem em *Seus soundfonts*. **Abrir a pasta de soundfonts**
 mostra essa pasta, para ver os arquivos ou colocar outros ali manualmente.
 
-## Adicionar uma
+## Adicionar um
 
 Qualquer arquivo SoundFont 2 que você tenha é bem-vindo, independentemente da origem.
 
 Abra Opções e vá a Som.
 
-1. Pressione Adicionar uma soundfont e escolha um arquivo `.sf2`. Marque antes “Manter uma cópia na
-   pasta própria deste programa” se quiser copiar o arquivo para `Soundfonts` nos dados locais do
+1. Pressione *Adicionar um soundfont…* e escolha um arquivo `.sf2`. Marque antes “Guardar uma cópia na
+   pasta do próprio programa” se quiser copiar o arquivo para `Soundfonts` nos dados locais do
    Euterpes; caso contrário, ele permanece onde está e é lido dali.
 2. Os presets do arquivo são listados (nome, banco, programa). O primeiro toca a música
    imediatamente.
-3. Escolha “Som da música” e “Som do tom do afinador” nas listas. O tom do afinador é o tom simples
-   se você não escolher um preset. Um preset com amostra em repetição sustenta o tom pelo tempo
-   desejado; uma amostra única (uma bateria, por exemplo) toca uma vez.
-4. Suas soundfonts aparecem em “Suas soundfonts”, cada uma com **Usar** ou **Em uso** (a que está
-   tocando fica em negrito) e **Excluir**. Excluir remove, após confirmação, uma cópia feita pelo
-   Euterpes; um arquivo mantido no local apenas sai da lista. Seu arquivo original nunca é
-   excluído. “Sintetizador embutido”, na mesma lista, para de usar soundfont e mantém o arquivo.
+3. Escolha “Som da música” e “Som do tom do afinador” nas listas, e pressione **Aplicar** ou
+   **OK**. O tom do afinador é o tom simples se você não escolher um preset. Um preset com amostra em repetição sustenta o tom pelo tempo
+   desejado; uma amostra sem repetição (a de um tambor, por exemplo) soa uma vez.
+4. Seus soundfonts aparecem em “Seus soundfonts”, cada um com **Usar** ou **Em uso** (o que está
+   tocando fica em negrito) e **Excluir** ou **Remover da lista**. **Excluir** remove, após
+   confirmação, uma cópia feita pelo Euterpes; **Remover da lista** esquece um arquivo
+   usado onde está e deixa o arquivo lá. Seu arquivo original nunca é
+   excluído. “Sintetizador interno”, na mesma lista, para de usar um soundfont e mantém o arquivo.
 
-As mudanças valem na hora, sem reiniciar o som. Se o arquivo não puder ser lido (danificado, não for
-SoundFont 2, tiver sido movido ou excluído), Opções explica o motivo e o sintetizador embutido toca.
+Adicionar, **Usar**, **Excluir** e **Remover da lista** valem na hora, sem esperar por **Aplicar**
+e sem reiniciar o som. Se o arquivo não puder ser lido (danificado, não for
+SoundFont 2, tiver sido movido ou excluído), Opções explica o motivo e o sintetizador interno toca.
 
 ## O que é compatível
 
@@ -82,12 +83,19 @@ consome pouca memória.
 
 ## Exportações
 
-A exportação WAV e MP3, a primeira reprodução do áudio de uma peça na biblioteca e o comando
+A exportação WAV, FLAC, MP3 e Ogg Vorbis, o áudio de uma peça adicionada à biblioteca e o comando
 `render --soundfont` da linha de comando usam o preset escolhido para a música (a linha de comando
-usa somente o arquivo indicado). O clique do metrônomo é sempre o embutido.
+usa somente o arquivo indicado). O clique do metrônomo é sempre o interno.
 
 ## Privacidade
 
 Nada é enviado. O caminho do seu arquivo fica nas preferências deste computador. Um download, pelo
 instalador ou pelas Opções e somente quando você escolhe, apenas busca o arquivo no local publicado
-(GitHub para as opções leve e padrão; o espelho MuseScore no OSU Open Source Lab para a melhor).
+(GitHub para Light e Standard, o teclado de brinquedo e o de desenho animado; o espelho do
+MuseScore no OSU Open Source Lab para Best; e o Internet Archive para o chiptune).
+
+## No Android
+
+*Opções ▸ Som* do telefone adiciona qualquer arquivo SoundFont 2 e baixa a mesma lista, cada um
+conferido pelo seu SHA-256. A partitura toca no som escolhido depois que o telefone a renderiza; o
+tom do afinador continua sendo o simples. Veja [Euterpes no Android](android.md).

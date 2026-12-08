@@ -27,6 +27,16 @@ def test_render_score_runs_for_the_performance_plus_a_tail():
     assert np.all(np.abs(samples) <= 1.0)
 
 
+def test_render_score_tells_its_progress_rising_to_one():
+    score = simple_score("C4:1/4 D4:1/4 E4:1/4 F4:1/4", tempo=120)
+    shares: list[float] = []
+
+    render_score(score, sample_rate=RATE, progress=shares.append)
+
+    assert shares == sorted(shares)
+    assert shares[0] > 0.0 and shares[-1] == 1.0
+
+
 def test_a_long_piece_sounds_from_its_first_note_to_its_last():
     # The synthesiser holds 48 voices; every note must still sound, not only the last 48.
     melody = " ".join(f"{name}4:1/8" for name in "CDEFGABCDEFGABCDEFGAB" * 6)

@@ -153,9 +153,11 @@ def _note_part(item: Primitive) -> bool:
 class ScorePainter:
     """Paints the primitives of a layout."""
 
-    def __init__(self, music_font: str) -> None:
+    def __init__(self, music_font: str, as_paths: bool = False) -> None:
         self._font = QFont(music_font)
         self._font.setPixelSize(FONT_PIXELS)
+        self._as_paths = as_paths
+        """Draw words and glyphs as filled outlines, so an SVG keeps them without the fonts."""
         self._scaled: dict[tuple[str, int], QImage] = {}
 
     def paint(
@@ -224,7 +226,7 @@ class ScorePainter:
         gap = max(room / (len(words) - 1), metrics.horizontalAdvance(" "))
         x = text.x * zoom
         for word, width in zip(words, widths, strict=True):
-            painter.drawText(QPointF(x, text.y * zoom), word)
+            self._word(painter, QPointF(x, text.y * zoom), word)
             x += width + gap
 
     def _picture(self, painter: QPainter, picture: Picture, zoom: float) -> None:
@@ -262,7 +264,11 @@ class ScorePainter:
         painter.translate(glyph.x * zoom, glyph.y * zoom)
         scale = zoom * EM * glyph.scale / FONT_PIXELS
         painter.scale(scale, scale)
-        painter.drawText(QPointF(0.0, 0.0), chr(codepoint(glyph.name)))
+        if self._as_paths:
+            painter.setBrush(colour)
+            painter.drawPath(_text_outline(self._font, chr(codepoint(glyph.name))))
+        else:
+            painter.drawText(QPointF(0.0, 0.0), chr(codepoint(glyph.name)))
         painter.restore()
 
     def _curve(self, painter: QPainter, curve: Curve, zoom: float, colour: QColor) -> None:
@@ -298,7 +304,22 @@ class ScorePainter:
         if text.url:
             _draw_link(painter, text, QPointF(x, text.y * zoom))
             return
-        painter.drawText(QPointF(x, text.y * zoom), text.text)
+        self._word(painter, QPointF(x, text.y * zoom), text.text)
+
+    def _word(self, painter: QPainter, at: QPointF, word: str) -> None:
+        """Write one word at its baseline, as text or as filled outlines for an SVG."""
+        if not self._as_paths:
+            painter.drawText(at, word)
+            return
+        painter.setBrush(painter.pen().color())
+        painter.drawPath(_text_outline(painter.font(), word, at))
+
+
+def _text_outline(font: QFont, word: str, at: QPointF | None = None) -> QPainterPath:
+    """A word's letters as filled outlines, so a picture keeps them without the fonts."""
+    path = QPainterPath()
+    path.addText(at or QPointF(0.0, 0.0), font, word)
+    return path
 
 
 def _draw_link(painter: QPainter, text: Text, baseline: QPointF) -> None:

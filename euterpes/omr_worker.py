@@ -1,0 +1,682 @@
+"""Reading printed music with homr, in a process of its own.
+
+:mod:`euterpes.adapters.omr` runs this module beside the program, so the memory the models take
+is given back when it ends and a reading can be stopped by ending the process:
+
+    python -m euterpes.omr_worker MODELS PROGRESS OUTPUT PICTURE...
+
+``MODELS`` is the folder of homr's three models and the three that read words
+(``tools/fetch_engines.py``); ``PROGRESS`` a file
+it appends what share of the work is done to, a line at a time, and why a page could not be read;
+``OUTPUT`` the MusicXML file it writes, the pages that could be read joined one after the other.
+The exit code is 0 when it was written, :data:`NOTHING_READ` when no page could be read, 2 when
+misused; 1 is Python's own, for a worker that broke, its traceback on the standard error.
+
+homr reads the notes and marks. The words are read by RapidOCR, from the models beside homr's,
+which is kept from downloading others on first use: the first page's header (title, composer,
+instruction) and, on every page, the words between the staves (``dolce``, ``cresc.``,
+``poco rit.``), each written at the note nearest its start. Where those models are missing the
+words are left unread. The hairpins, which homr does not read either, are found on each page
+by :mod:`euterpes.omr_wedges` and written from the note each begins at to the note it ends at.
+The sustain pedal is picked out of the same reading of words by :mod:`euterpes.omr_pedal`.
+Nothing leaves the computer.
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+import shutil
+import sys
+import tempfile
+import time
+import types
+import xml.etree.ElementTree as ElementTree
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import Future
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from statistics import median
+from typing import Any, TextIO
+
+from euterpes.core.ports import RecognitionError
+from euterpes.core.text import N_
+from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
+from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
+from euterpes.omr_words import (
+    Header,
+    Line,
+    Staff,
+    expression_words,
+    header_of,
+    place,
+    write_header,
+    write_words,
+)
+
+SEGMENTATION_SHARE = 0.4
+"""The share of a page's time spent finding its staves, before they are read one by one."""
+
+WORD_MODELS = (
+    "PP-OCRv6_det_small.onnx",
+    "PP-OCRv6_rec_small.onnx",
+    "ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+)
+"""The three models that read words: where they are on a page, what they say, which way up."""
+
+WIDE = 1.3
+"""How many times wider than tall a box found on a page must be to be read: a fingering digit
+or a lone dynamic, which homr reads, is not; *Ped.* (1.4 to 1.6) is."""
+
+_SEEN = re.compile(r"\s*imgpos:\s*(-?[\d.]+),\s*(-?[\d.]+)\s*$")
+"""The comment homr leaves in each note: where on the picture it saw it."""
+
+PageWords = tuple[list[Line], list[Staff]]
+"""The words between the staves of a page and its staves, in the input picture's pixels."""
+
+PageWedges = tuple[list[Wedge], list[list[Staff]]]
+"""The hairpins of a page and its staves, line by line, in the input picture's pixels."""
+
+NOTHING_READ = 3
+"""The exit code when no page could be read: not 1, which Python gives a worker that broke."""
+
+MODEL_PATTERNS = ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx")
+"""The models homr reads with: one finds the staves and symbols, two read each staff."""
+
+SCRATCH_PATTERNS = ("euterpes-scan-*", "euterpes-self-test-*")
+"""The temporary folders readings work in (``services/importing.py``, ``app.py``)."""
+
+STALE_SECONDS = 24 * 60 * 60
+"""How long untouched a reading's folder must be to be taken for one a killed program left."""
+
+ToInput = Callable[[tuple[float, float]], tuple[float, float]]
+"""What turns a point of the page homr reads into one of the input picture, where homr says it
+saw each note."""
+
+_words: Callable[..., Any] | None = None
+"""The reader of words, once :func:`point_homr_at` has found it a home; ``None`` without one."""
+
+
+def has_models(folder: Path) -> bool:
+    """Whether homr's three models are in ``folder``."""
+    return all(any(folder.glob(pattern)) for pattern in MODEL_PATTERNS)
+
+
+def found_no_music(said: Iterable[str], otherwise: str) -> RecognitionError:
+    """Why no page was read, from what the worker said: its last failure, else ``otherwise``.
+
+    The desktop reads it from the worker's progress file, the phone from the reading in its
+    own process.
+    """
+    failures = [line for line in said if line.startswith("failed ")]
+    detail = failures[-1] if failures else otherwise
+    return RecognitionError(N_("homr found no music ({detail})"), detail=detail)
+
+
+def _one(models: Path, pattern: str) -> str:
+    found = sorted(models.glob(pattern))
+    if not found:
+        raise FileNotFoundError(f"no {pattern} in {models}")
+    return str(found[0])
+
+
+class DownloadRefusedError(OSError):
+    """What RapidOCR's downloader raises here: nothing it reads with is fetched."""
+
+
+def _refuse_download(*_args: object, **_kwargs: object) -> None:
+    raise DownloadRefusedError("RapidOCR may not download anything")
+
+
+def _words_reader(models: Path) -> Callable[..., Any] | None:
+    """The word reader, built from the models in ``models``; ``None`` where it cannot be.
+
+    RapidOCR's downloader is made to refuse first: it fetches a recogniser's dictionary of
+    characters when the model holds none, and nothing may leave the computer. The models that
+    come with Euterpes hold theirs (``tests/test_omr_worker.py`` checks), so a model that does
+    not leaves the words unread rather than fetching it.
+    """
+    found = [models / name for name in WORD_MODELS]
+    if not all(path.is_file() for path in found):
+        return None
+    try:
+        from rapidocr import RapidOCR
+        from rapidocr.utils.download_file import DownloadFile
+    except ImportError:
+        return None
+    DownloadFile.run = _refuse_download  # type: ignore[method-assign,assignment]
+    detector, recogniser, direction = (str(path) for path in found)
+    try:
+        return RapidOCR(  # type: ignore[no-any-return]
+            params={
+                "Global.log_level": "error",
+                "Det.model_path": detector,
+                "Rec.model_path": recogniser,
+                "Cls.model_path": direction,
+            }
+        )
+    except DownloadRefusedError:
+        return None
+
+
+def can_read_words(models: Path) -> bool:
+    """Whether the word models are in ``models`` and the reader that runs them is here."""
+    return _words_reader(models) is not None
+
+
+class _NoWordReader:
+    """homr's word reader where there is none: a class, as homr's annotations need, never built."""
+
+    def __init__(self, *_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("no word reader here")
+
+
+def point_homr_at(models: Path) -> None:
+    """Make homr use the models in ``models`` and never download any.
+
+    homr keeps its models' paths in module globals read when its modules are imported, so this
+    must run before ``homr.main`` is imported. Where the word models are missing, homr's own
+    title reader, which would fetch its models on first use, is replaced by one that is never
+    run.
+    """
+    global _words
+    _words = _words_reader(models)
+    if _words is None:
+        reader = types.ModuleType("rapidocr")
+        reader.RapidOCR = _NoWordReader  # type: ignore[attr-defined]
+        sys.modules["rapidocr"] = reader
+    segnet, encoder, decoder = (
+        _one(models, pattern) for pattern in ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx")
+    )
+    import homr.segmentation.config as segmentation
+    from homr.transformer import configs
+
+    segmentation.segnet_path_onnx = segnet
+    original = configs.FilePaths.__init__
+
+    def paths(self: Any) -> None:
+        original(self)
+        self.encoder_path, self.decoder_path = encoder, decoder
+
+    configs.FilePaths.__init__ = paths  # type: ignore[method-assign]
+    configs.default_config = configs.Config()
+
+
+def _page_header(reader: Callable[..., Any], image: Any, staff_top: int) -> Header:
+    """What the first page says above its first staff."""
+    # Said each time: the reader keeps the last call's choices, and a box read alone turns off
+    # finding, which a second reading in the same process (the phone's) would inherit.
+    found = reader(image[:staff_top], use_det=True, use_cls=True, use_rec=True)
+    if not found or found.txts is None:
+        return Header()
+    lines = [
+        Line(text, box[0][0], box[0][1], box[2][0], box[2][1], float(score))
+        for box, text, score in zip(found.boxes, found.txts, found.scores, strict=True)
+    ]
+    return header_of(lines, image.shape[1], staff_top)
+
+
+def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
+    """The lines of words on a page: found first, then read only where words fit.
+
+    Most of what is found on a page is fingering, dynamics and signs, no wider than tall; to
+    read only the rest takes a page a third of the time.
+    """
+    found = reader(image, use_det=True, use_cls=False, use_rec=False)
+    lines: list[Line] = []
+    narrow: list[tuple[float, float, float, float]] = []
+    for box in found.boxes if found is not None and found.boxes is not None else ():
+        xs, ys = [float(point[0]) for point in box], [float(point[1]) for point in box]
+        left, top, right, bottom = min(xs), min(ys), max(xs), max(ys)
+        if right - left <= WIDE * (bottom - top):
+            narrow.append((left, top, right, bottom))
+        else:
+            lines += _read_box(reader, image, left, top, right, bottom)
+    pedals = [line for line in lines if is_pedal(line)]
+    for left, top, right, bottom in narrow:  # a star lets the pedal up, level with Ped.
+        if in_a_pedal_row(top, bottom, pedals):
+            lines += _read_box(reader, image, left, top, right, bottom)
+    return lines
+
+
+def _read_box(
+    reader: Callable[..., Any], image: Any, left: float, top: float, right: float, bottom: float
+) -> list[Line]:
+    """What one box found on a page says, as a line; none where it cannot be read."""
+    x, y = max(int(left) - 2, 0), max(int(top) - 2, 0)  # a margin, within the page
+    crop = image[y : max(int(bottom) + 2, y), x : max(int(right) + 2, x)]
+    if min(crop.shape[:2]) < 4:  # the reader fails on a sliver
+        return []
+    read = reader(crop, use_det=False, use_cls=False, use_rec=True)
+    if read is None or not read.txts:
+        return []
+    return [Line(read.txts[0], left, top, right, bottom, float(read.scores[0]))]
+
+
+def _mapped(
+    to_input: ToInput, left: float, top: float, right: float, bottom: float
+) -> tuple[float, float, float, float]:
+    """A box of the page homr reads, in the input picture's pixels."""
+    (x0, y0), (x1, y1) = to_input((left, top)), to_input((right, bottom))
+    return float(x0), float(y0), float(x1), float(y1)
+
+
+def _staves_of(system: Any) -> list[tuple[Staff, float]]:
+    """The staves of five lines on one of homr's systems, each with the distance between its lines.
+
+    homr reads a piano's two staves as one of ten lines. They are taken apart here: what stands
+    between them is no part of a staff, and a word or a hairpin there belongs to one of the two.
+    """
+    out = []
+    for staff in system.staffs:
+        lines = [point.y for point in staff.grid]  # each line's height, along the staff
+        for first in range(0, len(lines[0]) - 4, 5):
+            own = [heights[first : first + 5] for heights in lines]
+            top, bottom = min(float(each[0]) for each in own), max(float(each[4]) for each in own)
+            space = median((float(each[4]) - float(each[0])) / 4 for each in own)
+            out.append((Staff(float(staff.min_x), top, float(staff.max_x), bottom), space))
+    return out
+
+
+def _page_words(
+    reader: Callable[..., Any],
+    image: Any,
+    systems: list[Any],
+    to_input: ToInput,
+    first_page: bool,
+) -> tuple[PageWords, PageWords]:
+    """The words between the staves of a page and its pedal signs, each with its staves.
+
+    All in the input picture's pixels.
+
+    Args:
+        reader: The reader of words.
+        image: The page as homr sees it, cropped and scaled.
+        systems: homr's systems of staves on the page.
+        to_input: What turns a point of the page into one of the input picture.
+        first_page: Whether it is the first page, whose header is read apart.
+    """
+    staves = [
+        Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
+        for system in systems
+        for staff, _space in _staves_of(system)
+    ]
+    lines = [
+        Line(
+            line.text, *_mapped(to_input, line.left, line.top, line.right, line.bottom), line.score
+        )
+        for line in _read_lines(reader, image)
+    ]
+    return (expression_words(lines, staves, first_page), staves), (
+        pedal_signs(lines, staves),
+        staves,
+    )
+
+
+def _page_wedges(image: Any, systems: list[Any], to_input: ToInput) -> PageWedges:
+    """The hairpins of a page and its staves, line by line, in the input picture's pixels.
+
+    Args:
+        image: The page as homr sees it, cropped and scaled.
+        systems: homr's systems of staves on the page.
+        to_input: What turns a point of the page into one of the input picture.
+    """
+    measured = [_staves_of(system) for system in systems]
+    lines = [[staff for staff, _space in line] for line in measured]
+    if not any(lines):
+        return [], []
+    space = median(space for line in measured for _staff, space in line)
+    found = find_wedges(image, [staff for line in lines for staff in line], space)
+    return (
+        [
+            Wedge(
+                *_mapped(to_input, wedge.left, wedge.top, wedge.right, wedge.bottom),
+                wedge.crescendo,
+            )
+            for wedge in found
+        ],
+        [
+            [
+                Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
+                for staff in line
+            ]
+            for line in lines
+        ],
+    )
+
+
+@dataclass
+class PageFound:
+    """What was found on a page beside homr's notes, to be written into what homr wrote.
+
+    A new reading pass adds a field here, not a parameter to every function on the way.
+
+    Attributes:
+        header: The first page's title, composer and instruction.
+        between: The words between the staves.
+        hairpins: The hairpins.
+        pedals: The pedal's signs, found by the same reading as the words.
+    """
+
+    header: Header | None = None
+    between: PageWords | None = None
+    hairpins: PageWedges | None = None
+    pedals: PageWords | None = None
+
+
+Found = dict[int, PageFound]
+"""What was found on each page, by its number from 0."""
+
+
+def _word_reader(
+    state: dict[str, int], found: Found, progress: TextIO
+) -> Callable[[Any, Any], Future[str]]:
+    """A stand-in for homr's title reader that keeps the first page's header in ``found``.
+
+    It reads at once, not in a thread as homr's does: homr gives up the whole page when its
+    title takes over a minute, and a page's words are not worth its notes.
+    """
+
+    def read_words(debug: Any, top_staff: Any) -> Future[str]:
+        page, staff_top = state["page"], int(top_staff.min_y)
+        if _words is not None and page == 0 and staff_top >= 30:  # later pages have no header
+            try:
+                found[page].header = _page_header(_words, debug.original_image, staff_top)
+            except Exception as error:  # whatever the reader raises, the notes go on
+                progress.write(f"words not read: {error}\n")
+        header = found[page].header
+        title: Future[str] = Future()
+        title.set_result(header.title if header is not None else "")
+        return title
+
+    return read_words
+
+
+def _between_staves(
+    state: dict[str, int], found: Found, progress: TextIO
+) -> Callable[[Any, list[Any], dict[str, Any]], None]:
+    """What reads a page's words between its staves, and its pedal signs, into ``found``."""
+
+    def read_words(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
+        if _words is None:
+            return
+        page = state["page"]
+        to_input = homr_options.get("page_to_input_image", lambda point: point)
+        try:
+            words, signs = _page_words(_words, debug.original_image, systems, to_input, page == 0)
+            found[page].between, found[page].pedals = words, signs
+        except Exception as error:  # whatever the reader raises, the notes go on
+            progress.write(f"words not read: {error}\n")
+
+    return read_words
+
+
+def _hairpins(
+    state: dict[str, int], found: Found, progress: TextIO
+) -> Callable[[Any, list[Any], dict[str, Any]], None]:
+    """What finds a page's hairpins into ``found``, once homr has its staves."""
+
+    def find(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
+        to_input = homr_options.get("page_to_input_image", lambda point: point)
+        try:
+            found[state["page"]].hairpins = _page_wedges(debug.original_image, systems, to_input)
+        except Exception as error:  # whatever goes wrong, the notes go on
+            progress.write(f"hairpins not read: {error}\n")
+
+    return find
+
+
+def _notes_seen(
+    musicxml: ElementTree.Element,
+) -> list[tuple[ElementTree.Element, tuple[float, float]]]:
+    """The notes and rests of a score homr wrote, each with where on the picture it saw it."""
+    seen = []
+    for note in musicxml.iter("note"):
+        for child in note:
+            where = _SEEN.match(child.text or "") if child.tag is ElementTree.Comment else None
+            if where:
+                seen.append((note, (float(where[1]), float(where[2]))))
+                break
+    return seen
+
+
+def _write_between(score: ElementTree.Element, between: PageWords) -> None:
+    """Write the words between the staves into a score, each at the note nearest its start."""
+    words, staves = between
+    notes = _notes_seen(score)
+    placed = place(words, staves, [where for _note, where in notes])
+    write_words([(notes[i][0], word.text, above) for word, i, above in placed], score)
+
+
+def _write_hairpins(score: ElementTree.Element, hairpins: PageWedges) -> None:
+    """Write the hairpins into a score, each from the note it begins at to the one it ends at."""
+    wedges, systems = hairpins
+    notes = _notes_seen(score)
+    placed = place_wedges(wedges, systems, [where for _note, where in notes])
+    write_wedges(
+        [(notes[start][0], notes[end][0], up, above) for start, end, up, above in placed], score
+    )
+
+
+def _write_pedals(score: ElementTree.Element, pedals: PageWords) -> None:
+    """Write the pedal's steps into a score, each at the note it takes effect at."""
+    signs, staves = pedals
+    notes = _notes_seen(score)
+    placed = place_pedal(signs, staves, [where for _note, where in notes])
+    write_pedal([(notes[i][0], kind) for i, kind in placed], score)
+
+
+def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
+    """What to write into a score of what was found, each named for what it adds."""
+    header, between, hairpins, pedals = found.header, found.between, found.hairpins, found.pedals
+    changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
+    if between and between[0]:
+        changes.append(("words", lambda score: _write_between(score, between)))
+    if hairpins and hairpins[0]:
+        changes.append(("hairpins", lambda score: _write_hairpins(score, hairpins)))
+    if pedals and pedals[0]:
+        changes.append(("pedal", lambda score: _write_pedals(score, pedals)))
+    if header:
+        changes.append(("words", lambda score: write_header(header, score)))
+    return changes
+
+
+def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
+    """Add what was found beside homr to the MusicXML file it wrote.
+
+    That is the header, the words between the staves, the hairpins and the pedal. What does not
+    fit is left out, and the file as homr wrote it where nothing does: its notes are worth more.
+    """
+    changes = _changes(found)
+    if not changes:
+        return
+    try:
+        comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+        score = ElementTree.parse(musicxml, comments).getroot()
+    except Exception as error:  # a file homr wrote that cannot be read is left as it is
+        progress.write(f"words not written: {error}\n")
+        return
+    changed = False
+    for what, change in changes:
+        trial = copy.deepcopy(score)
+        try:
+            change(trial)
+        except Exception as error:  # whatever went wrong, the notes are kept
+            progress.write(f"{what} not written: {error}\n")
+        else:
+            score, changed = trial, True
+    if changed:
+        ElementTree.ElementTree(score).write(musicxml, encoding="UTF-8", xml_declaration=True)
+
+
+class StoppedError(Exception):
+    """Raised out of :func:`read` when it was asked to stop."""
+
+
+def _stop_if(stopped: Callable[[], bool] | None) -> None:
+    """Give up the reading where ``stopped`` says so."""
+    if stopped is not None and stopped():
+        raise StoppedError("the reading was stopped")
+
+
+def read(
+    pictures: list[str],
+    output: Path,
+    progress: TextIO,
+    stopped: Callable[[], bool] | None = None,
+) -> bool:
+    """Read each picture as a page and write what was read to ``output``.
+
+    Returns whether any page was read.
+
+    Args:
+        pictures: The pages, one picture each.
+        output: The MusicXML file to write.
+        progress: Where the share done and why a page could not be read are written.
+        stopped: Asked before each page, once its staves are found and after each staff;
+            where it says so the reading gives up. The phone, which cannot end a process, stops
+            a reading with it.
+
+    Raises:
+        StoppedError: If ``stopped`` said so.
+    """
+    import onnxruntime
+    from homr import main as homr
+    from homr import staff_parsing
+    from homr.music_xml_generator import XmlGeneratorArguments
+    from homr.relieur import process_concat
+
+    onnxruntime.set_default_logger_severity(3)
+    config = homr.ProcessingConfig(
+        enable_debug=False,
+        enable_cache=False,
+        write_staff_positions=False,
+        read_staff_positions=False,
+        selected_staff=-1,
+        transformer_use_gpu=False,
+        segnet_use_gpu=False,
+        coreml_encoder=False,
+        title_detection=_words is not None,
+    )
+    pages = len(pictures)
+    state = {"page": 0, "staff": 0, "staves": 1}
+    found: Found = defaultdict(PageFound)
+    read_words = _word_reader(state, found, progress)
+    read_between = _between_staves(state, found, progress)
+    find_hairpins = _hairpins(state, found, progress)
+
+    def tell(share_of_page: float) -> None:
+        progress.write(f"{(state['page'] + share_of_page) / pages:.3f}\n")
+        progress.flush()
+        _stop_if(stopped)
+
+    find_staves, read_staff = homr.parse_staffs, staff_parsing.parse_staff_image
+
+    def counted_staves(debug: Any, staffs: list, *args: Any, **kwargs: Any) -> Any:
+        state["staff"], state["staves"] = 0, max(sum(len(row.staffs) for row in staffs), 1)
+        tell(SEGMENTATION_SHARE)
+        read_between(debug, staffs, kwargs)
+        find_hairpins(debug, staffs, kwargs)
+        return find_staves(debug, staffs, *args, **kwargs)
+
+    def counted_staff(*args: Any, **kwargs: Any) -> Any:
+        result = read_staff(*args, **kwargs)
+        state["staff"] += 1
+        tell(SEGMENTATION_SHARE + (1 - SEGMENTATION_SHARE) * state["staff"] / state["staves"])
+        return result
+
+    written: list[str] = []
+    with _patched(
+        (homr, "parse_staffs", counted_staves),
+        (homr, "detect_title", read_words),
+        (staff_parsing, "parse_staff_image", counted_staff),
+    ):
+        for page, picture in enumerate(pictures):
+            state["page"] = page
+            _stop_if(stopped)
+            try:
+                result = homr.process_image(picture, config, XmlGeneratorArguments())
+            except StoppedError:
+                raise
+            except Exception as error:  # homr raises plain Exception; one page leaves the others
+                progress.write(f"failed {Path(picture).name}: {error}\n")
+            else:
+                _write_found(found[page], Path(result), progress)
+                written.append(result)
+            tell(1.0)
+    if written:
+        _join(written, output, process_concat)
+    return bool(written)
+
+
+_MISSING = object()
+
+
+@contextmanager
+def _patched(*patches: tuple[Any, str, Any]) -> Iterator[None]:
+    """Put each ``(owner, name, value)`` in place for a reading, and what was there back after.
+
+    The one place homr's functions are wrapped and unwrapped: the phone reads page after page
+    in one process, and must not wrap a wrapper.
+    """
+    kept = [(owner, name, getattr(owner, name, _MISSING)) for owner, name, _value in patches]
+    for owner, name, value in patches:
+        setattr(owner, name, value)
+    try:
+        yield
+    finally:
+        for owner, name, value in kept:
+            if value is _MISSING:
+                delattr(owner, name)
+            else:
+                setattr(owner, name, value)
+
+
+def _join(written: list[str], output: Path, concat: Callable[[list[str]], Any]) -> None:
+    """Write the pages homr wrote to ``output``, one after the other, with ``concat``'s help."""
+    if len(written) == 1:
+        Path(written[0]).replace(output)
+    else:
+        joined, _, _ = concat(written)
+        ElementTree.ElementTree(joined).write(output, encoding="UTF-8", xml_declaration=True)
+
+
+def sweep_stale(keep: Path | None = None, now: float | None = None) -> None:
+    """Delete the folders of readings that a program ended in the middle of one left behind.
+
+    A reading's folder, page pictures and all, is deleted when it ends, but not when the program
+    is killed first. A folder nothing in has changed for :data:`STALE_SECONDS` is taken for one
+    of those; ``keep`` is the reading's own, and what cannot be deleted is left.
+    """
+    now = time.time() if now is None else now
+    scratch = Path(tempfile.gettempdir())
+    for pattern in SCRATCH_PATTERNS:
+        for folder in scratch.glob(pattern):
+            if keep is not None and folder.resolve() == keep.resolve():
+                continue
+            try:
+                if not folder.is_dir():
+                    continue
+                touched = max(path.stat().st_mtime for path in (folder, *folder.rglob("*")))
+            except OSError:
+                continue
+            if now - touched > STALE_SECONDS:
+                shutil.rmtree(folder, ignore_errors=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Read the pictures named on the command line. Returns the exit code."""
+    arguments = sys.argv[1:] if argv is None else argv
+    if len(arguments) < 4:
+        print(__doc__, file=sys.stderr)
+        return 2
+    models, progress, output, *pictures = arguments
+    point_homr_at(Path(models))
+    with open(progress, "a", encoding="utf-8") as told:
+        return 0 if read(pictures, Path(output), told) else NOTHING_READ
+
+
+if __name__ == "__main__":
+    sys.exit(main())

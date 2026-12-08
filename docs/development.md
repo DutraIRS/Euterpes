@@ -9,6 +9,8 @@ py -3.12 -m venv .venv
 
 (On Linux and macOS: `.venv/bin/python`.) Python 3.12 or later. Everything installs inside `.venv`; nothing goes into the system Python.
 
+To import scans from the source tree, run `.venv\Scripts\python tools\fetch_engines.py` once: it fetches the three models homr reads music with and the three RapidOCR reads words with into `engines/homr`, each refused unless its SHA-256 matches. The packaging scripts run it before they build.
+
 On Linux, two system packages come first: the ALSA headers, because `python-rtmidi` has no Linux
 wheel and is compiled during the install, and PortAudio for sound (Debian and Ubuntu:
 `sudo apt install libasound2-dev libportaudio2`). `bash packaging/build-linux.sh` builds the app
@@ -36,9 +38,11 @@ Run all of these before every commit; CI runs the same set.
 .venv\Scripts\python -m mypy
 ```
 
-- **pytest**: unit, property (Hypothesis), golden, architecture and contract tests, with branch coverage (gate: 85 per cent). Tests mirror the package: `tests/core/test_model.py` for `core/model.py`. Shared score builders are in `tests/builders.py`; fakes for the ports are in `tests/fakes.py`. UI tests run offscreen.
+- **pytest**: unit, property (Hypothesis), golden, architecture and contract tests, with branch coverage (gate: 85 per cent, and 90 for `euterpes/core`). Tests mirror the package: `tests/core/test_model.py` for `core/model.py`. Shared score builders are in `tests/builders.py`; fakes for the ports are in `tests/fakes.py`. UI tests run offscreen.
 - **ruff**: linting with docstring rules (Google style) and a complexity cap of 10 per function.
-- **mypy**: strict, over `euterpes/core` and `euterpes/services`.
+- **mypy**: strict, over `euterpes/core`, `euterpes/services` and `euterpes/mobile.py`.
+
+CI also audits the requirements for known vulnerabilities (`pip-audit`), and builds the Android app with its Kotlin unit tests (see [Euterpes on Android](android.md#building)).
 
 Marks: `-m "not lilypond"` skips tests that need LilyPond; `-m hardware` runs only the tests that need a real device.
 
@@ -75,9 +79,11 @@ not at all.
 |---|---|
 | `tools/screenshots.py <folder>` | Renders every page of the real program, light and dark, to PNG files. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Renders `docs/` and the website to `website/`. |
+| `tools/fetch_engines.py` | The models of homr and of its text reader, pinned by SHA-256, into `engines/`. |
+| `tools/i18n.py extract`, `check` | Collects the interface text into `messages.json`, and reports missing, stale and broken translations. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | The icon, and the music font subset. |
 
-The documentation lives in `docs/`; translations in `docs/locales/<code>/`. The site is generated: do not edit generated HTML by hand, and commit the rebuilt `website/` with documentation changes. Keep claims to what the code and tests show.
+The documentation lives in `docs/`; translations in `docs/locales/<code>/`. The site is generated, and built again from `docs/` whenever `main` changes (`.github/workflows/pages.yml`): do not edit generated HTML by hand, and commit the rebuilt `website/` with documentation changes. Keep claims to what the code and tests show.
 
 ## Build the Windows packages
 

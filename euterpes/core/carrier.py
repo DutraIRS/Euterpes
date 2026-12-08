@@ -4,8 +4,9 @@ Every format but LilyPond's own forgets something: MIDI has no slurs or words un
 a picture has no pitches until it is read again, a recording has no notation at all. So each
 file Euterpes exports also carries the score's LilyPond text, where the format keeps private
 data and other programs ignore it: a text chunk in PNG, comments in JPEG, an XML comment in
-MusicXML and SVG, a sequencer-specific event in MIDI, a RIFF chunk in WAV and an ID3 frame in
-MP3. (PDF keeps it as an attachment, which an adapter writes.)
+MusicXML and SVG, a sequencer-specific event in MIDI, a RIFF chunk in WAV, an ID3 frame in
+MP3 and a comment in FLAC and Ogg Vorbis. (PDF keeps it as an attachment, which an adapter
+writes.)
 
 The copy carries a fingerprint of the rest of the file. A file changed by another program no
 longer matches it and is read the ordinary way, so an edit made elsewhere is never undone.
@@ -15,14 +16,21 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import os
 import re
+import stat
 import struct
+import tempfile
 import zlib
 from collections.abc import Callable
 from pathlib import Path
 
 MARK = b"euterpes-score/1"
 """What every copy begins with: the name and the version of the way it is written."""
+
+LONGEST_SOURCE = 10_000_000
+"""The longest score text a copy may unpack to, in bytes: far beyond any real score. A copy that
+says it holds more is not read, so a small file cannot unpack to gigabytes."""
 
 FORMS: dict[str, str] = {
     ".png": "png",
@@ -35,6 +43,8 @@ FORMS: dict[str, str] = {
     ".midi": "midi",
     ".wav": "wav",
     ".mp3": "mp3",
+    ".flac": "flac",
+    ".ogg": "ogg",
 }
 """The suffixes whose files can carry a copy, each with the way it is kept."""
 
@@ -46,6 +56,11 @@ _MIDI_COPY = b"\x00\xff\x7f"
 _NON_COMMERCIAL = b"\x7d"  # the MIDI manufacturer number kept for private use
 _WAV_CHUNK = b"eutp"
 _ID3_OWNER = b"euterpes-score\x00"
+_FLAC_MARK = b"fLaC"
+_FLAC_COMMENT = 4  # a VORBIS_COMMENT block
+_FLAC_PADDING = 1
+_FLAC_VENDOR = b"Euterpes"
+_FLAC_FIELD = b"EUTERPES-SCORE="
 
 
 def fingerprint(data: bytes) -> str:
@@ -65,7 +80,14 @@ def unpack(copy: bytes) -> tuple[str, str] | None:
     if len(parts) != 3 or parts[0] != MARK:
         return None
     try:
-        source = zlib.decompress(base64.b64decode(parts[1], validate=True)).decode("utf-8")
+        inflater = zlib.decompressobj()
+        packed = base64.b64decode(parts[1], validate=True)
+        unpacked = inflater.decompress(packed, LONGEST_SOURCE + 1)
+        if len(unpacked) > LONGEST_SOURCE or inflater.unconsumed_tail:
+            return None  # far longer than any score: a file built to fill the memory
+        if not inflater.eof:
+            return None  # cut short
+        source = unpacked.decode("utf-8")
     except (ValueError, zlib.error):
         return None
     return source, parts[2].decode("ascii", errors="replace")
@@ -88,10 +110,10 @@ def extract(data: bytes, form: str) -> str | None:
         own, copy = _SPLIT[form](data)
     except (ValueError, IndexError, struct.error):
         return None
-    found = unpack(copy) if copy else None
-    if found is None or found[1] != fingerprint(own):
-        return None
-    return found[0]
+    if not copy or copy.rsplit(b" ", 1)[-1] != fingerprint(own).encode("ascii"):
+        return None  # changed since, or no copy: nothing is unpacked
+    found = unpack(copy)
+    return found[0] if found is not None else None
 
 
 def embed_file(path: Path, source: str) -> bool:
@@ -107,7 +129,16 @@ def embed_file(path: Path, source: str) -> bool:
         carried = embed(path.read_bytes(), form, source)
     except (ValueError, IndexError, struct.error):
         return False  # a file of an unusual shape is left as it is
-    path.write_bytes(carried)
+    # Written beside it and then put in its place, so a full disk leaves the file as it was.
+    handle, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(carried)
+        os.chmod(name, stat.S_IMODE(path.stat().st_mode))  # not the temporary file's own 0600
+        os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
     return True
 
 
@@ -331,6 +362,241 @@ def _insert_mp3(data: bytes, copy: bytes) -> bytes:
     return b"ID3\x03\x00\x00" + _syncsafe(len(frame)) + frame + data
 
 
+# FLAC: a comment block of its own, before any padding ----------------------------------------
+
+
+def _flac_blocks(data: bytes) -> tuple[list[bytearray], bytes]:
+    """The metadata blocks, each whole with its last-block flag cleared, then the frames.
+
+    Raises:
+        ValueError: If this is not a FLAC file.
+    """
+    if data[:4] != _FLAC_MARK:
+        raise ValueError("not a FLAC file")
+    blocks: list[bytearray] = []
+    at = 4
+    while at + 4 <= len(data):
+        length = int.from_bytes(data[at + 1 : at + 4], "big")
+        last = bool(data[at] & 0x80)
+        block = bytearray(data[at : at + 4 + length])
+        block[0] &= 0x7F
+        blocks.append(block)
+        at += 4 + length
+        if last:
+            break
+    return blocks, data[at:]
+
+
+def _flac_file(blocks: list[bytearray]) -> bytes:
+    """The stream's head again, its last block marked as the last.
+
+    Raises:
+        ValueError: If nothing of the head is left, which no sound file would read back.
+    """
+    if not blocks:
+        raise ValueError("a FLAC file without its stream information")
+    blocks[-1][0] |= 0x80
+    return _FLAC_MARK + b"".join(bytes(block) for block in blocks)
+
+
+def _flac_copy(body: bytes) -> bytes | None:
+    """The copy in a comment block that holds our one field, or None if it is another."""
+    try:
+        (vendor,) = struct.unpack_from("<I", body)
+        (count,) = struct.unpack_from("<I", body, 4 + vendor)
+        (length,) = struct.unpack_from("<I", body, 8 + vendor)
+        field = body[12 + vendor : 12 + vendor + length]
+    except struct.error:
+        return None
+    if count != 1 or len(field) != length or not field.startswith(_FLAC_FIELD):
+        return None
+    return field[len(_FLAC_FIELD) :]
+
+
+def _split_flac(data: bytes) -> tuple[bytes, bytes]:
+    blocks, frames = _flac_blocks(data)
+    own, copy = [], b""
+    for block in blocks:
+        found = _flac_copy(bytes(block[4:])) if block[0] == _FLAC_COMMENT else None
+        if found is None:
+            own.append(block)
+        else:
+            copy = found
+    return _flac_file(own) + frames, copy
+
+
+def _insert_flac(data: bytes, copy: bytes) -> bytes:
+    blocks, frames = _flac_blocks(data)
+    field = _FLAC_FIELD + copy
+    body = (
+        struct.pack("<I", len(_FLAC_VENDOR))
+        + _FLAC_VENDOR
+        + struct.pack("<II", 1, len(field))
+        + field
+    )
+    block = bytearray([_FLAC_COMMENT]) + len(body).to_bytes(3, "big") + body
+    first = next((at for at, found in enumerate(blocks) if found[0] == _FLAC_PADDING), len(blocks))
+    blocks.insert(first, block)
+    return _flac_file(blocks) + frames
+
+
+# Ogg Vorbis: a field of the comment header, the stream paged anew -----------------------------
+#
+# The comment header is the second of Vorbis's three header packets, which fill the pages
+# before the sound. A field changes its length, so those packets are paged again, and every
+# page after them is numbered again with its checksum. Both ways round page them the same,
+# so the stream without the copy, which the fingerprint is of, comes out byte for byte.
+
+_OGG_PAGE = b"OggS"
+_OGG_CONTINUED, _OGG_FIRST = 0x01, 0x02
+_OGG_COMMENT = b"\x03vorbis"
+_OGG_UNFINISHED = 0xFFFF_FFFF_FFFF_FFFF  # the granule of a page on which no packet ends
+_BIT_REVERSED = bytes(int(f"{byte:08b}"[::-1], 2) for byte in range(256))
+
+
+def _ogg_crc(page: bytes) -> int:
+    """Ogg's checksum: CRC-32 of polynomial 0x04C11DB7, not reflected, from 0, not inverted.
+
+    zlib's CRC-32 is the reflected one; on bytes and a result turned bit for bit it is Ogg's.
+    """
+    reflected = zlib.crc32(page.translate(_BIT_REVERSED), 0xFFFF_FFFF) ^ 0xFFFF_FFFF
+    return int(f"{reflected:032b}"[::-1], 2)
+
+
+def _ogg_pages(data: bytes) -> list[tuple[int, int, int, list[int], bytes]]:
+    """Each page's flags, granule, serial number, segment lengths and body.
+
+    Raises:
+        ValueError: If this is not an Ogg stream, or a page is cut short.
+    """
+    pages, at = [], 0
+    while at < len(data):
+        if data[at : at + 4] != _OGG_PAGE or data[at + 4] != 0:
+            raise ValueError("not an Ogg page")
+        flags = data[at + 5]
+        granule, serial = struct.unpack_from("<QI", data, at + 6)
+        count = data[at + 26]
+        lengths = list(data[at + 27 : at + 27 + count])
+        start = at + 27 + count
+        body = data[start : start + sum(lengths)]
+        if len(lengths) != count or len(body) != sum(lengths):
+            raise ValueError("an Ogg page cut short")
+        pages.append((flags, granule, serial, lengths, body))
+        at = start + len(body)
+    return pages
+
+
+def _ogg_page(
+    flags: int, granule: int, serial: int, number: int, lengths: list[int], body: bytes
+) -> bytes:
+    head = _OGG_PAGE + struct.pack("<BBQIII", 0, flags, granule, serial, number, 0)
+    page = head + bytes([len(lengths)]) + bytes(lengths) + body
+    return page[:22] + struct.pack("<I", _ogg_crc(page)) + page[26:]
+
+
+def _ogg_headers(pages: list[tuple[int, int, int, list[int], bytes]]) -> tuple[list[bytes], int]:
+    """The three header packets, and how many pages they fill.
+
+    Raises:
+        ValueError: If the stream is not Vorbis, or ends within its headers.
+    """
+    packets: list[bytes] = []
+    piece = b""
+    for number, (_flags, _granule, _serial, lengths, body) in enumerate(pages):
+        at = 0
+        for length in lengths:
+            piece += body[at : at + length]
+            at += length
+            if length < 255:
+                packets.append(piece)
+                piece = b""
+        if len(packets) >= 3:
+            if len(packets) > 3 or piece or not packets[1].startswith(_OGG_COMMENT):
+                raise ValueError("not a Vorbis stream as Euterpes writes them")
+            return packets, number + 1
+    raise ValueError("an Ogg stream without its headers")
+
+
+def _laced(packet: bytes) -> list[int]:
+    return [255] * (len(packet) // 255) + [len(packet) % 255]
+
+
+def _ogg_stream(pages: list[tuple[int, int, int, list[int], bytes]], comment: bytes) -> bytes:
+    """The stream again with this comment header: the headers paged anew, the rest renumbered."""
+    packets, used = _ogg_headers(pages)
+    serial = pages[0][2]
+    out = [_ogg_page(_OGG_FIRST, 0, serial, 0, _laced(packets[0]), packets[0])]
+    lengths: list[int] = []
+    body, flags = b"", 0
+    for index, packet in enumerate((comment, packets[2])):
+        at = 0
+        for length in _laced(packet):
+            if len(lengths) == 255:  # a page holds 255 segments at most
+                out.append(_ogg_page(flags, _OGG_UNFINISHED, serial, len(out), lengths, body))
+                lengths, body, flags = [], b"", _OGG_CONTINUED
+            lengths.append(length)
+            body += packet[at : at + length]
+            at += length
+        if index == 1 or len(lengths) == 255:
+            out.append(_ogg_page(flags, 0, serial, len(out), lengths, body))
+            lengths, body, flags = [], b"", 0
+    if lengths:
+        out.append(_ogg_page(flags, 0, serial, len(out), lengths, body))
+    for flags, granule, page_serial, page_lengths, page_body in pages[used:]:
+        out.append(_ogg_page(flags, granule, page_serial, len(out), page_lengths, page_body))
+    return b"".join(out)
+
+
+def _vorbis_fields(comment: bytes) -> tuple[bytes, list[bytes]]:
+    """The vendor and the fields of a Vorbis comment header.
+
+    Raises:
+        ValueError: If it is cut short.
+    """
+    at = len(_OGG_COMMENT)
+    (vendor_length,) = struct.unpack_from("<I", comment, at)
+    vendor = comment[at + 4 : at + 4 + vendor_length]
+    at += 4 + vendor_length
+    (count,) = struct.unpack_from("<I", comment, at)
+    at += 4
+    fields = []
+    for _index in range(count):
+        (length,) = struct.unpack_from("<I", comment, at)
+        fields.append(comment[at + 4 : at + 4 + length])
+        at += 4 + length
+    if len(vendor) != vendor_length or at >= len(comment):
+        raise ValueError("a Vorbis comment header cut short")
+    return vendor, fields
+
+
+def _vorbis_comment(vendor: bytes, fields: list[bytes]) -> bytes:
+    listed = b"".join(struct.pack("<I", len(field)) + field for field in fields)
+    return (
+        _OGG_COMMENT
+        + struct.pack("<I", len(vendor))
+        + vendor
+        + struct.pack("<I", len(fields))
+        + listed
+        + b"\x01"  # the framing bit
+    )
+
+
+def _split_ogg(data: bytes) -> tuple[bytes, bytes]:
+    pages = _ogg_pages(data)
+    packets, _used = _ogg_headers(pages)
+    vendor, fields = _vorbis_fields(packets[1])
+    copy = b"".join(field[len(_FLAC_FIELD) :] for field in fields if field.startswith(_FLAC_FIELD))
+    kept = [field for field in fields if not field.startswith(_FLAC_FIELD)]
+    return _ogg_stream(pages, _vorbis_comment(vendor, kept)), copy
+
+
+def _insert_ogg(data: bytes, copy: bytes) -> bytes:
+    pages = _ogg_pages(data)
+    packets, _used = _ogg_headers(pages)
+    vendor, fields = _vorbis_fields(packets[1])
+    return _ogg_stream(pages, _vorbis_comment(vendor, [*fields, _FLAC_FIELD + copy]))
+
+
 _SPLIT: dict[str, Callable[[bytes], tuple[bytes, bytes]]] = {
     "png": _split_png,
     "jpg": _split_jpg,
@@ -338,6 +604,8 @@ _SPLIT: dict[str, Callable[[bytes], tuple[bytes, bytes]]] = {
     "midi": _split_midi,
     "wav": _split_wav,
     "mp3": _split_mp3,
+    "flac": _split_flac,
+    "ogg": _split_ogg,
 }
 _INSERT: dict[str, Callable[[bytes, bytes], bytes]] = {
     "png": _insert_png,
@@ -346,4 +614,6 @@ _INSERT: dict[str, Callable[[bytes, bytes], bytes]] = {
     "midi": _insert_midi,
     "wav": _insert_wav,
     "mp3": _insert_mp3,
+    "flac": _insert_flac,
+    "ogg": _insert_ogg,
 }

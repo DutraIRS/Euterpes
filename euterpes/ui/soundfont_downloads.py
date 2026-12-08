@@ -26,10 +26,18 @@ from PySide6.QtWidgets import (
 
 from euterpes import PLAYFUL_SOUNDFONT_DOWNLOADS, SOUNDFONT_DOWNLOADS
 from euterpes.adapters.downloads import DownloadCancelledError, download
-from euterpes.i18n import _
+from euterpes.i18n import N_, _
 from euterpes.paths import ensure_dir
 from euterpes.ui import soundfonts
 from euterpes.ui.background import run_in_background
+
+KINDS = {
+    "light": N_("Light: {name}"),
+    "standard": N_("Standard: {name}"),
+    "best": N_("Best: {name}"),
+}
+"""The installer's three choices, named before the soundfont's own name as Options says them.
+(The installer speaks only English; the playful ones keep the names the guide gives them.)"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +56,13 @@ class Offer:
     def path(self) -> Path:
         """Where it is kept once downloaded."""
         return soundfonts.copies_dir() / self.file_name
+
+    @property
+    def label(self) -> str:
+        """Its name as shown: the choice translated (Light, Standard…), the soundfont's own not."""
+        kind = KINDS.get(self.key)
+        _english, colon, own = self.name.partition(": ")
+        return _(kind).format(name=own) if kind and colon else self.name
 
 
 OFFERS = tuple(Offer(*entry) for entry in (*SOUNDFONT_DOWNLOADS, *PLAYFUL_SOUNDFONT_DOWNLOADS))
@@ -99,11 +114,13 @@ class SoundfontDownloads(QGroupBox):
         for number, offer in enumerate(OFFERS):
             row += 1
             if number == FIRST_PLAYFUL:  # a line apart for the ones that are only for fun
-                fun = QLabel(_("Just for fun: playful sounds, not made for every piece"))
-                fun.setProperty("role", "caption")
-                grid.addWidget(fun, row, 0, 1, 4)
+                fun = QLabel(f"<b>{_('Just for fun')}</b>")
+                why = QLabel(_("Playful sounds, not made for every piece"))
+                why.setProperty("role", "caption")
+                grid.addWidget(fun, row, 0)
+                grid.addWidget(why, row, 1, 1, 3)
                 row += 1
-            name = QLabel(f"<b>{offer.name}</b>")
+            name = QLabel(f"<b>{offer.label}</b>")
             detail = QLabel(
                 _("about {megabytes} MB · {licence}").format(
                     megabytes=offer.megabytes, licence=offer.licence
@@ -170,7 +187,7 @@ class SoundfontDownloads(QGroupBox):
             return
         self._busy, self._cancel = offer, False
         self.bar.setRange(0, 0)  # busy until the size is known
-        self.status.setText(_("Downloading {name}…").format(name=offer.name))
+        self.status.setText(_("Downloading {name}…").format(name=offer.label))
         target = ensure_dir(soundfonts.copies_dir()) / offer.file_name
 
         def work() -> Path:
@@ -204,7 +221,7 @@ class SoundfontDownloads(QGroupBox):
             self.status.setText(_("Could not download it: {reason}").format(reason=result))
         elif offer is not None:
             self.status.setText(
-                _("{name} is ready, and plays from now on.").format(name=offer.name)
+                _("{name} is ready, and plays from now on.").format(name=offer.label)
             )
             self.use_requested.emit(offer.path)
         self.refresh(self._current)
@@ -221,7 +238,7 @@ class SoundfontDownloads(QGroupBox):
         except OSError as error:
             self.status.setText(_("Could not delete it: {reason}").format(reason=error))
             return
-        self.status.setText(_("{name} was deleted.").format(name=offer.name))
+        self.status.setText(_("{name} was deleted.").format(name=offer.label))
         self.deleted.emit(offer.path)
         self.refresh(self._current)
 
@@ -232,7 +249,7 @@ class SoundfontDownloads(QGroupBox):
             _("Delete the soundfont"),
             _(
                 "Delete {name} ({megabytes} MB) from this computer? It can be downloaded again."
-            ).format(name=offer.name, megabytes=offer.megabytes),
+            ).format(name=offer.label, megabytes=offer.megabytes),
         )
         return answer == QMessageBox.StandardButton.Yes
 

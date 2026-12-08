@@ -51,6 +51,26 @@ def test_midi_becomes_lilypond(tmp_path):
     assert notes_of(text) == [60, 64]
 
 
+def test_abc_and_mei_become_lilypond_and_mei_is_known_inside_an_xml_file(tmp_path):
+    assert kind_of(Path("tune.ABC")) is FileKind.ABC
+    assert kind_of(Path("edition.mei")) is FileKind.MEI
+    book = tmp_path / "book.abc"
+    book.write_text("X:1\nT:One\nK:C\nCDE|\n\nX:2\nT:Two\nK:C\nGAB|\n", encoding="utf-8")
+    texts = Importer().read(book).texts
+    assert [notes_of(text) for text in texts] == [[60, 62, 64], [67, 69, 71]]
+    edition = tmp_path / "edition.xml"
+    edition.write_text(
+        '<mei xmlns="http://www.music-encoding.org/ns/mei"><music><body><mdiv><score>'
+        '<scoreDef><staffGrp><staffDef n="1" lines="5"/></staffGrp></scoreDef>'
+        '<section><measure n="1"><staff n="1"><layer n="1">'
+        '<note pname="c" oct="4" dur="1"/></layer></staff></measure></section>'
+        "</score></mdiv></body></music></mei>",
+        encoding="utf-8",
+    )
+    (text,) = Importer().read(edition).texts
+    assert notes_of(text) == [60]
+
+
 def test_every_fragment_of_a_latex_document_is_offered(tmp_path):
     target = tmp_path / "book.tex"
     target.write_text(
@@ -80,6 +100,53 @@ def test_broken_files_and_unknown_kinds_are_refused(tmp_path):
         Importer().read(broken)
     with pytest.raises(ImportFailedError, match="not a file that can be imported"):
         Importer().read(tmp_path / "notes.doc")
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("rests.abc", "X:1\nK:C\nZ99999999|\n"),
+        (
+            "beams.mei",
+            '<mei xmlns="http://www.music-encoding.org/ns/mei"><music><body><mdiv><score>'
+            '<scoreDef><staffGrp><staffDef n="1" lines="5"/></staffGrp></scoreDef>'
+            '<section><measure n="1"><staff n="1"><layer n="1">'
+            + "<beam>" * 1200
+            + '<note pname="c" oct="4" dur="8"/>'
+            + "</beam>" * 1200
+            + "</layer></staff></measure></section></score></mdiv></body></music></mei>",
+        ),
+        (
+            "laughs.musicxml",
+            '<?xml version="1.0"?><!DOCTYPE score-partwise [<!ENTITY a "aaaa">]>'
+            "<score-partwise><work><work-title>&a;</work-title></work></score-partwise>",
+        ),
+    ],
+)
+def test_a_file_built_oddly_or_to_do_harm_gives_the_ordinary_error(tmp_path, name, text):
+    path = tmp_path / name
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ImportFailedError):
+        Importer().read(path)
+
+
+def test_an_abc_tuplet_in_the_time_of_no_notes_is_read_as_plain_notes(tmp_path):
+    path = tmp_path / "tuplet.abc"
+    path.write_text("X:1\nK:C\n(3:0CDE|\n", encoding="utf-8")
+    (text,) = Importer().read(path).texts
+    assert notes_of(text) == [60, 62, 64]
+
+
+@pytest.mark.parametrize("trip", [ZeroDivisionError, RecursionError, OverflowError])
+def test_a_reader_tripping_over_a_file_gives_the_ordinary_error(tmp_path, monkeypatch, trip):
+    def read_abc(_text):
+        raise trip("a reader tripped")
+
+    monkeypatch.setattr("euterpes.services.importing.read_abc", read_abc)
+    path = tmp_path / "odd.abc"
+    path.write_text("X:1\nK:C\nC|\n", encoding="utf-8")
+    with pytest.raises(ImportFailedError, match=r"odd\.abc could not be read"):
+        Importer().read(path)
 
 
 class FakeEngine:

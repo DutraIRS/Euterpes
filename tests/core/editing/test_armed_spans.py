@@ -36,6 +36,13 @@ def test_a_tremolo_is_made_between_two_tapped_notes_next_to_each_other():
     assert _tap("twin", 0, 1).text == r"\relative c' { \repeat tremolo 4 { c16 d } e4 f | g1 }"
 
 
-def test_a_tremolo_over_more_than_two_notes_says_why_not():
+def test_a_tremolo_over_a_run_takes_its_notes_two_by_two():
     done = _tap("twin", 0, 3)
-    assert done.text == MELODY and "exactly two" in done.message
+    assert done.text == (
+        r"\relative c' { \repeat tremolo 4 { c16 d } \repeat tremolo 4 { e16 f } | g1 }"
+    )
+
+
+def test_a_tremolo_over_an_odd_run_says_why_not():
+    done = _tap("twin", 0, 2)
+    assert done.text == MELODY and "two by two" in done.message

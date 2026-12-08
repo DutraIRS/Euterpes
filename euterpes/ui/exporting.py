@@ -227,7 +227,7 @@ def export_svg(
         raise OSError(f"cannot write {path}")
     painter.fillRect(QRectF(0, 0, size.width(), size.height()), PRINT.paper)
     painter.translate(-extent.left() * SVG_ZOOM, -extent.top() * SVG_ZOOM)
-    ScorePainter(music_font).paint(painter, layout, SVG_ZOOM, PRINT)
+    ScorePainter(music_font, as_paths=True).paint(painter, layout, SVG_ZOOM, PRINT)
     for item in annotations:
         annotation_painter.paint(painter, item, SVG_ZOOM, PRINT.ink, right=right)
     painter.end()

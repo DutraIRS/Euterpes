@@ -24,18 +24,13 @@
     <string name="tab_instruments">Instruments</string>
     <string name="tab_view">View</string>
     <string name="group_instruments">Instruments</string>
-    <string name="add_instrument">Add instrument</string>
-    <string name="change_instrument">Change instrument</string>
-    <string name="extract_part">Extract part</string>
     <string name="no_staff">This score has no staff yet</string>
     <string name="group_words">Words</string>
-    <string name="group_history">History</string>
     <string name="group_titles">Titles</string>
     <string name="group_transpose">Transpose</string>
     <string name="group_zoom">Zoom</string>
     <string name="group_show">Show the score</string>
     <string name="group_text">Text</string>
-    <string name="group_marks">Marks</string>
     <string name="paste">Paste</string>
     <string name="cut">Cut</string>
     <string name="copy">Copy</string>
@@ -51,22 +46,35 @@
     <string name="show_pages">Pages</string>
     <string name="show_scroll">Scroll</string>
     <string name="show_follow">Follow</string>
+    <string name="two_pages">Two pages</string>
+    <string name="pages_across">Horizontal</string>
     <string name="text">Text</string>
     <string name="page_of">%1$d of %2$d</string>
-    <string name="editing_later">Editing comes to Android in a later version: for now, read and hear.</string>
     <string name="new_score">New</string>
     <string name="open_score">Open</string>
     <string name="save_score">Save</string>
     <string name="import_score">Import</string>
     <string name="record">Record</string>
+    <string name="scan">Scan</string>
+    <string name="scan_score">Scan a page with the camera</string>
+    <string name="scan_reading">Reading the music…</string>
+    <string name="scan_wait">The page is read on the phone, in a minute or a few. Nothing leaves the phone.</string>
+    <string name="listen_reading">Listening to the recording…</string>
+    <string name="listen_wait">The recording is listened to on the phone, as the desktop listens. Nothing leaves the phone.</string>
+    <string name="listen_cannot_decode">This recording cannot be decoded on this phone</string>
+    <string name="scan_no_models">This copy of the app came without the models that read music</string>
+    <string name="scan_no_camera">No camera app was found</string>
     <string name="export">Export</string>
-    <string name="not_yet">Not on Android yet</string>
     <string name="export_pdf">Export as PDF…</string>
     <string name="export_png">Export as a PNG picture…</string>
     <string name="export_jpeg">Export as a JPEG picture…</string>
     <string name="group_annotations">Annotations</string>
     <string name="annotation_freehand">Freehand</string>
     <string name="annotation_text">Text block</string>
+    <string name="annotation_latex">LaTeX block</string>
+    <string name="latex_annotation">LaTeX annotation</string>
+    <string name="latex_no_mathml">This phone\'s web view is too old to draw formulas: update Android System WebView.</string>
+    <string name="latex_empty">The LaTeX block contains no visible text.</string>
     <string name="annotation_select">Move annotations</string>
     <string name="annotation_pen">Pen</string>
     <string name="annotation_width">Width: %1$.1f</string>
@@ -168,7 +176,7 @@
 
     <!-- The tuner -->
     <string name="listen">Listen</string>
-    <string name="a4">A4 =</string>
+    <string name="a4">%1$s =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">Long tone</string>
     <string name="stop_tone">Stop tone</string>
@@ -186,8 +194,8 @@
     <string name="semitone_down">Down a semitone</string>
     <string name="semitone_up">Up a semitone</string>
     <string name="octave_up_step">Up an octave</string>
-    <string name="a4_lower">Lower A4</string>
-    <string name="a4_higher">Raise A4</string>
+    <string name="a4_lower">Lower %1$s</string>
+    <string name="a4_higher">Raise %1$s</string>
     <string name="tuning_evolution">Tuning evolution</string>
     <string name="chart_empty">Play a note to start the chart</string>
     <string name="in_tune_band">in tune, ±%1$d ¢</string>
@@ -227,7 +235,7 @@
     <string name="delete_recording_sure">Delete this recording from this device?</string>
     <string name="on_the_score">On the score</string>
     <string name="show_shadow">Show what I played, as a shadow</string>
-    <string name="pulse_note">Make the current note pulse</string>
+    <string name="pulse_note">Make the note at the cursor throb</string>
     <string name="length_bars">Show note lengths as bars</string>
     <string name="note_you_hit">The note you hit</string>
     <string name="effect_head">Throb the head of each note you hit</string>
@@ -324,7 +332,7 @@
     <string name="discard">Don\'t save</string>
     <string name="about_title">About</string>
     <string name="sound">Sound</string>
-    <string name="picture_delay">Picture behind the sound</string>
+    <string name="picture_delay">Delay the cursor to match the sound</string>
     <string name="picture_delay_ms">%1$d ms</string>
     <string name="picture_delay_hint">If the notes or clicks are heard after the cursor or the pendulum passes them, raise it until they meet: start the metronome and watch its pendulum in the bar below as you move it.</string>
     <string name="try_metronome">Start the metronome to try it</string>
@@ -335,14 +343,23 @@
 
     <!-- Editing on the staff -->
     <string name="span_last">Now tap the note it ends on</string>
-    <string name="nothing_written">Nothing was written</string>
     <string name="edit">Edit</string>
     <string name="editing_on">Editing: pick a tool, then tap where it goes</string>
     <string name="editing_off">Reading: drag to move, pinch or double-tap to zoom</string>
     <string name="text_title">Text above the note</string>
     <string name="text_prompt">Write text, an emoji, or leave it empty to clear:</string>
     <string name="tempo_title">Tempo</string>
-    <string name="tempo_prompt">A word, a number or both, such as Allegro 120:</string>
+    <string name="tempo_word">Word</string>
+    <string name="tempo_word_hint">A word, such as Allegro, or none</string>
+    <string name="tempo_per_minute">Quarter notes a minute</string>
+    <!-- The grid of symbols and emoji beside a line of text, and its tabs, as the desktop's -->
+    <string name="symbols_and_emoji">Symbols and emoji</string>
+    <string name="symbols_music">Music</string>
+    <string name="symbols_arrows">Arrows</string>
+    <string name="symbols_maths">Maths</string>
+    <string name="symbols_text">Text</string>
+    <string name="symbols_letters">Letters</string>
+    <string name="symbols_emoji">Emoji</string>
     <string name="metre_title">Metre</string>
     <string name="metre_prompt">Two numbers, such as 3/4 or 3+2/8:</string>
     <string name="metre_wrong">Write a metre such as 3/4 or 3+2/8.</string>
@@ -387,13 +404,14 @@
     <string name="silence_all">Silence the whole program</string>
     <string name="keep_mic_closed">Keep the microphone closed, whatever asks for it</string>
     <string name="count_in_bars">Count-in before playing, in bars</string>
-    <string name="pitch_of_a4">Pitch of A4 for the tuner</string>
+    <string name="pitch_of_a4">Pitch of %1$s for the tuner</string>
     <string name="theme_black">Black</string>
     <string name="theme_match">Match the program</string>
     <string name="options_view">Score view</string>
     <string name="names_title">Names</string>
     <string name="note_names_choice">Note names</string>
     <string name="names_letters">Letters: C D E F G A B</string>
+    <string name="names_german">German letters: C D E F G A H, and B for B♭</string>
     <string name="names_solfege">Solfège: Do Re Mi Fa Sol La Si</string>
     <string name="note_names_hint">How notes are named on screen. The score\'s text keeps LilyPond\'s names.</string>
     <string name="starting_up">Starting up</string>
@@ -472,4 +490,104 @@
     <string name="page_running_header">Running header</string>
     <string name="page_running_footer">Footer</string>
     <string name="page_templates_hint">Use {title}, {composer}, {page}, and {pages}. The header starts on the second page.</string>
+    <string name="instruments_window">Instruments…</string>
+    <string name="add_an_instrument">Add an instrument</string>
+    <string name="add_staff">Add staff</string>
+    <string name="a_staff_of_score">A staff of the score</string>
+    <string name="played_by">Played by</string>
+    <string name="use_for_staff">Use for this staff</string>
+    <string name="extract_this_part">Extract this part…</string>
+    <string name="staff_move_up">Move up</string>
+    <string name="staff_move_down">Move down</string>
+    <string name="staff_rename">Rename…</string>
+    <string name="staff_remove">Remove</string>
+    <string name="name_staff">Name this staff</string>
+    <string name="name_staff_prompt">The name written over its first line, such as \"Violin I\":</string>
+    <string name="transpose_by_interval">By an interval</string>
+    <string name="transpose_to_key">To a key</string>
+    <string name="transpose_direction">Direction</string>
+    <string name="transpose_interval">Interval</string>
+    <string name="transpose_up">Up</string>
+    <string name="transpose_down">Down</string>
+    <string name="transpose_selected">The selected notes</string>
+    <string name="transpose_whole">The whole score</string>
+    <string name="title_none">None</string>
+    <string name="select_all">Select all notes</string>
+    <string name="step_up">Up a step</string>
+    <string name="step_down">Down a step</string>
+    <string name="group_selection">Selection</string>
+    <string name="solo_menu">Solo</string>
+    <string name="all_parts">All parts</string>
+    <string name="loop_select_first">Select some notes first</string>
+    <string name="loop_bars">Bars %1$d to %2$d repeat</string>
+    <string name="help_docs">Documentation</string>
+    <string name="help_report">Report a problem…</string>
+    <string name="group_help">Help</string>
+
+    <!-- Record into notation, as the desktop's Record window -->
+    <string name="record_title">Record into notation</string>
+    <string name="record_tempo">Tempo (quarter notes a minute)</string>
+    <string name="time_signature">Time signature</string>
+    <string name="round_rhythm">Round rhythm to</string>
+    <string name="grid_quavers">Eighth notes (1/8)</string>
+    <string name="grid_semiquavers">Sixteenth notes (1/16)</string>
+    <string name="grid_demisemiquavers">Thirty-second notes (1/32)</string>
+    <!-- The same, inside record_done: "rounded to sixteenth notes (1/16)" -->
+    <string name="grid_quavers_inline">eighth notes (1/8)</string>
+    <string name="grid_semiquavers_inline">sixteenth notes (1/16)</string>
+    <string name="grid_demisemiquavers_inline">thirty-second notes (1/32)</string>
+    <string name="record_choose">Choose how to play, then press Start.</string>
+    <string name="record_going">Recording… play when the count-in ends, then press Stop and make the score.</string>
+    <string name="record_counting">Count-in… get ready.</string>
+    <string name="record_at">Recording: bar %1$d, beat %2$d.</string>
+    <string name="record_nothing">Nothing was played. Press Start to try again.</string>
+    <string name="record_stop">Stop and make the score</string>
+    <string name="record_privacy">The microphone is analysed as you play and never recorded. Notes are kept in memory until you save the score.</string>
+    <!-- The title of the score a recording makes -->
+    <string name="recording_name">Recording</string>
+    <string name="record_done">Recorded and rounded to %1$s: edit the text to tidy the rhythm.</string>
+    <plurals name="record_limit">
+        <item quantity="one">Recording stopped at %1$d minute.</item>
+        <item quantity="other">Recording stopped at %1$d minutes.</item>
+    </plurals>
+
+    <!-- The problems of the text, as the desktop's button and window -->
+    <string name="problems_show">Show the next problem in the text</string>
+    <string name="problem_title">Problem in the text</string>
+    <string name="problem_where">Problem %1$d of %2$d, line %3$d</string>
+    <string name="problem_next">Next problem</string>
+    <!-- The divide between the text and the score on a tablet, for a screen reader -->
+    <string name="resize_text">Drag to make the text wider or narrower</string>
+    <!-- A file that holds several pieces, as a LaTeX document may: which to take, as the desktop asks -->
+    <plurals name="pieces_which">
+        <item quantity="one">This file holds %1$d piece of music. Which one?</item>
+        <item quantity="other">This file holds %1$d pieces of music. Which one?</item>
+    </plurals>
+    <string name="piece_number">Piece %1$d</string>
+    <!-- A LilyPond file opened in place and saved back to itself, as the desktop saves it -->
+    <string name="not_saved">Could not save %1$s: %2$s</string>
+    <string name="saved_text_only">Saved %1$s. A file outside the library keeps its text, not its annotations.</string>
+    <string name="soundfont_yours">Your soundfonts</string>
+    <string name="soundfont_builtin">Built-in synthesizer</string>
+    <string name="soundfont_size">%1$s (%2$d MB)</string>
+    <string name="soundfont_add">Add a soundfont…</string>
+    <string name="soundfont_music">Sound of the music</string>
+    <string name="soundfont_free">Free soundfonts to download</string>
+    <string name="soundfont_playful">Playful sounds, not made for every piece</string>
+    <string name="soundfont_in_use">In use</string>
+    <string name="soundfont_use">Use</string>
+    <string name="soundfont_about_size">about %1$d MB · %2$s</string>
+    <string name="soundfont_download">Download</string>
+    <string name="soundfont_downloading">Downloading %1$s… %2$d %%</string>
+    <string name="soundfont_light">Light: %1$s</string>
+    <string name="soundfont_standard">Standard: %1$s</string>
+    <string name="soundfont_best">Best: %1$s</string>
+    <string name="soundfont_ready">%1$s is ready, and plays from now on.</string>
+    <string name="soundfont_unusable">Could not use this file: %1$s</string>
+    <string name="download_cancelled">Download cancelled.</string>
+    <string name="download_failed">Could not download it: %1$s</string>
+    <string name="soundfont_hint">A soundfont plays the music with recorded instruments, each staff in its own. The phone renders the sound first: the built-in sound plays until it is ready.</string>
+    <string name="soundfont_preparing">Soundfont: %1$d %%</string>
+    <string name="soundfont_failed">The soundfont could not play: %1$s</string>
+    <string name="download_not_the_file">the file downloaded is not the one expected (its SHA-256 differs)</string>
 </resources>

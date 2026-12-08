@@ -19,15 +19,19 @@ from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.ports import Engraver, Mp3Encoder
 from euterpes.i18n import _
 from euterpes.paths import default_scores_dir
+from euterpes.services.importing import FileKind, kind_of
 from euterpes.services.player import Player
 from euterpes.ui import score_painter
 from euterpes.ui.export_controller import EXPORTS, ExportController, Exported
+from euterpes.ui.imports import ALL_FILES
 from euterpes.ui.lilypond_controller import ExportPlace, LilyPondController
 from euterpes.ui.nav_rail import WRITE
 from euterpes.ui.window_parts import Host, Parts
 
-SCORE_FILTER = "LilyPond (*.ly *.ily);;All files (*)"
-"""The files offered when a score is opened or saved."""
+
+def score_filter() -> str:
+    """The files offered when a score is opened or saved, in the reader's language."""
+    return f"LilyPond (*.ly *.ily);;{_(ALL_FILES)}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +97,7 @@ class Files(QObject):
         self.exports = ExportController(
             window, self.exported, host.flash, writers.music_font, writers.mp3
         )
+        self.exports.share.connect(parts.bar.show_render_share)
         place = ExportPlace(
             host.flash,
             self.export_suggestion,
@@ -112,6 +117,7 @@ class Files(QObject):
         parts.library.opened.connect(self.open_from_library)
         parts.library.message.connect(self._host.flash)
         parts.imports.opened.connect(self._open_imported)
+        parts.imports.words_found.connect(parts.view.add_words_above_music)
         parts.imports.may_replace = self.confirm_discard
         parts.recording.opened.connect(self.open_text)
         parts.recording.problem.connect(
@@ -176,7 +182,7 @@ class Files(QObject):
         if not self.confirm_discard():
             return
         name, _filter = QFileDialog.getOpenFileName(
-            self._window, _("Open a score"), self.folder(), SCORE_FILTER
+            self._window, _("Open a score"), self.folder(), score_filter()
         )
         if name:
             self.open_path(Path(name))
@@ -257,7 +263,7 @@ class Files(QObject):
     def save_as(self) -> bool:
         """Save under a new name. Returns whether it saved."""
         name, _filter = QFileDialog.getSaveFileName(
-            self._window, _("Save the score"), self.folder(), SCORE_FILTER
+            self._window, _("Save the score"), self.folder(), score_filter()
         )
         if not name:
             return False
@@ -322,6 +328,26 @@ class Files(QObject):
     def import_path(self, path: Path) -> None:
         """Import a file as a new score: scans in the background, everything else at once."""
         self._parts.imports.read(path)
+
+    def take_dropped(self, path: Path) -> None:
+        """A file dropped on the window: a LilyPond score opens, any other music is imported.
+
+        Unsaved changes are offered for saving first, as when a file is chosen by hand.
+        """
+        kind = kind_of(path)
+        if kind is None:
+            QMessageBox.information(
+                self._window,
+                APP_NAME,
+                _("{name} is not a file of music Euterpes can open or import.").format(
+                    name=path.name
+                ),
+            )
+        elif self.confirm_discard():
+            if kind is FileKind.LILYPOND:
+                self.open_path(path)
+            else:
+                self.import_path(path)
 
     def add_to_library_dialog(self) -> None:
         """Choose a file of music to add to the library; the open score is never touched."""

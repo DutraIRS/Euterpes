@@ -11,42 +11,44 @@ ser afinada, e as notas a um semitom de cada lado ficam a 45°, para que a segui
 Gire arrastando o anel, clicando numa nota ao lado da janela, com as setas (esquerda e direita mudam
 um semitom; cima e baixo, uma oitava) ou com os botões redondos nas laterais: *‹‹* desce uma oitava,
 *‹* desce um semitom, *›* sobe um semitom e *››* sobe uma oitava. Cada nota mostra seu nome e oitava
-com a outra grafia: *C4 / B♯3*, *C♯4 / D♭4*. No solfejo, os nomes aparecem em solfejo. Dentro da
-roda, o ponteiro mostra os cents, e o botão redondo **Ouvir** fica no centro.
+com a outra grafia: *C4 / B♯3*, *C♯4 / D♭4*. Os nomes seguem *Opções ▸ Geral ▸ Nomes das notas*: no solfejo,
+aparecem em solfejo, e nas letras alemãs o B natural é H (e B é B♭). Dentro da
+roda, o ponteiro mostra os cents, e o botão redondo **Escutar** fica no centro.
 
-Pressione **Ouvir** e toque uma nota de cada vez. O afinador mostra:
+Pressione **Escutar** e toque uma nota de cada vez. O afinador mostra:
 
 - o **nome da nota** no centro;
 - um **ponteiro** em um arco de menos 50 a mais 50 cents: inclina-se à esquerda quando a nota está
   baixa e à direita quando está alta;
 - a diferença em **cents**, como número.
 
-A até 5 cents da nota, o ponteiro fica na faixa verde e você está afinado. Pressione **Parar de
-ouvir** ao terminar.
+A no máximo 5 cents da nota, o ponteiro fica na faixa verde e você está afinado. Pressione **Parar de
+escutar** ao terminar.
 
-O afinador usa o microfone. Ele o abre apenas enquanto Ouvir está ativo; o que ouve é analisado
+O afinador escuta o microfone. Ele o abre apenas enquanto Escutar está ativo; o que ouve é analisado
 imediatamente e nunca guardado. Se o microfone estiver silenciado na barra inferior, o botão avisa;
-clique nele para permitir a audição.
+clique nele para permitir escutar.
 
-## Afinar de ouvido: o som
+## Afinar de ouvido: o tom
 
-**Tom contínuo** toca a nota da roda na referência de Lá4 configurada; pressione **Parar tom** para
-encerrá-lo. **Tocar** faz o som uma vez e deixa-o diminuir. Os dois botões têm a mesma largura.
+**Tom longo** toca a nota da roda, sustentada, na referência de Lá4 configurada; pressione **Parar o
+tom** para encerrá-lo. **Tocar uma vez** faz soar a nota uma vez e deixa-a sumir. Os dois botões têm
+a mesma largura.
 
-**Afinando.** A lista escolhe o que você afina: *Qualquer nota* ajusta o que você tocar, usando a
-roda. *Violão*, *Baixo*, *Ukulele*, *Violino*, *Viola* e *Violoncelo* listam as cordas soltas na
+**Afinar para.** A lista escolhe o que você afina: *Qualquer nota* ajusta o que você tocar, usando a
+roda. *Violão*, *Contrabaixo elétrico*, *Ukulele*, *Violino*, *Viola* e *Violoncelo* listam as cordas soltas na
 afinação padrão; escolha uma corda e sua nota é selecionada, com a roda girando até ela.
 
-**Tocar** produz a nota uma vez e deixa-a diminuir, como uma corda dedilhada ou percutida: no som
-escolhido em *Instrumento*, quando houver; caso contrário, no som próprio do instrumento quando sua
-soundfont o tiver; ou então em um tom simples.
+**Tocar uma vez** produz a nota uma vez e deixa-a sumir, como uma corda dedilhada ou percutida: no
+som escolhido em *Instrumento (soundfont)*, quando houver; caso contrário, no som próprio do instrumento quando
+seu soundfont o tiver; ou então em um tom simples.
 
-**Instrumento.** A lista depois de **Instrumento** dá ao tom contínuo seu timbre: o tom de afinação
-simples ou um instrumento de sua soundfont que sustente o som (órgãos, cordas friccionadas, sopros,
-texturas). Piano, violão ou sino diminuem naturalmente, então só são oferecidos por **Tocar**.
-Escolher violino, viola ou violoncelo também escolhe o som correspondente para o tom. Um tom
-contínuo continua no novo som. Sem uma soundfont, a lista só oferece o tom de afinação simples;
-adicione uma em *Opções ▸ Som* ([Suas próprias soundfonts](soundfonts.md)) ou escolha uma no
+**Instrumento.** A lista sob **Instrumento (soundfont)** dá ao tom sustentado seu timbre: o tom de
+afinação simples ou um instrumento do seu soundfont que sustente o som (órgãos, cordas friccionadas,
+sopros, texturas). Piano, violão ou sino se extinguem naturalmente, então só são oferecidos por
+**Tocar uma vez**. Escolher violino, viola ou violoncelo também escolhe o som correspondente para o
+tom. Um tom sustentado continua no novo som. Sem um soundfont, a lista só oferece o tom de afinação
+simples; adicione um em *Opções ▸ Som* ([Seus próprios soundfonts](soundfonts.md)) ou escolha um no
 instalador.
 
 ## Nota-alvo
@@ -59,7 +61,8 @@ você vê quanto girar a cravelha, em vez do nome de outra nota.
 
 ## A altura de referência
 
-**Lá4 =** define a frequência do Lá acima do Dó central, de 400 a 480 Hz. O padrão é 440 Hz. Use
+**Lá4 =** define a frequência do Lá acima do Dó central, de 400 a 480 Hz. Ele nomeia a nota como *Nomes das notas* faz (*Lá4 =* no solfejo, *A4 =* com
+letras). O padrão é 440 Hz. Use
 415 Hz para muitos conjuntos barrocos. O tom e o ponteiro seguem esse valor.
 
 ## Enquanto você afina
@@ -72,5 +75,5 @@ cents por minuto. O resumo conta todas as leituras da sessão, não apenas os ú
 Leituras a mais de 50 cents, como quando uma corda ainda está longe de sua nota no modo fixo, não
 contam como afinação.
 
-Quando você para de ouvir, o resumo fica como *Última sessão* até ouvir de novo. Nada sobre sua
+Quando você para de escutar, o resumo fica como *Última sessão* até escutar de novo. Nada sobre sua
 afinação é guardado: nenhum histórico, nem mesmo os números.

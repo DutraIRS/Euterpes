@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import replace
 
 from PySide6.QtCore import QPointF, Qt, Signal
@@ -12,6 +13,12 @@ from euterpes.core.annotations import Annotation, anchored, positioned
 from euterpes.core.engraving import Layout
 from euterpes.ui import annotation_painter, score_panes, theme
 from euterpes.ui.score_panes import Pane
+
+WORDS_CLEARANCE = 2.0
+"""How far above the first staff's top line imported words end, in staff spaces."""
+
+WORDS_GAP = 0.5
+"""The room between two imported text blocks, in staff spaces."""
 
 
 class ScoreAnnotations(QWidget):
@@ -76,6 +83,27 @@ class ScoreAnnotations(QWidget):
         self._annotations.append(item)
         self._annotation_selected = number
         self.annotations_changed.emit(list(self._annotations))
+        self.update()
+
+    def add_words_above_music(self, words: Sequence[str]) -> None:
+        """Set sentences found on an imported page as text blocks over the first line of music.
+
+        They stand as the page had them, from the left of the line, the first on top and the
+        last just clear of the highest note; each is an ordinary text annotation, moved,
+        edited or deleted like one the user wrote.
+        """
+        layout = self._layout
+        system = next((s for s in layout.systems if s.staff_tops), None) if layout else None
+        if system is None or not words:
+            return
+        right = self.annotation_right()
+        bottom = min(system.top, system.staff_tops[0] - WORDS_CLEARANCE)
+        for text in reversed(words):
+            probe = Annotation(0, "text", ((system.left, 0.0),), text)
+            bottom -= annotation_painter.text_height(probe, right)
+            self.add_text_annotation((system.left, bottom), text)
+            bottom -= WORDS_GAP
+        self._annotation_selected = None
         self.update()
 
     def edit_text_annotation(self, number: int, text: str, image: str = "") -> None:

@@ -1,7 +1,13 @@
 """A scanned page put right: its titles read from the words, its dashed lines from tenuto."""
 
-from euterpes.core.importers.scanned import PageLine, tidy, titles
+from dataclasses import replace
+from fractions import Fraction
+
+from euterpes.core.importers.musicxml import read_musicxml
+from euterpes.core.importers.scanned import PageLine, prose, tidy, titles
 from euterpes.core.lilypond import parse
+from euterpes.core.model import KeyChange
+from euterpes.core.pitch import C_MAJOR, Key
 
 HEAD = [
     PageLine("flutetunes.com", 10.4, 0.44, 0.56, 0.07),
@@ -101,22 +107,132 @@ def test_a_name_that_goes_on_from_the_staff_above_is_joined_to_it():
     assert names == ["3 Tromboni e Tuba.", "", "Timpani"]
 
 
+def test_a_key_declared_only_late_is_the_key_from_the_first_bar():
+    scanned = parse(r"{ c'1 d'1 }").score
+    staff = replace(
+        scanned.staves[0],
+        keys=(KeyChange(Fraction(0), C_MAJOR), KeyChange(Fraction(8), Key(2, "major"))),
+    )
+    keys = tidy(replace(scanned, staves=(staff,)), []).staves[0].keys
+    assert keys == (KeyChange(Fraction(0), Key(2, "major")),)
+
+
+def test_the_notes_before_a_late_key_take_its_sharps():
+    """An F the engine read in C major is the F sharp of the D major it missed at the start."""
+    scanned = parse(r"{ f'4 c'' gis' f' | fis'1 }").score
+    staff = replace(
+        scanned.staves[0],
+        keys=(KeyChange(Fraction(0), C_MAJOR), KeyChange(Fraction(1), Key(2, "major"))),
+    )
+    tidied = tidy(replace(scanned, staves=(staff,)), [])
+    names = [event.notes[0].pitch.name() for event in tidied.events()]
+    assert names == ["F#4", "C#5", "G#4", "F#4", "F#4"]
+
+
+def _scanned_page(first_bar: str) -> bytes:
+    """A page whose G major signature the engine missed until the second bar."""
+    return (
+        '<score-partwise><part-list><score-part id="P1"><part-name>A</part-name></score-part>'
+        '</part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions>'
+        "<time><beats>4</beats><beat-type>4</beat-type></time></attributes>"
+        f'{first_bar}</measure><measure number="2"><attributes><key><fifths>1</fifths></key>'
+        "</attributes><note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch>"
+        "<duration>4</duration><type>whole</type></note></measure></part></score-partwise>"
+    ).encode()
+
+
+def _f(accidental: str = "") -> str:
+    sign = f"<accidental>{accidental}</accidental>" if accidental else ""
+    return (
+        "<note><pitch><step>F</step><octave>4</octave></pitch><duration>1</duration>"
+        f"<type>quarter</type>{sign}</note>"
+    )
+
+
+def test_a_natural_printed_before_a_late_key_stays_natural_to_the_end_of_its_bar():
+    """F, F natural, F, F in a G major bar: the first is F sharp, the rest stay natural."""
+    read = read_musicxml(_scanned_page(_f() + _f("natural") + _f() + _f()), fit_bars=True)
+    tidied = tidy(read, [])
+    names = [event.notes[0].pitch.name() for event in tidied.events() if event.notes]
+    assert names == ["F#4", "F4", "F4", "F4", "F#4"]
+    assert not any(note.forced_accidental for event in tidied.events() for note in event.notes)
+
+
+def test_a_natural_marks_nothing_in_a_file_that_was_not_scanned():
+    read = read_musicxml(_scanned_page(_f("natural") + _f() * 3))
+    assert not any(note.forced_accidental for event in read.events() for note in event.notes)
+
+
+def _headed(**fields):
+    return replace(parse(r"{ c'1 }").score, header=tuple(fields.items()))
+
+
+def test_an_instruction_read_as_title_and_subtitle_is_one_text_of_its_own():
+    """Two lines of one sentence, which an engine called title and subtitle, are words."""
+    score, words = prose(
+        _headed(
+            title="Chopin, Prelude, Op. 28 No. 7. Do not play this beautiful piece like a",
+            subtitle="machine: let the music move you and express yourself.",
+            composer="F. Chopin",
+        )
+    )
+    assert words == (
+        "Chopin, Prelude, Op. 28 No. 7. Do not play this beautiful piece like a "
+        "machine: let the music move you and express yourself.",
+    )
+    assert dict(score.header) == {"composer": "F. Chopin"}
+
+
+def test_a_title_of_a_few_words_stays_the_title():
+    score, words = prose(_headed(title="91. Edward Elgar, Pomp and Circumstance"))
+    assert words == ()
+    assert score.title == "91. Edward Elgar, Pomp and Circumstance"
+    titled = "Nocturne in E-flat major, Op. 9 No. 2"
+    assert prose(_headed(title=titled, subtitle="for the piano"))[1] == ()
+
+
+def test_a_long_subtitle_under_a_real_title_is_words_and_the_title_stays():
+    score, words = prose(
+        _headed(
+            title="Etude No. 3",
+            subtitle="Keep the wrist loose and let each finger fall with its own weight.",
+        )
+    )
+    assert words == ("Keep the wrist loose and let each finger fall with its own weight.",)
+    assert dict(score.header) == {"title": "Etude No. 3"}
+
+
+def test_a_real_key_change_stays_where_it_is():
+    scanned = parse(r"{ c'1 d'1 }").score
+    staff = replace(
+        scanned.staves[0],
+        keys=(KeyChange(Fraction(0), Key(1, "major")), KeyChange(Fraction(8), Key(2, "major"))),
+    )
+    keys = tidy(replace(scanned, staves=(staff,)), []).staves[0].keys
+    assert keys == (
+        KeyChange(Fraction(0), Key(1, "major")),
+        KeyChange(Fraction(8), Key(2, "major")),
+    )
+
+
 def _marks(score):
     return [event.articulations for event in score.events() if event.notes]
 
 
-def test_a_staccato_dot_standing_alone_is_dropped_and_a_run_of_them_stays():
-    scanned = parse(r"{ c'4-. d' e'-. f'-. g'-. a' b'-. c'' }").score
+def test_a_lone_dot_at_a_slur_end_is_dropped_and_other_staccatos_stay():
+    scanned = parse(r"{ c'4( d' e'-.) f' g'-. a' b'-.( c''-.) d''( e''-.) }").score
     tidied = tidy(scanned, [])
     assert _marks(tidied) == [
         (),
         (),
-        ("staccato",),
-        ("staccato",),
+        (),  # alone, where the slur ends: the slur's end read as a dot
+        (),
+        ("staccato",),  # alone, but no slur: a staccato
+        (),
+        ("staccato",),  # two together under a slur: staccatos
         ("staccato",),
         (),
-        (),
-        (),
+        (),  # alone at the end of a slur
     ]
 
 

@@ -6,6 +6,7 @@ import json
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import replace
+from fractions import Fraction
 
 from euterpes.core.editing.armed import BAR_TOOLS, ArmedTools
 from euterpes.core.editing.bar_tools import handle_at, handles
@@ -17,25 +18,29 @@ from euterpes.core.engraving import (
 )
 from euterpes.core.engraving.drawing import LYRIC_TOP
 from euterpes.core.importers.writing import write_score
-from euterpes.core.instruments import INSTRUMENTS, by_name, out_of_range_notes
+from euterpes.core.instruments import INSTRUMENTS, by_name, guess_instrument, out_of_range_notes
 from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.editing import (
     insert_staff,
     move_staff,
     note_language,
     part_text,
+    remove_staff,
     staff_text,
 )
+from euterpes.core.lilypond.header_edits import TITLE_FIELDS, TITLE_LABELS, set_titles
 from euterpes.core.lilypond.instrument_edits import assign_instrument, rename_staff
-from euterpes.core.lilypond.note_edits import EditError
+from euterpes.core.lilypond.note_edits import TRANSPOSE_INTERVALS, EditError, key_interval
 from euterpes.core.lilypond.note_edits import transpose as transpose_notes
-from euterpes.core.model import Score
+from euterpes.core.lilypond.words import tonic_of
+from euterpes.core.model import Score, Staff
 from euterpes.core.parts import extract_part
-from euterpes.core.pitch import Interval
+from euterpes.core.pitch import Interval, Key
 from euterpes.core.symbols import GROUPS, KEYS
 from euterpes.core.tuning import (
     note_name,
 )
+from euterpes.i18n import _, n_
 from euterpes.mobile_library import open_text
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import _current, _named, _Open, _r
@@ -45,20 +50,39 @@ FINGER_REACH = 1.8
 LEDGER_REACH = 14
 
 
+_KEY_LETTER = re.compile(r"(?<![A-Za-z])[A-G](?![A-Za-z])")
+"""A note letter standing alone in a key's tip: the C of "C major or A minor"."""
+
+
+def _is_key(command: str) -> bool:
+    return command.startswith("key ") and command != "key other"
+
+
+def _symbol(command: str, glyph: str, tip: str) -> list[str]:
+    """A symbol as the ribbon shows it: its tip translated, a key named as Options chose."""
+    tip = _(tip)
+    if not _is_key(command):
+        return [command, glyph, tip]
+    return [command, _named(glyph), _KEY_LETTER.sub(lambda letter: _named(letter.group()), tip)]
+
+
 def palette() -> str:
     """The desktop's palette: each ribbon tab's captioned groups of symbols, and every key.
 
-    Android keeps note groups on Write. Symbols that do nothing yet are left out.
+    Captions and names are translated, and keys named in letters or solfège, as Options says
+    (:func:`euterpes.mobile_score.score_look`), as the desktop's palette does. Android keeps
+    note groups on Write. Symbols that do nothing yet are left out.
     """
     groups = [
         {
-            "caption": group.caption,
+            "caption": _(group.caption),
             "tab": "write" if group.tab == "notes" else group.tab,
-            "symbols": [[s.command, s.glyph, s.tip] for s in group if s.command not in SOON],
+            "symbols": [_symbol(s.command, s.glyph, s.tip) for s in group if s.command not in SOON],
         }
         for group in GROUPS
     ]
-    return json.dumps({"groups": groups, "keys": [list(key) for key in KEYS]}, ensure_ascii=False)
+    keys = [[_named(name), command] for name, command in KEYS]
+    return json.dumps({"groups": groups, "keys": keys}, ensure_ascii=False)
 
 
 def set_text(text: str) -> str:
@@ -128,6 +152,53 @@ def staff_stop() -> str:
         held.sweep(())
 
     return _staff(stop)
+
+
+def _units(text: str, index: int) -> int:
+    """A place in ``text`` counted in UTF-16 code units, as Kotlin counts it."""
+    return index + sum(1 for char in text[:index] if ord(char) > 0xFFFF)
+
+
+def _index(text: str, units: int) -> int:
+    """The place in ``text`` that is ``units`` UTF-16 code units in."""
+    counted = 0
+    for index, char in enumerate(text):
+        if counted >= units:
+            return index
+        counted += 2 if ord(char) > 0xFFFF else 1
+    return len(text)
+
+
+def text_event(offset: int) -> str:
+    """The note written where the text panel's cursor stands, as the desktop's score follows it.
+
+    ``offset`` is in UTF-16 code units. Returns the event's id, the innermost whose text holds
+    the cursor (a chord's, for a cursor on one of its notes), or ``-1`` for none.
+    """
+    opened = _current()
+    at = _index(opened.text, offset)
+    best: tuple[int, int] | None = None
+    for event in opened.score.events():
+        for span in (event.span, *(note.span for note in event.notes)):
+            if span is not None and span.contains(at):
+                size = span.end - span.start
+                if best is None or size < best[0]:
+                    best = (size, event.id)
+    return str(best[1] if best else -1)
+
+
+def event_text(event_id: int) -> str:
+    """Where a note is written in the text, as the desktop's editor selects a note clicked.
+
+    Returns JSON ``[start, end]`` in UTF-16 code units, or ``[]`` for a note the text does not
+    hold.
+    """
+    opened = _current()
+    event = next((e for e in opened.score.events() if e.id == event_id), None)
+    if event is None or event.span is None:
+        return "[]"
+    text = opened.text
+    return json.dumps([_units(text, event.span.start), _units(text, event.span.end)])
 
 
 def staff_tap(page: int, x: float, y: float, hold: bool = False) -> str:
@@ -396,12 +467,21 @@ def _staff(act: Callable[[ArmedTools], None]) -> str:
     return json.dumps(shown, ensure_ascii=False)
 
 
+def _staff_label(staff: Staff) -> str:
+    """How a staff is named on the page: its instrument, its name, or its number."""
+    return staff.instrument or staff.name or _("Staff {number}").format(number=staff.number + 1)
+
+
 def instruments() -> str:
-    """The instruments a staff can be given, and the staves of the score shown, as JSON."""
+    """The instruments a staff can be given, and the staves of the score shown, as JSON.
+
+    ``instruments`` are their names as the core knows them, ``shown`` the same translated; each
+    staff gives its ``number``, ``label``, ``instrument`` and its instrument's ``range``.
+    """
     staves = [
         {
             "number": staff.number,
-            "label": staff.instrument or staff.name or f"Staff {staff.number + 1}",
+            "label": _staff_label(staff),
             "instrument": staff.instrument,
             "range": (
                 None
@@ -419,8 +499,12 @@ def instruments() -> str:
         }
         for staff in _current().score.staves
     ]
+    # Instrument names are shown as the desktop's menus and the score's text have them, not
+    # translated: through _() "Piano" would borrow the dynamic's translation.
+    names = [item.name for item in INSTRUMENTS]
     return json.dumps(
-        {"instruments": [item.name for item in INSTRUMENTS], "staves": staves}, ensure_ascii=False
+        {"instruments": names, "shown": names, "staves": staves},
+        ensure_ascii=False,
     )
 
 
@@ -429,7 +513,7 @@ def add_instrument(name: str) -> str:
     opened = _current()
     staff = staff_text(by_name(name), opened.score, note_language(opened.text))
     text = insert_staff(opened.text, staff).apply(opened.text)
-    return _edited(opened, text, f"Added a staff for {name}")
+    return _edited(opened, text, _("Added a staff for {name}").format(name=name))
 
 
 def change_instrument(staff: int, name: str) -> str:
@@ -437,9 +521,10 @@ def change_instrument(staff: int, name: str) -> str:
     opened = _current()
     change = assign_instrument(opened.text, staff, len(opened.score.staves), by_name(name))
     if change is None:
-        refusal = "That staff's instrument cannot be changed safely in this text."
+        refusal = _("That staff's instrument cannot be changed safely in this text.")
         return _edited(opened, opened.text, refusal)
-    return _edited(opened, change.apply(opened.text), f"The staff now plays the {name}.")
+    done = _("The staff now plays the {name}.").format(name=name)
+    return _edited(opened, change.apply(opened.text), done)
 
 
 def rename_instrument(staff: int, name: str) -> str:
@@ -447,8 +532,9 @@ def rename_instrument(staff: int, name: str) -> str:
     opened = _current()
     change = rename_staff(opened.text, staff, len(opened.score.staves), name.strip())
     if change is None:
-        return _edited(opened, opened.text, "That staff could not be renamed safely.")
-    return _edited(opened, change.apply(opened.text), f"Named the staff {name.strip()}.")
+        return _edited(opened, opened.text, _("That staff could not be found in the text."))
+    done = _("Named the staff {name}.").format(name=name.strip())
+    return _edited(opened, change.apply(opened.text), done)
 
 
 def move_instrument(staff: int, step: int) -> str:
@@ -456,8 +542,110 @@ def move_instrument(staff: int, step: int) -> str:
     opened = _current()
     change = move_staff(opened.text, staff, step, len(opened.score.staves))
     if change is None:
-        return _edited(opened, opened.text, "That staff cannot move.")
-    return _edited(opened, change.apply(opened.text), "Moved the staff.")
+        refusal = _("That staff cannot move: it is written in several places.")
+        return _edited(opened, opened.text, refusal)
+    return _edited(opened, change.apply(opened.text), _("Moved the staff."))
+
+
+def remove_instrument(staff: int) -> str:
+    """Take a staff out of the score, keeping its last one, as :func:`edit` tells it."""
+    opened = _current()
+    change = remove_staff(opened.text, staff, len(opened.score.staves))
+    if change is None:
+        return _edited(opened, opened.text, _("The score keeps its last staff."))
+    return _edited(opened, change.apply(opened.text), _("Took the staff out."))
+
+
+def range_check(staff: int, name: str = "") -> str:
+    """Check a staff's notes against an instrument's range, as the desktop's Instruments window.
+
+    The instrument is ``name``, else the one the staff's instrument or name speaks of. Returns
+    JSON with the ``instrument`` checked against (empty when there is none), a ``message``, and
+    the ``notes`` out of range in the order they are played, each ``[event, words]``.
+    """
+    score = _current().score
+    checked = next((each for each in score.staves if each.number == staff), None)
+    known = {item.name: item for item in INSTRUMENTS}
+    instrument = known.get(name) or (guess_instrument(checked) if checked is not None else None)
+    if checked is None or instrument is None:
+        return json.dumps({"instrument": "", "message": "", "notes": []})
+    found = sorted(
+        out_of_range_notes(checked, instrument),
+        key=lambda pair: (pair[0].onset, pair[1].pitch.midi),
+    )
+    shown = instrument.name  # untranslated, as the desktop's window has it
+    if not found:
+        message = _("Every note fits {instrument}'s range.").format(instrument=shown)
+    elif len(found) == 1:
+        message = _("One note falls outside {instrument}'s range. Tap it to see it.").format(
+            instrument=shown
+        )
+    else:
+        message = n_(
+            "{count} note falls outside {instrument}'s range. Tap one to see it.",
+            "{count} notes fall outside {instrument}'s range. Tap one to see it.",
+            len(found),
+        ).format(count=len(found), instrument=shown)
+
+    def bar_of(onset: Fraction) -> int:
+        numbered = enumerate(score.bars, 1)
+        return next((n for n, bar in numbered if bar.start <= onset < bar.end), len(score.bars))
+
+    notes = [
+        [
+            event.id,
+            _("{pitch} in bar {bar}").format(
+                pitch=_named(note.pitch.name()), bar=bar_of(event.onset)
+            ),
+        ]
+        for event, note in found
+    ]
+    return json.dumps(
+        {"instrument": instrument.name, "message": message, "notes": notes}, ensure_ascii=False
+    )
+
+
+def staff_choose(ids: str) -> str:
+    """Choose these events (a JSON list of ids) at rest, putting any tool down.
+
+    Answers as :func:`staff_tool` does.
+    """
+    wanted = [int(each) for each in json.loads(ids)]
+
+    def choose(held: ArmedTools) -> None:
+        held.stop()
+        held.sweep(wanted)
+
+    return _staff(choose)
+
+
+def staff_command(command: str) -> str:
+    """Do a selection command at once, as the desktop's keys do, whatever is armed.
+
+    ``up`` and ``down`` move the chosen notes a step, ``octave up`` and ``octave down`` an
+    octave, and ``select all`` chooses every note of the score. Answers as :func:`staff_tool`.
+    """
+    if command == "select all":
+        return staff_choose(json.dumps([event.id for event in _current().score.events()]))
+    return _staff(lambda held: held.command(command))
+
+
+def titles() -> str:
+    """The header's fields the Titles dialog asks for: ``[field, label, value]`` rows, as JSON."""
+    score = _current().score
+    return json.dumps(
+        [[name, _(TITLE_LABELS[name]), score.header_field(name)] for name in TITLE_FIELDS],
+        ensure_ascii=False,
+    )
+
+
+def set_score_titles(fields: str) -> str:
+    """Write the header's fields (a JSON object) as one edit, as :func:`edit` tells it."""
+    opened = _current()
+    given = {name: str(value).strip() for name, value in json.loads(fields).items()}
+    change = set_titles(opened.text, {k: v for k, v in given.items() if k in TITLE_FIELDS})
+    text = opened.text if change is None else change.apply(opened.text)
+    return _edited(opened, text, "")
 
 
 def extract_instrument_part(staff: int) -> str:
@@ -469,17 +657,81 @@ def extract_instrument_part(staff: int) -> str:
     try:
         return json.dumps({"error": "", "text": write_score(extract_part(opened.score, staff))})
     except ValueError as error:
-        return json.dumps({"error": str(error), "text": ""})
+        return json.dumps({"error": _(str(error)), "text": ""}, ensure_ascii=False)
+
+
+_SIGNS = {-2: "𝄫", -1: "♭", 0: "", 1: "♯", 2: "𝄪"}
+
+
+def _key_name(key: Key) -> str:
+    """A key's name for a list, ``G major`` or ``E♭ minor``, named as Options chose.
+
+    The tonic's sign is the symbol, as on the desktop: it reads the same in every language,
+    and goes with the letter, so German letters can call B♭ B.
+    """
+    tonic = tonic_of(key)
+    mode = _("minor") if key.mode == "minor" else _("major")
+    return f"{_named('CDEFGAB'[tonic.step] + _SIGNS[tonic.alter])} {mode}"
+
+
+def _music_key() -> Key:
+    score = _current().score
+    return score.staves[0].key_at(Fraction(0)) if score.staves else Key(0)
+
+
+def transpose_choices() -> str:
+    """What the Transpose dialog offers, as the desktop's, as JSON.
+
+    ``intervals`` are ``[name, steps, semitones]``; ``keys`` are ``[name, fifths]`` of the music's
+    own mode, ``key`` the index of the music's key among them.
+    """
+    current = _music_key()
+    mode = "minor" if current.mode in ("minor", "aeolian") else "major"
+    keys = [Key(fifths, mode) for fifths in range(-7, 8)]
+    return json.dumps(
+        {
+            "intervals": [
+                [_(name), steps, semitones] for name, steps, semitones in TRANSPOSE_INTERVALS
+            ],
+            "keys": [[_key_name(key), key.fifths] for key in keys],
+            "key": keys.index(current) if current in keys else 7,
+        },
+        ensure_ascii=False,
+    )
+
+
+def transpose_by(steps: int, semitones: int, chosen: str = "[]") -> str:
+    """Transpose by an interval the notes chosen (a JSON list of ids), or the whole score.
+
+    Answers as :func:`edit` does, or with an ``error``.
+    """
+    return _transpose(Interval(steps, semitones), json.loads(chosen))
+
+
+def transpose_to(fifths: int, chosen: str = "[]") -> str:
+    """Transpose the chosen notes, or the whole score, the nearest way to a key of its mode."""
+    current = _music_key()
+    mode = "minor" if current.mode in ("minor", "aeolian") else "major"
+    return _transpose(key_interval(current, Key(fifths, mode)), json.loads(chosen))
+
+
+def _transpose(interval: Interval, chosen: list[int]) -> str:
+    opened = _current()
+    try:
+        change = transpose_notes(parse(opened.text), interval, chosen or None)
+    except (ValueError, KeyError, EditError) as error:
+        return json.dumps({"error": _(str(error))}, ensure_ascii=False)
+    return _edited(opened, change.apply(opened.text), "")
 
 
 def transpose_score(interval: str) -> str:
-    """Transpose the open score by a written interval."""
+    """Transpose the open score by a written interval, such as ``+M3`` or ``down P5``."""
     opened = _current()
     try:
         change = transpose_notes(parse(opened.text), _parse_interval(interval))
     except (ValueError, KeyError, EditError) as error:
-        return json.dumps({"error": str(error)})
-    return _edited(opened, change.apply(opened.text), "Transposed the score.")
+        return json.dumps({"error": _(str(error))}, ensure_ascii=False)
+    return _edited(opened, change.apply(opened.text), "")
 
 
 def _parse_interval(written: str) -> Interval:

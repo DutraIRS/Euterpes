@@ -406,10 +406,10 @@ class TunerDial(QWidget):
             painter.setBrush(colour)
             painter.drawPath(self._sector(low, low + wide, start, end))
         painter.setPen(current.q("text_secondary"))
+        # No 0: the wheel's pointer marks the middle, and a 0 there ran into the wheel's edge.
         for cents in (-50, -30, -10, 10, 30, 50):
             degrees = cents / 50 * SWEEP_DEGREES
             self._write(painter, self._at(low - 0.06, degrees), f"{cents:+d}", 0.042)
-        self._write(painter, self._at(GAUGE_RADIUS + 0.05, 0.0), "0", 0.042)
 
     def _needle(self, painter: QPainter) -> None:
         degrees = max(min(self.needle, 50.0), -50.0) / 50.0 * SWEEP_DEGREES

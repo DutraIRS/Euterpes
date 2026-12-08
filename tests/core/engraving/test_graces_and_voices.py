@@ -16,6 +16,16 @@ def _curves(text):
     return [item for item in _drawn(text) if isinstance(item, Curve)]
 
 
+def test_a_grace_rest_is_laid_out_without_drawing_and_its_group_still_is():
+    r"""``\appoggiatura r8`` is LilyPond's; it used to stop the whole score from being drawn."""
+    for text, notes in (
+        (r"{ c'4 \appoggiatura r8 d'4 }", 2),
+        (r"{ c'4 \grace { d'16 r16 e'16 } d'4 }", 4),
+    ):
+        heads = [g for g in _drawn(text) if isinstance(g, Glyph) and g.name == "noteheadBlack"]
+        assert len(heads) == notes, text
+
+
 def test_an_appoggiatura_and_an_acciaccatura_are_slurred_to_their_note():
     for command in ("appoggiatura", "acciaccatura"):
         assert len(_curves(rf"{{ \{command} d''16 c''4 }}")) == 1

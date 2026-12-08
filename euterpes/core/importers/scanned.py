@@ -5,8 +5,8 @@ can be put right from the words a PDF holds as text:
 
 - the titles at the head of the page: title, subtitle, composer and catalogue number;
 - a dashed line after ``cresc.`` or ``dim.``, whose dashes are read as tenuto marks;
-- staccato dots, which an engine also finds in the ends of slurs and in other specks: one stands
-  alone only rarely on a page, so a staccato with none beside it is dropped;
+- staccato dots, which an engine also finds in the ends of slurs: a lone dot where a slur
+  begins or ends is dropped;
 - a fermata under the note, which an engine reads as a caesura.
 
 It also calls a part it cannot name "Voice", which no one wrote, and misses the small 8 under a
@@ -16,11 +16,13 @@ guitar's treble clef.
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 
-from euterpes.core.model import Clef, Event, EventKind, Score, Staff, TempoMark, Voice
+from euterpes.core.model import Clef, Event, EventKind, KeyChange, Score, Staff, TempoMark, Voice
+from euterpes.core.pitch import C_MAJOR, Key
 
 GUITARS = ("guitar", "guitare", "gitarre", "gitaar", "chitarra", "guitarra", "violão")
 """What a part for guitar is called on a page."""
@@ -157,8 +159,117 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         header = {**found, **header}
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
-    staves = _joined_names(tuple(_tidy_staff(staff, kinds) for staff in score.staves))
+    tidied = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
+    staves = _opening_keys(_joined_names(tidied), [bar.start for bar in score.bars])
     return replace(score, header=tuple(header.items()), staves=staves, tempos=_opening_tempo(score))
+
+
+PROSE_WORDS = 10
+"""A heading of this many words or more is a sentence for the reader, not a title: titles
+such as "Nocturne in E-flat major, Op. 9 No. 2" stay under it."""
+
+_SENTENCE_END = (".", "!", "?", ":", ";")
+
+
+def prose(score: Score) -> tuple[Score, tuple[str, ...]]:
+    """The score without the sentences an engine took for its titles, and those sentences.
+
+    A page cut from a method book often opens with an instruction to the player, two lines
+    long, which an engine gives as a title and a subtitle that run off the sheet. They are
+    words to set above the music as they stand on the page, as a text block. A subtitle that
+    goes on with the sentence of the title goes with it; a title of a few words stays one.
+    """
+    header = dict(score.header)
+    title, subtitle = header.get("title", ""), header.get("subtitle", "")
+    found: list[str] = []
+    if _is_prose(title):
+        del header["title"]
+        found.append(title)
+        goes_on = subtitle[:1].islower() and not title.rstrip().endswith(_SENTENCE_END)
+        if subtitle and (goes_on or _is_prose(subtitle)):
+            del header["subtitle"]
+            found[-1] = f"{title} {subtitle}" if goes_on else found[-1]
+            if not goes_on:
+                found.append(subtitle)
+    elif _is_prose(subtitle):
+        del header["subtitle"]
+        found.append(subtitle)
+    if not found:
+        return score, ()
+    return replace(score, header=tuple(header.items())), tuple(found)
+
+
+def _is_prose(line: str) -> bool:
+    return sum(1 for word in line.split() if any(map(str.isalpha, word))) >= PROSE_WORDS
+
+
+def _opening_keys(staves: tuple[Staff, ...], starts: Sequence[Fraction]) -> tuple[Staff, ...]:
+    """The staves with a key an engine missed at the start put back.
+
+    An engine often misses the key signature at the head of the page and declares it only
+    where it finally spots it, mid-page. One such late change on a staff whose first key is
+    the plain default is the piece's key from the first bar, and the change itself nothing.
+    ``starts`` are where the bars begin.
+    """
+    return tuple(_opening_key(staff, starts) for staff in staves)
+
+
+def _opening_key(staff: Staff, starts: Sequence[Fraction]) -> Staff:
+    if (
+        len(staff.keys) == 2
+        and staff.keys[0].position == 0
+        and staff.keys[0].key == C_MAJOR
+        and staff.keys[1].position > 0
+    ):
+        late = staff.keys[1]
+        voices = tuple(_in_key(voice, late.key, late.position, starts) for voice in staff.voices)
+        staff = replace(staff, keys=(KeyChange(Fraction(0), late.key),), voices=voices)
+    return replace(staff, voices=tuple(_unforced(voice) for voice in staff.voices))
+
+
+def _in_key(voice: Voice, key: Key, until: Fraction, starts: Sequence[Fraction]) -> Voice:
+    """The voice with the notes before ``until`` raised or lowered as the key says.
+
+    The engine read those notes in C major: an F it saw no sign before is F natural to it, but
+    under the key it missed, it is the F sharp the page means. A note that carries a sign of
+    its own was read with it and keeps it: a sharp or a flat in its pitch, a natural as the
+    forced accidental the MusicXML reader marks it with. A natural holds to the end of its
+    bar, so the same note after it in the bar stays natural too.
+    """
+    naturals: dict[tuple[int, int], int] = {}  # the bar each note was last made natural in
+    events: list[Event] = []
+    for event in voice.events:
+        if event.onset >= until or not event.notes:
+            events.append(event)
+            continue
+        bar = bisect_right(starts, event.onset)
+        notes = []
+        for note in event.notes:
+            place = (note.pitch.step, note.pitch.octave)
+            if note.pitch.alter == 0 and note.forced_accidental:
+                naturals[place] = bar
+            elif note.pitch.alter == 0 and naturals.get(place) != bar:
+                alter = key.alteration(note.pitch.step)
+                note = replace(note, pitch=replace(note.pitch, alter=alter))
+            notes.append(note)
+        events.append(replace(event, notes=tuple(notes)))
+    return replace(voice, events=tuple(events))
+
+
+def _unforced(voice: Voice) -> Voice:
+    """The voice without the naturals the reader marked as forced.
+
+    They were marked only so that the key put back passes them by: the engraver prints a
+    natural wherever the key or a sign before it in the bar asks for one.
+    """
+
+    def plain(event: Event) -> Event:
+        if not any(note.forced_accidental for note in event.notes):
+            return event
+        notes = tuple(replace(note, forced_accidental=False) for note in event.notes)
+        return replace(event, notes=notes)
+
+    return replace(voice, events=tuple(map(plain, voice.events)))
 
 
 def _opening_tempo(score: Score) -> tuple[TempoMark, ...]:
@@ -208,10 +319,12 @@ def _tidy_staff(staff: Staff, kinds: Sequence[str]) -> Staff:
 
 
 def _without_stray_marks(voice: Voice) -> Voice:
-    """A voice whose lone staccato dots are gone and whose caesuras are the fermatas they are.
+    """A voice whose stray staccato dots are gone and whose caesuras are the fermatas they are.
 
-    Staccato comes in runs: of the dots an engine read from the Mutopia test pages, most of those
-    standing alone were the ends of slurs. The few real ones that stand alone are lost with them.
+    A dot standing alone at a slur's end is the end of the slur read as a dot; elsewhere, a lone
+    dot is a staccato. Dropping every lone dot, as was done for an engine that found many more
+    specks, lost most of the staccatos homr reads: 41 of the Chopin nocturne's 191 were kept,
+    146 now, none of them wrong.
     """
     events = list(voice.events)
     notes = [index for index, event in enumerate(events) if event.kind is EventKind.NOTE]
@@ -219,7 +332,7 @@ def _without_stray_marks(voice: Voice) -> Voice:
     for place, index in enumerate(notes):
         event = events[index]
         marks = list(event.articulations)
-        if dotted[place]:
+        if dotted[place] and (event.slur_starts or event.slur_ends):
             beside = (place > 0 and dotted[place - 1]) or (
                 place + 1 < len(notes) and dotted[place + 1]
             )

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QGroupBox
 
 from euterpes import settings
 from euterpes.ui import burst_effects
+from euterpes.ui.option_pages import PAGES
 from euterpes.ui.settings_dialog import OptionsDialog
 
 
@@ -36,7 +37,7 @@ def test_an_invalid_colour_is_left_out_of_a_palette():
 
 def test_the_practice_page_has_a_group_for_each_subject(qt):
     dialog = OptionsDialog()
-    page = dialog.pages.widget(3)  # General, Appearance, Score view, Practice
+    page = dialog.pages.widget([name for name, _ in PAGES].index("Practice"))
     titles = [box.title() for box in page.findChildren(QGroupBox)]
     assert titles == [
         "A practice run",

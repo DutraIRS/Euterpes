@@ -12,6 +12,7 @@ import multiprocessing
 import os
 import sys
 import threading
+from collections.abc import MutableMapping
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -39,7 +40,7 @@ def _configure_logging() -> None:
 
 
 def _sound():  # type: ignore[no-untyped-def]
-    """The sound card, the synthesiser, the master volume, the clock and the tuner's tone.
+    """The sound card and all that sounds into it: synthesiser, tone, woodblock, the clock.
 
     Without a sound card, everything plays silently.
     """
@@ -49,21 +50,23 @@ def _sound():  # type: ignore[no-untyped-def]
     from euterpes.dsp.synth import AdditiveSynth
     from euterpes.dsp.tone import LaterSource, ReferenceTone, mix
     from euterpes.dsp.volume import MasterVolume
+    from euterpes.dsp.woodblock import WoodblockSynth
     from euterpes.ui import soundfonts
 
     output = PortAudioOutput()
     synth = SwitchingSynth(AdditiveSynth(output.sample_rate))
     tone = SwitchingTone(ReferenceTone(output.sample_rate))
+    woodblock = WoodblockSynth(output.sample_rate)  # the rhythm game's own sound
     soundfonts.on_change(lambda: soundfonts.apply(synth, tone))
     soundfonts.apply(synth, tone)  # the user's own soundfont, if one is chosen and readable
     stems = LaterSource()  # the score's rendered sound, once there is a player
-    volume = MasterVolume(mix(synth.render, tone.render, stems.render))
+    volume = MasterVolume(mix(synth.render, tone.render, stems.render, woodblock.render))
     try:
         output.start(volume.render)
     except (RuntimeError, OSError, ImportError):
         log.warning("No sound output; playing silently", exc_info=True)
         output = SilentOutput()
-    return output, synth, volume, StreamClock(output), tone, stems
+    return output, synth, volume, StreamClock(output), tone, stems, woodblock
 
 
 def _player(output, synth, clock, stems):  # type: ignore[no-untyped-def]
@@ -108,7 +111,7 @@ def _devices(clock):  # type: ignore[no-untyped-def]
     """The microphone, the MIDI keyboards and the importer's engines, opened only when used."""
     from euterpes.adapters.audio import PortAudioInput
     from euterpes.adapters.midi import MidoInput
-    from euterpes.adapters.omr import AudiverisEngine
+    from euterpes.adapters.omr import HomrEngine
     from euterpes.adapters.pdf_pages import PdfiumAttachments
     from euterpes.adapters.sound_files import SoundFiles
     from euterpes.dsp.pitch import YinTracker
@@ -118,7 +121,7 @@ def _devices(clock):  # type: ignore[no-untyped-def]
 
     microphone = PortAudioInput()
     listener = Listener(microphone, YinTracker(microphone.sample_rate), clock)
-    engine = AudiverisEngine(shipped=engines_dir())
+    engine = HomrEngine(shipped=engines_dir())
     importer = Importer(engine, PdfiumAttachments(), SoundFiles())
     return listener, MidoInput(), importer
 
@@ -131,6 +134,27 @@ def _theme(app) -> None:  # type: ignore[no-untyped-def]
     apply_theme(app, settings.get(settings.THEME))
     wheel_guard.install(app)
     field_polish.install(app)
+
+
+def _apply_scale(environ: MutableMapping[str, str] | None = None) -> int | None:
+    """Put the chosen size of the whole program on Qt, before the application is made.
+
+    Returns the percentage applied, or None when nothing was set: at the usual size, or when
+    a scale in the environment wins — Qt reads ``QT_SCALE_FACTOR`` and Euterpes leaves it be.
+
+    Args:
+        environ: The environment to read and write; the process's own by default.
+    """
+    from euterpes import settings
+
+    environ = os.environ if environ is None else environ
+    if environ.get("QT_SCALE_FACTOR"):
+        return None
+    percent = settings.get(settings.UI_SCALE)
+    if percent != 100:
+        environ["QT_SCALE_FACTOR"] = f"{percent / 100:g}"
+        return int(percent)
+    return None
 
 
 def _application():  # type: ignore[no-untyped-def]
@@ -151,7 +175,7 @@ def _application():  # type: ignore[no-untyped-def]
     return app
 
 
-def _outside(output, synth, volume, clock, tone):  # type: ignore[no-untyped-def]
+def _outside(output, synth, volume, clock, tone, woodblock):  # type: ignore[no-untyped-def]
     """What the window uses from outside the interface: the real devices and engines."""
     from euterpes import settings
     from euterpes.adapters.lilypond import LilyPondAdapter
@@ -178,6 +202,7 @@ def _outside(output, synth, volume, clock, tone):  # type: ignore[no-untyped-def
         engraver=LilyPondAdapter(settings.get(settings.LILYPOND_PATH)),
         output_latency=output.latency,
         pdf_pages=PdfiumPages(),
+        woodblock=woodblock,
     )
 
 
@@ -224,17 +249,22 @@ def main(argv: list[str] | None = None) -> int:
 
     from euterpes import i18n, settings
     from euterpes.services.session import Session
+    from euterpes.ui import scale
     from euterpes.ui.main_window import MainWindow, welcome_text
     from euterpes.ui.score_view import load_music_font
     from euterpes.ui.single_instance import listen, message_from_args, send_to_running
 
+    applied_scale = _apply_scale()
     app = _application()
     if send_to_running(message_from_args(args)):
         return 0  # the running window opens the file and comes forward
+    if applied_scale is not None:
+        os.environ.pop("QT_SCALE_FACTOR", None)  # Qt has read it; the person's own stays put
+        scale.use(applied_scale)
     _theme(app)
     i18n.install(app, settings.get(settings.UI_LANGUAGE))
-    output, synth, volume, clock, tone, stems = _sound()
-    outside = _outside(output, synth, volume, clock, tone)
+    output, synth, volume, clock, tone, stems, woodblock = _sound()
+    outside = _outside(output, synth, volume, clock, tone, woodblock)
     player, stop_rendering = _player(output, synth, clock, stems)
     window = MainWindow(Session(welcome_text()), player, load_music_font(), outside)
     listen(window, window.handle_launch)
@@ -302,6 +332,40 @@ def _loads_the_sound_library() -> bool:
     return True
 
 
+def _reads_printed_music(pdf: Path) -> bool:
+    """Whether homr, its models and the worker that runs them came with the package, and read.
+
+    Only a package is asked: it takes some twenty seconds, and from the source tree the tests
+    stand for it.
+    """
+    import tempfile
+
+    from euterpes.adapters.omr import HomrEngine
+    from euterpes.core.importers.musicxml import read_musicxml
+    from euterpes.paths import engines_dir
+
+    engine = HomrEngine(shipped=engines_dir())
+    if not engine.available():
+        print("self-test failed: homr or its models are missing", file=sys.stderr)
+        return False
+    from euterpes.omr_worker import can_read_words
+
+    if not can_read_words(engine.models() or Path()):
+        print("self-test failed: the models that read words are missing", file=sys.stderr)
+        return False
+    with tempfile.TemporaryDirectory(prefix="euterpes-self-test-") as folder:
+        try:
+            score = read_musicxml(engine.recognise(pdf, Path(folder)).read_bytes())
+        except (RuntimeError, ValueError, OSError) as error:
+            print(f"self-test failed: homr could not read a page: {error}", file=sys.stderr)
+            return False
+    events = [event for staff in score.staves for voice in staff.voices for event in voice.events]
+    if not any(event.notes for event in events):
+        print("self-test failed: homr read no notes", file=sys.stderr)
+        return False
+    return True
+
+
 def self_test() -> int:
     """Check every layer without a window on screen or a sound card. 0 means all is well."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -342,6 +406,8 @@ def self_test() -> int:
         print("self-test failed: the background renderer made no sound", file=sys.stderr)
         return 1
     if not _loads_the_sound_library():
+        return 1
+    if getattr(sys, "frozen", False) and not _reads_printed_music(pdf):
         return 1
     print(f"{APP_NAME} {__version__} self-test OK")
     return 0

@@ -297,8 +297,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if token is None:
             self._report(Severity.ERROR, N_("{name} is given no value"), start.span, name=name)
             return
-        if token.kind is TokenKind.DIRECTION:
-            collected = MarkCollector()
+        if token.kind is TokenKind.DIRECTION or self._is_mark_command(token):
+            collected = MarkCollector()  # marks to put after notes: sf = \sustainOff
             while self._peek() is not None and self._mark(collected):
                 pass
             self._mark_variables[name] = collected

@@ -85,33 +85,57 @@ class ScoreViewState {
     var fitting by mutableStateOf(true)
     var gap = 18f
 
+    /** In pages: how many sheets stand side by side, 1 or 2 (a book's spread). */
+    var together by mutableIntStateOf(1)
+
     /** The desk round the sheets of pages; scroll and follow have none. */
     private fun rim(sheets: Sheets) = if (sheets.view == PAGES) gap else 0f
 
+    /** How many sheets stand side by side: pages alone show two. */
+    private fun spread(sheets: Sheets) = if (sheets.view == PAGES) together else 1
+
     fun sheetWidth(sheets: Sheets) = sheets.width * zoom
     fun sheetHeight(sheets: Sheets) = sheets.height * zoom
-    fun contentWidth(sheets: Sheets) =
-        sheetWidth(sheets) + 2 * rim(sheets) + if (sheets.view == FOLLOW) width else 0 // room to hold the end
-    fun contentHeight(sheets: Sheets) = rim(sheets) + sheets.pages.size * (sheetHeight(sheets) + rim(sheets))
 
-    /** The left edge of every sheet, in pixels of the view. */
-    fun sheetLeft(sheets: Sheets) =
-        (if (sheets.view == FOLLOW) 0f else max((width - sheetWidth(sheets)) / 2, rim(sheets))) - scrollX
+    /** A set of sheets side by side, as wide as the view needs for them. */
+    private fun setWidth(sheets: Sheets, at: Float = zoom) =
+        spread(sheets) * sheets.width * at + (spread(sheets) - 1) * rim(sheets)
+
+    /** How many rows of sheets there are, stacked. */
+    private fun rows(sheets: Sheets) = (sheets.pages.size + spread(sheets) - 1) / spread(sheets)
+
+    fun contentWidth(sheets: Sheets) =
+        setWidth(sheets) + 2 * rim(sheets) + if (sheets.view == FOLLOW) width else 0 // room to hold the end
+
+    fun contentHeight(sheets: Sheets) = rim(sheets) + rows(sheets) * (sheetHeight(sheets) + rim(sheets))
+
+    /** Where the first sheet starts across the content at a zoom, before scrolling. */
+    private fun originX(sheets: Sheets, at: Float = zoom) =
+        if (sheets.view == FOLLOW) 0f else max((width - setWidth(sheets, at)) / 2, rim(sheets))
+
+    /** The left edge of a sheet, in pixels of the view. */
+    fun sheetLeft(sheets: Sheets, page: Int): Float =
+        originX(sheets) + page % spread(sheets) * (sheetWidth(sheets) + rim(sheets)) - scrollX
 
     /** The top edge of a sheet, in pixels of the view; follow rides the middle of the view. */
     fun sheetTop(sheets: Sheets, page: Int): Float {
         val top = if (sheets.view == FOLLOW) {
             max((height - sheetHeight(sheets)) / 2, 0f)
         } else {
-            rim(sheets) + page * (sheetHeight(sheets) + rim(sheets))
+            rim(sheets) + page / spread(sheets) * (sheetHeight(sheets) + rim(sheets))
         }
         return top - scrollY
     }
 
+    /** The zoom at which the paper chosen fills the view's width (a spread's two sheets together). */
+    private fun fitted(sheets: Sheets): Float =
+        ((width - (spread(sheets) + 1) * rim(sheets)) / (spread(sheets) * sheets.paper))
+            .coerceIn(MIN_ZOOM, MAX_ZOOM)
+
     /** The zoom at which the paper chosen is as wide as the view: where the music starts out. */
     fun fit(sheets: Sheets) {
         if (width <= 0) return
-        zoom = ((width - 2 * rim(sheets)) / sheets.paper).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        zoom = fitted(sheets)
         clamp(sheets)
     }
 
@@ -128,8 +152,8 @@ class ScoreViewState {
         if (sheets.view == FOLLOW) {
             scrollX = (scrollX + focusX) * scale - focusX
         } else {
-            val left = max((width - sheets.width * old) / 2, rim(sheets))
-            val newLeft = max((width - sheets.width * zoom) / 2, rim(sheets))
+            val left = originX(sheets, old)
+            val newLeft = originX(sheets, zoom)
             scrollX = (scrollX + focusX - left) * scale - focusX + newLeft
         }
         scrollY = (scrollY + focusY) * scale - focusY
@@ -146,8 +170,7 @@ class ScoreViewState {
 
     /** A double tap: twice as close about the point, or back to the paper's width when close. */
     fun zoomAt(sheets: Sheets, x: Float, y: Float) {
-        val fitted = ((width - 2 * rim(sheets)) / sheets.paper).coerceIn(MIN_ZOOM, MAX_ZOOM)
-        if (zoom > fitted * 1.5f) {
+        if (zoom > fitted(sheets) * 1.5f) {
             fitting = true
             fit(sheets)
         } else {
@@ -155,11 +178,15 @@ class ScoreViewState {
         }
     }
 
-    /** The sheet under a height of the view, or null off every sheet. */
-    fun pageAt(sheets: Sheets, y: Float): Int? {
-        val by = y - sheetTop(sheets, 0)
+    /** The sheet under a point of the view, or null off every sheet. */
+    fun pageAt(sheets: Sheets, at: Offset): Int? {
+        val across = at.x - sheetLeft(sheets, 0)
+        val column = (across / (sheetWidth(sheets) + rim(sheets))).toInt()
+        val by = at.y - sheetTop(sheets, 0)
         if (by < 0) return null
-        return (by / (sheetHeight(sheets) + rim(sheets))).toInt().takeIf { it in sheets.pages.indices }
+        val row = (by / (sheetHeight(sheets) + rim(sheets))).toInt()
+        val index = row * spread(sheets) + (if (across < 0) 0 else column).coerceAtMost(spread(sheets) - 1)
+        return index.takeIf { it in sheets.pages.indices }
     }
 
     /** Whether a point of the view is on a note, within a finger's reach. */
@@ -170,7 +197,7 @@ class ScoreViewState {
 
     /** The middle of the note head under a finger's reach, in staff spaces of its sheet. */
     fun grabbed(sheets: Sheets, at: Offset): Offset? {
-        val page = pageAt(sheets, at.y) ?: return null
+        val page = pageAt(sheets, at) ?: return null
         val point = onSheet(sheets, page, at)
         val reach = max(Sheets.REACH, fingerPx / zoom)
         return sheets.headNear(page, point.x, point.y, reach)?.second
@@ -179,24 +206,29 @@ class ScoreViewState {
     /** The address of words linked under a point of the view, or null. */
     fun linkAt(sheets: Sheets, at: Offset): String? {
         if (at.x < heldEdge(sheets)) return null
-        val page = pageAt(sheets, at.y) ?: return null
+        val page = pageAt(sheets, at) ?: return null
         val point = onSheet(sheets, page, at)
         return sheets.linkAt(page, point.x, point.y)
     }
 
     /** A point of the view on a sheet, in its staff spaces. */
     fun onSheet(sheets: Sheets, page: Int, at: Offset) =
-        Offset((at.x - sheetLeft(sheets)) / zoom, (at.y - sheetTop(sheets, page)) / zoom)
+        Offset((at.x - sheetLeft(sheets, page)) / zoom, (at.y - sheetTop(sheets, page)) / zoom)
 
-    /** The sheet in the middle of the view, from 0. */
+    /** The sheet in the middle of the view, from 0; of a spread, its left sheet. */
     fun currentPage(sheets: Sheets): Int {
+        val last = sheets.pages.size - 1
         val middle = scrollY + height / 2f - rim(sheets)
-        return (middle / (sheetHeight(sheets) + rim(sheets))).toInt().coerceIn(0, sheets.pages.size - 1)
+        val row = (middle / (sheetHeight(sheets) + rim(sheets))).toInt()
+        return (row * spread(sheets)).coerceIn(0, last)
     }
 
+    /** Turn [by] sheets, or by a spread's two at a time. */
     fun turnPage(sheets: Sheets, by: Int) {
-        val target = (currentPage(sheets) + by).coerceIn(0, sheets.pages.size - 1)
-        scrollY = target * (sheetHeight(sheets) + rim(sheets))
+        val last = sheets.pages.size - 1
+        val together = spread(sheets)
+        val target = ((currentPage(sheets) / together + by) * together).coerceIn(0, last)
+        scrollY = target / together * (sheetHeight(sheets) + rim(sheets))
         clamp(sheets)
     }
 
@@ -221,8 +253,18 @@ class ScoreViewState {
         val top = sheetTop(sheets, row.page) + row.top * zoom
         val bottom = sheetTop(sheets, row.page) + row.bottom * zoom
         if (top < 0 || bottom > height) scrollY += top - REVEAL
-        val x = sheetLeft(sheets) + row.x * zoom
+        val x = sheetLeft(sheets, row.page) + row.x * zoom
         if (x < 0 || x > width) scrollX += x - width / 4f
+        clamp(sheets)
+    }
+
+    /** Scroll a point of a sheet (in its staff spaces) into the middle of the view, if it is out of sight. */
+    fun revealPoint(sheets: Sheets, page: Int, x: Float, y: Float) {
+        val across = sheetLeft(sheets, page) + x * zoom
+        val down = sheetTop(sheets, page) + y * zoom
+        val margin = 4 * zoom
+        if (across !in margin..(width - margin)) scrollX += across - width / 2f
+        if (sheets.view != FOLLOW && down !in margin..(height - margin)) scrollY += down - height / 2f
         clamp(sheets)
     }
 
@@ -283,7 +325,7 @@ internal class Painter(music: Typeface) {
     private val italic = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
     val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif }
     private val path = Path()
-    private val pictures = HashMap<String, Bitmap?>()
+    private val pictures = PictureCache()
 
     fun ink(colour: Int) {
         glyph.color = colour
@@ -368,7 +410,7 @@ internal class Painter(music: Typeface) {
     }
 
     private fun picture(canvas: android.graphics.Canvas, p: PictureItem, left: Float, top: Float, z: Float) {
-        val bitmap = pictures.getOrPut(p.path) { BitmapFactory.decodeFile(p.path) } ?: return
+        val bitmap = pictures.get(p.path) { BitmapFactory.decodeFile(p.path) } ?: return
         val height = p.height * z
         val width = height * bitmap.width / bitmap.height
         val x = left + p.x * z - when (p.anchor) {
@@ -378,6 +420,26 @@ internal class Painter(music: Typeface) {
         }
         val y = top + p.y * z
         canvas.drawBitmap(bitmap, null, RectF(x, y, x + width, y + height), fill)
+    }
+}
+
+/**
+ * Pictures decoded once and kept while they fit in [bytes], the least recently drawn let go
+ * first, so that opening score after score does not pile up the pictures of each. A picture
+ * that cannot be read is remembered too, so that it is not read again at every frame.
+ */
+internal class PictureCache(bytes: Int = 32 * 1024 * 1024) {
+    private val kept = object : android.util.LruCache<String, Bitmap>(bytes) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+    private val unreadable = android.util.LruCache<String, Boolean>(64)
+
+    fun get(key: String, decode: () -> Bitmap?): Bitmap? {
+        kept.get(key)?.let { return it }
+        if (unreadable.get(key) != null) return null
+        val decoded = decode()
+        if (decoded == null) unreadable.put(key, true) else kept.put(key, decoded)
+        return decoded
     }
 }
 
@@ -420,6 +482,7 @@ fun ScoreView(
     // The score has its own theme, light by default whatever the program's, as on the desktop.
     val options = state.options
     val dress = sheets?.let(options::pageDress)
+    view.together = if (options.twoPages) 2 else 1
     val score = if (options.scoreTheme == "match") colours else paletteOf(options.scoreTheme, false)
     val inks = Inks(
         score.paper.toArgb(), score.ink.toArgb(), darker(score.paper).toArgb(),
@@ -430,8 +493,12 @@ fun ScoreView(
     LaunchedEffect(sheets, state.armed, state.chosen) {
         if (editing) state.loadBarMarks()
     }
-    LaunchedEffect(sheets, view.width, view.fitting) {
+    // The bars repeated, shaded on the score itself, not on practice's or another's.
+    val loop = state.loop.takeIf { overlay == null && sheets === state.sheets }
+    val loopSpans = remember(sheets, loop) { if (sheets == null || loop == null) emptyList() else sheets.spans(loop.start, loop.end) }
+    LaunchedEffect(sheets, view.width, view.height, view.fitting, view.together) {
         if (sheets != null && view.fitting) view.fit(sheets)
+        if (sheets != null) view.clamp(sheets)
     }
     val vertical = rememberScrollableState { delta ->
         val shown = sheets ?: return@rememberScrollableState 0f
@@ -470,7 +537,7 @@ fun ScoreView(
                                 val shown = sheets ?: return@detectTapGestures
                                 if (at.x < view.heldEdge(shown)) return@detectTapGestures // the held signs
                                 view.linkAt(shown, at)?.let { return@detectTapGestures openLink(context, it) }
-                                val page = view.pageAt(shown, at.y) ?: return@detectTapGestures
+                                val page = view.pageAt(shown, at) ?: return@detectTapGestures
                                 val on = view.onSheet(shown, page, at)
                                 state.staffTap(page, on.x, on.y)
                             }
@@ -497,7 +564,7 @@ fun ScoreView(
                                     val (from, to) = box ?: return@detectDragGesturesAfterLongPress
                                     box = null
                                     val shown = sheets ?: return@detectDragGesturesAfterLongPress
-                                    val page = view.pageAt(shown, from.y) ?: return@detectDragGesturesAfterLongPress
+                                    val page = view.pageAt(shown, from) ?: return@detectDragGesturesAfterLongPress
                                     val first = view.onSheet(shown, page, from)
                                     if ((to - from).getDistance() < viewConfiguration.touchSlop) {
                                         state.staffTap(page, first.x, first.y, hold = true)
@@ -515,7 +582,16 @@ fun ScoreView(
                         .pointerInput(sheets, editing) {
                             detectTapGestures(
                                 onDoubleTap = { at -> sheets?.let { view.zoomAt(it, at.x, at.y) } },
-                                onTap = { at -> sheets?.let { view.linkAt(it, at) }?.let { openLink(context, it) } },
+                                onTap = onTap@{ at ->
+                                    val shown = sheets ?: return@onTap
+                                    view.linkAt(shown, at)?.let { return@onTap openLink(context, it) }
+                                    // Elsewhere on the music, Play starts from the note there.
+                                    if (overlay != null || shown !== state.sheets) return@onTap
+                                    if (at.x < view.heldEdge(shown)) return@onTap
+                                    val page = view.pageAt(shown, at) ?: return@onTap
+                                    val on = view.onSheet(shown, page, at)
+                                    state.startFrom(page, on.x, on.y)
+                                },
                             )
                         }
                 },
@@ -534,7 +610,7 @@ fun ScoreView(
                         val shownMark = if (preview?.number == mark.number) preview else mark
                         if (shownMark.page !in sheets.pages.indices) continue
                         val selected = state.selectedAnnotation == mark.number && editing
-                        val left = view.sheetLeft(sheets)
+                        val left = view.sheetLeft(sheets, shownMark.page)
                         val top = view.sheetTop(sheets, shownMark.page)
                         native.save()
                         native.clipRect(left, top, left + view.sheetWidth(sheets), top + view.sheetHeight(sheets))
@@ -547,19 +623,32 @@ fun ScoreView(
                     annotationPreview?.takeIf { it.number < 0 }?.let { preview ->
                         if (preview.page in sheets.pages.indices) {
                             annotationPainter.draw(
-                                native, preview, view.sheetLeft(sheets), view.sheetTop(sheets, preview.page),
+                                native, preview, view.sheetLeft(sheets, preview.page), view.sheetTop(sheets, preview.page),
                                 view.zoom, inks.ink,
                             )
                         }
                     }
                 }
                 overlay?.over?.invoke(this, view, sheets)
+                if (loopSpans.isNotEmpty()) {
+                    val shade = Color(inks.chosen).copy(alpha = 0.12f)
+                    val z = view.zoom
+                    for (span in loopSpans) {
+                        val left = view.sheetLeft(sheets, span.page)
+                        val top = view.sheetTop(sheets, span.page)
+                        drawRect(
+                            shade,
+                            Offset(left + span.left * z, top + span.top * z),
+                            Size((span.right - span.left) * z, (span.bottom - span.top) * z),
+                        )
+                    }
+                }
                 drawHeld(painter, view, sheets, inks)
                 if (editing) drawBarMarks(state.barMarks, view, sheets, Color(inks.chosen), Color(inks.paper))
                 state.ghost?.let { (page, at) ->
                     if (page in sheets.pages.indices) {
                         val z = view.zoom
-                        val centre = Offset(view.sheetLeft(sheets) + at.x * z, view.sheetTop(sheets, page) + at.y * z)
+                        val centre = Offset(view.sheetLeft(sheets, page) + at.x * z, view.sheetTop(sheets, page) + at.y * z)
                         drawOval(
                             Color(inks.chosen).copy(alpha = 0.6f),
                             Offset(centre.x - 0.65f * z, centre.y - 0.5f * z),
@@ -606,7 +695,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.annotati
     try {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            val page = view.pageAt(sheets, down.position.y) ?: return@awaitEachGesture
+            val page = view.pageAt(sheets, down.position) ?: return@awaitEachGesture
             val start = view.onSheet(sheets, page, down.position)
             if (start.x !in 0f..sheets.width || start.y !in 0f..sheets.height) return@awaitEachGesture
             val mode = state.annotationMode
@@ -627,7 +716,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.annotati
             while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                val nextPage = view.pageAt(sheets, change.position.y)
+                val nextPage = view.pageAt(sheets, change.position)
                 if (nextPage != null) {
                     lastPage = nextPage
                     last = view.onSheet(sheets, lastPage, change.position)
@@ -646,7 +735,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.annotati
             preview(null)
             when (mode) {
                 "ink" -> state.createAnnotation("ink", page, points)
-                "text" -> if ((lastPosition - down.position).getDistance() < viewConfiguration.touchSlop) {
+                "text", "latex" -> if ((lastPosition - down.position).getDistance() < viewConfiguration.touchSlop) {
                     state.askAnnotationText(page, start)
                 }
                 "select" -> if (hit != null && (lastPosition - down.position).getDistance() >= viewConfiguration.touchSlop) {
@@ -722,9 +811,9 @@ private fun DrawScope.drawBarMarks(
     paper: Color,
 ) {
     val z = view.zoom
-    val left = view.sheetLeft(sheets)
     for ((page, band) in marks.tint) {
         if (page !in sheets.pages.indices) continue
+        val left = view.sheetLeft(sheets, page)
         val top = view.sheetTop(sheets, page)
         drawRect(
             accent.copy(alpha = 0.16f),
@@ -735,7 +824,7 @@ private fun DrawScope.drawBarMarks(
     val line = max(z * 0.18f, 1f)
     for ((page, at) in marks.handles) {
         if (page !in sheets.pages.indices) continue
-        val middle = Offset(left + at.x * z, view.sheetTop(sheets, page) + at.y * z)
+        val middle = Offset(view.sheetLeft(sheets, page) + at.x * z, view.sheetTop(sheets, page) + at.y * z)
         val arm = SIGN * z * 0.55f
         drawCircle(paper, SIGN * z, middle)
         drawCircle(accent, SIGN * z, middle, style = Stroke(line))
@@ -757,7 +846,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.moveBars
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         if (state.armed !in BAR_TOOLS) return@awaitEachGesture
-        val page = view.pageAt(sheets, down.position.y) ?: return@awaitEachGesture
+        val page = view.pageAt(sheets, down.position) ?: return@awaitEachGesture
         var taken = false
         while (true) {
             val event = awaitPointerEvent()
@@ -794,7 +883,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.moveNote
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         if (state.armed != MOVE || !view.onNote(sheets, down.position)) return@awaitEachGesture
-        val page = view.pageAt(sheets, down.position.y) ?: return@awaitEachGesture
+        val page = view.pageAt(sheets, down.position) ?: return@awaitEachGesture
         val touched = view.onSheet(sheets, page, down.position)
         // Taken by the head's middle, so that a grab from a finger's width away still moves it.
         val from = view.grabbed(sheets, down.position) ?: touched
@@ -858,7 +947,6 @@ private fun DrawScope.drawSheets(
     moved: Map<Int, Moved>,
 ) {
     val z = view.zoom
-    val left = view.sheetLeft(sheets)
     val width = view.sheetWidth(sheets)
     val height = view.sheetHeight(sheets)
     painter.ink(inks.ink)
@@ -871,7 +959,10 @@ private fun DrawScope.drawSheets(
         }
         sheets.pages.forEachIndexed { index, items ->
             val top = view.sheetTop(sheets, index)
-            if (top > size.height || top + height < 0) return@forEachIndexed
+            val left = view.sheetLeft(sheets, index)
+            if (top > size.height || top + height < 0 || left > size.width || left + width < 0) {
+                return@forEachIndexed
+            }
             if (sheeted) {
                 painter.fill.color = inks.shadow
                 native.drawRect(left + 3, top + 3, left + width + 3, top + height + 3, painter.fill)
@@ -968,7 +1059,7 @@ private fun DrawScope.drawCursor(
     colour: Color,
 ) {
     val z = view.zoom
-    val x = view.sheetLeft(sheets) + row.x * z
+    val x = view.sheetLeft(sheets, row.page) + row.x * z
     val top = view.sheetTop(sheets, row.page) + row.top * z
     val bottom = view.sheetTop(sheets, row.page) + row.bottom * z
     val size = look.cursorSize / 100f

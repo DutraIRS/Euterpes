@@ -1,51 +1,70 @@
 # Optionen
 
-**Optionen** (Zahnrad am Fuß der Seitenleiste, *Hilfe ▸ Optionen…* oder **Strg+,**) enthält sämtliche Einstellungen von Euterpes. Änderungen gelten sofort und werden gespeichert; **Schließen** schließt lediglich das Fenster. Auch andernorts verfügbare Einstellungen, etwa Übungsschalter oder Seitenmodus, bezeichnen dieselbe Einstellung und bleiben synchron.
+**Optionen** (das Zahnrad unten in der Seitenleiste, *Hilfe ▸ Optionen…* oder **Strg+,**) enthält sämtliche Einstellungen von Euterpes. Wie in den Einstellungsfenstern von Windows wartet eine Änderung, bis du **Anwenden** (ausgegraut, bis sich etwas geändert hat) oder **OK** drückst, das anwendet und schließt; **Abbrechen**, Esc oder die Schließen-Schaltfläche des Fensters verwerfen, was nicht angewendet wurde. So setzt das schrittweise Ändern einer Zahl, etwa der Druckgröße der Partitur, eine große Partitur nur einmal neu. Schaltflächen, die sofort mit Dateien arbeiten, etwa eine Soundfont hinzufügen, herunterladen oder löschen oder den Ordner der Bibliothek wählen, wirken weiterhin sofort. Einstellungen, die du auch anderswo findest, etwa die Übungsschalter in der Übungsleiste oder den Seitenmodus im Reiter Ansicht, sind dieselbe Einstellung: Änderst du sie an einer Stelle, folgt die andere.
 
 ## Allgemein
 
-- **Programmdesign**: Windows folgen, hell, dunkel, Sepia, Mitternacht, Schwarz oder hoher Kontrast. **Schwarz** ist das dunkle Design auf echtem Schwarz: OLED-Pixel sind ausgeschaltet, sparen Strom und wirken im dunklen Raum besonders tief.
-- Eigene **Akzent-**, **Text-**, **Link-** und **Auswahlfarbe** über dem gewählten Design. Links sowie Auswahl in Text und Partitur verwenden bis zur eigenen Festlegung die Akzentfarbe. Über das Farbfeld kannst du wählen; die Änderung gilt sofort, bleibt gespeichert und übersteht Designwechsel. **Farbe des Designs verwenden** setzt die jeweilige Vorgabe zurück. Text auf Akzent- oder Auswahlfläche wird passend schwarz oder weiß.
-- **Sprache** der Oberfläche; sie gilt ab dem nächsten Start.
-- **Notennamen** als **Buchstaben** (C D E F G A B) oder **Solfège** (Do Re Mi Fa Sol La Si; Do ist immer C). Das ändert angezeigte Namen in Noten, Transposition, Stimmgerät und Tonumfangslisten sofort. Der Partiturtext behält LilyPonds Namen.
+- **Sprache** der Oberfläche. Sie gilt ab dem nächsten Start.
+- **Notennamen**: **Buchstaben** (C D E F G A B), **Deutsche Buchstaben** (C D E F G A H, mit B für B♭) oder **Solfège** (Do Re Mi Fa Sol La Si, wobei Do immer C ist). Das ändert die Namen, die das Programm anzeigt, etwa die Note, die du ziehst, die Tonarten im Fenster Transponieren, das Stimmgerät (auch sein A4) und die Listen der Noten außerhalb des Tonumfangs. Der Text der Partitur behält die Notennamen von LilyPond.
 - **Bibliothek**: Ort deiner Stücke. **Ändern…** verschiebt sie in einen anderen Ordner (siehe [Bibliothek](library.md)).
+- **Mit dem zuletzt geöffneten Stück beginnen**, anfangs aus; andernfalls öffnet das Programm *Das Epitaph des Seikilos*.
+- **Beim Start nach Updates suchen**: die einzige Anfrage, die Euterpes von sich aus stellt (siehe [Datenschutz](privacy.md)).
+- **Eine Kopie der Partitur in exportierten Dateien behalten**, anfangs an: Eine PDF-, Bild-, MIDI-, MusicXML- oder Audiodatei öffnet sich dann hier ohne Verlust wieder ([Import und Export](import-export.md#a-copy-of-the-score-in-every-file)). Wer die Datei von dir bekommt, erhält die Kopie ebenfalls.
+- **Vor dem Export mitteilen, was ein Format nicht speichern kann**, anfangs an ([Was jedes Format enthält](import-export.md#what-each-format-holds)).
+- **LaTeX-Programm (optional)**: das Programm, das LaTeX-Textblöcke setzt (pdflatex, xelatex oder tectonic), wenn Euterpes es nicht selbst findet.
+
+## Erscheinungsbild
+
+- **Design** des Programms: Windows folgen, Hell, Dunkel, Sepia, Mitternacht, Schwarz oder Hoher Kontrast. **Schwarz** ist das dunkle Design auf echtem Schwarz: Auf einem OLED-Bildschirm sind schwarze Pixel ausgeschaltet, was Strom spart und in einem dunklen Raum am tiefsten wirkt.
+- **Akzentfarbe**, **Textfarbe**, **Linkfarbe** und **Auswahlfarbe**: deine eigenen Farben über dem jeweils gewählten Design. Die Linkfarbe gilt für Links, etwa auf den Karten des Tutorials; die Auswahlfarbe gilt für ausgewählten Text und für ausgewählte Noten in der Partitur. Solange du sie nicht wählst, nehmen Links und Auswahl die Akzentfarbe an. Klicke auf das Farbfeld, um eine Farbe zu wählen; das Programm übernimmt sie mit Anwenden und behält sie, auch wenn du das Design wechselst. **Farbe des Designs verwenden** stellt die eigene Farbe des Designs wieder her. Text auf dem Akzent und auf der Auswahl wird schwarz oder weiß, je nachdem, was sich besser liest.
+- **Design der Partitur**: die Papier- und Tintenfarben der Partitur, unabhängig vom Design des Programms.
 - **Textgröße des Editors** und, ob lange Zeilen **am Fensterrand umbrechen**.
-- **Beim Start nach Updates suchen**: die einzige Netzwerknutzung von Euterpes (siehe [Datenschutz](privacy.md)).
-- **Kopie der Partitur in exportierte Dateien aufnehmen** ist anfangs aktiv: PDF, Bild, MIDI, MusicXML oder Audio öffnen sich dadurch ohne Verlust erneut ([Import und Export](import-export.md#a-copy-of-the-score-in-every-file)). Empfänger erhalten die Kopie ebenfalls.
-- **Vor dem Export in ein Format dessen Verluste nennen** ist anfangs aktiv ([Inhalt der Formate](import-export.md#what-each-format-holds)).
+
+## Barrierefreiheit
+
+- **Größe des Programms**, von 100 % bis 200 % in Schritten von 10 %: das ganze Programm, seine Fenster und seine Texte, größer oder kleiner gezeichnet. Sie gilt ab dem nächsten Start, wie die Sprache, und das Programm bietet an, neu zu starten, wenn du eine wählst. Eine Größe, die in der Umgebung mit `QT_SCALE_FACTOR` festgelegt ist, hat Vorrang vor dieser Auswahl; das Programm fragt deshalb nichts, solange eine gesetzt ist.
+- **Ruhige Bewegung**, ein einziger Schalter, der jede Bewegung anhält, die das Programm von sich aus macht: Die Note am Cursor hört auf zu pulsieren, der Akkord, auf den die Musik beim Üben wartet, behält seine Größe, statt zu atmen, getroffene Noten schütteln sich nicht und brechen nicht aus (kein Lichtring, kein Leuchten, keine Funken, Sterne, Herzen oder Feuerwerke), ein hüpfender Cursor steht als Punkt oder Emoji still, und der Rand des Scheinwerfers der Anleitung bleibt ruhig, statt zu pulsieren. Was die Musik selbst tut, bleibt unberührt: Der Cursor folgt weiterhin der Musik, und das Pendel des Metronoms hat seinen eigenen Schalter.
+- **Farben der Bewertung**: wie das Üben zeigt, wie eine Note gelaufen ist, in der Partitur und in den Zählern im Bereich links. Die Farben des Designs sind Grün für im Takt, Bernstein für zu früh oder zu spät, Rot für falsch und Violett für ausgelassen. Der andere Satz, für Augen, die Rot und Grün nicht unterscheiden, nimmt **Blau** für im Takt, **Gelb oder Ocker** für zu früh oder zu spät und **Orange** für falsch – ein Satz für helle Designs und einer für dunkle. Eine ausgelassene Note behält in beiden ihre Farbe.
+
+Die Designs stehen auf der Seite „Erscheinungsbild“, und die Farben der Noten zum leichteren Lesen auf der Seite „Partituransicht“. Das Bedienelement, auf das die Tastatur wirkt, ist immer zu sehen: Schaltflächen, Kontrollkästchen, Listenzeilen und Reiter tragen einen Ring, wenn sie den Fokus haben, und die Textfelder behalten ihre Unterstreichung.
 
 ## Partituransicht
 
-- **Partiturdesign**: Papier- und Tintenfarbe unabhängig vom Programm.
-- **Papier**, quer oder nicht, oder **benutzerdefinierte** Größe; **Seitenränder**; Abstände **zwischen Zeilen**, **Notensystemen**, **Titel und Untertitel** sowie **über dem Komponisten**. Seitenansicht und PDF folgen diesen Werten.
+- **Papier**, quer oder nicht, oder eine **benutzerdefinierte** Größe; **Seitenränder**; der **Abstand zwischen Musikzeilen**, **zwischen Notensystemen**, **zwischen Titel und Untertitel** und **über dem Komponisten**. Die Seitenansicht und ein PDF-Export folgen diesen Werten.
 - **Druckgröße der Partitur** ändert die tatsächliche Größe der Musik auf Papier und im PDF, unabhängig vom Bildschirmzoom. 100 % ist die automatische Größe; ein größerer Prozentsatz kann mehr Seiten brauchen. Ein System, das zu hoch für das gewählte Blatt ist, wird passend verkleinert.
 - **Seitenzahlen, Kopf- und Fußzeile**: wo die Seitenzahl steht (oben rechts, oben oder unten in der Mitte, unten rechts oder keine), die Nummer der ersten Seite und ob diese eine trägt, eine **Kopfzeile** für die Seiten nach der ersten und eine **Fußzeile** für jede Seite. In Kopf- und Fußzeile stehen `{title}`, `{composer}` und `{page}` für Titel, Komponist und Seitenzahl.
 - **Instrumentnamen nach der ersten Seite abkürzen**, anfangs aus: nutzt auf späteren Seiten den in Anführungszeichen gesetzten `shortInstrumentName` aus dem `\with`-Block eines Systems oder ein `\set Staff.shortInstrumentName` am Anfang, in der Seitenansicht und im PDF. Jedes System der ersten Seite behält den vollen `instrumentName`; ein Notensystem ohne Kurznamen behält seinen vollen Namen.
-- Anzeige als langer Durchlauf, einzelne Seiten oder eine Zeile, die am Cursor vorbeizieht.
-- **Noten nach Zeit verteilen**, sodass der Cursor gleichmäßig läuft.
-- **Noten zum Lesen einfärben**: *Kreuze und Bs* färbt jede veränderte Note einschließlich Kopf, Vorzeichen, Hals, Fähnchen, Punkt und Balkenabschnitt; *Noten nach Namen färben* gibt jedem C, D usw. eine eigene Farbe. Im Akkord bleibt die Farbe am einzelnen Kopf, sofern nicht alle Köpfe dieselbe Farbe haben. Jede Farbe lässt sich ändern.
+- **Partitur anzeigen als** eine lange Bildlaufseite, einzelne Seiten oder eine Zeile, in der die Musik am Cursor vorbeizieht.
+- **Noten nach Zeit verteilen**, damit sich der Cursor gleichmäßig bewegt.
+- **Noten zum leichteren Lesen einfärben**: *Kreuze und Bs einfärben* malt jede alterierte Note – ihren Kopf, ihr Vorzeichen, ihren Hals, ihr Fähnchen, ihre Punkte und ihr eigenes Stück eines Balkens – in der Farbe der Kreuze oder der Bs; *Jede Note nach ihrem Namen einfärben* malt jedes C, D und so weiter in einer eigenen Farbe. Eine Note in einem Akkord behält ihre Farbe an ihrem eigenen Kopf, es sei denn, alle Noten des Akkords teilen sie. Jede Farbe lässt sich mit einem Farbfeld ändern.
 
 ## Üben
 
-- **Übungsmodus**: *Auf mich warten* oder *Tempo halten*.
-- **Spielen mit** Bildschirm-/Computertasten, Mikrofon oder MIDI-Keyboard.
-- Eigene Stimme mitspielen, gespielte Noten anklingen lassen und richtige Noten in jeder Oktave akzeptieren.
-- Anzeige gespielter Noten als **Schatten**, Puls der Note am Cursor und **gehaltene Dauer**.
-- **Eine Schleife startet langsamer und wird schneller**: Anfang und Beschleunigung pro Durchlauf.
-- **Timing**: Eingangsverzögerung und klicksynchrones Pendel.
-- **Gespielte Note** pulsiert, oder die ganze Note **wächst und zittert**.
-- Effekte jeder gespielten Note: Halo, Aura, Funken, Sterne, Herzen und **Feuerwerk**.
-- Effektfarben: Halo und Leuchten zeigen die Bewertung; übrige Effekte verwenden die gewählte Palette: Regenbogen, warm, kühl, Pastell, Gold oder drei eigene Farben.
-- **Cursor**: Balken, Punkt, springender Punkt, Emoji oder springendes Emoji; Emoji und Größe.
+- **Übungsmodus**: *Warte auf mich* (die Partitur wartet auf jede richtige Note) oder *Tempo halten*.
+- **Spielen mit**: den Bildschirm- und Computertasten, dem Mikrofon oder einem MIDI-Keyboard, das in der Übungsleiste gewählt wird.
+- **Meine Stimme ebenfalls abspielen**, **meine gespielten Noten erklingen lassen**, **eine richtige Note in beliebiger Oktave akzeptieren**, **jeden Übungsdurchlauf aufnehmen, um ihn erneut anzusehen**.
+- Was die Partitur beim Spielen zeigt: die gespielten Noten als **Schatten**, das **Pulsieren** der Note am Cursor, **wie lange jede Note gehalten wurde**.
+- **Eine Schleife beginnt langsamer und wird dann schneller**: wo eine langsame Schleife beginnt und um wie viel schneller jeder Durchgang ist. Die Takte der Schleife gehören zum Stück und werden in der Übungsleiste gewählt.
+- **Timing**: die **Eingabeverzögerung** und das **Pendel**, das mit den Klicks schwingt.
+- **Die getroffene Note**: Ihr Kopf **pulsiert**, oder die **ganze Note wächst und wackelt** und kehrt dann zur normalen Größe zurück.
+- **Ausbrüche bei jeder getroffenen Note**: ein sich ausdehnender Lichtring, eine leuchtende Aura, fliegende Funken, funkelnde Sterne, schwebende Herzen. **Feuerwerk** hat eine eigene Gruppe.
+- **Effektfarben**: Lichtring und Leuchten nehmen stets die Farbe des Notenergebnisses an; Funken, Sterne, Herzen und Feuerwerk nehmen die gewählte **Palette** an: Regenbogen (alle Farben, von Note zu Note wechselnd), warm, kühl, Pastell, Gold oder **meine eigenen drei Farben**, die du mit Farbfeldern wählst.
+- **Der Cursor**: sein Stil (ein senkrechter Strich, ein Punkt, ein hüpfender Punkt, ein Emoji oder ein hüpfendes Emoji), sein Emoji und seine Größe.
 
 ## Klang
 
-- **Ganzes Programm stummschalten** und **Mikrofon geschlossen halten**; die beiden rechten Schalter der unteren Leiste tun dasselbe.
-- **Vorzähler vor dem Abspielen**, in Takten; 0 startet sofort.
-- **A4-Tonhöhe des Stimmgeräts**, 400 bis 480 Hz.
-- **Bild verzögert gegenüber dem Klang**: Cursor, Pendel und Taktansichten warten entsprechend auf den hörbaren Klang. **Automatisch** richtet sich nach der Soundkarte; falls nötig, erhöhe die Verzögerung bis 500 ms während Wiedergabe oder Metronom. Zeitpunkt der Noten und Bewertung des Spiels bleiben unverändert.
-- **Soundfonts** für Musik und Stimmton (siehe [Eigene Soundfonts](soundfonts.md)) und der LilyPond-Ort (siehe [Notensatz mit LilyPond](lilypond.md)).
+- **Das gesamte Programm stummschalten** und **das Mikrofon geschlossen halten**, egal was danach fragt. Die beiden Schaltflächen rechts in der unteren Leiste tun dasselbe.
+- **Mikrofon**: das, welches zuhört, oder *Wie das System*. Ein später angeschlossenes Mikrofon erscheint in der Liste, nachdem das Programm neu gestartet wurde.
+- **Vorzähler vor Wiedergabe**, in Takten: Bei 0 beginnt die Musik sofort.
+- **Tonhöhe von A4 für das Stimmgerät**, von 400 bis 480 Hz.
+- **Cursor verzögern, damit er zum Klang passt**: wie lange der Cursor, die Pendel und die anderen
+  Schlaganzeigen warten, bis der Klang zu hören ist. Eine Soundkarte spielt den Klang etwas später, als er ihr
+  übergeben wird; ohne diese Einstellung läuft der Cursor also über eine Note oder erreicht das Pendel seine Seite,
+  kurz bevor du sie hörst. **Automatisch** wartet so lange, wie die Soundkarte angibt; wirkt der Klang trotzdem
+  verspätet, erhöhe den Wert (bis 500 ms), während Musik oder Metronom spielen, bis beides zusammenfällt.
+  Es ändert nichts daran, wann Noten erklingen oder wie dein Spiel beim Üben bewertet wird.
+- **Soundfonts** für die Musik und den Stimmton (siehe [Eigene Soundfonts](soundfonts.md)) und wo LilyPond liegt (siehe [Notensatz mit LilyPond](lilypond.md)).
 
-## Am Verwendungsort gespeichert
+## Dort gespeichert, wo du sie verwendest
 
-Einige Seiten merken eigene Einstellungen und wiederholen sie nicht in den Optionen: Fenstergröße und -position, zuletzt verwendete Dateien, Zoom, Partiturtext und dessen Breite, eingeklappte Werkzeugleiste, Schleifentakte, Tempo und Schläge des Metronoms, Instrument, Note und Vergleich des Stimmgeräts sowie der Abenteuerfortschritt.
+Manche Einstellungen merkt sich die Seite, die sie verwendet, und sie werden in den Optionen nicht wiederholt: Größe und Position des Fensters, die zuletzt verwendeten Dateien, der Zoom, der Text neben der Partitur und seine Breite, das eingeklappte Menüband, die Takte einer Schleife, die Einstellungen jeder Übung auf der Seite „Üben“, Tempo und Schläge der Seite „Metronom“, Instrument, Note und Vergleich der Seite „Stimmgerät“ sowie der Fortschritt im Abenteuer.

@@ -8,7 +8,7 @@ from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.lilypond import parse
 from euterpes.core.model import EventKind, Score
-from tests.core.exporters.test_musicxml import CORPUS
+from tests.core.exporters.test_musicxml import CORPUS, corpus_round_trip
 
 
 def _notes(score: Score) -> list:
@@ -58,16 +58,16 @@ def _both_ways(text: str) -> tuple[Score, Score, Score]:
 
 @pytest.mark.parametrize("path", CORPUS, ids=lambda path: path.stem)
 def test_every_note_comes_back_through_musicxml_and_through_text(path):
-    original, through, back = _both_ways(path.read_text(encoding="utf-8"))
-    assert _notes(original) == _notes(through) == _notes(back)
+    original, through, back = corpus_round_trip(path)
+    assert _notes(original) == _notes(through) == _notes(back.score)
 
 
 @pytest.mark.parametrize("path", CORPUS, ids=lambda path: path.stem)
 def test_the_marks_come_back(path):
     """Slurs, hairpins, pedal, lyrics and words, on spacers too: every mark comes back (D8)."""
-    original, through, back = _both_ways(path.read_text(encoding="utf-8"))
+    original, through, back = corpus_round_trip(path)
     marks = _marks(original)
-    for result in (through, back):
+    for result in (through, back.score):
         lost = marks - _marks(result)
         assert not lost, sorted(lost)[:5]
 
@@ -210,7 +210,7 @@ def test_ornaments_bowing_arpeggios_and_dashed_hairpins_come_back():
     score = parse(
         r"{ c''4\upbow d''\trill <c' e'>\arpeggio\cresc f''\downbow\! g''\flageolet a''\mordent }"
     ).score
-    back = read_musicxml(write_musicxml(score)).staves[0].voices[0].events
+    back = read_musicxml(write_musicxml(score).encode("utf-8")).staves[0].voices[0].events
     assert [e.articulations for e in back] == [
         ("upbow",),
         ("trill",),

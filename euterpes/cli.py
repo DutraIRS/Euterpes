@@ -1,9 +1,9 @@
 """The command line: check, convert, export and render scores without opening a window.
 
     euterpes-cli check piece.ly                     # problems, exit code 1 if any
-    euterpes-cli convert song.musicxml -o song.ly   # MusicXML, MIDI, LaTeX, a scan or a recording
+    euterpes-cli convert song.musicxml -o song.ly   # MusicXML, MEI, ABC, MIDI, LaTeX, scans, sound
     euterpes-cli convert take.wav -o take.musicxml  # any format to any other, through LilyPond
-    euterpes-cli export piece.ly -o piece.pdf       # pdf, png, jpg, svg, mid, wav, mp3 or ly
+    euterpes-cli export piece.ly -o piece.pdf       # pdf png jpg svg mid wav flac mp3 ogg or ly
     euterpes-cli render piece.ly -o piece.wav       # the built-in synthesiser
     euterpes-cli check *.ly --json                  # machine-readable output
 
@@ -24,10 +24,13 @@ import sys
 import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from euterpes import APP_NAME, __version__, cli_tools
 from euterpes.core.lilypond import Document, Severity, parse
+
+if TYPE_CHECKING:
+    from euterpes.services.importing import Imported
 
 EXPORTS = (
     ".pdf",
@@ -38,7 +41,9 @@ EXPORTS = (
     ".mid",
     ".midi",
     ".wav",
+    ".flac",
     ".mp3",
+    ".ogg",
     ".musicxml",
     ".xml",
     ".ly",
@@ -110,10 +115,13 @@ def check(paths: Sequence[Path], as_json: bool, left_out: bool = False) -> int:
 
 def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int:
     """Import a file of another kind as LilyPond text, to a file or to standard output."""
-    from euterpes.services.importing import ImportFailedError
+    from euterpes.services.importing import FileKind, ImportFailedError, kind_of
 
     try:
-        imported = cli_tools.importer().read(source)
+        if kind_of(source) is FileKind.PICTURE:
+            imported = _read_drawing(source)
+        else:
+            imported = cli_tools.importer().read(source)
     except (ImportFailedError, OSError) as error:
         return _fail(f"could not convert {source}: {error}", as_json)
     if not 1 <= piece <= len(imported.texts):
@@ -131,6 +139,32 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
             return export(score, output, as_json)
     output.write_text(text, encoding="utf-8", newline="")
     return _done({"written": str(output), "pieces": len(imported.texts)}, as_json)
+
+
+def _read_drawing(source: Path) -> Imported:
+    """An SVG page: the score it carries, else drawn as a picture, offscreen, and read as a scan.
+
+    Raises:
+        ImportFailedError: If it cannot be drawn or read.
+        OSError: If it cannot be read.
+    """
+    from euterpes.services.importing import Imported
+
+    importer = cli_tools.importer()
+    copy = importer.copy_in(source)
+    if copy is not None:
+        return Imported((copy,), source.stem, exact=True)
+    cli_tools.offscreen()
+    from PySide6.QtGui import QGuiApplication
+
+    from euterpes.ui.imports import draw_svg
+
+    _application = QGuiApplication.instance() or QGuiApplication([APP_NAME])
+    with tempfile.TemporaryDirectory(prefix="euterpes-svg-") as folder:
+        page = Path(folder) / (source.stem + ".png")
+        draw_svg(source, page)
+        read = importer.read(page)
+    return Imported(read.texts, source.stem, words=read.words)
 
 
 def _engrave_with_lilypond(
@@ -186,7 +220,7 @@ def export(
     _tell_losses(document, suffix, as_json)
     if engraver == "lilypond":
         done = _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,))
-    elif suffix in (".wav", ".mp3"):
+    elif suffix in (".wav", ".flac", ".mp3", ".ogg"):
         done = render(source, output, as_json)
     else:
         try:
@@ -284,7 +318,12 @@ def render(
     soundfont: Path | None = None,
     preset: str | None = None,
 ) -> int:
-    """Render a score's performance as a WAV or MP3 file, with a soundfont if one is given."""
+    """Render a score's performance as WAV, FLAC, MP3 or Ogg Vorbis, with a soundfont if given.
+
+    FLAC keeps the WAV's samples exactly, in about half the room.
+    """
+    from euterpes.adapters import ogg
+    from euterpes.dsp.flac import encode_flac
     from euterpes.dsp.offline import render_score, write_wav
 
     factory = None
@@ -300,10 +339,17 @@ def render(
         encoder = LameEncoder()
         if not encoder.available():
             return _fail(f"cannot write MP3: {MISSING}", as_json)
+    vorbis = output.suffix.lower() == ".ogg"
+    if vorbis and not ogg.available():
+        return _fail(f"cannot write Ogg: {ogg.OGG_MISSING}", as_json)
     samples = render_score(_read(source).score, synth_factory=factory)
     try:
         if mp3:
             output.write_bytes(encoder.encode(samples, 44100))
+        elif output.suffix.lower() == ".flac":
+            output.write_bytes(encode_flac(samples, 44100))
+        elif vorbis:
+            output.write_bytes(ogg.encode_ogg(samples, 44100))
         else:
             write_wav(output, samples)
     except OSError as error:
@@ -373,7 +419,8 @@ def parser() -> argparse.ArgumentParser:
         help="also list what the text keeps but the score does not show or play",
     )
     converting = commands.add_parser(
-        "convert", help="MusicXML, MIDI, LaTeX, a scan or a recording to LilyPond or any export"
+        "convert",
+        help="MusicXML, MEI, ABC, MIDI, LaTeX, a scan or a recording to LilyPond or any export",
     )
     converting.add_argument("source", type=Path)
     converting.add_argument(
@@ -382,9 +429,12 @@ def parser() -> argparse.ArgumentParser:
         type=Path,
         help="the file to write, its kind by its suffix; LilyPond on standard output if none",
     )
-    converting.add_argument("--piece", type=int, default=1, help="which piece of a LaTeX file")
+    converting.add_argument(
+        "--piece", type=int, default=1, help="which piece of a LaTeX, ABC or MEI file"
+    )
     exporting = commands.add_parser(
-        "export", help="a score as PDF, PNG, JPEG, SVG, MIDI, MusicXML, WAV, MP3 or LilyPond"
+        "export",
+        help="a score as PDF, PNG, JPEG, SVG, MIDI, MusicXML, WAV, FLAC, MP3, Ogg or LilyPond",
     )
     exporting.add_argument("score", type=Path)
     exporting.add_argument("-o", "--output", type=Path, required=True)
@@ -402,7 +452,7 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="leave out the copy of the score kept inside the file",
     )
-    rendering = commands.add_parser("render", help="a score's sound as a WAV file")
+    rendering = commands.add_parser("render", help="a score's sound as WAV, FLAC, MP3 or Ogg")
     rendering.add_argument("score", type=Path)
     rendering.add_argument("-o", "--output", type=Path, required=True)
     rendering.add_argument("--soundfont", type=Path, help="play it with this SoundFont 2 file")

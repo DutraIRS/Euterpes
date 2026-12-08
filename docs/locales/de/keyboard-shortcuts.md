@@ -31,7 +31,7 @@ Jedes Menü hat Zugriffstasten: Drücke **Alt** und anschließend den unterstric
 
 | Aktion | Kürzel |
 |---|---|
-| Abspielen oder pausieren | Strg+Leertaste |
+| Wiedergabe oder Pause | Strg+Leertaste |
 | Stoppen und zum Anfang zurückkehren (auch Metronom stoppen) | Strg+. |
 | Übungsdurchlauf neu starten | Strg+R |
 | Lautsprecher stumm schalten oder einschalten | Strg+Umschalt+K |
@@ -41,11 +41,15 @@ Jedes Menü hat Zugriffstasten: Drücke **Alt** und anschließend den unterstric
 
 | Aktion | Kürzel |
 |---|---|
-| Vergrößern | Strg++ oder Strg+Mausrad nach oben |
-| Verkleinern | Strg+- oder Strg+Mausrad nach unten |
+| Vergrößern | Strg+Plus oder Strg+Mausrad nach oben |
+| Verkleinern | Strg+Minus oder Strg+Mausrad nach unten |
+| Eine Seite nach der anderen zeigen | Strg+Umschalt+P |
+| Dem Cursor in einer Zeile folgen | Strg+Umschalt+F |
+| Die vorherige, die nächste Seite | Strg+Links, Strg+Rechts |
 | Rückgängig | Strg+Z |
-| Wiederholen | Strg+Y |
+| Wiederherstellen | Strg+Y |
 | Transponieren | Strg+Umschalt+T |
+| Liedtext an der gewählten Note | Strg+L |
 
 ## Direkt im Notensystem bearbeiten
 
@@ -54,8 +58,8 @@ Klicke zuerst auf eine Note. Diese Tasten funktionieren, während das Notensyste
 | Aktion | Taste |
 |---|---|
 | Zwischen Lesen und Bearbeiten wechseln | E |
-| Einen Schritt nach oben oder unten bewegen | Auf, Ab |
-| Um eine Oktave bewegen | Strg+Auf, Strg+Ab |
+| Einen Schritt nach oben oder unten bewegen | Hoch, Herunter |
+| Um eine Oktave bewegen | Strg+Hoch, Strg+Herunter |
 | Vorherige oder nächste Note auswählen | Links, Rechts |
 | Notenwert: ganze, halbe, Viertel-, Achtel-, Sechzehntel-, Zweiunddreißigstelnote | 1, 2, 3, 4, 5, 6 |
 | Note nach der Auswahl hinzufügen | A bis D, F, G (E wechselt zwischen Lesen und Bearbeiten) |
@@ -89,9 +93,19 @@ Beim Üben oder Aufnehmen mit *Bildschirm- und Computertasten* spielt die Grundr
 | K O L P ; ' | C, Cis, D, Es, E, F der nächsten Oktave |
 | Z, X | Eine Oktave tiefer, eine Oktave höher |
 
+## Die Übungen
+
+In den Reitern Rhythmus und Vom-Blatt-Spiel der Seite „Üben“:
+
+| Aktion | Taste |
+|---|---|
+| Einen Durchlauf starten | Leertaste |
+| Den Durchlauf beenden | Esc |
+| Den Rhythmus tippen, während eines Durchlaufs (Reiter Rhythmus) | Jede Taste außer Esc |
+
 ## Dialoge
 
 | Aktion | Taste |
 |---|---|
-| Verzögerungsmessung schließen | Escape |
+| Verzögerungsmessung schließen | Esc |
 | Während der Verzögerungsmessung tippen | Beliebige andere Taste |

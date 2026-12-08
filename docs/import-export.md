@@ -4,32 +4,36 @@
 
 *File ▸ Import…* (**Ctrl+I**) or **Import** in the toolbar. The result opens as a **new, unsaved score**, as LilyPond text. Save it to keep it. If the score you have open has unsaved changes, Euterpes asks first.
 
+You can also drag a file from Explorer or a file manager onto the window: a LilyPond file opens, and any other file in the table below is imported.
+
 | You bring in | File types | Notes |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (compressed) | Read directly. |
+| MEI | `.mei`, or `.xml` | The staves, notes, chords, rests, accidentals, ties, slurs, tuplets, keys, clefs, metres, tempo, dynamics, hairpins, articulations, words, lyrics, repeats and endings. Each `mdiv` is a piece of its own. |
+| ABC | `.abc` | Every tune of a tunebook: titles, composer, metre, unit length, tempo, key and mode, notes, broken rhythm, chords, ties, slurs, tuplets, grace notes, decorations, repeats with numbered endings, lyrics (`w:`) and voices (`V:`), each voice on a staff of its own. Chord symbols and voice overlays (`&`) are left out. If the file holds several tunes, Euterpes asks *Which one?* |
 | MIDI | `.mid`, `.midi` | Notated by quantising to a grid: chords, rests, ties across bar lines. |
 | LilyPond | `.ly`, `.ily` | The file's own text, unchanged. It must be UTF-8. |
 | LaTeX | `.tex`, `.lytex` | The LilyPond inside the document. If it holds several pieces, Euterpes asks *Which one?* |
-| A scan or picture of printed music | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Read by [Audiveris](https://audiveris.github.io/audiveris/). |
+| A scan or picture of printed music | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Read by [homr](https://github.com/liebharc/homr). |
 | A recording | `.wav`, `.mp3`, `.flac`, `.ogg` | One voice written down; see [Recordings](#recordings-experimental). |
 
 An exported file can carry the score text for reopening: see [A copy of the score in every file](#a-copy-of-the-score-in-every-file). Separate annotations are not included in that copy.
 
-### Scans and Audiveris (experimental)
+### Scans and homr (experimental)
 
-Printed music is read by **Audiveris**, a free program (AGPL) that comes with Euterpes, with the data it reads English words with: there is nothing to install, and nothing is uploaded. (Run from the source code, `python tools/fetch_engines.py` fetches both; an Audiveris installed on the computer is used otherwise.)
+Printed music is read by **homr**, a free program (AGPL) that comes with Euterpes with the models it reads with: there is nothing to install, and nothing is uploaded. It reads the notes and the marks. A text reader that comes with it too (RapidOCR, Apache 2.0, with its models, also nothing to install and nothing uploaded) reads the words over the first staff of the first page: the title, the composer, a catalogue number, a subtitle and the tempo word (*Allegretto*). On every page it also reads the words written over, under and between the staves (*dolce*, *cresc.*, *poco rit.*, *a tempo*) and sets each at the note where it begins. Euterpes also finds the hairpins, crescendo and decrescendo, and sets each from the note where it begins to the note where it ends, across a line break as well. It reads the sustain pedal too: *Ped.* where it goes down and the star where it comes up. The lyrics and the instrument names are not read from a picture. (Run from the source code, `python tools/fetch_engines.py` fetches the models.)
 
-A window shows how far the reading is. **Continue in the background** moves it to the bottom bar, where you can stop it, and where **Open** waits for you when it is done: your open score is never replaced unasked. Several pages are read side by side. A page takes some seconds; an orchestral score of a few pages about a minute or two.
+A window shows how far the reading is. **Continue in the background** moves it to the bottom bar, where you can stop it, and where **Open** waits for you when it is done: your open score is never replaced unasked. A page takes some fifteen to thirty seconds.
 
 From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed *cresc.* or *dim.* line that was read as tenuto marks is put back. A part named for a guitar is given a treble clef with a small 8, as guitar music sounds an octave below what is written.
 
-A PDF with a page that Audiveris stops on, or one it cannot use, is read a page at a time: a page that fails is drawn again at another size, and the pages that were read are joined, so one bad page no longer loses the piece. Staccato dots that stand alone are taken for specks and dropped, and a fermata under a note stays a fermata.
+A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots are kept, except a lone dot at either end of a slur, which is the tip of the slur misread as a dot; a fermata under a note stays a fermata.
 
 Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
 
 ### Recordings (experimental)
 
-Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 3/4 when the long and loud notes fall every third beat, else in 4/4, counted from the first note (a piece that begins with an upbeat needs its bars moved). A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The work happens in the background, on this computer. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).
+Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 3/4 when the long and loud notes fall every third beat, else in 4/4, counted from the first note (a piece that begins with an upbeat needs its bars moved). A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The first twenty minutes are written down. The work happens on this computer, in the same window as a scan: it shows how much has been listened to, **Continue in the background** moves it to the bottom bar, and **Cancel** stops it. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).
 
 ### Record into notation
 
@@ -47,7 +51,9 @@ Click **Export** in the toolbar, or open *File ▸ Export*. Euterpes writes the 
 | Export as an SVG picture | The same, as a scalable drawing. |
 | Export as MIDI | The performance as a Standard MIDI File, with the score's tempo marks and time signatures, so another program (or Euterpes, importing it back) finds the metre and the written lengths. |
 | Export as WAV | The performance as 16-bit audio. |
+| Export as FLAC | The same samples, losslessly compressed to about half the room, by the program's own encoder. |
 | Export as MP3 | The performance as mono 192 kbit/s, 44.1 kHz MP3. |
+| Export as Ogg Vorbis | The performance as Ogg Vorbis, a small, open format that free players read, at about a sixth of the WAV's size. |
 | Export as MusicXML | The score for other notation programs. |
 | Save a copy as LilyPond | The text as it is. |
 
@@ -61,7 +67,7 @@ it can be disabled in export options.
 
 ### Audio
 
-WAV and MP3 are rendered in the background, with a progress note, using the built-in synthesiser or the [soundfont](playback.md#your-own-soundfont) you chose. MP3 is encoded by LAME through `lameenc`, which ships with the program (LGPL, listed in `THIRD_PARTY_NOTICES.md`); if it is missing, the menu entry says so.
+WAV, FLAC, MP3 and Ogg Vorbis are rendered in the background, with a progress note, using the built-in synthesizer or the [soundfont](playback.md#your-own-soundfont) you chose. FLAC is written by the program itself (numpy only, 16-bit mono, the samples exactly as the WAV holds them). MP3 is encoded by LAME through `lameenc`, and Ogg Vorbis by libsndfile through `soundfile`; both ship with the program (LGPL, listed in `THIRD_PARTY_NOTICES.md`), and if one is missing, its menu entry says so.
 
 ### MusicXML
 
@@ -75,7 +81,7 @@ Before writing a format that cannot hold all of your score, Euterpes lists what 
 
 ### A copy of the score in every file
 
-Each file Euterpes exports also carries your score's LilyPond text, where the format keeps private data and other programs ignore it: an attachment named `score.ly` in a PDF (PDF readers can save it), a text chunk in PNG, comments in JPEG, MusicXML and SVG, an extra track in MIDI, a chunk in WAV and a tag in MP3. Import such a file and you get your score back exactly, comments and all, even through a chain of formats (a MIDI exported, opened, exported as MP3 and opened again).
+Each file Euterpes exports also carries your score's LilyPond text, where the format keeps private data and other programs ignore it: an attachment named `score.ly` in a PDF (PDF readers can save it), a text chunk in PNG, comments in JPEG, MusicXML and SVG, an extra track in MIDI, a chunk in WAV, a comment in FLAC and Ogg Vorbis, and a tag in MP3. Import such a file and you get your score back exactly, comments and all, even through a chain of formats (a MIDI exported, opened, exported as MP3 and opened again).
 
 On Android, PDF exports do not carry the embedded score text. The embedded copy on either
 platform does not contain annotations.

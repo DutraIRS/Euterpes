@@ -4,8 +4,8 @@ MusicXML is what notation programs and recognition engines exchange. The importe
 partwise form: parts and their staves, voices, chords, rests, ties, tuplets, grace notes, keys,
 clefs, time signatures, tempo, dynamics, hairpins, articulations, slurs, lyrics, words at
 notes, the sustain pedal, bar lines, the names of the parts and the title, subtitle, composer,
-poet and arranger. Layout is left out. Files are untrusted: sizes are limited and entities
-are never resolved.
+poet and arranger. Layout is left out. Files are untrusted: sizes are limited, and a file that
+declares entities is refused (:mod:`euterpes.core.importers.untrusted`).
 """
 
 from __future__ import annotations
@@ -17,12 +17,14 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from xml.etree import ElementTree
 
+from euterpes.core import musicxml_names as xml_names
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_for_name
-from euterpes.core.importers.fit import Grid, fitted, grid
+from euterpes.core.importers.fit import Grid, complete_bars, fitted, grid
 from euterpes.core.importers.notate import pieces
 from euterpes.core.importers.tempo_text import metronome_words
+from euterpes.core.importers.untrusted import parse_xml
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
     DEFAULT_TIME,
@@ -49,47 +51,18 @@ from euterpes.core.model import (
 )
 from euterpes.core.pitch import C_MAJOR, Key, Pitch
 from euterpes.core.repeats import from_signs, play_order, volta_label
+from euterpes.core.text import N_, MarkedError
 
 LARGEST_FILE = 50_000_000
 """The largest MusicXML text the importer reads, in bytes."""
 
-_TYPES = {
-    "maxima": -3,
-    "long": -2,
-    "breve": -1,
-    "whole": 0,
-    "half": 1,
-    "quarter": 2,
-    "eighth": 3,
-    "16th": 4,
-    "32nd": 5,
-    "64th": 6,
-    "128th": 7,
-}
+_TYPES = {name: power for power, name in xml_names.NOTE_TYPES.items()}
 _CLEFS = {("G", 2): Clef.TREBLE, ("F", 4): Clef.BASS, ("C", 3): Clef.ALTO, ("C", 4): Clef.TENOR}
 _STEPS = "CDEFGAB"
-_ARTICULATIONS = {
-    "staccato": "staccato",
-    "staccatissimo": "staccatissimo",
-    "accent": "accent",
-    "tenuto": "tenuto",
-    "strong-accent": "marcato",
-    "detached-legato": "portato",
-    "breath-mark": "breathe",
-    "caesura": "caesura",
-}
+_ARTICULATIONS = {tag: name for name, tag in xml_names.ARTICULATIONS.items()}
 _NOTATIONS = {
-    "notations/ornaments/trill-mark": "trill",
-    "notations/ornaments/mordent": "mordent",
-    "notations/ornaments/inverted-mordent": "prall",
-    "notations/ornaments/turn": "turn",
-    "notations/ornaments/inverted-turn": "reverseturn",
-    "notations/technical/up-bow": "upbow",
-    "notations/technical/down-bow": "downbow",
-    "notations/technical/harmonic": "flageolet",
-    "notations/technical/stopped": "stopped",
-    "notations/technical/open-string": "open",
-    "notations/technical/snap-pizzicato": "snappizzicato",
+    **{f"notations/ornaments/{tag}": name for name, tag in xml_names.ORNAMENTS.items()},
+    **{f"notations/technical/{tag}": name for name, tag in xml_names.TECHNICAL.items()},
     "notations/arpeggiate": "arpeggio",
     "notations/fermata": "fermata",
     "notations/glissando[@type='start']": "glissando",
@@ -110,8 +83,8 @@ SPACER_VOICE = "~spacers"
 """The voice holding spacer rests, sorted after every voice of the file."""
 
 
-class MusicXmlError(ValueError):
-    """The file is not MusicXML the importer can read."""
+class MusicXmlError(MarkedError, ValueError):
+    """The file is not MusicXML the importer can read. The message is marked for translation."""
 
 
 def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
@@ -125,15 +98,27 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
     """
     root = _root(data)
     if root.tag == "score-timewise":
-        raise MusicXmlError("timewise MusicXML is not supported; save it as partwise")
+        raise MusicXmlError(N_("timewise MusicXML is not supported; save it as partwise"))
     if root.tag != "score-partwise":
-        raise MusicXmlError("this is not a MusicXML score")
+        raise MusicXmlError(N_("this is not a MusicXML score"))
     reader = _Reader(
         _part_names(root), grid(root.findall("part")) if fit_bars else None, _part_sounds(root)
     )
+    header = _header(root)  # first: a caption it takes leaves the measure before it is read
     for part in root.findall("part"):
         reader.read_part(part)
-    return reader.score(_header(root))
+    return reader.score(header)
+
+
+def bars_adding_up(data: bytes) -> tuple[int, int]:
+    """How many measures of a MusicXML file hold just their bar's worth, and how many it has.
+
+    The file may be plain or compressed (see :func:`euterpes.core.importers.fit.complete_bars`).
+
+    Raises:
+        MusicXmlError: If it is not readable XML.
+    """
+    return complete_bars(_root(data).findall("part"))
 
 
 def _root(data: bytes) -> ElementTree.Element:
@@ -141,11 +126,8 @@ def _root(data: bytes) -> ElementTree.Element:
     if data[:2] == b"PK":
         data = _unzip(data)
     if len(data) > LARGEST_FILE:
-        raise MusicXmlError("the file is too large")
-    try:
-        return ElementTree.fromstring(data)
-    except ElementTree.ParseError as error:
-        raise MusicXmlError(f"not well-formed XML: {error}") from error
+        raise MusicXmlError(N_("the file is too large"))
+    return parse_xml(data, MusicXmlError)
 
 
 def _unzip(data: bytes) -> bytes:
@@ -155,15 +137,20 @@ def _unzip(data: bytes) -> bytes:
         name = _rootfile(archive)
         info = archive.getinfo(name)
         if info.file_size > LARGEST_FILE:
-            raise MusicXmlError("the compressed score is too large")
+            raise MusicXmlError(N_("the compressed score is too large"))
         return archive.read(info)
     except (zipfile.BadZipFile, KeyError) as error:
-        raise MusicXmlError(f"not a compressed MusicXML file: {error}") from error
+        raise MusicXmlError(
+            N_("not a compressed MusicXML file: {error}"), error=str(error)
+        ) from error
 
 
 def _rootfile(archive: zipfile.ZipFile) -> str:
     try:
-        container = ElementTree.fromstring(archive.read("META-INF/container.xml"))
+        info = archive.getinfo("META-INF/container.xml")
+        if info.file_size > LARGEST_FILE:
+            raise MusicXmlError(N_("the compressed score is too large"))
+        container = parse_xml(archive.read(info), MusicXmlError)
         found = container.find(".//rootfile")
         if found is not None and found.get("full-path"):
             return str(found.get("full-path"))
@@ -175,7 +162,7 @@ def _rootfile(archive: zipfile.ZipFile) -> str:
         if name.endswith((".xml", ".musicxml")) and not name.startswith("META-INF")
     ]
     if not names:
-        raise MusicXmlError("the compressed file holds no score")
+        raise MusicXmlError(N_("the compressed file holds no score"))
     return names[0]
 
 
@@ -192,9 +179,16 @@ _NUMBERED = re.compile(r"(Part|P)\s*\d+", re.IGNORECASE)
 
 def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
     found = {"title": root.findtext("work/work-title") or root.findtext("movement-title") or ""}
-    for credit in root.findall("credit"):
-        if credit.findtext("credit-type") == "subtitle":
-            found.setdefault("subtitle", credit.findtext("credit-words") or "")
+    lines = _credit_lines(root)
+    # An engine that read the page copies one line of its credits into the movement's title:
+    # the whole block, top line first, says more than that one line.
+    if lines and found["title"] in lines:
+        found["title"] = lines[0]
+        if len(lines) > 1:
+            found.setdefault("subtitle", lines[1])
+    _typed_subtitle(root, found)
+    if not found["title"]:
+        found["title"] = _caption(root)
     for creator in root.findall("identification/creator"):
         field_name = _CREATOR_FIELDS.get(creator.get("type", ""))
         if field_name:
@@ -209,6 +203,58 @@ def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
     first = ("title", "subtitle", "composer", "poet", "arranger")
     order = [*first, *(name for name in found if name not in first)]
     return tuple((name, found[name].strip()) for name in order if found.get(name, "").strip())
+
+
+def _credit_lines(root: ElementTree.Element) -> list[str]:
+    """The words of a page's credit block, top line first: the title lines, not its composer."""
+    return [
+        line
+        for line in (
+            (credit.findtext("credit-words") or "").strip()
+            for credit in sorted(root.findall("credit"), key=_from_the_top, reverse=True)
+            if credit.findtext("credit-type") in (None, "title", "subtitle")
+        )
+        if line
+    ]
+
+
+def _typed_subtitle(root: ElementTree.Element, found: dict[str, str]) -> None:
+    """The subtitle a program wrote as a credit of its own type, where the block left none."""
+    for credit in root.findall("credit"):
+        if credit.findtext("credit-type") == "subtitle":
+            found.setdefault("subtitle", (credit.findtext("credit-words") or "").strip())
+
+
+def _from_the_top(credit: ElementTree.Element) -> float:
+    """Where a credit line stands, highest first: its ``default-y``, missing ones last."""
+    words = credit.find("credit-words")
+    try:
+        return float(words.get("default-y", "0")) if words is not None else 0.0
+    except ValueError:
+        return 0.0
+
+
+def _caption(root: ElementTree.Element) -> str:
+    """The words standing before the first note of a page, taken for the title, and removed.
+
+    A tunebook prints its line above the first system of a piece with no other title, and
+    the engine leaves it as words at the first note. A tempo carries a sound with it, and
+    stays where it is.
+    """
+    part = root.find("part")
+    first = part.find("measure") if part is not None else None
+    if first is None:
+        return ""
+    words: list[str] = []
+    for child in list(first):
+        if child.tag == "note":
+            break
+        if child.tag == "direction" and child.find("sound") is None:
+            text = " ".join(each.text or "" for each in child.findall("direction-type/words"))
+            if len(re.findall(r"[A-Za-z]+", text)) >= 3:
+                words.append(" ".join(text.split()))
+                first.remove(child)
+    return " ".join(words)
 
 
 def _part_names(root: ElementTree.Element) -> dict[str, tuple[str, bool]]:
@@ -549,7 +595,12 @@ class _Reader:
     def _attributes(
         self, part: int, element: ElementTree.Element, position: Fraction, state: _PartState
     ) -> None:
-        state.divisions = int(element.findtext("divisions") or state.divisions)
+        divisions = int(element.findtext("divisions") or state.divisions)
+        if divisions <= 0:
+            raise MusicXmlError(
+                N_("the file keeps time with {divisions} divisions"), divisions=divisions
+            )
+        state.divisions = divisions
         state.staves = max(state.staves, int(element.findtext("staves") or 1))
         for key in element.findall("key"):
             fifths = int(key.findtext("fifths") or 0)
@@ -598,7 +649,7 @@ class _Reader:
             if pitch is not None:
                 # The chord of the note before, also where it is written on the other staff.
                 chord = self._events[(part, *previous)]
-                added = Note(pitch, tie=tie, finger=_finger(element))
+                added = self._note_of(pitch, tie, element)
                 chord[-1] = replace(chord[-1], notes=(*chord[-1].notes, added))
             return position, previous
         lane = self._events.setdefault((part, staff, voice), [])
@@ -617,7 +668,7 @@ class _Reader:
                 onset=onset,
                 length=length,
                 duration=duration,
-                notes=(Note(pitch, tie=tie, finger=_finger(element)),) if pitch is not None else (),
+                notes=(self._note_of(pitch, tie, element),) if pitch is not None else (),
                 tuplets=tuplets,
                 grace=grace,
                 grace_slash=grace_mark is not None and grace_mark.get("slash") == "yes",
@@ -640,6 +691,20 @@ class _Reader:
         self._next_id += 1
         return position + length, (staff, voice)
 
+    def _note_of(self, pitch: Pitch, tie: bool, element: ElementTree.Element) -> Note:
+        """A note of a chord. On a scanned page a natural printed before it is kept as forced.
+
+        An engine gives an F with a natural and an F with no sign alike as F; only the sign
+        tells them apart when a key the engine missed is put back (``scanned.tidy``).
+        """
+        printed = (element.findtext("accidental") or "").strip() == "natural"
+        return Note(
+            pitch,
+            tie=tie,
+            finger=_finger(element),
+            forced_accidental=self._grid is not None and printed and pitch.alter == 0,
+        )
+
     def _tuplets(self, element: ElementTree.Element, state: _PartState) -> tuple[Tuplet, ...]:
         """The tuplets the note sits in, outermost first, from the open stack and this note."""
         modification = element.find("time-modification")
@@ -648,6 +713,9 @@ class _Reader:
             return ()
         actual = int(modification.findtext("actual-notes") or 3)
         normal = int(modification.findtext("normal-notes") or 2)
+        if actual <= 0 or normal <= 0:  # a tuplet of no notes: the note is read as a plain one
+            state.tuplets.clear()
+            return ()
         starts = any(mark.get("type") == "start" for mark in element.findall("notations/tuplet"))
         if starts or not state.tuplets:
             state.tuplets.append(self._next_tuplet)

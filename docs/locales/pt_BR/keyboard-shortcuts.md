@@ -32,21 +32,25 @@ mouse sobre um botão para ver o atalho na dica.
 
 | Ação | Atalho |
 |---|---|
-| Reproduzir ou pausar | Ctrl+Espaço |
+| Tocar ou pausar | Ctrl+Espaço |
 | Parar e voltar ao início (e parar o metrônomo) | Ctrl+. |
-| Recomeçar a sessão de prática | Ctrl+R |
-| Silenciar ou ativar o alto-falante | Ctrl+Shift+K |
-| Silenciar ou ativar o microfone | Ctrl+Shift+M |
+| Recomeçar a rodada de prática | Ctrl+R |
+| Silenciar ou reativar o alto-falante | Ctrl+Shift+K |
+| Silenciar ou reativar o microfone | Ctrl+Shift+M |
 
 ## A partitura
 
 | Ação | Atalho |
 |---|---|
-| Aumentar o zoom | Ctrl++ ou Ctrl e roda para cima |
-| Diminuir o zoom | Ctrl+- ou Ctrl e roda para baixo |
+| Aumentar o zoom | Ctrl+Mais ou Ctrl e roda para cima |
+| Diminuir o zoom | Ctrl+Menos ou Ctrl e roda para baixo |
+| Mostrar uma página por vez | Ctrl+Shift+P |
+| Acompanhar o cursor em uma linha | Ctrl+Shift+F |
+| A página anterior, a página seguinte | Ctrl+Esquerda, Ctrl+Direita |
 | Desfazer | Ctrl+Z |
 | Refazer | Ctrl+Y |
 | Transpor | Ctrl+Shift+T |
+| Letra na nota selecionada | Ctrl+L |
 
 ## Edição na pauta
 
@@ -55,18 +59,18 @@ Clique primeiro em uma nota. Estas teclas funcionam quando a partitura está em 
 | Ação | Tecla |
 |---|---|
 | Alternar entre Ler e Editar | E |
-| Mover um grau para cima ou para baixo | Cima, Baixo |
-| Mover uma oitava | Ctrl+Cima, Ctrl+Baixo |
+| Mover um grau para cima ou para baixo | Acima, Abaixo |
+| Mover uma oitava | Ctrl+Acima, Ctrl+Abaixo |
 | Selecionar a nota anterior ou seguinte | Esquerda, Direita |
 | Valor da nota: semibreve, mínima, semínima, colcheia, semicolcheia, fusa | 1, 2, 3, 4, 5, 6 |
 | Adicionar uma nota depois da seleção | A a D, F, G (E alterna Ler e Editar) |
 | Ponto de aumento | . |
 | Sustenido, bemol, bequadro | +, -, = |
-| Transformar em pausa | Delete ou Backspace |
+| Transformar em pausa | Del ou Backspace |
 | Selecionar tudo | Ctrl+A |
 | Copiar, recortar, colar | Ctrl+C, Ctrl+X, Ctrl+V |
 | Duplicar | Ctrl+D |
-| Inserir compasso vazio antes do escolhido | Insert |
+| Inserir compasso vazio antes do escolhido | Ins |
 | Mover o compasso escolhido, com uma ferramenta de compasso | Alt+Esquerda, Alt+Direita |
 
 ## O mouse na partitura
@@ -82,7 +86,7 @@ Clique primeiro em uma nota. Estas teclas funcionam quando a partitura está em 
 
 ## O teclado na tela
 
-Durante a prática ou gravação com *Teclas na tela e do computador*, a fileira central toca as notas
+Durante a prática ou gravação com *Teclas na tela e no computador*, a fileira central toca as notas
 de uma oitava.
 
 | Teclas | Notas |
@@ -91,9 +95,19 @@ de uma oitava.
 | K O L P ; ' | Dó, Dó sustenido, Ré, Mi bemol, Mi, Fá da oitava seguinte |
 | Z, X | Uma oitava abaixo, uma oitava acima |
 
+## Os exercícios
+
+Nas abas Ritmo e Leitura à primeira vista da página Praticar:
+
+| Ação | Tecla |
+|---|---|
+| Iniciar uma rodada | Espaço |
+| Parar a rodada | Esc |
+| Bater o ritmo, durante uma rodada (aba Ritmo) | Qualquer tecla menos Esc |
+
 ## Janelas
 
 | Ação | Tecla |
 |---|---|
-| Fechar a medição do atraso | Escape |
-| Tocar durante a medição do atraso | Qualquer outra tecla |
+| Fechar a medição do atraso | Esc |
+| Bater durante a medição do atraso | Qualquer outra tecla |

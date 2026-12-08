@@ -5,7 +5,7 @@
 ## Playing a score
 
 Press **Ctrl+Space** or the green Play button. The cursor follows the music; press again to pause. You can scroll while it plays (the wheel, the scroll bars, the middle button, the page arrows): the view stays where you put it, and follows the cursor again once the cursor is back in sight or after four seconds untouched. **Ctrl+.** stops and returns to the start.
-The sound comes from a built-in synthesiser, which is not a sampled orchestra. To hear something else, add [your own soundfont](#your-own-soundfont).
+The sound comes from a built-in synthesizer, which is not a sampled orchestra. To hear something else, add [your own soundfont](#your-own-soundfont).
 
 Written positions are exact fractions of a whole note inside Euterpes; they become seconds only at the sound card, so repeats, tuplets and tempo changes stay in step.
 
@@ -24,6 +24,8 @@ The bar along the bottom has:
 | Sound | Silence the whole program. |
 
 Words that change the tempo are played: *rit.*, *rall.* and *ritardando* slow down, *accel.* and *stringendo* speed up, gradually from their note to *a tempo*, the next tempo mark or such word, a double, final or repeat bar line, or the end. *poco* makes the change smaller and *molto* larger. The metronome and practice follow.
+
+Slurred notes are heard joined: each sounds on briefly into the next, as a player's legato does, and the last note under the slur lets go on time.
 
 **Playback ▸ Solo** plays one staff alone, such as one hand of a piano piece; **All parts** brings the others back, and so does opening another piece. Exported sound always has every staff.
 
@@ -46,14 +48,14 @@ While the metronome ticks, on whatever page, a small pendulum swings beside its 
 *Options ▸ Sound* lets you add a SoundFont 2 (`.sf2`) file.
 
 1. Choose **Add a soundfont…** and pick the file.
-2. Choose which instrument plays **the music**, and which sounds **the tuner's tone** (or leave it on *Built-in synthesizer* and *Plain tuning tone*).
+2. Choose which instrument plays under **Sound of the music**, and which under **Sound of the tuner's tone** (or leave them on *Built-in synthesizer* and *Plain tuning tone*).
 3. **Keep a copy in this program's own folder** copies the file into Euterpes' data folder. Otherwise the file stays where it is and is read from there.
-4. **Remove** goes back to the built-in synthesizer.
+4. Under **Your soundfonts**, **Use** beside *Built-in synthesizer* goes back to it, and **Use** beside a file you added before takes that one again. **Delete** (for a copy) or **Remove from list** takes a file off the list; your original file is not touched.
 
 A staff that names its own sound (LilyPond's `midiInstrument`, which [giving a staff an instrument](composition.md) writes) plays that General MIDI sound of your soundfont; every other staff, and a staff whose sound the file lacks, plays the instrument you chose. The built-in synthesizer has one sound for everything.
 
-Exported WAV and MP3 files use the chosen sound. Without a soundfont, everything works with the built-in synthesiser. A file that cannot be used is refused with the reason.
+Exported WAV, FLAC, MP3 and Ogg Vorbis files use the chosen sound. Without a soundfont, everything works with the built-in synthesizer. A file that cannot be used is refused with the reason.
 
 ## Export the sound
 
-*Export as WAV* and *Export as MP3* render the performance in the background and write the file only where you chose. See [Import and export](import-export.md#audio).
+*Export as WAV*, *Export as FLAC*, *Export as MP3* and *Export as Ogg Vorbis* render the performance in the background, with the bottom bar showing how far it has gone, and write the file only where you chose. See [Import and export](import-export.md#audio).

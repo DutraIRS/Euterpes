@@ -31,7 +31,7 @@ been typed, but the refactor is not yet committed.
 Caching and lookup work improve repeated views, but desktop-host timing is not a
 phone measurement. Cold opening and page, scroll and follow transitions need timed
 tests on an emulator or device, including a player workflow and copyright footers.
-Keep the roadmap item open until the actual views meet its few-seconds goal.
+The check stays open until the actual views meet the few-seconds goal.
 
 ### Medium: Android's state object owns too much
 

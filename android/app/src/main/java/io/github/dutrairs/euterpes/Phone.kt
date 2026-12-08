@@ -70,7 +70,12 @@ fun PhoneApp(state: AppState) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 CurrentPage(state)
                 // Over the page, so nothing under it moves while it shows.
-                if (state.message.isNotEmpty()) Note(state.message, Modifier.align(Alignment.TopCenter))
+                val share = state.soundShare
+                if (state.message.isNotEmpty()) {
+                    Note(state.message, Modifier.align(Alignment.TopCenter))
+                } else if (share != null) { // the soundfont's sound, while it is rendered
+                    Note(stringResource(R.string.soundfont_preparing, (share * 100).toInt()), Modifier.align(Alignment.TopCenter))
+                }
             }
             if (!typing) PhoneTransport(state)
         }
@@ -170,6 +175,16 @@ private fun FileMenu(state: AppState) {
             MenuLine("import", R.string.import_score) {
                 open = false
                 state.importScore()
+            }
+            if (state.canScan) {
+                MenuLine("scan", R.string.scan) {
+                    open = false
+                    state.scanScore()
+                }
+            }
+            MenuLine("record", R.string.record) {
+                open = false
+                state.recordScore()
             }
             MenuLine("export", R.string.export) { exports = true }
         }
@@ -275,7 +290,10 @@ private fun PhoneTransport(state: AppState) {
                     .questTarget(state, "tempo")
                     .clip(if (both) RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp) else RoundedCornerShape(4.dp))
                     .background(if (state.metronomeOn) palette.accentSubtle else Color.Transparent)
-                    .clickable { open = true }
+                    .clickable {
+                        state.loadInstruments() // the staves Solo offers, as they are now
+                        open = true
+                    }
                     .semantics { contentDescription = tempo }
                     .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
                     .padding(horizontal = 8.dp),
@@ -289,17 +307,28 @@ private fun PhoneTransport(state: AppState) {
                         Text(stringResource(R.string.tempo), color = palette.text, fontSize = 14.sp)
                         Stepper(
                             "${state.tempoPercent} %",
-                            { state.changeTempo(state.tempoPercent - 10) },
-                            { state.changeTempo(state.tempoPercent + 10) },
+                            { state.changeTempo(state.tempoPercent - TEMPO_STEP) },
+                            { state.changeTempo(state.tempoPercent + TEMPO_STEP) },
                             stringResource(R.string.slower),
                             stringResource(R.string.faster),
                         )
                     }
                     CheckRow(stringResource(R.string.metronome), state.metronomeOn, state::setMetronome)
                     CheckRow(stringResource(R.string.constant_speed), state.options.constantSpeed, state::setConstantSpeed)
+                    CheckRow(stringResource(R.string.loop), state.loop != null, { state.toggleLoop() }, enabled = state.sheets != null)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.solo_menu), color = palette.text, fontSize = 14.sp)
+                        val staves = state.instruments?.staves.orEmpty()
+                        Choice(
+                            listOf(stringResource(R.string.all_parts)) + staves.map { it.label },
+                            staves.indexOfFirst { it.number == state.solo } + 1,
+                            { state.hearAlone(staves.getOrNull(it - 1)?.number) },
+                        )
+                    }
                 }
             }
         }
+        ProblemsButton(state)
         MicButton(state)
         ToolButton(
             if (state.muted) "speaker_off" else "speaker",

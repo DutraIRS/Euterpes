@@ -1,10 +1,10 @@
 # Composition : instruments, étendues et parties
 
-Le groupe **Instruments** de l'onglet **Partition** permet d'ajouter des instruments à une partition, de vérifier que chaque portée convient à l'étendue de son instrument et d'enregistrer une portée comme partie séparée. Chaque modification est faite dans le texte : **Ctrl+Z** permet donc de l'annuler. (Ces outils occupaient auparavant une page distincte ; ils se trouvent désormais avec les autres outils d'écriture.)
+L'onglet **Instruments** permet d'ajouter des instruments à une partition, de vérifier que chaque portée convient à l'étendue de son instrument et de sauvegarder une portée comme partie séparée. Chaque modification est faite dans le texte : **Ctrl+Z** permet donc de l'annuler. (Ces outils occupaient auparavant une page distincte ; ils se trouvent désormais avec les autres outils d'écriture.)
 
 ## Ajouter un instrument
 
-Appuyez sur **Ajouter un instrument** et choisissez-en un dans le menu. La portée est ajoutée sous les autres, nommée d'après l'instrument (le nom est affiché à gauche de la première ligne, comme sur une partition imprimée), avec sa clé, la tonalité et des silences de la partition. Euterpes vous amène ensuite sur la page Écrire pour la compléter.
+Appuyez sur **Ajouter un instrument** et choisissez-en un dans le menu. La portée est ajoutée sous les autres, nommée d'après l'instrument (le nom est affiché à gauche de la première ligne, comme sur une partition imprimée), avec sa clé, la tonalité de la partition et des silences. Euterpes vous amène ensuite sur la page Écrire pour la compléter.
 
 Un instrument transpositeur est écrit comme son instrumentiste le lit et joué en hauteur de concert : la portée d'une clarinette en si bémol est écrite un ton plus haut que ce qu'elle produit, dans sa propre tonalité, et Euterpes le sait grâce à `\transposition` de LilyPond.
 
@@ -24,4 +24,4 @@ Les étendues indiquées sont des étendues écrites, de la note pratique la plu
 
 ## Extraire une partie
 
-Appuyez sur **Extraire la partie** et choisissez la portée dans le menu (ou **Extraire cette partie…** dans la fenêtre Instruments). Euterpes enregistre cette portée comme partition distincte, dans le fichier de votre choix : il s'agit du texte de la partition privé des autres portées, de sorte que la partie conserve ses liaisons, nuances, indications et paroles. L'original n'est pas modifié.
+Appuyez sur **Extraire la partie** et choisissez la portée dans le menu (ou **Extraire cette partie…** dans la fenêtre Instruments). Euterpes sauvegarde cette portée comme partition distincte, dans le fichier de votre choix : il s'agit du texte de la partition privé des autres portées, de sorte que la partie conserve ses liaisons, nuances, indications et paroles. L'original n'est pas modifié.

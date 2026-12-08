@@ -6,20 +6,20 @@ Open **Practice** (**Ctrl+2**). Euterpes plays the rest of the music while you p
 
 ## Where things are
 
-The choices of a run are in the **Practice** tab of the ribbon (it shows on this page only, beside View): **Your part**, **The music**, **You play on** and **On the score**. The panel at the left, in the place the text has on the Write page, holds the **Loop**, **Start practicing**, **How it went** and **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
+The choices of a run are in the **Practice** tab of the ribbon (it shows on this page only, beside View): **Part**, **Tempo**, **Input** and **On the score**. Beside it are three exercises, each a tab of its own with its own staff: the [rhythm game](#rhythm-game), [sight-reading](#sight-reading) and [dictation](#dictation). None of them touches the open piece, and the choices of each are remembered. The exercises are on the desktop only, not in the Android app. The panel at the left, in the place the text has on the Write page, holds the **Loop**, **Start practicing**, **How it went** and **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
 
 ## Start a run
 
-1. **Your part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its instrument's name (*Flute*, *Horn in F*), or by its number and clef when it has none. One voice at a time.
-2. **The music.** Choose how the music behaves:
+1. **Part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its instrument's name (*Flute*, *Horn in F*), or by its number and clef when it has none. One voice at a time.
+2. **Tempo.** Choose how the music behaves:
    - **Wait for me** stops at each note until you play it. Keys struck before the music gets to a note do not count for it, right or wrong: the music waits at every note, however many keys you strike ahead.
    - **Keep tempo** runs on at the tempo set in the bottom bar. Each note is judged *right*, *early*, *late*, *wrong* or *missed*.
-3. **You play on.** Choose *On-screen and computer keys*, a MIDI keyboard (listed as *MIDI: name*; **Look for MIDI keyboards again** refreshes the list) or *Microphone (one voice)*.
+3. **Input.** Choose *On-screen and computer keys*, a MIDI keyboard (listed as *MIDI: name*; **Look for MIDI keyboards again** refreshes the list) or *Microphone (one voice)*.
 4. Press **Start practicing**, or Play in the bottom bar (**Ctrl+Space**): on the Practice page it starts a run. Stop (**Ctrl+.**) ends it, and the metronome with it. **Restart** beside Stop (**Ctrl+R**) begins the run again from the start, or the loop's start, with the marks cleared; the unfinished run is not counted in your history.
 
 **You should see** the cursor move to your first note. In Keep tempo each note is marked on the score as you play, and when you stop a summary says how many of the expected notes you found and what share was on time.
 
-Also in the **You play on** group:
+Also in the **Input** group:
 
 - **Hear my part too** plays your part along with the rest.
 - **Sound the notes I play** makes the notes you play sound (on by default).
@@ -27,7 +27,7 @@ Also in the **You play on** group:
 
 ### On-screen keys
 
-With *On-screen and computer keys* a piano appears. Click it, or play from the computer's keys: **A W S E D F T G Y H U J** are one octave from C, **K O L P ; '** continue it, **Z** and **X** move an octave down and up. See [Keyboard shortcuts](keyboard-shortcuts.md#the-on-screen-keyboard).
+With *On-screen and computer keys* a piano appears, with all 88 keys, A0 to C8. Click it, or play from the computer's keys: **A W S E D F T G Y H U J** are one octave from C, **K O L P ; '** continue it, **Z** and **X** move an octave down and up. See [Keyboard shortcuts](keyboard-shortcuts.md#the-on-screen-keyboard).
 
 ### Microphone
 
@@ -41,7 +41,7 @@ Every note you play reaches the program a few milliseconds late, and the delay d
 2. Tap any note, or any key, in time with the clicks.
 3. The median distance between click and tap is measured and set as the input delay.
 
-**You should see** "Input delay: n ms. It is set for practicing." You can also set it by hand under *Options ▸ Input delay when practicing* (0 to 400 ms). Raise it when notes played on time count as late.
+**You should see** "Input delay: n ms. It is set for practicing." You can also set it by hand under *Options ▸ Practice ▸ Input delay when practicing* (0 to 400 ms). Raise it when notes played on time count as late.
 
 ## Loop
 
@@ -62,14 +62,54 @@ In **Wait for me**, the music waits at the loop's notes on every pass. In **Keep
 Under **On the score**, three switches, each on its own and remembered:
 
 - **Show what I played, as a shadow** rings each note you play in blue, at the pitch and moment you played it, with a thin blue bar under it as long as you held the key. A note played right is ringed around the written head, so you see it too; early, late and wrong notes stand apart. Keys pressed during a count-in leave no shadow.
-- **Make the current note pulse** makes the note at the cursor swell and shrink once. In Wait for me, the chord the music waits for breathes until you play it.
+- **Make the note at the cursor throb** makes it swell and shrink once. In Wait for me, the chord the music waits for breathes until you play it.
 - **Show note lengths as bars** draws after each note a bar as long as the note lasts, like a piano roll, coloured by how you played it.
 
 ## Like a rhythm game
 
 For the feel of a rhythm game, choose **Follow** in the ribbon's View tab (or *View ▸ Follow the cursor on one line*): the piece becomes one endless line across the middle of the view, the clef, key and time stay put at the left, and the bars slide towards a cursor that stays still. With the **Bouncing dot** cursor (*Options ▸ Practice ▸ Cursor style*) a ball lands on each note as it is due. The cursor style (a bar, a dot, the bouncing dot or an emoji) applies the moment it is chosen, when the score plays as well as when you practice.
 
-*Options ▸ Practice* also chooses the **effects**. **Throb the note head** makes the note at the cursor swell, as the pulse switch above does. The others burst from every note you hit: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts or **fireworks** (sparks that shoot up, arc over and fall), alone or together. The halo and the aura say how the note went: green when it was right and in time, amber when right but early or late. The sparks, stars, hearts and fireworks shine in every colour. A wrong or missed note does not burst, and its colour on the score says what happened.
+*Options ▸ Practice* also chooses the **effects**. On the note you hit, **Throb the head of each note you hit** makes its head swell once, and **Grow and shake the whole note you hit** shakes the whole note; the throb of the note at the cursor, while it waits, is a switch of its own, **Make the note at the cursor throb**, also on the Practice page. The others burst from every note you hit: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts or **fireworks** (sparks that shoot up, arc over and fall), alone or together. The halo and the aura say how the note went: green when it was right and in time, amber when right but early or late (or the colours chosen under *Options ▸ Accessibility ▸ Verdict colours*). **Calm motion**, on the same Accessibility page, stops every one of these movements at once. The sparks, stars, hearts and fireworks shine in every colour. A wrong or missed note does not burst, and its colour on the score says what happened.
+
+## Rhythm game
+
+The **Rhythm** tab shows a few bars of rhythm to play in time. The music is made like a phrase: a bar comes back, another answers it, and the last bar closes on a held note.
+
+1. Choose a **level**: *1* has quarter notes, half notes and rests; *2* adds eighth notes, dotted notes and 6/8; *3* adds sixteenth notes, syncopation and 5/4. Choose how many **Bars** (1 to 8) and the **Tempo**, in beats a minute.
+2. **Listen** plays the rhythm after a bar of clicks, so you hear how it goes.
+3. Press **Start**, or Space. After a bar of clicks, play the rhythm: tap any key of the computer or the **Tap** button, or play any note on the input chosen in the Practice tab, a MIDI keyboard or the microphone. Only the timing counts, never the pitch. **Click the beat** keeps the clicks going while you play. **Stop**, or Esc, ends the run.
+
+**You should see** each note coloured on the staff as it is judged, as in Keep tempo: in time, early, late or missed, with the same tolerance and the same [input delay](#input-delay). At the end a large figure gives the share in time, and a line under it counts each kind. Press **Start** to try the same bars again, or **New rhythm** for others.
+
+## Sight-reading
+
+The **Sight-reading** tab shows a few bars you have never seen, to play once, at sight, in time and at the written pitch.
+
+1. Choose a **level** (the same as dictation's, below), a **Clef**, how many **Bars** and the **Tempo**. Each level starts at a slow tempo of its own.
+2. Read the bars. **Listen** plays them, if you want to hear them first; **New bars** makes others.
+3. Press **Start**, or Space. After a bar of clicks, play the bars once on the input chosen in the Practice tab: a MIDI keyboard, the microphone or the on-screen piano. **Stop**, or Esc, ends the run.
+
+**You should see** each note coloured as it is judged, the pitch and the timing together, as in a practice run, and at the end the share right and a line counting each kind.
+
+## Dictation
+
+The **Dictation** tab plays a short melody for you to write down, on a staff of its own in the tab. The writing tools are in the tab's ribbon, and the open piece is never touched.
+
+1. Choose a **level**: *1* moves by step in C, G or F major; *2* adds leaps to a fifth, eighth notes and rests; *3* adds minor keys, ties, articulation and dynamics. Choose how many **Bars** and a clef. The key and the time signature are shown above the staff. As in the rhythm game, a bar comes back, another answers it, and the melody comes home to the tonic.
+2. **Play** plays the melody after a bar of clicks. Play it as often as you like.
+3. Write what you hear on the staff, which already has the melody's clef, key and time: choose a value under **Note** and click the staff, as on the Write page, with the **Rests**, **Accidentals**, **Articulations** and **Dynamics** beside it. The tie (‿) under **Note** ties the note you click to the next one, for a note held over the bar line (level 3). With **Give the first note**, the staff begins with the melody's first note. **Undo** (or Ctrl+Z) takes back the last change, and **Clear** starts again.
+4. Press **Check**.
+
+**You should see** the sum out of 100 and, under it, six marks, each judged on its own:
+
+- **Intervals** (20): the steps from each note to the next. A melody written a tone too high has every interval right.
+- **Pitch** (20): the notes themselves, in the right octave.
+- **Rhythm** (20): where each note begins and how long it lasts (a tie joins its notes).
+- **Articulation** (15): staccato, accents and the other marks.
+- **Dynamics** (10): the dynamic on each note.
+- **Rests and ties** (15): the rests, where they are and how long, and the notes tied.
+
+Where the melody has no marks of a kind, that kind follows the notes you have at the right moment, so an empty staff scores nothing. The melody then appears under your answer as it was written, each note green when your answer has it at the right pitch and moment and red when it does not. **New melody** makes another one.
 
 ## Record a run and watch it again
 

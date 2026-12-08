@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -33,6 +34,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,11 +79,17 @@ fun App(state: AppState) {
         CompositionLocalProvider(LocalCompact provides compact) {
             if (compact) PhoneApp(state) else TabletApp(state)
             QuestLayer(state)
+            // The windows are laid out for the same screen as the pages beneath them.
+            AskDialog(state)
+            ScoreDialogs(state)
+            RecordDialog(state)
+            AnnotationTextDialog(state)
+            ProblemDialog(state)
+            PieceDialog(state)
+            LibraryDialogs(state)
+            ScanningDialog(state)
         }
     }
-    AskDialog(state)
-    AnnotationTextDialog(state)
-    LibraryDialogs(state)
 }
 
 /** The page chosen in the rail, or why there is none yet. */
@@ -229,13 +240,20 @@ private fun TransportBar(state: AppState) {
             tint = palette.success,
         )
         ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
-        ToolButton("loop", stringResource(R.string.loop), {}, enabled = false)
+        ToolButton(
+            "loop",
+            stringResource(R.string.loop),
+            state::toggleLoop,
+            enabled = state.ready && state.sheets != null,
+            checked = state.loop != null,
+        )
+        SoloButton(state)
         Text(stringResource(R.string.tempo), color = palette.text, fontSize = 14.sp)
         Box(Modifier.questTarget(state, "tempo")) {
             Stepper(
                 "${state.tempoPercent} %",
-                { state.changeTempo(state.tempoPercent - 10) },
-                { state.changeTempo(state.tempoPercent + 10) },
+                { state.changeTempo(state.tempoPercent - TEMPO_STEP) },
+                { state.changeTempo(state.tempoPercent + TEMPO_STEP) },
                 stringResource(R.string.slower),
                 stringResource(R.string.faster),
             )
@@ -252,9 +270,10 @@ private fun TransportBar(state: AppState) {
         )
         CheckRow(stringResource(R.string.constant_speed), state.options.constantSpeed, state::setConstantSpeed)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            if (state.message.isNotEmpty()) {
+            val share = state.soundShare
+            if (state.message.isNotEmpty() || share != null) {
                 Text(
-                    state.message,
+                    state.message.ifEmpty { stringResource(R.string.soundfont_preparing, ((share ?: 0f) * 100).toInt()) },
                     color = palette.textSecondary,
                     fontSize = 13.sp,
                     maxLines = 1,
@@ -263,12 +282,65 @@ private fun TransportBar(state: AppState) {
             }
         }
         Text(where(state), color = palette.text, fontSize = 14.sp)
+        ProblemsButton(state)
         MicButton(state)
         ToolButton(
             if (state.muted) "speaker_off" else "speaker",
             stringResource(if (state.muted) R.string.sound_muted else R.string.sound_on),
             state::toggleMute,
         )
+    }
+}
+
+/** A tap on the tempo's − and +, in per cent: the desktop's step. */
+const val TEMPO_STEP = 5
+
+/** The desktop's problems button: how many the text has, a tap showing the next; none, no button. */
+@Composable
+fun ProblemsButton(state: AppState) {
+    val count = state.textProblems.size
+    if (count == 0) return
+    ToolButton(
+        "warning",
+        stringResource(R.string.problems_show),
+        state::nextProblem,
+        label = count.toString(),
+        tint = colours.warning,
+    )
+}
+
+/** Solo, as the desktop's Playback menu: all parts, or one staff heard alone; lit while one is. */
+@Composable
+fun SoloButton(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        PushButton(
+            stringResource(R.string.solo_menu),
+            {
+                state.loadInstruments() // the staves as they are now, as the desktop lists them afresh
+                open = true
+            },
+            enabled = state.ready && state.sheets != null,
+            checked = state.solo != null,
+        )
+        SoloMenu(state, open) { open = false }
+    }
+}
+
+/** The parts to hear alone, under whatever opened it. */
+@Composable
+private fun SoloMenu(state: AppState, open: Boolean, close: () -> Unit) {
+    DropdownMenu(open, onDismissRequest = close, containerColor = colours.surface) {
+        MenuChoice(stringResource(R.string.all_parts), chosen = state.solo == null) {
+            close()
+            state.hearAlone(null)
+        }
+        for (staff in state.instruments?.staves.orEmpty()) {
+            MenuChoice(staff.label, chosen = state.solo == staff.number) {
+                close()
+                state.hearAlone(staff.number)
+            }
+        }
     }
 }
 

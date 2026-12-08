@@ -29,6 +29,13 @@ DEFAULT_VELOCITY = VELOCITIES["mf"]
 LENGTH_FACTORS = {"staccato": 0.5, "staccatissimo": 0.25, "portato": 0.75, "breathe": 0.85}
 """How much of its written length a detached note sounds, or one followed by a breath."""
 
+LEGATO_SHARE = 0.1
+"""How much of its length a note under a slur sounds on into the next, so the two join as a
+player's legato does, where unslurred notes stop at their written end."""
+
+LEGATO_SECONDS = 0.05
+"""The longest that overlap lasts."""
+
 STRESS = {"accent": 16, "marcato": 24}
 """How much louder a stressed note sounds, added to its velocity."""
 
@@ -105,6 +112,8 @@ class _Sound:
     slides_to: int | None = None
     alternates: int | None = None
     """For the first note of a two-note tremolo, the pitch of the second that it alternates with."""
+    slurred: bool = False
+    """Whether a slur joins it to the note after it, which it then sounds into."""
 
 
 def performance(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
@@ -300,13 +309,12 @@ def _slid(start: float, end: float, pitch: int, target: int) -> Iterator[tuple[f
         yield middle + index * each, middle + (index + 1) * each, between
 
 
-def _slide_target(events: Sequence[Event], index: int, note_index: int) -> int | None:
-    """Where a glissando from a note lands: the matching note of the next one in its voice."""
+def _slide_target(
+    events: Sequence[Event], index: int, note_index: int, following: Event | None
+) -> int | None:
+    """Where a glissando from a note lands: the matching note of ``following``, the next one."""
     if "glissando" not in events[index].articulations:
         return None
-    following = next(
-        (e for e in events[index + 1 :] if e.kind is EventKind.NOTE and not e.grace), None
-    )
     if following is None:
         return None
     return following.notes[min(note_index, len(following.notes) - 1)].pitch.midi
@@ -319,10 +327,13 @@ def _times(sound: _Sound, section: int, timeline: Timeline) -> tuple[float, floa
         start = max(0.0, onset - sound.grace_rank * GRACE_SECONDS)
         return start, start + GRACE_SECONDS
     end = timeline.seconds_in(section, sound.event.onset + sound.length)
-    factor = min((LENGTH_FACTORS.get(name, 1.0) for name in sound.event.articulations), default=1.0)
-    if "caesura" in sound.event.articulations:  # the time the timeline added is silence
+    marks = sound.event.articulations
+    factor = min((LENGTH_FACTORS.get(name, 1.0) for name in marks), default=1.0)
+    if "caesura" in marks:  # the time the timeline added is silence
         factor *= float(sound.event.length / (sound.event.length + CAESURA_PAUSE))
     stop = onset + (end - onset) * factor
+    if factor == 1.0 and sound.slurred:
+        stop += min((end - onset) * LEGATO_SHARE, LEGATO_SECONDS)
     return min(onset + sound.rolled * ARPEGGIO_SECONDS, stop), stop
 
 
@@ -340,6 +351,8 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
     """The sounds of one voice: one per pitch, ties joined, rests and skips silent."""
     events = voice.events
     consumed: set[tuple[int, int]] = set()
+    joined = _slurred(events)
+    next_note = _next_notes(events)
     for index, event in enumerate(events):
         if event.kind is not EventKind.NOTE:
             continue
@@ -349,7 +362,8 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
             continue
         if event.tremolo_pair == 2:
             continue  # sounded with the first note of its two
-        twin = _twin_of(events, index)
+        following = next_note[index]
+        twin = following if event.tremolo_pair == 1 else None
         rolled = "arpeggio" in event.articulations
         decorated = event.id in trilled or any(
             name == "trill" or name in _ORNAMENTS for name in event.articulations
@@ -357,7 +371,7 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
         upward = sorted(note.pitch.midi for note in event.notes)
         for note_index, note in enumerate(event.notes):
             if (index, note_index) not in consumed:
-                length = _tied_length(events, (index, note_index), consumed)
+                length, last = _tied_length(events, (index, note_index), consumed)
                 if twin is not None:
                     other = twin.notes[min(note_index, len(twin.notes) - 1)].pitch.midi
                     yield _Sound(
@@ -370,26 +384,44 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
                     length,
                     rolled=upward.index(note.pitch.midi) if rolled else 0,
                     neighbours=_neighbours(staff, event, note.pitch) if decorated else (0, 0),
-                    slides_to=_slide_target(events, index, note_index),
+                    slides_to=_slide_target(events, index, note_index, following),
+                    slurred=last in joined and not _repeated(next_note[last], note.pitch.midi),
                 )
 
 
-def _twin_of(events: Sequence[Event], index: int) -> Event | None:
-    """The second note of a two-note tremolo that the note at ``index`` begins, if it does."""
-    if events[index].tremolo_pair != 1:
-        return None
-    return (
-        next(
-            (
-                later
-                for later in events[index + 1 :]
-                if not later.grace and later.kind is EventKind.NOTE
-            ),
-            None,
-        )
-        if events[index + 1 :]
-        else None
-    )
+def _slurred(events: Sequence[Event]) -> set[int]:
+    """The indexes of the notes a slur joins to the next note: all under it but its last."""
+    joined, depth = set(), 0
+    for index, event in enumerate(events):
+        if event.grace:
+            continue  # a grace note is slurred to its main note by its own rule
+        depth = max(depth + event.slur_starts - event.slur_ends, 0)
+        if depth and event.kind is EventKind.NOTE:
+            joined.add(index)
+    return joined
+
+
+def _next_notes(events: Sequence[Event]) -> list[Event | None]:
+    """For each event, the next main note after it in its voice (a rest is passed over).
+
+    Found in one pass from the end, so a voice of many notes is not scanned once for each.
+    """
+    found: list[Event | None] = [None] * len(events)
+    after: Event | None = None
+    for index in range(len(events) - 1, -1, -1):
+        found[index] = after
+        event = events[index]
+        if not event.grace and event.kind is EventKind.NOTE:
+            after = event
+    return found
+
+
+def _repeated(following: Event | None, pitch: int) -> bool:
+    """Whether ``following``, the next note, sounds ``pitch`` again.
+
+    Sounding on into it would end the new note when the old one lets go of the same key.
+    """
+    return following is not None and any(n.pitch.midi == pitch for n in following.notes)
 
 
 def _grace_rank(events: Sequence[Event], index: int) -> int:
@@ -404,8 +436,11 @@ def _grace_rank(events: Sequence[Event], index: int) -> int:
 
 def _tied_length(
     events: Sequence[Event], place: tuple[int, int], consumed: set[tuple[int, int]]
-) -> Fraction:
-    """The length of a note and the notes it is tied to. Marks the tied notes as consumed."""
+) -> tuple[Fraction, int]:
+    """The length of a note and the notes it is tied to, and the index of the last of them.
+
+    Marks the tied notes as consumed.
+    """
     index, note_index = place
     length = events[index].length
     while events[index].notes[note_index].tie:
@@ -415,7 +450,7 @@ def _tied_length(
         consumed.add(follower)
         index, note_index = follower
         length += events[index].length
-    return length
+    return length, index
 
 
 def _tie_follower(events: Sequence[Event], index: int, note_index: int) -> tuple[int, int] | None:

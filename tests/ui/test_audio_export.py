@@ -88,6 +88,57 @@ def test_mp3_goes_through_the_encoder(qt, tmp_path, monkeypatch):
     finish(qt, shown)
 
 
+def test_flac_is_rendered_in_the_background_with_the_copy_inside(qt, tmp_path, monkeypatch):
+    from euterpes.core import carrier
+
+    shown = make(qt, FakeEncoder())
+    target = tmp_path / "piece.flac"
+    choose(monkeypatch, target)
+    shown.export("flac")
+    assert wait_for_background()
+    qt.processEvents()
+    data = target.read_bytes()
+    assert data.startswith(b"fLaC")
+    assert carrier.extract(data, "flac") == shown._editor.toPlainText()
+    assert "Export as FLAC…" in [action.text() for action in shown.files.export_menu.actions()]
+    finish(qt, shown)
+
+
+def test_ogg_is_rendered_in_the_background_with_the_copy_inside(qt, tmp_path, monkeypatch):
+    from euterpes.adapters import ogg
+    from euterpes.core import carrier
+
+    if not ogg.available():
+        pytest.skip("no Vorbis encoder here")
+    shown = make(qt, FakeEncoder())
+    target = tmp_path / "piece.ogg"
+    choose(monkeypatch, target)
+    shown.export("ogg")
+    assert wait_for_background()
+    qt.processEvents()
+    data = target.read_bytes()
+    assert data.startswith(b"OggS")
+    assert carrier.extract(data, "ogg") == shown._editor.toPlainText()
+    actions = [action.text() for action in shown.files.export_menu.actions()]
+    assert "Export as Ogg Vorbis…" in actions
+    finish(qt, shown)
+
+
+def test_ogg_without_its_encoder_says_so_and_writes_nothing(qt, tmp_path, monkeypatch):
+    from euterpes.adapters import ogg
+
+    shown = make(qt, FakeEncoder())
+    target = tmp_path / "piece.ogg"
+    choose(monkeypatch, target)
+    monkeypatch.setattr(ogg, "available", lambda: False)
+    told = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *args: told.append(args[2]))
+    shown.export("ogg")
+    assert told and "soundfile" in told[0]
+    assert not target.exists()
+    finish(qt, shown)
+
+
 def test_a_missing_encoder_is_explained_and_nothing_is_asked_or_written(qt, tmp_path, monkeypatch):
     shown = make(qt, FakeEncoder(present=False))
     told = []

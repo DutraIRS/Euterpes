@@ -3,37 +3,60 @@
 يتكوّن Euterpes من خمس طبقات، ويوجد اختبار (`tests/test_architecture.py`) يفشل عملية البناء إذا خالف استيرادٌ إحدى القواعد.
 
 ```text
-ui/         Qt widgets. The only package that imports PySide6 widgets.
-services/   Use cases without Qt: the open document, playback, practice, importing.
-adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, OMR engines.
-dsp/        Signal processing with numpy: synthesiser voices, clicks, pitch tracking.
-core/       The domain in pure Python, standard library only: the LilyPond subset, the
-            score model, timing, engraving layout, practice logic, and the ports.
+ui/         عناصر واجهة Qt. الحزمة الوحيدة التي تستورد عناصر واجهة PySide6.
+services/   حالات استخدام بلا Qt: المستند المفتوح، والتشغيل، والتدريب، والتسجيل، والاستيراد.
+adapters/   العتاد والبرامج الخارجية: بطاقة الصوت، ومنافذ MIDI، وLilyPond، وhomr، وMP3، وOgg.
+dsp/        معالجة الإشارات بـ numpy: أصوات المركّب، وملفات SoundFont، والنقرات، وتتبّع الطبقة.
+core/       المجال بلغة Python الخالصة، بالمكتبة القياسية وحدها: الجزء المدعوم من LilyPond،
+            ونموذج المدونة، والتوقيت، وتخطيط النقش، ومنطق التدريب، والمنافذ.
 ```
 
 - لا تستورد `core` إلا المكتبة القياسية.
 - تستورد `dsp` مكتبة numpy و`core`.
-- تستورد `adapters` مكتبتها الخارجية و`core` و`dsp`، ولا تستورد Qt مطلقاً.
+- تستورد `adapters` مكتبتها الخارجية و`core` و`dsp`، ولا تستورد Qt مطلقًا.
 - تستورد `services` حزمة `core` فقط، وتتلقى المحوّلات كوسائط إلى الباني.
-- يجوز لـ`ui` استيراد كل شيء. ولا يستورد `ui` أي شيء سوى `app.py`، جذر تركيب التطبيق.
+- يجوز لـ`ui` استيراد كل شيء. ولا يستورد `ui` أيُّ شيء سوى `app.py`، جذر تركيب التطبيق، و`__main__.py`، و`cli.py` مع `cli_tools.py`، اللذين يرسمان الصور خارج الشاشة بأداة الرسم الخاصة بالناقش.
+- تستورد `mobile.py`، واجهة تطبيق Android، وأجزاؤها `mobile_*.py` كلًّا من `core` و`dsp` و`services` و`paths` و`i18n`، و`omr_worker` مع homr للمسح بالكاميرا، وlatex2mathml لكتل LaTeX؛ ولا تستورد Qt ولا `ui` أبدًا.
 
-كل اعتماد خارجي — الساعة، وبطاقة الصوت، ومنفذ MIDI، والمُركِّب، ومنضّد الطباعة، ومحركات التعرّف — ممثل ببروتوكول `Protocol` صغير في `core/ports.py`، وله بديل وهمي في الاختبارات. يتيح ذلك اختبار البرنامج كله دون أجهزة، ونقله عبر إعادة كتابة `adapters/` و`ui/` فقط.
+كل اعتماد خارجي (الساعة، وبطاقة الصوت، ومنفذ MIDI، والمركّب، وناقش الطباعة، ومحركات التعرّف، ومرمّز MP3) ممثَّل ببروتوكول `Protocol` صغير في `core/ports.py`، وله بديل وهمي في الاختبارات. وهذا ما يتيح اختبار البرنامج كله دون أجهزة.
 
-القرارات التي تقف وراء هذه البنية موثقة في [سجلات القرارات](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): مجموعة التقنيات (ADR 1)، والطبقات (ADR 2)، والنص بوصفه المصدر الوحيد للحقيقة (ADR 3)، ومنضّدا التنضيد (ADR 4)، والساعة الواحدة (ADR 5).
+ثلاث قواعد تشكّل الشيفرة:
+
+1. **النص هو الأصل.** المدونة ملف `.ly`. التعديلات التي تُجرى على المدرج دوال نقية تُرجع تعديلات نصية (`core/lilypond/note_edits.py`، `editing.py`)؛ ولا يُغيَّر نموذج المدونة ثم يُكتب من جديد أبدًا.
+2. **زمن دقيق.** المواضع والأطوال المكتوبة كسور `Fraction` من النوتة الكاملة. ولا تتحول إلى ثوانٍ عشرية إلا عند الحافة.
+3. **منافذ لا أجهزة.** يُضاف المنفذ مع أول من يستخدمه.
+
+القرارات التي تقف وراء ذلك موثّقة في [سجلات القرارات](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): مجموعة التقنيات (ADR 1)، والطبقات (ADR 2)، والنص بوصفه المصدر الوحيد للحقيقة (ADR 3)، والناقشان (ADR 4)، والساعة الواحدة (ADR 5)، وصيغة المدونة التي تبقى LilyPond (ADR 6)، وAndroid مع Chaquopy (ADR 7)، والتشغيل المولَّد مسبقًا (ADR 8)، والقراءة والتحرير (ADR 9)، والإضافة إلى نص المدونة (ADR 10)، ونواة واحدة لكل المنصات (ADR 11).
 
 ## وحدات النواة
 
 | الوحدة | المهمة |
 |---|---|
-| `core/pitch.py` | طبقات صوتية ذات تهجئة، وفواصل، ومفاتيح موسيقية، وأرقام MIDI |
-| `core/duration.py` | مدد مدونة بوصفها كسوراً دقيقة من النغمة الكاملة |
-| `core/model.py` | نموذج النوتة: أحداث، وأصوات، ومدارج، وموازير، وإعادات |
-| `core/bars.py` | تقسيم الزمن المدون إلى موازير |
-| `core/timing.py` | خريطة السرعة، وترتيب العزف، والموازير والنبضات |
-| `core/playback.py` | تحويل النوتة إلى نغمات مسموعة محددة التوقيت |
-| `core/metronome.py` | جداول النقرات، والعدّ التمهيدي، وتحديد السرعة بالنقر |
-| `core/transport.py` | تشغيل، وإيقاف مؤقت، وانتقال إلى موضع، وتكرار، ومضاعفة السرعة، وتعليق |
-| `core/midifile.py` | كاتب مبسط لملفات Standard MIDI File |
-| `core/lilypond/` | محلل رموز، ومحلل نحوي، ومفسر، وكاتب، وتعديلات، ومستند |
-| `core/engraving/` | تخطيط المنضّد الحي |
-| `core/practice/` | النغمات المتوقعة، والمتتبعات، والتقييم، والتقسيم |
+| `core/pitch.py`، `duration.py` | النغمات بتهجئتها، والمقامات، والفواصل؛ والمدد بوصفها كسورًا دقيقة |
+| `core/model.py` | نموذج المدونة: الأحداث، والأصوات، والمدرجات، والمازورات، والتكرارات |
+| `core/lilypond/` | المحلل اللفظي، والمحلل النحوي، والمفسّر، والكاتب، والتعديلات النصية، والمستند |
+| `core/bars.py`، `timing.py` | تقسيم الزمن إلى مازورات؛ خريطة السرعة، وترتيب العزف |
+| `core/playback.py` | تحويل المدونة إلى نوتات مسموعة محددة التوقيت |
+| `core/metronome.py`، `transport.py`، `looping.py` | النقرات والعدّ التمهيدي؛ التشغيل والانتقال والسرعة؛ التكرار وتدرّج السرعة |
+| `core/engraving/`، `engraved.py` | تخطيط الناقش الحي؛ نتيجة نقش LilyPond |
+| `core/practice/` | النوتات المتوقعة، والمتتبّعات، والتقييم، والمعايرة، وإحصاءات مواطن الضعف، والاقتراحات |
+| `core/exercises/` | موسيقى التمارين (خطط الجمل الموسيقية، والإيقاعات، والألحان) وتقييم الإملاء |
+| `core/editing/` | أدوات المدرج بيانات بسيطة يتشاركها سطح المكتب وAndroid: الأدوات المسلّحة، والتحديدات، والمواضع، وإجراءات المازورات |
+| `core/recording.py`، `transcription.py` | النوتات المعزوفة مباشرة، محوَّلة إلى مدونة؛ والصوت الواحد المسموع في تسجيل، مدوَّنًا |
+| `core/importers/`، `core/exporters/` | إدخال MusicXML وMEI وABC وMIDI وLaTeX، مع الإصلاحات التي تحتاجها الصفحة الممسوحة؛ إخراج MusicXML |
+| `core/carrier.py` | نسخة المدونة داخل كل ملف مصدَّر |
+| `core/latex_page.py` | كتلة LaTeX صفحةَ ويب بـ MathML، لهاتف لا TeX فيه |
+| `core/instruments.py`، `tuning.py` | مديات الآلات؛ حسابات الموالف وأوتاره |
+| `core/library.py` | البيانات الوصفية لقطع المكتبة |
+| `core/midifile.py` | كاتب مبسّط لملفات Standard MIDI File |
+
+## الطبقات الأخرى
+
+| الطبقة | أمثلة |
+|---|---|
+| `dsp/` | `synth.py` (الأصوات المدمجة)، و`sf2.py` و`soundfont.py` (ملفات SoundFont 2)، و`switching.py`، و`offline.py` (التوليد إلى عينات)، و`flac.py` (التصدير بصيغة FLAC، بـ numpy وحدها)، و`pitch.py` (YIN)، و`click.py`، و`woodblock.py` (صوت لعبة الإيقاع) |
+| `adapters/` | `audio.py` (بطاقة الصوت)، و`midi.py`، و`lilypond.py`، و`omr.py` (homr، يشغّله `omr_worker.py` في عملية خاصة به؛ وتقرأ `omr_words.py` و`omr_wedges.py` و`omr_pedal.py`، بجانب العامل في `euterpes/`، كلماتِ الصفحة وعلامات التصاعد والتخافت والدواسة)، و`mp3.py` (LAME)، و`ogg.py` (Ogg Vorbis، عبر soundfile)، و`sound_files.py` (التسجيلات، عبر miniaudio)، و`updates.py`، و`downloads.py` (ملفات SoundFont وTectonic، يُتحقق منها بـ SHA-256) |
+| `services/` | `session.py`، و`player.py`، و`render_playback.py`، و`practice.py`، و`progress.py`، و`recorder.py`، و`library.py`، و`importing.py`، و`listening.py` |
+| `ui/` | `main_window.py` (الربط؛ و`window_parts.py` يبني أجزاءها، وملفات `*_controller.py` تحمل ميزاتها)، والصفحات، و`exercises.py` (تبويبات التمارين)، و`staff_editor.py` (إيماءات المدرج إلى تعديلات نصية)، و`score_view.py`، و`theme.py`، و`tutorial.py` |
+
+الحالة القابلة للتغيير موجودة في عدد قليل من الخدمات؛ أما النموذج في `core` فمجمَّد (فئات بيانات `slots`).

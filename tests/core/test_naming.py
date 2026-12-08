@@ -1,8 +1,30 @@
-"""Note names for reading: letters or solfège."""
+"""Note names for reading: letters, German letters or solfège."""
 
 import pytest
 
-from euterpes.core.naming import LETTERS, SOLFEGE, SYLLABLES, named
+from euterpes.core.naming import GERMAN, LETTERS, SOLFEGE, SYLLABLES, SYSTEMS, named
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("B4", "H4"),
+        ("B", "H"),
+        ("B♭4", "B4"),
+        ("B♭ major", "B major"),
+        ("B♯3", "H♯3"),
+        ("B𝄫", "H𝄫"),
+        ("E♭ minor", "E♭ minor"),
+        ("A4", "A4"),
+        ("Bar 5", "Bar 5"),
+    ],
+)
+def test_german_letters_call_b_h_and_b_flat_b(text, expected):
+    assert named(text, GERMAN) == expected
+
+
+def test_the_three_systems_are_offered():
+    assert SYSTEMS == (LETTERS, GERMAN, SOLFEGE)
 
 
 @pytest.mark.parametrize(

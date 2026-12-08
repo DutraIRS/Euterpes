@@ -1,0 +1,257 @@
+"""The words of a scanned page: the title, the composer, the instruction, the words at notes."""
+
+from xml.etree import ElementTree
+
+import pytest
+
+from euterpes.omr_words import (
+    Header,
+    Line,
+    Staff,
+    expression_words,
+    header_of,
+    merged,
+    place,
+    write_header,
+    write_words,
+)
+
+WIDTH = 1500
+STAFF = 260
+
+
+def line(text, left, top, height=30, width=None, score=1.0):
+    width = width if width is not None else 12 * len(text)
+    return Line(text, left, top, left + width, top + height, score)
+
+
+def test_the_tallest_line_is_the_title_and_the_right_one_under_it_the_composer():
+    page = [
+        line("Gavotte", 650, 40, height=45),
+        line("from the Aylesford Pieces", 535, 95),
+        line("Georg Friedrich Händel (1685-1759)", 956, 141),
+        line("Allegretto", 64, 190),
+    ]
+    assert header_of(page, WIDTH, STAFF) == Header(
+        "Gavotte",
+        "from the Aylesford Pieces",
+        "Georg Friedrich Händel (1685-1759)",
+        instruction="Allegretto",
+    )
+
+
+def test_a_catalogue_number_is_the_opus_and_not_the_composer():
+    page = [
+        line("Nocturne", 640, 85, height=46),
+        line("Frédéric Chopin", 1223, 134),
+        line("Op. 9 N. 2", 1295, 202),
+    ]
+    got = header_of(page, WIDTH, 300)
+    assert (got.composer, got.opus) == ("Frédéric Chopin", "Op. 9 N. 2")
+
+
+def test_who_arranged_the_music_is_not_the_opus():
+    page = [
+        line("Cancion de Cuna", 500, 50, height=45),
+        line("Johannes Brahms (1833-1897)", 1000, 100),
+        line("Arreglo por Diego F. Guillen", 1000, 140),
+    ]
+    got = header_of(page, WIDTH, 300)
+    assert (got.composer, got.arranger, got.opus) == (
+        "Johannes Brahms (1833-1897)",
+        "Arreglo por Diego F. Guillen",
+        "",
+    )
+
+
+def test_numbers_marks_and_lines_the_reader_doubts_are_left_out():
+    page = [
+        line("Waltz", 650, 40, height=45),
+        line("5", 54, 200, height=22),
+        line("p", 471, 210, height=30),
+        line("Probably noise", 100, 100, score=0.5),
+    ]
+    assert header_of(page, WIDTH, STAFF) == Header("Waltz")
+
+
+def test_a_tempo_word_alone_over_the_staff_is_the_instruction_not_the_title():
+    page = [line("Andante", 64, 200, height=34)]
+    assert header_of(page, WIDTH, STAFF) == Header(instruction="Andante")
+
+
+@pytest.mark.parametrize(
+    ("read", "kept"),
+    [
+        ("Tempo di Marcia ( = 140)", "Tempo di Marcia"),
+        ("Andante (=132)", "Andante"),
+        ("Vivace d= 63–76", "Vivace"),
+        ("Moderato assai.", "Moderato assai."),
+    ],
+)
+def test_what_is_left_of_a_metronome_mark_is_not_part_of_the_instruction(read, kept):
+    page = [line("Waltz", 650, 40, height=45), line(read, 64, 200)]
+    assert header_of(page, WIDTH, STAFF).instruction == kept
+
+
+def test_what_stands_below_the_first_staff_is_not_the_header():
+    page = [line("Waltz", 650, 40, height=45), line("Public Domain", 645, 1912)]
+    assert header_of(page, WIDTH, STAFF) == Header("Waltz")
+
+
+def test_a_page_with_no_words_has_no_header():
+    assert not header_of([], WIDTH, STAFF)
+    assert not header_of([line("12", 50, 50)], WIDTH, STAFF)
+
+
+def test_a_title_the_reader_cut_in_two_is_joined():
+    halves = [
+        line("Old French", 547, 122, width=300, height=55),
+        line("Song", 860, 124, width=150, height=55),
+    ]
+    assert [each.text for each in merged(halves)] == ["Old French Song"]
+    assert header_of(halves, WIDTH, 300).title == "Old French Song"
+
+
+def _score():
+    return ElementTree.fromstring(
+        "<score-partwise><work><work-title/></work><part-list/>"
+        "<part id='P1'><measure number='1'><attributes><divisions>1</divisions></attributes>"
+        "<note><rest/><duration>4</duration></note></measure></part></score-partwise>"
+    )
+
+
+def test_the_header_is_written_where_the_importer_looks_for_it():
+    score = _score()
+    write_header(
+        Header("Gavotte", "from the Aylesford Pieces", "Händel", "Op. 1", "Allegretto", "Me"), score
+    )
+    assert score.findtext("work/work-title") == "Gavotte"
+    assert score.findtext("identification/creator[@type='composer']") == "Händel"
+    assert score.findtext("identification/creator[@type='arranger']") == "Me"
+    assert score.findtext("identification/miscellaneous/miscellaneous-field") == "Op. 1"
+    assert score.findtext("credit/credit-words") == "from the Aylesford Pieces"
+    assert score.findtext("credit/credit-type") == "subtitle"
+    measure = score.find("part/measure")
+    kinds = [child.tag for child in measure]
+    assert kinds == ["attributes", "direction", "note"]
+    assert measure.findtext("direction/direction-type/words") == "Allegretto"
+
+
+def test_a_title_the_score_has_already_is_kept():
+    score = _score()
+    score.find("work/work-title").text = "Own title"
+    write_header(Header("Read title"), score)
+    assert score.findtext("work/work-title") == "Own title"
+
+
+def test_a_score_with_no_work_gets_one_first():
+    score = ElementTree.fromstring("<score-partwise><part-list/></score-partwise>")
+    write_header(Header("Gavotte", composer="Händel"), score)
+    assert [child.tag for child in score] == ["work", "identification", "part-list"]
+
+
+UPPER = Staff(100, 500, 1400, 540)
+LOWER = Staff(100, 620, 1400, 660)
+SYSTEM = [UPPER, LOWER]
+
+
+def word(text, left, top, height=24, score=0.99):
+    return Line(text, left, top, left + 14 * len(text), top + height, score)
+
+
+def kept(lines, staves=SYSTEM, first_page=False):
+    return [each.text for each in expression_words(lines, staves, first_page)]
+
+
+def test_the_words_between_and_around_the_staves_are_kept():
+    lines = [word("espress. dolce", 300, 570), word("cresc.", 900, 680), word("Tempo I.", 600, 450)]
+    assert kept(lines) == ["Tempo I.", "espress. dolce", "cresc."]
+
+
+def test_signs_and_numbers_the_reader_took_for_words_are_left_out():
+    lines = [
+        word("Red.", 300, 680),  # the pedal sign
+        word("Seo.", 500, 680),
+        word("崇", 600, 680),  # the pedal released
+        word("12121", 700, 470),  # fingering
+        word("pp", 800, 570),  # a dynamic, which homr reads
+        word("8va", 900, 450),
+        word("dolce", 1000, 570, score=0.5),  # doubted
+    ]
+    assert kept(lines) == []
+
+
+def test_two_pedal_signs_side_by_side_are_not_joined_into_words():
+    assert kept([word("Sed.", 300, 680), word("Seo.", 360, 680)]) == []
+
+
+def test_an_instruments_name_a_footer_and_what_stands_far_away_are_left_out():
+    lines = [
+        word("Piano", 20, 570),  # left of the staves
+        word("Creative Commons Attribution-ShareAlike 3.0", 300, 1900),
+        word("Public Domain", 600, 700),
+        word("Nocturne", 600, 100),  # far above
+    ]
+    assert kept(lines) == []
+
+
+def test_on_the_first_page_what_stands_over_the_first_staff_is_the_header():
+    lines = [word("Allegretto", 120, 460), word("dolce", 300, 570)]
+    assert kept(lines, first_page=True) == ["dolce"]
+    assert kept(lines, first_page=False) == ["Allegretto", "dolce"]
+
+
+def test_a_row_of_lyrics_is_left_out():
+    verse = [
+        word(text, 150 + 200 * i, 680) for i, text in enumerate(["Ave", "Maria", "gratia", "plena"])
+    ]
+    assert kept(verse) == []
+    assert kept([word("Ky - ri - e", 300, 680)]) == []
+
+
+def test_the_dash_that_draws_words_on_and_what_is_left_of_a_metronome_mark_are_dropped():
+    assert kept([word("poco ritard. –", 300, 450)]) == ["poco ritard."]
+    assert kept([word("Andante (=132)", 300, 450), word("( = 60)", 900, 450)]) == ["Andante"]
+
+
+def test_a_page_without_staves_has_no_words_between_them():
+    assert expression_words([word("dolce", 300, 570)], [], first_page=False) == []
+
+
+def test_each_word_goes_to_the_note_nearest_its_start_on_its_staff():
+    notes = [(310.0, 520.0), (600.0, 520.0), (305.0, 640.0), (905.0, 640.0)]
+    words = [word("dolce", 300, 560), word("cresc.", 880, 680)]
+    got = [(each.text, note, above) for each, note, above in place(words, SYSTEM, notes)]
+    assert got == [("dolce", 0, False), ("cresc.", 3, False)]
+
+
+def test_a_word_over_the_staff_stands_above_its_note():
+    [(_word, note, above)] = place([word("Tempo I.", 600, 450)], SYSTEM, [(610.0, 520.0)])
+    assert (note, above) == (0, True)
+
+
+def test_a_staff_with_no_note_takes_no_word():
+    assert place([word("dolce", 300, 560)], SYSTEM, []) == []
+
+
+def _measure():
+    return ElementTree.fromstring(
+        "<score-partwise><part id='P1'><measure number='1'>"
+        "<note><pitch><step>C</step><octave>4</octave></pitch><staff>2</staff></note>"
+        "<note><chord/><pitch><step>E</step><octave>4</octave></pitch><staff>2</staff></note>"
+        "<note><pitch><step>D</step><octave>4</octave></pitch></note>"
+        "</measure></part></score-partwise>"
+    )
+
+
+def test_the_words_are_written_before_their_note_with_its_staff():
+    score = _measure()
+    _first, second, third = score.iter("note")
+    write_words([(third, "dolce", True), (second, "cresc.", False)], score)
+    measure = score.find("part/measure")
+    assert [child.tag for child in measure] == ["direction", "note", "note", "direction", "note"]
+    chord_words, _c, _e, plain_words, _d = list(measure)
+    assert chord_words.findtext("direction-type/words") == "cresc."
+    assert (chord_words.get("placement"), chord_words.findtext("staff")) == ("below", "2")
+    assert plain_words.findtext("direction-type/words") == "dolce"
+    assert (plain_words.get("placement"), plain_words.find("staff")) == ("above", None)

@@ -36,7 +36,6 @@ from euterpes.core.lilypond.note_edits import (
     fill_rest,
     insert_after,
     insert_command,
-    make_repeat,
     move,
     move_in_time,
     move_many,
@@ -52,7 +51,7 @@ from euterpes.core.lilypond.note_edits import transpose as transpose_notes
 from euterpes.core.model import Event, EventKind, Staff
 from euterpes.core.pitch import Interval, Pitch
 from euterpes.core.selection import ScoreState
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.ui import staff_tools
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.palette import BAR_AND_MOVE, Palette
@@ -265,8 +264,7 @@ class StaffEditor(QObject):
 
     def _stamp_one(self, command: str, event_id: int, note: int) -> None:
         """Apply the armed tool to the clicked note; the tool stays armed (ADR 9 §4)."""
-        word, _space, _argument = command.partition(" ")
-        if word in staff_tools.SPANS:  # a span tool: one mark over two clicked notes
+        if staff_tools.is_span(command):  # a span tool or a repeat: over two clicked notes
             if self.anchor is None:
                 self.anchor = event_id
                 self._view.refresh_pointer()  # the pointer shows the span is waiting
@@ -289,7 +287,7 @@ class StaffEditor(QObject):
             self._edit(make, event_id, *arguments)
 
     def _span(self, command: str, ids: list[int]) -> None:
-        """One mark over a run of notes: a hairpin, a slur or an octave sign; one Undo."""
+        """One mark over a run of notes (hairpin, slur, octave sign) or a repeat; one Undo."""
         make, arguments = staff_tools.span_edit(command)
         with self._editor.grouped():  # the span is one Undo (ADR 9 L5)
             self._edit(make, ids, *arguments)
@@ -369,8 +367,7 @@ class StaffEditor(QObject):
                 self.bars.select_of(found[-1], this_staff, reach=True)
             return
         if self.armed is not None and found:
-            word = self.armed.partition(" ")[0]
-            if word in staff_tools.SPANS:  # a span tool: one mark over the swept range
+            if staff_tools.is_span(self.armed):  # a span tool or a repeat: the swept range
                 self._span(self.armed, found)
                 return
             if staff_tools.sweepable(self.armed):  # a point tool: every note, one Undo
@@ -378,7 +375,8 @@ class StaffEditor(QObject):
                 return
         self._choose([*self.chosen, *found] if extend else found)
         if found:
-            self._flash(_("{count} selected").format(count=len(self.chosen)))
+            count = len(self.chosen)
+            self._flash(n_("{count} selected", "{count} selected", count).format(count=count))
 
     def _dragged(self, event_id: int, note: int, steps: int) -> None:
         """A note let go after a drag: the whole selection moves if it was part of it."""
@@ -526,12 +524,21 @@ class StaffEditor(QObject):
         else:
             self._flash(_("Click a note first, then choose what to do with it"))
 
+    def set_state(self, state: ScoreState) -> None:
+        """Be in Read or Edit, quietly: nothing is said in the status line.
+
+        For a staff that is there to be written on, as the dictation's answer staff.
+        """
+        if state is self.state:
+            return
+        self.state = state
+        if state is ScoreState.READ:
+            self._disarm()  # switching to Read stops the armed tool (ADR 9 §3)
+        self.state_changed.emit(state)
+
     def toggle_edit_state(self) -> None:
         """Switch between Read and Edit, with 'E' (ED1, ADR 9 §1); say which is now on."""
-        self.state = ScoreState.READ if self.state is ScoreState.EDIT else ScoreState.EDIT
-        if self.state is ScoreState.READ:
-            self._disarm()  # switching to Read stops the armed tool (ADR 9 §3)
-        self.state_changed.emit(self.state)
+        self.set_state(ScoreState.READ if self.state is ScoreState.EDIT else ScoreState.EDIT)
         self._flash(
             _("Read: a click sets where Play starts; E edits")
             if self.state is ScoreState.READ
@@ -562,9 +569,6 @@ class StaffEditor(QObject):
             self._edit(delete_many, list(self.chosen), keep=True)
         else:
             self._edit(to_rest, event_id)
-
-    def _repeat_chosen(self, *, endings: bool) -> None:
-        self._edit(make_repeat, list(self.chosen), endings, keep=True)
 
     def _step(self, steps: int, event_id: int, note: int) -> None:
         """Move the whole selection, or the one note clicked, by staff steps."""
@@ -634,7 +638,8 @@ class StaffEditor(QObject):
             order = {e.id: e.onset for e in self._document().score.events()}
             self._paste(max(self.chosen, key=lambda i: order[i]))
         else:
-            self._flash(_("Copied {count}").format(count=len(self.clips)))
+            count = len(self.clips)
+            self._flash(n_("Copied {count}", "Copied {count}", count).format(count=count))
 
     def _paste(self, event_id: int | None) -> None:
         if event_id is None:
@@ -821,8 +826,6 @@ _ANYTIME: dict[str, Callable[[StaffEditor], None]] = {
 """The commands that need no note selected first."""
 
 _ON_NOTE: dict[str, Callable[[StaffEditor, int], None]] = {
-    "repeat": lambda editor, _event: editor._repeat_chosen(endings=False),
-    "endings": lambda editor, _event: editor._repeat_chosen(endings=True),
     "rehearsal": lambda editor, event: editor._edit(toggle_rehearsal, event),
     # Both open their text box on the selected note (the box is the same widget shape).
     "lyrics": lambda editor, event: editor.lyrics_requested.emit(event),

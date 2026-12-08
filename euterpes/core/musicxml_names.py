@@ -1,0 +1,55 @@
+"""MusicXML's names for what the program writes and reads, kept once for the importers and exporter.
+
+Each table maps the program's own name to MusicXML's; a reader turns it round.
+"""
+
+from __future__ import annotations
+
+NOTE_TYPES = {
+    -3: "maxima",
+    -2: "long",
+    -1: "breve",
+    0: "whole",
+    1: "half",
+    2: "quarter",
+    3: "eighth",
+    4: "16th",
+    5: "32nd",
+    6: "64th",
+    7: "128th",
+}
+"""A note value's ``type``, by the power of two of its length (``Duration.log2``)."""
+
+CREATORS = {"composer": "composer", "poet": "lyricist", "arranger": "arranger"}
+"""The header fields kept as MusicXML creators, by the creator type they become."""
+
+ARTICULATIONS = {
+    "staccato": "staccato",
+    "staccatissimo": "staccatissimo",
+    "accent": "accent",
+    "tenuto": "tenuto",
+    "marcato": "strong-accent",
+    "portato": "detached-legato",
+    "breathe": "breath-mark",
+    "caesura": "caesura",
+}
+"""The marks written inside ``articulations``."""
+
+ORNAMENTS = {
+    "trill": "trill-mark",
+    "mordent": "mordent",
+    "prall": "inverted-mordent",
+    "turn": "turn",
+    "reverseturn": "inverted-turn",
+}
+"""The marks written inside ``ornaments``."""
+
+TECHNICAL = {
+    "upbow": "up-bow",
+    "downbow": "down-bow",
+    "flageolet": "harmonic",
+    "stopped": "stopped",
+    "open": "open-string",
+    "snappizzicato": "snap-pizzicato",
+}
+"""The marks written inside ``technical``."""

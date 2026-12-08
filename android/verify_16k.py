@@ -9,6 +9,8 @@ from pathlib import Path
 
 PAGE = 16384
 ABIS = {"arm64-v8a": 183, "x86_64": 62}
+REQUIRED = ("arm64-v8a",)
+"""What every build has; x86_64, for the emulator, is checked only where it was built."""
 
 
 def elf_loads(data):
@@ -34,11 +36,14 @@ def elf_loads(data):
 def check_elf(data, full, name, seen, errors):
     """Validate a single ELF and record its ABI and filename."""
     abi = next((abi for abi in ABIS if abi in full), None)
-    if abi is None:
-        errors.append(f"{full}: unknown ABI")
-        return
     try:
         machine, loads = elf_loads(data)
+        # A build of one ABI keeps its native modules in Chaquopy's common archive, whose path
+        # names none: there the file's own machine says which it is.
+        if abi is None and "requirements-common" in full:
+            abi = next((known for known, number in ABIS.items() if number == machine), None)
+        if abi is None:
+            raise ValueError("unknown ABI")
         if machine != ABIS[abi]:
             raise ValueError(f"wrong ELF machine {machine}")
         for align, file_offset, vaddr in loads:
@@ -81,16 +86,25 @@ def main():
         check_archive(args.archive, str(args.archive), seen, errors)
     except (OSError, zipfile.BadZipFile) as exc:
         errors.append(str(exc))
-    for abi, names in seen.items():
-        print(f"{abi}: {len(names)} distinct aligned ELF names")
-        if not names:
-            errors.append(f"{abi}: no aligned ELF files found")
-        for required in ("lameenc.so", "libmp3lame.so"):
-            if required not in names:
-                errors.append(f"{abi}: missing aligned {required}")
+    errors += missing(seen)
     for error in errors:
         print(error, file=sys.stderr)
     return bool(errors)
+
+
+def missing(seen):
+    """What an artifact lacks: arm64-v8a always; x86_64, an emulator's, only where it is built."""
+    errors = []
+    for abi, names in seen.items():
+        print(f"{abi}: {len(names)} distinct aligned ELF names")
+        if not names:
+            if abi in REQUIRED:
+                errors.append(f"{abi}: no aligned ELF files found")
+            continue
+        for required in ("lameenc.so", "libmp3lame.so"):
+            if required not in names:
+                errors.append(f"{abi}: missing aligned {required}")
+    return errors
 
 
 if __name__ == "__main__":

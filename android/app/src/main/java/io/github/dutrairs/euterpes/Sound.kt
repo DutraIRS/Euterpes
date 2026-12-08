@@ -119,7 +119,7 @@ fun swingAt(clicks: List<ScoreClick>, seconds: Double): Swing? {
  * dies away in a few milliseconds, higher and louder on an accented first beat.
  */
 class Metronome : SoundStream() {
-    @Volatile var perMinute = 90
+    @Volatile var perMinute = 90.0
         private set
     @Volatile var beatsPerBar = 4
         private set
@@ -130,7 +130,14 @@ class Metronome : SoundStream() {
     private val plainClick = click(1046.5, 0.6)
 
     /** Start ticking at a tempo, or start again from the first beat with new settings. */
-    fun start(perMinute: Int, beatsPerBar: Int, accentFirst: Boolean) {
+    fun start(perMinute: Int, beatsPerBar: Int, accentFirst: Boolean) =
+        start(perMinute.toDouble(), beatsPerBar, accentFirst)
+
+    /**
+     * The same at a tempo that need not be whole: a recording in 2/2 at 81 crotchets a minute
+     * clicks 40.5 minims.
+     */
+    fun start(perMinute: Double, beatsPerBar: Int, accentFirst: Boolean) {
         close()
         this.perMinute = perMinute
         this.beatsPerBar = beatsPerBar

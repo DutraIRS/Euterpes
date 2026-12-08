@@ -51,6 +51,7 @@ fun iconOf(name: String): Int = when (name) {
     "open" -> R.drawable.ic_open
     "save" -> R.drawable.ic_save
     "import" -> R.drawable.ic_import
+    "scan" -> R.drawable.ic_scan
     "record" -> R.drawable.ic_record
     "export" -> R.drawable.ic_export
     "undo" -> R.drawable.ic_undo
@@ -63,6 +64,7 @@ fun iconOf(name: String): Int = when (name) {
     "settings" -> R.drawable.ic_settings
     "heart" -> R.drawable.ic_heart
     "write" -> R.drawable.ic_write
+    "latex" -> R.drawable.ic_latex
     "mic" -> R.drawable.ic_mic
     "mic_off" -> R.drawable.ic_mic_off
     "speaker" -> R.drawable.ic_speaker
@@ -83,6 +85,8 @@ fun iconOf(name: String): Int = when (name) {
     "tools" -> R.drawable.ic_tools
     "clear" -> R.drawable.ic_clear
     "pages" -> R.drawable.ic_pages
+    "two_pages" -> R.drawable.ic_two_pages
+    "landscape" -> R.drawable.ic_landscape
     "scroll" -> R.drawable.ic_scroll
     "follow" -> R.drawable.ic_follow
     "transpose" -> R.drawable.ic_transpose
@@ -92,6 +96,11 @@ fun iconOf(name: String): Int = when (name) {
     "lyrics" -> R.drawable.ic_lyrics
     "more" -> R.drawable.ic_more
     "menu" -> R.drawable.ic_menu
+    "step_up" -> R.drawable.ic_step_up
+    "step_down" -> R.drawable.ic_step_down
+    "octave_up" -> R.drawable.ic_octave_up
+    "octave_down" -> R.drawable.ic_octave_down
+    "select_all" -> R.drawable.ic_select_all
     else -> R.drawable.ic_help
 }
 
@@ -195,7 +204,7 @@ fun PushButton(
     }
 }
 
-/** A number with − and + beside it, as a spin box. */
+/** A number with − and + beside it, as a spin box; greyed and still when not [enabled]. */
 @Composable
 fun Stepper(
     value: String,
@@ -204,6 +213,7 @@ fun Stepper(
     lessDescription: String,
     moreDescription: String,
     width: Dp = 64.dp,
+    enabled: Boolean = true,
 ) {
     val palette = colours
     Row(
@@ -213,28 +223,28 @@ fun Stepper(
             .border(1.dp, palette.border, RoundedCornerShape(4.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepperEnd("−", lessDescription, onLess)
+        StepperEnd("−", lessDescription, onLess, enabled)
         Text(
             value,
             Modifier.width(width),
-            color = palette.text,
+            color = if (enabled) palette.text else palette.textMuted,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
         )
-        StepperEnd("+", moreDescription, onMore)
+        StepperEnd("+", moreDescription, onMore, enabled)
     }
 }
 
 @Composable
-private fun StepperEnd(sign: String, description: String, onClick: () -> Unit) {
+private fun StepperEnd(sign: String, description: String, onClick: () -> Unit, enabled: Boolean) {
     Box(
         Modifier
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .semantics { contentDescription = description }
             .size(40.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(sign, color = colours.textSecondary, fontSize = 18.sp)
+        Text(sign, color = if (enabled) colours.textSecondary else colours.textMuted, fontSize = 18.sp)
     }
 }
 
@@ -264,13 +274,17 @@ fun CheckRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit, enable
     }
 }
 
-/** A choice from a list, as the desktop's combo box: the chosen item, opening the others. */
+/**
+ * A choice from a list, as the desktop's combo box: the chosen item, opening the others; greyed
+ * and closed when not [enabled].
+ */
 @Composable
 fun Choice(
     items: List<String>,
     chosen: Int,
     onChoose: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     var open by remember { mutableStateOf(false) }
     val palette = colours
@@ -280,7 +294,7 @@ fun Choice(
                 .clip(RoundedCornerShape(4.dp))
                 .background(palette.surface)
                 .border(1.dp, palette.border, RoundedCornerShape(4.dp))
-                .clickable { open = true }
+                .clickable(enabled = enabled) { open = true }
                 .defaultMinSize(minHeight = 40.dp)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -294,15 +308,15 @@ fun Choice(
                     Text(
                         item,
                         if (shown) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
-                        color = palette.text,
+                        color = if (enabled) palette.text else palette.textMuted,
                         fontSize = 14.sp,
                         maxLines = 1,
                     )
                 }
             }
-            DropArrow(palette.textSecondary, Modifier.padding(start = 10.dp))
+            DropArrow(if (enabled) palette.textSecondary else palette.textMuted, Modifier.padding(start = 10.dp))
         }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
+        DropdownMenu(open && enabled, onDismissRequest = { open = false }) {
             items.forEachIndexed { index, item ->
                 DropdownMenuItem(
                     text = { Text(item, color = palette.text) },

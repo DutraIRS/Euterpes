@@ -37,6 +37,7 @@ from PySide6.QtGui import (
     QMouseEvent,
     QPainter,
     QPaintEvent,
+    QPen,
     QPixmap,
     QResizeEvent,
     QWheelEvent,
@@ -437,7 +438,11 @@ class ScoreView(ScoreAnnotations):
             style: 'bar', 'dot', 'bounce', 'emoji' or 'bounce_emoji'.
             emoji: The emoji for the two emoji styles; the last one is kept when empty.
             size: How big the dot or emoji is, in percent of the usual.
+
+        Calm motion stands the bouncing styles still: they draw as a dot and an emoji.
         """
+        if settings.get(settings.CALM_MOTION):
+            style = {"bounce": "dot", "bounce_emoji": "emoji"}.get(style, style)
         self._cursor_style = style
         self._cursor_size = min(max(size, 40), 300)
         if emoji:
@@ -857,8 +862,27 @@ class ScoreView(ScoreAnnotations):
         pixmap = self.pointer_miniature(self.devicePixelRatioF())
         if pixmap is None:
             return
+        if self.writes_on_rests():
+            self._paint_ghost_ledgers(painter, self._pointer_at)
         size = QPointF(pixmap.width(), pixmap.height()) / pixmap.devicePixelRatio()
         painter.drawPixmap(self._pointer_at - size / 2, pixmap)
+
+    def _paint_ghost_ledgers(self, painter: QPainter, point: QPointF) -> None:
+        """The ledger lines the armed note would need where the pointer is, faint as a ghost."""
+        if self._layout is None:
+            return
+        found = score_geometry.ghost_ledgers(self._panes, point, self._zoom)
+        if not found:
+            return
+        ink = QColor(theme.score_theme().q("text"))
+        ink.setAlpha(150)
+        pen = QPen(ink, max(1.0, score_geometry.LEDGER_THICKNESS * self._zoom))
+        pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+        painter.save()
+        painter.setPen(pen)
+        for left, right, y in found:
+            painter.drawLine(QPointF(left, y), QPointF(right, y))
+        painter.restore()
 
     def refresh_page_dress(self) -> None:
         """The page numbers, header or footer were changed in Options: draw them again."""
@@ -1148,10 +1172,10 @@ class ScoreView(ScoreAnnotations):
         found = self._to_layout(event.position())
         if found is None:
             return
-        if self._layout.header and found[1] < self._layout.systems[0].top:
-            self.titles_requested.emit()
-        elif (chord := self._chord_name_at(*found)) is not None:
+        if (chord := self._chord_name_at(*found)) is not None:
             self.chord_double_clicked.emit(chord)
+        elif self._layout.header and found[1] < self._layout.systems[0].top:
+            self.titles_requested.emit()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Move an annotation or handle an ordinary score drag."""

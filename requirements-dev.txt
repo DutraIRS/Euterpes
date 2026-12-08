@@ -10,3 +10,4 @@ rational==0.5.1a1  # builds the website (tools/website.py)
 markdown-it-py==4.3.0  # renders docs/*.md for the website
 piper-tts==1.8.0  # narrates the videos (tools/videos.py); voices are not committed
 pyopenjtalk==0.4.1  # the Japanese voice needs it
+latex2mathml==3.81.1  # the phone's LaTeX blocks; the type check reads its types

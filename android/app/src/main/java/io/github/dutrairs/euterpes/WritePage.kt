@@ -23,7 +23,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDecoration
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
@@ -33,6 +40,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -85,12 +95,17 @@ fun WritePage(state: AppState) {
     Column(Modifier.fillMaxSize()) {
         Ribbon(state)
         HintLine(state)
-        Row(Modifier.weight(1f).fillMaxWidth()) {
-            if (state.showText) {
-                TextPanel(state, Modifier.fillMaxHeight().width(380.dp).questTarget(state, "text"))
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // The score keeps at least a third of the width, however wide the text is dragged.
+            val widest = (maxWidth * 2 / 3).value
+            Row(Modifier.fillMaxSize()) {
+                if (state.showText) {
+                    val wide = state.textWidth.coerceAtMost(widest).dp
+                    TextPanel(state, Modifier.fillMaxHeight().width(wide).questTarget(state, "text"))
+                }
+                SlideTab(state, widest)
+                ScoreView(state, Modifier.weight(1f).fillMaxHeight().questTarget(state, "score"))
             }
-            SlideTab(state)
-            ScoreView(state, Modifier.weight(1f).fillMaxHeight().questTarget(state, "score"))
         }
     }
 }
@@ -170,6 +185,7 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
         0 -> listOf(stringResource(R.string.group_mouse), stringResource(R.string.group_bars)) +
             captions("write") + stringResource(R.string.group_annotations) +
             stringResource(R.string.group_clipboard) +
+            stringResource(R.string.group_selection) +
             stringResource(R.string.group_words)
         1 -> captions("marks")
         2 -> captions("score") + stringResource(R.string.page_typesetting)
@@ -300,7 +316,10 @@ private fun Ribbon(state: AppState) {
             )
             Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
             ToolButton("import", stringResource(R.string.import_score), state::importScore, label = stringResource(R.string.import_score))
-            ToolButton("record", stringResource(R.string.record), {}, label = stringResource(R.string.record), enabled = false)
+            if (state.canScan) {
+                ToolButton("scan", stringResource(R.string.scan_score), state::scanScore, label = stringResource(R.string.scan))
+            }
+            ToolButton("record", stringResource(R.string.record), state::recordScore, label = stringResource(R.string.record))
             var exports by remember { mutableStateOf(false) }
             Box {
                 ToolButton(
@@ -366,10 +385,11 @@ private fun Group(caption: String, content: @Composable () -> Unit) {
     val section = LocalSection.current
     if (section != null) { // its name is lit in the row below: only what it holds is shown
         if (section == caption) {
-            Row(
+            // What does not fit across the phone goes on a second row, never squeezed narrow.
+            FlowRow(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) { content() }
         }
         return
@@ -438,6 +458,7 @@ private fun WriteTab(state: AppState) {
     state.palette?.tab("write")?.forEach { SymbolGroupView(state, it) }
     AnnotationGroup(state)
     ClipboardGroup(state)
+    SelectionGroup(state)
     Group(stringResource(R.string.group_words)) {
         for ((tool, words) in listOf(LYRICS to R.string.lyrics_tool, CHORD to R.string.chord_tool)) {
             BigButton(tool, stringResource(words), { state.command(tool) }, checked = state.armed == tool)
@@ -454,6 +475,7 @@ private fun AnnotationGroup(state: AppState) {
         Row(if (section == null) Modifier else Modifier.horizontalScroll(scroll)) {
             BigButton("write", stringResource(R.string.annotation_freehand), { state.armAnnotation("ink") }, checked = state.annotationMode == "ink")
             BigButton("write", stringResource(R.string.annotation_text), { state.armAnnotation("text") }, checked = state.annotationMode == "text")
+            BigButton("latex", stringResource(R.string.annotation_latex), { state.armAnnotation("latex") }, checked = state.annotationMode == "latex")
             BigButton("hand", stringResource(R.string.annotation_select), { state.armAnnotation("select") }, checked = state.annotationMode == "select")
             BigButton("settings", stringResource(R.string.annotation_pen), { settings = true })
             if (state.selectedAnnotation != null) {
@@ -509,6 +531,26 @@ private fun ClipboardGroup(state: AppState) {
             Triple("clear", R.string.delete, "delete"),
         )) {
             BigButton(icon, stringResource(words), { state.command(command) }, enabled = some, width = 56.dp)
+        }
+    }
+}
+
+/**
+ * What the desktop does with keys to the notes chosen: choose them all (Ctrl+A), move them a
+ * step (the arrows) or an octave (Ctrl and the arrows). They act at once, whatever is armed.
+ */
+@Composable
+private fun SelectionGroup(state: AppState) {
+    val some = state.chosen.isNotEmpty()
+    Group(stringResource(R.string.group_selection)) {
+        BigButton("select_all", stringResource(R.string.select_all), { state.selectionCommand("select all") }, width = 56.dp)
+        for ((icon, words, command) in listOf(
+            Triple("step_up", R.string.step_up, "up"),
+            Triple("step_down", R.string.step_down, "down"),
+            Triple("octave_up", R.string.octave_up_step, "octave up"),
+            Triple("octave_down", R.string.octave_down_step, "octave down"),
+        )) {
+            BigButton(icon, stringResource(words), { state.selectionCommand(command) }, enabled = some, width = 56.dp)
         }
     }
 }
@@ -660,57 +702,19 @@ private fun MusicGlyph(glyph: String, colour: Color) {
 }
 
 /**
- * The Instruments tab, as the desktop's, which took over the Composition page: add a staff for an
- * instrument or give a staff another, rename and order staves, extract parts and transpose.
+ * The Instruments tab, as the desktop's: the Instruments window (staves added, given an
+ * instrument, named, ordered, taken out, checked and extracted), the Titles and Transpose.
  */
 @Composable
 private fun InstrumentsTab(state: AppState) {
     Group(stringResource(R.string.group_instruments)) {
-        AddInstrument(state)
-        ChangeInstrument(state)
-        RenameStaff(state)
-        ExtractPart(state)
+        BigButton("composition", twoLines(R.string.instruments_window), state::openInstruments)
+    }
+    Group(stringResource(R.string.group_titles)) {
+        BigButton("write", stringResource(R.string.titles), state::askTitles)
     }
     Group(stringResource(R.string.group_transpose)) {
-        BigButton("transpose", stringResource(R.string.transpose), { state.asking = "transpose" })
-    }
-}
-
-@Composable
-private fun RenameStaff(state: AppState) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        BigButton("titles", twoLines(R.string.titles), {
-            state.loadInstruments()
-            open = true
-        })
-        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
-            for (staff in state.instruments?.staves.orEmpty()) {
-                MenuChoice(staff.label) {
-                    open = false
-                    state.askStaffName(staff.number)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExtractPart(state: AppState) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        BigButton("export", twoLines(R.string.extract_part), {
-            state.loadInstruments()
-            open = true
-        })
-        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
-            for (staff in state.instruments?.staves.orEmpty()) {
-                MenuChoice(staff.label) {
-                    open = false
-                    state.extractPart(staff.number)
-                }
-            }
-        }
+        BigButton("transpose", stringResource(R.string.transpose), state::askTranspose)
     }
 }
 
@@ -722,73 +726,7 @@ private fun twoLines(name: Int): String {
 }
 
 @Composable
-private fun AddInstrument(state: AppState) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        BigButton("composition", twoLines(R.string.add_instrument), {
-            state.loadInstruments()
-            open = true
-        })
-        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
-            for (name in state.instruments?.names.orEmpty()) {
-                MenuChoice(name) {
-                    open = false
-                    state.addInstrument(name)
-                }
-            }
-        }
-    }
-}
-
-/** The staves, then the instruments to give the one chosen; a single staff needs no choosing. */
-@Composable
-private fun ChangeInstrument(state: AppState) {
-    var open by remember { mutableStateOf(false) }
-    var picked by remember { mutableStateOf<StaffInfo?>(null) }
-    Box {
-        BigButton("composition", twoLines(R.string.change_instrument), {
-            state.loadInstruments()
-            picked = null
-            open = true
-        })
-        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
-            val choices = state.instruments ?: return@DropdownMenu
-            val staff = picked ?: choices.staves.singleOrNull()
-            if (choices.staves.isEmpty()) {
-                MenuChoice(stringResource(R.string.no_staff), enabled = false) {}
-            } else if (staff == null) {
-                for (each in choices.staves) MenuChoice("${each.label} ›") { picked = each }
-            } else {
-                staff.range?.let { range ->
-                    MenuChoice(
-                        "${range.lowest}–${range.highest}" +
-                            if (range.outOfRange == 0) "" else " (${range.outOfRange} out of range)",
-                        enabled = false,
-                    ) {}
-                }
-                if (choices.staves.size > 1) {
-                    MenuChoice(stringResource(R.string.semitone_up)) {
-                        state.moveStaff(staff.number, -1)
-                        open = false
-                    }
-                    MenuChoice(stringResource(R.string.semitone_down)) {
-                        state.moveStaff(staff.number, 1)
-                        open = false
-                    }
-                }
-                for (name in choices.names) {
-                    MenuChoice(name, chosen = name == staff.instrument) {
-                        open = false
-                        state.changeInstrument(staff.number, name)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuChoice(text: String, enabled: Boolean = true, chosen: Boolean = false, onClick: () -> Unit) {
+internal fun MenuChoice(text: String, enabled: Boolean = true, chosen: Boolean = false, onClick: () -> Unit) {
     val palette = colours
     DropdownMenuItem(
         text = {
@@ -839,6 +777,20 @@ private fun ViewTab(state: AppState) {
             fontSize = 14.sp,
         )
         BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = turning, width = 44.dp)
+        // How the sheets stand: two at a time, as a book's spread, and in one row that scrolls sideways.
+        val options = state.options
+        BigButton(
+            "two_pages", stringResource(R.string.two_pages),
+            { options.twoPages = !options.twoPages }, enabled = shown == PAGES, checked = options.twoPages,
+        )
+        BigButton(
+            "landscape", stringResource(R.string.pages_across),
+            {
+                options.landscape = !options.landscape
+                state.lookChanged(refit = true)
+            },
+            enabled = shown == PAGES, checked = options.landscape,
+        )
     }
     Group(stringResource(R.string.group_text)) {
         Box(Modifier.questTarget(state, "text_button")) {
@@ -847,11 +799,30 @@ private fun ViewTab(state: AppState) {
     }
 }
 
-/** The tab on the divide that slides the text away and back, as the desktop's. */
+/**
+ * The divide between the text and the score, as the desktop's: dragged sideways it makes the
+ * text wider or narrower (up to [widest] dp), and its tab slides the text away and back.
+ */
 @Composable
-private fun SlideTab(state: AppState) {
+private fun SlideTab(state: AppState, widest: Float) {
     val palette = colours
-    Box(Modifier.fillMaxHeight().width(14.dp).background(palette.window), contentAlignment = Alignment.Center) {
+    val density = LocalDensity.current
+    val resize = stringResource(R.string.resize_text)
+    Box(
+        Modifier
+            .fillMaxHeight()
+            .width(14.dp)
+            .background(palette.window)
+            .pointerInput(state.showText, widest) {
+                if (!state.showText) return@pointerInput
+                detectHorizontalDragGestures(onDragEnd = state::keepTextWidth) { change, by ->
+                    change.consume()
+                    state.resizeText(with(density) { by.toDp().value }, widest)
+                }
+            }
+            .semantics { contentDescription = resize },
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
             Modifier
                 .width(14.dp)
@@ -881,28 +852,87 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
     // An edit, Undo or a new score makes a fresh field: the old one would report its stale
     // text back as if it had been typed.
     var field by remember(state.textVersion) { mutableStateOf(TextFieldValue(state.scoreText)) }
-    val colouring = remember(palette) {
-        VisualTransformation { shown ->
-            TransformedText(highlight(shown.text, palette.syntax, palette.text), OffsetMapping.Identity)
+    val highlighter = remember(palette) { Highlighter(palette.syntax, palette.text) }
+    val colouring = remember(highlighter, state.textProblems, state.textMark) {
+        Colouring(highlighter, state.textProblems, state.textMark, palette.danger, palette.warning)
+    }
+    val down = rememberScrollState()
+    var laid by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val margin = with(LocalDensity.current) { (size * 1.43f * 2).sp.toPx() }
+    // A problem shown: selected, and scrolled to with two lines above it.
+    LaunchedEffect(state.markVersion) {
+        val mark = state.textMark ?: return@LaunchedEffect
+        val length = field.text.length
+        field = field.copy(selection = TextRange(mark.start.coerceIn(0, length), mark.end.coerceIn(0, length)))
+        val layout = snapshotFlow { laid }.filterNotNull().first()
+        val at = mark.start.coerceIn(0, layout.layoutInput.text.length)
+        down.animateScrollTo((layout.getLineTop(layout.getLineForOffset(at)) - margin).toInt().coerceAtLeast(0))
+        if (!state.options.editorWrap) {
+            sideways.animateScrollTo((layout.getHorizontalPosition(at, true) - margin).toInt().coerceAtLeast(0))
         }
     }
     Box(
         modifier
             .background(palette.surface)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(down)
             .then(along)
             .padding(12.dp),
     ) {
         key(state.textVersion) { BasicTextField(
             value = field,
             onValueChange = {
+                val moved = it.text == field.text && it.selection != field.selection
                 field = it
-                state.type(it.text)
+                state.caret = it.selection.max
+                // The cursor moved without typing: the score chooses the note written there.
+                if (moved) state.followCaret(it.selection.end) else state.type(it.text)
             },
             textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, lineHeight = (size * 1.43f).sp, color = palette.text),
             cursorBrush = SolidColor(palette.accent),
             visualTransformation = colouring,
+            onTextLayout = { laid = it },
         ) }
+    }
+}
+
+/** The text coloured as the desktop's editor colours it; a large score's text is coloured again only when it changed. */
+private class Highlighter(private val syntax: Syntax, private val plain: Color) {
+    private var colouredText: String? = null
+    private var coloured: AnnotatedString? = null
+
+    fun of(shown: String): AnnotatedString =
+        coloured?.takeIf { shown == colouredText }
+            ?: highlight(shown, syntax, plain).also {
+                colouredText = shown
+                coloured = it
+            }
+}
+
+/**
+ * The text panel's colouring, with the problems marked as the desktop's editor marks them: an
+ * error on red, a warning on amber, the one shown deeper. The field asks for it at every change
+ * of the cursor or the selection too, so the colours themselves come from [highlighter].
+ */
+private class Colouring(
+    private val highlighter: Highlighter,
+    private val problems: List<TextProblem>,
+    private val shown: TextRange?,
+    private val error: Color,
+    private val warning: Color,
+) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val done = highlighter.of(text.text)
+        if (problems.isEmpty()) return TransformedText(done, OffsetMapping.Identity)
+        val marked = buildAnnotatedString {
+            append(done)
+            for (problem in problems) {
+                if (problem.start >= problem.end || problem.end > length) continue // typed over since
+                val chosen = shown != null && shown.start == problem.start && shown.end == problem.end
+                val tint = (if (problem.error) error else warning).copy(alpha = if (chosen) 0.45f else 0.2f)
+                addStyle(SpanStyle(background = tint, textDecoration = TextDecoration.Underline), problem.start, problem.end)
+            }
+        }
+        return TransformedText(marked, OffsetMapping.Identity)
     }
 }
 

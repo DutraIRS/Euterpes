@@ -76,6 +76,23 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
     return Grid(spans, meters)
 
 
+def complete_bars(parts: Sequence[ElementTree.Element]) -> tuple[int, int]:
+    """How many measures of a read file hold just what their bar does, and how many there are.
+
+    A reading whose bars add up more often is the better of two readings of one page: an
+    engine that misreads a value, a dot or a beam leaves a bar too long or too short.
+    """
+    spans = grid(parts).spans
+    complete = total = 0
+    for part in parts:
+        for measure in _measures(part):
+            if measure.number in spans:
+                start, end = spans[measure.number]
+                total += 1
+                complete += measure.length == end - start
+    return complete, total
+
+
 def _measures(part: ElementTree.Element) -> list[_Measure]:
     divisions, time = 1, None
     found = []

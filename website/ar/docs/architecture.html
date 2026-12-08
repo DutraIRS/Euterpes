@@ -1,21 +1,28 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>البنية – توثيق Euterpes</title><meta name="description" content="يتكوّن Euterpes من خمس طبقات، ويوجد اختبار (tests/testarchitecture.py) يفشل عملية البناء إذا خالف استيرادٌ إحدى القواعد."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ar/docs/architecture.html"></head><body><div><a class="skip" href="#content">انتقل إلى المحتوى</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="القائمة الرئيسية"><ul class="nav"><li><a href="../#features">الميزات</a></li><li><a href="tutorial.html">الدرس</a></li><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> تبرّع</a></li><li><a class="nav-cta" href="../#download">تنزيل</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">اللغات</span></summary><ul class="lang-switch-panel" aria-label="اللغات"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="architecture.html" lang="ar" hreflang="ar" aria-current="true">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="المظهر" title="المظهر" data-label="المظهر" data-system="النظام" data-light="فاتح" data-dark="داكن"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">المظهر</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="تبرّع"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">تبرّع</span></a><a class="hbtn cta" href="../#download">تنزيل</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">القائمة</span></summary><ul class="menu-panel"><li><a href="../#features">الميزات</a></li><li><a href="tutorial.html">الدرس</a></li><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="التوثيق"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">التوثيق</span><span class="docs-menu-current">البنية</span></span></summary><ul><li><a href="index.html">وثائق Euterpes</a></li><li><a href="tutorial.html">الشرح التوجيهي: أول ثلاثين دقيقة</a></li><li><a href="getting-started.html">البدء</a></li><li><a href="writing.html">كتابة الموسيقى</a></li><li><a href="score-text.html">نص النوتة وتحريرها</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="practice.html">التدريب</a></li><li><a href="tuner.html">الضابط</a></li><li><a href="library.html">المكتبة</a></li><li><a href="composition.html">التأليف: الآلات والمديات والأجزاء</a></li><li><a href="import-export.html">الاستيراد والتصدير</a></li><li><a href="command-line.html">سطر الأوامر</a></li><li><a href="options.html">الخيارات</a></li><li><a href="privacy.html">الخصوصية</a></li><li><a href="keyboard-shortcuts.html">اختصارات لوحة المفاتيح</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html" aria-current="page">البنية</a></li><li><a href="development.html">التطوير</a></li><li><a href="android.html">Euterpes على Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">صفّ LilyPond</a></li><li><a href="recording.html">التسجيل إلى تدوين</a></li><li><a href="soundfonts.html">خطوط الصوت الخاصة بك</a></li></ul></details><div class="docs-list"><h2>التوثيق</h2><ul><li><a href="index.html">وثائق Euterpes</a></li><li><a href="tutorial.html">الشرح التوجيهي: أول ثلاثين دقيقة</a></li><li><a href="getting-started.html">البدء</a></li><li><a href="writing.html">كتابة الموسيقى</a></li><li><a href="score-text.html">نص النوتة وتحريرها</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="practice.html">التدريب</a></li><li><a href="tuner.html">الضابط</a></li><li><a href="library.html">المكتبة</a></li><li><a href="composition.html">التأليف: الآلات والمديات والأجزاء</a></li><li><a href="import-export.html">الاستيراد والتصدير</a></li><li><a href="command-line.html">سطر الأوامر</a></li><li><a href="options.html">الخيارات</a></li><li><a href="privacy.html">الخصوصية</a></li><li><a href="keyboard-shortcuts.html">اختصارات لوحة المفاتيح</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html" aria-current="page">البنية</a></li><li><a href="development.html">التطوير</a></li><li><a href="android.html">Euterpes على Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">صفّ LilyPond</a></li><li><a href="recording.html">التسجيل إلى تدوين</a></li><li><a href="soundfonts.html">خطوط الصوت الخاصة بك</a></li></ul></div></nav><main class="doc" id="content"><h1 id="البنية">البنية</h1>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>البنية – توثيق Euterpes</title><meta name="description" content="يتكوّن Euterpes من خمس طبقات، ويوجد اختبار (tests/testarchitecture.py) يفشل عملية البناء إذا خالف استيرادٌ إحدى القواعد."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ar/docs/architecture.html"></head><body><div><a class="skip" href="#content">انتقل إلى المحتوى</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="القائمة الرئيسية"><ul class="nav"><li><a href="../#features">الميزات</a></li><li><a href="tutorial.html">الدرس</a></li><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> تبرّع</a></li><li><a class="nav-cta" href="../#download">تنزيل</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">اللغات</span></summary><ul class="lang-switch-panel" aria-label="اللغات"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="architecture.html" lang="ar" hreflang="ar" aria-current="true">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="المظهر" title="المظهر" data-label="المظهر" data-system="النظام" data-light="فاتح" data-dark="داكن"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">المظهر</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="تبرّع"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">تبرّع</span></a><a class="hbtn cta" href="../#download">تنزيل</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">القائمة</span></summary><ul class="menu-panel"><li><a href="../#features">الميزات</a></li><li><a href="tutorial.html">الدرس</a></li><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="التوثيق"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">التوثيق</span><span class="docs-menu-current">البنية</span></span></summary><ul><li><a href="index.html">وثائق Euterpes</a></li><li><a href="tutorial.html">الشرح التوجيهي: أول ثلاثين دقيقة</a></li><li><a href="getting-started.html">البدء</a></li><li><a href="writing.html">كتابة الموسيقى</a></li><li><a href="score-text.html">نص المدونة</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="practice.html">التدريب</a></li><li><a href="tuner.html">الموالف</a></li><li><a href="library.html">المكتبة</a></li><li><a href="composition.html">التأليف: الآلات والمديات والأجزاء</a></li><li><a href="import-export.html">الاستيراد والتصدير</a></li><li><a href="command-line.html">سطر الأوامر</a></li><li><a href="options.html">الخيارات</a></li><li><a href="privacy.html">الخصوصية</a></li><li><a href="keyboard-shortcuts.html">اختصارات لوحة المفاتيح</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html" aria-current="page">البنية</a></li><li><a href="development.html">التطوير</a></li><li><a href="android.html">Euterpes على Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">النقش بـ LilyPond</a></li><li><a href="recording.html">التسجيل في التدوين النوتي</a></li><li><a href="soundfonts.html">ملفات SoundFont الخاصة بك</a></li></ul></details><div class="docs-list"><h2>التوثيق</h2><ul><li><a href="index.html">وثائق Euterpes</a></li><li><a href="tutorial.html">الشرح التوجيهي: أول ثلاثين دقيقة</a></li><li><a href="getting-started.html">البدء</a></li><li><a href="writing.html">كتابة الموسيقى</a></li><li><a href="score-text.html">نص المدونة</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="practice.html">التدريب</a></li><li><a href="tuner.html">الموالف</a></li><li><a href="library.html">المكتبة</a></li><li><a href="composition.html">التأليف: الآلات والمديات والأجزاء</a></li><li><a href="import-export.html">الاستيراد والتصدير</a></li><li><a href="command-line.html">سطر الأوامر</a></li><li><a href="options.html">الخيارات</a></li><li><a href="privacy.html">الخصوصية</a></li><li><a href="keyboard-shortcuts.html">اختصارات لوحة المفاتيح</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html" aria-current="page">البنية</a></li><li><a href="development.html">التطوير</a></li><li><a href="android.html">Euterpes على Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">النقش بـ LilyPond</a></li><li><a href="recording.html">التسجيل في التدوين النوتي</a></li><li><a href="soundfonts.html">ملفات SoundFont الخاصة بك</a></li></ul></div></nav><main class="doc" id="content"><h1 id="البنية">البنية</h1>
 <p>يتكوّن Euterpes من خمس طبقات، ويوجد اختبار (<code>tests/test_architecture.py</code>) يفشل عملية البناء إذا خالف استيرادٌ إحدى القواعد.</p>
-<pre><code class="language-text">ui/         Qt widgets. The only package that imports PySide6 widgets.
-services/   Use cases without Qt: the open document, playback, practice, importing.
-adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, OMR engines.
-dsp/        Signal processing with numpy: synthesiser voices, clicks, pitch tracking.
-core/       The domain in pure Python, standard library only: the LilyPond subset, the
-            score model, timing, engraving layout, practice logic, and the ports.
+<pre><code class="language-text">ui/         عناصر واجهة Qt. الحزمة الوحيدة التي تستورد عناصر واجهة PySide6.
+services/   حالات استخدام بلا Qt: المستند المفتوح، والتشغيل، والتدريب، والتسجيل، والاستيراد.
+adapters/   العتاد والبرامج الخارجية: بطاقة الصوت، ومنافذ MIDI، وLilyPond، وhomr، وMP3، وOgg.
+dsp/        معالجة الإشارات بـ numpy: أصوات المركّب، وملفات SoundFont، والنقرات، وتتبّع الطبقة.
+core/       المجال بلغة Python الخالصة، بالمكتبة القياسية وحدها: الجزء المدعوم من LilyPond،
+            ونموذج المدونة، والتوقيت، وتخطيط النقش، ومنطق التدريب، والمنافذ.
 </code></pre>
 <ul>
 <li>لا تستورد <code>core</code> إلا المكتبة القياسية.</li>
 <li>تستورد <code>dsp</code> مكتبة numpy و<code>core</code>.</li>
-<li>تستورد <code>adapters</code> مكتبتها الخارجية و<code>core</code> و<code>dsp</code>، ولا تستورد Qt مطلقاً.</li>
+<li>تستورد <code>adapters</code> مكتبتها الخارجية و<code>core</code> و<code>dsp</code>، ولا تستورد Qt مطلقًا.</li>
 <li>تستورد <code>services</code> حزمة <code>core</code> فقط، وتتلقى المحوّلات كوسائط إلى الباني.</li>
-<li>يجوز لـ<code>ui</code> استيراد كل شيء. ولا يستورد <code>ui</code> أي شيء سوى <code>app.py</code>، جذر تركيب التطبيق.</li>
+<li>يجوز لـ<code>ui</code> استيراد كل شيء. ولا يستورد <code>ui</code> أيُّ شيء سوى <code>app.py</code>، جذر تركيب التطبيق، و<code>__main__.py</code>، و<code>cli.py</code> مع <code>cli_tools.py</code>، اللذين يرسمان الصور خارج الشاشة بأداة الرسم الخاصة بالناقش.</li>
+<li>تستورد <code>mobile.py</code>، واجهة تطبيق Android، وأجزاؤها <code>mobile_*.py</code> كلًّا من <code>core</code> و<code>dsp</code> و<code>services</code> و<code>paths</code> و<code>i18n</code>، و<code>omr_worker</code> مع homr للمسح بالكاميرا، وlatex2mathml لكتل LaTeX؛ ولا تستورد Qt ولا <code>ui</code> أبدًا.</li>
 </ul>
-<p>كل اعتماد خارجي — الساعة، وبطاقة الصوت، ومنفذ MIDI، والمُركِّب، ومنضّد الطباعة، ومحركات التعرّف — ممثل ببروتوكول <code>Protocol</code> صغير في <code>core/ports.py</code>، وله بديل وهمي في الاختبارات. يتيح ذلك اختبار البرنامج كله دون أجهزة، ونقله عبر إعادة كتابة <code>adapters/</code> و<code>ui/</code> فقط.</p>
-<p>القرارات التي تقف وراء هذه البنية موثقة في <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">سجلات القرارات</a>: مجموعة التقنيات (ADR 1)، والطبقات (ADR 2)، والنص بوصفه المصدر الوحيد للحقيقة (ADR 3)، ومنضّدا التنضيد (ADR 4)، والساعة الواحدة (ADR 5).</p>
+<p>كل اعتماد خارجي (الساعة، وبطاقة الصوت، ومنفذ MIDI، والمركّب، وناقش الطباعة، ومحركات التعرّف، ومرمّز MP3) ممثَّل ببروتوكول <code>Protocol</code> صغير في <code>core/ports.py</code>، وله بديل وهمي في الاختبارات. وهذا ما يتيح اختبار البرنامج كله دون أجهزة.</p>
+<p>ثلاث قواعد تشكّل الشيفرة:</p>
+<ol>
+<li><strong>النص هو الأصل.</strong> المدونة ملف <code>.ly</code>. التعديلات التي تُجرى على المدرج دوال نقية تُرجع تعديلات نصية (<code>core/lilypond/note_edits.py</code>، <code>editing.py</code>)؛ ولا يُغيَّر نموذج المدونة ثم يُكتب من جديد أبدًا.</li>
+<li><strong>زمن دقيق.</strong> المواضع والأطوال المكتوبة كسور <code>Fraction</code> من النوتة الكاملة. ولا تتحول إلى ثوانٍ عشرية إلا عند الحافة.</li>
+<li><strong>منافذ لا أجهزة.</strong> يُضاف المنفذ مع أول من يستخدمه.</li>
+</ol>
+<p>القرارات التي تقف وراء ذلك موثّقة في <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">سجلات القرارات</a>: مجموعة التقنيات (ADR 1)، والطبقات (ADR 2)، والنص بوصفه المصدر الوحيد للحقيقة (ADR 3)، والناقشان (ADR 4)، والساعة الواحدة (ADR 5)، وصيغة المدونة التي تبقى LilyPond (ADR 6)، وAndroid مع Chaquopy (ADR 7)، والتشغيل المولَّد مسبقًا (ADR 8)، والقراءة والتحرير (ADR 9)، والإضافة إلى نص المدونة (ADR 10)، ونواة واحدة لكل المنصات (ADR 11).</p>
 <h2 id="وحدات-النواة">وحدات النواة</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -26,53 +33,101 @@ core/       The domain in pure Python, standard library only: the LilyPond subse
 </thead>
 <tbody>
 <tr>
-<td><code>core/pitch.py</code></td>
-<td>طبقات صوتية ذات تهجئة، وفواصل، ومفاتيح موسيقية، وأرقام MIDI</td>
-</tr>
-<tr>
-<td><code>core/duration.py</code></td>
-<td>مدد مدونة بوصفها كسوراً دقيقة من النغمة الكاملة</td>
+<td><code>core/pitch.py</code>، <code>duration.py</code></td>
+<td>النغمات بتهجئتها، والمقامات، والفواصل؛ والمدد بوصفها كسورًا دقيقة</td>
 </tr>
 <tr>
 <td><code>core/model.py</code></td>
-<td>نموذج النوتة: أحداث، وأصوات، ومدارج، وموازير، وإعادات</td>
-</tr>
-<tr>
-<td><code>core/bars.py</code></td>
-<td>تقسيم الزمن المدون إلى موازير</td>
-</tr>
-<tr>
-<td><code>core/timing.py</code></td>
-<td>خريطة السرعة، وترتيب العزف، والموازير والنبضات</td>
-</tr>
-<tr>
-<td><code>core/playback.py</code></td>
-<td>تحويل النوتة إلى نغمات مسموعة محددة التوقيت</td>
-</tr>
-<tr>
-<td><code>core/metronome.py</code></td>
-<td>جداول النقرات، والعدّ التمهيدي، وتحديد السرعة بالنقر</td>
-</tr>
-<tr>
-<td><code>core/transport.py</code></td>
-<td>تشغيل، وإيقاف مؤقت، وانتقال إلى موضع، وتكرار، ومضاعفة السرعة، وتعليق</td>
-</tr>
-<tr>
-<td><code>core/midifile.py</code></td>
-<td>كاتب مبسط لملفات Standard MIDI File</td>
+<td>نموذج المدونة: الأحداث، والأصوات، والمدرجات، والمازورات، والتكرارات</td>
 </tr>
 <tr>
 <td><code>core/lilypond/</code></td>
-<td>محلل رموز، ومحلل نحوي، ومفسر، وكاتب، وتعديلات، ومستند</td>
+<td>المحلل اللفظي، والمحلل النحوي، والمفسّر، والكاتب، والتعديلات النصية، والمستند</td>
 </tr>
 <tr>
-<td><code>core/engraving/</code></td>
-<td>تخطيط المنضّد الحي</td>
+<td><code>core/bars.py</code>، <code>timing.py</code></td>
+<td>تقسيم الزمن إلى مازورات؛ خريطة السرعة، وترتيب العزف</td>
+</tr>
+<tr>
+<td><code>core/playback.py</code></td>
+<td>تحويل المدونة إلى نوتات مسموعة محددة التوقيت</td>
+</tr>
+<tr>
+<td><code>core/metronome.py</code>، <code>transport.py</code>، <code>looping.py</code></td>
+<td>النقرات والعدّ التمهيدي؛ التشغيل والانتقال والسرعة؛ التكرار وتدرّج السرعة</td>
+</tr>
+<tr>
+<td><code>core/engraving/</code>، <code>engraved.py</code></td>
+<td>تخطيط الناقش الحي؛ نتيجة نقش LilyPond</td>
 </tr>
 <tr>
 <td><code>core/practice/</code></td>
-<td>النغمات المتوقعة، والمتتبعات، والتقييم، والتقسيم</td>
+<td>النوتات المتوقعة، والمتتبّعات، والتقييم، والمعايرة، وإحصاءات مواطن الضعف، والاقتراحات</td>
+</tr>
+<tr>
+<td><code>core/exercises/</code></td>
+<td>موسيقى التمارين (خطط الجمل الموسيقية، والإيقاعات، والألحان) وتقييم الإملاء</td>
+</tr>
+<tr>
+<td><code>core/editing/</code></td>
+<td>أدوات المدرج بيانات بسيطة يتشاركها سطح المكتب وAndroid: الأدوات المسلّحة، والتحديدات، والمواضع، وإجراءات المازورات</td>
+</tr>
+<tr>
+<td><code>core/recording.py</code>، <code>transcription.py</code></td>
+<td>النوتات المعزوفة مباشرة، محوَّلة إلى مدونة؛ والصوت الواحد المسموع في تسجيل، مدوَّنًا</td>
+</tr>
+<tr>
+<td><code>core/importers/</code>، <code>core/exporters/</code></td>
+<td>إدخال MusicXML وMEI وABC وMIDI وLaTeX، مع الإصلاحات التي تحتاجها الصفحة الممسوحة؛ إخراج MusicXML</td>
+</tr>
+<tr>
+<td><code>core/carrier.py</code></td>
+<td>نسخة المدونة داخل كل ملف مصدَّر</td>
+</tr>
+<tr>
+<td><code>core/latex_page.py</code></td>
+<td>كتلة LaTeX صفحةَ ويب بـ MathML، لهاتف لا TeX فيه</td>
+</tr>
+<tr>
+<td><code>core/instruments.py</code>، <code>tuning.py</code></td>
+<td>مديات الآلات؛ حسابات الموالف وأوتاره</td>
+</tr>
+<tr>
+<td><code>core/library.py</code></td>
+<td>البيانات الوصفية لقطع المكتبة</td>
+</tr>
+<tr>
+<td><code>core/midifile.py</code></td>
+<td>كاتب مبسّط لملفات Standard MIDI File</td>
 </tr>
 </tbody>
 </table></div>
-<p class="doc-footer">وجدت خطأً؟ <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ar/architecture.md">حرّر هذه الصفحة على GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · ملكية عامة (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">المشكلات</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">تبرّع</a></li></ul></div><ul class="nav lang-row" aria-label="اللغات"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="architecture.html" lang="ar" hreflang="ar" aria-current="true">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>
+<h2 id="الطبقات-الاخرى">الطبقات الأخرى</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>الطبقة</th>
+<th>أمثلة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dsp/</code></td>
+<td><code>synth.py</code> (الأصوات المدمجة)، و<code>sf2.py</code> و<code>soundfont.py</code> (ملفات SoundFont 2)، و<code>switching.py</code>، و<code>offline.py</code> (التوليد إلى عينات)، و<code>flac.py</code> (التصدير بصيغة FLAC، بـ numpy وحدها)، و<code>pitch.py</code> (YIN)، و<code>click.py</code>، و<code>woodblock.py</code> (صوت لعبة الإيقاع)</td>
+</tr>
+<tr>
+<td><code>adapters/</code></td>
+<td><code>audio.py</code> (بطاقة الصوت)، و<code>midi.py</code>، و<code>lilypond.py</code>، و<code>omr.py</code> (homr، يشغّله <code>omr_worker.py</code> في عملية خاصة به؛ وتقرأ <code>omr_words.py</code> و<code>omr_wedges.py</code> و<code>omr_pedal.py</code>، بجانب العامل في <code>euterpes/</code>، كلماتِ الصفحة وعلامات التصاعد والتخافت والدواسة)، و<code>mp3.py</code> (LAME)، و<code>ogg.py</code> (Ogg Vorbis، عبر soundfile)، و<code>sound_files.py</code> (التسجيلات، عبر miniaudio)، و<code>updates.py</code>، و<code>downloads.py</code> (ملفات SoundFont وTectonic، يُتحقق منها بـ SHA-256)</td>
+</tr>
+<tr>
+<td><code>services/</code></td>
+<td><code>session.py</code>، و<code>player.py</code>، و<code>render_playback.py</code>، و<code>practice.py</code>، و<code>progress.py</code>، و<code>recorder.py</code>، و<code>library.py</code>، و<code>importing.py</code>، و<code>listening.py</code></td>
+</tr>
+<tr>
+<td><code>ui/</code></td>
+<td><code>main_window.py</code> (الربط؛ و<code>window_parts.py</code> يبني أجزاءها، وملفات <code>*_controller.py</code> تحمل ميزاتها)، والصفحات، و<code>exercises.py</code> (تبويبات التمارين)، و<code>staff_editor.py</code> (إيماءات المدرج إلى تعديلات نصية)، و<code>score_view.py</code>، و<code>theme.py</code>، و<code>tutorial.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>الحالة القابلة للتغيير موجودة في عدد قليل من الخدمات؛ أما النموذج في <code>core</code> فمجمَّد (فئات بيانات <code>slots</code>).</p>
+<p class="doc-footer">وجدت خطأً؟ <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ar/architecture.md">حرّر هذه الصفحة على GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · في الملك العام (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">المشكلات</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">تبرّع</a></li></ul></div><ul class="nav lang-row" aria-label="اللغات"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="architecture.html" lang="ar" hreflang="ar" aria-current="true">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMenu,
+    QProgressBar,
     QSizePolicy,
     QSpinBox,
     QToolButton,
@@ -112,6 +113,11 @@ class TransportBar(QWidget):
         """Whether the metronome button's icon is the swinging pendulum."""
         self.imports = ImportStatus()
         """An import carried on in the background: hidden while there is none."""
+        self._render_bar = QProgressBar()
+        self._render_bar.setFixedWidth(140)
+        self._render_bar.setTextVisible(False)
+        self._render_bar.setAccessibleName(_("Rendering the sound"))
+        self._render_bar.hide()
         self._where = QLabel()
         self._message = QLabel()
         self._message_timer = QTimer(self)
@@ -167,10 +173,20 @@ class TransportBar(QWidget):
         row.addWidget(self._where)
         row.addSpacing(10)
         row.addWidget(self.imports)
+        row.addWidget(self._render_bar)
         row.addWidget(self._problems)
         row.addWidget(self._mic)
         row.addWidget(self._sound)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+
+    def show_render_share(self, share: float) -> None:
+        """Show how much of the sound an export is rendering, from 0 to 1; 1.0 hides."""
+        if share >= 1.0:
+            self._render_bar.hide()
+            return
+        self._render_bar.setRange(0, 100)
+        self._render_bar.setValue(round(max(0.0, min(share, 1.0)) * 100))
+        self._render_bar.show()
 
     def _stages(self) -> tuple[Callable[[bool], None], ...]:
         """What the row can do without, first to go first: each shows (True) or hides itself."""

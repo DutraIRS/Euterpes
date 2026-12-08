@@ -10,7 +10,7 @@ O instalador do Windows pergunta na página *Biblioteca*; a sugestão é
 *Documents\Euterpes\Library*, ou a pasta usada anteriormente. Escolha qualquer pasta. Reinstalar
 mantém a biblioteca no lugar e não acrescenta nada. Com o ZIP portátil e no Linux, onde o instalador
 não pergunta, o Euterpes pergunta **Onde ela deve ficar?** na primeira abertura. Você pode mudar
-depois com **Alterar local da biblioteca…** na página Biblioteca; **Escolher uma biblioteca…**
+depois com **Mudar o local da biblioteca…** na página Biblioteca; **Escolher uma biblioteca…**
 aparece quando ainda não há uma.
 
 Uma biblioteca nova recebe dez peças para experimentar, separadas em pastas por período e depois
@@ -69,9 +69,9 @@ alterada pelo que você faz nessa cópia. Salve para manter suas edições (**Ct
 ## Adicionar uma peça
 
 Pressione **Adicionar uma peça…** na página Biblioteca, ou **Ctrl+Shift+I**
-(*Arquivo ▸ Adicionar à biblioteca…*), e escolha um arquivo: LilyPond, MusicXML, MIDI, LaTeX, uma
+(*Arquivo ▸ Adicionar à biblioteca…*), e escolha um arquivo: LilyPond, MusicXML, MEI, ABC, MIDI, LaTeX, uma
 digitalização ou uma gravação (veja [Importar e exportar](import-export.md)). Um arquivo LilyPond
-entra como está escrito, com as imagens próximas que ele cita. A partitura aberta não é tocada. O
+entra como está escrito, com as imagens próximas que ele cita. A partitura aberta não é alterada. O
 Euterpes lê o arquivo e deduz título e compositor. Confira-os e preencha *Número de catálogo*, *Ano*,
 *Caráter*, *Fonte*, *Licença* e *Pasta* (por exemplo, `romantic/chopin`), e confirme. O Euterpes então
 cria PDF, MIDI e áudio da peça.
@@ -82,8 +82,9 @@ Cada peça tem uma pasta com seu nome, contendo:
 
 - a fonte LilyPond (`.ly`);
 - seu arquivo MIDI;
-- seu PDF gravado;
-- seu áudio (WAV, renderizado pelo sintetizador embutido);
+- seu PDF com a partitura;
+- seu áudio (WAV: uma peça que você adiciona toca no soundfont escolhido em Opções; as peças que
+  vêm com o Euterpes, e o áudio renderizado de novo, usam o sintetizador interno);
 - `metadata.json`.
 
 As pastas acima da própria peça ficam para você organizar por compositor, período ou qualquer outro
@@ -91,7 +92,8 @@ critério, na profundidade desejada, pela página ou pelo gerenciador de arquivo
 `metadata.json` é uma peça. Você pode copiar, fazer backup ou sincronizar a pasta da biblioteca como
 qualquer outra.
 
-O áudio de uma biblioteca criado por uma versão antiga é renderizado de novo uma vez, em segundo plano.
+Uma biblioteca cujo áudio foi criado por uma versão anterior tem o áudio renderizado de novo, uma
+vez, em segundo plano.
 
 As peças distribuídas com o Euterpes estão em domínio público ou sob licenças Creative Commons
 Atribuição-CompartilhaIgual; cada uma mostra fonte e licença em seus detalhes.

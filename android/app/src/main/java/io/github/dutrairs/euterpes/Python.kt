@@ -43,6 +43,48 @@ object Core {
     suspend fun number(name: String, vararg args: Any?): Double = withContext(thread) {
         mobile.callAttr(name, *args).toDouble()
     }
+
+    private val scanner = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+
+    /**
+     * Read the music of a [picture] with homr's [models] (`scan_picture`), on a thread of its own:
+     * it takes about a minute, and keeps no score, so the core's other calls go on meanwhile. One
+     * page is read at a time.
+     */
+    suspend fun scan(picture: String, models: String): String = withContext(scanner) {
+        mobile.callAttr("scan_picture", picture, models).toString()
+    }
+
+    /**
+     * Listen to a [recording] decoded to WAV (`read_import`), on the same thread as [scan]: it
+     * takes a while and keeps no score, so the core's other calls go on meanwhile.
+     */
+    suspend fun listen(recording: String): String = withContext(scanner) {
+        mobile.callAttr("read_import", recording).toString()
+    }
+
+    private val sounder = Executors.newSingleThreadExecutor { job ->
+        Thread(job, "soundfont").apply { priority = Thread.MIN_PRIORITY }
+    }.asCoroutineDispatcher()
+
+    /**
+     * Render a sound prepared with `prepare_sound` in the player's soundfont (`render_sound`), on
+     * a thread of its own, below the screen's: it takes a while, and the rest goes on meanwhile.
+     * Gives back "" when it is written, "cancelled" when a newer one took its place, or why not.
+     */
+    suspend fun render(token: Int): String = withContext(sounder) {
+        mobile.callAttr("render_sound", token).toString()
+    }
+
+    /**
+     * Stop every soundfont render, an export's too (`cancel_sound`): the app is going away, and
+     * nothing would play or save what they write. Called from the main thread as the window
+     * closes, so it waits on nothing: a short thread of its own asks.
+     */
+    fun stopSounds() {
+        if (!::mobile.isInitialized) return
+        Thread({ runCatching { mobile.callAttr("cancel_sound", true) } }, "soundfont-stop").start()
+    }
 }
 
 /**

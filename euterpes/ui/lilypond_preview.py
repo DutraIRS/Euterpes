@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 
 from euterpes.core.engraved import Link, nearest_link, text_links
 from euterpes.core.ports import Engraver
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.ui.background import run_in_background
 from euterpes.ui.score_painter import image_folders
 
@@ -160,7 +160,8 @@ class PreviewDialog(QDialog):
         self.fit_width()
         clickable = any(page.links for page in self.pages)
         note = _("Click near a note to find it in the text.") if clickable else ""
-        self.status.setText(_("{count} page(s).").format(count=len(pages)) + " " + note)
+        count = n_("{count} page.", "{count} pages.", len(pages)).format(count=len(pages))
+        self.status.setText(count + " " + note)
 
     def _jump(self, link: Link) -> None:
         self._go_to(link.line, link.column)

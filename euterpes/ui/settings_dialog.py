@@ -2,7 +2,8 @@
 
 **General**: the language, the note names, the library, starting and updating, exporting.
 **Appearance**: the themes and colours of the program and the score, and the text editor.
-**Score view**: the paper and its spacing, how the score shows, the reading aids.
+**Accessibility**: the size of the whole program, calm motion, the colours of the practice
+verdicts. **Score view**: the paper and its spacing, how the score shows, the reading aids.
 **Practice** and **Sound** follow. :mod:`euterpes.ui.option_pages` lists what is on each, one
 record an option; the dialog builds the pages from it and does what follows from a change.
 What a page of the program keeps for itself as it is used (the window's place, the zoom, the
@@ -12,7 +13,7 @@ bars of a loop, the Metronome's and the Tuner's own choices) stays there:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
@@ -48,7 +49,7 @@ from euterpes.ui.option_pages import (
     PRACTICE_SWITCHES,
     VIEW_MODES,
 )
-from euterpes.ui.option_rows import Column, Row, Switch
+from euterpes.ui.option_rows import A4, Column, Row, Switch
 from euterpes.ui.sound_options import SoundOptions
 
 KEPT_ELSEWHERE: dict[str, str] = {
@@ -80,6 +81,16 @@ KEPT_ELSEWHERE: dict[str, str] = {
     settings.TUTORIAL_CLUES: "the adventure's solved chapters",
     settings.LIBRARY_AUDIO: "which renderer made the library's audio",
     settings.LIBRARY_OFFERED: "the pieces Euterpes ships that were already offered to the library",
+    settings.RHYTHM_LEVEL: "the Rhythm tab's level",
+    settings.RHYTHM_BARS: "the Rhythm tab's bars",
+    settings.RHYTHM_TEMPO: "the Rhythm tab's tempo",
+    settings.DICTATION_LEVEL: "the Dictation tab's level",
+    settings.DICTATION_BARS: "the Dictation tab's bars",
+    settings.DICTATION_CLEF: "the Dictation tab's clef",
+    settings.SIGHT_LEVEL: "the Sight-reading tab's level",
+    settings.SIGHT_BARS: "the Sight-reading tab's bars",
+    settings.SIGHT_CLEF: "the Sight-reading tab's clef",
+    settings.SIGHT_TEMPO: "the Sight-reading tab's tempo",
 }
 """Settings not shown in Options, each kept by the part of the program that uses it."""
 
@@ -90,7 +101,11 @@ ROOM_AROUND = 48
 
 
 class OptionsDialog(QDialog):
-    """Changes take effect at once and are kept. Pages on the left, content on the right."""
+    """Pages on the left, content on the right; OK, Cancel and Apply at the foot.
+
+    Opened from the menu, changes wait for Apply or OK (:meth:`hold`); made without it, as in
+    tests, a change takes effect at once.
+    """
 
     note_names_changed = Signal()
     """The way notes are named (letters or solfège) was chosen: show it at once."""
@@ -105,6 +120,10 @@ class OptionsDialog(QDialog):
     """The cursor's style or emoji was chosen: show it at once."""
     effects_changed = Signal()
     """A practice effect was switched on or off: use it from the next note on."""
+    motion_changed = Signal()
+    """Calm motion was switched on or off: the cursor and the practice view follow."""
+    verdicts_changed = Signal()
+    """The colours of the practice verdicts were chosen: draw them again."""
     font_size_changed = Signal(int)
     library_requested = Signal()
     """Asked to choose where the library lives."""
@@ -126,7 +145,13 @@ class OptionsDialog(QDialog):
         self._microphones = tuple(microphones)
         self._name_labels: list[tuple[QLabel, str]] = []
         """The labels that name a note, to show again when the naming system changes."""
+        self._name_captions: list[tuple[QLabel, str]] = []
+        """Captions with a ``{note}`` in them, and their translated text, to name it again."""
         self._effect_boxes: dict[str, QCheckBox] = {}
+        self._holding = False
+        """Whether changes wait for Apply or OK (see hold); otherwise they apply at once."""
+        self._waiting: dict[Callable[..., object], tuple[object, ...]] = {}
+        """What the program does on Apply, each with the last values it was given."""
         self.setWindowTitle(_("Options"))
         self.setMinimumSize(640, 480)
         self._build()
@@ -153,11 +178,69 @@ class OptionsDialog(QDialog):
         inner.addWidget(self.pages, 1)
         row.addLayout(inner)
         body.addLayout(row, 1)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        # OK, Cancel and Apply, as Windows' own settings windows: see hold().
+        standard = QDialogButtonBox.StandardButton
+        buttons = QDialogButtonBox(standard.Ok | standard.Cancel | standard.Apply)
+        buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
+        self.apply_button = buttons.button(standard.Apply)
+        self.apply_button.clicked.connect(lambda: self.apply())
+        self.apply_button.setEnabled(False)
         body.addWidget(buttons)
         self.setLayout(body)
         self._open_wide_enough()
+
+    def hold(self) -> None:
+        """Make changes wait for Apply or OK; Cancel forgets them.
+
+        What is chosen is kept aside (see :func:`settings.stage`), and what the program does
+        about it waits too (:meth:`later`), so a large score is not laid out again at each step
+        of a number. Apply greys out until something changes. Buttons that act on files there
+        and then (adding a soundfont, moving the library) still take effect at once.
+        """
+        self._holding = True
+        settings.stage(on_change=lambda: self.apply_button.setEnabled(True))
+
+    def later(self, react: Callable[..., object]) -> Callable[..., None]:
+        """``react``, to be done on Apply while changes wait; at once otherwise."""
+
+        def run(*values: object) -> None:
+            if not self._holding:
+                react(*values)
+                return
+            self._waiting.pop(react, None)  # done once, last, with the last values given
+            self._waiting[react] = values
+            self.apply_button.setEnabled(True)
+
+        return run
+
+    def apply(self) -> None:
+        """Store what was chosen and let the program show it; the window stays open."""
+        if not self._holding:
+            return
+        settings.commit_staged()
+        waiting, self._waiting = self._waiting, {}
+        for react, values in waiting.items():
+            react(*values)
+        self.apply_button.setEnabled(False)
+
+    def accept(self) -> None:
+        """OK: apply what was chosen, then close."""
+        self.apply()
+        self.release()
+        super().accept()
+
+    def reject(self) -> None:
+        """Cancel, Esc or the window's close button: forget what was not applied, and close."""
+        self.release()
+        super().reject()
+
+    def release(self) -> None:
+        """Stop holding changes back; whatever was not applied is forgotten."""
+        if self._holding:
+            self._holding = False
+            self._waiting.clear()
+            settings.discard_staged()
 
     def _open_wide_enough(self) -> None:
         """Open as wide as the widest page needs, where the screen has the room."""
@@ -311,7 +394,13 @@ class OptionsDialog(QDialog):
         names.refresh()
         for label, letter in self._name_labels:
             label.setText(names.display(letter))
+        for label, caption in self._name_captions:
+            label.setText(caption.format(note=names.display(A4)))
         self.note_names_changed.emit()
+
+    def name_caption(self, label: QLabel, caption: str) -> None:
+        """Keep a caption that names a note, to name it again when the naming system changes."""
+        self._name_captions.append((label, caption))
 
     def _colour_chosen(self, name: str, value: str) -> None:
         """Keep a colour chosen over the theme, and show the theme with it at once."""

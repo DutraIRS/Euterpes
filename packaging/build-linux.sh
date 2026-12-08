@@ -33,9 +33,10 @@ rm -rf dist build
 # What reads printed music comes inside the program: nothing for the user to install.
 "$python" tools/fetch_engines.py
 cp -a engines dist/Euterpes/engines
-for file in audiveris/bin/Audiveris audiveris/LICENSE.txt audiveris/SOURCE.txt \
-    tessdata/eng.traineddata; do
-    [ -e "dist/Euterpes/engines/$file" ] || { echo "the package lacks engines/$file"; exit 1; }
+for file in homr/LICENSE.txt homr/OCR-LICENSE.txt homr/SOURCE.txt 'homr/segnet_*.onnx' \
+    'homr/encoder_*.onnx' 'homr/decoder_*.onnx' 'homr/PP-OCRv6_*.onnx' 'homr/ch_ppocr_*.onnx'; do
+    compgen -G "dist/Euterpes/engines/$file" >/dev/null ||
+        { echo "the package lacks engines/$file"; exit 1; }
 done
 
 # The packaged program must import every module and build its window (offscreen, nothing shown).

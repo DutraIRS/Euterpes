@@ -16,7 +16,7 @@
 <td>One HTTPS request for that file, with the header <code>User-Agent: Euterpes/&lt;version&gt;</code>. No scores, settings or identifiers. Failures are silent.</td>
 </tr>
 <tr>
-<td>You click a web link, <strong>Donate</strong>, <em>Help ▸ Documentation</em>, the update notice's <strong>Download</strong>, or <strong>Get Audiveris</strong></td>
+<td>You click a web link, <strong>Donate</strong>, <em>Help ▸ Documentation</em>, or the update notice's <strong>Download</strong></td>
 <td>Your web browser opens the page</td>
 <td>Nothing from Euterpes.</td>
 </tr>
@@ -32,15 +32,21 @@
 </tr>
 <tr>
 <td>You press <strong>Download</strong> beside a free soundfont in <em>Options ▸ Sound</em></td>
-<td>The same addresses as the installer's</td>
+<td>The installer's addresses for its three; GitHub or the Internet Archive for the playful ones</td>
 <td>One HTTPS download of that file, with the header <code>User-Agent: Euterpes/&lt;version&gt;</code>, kept only if its SHA-256 checksum is right. Nothing about you or your computer.</td>
+</tr>
+<tr>
+<td>You add a LaTeX text block, no LaTeX program is found, and you agree to download Tectonic (Windows)</td>
+<td>GitHub, for one fixed version of Tectonic</td>
+<td>One HTTPS download, kept only if its SHA-256 checksum is right. The first time Tectonic sets a block, it fetches the TeX packages it needs from the internet itself.</td>
 </tr>
 </tbody>
 </table></div>
 <p>To stop the update check, untick <em>Help ▸ Check for updates at startup</em> (or the same box in Options). Euterpes then makes no network request of its own.</p>
-<p>LilyPond, Audiveris and your soundfont run or are read <strong>on this computer</strong>. Their work is never uploaded.</p>
+<p>On Android there is no update check: the app goes on the internet only to download a soundfont you choose in <em>Options ▸ Sound</em>, and its web links open in your browser.</p>
+<p>LilyPond, homr, its text reader, a LaTeX program and your soundfont run or are read <strong>on this computer</strong>. Their work is never uploaded.</p>
 <h2 id="the-microphone">The microphone</h2>
-<p>The microphone opens only while the tuner, practice or recording is listening. The sound is analysed as it arrives, to find the pitch, and is <strong>never sent</strong>, and not written to the logs. It is stored in one case only: you tick <strong>Record this run</strong> on the Practice page and play with the microphone. The recording then stays in <code>Documents\Euterpes\Recordings</code> until you delete it, in <em>Recordings…</em> or by hand. Recording into notation keeps the notes you played in memory only, until you save the score.</p>
+<p>The microphone opens only while the tuner, practice (its exercises included) or recording is listening. The sound is analyzed as it arrives, to find the pitch, and is <strong>never sent</strong>, and not written to the logs. It is stored in one case only: you tick <strong>Record this run</strong> on the Practice page and play with the microphone. The recording then stays in <code>Documents\Euterpes\Recordings</code> until you delete it, in <em>Recordings…</em> or by hand. Recording into notation keeps the notes you played in memory only, until you save the score.</p>
 <p>Two switches in the bottom bar override everything: the <strong>microphone</strong> switch keeps the microphone closed whatever asks for it, and the <strong>sound</strong> switch silences the whole program. They are remembered.</p>
 <h2 id="where-your-data-lives">Where your data lives</h2>
 <div class="table-wrap"><table>
@@ -72,8 +78,12 @@
 <td><code>%LOCALAPPDATA%\Euterpes\Logs</code>, rotated at about 1 MB, four files. They record errors, not your music.</td>
 </tr>
 <tr>
-<td>Copies of soundfonts you added with <em>Keep a copy</em></td>
+<td>Soundfonts you downloaded, and copies of those you added with <em>Keep a copy</em></td>
 <td><code>%LOCALAPPDATA%\Euterpes\Soundfonts</code></td>
+</tr>
+<tr>
+<td>Tectonic, if you let Euterpes download it</td>
+<td><code>%LOCALAPPDATA%\Euterpes\Tools</code></td>
 </tr>
 <tr>
 <td>A copy of the score's text</td>
@@ -85,5 +95,5 @@
 <h2 id="safety-of-score-files">Safety of score files</h2>
 <p>A <code>.ly</code> file can contain Scheme code. Euterpes' own reader never runs it. LilyPond does, when it engraves, with your access to the computer (LilyPond has had no safe mode since version 2.23.12), so Euterpes asks before engraving a score that contains <code>\include</code> or Scheme, and runs LilyPond with a time limit in a temporary folder. See <a href="lilypond.html#safety">LilyPond engraving</a>.</p>
 <h2 id="removing-everything">Removing everything</h2>
-<p>The uninstaller asks <strong>Also delete your Euterpes library and all of Euterpes' data?</strong> Say <em>No</em> (the default) and only the program goes. Say <em>Yes</em> and the library folder, the settings, the logs and the local data are deleted too. A silent uninstall (<code>/VERYSILENT</code>) keeps your data unless you add <code>/DELETEDATA</code>. To delete by hand, remove the library folder, <code>%LOCALAPPDATA%\Euterpes</code> and the registry key above.</p>
+<p>When the program is gone, the uninstaller shows one box, <strong>Delete the library, the settings, the logs and the caches</strong>, left clear. Press <em>OK</em> as it is and only the program goes; tick it first and the library folder, the settings, the logs and the local data are deleted too. A silent uninstall (<code>/VERYSILENT</code>) keeps your data unless you add <code>/DELETEDATA</code>. To delete by hand, remove the library folder, <code>%LOCALAPPDATA%\Euterpes</code> and the registry key above.</p>
 <p class="doc-footer">Found a mistake? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/privacy.md">Edit this page on GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · public domain (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentation</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Donate</a></li></ul></div><ul class="nav lang-row" aria-label="Languages"><li><a href="privacy.html" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="../ar/docs/privacy.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../de/docs/privacy.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../es/docs/privacy.html" lang="es" hreflang="es">Español</a></li><li><a href="../fr/docs/privacy.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../it/docs/privacy.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../ja/docs/privacy.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../ko/docs/privacy.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../pt-br/docs/privacy.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../ru/docs/privacy.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../zh-cn/docs/privacy.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

@@ -259,7 +259,11 @@ class SoundFont:
     def regions(self, preset: PresetInfo) -> list[Region]:
         """Every region of a preset: its instruments' zones with the preset's own zones applied."""
         if preset.index not in self._regions:
-            self._regions[preset.index] = self._build_regions(preset.index)
+            try:
+                self._regions[preset.index] = self._build_regions(preset.index)
+            except (struct.error, IndexError, KeyError) as error:
+                # Read only now, when a note first needs it: damage here is still damage.
+                raise SoundfontError(f"{self.path.name} is damaged ({error})") from error
         return self._regions[preset.index]
 
     def find(self, preset: PresetInfo, key: int, velocity: int) -> list[Region]:

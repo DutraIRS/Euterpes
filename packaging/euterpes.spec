@@ -4,22 +4,50 @@
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 block_cipher = None
 root = Path(SPECPATH).parent  # Go up one level to project root
 
 datas = [(str(root / "euterpes" / "resources"), "euterpes/resources")]
+# homr, which reads printed music: its tokenizers. Its models are in engines/homr, beside.
+datas += collect_data_files("homr")
+# RapidOCR, which reads the words of a page: its settings. Its models are in engines/homr.
+datas += collect_data_files("rapidocr", excludes=["models/*"])
+# RapidOCR runs its models with onnxruntime, as homr does. Its other engines are left out, and
+# PyTorch with them: where the build's environment has it for another tool, it would bring
+# 450 MB (PyTorch, transformers, tokenizers) the program never runs.
+OTHER_ENGINES = ("pytorch", "paddle", "openvino", "mnn", "tensorrt")
+OTHER_ENGINE_MODULES = tuple(f"rapidocr.inference_engine.{name}" for name in OTHER_ENGINES)
 
 a = Analysis(
     [str(root / "packaging" / "launcher.py"), str(root / "packaging" / "cli_launcher.py")],
     pathex=[str(root)],
     binaries=[],
     datas=datas,
-    hiddenimports=["mido.backends.rtmidi", "rtmidi", "lameenc", "miniaudio"],
+    hiddenimports=[
+        "mido.backends.rtmidi",
+        "rtmidi",
+        "lameenc",
+        "soundfile",  # Ogg Vorbis export; its hook brings libsndfile along
+        "miniaudio",
+        "euterpes.omr_worker",
+        *collect_submodules("homr"),
+        *collect_submodules(
+            "rapidocr", filter=lambda name: not name.startswith(OTHER_ENGINE_MODULES)
+        ),
+    ],
     hookspath=[],
     runtime_hooks=[],
-    excludes=["tkinter", "PySide6.QtWebEngineCore", "PySide6.QtQml", "PySide6.QtQuick"],
+    excludes=[
+        "tkinter",
+        "PySide6.QtWebEngineCore",
+        "PySide6.QtQml",
+        "PySide6.QtQuick",
+        *OTHER_ENGINE_MODULES,
+        "torch",
+        "transformers",
+    ],
     cipher=block_cipher,
     noarchive=False,
 )

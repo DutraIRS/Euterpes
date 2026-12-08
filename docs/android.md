@@ -10,9 +10,36 @@ core the desktop uses through the Qt-free facade [`euterpes.mobile`](../euterpes
 Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 23 November 2026:
 
 - **The window** as the desktop's: the rail of pages (Donate and Options at its foot), the page,
-  and the bottom bar (play, stop, tempo from 25 to 200 %, the metronome, the bar and time, sound).
+  and the bottom bar (play, stop, loop, solo, tempo from 25 to 400 % in steps of 5, the
+  metronome, the bar and time, sound).
+- **Playing**, as on the desktop: out of Edit, a tap on the music puts the cursor on the note
+  there, and Play starts from it. *Loop* repeats the bars of the notes chosen, shaded on the
+  score, until it is switched off; an edit keeps the same bars. *Solo* plays one staff alone, or
+  all parts.
+- **Soundfonts**, as on the desktop (*Options ▸ Sound*): add any SoundFont 2 file from the
+  phone, or download Light, Standard, Best or the playful ones from the desktop's list (the
+  download is checked against the file the list names, and is the one time this goes on the
+  internet, only when asked). The music plays in the sound chosen, each staff in its own
+  instrument when the soundfont has it; WAV and MP3 exports use it too. Android's own
+  synthesizer cannot load a soundfont, so the phone renders the score's sound first, with the
+  desktop's synthesizer, on a thread of its own: the built-in sound plays until it is ready
+  (a note shows how far it is), then gives way to it at the same moment of the music. The
+  sound is written as it is rendered, so a long score needs no more memory than a short one.
+  The last three sounds rendered are kept, so playing the same thing again starts at once.
+- **Open with and Share:** a LilyPond, MusicXML, MEI, ABC, MIDI or LaTeX file opened from a
+  file manager, or shared from another app, opens in Euterpes as a new score. A recording (WAV,
+  MP3, FLAC, Ogg, Opus, M4A or AAC), shared from a recorder app or chosen with Import or *Add a
+  piece…*, is listened to on the phone as the desktop listens to one, and the notes heard become
+  the score: one tune, sung or played on one instrument, comes out best. Android's own decoders
+  turn it into sound the core reads, and nothing leaves the phone. A file that holds several
+  pieces, as a LaTeX document may, asks which one to take, as the desktop does; so do Import
+  and *Add a piece…*. A LilyPond file, opened from a file manager or with Import, opens as
+  itself, its text unchanged, and Save writes back to it, as on the desktop, wherever Android
+  lets Euterpes write; elsewhere (a file shared from another app, say) Save puts it in the
+  library. A file outside the library keeps its text, not its annotations.
 - **Write:** the ribbon (Write, Marks, Score, Instruments and View tabs; New, Open, Save, Import,
-  Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab, and the
+  Scan (when the app has its models), Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab (tap it to hide
+  or show the text, drag it sideways to make the text wider or narrower; the width is kept), and the
   score engraved by Euterpes' own engraver on A4 sheets with 2 cm margins: pinch to zoom, drag to
   scroll, Fit, page turning, and a cursor following playback. The score is light whatever the
   program's theme, as on the desktop.
@@ -32,10 +59,22 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the syllable to the next; the keyboard's Done or ✓ writes and closes, ‹ and › go back and
   on (Shift+Tab and Tab on an attached keyboard), ✕ closes without writing. A phone hides its
   bars while the box is open.
+- **Text, emoji and tempo, as the desktop asks for them:** *Text* asks for the words above a
+  note, with a ☺ beside the box that opens the desktop's grid of symbols and emoji (music signs,
+  arrows, maths, punctuation, accented letters, emoji): a tap writes one where the cursor is.
+  The palette's ☺ opens the grid at the emoji, and the one tapped goes above the note. *Tempo*
+  asks for a word, chosen from Grave to Presto or written, and the quarter notes a minute, each
+  optional; choosing a word offers its usual speed.
+- **Annotations**, in the Write tab's *Annotations* section: *Freehand* with the *Pen* (colour,
+  width, opacity), *Text block*, *LaTeX block* and *Move annotations*. A phone has no TeX, so
+  it draws a LaTeX block itself, its formulas as MathML in the phone's web view and its words
+  with the common text commands, kept as a picture the size the block has on the desktop; what it cannot
+  draw is named in the block's window (see [Writing music](writing.md#annotations)).
 - **Choosing notes:** with nothing armed a tap chooses a note. Press and let go to add one to
   the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
   note inside). Only Cut, Copy, Paste, Delete and Duplicate act on what is chosen, as the
-  desktop's selection commands: they never arm.
+  desktop's selection commands: they never arm. The Write tab's *Selection* section, as the
+  desktop's keys, chooses every note and moves the chosen notes up or down a step or an octave.
 - **Move:** the hand of the Write tab arms, and a finger put on a note drags it: up or down for
   its pitch (named as it goes), sideways for its beat in its own voice, or onto the other staff
   of a piano. A note of the selection carries the whole selection. Dragging elsewhere still
@@ -45,17 +84,29 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   a bar sideways onto another to move it. The *Bar actions* menu inserts, duplicates, deletes,
   empties or moves the bars chosen.
 - The tools are the desktop's own (`euterpes/core/editing/`). Undo and Redo stay at the top
-  whatever the tab. The text panel is editable too: the score follows once typing pauses.
-- **Instruments**, the tab that took over the Composition page, as on the desktop: add a staff for
-  one of the instruments, or give a staff another (name, sound, clef and transposition). Extract
-  part and Transpose are shown but not yet usable.
+  whatever the tab, and take back annotations too (drawn, written, moved or removed), in the
+  order things were done. The text panel is editable too: the score follows once typing pauses.
+  Its errors (on red) and warnings (on amber) are marked as the desktop marks them, and the
+  bottom bar's warning button, with their count, shows the next: selected in the text and told
+  in a window with its line, *Next problem* going on to the one after. The text and the score
+  follow each other's cursor, as on the desktop: a note tapped on the score is selected in the
+  text, and the cursor put on a note in the text chooses it on the score and brings it into
+  view.
+- **Instruments**, the tab that took over the Composition page, as on the desktop. *Instruments…*
+  opens the desktop's window: add a staff for one of the instruments; choose a staff to move up
+  or down, rename, remove or extract as a part of its own; and say who plays it, which checks its
+  range (a note out of range, tapped in the list, is chosen and brought into view) before *Use
+  for this staff* gives it the instrument's name, sound, clef and transposition. *Titles* edits
+  the dedication, title, subtitle, composer and opus as one Undo step. *Transpose* goes by an
+  interval up or down, or to a key the nearest way, for the chosen notes or the whole score.
 - **Three ways to show the score**, as the desktop's, on the View tab: *Pages* (sheets of the
   paper chosen), *Scroll* (one long strip, its lines as wide as the view at the zoom you
   have, laid out again when you zoom) and *Follow* (one endless line without the titles, which
   slides past the cursor held still at a fifth of the way in, the clefs, key and time held at
   the left over the bars passing under them). *Constant speed*, in the bottom bar, spaces
   the notes by time so that the cursor moves at one speed, in any of the three. The choice is
-  kept.
+  kept. In *Pages*, *Two pages* shows the sheets two at a time, as a book's spread, and
+  *Horizontal* sets them in one row that scrolls sideways, as on the desktop.
 - **Edit or read:** *Edit* (beside Undo) switches between editing and reading the score: out of
   Edit, one finger moves the music any way and flings it on, two pinch, a double tap zooms in
   or back to the sheet's width, and nothing is chosen or armed. A phone shows the ribbon's tabs
@@ -66,31 +117,54 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   star before the title marks unsaved changes, and New or opening a piece asks first whether to
   save them.
 - **Export**, the desktop's list, each asking where with Android's file picker: PDF on the chosen
-  paper with page numbers and running header and footer, one tall PNG or SVG picture (the SVG
+  paper with page numbers and running header and footer, one tall PNG, JPEG or SVG picture (the SVG
   carries the music glyphs as outlines and the pictures inside it, so it needs no font), MIDI, WAV (the
-  desktop's additive synthesiser, carried into Kotlin in `Rendering.kt`), MP3 (the same sound,
+  soundfont chosen, or the built-in sound: the desktop's additive synthesizer, carried into
+  Kotlin in `Rendering.kt`), MP3 (the same sound,
   at 192 kbit/s, through LAME: `lameenc`, which Chaquopy's package index has built for Android),
   MusicXML and a copy of the LilyPond text.
+- **Record**, as the desktop's: play a piece and Euterpes writes it down as a new score, not
+  saved yet. Choose what to play with (the on-screen keys, a MIDI keyboard or the microphone,
+  which hears one note at a time), the tempo in quarter notes a minute, the time signature, the
+  note value to round the rhythm to, and whether the metronome clicks, with up to four bars of
+  count-in; press *Start*, play after the count-in, then *Stop and make the score*. The notes
+  are written as the desktop writes them, by its own recorder and notation
+  (`euterpes/mobile_recording.py`): chords, both hands on two staves, ties over bar lines,
+  rests, and the key guessed. The window's piano can be played whatever the input, two octaves
+  on a phone. A note is timed against the clicks as the speaker played them, less the input delay
+  that *Calibrate* measures in Practice. The microphone is analyzed and never recorded, the
+  notes stay in memory until the score is saved, and a take stops after twenty minutes.
+- **Scan**, beside Import (in the ⋮ menu on a phone): the camera app photographs a page, and
+  homr reads its music on the phone, as the desktop reads a scan, in a minute or a few (Cancel
+  stops waiting). The score opens as a new one, not saved yet. Import and *Add a piece…* read a
+  PNG or JPEG picture the same way, and a photo shared to Euterpes from the gallery opens so
+  too. The phone reads what the desktop reads of a picture, with the same readers (homr and
+  RapidOCR): the notes, the marks, the pedal and the words (title, composer, *dolce*, chord
+  names). Nothing
+  leaves the phone: the picture is deleted once read, and the app itself never opens the camera,
+  so it asks for no permission. homr's models and the text reader's come with the app from
+  Google Play, in an asset pack; the first scan copies them into the app's storage (about
+  190 MB), and their memory is given back after each page.
 - **Library**, as the desktop's: a search box (title, composer, number or folder), the folder
   tree, the chosen piece's details with *Open this piece*, and its pages (up to twelve, from its
   PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
   place of dragging) or removes categories and pieces; removing a piece deletes its files, since
-  Android has no bin. *Add a piece…* reads a LilyPond, MusicXML, MIDI or LaTeX file and asks for
-  its details. The library lives in the app's storage: there is no choosing its folder. A phone
+  Android has no bin. *Add a piece…* reads a LilyPond, MusicXML, MEI, ABC, MIDI or LaTeX file, a
+  recording or (when the app has its models) a PNG or JPEG picture of a page, and asks for its details. The library lives in the app's storage: there is no choosing its folder. A phone
   shows the details under the tree and the pages over the whole screen (*Preview*).
 - **Practice**, as the desktop's: tick your part; *Wait for me* or *Keep tempo*; hear your part
   too, sound the notes you play, any octave; loop bars, starting slower and speeding up; Start,
   Stop and Restart (the bar's Play does the same); judged notes coloured on the score, the awaited
   ones in the accent colour; the result, the last note and *What to practice next*, kept on the
-  device. It is played on the on-screen piano (five octaves on a tablet, two with arrows on a
-  phone), with the bottom bar's tempo and the Metronome's count-in. The desktop's own practice
+  device. It is played on the on-screen piano, the whole 88 keys from A0 to C8 (five octaves
+  showing on a tablet, two on a phone, with arrows to move along), with the bottom bar's tempo and the Metronome's count-in. The desktop's own practice
   service judges it (`euterpes/services/app_practice.py`) on a silent player; the app sounds the parts
   to be heard from a MIDI file kept in step with it. The input is the on-screen keys, a MIDI
   keyboard (USB or Bluetooth, through Android's MIDI service) or the microphone, one voice; and
   *Calibrate* measures the input delay by tapping along with clicks. *On the score* shows the
-  notes played as a shadow, makes the current note pulse and draws note lengths as bars; Options
-  holds the effects of a note hit (shake, halo, glow, sparks, stars, hearts, fireworks), their
-  palette, and the cursor's look (bar, dot, bouncing dot, emoji), as the desktop's. *Record this
+  notes played as a shadow, makes the note at the cursor throb and draws note lengths as bars;
+  Options holds the effects of a note hit (shake, halo, glow, sparks, stars, hearts, fireworks),
+  their palette, and the cursor's look (bar, dot, bouncing dot, emoji), as the desktop's. *Record this
   run* keeps the run on the device, with the microphone's sound when that is the input;
   *Recordings…* replays it on the score, lists its mistakes, renames, deletes and exports its
   sound as WAV or MP3. There is no video export.
@@ -110,16 +184,18 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the session. Leaving the tuner stops listening and the tone. Android asks for the microphone the
   first time; nothing heard is kept.
 - **The microphone's global mute** in the bottom bar, as on the desktop: muted, nothing listens.
-- **Options**, in the desktop's pages. *General*: note names (letters or solfège), starting on
+- **Options**, in the desktop's pages. *General*: note names (letters, German letters or solfège), starting on
   the last piece, the copy of the score kept in exported files (not in a PDF) and the warning of
-  what a format cannot hold, Donate. *Appearance*: the themes, accent, text and selection
+  what a format cannot hold, Donate, and the desktop's Help menu (*Documentation*, *Report a
+  problem…*, both in the browser). *Appearance*: the themes, accent, text and selection
   colours of one's own, the score's theme, the text editor's size and line breaks. *Score view*:
   paper, orientation, margins, printed score size and spacing (a tablet's sheets and the PDF; a phone lays the
   music out to its width), and notes coloured to read them. *Practice*: the run's mode, input
   and switches, the slow loop, the input delay, effects and cursor. *Sound*: silence, the
-  microphone's mute, count-in, the pitch of A4, and the picture's delay behind the sound (0 to
-  500 ms, set by ear with the metronome ticking). The desktop's language, library folder,
-  update check, microphone choice and soundfonts are not here.
+  microphone's mute, count-in, the pitch of A4, the soundfonts, and the picture's delay behind
+  the sound (0 to 500 ms, set by ear with the metronome ticking). The desktop's language,
+  library folder, update check, LaTeX program, microphone choice and Accessibility page are not
+  here.
 - **Printed score size** is a percentage of the automatic physical staff size, separate from
   screen zoom. A larger value may need more PDF pages; a system too tall for a sheet is reduced
   to fit. On phones the on-screen sheet is narrower than the paper chosen for PDF.
@@ -154,11 +230,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the metronome's switch), the microphone and sound stay in sight. The Library sets the details
   under the tree; the Metronome's controls wrap, and the Tuner's cards scroll.
 
-Not yet on Android: editing titles on the staff, extracting parts, naming, ordering and
-removing staves, range checks and transposing; in Practice, choosing loop bars on the score and
-exporting a recording as video; the desktop's soundfonts (playback uses Android's General
-MIDI synthesiser, and the tuner's tone is the plain one), import on the Write page and of
-scans and recordings, translations, and a phone on its side laid out for landscape.
+Not yet on Android: the exercises (the rhythm game, sight-reading and dictation), which are on
+the desktop only; in Practice, choosing loop bars on the score and exporting a recording as
+video; the FLAC and Ogg Vorbis exports; the tuner's tone in a soundfont (it is the plain one),
+importing PDF scans, and a phone on its side laid out for landscape. A note's ghost under the pointer and its ledger lines, which the desktop
+shows as a mouse hovers, have no place on a touch screen.
 
 ## Building
 
@@ -180,6 +256,22 @@ The Gradle project lives in `android/`.
   the Gradle build enforces API 26 or higher. The builder needs network access for its pinned inputs.
   Chaquopy needs Python 3.13 on the computer to match the app. Where the default `python` is
   another, set `euterpes.buildPython=<path to a python>` in `android/local.properties`.
+- The camera scan's wheels (numpy and Pillow, with the libraries they link) come from
+  Chaquopy's package index, pinned by hash and checked for 16 KB alignment:
+  `python android/fetch_wheels.py`, once, before the first build.
+- homr's three models and the text reader's three ship in an install-time asset pack
+  (`android/models`), which only a bundle carries: `python tools/fetch_engines.py` puts them in
+  `engines/homr`, and the bundle's build links them into the pack (hard links, or copies where
+  the disk allows none). An APK from `assembleDebug` has no asset pack, so it has no Scan
+  button. To try Scan on a device or
+  emulator, build `bundleDebug` and install it with
+  [bundletool](https://github.com/google/bundletool):
+  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
+  --connected-device`, then `java -jar bundletool.jar install-apks --apks=app.apks`.
+- Other settings of `android/local.properties`: `euterpes.buildRoot=<folder>` builds each module
+  there (`<folder>/app`) instead of in the repository, for a disk with more room;
+  `euterpes.x86=true` adds x86_64 for the emulator, and `euterpes.x86=only` builds x86_64 alone,
+  an emulator APK of half the size. No release has x86_64.
 - LAME 3.100's library source is LGPL version 2 or later; the `lameenc` 1.7.0 wheel declares
   LGPL version 3. Their license files remain in the packaged requirements. The builder uses the
   unmodified [LAME source archive](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz)
@@ -194,7 +286,8 @@ The Gradle project lives in `android/`.
   archive timestamps are fixed; identical bytes across different hosts or toolchains are not
   guaranteed.
 - After building, run `python android/verify_16k.py android/app/build/outputs/apk/debug/app-debug.apk`
-  and the same command with `android/app/build/outputs/bundle/release/app-release.aab` after
+  (under the build root, if one is set) and the same command with
+  `android/app/build/outputs/bundle/release/app-release.aab` after
   `bundleRelease`. These check ELF load segments, including Chaquopy's nested archives, not ZIP
   alignment. Check the APK separately with SDK `zipalign -c -P 16 4 <apk>`. A release bundle
   also requires signing, Play's generated APK alignment check, and testing on a 16 KB-page
@@ -205,6 +298,23 @@ The Gradle project lives in `android/`.
   emulator. To try a tablet layout on a phone emulator: `adb shell wm size 2560x1600` and
   `adb shell wm density 320` (undo with `wm size reset` and `wm density reset`, which brings
   back the phone's layout while the app runs).
+- Debug builds carry a self-check (`app/src/debug`), which never ships in a release. It runs on
+  files put in the app's folder with
+  `adb exec-in run-as io.github.dutrairs.euterpes sh -c 'cat > files/NAME' < FILE`, and is
+  started with `adb shell am start -n io.github.dutrairs.euterpes/.SelfCheckActivity`; the
+  report is in `adb logcat -s EuterpesCheck` and in `files/selfcheck.txt`.
+  - `cv2_cases.json`, made with `python android/make_cv2_cases.py cv2_cases.json`: the OpenCV
+    calls homr makes, run again with the app's `cv2` (`app/src/main/python/cv2`) and compared
+    with the desktop's OpenCV.
+  - `scan.png` with the six models in `files/models/` (or the copy the app's first scan
+    made): the page read as the app reads a photograph; the result is written to
+    `files/scan-read.json`, and the report gives the app's memory before and after the page
+    and any model session still loaded.
+  - `bench/<piece>/page<n>.png`, the pages of a piece of the accuracy test set, with the
+    models: each folder's pages read in one run; its `read.musicxml` is left beside them, to be
+    scored on the computer with `tools/accuracy`, and the report gives the time and the memory
+    before, at most and after. Give each page a folder of its own: the app reads one page at a
+    time, and two pages in one run outgrew an emulator of 2.5 GB.
 
 ## Where the code lives
 
@@ -216,15 +326,19 @@ The Gradle project lives in `android/`.
 | The window: rail, bottom bar, Options; which layout | `android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt` |
 | A phone's window: top bar, pages along the bottom, controls | `Phone.kt` |
 | Pages | `WritePage.kt`, `LibraryPage.kt`, `ToolsPage.kt` |
+| The score's windows: Instruments, Titles, Transpose | `ScoreDialogs.kt` |
 | Library | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Practice | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
+| Record | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
+| Scan: the models, the waiting window; homr in the app's process; its `cv2` and `onnxruntime` | `Scan.kt`; `euterpes/mobile_scan.py`; `android/app/src/main/python/`; the models' pack in `android/models/` |
 | Tools | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |
 | The score's drawing and the cursor | `ScoreView.kt`, `Engraving.kt` |
 | State and calls to Python | `AppState.kt`, `Python.kt` |
 | Sound: playback, clicks, the tone | `Player.kt`, `Sound.kt` |
+| Soundfonts: the files, downloads, the rendered sound | `SoundFonts.kt`, `euterpes/mobile_sound.py` |
 | Listening: the microphone and the YIN pitch tracker | `Listening.kt` (tests in `app/src/test/`) |
 | Export: PDF and PNG drawing, glyph outlines for SVG; WAV rendering | `Exports.kt`, `Rendering.kt` |
 | The SVG writer (shared core) | `euterpes/core/engraving/svg.py` |
 | The adventure: story and rules; its words for touch; its card | `euterpes/core/quest.py`; `mobile.py`; `Quest.kt`, `QuestCard.kt` |
 | Colours and widgets copied from the desktop | `Theme.kt`, `Widgets.kt` |
-| Facade tests | `tests/test_mobile.py` |
+| Facade tests | `tests/test_mobile*.py` |

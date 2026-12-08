@@ -161,9 +161,9 @@ def test_a_burst_lasts_its_time_and_then_is_gone():
     display = PracticeDisplay(clock)
     display.effects = {"sparks"}
     display.hit([_hit(3), _hit(4, Verdict.EARLY), _hit(5, Verdict.MISSED)])
-    assert [(event, role) for event, _progress, role in display.bursts()] == [
-        (3, "success"),
-        (4, "warning"),
+    assert [(event, verdict) for event, _progress, verdict in display.bursts()] == [
+        (3, Verdict.CORRECT),
+        (4, Verdict.EARLY),
     ]
     clock.time += BURST_SECONDS / 2
     assert [round(progress, 2) for _e, progress, _r in display.bursts()] == [0.5, 0.5]
@@ -249,7 +249,7 @@ def test_painting_with_an_unknown_effect_is_quiet():
     assert display.scales(Fraction(1, 16), frozenset()) == {}
 
 
-def test_an_effect_switched_in_options_applies_at_once_on_the_practice_page(qt):
+def test_an_effect_switched_in_options_applies_on_apply_on_the_practice_page(qt):
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
 
@@ -272,6 +272,7 @@ def test_an_effect_switched_in_options_applies_at_once_on_the_practice_page(qt):
     def switch():
         dialog = next(w for w in QApplication.topLevelWidgets() if isinstance(w, OptionsDialog))
         dialog._effect_boxes["stars"].setChecked(True)
+        dialog.apply_button.click()
         seen.append(set(window._view.practice.effects))
         dialog.accept()
 

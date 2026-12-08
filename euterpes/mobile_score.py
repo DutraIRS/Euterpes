@@ -39,10 +39,12 @@ from euterpes.core.engraving.layout import pinned_signs
 from euterpes.core.engraving.pages import page_breaks, page_top
 from euterpes.core.engraving.svg import write_svg
 from euterpes.core.exporters import write_musicxml
+from euterpes.core.latex_page import LatexPageError, block_page
 from euterpes.core.model import Score, Section
 from euterpes.core.page_scale import DEFAULT_SPACE_MM, fit_page_layout, staff_space_mm
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
+from euterpes.i18n import explained
 from euterpes.mobile_runtime import current as _runtime_current
 from euterpes.mobile_runtime import state
 from euterpes.paths import (
@@ -123,7 +125,7 @@ class ScoreLook:
 
     Spaces are free room in staff spaces, with the desktop's usual values; ``accidentals`` and
     ``names`` are the reading aids that colour notes; ``spelling`` is how notes are named
-    (``letters`` or ``solfege``).
+    (``letters``, ``german`` or ``solfege``).
     """
 
     line_space: float = 6.0
@@ -234,7 +236,7 @@ def _engraved(
     text_width = None if measurer is None else _measure_with(measurer)
 
     def layout_at(scale: float) -> Layout:
-        page_width, _, page_margin = paper.spaces(scale)
+        page_width, _height, page_margin = paper.spaces(scale)
         layout_width = page_width - 2 * page_margin if view == PAGES else line
         options = LayoutOptions(
             width=max(layout_width, 20.0),
@@ -363,8 +365,12 @@ def annotation_create(
     colour: str = "",
     width: float = 0.2,
     opacity: float = 1.0,
+    image: str = "",
 ) -> str:
-    """Create an annotation from points on a currently displayed sheet."""
+    """Create an annotation from points on a currently displayed sheet.
+
+    A LaTeX block brings its ``image``, the picture of it the phone drew (base64 PNG).
+    """
     laid = state().laid
     if laid is None:
         raise RuntimeError("the score has not been engraved")
@@ -378,6 +384,7 @@ def annotation_create(
             "kind": kind,
             "points": [[float(x) - sheets.dx, float(y) - sheets.dy(page)] for x, y in points],
             "text": text,
+            "image": image,
             "pane": page,
             "colour": colour,
             "width": width,
@@ -385,6 +392,21 @@ def annotation_create(
         }
     )
     return json.dumps(_anchor_on_page(item, layout, sheets, page).json())
+
+
+def _mathml(latex: str, display: bool) -> str:
+    """One formula as MathML, by latex2mathml, which the app bundles for its LaTeX blocks."""
+    from latex2mathml.converter import convert
+
+    return convert(latex, display="block" if display else "inline")
+
+
+def latex_page(text: str) -> str:
+    """Write a LaTeX block as a web page for the phone to draw, or say, translated, why not."""
+    try:
+        return json.dumps({"page": block_page(text, _mathml), "error": ""}, ensure_ascii=False)
+    except LatexPageError as error:
+        return json.dumps({"page": "", "error": explained(error)}, ensure_ascii=False)
 
 
 def annotation_move(

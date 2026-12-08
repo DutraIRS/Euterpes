@@ -27,14 +27,16 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
 - clefs, keys, metres, tempo marks and repeats,
 - dynamics, articulations, fermatas, trills and the other common ornaments and marks,
 - the sustain pedal (`\sustainOn`, `\sustainOff`), words at notes (`^"dolce"`, `-\markup`),
+- a file's own short names for marks, read as the file defines them: with `sn = \sustainOn`
+  and `sf = \sustainOff`, `\sf` lets the pedal go instead of meaning a sforzando,
 - a picture over the composer's name: `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }` in the `\header`, the PNG beside the score (16 is its height in
   staff spaces), the picture and the name centred on each other at the right margin; or
   over the title, as a `dedication`; LilyPond 2.24 and later print it too,
 - words under the music: each top-level `\markup` after it is a paragraph, with room
   between paragraphs: `\justify-string` fills the width (Euterpes also indents its first
-  line; LilyPond does not), `\wordwrap-string` sets it ragged, `\fill-line` centres one line,
-  `\center-column { ... }` centres several lines kept together, each in its own `\italic`
+  line; LilyPond does not), `\wordwrap-string` sets it ragged, `\fill-line` centers one line,
+  `\center-column { ... }` centers several lines kept together, each in its own `\italic`
   or `\bold`; `\with-url` makes a link that opens with a click,
 - staves hidden while empty, also on the first line, with
   `\with { \override VerticalAxisGroup.remove-first = ##t }`.

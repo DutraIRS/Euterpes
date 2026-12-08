@@ -1,60 +1,134 @@
 # Esercitarsi
 
-Apri **Esercitati** (**Ctrl+2**). Euterpes accompagna la parte non tua e valuta ciò che suoni.
+Apri **Pratica** (**Ctrl+2**). Euterpes suona il resto della musica mentre tu suoni la tua parte, e ti dice com'è andata.
 
-![La pagina Esercitati](../website/assets/screenshots/practice-light.png)
+![La pagina Pratica](../../../website/assets/screenshots/practice-light.png)
 
-## Disposizione
+## Dove sono le cose
 
-La scheda **Esercitati** contiene **La tua parte**, **La musica**, **Suoni con** e **Sulla partitura**. Il pannello sinistro contiene **Ciclo**, **Inizia**, **Risultati** e **Cosa esercitare dopo**; può essere raccolto e ridimensionato.
+Le scelte di una prova sono nella scheda **Pratica** del nastro (compare solo in questa pagina, accanto a Vista): **Parte**, **Tempo**, **Input** e **Sulla partitura**. Accanto ci sono tre esercizi, ciascuno una scheda a sé con il proprio rigo: il [gioco del ritmo](#gioco-del-ritmo), la [lettura a prima vista](#lettura-a-prima-vista) e il [dettato](#dettato). Nessuno di essi tocca il pezzo aperto, e le scelte di ciascuno vengono ricordate. Gli esercizi sono solo sul desktop, non nell'app Android. Il pannello a sinistra, nel posto che il testo occupa nella pagina Scrivi, contiene **Ciclo**, **Inizia a esercitarti**, **Com'è andata** e **Cosa esercitare dopo**. La sua linguetta sul divisore lo ripiega e lo riporta fuori, e trascinando il divisore ne imposti la larghezza; entrambe le cose vengono ricordate.
 
-## Avviare un esercizio
+## Avviare una prova
 
-1. **La tua parte.** Scegli il rigo che suoni: *Mano destra*, *Mano sinistra*, un rigo dal nome dello strumento (*Flauto*, *Corno in fa*) oppure, se non ne ha, dal numero e dalla chiave. Una sola voce alla volta.
-2. Scegli il comportamento:
-   - **Aspettami** si ferma a ogni nota finché la suoni. I tasti premuti prima che la musica raggiunga una nota, giusti o sbagliati, non contano per quella nota: la musica aspetta a ogni nota, per quanti tasti tu prema in anticipo.
-   - **Mantieni il tempo** prosegue; ogni nota è corretta, anticipata, ritardata, errata o mancata.
-3. Scegli tastiera a schermo/computer, tastiera MIDI o microfono.
-4. Premi **Inizia**, oppure Riproduci (**Ctrl+Spazio**). **Ferma** termina; **Riavvia** (**Ctrl+R**) ricomincia eliminando i voti correnti.
+1. **Parte.** Scegli il rigo che suoni: *Mano destra*, *Mano sinistra*, oppure un rigo dal nome del suo strumento (*Flauto*, *Corno in fa*), o dal numero e dalla chiave se non ne ha. Una voce alla volta.
+2. **Tempo.** Scegli come si comporta la musica:
+   - **Aspettami** si ferma a ogni nota finché non la suoni. I tasti premuti prima che la musica arrivi a una nota non contano per quella nota, giusti o sbagliati: la musica aspetta a ogni nota, per quanti tasti tu prema in anticipo.
+   - **Mantieni il tempo** prosegue al tempo impostato nella barra in basso. Ogni nota è giudicata *giusta*, *in anticipo*, *in ritardo*, *sbagliata* o *mancata*.
+3. **Input.** Scegli su cosa suoni: *Tasti a schermo e tasti del computer*, una tastiera MIDI (elencata come *MIDI: nome*; **Cerca di nuovo le tastiere MIDI** aggiorna l'elenco) o *Microfono (una voce)*.
+4. Premi **Inizia a esercitarti**, oppure Riproduci nella barra in basso (**Ctrl+Spazio**): nella pagina Pratica avvia una prova. Ferma (**Ctrl+.**) la termina, e con lei il metronomo. **Riavvia** accanto a Ferma (**Ctrl+R**) ricomincia la prova dall'inizio, o dall'inizio del ciclo, cancellando i segni; la prova non finita non viene contata nella tua cronologia.
 
-Durante l'esercizio il cursore raggiunge la prima nota e le note vengono valutate; al termine il riepilogo indica quante note attese sono state trovate e puntuali.
+**Dovresti vedere** il cursore spostarsi sulla tua prima nota. In Mantieni il tempo ogni nota viene segnata sulla partitura mentre suoni, e quando ti fermi un riepilogo dice quante delle note attese hai trovato e quale parte era a tempo.
 
-Le opzioni **Ascolta anche la mia parte**, **Suona le note che eseguo** e **Qualsiasi ottava vale** modificano guida e riconoscimento.
+Sempre nel gruppo **Input**:
 
-### Tasti a schermo e microfono
+- **Ascolta anche la mia parte** suona la tua parte insieme al resto.
+- **Fai suonare le note che suono** fa sentire le note che suoni (attivo di base).
+- **Contano tutte le ottave** accetta la nota giusta in qualsiasi ottava. Utile con il microfono, o per una voce a un'ottava di distanza.
 
-I tasti **A W S E D F T G Y H U J** suonano un'ottava; **K O L P ; '** la continuano; **Z** e **X** cambiano ottava. Il microfono segue una voce, si apre solo durante l'ascolto e non conserva il segnale. Vedi [Scorciatoie](keyboard-shortcuts.md#tastiera-sullo-schermo) e [Privacy](privacy.md).
+### Tasti a schermo
 
-## Ritardo d'ingresso
+Con *Tasti a schermo e tasti del computer* compare un pianoforte, con tutti gli 88 tasti, da A0 a C8. Cliccalo, oppure suona con i tasti del computer: **A W S E D F T G Y H U J** sono un'ottava a partire da do, **K O L P ; '** la continuano, **Z** e **X** spostano di un'ottava in giù e in su. Vedi [Scorciatoie da tastiera](keyboard-shortcuts.md#tastiera-sullo-schermo).
 
-Premi il metronomo accanto alla scelta d'ingresso e suona a tempo. La distanza mediana tra clic e tocco diventa il ritardo per l'esercizio. Puoi anche impostarlo in *Opzioni ▸ Ritardo d'ingresso* (0–400 ms).
+### Microfono
+
+Il microfono segue una voce alla volta. Si apre solo mentre la pratica (o l'accordatore) ascolta, e ciò che sente non viene mai conservato. Il pulsante del microfono nella barra in basso lo disattiva per tutto il programma. Vedi [Privacy](privacy.md).
+
+## Ritardo dell'input
+
+Ogni nota che suoni arriva al programma con qualche millisecondo di ritardo, e il ritardo cambia da un input all'altro.
+
+1. Premi il pulsante del metronomo accanto all'elenco degli input.
+2. Tocca una nota qualsiasi, o un tasto qualsiasi, a tempo con i clic.
+3. La distanza mediana tra clic e tocco viene misurata e impostata come ritardo dell'input.
+
+**Dovresti vedere** «Ritardo dell'input: n ms. È impostato per l'esercitazione.» Puoi anche impostarlo a mano in *Opzioni ▸ Pratica ▸ Ritardo dell'input durante l'esercitazione* (da 0 a 400 ms). Alzalo quando le note suonate a tempo contano come in ritardo.
 
 ## Ciclo
 
-Seleziona le note e premi **Ciclo** per ripetere le rispettive misure. In alternativa tieni **Alt** e seleziona le misure sul rigo, oppure imposta **Dalla misura** e **alla**. Le misure sono ombreggiate e il ciclo vale anche durante la normale riproduzione.
+Ripeti le battute che trovi difficili.
 
-**Inizia più lento, poi accelera** imposta percentuale iniziale, incremento e passaggi fino al 100%. In **Aspettami** la musica attende a ogni giro; in **Mantieni il tempo** ogni passaggio è valutato separatamente.
+**Il modo più rapido:** seleziona le note (clicca una nota, poi Maiusc+clic su un'altra), poi premi il pulsante **Ciclo** nella barra in basso. Le battute in cui si trovano quelle note si ripetono.
 
-## Indicazioni sulla partitura
+**Altri modi:** tieni premuto **Alt** e clicca o trascina sulle battute della partitura, oppure imposta *Dalla battuta* e *a* nel pannello a sinistra; poi premi **Ciclo**, o spunta **Ripeti battute**. Senza note selezionate, Ciclo ripete le battute scelte in questo modo (dalla 1 alla 4 se non ne hai mai scelte).
 
-- **Mostra ciò che ho suonato come ombra** disegna nota e durata in blu.
-- **Fai pulsare la nota corrente** evidenzia la nota o l'accordo atteso.
-- **Mostra la durata come barra** disegna barre lunghe quanto i suoni.
+Le battute che si ripetono sono ombreggiate sulla partitura, e la riproduzione torna al loro inizio ogni volta che arriva alla loro fine, anche nella riproduzione normale.
+
+Spunta **Parti più lentamente, poi accelera**: con *Inizia a* scegli una percentuale del tempo scritto e con *Accelera di* un passo *ogni volta*, fino al 100 per cento. La casella Tempo torna a valere quando il ciclo è spento.
+
+In **Aspettami** la musica aspetta alle note del ciclo a ogni passaggio. In **Mantieni il tempo** ogni passaggio è giudicato a sé, e i segni mostrano il passaggio in corso. Solo le note dentro il ciclo contano per il risultato.
+
+## Cosa mostra la partitura mentre suoni
+
+In **Sulla partitura**, tre interruttori, ciascuno indipendente e ricordato:
+
+- **Mostra quello che ho suonato, come un'ombra** cerchia in blu ogni nota che suoni, all'altezza e nel momento in cui l'hai suonata, con una sottile barra blu sotto, lunga quanto hai tenuto il tasto. Una nota suonata giusta è cerchiata attorno alla testa scritta, così vedi anche quella; le note in anticipo, in ritardo e sbagliate restano a parte. I tasti premuti durante un conteggio non lasciano ombra.
+- **Fai vibrare la nota al cursore** la fa gonfiare e sgonfiare una volta. In Aspettami, l'accordo che la musica aspetta respira finché non lo suoni.
+- **Mostra le durate delle note come barre** disegna dopo ogni nota una barra lunga quanto la nota, come un rullo di pianola, colorata secondo come l'hai suonata.
 
 ## Come un gioco ritmico
 
-Scegli **Segui** nella scheda Vista: la musica scorre su una linea davanti a un cursore fermo. Il cursore **Punto rimbalzante** cade su ogni nota prevista. *Opzioni ▸ Esercitati* configura cursore ed effetti: pulsazione, aure, scintille, stelle, cuori e fuochi d'artificio. Verde e ambra indicano esito e tempo; una nota errata o mancata non produce lo scoppio.
+Per la sensazione di un gioco ritmico, scegli **Segui** nella scheda Vista del nastro (oppure *Visualizza ▸ Segui il cursore su una riga*): il pezzo diventa un'unica riga infinita al centro della vista, chiave, armatura e indicazione di tempo restano ferme a sinistra, e le battute scorrono verso un cursore immobile. Con il cursore **Punto rimbalzante** (*Opzioni ▸ Pratica ▸ Stile del cursore*) una pallina atterra su ogni nota al suo momento. Lo stile del cursore (una barra, un punto, il punto rimbalzante o un'emoji) si applica appena lo scegli, sia quando la partitura suona sia quando ti eserciti.
 
-## Registrare e rivedere
+*Opzioni ▸ Pratica* sceglie anche gli **effetti**. Sulla nota che colpisci, **Fai pulsare la testa di ogni nota che colpisci** ne fa gonfiare la testa una volta, e **Fai crescere e tremare tutta la nota che colpisci** scuote la nota intera; la pulsazione della nota al cursore, mentre attende, è un interruttore a sé qui sopra: **Fai vibrare la nota al cursore**. Gli altri esplodono da ogni nota che colpisci: un alone in espansione, un'aura luminosa, scintille volanti, stelle scintillanti, cuori galleggianti o **fuochi d'artificio** (scintille che salgono, fanno un arco e ricadono), da soli o insieme. L'alone e l'aura dicono com'è andata la nota: verde quando era giusta e a tempo, ambra quando era giusta ma in anticipo o in ritardo (oppure i colori scelti in *Opzioni ▸ Accessibilità ▸ Colori del verdetto*). **Movimento calmo**, nella stessa pagina Accessibilità, ferma tutti questi movimenti in una volta. Scintille, stelle, cuori e fuochi d'artificio brillano di tutti i colori. Una nota sbagliata o mancata non esplode, e il suo colore sulla partitura dice cos'è successo.
 
-Seleziona **Registra questo esercizio**. Al termine, se hai suonato qualcosa, la presa viene salvata; il riavvio elimina quella incompleta e il limite è 30 minuti.
+## Gioco del ritmo
 
-**Registrazioni…** permette di rinominare, eliminare e riprodurre le prese. La riproduzione ricrea cursore, giudizi, ombre, effetti, altre voci e metronomo; un cursore temporale raggiunge qualunque punto. L'elenco indica note anticipate, ritardate, errate o mancate. **Esporta audio…** salva WAV/MP3; **Esporta video…** crea MP4 se ffmpeg è nel `PATH`.
+La scheda **Ritmo** mostra qualche battuta di ritmo da suonare a tempo. La musica è costruita come una frase: una battuta ritorna, un'altra le risponde, e l'ultima battuta chiude su una nota tenuta.
 
-I file si trovano in `Documents\Euterpes\Recordings\<brano>` e contengono `take.json` e, con microfono, `microphone.wav`.
+1. Scegli un **livello**: *1* ha semiminime, minime e pause; *2* aggiunge crome, note puntate e il 6/8; *3* aggiunge semicrome, sincopi e il 5/4. Scegli quante **Battute** (da 1 a 8) e il **Tempo**, in battiti al minuto.
+2. **Ascolta** suona il ritmo dopo una battuta di clic, così senti come va.
+3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona il ritmo: tocca un tasto qualsiasi del computer o il pulsante **Tocca**, oppure suona una nota qualsiasi sull'input scelto nella scheda Pratica, una tastiera MIDI o il microfono. Conta solo il tempo, mai l'altezza. **Clic su ogni battito** mantiene i clic mentre suoni. **Ferma**, o Esc, termina la prova.
+
+**Dovresti vedere** ogni nota colorata sul rigo man mano che viene giudicata, come in Mantieni il tempo: a tempo, in anticipo, in ritardo o mancata, con la stessa tolleranza e lo stesso [ritardo dell'input](#ritardo-dellinput). Alla fine una grande cifra dà la parte a tempo, e una riga sotto conta ogni tipo. Premi **Avvia** per riprovare le stesse battute, o **Nuovo ritmo** per altre.
+
+## Lettura a prima vista
+
+La scheda **Lettura a prima vista** mostra qualche battuta che non hai mai visto, da suonare una volta, a prima vista, a tempo e all'altezza scritta.
+
+1. Scegli un **livello** (lo stesso del dettato, sotto), una **Chiave**, quante **Battute** e il **Tempo**. Ogni livello parte da un tempo lento tutto suo.
+2. Leggi le battute. **Ascolta** le suona, se vuoi sentirle prima; **Nuove battute** ne crea altre.
+3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona le battute una volta sull'input scelto nella scheda Pratica: una tastiera MIDI, il microfono o il pianoforte a schermo. **Ferma**, o Esc, termina la prova.
+
+**Dovresti vedere** ogni nota colorata man mano che viene giudicata, l'altezza e il tempo insieme, come in una prova di esercitazione, e alla fine la percentuale di note giuste e una riga che conta ogni tipo.
+
+## Dettato
+
+La scheda **Dettato** suona una breve melodia da trascrivere, su un rigo a sé nella scheda. Gli strumenti di scrittura sono nel nastro della scheda, e il pezzo aperto non viene mai toccato.
+
+1. Scegli un **livello**: *1* procede per grado in do, sol o fa maggiore; *2* aggiunge salti fino alla quinta, crome e pause; *3* aggiunge tonalità minori, legature di valore, articolazione e dinamica. Scegli quante **Battute** e una chiave. La tonalità e l'indicazione di tempo sono mostrate sopra il rigo. Come nel gioco del ritmo, una battuta ritorna, un'altra le risponde, e la melodia torna a casa sulla tonica.
+2. **Riproduci** suona la melodia dopo una battuta di clic. Suonala tutte le volte che vuoi.
+3. Scrivi ciò che senti sul rigo, che ha già la chiave, la tonalità e il tempo della melodia: scegli un valore sotto **Nota** e clicca sul rigo, come nella pagina Scrivi, con **Pause**, **Alterazioni**, **Articolazioni** e **Dinamica** accanto. La legatura di valore (‿) sotto **Nota** lega la nota che clicchi alla successiva, per una nota tenuta oltre la stanghetta (livello 3). Con **Dai la prima nota**, il rigo comincia con la prima nota della melodia. **Annulla** (o Ctrl+Z) toglie l'ultima modifica, e **Cancella** ricomincia da capo.
+4. Premi **Verifica**.
+
+**Dovresti vedere** il totale su 100 e, sotto, sei voti, ciascuno giudicato a sé:
+
+- **Intervalli** (20): i passi da ogni nota alla successiva. Una melodia scritta un tono troppo in alto ha tutti gli intervalli giusti.
+- **Altezza** (20): le note stesse, nell'ottava giusta.
+- **Ritmo** (20): dove comincia ogni nota e quanto dura (una legatura di valore unisce le sue note).
+- **Articolazione** (15): staccato, accenti e gli altri segni.
+- **Dinamica** (10): la dinamica su ogni nota.
+- **Pause e legature** (15): le pause, dove sono e quanto durano, e le note legate.
+
+Dove la melodia non ha segni di un tipo, quel tipo segue le note che hai al momento giusto, così un rigo vuoto non prende nulla. La melodia compare poi sotto la tua risposta così com'era scritta, ogni nota verde quando la tua risposta la ha all'altezza e nel momento giusti, e rossa quando no. **Nuova melodia** ne crea un'altra.
+
+## Registrare una prova e rivederla
+
+Spunta **Registra questa prova** sopra *Inizia a esercitarti*, poi esercitati come al solito. Quando la prova finisce viene salvata, se hai suonato qualcosa. Riavviare una prova scarta la registrazione non finita. Una registrazione smette di crescere dopo 30 minuti.
+
+**Registrazioni…** apre le prove salvate:
+
+- Scegline una a sinistra. **Rinomina…** le dà un nome; **Elimina** la rimuove dal computer.
+- **Riproduci** fa scorrere la partitura come è andata: il cursore, il colore di ogni nota come è stata giudicata, le note che hai suonato come ombre, e gli effetti che hai scelto. Trascina il cursore di scorrimento per andare a qualsiasi momento.
+- L'elenco sotto la partitura contiene ogni nota in anticipo, in ritardo, sbagliata o mancata, con il suo tempo e la sua battuta. Cliccane una per andare a un secondo prima.
+- Senti gli altri righi e il metronomo come suonavano. Con il microfono senti la tua registrazione; con una tastiera, le note che hai suonato, nel suono del programma.
+- **Esporta audio…** scrive quel mix come WAV o MP3. **Esporta video…** scrive un MP4 della partitura che scorre, con il suono. Richiede [ffmpeg](https://ffmpeg.org/) installato e nel PATH; Euterpes non lo scarica mai, e senza di esso il pulsante resta grigio.
+
+Ogni registrazione è una cartella in `Documents\Euterpes\Recordings\<brano>`, con `take.json` (il testo della partitura com'era, le note, i segni) e, con il microfono, `microphone.wav`.
 
 ## Cosa esercitare dopo
 
-Ogni esercizio concluso aggiorna una cronologia minima e produce fino a tre suggerimenti: una mano e misure in cui continui a sbagliare (con il pulsante **Ripeti queste misure**), una parte sbagliata molto più spesso delle altre (esercitala prima da sola), la tendenza a suonare in anticipo o in ritardo (esercitati con il metronomo), oppure un tipo di nota che sbagli più del resto: salti di sesta o maggiori, alterazioni, ritmi puntati o sincopati, passaggi rapidi, note sui tagli addizionali, accordi o armature difficili.
+Ogni prova finita si aggiunge a una piccola cronologia dei punti in cui le note sono andate storte. Il pannello la trasforma in fino a tre suggerimenti: una mano e delle battute che continuano ad andare storte (con un pulsante **Ripeti in ciclo queste battute**), una parte che va storta molto più spesso delle altre (esercitala prima da sola), l'abitudine di suonare in anticipo o in ritardo (esercitati con il metronomo), oppure un tipo di nota che va storto più del resto: salti di sesta o più, note con alterazioni, ritmi puntati o sincopati, passaggi veloci, note sui tagli addizionali, accordi, o un'armatura di chiave.
 
-Le note anticipate o ritardate non vengono conteggiate come errori, ma solo quelle sbagliate o mancate; sono invece conteggiate separatamente per capire se tendi a correre o a trascinare (almeno 5 note anticipate o ritardate, un quarto di quelle suonate). Un singolo errore non è uno schema: un tipo di nota richiede almeno 8 tentativi e 3 errori e una misura deve essere sbagliata in due esecuzioni. Sono conservati solo conteggi, mai note o titoli; i vecchi dati svaniscono e si ricordano al massimo 200 brani. **Dimentica la mia cronologia** elimina `practice-progress.json`.
+Le note in anticipo e in ritardo non contano come errori, solo quelle sbagliate e mancate; vengono contate a parte, per capire se tendi a correre o a trascinare (almeno 5 note in anticipo o in ritardo, un quarto di quelle suonate). Un singolo scivolone non è uno schema: un tipo di nota richiede almeno 8 tentativi e 3 errori, e una battuta deve essere andata storta in due prove. Finché i dati non bastano, il pannello dice «Continua a esercitarti e qui appariranno suggerimenti.»
+
+Si conservano solo conteggi: mai le note che hai suonato né il nome del pezzo (un pezzo si distingue da un hash delle sue note). I vecchi conteggi sbiadiscono, e non si ricordano più di 200 pezzi. I conteggi sono in `practice-progress.json` nella cartella dei dati locali. **Dimentica la mia cronologia** elimina il file.

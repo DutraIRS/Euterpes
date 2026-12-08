@@ -225,10 +225,113 @@ def test_unreadable_musicxml_is_refused_with_a_reason(data, message):
         read_musicxml(data)
 
 
+def test_a_file_that_keeps_no_time_is_refused_with_a_reason():
+    hostile = (
+        b'<score-partwise><part-list/><part id="P1"><measure number="1"><attributes>'
+        b"<divisions>0</divisions></attributes>"
+        b"<note><pitch><step>C</step><octave>4</octave></pitch>"
+        b"<duration>1</duration></note></measure></part></score-partwise>"
+    )
+    with pytest.raises(MusicXmlError, match="0 divisions"):
+        read_musicxml(hostile)
+
+
 def test_entities_are_never_expanded():
     hostile = b'<?xml version="1.0"?><!DOCTYPE s [<!ENTITY e SYSTEM "file:///c:/windows/win.ini">]><score-partwise>&e;</score-partwise>'
     with pytest.raises(MusicXmlError):
         read_musicxml(hostile)
+
+
+def _laughs(root: str) -> bytes:
+    """A document whose entities, each of ten of the one before, grow a hundredfold."""
+    return (
+        f'<?xml version="1.0"?><!DOCTYPE {root} [<!ENTITY a "aaaaaaaaaa">'
+        '<!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">'
+        '<!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">]>'
+        f"<{root}><work><work-title>&c;</work-title></work></{root}>"
+    ).encode()
+
+
+def test_a_file_declaring_entities_is_refused_before_they_are_expanded():
+    with pytest.raises(MusicXmlError, match="declares XML entities"):
+        read_musicxml(_laughs("score-partwise"))
+    with pytest.raises(MusicXmlError, match="declares XML entities"):
+        read_musicxml(_laughs("score-partwise").decode().encode("utf-16"))
+    latin = _laughs("score-partwise").replace(b'"1.0"', b'"1.0" encoding="ISO-8859-1"', 1)
+    with pytest.raises(MusicXmlError, match="declares XML entities"):
+        read_musicxml(latin)
+
+
+@pytest.mark.parametrize(
+    ("container", "message"),
+    [(_laughs("container").decode(), "declares XML entities"), ("<container", "well-formed")],
+)
+def test_a_compressed_file_s_container_is_parsed_as_warily_as_its_score(container, message):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("META-INF/container.xml", container)
+        archive.writestr("score.xml", MINUET.read_bytes())
+    with pytest.raises(MusicXmlError, match=message):
+        read_musicxml(buffer.getvalue())
+
+
+def test_a_tuplet_of_no_notes_is_read_as_a_plain_note():
+    notes = "".join(
+        "<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>"
+        f"<type>quarter</type><time-modification><actual-notes>{actual}</actual-notes>"
+        f"<normal-notes>{normal}</normal-notes></time-modification></note>"
+        for actual, normal in ((0, 2), (3, 0))
+    )
+    score = read_musicxml(_page("", notes))
+    assert all(not event.tuplets for event in score.events())
+
+
+def _page(head: str, before_the_note: str = "") -> bytes:
+    return (
+        "<score-partwise><part-list/>"
+        f"{head}"
+        '<part id="P1"><measure number="1"><attributes><divisions>1</divisions>'
+        "<time><beats>1</beats><beat-type>4</beat-type></time></attributes>"
+        f"{before_the_note}"
+        "<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>"
+        "<type>quarter</type></note></measure></part></score-partwise>"
+    ).encode()
+
+
+FIRST_LINE = "Chopin, Préludio, Op. 28, Nº 7 - Não faça essa bela peça de forma mecânica"
+SECOND_LINE = "procure se expressar de forma sentimental. Fique atento à correta leitura."
+
+
+def test_the_credit_lines_of_a_page_are_its_title_and_subtitle():
+    head = (
+        f"<movement-title>{SECOND_LINE}</movement-title>"
+        f'<credit page="1"><credit-words default-y="401">{SECOND_LINE}</credit-words></credit>'
+        f'<credit page="1"><credit-words default-y="427">{FIRST_LINE}</credit-words></credit>'
+    )
+    header = dict(read_musicxml(_page(head)).header)
+    assert header["title"] == FIRST_LINE
+    assert header["subtitle"] == SECOND_LINE
+
+
+def test_a_caption_standing_before_the_first_note_is_the_title_not_a_mark_on_the_note():
+    caption = (
+        "<direction><direction-type>"
+        "<words>91. Edward Elgar, Pomp and Circumstance</words>"
+        "</direction-type></direction>"
+    )
+    score = read_musicxml(_page("", caption))
+    assert dict(score.header)["title"] == "91. Edward Elgar, Pomp and Circumstance"
+    assert "markup" not in write_score(score)
+
+
+def test_a_tempo_before_the_first_note_stays_a_tempo():
+    tempo = (
+        "<direction><direction-type><words>Allegro con brio</words></direction-type>"
+        '<sound tempo="132"/></direction>'
+    )
+    score = read_musicxml(_page("", tempo))
+    assert "title" not in dict(score.header)
+    assert score.tempos
 
 
 # MIDI ---------------------------------------------------------------------------------------------

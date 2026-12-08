@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QWidget
 
 from euterpes import settings
 from euterpes.core.model import Score
-from euterpes.core.ports import MidiInput
+from euterpes.core.ports import MidiInput, Synth
 from euterpes.core.practice import HeardNote
 from euterpes.i18n import _
 from euterpes.services.listening import Listener
@@ -47,6 +47,7 @@ class PracticeExtras:
         progress: What is remembered of past runs.
         recorder: What records a run.
         describe: Gives the open piece's title and text, for a recording.
+        woodblock: The rhythm game's own synthesiser; the practice player's when None.
     """
 
     midi: MidiInput | None = None
@@ -54,6 +55,7 @@ class PracticeExtras:
     progress: Progress | None = None
     recorder: TakeRecorder | None = None
     describe: Callable[[], tuple[str, str]] = lambda: ("", "")
+    woodblock: Synth | None = None
 
 
 class PracticeController(QObject):
@@ -91,6 +93,7 @@ class PracticeController(QObject):
         self._view = view
         self._midi = extras.midi
         self._listener = extras.listener
+        self._woodblock = extras.woodblock
         self._live: deque[tuple[int, int]] = deque(maxlen=LIVE_LIMIT)
         self._held: set[int] = set()
         self._singing: int | None = None
@@ -99,6 +102,8 @@ class PracticeController(QObject):
         self._was_running = False
         self._active = False
         self._calibrating: CalibrationDialog | None = None
+        self._sink: Callable[[int, int, float | None], None] | None = None
+        """Where notes go instead of a run while an exercise is open."""
         panel.start_clicked.connect(self.start)
         panel.stop_clicked.connect(self.stop)
         panel.restart_clicked.connect(self.restart)
@@ -139,12 +144,14 @@ class PracticeController(QObject):
     def refresh_display(self) -> None:
         """Show the practice effects and switches as they are set now, as Options changes them."""
         self._show_display()
+        self._panel.show_summary(self._practice.summary())
 
     def _show_display(self) -> None:
         """Show on the score the parts the panel has switched on, only while practicing."""
         shadow, pulse, bars = self._panel.display() if self._active else (False, False, False)
         display = self._view.practice
         display.shadow, display.pulse, display.bars = shadow, pulse, bars
+        display.calm = settings.get(settings.CALM_MOTION)
         display.effects = set(settings.get(settings.PRACTICE_EFFECTS)) if self._active else set()
         if not self._active:
             display.clear_bursts()
@@ -336,13 +343,59 @@ class PracticeController(QObject):
         if self._calibrating is not None:
             self._calibrating.tap()
 
+    # Exercises ---------------------------------------------------------------------------------
+
+    def companion(self, woodblock: bool = False) -> Player:
+        """A player for an exercise's own score, on the practice player's clock.
+
+        It plays on the practice player's sound, or on the rhythm game's woodblock when
+        ``woodblock`` is asked and there is one.
+        """
+        return self._player.companion(self._woodblock if woodblock else None)
+
+    def divert(self, sink: Callable[[int, int, float | None], None] | None) -> None:
+        """Send the notes played to ``sink`` instead of a run, or to runs again with None.
+
+        An exercise is told every key of the MIDI keyboard and, when the microphone is the
+        input, every note it hears, which it listens for while the notes go to the exercise.
+        ``sink`` is called with the pitch, the velocity (0 for a release) and the clock time
+        (None for now), from any thread.
+        """
+        self.stop()
+        self._sink = sink
+        listener = self._listener
+        if listener is None or self._panel.input() != MICROPHONE:
+            return
+        if sink is None:
+            listener.stop()
+            self._singing = None
+        elif listener.muted:
+            self.problem.emit(
+                _("The microphone is muted. Unmute it in the bottom bar to practice with it.")
+            )
+        else:
+            try:
+                listener.start()
+            except RuntimeError as error:
+                self.problem.emit(
+                    _("The microphone could not be opened: {error}").format(error=error)
+                )
+
+    def _note(self, pitch: int, velocity: int, at: float | None = None) -> None:
+        """Hand a played note to the open exercise, or to the run."""
+        sink = self._sink
+        if sink is not None:
+            sink(pitch, velocity, at)
+        else:
+            self._practice.note(pitch, velocity, at)
+
     # Notes in ----------------------------------------------------------------------------------
 
     def _key(self, pitch: int, velocity: int) -> None:
         """A key of the on-screen keyboard, on the interface thread."""
         if velocity > 0:
             self._tap_calibration()
-        self._practice.note(pitch, velocity)
+        self._note(pitch, velocity)
         if self._panel.echo:
             self._player.sound(pitch, velocity)
 
@@ -350,7 +403,7 @@ class PracticeController(QObject):
         """A key of a MIDI keyboard, on the MIDI thread: no widgets are touched here."""
         if velocity > 0 and self._calibrating is not None:
             self._calibrating.tap()
-        self._practice.note(pitch, velocity)
+        self._note(pitch, velocity)
         if self._panel.echo:
             self._player.sound(pitch, velocity)
         self._live.append((pitch, velocity))
@@ -361,19 +414,20 @@ class PracticeController(QObject):
         The microphone tells only where notes begin, so a note ends when the next one begins,
         or when the sound falls ``quiet``.
         """
-        if not (self.running and self._panel.input() == MICROPHONE):
+        listening = self.running or self._sink is not None
+        if not (listening and self._panel.input() == MICROPHONE):
             self._singing = None
             return
         for note in notes:
             self._release_heard(note.time)
-            self._practice.note(note.pitch, HEARD_VELOCITY, note.time)
+            self._note(note.pitch, HEARD_VELOCITY, note.time)
             self._singing = note.pitch
         if quiet and not notes:
             self._release_heard(None)
 
     def _release_heard(self, at: float | None) -> None:
         if self._singing is not None:
-            self._practice.note(self._singing, 0, at)
+            self._note(self._singing, 0, at)
             self._singing = None
 
     # Marks out ----------------------------------------------------------------------------------

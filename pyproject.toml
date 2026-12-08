@@ -28,8 +28,11 @@ dependencies = [
     "mido>=1.3",
     "python-rtmidi>=1.5",
     "lameenc>=1.8",
+    "soundfile>=0.13",
     "miniaudio>=1.60",
     "pypdfium2>=4.30",
+    "homr[cpu]==0.7.1",
+    "rapidocr==3.10.0",
 ]
 
 [project.optional-dependencies]
@@ -43,6 +46,7 @@ dev = [
     "pip-audit>=2.10",
     "rational==0.5.1a1",
     "markdown-it-py>=4",
+    "latex2mathml==3.81.1",  # the phone's LaTeX blocks (euterpes/core/latex_page.py)
 ]
 
 [project.urls]
@@ -116,6 +120,10 @@ max-complexity = 10
 "tests/**" = ["D", "N802", "N806"]
 "tools/accuracy/check_accuracy.py" = ["D", "N802", "N806"]
 "packaging/*.spec" = ["D", "F821", "N"]
+# The Android app's stand-ins for OpenCV and ONNX Runtime: their own names and arguments,
+# documented by theirs.
+"android/app/src/main/python/cv2/**" = ["D102", "D103", "N802", "N803", "N816", "N818"]
+"android/app/src/main/python/onnxruntime/**" = ["D102", "D103"]
 
 [tool.coverage.run]
 branch = true
@@ -139,3 +147,19 @@ files = ["euterpes/core", "euterpes/services", "euterpes/mobile.py"]
 [[tool.mypy.overrides]]
 module = "lameenc"
 ignore_missing_imports = true  # the MP3 encoder has no stubs, and only Android's build has it
+
+[[tool.mypy.overrides]]
+module = "miniaudio"
+ignore_missing_imports = true  # the desktop's audio decoder has no stubs; the phone reaches its listener
+
+[[tool.mypy.overrides]]
+module = ["homr", "homr.*", "onnxruntime"]
+ignore_missing_imports = true  # the score reader and its runtime have no stubs
+
+[[tool.mypy.overrides]]
+module = ["euterpes.dsp.click", "euterpes.dsp.stem_render"]
+ignore_errors = true  # the desktop's sound engine, outside the files checked; the phone's soundfont playback reaches it
+
+[[tool.mypy.overrides]]
+module = "euterpes.omr_worker"
+ignore_errors = true  # the phone's scan reaches it; it drives untyped homr, checked by its tests

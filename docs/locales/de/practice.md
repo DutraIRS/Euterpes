@@ -1,80 +1,134 @@
 # Üben
 
-Öffne **Üben** (**Strg+2**). Euterpes spielt die übrige Musik, während du deine Stimme spielst, und bewertet den Durchlauf.
+Öffne **Üben** (**Strg+2**). Euterpes spielt die übrige Musik, während du deine Stimme spielst, und sagt dir, wie es lief.
 
-![Die Seite Üben](../website/assets/screenshots/practice-light.png)
+![Die Seite „Üben“](../../../website/assets/screenshots/practice-light.png)
 
-## Anordnung
+## Wo was ist
 
-Der Ribbon-Tab **Üben** enthält **Deine Stimme**, **Die Musik**, **Du spielst mit** und **Auf der Partitur**. Links befinden sich Schleife, Start, **So lief es** und **Als Nächstes üben**. Der Tab am Trenner klappt das Feld ein und aus; Ziehen ändert seine Breite. Beides wird gespeichert.
+Die Einstellungen eines Durchlaufs liegen im Reiter **Üben** des Menübands (er erscheint nur auf dieser Seite, neben Ansicht): **Stimme**, **Tempo**, **Eingabe** und **In der Partitur**. Daneben liegen drei Übungen, jede ein eigener Reiter mit eigenem Notensystem: das [Rhythmusspiel](#rhythm-game), das [Vom-Blatt-Spiel](#sight-reading) und das [Diktat](#dictation). Keine davon verändert das geöffnete Stück, und die Einstellungen jeder Übung werden gespeichert. Die Übungen gibt es nur am Desktop, nicht in der Android-App. Der Bereich links, an der Stelle, wo auf der Seite „Schreiben“ der Text steht, enthält **Schleife**, **Üben beginnen**, **Wie es lief** und **Was als Nächstes zu üben ist**. Seine Lasche am Trenner klappt ihn ein und wieder aus, und Ziehen am Trenner stellt seine Breite ein; beides wird gespeichert.
 
-## Durchlauf starten
+## Einen Durchlauf starten
 
-1. Wähle unter **Deine Stimme** ein System: *Rechte Hand*, *Linke Hand*, nach dem Namen seines Instruments (*Flöte*, *Horn in F*) oder – ohne Instrumentennamen – nach Nummer und Schlüssel. Jeweils nur eine Stimme.
-2. Unter **Die Musik**:
-   - **Auf mich warten** hält an jeder Note an, bis du sie spielst. Vorzeitig angeschlagene Tasten zählen für die Note weder als richtig noch als falsch: Die Musik wartet bei jeder Note, unabhängig davon, wie viele Tasten du vorweg drückst.
-   - **Tempo halten** läuft weiter. Jede Note wird als *richtig*, *früh*, *spät*, *falsch* oder *verpasst* bewertet.
-3. Unter **Du spielst mit** wähle Bildschirm-/Computertasten, ein MIDI-Keyboard oder *Mikrofon (eine Stimme)*. **Erneut nach MIDI-Keyboards suchen** aktualisiert die Liste.
-4. Klicke **Übung starten** oder Abspielen (**Strg+Leertaste**). Auf dieser Seite beginnt Abspielen einen Durchlauf. Stop (**Strg+.**) beendet ihn samt Metronom. **Neu starten** (**Strg+R**) beginnt am Anfang oder am Schleifenanfang; unvollständige Durchläufe zählen nicht.
+1. **Stimme.** Wähle das Notensystem, das du spielst: *Rechte Hand*, *Linke Hand* oder ein System nach dem Namen seines Instruments (*Flute*, *Horn in F*) oder, wenn es keinen hat, nach seiner Nummer und seinem Schlüssel. Jeweils eine Stimme.
+2. **Tempo.** Wähle, wie sich die Musik verhält:
+   - **Warte auf mich** hält an jeder Note an, bis du sie spielst. Tasten, die du anschlägst, bevor die Musik bei einer Note ankommt, zählen für sie nicht, weder richtig noch falsch: Die Musik wartet an jeder Note, egal wie viele Tasten du vorweg anschlägst.
+   - **Tempo halten** läuft im Tempo weiter, das in der unteren Leiste eingestellt ist. Jede Note wird als *richtig*, *zu früh*, *zu spät*, *falsch* oder *ausgelassen* bewertet.
+3. **Eingabe.** Wähle *Bildschirm- und Computertasten*, ein MIDI-Keyboard (aufgeführt als *MIDI: Name*; **Erneut nach MIDI-Keyboards suchen** aktualisiert die Liste) oder *Mikrofon (eine Stimme)*.
+4. Drücke **Üben beginnen** oder Wiedergeben in der unteren Leiste (**Strg+Leertaste**): Auf der Seite „Üben“ startet das einen Durchlauf. Stopp (**Strg+.**) beendet ihn und mit ihm das Metronom. **Neu starten** neben Stopp (**Strg+R**) beginnt den Durchlauf von vorn oder am Anfang der Schleife, mit gelöschten Markierungen; der unfertige Durchlauf zählt nicht für deinen Verlauf.
 
-Der Cursor springt zur ersten Note. Bei gehaltenem Tempo werden Noten live bewertet und am Ende gezählt. Unter **Du spielst mit** stehen außerdem **Meine Stimme mitspielen**, **Meine gespielten Noten anhören** und **Jede Oktave zulassen**.
+**Du solltest sehen:** Der Cursor springt zu deiner ersten Note. Bei Tempo halten wird jede Note beim Spielen in der Partitur markiert, und wenn du aufhörst, sagt eine Zusammenfassung, wie viele der erwarteten Noten du getroffen hast und welcher Anteil pünktlich war.
+
+Ebenfalls in der Gruppe **Eingabe**:
+
+- **Meine Stimme ebenfalls hören** spielt deine Stimme mit dem Rest mit.
+- **Meine gespielten Noten erklingen lassen** lässt die Noten erklingen, die du spielst (standardmäßig an).
+- **Jede Oktave zählt** akzeptiert die richtige Note in jeder Oktave. Nützlich mit dem Mikrofon oder für eine Stimme eine Oktave entfernt.
 
 ### Bildschirmtasten
 
-Eine Klaviatur erscheint. Klicke sie oder nutze die Computertasten: **A W S E D F T G Y H U J** ergeben C bis H einer Oktave, **K O L P ; '** setzen sie fort, **Z** und **X** wechseln die Oktave. Siehe [Tastenkürzel](keyboard-shortcuts.md#the-on-screen-keyboard).
+Mit *Bildschirm- und Computertasten* erscheint eine Klaviatur mit allen 88 Tasten, von A0 bis C8. Klicke darauf oder spiele auf den Tasten des Computers: **A W S E D F T G Y H U J** sind eine Oktave ab C, **K O L P ; '** setzen sie fort, **Z** und **X** gehen eine Oktave nach unten und oben. Siehe [Tastenkürzel](keyboard-shortcuts.md#the-on-screen-keyboard).
 
 ### Mikrofon
 
-Das Mikrofon verfolgt eine Stimme. Es öffnet nur während Übung oder Stimmgerät und speichert Gehörtes nicht. Der Mikrofon-Schalter unten stummschaltet es programmbreit. Siehe [Datenschutz](privacy.md).
+Das Mikrofon folgt jeweils einer Stimme. Es ist nur offen, während Üben (oder das Stimmgerät) zuhört, und was es hört, wird nie gespeichert. Die Mikrofonschaltfläche in der unteren Leiste schaltet es für das ganze Programm stumm. Siehe [Datenschutz](privacy.md).
 
-## Eingangsverzögerung
+## Eingabeverzögerung
 
-Jede gespielte Note erreicht Euterpes mit einigen Millisekunden Verzögerung.
+Jede Note, die du spielst, erreicht das Programm ein paar Millisekunden zu spät, und die Verzögerung ist je nach Eingabe verschieden.
 
-1. Klicke den Metronomknopf neben der Eingangsliste.
-2. Tippe eine Note oder Taste im Klickrhythmus.
-3. Der Median zwischen Klick und Anschlag wird als Verzögerung gespeichert.
+1. Drücke die Metronom-Schaltfläche neben der Eingabeliste.
+2. Tippe im Takt der Klicks auf eine beliebige Note oder Taste.
+3. Der Median des Abstands zwischen Klick und Tippen wird gemessen und als Eingabeverzögerung eingestellt.
 
-Die Meldung lautet „Eingangsverzögerung: n ms. Für das Üben eingestellt.“ Manuell lässt sie sich unter *Optionen ▸ Eingangsverzögerung beim Üben* von 0 bis 400 ms setzen. Erhöhe sie, wenn rechtzeitig gespielte Noten als spät gelten.
+**Du solltest sehen:** „Eingabeverzögerung: n ms. Sie ist für das Üben eingestellt.“ Du kannst sie auch von Hand unter *Optionen ▸ Üben ▸ Eingabeverzögerung beim Üben* einstellen (0 bis 400 ms). Erhöhe sie, wenn pünktlich gespielte Noten als zu spät gelten.
 
 ## Schleife
 
-Wähle Noten und klicke auf **Schleife**; deren Takte wiederholen sich. Alternativ halte **Alt** und klicke oder ziehe über Takte oder setze *Von Takt* und *bis* im linken Feld; dann **Schleife** oder **Takte wiederholen**. Ohne Notenauswahl gelten diese gewählten Takte, sonst 1 bis 4.
+Wiederhole die Takte, die dir schwerfallen.
 
-Die Takte sind schattiert; am Ende springt auch die normale Wiedergabe zurück. **Langsamer beginnen, dann schneller** startet bei einem Prozentwert und erhöht jeden Durchlauf bis 100 %. Das Tempo-Feld gilt wieder, wenn die Schleife aus ist. Bei **Auf mich warten** wartet die Musik in jeder Runde; bei **Tempo halten** wird jede Runde einzeln bewertet.
+**Am schnellsten:** Wähle die Noten aus (eine anklicken, eine andere mit Umschalt anklicken) und drücke dann die Schaltfläche **Schleife** in der unteren Leiste. Die Takte, in denen diese Noten stehen, werden wiederholt.
 
-## Anzeige beim Spielen
+**Andere Wege:** Halte **Alt** gedrückt und klicke oder ziehe über die Takte der Partitur, oder stelle im Bereich links *Ab Takt* und *bis* ein; drücke dann **Schleife** oder setze den Haken bei **Takte wiederholen**. Ohne ausgewählte Noten wiederholt Schleife die so gewählten Takte (Takt 1 bis 4, wenn nie welche gewählt wurden).
 
-Unter **Auf der Partitur**:
+Die wiederholten Takte werden in der Partitur schattiert, und die Wiedergabe springt jedes Mal an ihren Anfang zurück, wenn sie ihr Ende erreicht, auch bei der normalen Wiedergabe.
 
-- **Was ich gespielt habe als Schatten anzeigen** markiert jede gespielte Note in Blau mit einem Längenbalken. Richtige, frühe, späte und falsche Noten werden räumlich unterschieden.
-- **Aktuelle Note pulsieren lassen** lässt die Note am Cursor einmal wachsen und schrumpfen; im Wartemodus atmet der Akkord bis zum Spielen.
-- **Notenlängen als Balken anzeigen** zeichnet einen Klavierrollen-Balken in Bewertungsfarbe.
+Setze den Haken bei **Langsamer beginnen, dann schneller werden**: *Beginnen bei* legt einen Prozentsatz des notierten Tempos fest und *Schneller um* den Schritt, um den es *jedes Mal* schneller wird, bis 100 Prozent. Das Feld Tempo gilt wieder, wenn die Schleife aus ist.
+
+Bei **Warte auf mich** wartet die Musik bei jedem Durchgang an den Noten der Schleife. Bei **Tempo halten** wird jeder Durchgang für sich bewertet, und die Markierungen zeigen den laufenden Durchgang. Nur Noten innerhalb der Schleife zählen für das Ergebnis.
+
+## Was die Partitur beim Spielen zeigt
+
+Unter **In der Partitur** gibt es drei Schalter, jeder für sich und gespeichert:
+
+- **Mein Spiel als Schatten anzeigen** umkreist jede Note, die du spielst, in Blau, in der Tonhöhe und in dem Moment, in dem du sie gespielt hast, mit einem dünnen blauen Balken darunter, so lang, wie du die Taste gehalten hast. Eine richtig gespielte Note wird um den notierten Kopf herum umkreist, sodass du ihn ebenfalls siehst; zu frühe, zu späte und falsche Noten stehen abseits. Tasten, die während des Vorzählens gedrückt werden, hinterlassen keinen Schatten.
+- **Note am Cursor pulsieren lassen** lässt sie einmal anschwellen und schrumpfen. Bei Warte auf mich atmet der Akkord, auf den die Musik wartet, bis du ihn spielst.
+- **Notenlängen als Balken anzeigen** zeichnet hinter jede Note einen Balken, so lang, wie die Note dauert, wie bei einer Pianorolle, gefärbt danach, wie du sie gespielt hast.
 
 ## Wie ein Rhythmusspiel
 
-Wähle **Folgen** im Tab Ansicht (oder *Ansicht ▸ Cursor auf einer Zeile folgen*): Die Partitur wird zu einer endlosen Zeile an einem stehenden Cursor. Mit **Springender Punkt** (*Optionen ▸ Üben ▸ Cursorstil*) landet ein Ball auf jeder Note. Balken, Punkt, springender Punkt oder Emoji gelten sofort bei Wiedergabe und Übung.
+Für das Gefühl eines Rhythmusspiels wähle **Folgen** im Reiter Ansicht des Menübands (oder *Ansicht ▸ Cursor in einer Zeile folgen*): Das Stück wird zu einer endlosen Zeile quer durch die Mitte der Ansicht, Schlüssel, Tonart und Taktart bleiben links stehen, und die Takte gleiten auf einen Cursor zu, der stillsteht. Mit dem Cursor **Hüpfender Punkt** (*Optionen ▸ Üben ▸ Cursorstil*) landet ein Ball auf jeder Note, wenn sie fällig ist. Der Cursorstil (ein senkrechter Strich, ein Punkt, der hüpfende Punkt oder ein Emoji) gilt sofort, sobald er gewählt ist, beim Abspielen der Partitur ebenso wie beim Üben.
 
-*Optionen ▸ Üben* wählt auch Effekte. **Notenkopf pulsieren** lässt die Note wachsen. Weitere Treffer erzeugen Halo, Aura, Funken, Sterne, Herzen oder **Feuerwerk**. Halo und Aura zeigen grün/richtig oder orange/früh bzw. spät; übrige Effekte nutzen die Palette. Falsche und verpasste Noten erzeugen keinen Ausbruch.
+*Optionen ▸ Üben* wählt auch die **Effekte**. An der getroffenen Note lässt **Den Kopf jeder getroffenen Note pulsieren lassen** ihren Kopf einmal anschwellen, und **Die ganze getroffene Note vergrößern und schütteln** schüttelt die ganze Note; das Pulsieren der Note am Cursor, während sie wartet, ist ein eigener Schalter, **Note am Cursor pulsieren lassen**, ebenfalls auf der Seite „Üben“. Die anderen brechen aus jeder getroffenen Note hervor: ein sich ausdehnender Lichtring, eine leuchtende Aura, fliegende Funken, funkelnde Sterne, schwebende Herzen oder **Feuerwerk** (Funken, die aufsteigen, einen Bogen schlagen und fallen), einzeln oder zusammen. Lichtring und Aura zeigen, wie die Note lief: grün, wenn sie richtig und pünktlich war, bernsteinfarben, wenn sie richtig, aber zu früh oder zu spät war (oder in den Farben, die unter *Optionen ▸ Barrierefreiheit ▸ Farben der Bewertung* gewählt sind). **Ruhige Bewegung**, auf derselben Seite Barrierefreiheit, hält alle diese Bewegungen auf einmal an. Funken, Sterne, Herzen und Feuerwerk leuchten in allen Farben. Eine falsche oder ausgelassene Note bricht nicht aus, und ihre Farbe in der Partitur sagt, was passiert ist.
 
-## Durchlauf aufnehmen und ansehen
+## Rhythmusspiel
 
-Aktiviere **Diesen Durchlauf aufnehmen**. Beim Ende wird jeder Durchlauf mit gespielten Noten gespeichert; Neustart verwirft unfertige Aufnahmen, nach 30 Minuten wird beendet.
+Der Reiter **Rhythmus** zeigt ein paar Takte Rhythmus, die du im Takt spielst. Die Musik ist wie eine Phrase gebaut: Ein Takt kehrt wieder, ein anderer antwortet ihm, und der letzte Takt schließt mit einer gehaltenen Note.
 
-**Aufnahmen…** öffnet gespeicherte Durchläufe:
+1. Wähle eine **Stufe**: *1* hat Viertel, Halbe und Pausen; *2* fügt Achtel, punktierte Noten und 6/8 hinzu; *3* fügt Sechzehntel, Synkopen und 5/4 hinzu. Wähle, wie viele **Takte** (1 bis 8), und das **Tempo** in Schlägen pro Minute.
+2. **Zuhören** spielt den Rhythmus nach einem Takt Klicks, damit du hörst, wie er geht.
+3. Drücke **Start** oder die Leertaste. Spiele nach einem Takt Klicks den Rhythmus: Tippe auf eine beliebige Taste des Computers oder auf die Schaltfläche **Tippen**, oder spiele eine beliebige Note über die im Reiter Üben gewählte Eingabe, ein MIDI-Keyboard oder das Mikrofon. Nur das Timing zählt, nie die Tonhöhe. **Klick auf jedem Schlag** lässt die Klicks weiterlaufen, während du spielst. **Stopp** oder Esc beendet den Durchlauf.
 
-- links auswählen, **Umbenennen…** oder **Löschen**;
-- **Abspielen** wiederholt Cursor, Bewertungen, Schatten und Effekte; der Regler springt zu beliebiger Zeit;
-- die Liste nennt frühe, späte, falsche und verpasste Noten mit Zeit und Takt;
-- andere Systeme und Metronom werden wie damals gehört; Mikrofoneingang als `microphone.wav`, Keyboard als Programmsound;
-- **Audio exportieren…** schreibt WAV/MP3, **Video exportieren…** MP4 mit laufender Partitur. Video benötigt [ffmpeg](https://ffmpeg.org/) im PATH; Euterpes lädt es nie selbst.
+**Du solltest sehen:** Jede Note wird im Notensystem gefärbt, sobald sie bewertet ist, wie bei Tempo halten: im Takt, zu früh, zu spät oder ausgelassen, mit derselben Toleranz und derselben [Eingabeverzögerung](#input-delay). Am Ende nennt eine große Zahl den Anteil im Takt, und eine Zeile darunter zählt jede Art. Drücke **Start**, um dieselben Takte noch einmal zu versuchen, oder **Neuer Rhythmus** für andere.
 
-Jede Aufnahme liegt als Ordner in `Documents\Euterpes\Recordings\<piece>` mit `take.json` und gegebenenfalls `microphone.wav`.
+## Vom-Blatt-Spiel
 
-## Als Nächstes üben
+Der Reiter **Vom-Blatt-Spiel** zeigt ein paar Takte, die du noch nie gesehen hast, um sie einmal vom Blatt zu spielen, im Takt und in der notierten Tonhöhe.
 
-Abgeschlossene Durchläufe füllen eine kleine Fehlerstatistik mit bis zu drei Vorschlägen: schwierige Stimme/Takte mit **Diese Takte schleifen**, eine Stimme, in der du deutlich häufiger scheiterst als in den anderen (übe zuerst nur sie), die Gewohnheit, früh oder spät zu spielen (übe mit dem Metronom), oder häufige Fehlerarten wie Sprünge ab Sexte, Vorzeichen, punktierte/synkopierte Rhythmen, schnelle Passagen, Hilfslinien, Akkorde oder Tonartvorzeichnung. Frühe/späte Noten zählen nicht als Fehler; sie werden getrennt gezählt, um zu erkennen, ob du dazu neigst zu eilen oder zu zögern (mindestens 5 frühe oder späte Noten, ein Viertel der gespielten).
+1. Wähle eine **Stufe** (dieselben wie beim Diktat, siehe unten), einen **Notenschlüssel**, wie viele **Takte** und das **Tempo**. Jede Stufe beginnt mit einem eigenen langsamen Tempo.
+2. Lies die Takte. **Zuhören** spielt sie, wenn du sie zuerst hören möchtest; **Neue Takte** erzeugt andere.
+3. Drücke **Start** oder die Leertaste. Spiele nach einem Takt Klicks die Takte einmal über die im Reiter Üben gewählte Eingabe: ein MIDI-Keyboard, das Mikrofon oder die Bildschirmklaviatur. **Stopp** oder Esc beendet den Durchlauf.
 
-Ein einzelner Fehler ist kein Muster: Eine Art benötigt mindestens 8 Versuche und 3 Fehler, ein Takt Fehler in zwei Durchläufen. Sonst erscheint „Übe weiter; Vorschläge erscheinen hier.“
+**Du solltest sehen:** Jede Note wird gefärbt, sobald sie bewertet ist, Tonhöhe und Timing zusammen, wie bei einem Übungsdurchlauf, und am Ende stehen der Anteil richtiger Noten und eine Zeile, die jede Art zählt.
 
-Gespeichert werden nur Zahlen, nie gespielte Noten oder Stücknamen; ein Hash trennt Stücke. Alte Zähler verblassen, höchstens 200 Stücke bleiben. Die Datei ist `practice-progress.json` im lokalen Datenordner. **Meinen Verlauf vergessen** löscht sie.
+## Diktat
+
+Der Reiter **Diktat** spielt eine kurze Melodie, die du aufschreibst, auf einem eigenen Notensystem im Reiter. Die Schreibwerkzeuge liegen im Menüband des Reiters, und das geöffnete Stück wird nie verändert.
+
+1. Wähle eine **Stufe**: *1* bewegt sich in Sekundschritten in C-, G- oder F-Dur; *2* fügt Sprünge bis zur Quinte, Achtel und Pausen hinzu; *3* fügt Molltonarten, Haltebögen, Artikulation und Dynamik hinzu. Wähle, wie viele **Takte**, und einen Notenschlüssel. Tonart und Taktart stehen über dem Notensystem. Wie beim Rhythmusspiel kehrt ein Takt wieder, ein anderer antwortet ihm, und die Melodie kehrt zur Tonika heim.
+2. **Wiedergeben** spielt die Melodie nach einem Takt Klicks. Spiele sie so oft ab, wie du willst.
+3. Schreibe, was du hörst, in das Notensystem, das schon Schlüssel, Tonart und Taktart der Melodie hat: Wähle einen Wert unter **Note** und klicke ins Notensystem, wie auf der Seite „Schreiben“, mit **Pausen**, **Vorzeichen**, **Artikulationen** und **Dynamik** daneben. Der Haltebogen (‿) unter **Note** bindet die angeklickte Note an die nächste, für eine Note, die über den Taktstrich gehalten wird (Stufe 3). Mit **Erste Note vorgeben** beginnt das Notensystem mit der ersten Note der Melodie. **Rückgängig** (oder Strg+Z) nimmt die letzte Änderung zurück, und **Leeren** beginnt von vorn.
+4. Drücke **Prüfen**.
+
+**Du solltest sehen:** die Gesamtpunktzahl von 100 und darunter sechs Teilwertungen, jede für sich bewertet:
+
+- **Intervalle** (20): die Abstände von jeder Note zur nächsten. Eine Melodie, die einen Ganzton zu hoch notiert ist, hat jedes Intervall richtig.
+- **Tonhöhe** (20): die Noten selbst, in der richtigen Oktave.
+- **Rhythmus** (20): wo jede Note beginnt und wie lange sie dauert (ein Haltebogen verbindet seine Noten).
+- **Artikulation** (15): Staccato, Akzente und die anderen Zeichen.
+- **Dynamik** (10): die Dynamik an jeder Note.
+- **Pausen und Haltebögen** (15): die Pausen, wo sie stehen und wie lang sie sind, und die übergebundenen Noten.
+
+Wo die Melodie keine Zeichen einer Art hat, folgt diese Wertung den Noten, die du im richtigen Moment hast, sodass ein leeres Notensystem nichts erzielt. Danach erscheint die Melodie unter deiner Antwort, wie sie notiert war, jede Note grün, wenn deine Antwort sie in der richtigen Tonhöhe und im richtigen Moment hat, und rot, wenn nicht. **Neue Melodie** erzeugt eine andere.
+
+## Einen Durchlauf aufnehmen und wieder ansehen
+
+Setze den Haken bei **Diesen Durchlauf aufnehmen** über *Üben beginnen* und übe dann wie gewohnt. Wenn der Durchlauf endet, wird er gespeichert, sofern du etwas gespielt hast. Ein Neustart verwirft die unfertige Aufnahme. Eine Aufnahme wächst nach 30 Minuten nicht weiter.
+
+**Aufnahmen…** öffnet die gespeicherten Durchläufe:
+
+- Wähle links einen aus. **Umbenennen…** gibt ihm einen Namen; **Löschen** entfernt ihn vom Computer.
+- **Wiedergeben** lässt die Partitur so laufen, wie sie lief: der Cursor, die Farbe jeder Note, wie sie bewertet wurde, die gespielten Noten als Schatten und die gewählten Effekte. Ziehe den Regler zu einem beliebigen Moment.
+- Die Liste unter der Partitur enthält jede Note, die zu früh, zu spät, falsch oder ausgelassen war, mit Zeit und Takt. Ein Klick auf eine springt eine Sekunde davor.
+- Du hörst die anderen Notensysteme und das Metronom so, wie sie klangen. Mit dem Mikrofon hörst du deine eigene Aufnahme, mit einem Keyboard die gespielten Noten im Klang des Programms.
+- **Audio exportieren…** schreibt diese Mischung als WAV oder MP3. **Video exportieren…** schreibt ein MP4 der laufenden Partitur mit dem Klang. Dafür muss [ffmpeg](https://ffmpeg.org/) installiert und im PATH sein; Euterpes lädt es nie herunter, und ohne es bleibt die Schaltfläche grau.
+
+Jede Aufnahme ist ein Ordner in `Documents\Euterpes\Recordings\<piece>` mit `take.json` (der Partiturtext, wie er war, die Noten, die Markierungen) und, mit dem Mikrofon, `microphone.wav`.
+
+## Was als Nächstes zu üben ist
+
+Jeder beendete Durchlauf ergänzt einen kleinen Verlauf darüber, wo Noten danebengingen. Der Bereich macht daraus bis zu drei Vorschläge: eine Hand und Takte, die immer wieder danebengehen (mit einer Schaltfläche **Diese Takte in Schleife spielen**), eine Stimme, die viel häufiger danebengeht als die anderen (übe sie zuerst allein), die Gewohnheit, zu früh oder zu spät zu spielen (übe mit dem Metronom), oder eine Art von Noten, die häufiger danebengeht als der Rest: Sprünge ab einer Sexte, Noten mit Vorzeichen, punktierte oder synkopierte Rhythmen, schnelle Passagen, Noten auf Hilfslinien, Akkorde oder eine Tonartvorzeichnung.
+
+Zu frühe und zu späte Noten zählen nicht als Fehler, nur falsche und ausgelassene; sie werden getrennt gezählt, um zu erkennen, ob du zum Eilen oder Schleppen neigst (mindestens 5 zu frühe oder zu späte Noten, ein Viertel der gespielten). Ein einzelner Ausrutscher ist kein Muster: Eine Art von Noten braucht mindestens 8 Versuche und 3 Fehler, und ein Takt muss in zwei Durchläufen danebengegangen sein. Bis genug da ist, sagt der Bereich „Übe weiter, dann erscheinen hier Vorschläge.“
+
+Gespeichert werden nur Zählungen: nie die Noten, die du gespielt hast, und nie der Name des Stücks (ein Stück wird an einem Hash seiner Noten erkannt). Alte Zählungen verblassen, und höchstens 200 Stücke werden gemerkt. Die Zählungen stehen in `practice-progress.json` im lokalen Datenordner. **Meinen Verlauf löschen** löscht die Datei.

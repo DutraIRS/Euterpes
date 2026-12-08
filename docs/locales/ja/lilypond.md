@@ -19,7 +19,7 @@ LilyPond で組版したファイルも、Euterpes 独自のエクスポート�
 
 ## Euterpes に場所を伝える
 
-Euterpes は、**オプション**で選んだ場所、`PATH`、通常の Windows インストール先（`Program Files\LilyPond*`、ローカルアプリデータ配下の `Programs\LilyPond*`）、指定フォルダー内の `lilypond.exe` を順に探します。「オプション ▸ LilyPond」には検出結果と場所を表示し、ファイルまたはフォルダーを選択できます。インストール後に **再検索**も使えます。場所を指定したのに何もなければ、別のプログラムを黙って使うことはありません。
+Euterpes は、**オプション**で選んだ場所、`PATH`、通常の Windows インストール先（`Program Files\LilyPond*`、ローカルアプリデータ配下の `Programs\LilyPond*`）、指定フォルダー内の `lilypond.exe` を順に探します。*オプション ▸ サウンド* の **LilyPond** の部分には検出結果と場所を表示し、ファイルまたはフォルダーを選択できます。インストール後に使える **もう一度探す**もあります。場所を指定したのに何もなければ、別のプログラムを黙って使うことはありません。
 
 コマンドラインでは `euterpes-cli export piece.ly -o piece.pdf --engraver lilypond` を使います。
 

@@ -41,11 +41,15 @@ Every menu also has access keys: press **Alt**, then the underlined letter. Hove
 
 | Action | Shortcut |
 |---|---|
-| Zoom in | Ctrl++ or Ctrl and the wheel up |
-| Zoom out | Ctrl+- or Ctrl and the wheel down |
+| Zoom in | Ctrl+Plus or Ctrl and the wheel up |
+| Zoom out | Ctrl+Minus or Ctrl and the wheel down |
+| Show one page at a time | Ctrl+Shift+P |
+| Follow the cursor on one line | Ctrl+Shift+F |
+| The page before, the next page | Ctrl+Left, Ctrl+Right |
 | Undo | Ctrl+Z |
 | Redo | Ctrl+Y |
 | Transpose | Ctrl+Shift+T |
+| Lyrics at the selected note | Ctrl+L |
 
 ## Editing on the staff
 
@@ -88,6 +92,16 @@ When you practice or record with *On-screen and computer keys*, the home row pla
 | A W S E D F T G Y H U J | C, C sharp, D, E flat, E, F, F sharp, G, G sharp, A, B flat, B |
 | K O L P ; ' | C, C sharp, D, E flat, E, F of the next octave |
 | Z, X | One octave down, one octave up |
+
+## The exercises
+
+On the Practice page's Rhythm and Sight-reading tabs:
+
+| Action | Key |
+|---|---|
+| Start a run | Space |
+| Stop the run | Escape |
+| Tap the rhythm, during a run (Rhythm tab) | Any key but Escape |
 
 ## Dialogs
 

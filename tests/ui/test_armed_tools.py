@@ -9,6 +9,7 @@ from PySide6.QtTest import QTest
 from euterpes.core.selection import ScoreState
 from euterpes.services.player import Player
 from euterpes.services.session import Session
+from euterpes.ui import score_geometry
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.palette import BAR_AND_MOVE
 from euterpes.ui.ribbon import RibbonPage
@@ -129,6 +130,32 @@ def test_the_armed_tool_is_carried_at_the_pointer(window, qt):
     assert view.pointer_miniature(1.0) is None, "the Bar tools carry a hand cursor, no icon"
     view.leaveEvent(QEvent(QEvent.Type.Leave))
     assert view._pointer_at is None
+
+
+def test_an_armed_note_above_or_below_the_staff_shows_its_ledger_lines(window, qt):
+    """Where the armed note would need ledger lines, they ride at the pointer as ghosts."""
+    view = window._view
+    _press(window, qt, "edit")
+    _press(window, qt, "value 2")
+    pane = view._panes[0]
+    system = next(s for s in pane.systems if s.staff_tops)
+    top, zoom = system.staff_tops[0], view._zoom
+    x = system.stops[1].x * zoom + pane.dx
+
+    def at(step: int) -> list[float]:
+        """The ghost lines' heights, in staff positions, for a pointer at this position."""
+        y = (top + 2 - step / 2) * zoom + pane.dy
+        found = score_geometry.ghost_ledgers(view._panes, QPointF(x, y), zoom)
+        assert all(left < x < right for left, right, _y in found)
+        return [round((top + 2 - (line_y - pane.dy) / zoom) * 2) for _l, _r, line_y in found]
+
+    assert at(0) == [] and at(4) == [] and at(-5) == [], "inside the staff: none"
+    assert at(6) == [6], "a space above the staff: one line, through the note"
+    assert at(7) == [6], "above that line: the same line, under the note"
+    assert at(10) == [6, 8, 10]
+    assert at(-8) == [-6, -8]
+    assert at(30) == [], "far from the staff the pointer is not writing on it"
+    assert view.writes_on_rests(), "the lines are drawn while a note value writes"
 
 
 def test_the_hand_and_the_bar_tools_are_a_hand_cursor(window, qt):

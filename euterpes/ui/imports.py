@@ -1,11 +1,11 @@
 """Bringing music in from other files, as the window offers it.
 
-MusicXML, MIDI and LaTeX files are read at once. A scanned page (PDF or picture) is read by a
-recognition engine in the background, and an SVG page is drawn as a picture first; a recording
-is listened to in the background too. A window shows how far that is, and offers to carry on in
-the bottom bar, where the result waits until asked for. A file Euterpes exported gives back
-the copy of its score it carries, without any of that. What comes in is LilyPond text: opened
-as a new score, or handed to the library.
+MusicXML, MEI, ABC, MIDI and LaTeX files are read at once. A scanned page (PDF or picture) is
+read by a recognition engine in the background, and an SVG page is drawn as a picture first; a
+recording is listened to in the background too. A window shows how far that is, and offers to
+carry on in the bottom bar, where the result waits until asked for. A file Euterpes exported
+gives back the copy of its score it carries, without any of that. What comes in is LilyPond
+text: opened as a new score, or handed to the library.
 """
 
 from __future__ import annotations
@@ -16,14 +16,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QImage, QPainter
+from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QWidget
 
-from euterpes import APP_NAME, AUDIVERIS_URL, settings
+from euterpes import APP_NAME, settings
 from euterpes.core.ports import Watch
-from euterpes.i18n import _
+from euterpes.i18n import N_, _, explained, n_
 from euterpes.services.importing import (
     SLOW,
     FileKind,
@@ -36,16 +36,49 @@ from euterpes.services.importing import (
 from euterpes.ui.background import run_in_background
 from euterpes.ui.import_progress import ImportDialog, ImportStatus
 
-IMPORT_FILTER = (
-    "Music (*.ly *.ily *.musicxml *.xml *.mxl *.mid *.midi *.tex *.lytex *.pdf *.png *.jpg "
-    "*.jpeg *.tif *.tiff *.svg *.wav *.mp3 *.flac *.ogg);;All files (*)"
+ALL_FILES = N_("All files (*)")
+"""The last choice of every file dialog's filter, marked for translation."""
+
+IMPORT_PATTERNS = (
+    "*.ly *.ily *.musicxml *.xml *.mxl *.mei *.abc *.mid *.midi *.tex *.lytex *.pdf "
+    "*.png *.jpg *.jpeg *.tif *.tiff *.svg *.wav *.mp3 *.flac *.ogg"
 )
+"""The files Import offers."""
+
+
+def import_filter() -> str:
+    """Import's file filter, in the reader's language."""
+    music = _("Music ({patterns})").format(patterns=IMPORT_PATTERNS)
+    return f"{music};;{_(ALL_FILES)}"
+
 
 PAGE_PIXELS = 2480
 """The width an SVG page is drawn at for recognition: an A4 page at 300 dots an inch."""
 
 _PICTURE_NAME = re.compile(r'"([^"\n/\\]+\.(?:png|jpe?g|svg|eps))"', re.IGNORECASE)
 """A picture a score names, kept beside it: a file name alone, with no folders."""
+
+
+def draw_svg(path: Path, page: Path) -> None:
+    """Draw an SVG page as a PNG picture, white behind, wide enough for recognition to read.
+
+    Raises:
+        ImportFailedError: If it is not a drawing that can be read, or cannot be drawn.
+    """
+    renderer = QSvgRenderer(str(path))
+    if not renderer.isValid():
+        raise ImportFailedError(N_("{name} is not a picture that can be read"), name=path.name)
+    size = renderer.defaultSize()
+    scale = max(PAGE_PIXELS / max(size.width(), 1), 1.0)
+    image = QImage(
+        int(size.width() * scale), int(size.height() * scale), QImage.Format.Format_RGB32
+    )
+    image.fill(Qt.GlobalColor.white)
+    painter = QPainter(image)
+    renderer.render(painter)
+    painter.end()
+    if not image.save(str(page), "PNG"):
+        raise ImportFailedError(N_("{name} could not be drawn as a picture"), name=path.name)
 
 
 def _named_pictures(path: Path) -> list[Path]:
@@ -101,6 +134,8 @@ class Imports(QObject):
 
     opened = Signal(str, str)
     """Music to open as a new score: its LilyPond text and a name."""
+    words_found = Signal(object)
+    """The sentences printed above the music just opened, to set over it as text blocks."""
     for_library = Signal(str, str, list)
     """Music to add to the library: its LilyPond text, a suggested name, and the pictures
     beside a LilyPond file that its text names."""
@@ -124,7 +159,7 @@ class Imports(QObject):
     def ask(self, folder: str, to_library: bool = False) -> None:
         """Choose a file of music, then read it."""
         title = _("Add to library") if to_library else _("Import music")
-        name, _filter = QFileDialog.getOpenFileName(self._window, title, folder, IMPORT_FILTER)
+        name, _filter = QFileDialog.getOpenFileName(self._window, title, folder, import_filter())
         if name:
             self.read(Path(name), to_library)
 
@@ -186,24 +221,14 @@ class Imports(QObject):
         if copy is not None:
             self._done(Imported((copy,), path.stem, exact=True), to_library)
             return
-        renderer = QSvgRenderer(str(path))
-        if not renderer.isValid():
-            self._done(
-                ImportFailedError(f"{path.name} is not a picture that can be read"), to_library
-            )
-            return
-        size = renderer.defaultSize()
-        scale = max(PAGE_PIXELS / max(size.width(), 1), 1.0)
-        image = QImage(
-            int(size.width() * scale), int(size.height() * scale), QImage.Format.Format_RGB32
-        )
-        image.fill(Qt.GlobalColor.white)
-        painter = QPainter(image)
-        renderer.render(painter)
-        painter.end()
         folder = tempfile.TemporaryDirectory(prefix="euterpes-svg-")
         page = Path(folder.name) / (path.stem + ".png")
-        image.save(str(page), "PNG")
+        try:
+            draw_svg(path, page)
+        except ImportFailedError as error:
+            folder.cleanup()
+            self._done(error, to_library)
+            return
         message = _("Reading the music on {name}…").format(name=path.name)
         self._in_background(page, folder, to_library, message)
 
@@ -307,19 +332,13 @@ class Imports(QObject):
             self._no_engine()
             return
         if not isinstance(result, Imported):
+            reason = explained(result) if isinstance(result, BaseException) else str(result)
             QMessageBox.warning(
                 self._window,
                 APP_NAME,
-                _("Could not import the music: {error}").format(error=result),
+                _("Could not import the music: {error}").format(error=reason),
             )
             return
-        if result.words_unread:
-            self._say(
-                _(
-                    "The words on the page, instrument names among them, could not be read: "
-                    "this copy of Euterpes lacks its text recognition data."
-                )
-            )
         text = self._choose(result)
         if text is None:
             return
@@ -327,6 +346,8 @@ class Imports(QObject):
             self.for_library.emit(text, result.name, self._pictures)
         else:
             self.opened.emit(text, result.name)
+            if result.words:
+                self.words_found.emit(result.words)
 
     def _choose(self, result: Imported) -> str | None:
         """The piece to take from a file that holds several, as the user picks it."""
@@ -336,7 +357,11 @@ class Imports(QObject):
         choice, chosen = QInputDialog.getItem(
             self._window,
             APP_NAME,
-            _("This file holds {count} pieces of music. Which one?").format(count=len(labels)),
+            n_(
+                "This file holds {count} piece of music. Which one?",
+                "This file holds {count} pieces of music. Which one?",
+                len(labels),
+            ).format(count=len(labels)),
             labels,
             0,
             False,
@@ -344,18 +369,11 @@ class Imports(QObject):
         return result.texts[labels.index(choice)] if chosen else None
 
     def _no_engine(self) -> None:
-        box = QMessageBox(self._window)
-        box.setWindowTitle(APP_NAME)
-        box.setIcon(QMessageBox.Icon.Information)
-        box.setText(_("Reading printed music needs Audiveris"))
-        box.setInformativeText(
-            _("Audiveris is a free program that reads scanned music on this computer.")
-            + " "
-            + _("Install it, then import the page again.")
+        QMessageBox.warning(
+            self._window,
+            APP_NAME,
+            _(
+                "This copy of Euterpes lacks the files it reads printed music with. "
+                "Install Euterpes again to import scans and pictures."
+            ),
         )
-        get = box.addButton(_("Get Audiveris"), QMessageBox.ButtonRole.ActionRole)
-        box.addButton(QMessageBox.StandardButton.Close)
-        box.exec()
-        box.deleteLater()
-        if box.clickedButton() is get:
-            QDesktopServices.openUrl(QUrl(AUDIVERIS_URL))

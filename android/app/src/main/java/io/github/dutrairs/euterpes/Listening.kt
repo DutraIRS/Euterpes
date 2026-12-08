@@ -86,18 +86,37 @@ data class TunerReading(val frequency: Double, val midi: Int, val cents: Double,
 
 private val SharpNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
 
-/** Whether notes are named Do Re Mi, as Options chose (euterpes/core/naming.py). */
-@Volatile var Solfege = false
+/** The ways of naming notes Options offers (euterpes/core/naming.py). */
+const val LETTERS = "letters"
+const val GERMAN = "german"
+const val SOLFEGE = "solfege"
 
-val Syllables = mapOf(
+/** How notes are named, as Options chose: [LETTERS], [GERMAN] or [SOLFEGE]. */
+@Volatile var Naming = LETTERS
+
+private val Syllables = mapOf(
     'C' to "Do", 'D' to "Re", 'E' to "Mi", 'F' to "Fa", 'G' to "Sol", 'A' to "La", 'B' to "Si",
 )
 
-/** The name of a MIDI note without its octave, in the system chosen. */
-private fun nameOf(midi: Int): String {
-    val name = SharpNames[midi.mod(12)]
-    return if (Solfege) Syllables.getValue(name[0]) + name.substring(1) else name
+/**
+ * A note's name written in letters (`C`, `F♯4`, `B♭`), in the naming system chosen: `Fa♯4` in
+ * solfège; in German letters `H` for B and `B` for B♭. Anything else is left as it is.
+ */
+fun named(text: String, system: String = Naming): String {
+    if (text.isEmpty() || text[0] !in Syllables || (text.length > 1 && text[1].isLetter())) return text
+    return when (system) {
+        SOLFEGE -> Syllables.getValue(text[0]) + text.substring(1)
+        GERMAN -> when {
+            text[0] != 'B' -> text
+            text.startsWith("B♭") -> "B" + text.substring(2)
+            else -> "H" + text.substring(1)
+        }
+        else -> text
+    }
 }
+
+/** The name of a MIDI note without its octave, in the system chosen. */
+private fun nameOf(midi: Int): String = named(SharpNames[midi.mod(12)])
 
 /** The MIDI number of a frequency, with a fraction, at a tuning of A4 (euterpes/core/tuning.py). */
 fun midiOf(frequency: Double, reference: Double): Double = 69 + 12 * log2(frequency / reference)

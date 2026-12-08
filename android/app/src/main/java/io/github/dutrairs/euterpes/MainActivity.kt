@@ -10,11 +10,14 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.lifecycleScope
 
 /**
@@ -31,15 +34,25 @@ class MainActivity : ComponentActivity() {
         state.askMicrophone = ::askMicrophone
         state.createFile = ::createFile
         state.chooseFile = ::chooseFile
+        state.takePicture = ::takePicture
         state.start()
+        if (savedInstanceState == null) handOver(intent) // not again when Android restores the app
         setContent {
             EuterpesTheme(state.themeName, state.options.accent, state.options.textColour) {
                 LaunchedEffect(Unit) {
-                    while (true) withFrameNanos { state.tick() } // follow playback every frame
+                    while (true) {
+                        // Asleep until something moves; then follow it every frame, and once more
+                        // after it has stopped, so that what is shown settles where it ended.
+                        snapshotFlow { state.moving }.first { it }
+                        do {
+                            withFrameNanos { state.tick() }
+                        } while (state.moving || state.settling)
+                    }
                 }
-                // The screen stays lit while music plays, or while practice is listening.
+                // The screen stays lit while music plays, while practice is listening, and while
+                // a recording into notation goes on: a dark screen sends the app to the background.
                 val window = androidx.compose.ui.platform.LocalView.current
-                val awake = state.playing || state.listening
+                val awake = state.playing || state.listening || state.recorder.running
                 androidx.compose.runtime.DisposableEffect(awake) {
                     window.keepScreenOn = awake
                     onDispose { window.keepScreenOn = false }
@@ -87,6 +100,45 @@ class MainActivity : ComponentActivity() {
     private fun chooseFile(then: (Uri?) -> Unit) {
         opened = then
         chooser.launch(arrayOf("*/*"))
+    }
+
+    private var taken: ((Boolean) -> Unit)? = null
+    private val camera = registerForActivityResult(ActivityResultContracts.TakePicture()) { done ->
+        taken?.invoke(done)
+        taken = null
+    }
+
+    /**
+     * Ask the camera app for a picture, written into [file] through the app's file provider: the
+     * app itself never opens the camera, so it needs no permission for it.
+     */
+    private fun takePicture(file: java.io.File, then: (Boolean) -> Unit) {
+        taken = then
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", file)
+        try {
+            camera.launch(uri)
+        } catch (_: android.content.ActivityNotFoundException) {
+            taken = null
+            state.flash(getString(R.string.scan_no_camera))
+        }
+    }
+
+    /** The app is already open and another app opens a file with it, or shares one to it. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handOver(intent)
+    }
+
+    /** A file another app hands over (Open with, Share): opened as Import opens one. */
+    private fun handOver(intent: Intent?) {
+        if (intent == null) return
+        val uri = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            else -> null
+        } ?: return
+        state.openHandedOver(uri, intent.type)
     }
 
     override fun onStop() {

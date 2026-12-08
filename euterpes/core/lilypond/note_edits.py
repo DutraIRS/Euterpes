@@ -683,6 +683,8 @@ def rest_of(document: Document, event_id: int, duration: Duration) -> TextEdit:
         EditError: If the event is not written on its own, or is a bar rest.
     """
     event, syntax, span = _event(document, event_id)
+    if event.grace:
+        return _without_grace(document, event_id, span)
     edits = _duration_edits(document, event, syntax, duration)
     if event.kind is EventKind.NOTE:
         edits.insert(0, (span.start, syntax.duration_at, "r"))
@@ -711,6 +713,8 @@ def to_rest(document: Document, event_id: int) -> TextEdit:
         EditError: If the note is not written on its own.
     """
     event, syntax, span = _event(document, event_id)
+    if event.grace:
+        return _without_grace(document, event_id, span)
     if event.kind is EventKind.NOTE:
         edit = (span.start, syntax.duration_at, "r")
         return _settle(document, [edit], {event_id}, span.start)
@@ -726,6 +730,24 @@ def to_rest(document: Document, event_id: int) -> TextEdit:
     while end < len(text) and text[end] == " ":
         end += 1
     return _settle(document, [(span.start, end, "")], {event_id}, span.start)
+
+
+_GRACE_BEFORE = re.compile(r"\\(?:acciaccatura|appoggiatura|slashedGrace|grace)\s*$")
+"""The command that makes the one note after it a grace note."""
+
+
+def _without_grace(document: Document, event_id: int, span: Span) -> TextEdit:
+    r"""A grace note taken out, with the command before it: a grace note has no rest.
+
+    In a group (``\grace { c16 d }``) only the note goes; the group's other notes stay.
+    """
+    text = document.text
+    command = _GRACE_BEFORE.search(text, 0, span.start)
+    start = command.start() if command is not None else span.start
+    end = span.end
+    while end < len(text) and text[end] == " ":
+        end += 1
+    return _settle(document, [(start, end, "")], {event_id}, start)
 
 
 def fill_rest(
@@ -1274,6 +1296,23 @@ def key_interval(origin: Key, target: Key) -> Interval:
     if interval.semitones > 6:
         interval = Interval(interval.steps - 7, interval.semitones - 12)
     return interval
+
+
+TRANSPOSE_INTERVALS = (
+    (N_("Minor second"), 1, 1),
+    (N_("Major second"), 1, 2),
+    (N_("Minor third"), 2, 3),
+    (N_("Major third"), 2, 4),
+    (N_("Perfect fourth"), 3, 5),
+    (N_("Augmented fourth"), 3, 6),
+    (N_("Perfect fifth"), 4, 7),
+    (N_("Minor sixth"), 5, 8),
+    (N_("Major sixth"), 5, 9),
+    (N_("Minor seventh"), 6, 10),
+    (N_("Major seventh"), 6, 11),
+    (N_("Octave"), 7, 12),
+)
+"""The intervals the Transpose dialog offers: name, diatonic steps and semitones."""
 
 
 # Copy and paste --------------------------------------------------------------------------

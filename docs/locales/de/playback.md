@@ -1,26 +1,66 @@
 # Wiedergabe und Metronom
 
-Euterpes wandelt unterstützte Partiturereignisse in zeitlich festgelegte Noten für die Wiedergabe um. Notierte musikalische Positionen werden intern als exakte rationale Werte dargestellt; die Umrechnung in Sekunden erfolgt an der Audio-Grenze. Der Transport bietet grundlegende Wiedergabesteuerung und Timing, während das Metronom Klick-Zeitpläne und Tempowerkzeuge bereitstellt.
+![Die untere Leiste und die Seite „Metronom“](../../../website/assets/screenshots/metronome-light.png)
 
-## Wiedergabe
+## Eine Partitur abspielen
 
-Verbinde vor dem Start der Wiedergabe ein Audioausgabegerät. Die Anwendung plant synthetisierte Noten anhand der Uhr des Audiostreams, sodass hörbare Ausgabe und Partitur-Cursor dieselbe Zeitreferenz nutzen. Die verfügbaren Instrumentklänge werden synthetisiert; es handelt sich nicht um eine gesampelte Orchesterbibliothek.
+Drücke **Strg+Leertaste** oder die grüne Schaltfläche Wiedergeben. Der Cursor folgt der Musik; drücke noch einmal, um zu pausieren. Du kannst während der Wiedergabe scrollen (mit dem Mausrad, den Bildlaufleisten, der mittleren Maustaste, den Seitenpfeilen): Die Ansicht bleibt, wo du sie hingesetzt hast, und folgt dem Cursor wieder, sobald er wieder zu sehen ist oder nach vier Sekunden ohne Berührung. **Strg+.** stoppt und kehrt zum Anfang zurück.
+Der Klang kommt von einem integrierten Synthesizer, der kein gesampeltes Orchester ist. Um etwas anderes zu hören, füge [deine eigene Soundfont](#your-own-soundfont) hinzu.
 
-Die aktuelle Implementierung unterliegt Einschränkungen des Partitur-Parsers und des Wiedergabemodells. Nicht unterstützte Partitursyntax, Artikulationen, Dynamik oder Instrumentdetails klingen möglicherweise nicht wie erwartet. Verwende die Quellpartitur und die LilyPond-Ausgabe als maßgebliche Notation, wenn die Live-Darstellung davon abweicht.
+Notierte Positionen sind in Euterpes exakte Bruchteile einer ganzen Note; erst an der Soundkarte werden sie zu Sekunden, damit Wiederholungen, N-Tolen und Tempowechsel im Gleichschritt bleiben.
+
+Die Partitur spielt so, wie ein Musiker sie liest: Wiederholungen und ihre Volten, und das erste *D.C.* (da capo) oder *D.S.* (dal segno), das an einer Note steht. Am Ende dieses Takts springt die Musik zum Anfang oder zum Segno zurück und spielt ohne ihre Wiederholungen weiter (jede einmal, mit ihrer letzten Volta); bei *al Fine* hält sie am Ende des mit *Fine* bezeichneten Takts, bei *al Coda* springt sie beim ersten Coda-Zeichen zum zweiten. Ein *D.S.* ohne Segno in der Partitur wird so gespielt, wie es dasteht.
+
+Die Leiste am unteren Rand enthält:
+
+| Element | Funktion |
+|---|---|
+| Wiedergeben, Stopp | Starten, pausieren und stoppen. |
+| Tempo | Die Geschwindigkeit in Prozent des notierten Tempos, 25 bis 400. Die Partitur bleibt unverändert. |
+| Metronom | Startet und stoppt das Metronom. Sein Pfeil öffnet die Seite „Metronom“ und stellt den Vorzähler ein. Ein kleines Pendel schwingt daneben, solange das Metronom tickt. |
+| Schleife | Takte wiederholen: die der ausgewählten Noten oder sonst die mit Alt und Ziehen über die Partitur (oder in der Übungsleiste) ausgewählten Takte. Sie werden schattiert. Siehe [Üben](practice.md#loop). |
+| Konstante Geschwindigkeit | Die Noten nach der Zeit verteilen, sodass sich der Cursor in jeder Zeile des Stücks gleich schnell bewegt. Der dichteste Takt des Stücks bestimmt die Geschwindigkeit, sodass sich dichte Musik auf mehr Zeilen verteilt, statt sich zu drängen; nur ein Takt, der für eine Zeile zu lang ist, wird gestaucht. |
+| Mikrofon | Mikrofon geschlossen halten, egal was danach fragt. |
+| Klang | Das gesamte Programm stummschalten. |
 
 Tempowörter werden wiedergegeben: *rit.*, *rall.* und *ritardando* verlangsamen, *accel.* und
 *stringendo* beschleunigen allmählich von ihrer Note bis zu *a tempo*, dem nächsten Tempowechsel
-oder solchen Wort, einem Doppel-, Schluss- oder Wiederholungstaktstrich oder dem Ende. *poco*
+oder einem solchen Wort, einem Doppel-, Schluss- oder Wiederholungstaktstrich oder dem Ende. *poco*
 macht die Änderung geringer, *molto* größer. Metronom und Üben folgen mit.
+
+Noten unter einem Legatobogen klingen verbunden: Jede klingt kurz in die nächste hinein, wie beim Legato eines Spielers, und die letzte Note unter dem Bogen endet pünktlich.
 
 **Wiedergabe ▸ Solo** spielt nur ein Notensystem, etwa eine Hand eines Klavierstücks; **Alle
 Stimmen** blendet die anderen wieder ein, ebenso wie das Öffnen eines anderen Stücks. Exportiertes
 Audio enthält stets alle Notensysteme.
 
-## Metronom
+Nicht unterstützte Partitursyntax, Artikulationen oder Dynamik klingen möglicherweise nicht wie erwartet. Maßgeblich ist immer der Text.
 
-Das Metronom kann Klicks anhand des Partitur-Timings erzeugen oder unabhängig mit einem gewählten Tempo laufen. Die Timing-Engine verarbeitet metrumgerechte Schläge, gruppierte Schläge, Auftakte und Einzähl-Zeitpläne. Die in der aktuellen Anwendung verfügbaren Bedienelemente können weniger Möglichkeiten bieten als die Fähigkeiten der Core-Timing-Engine.
+## Das Metronom
 
-## Noch keine Übungsplattform
+Es gibt ein Metronom mit einem Schalter: Die Schaltfläche **Metronom** in der unteren Leiste und **Start** und **Stopp** auf der Seite **Metronom** (**Strg+4** oder der Pfeil der Schaltfläche) sind derselbe Schalter. Schaltest du es an einer Stelle aus, ist es überall aus. Beim Start von Euterpes ist es immer aus.
 
-Die Bewertung von MIDI-Eingaben, Tonhöhenverfolgung per Mikrofon und eine Begleitung, die auf eine spielende Person wartet, sind geplante Funktionen. Es ist nicht davon auszugehen, dass sie in der aktuellen Anwendung verfügbar sind. Die [ROADMAP.md](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) beschreibt die Projektausrichtung; die Versionshinweise dokumentieren implementierte Änderungen.
+Solange es an ist, klickt es mit der Partitur, wenn sie spielt, auf jeden Schlag mit dem Akzent auf dem ersten jedes Takts, und folgt dabei Taktart, Auftakten und Tempowechseln der Partitur. Erreicht die Partitur ihr Ende, tickt es allein im Tempo der Seite „Metronom“ weiter. **Stopp** stoppt Partitur und Metronom zusammen, ebenso das Ende eines Übungsdurchlaufs.
+
+**Die Seite „Metronom“** hat ein großes schwingendes Pendel, das Tempo mit seinem italienischen Namen, **−** (langsamer) und **+** (schneller), Schläge pro Takt und **Tippen** (tippe das gewünschte Tempo, und das Metronom folgt). Du kannst auch den Pendelstab greifen: Die Höhe, auf die du ihn ziehst, bestimmt das Tempo (höher ist langsamer, wie beim Gewicht eines mechanischen Metronoms), und beim Loslassen startet das Metronom in diesem Tempo und schwingt von der Seite aus, auf der du losgelassen hast. Ein Klick auf den schwingenden Stab stoppt es. Die Tempi reichen von 30 bis 250 pro Minute. **Ansicht** zeigt den Schlag statt mit dem Pendel auf andere Weise: als **Takt aus Schlägen** (eine Marke für jeden Schlag, die sich über den Takt füllt), als **schwingende Kugel** (sie erreicht bei jedem Klick ein Ende) oder als **Kreis** (ein Segment, das über den Takt zum vollen Kreis wächst, mit einem Strich für jeden Schlag). Der erste Schlag eines Takts leuchtet in der Akzentfarbe. Die Seite merkt sich die Ansicht.
+
+**Vorzähler vor Beginn der Partitur** (auf der Seite oder *Vorzähler vor Wiedergabe* im Pfeil der Schaltfläche in der unteren Leiste) legt fest, wie viele Takte, bis zu vier, das Metronom klickt, nachdem du Wiedergeben gedrückt hast und bevor die Musik von vorn beginnt. Standardmäßig steht es auf *Aus*: Die Musik beginnt sofort.
+
+Solange das Metronom tickt, schwingt auf jeder Seite ein kleines Pendel neben seiner Schaltfläche in der unteren Leiste. Das kleine Pendel lässt sich in den Optionen abschalten.
+
+## Deine eigene Soundfont
+
+In *Optionen ▸ Klang* kannst du eine SoundFont-2-Datei (`.sf2`) hinzufügen.
+
+1. Wähle **Soundfont hinzufügen…** und dann die Datei.
+2. Wähle unter **Klang der Musik**, welches Instrument die Musik spielt, und unter **Klang des Stimmtons**, welches den Ton des Stimmgeräts erzeugt (oder lass sie bei *Integrierter Synthesizer* und *Einfacher Stimmton*).
+3. **Eine Kopie im eigenen Ordner des Programms behalten** kopiert die Datei in den Datenordner von Euterpes. Andernfalls bleibt die Datei, wo sie ist, und wird von dort gelesen.
+4. Unter **Deine Soundfonts** kehrt **Verwenden** neben *Integrierter Synthesizer* zu ihm zurück, und **Verwenden** neben einer früher hinzugefügten Datei nimmt wieder diese. **Löschen** (bei einer Kopie) oder **Aus Liste entfernen** nimmt eine Datei aus der Liste; deine Originaldatei bleibt unberührt.
+
+Ein Notensystem, das seinen eigenen Klang nennt (LilyPonds `midiInstrument`, das [einem Notensystem ein Instrument geben](composition.md) schreibt), spielt diesen General-MIDI-Klang deiner Soundfont; jedes andere Notensystem und eines, dessen Klang der Datei fehlt, spielt das Instrument, das du gewählt hast. Der integrierte Synthesizer hat einen Klang für alles.
+
+Exportierte WAV-, FLAC-, MP3- und Ogg-Vorbis-Dateien verwenden den gewählten Klang. Ohne Soundfont funktioniert alles mit dem integrierten Synthesizer. Eine Datei, die nicht verwendet werden kann, wird mit Begründung abgelehnt.
+
+## Den Klang exportieren
+
+*Als WAV exportieren*, *Als FLAC exportieren*, *Als MP3 exportieren* und *Als Ogg Vorbis exportieren* berechnen die Aufführung im Hintergrund, wobei die untere Leiste den Fortschritt zeigt, und schreiben die Datei nur dorthin, wo du sie haben willst. Siehe [Import und Export](import-export.md#audio).

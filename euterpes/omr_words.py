@@ -1,0 +1,378 @@
+"""The words of a scanned page: its title block, its instruction, the words between its staves.
+
+homr reads the notes and marks of a picture, not its words, so a picture's title, composer, the
+word over its first bar (``Allegretto``) and the words at its notes (``dolce``, ``cresc.``) would
+be lost. A text reader that runs here, with models that come with the program, finds them. This
+module sorts what it read: which line is the title, the subtitle, the composer, the instruction,
+which are words at the notes and at which note; and writes them into the MusicXML homr made,
+where the importer already looks for them.
+
+It knows nothing of the reader or of homr: it is given the lines read, as boxes in the picture's
+pixels, the staves and where homr saw each note.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, replace
+from xml.etree import ElementTree
+
+from euterpes.core.lilypond.mark_reader import DYNAMICS
+
+MIN_SCORE = 0.8
+"""The least confidence of the reader that a line is kept."""
+
+
+@dataclass(frozen=True, slots=True)
+class Line:
+    """One line of words found in a picture, in its pixels."""
+
+    text: str
+    left: float
+    top: float
+    right: float
+    bottom: float
+    score: float = 1.0
+
+    @property
+    def height(self) -> float:
+        """How tall the line is."""
+        return self.bottom - self.top
+
+    @property
+    def centre(self) -> float:
+        """Where its middle is, across the page."""
+        return (self.left + self.right) / 2
+
+
+@dataclass(frozen=True, slots=True)
+class Header:
+    """What a page says above its first staff; empty where it says nothing."""
+
+    title: str = ""
+    subtitle: str = ""
+    composer: str = ""
+    opus: str = ""
+    instruction: str = ""
+    arranger: str = ""
+
+    def __bool__(self) -> bool:
+        return any(
+            (self.title, self.subtitle, self.composer, self.opus, self.instruction, self.arranger)
+        )
+
+
+_ARRANGER = re.compile(r"^(arr\.?|arreglo|arranged|arrangement|bearb|transcri|setting)", re.I)
+"""A line that names who arranged the music."""
+_OPUS = re.compile(r"^(op\.?|opus|bwv|k\.?v?\.?|hwv|d\.?|sz\.?|no\.?|n\.)\s*\d", re.IGNORECASE)
+"""A catalogue number: ``Op. 9 N. 2``, ``BWV 510``."""
+_METRONOME = re.compile(r"\s*\(?\s*\S?\s*=\s*\d+(\s*[–-]\s*\d+)?\s*\)?\s*$")
+"""What is left of a metronome mark once its note, which the reader cannot read, is gone:
+``( = 140)``, ``d= 63–76``."""
+
+
+def merged(lines: list[Line]) -> list[Line]:
+    """The lines with those split along one row joined: a title the reader cut in two."""
+    out: list[Line] = []
+    for line in sorted(lines, key=lambda each: (each.top, each.left)):
+        for index, before in enumerate(out):
+            overlap = min(before.bottom, line.bottom) - max(before.top, line.top)
+            smaller = min(before.height, line.height)
+            if overlap > 0.5 * smaller and line.left - before.right < 0.8 * smaller:
+                out[index] = Line(
+                    f"{before.text} {line.text}",
+                    min(before.left, line.left),
+                    min(before.top, line.top),
+                    max(before.right, line.right),
+                    max(before.bottom, line.bottom),
+                    min(before.score, line.score),
+                )
+                break
+        else:
+            out.append(line)
+    return out
+
+
+def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
+    """Sort the lines standing above the first staff into a title, a subtitle and the rest.
+
+    Args:
+        lines: Everything the reader found on the page.
+        width: The page's width in pixels.
+        staff_top: Where the first staff begins, down the page.
+
+    The title is the tallest line near the middle, the one nearest it if two are as tall; a page
+    with none there, only a tempo word over its staff, has no title. A line right of the middle
+    under the title is the composer, the catalogue number beside it. A line left of the staff's
+    start, nearest above it, is the instruction. One centred under the title is the subtitle. A
+    line that is none of these is left out.
+    """
+    above = [
+        line
+        for line in merged([each for each in lines if each.score >= MIN_SCORE])
+        if line.bottom <= staff_top + 0.2 * line.height
+        and re.search(r"[^\W\d_]{2}", line.text)  # two letters in a row: not a number or a mark
+    ]
+    centred = [line for line in above if abs(line.centre - width / 2) < 0.25 * width]
+    title = max(
+        centred,
+        key=lambda each: (round(each.height / (0.0027 * width)), -abs(each.centre - width / 2)),
+        default=None,
+    )
+    if title is None:
+        below = above
+    else:
+        below = [line for line in above if line.top > title.top and line is not title]
+    composer = opus = subtitle = instruction = arranger = ""
+    for line in below:
+        right_aligned = line.centre > 0.6 * width
+        if _OPUS.match(line.text.strip()):
+            opus = opus or line.text.strip()
+        elif _ARRANGER.match(line.text.strip()):
+            arranger = arranger or line.text.strip()
+        elif right_aligned and not composer:
+            composer = line.text.strip()
+        elif abs(line.centre - width / 2) < 0.12 * width and not subtitle:
+            subtitle = line.text.strip()
+        elif line.left < 0.4 * width and line.bottom > staff_top - 4 * line.height:
+            instruction = _METRONOME.sub("", line.text).strip()
+    name = title.text.strip() if title is not None else ""
+    return Header(name, subtitle, composer, opus, instruction, arranger)
+
+
+def write_header(header: Header, musicxml: ElementTree.Element) -> None:
+    """Put the header's words into a MusicXML score, over what homr wrote.
+
+    The title fills ``work-title`` when it is empty; the composer and the catalogue number go
+    to ``identification``, the subtitle to a credit of its own; the instruction is words above
+    the first note of the first part. A word the score has already is left as it is.
+    """
+    if header.title:
+        _title(musicxml, header.title)
+    if header.composer or header.opus or header.arranger:
+        _identification(musicxml, header)
+    if header.subtitle and musicxml.find("credit") is None:
+        credit = ElementTree.Element("credit", page="1")
+        ElementTree.SubElement(credit, "credit-type").text = "subtitle"
+        ElementTree.SubElement(credit, "credit-words").text = header.subtitle
+        index = max(
+            (i + 1 for i, child in enumerate(musicxml) if child.tag in ("work", "identification")),
+            default=0,
+        )
+        musicxml.insert(index, credit)
+    if header.instruction:
+        _words_before_the_first_note(musicxml, header.instruction)
+
+
+def _title(musicxml: ElementTree.Element, text: str) -> None:
+    work = musicxml.find("work")
+    if work is None:
+        work = ElementTree.Element("work")
+        musicxml.insert(0, work)
+    title = work.find("work-title")
+    if title is None:
+        title = ElementTree.SubElement(work, "work-title")
+    if not (title.text or "").strip():
+        title.text = text
+
+
+def _identification(musicxml: ElementTree.Element, header: Header) -> None:
+    identification = musicxml.find("identification")
+    if identification is None:
+        identification = ElementTree.Element("identification")
+        musicxml.insert(1 if musicxml.find("work") is not None else 0, identification)
+    for kind, name in (("composer", header.composer), ("arranger", header.arranger)):
+        if name and identification.find(f"creator[@type='{kind}']") is None:
+            ElementTree.SubElement(identification, "creator", type=kind).text = name
+    if header.opus:
+        ElementTree.SubElement(
+            ElementTree.SubElement(identification, "miscellaneous"),
+            "miscellaneous-field",
+            name="opus",
+        ).text = header.opus
+
+
+def _words_before_the_first_note(musicxml: ElementTree.Element, text: str) -> None:
+    part = musicxml.find("part")
+    measure = part.find("measure") if part is not None else None
+    if measure is None:
+        return
+    direction = ElementTree.Element("direction", placement="above")
+    ElementTree.SubElement(ElementTree.SubElement(direction, "direction-type"), "words").text = text
+    index = 0
+    for position, child in enumerate(measure):
+        if child.tag == "note":
+            index = position
+            break
+        index = position + 1
+    measure.insert(index, direction)
+
+
+_LATIN = re.compile(r"[\sA-Za-zÀ-ɏ0-9.,:;!?'’()\[\]\-–—=/&]*")
+"""What words over music are written in: not a sign the reader took for a character (崇)."""
+PEDAL = re.compile(r"^[A-Z%&]e[doO]{1,2}\.?$")
+"""The pedal sign as the reader reads it: ``Ped.``, ``Red.``, ``Seo.``, ``Sedo.``."""
+_OTTAVA = re.compile(r"^(8|15|22)\s*(va|vb|ma|mb|ba)\b", re.IGNORECASE)
+"""An octave sign, ``8va``: a line over the notes, not words."""
+_SYLLABLES = re.compile(r"\w\s*-\s+\w|\w\s+-\s*\w")
+"""Syllables joined by hyphens: a line of lyrics."""
+_FOOTER = re.compile(
+    r"copyright|©|creative commons|public domain|mutopia|www\.|https?:|typeset|engraved|lilypond",
+    re.IGNORECASE,
+)
+"""What a page's footer says."""
+
+NEAR = 2.0
+"""How far from its staff, in the staff's heights, a line is still taken as its words."""
+
+
+@dataclass(frozen=True, slots=True)
+class Staff:
+    """Where a staff stands on the page, in the same pixels as the lines read."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+    @property
+    def height(self) -> float:
+        """From its top line to its bottom line."""
+        return self.bottom - self.top
+
+
+def distance(line: Line, staff: Staff) -> float:
+    """How far a line stands above or below a staff; 0 when it is across it."""
+    middle = (line.top + line.bottom) / 2
+    return max(staff.top - middle, middle - staff.bottom, 0.0)
+
+
+def _nearest_staff(line: Line, staves: list[Staff]) -> Staff:
+    """The staff a line stands nearest to, above or below."""
+    return min(staves, key=lambda staff: distance(line, staff))
+
+
+def _is_words(text: str) -> bool:
+    """Whether a line read is words, not a number, a dynamic, a sign or a verse."""
+    return (
+        re.search(r"[^\W\d_]{2}", text) is not None  # two letters in a row: not a number or a mark
+        and _LATIN.fullmatch(text) is not None
+        and not PEDAL.match(text)
+        and not _OTTAVA.match(text)
+        and not all(word in DYNAMICS for word in text.replace(".", " ").split())  # homr reads them
+        and not _SYLLABLES.search(text)
+        and not _FOOTER.search(text)
+    )
+
+
+def expression_words(lines: list[Line], staves: list[Staff], first_page: bool) -> list[Line]:
+    """The words written over, under or between the staves: ``dolce``, ``cresc.``, ``poco rit.``.
+
+    Args:
+        lines: Everything the reader found on the page.
+        staves: The page's staves.
+        first_page: Whether it is the first page, whose header :func:`header_of` reads.
+
+    Left out: lines the reader doubts, numbers (fingering, bar numbers), dynamics (homr reads
+    them), the pedal and octave signs, what is not in the Latin alphabet (a sign the reader took
+    for a character), lyrics, an instrument's name left of its staff, a page's header and footer,
+    and what stands far from every staff. What is left of a metronome mark once its note is gone
+    is dropped from the words, as the dash that draws them on.
+    """
+    if not staves:
+        return []
+    top = min(staff.top for staff in staves)
+    kept: list[Line] = []
+    words = [each for each in lines if each.score >= MIN_SCORE and _is_words(each.text.strip())]
+    for line in merged(words):  # sorted out before they are joined: two pedal signs are no word
+        text = _METRONOME.sub("", line.text.strip().rstrip(" -–—_")).strip()
+        staff = _nearest_staff(line, staves)
+        if (
+            _is_words(text)
+            and staff.left < line.right
+            and line.left < staff.right
+            and distance(line, staff) <= NEAR * staff.height
+            and not (first_page and line.bottom <= top)
+        ):
+            kept.append(replace(line, text=text))
+    return [line for line in kept if not _in_a_row_of_lyrics(line, kept)]
+
+
+def _in_a_row_of_lyrics(line: Line, lines: list[Line]) -> bool:
+    """Whether the line stands in a row of four or more: a verse sung under the notes."""
+    row = [
+        other
+        for other in lines
+        if min(other.bottom, line.bottom) - max(other.top, line.top)
+        > 0.5 * min(other.height, line.height)
+    ]
+    return len(row) >= 4
+
+
+def place(
+    words: list[Line], staves: list[Staff], notes: list[tuple[float, float]]
+) -> list[tuple[Line, int, bool]]:
+    """Each word with the note it is written at, and whether it stands above that note.
+
+    Args:
+        words: The words, from :func:`expression_words`.
+        staves: The page's staves.
+        notes: Where each note or rest is, its middle, in the same pixels.
+
+    A word goes to the staff it stands nearest, and there to the note nearest its start: words
+    begin where they take effect. A staff with no note takes no word.
+    """
+    out = []
+    for word in words:
+        staff = _nearest_staff(word, staves)
+        near = [
+            index
+            for index, (_x, y) in enumerate(notes)
+            if staff.top - staff.height <= y <= staff.bottom + staff.height
+        ]
+        if near:
+            note = min(near, key=lambda index: abs(notes[index][0] - word.left))
+            out.append((word, note, (word.top + word.bottom) / 2 < (staff.top + staff.bottom) / 2))
+    return out
+
+
+def write_words(
+    placed: list[tuple[ElementTree.Element, str, bool]], musicxml: ElementTree.Element
+) -> None:
+    """Write each text as words just before its note in a MusicXML score, above or below it."""
+    parents = {child: parent for parent in musicxml.iter() for child in parent}
+    for note, text, above in placed:
+        words = ElementTree.Element("words")
+        words.text = text
+        write_direction(parents, note, words, above)
+
+
+def write_direction(
+    parents: dict[ElementTree.Element, ElementTree.Element],
+    note: ElementTree.Element,
+    sign: ElementTree.Element,
+    above: bool,
+) -> None:
+    """Write a direction, ``sign`` its kind, just before a note of a score, above or below it.
+
+    Args:
+        parents: Each element of the score with the element it is in.
+        note: The note it is written at.
+        sign: What it holds: ``<words>``, ``<wedge>``.
+        above: Whether it stands above the note.
+
+    A note of a chord takes it before the chord's first note; it takes the note's staff.
+    """
+    measure = parents.get(note)
+    if measure is None:
+        return
+    children = list(measure)
+    index = children.index(note)
+    while index > 0 and children[index].find("chord") is not None:
+        index -= 1
+    direction = ElementTree.Element("direction", placement="above" if above else "below")
+    ElementTree.SubElement(direction, "direction-type").append(sign)
+    staff = note.findtext("staff")
+    if staff:
+        ElementTree.SubElement(direction, "staff").text = staff
+    measure.insert(index, direction)

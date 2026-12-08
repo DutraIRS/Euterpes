@@ -19,8 +19,8 @@ Uma partitura mínima:
 ```
 
 A peça incluída `euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.ly` (*O Epitáfio de
-Seikilos*, com desenho sobre o nome do compositor, página de palavras sob a música e texto em grego
-e letras latinas) é um exemplo maior.
+Seikilos*, com desenho sobre o nome do compositor, página de palavras sob a música e a letra em
+alfabeto grego e em letras latinas) é um exemplo maior.
 
 ## O que é entendido
 
@@ -28,11 +28,13 @@ O Euterpes lê a parte comum do LilyPond, inclusive as dez peças da biblioteca:
 
 - alturas relativas e absolutas em qualquer idioma de nomes de nota do LilyPond (também escolhido
   com `\include "english.ly"`);
-- acordes, ligaduras, ligaduras de expressão, quiálteras (também `\scaleDurations`), ornamentos e várias vozes e pautas
+- acordes, ligaduras, ligaduras de expressão, quiálteras (também `\scaleDurations`), apojaturas e várias vozes e pautas
   (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`);
 - claves, tonalidades, fórmulas de compasso, indicações de andamento e repetições;
 - dinâmicas, articulações, fermatas, trinados e outros ornamentos e sinais comuns;
 - pedal de sustentação (`\sustainOn`, `\sustainOff`) e palavras nas notas (`^"dolce"`, `-\markup`);
+- os nomes curtos que um arquivo dá às marcas, lidos como o arquivo os define: com `sn = \sustainOn`
+  e `sf = \sustainOff`, `\sf` solta o pedal em vez de significar um sforzando;
 - imagem sobre o nome do compositor: `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }` no `\header`, com o PNG ao lado da partitura (16 é sua altura em espaços
   de pauta), imagem e nome centrados um sobre o outro na margem direita; ou sobre o título, como
@@ -45,7 +47,8 @@ O Euterpes lê a parte comum do LilyPond, inclusive as dez peças da biblioteca:
 - pautas vazias ocultas, também na primeira linha, com
   `\with { \override VerticalAxisGroup.remove-first = ##t }`.
 
-Ligaduras, articulações, fermatas, trinados e dinâmicas são desenhados na pauta.
+Ligaduras de expressão, ligaduras, articulações, fermatas, trinados e dinâmicas são desenhados na
+pauta.
 
 O que o Euterpes não entende permanece no texto, nunca é apagado e é listado como problema:
 sublinhado, explicado ao passar o mouse e contado na barra inferior. O restante da partitura ainda
@@ -60,20 +63,20 @@ duas formas seguras para o LilyPond:
   (`euterpes-source = "..."`); o LilyPond preserva campos desconhecidos sem reclamar; e
 - **funções sem efeito com argumentos de string simples**, definidas num bloco no topo do arquivo
   (`euterpes-note = #(define-void-function (text) (string?) #t)`) e chamadas no nível superior,
-  dentro da música ou ao redor dela (`\euterpes-note "da página 12 da digitalização"`). O arquivo
+  dentro da música ou ao redor dela (`\euterpes-note "from page 12 of the scan"`). O arquivo
   compila em qualquer LilyPond sem inclusão, e o Euterpes mantém cada chamada e argumento byte por
   byte.
 
 Ambas são lidas silenciosamente: não são problemas e nenhuma nota é perdida.
 
-## Dois gravadores
+## Dois motores de notação
 
-A pauta editada usa o gravador ao vivo próprio do Euterpes: rápido e suficiente para leitura e
-edição. Para a página impressa, o LilyPond grava melhor o mesmo texto. Veja [Gravação com o
-LilyPond](lilypond.md).
+A pauta editada usa o motor de notação ao vivo próprio do Euterpes: rápido e suficiente para leitura
+e edição. Para a página impressa, o LilyPond gera uma partitura melhor a partir do mesmo texto. Veja
+[Gerar a partitura com o LilyPond](lilypond.md).
 
 ## Segurança
 
-O leitor do Euterpes nunca executa código Scheme. O LilyPond executa ao gravar, então não grave uma
-partitura de fonte não confiável sem ter lido seu conteúdo. Veja
+O leitor do Euterpes nunca executa código Scheme. O LilyPond executa ao gerar a partitura, então não
+gere uma partitura de fonte não confiável sem ter lido seu conteúdo. Veja
 [Privacidade](privacy.md#seguranca-dos-arquivos-de-partitura).

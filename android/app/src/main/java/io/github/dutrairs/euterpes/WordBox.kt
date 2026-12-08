@@ -65,7 +65,7 @@ fun WordBox(state: AppState, view: ScoreViewState, sheets: Sheets) {
     LaunchedEffect(page, at) {
         val top = view.sheetTop(sheets, page) + at.y * view.zoom
         view.scrollY += top - view.height * IN_SIGHT
-        view.scrollX += view.sheetLeft(sheets) + at.x * view.zoom - view.width / 2f
+        view.scrollX += view.sheetLeft(sheets, page) + at.x * view.zoom - view.width / 2f
         view.clamp(sheets)
     }
     val palette = colours
@@ -83,7 +83,7 @@ fun WordBox(state: AppState, view: ScoreViewState, sheets: Sheets) {
         Modifier.layout { measurable, constraints ->
             val placed = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
             layout(constraints.maxWidth, constraints.maxHeight) {
-                val x = view.sheetLeft(sheets) + at.x * view.zoom - placed.width / 2f
+                val x = view.sheetLeft(sheets, page) + at.x * view.zoom - placed.width / 2f
                 val y = view.sheetTop(sheets, page) + at.y * view.zoom
                 placed.place(
                     IntOffset(

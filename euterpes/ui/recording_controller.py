@@ -14,7 +14,7 @@ from euterpes.core.importers.writing import write_score
 from euterpes.core.ports import MidiInput
 from euterpes.core.practice import HeardNote
 from euterpes.core.recording import MAX_SECONDS, take_to_score
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.services.listening import Listener
 from euterpes.services.player import Player
 from euterpes.services.recorder import Recorder
@@ -97,7 +97,9 @@ class RecordingController(QObject):
             single_voice=options.source == MICROPHONE,
         )
         self._dialog.set_running(True)
-        self._dialog.show_status(_("Recording… play when the count-in ends, then press Stop."))
+        self._dialog.show_status(
+            _("Recording… play when the count-in ends, then press Stop and make the score.")
+        )
         self._timer.start()
 
     def _open_input(self, source: str) -> bool:
@@ -169,9 +171,12 @@ class RecordingController(QObject):
             "or record again from File > Record from keyboard or microphone."
         ).format(grid=self._dialog.grid_name(options.grid))
         if take.truncated:
-            note += " " + _("Recording stopped at {minutes} minutes.").format(
-                minutes=MAX_SECONDS // 60
-            )
+            minutes = MAX_SECONDS // 60
+            note += " " + n_(
+                "Recording stopped at {minutes} minute.",
+                "Recording stopped at {minutes} minutes.",
+                minutes,
+            ).format(minutes=minutes)
         self._dialog.hide()
         self.opened.emit(write_score(score), note)
 

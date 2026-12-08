@@ -20,6 +20,7 @@ from euterpes.core.importers.scanned import PageLine
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
 from euterpes.core.render_plan import StemJob
+from euterpes.core.text import MarkedError
 
 type Samples = Any
 """A block of mono sound: a float32 numpy array of shape ``(frames,)`` with values in -1 to 1.
@@ -336,8 +337,6 @@ class Watch:
     def __init__(self, progress: Callable[[float], None] | None = None) -> None:
         self.stopped = Event()
         """Set to ask the reading to give up."""
-        self.words_unread = False
-        """Set by an engine that found it cannot read the words on the page."""
         self._progress = progress
 
     def stop(self) -> None:
@@ -348,6 +347,10 @@ class Watch:
         """Say how much is read, from 0 to 1."""
         if self._progress is not None:
             self._progress(share)
+
+
+class RecognitionError(MarkedError, RuntimeError):
+    """Why an engine read no music from a page. The message is marked for translation."""
 
 
 class OmrEngine(Protocol):
@@ -364,7 +367,8 @@ class OmrEngine(Protocol):
         """Read a page (a picture or a PDF) and return the MusicXML file written in ``out_dir``.
 
         Raises:
-            RuntimeError: If the engine fails, finds no music, or was asked to stop.
+            RuntimeError: If the engine fails, finds no music, or was asked to stop: a
+                :class:`RecognitionError` when it says why for people.
         """
         ...
 
@@ -418,8 +422,11 @@ class SoundFileListener(Protocol):
         """Whether files with this suffix (``.wav``, ``.mp3``) can be read here."""
         ...
 
-    def listen(self, path: Path, limit: float) -> list[PitchFrame]:
+    def listen(self, path: Path, limit: float, watch: Watch | None = None) -> list[PitchFrame]:
         """The pitch frames of the file's first ``limit`` seconds, mixed down to one channel.
+
+        ``watch`` hears how far the listening is, and stops it: what was heard by then is
+        returned.
 
         Raises:
             OSError: If the file cannot be read or decoded.

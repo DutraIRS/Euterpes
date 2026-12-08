@@ -1,21 +1,28 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Архитектура – документация Euterpes</title><meta name="description" content="Euterpes состоит из пяти слоёв; тест (tests/testarchitecture.py) прерывает сборку, если импорт нарушает правила."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ru/docs/architecture.html"></head><body><div><a class="skip" href="#content">К содержимому</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Главное меню"><ul class="nav"><li><a href="../#features">Возможности</a></li><li><a href="tutorial.html">Руководство</a></li><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Поддержать</a></li><li><a class="nav-cta" href="../#download">Скачать</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Языки</span></summary><ul class="lang-switch-panel" aria-label="Языки"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="architecture.html" lang="ru" hreflang="ru" aria-current="true">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Тема" title="Тема" data-label="Тема" data-system="Как в системе" data-light="Светлая" data-dark="Тёмная"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Тема</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Поддержать"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Поддержать</span></a><a class="hbtn cta" href="../#download">Скачать</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Меню</span></summary><ul class="menu-panel"><li><a href="../#features">Возможности</a></li><li><a href="tutorial.html">Руководство</a></li><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Документация"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Документация</span><span class="docs-menu-current">Архитектура</span></span></summary><ul><li><a href="index.html">Документация Euterpes</a></li><li><a href="tutorial.html">Учебник: ваши первые 30 минут</a></li><li><a href="getting-started.html">Начало работы</a></li><li><a href="writing.html">Написание музыки</a></li><li><a href="score-text.html">Текст партитуры и редактирование</a></li><li><a href="playback.html">Воспроизведение и метроном</a></li><li><a href="practice.html">Практика</a></li><li><a href="tuner.html">тюнер</a></li><li><a href="library.html">Библиотека</a></li><li><a href="composition.html">Состав: инструменты, диапазоны и детали</a></li><li><a href="import-export.html">Импорт и экспорт</a></li><li><a href="command-line.html">Командная линия</a></li><li><a href="options.html">Варианты</a></li><li><a href="privacy.html">конфиденциальность</a></li><li><a href="keyboard-shortcuts.html">Сочетания клавиш</a></li><li><a href="faq.html">Вопросы и ответы</a></li><li><a href="architecture.html" aria-current="page">Архитектура</a></li><li><a href="development.html">Разработка</a></li><li><a href="android.html">Euterpes для Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Гравировка LilyPond</a></li><li><a href="recording.html">Запись в нотную запись</a></li><li><a href="soundfonts.html">Ваши собственные саундфонты</a></li></ul></details><div class="docs-list"><h2>Документация</h2><ul><li><a href="index.html">Документация Euterpes</a></li><li><a href="tutorial.html">Учебник: ваши первые 30 минут</a></li><li><a href="getting-started.html">Начало работы</a></li><li><a href="writing.html">Написание музыки</a></li><li><a href="score-text.html">Текст партитуры и редактирование</a></li><li><a href="playback.html">Воспроизведение и метроном</a></li><li><a href="practice.html">Практика</a></li><li><a href="tuner.html">тюнер</a></li><li><a href="library.html">Библиотека</a></li><li><a href="composition.html">Состав: инструменты, диапазоны и детали</a></li><li><a href="import-export.html">Импорт и экспорт</a></li><li><a href="command-line.html">Командная линия</a></li><li><a href="options.html">Варианты</a></li><li><a href="privacy.html">конфиденциальность</a></li><li><a href="keyboard-shortcuts.html">Сочетания клавиш</a></li><li><a href="faq.html">Вопросы и ответы</a></li><li><a href="architecture.html" aria-current="page">Архитектура</a></li><li><a href="development.html">Разработка</a></li><li><a href="android.html">Euterpes для Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Гравировка LilyPond</a></li><li><a href="recording.html">Запись в нотную запись</a></li><li><a href="soundfonts.html">Ваши собственные саундфонты</a></li></ul></div></nav><main class="doc" id="content"><h1 id="архитектура">Архитектура</h1>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Архитектура – документация Euterpes</title><meta name="description" content="Euterpes состоит из пяти слоёв; тест (tests/testarchitecture.py) прерывает сборку, если импорт нарушает правила."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ru/docs/architecture.html"></head><body><div><a class="skip" href="#content">К содержимому</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Главное меню"><ul class="nav"><li><a href="../#features">Возможности</a></li><li><a href="tutorial.html">Руководство</a></li><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Пожертвовать</a></li><li><a class="nav-cta" href="../#download">Скачать</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Языки</span></summary><ul class="lang-switch-panel" aria-label="Языки"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="architecture.html" lang="ru" hreflang="ru" aria-current="true">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Тема" title="Тема" data-label="Тема" data-system="Как в системе" data-light="Светлая" data-dark="Тёмная"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Тема</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Пожертвовать"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Пожертвовать</span></a><a class="hbtn cta" href="../#download">Скачать</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Меню</span></summary><ul class="menu-panel"><li><a href="../#features">Возможности</a></li><li><a href="tutorial.html">Руководство</a></li><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Документация"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Документация</span><span class="docs-menu-current">Архитектура</span></span></summary><ul><li><a href="index.html">Документация Euterpes</a></li><li><a href="tutorial.html">Руководство: ваши первые 30 минут</a></li><li><a href="getting-started.html">Начало работы</a></li><li><a href="writing.html">Написание музыки</a></li><li><a href="score-text.html">Текст партитуры</a></li><li><a href="playback.html">Воспроизведение и метроном</a></li><li><a href="practice.html">Практика</a></li><li><a href="tuner.html">Тюнер</a></li><li><a href="library.html">Библиотека</a></li><li><a href="composition.html">Композиция: инструменты, диапазоны и партии</a></li><li><a href="import-export.html">Импорт и экспорт</a></li><li><a href="command-line.html">Командная строка</a></li><li><a href="options.html">Настройки</a></li><li><a href="privacy.html">Конфиденциальность</a></li><li><a href="keyboard-shortcuts.html">Сочетания клавиш</a></li><li><a href="faq.html">Вопросы и ответы</a></li><li><a href="architecture.html" aria-current="page">Архитектура</a></li><li><a href="development.html">Разработка</a></li><li><a href="android.html">Euterpes для Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Вёрстка в LilyPond</a></li><li><a href="recording.html">Запись в нотацию</a></li><li><a href="soundfonts.html">Ваши саундфонты</a></li></ul></details><div class="docs-list"><h2>Документация</h2><ul><li><a href="index.html">Документация Euterpes</a></li><li><a href="tutorial.html">Руководство: ваши первые 30 минут</a></li><li><a href="getting-started.html">Начало работы</a></li><li><a href="writing.html">Написание музыки</a></li><li><a href="score-text.html">Текст партитуры</a></li><li><a href="playback.html">Воспроизведение и метроном</a></li><li><a href="practice.html">Практика</a></li><li><a href="tuner.html">Тюнер</a></li><li><a href="library.html">Библиотека</a></li><li><a href="composition.html">Композиция: инструменты, диапазоны и партии</a></li><li><a href="import-export.html">Импорт и экспорт</a></li><li><a href="command-line.html">Командная строка</a></li><li><a href="options.html">Настройки</a></li><li><a href="privacy.html">Конфиденциальность</a></li><li><a href="keyboard-shortcuts.html">Сочетания клавиш</a></li><li><a href="faq.html">Вопросы и ответы</a></li><li><a href="architecture.html" aria-current="page">Архитектура</a></li><li><a href="development.html">Разработка</a></li><li><a href="android.html">Euterpes для Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Вёрстка в LilyPond</a></li><li><a href="recording.html">Запись в нотацию</a></li><li><a href="soundfonts.html">Ваши саундфонты</a></li></ul></div></nav><main class="doc" id="content"><h1 id="архитектура">Архитектура</h1>
 <p>Euterpes состоит из пяти слоёв; тест (<code>tests/test_architecture.py</code>) прерывает сборку, если импорт нарушает правила.</p>
 <pre><code class="language-text">ui/         Виджеты Qt. Единственный пакет, импортирующий виджеты PySide6.
-services/   Сценарии использования без Qt: открытый документ, воспроизведение, практика, импорт.
-adapters/   Оборудование и внешние программы: звуковая карта, MIDI-порты, LilyPond, механизмы OMR.
-dsp/        Обработка сигналов с numpy: голоса синтезатора, щелчки, отслеживание высоты.
+services/   Сценарии использования без Qt: открытый документ, воспроизведение, практика, запись, импорт.
+adapters/   Оборудование и внешние программы: звуковая карта, MIDI-порты, LilyPond, homr, MP3, Ogg.
+dsp/        Обработка сигналов с numpy: голоса синтезатора, саундфонты, щелчки, отслеживание высоты.
 core/       Предметная область на чистом Python, только стандартная библиотека: подмножество
-            LilyPond, модель партитуры, время, раскладка гравировки, логика практики и порты.
+            LilyPond, модель партитуры, время, раскладка вёрстки, логика практики и порты.
 </code></pre>
 <ul>
 <li><code>core</code> импортирует только стандартную библиотеку.</li>
 <li><code>dsp</code> импортирует numpy и <code>core</code>.</li>
 <li><code>adapters</code> импортируют свою стороннюю библиотеку, <code>core</code> и <code>dsp</code>; никогда — Qt.</li>
-<li><code>services</code> импортируют только <code>core</code>. Адаптеры передаются аргументами конструктора.</li>
-<li><code>ui</code> может импортировать всё. <code>ui</code> импортирует только <code>app.py</code> — корень композиции.</li>
+<li><code>services</code> импортируют только <code>core</code>. Адаптеры передаются им аргументами конструктора.</li>
+<li><code>ui</code> может импортировать всё. <code>ui</code> не импортирует никто, кроме <code>app.py</code> — корня композиции, — <code>__main__.py</code> и <code>cli.py</code> с <code>cli_tools.py</code>, которые рисуют картинки вне экрана средствами рисовальщика движка вёрстки.</li>
+<li><code>mobile.py</code>, фасад приложения для Android, и его части <code>mobile_*.py</code> импортируют <code>core</code>, <code>dsp</code>, <code>services</code>, <code>paths</code> и <code>i18n</code>, а также <code>omr_worker</code> с homr для сканирования камерой и latex2mathml для блоков LaTeX; но никогда Qt и <code>ui</code>.</li>
 </ul>
-<p>Каждая внешняя зависимость — часы, звуковая карта, MIDI-порт, синтезатор, гравёр для печати, механизмы распознавания — представлена небольшим <code>Protocol</code> в <code>core/ports.py</code>; в тестах ей соответствует подмена. Благодаря этому программу можно тестировать без оборудования и переносить на другие платформы, переписывая лишь <code>adapters/</code> и <code>ui/</code>.</p>
-<p>Решения, лежащие в основе этой структуры, описаны в <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">записях решений</a>: стек (ADR 1), слои (ADR 2), текст как единственный источник истины (ADR 3), два гравёра (ADR 4) и единые часы (ADR 5).</p>
+<p>Каждая внешняя зависимость (часы, звуковая карта, MIDI-порт, синтезатор, движок вёрстки для печати, движки распознавания, кодировщик MP3) представлена небольшим <code>Protocol</code> в <code>core/ports.py</code>, а в тестах ей соответствует подделка. Благодаря этому всю программу можно тестировать без оборудования.</p>
+<p>Код подчиняется трём правилам:</p>
+<ol>
+<li><strong>Текст — это истина.</strong> Партитура — это файл <code>.ly</code>. Правки на нотном стане — чистые функции, которые возвращают правки текста (<code>core/lilypond/note_edits.py</code>, <code>editing.py</code>); модель партитуры никогда не изменяется и не записывается обратно.</li>
+<li><strong>Точное время.</strong> Записанные позиции и длительности — это <code>Fraction</code>, доли целой ноты. В секунды с плавающей точкой они превращаются только на границе.</li>
+<li><strong>Порты, а не оборудование.</strong> Порт добавляется вместе с первым, кто им пользуется.</li>
+</ol>
+<p>Решения, лежащие в основе этой структуры, описаны в <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">записях решений</a>: стек (ADR 1), слои (ADR 2), текст как единственный источник истины (ADR 3), два движка вёрстки (ADR 4), единые часы (ADR 5), формат партитуры, который остаётся LilyPond (ADR 6), Android через Chaquopy (ADR 7), заранее отрендеренное воспроизведение (ADR 8), чтение и правка (ADR 9), дополнение текста партитуры (ADR 10) и одно ядро для всех платформ (ADR 11).</p>
 <h2 id="модули-core">Модули core</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -26,53 +33,101 @@ core/       Предметная область на чистом Python, тол
 </thead>
 <tbody>
 <tr>
-<td><code>core/pitch.py</code></td>
-<td>Нотные написания, интервалы, ключевые знаки, номера MIDI</td>
-</tr>
-<tr>
-<td><code>core/duration.py</code></td>
-<td>Нотные длительности как точные доли целой ноты</td>
+<td><code>core/pitch.py</code>, <code>duration.py</code></td>
+<td>Высоты с написанием, тональности, интервалы; длительности как точные дроби</td>
 </tr>
 <tr>
 <td><code>core/model.py</code></td>
-<td>Модель партитуры: события, голоса, нотоносцы, такты, повторы</td>
+<td>Модель партитуры: события, голоса, нотные станы, такты, повторы</td>
 </tr>
 <tr>
-<td><code>core/bars.py</code></td>
-<td>Разбиение письменного времени на такты</td>
+<td><code>core/lilypond/</code></td>
+<td>Лексер, синтаксический анализатор, интерпретатор, запись, правки текста, документ</td>
 </tr>
 <tr>
-<td><code>core/timing.py</code></td>
-<td>Карта темпа, порядок воспроизведения, такты и доли</td>
+<td><code>core/editing/</code></td>
+<td>Инструменты нотного стана как простые данные, общие для настольной версии и Android: активные инструменты, выделения, размещения, действия с тактами</td>
+</tr>
+<tr>
+<td><code>core/bars.py</code>, <code>timing.py</code></td>
+<td>Разбиение времени на такты; карта темпа, порядок воспроизведения</td>
 </tr>
 <tr>
 <td><code>core/playback.py</code></td>
-<td>Преобразование партитуры в ноты с временными отметками</td>
+<td>Преобразование партитуры в звучащие ноты с временем</td>
 </tr>
 <tr>
-<td><code>core/metronome.py</code></td>
-<td>Расписание щелчков, предварительный отсчёт, отбивание темпа</td>
+<td><code>core/metronome.py</code>, <code>transport.py</code>, <code>looping.py</code></td>
+<td>Щелчки и отсчёт; воспроизведение, переход, темп; цикл и разгон темпа</td>
 </tr>
 <tr>
-<td><code>core/transport.py</code></td>
-<td>Воспроизведение, пауза, переход, повтор, масштаб темпа, удержание</td>
+<td><code>core/engraving/</code>, <code>engraved.py</code></td>
+<td>Раскладка живого движка вёрстки; результат вёрстки LilyPond</td>
+</tr>
+<tr>
+<td><code>core/practice/</code></td>
+<td>Ожидаемые ноты, отслеживание, оценка, калибровка, статистика слабых мест, советы</td>
+</tr>
+<tr>
+<td><code>core/exercises/</code></td>
+<td>Музыка упражнений (планы фраз, ритмы, мелодии) и проверка диктанта</td>
+</tr>
+<tr>
+<td><code>core/recording.py</code>, <code>transcription.py</code></td>
+<td>Ноты, сыгранные вживую, превращённые в партитуру; единственный голос, слышимый в записи, записанный нотами</td>
+</tr>
+<tr>
+<td><code>core/importers/</code>, <code>core/exporters/</code></td>
+<td>Ввод MusicXML, MEI, ABC, MIDI и LaTeX, с исправлениями, которые нужны отсканированной странице; вывод MusicXML</td>
+</tr>
+<tr>
+<td><code>core/carrier.py</code></td>
+<td>Копия партитуры внутри каждого экспортированного файла</td>
+</tr>
+<tr>
+<td><code>core/latex_page.py</code></td>
+<td>Блок LaTeX как веб-страница с MathML, для телефона без TeX</td>
+</tr>
+<tr>
+<td><code>core/instruments.py</code>, <code>tuning.py</code></td>
+<td>Диапазоны инструментов; математика тюнера и струны</td>
+</tr>
+<tr>
+<td><code>core/library.py</code></td>
+<td>Метаданные произведений библиотеки</td>
 </tr>
 <tr>
 <td><code>core/midifile.py</code></td>
 <td>Минимальный модуль записи файлов Standard MIDI</td>
 </tr>
+</tbody>
+</table></div>
+<h2 id="другие-слои">Другие слои</h2>
+<div class="table-wrap"><table>
+<thead>
 <tr>
-<td><code>core/lilypond/</code></td>
-<td>Лексер, синтаксический анализатор, интерпретатор, запись, правки, документ</td>
+<th>Слой</th>
+<th>Примеры</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dsp/</code></td>
+<td><code>synth.py</code> (встроенные голоса), <code>sf2.py</code> и <code>soundfont.py</code> (файлы SoundFont 2), <code>switching.py</code>, <code>offline.py</code> (рендеринг в сэмплы), <code>flac.py</code> (экспорт FLAC, только numpy), <code>pitch.py</code> (YIN), <code>click.py</code>, <code>woodblock.py</code> (звук ритмической игры)</td>
 </tr>
 <tr>
-<td><code>core/engraving/</code></td>
-<td>Раскладка интерактивного гравёра</td>
+<td><code>adapters/</code></td>
+<td><code>audio.py</code> (звуковая карта), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, запускаемый <code>omr_worker.py</code> в отдельном процессе; <code>omr_words.py</code>, <code>omr_wedges.py</code> и <code>omr_pedal.py</code>, лежащие рядом с ним в <code>euterpes/</code>, читают слова, вилки и педаль на странице), <code>mp3.py</code> (LAME), <code>ogg.py</code> (Ogg Vorbis, через soundfile), <code>sound_files.py</code> (записи, через miniaudio), <code>updates.py</code>, <code>downloads.py</code> (саундфонты и Tectonic, с проверкой SHA-256)</td>
 </tr>
 <tr>
-<td><code>core/practice/</code></td>
-<td>Ожидаемые ноты, отслеживание, оценка, сегментация</td>
+<td><code>services/</code></td>
+<td><code>session.py</code>, <code>player.py</code>, <code>render_playback.py</code>, <code>practice.py</code>, <code>progress.py</code>, <code>recorder.py</code>, <code>library.py</code>, <code>importing.py</code>, <code>listening.py</code></td>
+</tr>
+<tr>
+<td><code>ui/</code></td>
+<td><code>main_window.py</code> (связывание; <code>window_parts.py</code> строит его части, файлы <code>*_controller.py</code> содержат его функции), страницы, <code>exercises.py</code> (вкладки упражнений), <code>staff_editor.py</code> (жесты на нотном стане в правки текста), <code>score_view.py</code>, <code>theme.py</code>, <code>tutorial.py</code></td>
 </tr>
 </tbody>
 </table></div>
-<p class="doc-footer">Нашли ошибку? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ru/architecture.md">Править страницу на GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · общественное достояние (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Проблемы</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Поддержать</a></li></ul></div><ul class="nav lang-row" aria-label="Языки"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="architecture.html" lang="ru" hreflang="ru" aria-current="true">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>
+<p>Изменяемое состояние живёт в нескольких сервисах; модель в <code>core</code> заморожена (dataclass со <code>slots</code>).</p>
+<p class="doc-footer">Нашли ошибку? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ru/architecture.md">Править страницу на GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · общественное достояние (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Проблемы</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Пожертвовать</a></li></ul></div><ul class="nav lang-row" aria-label="Языки"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="architecture.html" lang="ru" hreflang="ru" aria-current="true">Русский</a></li><li><a href="../../zh-cn/docs/architecture.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

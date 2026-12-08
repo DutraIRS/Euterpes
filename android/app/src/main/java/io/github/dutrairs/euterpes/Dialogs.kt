@@ -3,14 +3,20 @@ package io.github.dutrairs.euterpes
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -21,10 +27,24 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+
+/** A keyboard for LaTeX: no capital put first, no word corrected or guessed. */
+private val LATEX_KEYS = KeyboardOptions(
+    capitalization = KeyboardCapitalization.None,
+    autoCorrectEnabled = false,
+)
 
 /** The metre a player may write: numbers over a number, such as 3/4 or 3+2/8. */
 private val METRE = Regex("""\d+(\+\d+)*/\d+""")
@@ -34,21 +54,81 @@ fun AnnotationTextDialog(state: AppState) {
     val entry = state.annotationEntry ?: return
     var text by remember(entry) { mutableStateOf(entry.text) }
     val palette = colours
+    val latex = entry.kind == "latex"
+    val drawing = state.annotationDrawing
     AlertDialog(
         onDismissRequest = state::cancelAnnotationText,
         containerColor = palette.surface,
-        title = { Text(stringResource(R.string.annotation_text), color = palette.text) },
+        title = {
+            Text(stringResource(if (latex) R.string.latex_annotation else R.string.annotation_text), color = palette.text)
+        },
         text = {
-            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 3)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    text,
+                    {
+                        text = it
+                        state.forgetAnnotationProblem()
+                    },
+                    Modifier.fillMaxWidth(),
+                    enabled = !drawing,
+                    minLines = 3,
+                    // LaTeX is typed as written: no capitals or corrections put in for the writer.
+                    keyboardOptions = if (latex) LATEX_KEYS else KeyboardOptions.Default,
+                    textStyle = if (latex) LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace) else LocalTextStyle.current,
+                )
+                if (drawing) LinearProgressIndicator(Modifier.fillMaxWidth(), color = palette.accent)
+                if (state.annotationProblem.isNotEmpty()) {
+                    Text(state.annotationProblem, color = palette.danger, fontSize = 14.sp)
+                }
+            }
         },
         confirmButton = {
-            TextButton(onClick = { state.finishAnnotationText(text) }, enabled = text.isNotBlank()) {
+            TextButton(onClick = { state.finishAnnotationText(text) }, enabled = text.isNotBlank() && !drawing) {
                 Text(stringResource(R.string.ok), color = palette.accent)
             }
         },
         dismissButton = {
-            TextButton(onClick = state::cancelAnnotationText) {
+            TextButton(onClick = state::cancelAnnotationText, enabled = !drawing) {
                 Text(stringResource(R.string.cancel), color = palette.textSecondary)
+            }
+        },
+    )
+}
+
+/**
+ * A problem in the text, as the desktop's window tells it: which of how many and on what line,
+ * what is wrong, and the line as written. The text panel behind has it selected.
+ */
+@Composable
+fun ProblemDialog(state: AppState) {
+    val number = state.problemShown ?: return
+    val found = state.textProblems
+    val problem = found.getOrNull(number) ?: return
+    val palette = colours
+    AlertDialog(
+        onDismissRequest = state::closeProblem,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.problem_title), color = palette.text, fontSize = 18.sp) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    stringResource(R.string.problem_where, number + 1, found.size, problem.line),
+                    color = palette.textSecondary,
+                    fontSize = 14.sp,
+                )
+                Text(problem.message, Modifier.padding(vertical = 8.dp), color = palette.text, fontSize = 15.sp)
+                Text(problem.written, color = palette.text, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = state::nextProblem) {
+                Text(stringResource(R.string.problem_next), color = palette.accent)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = state::closeProblem) {
+                Text(stringResource(R.string.close), color = palette.textSecondary)
             }
         },
     )
@@ -96,15 +176,21 @@ fun AskDialog(state: AppState) {
         SaveDialog(state, close)
         return
     }
-    val (title, prompt) = when (asked) {
-        "text", "emoji" -> R.string.text_title to R.string.text_prompt
-        "staff title", "transpose" -> R.string.titles to R.string.text_prompt
-        "tempo" -> R.string.tempo_title to R.string.tempo_prompt
-        else -> R.string.metre_title to R.string.metre_prompt
+    if (asked == "tempo") {
+        TempoDialog(state, close)
+        return
     }
-    var written by remember { mutableStateOf("") }
+    if (asked == "emoji") {
+        EmojiDialog(state, close)
+        return
+    }
+    val text = asked == "text"
+    val (title, prompt) = if (text) R.string.text_title to R.string.text_prompt else R.string.metre_title to R.string.metre_prompt
+    var written by remember { mutableStateOf(TextFieldValue("")) }
+    var symbols by remember { mutableStateOf(false) }
     val palette = colours
-    val wrong = stringResource(if (asked == "time other") R.string.metre_wrong else R.string.nothing_written)
+    val wrong = stringResource(R.string.metre_wrong)
+    val symbolsName = stringResource(R.string.symbols_and_emoji)
     AlertDialog(
         onDismissRequest = close,
         containerColor = palette.surface,
@@ -117,23 +203,31 @@ fun AskDialog(state: AppState) {
                     onValueChange = { written = it },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    trailingIcon = if (!text) null else {
+                        {
+                            // The desktop's ☺ beside the box: the grid of symbols and emoji.
+                            Text(
+                                "☺",
+                                Modifier
+                                    .clickable { symbols = !symbols }
+                                    .semantics { contentDescription = symbolsName }
+                                    .padding(8.dp),
+                                color = if (symbols) palette.accent else palette.textSecondary,
+                                fontSize = 22.sp,
+                            )
+                        }
+                    },
                 )
+                if (symbols) {
+                    SymbolGrid({ written = inserted(written, it) }, Modifier.padding(top = 8.dp))
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 close()
-                if (asked == "staff title") {
-                    val staff = state.namingStaff
-                    state.namingStaff = null
-                    if (staff == null || written.isBlank()) state.flash(wrong)
-                    else state.renameStaff(staff, written.trim())
-                } else if (asked == "transpose") {
-                    state.transpose(written)
-                } else {
-                    val command = commandFor(asked, written)
-                    if (command == null) state.flash(wrong) else state.command(command)
-                }
+                val command = commandFor(asked, written.text)
+                if (command == null) state.flash(wrong) else state.command(command)
             }) { Text(stringResource(R.string.ok), color = palette.accent) }
         },
         dismissButton = {
@@ -143,25 +237,114 @@ fun AskDialog(state: AppState) {
 }
 
 /**
- * The command for what was written: `text dolce`, `tempo 120 Allegro`, `tempo - Allegro`,
- * `tempo 96`, `time 3/4`; null for a metre that is not one.
+ * The command for what was written: `text dolce`, or `text ` for nothing, which clears the
+ * words above the note, as the box's prompt and the desktop say; `time 3/4`; null for a metre
+ * that is not one.
  */
 fun commandFor(asked: String, written: String): String? {
     val words = written.trim()
     return when (asked) {
-        "text", "emoji" -> words.takeIf { it.isNotEmpty() }?.let { "text $it" }
-        "tempo" -> {
-            val number = Regex("""\d+""").find(words)?.value
-            val word = words.replace(Regex("""\s*\d+\s*"""), " ").trim()
-            when {
-                number != null && word.isNotEmpty() -> "tempo $number $word"
-                number != null -> "tempo $number"
-                word.isNotEmpty() -> "tempo - $word"
-                else -> null
-            }
-        }
+        "text" -> "text $words"
         else -> words.replace(" ", "").takeIf { METRE.matches(it) }?.let { "time $it" }
     }
+}
+
+/** [char] written into [value] where its cursor is, over what is selected, the cursor after it. */
+fun inserted(value: TextFieldValue, char: String): TextFieldValue {
+    val start = minOf(value.selection.start, value.selection.end)
+    val end = maxOf(value.selection.start, value.selection.end)
+    val text = value.text.substring(0, start) + char + value.text.substring(end)
+    return TextFieldValue(text, TextRange(start + char.length))
+}
+
+/**
+ * The desktop's Tempo window: a tempo word, chosen or written, and the crotchets a minute, each
+ * optional. Choosing a word offers its usual speed.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TempoDialog(state: AppState, close: () -> Unit) {
+    val palette = colours
+    var word by remember { mutableStateOf("") }
+    var withNumber by remember { mutableStateOf(true) }
+    var number by remember { mutableIntStateOf(100) }
+    val choose: (String) -> Unit = { chosen ->
+        word = chosen
+        TEMPO_SPEEDS[chosen]?.let { number = it }
+    }
+    AlertDialog(
+        onDismissRequest = close,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.tempo_title), color = palette.text) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = word,
+                    onValueChange = choose,
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.tempo_word)) },
+                    placeholder = { Text(stringResource(R.string.tempo_word_hint)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    for (offered in TEMPO_WORDS) {
+                        PushButton(offered, { choose(offered) }, checked = word.trim() == offered)
+                    }
+                }
+                Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CheckRow(stringResource(R.string.tempo_per_minute), withNumber, { withNumber = it })
+                    Stepper(
+                        number.toString(),
+                        { number = (number - 1).coerceIn(TEMPO_NUMBERS) },
+                        { number = (number + 1).coerceIn(TEMPO_NUMBERS) },
+                        stringResource(R.string.slower),
+                        stringResource(R.string.faster),
+                        enabled = withNumber,
+                    )
+                }
+                Slider(
+                    number.toFloat(),
+                    { number = it.roundToInt() },
+                    valueRange = TEMPO_NUMBERS.first.toFloat()..TEMPO_NUMBERS.last.toFloat(),
+                    enabled = withNumber,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                close()
+                state.command(tempoCommand(word, number.takeIf { withNumber }))
+            }) { Text(stringResource(R.string.ok), color = palette.accent) }
+        },
+        dismissButton = {
+            TextButton(onClick = close) { Text(stringResource(R.string.cancel), color = palette.textSecondary) }
+        },
+    )
+}
+
+/** The palette's ☺, as the desktop's: the grid open at the emoji, a tap writing one above the note. */
+@Composable
+private fun EmojiDialog(state: AppState, close: () -> Unit) {
+    val palette = colours
+    AlertDialog(
+        onDismissRequest = close,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.symbols_and_emoji), color = palette.text) },
+        text = {
+            SymbolGrid({
+                close()
+                state.command("text $it")
+            }, first = EMOJI_SET)
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = close) { Text(stringResource(R.string.cancel), color = palette.textSecondary) }
+        },
+    )
 }
 
 @Composable

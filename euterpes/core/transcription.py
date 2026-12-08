@@ -22,6 +22,7 @@ from euterpes.core.frames import PitchFrame
 from euterpes.core.model import DEFAULT_TIME, Score, TimeSignature
 from euterpes.core.practice.segment import FLOOR, STEADY_FRAMES, Segmenter
 from euterpes.core.recording import Take, TakenNote, take_to_score
+from euterpes.core.text import N_, MarkedError
 from euterpes.core.tuning import midi_of
 
 SLOWEST = 60.0
@@ -65,6 +66,10 @@ _ON_THE_BEAT = 0.15
 _PREFERENCE = 0.02
 _OFF_QUAVER = 0.1
 _OFF_BEAT = 0.03
+
+
+class NothingHeardError(MarkedError, ValueError):
+    """A recording in which no note is heard. The message is marked for translation."""
 
 
 def heard_notes(frames: Sequence[PitchFrame]) -> list[TakenNote]:
@@ -240,11 +245,11 @@ def transcribe(frames: Sequence[PitchFrame], title: str = "") -> Score:
     """The score of the voice heard in the frames.
 
     Raises:
-        ValueError: If no note is heard.
+        NothingHeardError: If no note is heard.
     """
     notes = heard_notes(frames)
     if not notes:
-        raise ValueError("no notes were heard")
+        raise NothingHeardError(N_("no notes were heard"))
     first = notes[0].start
     moved = tuple(
         TakenNote(note.pitch, note.start - first, note.end - first, note.velocity) for note in notes

@@ -6,6 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.Base64
@@ -67,12 +69,15 @@ class AnnotationPainter {
         strokeJoin = Paint.Join.ROUND
     }
     private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SERIF }
-    private val images = mutableMapOf<String, Bitmap>()
+    private val tint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val images = PictureCache()
 
-    private fun bitmap(encoded: String): Bitmap = images.getOrPut(encoded) {
-        val bytes = Base64.decode(encoded, Base64.DEFAULT)
-        requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)) { "Invalid annotation image" }
-    }
+    private fun bitmap(encoded: String): Bitmap = requireNotNull(
+        images.get(encoded) {
+            val bytes = Base64.decode(encoded, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        },
+    ) { "Invalid annotation image" }
 
     fun draw(
         canvas: Canvas, mark: AnnotationMark, left: Float, top: Float, zoom: Float, ink: Int,
@@ -109,7 +114,9 @@ class AnnotationPainter {
                 val image = bitmap(mark.image)
                 val width = image.width * zoom * 1.5f / 20f
                 val height = image.height * zoom * 1.5f / 20f
-                canvas.drawBitmap(image, null, RectF(x, y, x + width, y + height), null)
+                // The picture keeps only how dark each point is; it is drawn in the text's colour.
+                tint.colorFilter = PorterDuffColorFilter(ink, PorterDuff.Mode.SRC_IN)
+                canvas.drawBitmap(image, null, RectF(x, y, x + width, y + height), tint)
             }
             else -> error("Unknown annotation kind: ${mark.kind}")
         }

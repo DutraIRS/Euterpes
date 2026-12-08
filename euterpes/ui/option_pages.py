@@ -108,6 +108,11 @@ def _sorted(named: Mapping[str, str]) -> Callable[[], list[tuple[str, str]]]:
     )
 
 
+def _scales() -> list[tuple[str, str]]:
+    """The sizes of the whole program, in steps of a tenth."""
+    return [(str(percent), f"{percent} %") for percent in range(100, 201, 10)]
+
+
 def _languages() -> list[tuple[str, str]]:
     own = sorted(i18n.LANGUAGES.items(), key=lambda item: item[1].casefold())
     return [(i18n.SYSTEM, _("The same as the system")), *own]
@@ -216,6 +221,7 @@ _GENERAL: tuple[Row, ...] = (
                 ),
                 choices=_fixed(
                     (naming.LETTERS, N_("Letters: C D E F G A B")),
+                    (naming.GERMAN, N_("German letters: C D E F G A H, and B for B♭")),
                     (naming.SOLFEGE, N_("Solfège: Do Re Mi Fa Sol La Si")),
                 ),
                 then=lambda dialog, _value: dialog.show_note_names(),
@@ -276,7 +282,10 @@ _GENERAL: tuple[Row, ...] = (
         lambda: (
             _("{name} keeps your scores and settings on this computer.").format(name=APP_NAME)
             + " "
-            + _("The microphone opens only while the tuner or practice listens; nothing is kept.")
+            + _(
+                "The microphone opens only while the tuner, practice or a recording listens; "
+                "what it hears is kept only in a practice run you record."
+            )
         )
     ),
 )
@@ -329,6 +338,75 @@ _APPEARANCE: tuple[Row, ...] = (
     ),
 )
 
+_ACCESSIBILITY: tuple[Row, ...] = (
+    Group(
+        N_("The size of the whole program"),
+        (
+            Choice(
+                name="ui_scale",
+                key=settings.UI_SCALE,
+                label=N_("Size of the program"),
+                tip=N_(
+                    "The whole program, its windows and its words, larger or smaller. "
+                    "Used from the next start, like the language. A size set with "
+                    "QT_SCALE_FACTOR in the environment wins over this one."
+                ),
+                choices=_scales,
+            ),
+        ),
+    ),
+    Group(
+        N_("Calm motion"),
+        (
+            Switch(
+                name="calm_motion",
+                key=settings.CALM_MOTION,
+                label=N_("Calm motion"),
+                tip=N_(
+                    "Stops the throb, the awaited chord's breathing, the shake, the bursts, "
+                    "the fireworks, the bouncing cursors and the tutorial spotlight's pulse. "
+                    "A bouncing cursor stands as a dot or an emoji, and the spotlight's "
+                    "outline holds still."
+                ),
+                then=lambda dialog, _value: dialog.motion_changed.emit(),
+            ),
+        ),
+    ),
+    Group(
+        N_("How a note went"),
+        (
+            Choice(
+                name="verdict_colours",
+                key=settings.VERDICT_COLOURS,
+                label=N_("Verdict colours"),
+                tip=N_(
+                    "How practice colours a note you hit, on the score and in the panel. "
+                    "The theme's own set says green in time and red wrong, which eyes that "
+                    "do not tell red from green cannot read; the other set never puts red "
+                    "against green."
+                ),
+                choices=_fixed(
+                    ("theme", N_("The theme's own: green in time, amber early or late, red wrong")),
+                    (
+                        "distinct",
+                        N_(
+                            "Never red against green: blue in time, yellow or ochre early "
+                            "or late, orange wrong"
+                        ),
+                    ),
+                ),
+                then=lambda dialog, _value: dialog.verdicts_changed.emit(),
+            ),
+        ),
+    ),
+    Caption(
+        lambda: _(
+            "The themes are on the Appearance page; the colours of the notes, to read them, "
+            "are on the Score view page."
+        )
+    ),
+)
+
 _VIEW: tuple[Row, ...] = (
     Group(
         N_("Paper"),
@@ -337,7 +415,7 @@ _VIEW: tuple[Row, ...] = (
                 name="paper",
                 key=settings.SCORE_PAPER,
                 label=N_("Paper"),
-                tip=N_("The paper the partiture's pages and a PDF export are laid out on."),
+                tip=N_("The paper the score's pages and a PDF export are laid out on."),
                 choices=_papers,
                 then=lambda dialog, _value: dialog.show_custom_paper(),
             ),
@@ -594,7 +672,7 @@ _PRACTICE: tuple[Row, ...] = (
                 tip=N_("Raise it when notes played on time count as late."),
                 low=0,
                 high=400,
-                suffix=" ms",
+                suffix=" " + N_("ms"),
             ),
             Switch(
                 name="pendulum",
@@ -683,7 +761,7 @@ _SOUND: tuple[Row, ...] = (
     Measure(
         name="reference",
         key=settings.TUNER_REFERENCE,
-        label=N_("Pitch of A4 for the tuner"),
+        label=N_("Pitch of {note} for the tuner"),
         low=400.0,
         high=480.0,
         suffix=" Hz",
@@ -699,7 +777,7 @@ _SOUND: tuple[Row, ...] = (
         low=AUTOMATIC_DELAY,
         high=MAX_PICTURE_DELAY_MS,
         step=10,
-        suffix=" ms",
+        suffix=" " + N_("ms"),
         lowest=lambda dialog: dialog.automatic_delay(),
         then=lambda dialog, _value: dialog.picture_delay_changed.emit(),
     ),
@@ -716,6 +794,7 @@ _SOUND: tuple[Row, ...] = (
 PAGES: tuple[tuple[str, tuple[Row, ...]], ...] = (
     (N_("General"), _GENERAL),
     (N_("Appearance"), _APPEARANCE),
+    (N_("Accessibility"), _ACCESSIBILITY),
     (N_("Score view"), _VIEW),
     (N_("Practice"), _PRACTICE),
     (N_("Sound"), _SOUND),

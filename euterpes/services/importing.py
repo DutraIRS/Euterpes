@@ -1,4 +1,4 @@
-"""Bringing music in from other files: MusicXML, MIDI, LaTeX, scanned pages and recordings.
+"""Bringing music in from other files: MusicXML, MEI, ABC, MIDI, LaTeX, scans and recordings.
 
 Every import ends as LilyPond text, which opens as a new, unsaved score to read and edit like
 any other. A file Euterpes exported carries a copy of its score (:mod:`euterpes.core.carrier`);
@@ -19,11 +19,19 @@ from enum import Enum
 from pathlib import Path
 
 from euterpes.core import carrier
-from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
-from euterpes.core.importers.scanned import PageLine, tidy
+from euterpes.core.importers import (
+    lilypond_fragments,
+    read_abc,
+    read_mei,
+    read_midi,
+    read_musicxml,
+    write_score,
+)
+from euterpes.core.importers.scanned import PageLine, prose, tidy
 from euterpes.core.lilypond import parse
 from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener, Watch
 from euterpes.core.recording import MAX_SECONDS
+from euterpes.core.text import N_, MarkedError
 from euterpes.core.transcription import transcribe
 
 log = logging.getLogger(__name__)
@@ -41,6 +49,8 @@ class FileKind(Enum):
 
     LILYPOND = "lilypond"
     MUSICXML = "musicxml"
+    MEI = "mei"
+    ABC = "abc"
     MIDI = "midi"
     TEX = "tex"
     SCAN = "scan"
@@ -55,6 +65,8 @@ SUFFIXES = {
     ".musicxml": FileKind.MUSICXML,
     ".xml": FileKind.MUSICXML,
     ".mxl": FileKind.MUSICXML,
+    ".mei": FileKind.MEI,
+    ".abc": FileKind.ABC,
     ".mid": FileKind.MIDI,
     ".midi": FileKind.MIDI,
     ".tex": FileKind.TEX,
@@ -77,8 +89,8 @@ SLOW = frozenset({FileKind.SCAN, FileKind.PICTURE, FileKind.AUDIO})
 """The kinds whose reading can take a while, and is done in the background."""
 
 
-class ImportFailedError(Exception):
-    """A file that cannot be imported, with the reason."""
+class ImportFailedError(MarkedError):
+    """A file that cannot be imported, with the reason: marked English, translated where shown."""
 
 
 class NoEngineError(ImportFailedError):
@@ -100,8 +112,9 @@ class Imported:
     texts: tuple[str, ...]
     name: str
     exact: bool = False
-    words_unread: bool = False
-    """Whether the engine could not read the words on the page, instrument names among them."""
+    words: tuple[str, ...] = ()
+    """Sentences printed above the music, such as an instruction to the player: set as text
+    blocks over the score, as the page has them, not as its title."""
 
 
 def kind_of(path: Path) -> FileKind | None:
@@ -137,18 +150,20 @@ class Importer:
         """
         kind = kind_of(path)
         if kind is None:
-            raise ImportFailedError(f"{path.name} is not a file that can be imported")
+            raise ImportFailedError(N_("{name} is not a file that can be imported"), name=path.name)
         if path.stat().st_size > LONGEST_FILE:
-            raise ImportFailedError(f"{path.name} is too large to import")
+            raise ImportFailedError(N_("{name} is too large to import"), name=path.name)
         copy = self.copy_in(path)
         if copy is not None:
             return Imported((copy,), path.stem, exact=True)
         if kind is FileKind.SCAN:
             return self._scan(path, watch)
         if kind is FileKind.PICTURE:
-            raise ImportFailedError(f"{path.name} is a drawing: open it in the window to read it")
+            raise ImportFailedError(
+                N_("{name} is a drawing: open it in the window to read it"), name=path.name
+            )
         if kind is FileKind.AUDIO:
-            return self._listen(path)
+            return self._listen(path, watch)
         if kind is FileKind.LILYPOND:
             return Imported((_own_text(path),), path.stem, exact=True)
         return Imported(self._texts(kind, path), path.stem)
@@ -167,27 +182,42 @@ class Importer:
         """Whether a recording of this kind can be listened to here."""
         return self._listener is not None and self._listener.can_read(path.suffix)
 
-    def _listen(self, path: Path) -> Imported:
+    def _listen(self, path: Path, watch: Watch | None = None) -> Imported:
         if self._listener is None or not self._listener.can_read(path.suffix):
-            raise ImportFailedError(f"{path.suffix} recordings cannot be read on this computer")
-        frames = self._listener.listen(path, MAX_SECONDS)
+            raise ImportFailedError(
+                N_("{suffix} recordings cannot be read on this computer"), suffix=path.suffix
+            )
+        frames = self._listener.listen(path, MAX_SECONDS, watch)
+        if watch is not None and watch.stopped.is_set():
+            raise ImportFailedError(N_("the listening to {name} was stopped"), name=path.name)
         try:
             score = transcribe(frames, title=path.stem)
         except ValueError as error:
-            raise ImportFailedError(f"{path.name}: {error}") from error
+            raise ImportFailedError(N_("{name}: {reason}"), name=path.name, reason=error) from error
         return Imported((write_score(score),), path.stem)
 
     def _texts(self, kind: FileKind, path: Path) -> tuple[str, ...]:
         try:
+            if kind is FileKind.MUSICXML and _is_mei(path):
+                kind = FileKind.MEI  # MEI saved with the .xml suffix
             if kind is FileKind.MUSICXML:
                 return (write_score(read_musicxml(path.read_bytes())),)
+            if kind is FileKind.MEI:
+                return tuple(write_score(score) for score in read_mei(path.read_bytes()))
+            if kind is FileKind.ABC:
+                text = path.read_text(encoding="utf-8-sig", errors="replace")
+                return tuple(write_score(score) for score in read_abc(text))
             if kind is FileKind.MIDI:
                 return (write_score(read_midi(path.read_bytes())),)
         except ValueError as error:
-            raise ImportFailedError(str(error)) from error
+            # The reader's own words, translated where shown if the reader marked them.
+            raise ImportFailedError("{reason}", reason=error) from error
+        except (ArithmeticError, RecursionError) as error:
+            # A file built so oddly that a reader trips over it: unreadable all the same.
+            raise ImportFailedError(N_("{name} could not be read"), name=path.name) from error
         fragments = lilypond_fragments(path.read_text(encoding="utf-8", errors="replace"))
         if not fragments:
-            raise ImportFailedError(f"{path.name} holds no LilyPond music")
+            raise ImportFailedError(N_("{name} holds no LilyPond music"), name=path.name)
         return tuple(_with_version(fragment) for fragment in fragments)
 
     def _words(self, path: Path) -> list[PageLine]:
@@ -202,19 +232,24 @@ class Importer:
     def _scan(self, path: Path, watch: Watch | None) -> Imported:
         engine = self._engine
         if engine is None or not engine.available():
-            raise NoEngineError("no recognition engine is installed")
+            raise NoEngineError(N_("no recognition engine is installed"))
         watch = watch or Watch()
         folder = Path(tempfile.mkdtemp(prefix="euterpes-scan-"))
         try:
             found = engine.recognise(path, folder, watch)
             read = read_musicxml(found.read_bytes(), fit_bars=True)
-            score = tidy(read, self._words(path))
+            score, words = prose(tidy(read, self._words(path)))
             text = write_score(score)
-        except (RuntimeError, ValueError, OSError) as error:
-            raise ImportFailedError(f"{engine.name} could not read {path.name}: {error}") from error
+        except (RuntimeError, ValueError, ArithmeticError, OSError) as error:
+            raise ImportFailedError(
+                N_("{engine} could not read {name}: {reason}"),
+                engine=engine.name,
+                name=path.name,
+                reason=error,
+            ) from error
         finally:
             _remove(folder)
-        return Imported((text,), path.stem, words_unread=watch.words_unread)
+        return Imported((text,), path.stem, words=words)
 
 
 def _remove(folder: Path) -> None:
@@ -232,6 +267,12 @@ def _remove(folder: Path) -> None:
                 time.sleep(0.1)
 
 
+def _is_mei(path: Path) -> bool:
+    """Whether an ``.xml`` file is MEI, by the namespace near its start."""
+    with path.open("rb") as file:
+        return b"music-encoding.org/ns/mei" in file.read(4096)
+
+
 def _own_text(path: Path) -> str:
     """A LilyPond file's own text.
 
@@ -242,9 +283,9 @@ def _own_text(path: Path) -> str:
     try:
         text = path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError as error:
-        raise ImportFailedError(f"{path.name} is not UTF-8 text") from error
+        raise ImportFailedError(N_("{name} is not UTF-8 text"), name=path.name) from error
     if not parse(text).score.staves:
-        raise ImportFailedError(f"{path.name} holds no music that can be read")
+        raise ImportFailedError(N_("{name} holds no music that can be read"), name=path.name)
     return text
 
 

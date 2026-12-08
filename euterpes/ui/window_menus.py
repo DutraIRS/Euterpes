@@ -118,8 +118,8 @@ class _Menus:
         keys = QKeySequence.StandardKey
         follow_history(
             editor,
-            self._action(menu, _("&Undo"), editor.undo, keys.Undo),
-            self._action(menu, _("&Redo"), editor.redo, keys.Redo),
+            self._action(menu, _("&Undo"), self._window.undo, keys.Undo),
+            self._action(menu, _("&Redo"), self._window.redo, keys.Redo),
         )
         menu.addSeparator()
         staff = self._parts.staff_editor

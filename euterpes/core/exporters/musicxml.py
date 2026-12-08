@@ -39,6 +39,7 @@ from euterpes.core.model import (
     TimeSignature,
     grace_slurs,
 )
+from euterpes.core.musicxml_names import ARTICULATIONS, CREATORS, NOTE_TYPES, ORNAMENTS, TECHNICAL
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.repeats import volta_numbers
 
@@ -47,19 +48,6 @@ _PROLOG = (
     '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
     '"http://www.musicxml.org/dtds/partwise.dtd">\n'
 )
-_TYPE_NAMES = {
-    -3: "maxima",
-    -2: "long",
-    -1: "breve",
-    0: "whole",
-    1: "half",
-    2: "quarter",
-    3: "eighth",
-    4: "16th",
-    5: "32nd",
-    6: "64th",
-    7: "128th",
-}
 _CLEFS = {
     Clef.TREBLE: ("G", 2, None),
     Clef.BASS: ("F", 4, None),
@@ -67,32 +55,7 @@ _CLEFS = {
     Clef.TENOR: ("C", 4, None),
     Clef.TREBLE_8VB: ("G", 2, "-1"),
 }
-_ARTICULATIONS = {
-    "staccato": "staccato",
-    "staccatissimo": "staccatissimo",
-    "accent": "accent",
-    "tenuto": "tenuto",
-    "marcato": "strong-accent",
-    "portato": "detached-legato",
-    "breathe": "breath-mark",
-    "caesura": "caesura",
-}
-_ORNAMENTS = {
-    "trill": "trill-mark",
-    "mordent": "mordent",
-    "prall": "inverted-mordent",
-    "turn": "turn",
-    "reverseturn": "inverted-turn",
-}
-_TECHNICAL = {
-    "upbow": "up-bow",
-    "downbow": "down-bow",
-    "flageolet": "harmonic",
-    "stopped": "stopped",
-    "open": "open-string",
-    "snappizzicato": "snap-pizzicato",
-}
-_NAMED = frozenset({*_ARTICULATIONS, *_ORNAMENTS, *_TECHNICAL, "fermata", "arpeggio", "glissando"})
+_NAMED = frozenset({*ARTICULATIONS, *ORNAMENTS, *TECHNICAL, "fermata", "arpeggio", "glissando"})
 """The marks MusicXML has an element for."""
 _DYNAMICS = frozenset(
     {"pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff"}
@@ -159,10 +122,6 @@ def _text(parent: Element, tag: str, text: object = None, **attributes: str) -> 
     if text is not None:
         child.text = str(text)
     return child
-
-
-CREATORS = {"composer": "composer", "poet": "lyricist", "arranger": "arranger"}
-"""The header fields kept as MusicXML creators, by the creator type they become."""
 
 
 def _header(root: Element, score: Score) -> None:
@@ -829,7 +788,7 @@ def _shape(element: Element, event: Event) -> None:
     """The notated ``type``, the dots and each tuplet level's ``time-modification``."""
     duration: Duration = event.duration
     if event.kind is not EventKind.MEASURE_REST:
-        _text(element, "type", _TYPE_NAMES.get(duration.log2, "quarter"))
+        _text(element, "type", NOTE_TYPES.get(duration.log2, "quarter"))
         for _ in range(duration.dots):
             SubElement(element, "dot")
     for tuplet in event.tuplets:
@@ -854,9 +813,9 @@ def _marks(
     _tuplet_marks(notations, event, roles)
     names = event.articulations
     groups = (
-        ("articulations", _ARTICULATIONS),
-        ("ornaments", _ORNAMENTS),
-        ("technical", _TECHNICAL),
+        ("articulations", ARTICULATIONS),
+        ("ornaments", ORNAMENTS),
+        ("technical", TECHNICAL),
     )
     for group, tags in groups:
         written = [tags[name] for name in names if name in tags]
@@ -926,7 +885,7 @@ def _metronome(direction: Element, mark: TempoMark) -> Element:
     if unit.length != mark.beat:
         per_minute = per_minute * float(mark.beat) * 4
     metronome = SubElement(SubElement(direction, "direction-type"), "metronome")
-    _text(metronome, "beat-unit", _TYPE_NAMES.get(unit.log2, "quarter"))
+    _text(metronome, "beat-unit", NOTE_TYPES.get(unit.log2, "quarter"))
     for _ in range(unit.dots):
         SubElement(metronome, "beat-unit-dot")
     _text(metronome, "per-minute", repr(per_minute))

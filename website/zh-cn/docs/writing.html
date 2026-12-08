@@ -1,9 +1,9 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>写谱 – Euterpes 文档</title><meta name="description" content="在 Euterpes 中，乐谱是 LilyPond .ly 文本文件。可在写谱页面中以两种并排方式编辑：在文本中，或在五线谱上。两者修改同一份文本，可随时切换。"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/zh-cn/docs/writing.html"></head><body><div><a class="skip" href="#content">跳到内容</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="主导航"><ul class="nav"><li><a href="../#features">功能</a></li><li><a href="tutorial.html">教程</a></li><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 捐赠</a></li><li><a class="nav-cta" href="../#download">下载</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">语言</span></summary><ul class="lang-switch-panel" aria-label="语言"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="writing.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="主题" title="主题" data-label="主题" data-system="跟随系统" data-light="浅色" data-dark="深色"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">主题</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="捐赠"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">捐赠</span></a><a class="hbtn cta" href="../#download">下载</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">菜单</span></summary><ul class="menu-panel"><li><a href="../#features">功能</a></li><li><a href="tutorial.html">教程</a></li><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="文档"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">文档</span><span class="docs-menu-current">写谱</span></span></summary><ul><li><a href="index.html">Euterpes 文档</a></li><li><a href="tutorial.html">教程：你的前 30 分钟</a></li><li><a href="getting-started.html">入门指南</a></li><li><a href="writing.html" aria-current="page">写谱</a></li><li><a href="score-text.html">乐谱文本与编辑</a></li><li><a href="playback.html">播放与节拍器</a></li><li><a href="practice.html">练习</a></li><li><a href="tuner.html">调音器</a></li><li><a href="library.html">曲库</a></li><li><a href="composition.html">作曲：乐器、音域和分谱</a></li><li><a href="import-export.html">导入与导出</a></li><li><a href="command-line.html">命令行</a></li><li><a href="options.html">选项</a></li><li><a href="privacy.html">隐私</a></li><li><a href="keyboard-shortcuts.html">键盘快捷键</a></li><li><a href="faq.html">常见问题</a></li><li><a href="architecture.html">架构</a></li><li><a href="development.html">开发</a></li><li><a href="android.html">Android 上的 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 制版</a></li><li><a href="recording.html">录入记谱</a></li><li><a href="soundfonts.html">使用自己的 SoundFont</a></li></ul></details><div class="docs-list"><h2>文档</h2><ul><li><a href="index.html">Euterpes 文档</a></li><li><a href="tutorial.html">教程：你的前 30 分钟</a></li><li><a href="getting-started.html">入门指南</a></li><li><a href="writing.html" aria-current="page">写谱</a></li><li><a href="score-text.html">乐谱文本与编辑</a></li><li><a href="playback.html">播放与节拍器</a></li><li><a href="practice.html">练习</a></li><li><a href="tuner.html">调音器</a></li><li><a href="library.html">曲库</a></li><li><a href="composition.html">作曲：乐器、音域和分谱</a></li><li><a href="import-export.html">导入与导出</a></li><li><a href="command-line.html">命令行</a></li><li><a href="options.html">选项</a></li><li><a href="privacy.html">隐私</a></li><li><a href="keyboard-shortcuts.html">键盘快捷键</a></li><li><a href="faq.html">常见问题</a></li><li><a href="architecture.html">架构</a></li><li><a href="development.html">开发</a></li><li><a href="android.html">Android 上的 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 制版</a></li><li><a href="recording.html">录入记谱</a></li><li><a href="soundfonts.html">使用自己的 SoundFont</a></li></ul></div></nav><main class="doc" id="content"><h1 id="写谱">写谱</h1>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>写谱 – Euterpes 文档</title><meta name="description" content="在 Euterpes 中，乐谱是 LilyPond .ly 文本文件。可在写谱页面中以两种并排方式编辑：在文本中，或在五线谱上。两者修改同一份文本，可随时切换。"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/zh-cn/docs/writing.html"></head><body><div><a class="skip" href="#content">跳到内容</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="主导航"><ul class="nav"><li><a href="../#features">功能</a></li><li><a href="tutorial.html">教程</a></li><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 捐赠</a></li><li><a class="nav-cta" href="../#download">下载</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">语言</span></summary><ul class="lang-switch-panel" aria-label="语言"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="writing.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="主题" title="主题" data-label="主题" data-system="跟随系统" data-light="浅色" data-dark="深色"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">主题</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="捐赠"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">捐赠</span></a><a class="hbtn cta" href="../#download">下载</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">菜单</span></summary><ul class="menu-panel"><li><a href="../#features">功能</a></li><li><a href="tutorial.html">教程</a></li><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="文档"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">文档</span><span class="docs-menu-current">写谱</span></span></summary><ul><li><a href="index.html">Euterpes 文档</a></li><li><a href="tutorial.html">教程：你的前 30 分钟</a></li><li><a href="getting-started.html">入门指南</a></li><li><a href="writing.html" aria-current="page">写谱</a></li><li><a href="score-text.html">乐谱文本</a></li><li><a href="playback.html">播放与节拍器</a></li><li><a href="practice.html">练习</a></li><li><a href="tuner.html">调音器</a></li><li><a href="library.html">曲库</a></li><li><a href="composition.html">作曲：乐器、音域和分谱</a></li><li><a href="import-export.html">导入与导出</a></li><li><a href="command-line.html">命令行</a></li><li><a href="options.html">选项</a></li><li><a href="privacy.html">隐私</a></li><li><a href="keyboard-shortcuts.html">键盘快捷键</a></li><li><a href="faq.html">常见问题</a></li><li><a href="architecture.html">架构</a></li><li><a href="development.html">开发</a></li><li><a href="android.html">Android 上的 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 排版</a></li><li><a href="recording.html">录制为乐谱</a></li><li><a href="soundfonts.html">你自己的音色库</a></li></ul></details><div class="docs-list"><h2>文档</h2><ul><li><a href="index.html">Euterpes 文档</a></li><li><a href="tutorial.html">教程：你的前 30 分钟</a></li><li><a href="getting-started.html">入门指南</a></li><li><a href="writing.html" aria-current="page">写谱</a></li><li><a href="score-text.html">乐谱文本</a></li><li><a href="playback.html">播放与节拍器</a></li><li><a href="practice.html">练习</a></li><li><a href="tuner.html">调音器</a></li><li><a href="library.html">曲库</a></li><li><a href="composition.html">作曲：乐器、音域和分谱</a></li><li><a href="import-export.html">导入与导出</a></li><li><a href="command-line.html">命令行</a></li><li><a href="options.html">选项</a></li><li><a href="privacy.html">隐私</a></li><li><a href="keyboard-shortcuts.html">键盘快捷键</a></li><li><a href="faq.html">常见问题</a></li><li><a href="architecture.html">架构</a></li><li><a href="development.html">开发</a></li><li><a href="android.html">Android 上的 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 排版</a></li><li><a href="recording.html">录制为乐谱</a></li><li><a href="soundfonts.html">你自己的音色库</a></li></ul></div></nav><main class="doc" id="content"><h1 id="写谱">写谱</h1>
 <p>在 Euterpes 中，乐谱是 LilyPond <code>.ly</code> 文本文件。可在<strong>写谱</strong>页面中以两种并排方式编辑：在文本中，或在五线谱上。两者修改同一份文本，可随时切换。</p>
-<p><img loading="lazy" src="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/website/assets/screenshots/write-light.png" alt="写谱页面" /></p>
+<p><img loading="lazy" src="../../assets/screenshots/write-light.png" alt="写谱页面" /></p>
 <h2 id="文本才是真实内容">文本才是真实内容</h2>
 <p>Euterpes 不会另存一份写回文件的音乐。在谱表上点击或拖动时，程序只计算文本中的一个小改动并应用，就像你亲自键入一样。文件中的其他内容原样保留：注释、空白及 Euterpes 不认识的命令。自由手绘和文字批注是例外：它们保存在单独的旁置文件中。</p>
-<p>因此 <strong>Ctrl+Z</strong> 会像撤销键入一样撤销谱表编辑，每个动作一步。<strong>撤销</strong>和<strong>重做</strong>箭头位于功能区选项卡后方，在新建、打开和保存旁，无论哪个选项卡都可见；无可撤销内容时置灰。</p>
+<p>因此 <strong>Ctrl+Z</strong> 会像撤销键入一样撤销谱表编辑，每个动作一步。<strong>撤销</strong>和<strong>重做</strong>箭头位于功能区最左侧、选项卡之前，在新建、打开和保存旁，无论哪个选项卡都可见；无可撤销内容时置灰。</p>
 <h2 id="在文本中写谱">在文本中写谱</h2>
 <p>输入 LilyPond。最小乐谱：</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -17,45 +17,45 @@
 }
 </code></pre>
 <p>暂停输入后，五线谱随之更新。底栏可播放所见音乐。</p>
-<p>**问题。**Euterpes 无法读取的内容会在文本中加下划线；将鼠标停在下划线上可查看原因。底栏标志统计问题，点击可转到下一个。问题不会阻止其余乐谱显示和播放；读取器保留但不绘制的内容不算问题。<a href="score-text.html">乐谱文本</a>列出支持内容。</p>
-<p>**文本与谱表联动。**点击谱表音符会在文本中选中对应内容；移动文本光标则突出其音符。</p>
-<p>**隐藏文本。**工具栏左侧按钮、<strong>Ctrl+T</strong> 或分隔条功能区可将文本滑到左侧并恢复到原宽度。<em>视图 ▸ 显示文本</em>作用相同。文字大小在“选项”中设置。</p>
+<p><strong>问题</strong>。Euterpes 无法读取的内容会在文本中加下划线；将鼠标停在下划线上可查看原因。底栏标志统计问题，点击可转到下一个。问题不会阻止其余乐谱显示和播放；读取器保留但不绘制的内容不算问题。<a href="score-text.html">乐谱文本</a>列出支持内容。</p>
+<p><strong>文本与谱表联动</strong>。点击谱表音符会在文本中选中对应内容；移动文本光标则突出其音符。</p>
+<p><strong>隐藏文本</strong>。<strong>Ctrl+T</strong>、文本旁分隔条上的标签，或“视图”选项卡中的<strong>文本</strong>，可将文本滑到左侧并恢复到原宽度。<em>视图 ▸ 显示文本</em>作用相同。拖动分隔条可加宽或收窄文本。文字大小在<em>选项 ▸ 外观 ▸ 编辑器文字大小</em>中设置。</p>
 <h2 id="在五线谱上写谱">在五线谱上写谱</h2>
 <h3 id="阅读与编辑">阅读与编辑</h3>
-<p>作品以<strong>阅读</strong>模式打开：任何谱表点击、拖动或按键都不会修改它；点击音符会移动播放起点以便从此聆听。按 <strong>E</strong> 或撤销旁铅笔可切换到<strong>编辑</strong>，此时点击选择，调板、按键和拖动会更改乐谱；再按 <strong>E</strong> 回到阅读。编辑时播放光标不移动，免得挡住操作。阅读模式尝试更改会在底栏提示“按 E 更改乐谱”；点击会启用编辑的工具（记号、临时记号、时值、移动或小节模式）时会自动进入编辑并激活。</p>
+<p>作品以<strong>阅读</strong>模式打开：任何谱表点击、拖动或按键都不会修改它；点击音符会移动播放起点以便从此聆听。按 <strong>E</strong>，或写谱选项卡<strong>鼠标</strong>组中的<em>编辑</em>，可切换到<strong>编辑</strong>，此时点击选择，符号面板、按键和拖动会更改乐谱；再按 <strong>E</strong>（或<em>视图</em>）回到阅读。编辑时播放光标不移动，免得挡住操作。阅读模式下尝试更改会在底栏提示“按 E 修改乐谱”；点击会启用的工具（记号、变音记号、时值、移动或小节模式）时，会自动进入编辑模式并在其中启用该工具。</p>
 <h3 id="选择">选择</h3>
 <ul>
 <li>点击音符或休止符选择；点击音符也会试听。</li>
 <li>在谱表上拖出矩形，选中接触到的内容。</li>
 <li><strong>Shift</strong> 或 <strong>Ctrl</strong> 加点击可加入或移出选择。</li>
-<li><strong>Ctrl+A</strong> 选中全部音符和休止符（<em>编辑 ▸ 全选音符</em>）。</li>
-<li>调板未选择音符时值时，点击空谱表可取消选择。</li>
+<li><strong>Ctrl+A</strong> 选中全部音符和休止符（<em>编辑 ▸ 选择所有音符</em>）。</li>
+<li>符号面板未选择音符时值时，点击空谱表可取消选择。</li>
 </ul>
-<p><strong>播放起点。<strong>在</strong>阅读</strong>模式下，音乐停止或暂停时点击音符或空谱表会把播放光标移到此处，播放从此开始。<strong>编辑</strong>模式光标不移动，点击只选择。指针会显示点击效果：写音符处为十字，其他处为普通箭头（音符上为选择，阅读模式空谱表上为移动播放光标）。文本光标只用于输入文本。</p>
+<p><strong>播放起点</strong>。在<strong>阅读</strong>模式下，音乐停止或暂停时点击音符或空谱表会把播放光标移到此处，播放从此开始。<strong>编辑</strong>模式光标不移动，点击只选择。指针会显示点击效果：写音符处为十字，其他处为普通箭头（音符上为选择，阅读模式空谱表上为移动播放光标）。文本光标只用于输入文本。</p>
 <h3 id="移动">移动</h3>
 <ul>
 <li>按住音符上下拖动，会沿谱表移动；松开后改变文本音高。选中多个音符时，拖动其中一个会全部移动。</li>
 <li><strong>Up/Down</strong> 移动所选内容一个音级，<strong>Ctrl+Up/Down</strong> 移动一个八度。</li>
 <li>将音符<strong>横向</strong>拖到同声部另一拍，并可在同一次移动中上下拖动以改变音高。若该音符是连续所选多个音符之一，它们会一起移动：替换该处同长度的音符或休止符，原位置变为休止符，使小节时值仍完整；一次撤销即可恢复。要移动时间，必须横向拖动超过一个音符宽度；主要上下拖动只改变音高。</li>
 </ul>
-<h3 id="调板">调板</h3>
-<p>调板位于谱表上方功能区选项卡中：</p>
+<h3 id="符号面板">符号面板</h3>
+<p>符号面板位于谱表上方功能区选项卡中：</p>
 <ul>
 <li><strong>写谱</strong>：鼠标模式、小节、批注、剪贴板和文字（歌词）。</li>
-<li><strong>音符</strong>：音符时值、休止符和临时记号（在 Android 上仍位于“写谱”）。</li>
+<li><strong>音符</strong>：音符时值、休止符和变音记号（在 Android 上仍位于“写谱”）。</li>
 <li><strong>记号</strong>：写在音符上的演奏与阅读符号，包括奏法、装饰音、力度、标记、表情、速度、反复和踏板。</li>
 <li><strong>乐谱</strong>：乐曲设置，包括谱号、调号、拍号、小节线和标题。</li>
 <li><strong>乐器</strong>：添加乐器谱表、检查音域、提取分谱和移调。</li>
 <li><strong>视图</strong>：缩放、乐谱显示、页面和文本。</li>
 </ul>
-<p>新建、打开、保存、撤销、重做位于选项卡后；导入、录制和导出始终在最右侧。</p>
+<p>新建、打开、保存、撤销、重做位于最左侧、选项卡之前；导入、录制和导出始终在最右侧。窗口较窄时，导入、录制和导出只显示图标。</p>
 <h3 id="批注">批注</h3>
-<p>在<strong>写谱</strong>选项卡的<strong>批注</strong>中选择<strong>自由手绘</strong>并拖动以绘图，或选择<strong>文字块</strong>并点击以输入多行文字。文字块会在页面右边缘自动换行。<strong>LaTeX 块</strong>可输入 LaTeX 文字片段，包括 <code>$x^2$</code> 等数学内容；新建或编辑时需在本机安装 <code>pdflatex</code>。Euterpes 使用“选项”（常规 ▸ LaTeX）中指定的 LaTeX 程序，否则使用已安装的 <code>pdflatex</code> 或 <code>xelatex</code>；都没有时，Windows 上的 Euterpes 会在你同意后提供下载一个小程序（Tectonic），它首次使用时会从互联网获取文字块所需的 TeX 包。选择<strong>移动批注</strong>后可拖动标记；双击文字或 LaTeX 块可编辑，选中后按 Delete 可删除。右键或按 Escape 可停止工具。</p>
-<p>选择<strong>自由手绘</strong>后，可启用<strong>写谱 ▸ 批注</strong>中的画笔颜色、宽度（以谱表间距为单位）和不透明度控件。默认宽度为 0.2；箭头每次将宽度改变 0.1、将不透明度改变 10%。每笔都会保留自己的设置，也会用于渲染导出。</p>
+<p>在<strong>写谱</strong>选项卡的<strong>批注</strong>中选择<strong>手绘</strong>并拖动以绘图，或选择<strong>文本块</strong>并点击以输入多行文字。文本块会在页面右边缘自动换行。<strong>LaTeX 块</strong>可输入 LaTeX 文字片段，包括 <code>$x^2$</code> 等数学内容；新建或编辑时需要一个 LaTeX 程序：“选项”（常规 ▸ LaTeX）中指定的程序，否则使用已安装的 <code>pdflatex</code> 或 <code>xelatex</code>。都没有时，Windows 上的 Euterpes 会提供下载一个小程序（Tectonic），仅在你同意时才下载；它首次使用时会从互联网获取文本块所需的 TeX 宏包。在这里启用工具会从阅读模式转入编辑模式，撤销可收回一个标记。选择<strong>移动批注</strong>后可拖动标记；双击文字或 LaTeX 块可编辑，选中后按 Delete 可删除。右键或按 Escape 可停止工具。</p>
+<p>选择<strong>手绘</strong>后，可启用<strong>写谱 ▸ 批注</strong>中的画笔颜色、宽度（以谱线间距为单位）和不透明度控件。默认宽度为 0.2；箭头每次将宽度改变 0.1、将不透明度改变 10%。每笔都会保留自己的设置，也会用于渲染导出。</p>
 <p>同一组中的<strong>音符文字</strong>和<strong>音符表情</strong>会在音符上方添加标记，而不是在页面任意位置放置批注块。</p>
-<p>在 Android 上，使用<strong>写谱 ▸ 批注</strong>绘图或放置文字块。选择<strong>移动批注</strong>以选中并拖动标记，并使用所选标记的编辑和删除控件。<strong>画笔</strong>对话框可设置颜色、宽度和不透明度。已有 LaTeX 块会显示和导出，但只能在桌面版创建或编辑。</p>
+<p>在 Android 上，使用<strong>写谱 ▸ 批注</strong>绘图或放置文本块或 LaTeX 块。选择<strong>移动批注</strong>以选中并拖动标记，并使用所选标记的编辑和删除控件。<strong>画笔</strong>对话框可设置颜色、宽度和不透明度。手机没有 LaTeX 程序，因此由它自己绘制 LaTeX 块：公式（<code>$…$</code>、<code>$$…$$</code>、<code>\[…\]</code>、<code>equation</code>、<code>align</code>、<code>gather</code>）通过手机的 WebView 以 MathML 绘制，文字使用常见的文本命令（<code>\textbf</code>、<code>\emph</code>、字号、重音符、<code>\\</code>、列表）。其他内容会被拒绝并说明是什么，以便你改正。该块保存为与桌面版同样大小的图片，因此在两边显示相同；公式的样子可能与 TeX 略有不同。</p>
 <p>批注单独保存在乐谱旁的 <code>&lt;score filename&gt;.annotations.json</code> 中；请将两个文件放在一起。它们不是 LilyPond 文本，也不参与乐谱文本的撤销。哪些导出格式会包含批注，参见<a href="import-export.html#导出">导出</a>。</p>
-<p>点击符号启用，再点击目标音符，或直接拖到音符。再次点击相同记号、文字、表情或排练字母可移除。临时记号只改变和弦中被点击的音。<strong>歌词</strong>和<strong>和弦</strong>也一样：点击按钮、点击音符并输入；琴键、谱号或拍号可拖入小节任意位置。</p>
+<p>点击符号启用，再点击目标音符，或直接拖到音符。再次点击相同记号、文字、表情或排练字母可移除。变音记号只改变和弦中被点击的那个音。<strong>歌词</strong>和<strong>和弦</strong>也一样：点击按钮、点击音符并输入。调号、谱号或拍号可拖放到小节中的任意位置。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -69,24 +69,24 @@
 <td>全、二分、四分、八分、十六分、三十二分（键 1 至 6）</td>
 </tr>
 <tr>
-<td>附点和连音线</td>
-<td>附点（.）、与下一音连线</td>
+<td>附点</td>
+<td>附点（.），位于<em>音符</em>组中时值之后：使音符延长一半</td>
 </tr>
 <tr>
 <td>休止符</td>
-<td>同长休止符（Delete）；各种固定时值休止符会将所选内容变为休止符</td>
+<td>同长休止符（Delete）；全、二分、四分、八分、十六分和三十二分休止符，会将所选内容变为该时值的休止符</td>
 </tr>
 <tr>
-<td>临时记号</td>
+<td>变音记号</td>
 <td>升（+）、降（-）、还原（=）、重升、重降；强制显示（!）或括号提示（?）；原本无记号的音加还原号会打印提醒还原号</td>
 </tr>
 <tr>
-<td>奏法</td>
-<td>断奏、极断奏、重音、持续音、加强断奏、柔连；短、长延音</td>
+<td>奏法记号</td>
+<td>连奏：从你点击的第一个音到最后一个音画一条圆滑线；断音、特断音、重音、保持音、加重、次连断音；延长记号，以及短、长延长记号</td>
 </tr>
 <tr>
 <td>装饰音</td>
-<td>颤音、短颤音、逆短颤音、回音、琶音和断音延长号；播放时会演奏装饰音。带临时记号的回音也会画出这些记号</td>
+<td>颤音、下波音、上波音、回音、琶音和中断记号；播放时会演奏装饰音。带变音记号的回音也会画出这些记号</td>
 </tr>
 <tr>
 <td>颤音线</td>
@@ -94,7 +94,7 @@
 </tr>
 <tr>
 <td>弦乐与管乐</td>
-<td>下弓、上弓、泛音、拨弦折断、闭管、开放和换气记号</td>
+<td>下弓、上弓、泛音、弹指拨奏、阻塞音、空弦和换气记号</td>
 </tr>
 <tr>
 <td>八度记号</td>
@@ -114,15 +114,15 @@
 </tr>
 <tr>
 <td>反复</td>
-<td>重复所选小节；双结尾反复（最后所选小节为第一结尾，选择后小节为第二结尾）；segno、coda、<em>D.C. al Fine</em>、<em>D.S. al Coda</em> 和 <em>Fine</em></td>
+<td>重复小节，以及带两个房子的反复：像圆滑线一样启用，先点击反复开始的音符，再点击结束的音符（带两个房子时，最后那个音符所在小节为第一房子，其后的小节为第二房子）；Segno 反复记号；尾声记号；在所选音符上的 <em>D.C. al Fine</em>、<em>D.S. al Coda</em> 和 <em>Fine</em></td>
 </tr>
 <tr>
 <td>踏板</td>
-<td>在所选音踩延音踏板（<em>Ped.</em>）、抬起（✱）、换踏（抬起再踩）；再次使用可移除。音会延续到抬踏，钢琴踏板控制双手。<strong>持续音踏板</strong>只保持踩下时已发声的音；<strong>弱音踏板</strong>有 Una corda 和 tre corde。三种踏板彼此独立。踏板线工具会从首次点击的音到最后点击的音画出一条踏板线</td>
+<td>在所选音踩延音踏板（<em>Ped.</em>）、抬起（✱）、换踏（抬起再踩）；再次使用可移除。音会延续到抬踏，钢琴踏板控制双手。<strong>选择延音踏板</strong>（<em>Sost. Ped.</em> 及其抬起）只保持踩下时已发声的音。<strong>Una corda</strong> 和 <strong>tre corde</strong> 踩下和抬起柔音踏板：在其下击奏的音会更轻。各踏板彼此独立：设置其一不影响其他。踏板线工具会从首次点击的音到最后点击的音画出一条踏板线</td>
 </tr>
 <tr>
 <td>双音震音</td>
-<td><strong>a~b</strong> 取两个相继出现、时值相同的音（点击第一个，再点击第二个），将其写成 <code>\repeat tremolo</code> 的双音震音；对同一双音再次使用可移除。显示为一个整体，播放时轮流演奏两个音</td>
+<td><strong>a~b</strong> 取两个相继出现、时值相同的音（点击第一个，再点击第二个），将其写成 <code>\repeat tremolo</code> 的双音震音；对同一双音再次使用可移除。显示为一个整体，播放时轮流演奏两个音。若改为点击一串更长音符的最后一个，则这串音符两两成组，每组一个震音，如同弦乐声部记写移动的震音</td>
 </tr>
 <tr>
 <td>第二声部</td>
@@ -145,8 +145,8 @@
 <td>在符干上画斜线，播放为重复音；可设八分、十六分或三十二分。双音震音使用上方的双音工具</td>
 </tr>
 <tr>
-<td>断音和呼吸</td>
-<td>断音穿过顶线并播放一拍静默；呼吸记号在下一音前产生短暂停；两者均在记号选项卡</td>
+<td>中断记号和换气记号</td>
+<td>中断记号穿过顶线绘制，播放时为一拍静默；换气记号在下一音前产生短暂的停顿；两者均在记号选项卡</td>
 </tr>
 <tr>
 <td>小节线</td>
@@ -158,16 +158,16 @@
 </tr>
 <tr>
 <td>拍号</td>
-<td>2/4、3/4、4/4、6/8</td>
+<td>2/4、3/4、4/4、6/8、5/4、7/8，以及用于其他任何拍号（例如 3+2/8）的<em>其他拍号…</em></td>
 </tr>
 </tbody>
 </table></div>
 <p>选择时值会改变所选音，并且<strong>新音采用该时值</strong>。</p>
 <h3 id="写入新音">写入新音</h3>
 <ul>
-<li>选择音符时值后，点击谱表空位，可在休止符内或最后一个音后写入。</li>
+<li>选择音符时值后，点击谱表空位，可在休止符内或最后一个音后写入。在谱表上方或下方，该音所需的加线会在指针下淡淡显示，点击之前就能看出音符落在哪里。</li>
 <li>按 <strong>A</strong> 至 <strong>G</strong> 在所选内容后以所选时值添加音。</li>
-<li>从调板将时值拖到谱表，在落点写音。</li>
+<li>从符号面板将时值拖到谱表，在落点写音。</li>
 </ul>
 <h3 id="同时编辑多个音">同时编辑多个音</h3>
 <p>选中后：</p>
@@ -184,8 +184,8 @@
 <td><strong>Ctrl+C</strong>、<strong>Ctrl+X</strong>、<strong>Ctrl+V</strong>；粘贴到所选音后</td>
 </tr>
 <tr>
-<td>复制一次</td>
-<td><strong>Ctrl+D</strong> 将副本紧接所选内容</td>
+<td>重复</td>
+<td><strong>Ctrl+D</strong> 将副本紧接所选内容粘贴</td>
 </tr>
 <tr>
 <td>删除</td>
@@ -193,17 +193,18 @@
 </tr>
 <tr>
 <td>移调</td>
-<td><em>编辑 ▸ 移调…</em>（<strong>Ctrl+Shift+T</strong>），可按音程升降或<em>转到调</em>，作用于所选音或整份乐谱</td>
+<td><em>编辑 ▸ 移调…</em>（<strong>Ctrl+Shift+T</strong>），可按音程升降或<em>移至某调</em>，作用于所选音或整份乐谱</td>
 </tr>
 <tr>
 <td>标题</td>
-<td><em>乐谱 ▸ 标题</em>，或双击页首标题，可编辑献辞、标题、副标题、作曲者和作品号（<em>Op.</em>、<em>BWV</em>），写入 <code>\header</code>；作曲者名上的图片会保留；一次撤销可恢复</td>
+<td><em>乐谱 ▸ 标题信息</em>，或双击页首标题，可编辑题献、标题、副标题、作曲者和作品编号（<em>Op.</em>、<em>BWV</em>），写入 <code>\header</code>；作曲者名上的图片会保留；一次撤销可恢复</td>
 </tr>
 </tbody>
 </table></div>
-<p>每项都是一次撤销，选择之外音符不变；这些操作也在<em>编辑</em>菜单。</p>
+<p>每项都是一次撤销，选择之外的音符不变。</p>
+<p>这些操作也都在<em>编辑</em>菜单中。</p>
 <h2 id="整个小节">整个小节</h2>
-<p>启用<strong>小节</strong>工具（<em>写谱 ▸ 小节</em>）：<strong>全部谱表</strong>，或<strong>当前谱表</strong>只移动一个谱表的音乐。每条小节线上方会出现 <strong>⊕</strong>；点击可在该处插入空小节。将小节拖到另一处可移动，点击选择，<strong>Shift</strong> 加点击另一小节可选择区间，再拖动其中一个可整体移动。之后可用两个工具下的<em>小节操作</em>，或按键：</p>
+<p>启用<strong>小节</strong>工具（<em>写谱 ▸ 小节</em>）：<strong>所有谱表</strong>，或<strong>此谱表</strong>只移动一个谱表的音乐。每条小节线上方会出现 <strong>⊕</strong>（使用<em>此谱表</em>时，在每个谱表上方）；点击可在该处插入空小节。将小节拖到另一处可移动，点击选择，<strong>Shift</strong> 加点击另一小节可选择区间，再拖动其中一个可整体移动。之后可用两个工具下的<em>小节操作</em>，或按键：</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -218,10 +219,10 @@
 </tr>
 <tr>
 <td>在末尾添加空小节</td>
-<td><em>小节操作 ▸ 末尾添加空小节</em></td>
+<td><em>小节操作 ▸ 在末尾添加空小节</em></td>
 </tr>
 <tr>
-<td>复制</td>
+<td>重复</td>
 <td><strong>Ctrl+D</strong></td>
 </tr>
 <tr>
@@ -230,7 +231,7 @@
 </tr>
 <tr>
 <td>清空并留休止符</td>
-<td><em>小节操作 ▸ 清空为休止符</em></td>
+<td><em>小节操作 ▸ 清空：替换为休止符</em></td>
 </tr>
 <tr>
 <td>向前或向后移动</td>
@@ -241,15 +242,15 @@
 <p>单谱表上插入、复制或删除小节会移动该谱表后续音乐，较短的谱表末尾以休止符补齐。小节间写入的调号或反复记号保持原位。每次操作都是一次撤销。</p>
 <p>每项更改都会校验：除非每个谱表每个小节时值仍完整，否则不修改并在底栏说明。跨小节声部、<code>\parallelMusic</code> 等非常规写法，或目标小节长度不同时会出现这种情况；请在文本中修改。</p>
 <h2 id="调号拍号和谱号">调号、拍号和谱号</h2>
-<p>将调板中的谱号或拍号拖到音符，在其前写入 <code>\clef</code> 或 <code>\time</code>。新调号可在乐谱选项卡<strong>调号</strong>组中选取后点击音符（七个常用调号，其他三十种见<em>其他调号…</em>）；在该小节开头写为 <code>\key d \major</code>。调号和拍号变化应用到所有谱表，移调乐器谱表使用其演奏者读取的调号（音乐会 D 大调对降 B 单簧管为 E 大调）；谱号只改本谱表。可通过“乐器”选项卡的<strong>添加乐器</strong>添加整套乐器谱表（见<a href="composition.html">作曲</a>）。</p>
+<p>将符号面板中的谱号或拍号拖到音符，在其前写入 <code>\clef</code> 或 <code>\time</code>。新调号可在乐谱选项卡<strong>调号</strong>组中选取后点击音符（七个常用调号，或用*其他调…*选择全部三十种）；在该小节开头写为 <code>\key d \major</code>。调号和拍号变化应用到所有谱表，移调乐器谱表使用其演奏者读取的调号（实际音高 D 大调对降 B 调单簧管为 E 大调）；谱号只改本谱表。可通过“乐器”选项卡的<strong>添加乐器</strong>添加整套乐器谱表（见<a href="composition.html">作曲</a>）。</p>
 <h2 id="边写边听">边写边听</h2>
 <p>可随时播放（<strong>Ctrl+Space</strong>）。某行没有音符的谱表会从该行省略，以符合拉赫玛尼诺夫前奏曲等排版要求；点击仍能定位正确谱表。</p>
 <p>乐谱行距按绘制内容调整：当某谱表的音符、记号或文字触及其下方谱表时，该行会重新排版并留出空间。每行左侧都会显示乐器名称，并避开括号；多词名称在能缩短名称栏宽度时换成两行。会被圆滑线穿过的文字会移开，跨同一谱表多个声部的八度记号只绘制一次。</p>
-<h2 id="分谱页面">分谱页面</h2>
-<p>乐谱可逐页显示（<strong>视图 ▸ 一次显示一页</strong>，Ctrl+Shift+P），用 <strong>Ctrl+Left/Right</strong> 或乐谱上方箭头翻页，也可跟随光标排成单行。页面就是纸张：<em>选项 ▸ 常规</em>可选择 A3、A4、A5、Letter、Legal、Tabloid、自定义毫米尺寸以及纵横方向；分页只在小节线处，音乐行不会被截断。未设置时为 2 cm 页边距的 A4；<em>适合窗口</em>改用窗口大小。</p>
+<h2 id="总谱页面">总谱页面</h2>
+<p>乐谱可逐页显示（<strong>视图 ▸ 一次显示一页</strong>，Ctrl+Shift+P），用 <strong>Ctrl+Left/Right</strong> 或乐谱上方箭头翻页，也可跟随光标排成单行。页面就是纸张：<em>选项 ▸ 乐谱视图 ▸ 纸张</em>可选择 A3、A4、A5、Letter、Legal、Tabloid、自定义毫米尺寸以及纵横方向；分页只在小节线处，音乐行不会被截断。未设置时为 2 cm 页边距的 A4；<em>适应窗口</em>则改用窗口大小。</p>
 <p>屏幕页面是打印预览：<em>导出为 PDF</em> 会在相同纸张和尺寸上排版。</p>
-<h2 id="印刷级制版">印刷级制版</h2>
-<p>所编辑谱表由 Euterpes 自己快速制版。安装 <a href="https://lilypond.org/">LilyPond</a> 后，<em>导出</em>还提供由 LilyPond 制版的 PDF、PNG、SVG 和打印预览。程序会在常用位置查找，未找到可在“选项”指定。LilyPond 无法制版时，会显示其输出和<strong>转到行</strong>。参见 <a href="lilypond.html">LilyPond 制版</a>。</p>
+<h2 id="印刷品质的排版">印刷品质的排版</h2>
+<p>你编辑的谱表由 Euterpes 自己快速排版。安装 <a href="https://lilypond.org/">LilyPond</a> 后，<em>导出</em>还提供由 LilyPond 排版的 PDF、PNG、SVG 和打印预览。程序会在常用位置查找 LilyPond，未找到时可在“选项”中指定其位置。LilyPond 无法排版某份乐谱时，会有窗口显示其输出，并附有<strong>转到行</strong>按钮。参见 <a href="lilypond.html">LilyPond 排版</a>。</p>
 <h2 id="安全">安全</h2>
-<p>LilyPond 文件可包含程序代码（Scheme）。Euterpes 自己的读取器不运行，但 LilyPond 制版时会运行。除非已阅读并信任来源，否则不要制版陌生乐谱。</p>
+<p>LilyPond 文件可包含程序代码（Scheme）。Euterpes 自己的读取器不运行它们，但 LilyPond 在排版时会运行。对于不信任的人提供的乐谱，除非你已读过，否则不要排版。</p>
 <p class="doc-footer">发现错误？<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/zh_CN/writing.md">在 GitHub 上编辑此页</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · 公有领域（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">问题反馈</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">捐赠</a></li></ul></div><ul class="nav lang-row" aria-label="语言"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="writing.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

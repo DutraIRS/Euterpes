@@ -3,6 +3,7 @@
 from fractions import Fraction
 
 from euterpes.core.importers import read_musicxml, write_score
+from euterpes.core.importers.musicxml import bars_adding_up
 from euterpes.core.lilypond import parse
 
 
@@ -110,3 +111,22 @@ def test_a_pickup_keeps_its_length():
     held = read_musicxml(marked.encode("utf-8"), fit_bars=True)
     assert [bar.length for bar in held.bars] == [Fraction(1, 4), Fraction(1, 2)]
     _readable(held)
+
+
+def test_the_bars_that_add_up_are_counted_to_choose_between_two_readings():
+    full, short, over = _note("C", 4), _note("D", 2), _note("E", 4) + _note("F", 2)
+    listed = '<score-part id="P0"/>'
+    measures = "".join(
+        f'<measure number="{n}">'
+        + (
+            "<attributes><divisions>2</divisions><time><beats>2</beats>"
+            "<beat-type>4</beat-type></time></attributes>"
+            if n == 1
+            else ""
+        )
+        + content
+        + "</measure>"
+        for n, content in enumerate((full, short, over, full), start=1)
+    )
+    xml = f'<score-partwise><part-list>{listed}</part-list><part id="P0">{measures}</part>'
+    assert bars_adding_up((xml + "</score-partwise>").encode()) == (2, 4)

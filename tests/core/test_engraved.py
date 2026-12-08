@@ -66,3 +66,21 @@ def test_nearest_link_needs_a_click_near_it():
 def test_broken_or_hostile_pages_give_no_links():
     assert text_links("not xml", "score.ly") == ()
     assert text_links('<!DOCTYPE a [<!ENTITY b "c">]><a/>', "score.ly") == ()
+
+
+def test_pages_with_entities_are_refused_as_the_importers_refuse_them():
+    """A page is read by the importers' parser, so an entity hidden in UTF-16 is refused too."""
+    link = '<a href="textedit:///x/score.ly:1:0:0"><g transform="translate(1 1)"/></a>'
+    hostile = (
+        '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "aaaaaaaaaa">'
+        '<!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]>'
+        f'<svg xmlns="http://www.w3.org/2000/svg">{link}&b;</svg>'
+    )
+    assert text_links(hostile, "score.ly") == ()
+    assert (
+        text_links(hostile.replace("1.0", '1.0" encoding="utf-16').encode("utf-16"), "score.ly")
+        == ()
+    )
+    assert text_links(f'<svg xmlns="http://www.w3.org/2000/svg">{link}</svg>', "score.ly") == (
+        Link(1.0, 1.0, 1, 0),
+    )

@@ -8,8 +8,8 @@ Chaque menu possède également des touches d'accès : appuyez sur **Alt**, puis
 |---|---|
 | Nouvelle partition | Ctrl+N |
 | Ouvrir | Ctrl+O |
-| Enregistrer | Ctrl+S |
-| Enregistrer sous | Ctrl+Maj+S |
+| Sauvegarder | Ctrl+S |
+| Sauvegarder sous | Ctrl+Maj+S |
 | Importer | Ctrl+I |
 | Ajouter à la bibliothèque | Ctrl+Maj+I |
 | Options | Ctrl+, |
@@ -41,11 +41,15 @@ Chaque menu possède également des touches d'accès : appuyez sur **Alt**, puis
 
 | Action | Raccourci |
 |---|---|
-| Zoom avant | Ctrl++ ou Ctrl et molette vers le haut |
-| Zoom arrière | Ctrl+- ou Ctrl et molette vers le bas |
+| Zoom avant | Ctrl+Plus ou Ctrl et molette vers le haut |
+| Zoom arrière | Ctrl+Moins ou Ctrl et molette vers le bas |
+| Afficher une page à la fois | Ctrl+Maj+P |
+| Suivre le curseur sur une ligne | Ctrl+Maj+F |
+| La page précédente, la page suivante | Ctrl+Gauche, Ctrl+Droite |
 | Annuler | Ctrl+Z |
 | Rétablir | Ctrl+Y |
 | Transposer | Ctrl+Maj+T |
+| Paroles à la note sélectionnée | Ctrl+L |
 
 ## Modifier sur la portée
 
@@ -57,11 +61,11 @@ Cliquez d'abord sur une note. Ces touches fonctionnent lorsque la partition a le
 | Monter ou descendre d'un degré | Haut, Bas |
 | Déplacer d'une octave | Ctrl+Haut, Ctrl+Bas |
 | Sélectionner la note précédente ou suivante | Gauche, Droite |
-| Valeur : ronde, blanche, noire, croche, double croche, quadruple croche | 1, 2, 3, 4, 5, 6 |
+| Valeur : ronde, blanche, noire, croche, double croche, triple croche | 1, 2, 3, 4, 5, 6 |
 | Ajouter une note après la sélection | A à D, F, G (E bascule entre Lire et Modifier) |
 | Point | . |
 | Dièse, bémol, bécarre | +, -, = |
-| Remplacer par un silence | Suppr ou Retour arrière |
+| Remplacer par un silence | Suppr ou Effacement |
 | Tout sélectionner | Ctrl+A |
 | Copier, couper, coller | Ctrl+C, Ctrl+X, Ctrl+V |
 | Dupliquer | Ctrl+D |
@@ -88,6 +92,16 @@ Lorsque vous vous exercez ou enregistrez avec *Touches à l'écran et du clavier
 | A W S E D F T G Y H U J | Do, Do dièse, Ré, Mi bémol, Mi, Fa, Fa dièse, Sol, Sol dièse, La, Si bémol, Si |
 | K O L P ; ' | Do, Do dièse, Ré, Mi bémol, Mi, Fa de l'octave suivante |
 | Z, X | Une octave plus bas, une octave plus haut |
+
+## Les exercices
+
+Dans les onglets Rythme et Déchiffrage de la page Exercice :
+
+| Action | Touche |
+|---|---|
+| Lancer une séance | Espace |
+| Arrêter la séance | Échap |
+| Taper le rythme, pendant une séance (onglet Rythme) | Toute touche sauf Échap |
 
 ## Boîtes de dialogue
 

@@ -1,6 +1,7 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>导入与导出 – Euterpes 文档</title><meta name="description" content="文件 ▸ 导入…（Ctrl+I）或工具栏的导入。结果以 LilyPond 文本作为尚未保存的新乐谱打开，请保存以保留。当前乐谱有未保存更改时，Euterpes 会先询问。"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/zh-cn/docs/import-export.html"></head><body><div><a class="skip" href="#content">跳到内容</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="主导航"><ul class="nav"><li><a href="../#features">功能</a></li><li><a href="tutorial.html">教程</a></li><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 捐赠</a></li><li><a class="nav-cta" href="../#download">下载</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">语言</span></summary><ul class="lang-switch-panel" aria-label="语言"><li><a href="../../docs/import-export.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/import-export.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/import-export.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/import-export.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/import-export.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/import-export.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/import-export.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/import-export.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/import-export.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/import-export.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="import-export.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="主题" title="主题" data-label="主题" data-system="跟随系统" data-light="浅色" data-dark="深色"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">主题</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="捐赠"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">捐赠</span></a><a class="hbtn cta" href="../#download">下载</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">菜单</span></summary><ul class="menu-panel"><li><a href="../#features">功能</a></li><li><a href="tutorial.html">教程</a></li><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="文档"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">文档</span><span class="docs-menu-current">导入与导出</span></span></summary><ul><li><a href="index.html">Euterpes 文档</a></li><li><a href="tutorial.html">教程：你的前 30 分钟</a></li><li><a href="getting-started.html">入门指南</a></li><li><a href="writing.html">写谱</a></li><li><a href="score-text.html">乐谱文本与编辑</a></li><li><a href="playback.html">播放与节拍器</a></li><li><a href="practice.html">练习</a></li><li><a href="tuner.html">调音器</a></li><li><a href="library.html">曲库</a></li><li><a href="composition.html">作曲：乐器、音域和分谱</a></li><li><a href="import-export.html" aria-current="page">导入与导出</a></li><li><a href="command-line.html">命令行</a></li><li><a href="options.html">选项</a></li><li><a href="privacy.html">隐私</a></li><li><a href="keyboard-shortcuts.html">键盘快捷键</a></li><li><a href="faq.html">常见问题</a></li><li><a href="architecture.html">架构</a></li><li><a href="development.html">开发</a></li><li><a href="android.html">Android 上的 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 制版</a></li><li><a href="recording.html">录入记谱</a></li><li><a href="soundfonts.html">使用自己的 SoundFont</a></li></ul></details><div class="docs-list"><h2>文档</h2><ul><li><a href="index.html">Euterpes 文档</a></li><li><a href="tutorial.html">教程：你的前 30 分钟</a></li><li><a href="getting-started.html">入门指南</a></li><li><a href="writing.html">写谱</a></li><li><a href="score-text.html">乐谱文本与编辑</a></li><li><a href="playback.html">播放与节拍器</a></li><li><a href="practice.html">练习</a></li><li><a href="tuner.html">调音器</a></li><li><a href="library.html">曲库</a></li><li><a href="composition.html">作曲：乐器、音域和分谱</a></li><li><a href="import-export.html" aria-current="page">导入与导出</a></li><li><a href="command-line.html">命令行</a></li><li><a href="options.html">选项</a></li><li><a href="privacy.html">隐私</a></li><li><a href="keyboard-shortcuts.html">键盘快捷键</a></li><li><a href="faq.html">常见问题</a></li><li><a href="architecture.html">架构</a></li><li><a href="development.html">开发</a></li><li><a href="android.html">Android 上的 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 制版</a></li><li><a href="recording.html">录入记谱</a></li><li><a href="soundfonts.html">使用自己的 SoundFont</a></li></ul></div></nav><main class="doc" id="content"><h1 id="导入与导出">导入与导出</h1>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>导入与导出 – Euterpes 文档</title><meta name="description" content="文件 ▸ 导入…（Ctrl+I）或工具栏的导入。结果以 LilyPond 文本作为尚未保存的新乐谱打开，请保存以保留。当前乐谱有未保存更改时，Euterpes 会先询问。"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/zh-cn/docs/import-export.html"></head><body><div><a class="skip" href="#content">跳到内容</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="主导航"><ul class="nav"><li><a href="../#features">功能</a></li><li><a href="tutorial.html">教程</a></li><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 捐赠</a></li><li><a class="nav-cta" href="../#download">下载</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">语言</span></summary><ul class="lang-switch-panel" aria-label="语言"><li><a href="../../docs/import-export.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/import-export.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/import-export.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/import-export.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/import-export.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/import-export.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/import-export.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/import-export.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/import-export.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/import-export.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="import-export.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="主题" title="主题" data-label="主题" data-system="跟随系统" data-light="浅色" data-dark="深色"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">主题</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="捐赠"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">捐赠</span></a><a class="hbtn cta" href="../#download">下载</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">菜单</span></summary><ul class="menu-panel"><li><a href="../#features">功能</a></li><li><a href="tutorial.html">教程</a></li><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="文档"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">文档</span><span class="docs-menu-current">导入与导出</span></span></summary><ul><li><a href="index.html">Euterpes 文档</a></li><li><a href="tutorial.html">教程：你的前 30 分钟</a></li><li><a href="getting-started.html">入门指南</a></li><li><a href="writing.html">写谱</a></li><li><a href="score-text.html">乐谱文本</a></li><li><a href="playback.html">播放与节拍器</a></li><li><a href="practice.html">练习</a></li><li><a href="tuner.html">调音器</a></li><li><a href="library.html">曲库</a></li><li><a href="composition.html">作曲：乐器、音域和分谱</a></li><li><a href="import-export.html" aria-current="page">导入与导出</a></li><li><a href="command-line.html">命令行</a></li><li><a href="options.html">选项</a></li><li><a href="privacy.html">隐私</a></li><li><a href="keyboard-shortcuts.html">键盘快捷键</a></li><li><a href="faq.html">常见问题</a></li><li><a href="architecture.html">架构</a></li><li><a href="development.html">开发</a></li><li><a href="android.html">Android 上的 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 排版</a></li><li><a href="recording.html">录制为乐谱</a></li><li><a href="soundfonts.html">你自己的音色库</a></li></ul></details><div class="docs-list"><h2>文档</h2><ul><li><a href="index.html">Euterpes 文档</a></li><li><a href="tutorial.html">教程：你的前 30 分钟</a></li><li><a href="getting-started.html">入门指南</a></li><li><a href="writing.html">写谱</a></li><li><a href="score-text.html">乐谱文本</a></li><li><a href="playback.html">播放与节拍器</a></li><li><a href="practice.html">练习</a></li><li><a href="tuner.html">调音器</a></li><li><a href="library.html">曲库</a></li><li><a href="composition.html">作曲：乐器、音域和分谱</a></li><li><a href="import-export.html" aria-current="page">导入与导出</a></li><li><a href="command-line.html">命令行</a></li><li><a href="options.html">选项</a></li><li><a href="privacy.html">隐私</a></li><li><a href="keyboard-shortcuts.html">键盘快捷键</a></li><li><a href="faq.html">常见问题</a></li><li><a href="architecture.html">架构</a></li><li><a href="development.html">开发</a></li><li><a href="android.html">Android 上的 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 排版</a></li><li><a href="recording.html">录制为乐谱</a></li><li><a href="soundfonts.html">你自己的音色库</a></li></ul></div></nav><main class="doc" id="content"><h1 id="导入与导出">导入与导出</h1>
 <h2 id="导入">导入</h2>
 <p><em>文件 ▸ 导入…</em>（<strong>Ctrl+I</strong>）或工具栏的<strong>导入</strong>。结果以 LilyPond 文本作为<strong>尚未保存的新乐谱</strong>打开，请保存以保留。当前乐谱有未保存更改时，Euterpes 会先询问。</p>
+<p>也可以从资源管理器或文件管理器把文件拖到窗口上：LilyPond 文件会被打开，下表中的其他文件则会被导入。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -16,9 +17,19 @@
 <td>直接读取。</td>
 </tr>
 <tr>
+<td>MEI</td>
+<td><code>.mei</code> 或 <code>.xml</code></td>
+<td>读取谱表、音符、和弦、休止符、变音记号、延音线、圆滑线、连音、调号、谱号、拍号、速度、力度、渐变符、奏法、文字、歌词、反复和房子。每个 <code>mdiv</code> 是一首单独的乐曲。</td>
+</tr>
+<tr>
+<td>ABC</td>
+<td><code>.abc</code></td>
+<td>读取曲集中的每一首曲子：标题、作曲者、拍号、单位时值、速度、调与调式、音符、附点节奏（broken rhythm）、和弦、延音线、圆滑线、连音、倚音、装饰记号、带编号房子的反复、歌词（<code>w:</code>）和声部（<code>V:</code>），每个声部各占一行谱表。和弦符号和声部叠写（<code>&amp;</code>）不读取。若文件含多首曲子，Euterpes 会询问<em>要选择哪一首？</em></td>
+</tr>
+<tr>
 <td>MIDI</td>
 <td><code>.mid</code>、<code>.midi</code></td>
-<td>量化到网格记谱，包括和弦、休止符、跨小节线的连音。</td>
+<td>量化到网格记谱，包括和弦、休止符、跨小节线的延音线。</td>
 </tr>
 <tr>
 <td>LilyPond</td>
@@ -28,12 +39,12 @@
 <tr>
 <td>LaTeX</td>
 <td><code>.tex</code>、<code>.lytex</code></td>
-<td>读取文档中的 LilyPond。若含多首，Euterpes 会询问<em>选择哪一首？</em></td>
+<td>读取文档中的 LilyPond。若含多首，Euterpes 会询问<em>要选择哪一首？</em></td>
 </tr>
 <tr>
 <td>印刷乐谱扫描或图片</td>
 <td><code>.pdf</code>、<code>.png</code>、<code>.jpg</code>、<code>.jpeg</code>、<code>.tif</code>、<code>.tiff</code>、<code>.svg</code></td>
-<td>由 <a href="https://audiveris.github.io/audiveris/">Audiveris</a> 识别。</td>
+<td>由 <a href="https://github.com/liebharc/homr">homr</a> 识别。</td>
 </tr>
 <tr>
 <td>录音</td>
@@ -43,16 +54,16 @@
 </tbody>
 </table></div>
 <p>导出的文件可以携带乐谱文本以供重新打开；参见<a href="#每个文件中的乐谱副本">每个文件中的乐谱副本</a>。该副本不包含独立的批注。</p>
-<h3 id="扫描与-audiveris实验性">扫描与 Audiveris（实验性）</h3>
-<p>印刷乐谱由免费程序 <strong>Audiveris</strong>（AGPL）识别，它随 Euterpes 提供，连同其英文文字识别数据；无需安装，也不会上传。（从源码运行时，<code>python tools/fetch_engines.py</code> 可获取两者；电脑中已安装的 Audiveris 也可使用。）</p>
-<p>窗口显示读取进度。<strong>后台继续</strong>会将任务移到底栏，可在那里停止；完成后<strong>打开</strong>会等待确认，绝不会未经询问替换当前乐谱。多页可并行读取；一页需要几秒，几页的管弦乐总谱约一两分钟。</p>
-<p>若 PDF 包含可提取文字，还会读取标题、副标题、作曲者和目录号，并将误识别为延音记号的虚线 <em>cresc.</em> 或 <em>dim.</em> 恢复。以吉他命名的声部会使用带小 8 的高音谱号，因为吉他实际发出的音比记谱低一个八度。</p>
-<p>对于 Audiveris 在某页停止、或无法使用的 PDF，会逐页读取：失败页面会换另一尺寸重绘，并合并已读取的页面，因此一页出错不再导致整部作品丢失。独立的断奏点会被视为杂点并删除，音符下方的延音线仍保留为延音线。</p>
-<p>识别不可能完美，管弦乐总谱尤其如此。每个小节受拍号约束，因此误读时值只影响当前小节：超出小节的内容会被略过，缺失部分变为休止符。请对照页面检查结果，修正文本文字（参见<a href="writing.html">写谱</a>），并播放以听出错误。</p>
+<h3 id="扫描与-homr实验性">扫描与 homr（实验性）</h3>
+<p>印刷乐谱由 <strong>homr</strong> 识别。这是一款免费程序（AGPL），随 Euterpes 一起提供，连同它识别时使用的模型：无需安装，也不会上传任何内容。它读取音符和记号。随附的文字识别程序（RapidOCR，Apache 2.0，连同其模型；同样无需安装，也不会上传任何内容）读取第一页第一个谱表上方的文字：标题、作曲者、作品编号、副标题和速度术语（<em>Allegretto</em>）。它还会在每一页读取写在谱表上方、下方和谱表之间的文字（<em>dolce</em>、<em>cresc.</em>、<em>poco rit.</em>、<em>a tempo</em>），并把每处文字放在它开始的那个音符上。Euterpes 还会找出渐强渐弱号（渐强和渐弱），把每一个从它开始的音符标到它结束的音符，跨行的也一样。它也会读出延音踏板：踩下处的 <em>Ped.</em> 和松开处的星号。歌词和乐器名称不会从图片中读出。（从源代码运行时，<code>python tools/fetch_engines.py</code> 可获取这些模型。）</p>
+<p>窗口显示读取进度。<strong>在后台继续</strong>会将任务移到底栏，你可以在那里停止它；完成后，<strong>打开</strong>会在那里等你：当前打开的乐谱绝不会在未经询问的情况下被替换。一页大约需要十五到三十秒。</p>
+<p>若 PDF 中的文字以文本形式保存，还会读取标题、副标题、作曲者和作品编号，并把被误读为保持音记号的 <em>cresc.</em> 或 <em>dim.</em> 虚线恢复原样。以吉他命名的声部会使用带小 8 的高音谱号，因为吉他实际发出的音比记谱低一个八度。</p>
+<p>PDF 会逐页读取，再把读出的页面合并：homr 在其中找不到音乐的页面（例如标题页）会被略去，其余页面保留。断音点会保留，只有位于圆滑线任一端的孤立圆点除外，那是被误读为圆点的圆滑线尖端；音符下方的延长记号仍保留为延长记号。</p>
+<p>识别不可能完美，管弦乐总谱尤其如此。每个小节受拍号约束，因此误读时值只影响当前小节：超出小节的内容会被略过，缺失部分变为休止符。请对照页面检查结果，在文本中修正错误（参见<a href="writing.html">写谱</a>），并播放以听出错误。</p>
 <h3 id="录音实验性">录音（实验性）</h3>
-<p>Euterpes 像调音器聆听麦克风一样分析录音，将听到的单声部写出：每个音的音高、起点和时长。速度根据音符位置推测，调号根据音符确定；当长而强的音每三个拍出现一次时使用 3/4，否则使用 4/4，并从第一个音开始计小节（带弱起的小节需移动）。重新击奏的音通过起音与持续音区分。一次处理一种乐器或一名歌手效果最佳；和弦和多乐器会合并为单行。工作在本机后台进行。MP3、FLAC 和 Ogg 由随程序附带的 miniaudio（MIT）解码。</p>
-<h3 id="录入记谱">录入记谱</h3>
-<p>也可以现场演奏，参见<a href="recording.html">录入记谱</a>。</p>
+<p>Euterpes 像调音器聆听麦克风一样分析录音，将听到的单声部写出：每个音的音高、起点和时长。速度根据音符位置推测，调号根据音符确定；当长而强的音每三个拍出现一次时使用 3/4，否则使用 4/4，并从第一个音开始计小节（以弱起开始的乐曲需要移动其小节）。重新击奏的音通过起音与持续音区分。一次处理一种乐器或一名歌手效果最佳；和弦和多乐器会合并为单行。只记写前二十分钟。工作在本机进行，使用与扫描相同的窗口：窗口显示已听了多少，<strong>在后台继续</strong>会把它移到底栏，<strong>取消</strong>则停止它。MP3、FLAC 和 Ogg 由随程序附带的 miniaudio（MIT）解码。</p>
+<h3 id="录制为乐谱">录制为乐谱</h3>
+<p>也可以演奏一首乐曲来录入。参见<a href="recording.html">录制为乐谱</a>。</p>
 <h2 id="导出">导出</h2>
 <p>点击工具栏<strong>导出</strong>，或打开<em>文件 ▸ 导出</em>。Euterpes 只在你选择的位置写文件。</p>
 <div class="table-wrap"><table>
@@ -88,32 +99,40 @@
 <td>16 位音频演奏。</td>
 </tr>
 <tr>
+<td>导出为 FLAC</td>
+<td>同样的采样，由程序自带的编码器无损压缩，约占一半空间。</td>
+</tr>
+<tr>
 <td>导出为 MP3</td>
 <td>44.1 kHz、192 kbit/s 单声道 MP3 演奏。</td>
+</tr>
+<tr>
+<td>导出为 Ogg Vorbis</td>
+<td>Ogg Vorbis 格式的演奏：一种体积小的开放格式，免费播放器都能播放，大小约为 WAV 的六分之一。</td>
 </tr>
 <tr>
 <td>导出为 MusicXML</td>
 <td>供其他记谱程序使用的乐谱。</td>
 </tr>
 <tr>
-<td>另存为 LilyPond 副本</td>
+<td>将副本另存为 LilyPond</td>
 <td>原样文本。</td>
 </tr>
 </tbody>
 </table></div>
-<p>安装 LilyPond 后还会提供<em>使用 LilyPond 导出为 PDF/PNG/SVG</em>和打印预览，参见 <a href="lilypond.html">LilyPond 制版</a>。</p>
+<p>安装 LilyPond 后还会提供<em>使用 LilyPond 导出为 PDF/PNG/SVG</em>和打印预览，参见 <a href="lilypond.html">LilyPond 排版</a>。</p>
 <p>常规 PDF、PNG、JPEG 和 SVG 导出包含可见批注；LilyPond 导出和预览不包含，Euterpes 会在省略批注前发出警告。其他格式和内嵌的乐谱副本也不保留批注。若以后还要编辑，请保留乐谱的 <code>.annotations.json</code> 旁置文件。在 Android 上，警告还会区分可见批注和可编辑批注；可在导出选项中关闭。</p>
 <h3 id="音频">音频</h3>
-<p>WAV 和 MP3 使用内置合成器或所选 <a href="soundfonts.html">SoundFont</a> 在后台渲染并显示进度。MP3 通过 <code>lameenc</code> 调用 LAME 编码，程序附带 LAME（LGPL，见 <code>THIRD_PARTY_NOTICES.md</code>）；缺失时菜单项会说明。</p>
+<p>WAV、FLAC、MP3 和 Ogg Vorbis 使用内置合成器或所选<a href="soundfonts.html">音色库</a>在后台渲染并显示进度。FLAC 由程序自己写出（只用 numpy，16 位单声道，采样与 WAV 中的完全相同）。MP3 通过 <code>lameenc</code> 由 LAME 编码，Ogg Vorbis 通过 <code>soundfile</code> 由 libsndfile 编码；两者都随程序附带（LGPL，见 <code>THIRD_PARTY_NOTICES.md</code>），缺少其中之一时，相应的菜单项会说明。</p>
 <h3 id="musicxml">MusicXML</h3>
-<p>导出包含音符、连音线、和弦、连音、倚音、声部、钢琴双谱表、调号、谱号、拍号、速度、力度、渐变符、奏法、圆滑线、歌词、音符文字、延音踏板、小节线、带反复尾标的反复、谱表名称和所有标题字段。音乐下方文字（<code>\markup</code> 段落）和图片无法保存在 MusicXML 中。Euterpes 重新读取时，音符和记号会按原样恢复：占位休止符（钢琴家用 <code>s</code> 表示双手之间的间隔）上的力度或渐变符仍位于占位休止符，倚音也保留。反复恢复为带 <code>\alternative</code> 结尾的 <code>\repeat volta</code>，并按原样播放。来自其他程序时，若记号位置没有音符起点，则会放在占位休止符上。</p>
+<p>导出包含音符、连音线、和弦、连音、倚音、声部、钢琴双谱表、调号、谱号、拍号、速度、力度、渐变符、奏法、圆滑线、歌词、音符文字、延音踏板、小节线、带房子括号的反复、谱表名称和所有标题字段。音乐下方文字（<code>\markup</code> 段落）和图片无法保存在 MusicXML 中。Euterpes 重新读取时，音符和记号会按原样恢复：占位休止符（<code>s</code>，钢琴谱常用它把记号写在音符之间）上的力度或渐变符仍位于占位休止符上，倚音上的记号也会保留。反复恢复为带 <code>\alternative</code> 房子的 <code>\repeat volta</code>，并按原样播放。来自其他程序时，若记号位置没有音符起点，则会放在占位休止符上。</p>
 <p>MIDI 保存音符、速度、拍号、调号、标题、各谱表乐器与音色（<code>midiInstrument</code>）和歌词，但不保存圆滑线、谱号、连音、倚音或音符拼法。</p>
 <h3 id="各格式保存内容">各格式保存内容</h3>
-<p>若某格式无法保存全部乐谱，导出前 Euterpes 会列出当前乐谱将丢失的内容，例如 MusicXML 的音乐下方文字、MIDI 的圆滑线和谱号、录音则会丢失全部记谱信息。按<strong>导出</strong>继续或<strong>取消</strong>。勾选<em>不再提示</em>可关闭列表；<em>选项 ▸ 常规 ▸ 导出前说明格式无法保存的内容</em>可恢复。</p>
+<p>若某格式无法保存全部乐谱，导出前 Euterpes 会列出当前乐谱将丢失的内容，例如 MusicXML 的音乐下方文字、MIDI 的圆滑线和谱号、录音则会丢失全部记谱信息。按<strong>导出</strong>继续或<strong>取消</strong>。勾选<em>不再提示</em>可关闭列表；<em>选项 ▸ 常规 ▸ 导出前提示目标格式无法保留的内容</em>可恢复。</p>
 <h3 id="每个文件中的乐谱副本">每个文件中的乐谱副本</h3>
-<p>Euterpes 导出的每个文件还会在格式允许私有数据且其他程序会忽略的位置保存 LilyPond 文本：PDF 中名为 <code>score.ly</code> 的附件（PDF 阅读器可保存它）、PNG 文本块、JPEG、MusicXML 和 SVG 注释、MIDI 额外音轨、WAV 数据块以及 MP3 标签。重新导入可精确恢复乐谱及所有注释，甚至跨多次格式转换（例如导出 MIDI、打开、导出 MP3、再打开）也可恢复。</p>
+<p>Euterpes 导出的每个文件还会在格式允许私有数据且其他程序会忽略的位置保存 LilyPond 文本：PDF 中名为 <code>score.ly</code> 的附件（PDF 阅读器可保存它）、PNG 文本块、JPEG、MusicXML 和 SVG 注释、MIDI 额外音轨、WAV 数据块、FLAC 和 Ogg Vorbis 注释以及 MP3 标签。重新导入这样的文件可精确恢复乐谱，连注释也不例外，甚至跨多次格式转换（例如导出 MIDI、打开、导出 MP3、再打开）也可恢复。</p>
 <p>Android 的 PDF 导出不包含内嵌乐谱文本。无论在哪个平台，内嵌副本都不包含批注。</p>
-<p>副本包含文件其余部分的指纹。若其他程序修改了文件，副本便不再匹配，Euterpes 会按普通方式读取，因此不会撤销外部修改。任何接收文件的人也会获得副本；可在<em>选项 ▸ 常规 ▸ 在导出文件中保留乐谱副本</em>中关闭，命令行也可使用 <code>--no-copy</code>。</p>
+<p>副本包含文件其余部分的指纹。若其他程序修改了文件，副本便不再匹配，Euterpes 会按普通方式读取，因此不会撤销外部修改。任何接收文件的人也会获得副本；可在<em>选项 ▸ 常规 ▸ 在导出的文件中保留乐谱副本</em>中关闭，命令行也可使用 <code>--no-copy</code>。</p>
 <h3 id="从脚本使用">从脚本使用</h3>
 <p>相同的导入与导出无需窗口即可使用，参见<a href="command-line.html">命令行</a>。</p>
 <p class="doc-footer">发现错误？<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/zh_CN/import-export.md">在 GitHub 上编辑此页</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · 公有领域（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">问题反馈</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">捐赠</a></li></ul></div><ul class="nav lang-row" aria-label="语言"><li><a href="../../docs/import-export.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/import-export.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/import-export.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/import-export.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/import-export.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/import-export.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/import-export.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/import-export.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/import-export.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/import-export.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="import-export.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from euterpes import settings
 from euterpes.paths import resource_path
 from euterpes.ui import theme
 
@@ -456,7 +457,12 @@ class Spotlight(QWidget):
         self.hide()
 
     def pulsing(self) -> bool:
-        """Whether the outline is still pulsing."""
+        """Whether the outline is still pulsing.
+
+        Calm motion does without the pulse: the outline holds still from the start.
+        """
+        if settings.get(settings.CALM_MOTION):
+            return False
         return self.clock.isValid() and self.clock.elapsed() < self.PULSE_MS * self.PULSES
 
     def tick(self) -> None:

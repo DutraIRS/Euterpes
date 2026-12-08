@@ -58,7 +58,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("value 4", "", N_("Sixteenth note (5)")),  # note16thUp
             Symbol("value 5", "", N_("Thirty-second note (6)")),  # note32ndUp
             Symbol("dot", "", N_("Dot (.)")),  # augmentationDot
-            Symbol("legato", "", N_("Legato")),  # textTie: the curve, for the slur
             Symbol("triplet", "", N_("Triplet: split the note in three")),  # tuplet3
             Symbol("voice", "2nd", N_("Second voice: give the note's bar two voices")),
             # graceNoteAcciaccaturaStemUp, graceNoteAppoggiaturaStemUp
@@ -97,6 +96,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
         N_("Articulations"),
         "marks",
         (
+            Symbol("legato", "", N_("Legato")),  # textTie: the curve, for the slur
             Symbol("mark staccato", "", N_("Staccato")),  # articStaccatoAbove
             Symbol("mark staccatissimo", "", N_("Staccatissimo")),  # articStaccatissimoAbove
             Symbol("mark accent", "", N_("Accent")),  # articAccentAbove
@@ -122,7 +122,12 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("tremolo 8", "", N_("Tremolo in eighth notes")),  # tremolo1
             Symbol("tremolo 16", "", N_("Tremolo in sixteenth notes")),  # tremolo2
             Symbol(
-                "twin", "a~b", N_("Tremolo between two notes: click the first, then the second")
+                "twin",
+                "a~b",
+                N_(
+                    "Tremolo between two notes: click the first, then the second, or the last"
+                    " of a run to take it two by two"
+                ),
             ),
             Symbol("tremolo 32", "", N_("Tremolo in thirty-second notes")),  # tremolo3
             Symbol("mark caesura", "", N_("Caesura: stop for a moment")),  # caesura
@@ -288,12 +293,12 @@ GROUPS: tuple[SymbolGroup, ...] = (
         N_("Time"),
         "score",
         (
-            Symbol("time 2/4", "2/4", N_("Two crotchets a bar")),
-            Symbol("time 3/4", "3/4", N_("Three crotchets a bar")),
-            Symbol("time 4/4", "4/4", N_("Four crotchets a bar")),
-            Symbol("time 6/8", "6/8", N_("Six quavers a bar")),
-            Symbol("time 5/4", "5/4", N_("Five crotchets a bar")),
-            Symbol("time 7/8", "7/8", N_("Seven quavers a bar")),
+            Symbol("time 2/4", "2/4", N_("Two quarter notes a bar")),
+            Symbol("time 3/4", "3/4", N_("Three quarter notes a bar")),
+            Symbol("time 4/4", "4/4", N_("Four quarter notes a bar")),
+            Symbol("time 6/8", "6/8", N_("Six eighth notes a bar")),
+            Symbol("time 5/4", "5/4", N_("Five quarter notes a bar")),
+            Symbol("time 7/8", "7/8", N_("Seven eighth notes a bar")),
             Symbol("time other", "…", N_("Another metre…")),
         ),
     ),

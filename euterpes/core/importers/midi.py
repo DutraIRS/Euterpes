@@ -35,6 +35,7 @@ from euterpes.core.model import (
     Voice,
 )
 from euterpes.core.pitch import Key, Pitch
+from euterpes.core.text import N_, MarkedError
 
 GRID = Fraction(1, 16)
 """The finest position the importer places notes on, in whole notes."""
@@ -81,8 +82,8 @@ _FLAT_SPELLING = (
 )
 
 
-class MidiError(ValueError):
-    """The file is not a MIDI file the importer can read."""
+class MidiError(MarkedError, ValueError):
+    """The file is not a MIDI file the importer can read. The message is marked for translation."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,12 +147,12 @@ def parse_midi(data: bytes) -> MidiFile:
         MidiError: If the data is not a MIDI file the importer understands.
     """
     if len(data) > _LONGEST_FILE or data[:4] != b"MThd" or len(data) < 14:
-        raise MidiError("this is not a MIDI file")
+        raise MidiError(N_("this is not a MIDI file"))
     length = int.from_bytes(data[4:8], "big")
     tracks = int.from_bytes(data[10:12], "big")
     division = int.from_bytes(data[12:14], "big")
     if division & 0x8000:
-        raise MidiError("MIDI files timed in SMPTE frames are not supported")
+        raise MidiError(N_("MIDI files timed in SMPTE frames are not supported"))
     found = MidiFile(division or 480, [])
     offset = 8 + length
     for track in range(tracks):

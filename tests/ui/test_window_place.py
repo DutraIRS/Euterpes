@@ -75,6 +75,7 @@ def test_until_zoomed_by_hand_a_sheet_fits_the_view(qt):
         room = shown._scroll.viewport().width()  # with the scroll bar the sheet brings
         assert shown._view.zoom * width == pytest.approx(room * 0.92, rel=0.02)
         shown.display.zoom(1.25)
+        shown.display.settle()  # a wheel's burst lands when the wheel rests
         assert settings.has(settings.SCORE_ZOOM)
     finally:
         shown.close()

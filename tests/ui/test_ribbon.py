@@ -4,7 +4,7 @@ from itertools import pairwise
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QMouseEvent, QPainter, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QMouseEvent, QPainter, QPixmap
 from PySide6.QtWidgets import QAbstractButton, QMenuBar, QToolButton
 
 pytest.importorskip("PySide6.QtWidgets")
@@ -49,6 +49,9 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Score",
         "Instruments",
         "Practice",
+        "Rhythm",
+        "Sight-reading",
+        "Dictation",
         "View",
     ]
     assert _captions(ribbon, 0) == [
@@ -77,7 +80,71 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 4) == ["Instruments", "Transpose"]
     # Practice: the choices of a run, shown on the Practice page only.
     assert _captions(ribbon, 5) == ["Part", "Tempo", "Input", "On the score"]
-    assert _captions(ribbon, 6) == ["Zoom", "Show the score", "Pages", "Text"]
+    # The exercises, each a tab of the Practice page.
+    assert _captions(ribbon, 6) == ["Level", "Tempo", "Music", "Play"]
+    assert _captions(ribbon, 7) == ["Level", "Clef", "Tempo", "Music", "Play"]
+    assert _captions(ribbon, 8) == [
+        "Melody",
+        "Level",
+        "Note",
+        "Rests",
+        "Accidentals",
+        "Articulations",
+        "Dynamics",
+        "Answer",
+    ]
+    assert _captions(ribbon, 9) == ["Zoom", "Show the score", "Pages", "Text"]
+
+
+def test_a_tab_s_hint_counts_the_padding_the_theme_paints(window, qt):
+    """The stylesheet pads each tab, and Qt's own hint never counts it: without the
+    extra width the bar asks for less than its tabs paint and the last name is cut,
+    in a window with room to spare as much as in a narrow one."""
+    from euterpes.ui.theme import RIBBON_TAB_PAD_X
+
+    window.resize(1800, 800)
+    qt.processEvents()
+    bar = window._toolbar.tabs
+    for index in range(bar.count()):
+        if not bar.isTabVisible(index):
+            continue
+        text = bar.tabText(index)
+        painted_least = bar.fontMetrics().horizontalAdvance(text) + 2 * RIBBON_TAB_PAD_X
+        assert bar.tabRect(index).width() >= painted_least, text
+    assert bar.width() >= bar.sizeHint().width()
+
+
+def test_choosing_a_tab_moves_nothing(window, qt):
+    """A chosen tab is painted heavier; every tab reserves that width, so choosing one
+    neither grows the bar nor pushes the tools beside it, and no arrow appears."""
+    from euterpes.ui.theme import RIBBON_TAB_PAD_X, TAB_CHOSEN_WEIGHT
+
+    window.resize(1024, 700)
+    qt.processEvents()
+    ribbon = window._toolbar
+    bar = ribbon.tabs
+    first = ribbon._leading.itemAt(0).widget()
+    widths, places = set(), set()
+    for index in range(bar.count()):
+        if not bar.isTabVisible(index):
+            continue
+        heavier = QFontMetrics(_weighted(bar, TAB_CHOSEN_WEIGHT)).horizontalAdvance(
+            bar.tabText(index)
+        )
+        bar.setCurrentIndex(index)
+        qt.processEvents()
+        assert bar.tabRect(index).width() >= heavier + 2 * RIBBON_TAB_PAD_X, bar.tabText(index)
+        widths.add(bar.sizeHint().width())
+        places.add(first.geometry().x())
+    assert len(widths) == 1, widths
+    assert len(places) == 1, places
+    assert not any(b.isVisible() for b in bar.findChildren(QToolButton)), "a chevron"
+
+
+def _weighted(bar, weight: int) -> QFont:
+    font = QFont(bar.font())
+    font.setWeight(QFont.Weight(weight))
+    return font
 
 
 def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
@@ -154,6 +221,17 @@ def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
     assert group.caption.text() == "Annotations"
     symbols = [button for button in window._palette._buttons if group.isAncestorOf(button)]
     assert all(button.symbol.command != "scribble" for button in symbols)
+    qt.processEvents()
+    # The pen's colour, width and opacity stand only while the freehand pen is armed.
+    assert not window.ribbon.pen_width.isVisible()
+    assert not window.ribbon.pen_opacity.isVisible()
+    window._parts.view.annotation_mode_changed.emit("ink")
+    qt.processEvents()
+    assert window.ribbon.pen_width.isVisible()
+    window._parts.view.annotation_mode_changed.emit(None)
+    qt.processEvents()
+    assert not window.ribbon.pen_width.isVisible()
+    window._parts.view.annotation_mode_changed.emit("ink")
     qt.processEvents()
     buttons = []
     for label in ("Freehand", "Text block", "LaTeX block", "Move annot."):
@@ -278,7 +356,7 @@ def test_latex_icon_fits_translated_button_without_changing_its_size(qt, monkeyp
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-@pytest.mark.parametrize(("tab", "label"), [(0, "Edit"), (6, "Smaller"), (6, "Pages")])
+@pytest.mark.parametrize(("tab", "label"), [(0, "Edit"), (9, "Smaller"), (9, "Pages")])
 def test_horizontal_ribbon_tools_have_extra_icon_label_gap(window, qt, tab, label, theme):
     window.set_theme(theme)
     window._toolbar.tabs.setCurrentIndex(tab)
@@ -454,10 +532,10 @@ def test_export_is_in_reach_on_every_tab(window, monkeypatch):
 def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(window):
     ribbon = window._toolbar
     window.show_page(PRACTICE)
-    assert [ribbon.tabs.isTabVisible(i) for i in range(7)] == [False] * 5 + [True, True]
+    assert [ribbon.tabs.isTabVisible(i) for i in range(10)] == [False] * 5 + [True] * 5
     assert ribbon.tabs.currentIndex() == 5, "the Practice tab opens"
     window.show_page(WRITE)
-    assert [ribbon.tabs.isTabVisible(i) for i in range(7)] == [True] * 5 + [False, True]
+    assert [ribbon.tabs.isTabVisible(i) for i in range(10)] == [True] * 5 + [False] * 4 + [True]
     assert ribbon.tabs.currentIndex() == 0
 
 
@@ -615,6 +693,34 @@ def test_every_tab_shows_whole_after_the_practice_page(qt):
     window.close()
 
 
+def test_going_between_pages_never_scrolls_the_tabs_under_arrows(window, qt):
+    """The corner tools keep or give up their names for the tabs shown now, not for those of
+    the page left: kept for the Practice page's few tabs, they pushed the Write page's under
+    arrows, in a window with room for all of them once the names were given up.
+
+    Only a row with that room is checked: Linux's wider font fills a 900 px window's, and the
+    arrows are then how the tabs are reached."""
+    ribbon = window._toolbar
+    bar = ribbon.tabs
+    for width in range(900, 1400, 50):
+        window.resize(width, 700)
+        qt.processEvents()
+        for page in (WRITE, PRACTICE, WRITE, PRACTICE):
+            window.show_page(page)
+            qt.processEvents()
+            for index in [i for i in range(bar.count()) if bar.isTabVisible(i)]:
+                bar.setCurrentIndex(index)
+                qt.processEvents()
+                narrowest = ribbon.minimumSizeHint().width()  # corner tools as icons
+                needed = narrowest - bar.minimumSizeHint().width() + bar.sizeHint().width()
+                assert width < 1100 or ribbon.width() >= needed, (width, ribbon.width(), needed)
+                if ribbon.width() >= needed:
+                    arrows = [b for b in bar.findChildren(QToolButton) if b.isVisible()]
+                    said = (width, page, bar.tabText(index), ribbon.width(), needed)
+                    assert not arrows, said
+    window.show_page(WRITE)
+
+
 def test_the_pedal_group_is_no_taller_than_the_groups_beside_it(window, qt):
     """Seven pedal buttons stand in two rows, not a tall stack that deepens the ribbon."""
     ribbon = window._toolbar
@@ -631,8 +737,10 @@ def test_the_pedal_group_is_no_taller_than_the_groups_beside_it(window, qt):
     pytest.fail("no Pedal group on any tab")
 
 
-def test_new_open_save_undo_and_redo_follow_the_tabs_apart_from_import_record_export(window, qt):
-    """The file and history tools stand just after the tabs; the rest keep the far right."""
+def test_new_open_save_undo_and_redo_stand_before_the_tabs_apart_from_import_record_export(
+    window, qt
+):
+    """The file and history tools stand at the far left, before the tabs; the rest the right."""
     from PySide6.QtWidgets import QToolButton
 
     ribbon = window._toolbar
@@ -642,15 +750,19 @@ def test_new_open_save_undo_and_redo_follow_the_tabs_apart_from_import_record_ex
         button = next(b for b in buttons if b.toolTip().startswith(prefix))
         return button.mapTo(ribbon, button.rect().topLeft()).x(), button
 
-    tabs_end = ribbon.tabs.mapTo(ribbon, ribbon.tabs.tabRect(ribbon.tabs.count() - 1).topRight())
+    tabs_start = ribbon.tabs.mapTo(ribbon, ribbon.tabs.rect().topLeft()).x()
     leading = [
         find(tip)[0]
         for tip in ("Start a new score", "Open a score", "Save the score", "Undo", "Redo")
     ]
-    assert all(x > tabs_end.x() + 10 for x in leading), "room after the tabs"
+    assert leading[0] < 20, "the quick tools begin at the window's left edge"
+    assert all(x < tabs_start - 10 for x in leading), "room before the tabs"
     assert leading == sorted(leading), "in the order new, open, save, undo, redo"
+    squares = [b for b in buttons if b.toolTip().startswith(("Start a new", "Open a score"))]
+    assert all(b.toolButtonStyle() is Qt.ToolButtonStyle.ToolButtonIconOnly for b in squares)
+    assert all(b.sizeHint().width() <= 40 for b in squares), "square icons, as the marks tools"
     import_x, _button = find("Bring in MusicXML")
     export_x, export = find("Save as PDF")
-    assert import_x > leading[-1] + 150, "import, record and export are not beside them"
+    assert import_x > tabs_start + ribbon.tabs.width(), "import, record and export stand apart"
     assert export_x > import_x
     assert export_x + export.width() >= ribbon.width() - 20, "and they stay at the far right"

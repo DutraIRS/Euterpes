@@ -27,9 +27,9 @@ from PySide6.QtWidgets import (
 from euterpes import settings
 from euterpes.core.model import Clef, GroupKind, Score
 from euterpes.core.practice import Judgement, Suggestion, Summary, Verdict
-from euterpes.i18n import N_, _
+from euterpes.i18n import N_, _, n_
 from euterpes.services.practice import PracticeMode, PracticeOptions
-from euterpes.ui import icons, theme
+from euterpes.ui import icons, theme, verdicts
 from euterpes.ui.loop_box import LoopBox
 from euterpes.ui.suggestions import SuggestionsCard
 
@@ -37,7 +37,7 @@ KEYBOARD = "keyboard"
 MICROPHONE = "microphone"
 MIDI_PREFIX = "midi:"
 
-_CLEF_NAMES = {
+CLEF_NAMES = {
     Clef.TREBLE: N_("treble clef"),
     Clef.BASS: N_("bass clef"),
     Clef.ALTO: N_("alto clef"),
@@ -59,7 +59,7 @@ def staff_labels(score: Score) -> list[str]:
             hands[group.staves[1]] = _("Left hand")
     labels = []
     for staff in score.staves:
-        clef = _(_CLEF_NAMES.get(staff.clefs[0].clef, N_("staff")))
+        clef = _(CLEF_NAMES.get(staff.clefs[0].clef, N_("staff")))
         default = _("Staff {number} ({clef})").format(number=staff.number + 1, clef=clef)
         labels.append(hands.get(staff.number) or staff.instrument or staff.name or default)
     # Two staves of one instrument ("Horn in F") are told apart by their number.
@@ -71,6 +71,45 @@ def staff_labels(score: Score) -> list[str]:
         )
         for label, staff in zip(labels, score.staves, strict=True)
     ]
+
+
+def detail_text(summary: Summary) -> str:
+    """How many notes of a run were found, and what share of them on time."""
+    return n_(
+        "{found} of {expected} note · on time {on_time} %",
+        "{found} of {expected} notes · on time {on_time} %",
+        summary.expected,
+    ).format(found=summary.found, expected=summary.expected, on_time=round(summary.on_time * 100))
+
+
+def counts_text(summary: Summary) -> str:
+    """The verdicts of a run counted, each after a dot of its colour, as rich text."""
+    current = theme.current()
+    # Counted texts of their own: the words agree with the number, unlike the replay's
+    # word for one note.
+    counts = (
+        (
+            Verdict.CORRECT,
+            summary.correct,
+            n_("{count} right", "{count} right", summary.correct),
+        ),
+        (Verdict.EARLY, summary.early, n_("{count} early", "{count} early", summary.early)),
+        (Verdict.LATE, summary.late, n_("{count} late", "{count} late", summary.late)),
+        (Verdict.WRONG, summary.wrong, n_("{count} wrong", "{count} wrong", summary.wrong)),
+        (
+            Verdict.MISSED,
+            summary.missed,
+            n_("{count} missed", "{count} missed", summary.missed),
+        ),
+    )
+    parts = [
+        (verdicts.verdict_colour(current, verdict).name(), words, count)
+        for verdict, count, words in counts
+    ]
+    return " &nbsp; ".join(
+        f'<span style="color:{colour}">●</span> {words.format(count=count)}'
+        for colour, words, count in parts
+    )
 
 
 def _caption(text: str) -> QLabel:
@@ -120,7 +159,7 @@ class PracticePanel(QWidget):
         self._echo = QCheckBox(_("Sound the notes I play"))
         self._octave = QCheckBox(_("Any octave counts"))
         self._shadow = QCheckBox(_("Show what I played, as a shadow"))
-        self._pulse = QCheckBox(_("Make the current note pulse"))
+        self._pulse = QCheckBox(_("Make the note at the cursor throb"))
         self._bars = QCheckBox(_("Show note lengths as bars"))
         self._start = QPushButton(_("Start practicing"))
         self._restart = QPushButton(_("Restart"))
@@ -159,7 +198,7 @@ class PracticePanel(QWidget):
         self._section_of(inner, "score", _("On the score"), self._score_widget())
         inner.addWidget(_section(_("Loop")))
         inner.addWidget(self.loop)
-        inner.addWidget(_section(_("Record")))
+        inner.addWidget(_section(_("Recording")))
         inner.addWidget(self._recording_row())
         self._start.setProperty("tone", "go")
         self._restart.setToolTip(_("Begin the run again from the start (Ctrl+R)"))
@@ -241,12 +280,13 @@ class PracticePanel(QWidget):
         box = QWidget()
         grid = QGridLayout(box)
         grid.setContentsMargins(0, 0, 0, 0)
-        grid.setHorizontalSpacing(2)
+        grid.setHorizontalSpacing(18)  # two switches side by side, not run together
         grid.setVerticalSpacing(5)
         row = QHBoxLayout()
         row.addWidget(self._input, 1)
         self._refresh.setIcon(icons.icon("refresh"))
         self._refresh.setToolTip(_("Look for MIDI keyboards again"))
+        self._refresh.setAccessibleName(_("Look for MIDI keyboards again"))
         row.addWidget(self._refresh)
         self._calibrate.setToolTip(_("Measure the input delay, so judgement is not fooled by it"))
         row.addWidget(self._calibrate)
@@ -417,29 +457,12 @@ class PracticePanel(QWidget):
         """Show the figures of the current or last run."""
         if not summary.expected:
             self._score.setText("–")
-            self._detail.setText(_("Choose your part and press Start."))
+            self._detail.setText(_("Choose your part and press Start practicing."))
             self._counts.setText("")
             return
         self._score.setText(f"{round(summary.accuracy * 100)} %")
-        self._detail.setText(
-            _("{found} of {expected} notes · on time {on_time} %").format(
-                found=summary.found, expected=summary.expected, on_time=round(summary.on_time * 100)
-            )
-        )
-        current = theme.current()
-        parts = [
-            (current.success, _("right"), summary.correct),
-            (current.warning, _("early"), summary.early),
-            (current.warning, _("late"), summary.late),
-            (current.danger, _("wrong"), summary.wrong),
-            (current.missed, _("missed"), summary.missed),
-        ]
-        self._counts.setText(
-            " &nbsp; ".join(
-                f'<span style="color:{colour}">●</span> {count} {name}'
-                for colour, name, count in parts
-            )
-        )
+        self._detail.setText(detail_text(summary))
+        self._counts.setText(counts_text(summary))
 
     def show_suggestions(self, suggestions: Sequence[Suggestion], score: Score) -> None:
         """Show what to practice next, naming staves as the part choices do."""

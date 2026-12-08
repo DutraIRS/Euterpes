@@ -46,6 +46,16 @@ class Verify16kTest(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(seen["arm64-v8a"], {"lameenc.so"})
 
+    def test_common_archive_of_a_one_abi_build(self):
+        """Its libraries count for the ABI of their machine, and are still checked."""
+        nested = archive({"lameenc.so": elf(183, 0x4000), "bad.so": elf(183, 0x1000)})
+        outer = archive({"assets/requirements-common.imy": nested.getvalue()})
+        seen = {abi: set() for abi in verify_16k.ABIS}
+        errors = []
+        verify_16k.check_archive(outer, "app.apk", seen, errors)
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(seen["arm64-v8a"], {"lameenc.so"})
+
     def test_bad_alignment_and_wrong_machine_are_rejected(self):
         """Reject insufficient alignment, ABI mismatches and incongruent segments."""
         outer = archive(

@@ -1,0 +1,387 @@
+"""Writing simple notes as partwise MusicXML, for formats read through the MusicXML reader.
+
+ABC and MEI are read into the few plain records below, bar by bar, and written out as the
+MusicXML the program already reads (:mod:`euterpes.core.importers.musicxml`). That reader
+then does what every import needs: bar lines, repeats and their endings, voices, spacer rests
+for marks no note takes, and the score model itself.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from fractions import Fraction
+from xml.etree import ElementTree
+
+from euterpes.core.duration import Duration
+from euterpes.core.model import Clef
+from euterpes.core.musicxml_names import CREATORS, NOTE_TYPES
+from euterpes.core.pitch import Key, Pitch
+
+_STEPS = "CDEFGAB"
+_CLEFS = {
+    Clef.TREBLE: ("G", "2"),
+    Clef.BASS: ("F", "4"),
+    Clef.ALTO: ("C", "3"),
+    Clef.TENOR: ("C", "4"),
+    Clef.TREBLE_8VB: ("G", "2"),
+}
+
+MARKS = {
+    "staccato": "articulations/staccato",
+    "staccatissimo": "articulations/staccatissimo",
+    "accent": "articulations/accent",
+    "tenuto": "articulations/tenuto",
+    "marcato": "articulations/strong-accent",
+    "portato": "articulations/detached-legato",
+    "breathe": "articulations/breath-mark",
+    "trill": "ornaments/trill-mark",
+    "mordent": "ornaments/mordent",
+    "prall": "ornaments/inverted-mordent",
+    "turn": "ornaments/turn",
+    "reverseturn": "ornaments/inverted-turn",
+    "upbow": "technical/up-bow",
+    "downbow": "technical/down-bow",
+    "flageolet": "technical/harmonic",
+    "open": "technical/open-string",
+    "fermata": "fermata",
+    "arpeggio": "arpeggiate",
+}
+"""Where MusicXML writes each mark, by the name the program gives it."""
+
+
+@dataclass
+class Sounding:
+    """A note, a chord or a rest.
+
+    Attributes:
+        length: How long it lasts, a whole note being 1; nothing for a grace note.
+        pitches: What sounds; none for a rest.
+        shown: The note value it is drawn as, before any tuplet; None to work it out.
+        ties: For each pitch, whether it is tied to the next note.
+        tuplet: The tuplet it sits in, as (notes, in the time of), or None.
+        marks: Names of :data:`MARKS`.
+        words: Words at the note, each with whether they stand below the staff.
+        hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note.
+        lyrics: The syllables sung on it: (verse from 1, text, syllabic, extender).
+    """
+
+    length: Fraction
+    pitches: tuple[Pitch, ...] = ()
+    shown: Duration | None = None
+    ties: tuple[bool, ...] = ()
+    tuplet: tuple[int, int] | None = None
+    tuplet_start: bool = False
+    tuplet_stop: bool = False
+    slur_starts: int = 0
+    slur_stops: int = 0
+    marks: tuple[str, ...] = ()
+    dynamic: str = ""
+    words: tuple[tuple[str, bool], ...] = ()
+    hairpin: str = ""
+    grace: bool = False
+    grace_slash: bool = False
+    whole_bar: bool = False
+    staff: int = 1
+    lyrics: tuple[tuple[int, str, str, bool], ...] = ()
+
+
+@dataclass
+class Tempo:
+    """A tempo mark: so many beats of ``beat`` a minute (0 for none), and words."""
+
+    beat: Fraction
+    per_minute: float
+    words: str = ""
+
+
+@dataclass
+class Bar:
+    """One measure of a part.
+
+    Attributes:
+        voices: The notes of each voice, by its name, in the order they sound.
+        time: A new time signature, as (beats, beat value, symbol); the symbol is ``common``,
+            ``cut`` or empty.
+        ending: The numbers of a volta ending that begins here, such as ``1`` or ``1,2``.
+        ending_stop: Whether the ending running ends with this bar.
+        style: How its right bar line is drawn: ``light-light`` or ``light-heavy``, or plain.
+    """
+
+    voices: dict[str, list[Sounding]] = field(default_factory=dict)
+    key: Key | None = None
+    time: tuple[int, int, str] | None = None
+    clefs: dict[int, Clef] = field(default_factory=dict)
+    tempo: Tempo | None = None
+    pickup: bool = False
+    repeat_start: bool = False
+    repeat_end: bool = False
+    ending: str = ""
+    ending_stop: bool = False
+    style: str = ""
+
+
+@dataclass
+class Part:
+    """A part: its name, its staves and its bars."""
+
+    name: str = ""
+    staves: int = 1
+    bars: list[Bar] = field(default_factory=list)
+
+
+def to_musicxml(parts: list[Part], header: dict[str, str]) -> bytes:
+    """The parts as a partwise MusicXML file, with the header's title, composer and the rest."""
+    root = ElementTree.Element("score-partwise", version="4.0")
+    _header(root, header)
+    part_list = ElementTree.SubElement(root, "part-list")
+    for number, part in enumerate(parts, 1):
+        entry = ElementTree.SubElement(part_list, "score-part", id=f"P{number}")
+        ElementTree.SubElement(entry, "part-name").text = part.name
+    for number, part in enumerate(parts, 1):
+        _write_part(ElementTree.SubElement(root, "part", id=f"P{number}"), part)
+    written: bytes = ElementTree.tostring(root, encoding="utf-8")
+    return written
+
+
+def _header(root: ElementTree.Element, header: dict[str, str]) -> None:
+    """The title, the subtitle (as a credit of its own type) and who wrote the music."""
+    if header.get("title"):
+        work = ElementTree.SubElement(root, "work")
+        ElementTree.SubElement(work, "work-title").text = header["title"]
+    identification = ElementTree.SubElement(root, "identification")
+    for name, kind in CREATORS.items():
+        if header.get(name):
+            ElementTree.SubElement(identification, "creator", type=kind).text = header[name]
+    if header.get("subtitle"):
+        credit = ElementTree.SubElement(root, "credit", page="1")
+        ElementTree.SubElement(credit, "credit-type").text = "subtitle"
+        ElementTree.SubElement(credit, "credit-words").text = header["subtitle"]
+
+
+def _divisions(part: Part) -> int:
+    """The divisions of a quarter note that time every note of the part exactly."""
+    found = 1
+    for bar in part.bars:
+        for notes in bar.voices.values():
+            for note in notes:
+                found = math.lcm(found, (note.length * 4).denominator)
+    return found
+
+
+def _write_part(element: ElementTree.Element, part: Part) -> None:
+    divisions = _divisions(part)
+    for number, bar in enumerate(part.bars, 1):
+        measure = ElementTree.SubElement(element, "measure", number=str(number))
+        if bar.pickup and number == 1:
+            measure.set("implicit", "yes")
+        _left_barline(measure, bar)
+        _attributes(measure, bar, part, divisions if number == 1 else None)
+        if bar.tempo is not None:
+            _tempo(measure, bar.tempo)
+        back = Fraction(0)
+        for index, (name, notes) in enumerate(bar.voices.items()):
+            if index and back:
+                ElementTree.SubElement(
+                    ElementTree.SubElement(measure, "backup"), "duration"
+                ).text = str(int(back * 4 * divisions))
+            back = Fraction(0)
+            for note in notes:
+                _note(measure, note, name, divisions)
+                back += note.length
+        _right_barline(measure, bar)
+
+
+def _left_barline(measure: ElementTree.Element, bar: Bar) -> None:
+    if not (bar.repeat_start or bar.ending):
+        return
+    barline = ElementTree.SubElement(measure, "barline", location="left")
+    if bar.ending:
+        ending = ElementTree.SubElement(barline, "ending", number=bar.ending, type="start")
+        ending.text = bar.ending.replace(",", ". ") + "."
+    if bar.repeat_start:
+        ElementTree.SubElement(barline, "repeat", direction="forward")
+
+
+def _right_barline(measure: ElementTree.Element, bar: Bar) -> None:
+    if not (bar.repeat_end or bar.ending_stop or bar.style):
+        return
+    barline = ElementTree.SubElement(measure, "barline", location="right")
+    style = "light-heavy" if bar.repeat_end else bar.style
+    if style:
+        ElementTree.SubElement(barline, "bar-style").text = style
+    if bar.ending_stop:
+        ElementTree.SubElement(barline, "ending", number="1", type="stop")
+    if bar.repeat_end:
+        ElementTree.SubElement(barline, "repeat", direction="backward")
+
+
+def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: int | None) -> None:
+    if divisions is None and bar.key is None and bar.time is None and not bar.clefs:
+        return
+    attributes = ElementTree.SubElement(measure, "attributes")
+    if divisions is not None:
+        ElementTree.SubElement(attributes, "divisions").text = str(divisions)
+    if bar.key is not None:
+        key = ElementTree.SubElement(attributes, "key")
+        ElementTree.SubElement(key, "fifths").text = str(max(min(bar.key.fifths, 7), -7))
+        ElementTree.SubElement(key, "mode").text = bar.key.mode
+    if bar.time is not None:
+        beats, beat_type, symbol = bar.time
+        time = ElementTree.SubElement(attributes, "time")
+        if symbol:
+            time.set("symbol", symbol)
+        ElementTree.SubElement(time, "beats").text = str(beats)
+        ElementTree.SubElement(time, "beat-type").text = str(beat_type)
+    if divisions is not None and part.staves > 1:
+        ElementTree.SubElement(attributes, "staves").text = str(part.staves)
+    for staff, clef in sorted(bar.clefs.items()):
+        element = ElementTree.SubElement(attributes, "clef")
+        if part.staves > 1:
+            element.set("number", str(staff))
+        sign, line = _CLEFS[clef]
+        ElementTree.SubElement(element, "sign").text = sign
+        ElementTree.SubElement(element, "line").text = line
+        if clef is Clef.TREBLE_8VB:
+            ElementTree.SubElement(element, "clef-octave-change").text = "-1"
+
+
+def _tempo(measure: ElementTree.Element, tempo: Tempo) -> None:
+    direction = ElementTree.SubElement(measure, "direction", placement="above")
+    if tempo.words:
+        words = ElementTree.SubElement(ElementTree.SubElement(direction, "direction-type"), "words")
+        words.text = tempo.words
+    shown = Duration.from_length(tempo.beat)
+    if tempo.per_minute > 0 and shown is not None and shown.log2 in NOTE_TYPES:
+        metronome = ElementTree.SubElement(
+            ElementTree.SubElement(direction, "direction-type"), "metronome"
+        )
+        ElementTree.SubElement(metronome, "beat-unit").text = NOTE_TYPES[shown.log2]
+        for _dot in range(shown.dots):
+            ElementTree.SubElement(metronome, "beat-unit-dot")
+        ElementTree.SubElement(metronome, "per-minute").text = f"{tempo.per_minute:g}"
+    if tempo.per_minute > 0:
+        quarters = tempo.per_minute * float(tempo.beat) * 4
+        ElementTree.SubElement(direction, "sound", tempo=f"{quarters:g}")
+
+
+def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> None:
+    """The dynamic, words and hairpin at a note, as directions just before it."""
+    marks: list[tuple[str, ElementTree.Element]] = []
+    if note.dynamic:
+        dynamics = ElementTree.Element("dynamics")
+        ElementTree.SubElement(dynamics, note.dynamic)
+        marks.append(("below", dynamics))
+    if note.hairpin:
+        marks.append(("below", ElementTree.Element("wedge", type=note.hairpin)))
+    for text, below in note.words:
+        words = ElementTree.Element("words")
+        words.text = text
+        marks.append(("below" if below else "above", words))
+    for placement, mark in marks:
+        direction = ElementTree.SubElement(measure, "direction", placement=placement)
+        ElementTree.SubElement(direction, "direction-type").append(mark)
+        ElementTree.SubElement(direction, "voice").text = voice
+        ElementTree.SubElement(direction, "staff").text = str(note.staff)
+
+
+def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: int) -> None:
+    if not note.grace:
+        _directions(measure, note, voice)
+    shown = note.shown
+    if shown is None and not note.whole_bar:
+        plain = note.length * (Fraction(*note.tuplet) if note.tuplet else 1)
+        shown = Duration.from_length(plain)
+    for index, pitch in enumerate(note.pitches or (None,)):
+        element = _head(measure, note, pitch, chord=index > 0)
+        if not note.grace:
+            ElementTree.SubElement(element, "duration").text = str(int(note.length * 4 * divisions))
+        tied = index < len(note.ties) and note.ties[index]
+        if tied:
+            ElementTree.SubElement(element, "tie", type="start")
+        ElementTree.SubElement(element, "voice").text = voice
+        _look(element, shown, note.tuplet)
+        ElementTree.SubElement(element, "staff").text = str(note.staff)
+        _notations(element, note, tied, first=index == 0)
+        if index == 0:
+            _lyrics(element, note)
+
+
+def _head(
+    measure: ElementTree.Element, note: Sounding, pitch: Pitch | None, chord: bool
+) -> ElementTree.Element:
+    """A ``note`` element begun: grace, chord, and its pitch or rest."""
+    element = ElementTree.SubElement(measure, "note")
+    if note.grace:
+        grace = ElementTree.SubElement(element, "grace")
+        if note.grace_slash:
+            grace.set("slash", "yes")
+    if chord:
+        ElementTree.SubElement(element, "chord")
+    if pitch is None:
+        rest = ElementTree.SubElement(element, "rest")
+        if note.whole_bar:
+            rest.set("measure", "yes")
+        return element
+    written = ElementTree.SubElement(element, "pitch")
+    ElementTree.SubElement(written, "step").text = _STEPS[pitch.step]
+    if pitch.alter:
+        ElementTree.SubElement(written, "alter").text = str(pitch.alter)
+    ElementTree.SubElement(written, "octave").text = str(pitch.octave)
+    return element
+
+
+def _look(
+    element: ElementTree.Element, shown: Duration | None, tuplet: tuple[int, int] | None
+) -> None:
+    """The note value, its dots and the tuplet a note sits in."""
+    if shown is not None and shown.log2 in NOTE_TYPES:
+        ElementTree.SubElement(element, "type").text = NOTE_TYPES[shown.log2]
+        for _dot in range(shown.dots):
+            ElementTree.SubElement(element, "dot")
+    if tuplet is not None:
+        modification = ElementTree.SubElement(element, "time-modification")
+        ElementTree.SubElement(modification, "actual-notes").text = str(tuplet[0])
+        ElementTree.SubElement(modification, "normal-notes").text = str(tuplet[1])
+
+
+def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: bool) -> None:
+    """Ties, and on the first note of a chord its slurs, tuplet brackets and marks."""
+    wanted = tied or (
+        first and (note.slur_starts or note.slur_stops or note.tuplet_start or note.tuplet_stop)
+    )
+    marks = [MARKS[mark] for mark in note.marks if mark in MARKS] if first else []
+    if not (wanted or marks):
+        return
+    notations = ElementTree.SubElement(element, "notations")
+    if tied:
+        ElementTree.SubElement(notations, "tied", type="start")
+    if not first:
+        return
+    for _slur in range(note.slur_stops):
+        ElementTree.SubElement(notations, "slur", type="stop")
+    for _slur in range(note.slur_starts):
+        ElementTree.SubElement(notations, "slur", type="start")
+    if note.tuplet_start:
+        ElementTree.SubElement(notations, "tuplet", type="start")
+    if note.tuplet_stop:
+        ElementTree.SubElement(notations, "tuplet", type="stop")
+    for path in marks:
+        holder = notations
+        *groups, name = path.split("/")
+        for group in groups:
+            found = holder.find(group)
+            holder = found if found is not None else ElementTree.SubElement(holder, group)
+        ElementTree.SubElement(holder, name)
+
+
+def _lyrics(element: ElementTree.Element, note: Sounding) -> None:
+    for verse, text, syllabic, extender in note.lyrics:
+        lyric = ElementTree.SubElement(element, "lyric", number=str(verse))
+        ElementTree.SubElement(lyric, "syllabic").text = syllabic
+        ElementTree.SubElement(lyric, "text").text = text
+        if extender:
+            ElementTree.SubElement(lyric, "extend")
+
+
+__all__ = ["MARKS", "Bar", "Part", "Sounding", "Tempo", "to_musicxml"]

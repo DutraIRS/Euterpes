@@ -1,0 +1,525 @@
+"""The worker that runs homr, with homr replaced by a stand-in: no model is run in the tests."""
+
+import io
+import sys
+import types
+from typing import ClassVar
+from xml.etree import ElementTree
+
+import numpy
+import pytest
+
+from euterpes import omr_worker
+from euterpes.omr_wedges import Wedge
+from euterpes.omr_words import Line, Staff
+
+NOTES = (
+    "<note><pitch><step>C</step><octave>5</octave></pitch><staff>1</staff>"
+    "<!-- imgpos: 620, 560 --></note>"
+    "<note><pitch><step>E</step><octave>3</octave></pitch><staff>2</staff>"
+    "<!-- imgpos: 1800, 800 --></note>"
+)
+"""A note on each staff of the stand-in's page, where homr says it saw it in the picture."""
+
+
+def _staff(left, right, *tops):
+    """A staff as homr gives it: its five lines 10 pixels apart from each top, along its grid."""
+    lines = [top + 10 * line for top in tops for line in range(5)]
+    return types.SimpleNamespace(
+        min_x=left,
+        min_y=min(lines),
+        max_x=right,
+        max_y=max(lines),
+        grid=[types.SimpleNamespace(x=x, y=lines) for x in (left, right)],
+    )
+
+
+def _module(monkeypatch, name, **members):
+    module = types.ModuleType(name)
+    for key, value in members.items():
+        setattr(module, key, value)
+    monkeypatch.setitem(sys.modules, name, module)
+    parent, _, child = name.rpartition(".")
+    if parent:
+        setattr(sys.modules[parent], child, module)
+    return module
+
+
+@pytest.fixture
+def homr(monkeypatch):
+    """A stand-in for homr: each staff of a page is read, a page named bad.png fails.
+
+    A page holds a system of two staves, its first at 260 pixels down; homr sees the page at
+    half the size of the picture.
+    """
+
+    class FilePaths:
+        def __init__(self):
+            self.encoder_path, self.decoder_path = "own encoder", "own decoder"
+
+    class Config:
+        def __init__(self):
+            self.filepaths = FilePaths()
+
+    def parse_staffs(debug, staffs, **options):
+        return [staff_parsing.parse_staff_image() for row in staffs for _ in row.staffs]
+
+    def process_image(picture, config, arguments):
+        if picture.endswith("bad.png"):
+            raise ValueError("No noteheads or clefs found")
+        assert config.transformer_use_gpu is False
+        page = types.SimpleNamespace(original_image=numpy.zeros((1000, 1500, 3), "uint8"))
+        upper, lower = (_staff(100, 1400, top) for top in (260, 380))
+        title = main.detect_title(page, upper).result(10) if config.title_detection else ""
+        main.parse_staffs(
+            page,
+            [types.SimpleNamespace(staffs=[upper, lower])],
+            page_to_input_image=lambda point: (2 * point[0], 2 * point[1]),
+        )
+        written = picture.replace(".png", ".musicxml")
+        with open(written, "w", encoding="utf-8") as out:
+            if config.title_detection:  # as homr does: the title in, where each note was seen
+                out.write(f"<score-partwise><work><work-title>{title}</work-title></work>")
+                out.write(f"<part id='P1'><measure>{NOTES}</measure></part></score-partwise>")
+            else:
+                out.write("<score-partwise/>")
+        return written
+
+    def process_concat(paths):
+        joined = ElementTree.Element("score-partwise", pages=str(len(paths)))
+        return joined, None, None
+
+    _module(monkeypatch, "onnxruntime", set_default_logger_severity=lambda level: None)
+    _module(monkeypatch, "homr")
+    _module(monkeypatch, "homr.segmentation")
+    _module(monkeypatch, "homr.segmentation.config", segnet_path_onnx="own segnet")
+    _module(monkeypatch, "homr.transformer")
+    configs = _module(monkeypatch, "homr.transformer.configs", FilePaths=FilePaths, Config=Config)
+    configs.default_config = Config()
+    staff_parsing = _module(monkeypatch, "homr.staff_parsing", parse_staff_image=lambda: ["a"])
+    main = _module(
+        monkeypatch,
+        "homr.main",
+        ProcessingConfig=types.SimpleNamespace,
+        parse_staffs=parse_staffs,
+        process_image=process_image,
+    )
+    _module(monkeypatch, "homr.music_xml_generator", XmlGeneratorArguments=lambda: None)
+    _module(monkeypatch, "homr.relieur", process_concat=process_concat)
+    monkeypatch.delitem(sys.modules, "rapidocr", raising=False)
+    return main
+
+
+@pytest.fixture
+def models(tmp_path):
+    folder = tmp_path / "models"
+    folder.mkdir()
+    for name in ("segnet_1.onnx", "encoder_2.onnx", "decoder_2.onnx"):
+        (folder / name).write_bytes(b"model")
+    return folder
+
+
+@pytest.fixture(autouse=True)
+def no_words(monkeypatch):
+    """No reader of words unless a test brings one."""
+    monkeypatch.setattr(omr_worker, "_words", None)
+
+
+def test_homr_is_pointed_at_the_shipped_models_and_never_loads_its_title_reader(homr, models):
+    omr_worker.point_homr_at(models)
+    configs = sys.modules["homr.transformer.configs"]
+    assert sys.modules["homr.segmentation.config"].segnet_path_onnx == str(models / "segnet_1.onnx")
+    assert configs.Config().filepaths.encoder_path == str(models / "encoder_2.onnx")
+    assert configs.default_config.filepaths.decoder_path == str(models / "decoder_2.onnx")
+    stand_in = sys.modules["rapidocr"].RapidOCR
+    assert stand_in | None  # homr's annotations, evaluated where Python is older than 3.14
+    with pytest.raises(RuntimeError):
+        stand_in()
+
+
+def test_without_a_model_homr_is_not_pointed_anywhere(homr, models):
+    (models / "segnet_1.onnx").unlink()
+    with pytest.raises(FileNotFoundError):
+        omr_worker.point_homr_at(models)
+
+
+def test_one_page_is_written_where_asked_with_its_progress(homr, tmp_path):
+    picture = tmp_path / "page.png"
+    told = io.StringIO()
+    assert omr_worker.read([str(picture)], tmp_path / "out.musicxml", told)
+    assert (tmp_path / "out.musicxml").read_text(encoding="utf-8") == "<score-partwise/>"
+    shares = [float(line) for line in told.getvalue().split()]
+    assert shares == [0.4, 0.7, 1.0, 1.0], "staves found, each of two staves read, the page"
+
+
+def test_the_pages_read_are_joined_and_a_page_that_fails_is_left_out(homr, tmp_path):
+    pages = [str(tmp_path / name) for name in ("one.png", "bad.png", "three.png")]
+    told = io.StringIO()
+    assert omr_worker.read(pages, tmp_path / "out.musicxml", told)
+    joined = ElementTree.parse(tmp_path / "out.musicxml").getroot()
+    assert joined.get("pages") == "2"
+    assert "failed bad.png: No noteheads or clefs found" in told.getvalue()
+
+
+def test_when_no_page_can_be_read_nothing_is_written(homr, tmp_path):
+    assert not omr_worker.read(
+        [str(tmp_path / "bad.png")], tmp_path / "out.musicxml", io.StringIO()
+    )
+    assert not (tmp_path / "out.musicxml").exists()
+
+
+def test_the_worker_misused_says_how_to_use_it(capsys):
+    assert omr_worker.main(["only", "two"]) == 2
+    assert "PICTURE" in capsys.readouterr().err
+
+
+def test_no_page_read_has_an_exit_code_of_its_own_not_a_crashs(homr, models, tmp_path):
+    progress, output = tmp_path / "progress.txt", tmp_path / "out.musicxml"
+    picture = str(tmp_path / "bad.png")
+    code = omr_worker.main([str(models), str(progress), str(output), picture])
+    assert code == omr_worker.NOTHING_READ != 1, "Python exits with 1 on an uncaught exception"
+
+
+def test_a_reading_asked_to_stop_gives_up_after_the_staff_it_is_reading(homr, tmp_path):
+    asked = []
+
+    def stopped():
+        asked.append(True)
+        return len(asked) > 2  # before the page, once its staves are found, then stop
+
+    told = io.StringIO()
+    pages = [str(tmp_path / "one.png"), str(tmp_path / "two.png")]
+    with pytest.raises(omr_worker.StoppedError):
+        omr_worker.read(pages, tmp_path / "out.musicxml", told, stopped)
+    assert "failed" not in told.getvalue(), "a stop is not a page that could not be read"
+    assert not (tmp_path / "out.musicxml").exists()
+    assert len(asked) == 3
+
+
+def test_what_a_reading_wraps_is_put_back_even_when_it_stops(homr, tmp_path):
+    """The phone reads page after page in one process: a second reading must not wrap twice."""
+    import homr.staff_parsing as staff_parsing
+
+    before = homr.parse_staffs, staff_parsing.parse_staff_image
+    omr_worker.read([str(tmp_path / "one.png")], tmp_path / "out.musicxml", io.StringIO())
+    assert (homr.parse_staffs, staff_parsing.parse_staff_image) == before
+    assert not hasattr(homr, "detect_title"), "what was not there before is not left behind"
+    with pytest.raises(omr_worker.StoppedError):
+        omr_worker.read(
+            [str(tmp_path / "two.png")], tmp_path / "o.musicxml", io.StringIO(), lambda: True
+        )
+    assert (homr.parse_staffs, staff_parsing.parse_staff_image) == before
+
+
+def test_a_reading_stopped_before_it_starts_reads_no_page(homr, tmp_path, monkeypatch):
+    def never(*arguments):
+        raise AssertionError("a page was read")
+
+    monkeypatch.setattr(homr, "process_image", never)
+    with pytest.raises(omr_worker.StoppedError):
+        omr_worker.read(
+            [str(tmp_path / "a.png")], tmp_path / "o.musicxml", io.StringIO(), lambda: True
+        )
+
+
+def test_stale_reading_folders_are_swept_and_the_rest_left(tmp_path, monkeypatch):
+    import os
+
+    monkeypatch.setattr(omr_worker.tempfile, "tempdir", str(tmp_path))
+    old, fresh, own, other = (
+        tmp_path / name
+        for name in ("euterpes-scan-old", "euterpes-scan-new", "euterpes-scan-own", "other")
+    )
+    for folder in (old, fresh, own, other):
+        folder.mkdir()
+        (folder / "page.png").write_bytes(b"picture")
+    (tmp_path / "euterpes-self-test-old").mkdir()
+    now = old.stat().st_mtime + omr_worker.STALE_SECONDS + 60
+    os.utime(fresh / "page.png", (now, now))  # a page still being written to
+    omr_worker.sweep_stale(keep=own, now=now)
+    assert not old.exists() and not (tmp_path / "euterpes-self-test-old").exists()
+    assert fresh.exists() and own.exists() and other.exists()
+
+
+def _reads(*lines):
+    """A reader of words that finds ``(text, left, top, height)`` lines, as RapidOCR gives them.
+
+    Asked to find words over the whole page, between the staves, it finds none.
+    """
+
+    def reader(image, **options):
+        if not all(options.values()):  # the header alone is found and read in one call
+            return None
+        boxes = [
+            numpy.array([[x, y], [x + 12 * len(text), y], [x + 12 * len(text), y + h], [x, y + h]])
+            for text, x, y, h in lines
+        ]
+        return types.SimpleNamespace(
+            boxes=boxes, txts=[each[0] for each in lines], scores=[0.99] * len(lines)
+        )
+
+    return reader
+
+
+def test_the_words_of_the_first_page_are_written_into_its_score(homr, tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        omr_worker,
+        "_words",
+        _reads(("Gavotte", 650, 40, 45), ("Georg Friedrich Händel", 1000, 120, 30)),
+    )
+    told = io.StringIO()
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    score = ElementTree.parse(tmp_path / "out.musicxml").getroot()
+    assert score.findtext("work/work-title") == "Gavotte"
+    assert score.findtext("identification/creator[@type='composer']") == "Georg Friedrich Händel"
+
+
+def test_the_first_page_is_read_for_its_header_and_every_page_for_its_words(
+    homr, tmp_path, monkeypatch
+):
+    asked = []
+
+    def reader(image, **options):
+        asked.append((image.shape, options.get("use_rec", True)))
+        return None
+
+    monkeypatch.setattr(omr_worker, "_words", reader)
+    pages = [str(tmp_path / name) for name in ("one.png", "two.png")]
+    assert omr_worker.read(pages, tmp_path / "out.musicxml", io.StringIO())
+    assert asked == [
+        ((260, 1500, 3), True),  # the header, once, above the first staff
+        ((1000, 1500, 3), False),  # where the words are on each page, found before they are read
+        ((1000, 1500, 3), False),
+    ]
+
+
+def test_the_words_between_the_staves_are_written_at_the_note_where_they_begin(
+    homr, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(omr_worker, "_words", _reads())
+    found = [
+        Line("dolce", 300, 310, 370, 334, 0.99),  # under the upper staff, at its note
+        Line("cresc.", 880, 430, 960, 454, 0.99),  # under the lower staff
+    ]
+    monkeypatch.setattr(omr_worker, "_read_lines", lambda reader, image: found)
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", io.StringIO())
+    measure = ElementTree.parse(tmp_path / "out.musicxml").getroot().find("part/measure")
+    assert [child.tag for child in measure] == ["direction", "note", "direction", "note"]
+    assert [
+        (each.findtext("direction-type/words"), each.get("placement"), each.findtext("staff"))
+        for each in measure.iter("direction")
+    ] == [("dolce", "below", "1"), ("cresc.", "below", "2")]
+
+
+def test_only_the_boxes_wide_enough_for_words_are_read():
+    def box(left, top, right, bottom):
+        return numpy.array([[left, top], [right, top], [right, bottom], [left, bottom]])
+
+    read = []
+
+    def reader(image, use_det, use_cls, use_rec):
+        if use_det:
+            found = [box(300, 300, 400, 330), box(500, 300, 520, 330), box(600, -5, 700, -3)]
+            return types.SimpleNamespace(boxes=found, txts=None, scores=None)
+        read.append(image.shape)
+        return types.SimpleNamespace(boxes=None, txts=("dolce",), scores=(0.97,))
+
+    page = numpy.zeros((1000, 1500, 3), "uint8")
+    assert omr_worker._read_lines(reader, page) == [Line("dolce", 300, 300, 400, 330, 0.97)]
+    assert read == [(34, 104, 3)], "the words with a margin; not a digit, not a sliver off the page"
+
+
+def test_the_header_is_found_and_read_whatever_the_reader_was_last_asked():
+    """The reader keeps its last call's choices: the phone reads page after page in one process."""
+    asked = []
+
+    def reader(image, **choices):
+        asked.append(choices)
+        return types.SimpleNamespace(boxes=[], txts=None, scores=None)
+
+    omr_worker._page_header(reader, numpy.zeros((100, 200, 3), "uint8"), 50)
+    assert asked == [{"use_det": True, "use_cls": True, "use_rec": True}]
+
+
+def test_a_narrow_box_level_with_a_pedal_sign_is_read_for_its_star():
+    def box(left, top, right, bottom):
+        return numpy.array([[left, top], [right, top], [right, bottom], [left, bottom]])
+
+    def reader(image, use_det, use_cls, use_rec):
+        if use_det:
+            found = [box(300, 300, 360, 330), box(500, 302, 525, 328), box(700, 500, 720, 530)]
+            return types.SimpleNamespace(boxes=found, txts=None, scores=None)
+        text = "Ped." if image.shape[1] > 50 else "崇"
+        return types.SimpleNamespace(boxes=None, txts=(text,), scores=(0.8,))
+
+    page = numpy.zeros((1000, 1500, 3), "uint8")
+    assert [line.text for line in omr_worker._read_lines(reader, page)] == ["Ped.", "崇"]
+
+
+def test_words_that_cannot_be_written_leave_the_notes_as_homr_wrote_them(
+    homr, tmp_path, monkeypatch
+):
+    def refused(*arguments):
+        raise ValueError("no room")
+
+    monkeypatch.setattr(omr_worker, "_words", _reads(("Gavotte", 650, 40, 45)))
+    monkeypatch.setattr(omr_worker, "write_header", refused)
+    told = io.StringIO()
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    assert "words not written: no room" in told.getvalue()
+    assert len(ElementTree.parse(tmp_path / "out.musicxml").findall("part/measure/note")) == 2
+
+
+def test_a_reader_that_fails_costs_the_page_its_words_and_nothing_else(homr, tmp_path, monkeypatch):
+    def reader(image, **options):
+        raise RuntimeError("model refused")
+
+    monkeypatch.setattr(omr_worker, "_words", reader)
+    told = io.StringIO()
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    assert "words not read: model refused" in told.getvalue()
+    assert (tmp_path / "out.musicxml").exists()
+
+
+class _Downloader:
+    """RapidOCR's downloader, as a stand-in: it would fetch from the internet."""
+
+    fetched: ClassVar[list] = []
+
+    @classmethod
+    def run(cls, input_params):
+        cls.fetched.append(input_params)
+
+
+def _rapidocr(monkeypatch, reader):
+    """A stand-in for RapidOCR: its reader, and its downloader where RapidOCR keeps it."""
+    _module(monkeypatch, "rapidocr", RapidOCR=reader)
+    _module(monkeypatch, "rapidocr.utils")
+    _module(monkeypatch, "rapidocr.utils.download_file", DownloadFile=_Downloader)
+    monkeypatch.setattr(_Downloader, "run", _Downloader.run)  # put back after the test
+    monkeypatch.setattr(_Downloader, "fetched", [])
+
+
+def test_rapidocr_may_not_download_a_dictionary_its_model_lacks(models, monkeypatch):
+    class RapidOCR:
+        def __init__(self, params):  # as RapidOCR does for a recogniser without its characters
+            sys.modules["rapidocr.utils.download_file"].DownloadFile.run("https://example.com")
+
+    _rapidocr(monkeypatch, RapidOCR)
+    for name in omr_worker.WORD_MODELS:
+        (models / name).write_bytes(b"model")
+    assert omr_worker._words_reader(models) is None, "the words are left unread"
+    assert _Downloader.fetched == []
+
+
+def test_the_shipped_recogniser_holds_its_own_characters():
+    """RapidOCR downloads a dictionary for a recogniser without one: a swapped model fails here."""
+    from euterpes.paths import engines_dir
+
+    model = engines_dir() / "homr" / "PP-OCRv6_rec_small.onnx"
+    if not model.is_file():
+        pytest.skip("the word models are not fetched here (tools/fetch_engines.py)")
+    onnxruntime = pytest.importorskip("onnxruntime")
+    session = onnxruntime.InferenceSession(str(model), providers=["CPUExecutionProvider"])
+    assert session.get_modelmeta().custom_metadata_map.get("character")
+
+
+def test_the_word_models_are_loaded_from_the_models_folder_and_nowhere_else(
+    homr, models, monkeypatch
+):
+    made = []
+
+    class RapidOCR:
+        def __init__(self, params):
+            made.append(params)
+
+    _rapidocr(monkeypatch, RapidOCR)
+    omr_worker.point_homr_at(models)
+    assert omr_worker._words is None, "without its models there is no reader"
+    for name in omr_worker.WORD_MODELS:
+        (models / name).write_bytes(b"model")
+    _rapidocr(monkeypatch, RapidOCR)  # the first call put a stand-in there
+    omr_worker.point_homr_at(models)
+    assert omr_worker._words is not None
+    assert made[0]["Det.model_path"] == str(models / "PP-OCRv6_det_small.onnx")
+    assert made[0]["Rec.model_path"] == str(models / "PP-OCRv6_rec_small.onnx")
+    assert made[0]["Cls.model_path"] == str(models / "ch_ppocr_mobile_v2.0_cls_mobile.onnx")
+
+
+SECOND_NOTE = (
+    "<note><pitch><step>D</step><octave>5</octave></pitch><staff>1</staff>"
+    "<!-- imgpos: 1200, 560 --></note>"
+)
+"""A second note on the upper staff, for a hairpin to end at."""
+
+HAIRPIN = Wedge(300, 305, 590, 320, True)
+"""A crescendo under the upper staff of the stand-in's page, from its first note to its second."""
+
+
+def test_the_hairpins_of_a_page_are_written_from_the_note_they_begin_at_to_the_one_they_end_at(
+    homr, tmp_path, monkeypatch
+):
+    monkeypatch.setitem(globals(), "NOTES", NOTES + SECOND_NOTE)
+    monkeypatch.setattr(omr_worker, "_words", _reads())  # homr writes its notes with a title
+    asked = []
+
+    def found(page, staves, space):
+        asked.append((page.shape, staves, space))
+        return [HAIRPIN]
+
+    monkeypatch.setattr(omr_worker, "find_wedges", found)
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", io.StringIO())
+    assert asked == [
+        ((1000, 1500, 3), [Staff(100, 260, 1400, 300), Staff(100, 380, 1400, 420)], 10.0)
+    ], "the page as homr sees it, its staves in its pixels"
+    measure = ElementTree.parse(tmp_path / "out.musicxml").getroot().find("part/measure")
+    assert [child.tag for child in measure] == ["direction", "note", "note", "direction", "note"]
+    assert [
+        (
+            each.find("direction-type/wedge").get("type"),
+            each.get("placement"),
+            each.findtext("staff"),
+        )
+        for each in measure.iter("direction")
+    ] == [("crescendo", "below", "1"), ("stop", "below", "1")]
+
+
+def test_hairpins_that_cannot_be_found_cost_the_page_nothing_else(homr, tmp_path, monkeypatch):
+    def refused(*arguments):
+        raise RuntimeError("no lines")
+
+    monkeypatch.setitem(globals(), "NOTES", NOTES + SECOND_NOTE)
+    monkeypatch.setattr(omr_worker, "_words", _reads())
+    monkeypatch.setattr(omr_worker, "find_wedges", refused)
+    told = io.StringIO()
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    assert "hairpins not read: no lines" in told.getvalue()
+    assert len(ElementTree.parse(tmp_path / "out.musicxml").findall("part/measure/note")) == 3
+
+
+def test_hairpins_that_cannot_be_written_leave_the_words_written(homr, tmp_path, monkeypatch):
+    def refused(*arguments):
+        raise ValueError("no room")
+
+    monkeypatch.setitem(globals(), "NOTES", NOTES + SECOND_NOTE)
+    monkeypatch.setattr(omr_worker, "_words", _reads())
+    monkeypatch.setattr(
+        omr_worker, "_read_lines", lambda reader, image: [Line("dolce", 300, 310, 370, 334, 0.99)]
+    )
+    monkeypatch.setattr(omr_worker, "find_wedges", lambda page, staves, space: [HAIRPIN])
+    monkeypatch.setattr(omr_worker, "write_wedges", refused)
+    told = io.StringIO()
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    assert "hairpins not written: no room" in told.getvalue()
+    score = ElementTree.parse(tmp_path / "out.musicxml").getroot()
+    assert [each.text for each in score.iter("words")] == ["dolce"]
+    assert score.find(".//wedge") is None
+
+
+def test_a_pianos_two_staves_homr_reads_as_one_are_taken_apart():
+    system = types.SimpleNamespace(staffs=[_staff(100, 1400, 200, 300), _staff(100, 1400, 500)])
+    assert omr_worker._staves_of(system) == [
+        (Staff(100, 200, 1400, 240), 10.0),
+        (Staff(100, 300, 1400, 340), 10.0),  # the gap between them is no part of a staff
+        (Staff(100, 500, 1400, 540), 10.0),
+    ]

@@ -1,6 +1,8 @@
 """Qt-free JSON facade for Android (Chaquopy calls it from Kotlin).
 
-Implementations live in focused internal modules. Keep this module as the stable import surface.
+Implementations live in focused internal modules. Keep this module as the stable import surface:
+it re-exports what the app calls and nothing private, but ``_current``, the open piece the tests
+look into.
 """
 
 from __future__ import annotations
@@ -23,40 +25,13 @@ from euterpes.mobile_editing import (
     SOON as SOON,
 )
 from euterpes.mobile_editing import (
-    _bar_under as _bar_under,
-)
-from euterpes.mobile_editing import (
-    _chosen_bands as _chosen_bands,
-)
-from euterpes.mobile_editing import (
-    _edited as _edited,
-)
-from euterpes.mobile_editing import (
-    _ghost as _ghost,
-)
-from euterpes.mobile_editing import (
-    _near as _near,
-)
-from euterpes.mobile_editing import (
-    _on_layout as _on_layout,
-)
-from euterpes.mobile_editing import (
-    _parse_interval as _parse_interval,
-)
-from euterpes.mobile_editing import (
-    _place as _place,
-)
-from euterpes.mobile_editing import (
-    _staff as _staff,
-)
-from euterpes.mobile_editing import (
-    _tap_sign as _tap_sign,
-)
-from euterpes.mobile_editing import (
     add_instrument as add_instrument,
 )
 from euterpes.mobile_editing import (
     change_instrument as change_instrument,
+)
+from euterpes.mobile_editing import (
+    event_text as event_text,
 )
 from euterpes.mobile_editing import (
     extract_instrument_part as extract_instrument_part,
@@ -71,7 +46,16 @@ from euterpes.mobile_editing import (
     palette as palette,
 )
 from euterpes.mobile_editing import (
+    range_check as range_check,
+)
+from euterpes.mobile_editing import (
+    remove_instrument as remove_instrument,
+)
+from euterpes.mobile_editing import (
     rename_instrument as rename_instrument,
+)
+from euterpes.mobile_editing import (
+    set_score_titles as set_score_titles,
 )
 from euterpes.mobile_editing import (
     set_text as set_text,
@@ -81,6 +65,12 @@ from euterpes.mobile_editing import (
 )
 from euterpes.mobile_editing import (
     staff_box as staff_box,
+)
+from euterpes.mobile_editing import (
+    staff_choose as staff_choose,
+)
+from euterpes.mobile_editing import (
+    staff_command as staff_command,
 )
 from euterpes.mobile_editing import (
     staff_drag as staff_drag,
@@ -104,7 +94,22 @@ from euterpes.mobile_editing import (
     staff_word as staff_word,
 )
 from euterpes.mobile_editing import (
+    text_event as text_event,
+)
+from euterpes.mobile_editing import (
+    titles as titles,
+)
+from euterpes.mobile_editing import (
+    transpose_by as transpose_by,
+)
+from euterpes.mobile_editing import (
+    transpose_choices as transpose_choices,
+)
+from euterpes.mobile_editing import (
     transpose_score as transpose_score,
+)
+from euterpes.mobile_editing import (
+    transpose_to as transpose_to,
 )
 from euterpes.mobile_library import (
     OFFERED_FILE as OFFERED_FILE,
@@ -117,21 +122,6 @@ from euterpes.mobile_library import (
 )
 from euterpes.mobile_library import (
     _current as _current,
-)
-from euterpes.mobile_library import (
-    _folder_of as _folder_of,
-)
-from euterpes.mobile_library import (
-    _followed as _followed,
-)
-from euterpes.mobile_library import (
-    _node as _node,
-)
-from euterpes.mobile_library import (
-    _piece as _piece,
-)
-from euterpes.mobile_library import (
-    _score_of as _score_of,
 )
 from euterpes.mobile_library import (
     add_piece as add_piece,
@@ -170,22 +160,13 @@ from euterpes.mobile_library import (
     save_score as save_score,
 )
 from euterpes.mobile_library import (
+    scan_picture as scan_picture,
+)
+from euterpes.mobile_library import (
     seed_library as seed_library,
 )
 from euterpes.mobile_practice import (
-    _moved as _moved,
-)
-from euterpes.mobile_practice import (
-    _on_sheet as _on_sheet,
-)
-from euterpes.mobile_practice import (
-    _session as _session,
-)
-from euterpes.mobile_practice import (
-    _shadow as _shadow,
-)
-from euterpes.mobile_practice import (
-    _take_folder as _take_folder,
+    play_loop as play_loop,
 )
 from euterpes.mobile_practice import (
     practice_about as practice_about,
@@ -239,13 +220,22 @@ from euterpes.mobile_quest import (
     QUEST_WORDS as QUEST_WORDS,
 )
 from euterpes.mobile_quest import (
-    _quest_card as _quest_card,
-)
-from euterpes.mobile_quest import (
-    _quest_face as _quest_face,
-)
-from euterpes.mobile_quest import (
     quest_do as quest_do,
+)
+from euterpes.mobile_recording import (
+    Recording as Recording,
+)
+from euterpes.mobile_recording import (
+    record_cancel as record_cancel,
+)
+from euterpes.mobile_recording import (
+    record_start as record_start,
+)
+from euterpes.mobile_recording import (
+    record_stop as record_stop,
+)
+from euterpes.mobile_recording import (
+    record_tick as record_tick,
 )
 from euterpes.mobile_runtime import MobileState as _MobileState
 from euterpes.mobile_runtime import bind_state
@@ -289,48 +279,6 @@ from euterpes.mobile_score import (
     Sheets as Sheets,
 )
 from euterpes.mobile_score import (
-    _anchor_on_page as _anchor_on_page,
-)
-from euterpes.mobile_score import (
-    _annotation_sheets as _annotation_sheets,
-)
-from euterpes.mobile_score import (
-    _engraved as _engraved,
-)
-from euterpes.mobile_score import (
-    _measure_with as _measure_with,
-)
-from euterpes.mobile_score import (
-    _named as _named,
-)
-from euterpes.mobile_score import (
-    _Open as _Open,
-)
-from euterpes.mobile_score import (
-    _page as _page,
-)
-from euterpes.mobile_score import (
-    _picture_layout as _picture_layout,
-)
-from euterpes.mobile_score import (
-    _picture_ratio as _picture_ratio,
-)
-from euterpes.mobile_score import (
-    _r as _r,
-)
-from euterpes.mobile_score import (
-    _sections as _sections,
-)
-from euterpes.mobile_score import (
-    _stops as _stops,
-)
-from euterpes.mobile_score import (
-    _text_json as _text_json,
-)
-from euterpes.mobile_score import (
-    _tints as _tints,
-)
-from euterpes.mobile_score import (
     annotation_create as annotation_create,
 )
 from euterpes.mobile_score import (
@@ -367,6 +315,9 @@ from euterpes.mobile_score import (
     held_signs as held_signs,
 )
 from euterpes.mobile_score import (
+    latex_page as latex_page,
+)
+from euterpes.mobile_score import (
     performance_notes as performance_notes,
 )
 from euterpes.mobile_score import (
@@ -375,11 +326,23 @@ from euterpes.mobile_score import (
 from euterpes.mobile_score import (
     score_look as score_look,
 )
-from euterpes.mobile_tools import (
-    _note as _note,
+from euterpes.mobile_sound import (
+    cancel_sound as cancel_sound,
 )
-from euterpes.mobile_tools import (
-    _summary as _summary,
+from euterpes.mobile_sound import (
+    prepare_sound as prepare_sound,
+)
+from euterpes.mobile_sound import (
+    render_sound as render_sound,
+)
+from euterpes.mobile_sound import (
+    sound_progress as sound_progress,
+)
+from euterpes.mobile_sound import (
+    soundfont_about as soundfont_about,
+)
+from euterpes.mobile_sound import (
+    soundfont_offers as soundfont_offers,
 )
 from euterpes.mobile_tools import (
     note as note,
@@ -406,3 +369,15 @@ from euterpes.services.app_practice import Session as Session
 
 _state = _MobileState()
 bind_state(lambda: _state)
+
+
+def stop_scan() -> str:
+    """Stop the page being read (:func:`euterpes.mobile_scan.stop_scan`); returns "".
+
+    Imported only when asked: a page is then being read, so homr's reader is loaded already, and
+    the app's start does not pay for it. The answer is text, as the app reads every call's.
+    """
+    from euterpes.mobile_scan import stop_scan as stop
+
+    stop()
+    return ""

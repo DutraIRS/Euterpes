@@ -1,12 +1,8 @@
-# Testo dello spartito e modifica
+# Testo della partitura
 
-Uno spartito è un file di testo LilyPond `.ly`. Euterpes usa quel testo come documento canonico e analizza un sottoinsieme supportato per ricavarne il modello interno dello spartito, usato per la visualizzazione e la riproduzione. In questo modo non è necessario mantenere un modello modificabile separato che potrebbe divergere dal file.
+Una partitura è un file di testo LilyPond `.ly`. Euterpes usa quel testo come unica copia della partitura e lo legge in un modello per disegnarla, suonarla e modificarla sul rigo. Il salvataggio scrive esattamente il testo che vedi. Vedi [Scrivere musica](writing.md) per come modificarlo.
 
-## Modello di modifica
-
-Aprite o scrivete lo spartito nell'editor di testo. La vista live dello spartito riflette il testo analizzato; non è un editor di notazione indipendente. Il salvataggio conserva il testo scritto invece di rigenerare il file a partire dalla vista renderizzata. Se il parser non riconosce un costrutto, la sua rappresentazione nella vista live può essere incompleta. Prima di modificare spartiti importanti, conservate una copia di backup della sorgente.
-
-La struttura minima di uno spartito è:
+Una partitura minima:
 
 ```lilypond
 \version "2.24.0"
@@ -20,14 +16,53 @@ La struttura minima di uno spartito è:
 }
 ```
 
-È un esempio della notazione LilyPond, non una garanzia che ogni comando o costrutto sia supportato dal parser attuale. Per un esempio incluso nel progetto, consultate `euterpes/resources/scores/welcome.ly`.
+Il file incluso `euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.ly` (*L'epitaffio di Seikilos*, con un disegno sopra il nome del compositore, una pagina di parole sotto la musica, e le sue parole in greco e in lettere latine) è un esempio più grande.
 
-## Incisione
+## Cosa viene capito
 
-La tela integrata dello spartito offre una vista interattiva immediata. Se LilyPond è installato, l'applicazione può usarlo per un'anteprima incisa. Sono renderer distinti: la tela live privilegia la reattività, mentre LilyPond produce il risultato di qualità tipografica.
+Euterpes legge la parte comune di LilyPond, compresi i dieci brani della libreria:
 
-## Compatibilità e sicurezza
+- altezze relative e assolute, in qualsiasi lingua dei nomi delle note di LilyPond (scelta anche con `\include "english.ly"`),
+- accordi, legature di valore, legature di portamento, gruppi irregolari (anche `\scaleDurations`), appoggiature, e più voci e righi (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
+- chiavi, tonalità, metri, indicazioni di andamento e ripetizioni,
+- dinamica, articolazioni, fermate, trilli e gli altri ornamenti e segni comuni,
+- il pedale di risonanza (`\sustainOn`, `\sustainOff`), parole sulle note (`^"dolce"`, `-\markup`),
+- i nomi brevi che un file dà da sé ai segni, letti come il file li definisce: con `sn = \sustainOn`
+  e `sf = \sustainOff`, `\sf` rilascia il pedale invece di indicare uno sforzando,
+- un'immagine sopra il nome del compositore: `composer = \markup \center-column { \image #Y #16
+  "picture.png" "Name" }` nell'`\header`, con il PNG accanto alla partitura (16 è la sua altezza in
+  spazi del rigo), l'immagine e il nome centrati l'una sull'altro al margine destro; oppure
+  sopra il titolo, come `dedication`; anche LilyPond 2.24 e successivi la stampano,
+- parole sotto la musica: ogni `\markup` di primo livello dopo di essa è un paragrafo, con spazio
+  tra i paragrafi: `\justify-string` riempie la larghezza (Euterpes fa anche rientrare la prima
+  riga; LilyPond no), `\wordwrap-string` lo allinea a bandiera, `\fill-line` centra una riga,
+  `\center-column { ... }` centra più righe tenute insieme, ciascuna nel suo `\italic`
+  o `\bold`; `\with-url` crea un collegamento che si apre con un clic,
+- righi nascosti finché sono vuoti, anche nella prima riga, con
+  `\with { \override VerticalAxisGroup.remove-first = ##t }`.
 
-Euterpes non implementa l'intero linguaggio LilyPond. Scheme complesso, incisori personalizzati e comandi non supportati potrebbero non essere rappresentati dal parser live. Il sorgente LilyPond può eseguire codice Scheme durante la compilazione: non compilate spartiti di origine non attendibile senza averli prima esaminati. Gli importatori attuali e i formati supportati sono ancora in sviluppo; per il comportamento esatto di una copia del repository, controllate l'applicazione e i test del progetto.
+Legature di portamento, legature di valore, articolazioni, fermate, trilli e dinamica vengono disegnati sul rigo.
 
-Euterpes legge la parte comune di LilyPond, compresi i dieci brani della biblioteca. Fra le strutture riconosciute ci sono i gruppi irregolari, incluso `\scaleDurations`, accordi, legature, più voci e più righi.
+Ciò che Euterpes non capisce resta nel testo, mai cancellato, ed è elencato come problema: sottolineato nel testo, spiegato quando il mouse ci si appoggia, e contato nella barra in basso. Il resto della partitura viene comunque mostrato e suonato. Le cose che il lettore conserva ma non disegna non sono problemi.
+
+## Aggiunte proprie di Euterpes
+
+Un file può portare dati che legge solo Euterpes (per esempio da dove viene un'immagine), in due
+modi sicuri per LilyPond:
+
+- **campi `\header` personalizzati**, i cui nomi possono contenere trattini (`euterpes-source = "..."`);
+  LilyPond conserva i campi di intestazione sconosciuti senza lamentarsi, e
+- **funzioni che non fanno nulla, con argomenti stringa semplici**, definite in un blocco all'inizio del file
+  (`euterpes-note = #(define-void-function (text) (string?) #t)`) e chiamate al livello principale,
+  dentro la musica o attorno alla musica (`\euterpes-note "from page 12 of the scan"`). Il file si compila
+  con qualsiasi LilyPond senza include, ed Euterpes conserva ogni chiamata e i suoi argomenti byte per byte.
+
+Entrambi vengono letti in silenzio: non sono problemi, e nessuna nota va persa a causa loro.
+
+## Due incisori
+
+Il rigo che modifichi è l'incisore dal vivo di Euterpes: veloce, e abbastanza buono per leggere e modificare. Per la pagina che stampi, LilyPond incide meglio lo stesso testo. Vedi [Incisione con LilyPond](lilypond.md).
+
+## Sicurezza
+
+Il lettore di Euterpes non esegue mai codice Scheme. LilyPond sì, quando incide, quindi non incidere una partitura di una fonte non affidabile senza averla letta. Vedi [Privacy](privacy.md#sicurezza-dei-file-di-partitura).

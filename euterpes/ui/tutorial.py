@@ -149,10 +149,10 @@ WORDS: dict[str, tuple[str, str]] = {
     ),
     "fork": (
         N_("Open the Tuner and play its tone, or let it listen to you."),
-        N_("The Tuner is in the rail on the left (Ctrl+3). Play tone sounds the note you pick."),
+        N_("The Tuner is in the rail on the left (Ctrl+3). Long tone sounds the note you pick."),
     ),
     "glass": (
-        N_("Zoom the score in or out (Ctrl+plus / Ctrl+minus)."),
+        N_("Zoom the score in or out (Ctrl+Plus / Ctrl+Minus)."),
         N_(
             "Smaller and Larger are on the View tab of the ribbon; Ctrl and the mouse wheel "
             "work too."
@@ -161,8 +161,8 @@ WORDS: dict[str, tuple[str, str]] = {
     "keep": (
         N_("Save the score (Ctrl+S) so nothing is lost on the way down."),
         N_(
-            "Save is the disk at the top right of the window, and in the File menu. Export "
-            "packs the song for the road."
+            "Save is the disk at the top left, before the ribbon's tabs, and in the File menu. "
+            "Export, at the top right, packs the song for the road."
         ),
     ),
 }

@@ -35,10 +35,11 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
 # What reads printed music comes inside the program: nothing for the user to install.
 & $venvPython tools\fetch_engines.py
-if ($LASTEXITCODE -ne 0) { throw "fetching Audiveris and its text data failed" }
+if ($LASTEXITCODE -ne 0) { throw "fetching homr's models failed" }
 Copy-Item -Recurse -Force "engines" "dist\Euterpes\engines"
-foreach ($file in "audiveris\Audiveris.exe", "audiveris\LICENSE.txt", "audiveris\SOURCE.txt",
-    "tessdata\eng.traineddata") {
+foreach ($file in "homr\LICENSE.txt", "homr\OCR-LICENSE.txt", "homr\SOURCE.txt",
+    "homr\segnet_*.onnx", "homr\encoder_*.onnx", "homr\decoder_*.onnx", "homr\PP-OCRv6_*.onnx",
+    "homr\ch_ppocr_*.onnx") {
     if (-not (Test-Path "dist\Euterpes\engines\$file")) { throw "the package lacks engines\$file" }
 }
 
@@ -51,7 +52,17 @@ if ($selfTest.ExitCode -ne 0) { throw "packaged self-test failed ($($selfTest.Ex
 if ($LASTEXITCODE -ne 0) { throw "packaged command line failed ($LASTEXITCODE)" }
 
 if (-not $SkipZip) {
-    Compress-Archive -Path "dist\Euterpes" -DestinationPath "dist\Euterpes-Portable.zip" -Force
+    # A virus scanner may still be reading the files just made: wait, and try again.
+    for ($try = 1; ; $try++) {
+        try {
+            Compress-Archive -Path "dist\Euterpes" -DestinationPath "dist\Euterpes-Portable.zip" -Force
+            break
+        } catch {
+            if ($try -ge 3) { throw }
+            Write-Warning "the zip could not be made ($($_.Exception.Message)); trying again"
+            Start-Sleep -Seconds 30
+        }
+    }
 }
 
 if (-not $SkipInstaller) {

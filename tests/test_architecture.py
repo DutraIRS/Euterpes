@@ -12,7 +12,8 @@ Only ``euterpes.app`` and ``euterpes.__main__`` may import ``euterpes.ui``, and 
 (with ``cli_tools``), which paints pictures (PDF, PNG, SVG) with the engraver's painter,
 offscreen. Any layer may import the bare ``euterpes`` package, which holds only names and
 addresses. ``euterpes.mobile``, the Android app's facade, may import core, dsp, services and
-``paths``, and never Qt nor the interface.
+``paths``, and ``omr_worker`` with homr for the camera scan, latex2mathml for LaTeX blocks, and
+never Qt nor the interface.
 """
 
 from __future__ import annotations
@@ -30,7 +31,16 @@ RULES: dict[str, tuple[set[str], set[str]]] = {
     "dsp": ({"core", "dsp"}, {"numpy"}),
     "adapters": (
         {"core", "dsp", "adapters"},
-        {"numpy", "sounddevice", "mido", "rtmidi", "lameenc", "miniaudio", "pypdfium2"},
+        {
+            "numpy",
+            "sounddevice",
+            "mido",
+            "rtmidi",
+            "lameenc",
+            "miniaudio",
+            "pypdfium2",
+            "soundfile",
+        },
     ),
     "services": ({"core", "services"}, set()),
 }
@@ -40,8 +50,23 @@ MAY_IMPORT_UI = {"app", "__main__", "cli", "cli_tools"}
 MODULE_RULES: dict[str, tuple[set[str], set[str]]] = {
     # The Android app's facade: what Chaquopy can load, never Qt nor the desktop interface.
     # (lameenc is imported where the MP3 is written: Chaquopy has it built for Android.
-    # i18n imports Qt only for type checking, so the facade can show the phone's language.)
-    "mobile": ({"core", "dsp", "services", "paths", "i18n"}, {"numpy", "lameenc"}),
+    # i18n imports Qt only for type checking, so the facade can show the phone's language.
+    # The camera scan runs omr_worker, and so homr, in the app's own process. latex2mathml
+    # writes a LaTeX block's formulas for the phone's web view.)
+    "mobile": (
+        {"core", "dsp", "services", "paths", "i18n", "omr_worker"},
+        {"numpy", "lameenc", "homr", "latex2mathml"},
+    ),
+}
+
+# Single imports past the rules above, each for a reason: (layer or root module, module).
+EXCEPTIONS: set[tuple[str, str]] = {
+    # The phone listens to an imported recording as the desktop does; the Android build copies
+    # this one adapter (numpy only) and no other.
+    ("mobile", "euterpes.adapters.sound_files"),
+    # The scan adapter reads its worker's exit code and sweeps the folders a killed worker left;
+    # both live with the worker, which the phone runs without the adapters.
+    ("adapters", "euterpes.omr_worker"),
 }
 
 
@@ -82,6 +107,9 @@ def violations(package_root: Path) -> list[str]:
         for module in sorted(imported_modules(path, package_root)):
             top, _, rest = module.partition(".")
             target_layer = rest.split(".")[0] if top == name else None
+            facade = "mobile" if layer == "" and path.stem.startswith("mobile") else layer
+            if (facade, module) in EXCEPTIONS:
+                continue
             if not _allowed(layer, path.stem, top, target_layer, top == name):
                 problems.append(f"{path.relative_to(package_root.parent)}: imports {module}")
     return problems

@@ -311,7 +311,7 @@ private fun Details(state: AppState, modifier: Modifier) {
                     Spacer(Modifier.height(4.dp))
                 }
                 Spacer(Modifier.height(10.dp))
-                PushButton(stringResource(R.string.open_to_practice), { state.openPiece(piece.path) })
+                PushButton(stringResource(R.string.open_to_practice), { state.openPiece(piece.path, toPractice = true) })
             }
         } else {
             Spacer(Modifier.weight(1f))
@@ -343,7 +343,7 @@ private fun BriefDetails(state: AppState, piece: LibraryPiece) {
     )
     Spacer(Modifier.height(8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PushButton(stringResource(R.string.open_to_practice), { state.openPiece(piece.path) }, tone = Tone.ACCENT)
+        PushButton(stringResource(R.string.open_to_practice), { state.openPiece(piece.path, toPractice = true) }, tone = Tone.ACCENT)
         PushButton(stringResource(R.string.preview), { state.libraryAsk = LibraryAsk.Preview(piece) })
         PushButton(stringResource(R.string.close), { state.chosenPiece = null })
     }

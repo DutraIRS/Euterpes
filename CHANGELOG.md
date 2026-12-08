@@ -6,8 +6,423 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
+### Added
+
+- **LaTeX blocks on Android.** *Write ▸ Annotations ▸ LaTeX block* places one on a phone, and
+  *Edit* changes it. A phone has no TeX, so it draws the block itself: its formulas as MathML in
+  the phone's web view, its words with the common text commands (bold, italic, sizes, accents,
+  line breaks, lists). It is kept as a picture the size of the desktop's, so it shows alike on
+  both; what the phone cannot draw is named in the block's window, to be put right. A LaTeX block
+  is now drawn in the text's colour on Android, as on the desktop.
+- Three **exercises**, each a tab of the Practice page with a staff of its own; none touches
+  the open piece. Their music is made like a phrase, at three levels: a bar comes back, another
+  answers it, a half close in the middle of longer ones, and a held note at the end; melodies
+  come home to the tonic by step.
+  - The **rhythm game**: a few bars to play in time after a bar of clicks, on any key of the
+    computer, the *Tap* button, a MIDI keyboard or the microphone. Only the timing is judged,
+    as in Keep tempo; each note is coloured on the staff, and the end gives the share in time.
+    *Listen* plays the rhythm on a woodblock of the program's own.
+  - **Sight-reading**: a few bars never seen, in the clef chosen, played once in tempo after a
+    bar of clicks; the pitch and the timing are judged together, as in a practice run.
+  - **Dictation**: hear a short melody and write it on the tab's own staff, with the writing
+    tools in the tab's ribbon (and Undo). *Check* gives six marks, each on its own (intervals,
+    pitch, rhythm, articulation, dynamics, rests and ties), their sum out of 100, and the
+    melody under the answer, each note green or red.
+  - Space starts a run and Esc stops it; the choices of each exercise are remembered.
+- **Scan a page on Android:** *Scan*, beside Import (in the ⋮ menu on a phone), photographs a
+  page with the camera app, and homr reads its music on the phone in a minute or a few; the
+  score opens as a new one, not saved yet. Import, *Add a piece…* and a photo shared from the
+  gallery read a PNG or JPEG picture the same way. The phone reads what the desktop reads of a
+  picture, note for note: the notes, the marks, the pedal and the words (title, composer,
+  *dolce*, chord names). Nothing leaves the phone, and the app asks for no camera permission;
+  the usage reporting the ONNX Runtime library would start on its own is left out, with the
+  network-state permission it asks for, so the app's one use of the internet stays the
+  soundfont download.
+  The models come with the app from Google Play.
+- **Recordings import on Android:** Import, *Add a piece…* and a recording shared from a recorder
+  app (WAV, MP3, FLAC, Ogg, Opus, M4A, AAC) are listened to on the phone as the desktop listens,
+  and the notes heard become the score. Android's own decoders read the sound; nothing leaves
+  the phone. MEI and ABC files are read on the phone too.
+- **Soundfonts on Android** (*Options ▸ Sound*): add any SoundFont 2 file, or download the
+  desktop's list (Light, Standard, Best and the playful ones, each checked against its SHA-256).
+  The score plays in the sound chosen, each staff in its own instrument, rendered by the
+  desktop's own synthesiser on the phone; the built-in sound plays until the render is ready,
+  then gives way to it at the same moment. WAV and MP3 exports use the soundfont too.
+- **FLAC export**, from the window (*Export ▸ Export as FLAC*) and from the command line
+  (`export` and `render` to a `.flac` file): the WAV's 16-bit samples exactly, in about half the
+  room, written by the program's own encoder (numpy only, nothing to install). The file carries
+  the copy of the score in a comment block, as every export does.
+- **Ogg Vorbis export**, from the window (*Export ▸ Export as Ogg Vorbis*) and from the command
+  line (`export` and `render` to an `.ogg` file): a small, open format, about a sixth of the
+  WAV's size, encoded by libsndfile, which now ships with the program (`soundfile`). The copy
+  of the score rides in the file's comments.
+- A tremolo over a run of notes: the two-note tremolo tool (*a~b*), clicked on the first note
+  of a run and then on its last, makes a tremolo of each two notes in turn, and takes them all
+  away again.
+- An **Accessibility** page in Options. The size of the whole program (100 to 200 %) is put
+  on Qt before the application is made and is used from the next start, offered like a new
+  language; a scale set with `QT_SCALE_FACTOR` in the environment wins. *Calm motion* is one
+  switch that stops the throb, the awaited chord's breathing, the shake, the bursts, the
+  fireworks, the bouncing cursors (they stand as dot and emoji) and the tutorial spotlight's
+  pulse. Verdict colours can leave red and green out of it: blue in time, yellow or ochre
+  early or late, orange wrong, a set for light themes and one for dark ones, over the
+  program's theme and the score's alike. The stylesheet rings the control the keys act on,
+  and every focusable button of the main window has an accessible name.
+- The words of a scanned picture are read: the title, the composer, a catalogue number, a
+  subtitle and the tempo word over the first staff of the first page, and on every page the
+  words over, under and between the staves (*dolce*, *cresc.*, *poco rit.*, *a tempo*), each
+  set at the note where it begins. A text reader does it (RapidOCR, with three PP-OCR models
+  that come with the program, 32 MB) that runs on this computer and downloads nothing.
+  Before, only a PDF that held its words as text gave them.
+- The hairpins of a scanned page are read too: each crescendo and decrescendo drawn over, under
+  or between the staves is set from the note where it begins to the note where it ends, and one
+  a line break cuts in two goes on into the next line. homr, which reads the notes, leaves them
+  out.
+- The sustain pedal of a scanned page is read too: *Ped.* puts it down at the note under it and
+  the star lets it up; a *Ped.* while it is down, its star unread, lifts and presses again.
+- A file dragged from Explorer or a file manager onto the window opens, if it is a LilyPond
+  score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
+  file used to do nothing at all.
+- German note names: Options offers German letters beside Letters and Solfège, H for B and B
+  for B♭, wherever the program names a note or a key; on Android too (the tuner, the piano,
+  the colours of the note names), where the tuner's A4 and *Pitch of A4* are named as chosen.
+- Android: *Open with* Euterpes, and *Share* to it. A LilyPond, MusicXML, MIDI or LaTeX file
+  from a file manager, a mail or another app comes in as the current, unsaved score, as one
+  imported on the Write page does; unsaved changes are asked about first.
+- Android: the desktop's *Instruments* window: add a staff; move a staff up or down, rename,
+  remove or extract it; check its range against the instrument that plays it (a note out of
+  range, tapped, is chosen and shown) and give it that instrument. *Titles* edits the header
+  as one Undo step, and *Transpose* goes by an interval or to a key, for the chosen notes or the
+  whole score. Extract part and Transpose used to be shown but did nothing.
+- Android: *Loop* repeats the bars of the chosen notes, shaded on the score, and keeps them
+  through edits; *Solo* plays one staff alone; out of Edit, a tap on the music puts the cursor
+  on the note there for Play to start from.
+- Android: the Write tab's *Selection* section, as the desktop's keys: select all notes, and
+  move the chosen ones up or down a step or an octave. *Options ▸ General* opens the
+  documentation and a problem report, as the desktop's Help menu.
+- Android: *Record*, as on the desktop. Play on the screen's keys, a MIDI keyboard or the
+  microphone, with the tempo, time signature, rounding, metronome and count-in chosen, and the
+  notes come out as a new score, not saved yet, written as the desktop writes them: chords,
+  both hands on two staves, ties, rests and the key. A note is timed against the clicks as the
+  speaker played them, less the input delay *Calibrate* measures. *Record* used to be shown
+  but did nothing.
+- Android: Undo and Redo take back annotations too, drawn, written, moved or removed, in the
+  order things were done along with the text's edits. Before, a stroke could only be removed
+  by choosing it and deleting it.
+- Android: the text's problems, as on the desktop. Errors and warnings are marked in the text
+  panel, and a warning button in the bottom bar, with their count, selects the next one in the
+  text and tells it in a window: which of how many, its line and what is wrong, with *Next
+  problem*. Before, opening a score only said how many errors it had.
+- Android: on a tablet, the text is made wider or narrower by dragging its slide tab sideways,
+  as the desktop's divide, and keeps its width the next time. The score keeps at least a third
+  of the screen.
+- Android: the desktop's symbols and emoji, and its Tempo window. *Text* has a ☺ beside its
+  box that opens the grid of music signs, arrows, maths, punctuation, accented letters and
+  emoji; the palette's ☺ opens it at the emoji and puts the one tapped above the note. *Tempo*
+  asks for a word, chosen from Grave to Presto or written, and the crotchets a minute, each
+  optional, a word offering its usual speed. Before, both were a bare line to type in.
+- Android: a file that holds several pieces, as a LaTeX document may, asks which one to take,
+  as the desktop does, on Import, Open with and *Add a piece…*. Before, the first was taken
+  without a word.
+- Android: the text and the score follow each other's cursor, as on the desktop. A note tapped
+  on the score is selected in the text panel, and the text's cursor put on a note chooses it on
+  the score and brings it into view.
+- Android: a LilyPond file opens in place, as on the desktop. Opened from a file manager or
+  with Import, it is the file itself, its text unchanged, and Save writes back to it wherever
+  Android lets Euterpes write; elsewhere Save puts it in the library, as before. A file outside
+  the library keeps its text, not its annotations.
+
+### Changed
+
+- The English text names note values one way, the American way already used by the note palette:
+  quarter notes, eighth notes and sixteenth notes in the time signatures, the exercise levels,
+  Record's tempo and rounding and the tempo mark, on the desktop, the phone and in the guide,
+  where crotchets, quavers and semiquavers were left. Translations are unchanged.
+  `tools/i18n.py rename` carries a reworded string's translations over.
+- The roadmap is retired. Beyond bug fixes, only two things are planned, now told in the README:
+  method books offered by the installer, and more accurate PDF import.
+- The guides, the README, the tutorial and the website's landing page were checked against
+  the program, sentence by sentence, and brought up to date with this version. PRIVACY.md now
+  also names the Tectonic download for LaTeX blocks and the chiptune soundfont's address.
+- The website and *Getting started* point to Euterpes on the Snap Store, with its badge.
+- The website's screenshots were taken again from this version, on the Epitaph of Seikilos: the
+  Write page with its text readable beside the score, Practice with its panel and piano, the
+  tuner, the metronome, the library with the piece's preview, the Instruments tab and the
+  tutorial, in the light and the dark theme.
+- The website's download section opens each system with its store: the Microsoft Store for
+  Windows, Google Play for Android (a row of its own) and the Snap Store for Linux, each with the
+  store's own badge, kept with the site. The installers and archives of the GitHub release stay
+  beside them. The install steps and the line under the title name the three stores and the
+  three systems, in every language of the site.
+- The website shows the Android app: *On your phone too*, after the gallery, puts its Write,
+  Practice, Tools and Library pages in phone frames, in the light and the dark theme, with the
+  Google Play badge under them. The screenshots' descriptions now name the Epitaph of Seikilos
+  they show, and the desktop pictures keep their own proportions (the page gave most of them a
+  taller height than they have). The tuner is shown without the 0 its gauge has lost.
+- **Scans and pictures are read by homr, in place of Audiveris.** On fifteen test pieces homr
+  gets more notes right in pitch and length (73 % against 64 % on the five held out) in about
+  two thirds of the time, and the Seikilos epitaph of the library comes in note for note. It
+  runs in a process of its own, beside the program, with its three models in the package
+  (157 MB, where Audiveris, its Java runtime and its text data took 229 MB), and Stop ends it.
+  It reads no words itself (a text reader beside it does, see above), and it finds fewer
+  articulations and dynamics than Audiveris did. A PDF page it finds no music on is
+  left out and the others kept. The *Get Audiveris* window is gone with it.
+
+- A recording being imported shows how much of it has been listened to, and Stop stops it.
+- The tuner's "A4 =", its Long tone tip and Options' pitch of A4 name the note as Options
+  chooses (La4 in Solfège); they said A4 whatever was chosen. Transpose writes its keys with ♭
+  and ♯ (E♭ major), not "flat" and "sharp".
+- Russian: the Write page is «Ноты»: it was «Запись», as Record and Recording are.
+
+- The German, Spanish and Arabic translations (desktop catalogues and Android strings) were
+  hand-reviewed: wrong terms fixed, literalisms rewritten, accents restored; Arabic saw the
+  largest corrections (~261 desktop values). The French and Italian followed: French note
+  values and a few phrasings corrected (8 desktop, 2 Android values), Italian saw 47 desktop
+  and 10 Android values rewritten, including the broken Euterpe story lines. The Japanese
+  (33 desktop, 8 Android values) and Korean (8 desktop, 4 Android values) followed, fixing
+  wrong terms and stiff phrasings. Brazilian Portuguese (7), Russian (23 desktop, 6 Android,
+  with proper CLDR plural categories) and Simplified Chinese (40 desktop; 148 Android strings
+  still in English were translated) closed the review of all ten locales.
+- A second full review went over every locale's guides (22 pages each), website strings and
+  Android strings as well as the app: labels in the guides now match the buttons they name
+  (the practice groups Part, Tempo and Input, *Long tone*, the cursor-delay option, the
+  *Epitaph of Seikilos*), and stiff or wrong phrasings were rewritten in all ten. The German
+  website now says *du*, as the app and the guides do. The short labels were then checked
+  against the code that shows them, which caught words translated in the wrong sense: "Right"
+  (a note played right) as the direction in Portuguese, "Scroll" as a verb, "Theme" as a
+  musical theme in German, the dynamic *p* as the instrument in Russian, tempo as rhythm in
+  Arabic, and about thirty more. A random sample of 734 units found 98.8 % correct (95 %
+  interval 97.7–99.4 %); the README says so.
+- The Arabic, Russian, Japanese, Chinese and Korean Android strings were reviewed beside the
+  screens that show them and the desktop's words for the same things: 185 labels put right.
+  The Russian Tools page is «Утилиты», no longer named like the Instruments window.
+- The Arabic, Japanese, Korean, Russian and Chinese guides to Android and to importing and
+  exporting caught up with the English: Scan, the MEI and ABC imports, the FLAC and Ogg Vorbis
+  exports and the building steps, with the app's own labels throughout.
+- Every translated guide was compared with the English and brought up to it, in all ten
+  languages: practice and its exercises, the command line, the architecture notes, importing and
+  exporting, and the Android page, which now tells of soundfonts on the phone.
+- The guides, the program's new messages and the landing page are translated again after the
+  1.2.0 review of the English: the Appearance page of Options, the exercises' keys, soundfonts on
+  Android, the importers' errors and the Snap Store, in all ten languages. Some unclear English
+  was reworded (rounding the rhythm in Record, the dot, German note names in the tuner).
+- *Fit the window*, the paper that follows the window, is translated; it showed in English in
+  every language. The messages after adding a staff or changing its instrument name the
+  instrument as the menu does, no longer through an unrelated string ("Piano" was the dynamic).
+- The English guides name the controls as they are: the practice groups, *Long tone* in the
+  tutorial, *Delay the cursor to match the sound*, *Your soundfonts*, and the update notice
+  points to Help ▸ Check for updates at startup, not a Tools menu that has no such item.
+
+- Android: the on-screen piano of Practice reaches the whole 88 keys, A0 to C8, not only C2 to
+  C7. A phone still shows two octaves and a tablet five, and arrows at its ends move along it.
+- **Options has OK, Cancel and Apply**, as Windows' own settings windows: a change waits for
+  Apply (greyed out until something changes) or OK, and Cancel forgets it. Stepping the
+  *Printed score size* used to lay a large score out again at every 5 %; it now does so once,
+  on Apply. Buttons that act on files (soundfonts, the library's folder) still act at once.
+- *Repeat* and *Repeat with two endings* arm like the other tools: click one, then the note the
+  repeat starts on and the one it ends on (or sweep across the bars). They used to act at once
+  on the bars already selected, and only said "Click a note first" when none were.
+- *Legato* stands with the Articulations under Marks, where the other marks drawn onto
+  notes are, no longer among the note values.
+- With a note value armed, the ledger lines the note would need where the pointer stands
+  are drawn faintly under its icon, above or below the staff, so where it lands is seen
+  before the click.
+- Android: *Two pages* and *Horizontal* join the View tab's Pages group, as on the desktop;
+  practice's bars, shadows, bursts and word boxes follow the spread of two sheets.
+- Android: the app sleeps between the screen's frames while nothing moves (no music, metronome,
+  tone, listening, practice run or replay), where it used to wake at every one of them, 60 to
+  120 times a second, as long as it was open. The text panel colours a large score's text again
+  only when the text changes, not at every move of the cursor.
+- Android: the tempo goes from 25 to 400 % in steps of 5, as on the desktop, where it stopped at
+  200 % and moved by 10.
+
 ### Fixed
 
+- Linux: choosing a ribbon tab could shift the row by a pixel and bring up scroll arrows beside
+  the tabs.
+- Building from source: the type check finds `latex2mathml` after installing the development
+  requirements, the Android 16 KB check passes on a build of one processor type, and a ribbon
+  test allows for Linux's wider font.
+- The dependency audit skips the 42 advisories of Pillow 12.3.0 listed in the CI workflow: homr,
+  which reads scanned pages, does not yet accept the Pillow that fixes them.
+- The tuner's gauge loses its 0, which ran into the edge of the note wheel above it; the wheel's
+  pointer marks the middle. On the desktop and the phone.
+- A soundfont damaged in a part read only when a note first needs it is reported as damaged, on
+  the desktop as on the phone, instead of stopping the playback or export with a programming
+  error.
+- Opening a file built oddly, or to do harm, gives the ordinary "could not be read" or opens what
+  makes sense, instead of a programming error, a freeze or the memory filling up:
+  - ABC or MEI with a tuplet of no notes, a mark at an impossible beat, or music nested hundreds
+    of levels deep;
+  - a few characters of ABC asking for millions of bar rests or one enormously long note;
+  - an MEI key of millions of sharps;
+  - MusicXML or MEI declaring XML entities, refused before anything is expanded;
+  - a carried copy of the score that would unpack to gigabytes.
+- A LilyPond preview page that declares XML entities is read by the same careful parser as an
+  imported file, so it is refused in any text encoding (it then gives no click links) instead of
+  being expanded.
+- A scanned page whose opening key signature was missed no longer turns a printed natural into a
+  sharp or flat.
+- Putting the score's copy into an exported file can no longer leave a broken file when the disk
+  fills up: the export stays as it was first written.
+- On Android, the soundfont sound:
+  - a font damaged inside no longer closes the app when the score plays; the phone says so
+    and goes on with the built-in sound;
+  - a WAV or MP3 export is no longer called off by typing, a tempo change or Solo meanwhile, and
+    a long one goes to the file without being held in memory;
+  - adding a font with the name of one already there keeps the old one if the new is unusable;
+  - an interrupted download leaves no hidden file behind, and the download no longer names the
+    phone's model to the server;
+  - after an update the score is played afresh, not from a sound kept by the old version, and
+    closing the app stops a render still going.
+- On Android, a cancelled scan or recording import no longer spoils the next import, and two files
+  of one name no longer overwrite each other while read; Solo keeps its part when staves are moved
+  and lets go when its staff is removed; saving a file back where it came from can no longer
+  leave the end of the old version after a shorter text.
+- When reading a scanned or photographed score breaks, the cause is written to the log instead
+  of being thrown away, and no longer looks like "no music found"; the words, hairpins and pedal
+  marks left unread on a page are logged too. Pictures left by a reading the program was closed
+  in the middle of are cleaned up at the next scan.
+- Cancel stops a scan on the phone within moments and frees its memory, so the next photo is
+  read at once.
+- The word reader of scanning can no longer download anything, on the computer or the phone:
+  all it needs comes with Euterpes.
+- Dictation and Sight-reading no longer crash at level 3 with one bar, nor at every start
+  afterwards; a melody of one note sits on its clef's staff, not far above the bass staff.
+- Dictation marks only what is written: the given first note no longer earns points on an
+  empty answer, both halves of a tied note show green when right, and a dynamic on a tied note
+  is marked.
+- Dictation's answer staff has a tie tool (‿, under Note): level 3 melodies hold notes over the
+  bar line, and there was no way to write one.
+- In the Chinese, Japanese, Korean and Arabic guides, bold labels followed by a colon or a
+  particle (**Expected:**, **Rename…** and the like) showed their asterisks on the website, or
+  made the wrong words bold. A test now renders every guide as the website does and fails on any
+  stray `**`.
+- On Android, what the staff's tools say ("Nothing armed: a tap selects", "Bar 2 of 3", "3
+  selected", "Copied 3", a refusal) was English in every language; it is now in the app's
+  language, and says *tap* where the desktop says *click*, as does the Instruments window's
+  range check ("Tap one to see it").
+- On Android, a loop from the first bar of a line no longer shades a strip past the end of the
+  line before.
+- On a phone, a ribbon section with more buttons than fit across (*Selection*: *Down an
+  octave*) squeezed the last one into a column a letter wide; it now goes on a second row.
+- On a phone, the windows were laid out as on a tablet: the Record window's keyboard showed five
+  octaves, each key too narrow for a finger. It now shows two, as the Practice page does.
+- On a phone, a setting's name in *Options* could break one letter to a line beside a wide
+  control (*Note names*); on a narrow screen the name now stands above its control.
+- Android: *Open to practice* in the Library opened the piece on the Write page; it opens on the
+  Practice page, which shows at once, before the score is engraved.
+- Android: the Write page's hint "Reading: drag to move, pinch or double-tap to zoom" stayed
+  over the next page shown; it goes with the Write page. A search of the Library lets go of a
+  piece chosen before that it does not find, whose details stood beside pieces they were not
+  about. *Options* keeps the page last shown, between runs too, as Tools does.
+- A pickup no longer stands alone on the first line, spread across it, when the first full bar
+  does not fit beside it (Chopin's nocturne on a phone): the two share the line, closer
+  together, as long as no two notes touch; where even that cannot be, the pickup keeps its
+  own width.
+- The ribbon is as tall as its tabs and groups: height left over went to the row of tabs, which
+  stood apart from its groups, by more on one page than on another. The Practice page's two
+  input switches stand apart instead of running into each other.
+- No more scroll arrows beside the ribbon's tabs after going from one page to another: the
+  import, record and export tools kept or gave up their names for the tabs of the page left,
+  and their names pushed the tabs of the page shown under arrows in a window with room for
+  them.
+- Android: *Text* left empty clears the words above the note, as its prompt and the desktop
+  say. It said "Nothing was written" and left them.
+- A scanned page keeps its staccatos: a dot standing alone was dropped as a speck, which lost
+  most of a melody's staccatos (the Chopin nocturne kept 41 of 191, now 146). Only a lone dot
+  where a slur begins or ends, which is the slur's end, is dropped now.
+- The paper's tooltip in Options and the Writing guide say *score*, not "partiture", which is
+  no English word; the Tuner guide's flute goes sharp as it warms, in every language, not flat.
+- After recording, German names the rounding with its capital ("auf Sechzehntelnoten (1/16)
+  gerundet"); every language's name had been lowercased whole.
+- A LilyPond file's own short names for marks are read as it defines them: with `sn =
+  \sustainOn` and `sf = \sustainOff`, as Mutopia's Chopin Mazurka writes, `\sf` lets the pedal
+  go. It was read as a sforzando, and the pedal was lost.
+- A count is worded as its language counts: "Copied 1", "{count} selected", the pages saved or
+  previewed, the pieces of a file, the notes outside a range and the sharps or flats of a
+  practice suggestion take the plural of each language (Russian and Arabic have three and six
+  forms). The Transpose window's keys on Android read E♭ and F♯, in German letters B and
+  H, as the desktop's; the practice panel's heading is *Recording*, the text-size tips name
+  Ctrl+Plus and Ctrl+Minus as the menu does, and the unit of a delay is translated.
+- Android's practice suggestions were in English in every language; they are translated.
+- Why a file could not be imported or a page could not be read (a damaged MusicXML file, an
+  MEI or ABC file with no music, a MIDI file timed in frames, homr's missing models), the
+  phone's own refusals, Import's file filter and the soundfont names Light, Standard and Best
+  in Options were in English in every language; they are translated. The practice switch for
+  the note at the cursor is called one way in the panel and in Options, and the recording
+  status names the *Stop and make the score* button.
+- Android 8.0: the light theme's navigation bar could hide its own buttons, as a light bar
+  needs Android 8.1; there it is black now.
+- In Arabic, the arrows of a menu path point from right to left (◂), as the text reads; they
+  pointed the other way (▸), in the program and in the guides.
+- The translated guides tell of Android's new windows, Loop, Solo, Help and German note names,
+  and their Composition page names the Instruments tab.
+- Android: the pictures of scores and of annotations were kept in memory for as long as the app
+  ran, those of every score opened and of every version of a text block; they are kept within
+  32 MB each now, the least recently drawn let go first.
+- Android: the ribbon's section names and the names its long press gives the symbols were in
+  English whatever the language, and so were the messages of the instrument commands; they are
+  translated, and the keys are named in letters or solfège as Options says from the start.
+- A screenshot, or a picture cut out of a book at a few hundred pixels, whose staff lines
+  stand under 10 pixels apart and grey enough to vanish when the picture is binarised, reads,
+  and reads right. Such a picture is measured first and drawn again at once, with Lanczos
+  resampling (which keeps noteheads, dots and thin beams apart), at two sizes (lines 17 and
+  21 pixels apart), binarised so grey lines count as ink; Audiveris reads both at the same
+  time and the reading whose bars add up more often is kept. The Chopin prelude that was
+  reported reads 37 of its 48 notes right instead of 15, its first system no longer lost; the
+  Elgar 57 of 65 instead of 44; each in about 15 s instead of 40 to 50. Pages of six Mutopia
+  pieces drawn at 96 and 120 DPI, from which nothing was read, now read. Pictures with
+  transparency (as screenshots often are) are read as ink on white paper.
+- The notes before a key signature Audiveris missed at the start take its sharps and flats:
+  the Elgar cut-out's first F is F sharp.
+- An instruction printed over the music of a scanned page ("Do not play this too fast...")
+  comes in as a text block above the first staff, which can be moved, edited or removed,
+  instead of a title running off the page.
+- Turning a grace note into a rest (with the *Rest* tool or Delete) left a grace rest that
+  stopped the engraving with "min() iterable argument is empty". A grace note has no rest:
+  it is taken out, with the *acciaccatura* or *appoggiatura* before it, and a grace rest
+  that comes from elsewhere is drawn as nothing instead of stopping the engraving.
+- Slurred notes are heard joined: each sounds on briefly into the next, as legato does, and the
+  last note under the slur lets go on time. A slur used to change nothing in playback.
+- Russian: "Метроном" capitalised like every other menu entry.
+- The keyboard shows all 88 keys, A0 to C8, instead of five octaves.
+- A wheel's zoom bursts lay the score out once, at the zoom they reach, so turning it
+  no longer relays the whole engraving once per step.
+- The ribbon's tabs ask for the width their names really paint: the theme pads every
+  tab, Qt's own hint never counted it, and the last name was cut in two even in a
+  window with room to spare. A chosen tab is painted heavier and grew when chosen,
+  pushing the tools beside it; every tab reserves that width now, so choosing one
+  moves nothing and no arrow shows on an ordinary screen. The quick tools stand at
+  the far left, before the tabs, as a word processor's do, square icons like the
+  marks tools; the corner tools give their names up when the row runs short, and a
+  truly short window still scrolls the tabs under an arrow.
+- A scanned page whose key signature the engine missed at the start no longer reads in
+  C major until the bar where it finally declared it: one late declaration on a staff
+  that opens in the plain key is that key from the first bar. The reported Elgar cut-out
+  now reads in D major from the first note, sharps and all.
+- The two accidentals of such a missed key signature, which the engine read as a chord
+  of grace notes before the first note, are taken out again: a piece declaring a key
+  later, with none at its opening, has no ornament there. The Elgar cut-out opens on
+  its half note, not on a chord that is not on the page.
+- The words of a scanned page are the titles they are, not a mark on the first note. A
+  tunebook's line above the first system ("91. Edward Elgar, Pomp and Circumstance"),
+  where the page has no other title, is the score's title; the credit lines a page
+  prints at its head, which the engine cut to one sentence, are read whole, the first
+  as the title and the one under it as the subtitle.
+- A title or subtitle wider than the page is set on as many lines as it takes, centred
+  one under the other, instead of running off both edges of the sheet.
+- Double-clicking words at a note above the first line of music edits them, instead of
+  opening the titles, which their height used to be taken for.
+- The notes Audiveris leaves out of a measure it numbered with a letter ("4C") are put
+  back; the letter used to stop the whole repair.
+- A MusicXML file that keeps time with 0 divisions is refused with a reason, not
+  "Fraction(1, 0)".
+- The SVG export draws its words and glyphs as filled outlines, so a viewer without
+  the fonts shows the score instead of empty squares.
+- The bar below shows, while a sound export renders, how far it has gone.
 - Windows: renaming, moving or deleting a piece or category in the Library could fail with
   "Access is denied", now and then. The Library watches its folders to notice changes made
   outside the program, and on Windows a watched folder is held open; it lets go of them while

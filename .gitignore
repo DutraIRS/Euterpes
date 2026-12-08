@@ -38,12 +38,18 @@ venv/
 # Logs
 *.log
 
+# The demo video's drafts and renders
+/videos/
+
 # The Android app's build output and machine settings
 android/.gradle/
 android/.kotlin/
 android/build/
 android/app/build/
+android/models/build/
 android/local.properties
+# homr's models, put into the asset pack from engines/homr by its build
+android/models/src/main/assets/
 !/scratch/
 /scratch/*
 !/scratch/mutopia/

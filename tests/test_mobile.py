@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 from fractions import Fraction
 from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
-from euterpes import mobile, paths
+from euterpes import i18n, mobile, paths
 from euterpes.core import carrier, quest
 from euterpes.core.editing.armed import ArmedTools
 from euterpes.core.engraving import (
@@ -29,6 +30,7 @@ from euterpes.core.engraving.pages import page_breaks
 from euterpes.core.model import Section
 from euterpes.core.take import PlayedKey, SoundEvent, Take, sounded_notes
 from euterpes.core.timing import Timeline
+from euterpes.mobile_runtime import _translated_tools
 from euterpes.services import app_practice
 from tests.builders import minuet, simple_score
 
@@ -311,6 +313,18 @@ def test_the_selection_is_never_what_an_armed_tool_changes(staff):
     assert "cis4" in done["text"] and "fis" not in done["text"]
 
 
+def test_text_left_empty_clears_the_words_above_a_note(staff):
+    # The Text box's prompt, as the desktop's: write words, or leave it empty to clear.
+    staff.tool("text dolce")
+    assert "dolce" in staff.tap(0)["text"]
+    staff.tool("text dolce")  # put down
+    staff.tool("text ")
+    cleared = staff.tap(0)
+    assert cleared["changed"] and "dolce" not in cleared["text"]
+    assert "\\markup" not in cleared["text"]
+    assert not staff.tap(1)["changed"]  # a note with no words keeps none
+
+
 @pytest.mark.parametrize(
     ("command", "written"),
     [
@@ -396,6 +410,20 @@ def _bars(monkeypatch):
 
 def _notes():
     return [e.notes[0].pitch.midi for e in mobile._current().score.events() if e.notes]
+
+
+def test_what_the_tools_tell_is_in_the_app_s_language(monkeypatch):
+    i18n.load("de")
+    try:
+        monkeypatch.setattr(mobile._state, "tools", _translated_tools())
+        held = _Staff(r"\relative c' { c1 | d | e | }")
+        held.tool("bar all")
+        assert held.tap(1)["message"] == "Takt 2 von 3"
+        held.tool("bar all")  # put down
+        assert held.tool("mark accent")["message"] == ""
+        assert held.tool("mark accent")["message"] == "Nichts aktiv: Ein Tippen wählt aus"
+    finally:
+        i18n.load("en")
 
 
 def test_a_bar_tool_shows_its_signs_and_a_tapped_sign_adds_a_bar(monkeypatch):
@@ -672,6 +700,90 @@ def test_instruments_are_added_and_changed():
     assert json.loads(mobile.instruments())["staves"][0]["instrument"] == "Cello"
 
 
+def test_a_staff_is_taken_out_but_never_the_last():
+    mobile.open_text("<< \\new Staff { c'1 } \\new Staff { e'1 } >>")
+    taken = json.loads(mobile.remove_instrument(1))
+    assert taken["changed"] and "e'1" not in taken["text"]
+    kept = json.loads(mobile.remove_instrument(0))
+    assert not kept["changed"] and kept["message"] == "The score keeps its last staff."
+
+
+def test_the_range_check_lists_the_notes_outside_and_where():
+    mobile.open_text("\\new Staff \\with { instrumentName = \"Flute\" } { c1 c'''1 c1 }")
+    checked = json.loads(mobile.range_check(0))
+    assert checked["instrument"] == "Flute"
+    assert [words for _event, words in checked["notes"]] == ["C3 in bar 1", "C3 in bar 3"]
+    assert "2 notes fall outside Flute's range. Tap one to see it." in checked["message"]
+    assert json.loads(mobile.range_check(0, "Piano"))["notes"] == []
+
+
+def test_notes_are_chosen_moved_and_all_chosen_at_once():
+    mobile.open_text("\\new Staff { c'4 d' e' f' }")
+    every = json.loads(mobile.staff_command("select all"))["chosen"]
+    assert len(every) == 4
+    one = json.loads(mobile.staff_choose(json.dumps(every[:1])))
+    assert one["chosen"] == every[:1] and one["armed"] is None
+    up = json.loads(mobile.staff_command("up"))
+    assert up["changed"] and "{ d'4 d' e' f' }" in up["text"]
+    assert "{ d4 d' e' f' }" in json.loads(mobile.staff_command("octave down"))["text"]
+
+
+def test_titles_are_read_and_written_as_one_edit():
+    mobile.open_text('\\header { title = "Old" }\n\\new Staff { c\'1 }')
+    rows = json.loads(mobile.titles())
+    assert [row[0] for row in rows] == ["dedication", "title", "subtitle", "composer", "opus"]
+    assert rows[1][1:] == ["Title", "Old"]
+    written = json.loads(mobile.set_score_titles(json.dumps({"title": "New", "composer": "Me"})))
+    assert 'title = "New"' in written["text"] and 'composer = "Me"' in written["text"]
+
+
+def test_solo_leaves_every_other_staff_out(tmp_path):
+    mobile.open_text("<< \\new Staff { c'1 } \\new Staff { \\clef bass c1 } >>")
+    both, alone = tmp_path / "both.mid", tmp_path / "alone.mid"
+    mobile.write_midi_file(str(both))
+    mobile.write_midi_file(str(alone), solo=1)
+
+    def sounds(path, pitch):  # a note-on of the pitch, on whichever channel
+        return re.search(b"[\x90-\x9f]" + bytes([pitch]), path.read_bytes()) is not None
+
+    assert sounds(both, 60) and sounds(both, 48)
+    assert not sounds(alone, 60) and sounds(alone, 48)
+
+
+def test_the_loop_repeats_the_bars_of_the_chosen_notes():
+    mobile.open_text("\\new Staff { \\tempo 4 = 60 c'1 d'1 e'1 f'1 }")
+    ids = json.loads(mobile.staff_command("select all"))["chosen"]
+    looped = json.loads(mobile.play_loop(json.dumps([ids[2], ids[1]])))
+    assert looped == {"first": 2, "last": 3, "start": 4.0, "end": 12.0}
+    assert json.loads(mobile.play_loop("[]")) == {}
+    # After an edit the loop is found again by its bars, wherever they now fall.
+    mobile.open_text("\\new Staff { \\tempo 4 = 60 c'2 c' d'1 e'1 f'1 }")
+    again = json.loads(mobile.play_loop("[]", 3, 2))
+    assert again == {"first": 2, "last": 3, "start": 4.0, "end": 12.0}
+    assert json.loads(mobile.play_loop("[]", 7, 9)) == {}
+
+
+def test_transposing_by_an_interval_or_to_a_key_of_the_selection_or_the_score():
+    mobile.open_text("\\new Staff { \\key c \\major c'4 d' e' f' }")
+    offered = json.loads(mobile.transpose_choices())
+    assert offered["intervals"][3] == ["Major third", 2, 4]
+    assert offered["keys"][offered["key"]][0] == "C major"
+    named = [name for name, _fifths in offered["keys"]]
+    assert {"B♭ major", "F♯ major"} <= set(named)
+    mobile.score_look(json.dumps({"spelling": "german"}))
+    try:
+        german = [name for name, _fifths in json.loads(mobile.transpose_choices())["keys"]]
+        assert {"B major", "H major", "F♯ major"} <= set(german)
+    finally:
+        mobile.score_look()
+    whole = json.loads(mobile.transpose_by(2, 4))
+    assert "\\key e \\major e'4 fis' gis' a'" in whole["text"]
+    mobile.open_text("\\new Staff { c'4 d' e' f' }")
+    first = json.loads(mobile.staff_command("select all"))["chosen"][:1]
+    to_g = json.loads(mobile.transpose_to(1, json.dumps(first)))  # the nearest way: down a fourth
+    assert "{ g4 d' e' f' }" in to_g["text"]
+
+
 def test_a_tuning_session_is_charted_and_summed_up():
     mobile.tuning_end()
     shown = json.loads(mobile.tuning_add(json.dumps([[0, 2], [30, -2], [60, -20]])))
@@ -744,6 +856,30 @@ def test_a_file_is_read_and_added_to_the_library(home, tmp_path):
     assert shown["pages"]
     assert "calm, slow" in json.dumps(json.loads(mobile.library_tree("calm")))
     assert json.loads(mobile.read_import(str(tmp_path / "scan.pdf")))["error"]
+
+
+def test_a_temporary_folder_android_emptied_is_made_again(home, tmp_path, monkeypatch):
+    import tempfile
+
+    gone = tmp_path / "cache" / "chaquopy" / "tmp"  # where Chaquopy keeps it, in the cache
+    monkeypatch.setattr(tempfile, "tempdir", str(gone))
+    added = json.loads(mobile.add_piece("{ c'1 }", json.dumps({"title": "Air"}), "Songs"))
+    assert added["path"] == "songs/air"
+    assert gone.is_dir()
+
+
+def test_each_piece_of_a_file_with_several_is_offered(home, tmp_path):
+    source = tmp_path / "book.tex"
+    source.write_text(
+        '\\begin{lilypond}\n\\header { title = "Air" } { c\'1 }\n\\end{lilypond}\n'
+        "Then:\n\\begin{lilypond}\n{ d'1 }\n\\end{lilypond}\n",
+        encoding="utf-8",
+    )
+    read = json.loads(mobile.read_import(str(source)))
+    assert read["error"] == ""
+    assert [piece["title"] for piece in read["pieces"]] == ["Air", "book"]
+    assert "c'1" in read["pieces"][0]["text"] and "d'1" in read["pieces"][1]["text"]
+    assert (read["text"], read["title"]) == (read["pieces"][0]["text"], "Air")
 
 
 def test_saving_over_a_piece_drops_the_pdf_that_showed_it_as_it_was(home):
@@ -1151,3 +1287,40 @@ def test_a_piece_the_user_deleted_stays_deleted_and_a_new_one_is_added(home):
     assert mobile.seed_library(shelf) == 1
     assert shelf.find("petzold-minuet-in-g") is not None
     assert shelf.find("seikilos-epitaph") is None
+
+
+def test_a_recording_decoded_to_wav_is_listened_to_as_the_desktop_listens(
+    home, tmp_path, monkeypatch
+):
+    import wave
+
+    import numpy as np
+
+    from euterpes.adapters import sound_files
+
+    monkeypatch.setattr(sound_files, "_miniaudio", lambda: None)  # none on the phone
+    rate = 44100  # the app writes the WAV at the recording's own rate
+    notes = [261.63, 293.66, 329.63, 349.23] * 2  # C D E F, twice, half a second each
+    times = np.arange(int(rate * 0.5)) / rate
+    fade = np.minimum(1, np.minimum(times, times[::-1]) * 40)
+    samples = np.concatenate([0.4 * np.sin(2 * np.pi * pitch * times) * fade for pitch in notes])
+    source = tmp_path / "decoded" / "hum.wav"
+    source.parent.mkdir()
+    with wave.open(str(source), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes((samples * 32767).astype(np.int16).tobytes())
+    read = json.loads(mobile.read_import(str(source)))
+    assert read["error"] == ""
+    assert read["title"] == "hum"
+    assert re.search(r"\\fixed c' \{.*c4 d e f \|\s*c d e f \|", read["text"], re.DOTALL)
+    refused = json.loads(mobile.read_import(str(tmp_path / "hum.mp3")))["error"]
+    assert refused  # the app decodes it to WAV first
+
+
+def test_mei_and_abc_are_read_on_the_phone_too(home, tmp_path):
+    tune = tmp_path / "jig.abc"
+    tune.write_text("X:1\nT:Jig\nM:6/8\nK:G\nGAB cde|\n", encoding="utf-8")
+    read = json.loads(mobile.read_import(str(tune)))
+    assert (read["error"], read["title"]) == ("", "Jig")

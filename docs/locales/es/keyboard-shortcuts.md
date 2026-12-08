@@ -9,9 +9,9 @@ Cada menú también tiene teclas de acceso: pulsa **Alt** y luego la letra subra
 | Nueva partitura | Ctrl+N |
 | Abrir | Ctrl+O |
 | Guardar | Ctrl+S |
-| Guardar como | Ctrl+Shift+S |
+| Guardar como | Ctrl+Mayús+S |
 | Importar | Ctrl+I |
-| Añadir a la biblioteca | Ctrl+Shift+I |
+| Añadir a la biblioteca | Ctrl+Mayús+I |
 | Opciones | Ctrl+, |
 | Documentación | F1 |
 | Salir | Alt+F4 |
@@ -34,18 +34,22 @@ Cada menú también tiene teclas de acceso: pulsa **Alt** y luego la letra subra
 | Reproducir o pausar | Ctrl+Espacio |
 | Detener y volver al inicio (también detiene el metrónomo) | Ctrl+. |
 | Reiniciar la práctica | Ctrl+R |
-| Silenciar o activar el sonido | Ctrl+Shift+K |
-| Silenciar o activar el micrófono | Ctrl+Shift+M |
+| Silenciar o reactivar el altavoz | Ctrl+Mayús+K |
+| Silenciar o reactivar el micrófono | Ctrl+Mayús+M |
 
 ## La partitura
 
 | Acción | Atajo |
 |---|---|
-| Acercar | Ctrl++ o Ctrl+rueda arriba |
-| Alejar | Ctrl+- o Ctrl+rueda abajo |
+| Ampliar | Ctrl+Más o Ctrl+rueda arriba |
+| Reducir | Ctrl+Menos o Ctrl+rueda abajo |
+| Mostrar una página cada vez | Ctrl+Mayús+P |
+| Seguir el cursor en una línea | Ctrl+Mayús+F |
+| La página anterior, la página siguiente | Ctrl+Izquierda, Ctrl+Derecha |
 | Deshacer | Ctrl+Z |
 | Rehacer | Ctrl+Y |
-| Transponer | Ctrl+Shift+T |
+| Transponer | Ctrl+Mayús+T |
+| Letra en la nota seleccionada | Ctrl+L |
 
 ## Edición en el pentagrama
 
@@ -53,19 +57,19 @@ Haz clic primero en una nota. Estas teclas funcionan mientras el pentagrama tien
 
 | Acción | Tecla |
 |---|---|
-| Alternar entre Leer y Editar | E |
-| Subir o bajar un semitono | Arriba, Abajo |
+| Alternar entre Lectura y Editar | E |
+| Subir o bajar un paso | Arriba, Abajo |
 | Mover una octava | Ctrl+Arriba, Ctrl+Abajo |
 | Seleccionar la nota anterior o siguiente | Izquierda, Derecha |
 | Valor de nota: redonda, blanca, negra, corchea, semicorchea, fusa | 1, 2, 3, 4, 5, 6 |
-| Añadir una nota después de la selección | A a D, F, G (E alterna entre Leer y Editar) |
+| Añadir una nota después de la selección | A a D, F, G (E alterna entre Lectura y Editar) |
 | Puntillo | . |
 | Sostenido, bemol, becuadro | +, -, = |
-| Convertir en silencio | Delete o Backspace |
+| Convertir en silencio | Supr o Borrar |
 | Seleccionar todo | Ctrl+A |
 | Copiar, cortar, pegar | Ctrl+C, Ctrl+X, Ctrl+V |
 | Duplicar | Ctrl+D |
-| Insertar un compás vacío antes del seleccionado | Insertar |
+| Insertar un compás vacío antes del elegido | Ins |
 | Mover el compás seleccionado, con una herramienta de compás | Alt+Izquierda, Alt+Derecha |
 
 ## El ratón sobre la partitura
@@ -74,10 +78,10 @@ Haz clic primero en una nota. Estas teclas funcionan mientras el pentagrama tien
 |---|---|
 | Seleccionar una nota | Clic |
 | Seleccionar varias | Arrastrar un rectángulo |
-| Añadir o quitar de la selección | Shift+clic o Ctrl+clic |
+| Añadir o quitar de la selección | Mayús+clic o Ctrl+clic |
 | Mover una nota | Arrastrarla hacia arriba o hacia abajo |
 | Elegir compases para un bucle | Alt y clic o arrastre sobre los compases |
-| Acercar o alejar | Ctrl+rueda |
+| Ampliar o reducir | Ctrl+rueda |
 
 ## El teclado en pantalla
 
@@ -89,9 +93,19 @@ Al practicar o grabar con *Teclas en pantalla y del ordenador*, la fila central 
 | K O L P ; ' | Do, Do♯, Re, Mi♭, Mi, Fa de la siguiente octava |
 | Z, X | Una octava abajo, una octava arriba |
 
+## Los ejercicios
+
+En las pestañas Ritmo y Lectura a primera vista de la página Práctica:
+
+| Acción | Tecla |
+|---|---|
+| Iniciar una sesión | Espacio |
+| Detener la sesión | Esc |
+| Marcar el ritmo, durante una sesión (pestaña Ritmo) | Cualquier tecla menos Esc |
+
 ## Diálogos
 
 | Acción | Tecla |
 |---|---|
-| Cerrar la medición del retardo | Escape |
-| Tocar durante la medición del retardo | Cualquier otra tecla |
+| Cerrar la medición del retardo | Esc |
+| Pulsar durante la medición del retardo | Cualquier otra tecla |

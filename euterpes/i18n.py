@@ -18,13 +18,13 @@ import logging
 import re
 from typing import TYPE_CHECKING
 
-from euterpes.core.text import N_
+from euterpes.core.text import N_, MarkedError
 from euterpes.paths import resource_path
 
 if TYPE_CHECKING:
     from PySide6.QtWidgets import QApplication
 
-__all__ = ["LANGUAGES", "N_", "_", "install", "language", "load", "n_", "resolve"]
+__all__ = ["LANGUAGES", "N_", "_", "explained", "install", "language", "load", "n_", "resolve"]
 
 log = logging.getLogger(__name__)
 
@@ -70,6 +70,21 @@ def n_(singular: str, plural: str, n: int) -> str:
     if isinstance(forms, list) and forms:
         return forms[min(plural_index(_language, n), len(forms) - 1)] or singular
     return singular if n == 1 else plural
+
+
+def explained(error: BaseException) -> str:
+    """What an error says, in the interface language when its words are marked for it.
+
+    A :class:`~euterpes.core.text.MarkedError` is translated and formatted, a reason it carries
+    as a value too; any other error says what it says.
+    """
+    if not isinstance(error, MarkedError):
+        return str(error)
+    values = {
+        key: explained(value) if isinstance(value, BaseException) else value
+        for key, value in error.values.items()
+    }
+    return _(error.message).format(**values)
 
 
 def plural_index(language: str, n: int) -> int:

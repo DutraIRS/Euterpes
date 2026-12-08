@@ -6,7 +6,7 @@ This module is the single place for the program's names and addresses. Everythin
 including the packaging scripts and the website, reads them from here.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 APP_NAME = "Euterpes"
 ORG_NAME = "Euterpes"
@@ -26,8 +26,6 @@ BUG_REPORT_URL = ISSUES_URL + "/new?template=bug_report.yml"
 """GitHub's form for a bug report, which ``.github/ISSUE_TEMPLATE/bug_report.yml`` shapes."""
 RELEASES_URL = REPO_URL + "/releases/latest"
 SPONSOR_URL = "https://ko-fi.com/dutrairs"
-AUDIVERIS_URL = "https://audiveris.github.io/audiveris/"
-"""Where to get Audiveris, the free program that reads printed music for the import."""
 
 SOUNDFONT_DOWNLOADS = (
     (

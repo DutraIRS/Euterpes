@@ -6,11 +6,11 @@ La bibliothèque est un dossier où Euterpes conserve vos pièces ensemble, à l
 
 ## Choisir son emplacement
 
-L'installateur Windows le demande sur sa page *Bibliothèque* ; l'emplacement proposé est *Documents\Euterpes\Library*, ou le dossier utilisé précédemment. Choisissez n'importe quel dossier. Une nouvelle installation conserve l'emplacement existant sans y rien ajouter. Avec le zip portable et sous Linux, où aucun installateur ne le demande, Euterpes affiche plutôt **Où doit-elle se trouver ?** au premier lancement. Vous pourrez le modifier plus tard avec **Changer l'emplacement de la bibliothèque…** sur la page Bibliothèque ; **Choisir une bibliothèque…** apparaît s'il n'en existe pas encore.
+L'installateur Windows le demande sur sa page *Library* ; l'emplacement proposé est *Documents\Euterpes\Library*, ou le dossier utilisé précédemment. Choisissez n'importe quel dossier. Une nouvelle installation conserve l'emplacement existant sans y rien ajouter. Avec le zip portable et sous Linux, où aucun installateur ne le demande, Euterpes demande plutôt **Où doit-elle se trouver ?** au premier lancement. Vous pourrez le modifier plus tard avec **Changer l'emplacement de la bibliothèque…** sur la page Bibliothèque ; **Choisir une bibliothèque…** apparaît s'il n'en existe pas encore.
 
 Une bibliothèque neuve contient dix pièces d'essai, rangées dans des dossiers par époque puis par auteur (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`) :
 
-- Séikilos, *Épitaphe de Séikilos*, sous *Antiquité* (la partition avec laquelle Euterpes s'ouvre, accompagnée de son dessin)
+- Seikilos, *L'Épitaphe de Seikilos*, sous *Antiquité* (la partition avec laquelle Euterpes s'ouvre, accompagnée de son dessin)
 - Bach, *Polonaise en fa majeur*
 - Petzold, *Menuet en sol* (ses huit premières mesures : l'ancienne partition d'ouverture d'Euterpes)
 - Mozart, *Menuet KV 2*
@@ -32,11 +32,11 @@ Ouvrez **Bibliothèque** (**Ctrl+5**). La **Recherche** au-dessus de l'arboresce
 
 Cliquez avec le bouton droit dans l'arborescence pour accéder à **Nouvelle catégorie…**, **Renommer la catégorie…** et **Supprimer la catégorie** (uniquement si elle est vide). Pour une pièce, **Renommer la pièce…** lui donne un nouveau titre ; son dossier et les fichiers portant son nom (`.ly`, `.pdf`, `.wav`, `.mid`) reçoivent le nom correspondant. **Supprimer la pièce…** demande confirmation, puis déplace son dossier vers la corbeille, d'où il peut être restauré. **Afficher dans le dossier** ouvre le dossier d'une pièce ou d'une catégorie dans le gestionnaire de fichiers. Faites glisser une pièce ou une catégorie sur une autre catégorie pour l'y déplacer, ou sur l'espace vide pour la déplacer à la racine. Chaque action est immédiatement appliquée aux dossiers du disque, afin que la bibliothèque et la page restent identiques. Cela fonctionne dans l'autre sens : créez, renommez, déplacez ou supprimez des dossiers dans le gestionnaire, ou modifiez le `metadata.json` d'une pièce, et la page affiche le changement un instant plus tard. Une bibliothèque créée par une ancienne version, avec les pièces directement dans un dossier d'époque, est réorganisée par époque et auteur à la prochaine ouverture ; les pièces placées ailleurs ne bougent pas.
 
-**Ouvrir ce morceau** ouvre la pièce dans la page Écrire comme partition **nouvelle et non enregistrée**. Un double-clic dans l'arborescence l'ouvre immédiatement, sans passer par le bouton. La bibliothèque elle-même n'est jamais modifiée par les changements apportés à la copie. Enregistrez-la pour conserver vos modifications (**Ctrl+S**).
+**Ouvrir ce morceau** ouvre la pièce dans la page Écrire comme partition **nouvelle et non sauvegardée**. Un double-clic dans l'arborescence l'ouvre immédiatement, sans passer par le bouton. La bibliothèque elle-même n'est jamais modifiée par les changements apportés à la copie. Sauvegardez-la pour conserver vos modifications (**Ctrl+S**).
 
 ## Ajouter une pièce
 
-Appuyez sur **Ajouter une pièce…** sur la page Bibliothèque, ou sur **Ctrl+Maj+I** (*Fichier ▸ Ajouter à la bibliothèque…*), puis choisissez un fichier à importer : LilyPond, MusicXML, MIDI, LaTeX, numérisation ou enregistrement (voir [Import et export](import-export.md)). Un fichier LilyPond est importé tel qu'il est écrit, avec les images nommées qui se trouvent à côté. La partition ouverte n'est jamais modifiée. Euterpes lit le fichier et propose un titre et un compositeur. Vérifiez-les, renseignez *Numéro de catalogue*, *Année*, *Caractère*, *Source*, *Licence* et *Dossier* (par exemple `romantic/chopin`), puis confirmez. Euterpes génère alors le PDF, le MIDI et l'audio de la pièce.
+Appuyez sur **Ajouter une pièce…** sur la page Bibliothèque, ou sur **Ctrl+Maj+I** (*Fichier ▸ Ajouter à la bibliothèque…*), puis choisissez un fichier à importer : LilyPond, MusicXML, MEI, ABC, MIDI, LaTeX, numérisation ou enregistrement (voir [Import et export](import-export.md)). Un fichier LilyPond est importé tel qu'il est écrit, avec les images qu'il cite et qui se trouvent à côté. La partition ouverte n'est jamais modifiée. Euterpes lit le fichier et propose un titre et un compositeur. Vérifiez-les, renseignez *Numéro de catalogue*, *Année*, *Caractère*, *Source*, *Licence* et *Dossier* (par exemple `romantic/chopin`), puis confirmez. Euterpes génère alors le PDF, le MIDI et l'audio de la pièce.
 
 ## Contenu sur le disque
 
@@ -45,7 +45,7 @@ Chaque pièce dispose d'un dossier nommé d'après elle et contenant :
 - la source LilyPond (`.ly`),
 - son fichier MIDI,
 - son PDF gravé,
-- son audio (WAV, généré par le synthétiseur intégré),
+- son audio (WAV : une pièce que vous ajoutez joue dans la soundfont choisie dans les Options ; les pièces fournies avec Euterpes, et l'audio généré de nouveau, utilisent le synthétiseur intégré),
 - `metadata.json`.
 
 Les dossiers situés au-dessus de celui d'une pièce peuvent être organisés par compositeur, époque ou tout autre critère, à la profondeur souhaitée, depuis la page ou le gestionnaire de fichiers. Un dossier contenant `metadata.json` est une pièce. Vous pouvez copier, sauvegarder ou synchroniser le dossier de bibliothèque comme tout autre.

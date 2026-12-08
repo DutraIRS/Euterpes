@@ -122,16 +122,16 @@ def test_freehand_button_arms_the_working_annotation_tool(window, qt, monkeypatc
     assert not button.isChecked()
 
 
-def test_pen_controls_are_enabled_only_for_freehand(window):
+def test_pen_controls_are_shown_only_for_freehand(window, qt):
     group = next(g for g in window._toolbar.page(0).groups if g.caption.text() == "Annotations")
     colour = next(b for b in group.findChildren(QToolButton) if b.text() == "Pen colour")
     controls = (colour, window.ribbon.pen_width, window.ribbon.pen_opacity)
-    assert not any(control.isEnabled() for control in controls)
+    assert not any(control.isVisible() for control in controls)
     for mode in ("ink", "text", "ink", "latex", "ink", "select", "ink", "ink"):
         window.arm_annotation(mode)
-        assert all(
-            control.isEnabled() == (window._view._annotation_mode == "ink") for control in controls
-        )
+        qt.processEvents()
+        shown = window._view._annotation_mode == "ink"
+        assert all(control.isVisible() == shown for control in controls)
 
 
 def test_pen_colour_width_and_opacity_are_rendered(qt):

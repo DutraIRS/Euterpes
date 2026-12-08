@@ -6,7 +6,8 @@ from collections.abc import Sequence
 
 from PySide6.QtCore import QPointF, QRectF
 
-from euterpes.core.engraving import Anchor, CursorPlace, Layout, Text
+from euterpes.core.engraving import Anchor, CursorPlace, Layout, Text, metrics
+from euterpes.core.engraving.notation import ledger_positions, y_of
 from euterpes.core.model import Score
 from euterpes.ui.score_panes import SHEET_GAP, Pane, pane_at, pane_of
 
@@ -64,6 +65,47 @@ def view_point(panes: Sequence[Pane], x: float, y: float, zoom: float) -> QPoint
     )
     dx, dy = (pane.dx, pane.dy) if pane is not None else (0.0, 0.0)
     return QPointF(x * zoom + dx, y * zoom + dy)
+
+
+GHOST_LEDGER_REACH = 14
+"""The farthest staff position, in half spaces from the middle line, given ghost ledger lines:
+five lines beyond the staff. A pointer farther out is between the staves, not writing there."""
+
+LEDGER_THICKNESS = metrics.default("legerLineThickness")
+"""How thick a ledger line is drawn, in staff spaces."""
+
+_HEAD_HALF = metrics.box("noteheadBlack").width / 2 + metrics.default("legerLineExtension")
+
+
+def ghost_ledgers(
+    panes: Sequence[Pane], point: QPointF, zoom: float
+) -> list[tuple[float, float, float]]:
+    """The ledger lines a note written at a view point would stand on, as the view draws them.
+
+    Each is ``(left, right, y)`` in the view's pixels, centred on the pointer, at the staff
+    position a click there writes (the nearest staff, as :meth:`Layout.place_at` takes it).
+    Empty inside the staff, off the music, or too far from any staff to be writing on it.
+    """
+    pane = pane_at(panes, point)
+    if pane is None:
+        return []
+    x, y = pane.to_layout(point, zoom)
+    system = min(
+        (s for s in pane.systems if s.staff_tops),
+        key=lambda s: 0.0 if s.top <= y <= s.bottom else min(abs(y - s.top), abs(y - s.bottom)),
+        default=None,
+    )
+    if system is None or not system.stops or not system.left <= x <= system.right:
+        return []
+    top = min(system.staff_tops, key=lambda staff_top: abs(staff_top + 2 - y))
+    step = round((top + 2 - y) * 2)
+    if abs(step) > GHOST_LEDGER_REACH:
+        return []
+    half = _HEAD_HALF * zoom
+    return [
+        (point.x() - half, point.x() + half, y_of(ledger, top) * zoom + pane.dy)
+        for ledger in ledger_positions(step)
+    ]
 
 
 def layout_point(panes: Sequence[Pane], point: QPointF, zoom: float) -> tuple[float, float] | None:

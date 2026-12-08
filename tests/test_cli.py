@@ -111,6 +111,61 @@ def test_mp3_without_an_encoder_says_so(score, tmp_path, capsys, monkeypatch):
     assert not target.exists()
 
 
+def test_export_and_render_write_a_flac_with_the_wav_s_samples_and_the_copy(
+    score, tmp_path, capsys
+):
+    import numpy as np
+
+    from euterpes.core import carrier
+
+    miniaudio = pytest.importorskip("miniaudio")
+    wav, flac = tmp_path / "a.wav", tmp_path / "b.flac"
+    assert cli.main(["render", str(score), "-o", str(wav)]) == 0
+    assert cli.main(["export", str(score), "-o", str(flac)]) == 0
+    capsys.readouterr()
+    with wave.open(str(wav), "rb") as reader:
+        wanted = np.frombuffer(reader.readframes(reader.getnframes()), dtype=np.int16)
+    sound = miniaudio.decode(
+        flac.read_bytes(),
+        output_format=miniaudio.SampleFormat.SIGNED16,
+        nchannels=1,
+        sample_rate=44100,
+    )
+    assert np.array_equal(np.frombuffer(sound.samples, dtype=np.int16), wanted)
+    assert flac.stat().st_size < wav.stat().st_size
+    assert carrier.extract_file(flac) == score.read_text(encoding="utf-8")
+    assert cli.main(["render", str(score), "-o", str(tmp_path / "c.flac")]) == 0
+    assert carrier.extract_file(tmp_path / "c.flac") is None  # render carries no copy
+
+
+def test_export_and_render_write_an_ogg_with_the_sound_and_the_copy(score, tmp_path, capsys):
+    from euterpes.adapters import ogg
+    from euterpes.core import carrier
+
+    miniaudio = pytest.importorskip("miniaudio")
+    if not ogg.available():
+        pytest.skip("no Vorbis encoder here")
+    wav, vorbis = tmp_path / "a.wav", tmp_path / "b.ogg"
+    assert cli.main(["render", str(score), "-o", str(wav)]) == 0
+    assert cli.main(["export", str(score), "-o", str(vorbis)]) == 0
+    capsys.readouterr()
+    with wave.open(str(wav), "rb") as reader:
+        frames = reader.getnframes()
+    assert miniaudio.decode(vorbis.read_bytes()).num_frames == frames
+    assert vorbis.stat().st_size < wav.stat().st_size / 4
+    assert carrier.extract_file(vorbis) == score.read_text(encoding="utf-8")
+
+
+def test_render_to_ogg_without_its_encoder_fails_and_says_why(score, tmp_path, capsys, monkeypatch):
+    from euterpes.adapters import ogg
+
+    monkeypatch.setattr(ogg, "available", lambda: False)
+    target = tmp_path / "c.ogg"
+    assert cli.main(["render", str(score), "-o", str(target)]) == 1
+    assert "soundfile" in capsys.readouterr().err
+    assert not target.exists()
+
+
 def test_wrong_files_and_suffixes_fail_with_a_reason(score, tmp_path, capsys):
     assert cli.main(["check", str(tmp_path / "missing.ly")]) == 1
     assert "no such file" in capsys.readouterr().err
@@ -178,6 +233,42 @@ def test_an_exported_file_converts_back_exactly_and_to_any_format(score, tmp_pat
     xml = tmp_path / "again.musicxml"
     assert cli.main(["convert", str(midi), "-o", str(xml)]) == 0
     assert "<score-partwise" in xml.read_text(encoding="utf-8")
+
+
+def test_an_svg_converts_back_exactly_or_is_drawn_and_read_as_a_scan(
+    score, tmp_path, capsys, monkeypatch
+):
+    from euterpes import cli_tools
+    from euterpes.services.importing import Importer
+
+    drawing = tmp_path / "melody.svg"
+    assert cli.main(["export", str(score), "-o", str(drawing)]) == 0
+    back = tmp_path / "back.ly"
+    assert cli.main(["convert", str(drawing), "-o", str(back)]) == 0
+    assert back.read_text(encoding="utf-8") == score.read_text(encoding="utf-8")
+
+    pages = []
+
+    class Engine:
+        name = "Fake"
+
+        def available(self):
+            return True
+
+        def recognise(self, page, folder, watch=None):
+            pages.append((page.suffix, page.stat().st_size))
+            return FIXTURES / "musicxml" / "minuet.musicxml"
+
+    monkeypatch.setattr(cli_tools, "importer", lambda: Importer(Engine()))
+    plain = tmp_path / "plain.svg"
+    assert cli.main(["export", str(score), "-o", str(plain), "--no-copy"]) == 0
+    assert cli.main(["convert", str(plain), "-o", str(back)]) == 0
+    assert pages and pages[0][0] == ".png" and pages[0][1] > 1000
+    assert r"\score" in back.read_text(encoding="utf-8")
+    broken = tmp_path / "broken.svg"
+    broken.write_text("not a drawing", encoding="utf-8")
+    assert cli.main(["convert", str(broken)]) == 1
+    assert "not a picture" in capsys.readouterr().err
 
 
 def test_export_notes_what_the_format_cannot_hold(score, tmp_path, capsys):

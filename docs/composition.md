@@ -1,6 +1,6 @@
 # Composition: instruments, ranges and parts
 
-The **Score** tab's **Instruments** group adds instruments to a score, checks whether each staff fits what its instrument can play, and saves one staff as a part of its own. Every change is made in the text, so **Ctrl+Z** takes it back. (These tools had a page of their own before; they now sit with the other writing tools.)
+The **Instruments** tab adds instruments to a score, checks whether each staff fits what its instrument can play, and saves one staff as a part of its own. Every change is made in the text, so **Ctrl+Z** takes it back. (These tools had a page of their own before; they now sit with the other writing tools.)
 
 ## Add an instrument
 

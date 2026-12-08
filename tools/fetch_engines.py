@@ -1,23 +1,23 @@
 """Fetch what Euterpes' packages carry beside the program, into ``engines/``.
 
-Audiveris, which reads printed music, and the data it reads words with. Each file is one fixed
-version, refused unless its SHA-256 matches. The packaging scripts run this before they build;
-run it once to import scans from the source tree.
+The three models homr reads printed music with, and the three RapidOCR reads a page's words
+with (``engines/homr``). Each file is one fixed version, refused unless its SHA-256 matches.
+The packaging scripts run this before they build; run it once to import scans from the source
+tree.
 
     python tools/fetch_engines.py
 
-Audiveris is unpacked, never installed. On Windows this uses ``msiexec /a``, on Linux
-``dpkg-deb -x``.
+homr itself, the Python package that runs the models, comes with the program's other
+dependencies (``requirements.txt``).
 """
 
 from __future__ import annotations
 
 import hashlib
 import shutil
-import subprocess
 import sys
-import tempfile
 import urllib.request
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,11 +26,16 @@ ENGINES = ROOT / "engines"
 DOWNLOADS = ROOT / ".downloads"
 """Kept apart from ``build``, which the packaging scripts empty."""
 
-AUDIVERIS = "5.7.1"
-"""The version tried with Euterpes. 5.11.0 crashes on a page of Beethoven's Fifth that this
-one reads."""
+HOMR = "0.7.1"
+"""The version of homr the models go with, which ``requirements.txt`` pins."""
 
-_RELEASE = f"https://github.com/Audiveris/audiveris/releases/download/{AUDIVERIS}/"
+_MODELS = "https://github.com/liebharc/homr/releases/download/onnx_checkpoints/"
+_TRANSFORMER = "pytorch_model_509-2293bba14bfea47d9d28411339362af15fce4c31"
+
+RAPIDOCR = "3.10.0"
+"""The version of RapidOCR the word models go with: the one homr's requirements bring."""
+
+_OCR = f"https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v{RAPIDOCR}/onnx/"
 
 
 @dataclass(frozen=True)
@@ -42,37 +47,68 @@ class Fetched:
     sha256: str
 
 
-WINDOWS = Fetched(
-    f"Audiveris-{AUDIVERIS}.msi",
-    _RELEASE + f"Audiveris-{AUDIVERIS}-windowsConsole-x86_64.msi",
-    "91f87a038dd5b5a6ef1f7414276735af618d761e2f70e0ad37073d6e3d815fc0",
+MODELS = (
+    Fetched(
+        "segnet_308-3296ccd40960f90ca6ab9c035cca945675d30a0f.zip",
+        _MODELS + "segnet_308-3296ccd40960f90ca6ab9c035cca945675d30a0f.zip",
+        "1d4277354a8397a6830ef1279232e6d989c2d254b7451525e53ff3d3754b1f70",
+    ),
+    Fetched(
+        f"encoder_{_TRANSFORMER}.zip",
+        _MODELS + f"encoder_{_TRANSFORMER}.zip",
+        "d1c89a93a83a85a7a6980da624b60eb58c18ad453e7d72714b87d1265ea17d5b",
+    ),
+    Fetched(
+        f"decoder_{_TRANSFORMER}.zip",
+        _MODELS + f"decoder_{_TRANSFORMER}.zip",
+        "3875da31b68c8f4a8a0c875760a6476bf96a7b5bc25d3c020a05610c709dcf64",
+    ),
 )
-LINUX = Fetched(
-    f"Audiveris-{AUDIVERIS}.deb",
-    _RELEASE + f"Audiveris-{AUDIVERIS}-ubuntu22.04-x86_64.deb",  # the older libc runs on more
-    "4c9175054beb063b6f081a6b6c7f390eca10a7b6b55b70fdf6d07921ebae1cbf",
+"""What finds the staves and symbols on a page, and the two halves of what reads each staff:
+about 157 MB unpacked."""
+
+OCR_MODELS = (
+    Fetched(
+        "PP-OCRv6_det_small.onnx",
+        _OCR + "PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+        "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+    ),
+    Fetched(
+        "PP-OCRv6_rec_small.onnx",
+        _OCR + "PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+        "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+    ),
+    Fetched(
+        "ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+        _OCR + "PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+        "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+    ),
 )
+"""What finds the lines of words on a page, reads them, and tells which way up they are, as
+they come, no archive: about 32 MB."""
+
 LICENCE = Fetched(
-    "audiveris-LICENSE.txt",
-    f"https://raw.githubusercontent.com/Audiveris/audiveris/{AUDIVERIS}/LICENSE",
-    "76a97c878c9c7a8321bb395c2b44d3fe2f8d81314d219b20138ed0e2dddd5182",
-)
-WORDS = Fetched(
-    "eng.traineddata",  # with both of Tesseract's engines, as Audiveris needs
-    "https://github.com/tesseract-ocr/tessdata/raw/4.1.0/eng.traineddata",
-    "daa0c97d651c19fba3b25e81317cd697e9908c8208090c94c3905381c23fc047",
-)
-WORDS_LICENCE = Fetched(
-    "tessdata-LICENSE.txt",
-    "https://raw.githubusercontent.com/tesseract-ocr/tessdata/4.1.0/LICENSE",
-    "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "homr-LICENSE.txt",
+    f"https://raw.githubusercontent.com/liebharc/homr/v{HOMR}/LICENSE",
+    "a6de0dc64ada3b5141517c0167b109dfc2adb3d1d8b27ff1745f337331b2a5f4",
 )
 
-SOURCE_NOTE = f"""Audiveris {AUDIVERIS}, unmodified, as its authors release it.
-It is free software under the GNU Affero General Public License, version 3 (LICENSE.txt).
-Euterpes runs it as a separate program.
+OCR_LICENCE = Fetched(
+    "rapidocr-LICENSE.txt",
+    f"https://raw.githubusercontent.com/RapidAI/RapidOCR/v{RAPIDOCR}/LICENSE",
+    "3e0af25fdd06aa9586ae97adb00ea927ebe5a3805ac77d2d3a81ce5f55693333",
+)
 
-Its source code: https://github.com/Audiveris/audiveris/tree/{AUDIVERIS}
+SOURCE_NOTE = f"""The models of homr {HOMR}, unmodified, as its authors release them.
+homr is free software under the GNU Affero General Public License, version 3 (LICENSE.txt).
+
+Its source code: https://github.com/liebharc/homr/tree/v{HOMR}
+The models: {_MODELS}
+
+The three PP-OCR models, unmodified, that read the words of a page (OCR-LICENSE.txt, Apache
+License 2.0), as RapidOCR {RAPIDOCR} releases them.
+Their source: https://github.com/RapidAI/RapidOCR/tree/v{RAPIDOCR}
+The models: {_OCR}
 """
 
 
@@ -103,37 +139,32 @@ def fetch(wanted: Fetched, folder: Path = DOWNLOADS) -> Path:
     return target
 
 
-def unpack(package: Path, target: Path) -> None:
-    """Take the program folder out of Audiveris' installer, installing nothing."""
-    with tempfile.TemporaryDirectory(prefix="euterpes-engines-") as scratch:
-        out = Path(scratch) / "out"
-        if sys.platform == "win32":
-            command = ["msiexec", "/a", str(package), "/qn", f"TARGETDIR={out}"]
-            program = out / "Audiveris"
-        else:
-            command = ["dpkg-deb", "-x", str(package), str(out)]
-            program = out / "opt" / "audiveris"
-        subprocess.run(command, check=True)
-        if not program.is_dir():
-            raise SystemExit(f"{package.name} did not unpack to {program.name}")
-        shutil.rmtree(target, ignore_errors=True)
-        shutil.copytree(program, target, symlinks=True)
+def unpack(archive: Path, folder: Path) -> None:
+    """Take the one model out of its archive into ``folder``."""
+    with zipfile.ZipFile(archive) as models:
+        names = [name for name in models.namelist() if name.endswith(".onnx")]
+        if len(names) != 1:
+            raise SystemExit(f"{archive.name} does not hold one model")
+        with models.open(names[0]) as source, (folder / Path(names[0]).name).open("wb") as out:
+            shutil.copyfileobj(source, out)
 
 
 def main() -> int:
     """Put the engines in place; what is there in the right version is left alone."""
-    if sys.platform not in ("win32", "linux"):
-        raise SystemExit("Euterpes ships its engines on Windows and Linux")
-    audiveris = ENGINES / "audiveris"
-    stamp = audiveris / "SOURCE.txt"
+    homr = ENGINES / "homr"
+    stamp = homr / "SOURCE.txt"
     if not stamp.exists() or stamp.read_text(encoding="utf-8") != SOURCE_NOTE:
-        unpack(fetch(WINDOWS if sys.platform == "win32" else LINUX), audiveris)
-        shutil.copy2(fetch(LICENCE), audiveris / "LICENSE.txt")
+        shutil.rmtree(homr, ignore_errors=True)
+        homr.mkdir(parents=True)
+        for wanted in MODELS:
+            unpack(fetch(wanted), homr)
+        shutil.copy2(fetch(LICENCE), homr / "LICENSE.txt")
+        for wanted in OCR_MODELS:
+            shutil.copy2(fetch(wanted), homr / wanted.name)
+        shutil.copy2(fetch(OCR_LICENCE), homr / "OCR-LICENSE.txt")
         stamp.write_text(SOURCE_NOTE, encoding="utf-8")
-    words = ENGINES / "tessdata"
-    words.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(fetch(WORDS), words / "eng.traineddata")
-    shutil.copy2(fetch(WORDS_LICENCE), words / "LICENSE.txt")
+    for old in ("audiveris", "tessdata"):  # what came before homr
+        shutil.rmtree(ENGINES / old, ignore_errors=True)
     print(f"Ready in {ENGINES}")
     return 0
 

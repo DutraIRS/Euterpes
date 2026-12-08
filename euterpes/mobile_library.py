@@ -5,11 +5,21 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
+from bisect import bisect_left
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__, i18n
+from euterpes import (
+    APP_NAME,
+    BUG_REPORT_URL,
+    DOCS_URL,
+    SCORE_SUFFIX,
+    SPONSOR_URL,
+    __version__,
+    i18n,
+)
 from euterpes.core.annotations import (
     parse_annotations,
     read_annotations,
@@ -24,11 +34,12 @@ from euterpes.core.library import (
     slug_for,
     slugify,
 )
-from euterpes.core.lilypond import Severity, parse
+from euterpes.core.lilypond import Diagnostic, Severity, parse
 from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.midifile import write_midi
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
+from euterpes.i18n import _, explained
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import Measurer, Paper, _engraved, _Open
 from euterpes.paths import (
@@ -39,6 +50,19 @@ from euterpes.paths import (
 )
 from euterpes.services.importing import FileKind, Importer, ImportFailedError, kind_of
 from euterpes.services.library import METADATA_FILE, Library, file_in
+
+READ_HERE = frozenset(
+    {
+        FileKind.LILYPOND,
+        FileKind.MUSICXML,
+        FileKind.MEI,
+        FileKind.ABC,
+        FileKind.MIDI,
+        FileKind.TEX,
+        FileKind.AUDIO,
+    }
+)
+"""The files ``read_import`` reads on the phone; pictures go to :func:`scan_picture`."""
 
 SEED_DIR = "library_seed"
 OFFERED_FILE = "offered-pieces.json"
@@ -55,7 +79,13 @@ def bootstrap(files_dir: str, language: str = "en") -> str:
     set_android_home(files_dir)
     i18n.load(i18n.resolve(None, language))
     return json.dumps(
-        {"name": APP_NAME, "version": __version__, "sponsor": SPONSOR_URL, "docs": DOCS_URL}
+        {
+            "name": APP_NAME,
+            "version": __version__,
+            "sponsor": SPONSOR_URL,
+            "docs": DOCS_URL,
+            "report": BUG_REPORT_URL,
+        }
     )
 
 
@@ -214,9 +244,10 @@ def library_change(action: str, path: str, argument: str = "") -> str:
         else:
             raise ValueError(f"unknown change: {action}")
     except FileExistsError:
-        return json.dumps({"error": "A folder of that name is already there."})
+        return json.dumps({"error": _("A folder of that name is already there.")})
     except (OSError, ValueError) as error:
-        return json.dumps({"error": f"The library could not be changed: {error}"})
+        words = _("The library could not be changed: {error}").format(error=explained(error))
+        return json.dumps({"error": words})
     return json.dumps({"error": ""})
 
 
@@ -241,29 +272,72 @@ def _followed(old: tuple[str, ...], new: tuple[str, ...] | None) -> None:
 
 
 def read_import(path: str) -> str:
-    """Read a file of music to add to the library: LilyPond, MusicXML, MIDI or LaTeX.
+    """Read a file of music to add to the library, or a recording.
+
+    LilyPond, MusicXML, MEI, ABC, MIDI and LaTeX are read as on the desktop; a recording comes
+    as a WAV file (the app decodes the others to WAV first, with Android's decoders).
 
     Returns JSON with its ``text`` and a first guess at its ``title`` and ``composer`` for the
-    player to put right, or an ``error``.
+    player to put right, or an ``error``. A file that holds several pieces, as a LaTeX document
+    may, gives each in ``pieces`` (its ``text``, ``title`` and ``composer``), for the player to
+    choose one as the desktop asks; the first is also given on its own. A recording takes a
+    while (it is listened to as the desktop listens): call this away from the screen's thread.
     """
+    from euterpes.adapters.sound_files import SoundFiles
+
     file = Path(path)
-    if kind_of(file) not in (FileKind.LILYPOND, FileKind.MUSICXML, FileKind.MIDI, FileKind.TEX):
-        return json.dumps(
-            {"error": "Android reads LilyPond, MusicXML, MIDI and LaTeX files for now."}
-        )
+    if kind_of(file) not in READ_HERE or (
+        kind_of(file) is FileKind.AUDIO and file.suffix.lower() != ".wav"
+    ):
+        return json.dumps({"error": _("Android cannot read this kind of file.")})
     try:
-        text = Importer().read(file).texts[0]
+        texts = Importer(listener=SoundFiles()).read(file).texts
     except (ImportFailedError, OSError) as error:
-        return json.dumps({"error": str(error)})
+        return json.dumps({"error": explained(error)})
+    pieces = [_piece_read(text, file.stem) for text in texts]
+    return json.dumps({"error": "", **pieces[0], "pieces": pieces})
+
+
+def scan_picture(path: str, models: str) -> str:
+    """Read the music of a photographed or scanned page, with homr's models in ``models``.
+
+    Returns the same JSON as :func:`read_import`: the ``text`` read and a first guess at its
+    ``title`` and ``composer``, or an ``error``. It takes a while (tens of seconds on a phone):
+    call it away from the screen's thread.
+    """
+    from euterpes.mobile_scan import PICTURES, PhoneHomr
+
+    file = Path(path)
+    if file.suffix.lower() not in PICTURES:
+        return json.dumps({"error": _("Android reads the music of PNG and JPEG pictures.")})
+    engine = PhoneHomr(Path(models))
+    if not engine.available():
+        return json.dumps({"error": _("The models that read music are missing.")})
+    _scratch_room()
+    try:
+        texts = Importer(engine=engine).read(file).texts
+    except (ImportFailedError, OSError) as error:
+        return json.dumps({"error": explained(error)})
+    pieces = [_piece_read(text, file.stem) for text in texts]
+    return json.dumps({"error": "", **pieces[0], "pieces": pieces})
+
+
+def _scratch_room() -> None:
+    """Make the folder for temporary files again if it is gone.
+
+    Chaquopy keeps it in the app's cache, which Android may empty whenever it likes.
+    """
+    Path(tempfile.gettempdir()).mkdir(parents=True, exist_ok=True)
+
+
+def _piece_read(text: str, name: str) -> dict[str, str]:
+    """A piece read from a file: its text, and a first guess at its title and composer."""
     score = parse(text).score
-    return json.dumps(
-        {
-            "error": "",
-            "text": text,
-            "title": score.title or file.stem,
-            "composer": score.header_field("composer"),
-        }
-    )
+    return {
+        "text": text,
+        "title": score.title or name,
+        "composer": score.header_field("composer"),
+    }
 
 
 def add_piece(text: str, details: str, folder: str = "") -> str:
@@ -291,6 +365,7 @@ def add_piece(text: str, details: str, folder: str = "") -> str:
     )
     under = "/".join(slugify(part) for part in folder.split("/") if part.strip())
     score = parse(text).score
+    _scratch_room()
     with tempfile.TemporaryDirectory(prefix="euterpes-add-") as scratch:
         written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
         written.write_text(text, encoding="utf-8")
@@ -351,6 +426,7 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
     beside = opened.folder if opened is not None else None
     pictures = sorted(beside.glob("*.png")) if beside is not None else []
     under = "/".join(slugify(part) for part in folder.split("/") if part.strip())
+    _scratch_room()
     with tempfile.TemporaryDirectory(prefix="euterpes-save-") as scratch:
         written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
         written.write_text(text, encoding="utf-8")
@@ -382,9 +458,48 @@ def open_text(text: str, folder: str = "") -> str:
             "composer": score.header_field("composer"),
             "seconds": round(opened.timeline.duration, _DIGITS),
             "problems": problems,
+            "marks": _marks(text, document.diagnostics),
             "text": text,
         }
     )
+
+
+def _marks(text: str, diagnostics: Iterable[Diagnostic]) -> list[dict[str, Any]]:
+    """The errors and warnings the desktop marks in the text and lists, in the text's order.
+
+    Each tells where it is (``start`` and ``end`` in UTF-16 code units, as Kotlin counts, the
+    end at least one past the start inside the text), its ``line`` from 1 and what is
+    ``written`` there, what it says in the app's language, and whether it is an ``error``
+    rather than a warning.
+    """
+    found = sorted(
+        (item for item in diagnostics if item.severity is not Severity.INFO),
+        key=lambda item: (item.span.start, item.span.end),
+    )
+    if not found:
+        return []
+    astral = [at for at, char in enumerate(text) if ord(char) > 0xFFFF]
+    lines = text.split("\n")
+
+    def unit(offset: int) -> int:
+        return offset + bisect_left(astral, offset)
+
+    marks = []
+    for item in found:
+        start = min(item.span.start, len(text))
+        end = min(max(item.span.end, start + 1), len(text))
+        line = text.count("\n", 0, start) + 1
+        marks.append(
+            {
+                "start": unit(start),
+                "end": unit(end),
+                "line": line,
+                "written": lines[line - 1].strip(),
+                "message": _(item.message).format(**dict(item.arguments)),
+                "error": item.severity is Severity.ERROR,
+            }
+        )
+    return marks
 
 
 def _current() -> _Open:

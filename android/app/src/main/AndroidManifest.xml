@@ -1,12 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The tuner listens to the microphone; nothing heard is kept or sent anywhere. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- The one use of the network: downloading a free soundfont the user picks in Options ▸
+         Sound (SoundFonts.kt). There is no update check on the phone, and nothing is sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- ONNX Runtime (Scan) merges this in for its usage reporting alone, removed below with
+         the provider that starts it; the app never asks about the network. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+
     <!-- Practice can be played on a MIDI keyboard; the app works without one. -->
     <uses-feature android:name="android.software.midi" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- Scan photographs a page with the camera app; the app works without a camera. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Where Scan looks for a camera app (Android 11 and later see only what is declared). -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"
@@ -28,7 +47,72 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Open with Euterpes, or share to it: a score from a file manager, a mail or
+                 another app, as a file dropped on the desktop's window. A file whose type the
+                 sender does not know (often LilyPond and MusicXML) comes as octet-stream, and
+                 LilyPond may come as plain text: the core reads a file by its name and says if
+                 it cannot. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/x-lilypond" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="application/vnd.recordare.musicxml+xml" />
+                <data android:mimeType="application/vnd.recordare.musicxml" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="audio/midi" />
+                <data android:mimeType="audio/x-midi" />
+                <data android:mimeType="audio/sp-midi" />
+                <data android:mimeType="application/x-tex" />
+                <data android:mimeType="text/x-tex" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <!-- Not plain text here: every link and note shared would offer Euterpes. A photo
+                 of a page, shared from the gallery, is read by homr as Scan reads one; a
+                 recording shared from a recorder app is listened to as Import listens. Only
+                 shared, never opened with: Euterpes is no player for every sound file. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/png" />
+                <data android:mimeType="image/jpeg" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/mei+xml" />
+                <data android:mimeType="text/vnd.abc" />
+                <data android:mimeType="text/x-lilypond" />
+                <data android:mimeType="application/vnd.recordare.musicxml+xml" />
+                <data android:mimeType="application/vnd.recordare.musicxml" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="audio/midi" />
+                <data android:mimeType="audio/x-midi" />
+                <data android:mimeType="audio/sp-midi" />
+                <data android:mimeType="application/x-tex" />
+                <data android:mimeType="text/x-tex" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
         </activity>
+
+        <!-- Lends the camera app the one file Scan's picture is written into. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- ONNX Runtime's library starts its own telemetry client (device model, Android ID,
+             locale) with this provider when the app opens. Euterpes sends nothing: it is left
+             out, and the stand-in onnxruntime module also turns telemetry off. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
     </application>
 
 </manifest>

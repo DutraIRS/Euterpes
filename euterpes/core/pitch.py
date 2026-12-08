@@ -157,9 +157,11 @@ class Key:
     def alteration(self, step: int) -> int:
         """The alteration this signature gives to a step: 1 for F in G major."""
         order = _SHARP_ORDER if self.fifths > 0 else _SHARP_ORDER[::-1]
-        count = sum(
-            1 for index in range(abs(self.fifths)) if order[index % STEPS_PER_OCTAVE] == step
-        )
+        if step not in order:
+            return 0
+        # Counted, not looped over: a file can ask for a signature of millions of sharps.
+        rounds, left = divmod(abs(self.fifths), STEPS_PER_OCTAVE)
+        count = rounds + (order.index(step) < left)
         return count if self.fifths > 0 else -count
 
     def altered_steps(self) -> tuple[int, ...]:
