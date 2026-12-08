@@ -21,6 +21,8 @@ from euterpes.i18n import _
 from euterpes.paths import default_scores_dir
 from euterpes.services.importing import FileKind, kind_of
 from euterpes.services.player import Player
+from euterpes.services.session import UNTITLED
+from euterpes.services.takes import safe_name
 from euterpes.ui import score_painter
 from euterpes.ui.export_checks import ask_save_path
 from euterpes.ui.export_controller import EXPORTS, ExportController, Exported
@@ -305,7 +307,12 @@ class Files(QObject):
 
     def exported(self) -> Exported:
         """The score as it stands, for an export."""
-        name = Path(self._session.name).stem if self._session.path else "score"
+        if self._session.path:
+            name = Path(self._session.name).stem
+        elif self._session.name == UNTITLED:
+            name = "score"
+        else:  # a library piece or a titled score not saved yet: offered under its name
+            name = safe_name(self._session.name)
         text = self._parts.editor.toPlainText()
         annotations = tuple(self._session.annotations)
         layout = self._parts.view.layout if annotations else None

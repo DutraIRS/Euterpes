@@ -56,6 +56,44 @@ def test_the_solo_menu_hears_one_staff_until_another_piece_is_opened(window):
     assert shown._player.solo is None
 
 
+def test_the_view_menu_ticks_what_is_shown_however_it_came_to_be(window):
+    """The ticks were set once, so a click could turn off the view it then ticked."""
+    shown, _clock, _synth = window
+    menus = {menu.title(): menu for menu in shown.findChildren(QMenu)}
+
+    def ticked(title):
+        menus[title].aboutToShow.emit()
+        return [action.text() for action in menus[title].actions() if action.isChecked()]
+
+    shown.display.set_page_mode(True)  # as startup, the ribbon and Options do
+    assert ticked("&View") == ["Show one &page at a time"]
+    shown.display.set_follow_mode(True)
+    assert ticked("&View") == ["&Follow the cursor on one line"]
+    shown.display.set_follow_mode(False)
+    assert ticked("&View") == []
+
+    first = ticked("Theme of the &score")
+    settings.put(settings.SCORE_THEME, "black")
+    assert ticked("Theme of the &score") != first
+
+
+def test_an_export_is_offered_under_the_name_of_an_unsaved_piece(window):
+    shown, _clock, _synth = window
+    shown._session.new(minuet(), title="AC/DC: what?")
+    assert shown.files.exported().name == "AC DC what"
+    shown._session.new("{ c'4 }")
+    assert shown.files.exported().name == "score"
+
+
+def test_the_same_spacing_again_does_not_engrave_the_score_anew(window):
+    shown, _clock, _synth = window
+    laid = shown._view.layout
+    shown.display.apply_preferences()  # what closing Options does, Cancel included
+    assert shown._view.layout is laid
+    shown._view.set_constant_speed(True)
+    assert shown._view.layout is not laid
+
+
 def test_typing_changes_the_score(window, qt):
     shown, _clock, _synth = window
     shown._editor.setPlainText(r"\relative c'' { c4 d e f g1 }")

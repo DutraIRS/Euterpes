@@ -301,8 +301,10 @@ class ScoreView(ScoreAnnotations):
 
     def set_constant_speed(self, enabled: bool) -> None:
         """Space notes by time, so the cursor moves at one speed, or engraved as usual."""
-        self._spacing = Spacing.CONSTANT_SPEED if enabled else Spacing.ENGRAVED
-        self._relayout()
+        spacing = Spacing.CONSTANT_SPEED if enabled else Spacing.ENGRAVED
+        if spacing is not self._spacing:  # Options applies it again each time it closes
+            self._spacing = spacing
+            self._relayout()
 
     @property
     def constant_speed(self) -> bool:

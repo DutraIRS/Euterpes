@@ -46,7 +46,7 @@ from euterpes.dsp.offline import write_wav
 from euterpes.dsp.take_mix import read_wav, render_take
 from euterpes.i18n import N_, _
 from euterpes.services.practice import Played
-from euterpes.services.takes import TakeStore
+from euterpes.services.takes import TakeStore, safe_name
 from euterpes.ui import names, soundfonts
 from euterpes.ui.background import run_in_background
 from euterpes.ui.practice_display import PracticeDisplay, chosen_effects
@@ -594,7 +594,8 @@ class ReplayWindow(QDialog):
 
     def _ask_path(self, title: str, kinds: str, suffix: str) -> Path | None:
         assert self.take is not None
-        start = Path(settings.get(settings.LAST_FOLDER)) / f"{self.take.title}{suffix}"
+        named = safe_name(self.take.name or self.take.title)  # a title may hold "/" or "?"
+        start = Path(settings.get(settings.LAST_FOLDER)) / f"{named}{suffix}"
         name, _kind = QFileDialog.getSaveFileName(self, title, str(start), kinds)
         return Path(name) if name else None
 

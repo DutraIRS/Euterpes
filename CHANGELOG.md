@@ -64,6 +64,10 @@ All notable changes to Euterpes are documented here. The format follows
   error.
 - Saving a score that has no annotations no longer leaves an empty `.annotations.json` beside
   it.
+- The *View* menu's ticks follow what is shown (pages, follow, themes), however it was chosen.
+- An export of a library piece or an unsaved score is offered under its name, not `score`; a
+  recording's under the recording's name, without characters a file name cannot hold.
+- Closing *Options* no longer engraves the score again when the spacing did not change.
 
 ## [1.2.0] - 2026-12-08
 
