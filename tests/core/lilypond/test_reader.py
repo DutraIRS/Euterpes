@@ -127,6 +127,26 @@ def test_a_duration_longer_than_any_piece_is_cut_short_and_reported():
     assert _problems(r"{ R1*20000 }") == []
 
 
+def test_music_nested_past_what_can_be_followed_is_reported_not_raised():
+    def name(number):
+        return "v" + "".join(chr(ord("a") + int(digit)) for digit in str(number))
+
+    chain = f"{name(0)} = {{ c4 }}\n" + "".join(
+        f"{name(number)} = {{ \\{name(number - 1)} }}\n" for number in range(1, 1500)
+    )
+    for text in (
+        "{ " * 3000 + "c4" + " }" * 3000,
+        "<< " * 3000,
+        r"\relative " * 3000 + "c' { c }",
+        r"\book { " * 3000,
+        "{ c4 }" + r" \addlyrics { a }" * 3000,
+        chain + "\\" + name(1499),  # nested through variables, not braces
+    ):
+        assert "The music is nested too deeply to be read" in _problems(text)
+    kept = parse("{ c'4 } " + "{ " * 3000).score
+    assert [event.notes[0].pitch.name() for event in kept.events()] == ["C4"]
+
+
 def test_an_octave_check_resets_the_relative_reference():
     assert _notes(r"\relative c' { c4 \octaveCheck c'' d }") == ["C4", "D5"]
 

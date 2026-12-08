@@ -152,6 +152,8 @@ All notable changes to Euterpes are documented here. The format follows
 - A text with an enormous duration such as `R1*999999` no longer takes most of a minute and
   hundreds of megabytes to read: the multiplier is cut to 20,000 whole notes and reported as a
   problem.
+- Opening a file with braces nested thousands deep reports a problem in the text instead of
+  raising an error.
 
 ## [1.2.0] - 2026-12-08
 

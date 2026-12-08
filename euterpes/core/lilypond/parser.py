@@ -106,6 +106,9 @@ IMAGE_FIELD = "image:"
 r"""The header key that holds a header field's picture: ``image:dedication`` for a dedication
 written ``\markup \image #Y #16 "file.png"``. Its value is ``axis size file``."""
 
+TOO_DEEP = N_("The music is nested too deeply to be read")
+"""The problem said of braces or commands inside one another past what can be followed."""
+
 STAFF_CONTEXTS = frozenset({"Staff", "RhythmicStaff", "TabStaff", "DrumStaff"})
 GROUP_CONTEXTS = frozenset({"PianoStaff", "GrandStaff", "StaffGroup", "ChoirStaff"})
 MUSIC_CONTEXTS = STAFF_CONTEXTS | GROUP_CONTEXTS | {"Voice", "Score", "CueVoice"}
@@ -257,8 +260,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def parse_file(self) -> None:
         """Read the whole file: settings, variables and scores."""
-        while self._peek() is not None:
-            self._top_level_item()
+        try:
+            while self._peek() is not None:
+                self._top_level_item()
+        except RecursionError:  # braces or commands inside one another, thousands deep
+            token = self._tokens[min(self._index, len(self._tokens) - 1)]
+            self._report(Severity.ERROR, TOO_DEEP, token.span)
         self.result.header.update(self._score_header)
         self.result.language = self._language
 

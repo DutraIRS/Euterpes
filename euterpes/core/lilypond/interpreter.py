@@ -18,7 +18,7 @@ from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, with_jump
-from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS
+from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, TOO_DEEP
 from euterpes.core.lilypond.syntax import (
     AlternativeNode,
     BarCheckNode,
@@ -113,7 +113,13 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
 
     Diagnostics found while interpreting are added to ``parsed.diagnostics``.
     """
-    score, syntax = _Interpreter(parsed.diagnostics).run(parsed.music, parsed.header)
+    try:
+        score, syntax = _Interpreter(parsed.diagnostics).run(parsed.music, parsed.header)
+    except RecursionError:  # variables inside one another can nest what no braces show
+        assert parsed.music is not None
+        span = parsed.music.span
+        parsed.diagnostics.append(Diagnostic(Severity.ERROR, TOO_DEEP, (), span))
+        score, syntax = _Interpreter(parsed.diagnostics).run(None, parsed.header)
     shown = replace(
         score,
         paragraphs=tuple(parsed.paragraphs),
