@@ -37,7 +37,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   per esempio) *Salva* lo mette nella libreria. Un file fuori dalla libreria conserva il suo
   testo, non le sue annotazioni.
 - **Scrivi:** il nastro (schede Scrivi, Segni, Partitura, Strumenti e Vista; Nuovo, Apri, Salva, Importa,
-  Registra ed Esporta alla sua destra), il testo LilyPond colorato come sul desktop con la sua linguetta (toccala per nascondere o mostrare il testo, trascinala di lato per allargarlo o restringerlo; la larghezza resta), e la
+  Scansiona (quando l'app ha i suoi modelli), Registra ed Esporta alla sua destra), il testo LilyPond colorato come sul desktop con la sua linguetta (toccala per nascondere o mostrare il testo, trascinala di lato per allargarlo o restringerlo; la larghezza resta), e la
   partitura incisa dall'incisore di Euterpes su fogli A4 con margini di 2 cm: avvicina le dita per ingrandire, trascina per
   scorrere, Adatta, girare le pagine, e un cursore che segue la riproduzione. La partitura è chiara qualunque sia il
   tema del programma, come sul desktop.
@@ -61,6 +61,11 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   dove si trova il cursore. Il ☺ della tavolozza apre la griglia sulle emoji, e quella toccata va
   sopra la nota. *Tempo* chiede una parola, scelta da Grave a Presto o scritta, e le semiminime
   al minuto, entrambe facoltative; scegliere una parola propone la sua velocità abituale.
+- **Annotazioni**, nella sezione *Annotazioni* della scheda Scrivi: *Mano libera* con la penna (colore,
+  spessore, opacità), *Blocco di testo*, *Blocco LaTeX* e *Sposta annot.* Un telefono non ha TeX, quindi
+  disegna da sé un blocco LaTeX, le formule come MathML nella vista web del telefono e le parole
+  con i comandi di testo comuni, e lo conserva come un'immagine grande quanto il blocco sul desktop; ciò che non
+  sa disegnare è indicato nella finestra del blocco (vedi [Scrivere musica](writing.md#annotazioni)).
 - **Scegliere le note:** senza nulla di armato un tocco sceglie una nota. Premi e rilascia per aggiungerne una
   alla selezione; premi, tieni e trascina per tracciare un riquadro (con uno strumento armato, il riquadro lo dà a ogni
   nota al suo interno). Solo Taglia, Copia, Incolla, Elimina e Duplica agiscono su ciò che è scelto, come i
@@ -96,7 +101,8 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   scorre oltre il cursore tenuto fermo a un quinto della larghezza, con chiavi, tonalità e misura tenute ferme a
   sinistra sopra le battute che passano sotto). *Velocità costante*, nella barra in basso, distribuisce
   le note nel tempo così che il cursore proceda a velocità costante, in tutti e tre i modi. La scelta viene
-  conservata.
+  conservata. In *Pagine*, *Due pagine* mostra i fogli a due a due, come un libro aperto, e
+  *Orizzontale* li dispone in una sola fila che scorre di lato, come sul desktop.
 - **Modificare o leggere:** *Modifica* (accanto ad Annulla) passa dalla modifica alla lettura della partitura: fuori da
   Modifica, un dito sposta la musica in ogni direzione e la lancia per inerzia, due dita la ingrandiscono, un doppio tocco ingrandisce
   o torna alla larghezza del foglio, e nulla viene scelto o armato. Un telefono mostra le schede del nastro
@@ -107,9 +113,9 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   asterisco prima del titolo segna le modifiche non salvate, e Nuovo o l'apertura di un pezzo chiedono prima se
   salvarle.
 - **Esporta**, l'elenco del desktop, ciascuno chiedendo dove con il selettore di file di Android: PDF sulla carta
-  scelta con numeri di pagina e intestazione e piè di pagina correnti, un'unica immagine alta PNG o SVG (l'SVG
+  scelta con numeri di pagina e intestazione e piè di pagina correnti, un'unica immagine alta PNG, JPEG o SVG (l'SVG
   porta i glifi musicali come contorni e le immagini al suo interno, così non ha bisogno di font), MIDI, WAV (il
-  sintetizzatore additivo del desktop, portato in Kotlin in `Rendering.kt`), MP3 (lo stesso suono,
+  soundfont scelto, o il suono integrato: il sintetizzatore additivo del desktop, portato in Kotlin in `Rendering.kt`), MP3 (lo stesso suono,
   a 192 kbit/s, tramite LAME: `lameenc`, che l'indice dei pacchetti di Chaquopy ha compilato per Android),
   MusicXML e una copia del testo LilyPond.
 - **Registra**, come quello del desktop: suona un brano ed Euterpes lo scrive come nuova partitura, non
@@ -137,7 +143,8 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   delle cartelle, i dettagli del pezzo scelto con *Apri questo pezzo*, e le sue pagine (fino a dodici, dal suo
   PDF, o incise dal core se non ne ha). Una pressione lunga crea, rinomina, sposta (*Sposta in…*, al
   posto del trascinamento) o rimuove categorie e pezzi; rimuovere un pezzo ne elimina i file, perché
-  Android non ha un cestino. *Aggiungi un pezzo…* legge un file LilyPond, MusicXML, MIDI o LaTeX e chiede
+  Android non ha un cestino. *Aggiungi un pezzo…* legge un file LilyPond, MusicXML, MEI, ABC, MIDI o LaTeX,
+  una registrazione o (quando l'app ha i suoi modelli) un'immagine PNG o JPEG di una pagina, e chiede
   i suoi dettagli. La libreria vive nello spazio dell'app: non se ne può scegliere la cartella. Un telefono
   mostra i dettagli sotto l'albero e le pagine a tutto schermo (*Anteprima*).
 - **Pratica**, come quella del desktop: spunta la tua parte; *Aspettami* o *Mantieni il tempo*; ascolta anche la tua
@@ -179,7 +186,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   e gli interruttori, il ciclo lento, il ritardo dell'input, effetti e cursore. *Suono*: silenzio, la
   disattivazione del microfono, il conteggio, la frequenza dell'A4, i soundfont e il ritardo dell'immagine sul suono (da 0 a
   500 ms, regolato a orecchio con il metronomo che batte). La lingua, la cartella della libreria, il controllo degli
-  aggiornamenti e la scelta del microfono del desktop qui non ci sono.
+  aggiornamenti, il programma LaTeX, la scelta del microfono e la pagina Accessibilità del desktop qui non ci sono.
 - **Dimensione della partitura stampata** è una percentuale della dimensione fisica automatica del rigo, separata dallo zoom dello schermo. Un valore maggiore può richiedere più pagine PDF; un sistema troppo alto per un foglio viene ridotto per entrare. Sul telefono il foglio sullo schermo è più stretto della carta scelta per il PDF.
 - **Abbrevia i nomi degli strumenti dopo la prima pagina**, disattivato all'inizio, usa lo
   `shortInstrumentName` tra virgolette nel blocco `\with` di un rigo o un `\set Staff.shortInstrumentName` iniziale nelle
@@ -209,8 +216,9 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   l'interruttore del metronomo), il microfono e il suono restano in vista. La Libreria mette i dettagli
   sotto l'albero; i controlli del Metronomo vanno a capo, e le schede dell'Accordatore scorrono.
 
-Non ancora su Android: nella Pratica, scegliere le battute del ciclo sulla partitura ed esportare una
-registrazione come video; il tono dell'accordatore in un soundfont (è quello puro), l'importazione di
+Non ancora su Android: gli esercizi (il gioco del ritmo, la lettura a prima vista e il dettato), che sono
+solo sul desktop; nella Pratica, scegliere le battute del ciclo sulla partitura ed esportare una
+registrazione come video; le esportazioni FLAC e Ogg Vorbis; il tono dell'accordatore in un soundfont (è quello puro), l'importazione di
 scansioni PDF, e un telefono di lato con una disposizione orizzontale. L'ombra di una nota sotto il puntatore
 e i suoi tagli addizionali, che il desktop mostra al passaggio del mouse, non hanno posto su uno schermo
 tattile.

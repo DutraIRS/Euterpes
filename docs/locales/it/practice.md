@@ -6,7 +6,7 @@ Apri **Pratica** (**Ctrl+2**). Euterpes suona il resto della musica mentre tu su
 
 ## Dove sono le cose
 
-Le scelte di una prova sono nella scheda **Pratica** del nastro (compare solo in questa pagina, accanto a Vista): **Parte**, **Tempo**, **Input** e **Sulla partitura**. Accanto ci sono tre esercizi, ciascuno una scheda a sé con il proprio rigo: il [gioco del ritmo](#gioco-del-ritmo), la [lettura a prima vista](#lettura-a-prima-vista) e il [dettato](#dettato). Nessuno di essi tocca il pezzo aperto. Il pannello a sinistra, nel posto che il testo occupa nella pagina Scrivi, contiene **Ciclo**, **Inizia a esercitarti**, **Com'è andata** e **Cosa esercitare dopo**. La sua linguetta sul divisore lo ripiega e lo riporta fuori, e trascinando il divisore ne imposti la larghezza; entrambe le cose vengono ricordate.
+Le scelte di una prova sono nella scheda **Pratica** del nastro (compare solo in questa pagina, accanto a Vista): **Parte**, **Tempo**, **Input** e **Sulla partitura**. Accanto ci sono tre esercizi, ciascuno una scheda a sé con il proprio rigo: il [gioco del ritmo](#gioco-del-ritmo), la [lettura a prima vista](#lettura-a-prima-vista) e il [dettato](#dettato). Nessuno di essi tocca il pezzo aperto, e le scelte di ciascuno vengono ricordate. Gli esercizi sono solo sul desktop, non nell'app Android. Il pannello a sinistra, nel posto che il testo occupa nella pagina Scrivi, contiene **Ciclo**, **Inizia a esercitarti**, **Com'è andata** e **Cosa esercitare dopo**. La sua linguetta sul divisore lo ripiega e lo riporta fuori, e trascinando il divisore ne imposti la larghezza; entrambe le cose vengono ricordate.
 
 ## Avviare una prova
 
@@ -27,7 +27,7 @@ Sempre nel gruppo **Input**:
 
 ### Tasti a schermo
 
-Con *Tasti a schermo e tasti del computer* compare un pianoforte. Cliccalo, oppure suona con i tasti del computer: **A W S E D F T G Y H U J** sono un'ottava a partire da do, **K O L P ; '** la continuano, **Z** e **X** spostano di un'ottava in giù e in su. Vedi [Scorciatoie da tastiera](keyboard-shortcuts.md#tastiera-sullo-schermo).
+Con *Tasti a schermo e tasti del computer* compare un pianoforte, con tutti gli 88 tasti, da A0 a C8. Cliccalo, oppure suona con i tasti del computer: **A W S E D F T G Y H U J** sono un'ottava a partire da do, **K O L P ; '** la continuano, **Z** e **X** spostano di un'ottava in giù e in su. Vedi [Scorciatoie da tastiera](keyboard-shortcuts.md#tastiera-sullo-schermo).
 
 ### Microfono
 
@@ -41,7 +41,7 @@ Ogni nota che suoni arriva al programma con qualche millisecondo di ritardo, e i
 2. Tocca una nota qualsiasi, o un tasto qualsiasi, a tempo con i clic.
 3. La distanza mediana tra clic e tocco viene misurata e impostata come ritardo dell'input.
 
-**Dovresti vedere** «Ritardo dell'input: n ms. È impostato per l'esercitazione.» Puoi anche impostarlo a mano in *Opzioni ▸ Ritardo dell'input durante l'esercitazione* (da 0 a 400 ms). Alzalo quando le note suonate a tempo contano come in ritardo.
+**Dovresti vedere** «Ritardo dell'input: n ms. È impostato per l'esercitazione.» Puoi anche impostarlo a mano in *Opzioni ▸ Pratica ▸ Ritardo dell'input durante l'esercitazione* (da 0 a 400 ms). Alzalo quando le note suonate a tempo contano come in ritardo.
 
 ## Ciclo
 
@@ -69,7 +69,7 @@ In **Sulla partitura**, tre interruttori, ciascuno indipendente e ricordato:
 
 Per la sensazione di un gioco ritmico, scegli **Segui** nella scheda Vista del nastro (oppure *Visualizza ▸ Segui il cursore su una riga*): il pezzo diventa un'unica riga infinita al centro della vista, chiave, armatura e indicazione di tempo restano ferme a sinistra, e le battute scorrono verso un cursore immobile. Con il cursore **Punto rimbalzante** (*Opzioni ▸ Pratica ▸ Stile del cursore*) una pallina atterra su ogni nota al suo momento. Lo stile del cursore (una barra, un punto, il punto rimbalzante o un'emoji) si applica appena lo scegli, sia quando la partitura suona sia quando ti eserciti.
 
-*Opzioni ▸ Pratica* sceglie anche gli **effetti**. Sulla nota che colpisci, **Fai pulsare la testa di ogni nota che colpisci** ne fa gonfiare la testa una volta, e **Fai crescere e tremare tutta la nota che colpisci** scuote la nota intera; la pulsazione della nota al cursore, mentre attende, è un interruttore a sé qui sopra: **Fai vibrare la nota al cursore**. Gli altri esplodono da ogni nota che colpisci: un alone in espansione, un'aura luminosa, scintille volanti, stelle scintillanti, cuori galleggianti o **fuochi d'artificio** (scintille che salgono, fanno un arco e ricadono), da soli o insieme. L'alone e l'aura dicono com'è andata la nota: verde quando era giusta e a tempo, ambra quando era giusta ma in anticipo o in ritardo. Scintille, stelle, cuori e fuochi d'artificio brillano di tutti i colori. Una nota sbagliata o mancata non esplode, e il suo colore sulla partitura dice cos'è successo.
+*Opzioni ▸ Pratica* sceglie anche gli **effetti**. Sulla nota che colpisci, **Fai pulsare la testa di ogni nota che colpisci** ne fa gonfiare la testa una volta, e **Fai crescere e tremare tutta la nota che colpisci** scuote la nota intera; la pulsazione della nota al cursore, mentre attende, è un interruttore a sé qui sopra: **Fai vibrare la nota al cursore**. Gli altri esplodono da ogni nota che colpisci: un alone in espansione, un'aura luminosa, scintille volanti, stelle scintillanti, cuori galleggianti o **fuochi d'artificio** (scintille che salgono, fanno un arco e ricadono), da soli o insieme. L'alone e l'aura dicono com'è andata la nota: verde quando era giusta e a tempo, ambra quando era giusta ma in anticipo o in ritardo (oppure i colori scelti in *Opzioni ▸ Accessibilità ▸ Colori del verdetto*). **Movimento calmo**, nella stessa pagina Accessibilità, ferma tutti questi movimenti in una volta. Scintille, stelle, cuori e fuochi d'artificio brillano di tutti i colori. Una nota sbagliata o mancata non esplode, e il suo colore sulla partitura dice cos'è successo.
 
 ## Gioco del ritmo
 
@@ -87,7 +87,7 @@ La scheda **Lettura a prima vista** mostra qualche battuta che non hai mai visto
 
 1. Scegli un **livello** (lo stesso del dettato, sotto), una **Chiave**, quante **Battute** e il **Tempo**. Ogni livello parte da un tempo lento tutto suo.
 2. Leggi le battute. **Ascolta** le suona, se vuoi sentirle prima; **Nuove battute** ne crea altre.
-3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona le battute una volta sull'input scelto nella scheda Pratica: una tastiera MIDI, il microfono o il pianoforte a schermo.
+3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona le battute una volta sull'input scelto nella scheda Pratica: una tastiera MIDI, il microfono o il pianoforte a schermo. **Ferma**, o Esc, termina la prova.
 
 **Dovresti vedere** ogni nota colorata man mano che viene giudicata, l'altezza e il tempo insieme, come in una prova di pratica, e alla fine la parte giusta e una riga che conta ogni tipo.
 
@@ -97,7 +97,7 @@ La scheda **Dettato** suona una breve melodia da trascrivere, su un rigo a sé n
 
 1. Scegli un **livello**: *1* procede per grado in do, sol o fa maggiore; *2* aggiunge salti fino alla quinta, crome e pause; *3* aggiunge tonalità minori, legature di valore, articolazione e dinamica. Scegli quante **Battute** e una chiave. La tonalità e l'indicazione di tempo sono mostrate sopra il rigo. Come nel gioco del ritmo, una battuta ritorna, un'altra le risponde, e la melodia torna a casa sulla tonica.
 2. **Riproduci** suona la melodia dopo una battuta di clic. Suonala tutte le volte che vuoi.
-3. Scrivi ciò che senti sul rigo, che ha già la chiave, la tonalità e il tempo della melodia: scegli un valore sotto **Nota** e clicca sul rigo, come nella pagina Scrivi, con **Pause**, **Alterazioni**, **Articolazioni** e **Dinamica** accanto. Con **Dai la prima nota**, il rigo comincia con la prima nota della melodia. **Annulla** (o Ctrl+Z) toglie l'ultima modifica, e **Cancella** ricomincia da capo.
+3. Scrivi ciò che senti sul rigo, che ha già la chiave, la tonalità e il tempo della melodia: scegli un valore sotto **Nota** e clicca sul rigo, come nella pagina Scrivi, con **Pause**, **Alterazioni**, **Articolazioni** e **Dinamica** accanto. La legatura di valore (‿) sotto **Nota** lega la nota che clicchi alla successiva, per una nota tenuta oltre la stanghetta (livello 3). Con **Dai la prima nota**, il rigo comincia con la prima nota della melodia. **Annulla** (o Ctrl+Z) toglie l'ultima modifica, e **Cancella** ricomincia da capo.
 4. Premi **Verifica**.
 
 **Dovresti vedere** il totale su 100 e, sotto, sei voti, ciascuno giudicato a sé:

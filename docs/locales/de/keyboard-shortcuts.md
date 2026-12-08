@@ -41,11 +41,15 @@ Jedes Menü hat Zugriffstasten: Drücke **Alt** und anschließend den unterstric
 
 | Aktion | Kürzel |
 |---|---|
-| Vergrößern | Strg++ oder Strg+Mausrad nach oben |
-| Verkleinern | Strg+- oder Strg+Mausrad nach unten |
+| Vergrößern | Strg+Plus oder Strg+Mausrad nach oben |
+| Verkleinern | Strg+Minus oder Strg+Mausrad nach unten |
+| Eine Seite nach der anderen zeigen | Strg+Umschalt+P |
+| Dem Cursor in einer Zeile folgen | Strg+Umschalt+F |
+| Die vorherige, die nächste Seite | Strg+Links, Strg+Rechts |
 | Rückgängig | Strg+Z |
 | Wiederherstellen | Strg+Y |
 | Transponieren | Strg+Umschalt+T |
+| Liedtext an der gewählten Note | Strg+L |
 
 ## Direkt im Notensystem bearbeiten
 
@@ -88,6 +92,16 @@ Beim Üben oder Aufnehmen mit *Bildschirm- und Computertasten* spielt die Grundr
 | A W S E D F T G Y H U J | C, Cis, D, Es, E, F, Fis, G, Gis, A, B, H |
 | K O L P ; ' | C, Cis, D, Es, E, F der nächsten Oktave |
 | Z, X | Eine Oktave tiefer, eine Oktave höher |
+
+## Die Übungen
+
+In den Reitern Rhythmus und Vom-Blatt-Spiel der Seite „Üben“:
+
+| Aktion | Taste |
+|---|---|
+| Einen Durchlauf starten | Leertaste |
+| Den Durchlauf beenden | Esc |
+| Den Rhythmus tippen, während eines Durchlaufs (Reiter Rhythmus) | Jede Taste außer Esc |
 
 ## Dialoge
 

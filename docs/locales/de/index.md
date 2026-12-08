@@ -1,8 +1,8 @@
 # Euterpes-Dokumentation
 
-Euterpes ist ein kostenloses Programm für Windows und Linux zum Schreiben, Hören und Üben von Musik. Eine Partitur ist eine einfache LilyPond-Textdatei. Du kannst den Text bearbeiten oder auf dem Notensystem klicken und ziehen; beides ändert denselben Text.
+Euterpes ist ein kostenloses Programm für Windows, Linux und Android zum Schreiben, Hören und Üben von Musik. Eine Partitur ist eine einfache LilyPond-Textdatei. Du kannst den Text bearbeiten oder auf dem Notensystem klicken und ziehen; beides ändert denselben Text.
 
-Euterpes 1.0 ist die stabile Version. Sichere Partituren, die dir wichtig sind.
+Euterpes ist seit 1.0 stabil; die Android-App ist eine Alpha. Sichere Partituren, die dir wichtig sind.
 
 Die Oberfläche ist auf Deutsch und in den anderen unterstützten Sprachen verfügbar. Diese Seiten verwenden die Namen, die du im Programm siehst.
 
@@ -12,6 +12,7 @@ Die Oberfläche ist auf Deutsch und in den anderen unterstützten Sprachen verf�
 
 - [Tutorial: deine ersten 30 Minuten](tutorial.md): installieren, ein Stück abspielen, ändern, üben, ein Instrument stimmen.
 - [Erste Schritte](getting-started.md): Installation, der erste Start, Updates, Deinstallation.
+- [Euterpes unter Android](android.md): die App für Tablets und Handys (Alpha), was sie kann und wie man sie baut.
 - [Tastenkürzel](keyboard-shortcuts.md): jede Taste, gegen das Programm geprüft.
 
 ## Euterpes benutzen
@@ -19,13 +20,13 @@ Die Oberfläche ist auf Deutsch und in den anderen unterstützten Sprachen verf�
 - [Musik schreiben](writing.md): der Text und das Bearbeiten auf dem Notensystem.
 - [Partiturtext](score-text.md): welche Teile von LilyPond Euterpes versteht.
 - [Wiedergabe und Metronom](playback.md): die Partitur hören, Tempo, Vorzähler, deine eigene Soundfont.
-- [Eigene Soundfonts](soundfonts.md): eine SF2-Datei für die Musik und den Ton des Stimmgeräts hinzufügen.
+- [Eigene Soundfonts](soundfonts.md): eine herunterladen oder eine SF2-Datei hinzufügen, für die Musik und den Ton des Stimmgeräts.
 - [Notensatz mit LilyPond](lilypond.md): optional PDF und Vorschau in Druckqualität, wenn LilyPond installiert ist.
-- [Üben](practice.md): deine Stimme spielen, bewertet werden, schwere Takte in Schleife üben, herausfinden, was du als Nächstes üben solltest.
+- [Üben](practice.md): deine Stimme spielen, bewertet werden, schwere Takte in Schleife üben, herausfinden, was du als Nächstes üben solltest, und das Rhythmusspiel, Vom-Blatt-Spiel und Diktat ausprobieren.
 - [Das Stimmgerät](tuner.md): nach Gehör oder nach der Nadel stimmen.
 - [Die Bibliothek](library.md): deine Stücke beisammenhalten.
 - [Komposition](composition.md): Notensysteme für Instrumente hinzufügen, ihren Tonumfang prüfen und Stimmen extrahieren, im Reiter „Instrumente“.
-- [Import und Export](import-export.md): MusicXML, MIDI, Scans, PDF, Audio.
+- [Import und Export](import-export.md): MusicXML, MEI, ABC, MIDI, Scans, PDF, Audio.
 - [Ins Notenbild aufnehmen](recording.md): ein Stück einspielen und die Partitur erhalten.
 - [Kommandozeile](command-line.md): all das aus Skripten erledigen.
 

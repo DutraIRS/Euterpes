@@ -9,6 +9,8 @@ py -3.12 -m venv .venv
 
 (Unter Linux und macOS: `.venv/bin/python`.) Python 3.12 oder neuer. Alles wird in `.venv` installiert; nichts landet in der System-Python-Installation.
 
+Um Scans aus dem Quellbaum zu importieren, führe einmal `.venv\Scripts\python tools\fetch_engines.py` aus: Es holt die drei Modelle, mit denen homr Musik liest, und die drei, mit denen RapidOCR Wörter liest, nach `engines/homr`, und weist jedes zurück, dessen SHA-256 nicht stimmt. Die Paketierungsskripte führen es vor dem Bauen aus.
+
 Unter Linux kommen zuerst zwei Systempakete: die ALSA-Header, weil `python-rtmidi` kein Linux-Wheel
 hat und bei der Installation kompiliert wird, und PortAudio für den Ton (Debian und Ubuntu:
 `sudo apt install libasound2-dev libportaudio2`). `bash packaging/build-linux.sh` baut den App-Ordner,
@@ -36,9 +38,11 @@ Führe vor jedem Commit alle folgenden Prüfungen aus; CI führt genau dieselben
 .venv\Scripts\python -m mypy
 ```
 
-- **pytest**: Unit-, Property- (Hypothesis), Golden-, Architektur- und Vertragstests mit Branch-Coverage (Schwelle: 85 Prozent). Die Tests spiegeln das Paket: `tests/core/test_model.py` für `core/model.py`. Gemeinsame Partitur-Builder liegen in `tests/builders.py`, Fakes für die Ports in `tests/fakes.py`. UI-Tests laufen offscreen.
+- **pytest**: Unit-, Property- (Hypothesis), Golden-, Architektur- und Vertragstests mit Branch-Coverage (Schwelle: 85 Prozent, und 90 für `euterpes/core`). Die Tests spiegeln das Paket: `tests/core/test_model.py` für `core/model.py`. Gemeinsame Partitur-Builder liegen in `tests/builders.py`, Fakes für die Ports in `tests/fakes.py`. UI-Tests laufen offscreen.
 - **ruff**: Linting mit Docstring-Regeln (Google-Stil) und einer Komplexitätsgrenze von 10 pro Funktion.
-- **mypy**: strict, über `euterpes/core` und `euterpes/services`.
+- **mypy**: strict, über `euterpes/core`, `euterpes/services` und `euterpes/mobile.py`.
+
+Die CI prüft außerdem die Abhängigkeiten auf bekannte Sicherheitslücken (`pip-audit`) und baut die Android-App mit ihren Kotlin-Unit-Tests (siehe [Euterpes unter Android](android.md#building)).
 
 Markierungen: `-m "not lilypond"` überspringt Tests, die LilyPond brauchen; `-m hardware` führt nur die Tests aus, die ein echtes Gerät brauchen.
 
@@ -75,9 +79,11 @@ oder gar nicht.
 |---|---|
 | `tools/screenshots.py <folder>` | Rendert jede Seite des echten Programms, hell und dunkel, in PNG-Dateien. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Rendert `docs/` und die Website nach `website/`. |
+| `tools/fetch_engines.py` | Die Modelle von homr und seinem Texterkenner, per SHA-256 festgelegt, nach `engines/`. |
+| `tools/i18n.py extract`, `check` | Sammelt die Texte der Oberfläche in `messages.json` und meldet fehlende, veraltete und fehlerhafte Übersetzungen. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | Das Symbol und die Teilmenge der Notenschrift. |
 
-Die Dokumentation liegt in `docs/`, die Übersetzungen in `docs/locales/<code>/`. Die Website wird generiert: Bearbeite generiertes HTML nicht von Hand, und committe das neu gebaute `website/` zusammen mit Änderungen an der Dokumentation. Beschränke Aussagen auf das, was Code und Tests zeigen.
+Die Dokumentation liegt in `docs/`, die Übersetzungen in `docs/locales/<code>/`. Die Website wird generiert und bei jeder Änderung an `main` neu aus `docs/` gebaut (`.github/workflows/pages.yml`): Bearbeite generiertes HTML nicht von Hand, und committe das neu gebaute `website/` zusammen mit Änderungen an der Dokumentation. Beschränke Aussagen auf das, was Code und Tests zeigen.
 
 ## Windows-Pakete erstellen
 

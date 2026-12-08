@@ -15,7 +15,7 @@ espaçamento e comandos que o Euterpes desconhece. Desenhos à mão livre e anot
 exceção: ficam num arquivo auxiliar separado.
 
 Assim, **Ctrl+Z** desfaz uma edição na pauta como qualquer digitação, uma ação por vez. As setas
-**Desfazer** e **Refazer** ficam logo após as abas da faixa, ao lado de Novo, Abrir e Salvar, então
+**Desfazer** e **Refazer** ficam na ponta esquerda da faixa, antes das abas, ao lado de Novo, Abrir e Salvar, então
 estão disponíveis em qualquer aba; ficam cinza quando não há ação para desfazer ou refazer.
 
 ## Escrever no texto
@@ -44,18 +44,19 @@ desenha, não é problema. [Texto da partitura](score-text.md) lista o que é en
 **Texto e pauta juntos.** Clique em uma nota na pauta e seu texto é selecionado. Mova o cursor do
 texto e a nota correspondente é destacada.
 
-**Ocultar o texto.** O botão à esquerda da barra de ferramentas, **Ctrl+T**, ou a aba sobre a
-divisão desloca o texto para a esquerda e o traz de volta, na largura deixada. *Exibir ▸ Mostrar o
-texto* faz o mesmo. O tamanho do texto é definido em Opções.
+**Ocultar o texto.** **Ctrl+T**, a aba na divisão ao lado do texto ou **Texto** na aba Exibir
+desloca o texto para a esquerda e o traz de volta, na largura deixada. *Exibir ▸ Mostrar o texto*
+faz o mesmo. Arraste a divisão para alargar ou estreitar o texto. O tamanho do texto é definido em
+*Opções ▸ Aparência ▸ Tamanho do texto no editor*.
 
 ## Escrever na pauta
 
 ### Ler e Editar
 
 Uma peça abre em **Ler**: nada feito na pauta a altera — nem clique, arrasto ou tecla. Um clique na
-nota muda onde a reprodução começa, para ouvir dali. Pressione **E** ou o botão de lápis ao lado de
-Desfazer para passar a **Editar**, onde cliques selecionam e a paleta, as teclas e os arrastos mudam a
-partitura; **E** de novo volta a Ler. Em Editar, o cursor de reprodução não se move, para não
+nota muda onde a reprodução começa, para ouvir dali. Pressione **E**, ou *Editar* no grupo **Mouse** da
+aba Escrever, para passar a **Editar**, onde cliques selecionam e a paleta, as teclas e os arrastos
+mudam a partitura; **E** de novo (ou *Exibir*) volta a Ler. Em Editar, o cursor de reprodução não se move, para não
 atrapalhar. Em Ler, uma alteração tentada diz “Pressione E para mudar a partitura” na barra inferior;
 clicar em uma ferramenta que ativa — marca, acidente, duração, Mover ou modo de Compasso — entra em
 Editar e a ativa ali.
@@ -99,8 +100,9 @@ A paleta fica sobre a pauta, nas abas da faixa:
   transpor.
 - **Exibir**: zoom, apresentação da partitura, páginas e texto.
 
-Novo, Abrir, Salvar, Desfazer e Refazer ficam logo após as abas, e Importar, Gravar e Exportar à
-extrema direita, em todas as abas.
+Novo, Abrir, Salvar, Desfazer e Refazer ficam na ponta esquerda, antes das abas, e Importar, Gravar
+e Exportar à extrema direita, em todas as abas. Numa janela estreita, Importar, Gravar e Exportar
+mostram só os ícones.
 
 ### Anotações
 
@@ -144,10 +146,10 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 | Grupo | Símbolos |
 |---|---|
 | Valores | semibreve, mínima, semínima, colcheia, semicolcheia, fusa (teclas 1 a 6) |
-| Pontos e ligaduras | ponto (.), ligadura com a próxima nota |
+| Ponto | ponto (.), no grupo *Nota* depois dos valores: aumenta a nota em metade do seu valor |
 | Pausas | pausa do mesmo valor (Del); pausas de semibreve, mínima, semínima, colcheia, semicolcheia e fusa, que transformam a seleção na pausa correspondente |
 | Acidentes | sustenido (+), bemol (-), bequadro (=), duplo sustenido, duplo bemol; acidente impresso de qualquer forma (!), ou entre parênteses como cortesia (?). Bequadro numa nota sem acidente imprime um bequadro de lembrança. |
-| Articulações | staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, fermata curta e fermata longa |
+| Articulações | legato: uma ligadura de expressão da primeira nota clicada até a última; staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, fermata curta e fermata longa |
 | Ornamentos | trinado, mordente, pralltriller, grupeto, arpejo e cesura. A reprodução toca as notas dos ornamentos. Um grupeto escrito com acidentes é desenhado com eles. |
 | Linha de trinado | **tr~** usa uma primeira e uma última nota (clique na primeira e depois na última): *tr* sobre a primeira e uma linha ondulada até a última. |
 | Cordas e sopros | arco para baixo, arco para cima, harmônico, pizzicato Bartók, tapado, aberto e respiração |
@@ -166,14 +168,15 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 | Cesura e respiração | uma cesura é desenhada pela linha superior e ouvida como um tempo de silêncio; uma respiração é ouvida como breve interrupção antes da próxima nota. Ambas ficam na aba Marcas. |
 | Barras | barras dupla e final, escritas no fim do compasso da nota clicada |
 | Claves | sol, dó na 4ª linha (tenor), fá, dó na 3ª linha (contralto) |
-| Fórmulas de compasso | 2/4, 3/4, 4/4, 6/8 |
+| Fórmulas de compasso | 2/4, 3/4, 4/4, 6/8, 5/4, 7/8, e *Outra fórmula de compasso…* para qualquer outra, como 3+2/8 |
 
 Escolher um valor muda as notas selecionadas para ele, e **novas notas recebem esse valor**.
 
 ### Escrever notas novas
 
 - Com um valor escolhido, clique num espaço vazio da pauta: uma nota é escrita ali, dentro de uma
-  pausa ou depois da última nota.
+  pausa ou depois da última nota. Acima ou abaixo da pauta, as linhas suplementares de que a nota
+  precisaria são desenhadas de leve sob o ponteiro, para você ver onde ela cai antes de clicar.
 - Pressione **A** a **G** para adicionar essa nota após a seleção, no valor escolhido.
 - Solte um valor da paleta na pauta para escrever uma nota onde ele cair.
 
@@ -245,7 +248,7 @@ pauta é desenhado apenas uma vez.
 
 A partitura pode mostrar uma página por vez (**Exibir ▸ Mostrar uma página de cada vez**, Ctrl+Shift+P),
 virando com **Ctrl+Esquerda** e **Ctrl+Direita** ao lado das setas acima da partitura, ou seguir o
-cursor numa única linha musical. Uma página é uma folha: Opções ▸ Geral escolhe o papel — A3, A4, A5,
+cursor numa única linha musical. Uma página é uma folha: *Opções ▸ Visão da partitura ▸ Papel* o escolhe — A3, A4, A5,
 Letter, Legal ou Tabloid; tamanho próprio em milímetros; em pé ou deitado — e as quebras ficam em
 barras para nenhuma linha musical ser cortada ao meio. O papel é A4 com margens de 2 cm até outra
 escolha; *Ajustar à janela* dá às páginas o tamanho da janela.

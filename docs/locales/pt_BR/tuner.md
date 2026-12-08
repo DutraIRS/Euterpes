@@ -11,7 +11,8 @@ ser afinada, e as notas a um semitom de cada lado ficam a 45°, para que a segui
 Gire arrastando o anel, clicando numa nota ao lado da janela, com as setas (esquerda e direita mudam
 um semitom; cima e baixo, uma oitava) ou com os botões redondos nas laterais: *‹‹* desce uma oitava,
 *‹* desce um semitom, *›* sobe um semitom e *››* sobe uma oitava. Cada nota mostra seu nome e oitava
-com a outra grafia: *C4 / B♯3*, *C♯4 / D♭4*. No solfejo, os nomes aparecem em solfejo. Dentro da
+com a outra grafia: *C4 / B♯3*, *C♯4 / D♭4*. Os nomes seguem *Opções ▸ Geral ▸ Nomes das notas*: no solfejo,
+aparecem em solfejo, e nas letras alemãs o B natural é H (e B é B♭). Dentro da
 roda, o ponteiro mostra os cents, e o botão redondo **Escutar** fica no centro.
 
 Pressione **Escutar** e toque uma nota de cada vez. O afinador mostra:
@@ -39,10 +40,10 @@ roda. *Violão*, *Contrabaixo elétrico*, *Ukulele*, *Violino*, *Viola* e *Violo
 afinação padrão; escolha uma corda e sua nota é selecionada, com a roda girando até ela.
 
 **Tocar uma vez** produz a nota uma vez e deixa-a sumir, como uma corda dedilhada ou percutida: no
-som escolhido em *Instrumento*, quando houver; caso contrário, no som próprio do instrumento quando
+som escolhido em *Instrumento (soundfont)*, quando houver; caso contrário, no som próprio do instrumento quando
 seu soundfont o tiver; ou então em um tom simples.
 
-**Instrumento.** A lista depois de **Instrumento** dá ao tom sustentado seu timbre: o tom de
+**Instrumento.** A lista sob **Instrumento (soundfont)** dá ao tom sustentado seu timbre: o tom de
 afinação simples ou um instrumento do seu soundfont que sustente o som (órgãos, cordas friccionadas,
 sopros, texturas). Piano, violão ou sino se extinguem naturalmente, então só são oferecidos por
 **Tocar uma vez**. Escolher violino, viola ou violoncelo também escolhe o som correspondente para o
@@ -60,7 +61,8 @@ você vê quanto girar a cravelha, em vez do nome de outra nota.
 
 ## A altura de referência
 
-**Lá4 =** define a frequência do Lá acima do Dó central, de 400 a 480 Hz. O padrão é 440 Hz. Use
+**Lá4 =** define a frequência do Lá acima do Dó central, de 400 a 480 Hz. Ele nomeia a nota como *Nomes das notas* faz (*Lá4 =* no solfejo, *A4 =* com
+letras). O padrão é 440 Hz. Use
 415 Hz para muitos conjuntos barrocos. O tom e o ponteiro seguem esse valor.
 
 ## Enquanto você afina

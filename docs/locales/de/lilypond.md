@@ -19,7 +19,7 @@ Eine von LilyPond gesetzte Datei enthält wie Euterpes-eigene Exporte auch eine 
 
 ## Euterpes sagen, wo LilyPond liegt
 
-Euterpes sucht nacheinander am unter **Optionen** gewählten Ort, im `PATH`, in den üblichen Windows-Installationsordnern (`Program Files\LilyPond*` sowie `Programs\LilyPond*` im lokalen App-Datenordner) und nach `lilypond.exe` in einem von dir gewählten Ordner. „Optionen ▸ LilyPond“ zeigt, ob und wo LilyPond gefunden wurde, erlaubt die Auswahl von Datei oder Ordner und bietet **Erneut suchen** nach einer Installation. Hast du einen Ort gewählt, an dem nichts liegt, verwendet Euterpes nicht stillschweigend ein anderes Programm.
+Euterpes sucht nacheinander am unter **Optionen** gewählten Ort, im `PATH`, in den üblichen Windows-Installationsordnern (`Program Files\LilyPond*` sowie `Programs\LilyPond*` im lokalen App-Datenordner) und nach `lilypond.exe` in einem von dir gewählten Ordner. Der Teil **LilyPond** in *Optionen ▸ Klang* zeigt, ob und wo LilyPond gefunden wurde, erlaubt die Auswahl von Datei oder Ordner und bietet **Erneut suchen** nach einer Installation. Hast du einen Ort gewählt, an dem nichts liegt, verwendet Euterpes nicht stillschweigend ein anderes Programm.
 
 Auf der Kommandozeile: `euterpes-cli export piece.ly -o piece.pdf --engraver lilypond`.
 

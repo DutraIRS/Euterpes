@@ -6,6 +6,9 @@
 **nova partitura, não salva**, em texto LilyPond. Salve-a para mantê-la. Se a partitura aberta tiver
 alterações não salvas, o Euterpes pergunta primeiro.
 
+Também é possível arrastar um arquivo do Explorador de Arquivos ou de um gerenciador de arquivos
+para a janela: um arquivo LilyPond é aberto, e qualquer outro arquivo da tabela abaixo é importado.
+
 | Você traz | Tipos de arquivo | Observações |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (comprimido) | Leitura direta. |
@@ -45,8 +48,8 @@ Uma parte nomeada para violão recebe clave de sol com um pequeno 8, pois a mús
 soa uma oitava abaixo do que está escrito.
 
 Um PDF é lido página por página, e as páginas lidas são unidas: uma página em que o homr não
-encontra música, como uma folha de rosto, fica de fora, e as outras são mantidas. Pontos de staccato isolados são interpretados como
-manchas e descartados, e uma fermata sob uma nota continua sendo uma fermata.
+encontra música, como uma folha de rosto, fica de fora, e as outras são mantidas. Pontos de staccato são mantidos, exceto um ponto
+solto em qualquer das pontas de uma ligadura de expressão, que é a ponta da ligadura lida por engano como ponto; uma fermata sob uma nota continua sendo uma fermata.
 
 O reconhecimento nunca é perfeito, principalmente em páginas orquestrais completas. Cada compasso
 fica limitado à fórmula de compasso, então um valor lido errado estraga apenas seu compasso: o que
@@ -61,7 +64,9 @@ notas; os compassos ficam em 3/4 quando notas longas e fortes caem a cada tercei
 contrário em 4/4, contados da primeira nota (uma peça que comece em anacruse precisa ter os compassos
 movidos). Uma nota atacada novamente se distingue de uma sustentada pelo ataque. Funciona melhor com
 um instrumento ou cantor por vez; acordes e vários instrumentos simultâneos viram uma única linha.
-O trabalho ocorre em segundo plano neste computador. MP3, FLAC e Ogg são decodificados pelo
+Os primeiros vinte minutos são transcritos. O trabalho ocorre neste computador, na mesma janela de
+uma digitalização: ela mostra quanto já foi ouvido, **Continuar em segundo plano** passa o trabalho
+para a barra inferior e **Cancelar** o interrompe. MP3, FLAC e Ogg são decodificados pelo
 miniaudio distribuído com o programa (MIT).
 
 ### Gravar em notação

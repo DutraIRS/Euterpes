@@ -36,7 +36,7 @@ Fai clic destro sull'albero per **Nuova categoria…**, **Rinomina categoria…*
 
 ## Aggiungere un pezzo
 
-Premi **Aggiungi un pezzo…** nella pagina Libreria, oppure **Ctrl+Shift+I** (*File ▸ Aggiungi alla libreria…*), e scegli un file da portare dentro: un file LilyPond, MusicXML, MIDI, un file LaTeX, una scansione o una registrazione (vedi [Importare ed esportare](import-export.md)). Un file LilyPond entra così com'è scritto, con le immagini accanto che nomina. La partitura che hai aperta non viene mai toccata. Euterpes legge il file e deduce un titolo e un compositore. Controllali, compila *Numero di catalogo*, *Anno*, *Carattere*, *Fonte*, *Licenza* e *Cartella* (per esempio `romantic/chopin`), e conferma. Euterpes crea poi il PDF, il MIDI e l'audio del pezzo.
+Premi **Aggiungi un pezzo…** nella pagina Libreria, oppure **Ctrl+Shift+I** (*File ▸ Aggiungi alla libreria…*), e scegli un file da portare dentro: un file LilyPond, MusicXML, MEI, ABC, MIDI, un file LaTeX, una scansione o una registrazione (vedi [Importare ed esportare](import-export.md)). Un file LilyPond entra così com'è scritto, con le immagini accanto che nomina. La partitura che hai aperta non viene mai toccata. Euterpes legge il file e deduce un titolo e un compositore. Controllali, compila *Numero di catalogo*, *Anno*, *Carattere*, *Fonte*, *Licenza* e *Cartella* (per esempio `romantic/chopin`), e conferma. Euterpes crea poi il PDF, il MIDI e l'audio del pezzo.
 
 ## Contenuto sul disco
 
@@ -45,7 +45,7 @@ Ogni pezzo ha una cartella, che porta il nome del pezzo, con dentro:
 - il sorgente LilyPond (`.ly`),
 - il suo file MIDI,
 - il suo PDF inciso,
-- il suo audio (WAV, generato dal sintetizzatore integrato),
+- il suo audio (WAV: un pezzo che aggiungi suona con il soundfont scelto nelle Opzioni; i pezzi inclusi in Euterpes, e l'audio generato di nuovo, usano il sintetizzatore integrato),
 - `metadata.json`.
 
 Le cartelle sopra quella di un pezzo sono tue da organizzare per compositore, epoca o qualsiasi altra cosa, profonde quanto vuoi, dalla pagina o nel gestore dei file. Una cartella con un `metadata.json` è un pezzo. Puoi copiare, fare il backup o sincronizzare la cartella della libreria come qualsiasi altra.

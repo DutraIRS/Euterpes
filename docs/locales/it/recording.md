@@ -1,13 +1,14 @@
 # Registrare in notazione
 
 Suona un brano ed Euterpes lo trascrive. Apri **File ▸ Registra da tastiera o
-microfono…** oppure premi **Registra** nella barra degli strumenti.
+microfono…** oppure premi **Registra** a destra del nastro.
 
 1. **Suona con**: i tasti a schermo e del computer (A S D F… per i tasti bianchi, Z e X per
    spostare l'ottava), una tastiera MIDI (premi *Cerca tastiere* se la tua non è elencata), oppure
    il microfono, che sente una nota alla volta.
 2. Scegli il **tempo**, l'**indicazione di tempo**, se il **metronomo** batte e quante
-   battute di **conteggio** vengono prima, e il valore di nota a cui **arrotondare il ritmo**.
+   battute di **conteggio** vengono prima, e in **Arrotonda il ritmo a** il valore di nota più breve
+   che la partitura userà.
 3. Premi **Avvia**, suona dopo il conteggio, e premi **Ferma e crea la partitura**.
 
 Il risultato si apre come nuova partitura non ancora salvata: salvala per conservarla. Viene trascritta
@@ -19,6 +20,8 @@ note. La partitura è semplice testo LilyPond, quindi puoi sistemare qualsiasi c
 
 Senza il metronomo non c'è conteggio: la tua prima nota fa iniziare la prima battuta, e il
 tempo che hai scelto resta quello su cui viene misurato il ritmo.
+
+Anche l'app Android ha *Registra*, con le stesse scelte e la stessa notazione; vedi [Android](android.md).
 
 ## Privacy e limiti
 

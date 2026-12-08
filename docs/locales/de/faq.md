@@ -6,7 +6,11 @@ Ja. Es ist kostenlos und quelloffen und als Gemeingut unter [der Unlicense](http
 
 ### Ist es für den Alltag bereit?
 
-Ja. Euterpes 1.0 ist die stabile Version und die Tests sind gründlich. Sichere Partituren, die dir wichtig sind.
+Ja. Euterpes ist seit 1.0 stabil, und die Tests sind gründlich. Die Android-App ist noch eine Alpha. Sichere Partituren, die dir wichtig sind.
+
+### Läuft es auf Android?
+
+Ja, als Alpha, auf Tablets und Handys: derselbe Editor, Wiedergabe (auch in einer Soundfont), Üben, Aufnehmen ins Notenbild, Import und Scannen einer Seite mit der Kamera, Stimmgerät, Metronom und Bibliothek, für die Bedienung per Touch gestaltet. Scannen braucht die Lesemodelle, die mit der App aus Google Play kommen. Die Übungen (das Rhythmusspiel, Vom-Blatt-Spiel und Diktat) gibt es nur am Desktop. Siehe [Euterpes unter Android](android.md), wo auch steht, wie man die App baut.
 
 ### Braucht es Internet?
 
@@ -30,11 +34,11 @@ Sie folgt einen Moment, nachdem du aufgehört hast zu tippen. Ist eine Zeile unt
 
 ### Kann ich einen Scan, eine MIDI-Datei oder MusicXML importieren?
 
-Ja: *Datei ▸ Importieren…*. MusicXML, MIDI und LaTeX werden direkt gelesen. Scans (PDF, PNG, JPG, TIFF) liest [homr](https://github.com/liebharc/homr), das mit Euterpes geliefert wird; das ist experimentell, also vergleiche das Ergebnis mit der Seite. Siehe [Import und Export](import-export.md).
+Ja: *Datei ▸ Importieren…*, oder zieh die Datei auf das Fenster. MusicXML, MEI, ABC, MIDI und LaTeX werden direkt gelesen. Scans und Bilder (PDF, PNG, JPG, TIFF, SVG) liest [homr](https://github.com/liebharc/homr), das mit Euterpes geliefert wird, und eine Aufnahme einer einzelnen Stimme (WAV, MP3, FLAC, Ogg) wird nach Gehör aufgeschrieben. Beides ist experimentell, also prüfe das Ergebnis. Unter Android liest Importieren dieselben Dateien, nur muss eine gescannte Seite ein PNG- oder JPEG-Bild sein, und *Scannen* fotografiert eine mit der Kamera. Siehe [Import und Export](import-export.md).
 
 ### Kann ich ein Stück einspielen und die Noten bekommen?
 
-Ja, mit MIDI-Keyboard, Bildschirmtasten oder Mikrofon: *Datei ▸ Über Tastatur oder Mikrofon aufnehmen…*. Siehe [Ins Notenbild aufnehmen](recording.md).
+Ja, mit MIDI-Keyboard, Bildschirmtasten oder Mikrofon: *Datei ▸ Über Tastatur oder Mikrofon aufnehmen…* oder **Aufnehmen** im Menüband. Unter Android liegt **Aufnehmen** auf der Seite Schreiben (auf einem Handy im Menü ⋮). Siehe [Ins Notenbild aufnehmen](recording.md).
 
 ### Kann ich mit Mikrofon oder MIDI-Keyboard üben?
 
@@ -42,11 +46,11 @@ Ja. Wähle auf der Seite „Üben“ unter *Eingabe* ein MIDI-Keyboard oder das 
 
 ### Kann ich eigene Instrumentenklänge benutzen?
 
-Ja: *Optionen ▸ Klang* fügt eine SoundFont-2-Datei (`.sf2`) hinzu. Siehe [Wiedergabe und Metronom](playback.md#your-own-soundfont).
+Ja: *Optionen ▸ Klang* lädt eine der kostenlosen Soundfonts aus seiner Liste herunter oder fügt jede SoundFont-2-Datei (`.sf2`) hinzu, die du hast, am Desktop wie unter Android. Siehe [Eigene Soundfonts](soundfonts.md).
 
 ### Wird mein Mikrofon aufgezeichnet?
 
-Nein. Das Mikrofon wird nur geöffnet, solange Stimmgerät, Üben oder Aufnahme zuhören. Der Klang wird beim Eintreffen analysiert und nie gespeichert oder gesendet. Siehe [Datenschutz](privacy.md#the-microphone).
+Nur wenn du es willst. Das Mikrofon wird nur geöffnet, solange Stimmgerät, Üben oder Aufnahme zuhören. Der Klang wird beim Eintreffen analysiert und nie gesendet. Gespeichert wird er nur in einem Fall: Du kreuzt auf der Seite „Üben“ **Diesen Durchlauf aufnehmen** an und spielst mit dem Mikrofon; die Aufnahme bleibt dann auf deinem Computer, bis du sie löschst. Siehe [Datenschutz](privacy.md#the-microphone).
 
 ### Sucht Euterpes nach Updates?
 
@@ -59,6 +63,10 @@ Ja, einmal beim Start: eine Anfrage nach einer kleinen Datei auf der Projektwebs
 ### Welche Sprachen spricht es?
 
 Das Programm und seine Dokumentation gibt es auf Arabisch, Deutsch, Englisch, Spanisch, Französisch, Italienisch, Japanisch, Koreanisch, brasilianischem Portugiesisch, Russisch und vereinfachtem Chinesisch. Das Programm folgt der Systemsprache, und in den *Optionen* kannst du eine andere wählen.
+
+### Kann ich das Programm größer machen oder die Bewegung abschalten?
+
+Ja, am Desktop: *Optionen ▸ Barrierefreiheit* stellt die **Größe des Programms** ein (100 % bis 200 %, ab dem nächsten Start). **Ruhige Bewegung** hält das Pulsieren, die Funken und andere Bewegungen an, und mit **Farben der Bewertung** lassen sich Rot und Grün beim Üben vermeiden. Siehe [Optionen](options.md#accessibility).
 
 ### Wo melde ich einen Fehler?
 

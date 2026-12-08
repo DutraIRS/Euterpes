@@ -12,6 +12,28 @@ são a mesma configuração: alterá-las em um lugar atualiza o outro.
 
 ## Geral
 
+- **Idioma** da interface. Vale a partir da próxima abertura.
+- **Nomes das notas**: **Letras** (C D E F G A B), **Letras alemãs** (C D E F G A H, com B para
+  B♭) ou **Solfejo** (Dó Ré Mi Fá Sol Lá Si, com Dó sempre sendo C). Muda os nomes exibidos — por
+  exemplo, a nota arrastada, as teclas da janela Transpor, o afinador (inclusive o seu Lá4) e as listas de notas fora da extensão. O texto próprio da partitura
+  mantém os nomes do LilyPond.
+- **Biblioteca**: onde ficam suas peças. **Mudar…** a move para outra pasta (veja [A
+  biblioteca](library.md)).
+- **Começar com a peça aberta da última vez**, desligado no início; senão o programa abre no
+  *Epitáfio de Seikilos*.
+- **Procurar atualizações ao iniciar**: a única requisição que o Euterpes faz por conta própria (veja
+  [Privacidade](privacy.md)).
+- **Guardar uma cópia da partitura dentro dos arquivos exportados**, ativado inicialmente: PDF,
+  imagem, MIDI, MusicXML ou áudio podem ser reabertos aqui sem perdas ([Importar e
+  exportar](import-export.md#uma-copia-da-partitura-em-cada-arquivo)). Quem receber o arquivo
+  também recebe a cópia.
+- **Avisar o que um formato não guarda antes de exportar**, ativado inicialmente ([O que
+  cada formato guarda](import-export.md#o-que-cada-formato-guarda)).
+- **Programa LaTeX (opcional)**: o programa que compõe os blocos de texto LaTeX (pdflatex, xelatex
+  ou tectonic), quando o Euterpes não o encontra sozinho.
+
+## Aparência
+
 - **Tema** do programa: seguir o Windows, claro, escuro, sépia, meia-noite, preto ou alto contraste.
   **Preto** é o tema escuro sobre preto verdadeiro: numa tela OLED, os pixels pretos se apagam,
   economizando energia e dando mais profundidade no escuro.
@@ -21,22 +43,8 @@ são a mesma configuração: alterá-las em um lugar atualiza o outro.
   destaque. Clique na amostra para escolher; o programa a adota ao Aplicar e a mantém, inclusive ao
   trocar o tema. **Usar a cor do tema** restaura a cor original. Texto sobre o destaque e a seleção fica preto
   ou branco, conforme a melhor leitura.
-- **Idioma** da interface. Vale a partir da próxima abertura.
-- **Nomes das notas**: **Letras** (C D E F G A B), **Letras alemãs** (C D E F G A H, com B para
-  B♭) ou **Solfejo** (Dó Ré Mi Fá Sol Lá Si, com Dó sempre sendo C). Muda os nomes exibidos — por
-  exemplo, a nota arrastada, as teclas da janela Transpor, o afinador (inclusive o seu Lá4) e as listas de notas fora da extensão. O texto próprio da partitura
-  mantém os nomes do LilyPond.
-- **Biblioteca**: onde ficam suas peças. **Mudar…** a move para outra pasta (veja [A
-  biblioteca](library.md)).
+- **Tema da partitura**: cores do papel e da tinta, separadas do tema do programa.
 - **Tamanho do texto no editor**, e se linhas longas **quebram na borda da janela**.
-- **Procurar atualizações ao iniciar**: a única ocasião em que o Euterpes usa a rede (veja
-  [Privacidade](privacy.md)).
-- **Guardar uma cópia da partitura dentro dos arquivos exportados**, ativado inicialmente: PDF,
-  imagem, MIDI, MusicXML ou áudio podem ser reabertos aqui sem perdas ([Importar e
-  exportar](import-export.md#uma-copia-da-partitura-em-cada-arquivo)). Quem receber o arquivo
-  também recebe a cópia.
-- **Avisar o que um formato não guarda antes de exportar**, ativado inicialmente ([O que
-  cada formato guarda](import-export.md#o-que-cada-formato-guarda)).
 
 ## Acessibilidade
 
@@ -65,7 +73,6 @@ linhas de lista e abas ganham um anel quando têm o foco, e os campos de texto m
 
 ## Visão da partitura
 
-- **Tema da partitura**: cores do papel e da tinta, separadas do tema do programa.
 - **Papel**, de pé ou deitado, ou tamanho **personalizado**; **margens da página**; **espaço entre
   as linhas de música**, **entre pautas**, **entre título e subtítulo** e **acima do compositor**. A exibição em
   páginas e a exportação PDF seguem esses ajustes.
@@ -88,7 +95,7 @@ linhas de lista e abas ganham um anel quando têm o foco, e os campos de texto m
 - **Tocar com**: as teclas na tela e no computador, o microfone ou um teclado MIDI escolhido no
   painel de prática.
 - **Ouvir também a minha parte**, **fazer soar as notas que toco**, **aceitar a nota certa em
-  qualquer oitava**.
+  qualquer oitava**, **gravar cada rodada de prática, para revê-la**.
 - O que a partitura mostra durante a execução: as notas tocadas como **sombras**, a nota no cursor
   **pulsando**, **quanto cada nota foi sustentada**.
 - **A repetição começa mais lenta e depois acelera**: onde uma repetição lenta começa e quanto acelera
@@ -107,6 +114,8 @@ linhas de lista e abas ganham um anel quando têm o foco, e os campos de texto m
 
 - **Silenciar o programa inteiro** e **manter o microfone fechado**, independentemente do que o
   solicite. Os dois botões à direita da barra inferior fazem o mesmo.
+- **Microfone**: o que escuta, ou *Igual ao sistema*. Um microfone conectado depois aparece na
+  lista quando o programa é aberto de novo.
 - **Contagem antes de tocar**, em compassos: 0 inicia a música imediatamente.
 - **Altura do Lá4 no afinador**, de 400 a 480 Hz.
 - **Atrasar o cursor para acompanhar o som**: quanto o cursor, os pêndulos e outras exibições do pulso esperam pelo som.
@@ -122,5 +131,5 @@ linhas de lista e abas ganham um anel quando têm o foco, e os campos de texto m
 
 Algumas escolhas são lembradas pela página que as usa, não pelas Opções: tamanho e posição da
 janela, arquivos recentes, zoom, texto ao lado da partitura e sua largura, faixa recolhida,
-compassos da repetição, andamento e tempos da página Metrônomo, instrumento, nota e comparação da
+compassos da repetição, escolhas de cada exercício da página Praticar, andamento e tempos da página Metrônomo, instrumento, nota e comparação da
 página Afinador e progresso da aventura.

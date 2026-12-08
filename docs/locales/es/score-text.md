@@ -29,6 +29,8 @@ Euterpes lee la parte común de LilyPond, incluidas las diez piezas de la biblio
 - claves, armaduras, compases, indicaciones de tempo y repeticiones,
 - dinámicas, articulaciones, calderones, trinos y demás ornamentos y marcas comunes,
 - el pedal de resonancia (`\sustainOn`, `\sustainOff`), palabras en las notas (`^"dolce"`, `-\markup`),
+- los nombres cortos que un archivo da a las marcas, leídos tal como los define: con `sn = \sustainOn`
+  y `sf = \sustainOff`, `\sf` suelta el pedal en lugar de significar un sforzando,
 - una imagen sobre el nombre del compositor: `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }` en el `\header`, el PNG al lado de la partitura (16 es su altura en
   espacios de pentagrama), la imagen y el nombre centrados entre sí en el margen derecho; o

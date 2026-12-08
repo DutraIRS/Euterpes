@@ -29,6 +29,8 @@ hasta *a tempo*, la siguiente indicación de tempo o palabra similar, una barra
 doble, final o de repetición, o el final. *poco* hace el cambio más pequeño y *molto*,
 más grande. El metrónomo y la práctica siguen el cambio.
 
+Las notas bajo una ligadura de expresión se oyen unidas: cada una sigue sonando un instante sobre la siguiente, como en el legato de un intérprete, y la última nota de la ligadura se suelta a tiempo.
+
 **Reproducción ▸ Solo** reproduce un solo pentagrama, por ejemplo una mano de una pieza
 de piano; **Todas las partes** recupera los demás, y abrir otra pieza también lo hace.
 El sonido exportado siempre contiene todos los pentagramas.
@@ -52,14 +54,14 @@ Mientras el metrónomo marca, en cualquier página, un pequeño péndulo oscila 
 *Opciones ▸ Sonido* te permite añadir un archivo SoundFont 2 (`.sf2`).
 
 1. Elige **Añadir un soundfont…** y escoge el archivo.
-2. Elige qué instrumento toca **la música** y cuál suena como **el tono del afinador** (o déjalo en *Sintetizador interno* y *Tono de afinación sencillo*).
+2. Elige qué instrumento toca en **Sonido de la música** y cuál en **Sonido del tono del afinador** (o déjalos en *Sintetizador interno* y *Tono de afinación sencillo*).
 3. **Guardar una copia en la carpeta propia del programa** copia el archivo en la carpeta de datos de Euterpes. Si no, el archivo se queda donde está y se lee desde allí.
-4. **Eliminar** vuelve al sintetizador interno.
+4. En **Tus soundfonts**, **Usar** junto a *Sintetizador interno* vuelve a él, y **Usar** junto a un archivo que añadiste antes vuelve a tomar ese. **Eliminar** (para una copia) o **Eliminar de la lista** quita un archivo de la lista; tu archivo original no se toca.
 
 Un pentagrama que indica su propio sonido (el `midiInstrument` de LilyPond, que escribe [dar un instrumento a un pentagrama](composition.md)) toca ese sonido General MIDI de tu soundfont; los demás pentagramas, y los que tengan un sonido que falte en el archivo, tocan el instrumento que elegiste. El sintetizador interno tiene un solo sonido para todo.
 
-Los archivos WAV y MP3 exportados usan el sonido elegido. Sin un soundfont, todo funciona con el sintetizador interno. Un archivo que no se puede usar se rechaza indicando el motivo.
+Los archivos WAV, FLAC, MP3 y Ogg Vorbis exportados usan el sonido elegido. Sin un soundfont, todo funciona con el sintetizador interno. Un archivo que no se puede usar se rechaza indicando el motivo.
 
 ## Exportar el sonido
 
-*Exportar como WAV* y *Exportar como MP3* generan la interpretación en segundo plano y escriben el archivo solo donde elijas. Consulta [Importar y exportar](import-export.md#audio).
+*Exportar como WAV*, *Exportar como FLAC*, *Exportar como MP3* y *Exportar como Ogg Vorbis* generan la interpretación en segundo plano, con la barra inferior mostrando cuánto lleva, y escriben el archivo solo donde elijas. Consulta [Importar y exportar](import-export.md#audio).

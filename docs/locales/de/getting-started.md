@@ -56,13 +56,13 @@ Die Leiste unten enthält Wiedergeben, Stopp, das Tempo, eine Schaltfläche zum 
 
 ## Eine Partitur öffnen
 
-Drücke **Strg+O** und wähle eine `.ly`-Datei. Du kannst Euterpes auch mit einer Datei starten: `Euterpes.exe piece.ly`. Andere Dateiarten siehe [Import und Export](import-export.md).
+Drücke **Strg+O** und wähle eine `.ly`-Datei. Du kannst Euterpes auch mit einer Datei starten: `Euterpes.exe piece.ly`, oder zieh eine Datei aus dem Explorer oder einem Dateimanager auf das Fenster: Eine `.ly`-Datei wird geöffnet, jede andere (MusicXML, MIDI, eine Aufnahme, eine gescannte Seite) wird importiert. Andere Dateiarten siehe [Import und Export](import-export.md).
 
 Mit **Strg+S** speicherst du. Euterpes speichert genau den Text, den du siehst.
 
 ## Designs und Sprache
 
-*Ansicht ▸ Design des Programms* (oder Optionen) bietet Windows folgen (unter Linux Systemeinstellung folgen), Hell, Dunkel, Sepia, Mitternacht und Hoher Kontrast. Die Wahl wird gespeichert. In den Optionen gibt es außerdem *Lange Zeilen im Editor am Fensterrand umbrechen*: standardmäßig aus, damit ein langer Takt auf einer Textzeile bleibt; setze den Haken, um den Text stattdessen an der Breite des Bereichs umzubrechen.
+*Ansicht ▸ Design des Programms* (oder Optionen) bietet Windows folgen (unter Linux Systemeinstellung folgen), Hell, Dunkel, Sepia, Mitternacht, Schwarz und Hoher Kontrast. Die Wahl wird gespeichert. *Optionen ▸ Allgemein ▸ Sprache* wählt die Sprache, die ab dem nächsten Start gilt, und *Optionen ▸ Barrierefreiheit* die Größe des ganzen Programms, von 100 bis 200 %. In den Optionen gibt es außerdem *Lange Zeilen im Editor am Fensterrand umbrechen*: standardmäßig aus, damit ein langer Takt auf einer Textzeile bleibt; setze den Haken, um den Text stattdessen an der Breite des Bereichs umzubrechen.
 
 ## Updates
 

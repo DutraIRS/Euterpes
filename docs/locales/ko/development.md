@@ -9,6 +9,8 @@ py -3.12 -m venv .venv
 
 (Linux와 macOS에서는 `.venv/bin/python`.) Python 3.12 이상이 필요합니다. 모든 것이 `.venv` 안에 설치되며, 시스템 Python에는 아무것도 들어가지 않습니다.
 
+소스 트리에서 스캔을 가져오려면 `.venv\Scripts\python tools\fetch_engines.py`를 한 번 실행하세요. homr가 음악을 읽는 모델 세 개와 RapidOCR가 글자를 읽는 모델 세 개를 `engines/homr`로 받아 오며, SHA-256이 맞지 않는 것은 거부합니다. 패키징 스크립트는 빌드하기 전에 이를 실행합니다.
+
 Linux에서는 먼저 시스템 패키지 두 개가 필요합니다. `python-rtmidi`에는 Linux wheel이 없어 설치 중에 컴파일되므로 ALSA 헤더가, 소리를 내려면 PortAudio가 필요합니다(Debian과 Ubuntu:
 `sudo apt install libasound2-dev libportaudio2`). `bash packaging/build-linux.sh`는 앱 폴더, `.tar.gz`, `.deb`를 빌드하고, `packaging/make_appimage.sh`는 그 폴더를 AppImage로 만듭니다.
 
@@ -34,9 +36,11 @@ Linux에서는 먼저 시스템 패키지 두 개가 필요합니다. `python-rt
 .venv\Scripts\python -m mypy
 ```
 
-- **pytest**: 분기 커버리지(기준: 85퍼센트)를 포함한 단위, 속성(Hypothesis), 골든, 아키텍처, 계약 테스트. 테스트는 패키지 구조를 따릅니다. `core/model.py`의 테스트는 `tests/core/test_model.py`입니다. 공용 악보 빌더는 `tests/builders.py`에, 포트의 가짜 구현은 `tests/fakes.py`에 있습니다. UI 테스트는 오프스크린으로 실행됩니다.
+- **pytest**: 분기 커버리지(기준: 85퍼센트, `euterpes/core`는 90퍼센트)를 포함한 단위, 속성(Hypothesis), 골든, 아키텍처, 계약 테스트. 테스트는 패키지 구조를 따릅니다. `core/model.py`의 테스트는 `tests/core/test_model.py`입니다. 공용 악보 빌더는 `tests/builders.py`에, 포트의 가짜 구현은 `tests/fakes.py`에 있습니다. UI 테스트는 오프스크린으로 실행됩니다.
 - **ruff**: 독스트링 규칙(Google 스타일)과 함수별 복잡도 상한 10을 적용하는 린트.
-- **mypy**: `euterpes/core`와 `euterpes/services`에 대한 엄격 검사.
+- **mypy**: `euterpes/core`, `euterpes/services`, `euterpes/mobile.py`에 대한 엄격 검사.
+
+CI는 요구 사항의 알려진 취약점도 검사하고(`pip-audit`), Kotlin 단위 테스트와 함께 Android 앱을 빌드합니다([Android의 Euterpes](android.md#building) 참고).
 
 마크: `-m "not lilypond"`는 LilyPond가 필요한 테스트를 건너뛰고, `-m hardware`는 실제 장치가 필요한 테스트만 실행합니다.
 
@@ -72,9 +76,11 @@ Linux에서는 먼저 시스템 패키지 두 개가 필요합니다. `python-rt
 |---|---|
 | `tools/screenshots.py <folder>` | 실제 프로그램의 모든 페이지를 밝은 테마와 어두운 테마로 PNG 파일에 렌더링합니다. |
 | `tools/build_site.py` (`python -m tools.build_site`) | `docs/`와 웹사이트를 `website/`로 렌더링합니다. |
+| `tools/fetch_engines.py` | homr와 그 글자 판독기의 모델을 SHA-256으로 고정해 `engines/`로 받습니다. |
+| `tools/i18n.py extract`, `check` | 인터페이스 텍스트를 `messages.json`에 모으고, 빠졌거나 오래되었거나 깨진 번역을 알려 줍니다. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | 아이콘과 음악 글꼴 부분 집합. |
 
-문서는 `docs/`에, 번역은 `docs/locales/<code>/`에 있습니다. 사이트는 생성되는 것이므로 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 `website/`를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.
+문서는 `docs/`에, 번역은 `docs/locales/<code>/`에 있습니다. 사이트는 생성되는 것이며 `main`이 바뀔 때마다 `docs/`에서 다시 빌드됩니다(`.github/workflows/pages.yml`). 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 `website/`를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.
 
 ## Windows 패키지 빌드
 

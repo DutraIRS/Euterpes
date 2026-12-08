@@ -36,7 +36,7 @@ Windows 安装程序会在*曲库*页面询问；建议位置是 *Documents\Eute
 
 ## 添加乐曲
 
-按曲库页面的**添加乐曲…⁠**或 **Ctrl+Shift+I**（*文件 ▸ 添加到曲库…*），选择要导入的 LilyPond、MusicXML、MIDI、LaTeX、扫描稿或录音（参见[导入与导出](import-export.md)）。LilyPond 文件会按原样导入，包括其引用的旁置图片，不影响当前打开的乐谱。Euterpes 读取文件并推测标题与作曲者。请核对并填写*作品编号*、*年份*、*风格*、*来源*、*许可证*和*文件夹*（例如 `romantic/chopin`），然后确认。Euterpes 随后生成该作品的 PDF、MIDI 和音频。
+按曲库页面的**添加乐曲…⁠**或 **Ctrl+Shift+I**（*文件 ▸ 添加到曲库…*），选择要导入的 LilyPond、MusicXML、MEI、ABC、MIDI、LaTeX、扫描稿或录音（参见[导入与导出](import-export.md)）。LilyPond 文件会按原样导入，包括其引用的旁置图片，不影响当前打开的乐谱。Euterpes 读取文件并推测标题与作曲者。请核对并填写*作品编号*、*年份*、*风格*、*来源*、*许可证*和*文件夹*（例如 `romantic/chopin`），然后确认。Euterpes 随后生成该作品的 PDF、MIDI 和音频。
 
 ## 磁盘内容
 
@@ -45,7 +45,7 @@ Windows 安装程序会在*曲库*页面询问；建议位置是 *Documents\Eute
 - LilyPond 源文件（`.ly`）；
 - MIDI 文件；
 - 排版 PDF；
-- 内置合成器渲染的音频（WAV）；
+- 音频（WAV：你添加的乐曲用“选项”中所选的音色库演奏；随 Euterpes 附带的乐曲以及重新渲染的音频使用内置合成器）；
 - `metadata.json`。
 
 作品文件夹上方的目录可按作曲者、时代或其他方式任意深度整理，可从页面或文件管理器操作。含 `metadata.json` 的文件夹就是作品。你可像普通目录一样复制、备份或同步整个曲库。

@@ -4,6 +4,8 @@
 
 *Fichier ▸ Importer…* (**Ctrl+I**) ou **Importer** dans la barre d'outils. Le résultat s'ouvre comme une **nouvelle partition non sauvegardée**, sous forme de texte LilyPond. Sauvegardez-la pour la conserver. Si la partition ouverte comporte des modifications non sauvegardées, Euterpes demande d'abord confirmation.
 
+Vous pouvez aussi faire glisser un fichier depuis l'Explorateur ou un gestionnaire de fichiers sur la fenêtre : un fichier LilyPond s'ouvre, et tout autre fichier du tableau ci-dessous est importé.
+
 | Vous importez | Types de fichier | Remarques |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (compressé) | Lecture directe. |
@@ -25,13 +27,13 @@ Une fenêtre affiche l'avancement. **Continuer en arrière-plan** déplace l'op�
 
 Depuis un PDF contenant ses mots sous forme de texte, le titre, le sous-titre, le compositeur et le numéro de catalogue sont également lus. Une ligne *cresc.* ou *dim.* en pointillés, interprétée comme des signes tenuto, est restaurée. Une partie nommée pour une guitare reçoit une clé de sol avec un petit 8, car le son de la guitare est une octave plus bas que ce qui est écrit.
 
-Un PDF est lu page par page, et les pages lues sont réunies : une page où homr ne trouve pas de musique, comme une page de titre, est laissée de côté, et les autres sont conservées. Les points de staccato isolés sont pris pour des taches et supprimés, et un point d'orgue sous une note reste un point d'orgue.
+Un PDF est lu page par page, et les pages lues sont réunies : une page où homr ne trouve pas de musique, comme une page de titre, est laissée de côté, et les autres sont conservées. Les points de staccato sont conservés, sauf un point isolé à l'une ou l'autre extrémité d'une liaison de phrasé, qui est la pointe de la liaison lue à tort comme un point ; un point d'orgue sous une note reste un point d'orgue.
 
 La reconnaissance n'est jamais parfaite, surtout sur une page orchestrale complète. Chaque mesure est contrainte à son chiffrage : une durée mal lue ne gâche que sa propre mesure ; ce qui dépasse est omis et ce qui manque devient un silence. Comparez le résultat à la page, corrigez le texte (voir [Écrire de la musique](writing.md)), puis écoutez-le pour repérer les erreurs.
 
 ### Enregistrements (expérimental)
 
-Euterpes écoute l'enregistrement comme l'accordeur écoute le microphone et transcrit l'unique voix entendue : hauteur, début et durée de chaque note. Le tempo est déduit de la position des notes et la tonalité des notes elles-mêmes ; les mesures sont à 3/4 lorsque les notes longues et fortes tombent tous les trois temps, sinon à 4/4, depuis la première note (un morceau commençant par une anacrouse nécessite de déplacer les barres). Une note rejouée se distingue d'une note tenue grâce à son attaque. Le résultat est meilleur avec un seul instrument ou chanteur ; accords et instruments simultanés deviennent une seule ligne. Le traitement s'effectue en arrière-plan, sur cet ordinateur. MP3, FLAC et Ogg sont décodés par miniaudio, fourni avec le programme (MIT).
+Euterpes écoute l'enregistrement comme l'accordeur écoute le microphone et transcrit l'unique voix entendue : hauteur, début et durée de chaque note. Le tempo est déduit de la position des notes et la tonalité des notes elles-mêmes ; les mesures sont à 3/4 lorsque les notes longues et fortes tombent tous les trois temps, sinon à 4/4, depuis la première note (un morceau commençant par une anacrouse nécessite de déplacer les barres). Une note rejouée se distingue d'une note tenue grâce à son attaque. Le résultat est meilleur avec un seul instrument ou chanteur ; accords et instruments simultanés deviennent une seule ligne. Les vingt premières minutes sont transcrites. Le traitement s'effectue sur cet ordinateur, dans la même fenêtre que pour une numérisation : elle montre la part déjà écoutée, **Continuer en arrière-plan** la déplace vers la barre inférieure et **Annuler** l'arrête. MP3, FLAC et Ogg sont décodés par miniaudio, fourni avec le programme (MIT).
 
 ### Enregistrer en notation
 

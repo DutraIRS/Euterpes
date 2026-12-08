@@ -33,7 +33,7 @@ cada arquivo](import-export.md#uma-copia-da-partitura-em-cada-arquivo).
 
 O Euterpes procura, nesta ordem: no local escolhido em **Opções**, no seu `PATH`, nas pastas comuns
 de instalação do Windows (`Program Files\LilyPond*` e `Programs\LilyPond*` dentro da pasta local de
-dados do aplicativo) e por `lilypond.exe` em uma pasta escolhida. Opções ▸ LilyPond mostra se ele
+dados do aplicativo) e por `lilypond.exe` em uma pasta escolhida. A parte **LilyPond** de *Opções ▸ Som* mostra se ele
 foi encontrado e onde, permite escolher o arquivo ou a pasta e oferece **Procurar de novo** depois
 da instalação. Se você escolher um local onde não houver nada, o Euterpes não usa silenciosamente
 outro programa.

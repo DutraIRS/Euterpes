@@ -4,15 +4,21 @@
 
 ## Generale
 
-- **Tema** del programma: segui Windows, chiaro, scuro, seppia, mezzanotte, nero o contrasto elevato. **Nero** è il tema scuro su nero vero: su uno schermo OLED i pixel neri sono spenti, il che risparmia energia e appare più profondo in una stanza buia.
-- **Colore d'accento**, **Colore del testo**, **Colore dei collegamenti** e **Colore di selezione**: i tuoi colori sopra qualunque tema sia scelto. Il colore dei collegamenti è per i collegamenti, come quelli sulle schede del tutorial; il colore di selezione è per il testo selezionato e per le note selezionate sulla partitura. Se non li scegli, i collegamenti e la selezione prendono il colore d'accento. Clicca il campione per scegliere un colore; il programma lo adotta con Applica e lo conserva, anche quando cambi tema. **Usa il colore del tema** rimette quello del tema. Il testo sul colore d'accento, e sulla selezione, diventa nero o bianco, quale si legge meglio.
 - **Lingua** dell'interfaccia. Si applica dal prossimo avvio.
 - **Nomi delle note**: **Lettere** (C D E F G A B), **Lettere tedesche** (C D E F G A H, con B per B♭) o **Solfeggio** (Do Re Mi Fa Sol La Si, con Do sempre uguale a C). Cambia i nomi che il programma mostra, come la nota che trascini, le tonalità nella finestra Trasporta, l'accordatore (compreso il suo A4) e gli elenchi delle note fuori estensione. Il testo della partitura conserva i nomi delle note di LilyPond.
 - **Libreria**: dove sono conservati i tuoi pezzi. **Cambia…** la sposta in un'altra cartella (vedi [La libreria](library.md)).
-- **Dimensione testo dell'editor**, e se le righe lunghe **vanno a capo al bordo della finestra**.
-- **Controlla gli aggiornamenti all'avvio**: l'unica volta in cui Euterpes usa la rete (vedi [Privacy](privacy.md)).
+- **Parti dal pezzo aperto l'ultima volta**, disattivato all'inizio; altrimenti il programma si apre sull'*Epitaffio di Seikilos*.
+- **Controlla gli aggiornamenti all'avvio**: l'unica richiesta che Euterpes fa di sua iniziativa (vedi [Privacy](privacy.md)).
 - **Conserva una copia della partitura dentro i file esportati**, attivo all'inizio: un file PDF, immagine, MIDI, MusicXML o audio si riapre poi qui senza perdere nulla ([Importare ed esportare](import-export.md#una-copia-della-partitura-in-ogni-file)). Anche chiunque riceva il file da te riceve la copia.
 - **Di' cosa un formato non può contenere, prima di esportarvi**, attivo all'inizio ([Cosa contiene ogni formato](import-export.md#cosa-contiene-ogni-formato)).
+- **Programma LaTeX (facoltativo)**: il programma che compone i blocchi di testo LaTeX (pdflatex, xelatex o tectonic), quando Euterpes non lo trova da sé.
+
+## Aspetto
+
+- **Tema** del programma: segui Windows, chiaro, scuro, seppia, mezzanotte, nero o contrasto elevato. **Nero** è il tema scuro su nero vero: su uno schermo OLED i pixel neri sono spenti, il che risparmia energia e appare più profondo in una stanza buia.
+- **Colore d'accento**, **Colore del testo**, **Colore dei collegamenti** e **Colore di selezione**: i tuoi colori sopra qualunque tema sia scelto. Il colore dei collegamenti è per i collegamenti, come quelli sulle schede del tutorial; il colore di selezione è per il testo selezionato e per le note selezionate sulla partitura. Se non li scegli, i collegamenti e la selezione prendono il colore d'accento. Clicca il campione per scegliere un colore; il programma lo adotta con Applica e lo conserva, anche quando cambi tema. **Usa il colore del tema** rimette quello del tema. Il testo sul colore d'accento, e sulla selezione, diventa nero o bianco, quale si legge meglio.
+- **Tema della partitura**: i colori della carta e dell'inchiostro della partitura, separati dal tema del programma.
+- **Dimensione testo dell'editor**, e se le righe lunghe **vanno a capo al bordo della finestra**.
 
 ## Accessibilità
 
@@ -24,7 +30,6 @@ I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pag
 
 ## Vista della partitura
 
-- **Tema della partitura**: i colori della carta e dell'inchiostro della partitura, separati dal tema del programma.
 - **Carta**, in orizzontale o no, oppure una dimensione **personalizzata**; i **margini pagina**; lo **spazio tra le righe di musica**, **tra i righi**, **tra titolo e sottotitolo** e **sopra il compositore**. La vista a pagine e un'esportazione PDF li seguono.
 - **Dimensione della partitura stampata** cambia la dimensione fisica della musica sulla carta e nel PDF, indipendentemente dall'ingrandimento sullo schermo. 100% usa la dimensione automatica; una percentuale più grande può richiedere più pagine. Un sistema troppo alto per il foglio scelto viene ridotto per entrarci.
 - **Numeri di pagina, intestazione e piè di pagina**: dove sta il numero di pagina (in alto a destra, in alto o in basso al centro, in basso a destra, o da nessuna parte), il numero della prima pagina e se quella pagina ne ha uno, un'**intestazione** per le pagine dopo la prima e un **piè di pagina** per ogni pagina. Nell'intestazione e nel piè di pagina, `{title}`, `{composer}` e `{page}` stanno per il titolo, il compositore della partitura e il numero della pagina.
@@ -37,7 +42,7 @@ I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pag
 
 - **Modalità pratica**: *Aspettami* (la partitura aspetta ogni nota giusta) o *Mantieni il tempo*.
 - **Suona con**: i tasti a schermo e del computer, il microfono, o una tastiera MIDI scelta nel pannello di esercitazione.
-- **Senti suonare anche la mia parte**, **fai suonare le note che suono**, **accetta una nota giusta in qualsiasi ottava**.
+- **Senti suonare anche la mia parte**, **fai suonare le note che suono**, **accetta una nota giusta in qualsiasi ottava**, **registra ogni prova di esercitazione, per rivederla**.
 - Cosa mostra la partitura mentre suoni: le note che hai suonato come **ombre**, la nota al cursore che **vibra**, **quanto a lungo è stata tenuta ogni nota**.
 - **Un ciclo inizia più lentamente, poi accelera**: dove inizia un ciclo lento e di quanto accelera ogni passaggio. Le battute del ciclo appartengono al pezzo e si scelgono nel pannello di esercitazione.
 - **Tempistica**: il **ritardo dell'input** e il **pendolo** che oscilla con i clic.
@@ -49,6 +54,7 @@ I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pag
 ## Suono
 
 - **Silenzia l'intero programma**, e **tieni il microfono chiuso**, qualunque cosa lo richieda. I due pulsanti a destra della barra in basso fanno lo stesso.
+- **Microfono**: quello che ascolta, oppure *Come nel sistema*. Un microfono collegato più tardi compare nell'elenco dopo che il programma si è riavviato.
 - **Conteggio prima della riproduzione**, in battute: 0 fa partire subito la musica.
 - **Frequenza dell'A4 per l'accordatore**, da 400 a 480 Hz.
 - **Ritarda il cursore perché coincida col suono**: quanto il cursore, i pendoli e le altre viste del
@@ -61,4 +67,4 @@ I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pag
 
 ## Conservate dove le usi
 
-Alcune scelte vengono ricordate dalla pagina che le usa e non sono ripetute nelle Opzioni: la dimensione e la posizione della finestra, i file recenti, l'ingrandimento, il testo accanto alla partitura e la sua larghezza, il nastro ripiegato, le battute di un ciclo, il tempo e i battiti della pagina Metronomo, lo strumento, la nota e il confronto della pagina Accordatore, e i progressi dell'avventura.
+Alcune scelte vengono ricordate dalla pagina che le usa e non sono ripetute nelle Opzioni: la dimensione e la posizione della finestra, i file recenti, l'ingrandimento, il testo accanto alla partitura e la sua larghezza, il nastro ripiegato, le battute di un ciclo, le scelte di ogni esercizio nella pagina Pratica, il tempo e i battiti della pagina Metronomo, lo strumento, la nota e il confronto della pagina Accordatore, e i progressi dell'avventura.

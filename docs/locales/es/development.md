@@ -9,6 +9,8 @@ py -3.12 -m venv .venv
 
 (En Linux y macOS: `.venv/bin/python`). Python 3.12 o posterior. Todo se instala dentro de `.venv`; no se añade nada al Python del sistema.
 
+Para importar escaneos desde el código fuente, ejecuta una vez `.venv\Scripts\python tools\fetch_engines.py`: descarga en `engines/homr` los tres modelos con los que homr lee la música y los tres con los que RapidOCR lee las palabras, y rechaza cada uno si su SHA-256 no coincide. Los scripts de empaquetado lo ejecutan antes de compilar.
+
 En Linux, primero hacen falta dos paquetes del sistema: las cabeceras de ALSA, porque `python-rtmidi` no tiene
 wheel para Linux y se compila durante la instalación, y PortAudio para el sonido (Debian y Ubuntu:
 `sudo apt install libasound2-dev libportaudio2`). `bash packaging/build-linux.sh` construye la carpeta
@@ -36,9 +38,11 @@ Ejecuta todo esto antes de cada commit; CI ejecuta el mismo conjunto.
 .venv\Scripts\python -m mypy
 ```
 
-- **pytest**: pruebas unitarias, de propiedades (Hypothesis), golden, de arquitectura y de contrato, con cobertura de ramas (umbral: 85 %). Las pruebas reflejan el paquete: `tests/core/test_model.py` para `core/model.py`. Los constructores compartidos están en `tests/builders.py`; los dobles de prueba de los puertos, en `tests/fakes.py`. Las pruebas de interfaz se ejecutan sin pantalla.
+- **pytest**: pruebas unitarias, de propiedades (Hypothesis), golden, de arquitectura y de contrato, con cobertura de ramas (umbral: 85 %, y 90 % para `euterpes/core`). Las pruebas reflejan el paquete: `tests/core/test_model.py` para `core/model.py`. Los constructores compartidos están en `tests/builders.py`; los dobles de prueba de los puertos, en `tests/fakes.py`. Las pruebas de interfaz se ejecutan sin pantalla.
 - **ruff**: análisis estático con reglas de docstrings (estilo Google) y un límite de complejidad de 10 por función.
-- **mypy**: estricto, sobre `euterpes/core` y `euterpes/services`.
+- **mypy**: estricto, sobre `euterpes/core`, `euterpes/services` y `euterpes/mobile.py`.
+
+La CI también audita las dependencias en busca de vulnerabilidades conocidas (`pip-audit`) y compila la aplicación de Android con sus pruebas unitarias de Kotlin (ver [Euterpes en Android](android.md#compilacion)).
 
 Marcas: `-m "not lilypond"` omite las pruebas que necesitan LilyPond; `-m hardware` ejecuta solo las pruebas que necesitan un dispositivo real.
 
@@ -75,9 +79,11 @@ nada.
 |---|---|
 | `tools/screenshots.py <folder>` | Genera capturas de cada página del programa real, en claro y en oscuro, como archivos PNG. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Genera `docs/` y el sitio web en `website/`. |
+| `tools/fetch_engines.py` | Los modelos de homr y de su lector de texto, fijados por SHA-256, en `engines/`. |
+| `tools/i18n.py extract`, `check` | Reúne el texto de la interfaz en `messages.json` e informa de las traducciones que faltan, las obsoletas y las rotas. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | El icono y el subconjunto de la fuente musical. |
 
-La documentación está en `docs/`; las traducciones, en `docs/locales/<code>/`. El sitio se genera: no edites a mano el HTML generado, y haz commit del `website/` regenerado junto con los cambios de documentación. Limita las afirmaciones a lo que muestran el código y las pruebas.
+La documentación está en `docs/`; las traducciones, en `docs/locales/<code>/`. El sitio se genera, y se vuelve a construir a partir de `docs/` cada vez que cambia `main` (`.github/workflows/pages.yml`): no edites a mano el HTML generado, y haz commit del `website/` regenerado junto con los cambios de documentación. Limita las afirmaciones a lo que muestran el código y las pruebas.
 
 ## Construir los paquetes de Windows
 

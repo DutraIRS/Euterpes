@@ -8,7 +8,7 @@ Dans Euterpes, une partition est un fichier texte LilyPond `.ly`. Sur la page **
 
 Euterpes ne garde jamais une copie séparée de la musique qu'il réécrirait dans le fichier. Quand vous cliquez ou faites glisser sur la portée, le programme calcule une petite modification du texte et l'applique, comme si vous l'aviez tapée. Tout le reste du fichier reste exactement tel que vous l'avez écrit : commentaires, espacement, commandes qu'Euterpes ne connaît pas. Les annotations à main levée et de texte font exception : elles sont conservées dans un fichier annexe séparé.
 
-Cela signifie aussi que **Ctrl+Z** annule une modification sur la portée comme n'importe quelle saisie, une étape par action. Les flèches **Annuler** et **Rétablir** se trouvent juste après les onglets du ruban, à côté de Nouveau, Ouvrir et Sauvegarder : elles sont donc là quel que soit l'onglet ouvert ; elles sont grisées tant qu'il n'y a rien à annuler ou à rétablir.
+Cela signifie aussi que **Ctrl+Z** annule une modification sur la portée comme n'importe quelle saisie, une étape par action. Les flèches **Annuler** et **Rétablir** se trouvent tout à gauche du ruban, avant ses onglets, à côté de Nouveau, Ouvrir et Sauvegarder : elles sont donc là quel que soit l'onglet ouvert ; elles sont grisées tant qu'il n'y a rien à annuler ou à rétablir.
 
 ## Écrire dans le texte
 
@@ -32,16 +32,16 @@ Arrêtez de taper un instant et la portée suit. La barre du bas joue la musique
 
 **Texte et portée ensemble.** Cliquez sur une note de la portée et son texte est sélectionné. Déplacez le curseur du texte et sa note est mise en évidence.
 
-**Masquer le texte.** Le bouton à gauche de la barre d'outils, **Ctrl+T**, ou le ruban du séparateur fait glisser le texte vers la gauche et le ramène, à la largeur où vous l'avez laissé. *Affichage ▸ Afficher le texte* fait de même. La taille du texte se règle dans les Options.
+**Masquer le texte.** **Ctrl+T**, la languette du séparateur à côté du texte, ou **Texte** dans l'onglet Affichage fait glisser le texte vers la gauche et le ramène, à la largeur où vous l'avez laissé. *Affichage ▸ Afficher le texte* fait de même. Faites glisser le séparateur pour élargir ou rétrécir le texte. La taille du texte se règle dans *Options ▸ Apparence ▸ Taille du texte de l'éditeur*.
 
 ## Écrire sur la portée
 
 ### Lire et Modifier
 
 Une pièce s'ouvre en mode **Lire** : rien de ce que vous faites sur la portée ne la change, ni un clic, ni un glissement, ni une
-touche. Un clic sur une note déplace le point où Lecture commence, pour que vous puissiez écouter à partir de là. Appuyez sur **E** ou sur le
-bouton crayon à côté d'Annuler pour passer en mode **Modifier**, où les clics sélectionnent et où la palette, les touches et
-les glissements modifient la partition, et de nouveau sur **E** pour revenir à Lire. Le curseur de lecture ne bouge jamais en mode Modifier :
+touche. Un clic sur une note déplace le point où Lecture commence, pour que vous puissiez écouter à partir de là. Appuyez sur **E**, ou sur
+*Modifier* dans le groupe **Souris** de l'onglet Écrire, pour passer en mode **Modifier**, où les clics sélectionnent et où la palette, les touches et
+les glissements modifient la partition, et de nouveau sur **E** (ou sur *Affichage*) pour revenir à Lire. Le curseur de lecture ne bouge jamais en mode Modifier :
 il ne gêne donc jamais. En mode Lire, une modification tentée affiche « Appuyez sur E pour modifier la partition » dans la
 barre du bas ; cliquer sur un outil qui s'active (un signe, une altération, une durée, Déplacer ou un mode Mesure)
 passe en mode Modifier et l'y active à la place.
@@ -73,7 +73,7 @@ La palette se trouve au-dessus de la portée, dans les onglets du ruban :
 - **Instruments** : ajouter la portée d'un instrument, vérifier les étendues, extraire une partie et transposer.
 - **Affichage** : le zoom, la façon dont la partition est affichée, les pages et le texte.
 
-Nouveau, Ouvrir, Sauvegarder, Annuler et Rétablir se trouvent juste après les onglets, et Importer, Enregistrer et Exporter tout à droite, sur chaque onglet.
+Nouveau, Ouvrir, Sauvegarder, Annuler et Rétablir se trouvent tout à gauche, avant les onglets, et Importer, Enregistrer et Exporter tout à droite, sur chaque onglet. Dans une fenêtre étroite, Importer, Enregistrer et Exporter n'affichent que leur icône.
 
 ### Annotations
 
@@ -113,10 +113,10 @@ Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-l
 | Groupe | Symboles |
 |---|---|
 | Valeurs de notes | ronde, blanche, noire, croche, double croche, triple croche (touches 1 à 6) |
-| Points et liaisons | point (.), liaison de prolongation vers la note suivante |
+| Point | point (.), dans le groupe *Note* après les valeurs : il allonge la note de la moitié de sa valeur |
 | Silences | un silence de même durée (Suppr) ; pause, demi-pause, soupir, demi-soupir, quart de soupir et huitième de soupir, qui transforment la sélection en silence de cette valeur |
 | Altérations | dièse (+), bémol (-), bécarre (=), double dièse, double bémol ; l'altération imprimée de toute façon (!), ou entre parenthèses par précaution (?). Un bécarre sur une note qui n'en a pas imprime un bécarre de rappel. |
-| Articulations | staccato, staccatissimo, accent, tenuto, marcato, portato ; point d'orgue, court et long |
+| Articulations | legato : une liaison de phrasé de la première note cliquée à la dernière ; staccato, staccatissimo, accent, tenuto, marcato, portato ; point d'orgue, court et long |
 | Ornements | trille, mordant, trille « prall », gruppetto, arpège et césure. La lecture joue les notes des ornements. Un gruppetto écrit avec des altérations est dessiné avec elles. |
 | Ligne de trille | **tr~** prend une première et une dernière note (cliquez d'abord sur la première, puis sur la dernière) : *tr* au-dessus de la première et une ligne ondulée jusqu'à la dernière. |
 | Cordes et vents | coup d'archet tiré, coup d'archet poussé, harmonique, pizzicato claqué, son bouché, corde à vide et signe de respiration |
@@ -135,13 +135,13 @@ Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-l
 | Césure et respiration | une césure est dessinée à travers la ligne du haut et s'entend comme un temps de silence ; un signe de respiration s'entend comme une brève coupure avant la note suivante. Les deux sont dans l'onglet Signes. |
 | Barres de mesure | doubles barres et barres finales, écrites à la fin de la mesure de la note cliquée |
 | Clés | sol, ut quatrième ligne (ténor), fa, ut troisième ligne (alto) |
-| Chiffrages de mesure | 2/4, 3/4, 4/4, 6/8 |
+| Chiffrages de mesure | 2/4, 3/4, 4/4, 6/8, 5/4, 7/8, et *Un autre chiffrage de mesure…* pour tout autre, comme 3+2/8 |
 
 Choisir une valeur de note la donne aux notes sélectionnées, et **les nouvelles notes prennent cette valeur**.
 
 ### Écrire de nouvelles notes
 
-- Avec une valeur de note choisie, cliquez sur un endroit vide de la portée : une note y est écrite, dans un silence ou après la dernière note.
+- Avec une valeur de note choisie, cliquez sur un endroit vide de la portée : une note y est écrite, dans un silence ou après la dernière note. Au-dessus ou au-dessous de la portée, les lignes supplémentaires dont la note aurait besoin sont dessinées en transparence sous le pointeur, pour que vous voyiez où elle tombera avant de cliquer.
 - Appuyez sur **A** à **G** pour ajouter cette note après la sélection, à la valeur choisie.
 - Déposez une valeur de note depuis la palette sur la portée pour en écrire une là où vous la déposez.
 
@@ -195,7 +195,7 @@ n'est dessiné qu'une fois.
 
 ## Les pages de la partition
 
-La partition peut afficher une page à la fois (**Affichage ▸ Afficher une page à la fois**, Ctrl+Maj+P), en tournant les pages avec **Ctrl+Gauche** et **Ctrl+Droite** ou avec les flèches de page au-dessus de la partition, ou suivre le curseur sur une seule ligne de musique. Une page est une feuille de papier : Options ▸ Général choisit son papier (A3, A4, A5, Letter, Legal ou Tabloid, une feuille mesurée vous-même en millimètres, en portrait ou en paysage), et les pages se coupent aux barres de mesure, si bien qu'une ligne de musique n'est jamais coupée en deux. Le papier est A4 avec des marges de 2 cm tant que vous n'en choisissez pas un autre ; *Ajuster à la fenêtre* donne plutôt aux pages la taille de la fenêtre.
+La partition peut afficher une page à la fois (**Affichage ▸ Afficher une page à la fois**, Ctrl+Maj+P), en tournant les pages avec **Ctrl+Gauche** et **Ctrl+Droite** ou avec les flèches de page au-dessus de la partition, ou suivre le curseur sur une seule ligne de musique. Une page est une feuille de papier : *Options ▸ Vue partition ▸ Papier* le choisit (A3, A4, A5, Letter, Legal ou Tabloid, une feuille mesurée vous-même en millimètres, en portrait ou en paysage), et les pages se coupent aux barres de mesure, si bien qu'une ligne de musique n'est jamais coupée en deux. Le papier est A4 avec des marges de 2 cm tant que vous n'en choisissez pas un autre ; *Ajuster à la fenêtre* donne plutôt aux pages la taille de la fenêtre.
 
 La page à l'écran est un aperçu de l'impression : *Exporter en PDF* dispose ses pages sur le même papier, à la taille à laquelle une imprimante les imprimerait.
 

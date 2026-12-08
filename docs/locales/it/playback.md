@@ -25,6 +25,8 @@ La barra in basso contiene:
 
 Le parole che cambiano il tempo vengono suonate: *rit.*, *rall.* e *ritardando* rallentano, *accel.* e *stringendo* accelerano, gradualmente dalla loro nota fino ad *a tempo*, alla successiva indicazione di andamento o parola simile, a una linea di battuta doppia, finale o di ripetizione, oppure alla fine. *poco* rende il cambiamento più piccolo e *molto* più grande. Il metronomo e la pratica lo seguono.
 
+Le note sotto una legatura si sentono unite: ciascuna suona brevemente dentro la successiva, come il legato di un musicista, e l'ultima nota sotto la legatura si stacca a tempo.
+
 **Riproduzione ▸ Solo** suona un solo rigo, per esempio una mano di un brano per pianoforte; **Tutte le parti** riporta gli altri, e lo stesso fa l'apertura di un altro brano. Il suono esportato ha sempre tutti i righi.
 
 Sintassi, articolazioni o dinamiche non supportate potrebbero non suonare come ti aspetti. Fa sempre fede il testo.
@@ -46,14 +48,14 @@ Mentre il metronomo batte, in qualunque pagina, un piccolo pendolo oscilla accan
 *Opzioni ▸ Suono* ti permette di aggiungere un file SoundFont 2 (`.sf2`).
 
 1. Scegli **Aggiungi un soundfont…** e seleziona il file.
-2. Scegli quale strumento suona **la musica**, e quale suona **il tono dell'accordatore** (oppure lascia *Sintetizzatore integrato* e *Tono puro*).
+2. Scegli sotto **Suono della musica** quale strumento suona, e sotto **Suono del tono dell'accordatore** quale lo suona (oppure lasciali su *Sintetizzatore integrato* e *Tono puro*).
 3. **Conserva una copia nella cartella di questo programma** copia il file nella cartella dei dati di Euterpes. Altrimenti il file resta dov'è e viene letto da lì.
-4. **Rimuovi** torna al sintetizzatore integrato.
+4. Sotto **I tuoi soundfont**, **Usa** accanto a *Sintetizzatore integrato* torna a quello, e **Usa** accanto a un file aggiunto prima riprende quel file. **Elimina** (per una copia) o **Rimuovi dall'elenco** toglie un file dall'elenco; il tuo file originale non viene toccato.
 
 Un rigo che indica il proprio suono (il `midiInstrument` di LilyPond, che [dare uno strumento a un rigo](composition.md) scrive) suona quel suono General MIDI del tuo soundfont; ogni altro rigo, e un rigo il cui suono manca nel file, suona lo strumento che hai scelto. Il sintetizzatore integrato ha un solo suono per tutto.
 
-I file WAV e MP3 esportati usano il suono scelto. Senza soundfont, tutto funziona con il sintetizzatore integrato. Un file che non si può usare viene rifiutato, con il motivo.
+I file WAV, FLAC, MP3 e Ogg Vorbis esportati usano il suono scelto. Senza soundfont, tutto funziona con il sintetizzatore integrato. Un file che non si può usare viene rifiutato, con il motivo.
 
 ## Esportare il suono
 
-*Esporta come WAV* ed *Esporta come MP3* generano l'esecuzione in secondo piano e scrivono il file solo dove hai scelto. Vedi [Importare ed esportare](import-export.md#audio).
+*Esporta come WAV*, *Esporta come FLAC*, *Esporta come MP3* ed *Esporta come Ogg Vorbis* generano l'esecuzione in secondo piano, con la barra in basso che mostra a che punto sono, e scrivono il file solo dove hai scelto. Vedi [Importare ed esportare](import-export.md#audio).

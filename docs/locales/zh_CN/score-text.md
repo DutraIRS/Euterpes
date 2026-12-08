@@ -27,6 +27,7 @@ Euterpes 能读取 LilyPond 的常用部分，包括曲库中的十首乐曲：
 - 谱号、调号、拍号、速度记号和反复，
 - 力度记号、奏法记号、延长记号、颤音以及其他常见装饰音和记号，
 - 延音踏板（`\sustainOn`、`\sustainOff`）、写在音符处的文字（`^"dolce"`、`-\markup`），
+- 文件为记号自定义的简称，按文件中的定义读取：有了 `sn = \sustainOn` 和 `sf = \sustainOff`，`\sf` 就表示松开踏板，而不是突强，
 - 作曲者姓名上方的图画：在 `\header` 中写 `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }`，PNG 文件放在乐谱旁边（16 是它以谱线间距为单位的高度），
   图画与姓名彼此居中，位于右边距处；也可以作为 `dedication` 放在标题上方；LilyPond 2.24 及更高版本也会打印它，

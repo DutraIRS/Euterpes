@@ -6,7 +6,7 @@ Preferisci un gioco? *Aiuto ▸ Viaggio di Orfeo* insegna le stesse abilità com
 
 ## 1. Installare e aprire la prima partitura
 
-1. Scarica **Euterpes-Setup.exe** dall'[ultima versione](https://github.com/DutraIRS/Euterpes/releases/latest) ed eseguilo.
+1. Scarica **Euterpes-Setup.exe** dall'[ultima versione](https://github.com/DutraIRS/Euterpes/releases/latest) ed eseguilo. Su Linux, prendi uno dei pacchetti Linux dalla stessa pagina; vedi [Per iniziare](getting-started.md#install).
 2. Avvia Euterpes.
 
 **Dovresti vedere** la pagina Scrivi con l'*Epitaffio di Seikilos*, il più antico canto completo conosciuto: testo LilyPond a sinistra, rigo a destra. Se una finestra chiede dove tenere la libreria, per ora accetta il suggerimento.
@@ -25,7 +25,7 @@ Prova la casella **Tempo** accanto a Riproduci: 50 suona a metà velocità. La p
 
 Fai clic sul pulsante **Metronomo** nella barra in basso: il metronomo comincia a battere. Premi Riproduci: ora batte con la musica. Un altro clic lo ferma. La sua piccola freccia apre la pagina Metronomo e imposta il conteggio.
 
-**Dovresti vedere** un piccolo pendolo oscillare accanto al pulsante Metronomo mentre batte, e sentire un clic a ogni battito, accentato sul primo di ogni battuta.
+**Dovresti vedere** un piccolo pendolo oscillare sul pulsante Metronomo mentre batte, e sentire un clic a ogni battito, accentato sul primo di ogni battuta.
 
 ## 4. Cambiare una nota nel testo
 
@@ -42,7 +42,7 @@ Scrivi `zz4` da qualche parte tra le note.
 
 ## 6. Fare clic su una nota
 
-Un brano si apre in **Lettura**, dove un clic su una nota imposta soltanto il punto di avvio della riproduzione, così nulla viene modificato per caso. Premi **E**, oppure il pulsante della matita accanto ad Annulla, per passare a **Modifica**. Poi fai clic su una testa di nota del rigo.
+Un brano si apre in **Lettura** (**Vista**, l'occhio nel gruppo *Mouse* della scheda Scrivi), dove un clic su una nota imposta soltanto il punto di avvio della riproduzione, così nulla viene modificato per caso. Premi **E**, oppure **Modifica**, la matita subito sotto, per passare a **Modifica**. Poi fai clic su una testa di nota del rigo.
 
 **Dovresti vedere** la nota evidenziata e il suo testo selezionato nell'editor. Funziona anche al contrario: sposta il cursore del testo e la nota corrispondente si illumina.
 
@@ -54,11 +54,11 @@ In Modifica scegli **Sposta**, la mano nella scheda Scrivi. Premi su una testa d
 
 ## 8. Usare la palette
 
-Fai clic su un simbolo nel nastro sopra il rigo per armarlo: un altro valore di nota (nella scheda Note), una pausa, un punto, un diesis, un punto di staccato (Segni), *mf*. Resta premuto, e una riga sotto il nastro dice cosa è armato. Poi fai clic su ogni nota su cui va, oppure trascina il simbolo su una nota. Lo stesso simbolo di nuovo, o **Ferma**, lo disarma.
+Fai clic su un simbolo nel nastro sopra il rigo per armarlo: un altro valore di nota (nella scheda Note), una pausa, un punto, un diesis, un punto di staccato (Segni), *mf*. Resta premuto, il puntatore lo porta sopra la partitura, e la barra in basso dice cosa è armato. Poi fai clic su ogni nota su cui va, oppure trascina il simbolo su una nota. Lo stesso simbolo di nuovo, **Esc** o un clic destro lo disarma.
 
 Con un valore di nota armato, fai clic su un punto vuoto del rigo per scriverci una nota.
 
-**Dovresti vedere** il testo cambiare di conseguenza. Prova anche la tastiera: con una nota selezionata, **Su** e **Giù** la spostano di un grado, **Ctrl+Su** di un'ottava, **3** la rende una semiminima, **.** aggiunge un punto, **+** un diesis, **Canc** la trasforma in pausa. Le lettere da **A** a **G** aggiungono una nota dopo di essa. Vedi [Scrivere musica](writing.md).
+**Dovresti vedere** il testo cambiare di conseguenza. Prova anche la tastiera: con una nota selezionata, **Su** e **Giù** la spostano di un grado, **Ctrl+Su** di un'ottava, **3** la rende una semiminima, **.** aggiunge un punto, **+** un diesis, **Canc** la trasforma in pausa. Le lettere da **A** a **D**, **F** e **G** aggiungono una nota dopo di essa (**E** passa da Lettura a Modifica e viceversa). Vedi [Scrivere musica](writing.md).
 
 ## 9. Selezionare, copiare e trasporre
 
@@ -70,15 +70,15 @@ Con un valore di nota armato, fai clic su un punto vuoto del rigo per scriverci 
 
 ## 10. Nascondere il testo
 
-Premi **Ctrl+T** o il primo pulsante della barra degli strumenti.
+Premi **Ctrl+T**, fai clic sulla linguetta del divisore tra il testo e la partitura, oppure premi **Testo** nella scheda Vista.
 
 **Dovresti vedere** il testo scivolare a sinistra e la partitura occupare tutta la pagina. **Ctrl+T** di nuovo lo riporta come l'avevi lasciato.
 
 ## 11. Salvare ed esportare
 
-Premi **Ctrl+S** e dai un nome alla partitura. Poi fai clic su **Esporta** nella barra degli strumenti.
+Premi **Ctrl+S** e dai un nome alla partitura. Poi fai clic su **Esporta**, all'estrema destra del nastro.
 
-**Dovresti vedere** un menu: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML e una copia come LilyPond. Scegli *Esporta come PDF* e apri il file.
+**Dovresti vedere** un menu: PDF, PNG, JPEG, SVG, MIDI, WAV, FLAC, MP3, Ogg Vorbis, MusicXML e una copia come LilyPond. Scegli *Esporta come PDF* e apri il file.
 
 ## 12. Esercitarsi
 
@@ -108,6 +108,7 @@ Apri **Accordatore** (**Ctrl+3**). Scegli uno strumento, per esempio *Violino*, 
 
 - **Metronomo** (**Ctrl+4**): un clic autonomo, con il tempo da battere con Tocca.
 - **Libreria** (**Ctrl+5**): i pezzi che conservi. *Apri questo pezzo* ne apre uno.
+- **Ritmo**, **Lettura a prima vista** e **Dettato**, le schede accanto a Pratica nella pagina Pratica: suona un ritmo a tempo, suona qualche battuta a prima vista, o scrivi una melodia che senti. Vedi [Esercitarsi](practice.md).
 - *Visualizza ▸ Tema del programma*: prova Scuro o Seppia.
 
 ## E poi?

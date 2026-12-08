@@ -27,6 +27,8 @@ Euterpes lit la partie courante de LilyPond, y compris les dix pièces de la bib
 - les clés, tonalités, chiffrages de mesure, indications de tempo et reprises,
 - les nuances, articulations, points d’orgue, trilles et les autres ornements et signes courants,
 - la pédale forte (`\sustainOn`, `\sustainOff`), le texte sur les notes (`^"dolce"`, `-\markup`),
+- les noms courts qu'un fichier donne lui-même à des signes, lus comme le fichier les définit : avec `sn = \sustainOn`
+  et `sf = \sustainOff`, `\sf` relâche la pédale au lieu de signifier un sforzando,
 - une image au-dessus du nom du compositeur : `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }` dans le `\header`, le PNG à côté de la partition (16 est sa hauteur en
   interlignes), l’image et le nom centrés l’un sur l’autre à la marge droite ; ou

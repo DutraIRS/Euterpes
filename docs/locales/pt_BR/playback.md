@@ -37,6 +37,9 @@ Palavras que alteram o andamento são reproduzidas: *rit.*, *rall.* e *ritardand
 andamento ou palavra desse tipo, uma barra dupla, final ou de repetição, ou o fim. *poco* torna a
 mudança menor e *molto*, maior. O metrônomo e a prática acompanham.
 
+Notas sob uma ligadura de expressão soam unidas: cada uma continua soando por um instante sobre a
+seguinte, como no legato de um instrumentista, e a última nota da ligadura é solta no tempo.
+
 **Reprodução ▸ Solo** toca apenas uma pauta, como uma das mãos de uma peça para piano; **Todas as
 partes** traz as demais de volta, assim como abrir outra peça. O áudio exportado sempre contém todas
 as pautas.
@@ -79,20 +82,23 @@ inferior. Desative-o em Opções.
 *Opções ▸ Som* permite adicionar um arquivo SoundFont 2 (`.sf2`).
 
 1. Escolha **Adicionar um soundfont…** e selecione o arquivo.
-2. Escolha qual instrumento toca **a música** e qual soa no **tom do afinador** (ou mantenha
-   *Sintetizador interno* e *Tom de afinação simples*).
+2. Escolha qual instrumento toca em **Som da música** e qual em **Som do tom do afinador** (ou
+   mantenha *Sintetizador interno* e *Tom de afinação simples*).
 3. **Guardar uma cópia na pasta do próprio programa** copia o arquivo para os dados do Euterpes.
    Caso contrário, ele fica onde está e é lido dali.
-4. **Remover** volta ao sintetizador interno.
+4. Em **Seus soundfonts**, **Usar** ao lado de *Sintetizador interno* volta a ele, e **Usar** ao
+   lado de um arquivo adicionado antes volta a usá-lo. **Excluir** (para uma cópia) ou **Remover da
+   lista** tira um arquivo da lista; seu arquivo original não é alterado.
 
 Uma pauta com som próprio (o `midiInstrument` do LilyPond, escrito ao [atribuir um instrumento a
 uma pauta](composition.md)) usa esse som General MIDI do seu soundfont; todas as demais, e aquela
 cujo som falta no arquivo, usam o instrumento escolhido. O sintetizador interno tem um som para tudo.
 
-WAV e MP3 exportados usam o som escolhido. Sem soundfont, tudo funciona com o sintetizador interno.
+WAV, FLAC, MP3 e Ogg Vorbis exportados usam o som escolhido. Sem soundfont, tudo funciona com o sintetizador interno.
 Um arquivo inutilizável é recusado com a explicação.
 
 ## Exportar o som
 
-*Exportar como WAV* e *Exportar como MP3* renderizam a execução em segundo plano e salvam o arquivo somente
-onde você escolheu. Veja [Importar e exportar](import-export.md#audio).
+*Exportar como WAV*, *Exportar como FLAC*, *Exportar como MP3* e *Exportar como Ogg Vorbis*
+renderizam a execução em segundo plano, com a barra inferior mostrando o progresso, e salvam o
+arquivo somente onde você escolheu. Veja [Importar e exportar](import-export.md#audio).

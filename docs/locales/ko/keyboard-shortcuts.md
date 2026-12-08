@@ -41,11 +41,15 @@
 
 | 작업 | 단축키 |
 |---|---|
-| 확대 | Ctrl++ 또는 Ctrl+휠 위로 |
-| 축소 | Ctrl+- 또는 Ctrl+휠 아래로 |
+| 확대 | Ctrl+Plus 또는 Ctrl+휠 위로 |
+| 축소 | Ctrl+Minus 또는 Ctrl+휠 아래로 |
+| 한 번에 한 페이지 표시 | Ctrl+Shift+P |
+| 한 줄에서 커서 따라가기 | Ctrl+Shift+F |
+| 이전 페이지, 다음 페이지 | Ctrl+Left, Ctrl+Right |
 | 실행 취소 | Ctrl+Z |
 | 다시 실행 | Ctrl+Y |
 | 조옮김 | Ctrl+Shift+T |
+| 선택한 음표에 가사 넣기 | Ctrl+L |
 
 ## 오선에서 편집
 
@@ -88,6 +92,16 @@
 | A W S E D F T G Y H U J | C, C♯, D, E♭, E, F, F♯, G, G♯, A, B♭, B |
 | K O L P ; ' | 다음 옥타브의 C, C♯, D, E♭, E, F |
 | Z, X | 한 옥타브 아래, 한 옥타브 위 |
+
+## 연습 문제
+
+연습 페이지의 리듬 탭과 초견 탭에서:
+
+| 작업 | 키 |
+|---|---|
+| 한 회차 시작 | Space |
+| 회차 멈추기 | Escape |
+| 회차 중에 리듬 두드리기(리듬 탭) | Escape를 뺀 아무 키 |
 
 ## 대화 상자
 

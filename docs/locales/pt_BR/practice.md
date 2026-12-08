@@ -10,7 +10,7 @@ diz como foi.
 As escolhas da rodada ficam na aba **Praticar** da faixa (aparece apenas nesta página, ao lado de
 Exibir): **Parte**, **Andamento**, **Entrada** e **Na partitura**. Ao lado ficam três exercícios, cada um com
 aba e pauta próprias: o [jogo de ritmo](#jogo-de-ritmo), a [leitura à primeira
-vista](#leitura-a-primeira-vista) e o [ditado](#ditado). Nenhum deles mexe na peça aberta. O painel à esquerda, no
+vista](#leitura-a-primeira-vista) e o [ditado](#ditado). Nenhum deles mexe na peça aberta, e as escolhas de cada um são lembradas. Os exercícios existem só no desktop, não no aplicativo Android. O painel à esquerda, no
 lugar do texto na página Escrever, contém **Repetir**, **Começar a praticar**, **Como foi** e **O que
 praticar em seguida**. A aba na divisão o recolhe e expande, e arrastar a divisão define a largura;
 ambos são lembrados.
@@ -46,7 +46,7 @@ Também no grupo **Entrada**:
 
 ### Teclas na tela
 
-Com *Teclas na tela e no computador*, aparece um piano. Clique nele ou use as teclas do computador:
+Com *Teclas na tela e no computador*, aparece um piano, com todas as 88 teclas, de Lá0 a Dó8. Clique nele ou use as teclas do computador:
 **A W S E D F T G Y H U J** percorrem uma oitava a partir de Dó; **K O L P ; '** continuam; **Z** e
 **X** descem e sobem uma oitava. Veja [Atalhos de teclado](keyboard-shortcuts.md#o-teclado-na-tela).
 
@@ -65,7 +65,7 @@ Cada nota tocada chega ao programa alguns milissegundos depois, e o atraso varia
 3. A distância mediana entre clique e toque é medida e usada como atraso de entrada.
 
 **Você deve ver** “Atraso de entrada: n ms. Está definido para a prática.” Também é possível defini-lo
-manualmente em *Opções ▸ Atraso de entrada ao praticar* (0 a 400 ms). Aumente quando notas tocadas no
+manualmente em *Opções ▸ Praticar ▸ Atraso de entrada ao praticar* (0 a 400 ms). Aumente quando notas tocadas no
 tempo forem contadas como atrasadas.
 
 ## Repetição
@@ -118,7 +118,9 @@ inteira; a pulsação da nota no cursor, enquanto ela espera, é uma opção à 
 nota no cursor pulsar**. Os demais irrompem de cada nota acertada: halo crescente, aura
 brilhante, faíscas, estrelas, corações flutuantes ou **fogos de artifício** (faíscas que sobem,
 arqueiam e caem), isolados ou juntos. Halo e aura dizem como foi a nota: verde se certa e no tempo,
-âmbar se certa, mas adiantada ou atrasada. Faíscas, estrelas, corações e fogos usam todas as cores.
+âmbar se certa, mas adiantada ou atrasada (ou as cores escolhidas em *Opções ▸ Acessibilidade ▸
+Cores do resultado*). **Movimento calmo**, na mesma página Acessibilidade, para todos esses
+movimentos de uma vez. Faíscas, estrelas, corações e fogos usam todas as cores.
 Notas erradas ou perdidas não produzem efeito, e sua cor na partitura mostra o ocorrido.
 
 ## Jogo de ritmo
@@ -151,7 +153,8 @@ A aba **Leitura à primeira vista** mostra alguns compassos que você nunca viu,
 2. Leia os compassos. **Escutar** os toca, se você quiser ouvi-los antes; **Novos compassos** cria
    outros.
 3. Pressione **Iniciar**, ou Espaço. Depois de um compasso de cliques, toque os compassos uma vez na
-   entrada escolhida na aba Praticar: um teclado MIDI, o microfone ou o piano na tela.
+   entrada escolhida na aba Praticar: um teclado MIDI, o microfone ou o piano na tela. **Parar**, ou
+   Esc, encerra a rodada.
 
 **Você deve ver** cada nota colorida à medida que é julgada, altura e tempo juntos, como numa rodada
 de prática, e no fim a proporção certa e uma linha que conta cada tipo.
@@ -169,8 +172,9 @@ ferramentas de escrita ficam na faixa da aba, e a peça aberta nunca é alterada
 2. **Tocar** toca a melodia depois de um compasso de cliques. Toque-a quantas vezes quiser.
 3. Escreva o que ouvir na pauta, que já tem a clave, a tonalidade e a fórmula de compasso da
    melodia: escolha uma figura em **Nota** e clique na pauta, como na página Escrever, com
-   **Pausas**, **Acidentes**, **Articulações** e **Dinâmicas** ao lado. Com **Dar a primeira nota**,
-   a pauta começa com a primeira nota da melodia. **Desfazer** (ou Ctrl+Z) desfaz a última mudança,
+   **Pausas**, **Acidentes**, **Articulações** e **Dinâmicas** ao lado. A ligadura (‿) em **Nota**
+   liga a nota clicada à próxima, para uma nota sustentada além da barra de compasso (nível 3).
+   Com **Dar a primeira nota**, a pauta começa com a primeira nota da melodia. **Desfazer** (ou Ctrl+Z) desfaz a última mudança,
    e **Limpar** recomeça.
 4. Pressione **Conferir**.
 

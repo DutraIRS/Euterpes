@@ -69,7 +69,7 @@ alterada pelo que você faz nessa cópia. Salve para manter suas edições (**Ct
 ## Adicionar uma peça
 
 Pressione **Adicionar uma peça…** na página Biblioteca, ou **Ctrl+Shift+I**
-(*Arquivo ▸ Adicionar à biblioteca…*), e escolha um arquivo: LilyPond, MusicXML, MIDI, LaTeX, uma
+(*Arquivo ▸ Adicionar à biblioteca…*), e escolha um arquivo: LilyPond, MusicXML, MEI, ABC, MIDI, LaTeX, uma
 digitalização ou uma gravação (veja [Importar e exportar](import-export.md)). Um arquivo LilyPond
 entra como está escrito, com as imagens próximas que ele cita. A partitura aberta não é alterada. O
 Euterpes lê o arquivo e deduz título e compositor. Confira-os e preencha *Número de catálogo*, *Ano*,
@@ -83,7 +83,8 @@ Cada peça tem uma pasta com seu nome, contendo:
 - a fonte LilyPond (`.ly`);
 - seu arquivo MIDI;
 - seu PDF com a partitura;
-- seu áudio (WAV, renderizado pelo sintetizador interno);
+- seu áudio (WAV: uma peça que você adiciona toca no soundfont escolhido em Opções; as peças que
+  vêm com o Euterpes, e o áudio renderizado de novo, usam o sintetizador interno);
 - `metadata.json`.
 
 As pastas acima da própria peça ficam para você organizar por compositor, período ou qualquer outro

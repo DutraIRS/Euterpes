@@ -12,17 +12,22 @@ Estas são todas as solicitações de rede que ele pode fazer:
 | Você clica em um link da web, em **Doar**, em *Ajuda ▸ Documentação* ou em **Baixar** no aviso de atualização | Seu navegador abre a página | Nada partindo do Euterpes. |
 | Você escolhe **Relatar no GitHub…** na janela de erro | O navegador abre um formulário de nova ocorrência, vazio, com um título | Nada até você colar o relatório e enviá-lo. |
 | Durante a instalação, se escolheu um soundfont na página Sound do instalador | GitHub, ou o espelho MuseScore no OSU Open Source Lab para a melhor opção | Um download HTTPS do arquivo. Nada sobre você ou seu computador. |
-| Você pressiona **Baixar** ao lado de um soundfont gratuito em *Opções ▸ Som* | Os mesmos endereços do instalador | Um download HTTPS do arquivo, com `User-Agent: Euterpes/<version>`, mantido apenas se o checksum SHA-256 estiver certo. Nada sobre você ou seu computador. |
+| Você pressiona **Baixar** ao lado de um soundfont gratuito em *Opções ▸ Som* | Os endereços do instalador para os três dele; o GitHub ou o Internet Archive para os mais lúdicos | Um download HTTPS do arquivo, com `User-Agent: Euterpes/<version>`, mantido apenas se o checksum SHA-256 estiver certo. Nada sobre você ou seu computador. |
+| Você adiciona um bloco de texto LaTeX, nenhum programa LaTeX é encontrado e você aceita baixar o Tectonic (Windows) | GitHub, para uma versão fixa do Tectonic | Um download HTTPS, mantido apenas se o checksum SHA-256 estiver certo. Na primeira vez que o Tectonic compõe um bloco, ele mesmo baixa da internet os pacotes TeX de que precisa. |
 
 Para interromper a verificação de atualização, desmarque *Ajuda ▸ Procurar atualizações ao iniciar*
 (ou a mesma opção em Opções). O Euterpes deixa então de fazer qualquer solicitação de rede própria.
 
-LilyPond, homr, o leitor de texto dele e seu soundfont são executados ou lidos **neste computador**. Seu trabalho nunca
+No Android não há verificação de atualização: o aplicativo só acessa a internet para baixar um
+soundfont que você escolher em *Opções ▸ Som*, e seus links da web abrem no seu navegador.
+
+LilyPond, homr, o leitor de texto dele, um programa LaTeX e seu soundfont são executados ou lidos **neste computador**. Seu trabalho nunca
 é enviado.
 
 ## O microfone
 
-O microfone abre somente enquanto o afinador, a prática ou a gravação escutam. O som é analisado
+O microfone abre somente enquanto o afinador, a prática (incluindo seus exercícios) ou a gravação
+escutam. O som é analisado
 quando chega, para identificar a altura, e **nunca é enviado** nem escrito nos registros. Ele é
 guardado em um único caso: você marca **Gravar esta rodada** na página Praticar e usa o microfone. A
 gravação então fica em `Documents\Euterpes\Recordings` até você excluí-la em *Gravações…* ou
@@ -42,7 +47,8 @@ escolhas são lembradas.
 | Preferências e progresso da aventura | O Registro, em `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
 | O que praticar em seguida | `practice-progress.json` em `%LOCALAPPDATA%\Euterpes`. Somente contagens, nunca suas notas ou o nome da peça. No máximo 200 peças. **Esquecer meu histórico** exclui o arquivo. |
 | Registros | `%LOCALAPPDATA%\Euterpes\Logs`, alternados perto de 1 MB, em quatro arquivos. Registram erros, não sua música. |
-| Cópias dos soundfonts adicionados com *Guardar uma cópia* | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
+| Soundfonts baixados, e cópias dos adicionados com *Guardar uma cópia* | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
+| O Tectonic, se você deixar o Euterpes baixá-lo | `%LOCALAPPDATA%\Euterpes\Tools` |
 | Uma cópia do texto da partitura | Dentro de cada arquivo exportado (PDF, imagens, MIDI, MusicXML, áudio), para reabrir sem perdas. Quem receber o arquivo também recebe a cópia, inclusive comentários; desative em *Opções ▸ Geral* ([detalhes](import-export.md#uma-copia-da-partitura-em-cada-arquivo)). |
 
 A janela de erro mostra o rastreamento completo. **Copiar o relatório** coloca-o na área de

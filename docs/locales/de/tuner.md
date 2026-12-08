@@ -6,7 +6,7 @@
 
 ## Mit der Nadel stimmen
 
-Das Stimmgerät besteht aus einem Zifferblatt. Der äußere Ring ist ein Notenrad: Die Note im Sichtfeld oben ist die Zielnote; die halbtönig benachbarten Noten liegen bei 45°, sodass die nächste sichtbar bleibt. Drehe das Rad durch Ziehen, durch Anklicken einer Note neben dem Sichtfeld, mit den Pfeiltasten (links/rechts ein Halbton, oben/unten eine Oktave) oder mit den runden Seitentasten: *‹‹* eine Oktave tiefer, *‹* einen Halbton tiefer, *›* einen Halbton höher, *››* eine Oktave höher. Jede Note zeigt Namen und Oktave samt enharmonischer Schreibweise: *C4 / B♯3*, *C♯4 / D♭4*. Mit Solmisationsnamen erscheinen die Namen in Solmisation. Innerhalb des Rads zeigt die Nadel die Abweichung in Cent, und die runde Schaltfläche **Zuhören** sitzt in der Mitte.
+Das Stimmgerät besteht aus einem Zifferblatt. Der äußere Ring ist ein Notenrad: Die Note im Sichtfeld oben ist die Zielnote; die halbtönig benachbarten Noten liegen bei 45°, sodass die nächste sichtbar bleibt. Drehe das Rad durch Ziehen, durch Anklicken einer Note neben dem Sichtfeld, mit den Pfeiltasten (links/rechts ein Halbton, oben/unten eine Oktave) oder mit den runden Seitentasten: *‹‹* eine Oktave tiefer, *‹* einen Halbton tiefer, *›* einen Halbton höher, *››* eine Oktave höher. Jede Note zeigt Namen und Oktave samt enharmonischer Schreibweise: *C4 / B♯3*, *C♯4 / D♭4*. Die Namen folgen *Optionen ▸ Allgemein ▸ Notennamen*: Bei Solfège erscheinen sie in Solfège, und bei deutschen Buchstaben ist das B ohne Vorzeichen ein H (und B ist B♭). Innerhalb des Rads zeigt die Nadel die Abweichung in Cent, und die runde Schaltfläche **Zuhören** sitzt in der Mitte.
 
 Klicke auf **Zuhören** und spiele jeweils eine Note. Das Stimmgerät zeigt:
 
@@ -24,9 +24,9 @@ Das Stimmgerät hört über das Mikrofon. Es öffnet dieses nur, während „Zuh
 
 **Stimmen für.** Die Liste bestimmt das zu stimmende Ziel: *Beliebige Note* stimmt, was du spielst, mithilfe des Rads. *Gitarre*, *Bassgitarre*, *Ukulele*, *Violine*, *Bratsche* und *Violoncello* listen ihre Leersaiten in Standardstimmung auf. Wähle eine Saite; ihre Note wird ausgewählt und das Rad dreht sich dorthin.
 
-**Anschlagen** lässt die Note einmal erklingen und verklingen wie eine gezupfte oder angeschlagene Saite: mit dem unter *Instrument* gewählten Klang, falls vorhanden; sonst mit dem eigenen Instrumentenklang aus der Soundfont; andernfalls als einfacher Ton.
+**Anschlagen** lässt die Note einmal erklingen und verklingen wie eine gezupfte oder angeschlagene Saite: mit dem unter *Instrument (Soundfont)* gewählten Klang, falls vorhanden; sonst mit dem eigenen Instrumentenklang aus der Soundfont; andernfalls als einfacher Ton.
 
-**Instrument.** Die Liste nach **Instrument** bestimmt den Klang des gehaltenen Tons: einfacher Stimmton oder ein haltbares Instrument aus deiner Soundfont (Orgeln, Streicher, Bläser, Pads). Ein Klavier, eine Gitarre oder eine Glocke verklingt und wird nur über **Anschlagen** angeboten. Bei Violine, Bratsche oder Violoncello wird zugleich deren Klang für den Ton gewählt. Ein gehaltener Ton bleibt mit dem neuen Klang bestehen. Ohne Soundfont bietet die Liste nur den einfachen Stimmton; füge eine unter *Optionen ▸ Klang* hinzu ([Eigene Soundfonts](soundfonts.md)) oder wähle eine im Installationsprogramm.
+**Instrument.** Die Liste unter **Instrument (Soundfont)** bestimmt den Klang des gehaltenen Tons: einfacher Stimmton oder ein haltbares Instrument aus deiner Soundfont (Orgeln, Streicher, Bläser, Pads). Ein Klavier, eine Gitarre oder eine Glocke verklingt und wird nur über **Anschlagen** angeboten. Bei Violine, Bratsche oder Violoncello wird zugleich deren Klang für den Ton gewählt. Ein gehaltener Ton bleibt mit dem neuen Klang bestehen. Ohne Soundfont bietet die Liste nur den einfachen Stimmton; füge eine unter *Optionen ▸ Klang* hinzu ([Eigene Soundfonts](soundfonts.md)) oder wähle eine im Installationsprogramm.
 
 ## Zielnote
 
@@ -34,7 +34,7 @@ Aktiviere **Als Zielnote festlegen**, um das Rad auf der angezeigten Note zu spe
 
 ## Referenztonhöhe
 
-**A4 =** stellt die Frequenz des A über dem eingestrichenen C von 400 bis 480 Hz ein. Standard sind 440 Hz. Für viele Barockensembles eignet sich 415 Hz. Ton und Nadel folgen dieser Einstellung.
+**A4 =** stellt die Frequenz des A über dem eingestrichenen C von 400 bis 480 Hz ein. Es benennt die Note so wie *Notennamen* (*La4 =* in Solfège). Standard sind 440 Hz. Für viele Barockensembles eignet sich 415 Hz. Ton und Nadel folgen dieser Einstellung.
 
 ## Während des Stimmens
 

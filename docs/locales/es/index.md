@@ -1,8 +1,8 @@
 # Documentación de Euterpes
 
-Euterpes es un programa gratuito para Windows y Linux que permite escribir, escuchar y practicar música. Una partitura es un archivo de texto LilyPond sin formato. Puedes editar ese texto o hacer clic y arrastrar en el pentagrama; ambas acciones modifican el mismo texto.
+Euterpes es un programa gratuito para Windows, Linux y Android que permite escribir, escuchar y practicar música. Una partitura es un archivo de texto LilyPond sin formato. Puedes editar ese texto o hacer clic y arrastrar en el pentagrama; ambas acciones modifican el mismo texto.
 
-Euterpes 1.0 es la versión estable. Guarda una copia de las partituras que te importen.
+Euterpes es estable desde la 1.0; la aplicación de Android es una versión alfa. Guarda una copia de las partituras que te importen.
 
 ![La página Escribir: el texto de la partitura al lado del pentagrama](../../../website/assets/screenshots/write-light.png)
 
@@ -10,6 +10,7 @@ Euterpes 1.0 es la versión estable. Guarda una copia de las partituras que te i
 
 - [Tutorial: tus primeros 30 minutos](tutorial.md): instala, toca una pieza, edítala, practícala, afina un instrumento.
 - [Primeros pasos](getting-started.md): instalación, primer inicio, actualizaciones, desinstalación.
+- [Euterpes en Android](android.md): la aplicación para tabletas y teléfonos (alfa), qué hace y cómo compilarla.
 - [Atajos de teclado](keyboard-shortcuts.md): cada tecla, comparada con el programa.
 
 ## Usando Euterpes
@@ -17,13 +18,13 @@ Euterpes 1.0 es la versión estable. Guarda una copia de las partituras que te i
 - [Escribir música](writing.md): el texto y la edición del pentagrama.
 - [Texto de la partitura](score-text.md): qué partes de LilyPond entiende Euterpes.
 - [Reproducción y metrónomo](playback.md): escucha la partitura, ajusta el tempo y la cuenta previa, y usa tu propio soundfont.
-- [Tus propios soundfonts](soundfonts.md): añade un archivo SF2 para la música y el tono del afinador.
+- [Tus propios soundfonts](soundfonts.md): descarga uno o añade un archivo SF2, para la música y el tono del afinador.
 - [Grabado LilyPond](lilypond.md): PDF opcional con calidad de impresión, y vista previa, cuando LilyPond está instalado.
-- [Practicar](practice.md): toca tu parte, recibe valoraciones, repite compases difíciles y descubre qué practicar a continuación.
+- [Practicar](practice.md): toca tu parte, recibe valoraciones, repite compases difíciles, descubre qué practicar a continuación, y prueba el juego de ritmo, la lectura a primera vista y el dictado.
 - [El afinador](tuner.md): afina de oído o con la aguja.
 - [La biblioteca](library.md): mantén tus piezas juntas.
 - [Composición](composition.md): añade pentagramas de instrumentos, comprueba su registro y extrae partes, desde la pestaña Instrumentos.
-- [Importar y exportar](import-export.md): MusicXML, MIDI, escaneos, PDF, audio.
+- [Importar y exportar](import-export.md): MusicXML, MEI, ABC, MIDI, escaneos, PDF, audio.
 - [Grabar en notación](recording.md): tocar una pieza y obtener la partitura.
 - [Línea de comandos](command-line.md): haz todo esto desde scripts.
 

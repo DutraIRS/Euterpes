@@ -4,6 +4,8 @@
 
 *Datei ▸ Importieren…* (**Strg+I**) oder **Importieren** in der Werkzeugleiste. Das Ergebnis öffnet sich als **neue, ungespeicherte Partitur** in LilyPond-Text. Speichere es, um es zu behalten. Bei ungespeicherten Änderungen an der geöffneten Partitur fragt Euterpes vorher nach.
 
+Du kannst auch eine Datei aus dem Explorer oder einem Dateimanager auf das Fenster ziehen: Eine LilyPond-Datei wird geöffnet, jede andere Datei aus der Tabelle unten wird importiert.
+
 | Importiert | Dateitypen | Hinweis |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (komprimiert) | Direkt gelesen. |
@@ -25,13 +27,13 @@ Ein Fenster zeigt den Fortschritt. **Im Hintergrund fortsetzen** verschiebt ihn 
 
 Enthält ein PDF seine Wörter als Text, werden auch Titel, Untertitel, Komponist und Katalognummer gelesen; gestrichelte *cresc.*- oder *dim.*-Linien, die als Tenuto gelesen wurden, werden korrigiert. Eine für Gitarre benannte Stimme erhält einen Violinschlüssel mit kleiner 8, da Gitarrenmusik eine Oktave tiefer klingt als notiert.
 
-Ein PDF wird seitenweise gelesen, und die gelesenen Seiten werden zusammengefügt: Eine Seite, auf der homr keine Musik findet, etwa ein Titelblatt, wird ausgelassen, die übrigen bleiben erhalten. Allein stehende Staccato-Punkte werden als Flecken aufgefasst und entfernt, und eine Fermate unter einer Note bleibt eine Fermate.
+Ein PDF wird seitenweise gelesen, und die gelesenen Seiten werden zusammengefügt: Eine Seite, auf der homr keine Musik findet, etwa ein Titelblatt, wird ausgelassen, die übrigen bleiben erhalten. Staccato-Punkte bleiben erhalten, außer einem einzelnen Punkt an einem der beiden Enden eines Legatobogens, denn er ist die als Punkt fehlgelesene Spitze des Bogens; eine Fermate unter einer Note bleibt eine Fermate.
 
 Erkennung ist nie perfekt, besonders bei vollen Orchesterseiten. Jeder Takt wird an seine Taktart angepasst: Ein falsch erkannter Wert beeinflusst nur diesen Takt; Überzähliges entfällt und Fehlendes wird Pause. Vergleiche das Ergebnis mit der Seite, berichtige den Text (siehe [Musik schreiben](writing.md)) und höre zur Prüfung ab.
 
 ### Aufnahmen (experimentell)
 
-Euterpes hört die Aufnahme wie das Stimmgerät das Mikrofon und notiert eine erkannte Stimme: Tonhöhe, Beginn und Dauer. Tempo wird aus den Positionen, Tonart aus den Noten ermittelt; die Takte sind 3/4, wenn lange/laute Noten auf jedem dritten Schlag liegen, sonst 4/4, gezählt ab der ersten Note. Ein Auftakt erfordert eine Verschiebung der Takte. Wieder angeschlagene und gehaltene Noten werden am Anschlag unterschieden. Am besten funktioniert je ein Instrument oder Sänger; Akkorde und mehrere Instrumente werden zu einer Zeile. Die Verarbeitung findet auf diesem Computer im Hintergrund statt. MP3, FLAC und Ogg werden durch das mitgelieferte miniaudio (MIT) dekodiert.
+Euterpes hört die Aufnahme wie das Stimmgerät das Mikrofon und notiert eine erkannte Stimme: Tonhöhe, Beginn und Dauer. Tempo wird aus den Positionen, Tonart aus den Noten ermittelt; die Takte sind 3/4, wenn lange/laute Noten auf jedem dritten Schlag liegen, sonst 4/4, gezählt ab der ersten Note. Ein Auftakt erfordert eine Verschiebung der Takte. Wieder angeschlagene und gehaltene Noten werden am Anschlag unterschieden. Am besten funktioniert je ein Instrument oder Sänger; Akkorde und mehrere Instrumente werden zu einer Zeile. Die ersten zwanzig Minuten werden aufgeschrieben. Die Verarbeitung findet auf diesem Computer statt, im selben Fenster wie bei einem Scan: Es zeigt, wie viel schon angehört wurde, **Im Hintergrund fortsetzen** verlegt sie in die untere Leiste, und **Abbrechen** beendet sie. MP3, FLAC und Ogg werden durch das mitgelieferte miniaudio (MIT) dekodiert.
 
 ### Ins Notenbild aufnehmen
 

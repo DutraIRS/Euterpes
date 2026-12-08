@@ -28,6 +28,8 @@ Tempowörter werden wiedergegeben: *rit.*, *rall.* und *ritardando* verlangsamen
 oder einem solchen Wort, einem Doppel-, Schluss- oder Wiederholungstaktstrich oder dem Ende. *poco*
 macht die Änderung geringer, *molto* größer. Metronom und Üben folgen mit.
 
+Noten unter einem Legatobogen klingen verbunden: Jede klingt kurz in die nächste hinein, wie beim Legato eines Spielers, und die letzte Note unter dem Bogen endet pünktlich.
+
 **Wiedergabe ▸ Solo** spielt nur ein Notensystem, etwa eine Hand eines Klavierstücks; **Alle
 Stimmen** blendet die anderen wieder ein, ebenso wie das Öffnen eines anderen Stücks. Exportiertes
 Audio enthält stets alle Notensysteme.
@@ -51,14 +53,14 @@ Solange das Metronom tickt, schwingt auf jeder Seite ein kleines Pendel neben se
 In *Optionen ▸ Klang* kannst du eine SoundFont-2-Datei (`.sf2`) hinzufügen.
 
 1. Wähle **Soundfont hinzufügen…** und dann die Datei.
-2. Wähle, welches Instrument **die Musik** spielt und welches **den Ton des Stimmgeräts** erzeugt (oder lass es bei *Integrierter Synthesizer* und *Einfacher Stimmton*).
+2. Wähle unter **Klang der Musik**, welches Instrument die Musik spielt, und unter **Klang des Stimmtons**, welches den Ton des Stimmgeräts erzeugt (oder lass sie bei *Integrierter Synthesizer* und *Einfacher Stimmton*).
 3. **Eine Kopie im eigenen Ordner des Programms behalten** kopiert die Datei in den Datenordner von Euterpes. Andernfalls bleibt die Datei, wo sie ist, und wird von dort gelesen.
-4. **Entfernen** kehrt zum integrierten Synthesizer zurück.
+4. Unter **Deine Soundfonts** kehrt **Verwenden** neben *Integrierter Synthesizer* zu ihm zurück, und **Verwenden** neben einer früher hinzugefügten Datei nimmt wieder diese. **Löschen** (bei einer Kopie) oder **Aus Liste entfernen** nimmt eine Datei aus der Liste; deine Originaldatei bleibt unberührt.
 
 Ein Notensystem, das seinen eigenen Klang nennt (LilyPonds `midiInstrument`, das [einem Notensystem ein Instrument geben](composition.md) schreibt), spielt diesen General-MIDI-Klang deiner Soundfont; jedes andere Notensystem und eines, dessen Klang der Datei fehlt, spielt das Instrument, das du gewählt hast. Der integrierte Synthesizer hat einen Klang für alles.
 
-Exportierte WAV- und MP3-Dateien verwenden den gewählten Klang. Ohne Soundfont funktioniert alles mit dem integrierten Synthesizer. Eine Datei, die nicht verwendet werden kann, wird mit Begründung abgelehnt.
+Exportierte WAV-, FLAC-, MP3- und Ogg-Vorbis-Dateien verwenden den gewählten Klang. Ohne Soundfont funktioniert alles mit dem integrierten Synthesizer. Eine Datei, die nicht verwendet werden kann, wird mit Begründung abgelehnt.
 
 ## Den Klang exportieren
 
-*Als WAV exportieren* und *Als MP3 exportieren* berechnen die Aufführung im Hintergrund und schreiben die Datei nur dorthin, wo du sie haben willst. Siehe [Import und Export](import-export.md#audio).
+*Als WAV exportieren*, *Als FLAC exportieren*, *Als MP3 exportieren* und *Als Ogg Vorbis exportieren* berechnen die Aufführung im Hintergrund, wobei die untere Leiste den Fortschritt zeigt, und schreiben die Datei nur dorthin, wo du sie haben willst. Siehe [Import und Export](import-export.md#audio).

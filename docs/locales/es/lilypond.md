@@ -26,7 +26,7 @@ Un archivo dibujado por LilyPond contiene también una copia de la partitura, co
 
 ## Decirle a Euterpes dónde está
 
-Euterpes busca, por este orden, en la ubicación elegida en **Opciones**, en `PATH`, en las carpetas habituales de instalación de Windows (`Program Files\LilyPond*` y `Programs\LilyPond*` dentro de la carpeta local de aplicación) y en `lilypond.exe` dentro de la carpeta elegida. *Opciones ▸ LilyPond* indica si se encontró y dónde, permite seleccionar el archivo o la carpeta e incluye **Buscar de nuevo** para usarlo después de instalarlo. Si eliges una ubicación y allí no hay nada, Euterpes no usa otro programa en silencio.
+Euterpes busca, por este orden, en la ubicación elegida en **Opciones**, en `PATH`, en las carpetas habituales de instalación de Windows (`Program Files\LilyPond*` y `Programs\LilyPond*` dentro de la carpeta local de aplicación) y en `lilypond.exe` dentro de la carpeta elegida. La parte **LilyPond** de *Opciones ▸ Sonido* indica si se encontró y dónde, permite seleccionar el archivo o la carpeta e incluye **Buscar de nuevo** para usarlo después de instalarlo. Si eliges una ubicación y allí no hay nada, Euterpes no usa otro programa en silencio.
 
 En la línea de comandos: `euterpes-cli export piece.ly -o piece.pdf --engraver lilypond`.
 

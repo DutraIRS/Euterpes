@@ -41,11 +41,15 @@ Chaque menu possède également des touches d'accès : appuyez sur **Alt**, puis
 
 | Action | Raccourci |
 |---|---|
-| Zoom avant | Ctrl++ ou Ctrl et molette vers le haut |
-| Zoom arrière | Ctrl+- ou Ctrl et molette vers le bas |
+| Zoom avant | Ctrl+Plus ou Ctrl et molette vers le haut |
+| Zoom arrière | Ctrl+Moins ou Ctrl et molette vers le bas |
+| Afficher une page à la fois | Ctrl+Maj+P |
+| Suivre le curseur sur une ligne | Ctrl+Maj+F |
+| La page précédente, la page suivante | Ctrl+Gauche, Ctrl+Droite |
 | Annuler | Ctrl+Z |
 | Rétablir | Ctrl+Y |
 | Transposer | Ctrl+Maj+T |
+| Paroles à la note sélectionnée | Ctrl+L |
 
 ## Modifier sur la portée
 
@@ -88,6 +92,16 @@ Lorsque vous vous exercez ou enregistrez avec *Touches à l'écran et du clavier
 | A W S E D F T G Y H U J | Do, Do dièse, Ré, Mi bémol, Mi, Fa, Fa dièse, Sol, Sol dièse, La, Si bémol, Si |
 | K O L P ; ' | Do, Do dièse, Ré, Mi bémol, Mi, Fa de l'octave suivante |
 | Z, X | Une octave plus bas, une octave plus haut |
+
+## Les exercices
+
+Dans les onglets Rythme et Déchiffrage de la page Exercice :
+
+| Action | Touche |
+|---|---|
+| Lancer une séance | Espace |
+| Arrêter la séance | Échap |
+| Taper le rythme, pendant une séance (onglet Rythme) | Toute touche sauf Échap |
 
 ## Boîtes de dialogue
 

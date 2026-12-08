@@ -6,7 +6,7 @@ Lieber ein Spiel? *Hilfe ▸ Orpheus’ Reise* vermittelt dieselben Fähigkeiten
 
 ## 1. Installieren und die erste Partitur öffnen
 
-1. Lade **Euterpes-Setup.exe** vom [neuesten Release](https://github.com/DutraIRS/Euterpes/releases/latest) herunter und starte sie.
+1. Lade **Euterpes-Setup.exe** vom [neuesten Release](https://github.com/DutraIRS/Euterpes/releases/latest) herunter und starte sie. Unter Linux nimm eines der Linux-Pakete von derselben Seite; siehe [Erste Schritte](getting-started.md#install).
 2. Starte Euterpes.
 
 **Du solltest sehen:** die Seite „Schreiben“ mit dem *Epitaph des Seikilos*, dem ältesten vollständig erhaltenen Lied: links LilyPond-Text, rechts das Notensystem. Fragt ein Fenster, wo deine Bibliothek liegen soll, nimm den Vorschlag vorerst an.
@@ -25,7 +25,7 @@ Probiere das Feld **Tempo** neben Wiedergeben: 50 spielt halb so schnell. Die Pa
 
 Klicke in der unteren Leiste auf **Metronom**: Das Metronom tickt. Drücke Wiedergeben: Jetzt klickt es mit der Musik. Ein weiterer Klick hält es an. Sein kleiner Pfeil öffnet die Seite „Metronom“ und stellt den Vorzähler ein.
 
-**Du solltest sehen:** ein kleines Pendel, das neben der Schaltfläche Metronom schwingt, solange es tickt, und du hörst auf jeden Schlag einen Klick, mit einer Betonung auf dem ersten Schlag jedes Takts.
+**Du solltest sehen:** ein kleines Pendel, das auf der Schaltfläche Metronom schwingt, solange es tickt, und du hörst auf jeden Schlag einen Klick, mit einer Betonung auf dem ersten Schlag jedes Takts.
 
 ## 4. Eine Note im Text ändern
 
@@ -42,7 +42,7 @@ Tippe irgendwo zwischen die Noten `zz4`.
 
 ## 6. Eine Note anklicken
 
-Ein Stück öffnet sich in **Lesen**; ein Klick auf eine Note setzt dort nur die Stelle, an der die Wiedergabe beginnt, damit aus Versehen nichts geändert wird. Drücke **E** oder die Stiftschaltfläche neben Rückgängig, um zu **Bearbeiten** zu wechseln. Klicke dann auf einen Notenkopf im Notensystem.
+Ein Stück öffnet sich in **Lesen** (**Ansicht**, das Auge in der Gruppe *Maus* des Reiters Schreiben); ein Klick auf eine Note setzt dort nur die Stelle, an der die Wiedergabe beginnt, damit aus Versehen nichts geändert wird. Drücke **E** oder **Bearbeiten**, den Stift darunter, um zu **Bearbeiten** zu wechseln. Klicke dann auf einen Notenkopf im Notensystem.
 
 **Du solltest sehen:** die Note hervorgehoben und ihren Text im Editor markiert. Es geht auch andersherum: Bewege den Textcursor, und die passende Note leuchtet auf.
 
@@ -54,11 +54,11 @@ Wähle in Bearbeiten **Verschieben**, die Hand im Reiter Schreiben. Drücke auf 
 
 ## 8. Die Palette benutzen
 
-Klicke auf ein Symbol im Menüband über dem Notensystem, um es zu aktivieren: einen anderen Notenwert (im Reiter Noten), eine Pause, einen Punkt, ein Kreuz, einen Staccato-Punkt (Zeichen), *mf*. Es bleibt gedrückt, und eine Zeile unter dem Menüband zeigt, was aktiv ist. Klicke dann jede Note an, auf die es angewendet werden soll, oder ziehe das Symbol auf eine Note. Dasselbe Symbol nochmals oder **Esc** deaktiviert es.
+Klicke auf ein Symbol im Menüband über dem Notensystem, um es zu aktivieren: einen anderen Notenwert (im Reiter Noten), eine Pause, einen Punkt, ein Kreuz, einen Staccato-Punkt (Zeichen), *mf*. Es bleibt gedrückt, der Mauszeiger trägt es über die Partitur, und die untere Leiste zeigt, was aktiv ist. Klicke dann jede Note an, auf die es angewendet werden soll, oder ziehe das Symbol auf eine Note. Dasselbe Symbol nochmals, **Esc** oder ein Rechtsklick deaktiviert es.
 
 Ist ein Notenwert aktiv, schreibt ein Klick auf eine freie Stelle des Notensystems dort eine Note.
 
-**Du solltest sehen:** den Text entsprechend geändert. Probiere auch die Tastatur: Bei gewählter Note bewegen **Hoch** und **Herunter** sie um einen Schritt, **Strg+Hoch** um eine Oktave, **3** macht sie zur Viertelnote, **.** fügt einen Punkt hinzu, **+** ein Kreuz, **Entf** macht sie zur Pause. Die Buchstaben **A** bis **G** fügen danach eine Note ein. Siehe [Musik schreiben](writing.md).
+**Du solltest sehen:** den Text entsprechend geändert. Probiere auch die Tastatur: Bei gewählter Note bewegen **Hoch** und **Herunter** sie um einen Schritt, **Strg+Hoch** um eine Oktave, **3** macht sie zur Viertelnote, **.** fügt einen Punkt hinzu, **+** ein Kreuz, **Entf** macht sie zur Pause. Die Buchstaben **A** bis **D**, **F** und **G** fügen danach eine Note ein (**E** wechselt zwischen Lesen und Bearbeiten). Siehe [Musik schreiben](writing.md).
 
 ## 9. Auswählen, kopieren und transponieren
 
@@ -70,15 +70,15 @@ Ist ein Notenwert aktiv, schreibt ein Klick auf eine freie Stelle des Notensyste
 
 ## 10. Den Text ausblenden
 
-Drücke **Strg+T** oder die erste Schaltfläche der Werkzeugleiste.
+Drücke **Strg+T**, klicke auf die Lasche am Trenner zwischen Text und Partitur oder drücke **Text** im Reiter Ansicht.
 
 **Du solltest sehen:** den Text nach links wegrutschen und die Partitur die ganze Seite einnehmen. Mit **Strg+T** kommt er so zurück, wie du ihn verlassen hast.
 
 ## 11. Speichern und exportieren
 
-Drücke **Strg+S** und gib der Partitur einen Namen. Klicke dann in der Werkzeugleiste auf **Exportieren**.
+Drücke **Strg+S** und gib der Partitur einen Namen. Klicke dann ganz rechts im Menüband auf **Exportieren**.
 
-**Du solltest sehen:** ein Menü: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML und eine Kopie als LilyPond. Wähle *Als PDF exportieren* und öffne die Datei.
+**Du solltest sehen:** ein Menü: PDF, PNG, JPEG, SVG, MIDI, WAV, FLAC, MP3, Ogg Vorbis, MusicXML und eine Kopie als LilyPond. Wähle *Als PDF exportieren* und öffne die Datei.
 
 ## 12. Üben
 
@@ -108,6 +108,7 @@ Halte **Alt** gedrückt und ziehe über zwei, drei Takte der Partitur, dann drü
 
 - **Metronom** (**Strg+4**): ein eigenständiger Klick mit Tap-Tempo.
 - **Bibliothek** (**Strg+5**): deine Stücke. *Dieses Stück öffnen* öffnet eines.
+- **Rhythmus**, **Vom-Blatt-Spiel** und **Diktat**, die Reiter neben Üben auf der Seite „Üben“: einen Rhythmus im Takt spielen, ein paar Takte vom Blatt spielen oder eine gehörte Melodie aufschreiben. Siehe [Üben](practice.md).
 - *Ansicht ▸ Design des Programms*: probiere Dunkel oder Sepia.
 
 ## Wie geht es weiter?

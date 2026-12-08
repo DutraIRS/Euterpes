@@ -6,7 +6,7 @@ Abre **Afinador** (**Ctrl+3**).
 
 ## Afinar con la aguja
 
-El afinador consiste en un solo dial. Su anillo exterior es una rueda de notas: la nota situada en el visor superior es la nota de referencia, y las notas a un semitono de distancia aparecen a 45°, de modo que la siguiente queda a la vista. Gira la rueda arrastrando el anillo, haciendo clic en una nota junto al visor, con las teclas de flecha (izquierda y derecha cambian un semitono; arriba y abajo, una octava) o con los botones redondos laterales: *‹‹* baja una octava, *‹* baja un semitono, *›* sube un semitono y *››* sube una octava. Cada nota muestra su nombre y octava junto con su enarmonía: *C4 / B♯3*, *C♯4 / D♭4*. Si eliges solfeo, se muestran los nombres Do, Re, Mi, etc. Dentro de la rueda, la aguja indica los cents y el botón redondo **Escuchar** aparece en el centro.
+El afinador consiste en un solo dial. Su anillo exterior es una rueda de notas: la nota situada en el visor superior es la nota de referencia, y las notas a un semitono de distancia aparecen a 45°, de modo que la siguiente queda a la vista. Gira la rueda arrastrando el anillo, haciendo clic en una nota junto al visor, con las teclas de flecha (izquierda y derecha cambian un semitono; arriba y abajo, una octava) o con los botones redondos laterales: *‹‹* baja una octava, *‹* baja un semitono, *›* sube un semitono y *››* sube una octava. Cada nota muestra su nombre y octava junto con su enarmonía: *C4 / B♯3*, *C♯4 / D♭4*. Los nombres siguen *Opciones ▸ General ▸ Nombres de las notas*: con solfeo se muestran Do, Re, Mi, etc., y con letras alemanas B natural es H (y B es B♭). Dentro de la rueda, la aguja indica los cents y el botón redondo **Escuchar** aparece en el centro.
 
 Pulsa **Escuchar** y toca una nota cada vez. El afinador muestra:
 
@@ -24,9 +24,9 @@ El afinador usa el micrófono solo mientras **Escuchar** está activado; lo anal
 
 **Afinación de.** La lista elige lo que vas a afinar: *Cualquier nota* afina cualquier cosa que toques, con la rueda. *Guitarra*, *Bajo eléctrico*, *Ukelele*, *Violín*, *Viola* y *Violonchelo* muestran sus cuerdas al aire en afinación estándar; al elegir una cuerda, Euterpes selecciona su nota y gira la rueda hasta ella.
 
-**Hacer sonar** hace sonar la nota una vez y deja que se extinga, como una cuerda pulsada o percutida: con el sonido elegido en *Instrumento*, si lo hay; si no, con el sonido propio del instrumento si tu soundfont lo tiene; y si no, como un tono sencillo.
+**Hacer sonar** hace sonar la nota una vez y deja que se extinga, como una cuerda pulsada o percutida: con el sonido elegido en *Instrumento (soundfont)*, si lo hay; si no, con el sonido propio del instrumento si tu soundfont lo tiene; y si no, como un tono sencillo.
 
-**Instrumento.** La lista que sigue a **Instrumento** da su sonido al tono mantenido: el tono de afinación sencillo o un instrumento de tu soundfont que mantenga su sonido (órganos, cuerdas frotadas, vientos o pads). Un piano, una guitarra o una campana se extinguen, así que solo se ofrecen con **Hacer sonar**. Al elegir violín, viola o violonchelo, también se elige su sonido para el tono. Un tono que esté sonando continúa con el nuevo sonido. Sin soundfont, la lista solo ofrece el tono de afinación sencillo; añade uno en *Opciones ▸ Sonido* ([Tus propios soundfonts](soundfonts.md)) o elige uno en el instalador.
+**Instrumento.** La lista bajo **Instrumento (soundfont)** da su sonido al tono mantenido: el tono de afinación sencillo o un instrumento de tu soundfont que mantenga su sonido (órganos, cuerdas frotadas, vientos o pads). Un piano, una guitarra o una campana se extinguen, así que solo se ofrecen con **Hacer sonar**. Al elegir violín, viola o violonchelo, también se elige su sonido para el tono. Un tono que esté sonando continúa con el nuevo sonido. Sin soundfont, la lista solo ofrece el tono de afinación sencillo; añade uno en *Opciones ▸ Sonido* ([Tus propios soundfonts](soundfonts.md)) o elige uno en el instalador.
 
 ## Nota objetivo
 
@@ -34,7 +34,7 @@ Marca **Definir como nota objetivo** para bloquear la rueda en la nota mostrada:
 
 ## La altura de referencia
 
-**La4 =** fija la frecuencia del La situado sobre el Do central, entre 400 y 480 Hz. El valor predeterminado es 440 Hz. Usa 415 Hz para muchos conjuntos barrocos. El tono y la aguja se adaptan a este valor.
+**La4 =** fija la frecuencia del La situado sobre el Do central, entre 400 y 480 Hz. Nombra la nota como lo hace *Nombres de las notas* (*La4 =* en solfeo, *A4 =* con letras). El valor predeterminado es 440 Hz. Usa 415 Hz para muchos conjuntos barrocos. El tono y la aguja se adaptan a este valor.
 
 ## Mientras afinas
 

@@ -6,7 +6,11 @@ Sí. Es gratuito y de código abierto, publicado en el dominio público bajo [la
 
 ### ¿Está listo para el uso diario?
 
-Sí. Euterpes 1.0 es la versión estable y sus pruebas son exhaustivas. Guarda una copia de las partituras que te importen.
+Sí. Euterpes es estable desde la 1.0 y sus pruebas son exhaustivas. La aplicación de Android sigue siendo una versión alfa. Guarda una copia de las partituras que te importen.
+
+### ¿Funciona en Android?
+
+Sí, como versión alfa, en tabletas y teléfonos: el mismo editor, la reproducción (también con un soundfont), la práctica, la grabación en notación, la importación y el escaneo de una página con la cámara, el afinador, el metrónomo y la biblioteca, adaptados al uso táctil. Escanear necesita los modelos de lectura, que llegan con la aplicación desde Google Play. Los ejercicios (el juego de ritmo, la lectura a primera vista y el dictado) solo están en el escritorio. Consulta [Euterpes en Android](android.md), que también explica cómo compilar la aplicación.
 
 ### ¿Necesita internet?
 
@@ -30,11 +34,11 @@ Se actualiza un momento después de que dejas de escribir. Si una línea está s
 
 ### ¿Puedo importar un escaneo, un archivo MIDI o MusicXML?
 
-Sí: *Archivo ▸ Importar…*. MusicXML, MIDI y LaTeX se leen directamente. Los escaneos (PDF, PNG, JPG, TIFF) se leen mediante [homr](https://github.com/liebharc/homr), que viene con Euterpes; esto es experimental, así que compara el resultado con la página. Consulta [Importar y exportar](import-export.md).
+Sí: *Archivo ▸ Importar…*, o suelta el archivo sobre la ventana. MusicXML, MEI, ABC, MIDI y LaTeX se leen directamente. Los escaneos y las imágenes (PDF, PNG, JPG, TIFF, SVG) se leen mediante [homr](https://github.com/liebharc/homr), que viene con Euterpes, y una grabación de una sola voz (WAV, MP3, FLAC, Ogg) se transcribe de oído. Ambas cosas son experimentales, así que revisa el resultado. En Android, Importar lee los mismos archivos, salvo que una página escaneada debe ser una imagen PNG o JPEG, y *Escanear* fotografía una con la cámara. Consulta [Importar y exportar](import-export.md).
 
 ### ¿Puedo tocar una pieza y obtener la partitura?
 
-Sí, con un teclado MIDI, las teclas en pantalla o un micrófono: *Archivo ▸ Grabar desde el teclado o el micrófono…*. Consulta [Grabar en notación](recording.md).
+Sí, con un teclado MIDI, las teclas en pantalla o un micrófono: *Archivo ▸ Grabar desde el teclado o el micrófono…*, o **Grabar** en la cinta. En Android, **Grabar** está en la página Escribir (en el menú ⋮ en un teléfono). Consulta [Grabar en notación](recording.md).
 
 ### ¿Puedo practicar con un micrófono o un teclado MIDI?
 
@@ -42,11 +46,11 @@ Sí. En la página Práctica, elige un teclado MIDI o el micrófono en *Entrada*
 
 ### ¿Puedo usar mis propios sonidos de instrumentos?
 
-Sí: *Opciones ▸ Sonido* permite añadir un archivo SoundFont 2 (`.sf2`). Consulta [Reproducción y metrónomo](playback.md#tu-propio-soundfont).
+Sí: *Opciones ▸ Sonido* descarga uno de los soundfonts gratuitos que enumera, o añade cualquier archivo SoundFont 2 (`.sf2`) que tengas, en el escritorio y en Android. Consulta [Tus propios soundfonts](soundfonts.md).
 
 ### ¿Se graba mi micrófono?
 
-No. El micrófono solo se abre mientras escuchan el afinador, la práctica o la grabación. El sonido se analiza al llegar y nunca se almacena ni se envía. Consulta [Privacidad](privacy.md#el-micrófono).
+No, salvo que lo pidas. El micrófono solo se abre mientras escuchan el afinador, la práctica o la grabación. El sonido se analiza al llegar y nunca se envía. Solo se guarda en un caso: marcas **Grabar esta sesión** en la página Práctica y tocas con el micrófono; la grabación queda entonces en tu ordenador hasta que la borres. Consulta [Privacidad](privacy.md#el-micrófono).
 
 ### ¿Euterpes busca actualizaciones?
 
@@ -59,6 +63,10 @@ Usa *Configuración ▸ Aplicaciones*. El desinstalador pregunta si deseas elimi
 ### ¿Qué idiomas habla?
 
 La interfaz y la documentación están disponibles en árabe, alemán, español, francés, italiano, japonés, coreano, portugués brasileño, ruso y chino simplificado, además del inglés. La aplicación sigue el idioma del sistema y permite elegir otro en *Opciones*.
+
+### ¿Puedo agrandar el programa o hacer que se quede quieto?
+
+Sí, en el escritorio: *Opciones ▸ Accesibilidad* fija el **Tamaño del programa** (del 100 % al 200 %, a partir del siguiente inicio). **Movimiento tranquilo** detiene las palpitaciones, los estallidos y cualquier otro movimiento, y **Colores del resultado** puede dejar fuera de la práctica el rojo y el verde. Consulta [Opciones](options.md#accesibilidad).
 
 ### ¿Dónde puedo informar de un fallo?
 

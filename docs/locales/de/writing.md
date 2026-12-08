@@ -8,7 +8,7 @@ Eine Partitur in Euterpes ist eine LilyPond-Textdatei `.ly`. Auf der Seite **Sch
 
 Euterpes hält keine separate Musikkopie, die später in die Datei zurückgeschrieben wird. Ein Klick oder Zug im Notensystem wird als kleine Textänderung ausgeführt, als hättest du sie getippt. Der übrige Dateiinhalt bleibt exakt erhalten: Kommentare, Abstände und unbekannte Befehle. Freihand- und Textanmerkungen sind eine Ausnahme: Sie werden in einer separaten Begleitdatei gespeichert.
 
-Auch eine Bearbeitung im Notensystem nimmt **Strg+Z** deshalb wie jede Texteingabe zurück, pro Aktion ein Schritt. Die Pfeile **Rückgängig** und **Wiederherstellen** stehen direkt nach den Reitern des Menübands neben Neu, Öffnen und Speichern, sodass sie in jedem Reiter da sind; sie sind ausgegraut, solange es nichts rückgängig zu machen oder wiederherzustellen gibt.
+Auch eine Bearbeitung im Notensystem nimmt **Strg+Z** deshalb wie jede Texteingabe zurück, pro Aktion ein Schritt. Die Pfeile **Rückgängig** und **Wiederherstellen** stehen ganz links im Menüband vor seinen Reitern, neben Neu, Öffnen und Speichern, sodass sie in jedem Reiter da sind; sie sind ausgegraut, solange es nichts rückgängig zu machen oder wiederherzustellen gibt.
 
 ## Im Text schreiben
 
@@ -32,13 +32,13 @@ Nach kurzer Tippause folgt das Notensystem. Die untere Leiste spielt die sichtba
 
 **Text und Notensystem gemeinsam.** Ein Klick auf eine Note wählt ihren Text; der Textcursor hebt die zugehörige Note hervor.
 
-**Text ausblenden.** Die Schaltfläche links in der Werkzeugleiste, **Strg+T** oder die Lasche am Trenner schiebt den Text nach links weg und mit seiner letzten Breite wieder zurück. *Ansicht ▸ Text anzeigen* tut dasselbe. Die Textgröße stellst du in den Optionen ein.
+**Text ausblenden.** **Strg+T**, die Lasche am Trenner neben dem Text oder **Text** im Reiter Ansicht schiebt den Text nach links weg und mit seiner letzten Breite wieder zurück. *Ansicht ▸ Text anzeigen* tut dasselbe. Ziehe am Trenner, um den Text breiter oder schmaler zu machen. Die Textgröße stellst du unter *Optionen ▸ Erscheinungsbild ▸ Textgröße des Editors* ein.
 
 ## Im Notensystem schreiben
 
 ### Lesen und Bearbeiten
 
-Ein Stück öffnet sich im Modus **Lesen**: Nichts, was du im Notensystem tust, ändert es – kein Klick, kein Ziehen, keine Taste. Ein Klick auf eine Note verschiebt die Stelle, an der die Wiedergabe beginnt, damit du von dort aus zuhören kannst. Drücke **E** oder die Stiftschaltfläche neben Rückgängig, um zu **Bearbeiten** zu wechseln, wo Klicks auswählen und Palette, Tasten und Ziehen die Partitur ändern; **E** führt wieder zu Lesen zurück. Der Wiedergabecursor bewegt sich in Bearbeiten nie, damit er nicht im Weg ist. Versuchst du in Lesen eine Änderung, steht in der unteren Leiste „Drücke E, um die Partitur zu ändern“; ein Klick auf ein Werkzeug, das aktiv bleibt – ein Zeichen, ein Vorzeichen, ein Notenwert, Verschieben oder ein Taktmodus –, wechselt stattdessen zu Bearbeiten und aktiviert es dort.
+Ein Stück öffnet sich im Modus **Lesen**: Nichts, was du im Notensystem tust, ändert es – kein Klick, kein Ziehen, keine Taste. Ein Klick auf eine Note verschiebt die Stelle, an der die Wiedergabe beginnt, damit du von dort aus zuhören kannst. Drücke **E** oder *Bearbeiten* in der Gruppe **Maus** des Reiters Schreiben, um zu **Bearbeiten** zu wechseln, wo Klicks auswählen und Palette, Tasten und Ziehen die Partitur ändern; **E** (oder *Ansicht*) führt wieder zu Lesen zurück. Der Wiedergabecursor bewegt sich in Bearbeiten nie, damit er nicht im Weg ist. Versuchst du in Lesen eine Änderung, steht in der unteren Leiste „Drücke E, um die Partitur zu ändern“; ein Klick auf ein Werkzeug, das aktiv bleibt – ein Zeichen, ein Vorzeichen, ein Notenwert, Verschieben oder ein Taktmodus –, wechselt stattdessen zu Bearbeiten und aktiviert es dort.
 
 ### Auswählen
 
@@ -67,7 +67,7 @@ Die Palette liegt über dem Notensystem, in den Reitern des Menübands:
 - **Instrumente**: das Notensystem eines Instruments hinzufügen, Tonumfänge prüfen, eine Stimme extrahieren und transponieren.
 - **Ansicht**: Zoom, wie die Partitur angezeigt wird, die Seiten und der Text.
 
-Neu, Öffnen, Speichern, Rückgängig und Wiederherstellen stehen direkt nach den Reitern, Importieren, Aufnehmen und Exportieren ganz rechts, in jedem Reiter.
+Neu, Öffnen, Speichern, Rückgängig und Wiederherstellen stehen ganz links vor den Reitern, Importieren, Aufnehmen und Exportieren ganz rechts, in jedem Reiter. In einem schmalen Fenster zeigen Importieren, Aufnehmen und Exportieren nur ihre Symbole.
 
 ### Anmerkungen
 
@@ -109,10 +109,10 @@ Klicke auf ein Symbol, um es zu aktivieren, und dann auf die Noten, zu denen es 
 | Gruppe | Symbole |
 |---|---|
 | Notenwerte | ganze, halbe, Viertel-, Achtel-, Sechzehntel-, Zweiunddreißigstelnote (Tasten 1 bis 6) |
-| Punkte und Haltebögen | Punkt (.), Haltebogen zur nächsten Note |
+| Punkt | Punkt (.), in der Gruppe *Note* nach den Notenwerten: Er verlängert die Note um die Hälfte ihres Werts |
 | Pausen | eine Pause gleicher Länge (Entf); ganze, halbe, Viertel-, Achtel-, Sechzehntel- und Zweiunddreißigstelpausen, die die Auswahl in eine Pause dieses Werts verwandeln |
 | Vorzeichen | Kreuz (+), b (-), Auflösungszeichen (=), Doppelkreuz, Doppel-b; das Vorzeichen in jedem Fall gedruckt (!) oder eingeklammert als Erinnerungsvorzeichen (?). Ein Auflösungszeichen auf einer Note ohne Vorzeichen druckt ein Erinnerungs-Auflösungszeichen. |
-| Artikulationen | Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermate, kurz und lang |
+| Artikulationen | Legato: ein Bogen von der ersten angeklickten Note bis zur letzten; Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermate, kurz und lang |
 | Verzierungen | Triller, Mordent, Pralltriller, Doppelschlag, Arpeggio und Zäsur. Die Wiedergabe spielt die Noten der Verzierungen. Ein mit Vorzeichen geschriebener Doppelschlag wird mit ihnen gezeichnet. |
 | Trillerlinie | **tr~** benötigt eine erste und eine letzte Note (zuerst erste, dann letzte anklicken): *tr* über der ersten und eine Wellenlinie bis zur letzten. |
 | Streicher und Bläser | Abstrich, Aufstrich, Flageolett, Bartók-Pizzicato, gestopft, offen und Atemzeichen |
@@ -131,13 +131,13 @@ Klicke auf ein Symbol, um es zu aktivieren, und dann auf die Noten, zu denen es 
 | Zäsur und Atemzeichen | Eine Zäsur wird durch die oberste Linie gezeichnet und als ein Schlag Stille gehört; ein Atemzeichen ist als kurzes Absetzen vor der nächsten Note zu hören. Beide sind im Reiter Zeichen. |
 | Taktstriche | doppelter Taktstrich und Schlussstrich, geschrieben am Ende des Takts der angeklickten Note |
 | Schlüssel | Violin-, Tenor-, Bass-, Altschlüssel |
-| Taktarten | 2/4, 3/4, 4/4, 6/8 |
+| Taktarten | 2/4, 3/4, 4/4, 6/8, 5/4, 7/8 und *Andere Taktart…* für jede andere, etwa 3+2/8 |
 
 Die Wahl eines Notenwerts ändert die ausgewählten Noten auf diesen Wert, und **neue Noten erhalten diesen Wert**.
 
 ### Neue Noten
 
-- Klicke mit gewähltem Notenwert auf eine freie Stelle des Notensystems: Dort wird eine Note geschrieben, in eine Pause oder nach der letzten Note.
+- Klicke mit gewähltem Notenwert auf eine freie Stelle des Notensystems: Dort wird eine Note geschrieben, in eine Pause oder nach der letzten Note. Über oder unter dem Notensystem werden die Hilfslinien, die die Note bräuchte, blass unter dem Mauszeiger gezeichnet, sodass du vor dem Klick siehst, wo sie landet.
 - Drücke **A** bis **G**, um diese Note im gewählten Wert nach der Auswahl einzufügen.
 - Ziehe einen Notenwert aus der Palette auf das Notensystem, um dort, wo du ihn ablegst, eine Note zu schreiben.
 
@@ -191,7 +191,7 @@ Stimmen eines Systems wird nur einmal gezeichnet.
 
 ## Partiturseiten
 
-Die Partitur kann jeweils eine Seite zeigen (**Ansicht ▸ Jeweils eine Seite anzeigen**, Strg+Umschalt+P) und mit **Strg+Links** und **Strg+Rechts** neben den Seitenpfeilen über der Partitur umblättern, oder dem Cursor entlang einer Musikzeile folgen. Eine Seite ist ein Blatt Papier: Optionen ▸ Allgemein wählt das Papier – A3, A4, A5, Letter, Legal oder Tabloid, ein selbst in Millimetern vermessenes Blatt, hochkant oder quer –, und die Seiten brechen an Taktstrichen um, sodass eine Musikzeile nie zerschnitten wird. Das Papier ist A4 mit 2 cm Rand, bis du ein anderes wählst; *An Fenster anpassen* gibt den Seiten stattdessen die Größe des Fensters.
+Die Partitur kann jeweils eine Seite zeigen (**Ansicht ▸ Jeweils eine Seite anzeigen**, Strg+Umschalt+P) und mit **Strg+Links** und **Strg+Rechts** neben den Seitenpfeilen über der Partitur umblättern, oder dem Cursor entlang einer Musikzeile folgen. Eine Seite ist ein Blatt Papier: *Optionen ▸ Partituransicht ▸ Papier* wählt es – A3, A4, A5, Letter, Legal oder Tabloid, ein selbst in Millimetern vermessenes Blatt, hochkant oder quer –, und die Seiten brechen an Taktstrichen um, sodass eine Musikzeile nie zerschnitten wird. Das Papier ist A4 mit 2 cm Rand, bis du ein anderes wählst; *An Fenster anpassen* gibt den Seiten stattdessen die Größe des Fensters.
 
 Die Bildschirmseite ist eine Vorschau des Drucks: *Als PDF exportieren* legt ihre Seiten auf dasselbe Papier, in derselben Größe, in der ein Drucker sie drucken würde.
 

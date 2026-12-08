@@ -19,7 +19,7 @@ Un file inciso da LilyPond conserva al suo interno una copia della partitura, co
 
 ## Indicare il percorso
 
-Euterpes guarda, nell'ordine, il posto scelto nelle **Opzioni**, il tuo `PATH`, le normali cartelle di installazione di Windows (`Program Files\LilyPond*`, e `Programs\LilyPond*` nella cartella dei dati locali delle app) e `lilypond.exe` in una cartella che hai scelto. Opzioni ▸ LilyPond mostra se è stato trovato e dove, ti permette di scegliere il file o la cartella, e ha **Trova di nuovo** per dopo che l'hai installato. Se hai scelto un posto e lì non c'è nulla, Euterpes non usa di nascosto un altro programma.
+Euterpes guarda, nell'ordine, il posto scelto nelle **Opzioni**, il tuo `PATH`, le normali cartelle di installazione di Windows (`Program Files\LilyPond*`, e `Programs\LilyPond*` nella cartella dei dati locali delle app) e `lilypond.exe` in una cartella che hai scelto. La parte **LilyPond** di *Opzioni ▸ Suono* mostra se è stato trovato e dove, ti permette di scegliere il file o la cartella, e ha **Trova di nuovo** per dopo che l'hai installato. Se hai scelto un posto e lì non c'è nulla, Euterpes non usa di nascosto un altro programma.
 
 Da riga di comando: `euterpes-cli export piece.ly -o piece.pdf --engraver lilypond`.
 

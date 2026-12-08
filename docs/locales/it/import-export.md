@@ -4,6 +4,8 @@
 
 *File ▸ Importa…* (**Ctrl+I**) oppure **Importa** nella barra degli strumenti. Il risultato si apre come **nuova partitura non salvata**, in testo LilyPond. Salvala per conservarla. Se la partitura aperta ha modifiche non salvate, Euterpes chiede prima.
 
+Puoi anche trascinare un file da Esplora file o da un gestore di file sulla finestra: un file LilyPond si apre, e qualsiasi altro file della tabella qui sotto viene importato.
+
 | Cosa importi | Tipi di file | Note |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (compresso) | Letto direttamente. |
@@ -25,13 +27,13 @@ Una finestra mostra a che punto è la lettura. **Continua in secondo piano** la 
 
 Da un PDF che contiene le sue parole come testo vengono letti anche titolo, sottotitolo, compositore e numero di catalogo, e una linea tratteggiata di *cresc.* o *dim.* letta come segni di tenuto viene rimessa a posto. A una parte intitolata a una chitarra viene data una chiave di violino con un piccolo 8, perché la musica per chitarra suona un'ottava sotto quella scritta.
 
-Un PDF viene letto una pagina alla volta, e le pagine lette vengono unite: una pagina su cui homr non trova musica, come un frontespizio, viene tralasciata, e le altre vengono tenute. I punti di staccato isolati vengono presi per macchie ed eliminati, e una fermata sotto una nota resta una fermata.
+Un PDF viene letto una pagina alla volta, e le pagine lette vengono unite: una pagina su cui homr non trova musica, come un frontespizio, viene tralasciata, e le altre vengono tenute. I punti di staccato vengono tenuti, tranne un punto isolato all'una o all'altra estremità di una legatura, che è la punta della legatura letta per errore come un punto; una fermata sotto una nota resta una fermata.
 
 Il riconoscimento non è mai perfetto, meno che mai su pagine orchestrali complete. Ogni battuta è vincolata alla sua indicazione di tempo, così un valore letto male rovina la sua battuta e nessun'altra: ciò che sborda dalla battuta viene tolto e ciò che manca diventa una pausa. Confronta il risultato con la pagina, correggi nel testo ciò che è sbagliato (vedi [Scrivere musica](writing.md)), e suonalo per sentire gli errori.
 
 ### Registrazioni (sperimentale)
 
-Euterpes ascolta la registrazione, come l'accordatore ascolta il microfono, e trascrive l'unica voce che sente: l'altezza di ogni nota, dove inizia e quanto dura. Il tempo si ricava da dove cadono le note, e la tonalità dalle note; le battute sono in 3/4 quando le note lunghe e forti cadono ogni tre battiti, altrimenti in 4/4, contate dalla prima nota (un brano che inizia in anacrusi richiede di spostare le battute). Una nota ribattuta si distingue da una tenuta per il suo attacco. Funziona meglio con un solo strumento o un solo cantante alla volta; accordi e più strumenti insieme escono come un'unica linea. Il lavoro avviene in secondo piano, su questo computer. MP3, FLAC e Ogg vengono decodificati da miniaudio, che è incluso nel programma (MIT).
+Euterpes ascolta la registrazione, come l'accordatore ascolta il microfono, e trascrive l'unica voce che sente: l'altezza di ogni nota, dove inizia e quanto dura. Il tempo si ricava da dove cadono le note, e la tonalità dalle note; le battute sono in 3/4 quando le note lunghe e forti cadono ogni tre battiti, altrimenti in 4/4, contate dalla prima nota (un brano che inizia in anacrusi richiede di spostare le battute). Una nota ribattuta si distingue da una tenuta per il suo attacco. Funziona meglio con un solo strumento o un solo cantante alla volta; accordi e più strumenti insieme escono come un'unica linea. Vengono trascritti i primi venti minuti. Il lavoro avviene su questo computer, nella stessa finestra di una scansione: mostra quanto è stato ascoltato, **Continua in secondo piano** lo sposta nella barra in basso e **Annulla** lo ferma. MP3, FLAC e Ogg vengono decodificati da miniaudio, che è incluso nel programma (MIT).
 
 ### Registrare in notazione
 

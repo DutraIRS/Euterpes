@@ -27,6 +27,8 @@ Euterpes liest den gängigen Teil von LilyPond, darunter die zehn Stücke der Bi
 - Schlüssel, Tonarten, Taktarten, Tempoangaben und Wiederholungen,
 - Dynamik, Artikulationen, Fermaten, Triller und die anderen gängigen Verzierungen und Zeichen,
 - das Haltepedal (`\sustainOn`, `\sustainOff`), Wörter an Noten (`^"dolce"`, `-\markup`),
+- eigene Kurznamen einer Datei für Zeichen, gelesen so, wie die Datei sie definiert: Mit `sn = \sustainOn`
+  und `sf = \sustainOff` hebt `\sf` das Pedal auf, statt ein Sforzando zu bedeuten,
 - ein Bild über dem Namen des Komponisten: `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }` im `\header`, die PNG-Datei neben der Partitur (16 ist ihre Höhe in
   Linienabständen), Bild und Name aufeinander zentriert am rechten Rand; oder

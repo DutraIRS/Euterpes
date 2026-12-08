@@ -6,7 +6,7 @@ Ouvrez **Exercice** (**Ctrl+2**). Euterpes joue le reste de la musique pendant q
 
 ## Organisation
 
-L'onglet **Exercice** du ruban (visible sur cette seule page, à côté d'Affichage) contient **Partie**, **Tempo**, **Entrée** et **Sur la partition**. À côté se trouvent trois exercices, chacun dans son propre onglet avec sa propre portée : le [jeu de rythme](#jeu-de-rythme), le [déchiffrage](#déchiffrage) et la [dictée](#dictée). Aucun ne touche à la pièce ouverte. Le panneau de gauche, à l'emplacement du texte sur la page Écrire, contient **Boucle**, **Commencer l'exercice**, **Bilan** et **À travailler ensuite**. Son onglet sur le séparateur le replie et le ramène, et faire glisser le séparateur règle sa largeur ; les deux sont mémorisés.
+L'onglet **Exercice** du ruban (visible sur cette seule page, à côté d'Affichage) contient **Partie**, **Tempo**, **Entrée** et **Sur la partition**. À côté se trouvent trois exercices, chacun dans son propre onglet avec sa propre portée : le [jeu de rythme](#jeu-de-rythme), le [déchiffrage](#déchiffrage) et la [dictée](#dictée). Aucun ne touche à la pièce ouverte, et les choix de chacun sont mémorisés. Les exercices n'existent que sur ordinateur, pas dans l'application Android. Le panneau de gauche, à l'emplacement du texte sur la page Écrire, contient **Boucle**, **Commencer l'exercice**, **Bilan** et **À travailler ensuite**. Son onglet sur le séparateur le replie et le ramène, et faire glisser le séparateur règle sa largeur ; les deux sont mémorisés.
 
 ## Démarrer une séance
 
@@ -27,7 +27,7 @@ Aussi dans le groupe **Entrée** :
 
 ### Touches à l'écran
 
-Avec *Touches à l'écran et du clavier*, un piano apparaît. Cliquez dessus, ou jouez avec les touches de l'ordinateur : **A W S E D F T G Y H U J** forment une octave depuis Do, **K O L P ; '** la prolongent, **Z** et **X** descendent et montent d'une octave. Voir [Raccourcis clavier](keyboard-shortcuts.md#le-clavier-à-lécran).
+Avec *Touches à l'écran et du clavier*, un piano apparaît, avec ses 88 touches, de A0 à C8. Cliquez dessus, ou jouez avec les touches de l'ordinateur : **A W S E D F T G Y H U J** forment une octave depuis Do, **K O L P ; '** la prolongent, **Z** et **X** descendent et montent d'une octave. Voir [Raccourcis clavier](keyboard-shortcuts.md#le-clavier-à-lécran).
 
 ### Microphone
 
@@ -41,7 +41,7 @@ Chaque note arrive au programme avec quelques millisecondes de retard, variable 
 2. Tapez une note ou une touche en rythme avec les clics.
 3. La distance médiane entre clic et frappe devient le délai d'entrée.
 
-**Vous devriez voir** « Délai d'entrée : n ms. Il est réglé pour l'exercice. » Vous pouvez aussi le régler à la main dans *Options ▸ Délai d'entrée pendant l'exercice* (0 à 400 ms). Augmentez-le si les notes jouées à temps sont comptées en retard.
+**Vous devriez voir** « Délai d'entrée : n ms. Il est réglé pour l'exercice. » Vous pouvez aussi le régler à la main dans *Options ▸ Exercice ▸ Délai d'entrée pendant l'exercice* (0 à 400 ms). Augmentez-le si les notes jouées à temps sont comptées en retard.
 
 ## Boucle
 
@@ -69,7 +69,7 @@ Sous **Sur la partition**, trois interrupteurs, chacun indépendant et mémoris�
 
 Pour l'impression d'un jeu de rythme, choisissez **Suivre** dans l'onglet Affichage du ruban (ou *Affichage ▸ Suivre le curseur sur une ligne*) : la pièce devient une ligne sans fin au milieu de la vue, la clé, la tonalité et le chiffrage de mesure restent fixes à gauche, et les mesures glissent vers un curseur qui reste immobile. Avec le curseur **Point rebondissant** (*Options ▸ Exercice ▸ Style du curseur*), une balle atterrit sur chaque note au moment voulu. Le style du curseur (une barre, un point, le point rebondissant ou un émoji) s'applique dès qu'il est choisi, aussi bien quand la partition joue que quand vous vous exercez.
 
-*Options ▸ Exercice* choisit aussi les **effets**. Sur la note jouée, **Faire battre la tête de chaque note jouée** fait gonfler sa tête une fois, et **Faire grandir et trembler toute la note que vous jouez** secoue la note entière ; le battement de la note au curseur, pendant qu'elle attend, est un interrupteur à part, ci-dessus : **Faire battre la note au niveau du curseur**. Les autres jaillissent de chaque note réussie : un anneau de halo en expansion, une aura lumineuse, des étincelles volantes, des étoiles scintillantes, des cœurs flottants ou un **feu d'artifice** (des étincelles qui montent, décrivent un arc et retombent), seuls ou ensemble. Le halo et l'aura disent comment la note s'est passée : vert quand elle était juste et à temps, orange quand elle était juste mais en avance ou en retard. Les étincelles, étoiles, cœurs et feux d'artifice brillent de toutes les couleurs. Une note fausse ou manquée ne jaillit pas, et sa couleur sur la partition dit ce qui s'est passé.
+*Options ▸ Exercice* choisit aussi les **effets**. Sur la note jouée, **Faire battre la tête de chaque note jouée** fait gonfler sa tête une fois, et **Faire grandir et trembler toute la note que vous jouez** secoue la note entière ; le battement de la note au curseur, pendant qu'elle attend, est un interrupteur à part, ci-dessus : **Faire battre la note au niveau du curseur**. Les autres jaillissent de chaque note réussie : un anneau de halo en expansion, une aura lumineuse, des étincelles volantes, des étoiles scintillantes, des cœurs flottants ou un **feu d'artifice** (des étincelles qui montent, décrivent un arc et retombent), seuls ou ensemble. Le halo et l'aura disent comment la note s'est passée : vert quand elle était juste et à temps, orange quand elle était juste mais en avance ou en retard (ou les couleurs choisies sous *Options ▸ Accessibilité ▸ Couleurs du verdict*). **Mouvement calme**, sur la même page Accessibilité, arrête tous ces mouvements d'un coup. Les étincelles, étoiles, cœurs et feux d'artifice brillent de toutes les couleurs. Une note fausse ou manquée ne jaillit pas, et sa couleur sur la partition dit ce qui s'est passé.
 
 ## Jeu de rythme
 
@@ -87,7 +87,7 @@ L'onglet **Déchiffrage** affiche quelques mesures que vous n'avez jamais vues, 
 
 1. Choisissez un **niveau** (le même que celui de la dictée, ci-dessous), une **Clé**, le nombre de **Mesures** et le **Tempo**. Chaque niveau commence à un tempo lent qui lui est propre.
 2. Lisez les mesures. **Écouter** les joue, si vous voulez d'abord les entendre ; **Nouvelles mesures** en crée d'autres.
-3. Appuyez sur **Démarrer**, ou sur Espace. Après une mesure de clics, jouez les mesures une fois sur l'entrée choisie dans l'onglet Exercice : un clavier MIDI, le microphone ou le piano à l'écran.
+3. Appuyez sur **Démarrer**, ou sur Espace. Après une mesure de clics, jouez les mesures une fois sur l'entrée choisie dans l'onglet Exercice : un clavier MIDI, le microphone ou le piano à l'écran. **Arrêter**, ou Échap, met fin à la séance.
 
 **Vous devriez voir** chaque note colorée à mesure qu'elle est jugée, la hauteur et le moment ensemble, comme dans une séance d'exercice, et à la fin la part de notes justes et une ligne qui compte chaque catégorie.
 
@@ -97,7 +97,7 @@ L'onglet **Dictée** joue une courte mélodie que vous devez écrire, sur une po
 
 1. Choisissez un **niveau** : le *1* avance par degrés conjoints en do, sol ou fa majeur ; le *2* ajoute les sauts jusqu'à la quinte, les croches et les silences ; le *3* ajoute les tonalités mineures, les liaisons de prolongation, l'articulation et les nuances. Choisissez le nombre de **Mesures** et une clé. La tonalité et le chiffrage de mesure sont affichés au-dessus de la portée. Comme dans le jeu de rythme, une mesure revient, une autre lui répond, et la mélodie retrouve la tonique.
 2. **Lecture** joue la mélodie après une mesure de clics. Écoutez-la aussi souvent que vous le voulez.
-3. Écrivez ce que vous entendez sur la portée, qui porte déjà la clé, l'armure et le chiffrage de mesure de la mélodie : choisissez une valeur sous **Note** et cliquez sur la portée, comme sur la page Écrire, avec à côté **Silences**, **Altérations**, **Articulations** et **Nuances**. Avec **Donner la première note**, la portée commence par la première note de la mélodie. **Annuler** (ou Ctrl+Z) revient sur la dernière modification, et **Effacer** permet de recommencer.
+3. Écrivez ce que vous entendez sur la portée, qui porte déjà la clé, l'armure et le chiffrage de mesure de la mélodie : choisissez une valeur sous **Note** et cliquez sur la portée, comme sur la page Écrire, avec à côté **Silences**, **Altérations**, **Articulations** et **Nuances**. La liaison de prolongation (‿) sous **Note** lie la note que vous cliquez à la suivante, pour une note tenue au-delà de la barre de mesure (niveau 3). Avec **Donner la première note**, la portée commence par la première note de la mélodie. **Annuler** (ou Ctrl+Z) revient sur la dernière modification, et **Effacer** permet de recommencer.
 4. Appuyez sur **Vérifier**.
 
 **Vous devriez voir** le total sur 100 et, en dessous, six rubriques, chacune notée à part :

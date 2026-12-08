@@ -41,11 +41,15 @@ Ogni menu ha anche tasti di accesso: premi **Alt**, poi la lettera sottolineata.
 
 | Azione | Scorciatoia |
 |---|---|
-| Ingrandisci | Ctrl++ o Ctrl+rotellina su |
-| Riduci | Ctrl+- o Ctrl+rotellina giù |
+| Ingrandisci | Ctrl+Più o Ctrl+rotellina su |
+| Riduci | Ctrl+Meno o Ctrl+rotellina giù |
+| Mostra una pagina alla volta | Ctrl+Shift+P |
+| Segui il cursore su una riga | Ctrl+Shift+F |
+| La pagina precedente, la pagina successiva | Ctrl+Sinistra, Ctrl+Destra |
 | Annulla | Ctrl+Z |
 | Ripeti | Ctrl+Y |
 | Trasporta | Ctrl+Shift+T |
+| Testo alla nota selezionata | Ctrl+L |
 
 ## Modificare sul rigo
 
@@ -88,6 +92,16 @@ Quando ti eserciti o registri con *Tasti a schermo e tasti del computer*, la rig
 | A W S E D F T G Y H U J | Do, Do diesis, Re, Mi bemolle, Mi, Fa, Fa diesis, Sol, Sol diesis, La, Si bemolle, Si |
 | K O L P ; ' | Do, Do diesis, Re, Mi bemolle, Mi, Fa dell'ottava successiva |
 | Z, X | Ottava sotto, ottava sopra |
+
+## Gli esercizi
+
+Nelle schede Ritmo e Lettura a prima vista della pagina Pratica:
+
+| Azione | Tasto |
+|---|---|
+| Avvia una prova | Spazio |
+| Ferma la prova | Esc |
+| Batti il ritmo, durante una prova (scheda Ritmo) | Qualsiasi tasto tranne Esc |
 
 ## Finestre di dialogo
 

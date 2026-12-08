@@ -9,6 +9,8 @@ py -3.12 -m venv .venv
 
 （Linux と macOS の場合：`.venv/bin/python`。）Python 3.12 以降が必要です。すべて `.venv` 内にインストールし、システムの Python には何も追加しません。
 
+ソースツリーからスキャンをインポートするには、`.venv\Scripts\python tools\fetch_engines.py` を一度実行します。homr が楽譜を読むための 3 つのモデルと、RapidOCR が文字を読むための 3 つのモデルを `engines/homr` に取得し、SHA-256 が一致しないものは拒否します。パッケージ作成スクリプトはビルド前にこれを実行します。
+
 Linux では、先に 2 つのシステムパッケージが必要です。`python-rtmidi` には Linux 用の wheel がなくインストール時にコンパイルされるため ALSA のヘッダーと、音を出すための PortAudio です（Debian と Ubuntu：`sudo apt install libasound2-dev libportaudio2`）。`bash packaging/build-linux.sh` はアプリのフォルダー、`.tar.gz`、`.deb` をビルドし、`packaging/make_appimage.sh` はそのフォルダーを AppImage にします。
 
 ## 実行
@@ -33,9 +35,11 @@ Linux では、先に 2 つのシステムパッケージが必要です。`pyth
 .venv\Scripts\python -m mypy
 ```
 
-- **pytest**：ユニット、プロパティ（Hypothesis）、ゴールデン、アーキテクチャ、契約テスト。分岐カバレッジ付きで、基準は 85% です。テストはパッケージと同じ構成です（`core/model.py` には `tests/core/test_model.py`）。共通の楽譜ビルダーは `tests/builders.py`、ポートのフェイクは `tests/fakes.py` にあります。UI テストはオフスクリーンで実行します。
+- **pytest**：ユニット、プロパティ（Hypothesis）、ゴールデン、アーキテクチャ、契約テスト。分岐カバレッジ付きで、基準は 85%（`euterpes/core` は 90%）です。テストはパッケージと同じ構成です（`core/model.py` には `tests/core/test_model.py`）。共通の楽譜ビルダーは `tests/builders.py`、ポートのフェイクは `tests/fakes.py` にあります。UI テストはオフスクリーンで実行します。
 - **ruff**：docstring 規則（Google スタイル）と関数あたり複雑度上限 10 を含む静的チェック。
-- **mypy**：`euterpes/core` と `euterpes/services` を厳格モードで検査。
+- **mypy**：`euterpes/core`、`euterpes/services`、`euterpes/mobile.py` を厳格モードで検査。
+
+CI はさらに、依存パッケージの既知の脆弱性を監査し（`pip-audit`）、Android アプリを Kotlin のユニットテストとともにビルドします（[Android 版 Euterpes](android.md#ヒルト)を参照）。
 
 マーク：`-m "not lilypond"` で LilyPond が必要なテストを省き、`-m hardware` で実機が必要なテストだけを実行します。
 
@@ -70,9 +74,11 @@ Linux では、先に 2 つのシステムパッケージが必要です。`pyth
 |---|---|
 | `tools/screenshots.py <folder>` | 実際のプログラムのすべてのページを、ライトとダークで PNG ファイルに描画します。 |
 | `tools/build_site.py`（`python -m tools.build_site`） | `docs/` とウェブサイトを `website/` に生成します。 |
+| `tools/fetch_engines.py` | homr とその文字読み取りのモデルを、SHA-256 で固定して `engines/` に取得します。 |
+| `tools/i18n.py extract`、`check` | インターフェースの文字列を `messages.json` に集め、未翻訳、古い翻訳、壊れた翻訳を報告します。 |
 | `tools/make_icon.py`、`make_smufl_subset.py` | アイコンと、音楽フォントのサブセット。 |
 
-ドキュメントは `docs/` に、翻訳は `docs/locales/<code>/` にあります。サイトは生成物です。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した `website/` も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。
+ドキュメントは `docs/` に、翻訳は `docs/locales/<code>/` にあります。サイトは生成物で、`main` が変わるたびに `docs/` から作り直されます（`.github/workflows/pages.yml`）。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した `website/` も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。
 
 ## Windows パッケージのビルド
 

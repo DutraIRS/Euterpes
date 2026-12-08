@@ -4,15 +4,21 @@
 
 ## Général
 
-- **Thème** du programme : suivre Windows, clair, sombre, sépia, minuit, noir ou contraste élevé. **Noir** est le thème sombre sur un noir pur : sur un écran OLED, les pixels noirs sont éteints, ce qui économise l'énergie et donne le rendu le plus profond dans une pièce sombre.
-- **Couleur d'accentuation**, **Couleur du texte**, **Couleur des liens** et **Couleur de sélection** : vos propres couleurs par-dessus le thème choisi. La couleur des liens sert aux liens, comme ceux des cartes du tutoriel ; la couleur de sélection sert au texte sélectionné et aux notes sélectionnées sur la partition. Si vous ne les choisissez pas, les liens et la sélection prennent la couleur d'accentuation. Cliquez sur la pastille pour choisir une couleur ; le programme l'adopte à l'application et la garde, même quand vous changez de thème. **Utiliser la couleur du thème** rétablit celle du thème. Le texte sur l'accentuation, et sur la sélection, devient noir ou blanc, selon ce qui se lit le mieux.
 - **Langue** de l'interface. Elle est utilisée à partir du prochain démarrage.
 - **Noms des notes** : **Lettres** (C D E F G A B), **Lettres allemandes** (C D E F G A H, B désignant B♭) ou **Solfège** (Do Ré Mi Fa Sol La Si, Do étant toujours C). Cela change les noms que le programme affiche, comme la note que vous faites glisser, les touches de la fenêtre Transposer, l'accordeur (son La4 compris) et les listes de notes hors étendue. Le texte de la partition garde les noms de notes de LilyPond.
 - **Bibliothèque** : l'endroit où vos pièces sont conservées. **Modifier…** la déplace vers un autre dossier (voir [La bibliothèque](library.md)).
-- **Taille du texte de l'éditeur**, et si les longues lignes **sont coupées au bord de la fenêtre**.
-- **Rechercher des mises à jour au démarrage** : le seul moment où Euterpes utilise le réseau (voir [Confidentialité](privacy.md)).
+- **Ouvrir le morceau qui était ouvert la dernière fois**, désactivé au départ ; sinon le programme s'ouvre sur l'*Épitaphe de Seikilos*.
+- **Rechercher des mises à jour au démarrage** : la seule requête qu'Euterpes fait de lui-même (voir [Confidentialité](privacy.md)).
 - **Conserver une copie de la partition dans les fichiers exportés**, activé au départ : un fichier PDF, image, MIDI, MusicXML ou audio se rouvre alors ici sans rien perdre ([Import et export](import-export.md#une-copie-de-la-partition-dans-chaque-fichier)). Toute personne à qui vous envoyez le fichier reçoit aussi la copie.
 - **Indiquer ce qu'un format ne peut pas conserver avant d'y exporter**, activé au départ ([Contenu de chaque format](import-export.md#contenu-de-chaque-format)).
+- **Programme LaTeX (facultatif)** : le programme qui compose les blocs de texte LaTeX (pdflatex, xelatex ou tectonic), quand Euterpes ne le trouve pas tout seul.
+
+## Apparence
+
+- **Thème** du programme : suivre Windows, clair, sombre, sépia, minuit, noir ou contraste élevé. **Noir** est le thème sombre sur un noir pur : sur un écran OLED, les pixels noirs sont éteints, ce qui économise l'énergie et donne le rendu le plus profond dans une pièce sombre.
+- **Couleur d'accentuation**, **Couleur du texte**, **Couleur des liens** et **Couleur de sélection** : vos propres couleurs par-dessus le thème choisi. La couleur des liens sert aux liens, comme ceux des cartes du tutoriel ; la couleur de sélection sert au texte sélectionné et aux notes sélectionnées sur la partition. Si vous ne les choisissez pas, les liens et la sélection prennent la couleur d'accentuation. Cliquez sur la pastille pour choisir une couleur ; le programme l'adopte à l'application et la garde, même quand vous changez de thème. **Utiliser la couleur du thème** rétablit celle du thème. Le texte sur l'accentuation, et sur la sélection, devient noir ou blanc, selon ce qui se lit le mieux.
+- **Thème de la partition** : les couleurs du papier et de l'encre de la partition, indépendamment du thème du programme.
+- **Taille du texte de l'éditeur**, et si les longues lignes **sont coupées au bord de la fenêtre**.
 
 ## Accessibilité
 
@@ -24,7 +30,6 @@ Les thèmes se trouvent sur la page Apparence, et les couleurs des notes, pour l
 
 ## Vue partition
 
-- **Thème de la partition** : les couleurs du papier et de l'encre de la partition, indépendamment du thème du programme.
 - **Papier**, en paysage ou non, ou une taille **personnalisée** ; les **marges de la page** ; l'**espace entre les lignes de musique**, **entre les portées**, **entre le titre et le sous-titre** et **au-dessus du compositeur**. La vue en pages et l'export PDF les respectent.
 - **Taille de la partition imprimée** change la taille réelle de la musique sur le papier et dans le PDF, indépendamment du zoom de l'écran. 100 % correspond à la taille automatique ; un pourcentage plus grand peut demander plus de pages. Un système trop haut pour la feuille choisie est réduit pour tenir.
 - **Numéros de page, en-tête et pied de page** : position du numéro (en haut à droite, en haut ou en bas au centre, en bas à droite, ou aucun), numéro de la première page et présence ou non d'un numéro sur celle-ci, un **en-tête** pour les pages après la première et un **pied de page** pour toutes. Dans l'en-tête et le pied de page, `{title}`, `{composer}` et `{page}` remplacent le titre, le compositeur et le numéro de la page.
@@ -37,7 +42,7 @@ Les thèmes se trouvent sur la page Apparence, et les couleurs des notes, pour l
 
 - **Mode d'exercice** : *Attendez-moi* (la partition attend chaque note juste) ou *Garder le tempo*.
 - **Jouer avec** : les touches à l'écran et celles de l'ordinateur, le microphone, ou un clavier MIDI choisi dans le panneau d'exercice.
-- **Faire jouer aussi ma partie**, **faire entendre les notes que je joue**, **accepter la bonne note dans n'importe quelle octave**.
+- **Faire jouer aussi ma partie**, **faire entendre les notes que je joue**, **accepter la bonne note dans n'importe quelle octave**, **enregistrer chaque séance d'exercice pour la revoir**.
 - Ce que la partition montre pendant que vous jouez : les notes jouées en **ombre**, la note au curseur qui **bat**, **la durée pendant laquelle chaque note a été tenue**.
 - **Une boucle commence plus lentement, puis accélère** : où commence une boucle lente et de combien chaque passage est plus rapide. Les mesures de la boucle appartiennent à la pièce et se choisissent dans le panneau d'exercice.
 - **Synchronisation** : le **délai d'entrée** et le **pendule** qui oscille avec les clics.
@@ -49,6 +54,7 @@ Les thèmes se trouvent sur la page Apparence, et les couleurs des notes, pour l
 ## Son
 
 - **Couper le son de tout le programme**, et **garder le microphone fermé**, quelle que soit la demande. Les deux boutons à droite de la barre du bas font de même.
+- **Microphone** : celui qui écoute, ou *Comme le système*. Un microphone branché plus tard apparaît dans la liste après le redémarrage du programme.
 - **Décompte avant la lecture**, en mesures : 0 démarre la musique tout de suite.
 - **Hauteur du La4 pour l'accordeur**, de 400 à 480 Hz.
 - **Retarder le curseur pour qu'il corresponde au son** : combien de temps le curseur, les pendules et les autres affichages du
@@ -61,4 +67,4 @@ Les thèmes se trouvent sur la page Apparence, et les couleurs des notes, pour l
 
 ## Conservés là où vous les utilisez
 
-Certains choix sont mémorisés par la page qui les utilise et ne sont pas répétés dans les Options : la taille et la position de la fenêtre, les fichiers récents, le zoom, le texte à côté de la partition et sa largeur, le ruban replié, les mesures d'une boucle, le tempo et les temps de la page Métronome, l'instrument, la note et la comparaison de la page Accordeur, et la progression de l'aventure.
+Certains choix sont mémorisés par la page qui les utilise et ne sont pas répétés dans les Options : la taille et la position de la fenêtre, les fichiers récents, le zoom, le texte à côté de la partition et sa largeur, le ruban replié, les mesures d'une boucle, les choix de chaque exercice de la page Exercice, le tempo et les temps de la page Métronome, l'instrument, la note et la comparaison de la page Accordeur, et la progression de l'aventure.

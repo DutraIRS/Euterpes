@@ -42,11 +42,15 @@ mouse sobre um botão para ver o atalho na dica.
 
 | Ação | Atalho |
 |---|---|
-| Aumentar o zoom | Ctrl++ ou Ctrl e roda para cima |
-| Diminuir o zoom | Ctrl+- ou Ctrl e roda para baixo |
+| Aumentar o zoom | Ctrl+Mais ou Ctrl e roda para cima |
+| Diminuir o zoom | Ctrl+Menos ou Ctrl e roda para baixo |
+| Mostrar uma página por vez | Ctrl+Shift+P |
+| Acompanhar o cursor em uma linha | Ctrl+Shift+F |
+| A página anterior, a página seguinte | Ctrl+Esquerda, Ctrl+Direita |
 | Desfazer | Ctrl+Z |
 | Refazer | Ctrl+Y |
 | Transpor | Ctrl+Shift+T |
+| Letra na nota selecionada | Ctrl+L |
 
 ## Edição na pauta
 
@@ -90,6 +94,16 @@ de uma oitava.
 | A W S E D F T G Y H U J | Dó, Dó sustenido, Ré, Mi bemol, Mi, Fá, Fá sustenido, Sol, Sol sustenido, Lá, Si bemol, Si |
 | K O L P ; ' | Dó, Dó sustenido, Ré, Mi bemol, Mi, Fá da oitava seguinte |
 | Z, X | Uma oitava abaixo, uma oitava acima |
+
+## Os exercícios
+
+Nas abas Ritmo e Leitura à primeira vista da página Praticar:
+
+| Ação | Tecla |
+|---|---|
+| Iniciar uma rodada | Espaço |
+| Parar a rodada | Esc |
+| Bater o ritmo, durante uma rodada (aba Ritmo) | Qualquer tecla menos Esc |
 
 ## Janelas
 

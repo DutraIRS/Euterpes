@@ -27,6 +27,7 @@ Euterpes は、ライブラリの 10 曲を含め、LilyPond の一般的な部�
 - 音部記号、調、拍子、テンポ記号、リピート。
 - 強弱記号、アーティキュレーション、フェルマータ、トリル、その他の一般的な装飾記号と記号。
 - サステインペダル（`\sustainOn`、`\sustainOff`）、音符に付けた言葉（`^"dolce"`、`-\markup`）。
+- ファイル独自の記号の短縮名。ファイルの定義どおりに読みます。`sn = \sustainOn` と `sf = \sustainOff` があれば、`\sf` はスフォルツァンドではなくペダルを離す意味になります。
 - 作曲者名の上の絵: `\header` の中に `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }` と書き、PNG を楽譜の横に置きます（16 は譜線間隔を単位とする高さ）。絵と名前は右余白で互いに中央揃えになります。タイトルの上に `dedication` として置くこともできます。LilyPond 2.24 以降でも印刷されます。
 - 楽譜の下の言葉: その後に置いたトップレベルの `\markup` はそれぞれ 1 つの段落になり、段落の間には余白が入ります。`\justify-string` は幅いっぱいに揃え（Euterpes は 1 行目を字下げしますが、LilyPond はしません）、`\wordwrap-string` は行末を揃えずに組み、`\fill-line` は 1 行を中央揃えにし、`\center-column { ... }` はまとめた複数行を中央揃えにします。それぞれを `\italic` や `\bold` にできます。`\with-url` はクリックで開くリンクを作ります。

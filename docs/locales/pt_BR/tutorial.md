@@ -7,7 +7,7 @@ Prefere um jogo? *Ajuda ▸ A Jornada de Orfeu* ensina as mesmas habilidades num
 
 ## 1. Instalar e abrir a primeira partitura
 
-1. Baixe o **Euterpes-Setup.exe** da [versão mais recente](https://github.com/DutraIRS/Euterpes/releases/latest) e execute-o.
+1. Baixe o **Euterpes-Setup.exe** da [versão mais recente](https://github.com/DutraIRS/Euterpes/releases/latest) e execute-o. No Linux, pegue um dos pacotes para Linux na mesma página; veja [Primeiros passos](getting-started.md#instalar).
 2. Inicie o Euterpes.
 
 **Você deve ver** a página Escrever com o *Epitáfio de Seikilos*, a mais antiga canção completa
@@ -32,7 +32,7 @@ Clique no botão **Metrônomo** da barra inferior: ele começa a marcar. Pressio
 marca junto com a música. Clique de novo para parar. A pequena seta abre a página Metrônomo e define
 a contagem.
 
-**Você deve ver** um pêndulo pequeno oscilar ao lado do botão enquanto marca, e ouvir um clique em
+**Você deve ver** um pêndulo pequeno oscilar no botão Metrônomo enquanto marca, e ouvir um clique em
 cada tempo, com acento no primeiro de cada compasso.
 
 ## 4. Alterar uma nota no texto
@@ -53,9 +53,9 @@ ler e avisa você.
 
 ## 6. Clicar numa nota
 
-Uma peça abre em **Ler**, e um clique numa nota apenas define onde a reprodução começa, para que
-nada seja alterado por acidente. Pressione **E**, ou o botão de lápis ao lado de Desfazer, para
-passar a **Editar**. Depois, clique numa cabeça de nota na pauta.
+Uma peça abre em **Ler** (**Exibir**, o olho no grupo *Mouse* da aba Escrever), e um clique numa
+nota apenas define onde a reprodução começa, para que nada seja alterado por acidente. Pressione
+**E**, ou **Editar**, o lápis logo abaixo, para passar a **Editar**. Depois, clique numa cabeça de nota na pauta.
 
 **Você deve ver** a nota destacada e seu texto selecionado. Ao contrário também funciona: mova o
 cursor do texto e a nota correspondente se acende.
@@ -71,15 +71,17 @@ diferente), e **Ctrl+Z** o restaura de uma vez. Nenhuma outra nota muda.
 ## 8. Usar a paleta
 
 Clique num símbolo da faixa acima da pauta para ativá-lo: outro valor (na aba Notas), pausa, ponto,
-sustenido, staccato (Marcas), *mf*. Ele permanece pressionado, e uma linha sob a faixa informa o que
-está ativo. Depois, clique em cada nota à qual ele se aplica, ou arraste o símbolo até uma nota.
-Clique de novo no mesmo símbolo, ou em **Parar**, para desativá-lo.
+sustenido, staccato (Marcas), *mf*. Ele permanece pressionado, o ponteiro o leva sobre a partitura, e a
+barra inferior informa o que está ativo. Depois, clique em cada nota à qual ele se aplica, ou
+arraste o símbolo até uma nota. O mesmo símbolo de novo, **Esc** ou um clique com o botão direito
+o desativa.
 
 Com um valor ativo, clique num espaço vazio da pauta para escrever uma nota.
 
 **Você deve ver** o texto acompanhar. Teste o teclado: com nota selecionada, **Acima** e **Abaixo**
 movem um grau, **Ctrl+Acima** uma oitava, **3** define semínima, **.** acrescenta ponto, **+**
-sustenido e **Del** vira pausa. As letras **A** a **G** acrescentam nota depois. Veja [Escrever
+sustenido e **Del** vira pausa. As letras **A** a **D**, **F** e **G** acrescentam nota depois
+(**E** alterna entre Ler e Editar). Veja [Escrever
 música](writing.md).
 
 ## 9. Selecionar, copiar e transpor
@@ -95,16 +97,18 @@ ação é um passo para Desfazer.
 
 ## 10. Ocultar o texto
 
-Pressione **Ctrl+T** ou use o primeiro botão da barra de ferramentas.
+Pressione **Ctrl+T**, clique na aba da divisão entre o texto e a partitura, ou pressione **Texto**
+na aba Exibir.
 
 **Você deve ver** o texto deslizar à esquerda e a partitura ocupar a página. Pressione **Ctrl+T** de novo
 para trazê-lo de volta como você o deixou.
 
 ## 11. Salvar e exportar
 
-Pressione **Ctrl+S** e dê nome à partitura. Depois, clique em **Exportar** na barra de ferramentas.
+Pressione **Ctrl+S** e dê nome à partitura. Depois, clique em **Exportar**, na ponta direita da faixa.
 
-**Você deve ver** um menu: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML e cópia LilyPond. Escolha
+**Você deve ver** um menu: PDF, PNG, JPEG, SVG, MIDI, WAV, FLAC, MP3, Ogg Vorbis, MusicXML e cópia
+LilyPond. Escolha
 *Exportar como PDF* e abra o arquivo.
 
 ## 12. Praticar
@@ -142,6 +146,9 @@ cents acima ou abaixo.
 
 - **Metrônomo** (**Ctrl+4**): clique independente, com **Bater** para marcar o andamento.
 - **Biblioteca** (**Ctrl+5**): as peças guardadas. *Abrir esta peça* abre uma.
+- **Ritmo**, **Leitura à primeira vista** e **Ditado**, as abas ao lado de Praticar na página
+  Praticar: toque um ritmo no tempo, toque alguns compassos à primeira vista ou escreva uma melodia
+  que você ouve. Veja [Praticar](practice.md).
 - *Exibir ▸ Tema do programa*: experimente Escuro ou Sépia.
 
 ## E depois?

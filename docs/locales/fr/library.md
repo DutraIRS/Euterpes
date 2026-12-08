@@ -36,7 +36,7 @@ Cliquez avec le bouton droit dans l'arborescence pour accéder à **Nouvelle cat
 
 ## Ajouter une pièce
 
-Appuyez sur **Ajouter une pièce…** sur la page Bibliothèque, ou sur **Ctrl+Maj+I** (*Fichier ▸ Ajouter à la bibliothèque…*), puis choisissez un fichier à importer : LilyPond, MusicXML, MIDI, LaTeX, numérisation ou enregistrement (voir [Import et export](import-export.md)). Un fichier LilyPond est importé tel qu'il est écrit, avec les images qu'il cite et qui se trouvent à côté. La partition ouverte n'est jamais modifiée. Euterpes lit le fichier et propose un titre et un compositeur. Vérifiez-les, renseignez *Numéro de catalogue*, *Année*, *Caractère*, *Source*, *Licence* et *Dossier* (par exemple `romantic/chopin`), puis confirmez. Euterpes génère alors le PDF, le MIDI et l'audio de la pièce.
+Appuyez sur **Ajouter une pièce…** sur la page Bibliothèque, ou sur **Ctrl+Maj+I** (*Fichier ▸ Ajouter à la bibliothèque…*), puis choisissez un fichier à importer : LilyPond, MusicXML, MEI, ABC, MIDI, LaTeX, numérisation ou enregistrement (voir [Import et export](import-export.md)). Un fichier LilyPond est importé tel qu'il est écrit, avec les images qu'il cite et qui se trouvent à côté. La partition ouverte n'est jamais modifiée. Euterpes lit le fichier et propose un titre et un compositeur. Vérifiez-les, renseignez *Numéro de catalogue*, *Année*, *Caractère*, *Source*, *Licence* et *Dossier* (par exemple `romantic/chopin`), puis confirmez. Euterpes génère alors le PDF, le MIDI et l'audio de la pièce.
 
 ## Contenu sur le disque
 
@@ -45,7 +45,7 @@ Chaque pièce dispose d'un dossier nommé d'après elle et contenant :
 - la source LilyPond (`.ly`),
 - son fichier MIDI,
 - son PDF gravé,
-- son audio (WAV, généré par le synthétiseur intégré),
+- son audio (WAV : une pièce que vous ajoutez joue dans la soundfont choisie dans les Options ; les pièces fournies avec Euterpes, et l'audio généré de nouveau, utilisent le synthétiseur intégré),
 - `metadata.json`.
 
 Les dossiers situés au-dessus de celui d'une pièce peuvent être organisés par compositeur, époque ou tout autre critère, à la profondeur souhaitée, depuis la page ou le gestionnaire de fichiers. Un dossier contenant `metadata.json` est une pièce. Vous pouvez copier, sauvegarder ou synchroniser le dossier de bibliothèque comme tout autre.

@@ -6,7 +6,7 @@ Un recorrido práctico. Cada paso dice qué hacer y qué deberías ver. Los paso
 
 ## 1. Instala y abre la primera partitura
 
-1. Descarga **Euterpes-Setup.exe** de la [última versión](https://github.com/DutraIRS/Euterpes/releases/latest) y ejecútalo.
+1. Descarga **Euterpes-Setup.exe** de la [última versión](https://github.com/DutraIRS/Euterpes/releases/latest) y ejecútalo. En Linux, toma uno de los paquetes para Linux de la misma página; consulta [Primeros pasos](getting-started.md#instalar).
 2. Inicia Euterpes.
 
 **Deberías ver** la página Escribir con el *Epitafio de Seikilos*, la canción completa más antigua que se conoce: el texto LilyPond a la izquierda, el pentagrama a la derecha. Si una ventana te pregunta dónde guardar tu biblioteca, acepta la sugerencia por ahora.
@@ -25,7 +25,7 @@ Prueba la casilla **Tempo** junto a Reproducir: 50 reproduce a la mitad de veloc
 
 Pulsa el botón **Metrónomo** de la barra inferior: el metrónomo empieza a marcar. Pulsa Reproducir: ahora marca el tiempo junto con la música. Pulsa el botón de nuevo para detenerlo. Su pequeña flecha abre la página Metrónomo y fija la cuenta previa.
 
-**Deberías ver** un pequeño péndulo que oscila junto al botón Metrónomo mientras marca, y oír un clic en cada tiempo, con un acento en el primer tiempo de cada compás.
+**Deberías ver** un pequeño péndulo que oscila en el botón Metrónomo mientras marca, y oír un clic en cada tiempo, con un acento en el primer tiempo de cada compás.
 
 ## 4. Cambia una nota en el texto
 
@@ -42,9 +42,9 @@ Escribe `zz4` en algún lugar entre las notas.
 
 ## 6. Pulsa una nota
 
-Una pieza se abre en **Lectura**, donde un clic en una nota solo fija dónde
-empieza la reproducción, para que nada cambie por accidente. Pulsa **E** o el botón
-del lápiz junto a Deshacer para pasar a **Editar**. Luego pulsa una cabeza de
+Una pieza se abre en **Lectura** (**Vista**, el ojo del grupo *Ratón* de la pestaña Escribir),
+donde un clic en una nota solo fija dónde empieza la reproducción, para que nada cambie por
+accidente. Pulsa **E**, o **Editar**, el lápiz que hay debajo, para pasar a **Editar**. Luego pulsa una cabeza de
 nota del pentagrama.
 
 **Deberías ver** la nota resaltada y su texto seleccionado en el editor. También funciona al revés: mueve el cursor de texto y la nota correspondiente se ilumina.
@@ -60,13 +60,13 @@ nota y arrástrala hacia arriba o hacia abajo.
 
 Haz clic en un símbolo de la cinta sobre el pentagrama para armarlo: un valor de nota
 diferente (en la pestaña Notas), un silencio, un puntillo, un sostenido, un staccato
-(Marcas), *mf*. Permanecerá pulsado y una línea bajo la cinta indicará qué está armado.
-Después pulsa cada nota a la que vaya, o arrastra el símbolo sobre una nota.
-El mismo símbolo otra vez, o **Detener**, lo desarma.
+(Marcas), *mf*. Permanecerá pulsado, el puntero lo llevará sobre la partitura y la barra
+inferior indicará qué está armado. Después pulsa cada nota a la que vaya, o arrastra el
+símbolo sobre una nota. El mismo símbolo otra vez, **Esc** o un clic derecho lo desarma.
 
 Con un valor de nota armado, pulsa un lugar vacío del pentagrama para escribir una nota allí.
 
-**Deberías ver** que el texto cambia para coincidir. Prueba también el teclado: con una nota seleccionada, **Arriba** y **Abajo** la mueven un paso, **Ctrl+Arriba** una octava, **3** la convierte en negra, **.** añade un puntillo, **+** un sostenido, **Supr** la convierte en silencio. Las letras **A** a **G** añaden una nota después de ella. Consulta [Escribir música](writing.md).
+**Deberías ver** que el texto cambia para coincidir. Prueba también el teclado: con una nota seleccionada, **Arriba** y **Abajo** la mueven un paso, **Ctrl+Arriba** una octava, **3** la convierte en negra, **.** añade un puntillo, **+** un sostenido, **Supr** la convierte en silencio. Las letras **A** a **D**, **F** y **G** añaden una nota después de ella (**E** alterna entre Lectura y Editar). Consulta [Escribir música](writing.md).
 
 ## 9. Selecciona, copia y transpón
 
@@ -78,15 +78,15 @@ Con un valor de nota armado, pulsa un lugar vacío del pentagrama para escribir 
 
 ## 10. Oculta el texto
 
-Pulsa **Ctrl+T**, o usa el primer botón de la barra de herramientas.
+Pulsa **Ctrl+T**, pulsa la lengüeta del divisor entre el texto y la partitura, o pulsa **Texto** en la pestaña Vista.
 
 **Deberías ver** que el texto se desliza hacia la izquierda y la partitura ocupa toda la página. Pulsa **Ctrl+T** otra vez para recuperarlo tal como lo dejaste.
 
 ## 11. Guarda y exporta
 
-Pulsa **Ctrl+S** y dale un nombre a la partitura. Luego pulsa **Exportar** en la barra de herramientas.
+Pulsa **Ctrl+S** y dale un nombre a la partitura. Luego pulsa **Exportar**, en el extremo derecho de la cinta.
 
-**Deberías ver** un menú: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML y una copia como LilyPond. Elige *Exportar como PDF* y abre el archivo.
+**Deberías ver** un menú: PDF, PNG, JPEG, SVG, MIDI, WAV, FLAC, MP3, Ogg Vorbis, MusicXML y una copia como LilyPond. Elige *Exportar como PDF* y abre el archivo.
 
 ## 12. Practica
 
@@ -116,7 +116,8 @@ Abre **Afinador** (**Ctrl+3**). Elige un instrumento, por ejemplo *Violín*, y p
 
 - **Metrónomo** (**Ctrl+4**): un metrónomo independiente con marcado del tempo por pulsaciones (Pulsar).
 - **Biblioteca** (**Ctrl+5**): las piezas que guardas. *Abrir esta pieza* abre una.
-- *Ver ▸ Tema*: prueba Oscuro o Sepia.
+- **Ritmo**, **Lectura a primera vista** y **Dictado**, las pestañas junto a Práctica en la página Práctica: toca un ritmo a tiempo, toca unos compases a primera vista o escribe una melodía que oyes. Consulta [Practicar](practice.md).
+- *Ver ▸ Tema del programa*: prueba Oscuro o Sepia.
 
 ## ¿Qué sigue?
 

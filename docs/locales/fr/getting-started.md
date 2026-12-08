@@ -56,13 +56,13 @@ La barre du bas contient Lecture, Arrêter, le tempo, un bouton vers le métrono
 
 ## Ouvrir une partition
 
-Appuyez sur **Ctrl+O** et choisissez un fichier `.ly`. Vous pouvez aussi lancer Euterpes avec un fichier : `Euterpes.exe piece.ly`. Pour les autres types de fichiers, voir [Import et export](import-export.md).
+Appuyez sur **Ctrl+O** et choisissez un fichier `.ly`. Vous pouvez aussi lancer Euterpes avec un fichier : `Euterpes.exe piece.ly`, ou faire glisser un fichier depuis l'Explorateur ou un gestionnaire de fichiers sur la fenêtre : un fichier `.ly` s'ouvre, et tout autre (MusicXML, MIDI, un enregistrement, une page numérisée) est importé. Pour les autres types de fichiers, voir [Import et export](import-export.md).
 
 Appuyez sur **Ctrl+S** pour sauvegarder. Euterpes sauvegarde exactement le texte que vous voyez.
 
 ## Thèmes et langue
 
-*Affichage ▸ Thème du programme* (ou les Options) propose Suivre Windows (sous Linux, Suivre le système), Clair, Sombre, Sépia, Minuit et Contraste élevé. Le choix est mémorisé. Les Options proposent aussi *Couper les longues lignes de l'éditeur au bord de la fenêtre* : désactivé par défaut, pour qu'une longue mesure reste sur une seule ligne du texte ; cochez-le pour que le texte revienne à la ligne à la largeur du panneau.
+*Affichage ▸ Thème du programme* (ou les Options) propose Suivre Windows (sous Linux, Suivre le système), Clair, Sombre, Sépia, Minuit, Noir et Contraste élevé. Le choix est mémorisé. *Options ▸ Général ▸ Langue* choisit la langue, utilisée à partir du prochain lancement, et *Options ▸ Accessibilité* la taille de tout le programme, de 100 à 200 %. Les Options proposent aussi *Couper les longues lignes de l'éditeur au bord de la fenêtre* : désactivé par défaut, pour qu'une longue mesure reste sur une seule ligne du texte ; cochez-le pour que le texte revienne à la ligne à la largeur du panneau.
 
 ## Mises à jour
 

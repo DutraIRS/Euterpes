@@ -8,7 +8,7 @@ In Euterpes una partitura è un file di testo LilyPond `.ly`. La scrivi in due m
 
 Euterpes non conserva mai una copia separata della musica da riscrivere poi nel file. Quando fai clic o trascini sul rigo, il programma calcola una piccola modifica al testo e la applica, come se l'avessi digitata tu. Tutto il resto del file rimane esattamente come l'hai scritto: commenti, spazi, comandi che Euterpes non conosce. Le annotazioni a mano libera e di testo sono un'eccezione: vengono conservate in un file separato accanto alla partitura.
 
-Questo significa anche che **Ctrl+Z** annulla una modifica sul rigo come qualsiasi digitazione, un passo per ogni azione. Le frecce **Annulla** e **Ripeti** stanno subito dopo le schede del nastro, accanto a Nuovo, Apri e Salva, così ci sono qualunque scheda sia aperta; sono grigie finché non c'è nulla da annullare o ripetere.
+Questo significa anche che **Ctrl+Z** annulla una modifica sul rigo come qualsiasi digitazione, un passo per ogni azione. Le frecce **Annulla** e **Ripeti** stanno all'estrema sinistra del nastro, prima delle sue schede, accanto a Nuovo, Apri e Salva, così ci sono qualunque scheda sia aperta; sono grigie finché non c'è nulla da annullare o ripetere.
 
 ## Scrivere nel testo
 
@@ -32,16 +32,16 @@ Smetti di digitare per un momento e il rigo segue. La barra in basso suona la mu
 
 **Testo e rigo insieme.** Clicca una nota sul rigo e il suo testo viene selezionato. Sposta il cursore del testo e la sua nota viene evidenziata.
 
-**Nascondere il testo.** Il pulsante a sinistra della barra degli strumenti, **Ctrl+T**, o la linguetta sul divisore fanno scorrere il testo via a sinistra e lo riportano, alla larghezza in cui l'avevi lasciato. *Visualizza ▸ Mostra il testo* fa lo stesso. La dimensione del testo si imposta nelle Opzioni.
+**Nascondere il testo.** **Ctrl+T**, la linguetta sul divisore accanto al testo, o **Testo** nella scheda Vista fanno scorrere il testo via a sinistra e lo riportano, alla larghezza in cui l'avevi lasciato. *Visualizza ▸ Mostra il testo* fa lo stesso. Trascina il divisore per allargare o restringere il testo. La dimensione del testo si imposta in *Opzioni ▸ Aspetto ▸ Dimensione testo dell'editor*.
 
 ## Scrivere sul rigo
 
 ### Lettura e Modifica
 
 Un brano si apre in **Lettura**: niente di ciò che fai sul rigo lo cambia, né un clic, né un trascinamento, né un
-tasto. Un clic su una nota sposta il punto da cui parte Riproduci, così puoi ascoltare da lì. Premi **E** o il
-pulsante con la matita accanto ad Annulla per passare a **Modifica**, dove i clic selezionano e la palette, i tasti e
-i trascinamenti cambiano la partitura, e di nuovo **E** per tornare a Lettura. In Modifica il cursore di riproduzione non si muove mai,
+tasto. Un clic su una nota sposta il punto da cui parte Riproduci, così puoi ascoltare da lì. Premi **E**, o
+*Modifica* nel gruppo **Mouse** della scheda Scrivi, per passare a **Modifica**, dove i clic selezionano e la palette, i tasti e
+i trascinamenti cambiano la partitura, e di nuovo **E** (o *Vista*) per tornare a Lettura. In Modifica il cursore di riproduzione non si muove mai,
 così non è mai d'intralcio. In Lettura, se provi a fare una modifica, la barra in basso dice «Premi E per modificare la partitura»;
 cliccare uno strumento che si arma (un segno, un'alterazione, una durata, Sposta o una modalità Battute)
 passa a Modifica e lo arma lì.
@@ -73,7 +73,7 @@ La palette sta sopra il rigo, nelle schede del nastro:
 - **Strumenti**: aggiungi il rigo di uno strumento, controlla le estensioni, estrai una parte e trasporta.
 - **Vista**: ingrandimento, come è mostrata la partitura, le pagine e il testo.
 
-Nuovo, Apri, Salva, Annulla e Ripeti stanno subito dopo le schede, e Importa, Registra ed Esporta all'estrema destra, in ogni scheda.
+Nuovo, Apri, Salva, Annulla e Ripeti stanno all'estrema sinistra, prima delle schede, e Importa, Registra ed Esporta all'estrema destra, in ogni scheda. In una finestra stretta Importa, Registra ed Esporta mostrano solo le loro icone.
 
 ### Annotazioni
 
@@ -102,10 +102,10 @@ Clicca un simbolo per armarlo, poi clicca le note su cui va, oppure trascinalo s
 | Gruppo | Simboli |
 |---|---|
 | Valori di nota | semibreve, minima, semiminima, croma, semicroma, biscroma (tasti da 1 a 6) |
-| Punti e legature di valore | punto (.), legatura di valore alla nota successiva |
+| Punto | punto (.), nel gruppo *Nota* dopo i valori: allunga la nota della metà del suo valore |
 | Pause | una pausa della stessa durata (Canc); pause di semibreve, minima, semiminima, croma, semicroma e biscroma, che trasformano la selezione in una pausa di quel valore |
 | Alterazioni | diesis (+), bemolle (-), bequadro (=), doppio diesis, doppio bemolle; l'alterazione stampata comunque (!), o tra parentesi come cortesia (?). Il bequadro su una nota che non ne ha stampa un bequadro di promemoria. |
-| Articolazioni | staccato, staccatissimo, accento, tenuto, marcato, portato; fermata, breve e lunga |
+| Articolazioni | legato: una legatura dalla prima nota su cui fai clic all'ultima; staccato, staccatissimo, accento, tenuto, marcato, portato; fermata, breve e lunga |
 | Ornamenti | trillo, mordente, trillo prall, gruppetto, arpeggio e cesura. La riproduzione suona le note degli ornamenti. Un gruppetto scritto con alterazioni viene disegnato con esse. |
 | Linea di trillo | **tr~** prende una prima nota e un'ultima (clicca la prima, poi l'ultima): *tr* sopra la prima e una linea ondulata fino all'ultima. |
 | Archi e fiati | arco in giù, arco in su, armonico, pizzicato Bartók, chiuso, aperto e segno di respiro |
@@ -124,13 +124,13 @@ Clicca un simbolo per armarlo, poi clicca le note su cui va, oppure trascinalo s
 | Cesura e respiro | una cesura è disegnata attraverso la linea superiore e si sente come un battito di silenzio; un segno di respiro si sente come un breve stacco prima della nota successiva. Entrambi sono nella scheda Segni. |
 | Linee di battuta | linee di battuta doppie e finali, scritte alla fine della battuta della nota cliccata |
 | Chiavi | violino, tenore, basso, contralto |
-| Metri | 2/4, 3/4, 4/4, 6/8 |
+| Metri | 2/4, 3/4, 4/4, 6/8, 5/4, 7/8, e *Un altro metro…* per qualsiasi altro, come 3+2/8 |
 
 Scegliere un valore di nota cambia a quel valore le note selezionate, e **le nuove note prendono quel valore**.
 
 ### Scrivere nuove note
 
-- Con un valore di nota scelto, clicca un punto vuoto del rigo: lì viene scritta una nota, al posto di una pausa o dopo l'ultima nota.
+- Con un valore di nota scelto, clicca un punto vuoto del rigo: lì viene scritta una nota, al posto di una pausa o dopo l'ultima nota. Sopra o sotto il rigo, i tagli addizionali di cui la nota avrebbe bisogno sono disegnati in trasparenza sotto il puntatore, così vedi dove cadrà prima di fare clic.
 - Premi da **A** a **G** per aggiungere quella nota dopo la selezione, con il valore scelto.
 - Trascina un valore di nota dalla palette sul rigo per scriverne una dove la lasci.
 
@@ -179,7 +179,7 @@ Le righe della partitura sono spaziate in base a ciò che è disegnato: dove le 
 
 ## Le pagine della partitura
 
-La partitura può mostrare una pagina alla volta (**Visualizza ▸ Mostra una pagina alla volta**, Ctrl+Shift+P), girando le pagine con **Ctrl+Sinistra** e **Ctrl+Destra** accanto alle frecce di pagina sopra la partitura, oppure seguire il cursore lungo una riga di musica. Una pagina è un foglio di carta: Opzioni ▸ Generale ne sceglie la carta (A3, A4, A5, Letter, Legal o Tabloid, un foglio misurato da te in millimetri, in verticale o in orizzontale) e le pagine vanno a capo alle linee di battuta, così una riga di musica non viene mai tagliata in due. La carta è A4 con margini di 2 cm finché non ne scegli un'altra; *Adatta alla finestra* dà invece alle pagine la dimensione della finestra.
+La partitura può mostrare una pagina alla volta (**Visualizza ▸ Mostra una pagina alla volta**, Ctrl+Shift+P), girando le pagine con **Ctrl+Sinistra** e **Ctrl+Destra** accanto alle frecce di pagina sopra la partitura, oppure seguire il cursore lungo una riga di musica. Una pagina è un foglio di carta: *Opzioni ▸ Vista della partitura ▸ Carta* la sceglie (A3, A4, A5, Letter, Legal o Tabloid, un foglio misurato da te in millimetri, in verticale o in orizzontale) e le pagine vanno a capo alle linee di battuta, così una riga di musica non viene mai tagliata in due. La carta è A4 con margini di 2 cm finché non ne scegli un'altra; *Adatta alla finestra* dà invece alle pagine la dimensione della finestra.
 
 La pagina a schermo è un'anteprima della stampa: *Esporta come PDF* dispone le sue pagine sulla stessa carta, alla stessa dimensione con cui la stamperebbe una stampante.
 

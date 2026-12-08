@@ -56,13 +56,13 @@ La barra inferior contiene Reproducir, Detener, el tempo, un botón para el metr
 
 ## Abrir una partitura
 
-Pulsa **Ctrl+O** y elige un archivo `.ly`. También puedes iniciar Euterpes con un archivo: `Euterpes.exe piece.ly`. Para traer otros tipos de archivo, consulta [Importar y exportar](import-export.md).
+Pulsa **Ctrl+O** y elige un archivo `.ly`. También puedes iniciar Euterpes con un archivo: `Euterpes.exe piece.ly`, o arrastrar un archivo desde el Explorador o un gestor de archivos hasta la ventana: un archivo `.ly` se abre, y cualquier otro (MusicXML, MIDI, una grabación, una página escaneada) se importa. Para traer otros tipos de archivo, consulta [Importar y exportar](import-export.md).
 
 Pulsa **Ctrl+S** para guardar. Euterpes guarda exactamente el texto que ves.
 
 ## Temas e idioma
 
-*Ver ▸ Tema* (u Opciones) ofrece Seguir Windows (en Linux, Seguir el sistema), Claro, Oscuro, Sepia, Medianoche y Alto contraste. Se recuerda la elección. Opciones también tiene *Partir las líneas largas del editor en el borde de la ventana*: desactivada de forma predeterminada, así que un compás largo se queda en una sola línea del texto; márcala para ajustar el texto al ancho del panel.
+*Ver ▸ Tema del programa* (u Opciones) ofrece Seguir Windows (en Linux, Seguir el sistema), Claro, Oscuro, Sepia, Medianoche, Negro y Alto contraste. Se recuerda la elección. *Opciones ▸ General ▸ Idioma* elige el idioma, que se usa a partir del siguiente inicio, y *Opciones ▸ Accesibilidad*, el tamaño de todo el programa, del 100 al 200 %. Opciones también tiene *Partir las líneas largas del editor en el borde de la ventana*: desactivada de forma predeterminada, así que un compás largo se queda en una sola línea del texto; márcala para ajustar el texto al ancho del panel.
 
 ## Actualizaciones
 

@@ -36,7 +36,7 @@ Ein Rechtsklick auf den Baum bietet **Neue Kategorie…**, **Kategorie umbenenne
 
 ## Ein Stück hinzufügen
 
-Klicke in der Bibliothek auf **Stück hinzufügen…** oder drücke **Strg+Umschalt+I** (*Datei ▸ Zur Bibliothek hinzufügen…*) und wähle eine LilyPond-, MusicXML-, MIDI-, LaTeX-, Scan- oder Aufnahmedatei (siehe [Import und Export](import-export.md)). LilyPond-Dateien kommen samt den darin benannten Bildern unverändert hinzu. Die geöffnete Partitur wird nicht berührt. Euterpes liest die Datei und schlägt Titel und Komponisten vor. Prüfe sie, ergänze *Katalognummer*, *Jahr*, *Charakter*, *Quelle*, *Lizenz* und *Ordner* (beispielsweise `romantic/chopin`) und bestätige. Euterpes erzeugt anschließend PDF, MIDI und Audio.
+Klicke in der Bibliothek auf **Stück hinzufügen…** oder drücke **Strg+Umschalt+I** (*Datei ▸ Zur Bibliothek hinzufügen…*) und wähle eine LilyPond-, MusicXML-, MEI-, ABC-, MIDI-, LaTeX-, Scan- oder Aufnahmedatei (siehe [Import und Export](import-export.md)). LilyPond-Dateien kommen samt den darin benannten Bildern unverändert hinzu. Die geöffnete Partitur wird nicht berührt. Euterpes liest die Datei und schlägt Titel und Komponisten vor. Prüfe sie, ergänze *Katalognummer*, *Jahr*, *Charakter*, *Quelle*, *Lizenz* und *Ordner* (beispielsweise `romantic/chopin`) und bestätige. Euterpes erzeugt anschließend PDF, MIDI und Audio.
 
 ## Auf der Platte
 
@@ -45,7 +45,7 @@ Jedes Stück besitzt einen nach ihm benannten Ordner mit:
 - LilyPond-Quelltext (`.ly`),
 - MIDI-Datei,
 - gesetztem PDF,
-- Audio (WAV, mit dem integrierten Synthesizer berechnet),
+- Audio (WAV: Ein hinzugefügtes Stück erklingt in der in den Optionen gewählten Soundfont; die mit Euterpes gelieferten Stücke und neu berechnetes Audio verwenden den integrierten Synthesizer),
 - `metadata.json`.
 
 Übergeordnete Ordner kannst du beliebig tief nach Komponist, Epoche oder anderem System anlegen, auf der Seite oder in deinem Dateimanager. Ein Ordner mit `metadata.json` ist ein Stück. Die Bibliothek lässt sich wie jeder andere Ordner kopieren, sichern oder synchronisieren.

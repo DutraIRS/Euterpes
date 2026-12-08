@@ -41,7 +41,7 @@ Haz clic derecho en el árbol para **Nueva categoría…**, **Renombrar categor�
 
 ## Añade una pieza
 
-Pulsa **Añadir una pieza…** en la página Biblioteca, o **Ctrl+Mayús+I** (*Archivo ▸ Añadir a la biblioteca…*), y elige un archivo para traer: un archivo LilyPond, MusicXML, MIDI, un archivo LaTeX, un escaneo o una grabación (consulta [Importar y exportar](import-export.md)). Un archivo LilyPond entra tal como está escrito, con las imágenes que nombra y que están a su lado. La partitura que tienes abierta nunca se toca. Euterpes lee el archivo y deduce un título y un compositor. Compruébalos, rellena *Número de catálogo*, *Año*, *Carácter*, *Fuente*, *Licencia* y *Carpeta* (por ejemplo `romantic/chopin`), y confirma. Luego, Euterpes crea el PDF, el MIDI y el audio de la pieza.
+Pulsa **Añadir una pieza…** en la página Biblioteca, o **Ctrl+Mayús+I** (*Archivo ▸ Añadir a la biblioteca…*), y elige un archivo para traer: un archivo LilyPond, MusicXML, MEI, ABC, MIDI, un archivo LaTeX, un escaneo o una grabación (consulta [Importar y exportar](import-export.md)). Un archivo LilyPond entra tal como está escrito, con las imágenes que nombra y que están a su lado. La partitura que tienes abierta nunca se toca. Euterpes lee el archivo y deduce un título y un compositor. Compruébalos, rellena *Número de catálogo*, *Año*, *Carácter*, *Fuente*, *Licencia* y *Carpeta* (por ejemplo `romantic/chopin`), y confirma. Luego, Euterpes crea el PDF, el MIDI y el audio de la pieza.
 
 ## Qué hay en el disco
 
@@ -50,7 +50,7 @@ Cada pieza tiene una carpeta, con el nombre de la pieza, que contiene:
 - la fuente LilyPond (`.ly`),
 - su archivo MIDI,
 - su PDF dibujado,
-- su audio (WAV, generado por el sintetizador interno),
+- su audio (WAV: una pieza que añades suena con el soundfont elegido en Opciones; las piezas que vienen con Euterpes, y el audio que se vuelve a generar, usan el sintetizador interno),
 - `metadata.json`.
 
 Las carpetas por encima de la de cada pieza son tuyas: organízalas por compositor, época o lo que quieras, con la profundidad que desees, desde la página o en tu explorador de archivos. Una carpeta con un `metadata.json` es una pieza. Puedes copiar, respaldar o sincronizar la carpeta de la biblioteca como cualquier otra.

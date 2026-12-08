@@ -25,6 +25,8 @@ La barre du bas contient :
 
 Les indications qui modifient le tempo sont jouées : *rit.*, *rall.* et *ritardando* ralentissent, *accel.* et *stringendo* accélèrent, progressivement, de leur note jusqu'à *a tempo*, à la prochaine indication de tempo ou indication de ce type, à une double barre, une barre finale ou de reprise, ou à la fin. *poco* réduit le changement et *molto* l'augmente. Le métronome et l'exercice suivent ces variations.
 
+Les notes sous une liaison de phrasé s'entendent liées : chacune déborde brièvement sur la suivante, comme dans le legato d'un musicien, et la dernière note sous la liaison s'arrête à temps.
+
 **Lecture ▸ Solo** fait entendre une seule portée, par exemple une main d'une pièce pour piano ; **Toutes les parties** rétablit les autres, tout comme l'ouverture d'une autre pièce. Le son exporté contient toujours toutes les portées.
 
 Une syntaxe de partition, des articulations ou des nuances non prises en charge peuvent ne pas sonner comme vous l'attendez. Le texte fait toujours foi.
@@ -46,14 +48,14 @@ Tant que le métronome bat, sur n'importe quelle page, un petit pendule oscille 
 *Options ▸ Son* vous permet d'ajouter un fichier SoundFont 2 (`.sf2`).
 
 1. Choisissez **Ajouter une soundfont…** et sélectionnez le fichier.
-2. Choisissez quel instrument joue **la musique**, et lequel fait entendre **la note de l'accordeur** (ou laissez *Synthétiseur intégré* et *Note d'accordage simple*).
+2. Choisissez sous **Son de la musique** quel instrument joue, et sous **Son de la note de l'accordeur** lequel la fait entendre (ou laissez-les sur *Synthétiseur intégré* et *Note d'accordage simple*).
 3. **Conserver une copie dans le dossier du programme** copie le fichier dans le dossier de données d'Euterpes. Sinon, le fichier reste où il est et il est lu à cet endroit.
-4. **Supprimer** revient au synthétiseur intégré.
+4. Sous **Vos soundfonts**, **Utiliser** à côté de *Synthétiseur intégré* revient à celui-ci, et **Utiliser** à côté d'un fichier ajouté auparavant reprend ce fichier. **Supprimer** (pour une copie) ou **Retirer de la liste** enlève un fichier de la liste ; votre fichier d'origine n'est pas touché.
 
 Une portée qui nomme son propre son (le `midiInstrument` de LilyPond, qu'écrit l'[attribution d'un instrument à une portée](composition.md)) joue ce son General MIDI de votre soundfont ; toutes les autres portées, et une portée dont le son manque au fichier, jouent l'instrument que vous avez choisi. Le synthétiseur intégré a un seul son pour tout.
 
-Les fichiers WAV et MP3 exportés utilisent le son choisi. Sans soundfont, tout fonctionne avec le synthétiseur intégré. Un fichier inutilisable est refusé, avec la raison.
+Les fichiers WAV, FLAC, MP3 et Ogg Vorbis exportés utilisent le son choisi. Sans soundfont, tout fonctionne avec le synthétiseur intégré. Un fichier inutilisable est refusé, avec la raison.
 
 ## Exporter le son
 
-*Exporter en WAV* et *Exporter en MP3* rendent l'interprétation en arrière-plan et n'écrivent le fichier qu'à l'endroit choisi. Voir [Import et export](import-export.md#audio).
+*Exporter en WAV*, *Exporter en FLAC*, *Exporter en MP3* et *Exporter en Ogg Vorbis* rendent l'interprétation en arrière-plan, la barre inférieure montrant leur avancement, et n'écrivent le fichier qu'à l'endroit choisi. Voir [Import et export](import-export.md#audio).

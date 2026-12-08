@@ -4,15 +4,21 @@
 
 ## Allgemein
 
-- **Design** des Programms: Windows folgen, Hell, Dunkel, Sepia, Mitternacht, Schwarz oder Hoher Kontrast. **Schwarz** ist das dunkle Design auf echtem Schwarz: Auf einem OLED-Bildschirm sind schwarze Pixel ausgeschaltet, was Strom spart und in einem dunklen Raum am tiefsten wirkt.
-- **Akzentfarbe**, **Textfarbe**, **Linkfarbe** und **Auswahlfarbe**: deine eigenen Farben über dem jeweils gewählten Design. Die Linkfarbe gilt für Links, etwa auf den Karten des Tutorials; die Auswahlfarbe gilt für ausgewählten Text und für ausgewählte Noten in der Partitur. Solange du sie nicht wählst, nehmen Links und Auswahl die Akzentfarbe an. Klicke auf das Farbfeld, um eine Farbe zu wählen; das Programm übernimmt sie mit Anwenden und behält sie, auch wenn du das Design wechselst. **Farbe des Designs verwenden** stellt die eigene Farbe des Designs wieder her. Text auf dem Akzent und auf der Auswahl wird schwarz oder weiß, je nachdem, was sich besser liest.
 - **Sprache** der Oberfläche. Sie gilt ab dem nächsten Start.
 - **Notennamen**: **Buchstaben** (C D E F G A B), **Deutsche Buchstaben** (C D E F G A H, mit B für B♭) oder **Solfège** (Do Re Mi Fa Sol La Si, wobei Do immer C ist). Das ändert die Namen, die das Programm anzeigt, etwa die Note, die du ziehst, die Tonarten im Fenster Transponieren, das Stimmgerät (auch sein A4) und die Listen der Noten außerhalb des Tonumfangs. Der Text der Partitur behält die Notennamen von LilyPond.
 - **Bibliothek**: Ort deiner Stücke. **Ändern…** verschiebt sie in einen anderen Ordner (siehe [Bibliothek](library.md)).
-- **Textgröße des Editors** und, ob lange Zeilen **am Fensterrand umbrechen**.
-- **Beim Start nach Updates suchen**: die einzige Netzwerknutzung von Euterpes (siehe [Datenschutz](privacy.md)).
+- **Mit dem zuletzt geöffneten Stück beginnen**, anfangs aus; andernfalls öffnet das Programm *Das Epitaph des Seikilos*.
+- **Beim Start nach Updates suchen**: die einzige Anfrage, die Euterpes von sich aus stellt (siehe [Datenschutz](privacy.md)).
 - **Eine Kopie der Partitur in exportierten Dateien behalten**, anfangs an: Eine PDF-, Bild-, MIDI-, MusicXML- oder Audiodatei öffnet sich dann hier ohne Verlust wieder ([Import und Export](import-export.md#a-copy-of-the-score-in-every-file)). Wer die Datei von dir bekommt, erhält die Kopie ebenfalls.
 - **Vor dem Export mitteilen, was ein Format nicht speichern kann**, anfangs an ([Was jedes Format enthält](import-export.md#what-each-format-holds)).
+- **LaTeX-Programm (optional)**: das Programm, das LaTeX-Textblöcke setzt (pdflatex, xelatex oder tectonic), wenn Euterpes es nicht selbst findet.
+
+## Erscheinungsbild
+
+- **Design** des Programms: Windows folgen, Hell, Dunkel, Sepia, Mitternacht, Schwarz oder Hoher Kontrast. **Schwarz** ist das dunkle Design auf echtem Schwarz: Auf einem OLED-Bildschirm sind schwarze Pixel ausgeschaltet, was Strom spart und in einem dunklen Raum am tiefsten wirkt.
+- **Akzentfarbe**, **Textfarbe**, **Linkfarbe** und **Auswahlfarbe**: deine eigenen Farben über dem jeweils gewählten Design. Die Linkfarbe gilt für Links, etwa auf den Karten des Tutorials; die Auswahlfarbe gilt für ausgewählten Text und für ausgewählte Noten in der Partitur. Solange du sie nicht wählst, nehmen Links und Auswahl die Akzentfarbe an. Klicke auf das Farbfeld, um eine Farbe zu wählen; das Programm übernimmt sie mit Anwenden und behält sie, auch wenn du das Design wechselst. **Farbe des Designs verwenden** stellt die eigene Farbe des Designs wieder her. Text auf dem Akzent und auf der Auswahl wird schwarz oder weiß, je nachdem, was sich besser liest.
+- **Design der Partitur**: die Papier- und Tintenfarben der Partitur, unabhängig vom Design des Programms.
+- **Textgröße des Editors** und, ob lange Zeilen **am Fensterrand umbrechen**.
 
 ## Barrierefreiheit
 
@@ -24,7 +30,6 @@ Die Designs stehen auf der Seite „Erscheinungsbild“, und die Farben der Note
 
 ## Partituransicht
 
-- **Design der Partitur**: die Papier- und Tintenfarben der Partitur, unabhängig vom Design des Programms.
 - **Papier**, quer oder nicht, oder eine **benutzerdefinierte** Größe; **Seitenränder**; der **Abstand zwischen Musikzeilen**, **zwischen Notensystemen**, **zwischen Titel und Untertitel** und **über dem Komponisten**. Die Seitenansicht und ein PDF-Export folgen diesen Werten.
 - **Druckgröße der Partitur** ändert die tatsächliche Größe der Musik auf Papier und im PDF, unabhängig vom Bildschirmzoom. 100 % ist die automatische Größe; ein größerer Prozentsatz kann mehr Seiten brauchen. Ein System, das zu hoch für das gewählte Blatt ist, wird passend verkleinert.
 - **Seitenzahlen, Kopf- und Fußzeile**: wo die Seitenzahl steht (oben rechts, oben oder unten in der Mitte, unten rechts oder keine), die Nummer der ersten Seite und ob diese eine trägt, eine **Kopfzeile** für die Seiten nach der ersten und eine **Fußzeile** für jede Seite. In Kopf- und Fußzeile stehen `{title}`, `{composer}` und `{page}` für Titel, Komponist und Seitenzahl.
@@ -37,7 +42,7 @@ Die Designs stehen auf der Seite „Erscheinungsbild“, und die Farben der Note
 
 - **Übungsmodus**: *Warte auf mich* (die Partitur wartet auf jede richtige Note) oder *Tempo halten*.
 - **Spielen mit**: den Bildschirm- und Computertasten, dem Mikrofon oder einem MIDI-Keyboard, das in der Übungsleiste gewählt wird.
-- **Meine Stimme ebenfalls abspielen**, **meine gespielten Noten erklingen lassen**, **eine richtige Note in beliebiger Oktave akzeptieren**.
+- **Meine Stimme ebenfalls abspielen**, **meine gespielten Noten erklingen lassen**, **eine richtige Note in beliebiger Oktave akzeptieren**, **jeden Übungsdurchlauf aufnehmen, um ihn erneut anzusehen**.
 - Was die Partitur beim Spielen zeigt: die gespielten Noten als **Schatten**, das **Pulsieren** der Note am Cursor, **wie lange jede Note gehalten wurde**.
 - **Eine Schleife beginnt langsamer und wird dann schneller**: wo eine langsame Schleife beginnt und um wie viel schneller jeder Durchgang ist. Die Takte der Schleife gehören zum Stück und werden in der Übungsleiste gewählt.
 - **Timing**: die **Eingabeverzögerung** und das **Pendel**, das mit den Klicks schwingt.
@@ -49,6 +54,7 @@ Die Designs stehen auf der Seite „Erscheinungsbild“, und die Farben der Note
 ## Klang
 
 - **Das gesamte Programm stummschalten** und **das Mikrofon geschlossen halten**, egal was danach fragt. Die beiden Schaltflächen rechts in der unteren Leiste tun dasselbe.
+- **Mikrofon**: das, welches zuhört, oder *Wie das System*. Ein später angeschlossenes Mikrofon erscheint in der Liste, nachdem das Programm neu gestartet wurde.
 - **Vorzähler vor Wiedergabe**, in Takten: Bei 0 beginnt die Musik sofort.
 - **Tonhöhe von A4 für das Stimmgerät**, von 400 bis 480 Hz.
 - **Cursor verzögern, damit er zum Klang passt**: wie lange der Cursor, die Pendel und die anderen
@@ -61,4 +67,4 @@ Die Designs stehen auf der Seite „Erscheinungsbild“, und die Farben der Note
 
 ## Dort gespeichert, wo du sie verwendest
 
-Manche Einstellungen merkt sich die Seite, die sie verwendet, und sie werden in den Optionen nicht wiederholt: Größe und Position des Fensters, die zuletzt verwendeten Dateien, der Zoom, der Text neben der Partitur und seine Breite, das eingeklappte Menüband, die Takte einer Schleife, Tempo und Schläge der Seite „Metronom“, Instrument, Note und Vergleich der Seite „Stimmgerät“ sowie der Fortschritt im Abenteuer.
+Manche Einstellungen merkt sich die Seite, die sie verwendet, und sie werden in den Optionen nicht wiederholt: Größe und Position des Fensters, die zuletzt verwendeten Dateien, der Zoom, der Text neben der Partitur und seine Breite, das eingeklappte Menüband, die Takte einer Schleife, die Einstellungen jeder Übung auf der Seite „Üben“, Tempo und Schläge der Seite „Metronom“, Instrument, Note und Vergleich der Seite „Stimmgerät“ sowie der Fortschritt im Abenteuer.

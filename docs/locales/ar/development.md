@@ -9,6 +9,8 @@ py -3.12 -m venv .venv
 
 (على Linux وmacOS: `.venv/bin/python`.) يلزم Python 3.12 أو أحدث. يُثبَّت كل شيء داخل `.venv`، ولا يذهب شيء إلى Python الخاص بالنظام.
 
+لتستورد الصفحات الممسوحة من شجرة المصدر، شغّل `.venv\Scripts\python tools\fetch_engines.py` مرة واحدة: يجلب إلى `engines/homr` النماذج الثلاثة التي يقرأ بها homr الموسيقى والثلاثة التي يقرأ بها RapidOCR الكلمات، ويرفض كل نموذج لا يطابق SHA-256 الخاص به. وتشغّله سكربتات التحزيم قبل البناء.
+
 على Linux، تأتي حزمتا نظام أولًا: ترويسات ALSA، لأن `python-rtmidi` ليس له wheel لنظام Linux
 فيُترجَم أثناء التثبيت، وPortAudio للصوت (على Debian وUbuntu:
 `sudo apt install libasound2-dev libportaudio2`). يبني `bash packaging/build-linux.sh` مجلد التطبيق
@@ -36,9 +38,11 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m mypy
 ```
 
-- **pytest**: اختبارات الوحدات والخصائص (Hypothesis) والنتائج المرجعية والبنية والعقود، مع تغطية الفروع (الحد الأدنى: 85 في المئة). تحاكي الاختبارات بنية الحزمة: `tests/core/test_model.py` لـ `core/model.py`. أدوات بناء المدونات المشتركة في `tests/builders.py`؛ والبدائل الوهمية للمنافذ في `tests/fakes.py`. وتعمل اختبارات الواجهة خارج الشاشة.
+- **pytest**: اختبارات الوحدات والخصائص (Hypothesis) والنتائج المرجعية والبنية والعقود، مع تغطية الفروع (الحد الأدنى: 85 في المئة، و90 لـ `euterpes/core`). تحاكي الاختبارات بنية الحزمة: `tests/core/test_model.py` لـ `core/model.py`. أدوات بناء المدونات المشتركة في `tests/builders.py`؛ والبدائل الوهمية للمنافذ في `tests/fakes.py`. وتعمل اختبارات الواجهة خارج الشاشة.
 - **ruff**: فحص الأسلوب مع قواعد سلاسل التوثيق (أسلوب Google) وحدّ أقصى للتعقيد قدره 10 لكل دالة.
-- **mypy**: صارم، على `euterpes/core` و`euterpes/services`.
+- **mypy**: صارم، على `euterpes/core` و`euterpes/services` و`euterpes/mobile.py`.
+
+ويفحص CI أيضًا المتطلبات بحثًا عن ثغرات معروفة (`pip-audit`)، ويبني تطبيق Android مع اختبارات وحدات Kotlin (انظر [Euterpes على Android](android.md#building)).
 
 العلامات: `-m "not lilypond"` يتخطى الاختبارات التي تحتاج إلى LilyPond؛ و`-m hardware` لا يشغّل إلا الاختبارات التي تحتاج إلى جهاز حقيقي.
 
@@ -75,9 +79,11 @@ py -3.12 -m venv .venv
 |---|---|
 | `tools/screenshots.py <folder>` | ترسم كل صفحة من البرنامج الحقيقي، بالفاتح والداكن، في ملفات PNG. |
 | `tools/build_site.py` (`python -m tools.build_site`) | تولّد `docs/` والموقع في `website/`. |
+| `tools/fetch_engines.py` | نماذج homr وقارئ نصوصه، مثبَّتة بـ SHA-256، إلى `engines/`. |
+| `tools/i18n.py extract`، `check` | تجمع نصوص الواجهة في `messages.json`، وتبلّغ عن الترجمات الناقصة والقديمة والمعطوبة. |
 | `tools/make_icon.py`، `make_smufl_subset.py` | الأيقونة، والمجموعة الفرعية من خط الموسيقى. |
 
-يوجد التوثيق في `docs/`؛ والترجمات في `docs/locales/<code>/`. الموقع مولَّد: لا تعدّل HTML المولَّد يدويًا، وأودِع `website/` بعد إعادة بنائه مع تغييرات التوثيق. اقتصر في ادعاءاتك على ما تُظهره الشيفرة والاختبارات.
+يوجد التوثيق في `docs/`؛ والترجمات في `docs/locales/<code>/`. الموقع مولَّد، ويُبنى من جديد من `docs/` كلما تغيّر `main` (`.github/workflows/pages.yml`): لا تعدّل HTML المولَّد يدويًا، وأودِع `website/` بعد إعادة بنائه مع تغييرات التوثيق. اقتصر في ادعاءاتك على ما تُظهره الشيفرة والاختبارات.
 
 ## بناء حزم Windows
 

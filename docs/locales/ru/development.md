@@ -9,6 +9,8 @@ py -3.12 -m venv .venv
 
 (В Linux и macOS: `.venv/bin/python`.) Нужен Python 3.12 или новее. Всё устанавливается в `.venv`; в системный Python ничего не попадает.
 
+Чтобы импортировать сканы из дерева исходников, один раз запустите `.venv\Scripts\python tools\fetch_engines.py`: он скачивает в `engines/homr` три модели, которыми homr читает музыку, и три, которыми RapidOCR читает слова, и отвергает каждую, чей SHA-256 не совпадает. Скрипты упаковки запускают его перед сборкой.
+
 В Linux сначала нужны два системных пакета: заголовки ALSA, потому что у `python-rtmidi` нет колеса
 для Linux и он компилируется при установке, и PortAudio для звука (Debian и Ubuntu:
 `sudo apt install libasound2-dev libportaudio2`). `bash packaging/build-linux.sh` собирает папку
@@ -36,9 +38,11 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m mypy
 ```
 
-- **pytest**: модульные, property-тесты (Hypothesis), golden-, архитектурные и контрактные тесты с покрытием ветвей (порог: 85 процентов). Тесты повторяют структуру пакета: `tests/core/test_model.py` для `core/model.py`. Общие построители партитур лежат в `tests/builders.py`; подделки портов — в `tests/fakes.py`. Тесты интерфейса выполняются вне экрана.
+- **pytest**: модульные, property-тесты (Hypothesis), golden-, архитектурные и контрактные тесты с покрытием ветвей (порог: 85 процентов, а для `euterpes/core` — 90). Тесты повторяют структуру пакета: `tests/core/test_model.py` для `core/model.py`. Общие построители партитур лежат в `tests/builders.py`; подделки портов — в `tests/fakes.py`. Тесты интерфейса выполняются вне экрана.
 - **ruff**: линтинг с правилами для docstring (стиль Google) и ограничением сложности 10 на функцию.
-- **mypy**: строгая проверка `euterpes/core` и `euterpes/services`.
+- **mypy**: строгая проверка `euterpes/core`, `euterpes/services` и `euterpes/mobile.py`.
+
+CI также проверяет зависимости на известные уязвимости (`pip-audit`) и собирает приложение для Android с его модульными тестами на Kotlin (см. [Euterpes для Android](android.md#building)).
 
 Метки: `-m "not lilypond"` пропускает тесты, которым нужен LilyPond; `-m hardware` запускает только тесты, которым нужно реальное устройство.
 
@@ -75,9 +79,11 @@ py -3.12 -m venv .venv
 |---|---|
 | `tools/screenshots.py <folder>` | Снимает каждую страницу настоящей программы, в светлой и тёмной теме, в файлы PNG. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Собирает `docs/` и сайт в `website/`. |
+| `tools/fetch_engines.py` | Модели homr и его распознавателя текста, закреплённые по SHA-256, в `engines/`. |
+| `tools/i18n.py extract`, `check` | Собирает тексты интерфейса в `messages.json` и сообщает о недостающих, устаревших и испорченных переводах. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | Значок и подмножество нотного шрифта. |
 
-Документация лежит в `docs/`; переводы — в `docs/locales/<code>/`. Сайт генерируется: не правьте сгенерированный HTML вручную и добавляйте пересобранный `website/` в коммит вместе с изменениями документации. Описывайте только то, что подтверждают код и тесты.
+Документация лежит в `docs/`; переводы — в `docs/locales/<code>/`. Сайт генерируется и заново собирается из `docs/` при каждом изменении `main` (`.github/workflows/pages.yml`): не правьте сгенерированный HTML вручную и добавляйте пересобранный `website/` в коммит вместе с изменениями документации. Описывайте только то, что подтверждают код и тесты.
 
 ## Сборка пакетов Windows
 

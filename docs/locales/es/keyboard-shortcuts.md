@@ -41,11 +41,15 @@ Cada menú también tiene teclas de acceso: pulsa **Alt** y luego la letra subra
 
 | Acción | Atajo |
 |---|---|
-| Ampliar | Ctrl++ o Ctrl+rueda arriba |
-| Reducir | Ctrl+- o Ctrl+rueda abajo |
+| Ampliar | Ctrl+Más o Ctrl+rueda arriba |
+| Reducir | Ctrl+Menos o Ctrl+rueda abajo |
+| Mostrar una página cada vez | Ctrl+Mayús+P |
+| Seguir el cursor en una línea | Ctrl+Mayús+F |
+| La página anterior, la página siguiente | Ctrl+Izquierda, Ctrl+Derecha |
 | Deshacer | Ctrl+Z |
 | Rehacer | Ctrl+Y |
 | Transponer | Ctrl+Mayús+T |
+| Letra en la nota seleccionada | Ctrl+L |
 
 ## Edición en el pentagrama
 
@@ -88,6 +92,16 @@ Al practicar o grabar con *Teclas en pantalla y del ordenador*, la fila central 
 | A W S E D F T G Y H U J | Do, Do♯, Re, Mi♭, Mi, Fa, Fa♯, Sol, Sol♯, La, Si♭, Si |
 | K O L P ; ' | Do, Do♯, Re, Mi♭, Mi, Fa de la siguiente octava |
 | Z, X | Una octava abajo, una octava arriba |
+
+## Los ejercicios
+
+En las pestañas Ritmo y Lectura a primera vista de la página Práctica:
+
+| Acción | Tecla |
+|---|---|
+| Iniciar una sesión | Espacio |
+| Detener la sesión | Esc |
+| Marcar el ritmo, durante una sesión (pestaña Ritmo) | Cualquier tecla menos Esc |
 
 ## Diálogos
 

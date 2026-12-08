@@ -19,7 +19,7 @@ Un fichier gravé par LilyPond conserve une copie de la partition, comme les exp
 
 ## Indiquer son emplacement à Euterpes
 
-Euterpes cherche, dans cet ordre, l'emplacement choisi dans **Options**, votre `PATH`, les dossiers d'installation habituels de Windows (`Program Files\LilyPond*` et `Programs\LilyPond*` dans le dossier local des applications), puis `lilypond.exe` dans un dossier choisi. Options ▸ LilyPond indique s'il a été trouvé, permet de choisir son fichier ou dossier, et propose **Rechercher de nouveau** pour après une installation. Si vous choisissez un emplacement vide, Euterpes n'utilise pas silencieusement un autre programme.
+Euterpes cherche, dans cet ordre, l'emplacement choisi dans **Options**, votre `PATH`, les dossiers d'installation habituels de Windows (`Program Files\LilyPond*` et `Programs\LilyPond*` dans le dossier local des applications), puis `lilypond.exe` dans un dossier choisi. La partie **LilyPond** d'*Options ▸ Son* indique s'il a été trouvé et où, permet de choisir son fichier ou dossier, et propose **Rechercher de nouveau** pour après une installation. Si vous choisissez un emplacement vide, Euterpes n'utilise pas silencieusement un autre programme.
 
 En ligne de commande : `euterpes-cli export piece.ly -o piece.pdf --engraver lilypond`.
 

@@ -6,7 +6,11 @@ Sim. É gratuito e de código aberto, colocado em domínio público sob a [Unlic
 
 ### Está pronto para o uso diário?
 
-Sim. O Euterpes 1.0 é a versão estável e seus testes são rigorosos. Guarde uma cópia das partituras importantes.
+Sim. O Euterpes é estável desde a 1.0, e seus testes são rigorosos. O aplicativo Android ainda é alfa. Guarde uma cópia das partituras importantes.
+
+### Funciona no Android?
+
+Sim, como alfa, em tablets e telefones: o mesmo editor, a reprodução (também num soundfont), a prática, a gravação em notação, a importação e a digitalização de uma página com a câmera, o afinador, o metrônomo e a biblioteca, adaptados ao toque. Digitalizar precisa dos modelos de leitura, que vêm com o aplicativo pelo Google Play. Os exercícios (o jogo de ritmo, a leitura à primeira vista e o ditado) existem só no desktop. Veja [Euterpes no Android](android.md), que também explica como compilar o aplicativo.
 
 ### Precisa de internet?
 
@@ -30,11 +34,11 @@ Ela acompanha um instante depois de você parar. Se uma linha está sublinhada, 
 
 ### Posso importar digitalização, MIDI ou MusicXML?
 
-Sim: *Arquivo ▸ Importar…*. MusicXML, MIDI e LaTeX são lidos diretamente. Digitalizações (PDF, PNG, JPG, TIFF) são lidas pelo [homr](https://github.com/liebharc/homr), incluído no Euterpes; é experimental, então confira o resultado com a página. Veja [Importar e exportar](import-export.md).
+Sim: *Arquivo ▸ Importar…*, ou solte o arquivo na janela. MusicXML, MEI, ABC, MIDI e LaTeX são lidos diretamente. Digitalizações e imagens (PDF, PNG, JPG, TIFF, SVG) são lidas pelo [homr](https://github.com/liebharc/homr), incluído no Euterpes, e uma gravação de uma só voz (WAV, MP3, FLAC, Ogg) é transcrita de ouvido. Os dois são experimentais, então confira o resultado. No Android, Importar lê os mesmos arquivos, exceto que uma página digitalizada precisa ser uma imagem PNG ou JPEG, e *Digitalizar* fotografa uma com a câmera. Veja [Importar e exportar](import-export.md).
 
 ### Posso tocar uma peça e obter a partitura?
 
-Sim, com teclado MIDI, teclas da tela ou microfone: *Arquivo ▸ Gravar do teclado ou microfone…*. Veja [Gravar em notação](recording.md).
+Sim, com teclado MIDI, teclas da tela ou microfone: *Arquivo ▸ Gravar do teclado ou microfone…*, ou **Gravar** na faixa. No Android, **Gravar** fica na página Escrever (no menu ⋮ no telefone). Veja [Gravar em notação](recording.md).
 
 ### Posso praticar com microfone ou teclado MIDI?
 
@@ -42,11 +46,11 @@ Sim. Na página Praticar, escolha em *Entrada* um teclado MIDI ou microfone (uma
 
 ### Posso usar meus próprios sons de instrumento?
 
-Sim: *Opções ▸ Som* adiciona um arquivo SoundFont 2 (`.sf2`). Veja [Reprodução e metrônomo](playback.md#seu-proprio-soundfont).
+Sim: *Opções ▸ Som* baixa um dos soundfonts gratuitos da lista, ou adiciona qualquer arquivo SoundFont 2 (`.sf2`) que você tenha, no desktop e no Android. Veja [Seus próprios soundfonts](soundfonts.md).
 
 ### Meu microfone é gravado?
 
-Não. O microfone só abre enquanto o afinador, a prática ou a gravação ouve. O som é analisado ao chegar e nunca guardado ou enviado. Veja [Privacidade](privacy.md#o-microfone).
+Só se você pedir. O microfone só abre enquanto o afinador, a prática ou a gravação ouve. O som é analisado ao chegar e nunca enviado. Ele só é guardado num caso: você marca **Gravar esta rodada** na página Praticar e toca com o microfone; a gravação fica então no seu computador até você apagá-la. Veja [Privacidade](privacy.md#o-microfone).
 
 ### O Euterpes verifica atualizações?
 
@@ -59,6 +63,10 @@ Use *Configurações ▸ Aplicativos*. O desinstalador pergunta se deve excluir 
 ### Em quais idiomas ele está disponível?
 
 O programa e a documentação estão disponíveis em árabe, alemão, inglês, espanhol, francês, italiano, japonês, coreano, português do Brasil, russo e chinês simplificado. O programa acompanha o idioma do sistema, e *Opções* permite escolher outro.
+
+### Posso deixar o programa maior, ou sem movimento?
+
+Sim, no desktop: *Opções ▸ Acessibilidade* define o **Tamanho do programa** (de 100% a 200%, a partir da próxima execução). **Movimento calmo** para as pulsações, explosões e outros movimentos, e **Cores do resultado** pode deixar o vermelho e o verde fora da prática. Veja [Opções](options.md#acessibilidade).
 
 ### Onde relato um defeito?
 

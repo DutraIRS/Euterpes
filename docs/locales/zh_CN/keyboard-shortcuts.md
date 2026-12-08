@@ -41,11 +41,15 @@
 
 | 操作 | 快捷键 |
 |---|---|
-| 放大 | Ctrl++，或按住 Ctrl 向上滚动鼠标滚轮 |
-| 缩小 | Ctrl+-，或按住 Ctrl 向下滚动鼠标滚轮 |
+| 放大 | Ctrl+Plus，或按住 Ctrl 向上滚动鼠标滚轮 |
+| 缩小 | Ctrl+Minus，或按住 Ctrl 向下滚动鼠标滚轮 |
+| 一次显示一页 | Ctrl+Shift+P |
+| 单行跟随光标 | Ctrl+Shift+F |
+| 上一页、下一页 | Ctrl+Left、Ctrl+Right |
 | 撤销 | Ctrl+Z |
 | 重做 | Ctrl+Y |
 | 移调 | Ctrl+Shift+T |
+| 在所选音符处输入歌词 | Ctrl+L |
 
 ## 在五线谱上编辑
 
@@ -88,6 +92,16 @@
 | A W S E D F T G Y H U J | C、升 C、D、降 E、E、F、升 F、G、升 G、A、降 B、B |
 | K O L P ; ' | 下一八度的 C、升 C、D、降 E、E、F |
 | Z、X | 降低一个八度、升高一个八度 |
+
+## 练习项目
+
+在“练习”页面的“节奏”和“视奏”选项卡中：
+
+| 操作 | 按键 |
+|---|---|
+| 开始一轮 | Space |
+| 停止这一轮 | Escape |
+| 在一轮中打出节奏（“节奏”选项卡） | 除 Escape 外的任意键 |
 
 ## 对话框
 

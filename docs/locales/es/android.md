@@ -42,7 +42,7 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   Euterpes; en otro caso (un archivo compartido desde otra aplicación, por ejemplo) *Guardar* lo
   pone en la biblioteca. Un archivo fuera de la biblioteca conserva su texto, no sus anotaciones.
 - **Escribir:** la cinta (pestañas Escribir, Marcas, Partitura, Instrumentos y Vista; Nuevo, Abrir,
-  Guardar, Importar, Grabar y Exportar a su derecha), el texto LilyPond coloreado como en el escritorio con su pestaña deslizante (tócala para ocultar o mostrar el texto, arrástrala de lado para ensancharlo o estrecharlo; el ancho se conserva), y la
+  Guardar, Importar, Escanear (cuando la aplicación tiene sus modelos), Grabar y Exportar a su derecha), el texto LilyPond coloreado como en el escritorio con su pestaña deslizante (tócala para ocultar o mostrar el texto, arrástrala de lado para ensancharlo o estrecharlo; el ancho se conserva), y la
   partitura dibujada por el motor de grabado propio de Euterpes en hojas A4 con márgenes de 2 cm: pellizcar para ampliar, arrastrar para
   desplazar, Ajustar, pasar de página y un cursor que sigue la reproducción. La partitura es clara sea cual sea el
   tema del programa, como en el escritorio.
@@ -70,6 +70,12 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   escribe uno donde está el cursor. El ☺ de la paleta abre la cuadrícula en los emoji, y el que
   se toca va sobre la nota. *Tempo* pide una palabra, elegida de Grave a Presto o escrita, y las
   negras por minuto, ambas opcionales; elegir una palabra propone su velocidad habitual.
+- **Anotaciones**, en la sección *Anotaciones* de la pestaña Escribir: *Mano alzada* con la
+  *Pluma* (color, grosor, opacidad), *Bloque de texto*, *Bloque LaTeX* y *Mover anotaciones*. Un
+  teléfono no tiene TeX, así que dibuja él mismo un bloque LaTeX: sus fórmulas como MathML en la
+  vista web del teléfono y sus palabras con los comandos de texto habituales, y lo guarda como
+  una imagen del tamaño que el bloque tiene en el escritorio; lo que no puede dibujar se nombra en la
+  ventana del bloque (ver [Escribir música](writing.md#anotaciones)).
 - **Elegir notas:** sin ninguna herramienta armada, un toque elige una nota. Pulsa y suelta para
   añadir una nota a la selección; mantén pulsado y arrastra para trazar un rectángulo (con una
   herramienta armada, el rectángulo aplica la herramienta a cada nota interior). Solo Cortar,
@@ -111,7 +117,9 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   interminable sin los títulos, que se desliza dejando el cursor inmóvil a un quinto del
   principio; la clave, la tonalidad y el compás permanecen a la izquierda sobre los compases que
   pasan). *Velocidad constante*, en la barra inferior, espacia las notas por tiempo para que el
-  cursor se mueva a una sola velocidad en cualquiera de las tres formas. La elección se guarda.
+  cursor se mueva a una sola velocidad en cualquiera de las tres formas. La elección se guarda. En *Páginas*, *Dos páginas* muestra las
+  hojas de dos en dos, como un libro abierto, y *Horizontal* las pone en una fila que se
+  desplaza de lado, como en el escritorio.
 - **Editar o leer:** *Editar* (al lado de Deshacer) cambia entre editar y leer la partitura:
   fuera de Editar, un dedo mueve la música en cualquier dirección y la impulsa, dos pellizcan
   para ampliar, un doble toque amplía o vuelve al ancho de la hoja, y no se elige ni se arma
@@ -122,9 +130,10 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   asterisco antes del título marca los cambios sin guardar, y Nuevo o abrir una pieza preguntan antes si quieres
   guardarlos.
 - **Exportar**, la lista del escritorio, en la que cada formato pregunta dónde con el selector de archivos de Android: PDF en el
-  papel elegido con números de página, encabezado y pie de página, una imagen alta PNG o SVG (el SVG lleva los
+  papel elegido con números de página, encabezado y pie de página, una imagen alta PNG, JPEG o SVG (el SVG lleva los
   glifos musicales como contornos y las imágenes dentro, así que no necesita ninguna fuente), MIDI, WAV (el
-  sintetizador aditivo del escritorio, llevado a Kotlin en `Rendering.kt`), MP3 (el mismo
+  soundfont elegido, o el sonido incorporado: el sintetizador aditivo del escritorio, llevado a
+  Kotlin en `Rendering.kt`), MP3 (el mismo
   sonido, a 192 kbit/s, mediante LAME: `lameenc`, que el índice de paquetes de Chaquopy ha compilado para
   Android), MusicXML y una copia del texto LilyPond.
 - **Grabar**, como el del escritorio: toca una pieza y Euterpes la escribe como una partitura
@@ -156,8 +165,9 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   y sus páginas (hasta doce, tomadas de su PDF o dibujadas por el núcleo si no tiene). Una
   pulsación larga crea, cambia el nombre, mueve (*Mover a…*, en vez de arrastrar) o elimina
   categorías y piezas; eliminar una pieza borra sus archivos porque Android no tiene
-  papelera. *Añadir una pieza…* lee un archivo LilyPond, MusicXML, MIDI o LaTeX y pide sus
-  detalles. La biblioteca vive en el almacenamiento de la aplicación: no se puede elegir su
+  papelera. *Añadir una pieza…* lee un archivo LilyPond, MusicXML, MEI, ABC, MIDI o LaTeX,
+  una grabación o (cuando la aplicación tiene sus modelos) una imagen PNG o JPEG de una página,
+  y pide sus detalles. La biblioteca vive en el almacenamiento de la aplicación: no se puede elegir su
   carpeta. Un teléfono muestra los detalles bajo el árbol y las páginas a pantalla completa
   (*Vista previa*).
 - **Práctica**, como en el escritorio: elige tu parte; *Espérame* o *Mantener el tempo*; oye
@@ -209,7 +219,8 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   entrada, efectos y cursor. *Sonido*: silencio, silencio del micrófono, cuenta previa, altura de
   La4, soundfonts y retraso de la imagen respecto al sonido (de 0 a 500 ms, ajustado de oído
   con el metrónomo en marcha). Aquí no están el idioma, la carpeta de la biblioteca, la
-  comprobación de actualizaciones ni la elección del micrófono del escritorio.
+  comprobación de actualizaciones, el programa LaTeX, la elección del micrófono ni la página
+  Accesibilidad del escritorio.
 - **Tamaño de la partitura impresa** es un porcentaje del tamaño físico automático del pentagrama, aparte del zoom de la pantalla. Un valor mayor puede necesitar más páginas de PDF; un sistema demasiado alto para una hoja se reduce para que quepa. En un teléfono, la hoja en pantalla es más estrecha que el papel elegido para el PDF.
 - **Abreviar los nombres de los instrumentos después de la primera página**, desactivado al principio: usa el `shortInstrumentName` entre comillas de un pentagrama en su bloque `\with`, o un `\set Staff.shortInstrumentName` inicial, en las páginas físicas siguientes de la vista y del PDF; todos los sistemas de la primera página y los pentagramas sin nombre corto conservan el nombre completo.
 - **Decoración de página**, en *Opciones ▸ Vista de la partitura* y en la pestaña Partitura de la página Escribir, se aplica a la vista de páginas y al PDF: la posición del número de página o ninguno, si se numera la primera página y el primer número. Las plantillas de encabezado y pie aceptan `{title}`, `{composer}`, `{page}` y `{pages}`; el encabezado empieza en la segunda página.
@@ -237,8 +248,9 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca coloca los detalles
   debajo del árbol; los controles del Metrónomo pasan a varias líneas y las tarjetas del Afinador se desplazan.
 
-Todavía no en Android: en Práctica, elegir compases de bucle en la partitura y exportar una
-grabación como vídeo; el tono del afinador con un soundfont (es el sencillo), importar escaneos
+Todavía no en Android: los ejercicios (el juego de ritmo, la lectura a primera vista y el
+dictado), que solo están en el escritorio; en Práctica, elegir compases de bucle en la partitura
+y exportar una grabación como vídeo; las exportaciones FLAC y Ogg Vorbis; el tono del afinador con un soundfont (es el sencillo), importar escaneos
 en PDF, y un diseño horizontal para un teléfono girado.
 La sombra de una nota bajo el puntero y sus líneas adicionales, que el escritorio muestra al
 pasar el ratón, no tienen sentido en una pantalla táctil.

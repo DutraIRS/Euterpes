@@ -6,7 +6,7 @@ Ouvrez **Accordeur** (**Ctrl+3**).
 
 ## Accorder à l'aiguille
 
-L'accordeur est un cadran. Son anneau extérieur est une roue de notes : celle dans le viseur supérieur est la cible ; les notes à un demi-ton de chaque côté se trouvent à 45°, afin que la suivante reste visible. Tournez la roue en la faisant glisser, en cliquant sur une note près du viseur, avec les flèches (gauche et droite pour un demi-ton, haut et bas pour une octave) ou avec les boutons ronds : *‹‹* octave inférieure, *‹* demi-ton inférieur, *›* demi-ton supérieur, *››* octave supérieure. Chaque note affiche son nom, son octave et son autre orthographe : *C4 / B♯3*, *C♯4 / D♭4*. En solfège, les noms sont en solfège.
+L'accordeur est un cadran. Son anneau extérieur est une roue de notes : celle dans le viseur supérieur est la cible ; les notes à un demi-ton de chaque côté se trouvent à 45°, afin que la suivante reste visible. Tournez la roue en la faisant glisser, en cliquant sur une note près du viseur, avec les flèches (gauche et droite pour un demi-ton, haut et bas pour une octave) ou avec les boutons ronds : *‹‹* octave inférieure, *‹* demi-ton inférieur, *›* demi-ton supérieur, *››* octave supérieure. Chaque note affiche son nom, son octave et son autre orthographe : *C4 / B♯3*, *C♯4 / D♭4*. Les noms suivent *Options ▸ Général ▸ Noms des notes* : en solfège, ils sont en solfège, et en lettres allemandes, B bécarre s'écrit H (et B est B♭).
 
 Dans la roue, l'aiguille indique les cents et le bouton rond **Écouter** se trouve au centre. Appuyez sur **Écouter** et jouez une note à la fois. L'accordeur montre :
 
@@ -24,9 +24,9 @@ L'accordeur écoute le microphone, ouvert uniquement pendant l'écoute. Le son e
 
 **Accordage de.** La liste choisit ce que vous accordez : *N'importe quelle note* accorde ce que vous jouez, avec la roue. *Guitare*, *Guitare basse*, *Ukulélé*, *Violon*, *Alto* et *Violoncelle* listent leurs cordes à vide en accord standard ; choisissez une corde pour sélectionner sa note et tourner la roue jusqu'à elle.
 
-**Frapper** fait entendre la note une fois, comme une corde frappée ou pincée : avec le son choisi sous *Instrument* s'il existe, sinon celui propre à l'instrument dans la soundfont, sinon une note simple.
+**Frapper** fait entendre la note une fois, comme une corde frappée ou pincée : avec le son choisi sous *Instrument (soundfont)* s'il existe, sinon celui propre à l'instrument dans la soundfont, sinon une note simple.
 
-**Instrument.** La liste donne un timbre au son tenu : note simple ou instrument de votre soundfont capable de tenir le son (orgues, cordes frottées, vents, nappes). Un piano, une guitare ou une cloche ne conviennent qu'à **Frapper**. Choisir violon, alto ou violoncelle sélectionne aussi son timbre. Une note tenue continue avec le nouveau son. Sans soundfont, seule la note simple est proposée ; ajoutez-en une dans *Options ▸ Son* ([Vos propres soundfonts](soundfonts.md)), ou choisissez-en une dans l'installateur.
+**Instrument.** La liste sous **Instrument (soundfont)** donne un timbre au son tenu : note simple ou instrument de votre soundfont capable de tenir le son (orgues, cordes frottées, vents, nappes). Un piano, une guitare ou une cloche ne conviennent qu'à **Frapper**. Choisir violon, alto ou violoncelle sélectionne aussi son timbre. Une note tenue continue avec le nouveau son. Sans soundfont, seule la note simple est proposée ; ajoutez-en une dans *Options ▸ Son* ([Vos propres soundfonts](soundfonts.md)), ou choisissez-en une dans l'installateur.
 
 ## Note cible
 
@@ -34,7 +34,7 @@ Cochez **Définir comme note cible** pour verrouiller la roue : boutons et gliss
 
 ## Hauteur de référence
 
-**La4 =** règle la fréquence du La au-dessus du Do central, de 400 à 480 Hz. La valeur par défaut est 440 Hz ; 415 Hz convient à de nombreux ensembles baroques. La note et l'aiguille suivent cette valeur.
+**La4 =** règle la fréquence du La au-dessus du Do central, de 400 à 480 Hz. Il nomme la note comme le fait *Noms des notes* (*La4 =* en solfège). La valeur par défaut est 440 Hz ; 415 Hz convient à de nombreux ensembles baroques. La note et l'aiguille suivent cette valeur.
 
 ## Pendant l'accordage
 

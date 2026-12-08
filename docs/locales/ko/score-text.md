@@ -27,6 +27,7 @@ Euterpes는 라이브러리의 10곡을 포함해 LilyPond에서 흔히 쓰이�
 - 음자리표, 조, 박자, 빠르기 표시, 반복.
 - 셈여림, 아티큘레이션, 페르마타, 트릴, 그 밖의 흔한 장식음과 기호.
 - 서스테인 페달(`\sustainOn`, `\sustainOff`), 음표에 쓴 글자(`^"dolce"`, `-\markup`).
+- 파일이 기호에 붙인 자체 약칭. 파일이 정의한 대로 읽습니다. `sn = \sustainOn`과 `sf = \sustainOff`가 있으면 `\sf`는 스포르찬도가 아니라 페달을 뗍니다.
 - 작곡가 이름 위의 그림: `\header`에 `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }`을 쓰고 PNG를 악보 옆에 두면(16은 보표 줄 간격 단위의 높이), 그림과 이름이 오른쪽 여백에서 서로 가운데 맞춰집니다. 또는 `dedication`으로 제목 위에 둘 수도 있습니다. LilyPond 2.24 이상도 이를 인쇄합니다.
 - 악보 아래의 글: 악보 뒤에 오는 최상위 `\markup` 하나하나가 문단이 되며, 문단 사이에 간격이 있습니다. `\justify-string`은 너비를 채우고(Euterpes는 첫 줄을 들여 쓰지만 LilyPond는 그렇지 않습니다), `\wordwrap-string`은 오른쪽을 들쭉날쭉하게 두며, `\fill-line`은 한 줄을 가운데 맞추고, `\center-column { ... }`은 함께 묶인 여러 줄을 가운데 맞춥니다. 각 줄에 `\italic`이나 `\bold`를 따로 쓸 수 있습니다. `\with-url`은 클릭하면 열리는 링크를 만듭니다.

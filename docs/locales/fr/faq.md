@@ -6,7 +6,11 @@ Oui. Il est gratuit et libre, placé dans le domaine public sous [l'Unlicense](h
 
 ### Est-il prêt pour un usage quotidien ?
 
-Oui. Euterpes 1.0 est la version stable et ses tests sont approfondis. Gardez une copie des partitions qui comptent pour vous.
+Oui. Euterpes est stable depuis la 1.0 et ses tests sont approfondis. L'application Android est encore une alpha. Gardez une copie des partitions qui comptent pour vous.
+
+### Fonctionne-t-il sur Android ?
+
+Oui, en alpha, sur tablettes et téléphones : le même éditeur, la lecture (dans une soundfont aussi), l'exercice, l'enregistrement en notation, l'importation et la numérisation d'une page avec l'appareil photo, l'accordeur, le métronome et la bibliothèque, disposés pour le tactile. Numériser a besoin des modèles de lecture, qui arrivent avec l'application depuis Google Play. Les exercices (le jeu de rythme, le déchiffrage et la dictée) n'existent que sur ordinateur. Voyez [Euterpes sur Android](android.md), qui explique aussi comment construire l'application.
 
 ### Faut-il une connexion Internet ?
 
@@ -30,11 +34,11 @@ Elle suit un instant après que vous avez cessé de taper. Si une ligne est soul
 
 ### Puis-je importer un scan, un fichier MIDI ou MusicXML ?
 
-Oui : *Fichier ▸ Importer…*. MusicXML, MIDI et LaTeX sont lus directement. Les scans (PDF, PNG, JPG, TIFF) sont lus par [homr](https://github.com/liebharc/homr), fourni avec Euterpes ; c'est expérimental, vérifiez donc le résultat par rapport à la page. Voyez [Import et export](import-export.md).
+Oui : *Fichier ▸ Importer…*, ou déposez le fichier sur la fenêtre. MusicXML, MEI, ABC, MIDI et LaTeX sont lus directement. Les scans et les images (PDF, PNG, JPG, TIFF, SVG) sont lus par [homr](https://github.com/liebharc/homr), fourni avec Euterpes, et un enregistrement d'une seule voix (WAV, MP3, FLAC, Ogg) est transcrit à l'oreille. Les deux sont expérimentaux : vérifiez donc le résultat. Sur Android, Importer lit les mêmes fichiers, sauf qu'une page numérisée doit être une image PNG ou JPEG, et *Numériser* en photographie une avec l'appareil photo. Voyez [Import et export](import-export.md).
 
 ### Puis-je jouer un morceau et obtenir la partition ?
 
-Oui, avec un clavier MIDI, les touches à l'écran ou un microphone : *Fichier ▸ Enregistrer depuis le clavier ou le microphone…*. Voyez [Enregistrer en notation](recording.md).
+Oui, avec un clavier MIDI, les touches à l'écran ou un microphone : *Fichier ▸ Enregistrer depuis le clavier ou le microphone…*, ou **Enregistrer** dans le ruban. Sur Android, **Enregistrer** se trouve sur la page Écrire (dans le menu ⋮ sur un téléphone). Voyez [Enregistrer en notation](recording.md).
 
 ### Puis-je m'exercer avec un microphone ou un clavier MIDI ?
 
@@ -42,11 +46,11 @@ Oui. Sur la page Exercice, choisissez sous *Entrée* un clavier MIDI ou le micro
 
 ### Puis-je utiliser mes propres sons d'instruments ?
 
-Oui : *Options ▸ Son* ajoute un fichier SoundFont 2 (`.sf2`). Voyez [Lecture et métronome](playback.md#votre-propre-soundfont).
+Oui : *Options ▸ Son* télécharge l'une des soundfonts gratuites qu'il propose, ou ajoute n'importe quel fichier SoundFont 2 (`.sf2`) que vous avez, sur ordinateur comme sur Android. Voyez [Vos propres soundfonts](soundfonts.md).
 
 ### Mon microphone est-il enregistré ?
 
-Non. Le microphone ne s'ouvre que pendant que l'accordeur, l'exercice ou l'enregistrement écoute. Le son est analysé à son arrivée et jamais stocké ni envoyé. Voyez [Confidentialité](privacy.md#le-microphone).
+Pas si vous ne le demandez pas. Le microphone ne s'ouvre que pendant que l'accordeur, l'exercice ou l'enregistrement écoute. Le son est analysé à son arrivée et jamais envoyé. Il n'est conservé que dans un seul cas : vous cochez **Enregistrer cette séance** sur la page Exercice et jouez avec le microphone ; l'enregistrement reste alors sur votre ordinateur jusqu'à ce que vous le supprimiez. Voyez [Confidentialité](privacy.md#le-microphone).
 
 ### Euterpes vérifie-t-il les mises à jour ?
 
@@ -59,6 +63,10 @@ Utilisez *Paramètres ▸ Applications*. Le désinstallateur demande s'il faut s
 ### Quelles langues parle-t-il ?
 
 L'interface et la documentation sont disponibles en arabe, allemand, anglais, espagnol, français, italien, japonais, coréen, portugais du Brésil, russe et chinois simplifié. L'application suit la langue du système et permet d'en choisir une autre dans les *Options*.
+
+### Puis-je agrandir le programme, ou le garder immobile ?
+
+Oui, sur ordinateur : *Options ▸ Accessibilité* règle la **Taille du programme** (de 100 % à 200 %, à partir du prochain lancement). **Mouvement calme** arrête les battements, les éclats et les autres mouvements, et **Couleurs du verdict** permet de se passer du rouge et du vert dans l'exercice. Voyez [Options](options.md#accessibility).
 
 ### Où signaler un défaut ?
 

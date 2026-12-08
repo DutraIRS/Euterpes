@@ -4,6 +4,8 @@
 
 *Archivo ▸ Importar…* (**Ctrl+I**) o **Importar** en la barra de herramientas. El resultado se abre como una **partitura nueva no guardada**, como texto LilyPond. Guárdala para conservarla. Si la partitura que tienes abierta tiene cambios no guardados, Euterpes pregunta primero.
 
+También puedes arrastrar un archivo desde el Explorador o un gestor de archivos hasta la ventana: un archivo LilyPond se abre, y cualquier otro archivo de la tabla siguiente se importa.
+
 | Tú traes | Tipos de archivos | Notas |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (comprimido) | Se lee directamente. |
@@ -32,14 +34,14 @@ una guitarra se le asigna una clave de sol con un pequeño 8, porque la música 
 guitarra suena una octava por debajo de lo escrito.
 
 Un PDF se lee página a página, y las páginas leídas se unen: una página en la que homr
-no encuentra música, como una portada, se deja fuera, y las demás se conservan. Los puntos de staccato aislados se toman por motas y se descartan, y un calderón
+no encuentra música, como una portada, se deja fuera, y las demás se conservan. Los puntos de staccato se conservan, salvo un punto suelto en cualquiera de los extremos de una ligadura de expresión, que es la punta de la ligadura leída por error como punto; un calderón
 debajo de una nota sigue siendo un calderón.
 
 El reconocimiento nunca es perfecto, y menos aún en páginas orquestales completas. Cada compás se ajusta a su indicación de compás, así que un valor mal leído estropea su propio compás y ningún otro: lo que sobra del compás se omite y lo que falta se completa con un silencio. Compara el resultado con la página, corrige en el texto lo que esté mal (consulta [Escribir música](writing.md)) y reprodúcelo para oír los errores.
 
 ### Grabaciones (experimentales)
 
-Euterpes escucha la grabación, igual que el afinador escucha el micrófono, y escribe la única voz que oye: la altura de cada nota, dónde empieza y cuánto dura. Deduce el tempo de dónde caen las notas y la tonalidad de las notas; usa 3/4 si las notas largas y fuertes caen cada tres tiempos, o 4/4 en caso contrario, contando desde la primera nota (si una pieza empieza en anacrusa, habrá que desplazar los compases). Una nota repetida se distingue de una sostenida por su ataque. Funciona mejor con un solo instrumento o cantante cada vez; los acordes y varios instrumentos se convierten en una sola línea. El trabajo se realiza en segundo plano en este equipo. MP3, FLAC y Ogg se decodifican con miniaudio, incluido con el programa (MIT).
+Euterpes escucha la grabación, igual que el afinador escucha el micrófono, y escribe la única voz que oye: la altura de cada nota, dónde empieza y cuánto dura. Deduce el tempo de dónde caen las notas y la tonalidad de las notas; usa 3/4 si las notas largas y fuertes caen cada tres tiempos, o 4/4 en caso contrario, contando desde la primera nota (si una pieza empieza en anacrusa, habrá que desplazar los compases). Una nota repetida se distingue de una sostenida por su ataque. Funciona mejor con un solo instrumento o cantante cada vez; los acordes y varios instrumentos se convierten en una sola línea. Se transcriben los primeros veinte minutos. El trabajo se realiza en este equipo, en la misma ventana que un escaneo: muestra cuánto se ha escuchado, **Continuar en segundo plano** lo pasa a la barra inferior y **Cancelar** lo detiene. MP3, FLAC y Ogg se decodifican con miniaudio, incluido con el programa (MIT).
 
 ### Grabar en notación
 

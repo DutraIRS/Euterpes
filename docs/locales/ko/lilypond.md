@@ -19,7 +19,7 @@ LilyPond가 조판한 파일에도 Euterpes 자체 내보내기처럼 악보 사
 
 ## 위치 알리기
 
-Euterpes는 **옵션**에서 선택한 위치, `PATH`, 일반적인 Windows 설치 폴더(`Program Files\LilyPond*`, 그리고 로컬 앱 데이터 폴더 아래의 `Programs\LilyPond*`), 선택한 폴더의 `lilypond.exe` 순으로 찾습니다. 옵션 ▸ LilyPond에서는 찾았는지와 그 위치를 보여 주고, 파일이나 폴더를 고를 수 있으며, 설치한 뒤에 쓸 **다시 찾기**가 있습니다. 위치를 직접 골랐는데 그곳에 아무것도 없으면, Euterpes는 다른 프로그램을 몰래 사용하지 않습니다.
+Euterpes는 **옵션**에서 선택한 위치, `PATH`, 일반적인 Windows 설치 폴더(`Program Files\LilyPond*`, 그리고 로컬 앱 데이터 폴더 아래의 `Programs\LilyPond*`), 선택한 폴더의 `lilypond.exe` 순으로 찾습니다. *옵션 ▸ 소리*의 **LilyPond** 부분에서는 찾았는지와 그 위치를 보여 주고, 파일이나 폴더를 고를 수 있으며, 설치한 뒤에 쓸 **다시 찾기**가 있습니다. 위치를 직접 골랐는데 그곳에 아무것도 없으면, Euterpes는 다른 프로그램을 몰래 사용하지 않습니다.
 
 명령줄에서는 `euterpes-cli export piece.ly -o piece.pdf --engraver lilypond`를 사용합니다.
 

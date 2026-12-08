@@ -19,7 +19,7 @@ Euterpes 找到 LilyPond 后，**导出**菜单会增加四项：
 
 ## 告诉 Euterpes 它在哪里
 
-Euterpes 会依次查找“选项”中指定的位置、你的 `PATH`、Windows 常见安装目录（`Program Files\LilyPond*`，以及本地应用数据下的 `Programs\LilyPond*`）和所选文件夹中的 `lilypond.exe`。“选项 ▸ LilyPond”会显示是否找到及其位置，可选择文件或文件夹，安装后也可按**再次查找**。若指定位置中没有程序，Euterpes 不会悄悄使用另一个程序。
+Euterpes 会依次查找“选项”中指定的位置、你的 `PATH`、Windows 常见安装目录（`Program Files\LilyPond*`，以及本地应用数据下的 `Programs\LilyPond*`）和所选文件夹中的 `lilypond.exe`。*选项 ▸ 声音*中的 **LilyPond** 部分会显示是否找到及其位置，可选择文件或文件夹，安装后也可按**再次查找**。若指定位置中没有程序，Euterpes 不会悄悄使用另一个程序。
 
 命令行：`euterpes-cli export piece.ly -o piece.pdf --engraver lilypond`。
 

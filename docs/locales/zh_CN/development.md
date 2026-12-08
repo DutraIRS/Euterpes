@@ -9,6 +9,8 @@ py -3.12 -m venv .venv
 
 （Linux 和 macOS：`.venv/bin/python`。）需要 Python 3.12 或更高版本。所有内容均安装在 `.venv` 中；不会安装到系统 Python。
 
+要从源码树导入扫描稿，请运行一次 `.venv\Scripts\python tools\fetch_engines.py`：它会把 homr 读取乐谱所用的三个模型和 RapidOCR 读取文字所用的三个模型下载到 `engines/homr`，SHA-256 不匹配的一律拒绝。打包脚本在构建前会先运行它。
+
 在 Linux 上，需要先安装两个系统软件包：ALSA 头文件（因为 `python-rtmidi` 没有 Linux
 wheel，会在安装时编译），以及用于声音的 PortAudio（Debian 和 Ubuntu：
 `sudo apt install libasound2-dev libportaudio2`）。`bash packaging/build-linux.sh` 会构建应用
@@ -36,9 +38,11 @@ wheel，会在安装时编译），以及用于声音的 PortAudio（Debian 和 
 .venv\Scripts\python -m mypy
 ```
 
-- **pytest**：单元、属性（Hypothesis）、黄金样例、架构和契约测试，并统计分支覆盖率（门槛：85%）。测试目录与软件包一一对应：`core/model.py` 的测试是 `tests/core/test_model.py`。共享的乐谱构建器在 `tests/builders.py` 中；端口的伪实现在 `tests/fakes.py` 中。UI 测试在屏幕外运行。
+- **pytest**：单元、属性（Hypothesis）、黄金样例、架构和契约测试，并统计分支覆盖率（门槛：85%，`euterpes/core` 为 90%）。测试目录与软件包一一对应：`core/model.py` 的测试是 `tests/core/test_model.py`。共享的乐谱构建器在 `tests/builders.py` 中；端口的伪实现在 `tests/fakes.py` 中。UI 测试在屏幕外运行。
 - **ruff**：lint 检查，包含文档字符串规则（Google 风格），每个函数的复杂度上限为 10。
-- **mypy**：严格模式，检查 `euterpes/core` 和 `euterpes/services`。
+- **mypy**：严格模式，检查 `euterpes/core`、`euterpes/services` 和 `euterpes/mobile.py`。
+
+CI 还会审计依赖中的已知漏洞（`pip-audit`），并构建 Android 应用、运行其 Kotlin 单元测试（参见[Android 版 Euterpes](android.md#构建)）。
 
 标记：`-m "not lilypond"` 跳过需要 LilyPond 的测试；`-m hardware` 只运行需要真实设备的测试。
 
@@ -74,9 +78,11 @@ wheel，会在安装时编译），以及用于声音的 PortAudio（Debian 和 
 |---|---|
 | `tools/screenshots.py <folder>` | 将真实程序的每个页面以浅色和深色渲染为 PNG 文件。 |
 | `tools/build_site.py`（`python -m tools.build_site`） | 将 `docs/` 和网站渲染到 `website/`。 |
+| `tools/fetch_engines.py` | 将 homr 及其文字识别器的模型（以 SHA-256 固定）下载到 `engines/`。 |
+| `tools/i18n.py extract`、`check` | 将界面文字收集到 `messages.json`，并报告缺失、过时和损坏的翻译。 |
 | `tools/make_icon.py`、`make_smufl_subset.py` | 图标，以及音乐字体子集。 |
 
-文档位于 `docs/`；译文位于 `docs/locales/<code>/`。网站是生成的：不要手动编辑生成的 HTML，文档变更时请把重新构建的 `website/` 一并提交。只陈述代码和测试能证明的内容。
+文档位于 `docs/`；译文位于 `docs/locales/<code>/`。网站是生成的，每当 `main` 变化时都会从 `docs/` 重新构建（`.github/workflows/pages.yml`）：不要手动编辑生成的 HTML，文档变更时请把重新构建的 `website/` 一并提交。只陈述代码和测试能证明的内容。
 
 ## 构建 Windows 软件包
 
