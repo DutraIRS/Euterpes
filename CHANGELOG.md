@@ -110,6 +110,8 @@ All notable changes to Euterpes are documented here. The format follows
 - The key of a recorded tune is guessed right much more often.
 - A damaged soundfont whose presets point at missing sounds is refused with a message when it is
   added, instead of failing when a note first plays.
+- A library `metadata.json` edited by hand, with a number as the year or the character, no longer
+  raises an error.
 
 ## [1.2.0] - 2026-12-08
 

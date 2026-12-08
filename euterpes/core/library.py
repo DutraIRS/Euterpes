@@ -122,11 +122,18 @@ class LibraryPiece:
             composer=str(data["composer"]),
             catalogue=str(data.get("catalogue", "")),
             year=str(data.get("year", "")),
-            character=tuple(data.get("character", ())),
+            character=_words(data.get("character", ())),
             source=str(data.get("source", "")),
             licence=str(data.get("licence", "")),
             formats=frozenset(data.get("formats", ())),
         )
+
+
+def _words(value: object) -> tuple[str, ...]:
+    """Words of a ``metadata.json``, which people also write by hand: a list of them, or one."""
+    if isinstance(value, list | tuple):
+        return tuple(str(word) for word in value)
+    return () if value is None or value == "" else (str(value),)
 
 
 def _folded(text: str) -> str:
