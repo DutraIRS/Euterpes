@@ -112,8 +112,8 @@ class SheetWriter(music: Typeface) {
     fun jpeg(sheets: Sheets): ByteArray = picture(sheets, Bitmap.CompressFormat.JPEG, 92)
 
     private fun picture(sheets: Sheets, format: Bitmap.CompressFormat, quality: Int): ByteArray {
-        val area = sheets.width * sheets.height
-        val z = min(PNG_ZOOM, sqrt(MAX_PIXELS / area))
+        val longest = if (format == Bitmap.CompressFormat.JPEG) JPEG_SIDE else Float.MAX_VALUE
+        val z = pictureZoom(sheets.width, sheets.height, longest)
         val bitmap = Bitmap.createBitmap(
             (sheets.width * z).toInt().coerceAtLeast(1), (sheets.height * z).toInt().coerceAtLeast(1),
             Bitmap.Config.ARGB_8888,
@@ -136,10 +136,23 @@ class SheetWriter(music: Typeface) {
 
     private companion object {
         const val FINER = 4f
-        const val PNG_ZOOM = 20f
-        const val MAX_PIXELS = 40_000_000f
     }
 }
+
+/** The longest side a JPEG can have, in pixels: libjpeg's limit. */
+internal const val JPEG_SIDE = 65_500f
+
+/**
+ * Pixels per staff space for the whole score as one picture of [width] by [height] staff spaces:
+ * 20, less where the picture would have too many pixels, or a side longer than [longest].
+ */
+internal fun pictureZoom(width: Float, height: Float, longest: Float = Float.MAX_VALUE): Float {
+    val zoom = min(PICTURE_ZOOM, sqrt(PICTURE_PIXELS / (width * height)))
+    return min(zoom, longest / maxOf(width, height))
+}
+
+private const val PICTURE_ZOOM = 20f
+private const val PICTURE_PIXELS = 40_000_000f
 
 internal data class PagePoints(val width: Int, val height: Int)
 

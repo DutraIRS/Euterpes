@@ -165,6 +165,8 @@ All notable changes to Euterpes are documented here. The format follows
   or Undo is used, right after typing them.
 - Android: exporting a long piece as WAV or MP3, and playing or exporting a long recording, no
   longer run out of memory: the sound is made and written a block at a time, with the same result.
+- Android: a very long piece is exported as a JPEG instead of failing: its picture is made no
+  taller than the format allows.
 
 ## [1.2.0] - 2026-12-08
 
