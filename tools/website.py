@@ -510,8 +510,12 @@ def buttons(c: Ctx, extra_class: str = ""):
     )
 
 
-MS_STORE_URL = ""
-"""The Microsoft Store listing, once Partner Center has given one. Empty: no button."""
+# Placeholder links for the Microsoft Store and Google Play: replace them with the real
+# listings once the stores have given them. Empty: no badge for that store.
+MS_STORE_URL = "https://apps.microsoft.com/detail/euterpes"
+"""The Microsoft Store listing. Empty: no badge."""
+PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=io.github.dutrairs.euterpes"
+"""The Google Play listing. Empty: no badge, and no Android row."""
 SNAP_URL = "https://snapcraft.io/euterpes"
 """The Snap Store page. Empty: no button."""
 DOWNLOADS = f"{RELEASES_URL}/download"
@@ -519,7 +523,11 @@ DOWNLOADS = f"{RELEASES_URL}/download"
 
 
 def downloads(c: Ctx):
-    """Every way to get Euterpes, as ZettelApp lists them: Windows, then Linux."""
+    """Every way to get Euterpes, as ZettelApp lists them: Windows, Android, then Linux.
+
+    Each store's own badge comes first, kept with the site (the page loads nothing from
+    elsewhere); the files of the GitHub release stay beside them as the other way.
+    """
     t = c.t
 
     def button(label: str, href: str, primary: bool = False):
@@ -531,27 +539,27 @@ def downloads(c: Ctx):
             rel="noopener",
         )
 
+    def badge(asset: str, alt: str, width: int, href: str):
+        image = h("img", src=c.to(f"assets/{asset}"), alt=alt, width=str(width), height="56")
+        return h("a", image, class_="store-badge", href=href, rel="noopener")
+
     windows = [
-        button(t("download_exe"), f"{DOWNLOADS}/Euterpes-Setup.exe", primary=True),
+        button(t("download_exe"), f"{DOWNLOADS}/Euterpes-Setup.exe", primary=not MS_STORE_URL),
         button(t("download_zip"), f"{DOWNLOADS}/Euterpes-Portable.zip"),
     ]
     if MS_STORE_URL:
-        windows.insert(0, button(t("download_store"), MS_STORE_URL, primary=True))
+        windows.insert(0, badge("microsoft-store.svg", t("download_store"), 205, MS_STORE_URL))
+    android = []
+    if PLAY_STORE_URL:
+        android.append(badge("google-play.png", t("download_play"), 188, PLAY_STORE_URL))
     linux = [
         button(t("download_deb"), f"{DOWNLOADS}/Euterpes-Linux-amd64.deb"),
         button(t("download_tar"), f"{DOWNLOADS}/Euterpes-Linux-x86_64.tar.gz"),
         button(t("download_flatpak"), f"{DOWNLOADS}/Euterpes-Linux-x86_64.flatpak"),
     ]
     if SNAP_URL:
-        # Snapcraft's own badge, kept with the site: the page loads nothing from elsewhere.
-        badge = h(
-            "img",
-            src=c.to("assets/snap-store.svg"),
-            alt=t("download_snap_label").rstrip(":： "),
-            width="182",
-            height="56",
-        )
-        linux.append(h("a", badge, class_="store-badge", href=SNAP_URL, rel="noopener"))
+        snap_alt = t("download_snap_label").rstrip(":： ")
+        linux.insert(0, badge("snap-store.svg", snap_alt, 182, SNAP_URL))
         snap = h(
             "p",
             t("download_snap_label"),
@@ -561,12 +569,18 @@ def downloads(c: Ctx):
         )
     else:
         snap = h("p", t("download_snap_soon"), class_="fine")
+    android_row = (
+        [h("p", t("download_android"), class_="eyebrow"), h("div", android, class_="actions")]
+        if android
+        else []
+    )
     return h(
         "div",
         h(
             "div",
             h("p", t("download_windows"), class_="eyebrow"),
             h("div", windows, class_="actions"),
+            android_row,
             h("p", t("download_linux"), class_="eyebrow"),
             h("div", linux, class_="actions"),
             snap,

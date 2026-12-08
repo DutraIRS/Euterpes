@@ -144,6 +144,11 @@ All notable changes to Euterpes are documented here. The format follows
   Write page with its text readable beside the score, Practice with its panel and piano, the
   tuner, the metronome, the library with the piece's preview, the Instruments tab and the
   tutorial, in the light and the dark theme.
+- The website's download section opens each system with its store: the Microsoft Store for
+  Windows, Google Play for Android (a row of its own) and the Snap Store for Linux, each with the
+  store's own badge, kept with the site. The installers and archives of the GitHub release stay
+  beside them. The install steps and the line under the title name the three stores and the
+  three systems, in every language of the site.
 - **Scans and pictures are read by homr, in place of Audiveris.** On fifteen test pieces homr
   gets more notes right in pitch and length (73 % against 64 % on the five held out) in about
   two thirds of the time, and the Seikilos epitaph of the library comes in note for note. It
