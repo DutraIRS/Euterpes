@@ -240,6 +240,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Linux: choosing a ribbon tab could shift the row by a pixel and bring up scroll arrows beside
+  the tabs.
 - Building from source: the type check finds `latex2mathml` after installing the development
   requirements, and the Android 16 KB check passes on a build of one processor type.
 - The tuner's gauge loses its 0, which ran into the edge of the note wheel above it; the wheel's

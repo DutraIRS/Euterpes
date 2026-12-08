@@ -115,25 +115,19 @@ def set_spaced_icon(button: QToolButton, icon: QIcon) -> None:
 class RibbonTabs(QTabBar):
     """The ribbon's tabs: a hint that counts the padding the theme paints and the chosen weight.
 
-    A stylesheet's ``QTabBar::tab`` padding never enters Qt's own tab hint, so the bar asked
-    for less than its tabs paint and the last name was cut. A chosen tab is painted heavier
-    and, measured as it is, grew when chosen and pushed its neighbours aside; every tab
-    reserves that width, so choosing one moves nothing.
+    Qt's own hint cut the last name, and a chosen tab, painted heavier, grew when chosen and
+    pushed its neighbours aside; every tab reserves the chosen width, so choosing one moves
+    nothing.
     """
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        # Qt's own hint for the chosen tab differs from the reserve by a pixel or two: asked
-        # again, the bar takes them, where it would otherwise scroll its names under arrows.
-        self.currentChanged.connect(lambda _index: self.updateGeometry())
-
     def tabSizeHint(self, index: int) -> QSize:  # noqa: N802 - Qt's name
-        """A tab's width with the padding the theme paints and the weight it gains when chosen."""
-        hint = super().tabSizeHint(index)
-        plain = QFontMetrics(self.font()).horizontalAdvance(self.tabText(index))
+        """A tab's width: its name at the weight it takes when chosen, and the padding.
+
+        Qt's own width is not used: on Linux it differs by a pixel between a chosen tab and the
+        same tab beside it, which moved the tools and brought up scroll arrows.
+        """
         chosen = QFontMetrics(self._chosen).horizontalAdvance(self.tabText(index))
-        grown = 0 if index == self.currentIndex() else max(chosen - plain, 0)
-        return QSize(hint.width() + 2 * RIBBON_TAB_PAD_X + grown, hint.height())
+        return QSize(chosen + 4 * RIBBON_TAB_PAD_X, super().tabSizeHint(index).height())
 
     @property
     def _chosen(self) -> QFont:
