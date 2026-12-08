@@ -12,6 +12,9 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from urllib.parse import unquote
 
+from euterpes.core.importers.untrusted import parse_xml
+from euterpes.core.text import MarkedError
+
 MAX_OUTPUT_CHARS = 20000
 """How much of the engraver's own words are kept: enough to read, never a flood."""
 
@@ -130,6 +133,10 @@ def _transformed(
     return sx, sy, tx, ty
 
 
+class _UnreadablePageError(MarkedError):
+    """A page that is not well-formed XML or declares entities: it gives no links."""
+
+
 def _href(element: ElementTree.Element) -> str:
     for key, value in element.attrib.items():
         if key == "href" or key.endswith("}href"):
@@ -174,11 +181,9 @@ def text_links(svg: bytes | str, filename: str) -> tuple[Link, ...]:
     the nearest link to a click finds the note. An unreadable page gives no links.
     """
     data = svg.encode("utf-8") if isinstance(svg, str) else svg
-    if b"<!ENTITY" in data:  # entity tricks can blow a page up; LilyPond never writes them
-        return ()
-    try:
-        root = ElementTree.fromstring(data)
-    except ElementTree.ParseError:
+    try:  # entity tricks can blow a page up; LilyPond never writes them, so they are refused
+        root = parse_xml(data, _UnreadablePageError)
+    except _UnreadablePageError:
         return ()
     found: list[Link] = []
     _walk(root, (1.0, 1.0, 0.0, 0.0), filename, found)

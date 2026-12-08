@@ -225,6 +225,9 @@ All notable changes to Euterpes are documented here. The format follows
   - an MEI key of millions of sharps;
   - MusicXML or MEI declaring XML entities, refused before anything is expanded;
   - a carried copy of the score that would unpack to gigabytes.
+- A LilyPond preview page that declares XML entities is read by the same careful parser as an
+  imported file, so it is refused in any text encoding (it then gives no click links) instead of
+  being expanded.
 - A scanned page whose opening key signature was missed no longer turns a printed natural into a
   sharp or flat.
 - Putting the score's copy into an exported file can no longer leave a broken file when the disk
