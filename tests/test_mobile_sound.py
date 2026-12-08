@@ -118,3 +118,104 @@ def test_a_missing_soundfont_is_said_not_raised(home, tmp_path):
     made = json.loads(mobile.prepare_sound(str(tmp_path), str(tmp_path / "gone.sf2"), "0:0"))
     problem = mobile.render_sound(made["token"])
     assert problem and problem != "cancelled"
+
+
+def test_any_failure_of_the_render_is_said_and_leaves_no_half_written_file(
+    home, tmp_path, monkeypatch
+):
+    # A soundfont whose header reads but whose zones are damaged trips the synthesiser midway.
+    def tripping(job, font, target, told):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"half a sound")
+        raise IndexError("list index out of range")
+
+    monkeypatch.setattr(sound, "_render", tripping)
+    font = simple_font(tmp_path / "test.sf2")
+    folder = tmp_path / "sounds"
+    mobile.open_text("{ c'4 }")
+    made = json.loads(mobile.prepare_sound(str(folder), str(font), "0:0"))
+    assert mobile.render_sound(made["token"]) == "list index out of range"
+    assert list(folder.iterdir()) == []
+    assert mobile.sound_progress(made["token"]) == 1.0  # the job is gone
+
+
+def test_an_export_is_not_cancelled_by_playback_prepared_meanwhile(home, tmp_path):
+    font = simple_font(tmp_path / "test.sf2")
+    folder = tmp_path / "sounds"
+    mobile.open_text("{ c'4 d' }")
+    export = json.loads(sound.prepare_sound(str(folder), str(font), "0:0", keep=True))
+    mobile.open_text("{ e'4 f' }")  # typed while the export renders
+    playing = json.loads(mobile.prepare_sound(str(folder), str(font), "0:0", 100, True))
+    mobile.cancel_sound()  # the built-in sound chosen meanwhile
+    assert mobile.render_sound(export["token"]) == ""
+    assert Path(export["file"]).is_file()
+    assert mobile.render_sound(playing["token"]) == "cancelled"
+
+    # Nor does an export cancel playback; the app going away stops both.
+    playing = json.loads(mobile.prepare_sound(str(folder), str(font), "0:0", 50))
+    export = json.loads(sound.prepare_sound(str(folder), str(font), "0:0", 75, keep=True))
+    assert mobile.sound_progress(playing["token"]) == 0
+    mobile.cancel_sound(True)
+    assert mobile.render_sound(playing["token"]) == "cancelled"
+    assert mobile.render_sound(export["token"]) == "cancelled"
+
+
+def test_a_sound_rendered_meanwhile_is_not_rendered_again(home, tmp_path, monkeypatch):
+    font = simple_font(tmp_path / "test.sf2")
+    folder = tmp_path / "sounds"
+    mobile.open_text("{ c'4 }")
+    playing = json.loads(mobile.prepare_sound(str(folder), str(font), "0:0"))
+    export = json.loads(sound.prepare_sound(str(folder), str(font), "0:0", keep=True))
+    assert export["file"] == playing["file"] and not export["ready"]
+    assert mobile.render_sound(playing["token"]) == ""
+
+    def never(*_args):
+        raise AssertionError("rendered twice")
+
+    monkeypatch.setattr(sound, "_render", never)
+    assert mobile.render_sound(export["token"]) == ""
+
+
+def test_an_update_of_the_app_renders_the_sound_afresh(home, tmp_path, monkeypatch):
+    font = simple_font(tmp_path / "test.sf2")
+    folder = tmp_path / "sounds"
+    mobile.open_text("{ c'4 }")
+    made = json.loads(mobile.prepare_sound(str(folder), str(font), "0:0"))
+    assert mobile.render_sound(made["token"]) == ""
+    monkeypatch.setattr(sound, "__version__", "99.0.0")
+    updated = json.loads(mobile.prepare_sound(str(folder), str(font), "0:0"))
+    assert not updated["ready"] and updated["file"] != made["file"]
+
+
+def test_a_sound_gone_meanwhile_is_rendered_again_not_raised(home, tmp_path, monkeypatch):
+    font = simple_font(tmp_path / "test.sf2")
+    folder = tmp_path / "sounds"
+    mobile.open_text("{ c'4 }")
+    made = json.loads(mobile.prepare_sound(str(folder), str(font), "0:0"))
+    assert mobile.render_sound(made["token"]) == ""
+    Path(made["file"]).unlink()  # Android trimmed its cache
+    again = json.loads(mobile.prepare_sound(str(folder), str(font), "0:0"))
+    assert not again["ready"]
+    assert mobile.render_sound(again["token"]) == ""
+
+
+def test_pruning_passes_over_a_file_that_vanishes_and_never_fails_the_render(
+    home, tmp_path, monkeypatch
+):
+    font = simple_font(tmp_path / "test.sf2")
+    folder = tmp_path / "sounds"
+    folder.mkdir()
+    ghost = folder / "ghost.wav"
+    ghost.write_bytes(b"")
+    real_stat = Path.stat
+
+    def stat(path, *args, **kwargs):
+        if path.name == ghost.name:
+            raise FileNotFoundError(path)  # trimmed between the listing and the look
+        return real_stat(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", stat)
+    mobile.open_text("{ c'4 }")
+    made = json.loads(mobile.prepare_sound(str(folder), str(font), "0:0"))
+    assert mobile.render_sound(made["token"]) == ""
+    assert Path(made["file"]).is_file()

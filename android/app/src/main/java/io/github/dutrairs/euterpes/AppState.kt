@@ -433,6 +433,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** Start Python, fill the library on the first run, and open the opening score. */
     fun start() = scope.launch {
+        // Copies of files imported when the app was last closed midway: nothing reads them now.
+        withContext(Dispatchers.IO) { File(context.cacheDir, IMPORTS).deleteRecursively() }
         try {
             val names = Core.start(context)
             version = names.getString("version")
@@ -753,10 +755,25 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
-    /** Stop waiting for the page being read: it finishes unseen, and nothing of it is opened. */
+    /**
+     * Stop the page being read: homr gives up after the staff it is on, its models let go of,
+     * and nothing of it is opened. Asked on the core's thread, not the scanner's, where it
+     * would wait for the very reading it stops. A recording being listened to finishes unseen.
+     */
     fun cancelScan() {
+        val page = scanning && !hearingRecording
         scanTurn++
         scanning = false
+        hearingRecording = false
+        if (page) scope.launch {
+            try {
+                Core.call("stop_scan")
+            } catch (stopped: CancellationException) {
+                throw stopped
+            } catch (error: Exception) {
+                Log.w(TAG, "The page being read could not be stopped", error)
+            }
+        }
     }
 
     /**
@@ -822,12 +839,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         val name = title.ifEmpty { context.getString(R.string.untitled) }
         scope.launch {
             val written = withContext(Dispatchers.IO) {
-                runCatching {
-                    val out = runCatching { context.contentResolver.openOutputStream(uri, "wt") }.getOrNull()
-                        ?: context.contentResolver.openOutputStream(uri, "w")
-                        ?: error(context.getString(R.string.not_read))
-                    out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-                }
+                runCatching { writeOver(uri, text.toByteArray(Charsets.UTF_8)) }
             }
             written.exceptionOrNull()?.let {
                 // Refused after all: the score goes into the library, under a title asked for.
@@ -846,6 +858,34 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /**
+     * Write [bytes] over a document, cut to their length. Some places refuse "wt"; their plain
+     * "w" may keep the old file's tail after a shorter text, so the file is opened to read and
+     * write instead and cut where the text ends. A place that allows neither throws, and Save
+     * puts the score in the library instead: the file is never left half old.
+     */
+    private fun writeOver(uri: android.net.Uri, bytes: ByteArray) {
+        val resolver = context.contentResolver
+        val out = try {
+            resolver.openOutputStream(uri, "wt")
+        } catch (_: Exception) {
+            null
+        }
+        if (out != null) {
+            out.use { it.write(bytes) }
+            return
+        }
+        val descriptor = resolver.openFileDescriptor(uri, "rw") ?: error(context.getString(R.string.not_written))
+        descriptor.use {
+            java.io.FileOutputStream(it.fileDescriptor).use { stream ->
+                val channel = stream.channel
+                channel.position(0)
+                stream.write(bytes)
+                channel.truncate(bytes.size.toLong())
+            }
+        }
+    }
+
+    /**
      * A copy of a chosen file, under its own name, which says what kind of file it is. A name
      * without a known ending takes one from the [type] the sender gave, when there is one.
      */
@@ -856,11 +896,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         // Android's decoders tell a recording by its content, so any sound named one is read.
         val sound = ".m4a".takeIf { kind?.startsWith("audio/") == true && "midi" !in kind }
         val name = if (ending in READABLE_ENDINGS) given else given + (ENDING_OF_TYPE[kind] ?: sound ?: "")
-        val folder = File(context.cacheDir, "import").apply { mkdirs() }
+        // A folder for this file alone, deleted with it: a reading called off still runs on, and
+        // must neither lose its file to the next import nor take the next one's with it.
+        val shared = File(context.cacheDir, IMPORTS).apply { mkdirs() }
+        val folder = java.nio.file.Files.createTempDirectory(shared.toPath(), "in").toFile()
         val copy = File(folder, name)
-        val source = context.contentResolver.openInputStream(uri)
-            ?: error(context.getString(R.string.not_read))
-        source.use { input -> copy.outputStream().use(input::copyTo) }
+        try {
+            val source = context.contentResolver.openInputStream(uri)
+                ?: error(context.getString(R.string.not_read))
+            source.use { input -> copy.outputStream().use(input::copyTo) }
+        } catch (failure: Throwable) {
+            folder.deleteRecursively()
+            throw failure
+        }
         copy
     }
 
@@ -1125,9 +1173,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
+    /** Whether the file takes a copy of the score inside it: asked for, and its format can carry one. */
+    private fun carries(kind: ExportKind) =
+        options.exportCopy && kind != ExportKind.LILYPOND && kind != ExportKind.PDF
+
     /** The file with a copy of the score inside it, where its format can carry one. */
     private suspend fun carrying(kind: ExportKind, bytes: ByteArray): ByteArray {
-        if (!options.exportCopy || kind == ExportKind.LILYPOND || kind == ExportKind.PDF) return bytes
+        if (!carries(kind)) return bytes
         val file = File(context.cacheDir, "carry.${kind.suffix}")
         return try {
             withContext(Dispatchers.IO) { file.writeBytes(bytes) }
@@ -1159,11 +1211,28 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private fun writeExport(kind: ExportKind, uri: android.net.Uri) = scope.launch {
         exporting = kind
         if (kind == ExportKind.WAV || kind == ExportKind.MP3) flash(context.getString(R.string.rendering))
+        val font = if (kind == ExportKind.WAV || kind == ExportKind.MP3) soundFonts.chosen else null
         val written = guarded {
-            val bytes = carrying(kind, exportBytes(kind))
-            withContext(Dispatchers.IO) {
-                context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
-                    ?: error(context.getString(R.string.not_written))
+            if (font != null) {
+                // A long piece's sound is never held whole: it goes from file to file to the place chosen.
+                val spare = File(context.cacheDir, "carry.${kind.suffix}")
+                try {
+                    val sound = soundfontFile(kind, font, spare)
+                    if (carries(kind)) Core.call("export_carry", sound.absolutePath)
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                            sound.inputStream().use { it.copyTo(out) }
+                        } ?: error(context.getString(R.string.not_written))
+                    }
+                } finally {
+                    spare.delete()
+                }
+            } else {
+                val bytes = carrying(kind, exportBytes(kind))
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+                        ?: error(context.getString(R.string.not_written))
+                }
             }
             displayName(uri)
         }
@@ -1202,7 +1271,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                     if (kind == ExportKind.PNG) writer.png(sheets) else writer.jpeg(sheets)
                 }
             }
-            ExportKind.WAV, ExportKind.MP3 -> soundFonts.chosen?.let { soundfontBytes(kind, it) } ?: run {
+            ExportKind.WAV, ExportKind.MP3 -> run { // the built-in sound; a soundfont's is soundfontFile's
                 val rows = JSONArray(Core.call("performance_notes"))
                 withContext(Dispatchers.Default) {
                     val notes = (0 until rows.length()).map {
@@ -1216,25 +1285,45 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /**
-     * The score's sound in the chosen soundfont, as a WAV or MP3 file's bytes: rendered as the
-     * desktop renders it, at the written tempo. A playback render it stops is begun again.
+     * The score's sound in the chosen soundfont, as a WAV or MP3 file: rendered as the desktop
+     * renders it, at the written tempo. The render is an export's own, so playback prepared
+     * meanwhile (a note typed, the tempo changed) neither stops it nor is stopped by it.
+     *
+     * Gives back the file: the kept WAV itself when it goes out as it is, else [spare], which
+     * holds the MP3, or the WAV's copy that takes the score inside it.
      */
-    private suspend fun soundfontBytes(kind: ExportKind, font: File): ByteArray {
-        val wasRendering = soundJob?.isActive == true
+    private suspend fun soundfontFile(kind: ExportKind, font: File, spare: File): File {
+        if (typing?.isActive == true) Core.call("set_text", scoreText)
         val made = JSONObject(
-            Core.call("prepare_sound", soundFonts.sounds.absolutePath, font.absolutePath, soundFonts.preset, 100, false, 0, "", -1),
+            Core.call(
+                "prepare_sound", soundFonts.sounds.absolutePath, font.absolutePath, soundFonts.preset,
+                100, false, 0, "", -1, true,
+            ),
         )
-        try {
-            if (!made.getBoolean("ready")) {
-                val problem = Core.render(made.getInt("token"))
-                if (problem.isNotEmpty()) error(problem)
-            }
-            val wav = withContext(Dispatchers.IO) { File(made.getString("file")).readBytes() }
-            if (kind == ExportKind.WAV) return wav
-            return mp3(wav.copyOfRange(WAV_HEADER, wav.size), made.getInt("rate"))
-        } finally {
-            if (wasRendering) soundChanged()
+        if (!made.getBoolean("ready")) {
+            val problem = Core.render(made.getInt("token"))
+            if (problem.isNotEmpty()) error(problem)
         }
+        val wav = File(made.getString("file"))
+        if (kind == ExportKind.WAV) {
+            if (!carries(kind)) return wav
+            withContext(Dispatchers.IO) { wav.copyTo(spare, overwrite = true) }
+            return spare
+        }
+        val raw = File(context.cacheDir, "soundfont.pcm")
+        try {
+            withContext(Dispatchers.IO) {
+                java.io.DataInputStream(wav.inputStream().buffered()).use { input ->
+                    input.readFully(ByteArray(WAV_HEADER)) // the samples alone, as LAME takes them
+                    raw.outputStream().use { input.copyTo(it) }
+                }
+            }
+            val failure = Core.call("encode_mp3", raw.absolutePath, spare.absolutePath, made.getInt("rate"))
+            if (failure.isNotEmpty()) error(failure)
+        } finally {
+            raw.delete()
+        }
+        return spare
     }
 
     /** Samples as an MP3 file's bytes: LAME, in the core, through files in the cache. */
@@ -1417,7 +1506,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun loadInstruments() {
         scope.launch {
             val json = guarded { Core.call("instruments") } ?: return@launch
-            instruments = InstrumentChoices.parse(json)
+            val read = InstrumentChoices.parse(json)
+            instruments = read
+            // A staff heard alone and since taken out (as text typed can) leaves all parts heard.
+            if (solo != null && read.staves.none { it.number == solo }) followSolo(null)
         }
     }
 
@@ -1439,12 +1531,29 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun renameStaff(staff: Int, name: String) =
         change({ Core.call("rename_instrument", staff, name) }) { loadInstruments() }
 
+    /** Move a staff one place; the part heard alone stays the same part, at its new place. */
     fun moveStaff(staff: Int, step: Int) =
-        change({ Core.call("move_instrument", staff, step) }) { loadInstruments() }
+        change({ Core.call("move_instrument", staff, step) }) { changed ->
+            if (changed) followSolo(
+                when (solo) {
+                    staff -> staff + step
+                    staff + step -> staff
+                    else -> solo
+                },
+            )
+            loadInstruments()
+        }
 
-    fun removeStaff(staff: Int) = change({ Core.call("remove_instrument", staff) }) {
+    /** Take a staff out; heard alone, all parts are heard again, and the staves below move up. */
+    fun removeStaff(staff: Int) = change({ Core.call("remove_instrument", staff) }) { changed ->
         rangeCheck = null
+        if (changed) solo?.let { followSolo(if (it == staff) null else if (it > staff) it - 1 else it) }
         loadInstruments()
+    }
+
+    /** Hear [staff] alone after the staves changed, when it is not the one heard alone already. */
+    private fun followSolo(staff: Int?) {
+        if (staff != solo) reload { solo = staff }
     }
 
     /** The notes of a staff outside an instrument's range: its own, or the one its name speaks of. */
@@ -1898,14 +2007,18 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Make an editing call to the core and show what it did. */
     private fun change(call: suspend () -> String) = change(call, null)
 
-    /** As [change], then [then] once the change is shown (the Instruments window reads the staves again). */
-    private fun change(call: suspend () -> String, then: (() -> Unit)?) {
+    /**
+     * As [change], then [then] once the change is shown (the Instruments window reads the staves
+     * again), told whether the score changed: the core may refuse.
+     */
+    private fun change(call: suspend () -> String, then: ((changed: Boolean) -> Unit)?) {
         scope.launch {
             val json = guarded { call() } ?: return@launch
             val done = JSONObject(json)
             val message = done.optString("message")
             if (message.isNotEmpty()) flash(message)
-            if (done.getBoolean("changed")) {
+            val changed = done.getBoolean("changed")
+            if (changed) {
                 remember(scoreText)
                 show(done)
             }
@@ -1914,7 +2027,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             waiting = false
             entry = null
             entryPlace = null
-            then?.invoke()
+            then?.invoke(changed)
         }
     }
 
@@ -2094,18 +2207,32 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         stretch = 100f / percent
     }
 
-    /** Render the soundfont's sound on its own thread, and play it when it is ready. */
+    /**
+     * Render the soundfont's sound on its own thread, and play it when it is ready. Whatever
+     * goes wrong in the core is said, never left to close the app: nothing above catches it.
+     */
     private fun renderSound(token: Int, file: File) {
         soundShare = 0f
         soundJob = scope.launch {
             val watcher = launch {
-                while (true) {
-                    delay(400)
-                    soundShare = Core.number("sound_progress", token).toFloat()
+                try {
+                    while (true) {
+                        delay(400)
+                        soundShare = Core.number("sound_progress", token).toFloat()
+                    }
+                } catch (stopped: CancellationException) {
+                    throw stopped
+                } catch (error: Exception) {
+                    Log.w(TAG, "The soundfont's progress could not be read", error)
                 }
             }
             val problem = try {
                 Core.render(token)
+            } catch (stopped: CancellationException) {
+                throw stopped
+            } catch (error: Exception) {
+                Log.e(TAG, "The soundfont's sound could not be rendered", error)
+                error.message ?: error.toString()
             } finally {
                 watcher.cancel()
             }
@@ -2599,6 +2726,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     fun release() {
+        soundJob?.cancel()
+        Core.stopSounds() // a render left going would write a sound for no one, at the battery's cost
         player.release()
         metronome.close()
         tone.close()
@@ -2609,6 +2738,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     companion object {
         const val TAG = "Euterpes"
+
+        /** The folder in the cache where each file imported is copied, in a folder of its own. */
+        const val IMPORTS = "import"
         /** How long a change of the score's look waits for the next, in milliseconds. */
         const val LOOK_PAUSE = 300L
 

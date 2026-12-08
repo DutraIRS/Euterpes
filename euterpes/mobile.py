@@ -481,3 +481,15 @@ from euterpes.services.app_practice import Session as Session
 
 _state = _MobileState()
 bind_state(lambda: _state)
+
+
+def stop_scan() -> str:
+    """Stop the page being read (:func:`euterpes.mobile_scan.stop_scan`); returns "".
+
+    Imported only when asked: a page is then being read, so homr's reader is loaded already, and
+    the app's start does not pay for it. The answer is text, as the app reads every call's.
+    """
+    from euterpes.mobile_scan import stop_scan as stop
+
+    stop()
+    return ""

@@ -75,6 +75,16 @@ object Core {
     suspend fun render(token: Int): String = withContext(sounder) {
         mobile.callAttr("render_sound", token).toString()
     }
+
+    /**
+     * Stop every soundfont render, an export's too (`cancel_sound`): the app is going away, and
+     * nothing would play or save what they write. Called from the main thread as the window
+     * closes, so it waits on nothing: a short thread of its own asks.
+     */
+    fun stopSounds() {
+        if (!::mobile.isInitialized) return
+        Thread({ runCatching { mobile.callAttr("cancel_sound", true) } }, "soundfont-stop").start()
+    }
 }
 
 /**

@@ -5,13 +5,16 @@ desktop's own soundfont synthesiser into a WAV file, which the phone's player th
 any recording. Preparing (on the core's thread) only takes a snapshot of what is to be heard;
 rendering it, the long part, runs on a thread of its own, so engraving and typing go on. A
 newer preparation cancels a render still going, and a sound already rendered is kept, so
-playing the same thing again starts at once.
+playing the same thing again starts at once. An export's render is kept apart: playback
+prepared meanwhile does not cancel it.
 """
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import logging
 import os
 import threading
 import wave
@@ -21,13 +24,15 @@ from pathlib import Path
 
 import numpy as np
 
-from euterpes import PLAYFUL_SOUNDFONT_DOWNLOADS, SOUNDFONT_DOWNLOADS
+from euterpes import PLAYFUL_SOUNDFONT_DOWNLOADS, SOUNDFONT_DOWNLOADS, __version__
 from euterpes.core.playback import PlayedNote
 from euterpes.core.scheduler import sounds_of
 from euterpes.dsp.sf2 import PresetInfo, SoundFont, SoundfontError
 from euterpes.dsp.soundfont import SoundfontSynth
 from euterpes.dsp.stem_render import BLOCK_FRAMES, TAIL_SECONDS
 from euterpes.mobile_practice import hearing
+
+logger = logging.getLogger(__name__)
 
 RATE = 32000
 """Samples per second of the rendered sound: all a phone's speaker gives, in less time."""
@@ -65,6 +70,8 @@ class _Job:
 _lock = threading.Lock()
 _jobs: dict[int, _Job] = {}
 _progress: dict[int, float] = {}
+_kept: set[int] = set()
+"""The tokens of exports' renders, which a newer preparation for playback leaves alone."""
 _latest = 0
 _opened: tuple[Path, int, SoundFont] | None = None
 
@@ -119,12 +126,16 @@ def prepare_sound(
     count_in: int = 0,
     silent: str = "",
     solo: int = -1,
+    keep: bool = False,
 ) -> str:
     """Take what is to be heard, for :func:`render_sound`, cancelling any render going on.
 
-    The arguments after ``preset`` are :func:`~euterpes.mobile_practice.write_midi_file`'s.
-    Returns its JSON, with the ``token`` to render, the ``file`` the sound is written to in
-    ``folder``, and whether it is ``ready``: rendered before, for exactly this.
+    The arguments after ``preset`` but ``keep`` are
+    :func:`~euterpes.mobile_practice.write_midi_file`'s. ``keep`` is for an export: its render
+    neither cancels playback's nor is cancelled by a newer preparation, only by
+    :func:`cancel_sound` asked to stop everything. Returns its JSON, with the ``token`` to
+    render, the ``file`` the sound is written to in ``folder``, and whether it is ``ready``:
+    rendered before, for exactly this, by this version of the app.
     """
     global _latest
     heard = hearing(percent, metronome, count_in, silent, solo)
@@ -136,19 +147,24 @@ def prepare_sound(
         mark = (stamp.st_mtime_ns, stamp.st_size)
     except OSError:
         mark = (0, 0)
-    recipe = repr((notes, knocks, font, mark, preset, RATE))
+    # The version too: an update may change how the synthesiser sounds.
+    recipe = repr((notes, knocks, font, mark, preset, RATE, __version__))
     target = Path(folder) / f"{hashlib.sha1(recipe.encode()).hexdigest()[:20]}.wav"
-    ready = target.is_file()
+    try:
+        os.utime(target)  # used now: the last to be pruned
+        ready = True
+    except OSError:  # never rendered, or pruned or trimmed away by Android meanwhile
+        ready = False
     with _lock:
         _latest += 1
         token = _latest
-        _jobs.clear()
-        _progress.clear()
+        if not keep:
+            _forget(everything=False)
         if not ready:
             _jobs[token] = _Job(notes, knocks, source, preset, target)
             _progress[token] = 0.0
-    if ready:
-        os.utime(target)  # used now: the last to be pruned
+            if keep:
+                _kept.add(token)
     return json.dumps(
         {**heard.about(), "token": token, "file": str(target), "ready": ready, "rate": RATE}
     )
@@ -160,23 +176,31 @@ def sound_progress(token: int) -> float:
         return _progress.get(token, 1.0)
 
 
-def cancel_sound() -> str:
-    """Stop any render going on: the built-in sound was chosen, or the score closed.
+def cancel_sound(everything: bool = False) -> str:
+    """Stop playback's render going on: the built-in sound was chosen, or the score closed.
 
-    Returns "": the app reads every call's answer as text, and None would reach it as null.
+    ``everything`` stops an export's render too: the app is going away. Returns "": the app
+    reads every call's answer as text, and None would reach it as null.
     """
-    global _latest
     with _lock:
-        _latest += 1
-        _jobs.clear()
-        _progress.clear()
+        _forget(everything)
     return ""
+
+
+def _forget(everything: bool) -> None:
+    """Drop the renders waiting or going on (they stop at their next block); hold the lock."""
+    for token in list(_jobs):
+        if everything or token not in _kept:
+            _jobs.pop(token, None)
+            _progress.pop(token, None)
+            _kept.discard(token)
 
 
 def render_sound(token: int) -> str:
     """Render a prepared sound into its file. Returns "" when done, "cancelled", or why not.
 
     Runs on a thread of its own: it can take a while, the phone being slower than a desktop.
+    Whatever goes wrong is told, never raised: the app would close.
     """
     with _lock:
         job = _jobs.get(token)
@@ -186,24 +210,29 @@ def render_sound(token: int) -> str:
 
     def told(share: float) -> None:
         with _lock:
-            if token != _latest:
+            if token not in _jobs:
                 raise _CancelledError
             _progress[token] = share
 
     try:
-        _render(job, _font(job.font), partial, told)
-        os.replace(partial, job.target)
-        _prune(job.target.parent)
+        if not job.target.is_file():  # else rendered meanwhile, for playback or an export
+            _render(job, _font(job.font), partial, told)
+            os.replace(partial, job.target)
     except _CancelledError:
-        partial.unlink(missing_ok=True)
         return "cancelled"
     except (SoundfontError, OSError) as error:
-        partial.unlink(missing_ok=True)
         return str(error)
+    except Exception as error:  # a damaged soundfont the synthesiser trips on, memory
+        logger.exception("The soundfont's sound could not be rendered")
+        return str(error) or type(error).__name__
     finally:
+        with contextlib.suppress(OSError):
+            partial.unlink(missing_ok=True)
         with _lock:
             _jobs.pop(token, None)
             _progress.pop(token, None)
+            _kept.discard(token)
+    _prune(job.target.parent)  # at best: the sound is written whatever befalls the others
     return ""
 
 
@@ -276,14 +305,24 @@ def _preset(font: SoundFont, key: str) -> PresetInfo:
 
 
 def _prune(folder: Path) -> None:
-    """Keep only the latest used sounds, within :data:`KEPT_BYTES`, and no half-written one."""
-    sounds = sorted(folder.glob("*.wav"), key=lambda path: path.stat().st_mtime, reverse=True)
+    """Keep only the latest used sounds, within :data:`KEPT_BYTES`, and no half-written one.
+
+    At best: a file gone meanwhile (Android trims its cache when it likes) or one that will
+    not go is passed over, never a failure.
+    """
+    found: list[tuple[float, int, Path]] = []
+    for sound in folder.glob("*.wav"):
+        with contextlib.suppress(OSError):
+            stamp = sound.stat()
+            found.append((stamp.st_mtime, stamp.st_size, sound))
+    found.sort(key=lambda entry: entry[0], reverse=True)
     kept = 0
-    for number, sound in enumerate(sounds):
-        size = sound.stat().st_size
+    for number, (_used, size, sound) in enumerate(found):
         if number > 0 and (number >= KEPT or kept + size > KEPT_BYTES):
-            sound.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):
+                sound.unlink(missing_ok=True)
         else:
             kept += size
     for partial in folder.glob("*.part"):
-        partial.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):
+            partial.unlink(missing_ok=True)

@@ -206,6 +206,20 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- On Android, the soundfont sound:
+  - a font damaged inside no longer closes the app when the score plays; the phone says so
+    and goes on with the built-in sound;
+  - a WAV or MP3 export is no longer called off by typing, a tempo change or Solo meanwhile, and
+    a long one goes to the file without being held in memory;
+  - adding a font with the name of one already there keeps the old one if the new is unusable;
+  - an interrupted download leaves no hidden file behind, and the download no longer names the
+    phone's model to the server;
+  - after an update the score is played afresh, not from a sound kept by the old version, and
+    closing the app stops a render still going.
+- On Android, a cancelled scan or recording import no longer spoils the next import, and two files
+  of one name no longer overwrite each other while read; Solo keeps its part when staves are moved
+  and lets go when its staff is removed; saving a file back where it came from can no longer
+  leave the end of the old version after a shorter text.
 - When reading a scanned or photographed score breaks, the cause is written to the log instead
   of being thrown away, and no longer looks like "no music found"; the words, hairpins and pedal
   marks left unread on a page are logged too. Pictures left by a reading the program was closed

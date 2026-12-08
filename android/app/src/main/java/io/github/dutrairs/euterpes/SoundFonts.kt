@@ -89,6 +89,8 @@ class SoundFonts(
 
     /** Read what is offered and the chosen soundfont's sounds, once Python is up. */
     suspend fun load() {
+        // Downloads and copies the app was closed in the middle of: never to be finished, and big.
+        withContext(Dispatchers.IO) { folder.listFiles { file -> file.name.endsWith(PARTIAL) }?.forEach { it.delete() } }
         offers = state.guarded { parseOffers(Core.call("soundfont_offers")) } ?: emptyList()
         val font = chosen
         if (font != null) readPresets(font) else if (chosenName.isNotEmpty()) remember("", "")
@@ -112,30 +114,34 @@ class SoundFonts(
         state.soundChanged()
     }
 
-    /** Copy a soundfont the player chose with the file picker into the folder and play with it. */
+    /**
+     * Copy a soundfont the player chose with the file picker into the folder and play with it.
+     * It is copied beside the others first and takes its name only once it reads as a
+     * soundfont: one of the same name already there stays untouched until then.
+     */
     fun add(uri: Uri) = scope.launch {
         val name = (nameOf(uri) ?: "soundfont.sf2").let { if (it.lowercase().endsWith(".sf2")) it else "$it.sf2" }
         val target = File(folder, name.replace('/', '_'))
+        val partial = File(folder, target.name + PARTIAL)
         try {
             withContext(Dispatchers.IO) {
                 folder.mkdirs()
                 context.contentResolver.openInputStream(uri)?.use { input ->
-                    target.outputStream().use { input.copyTo(it) }
+                    partial.outputStream().use { input.copyTo(it) }
                 } ?: throw IOException(context.getString(R.string.not_read))
             }
-        } catch (error: IOException) {
-            target.delete()
-            state.flash(context.getString(R.string.soundfont_unusable, error.message ?: error.toString()))
-            return@launch
-        }
-        val first = readPresets(target)
-        if (first == null) {
-            target.delete()
-        } else {
+            val first = readPresets(partial, target.name) ?: return@launch
+            if (!partial.renameTo(target)) throw IOException(context.getString(R.string.not_written))
             remember(target.name, first)
             state.soundChanged()
+        } catch (stopped: CancellationException) {
+            throw stopped
+        } catch (error: Exception) { // a file the picker no longer lets be read is refused, not fatal
+            state.flash(context.getString(R.string.soundfont_unusable, error.message ?: error.toString()))
+        } finally {
+            partial.delete()
+            installed = listed()
         }
-        installed = listed()
     }
 
     /** Download an offer, check it is the very file the desktop's list names, and play with it. */
@@ -145,7 +151,7 @@ class SoundFonts(
         downloaded = 0f
         download = scope.launch {
             val target = File(folder, offer.file)
-            val partial = File(folder, offer.file + ".part")
+            val partial = File(folder, offer.file + PARTIAL)
             try {
                 withContext(Dispatchers.IO) { fetch(offer, partial) }
                 if (!partial.renameTo(target)) throw IOException(context.getString(R.string.not_written))
@@ -188,6 +194,8 @@ class SoundFonts(
         val connection = URL(offer.url).openConnection() as HttpURLConnection
         connection.connectTimeout = 20_000
         connection.readTimeout = 30_000
+        // Android's own would name the phone's model and build; the desktop says no more than this.
+        connection.setRequestProperty("User-Agent", "Euterpes")
         try {
             if (connection.responseCode !in 200..299) throw IOException("HTTP ${connection.responseCode}")
             val total = connection.contentLengthLong.takeIf { it > 0 } ?: (offer.megabytes * 1_000_000L)
@@ -214,8 +222,12 @@ class SoundFonts(
         }
     }
 
-    /** Read a soundfont's sounds; returns the one it starts with, or null (and says why). */
-    private suspend fun readPresets(font: File): String? {
+    /**
+     * Read a soundfont's sounds; returns the one it starts with, or null (and says why). [name]
+     * is the one it is kept under, when it is read before it takes it: the chosen soundfont,
+     * copied in again, keeps its sound.
+     */
+    private suspend fun readPresets(font: File, name: String = font.name): String? {
         val about = state.guarded { JSONObject(Core.call("soundfont_about", font.absolutePath)) } ?: return null
         if (about.has("error")) {
             state.flash(context.getString(R.string.soundfont_unusable, about.getString("error")))
@@ -223,7 +235,7 @@ class SoundFonts(
         }
         val rows = about.getJSONArray("presets")
         presets = (0 until rows.length()).map { rows.getJSONArray(it).let { row -> row.getString(0) to row.getString(1) } }
-        return if (font.name == chosenName && presets.any { it.first == preset }) preset else about.getString("first")
+        return if (name == chosenName && presets.any { it.first == preset }) preset else about.getString("first")
     }
 
     private fun remember(name: String, key: String) {
@@ -255,5 +267,8 @@ class SoundFonts(
     private companion object {
         const val CHOSEN = "soundfont"
         const val PRESET = "soundfont_preset"
+
+        /** The ending of a soundfont still being downloaded or copied in. */
+        const val PARTIAL = ".part"
     }
 }
