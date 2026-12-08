@@ -21,7 +21,7 @@ LilyPond, homr, its text reader, a LaTeX program and your soundfont run or are r
 
 ## The microphone
 
-The microphone opens only while the tuner, practice (its exercises included) or recording is listening. The sound is analyzed as it arrives, to find the pitch, and is **never sent**, and not written to the logs. It is stored in one case only: you tick **Record this run** on the Practice page and play with the microphone. The recording then stays in `Documents\Euterpes\Recordings` until you delete it, in *Recordings…* or by hand. Recording into notation keeps the notes you played in memory only, until you save the score.
+The microphone opens only while the tuner, practice (its exercises included) or recording is listening. The sound is analyzed as it arrives, to find the pitch, and is **never sent**, and not written to the logs. It is stored in one case only: you tick **Record this run** on the Practice page and play with the microphone. The recording then stays in `Documents\Euterpes\Recordings` until you delete it, in *Recordings…* or by hand. Recording into notation keeps the notes you played in memory only; the score written from them is yours to save or discard.
 
 Two switches in the bottom bar override everything: the **microphone** switch keeps the microphone closed whatever asks for it, and the **sound** switch silences the whole program. They are remembered.
 
@@ -30,6 +30,7 @@ Two switches in the bottom bar override everything: the **microphone** switch ke
 | What | Where |
 |---|---|
 | Your scores | Wherever you save them. |
+| On Android, a score with unsaved changes | The app's private storage, left out of backups, until you save or discard it. |
 | The library: LilyPond, MIDI, PDF, audio and `metadata.json` for each piece | The folder you chose, by default *Documents\Euterpes\Library*. |
 | Preferences and the adventure's progress | The registry, under `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
 | What to practice next | `practice-progress.json` in `%LOCALAPPDATA%\Euterpes`. Only counts, never your notes or the piece's name. At most 200 pieces. **Forget my history** deletes it. |

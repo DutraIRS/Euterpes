@@ -23,6 +23,15 @@ All notable changes to Euterpes are documented here. The format follows
 ### Fixed
 
 - Android: the microphone is closed if a practice run fails to start.
+- Android: unsaved work is no longer lost when Android closes or restarts the app; it comes back
+  as you left it.
+- Android: a recorded, scanned or imported score now counts as unsaved, so Euterpes asks before
+  replacing it.
+- Android: a LilyPond file that is not UTF-8 is refused with a message instead of being opened
+  with letters replaced, which Save then wrote back over the file.
+- Android: Save works after you remove the open piece from the library; it asks for a title.
+- Android: saving a library piece can no longer leave it half written.
+- Android: the score redraws again as you type in the text panel.
 
 ## [1.2.0] - 2026-12-08
 

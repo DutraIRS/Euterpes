@@ -25,6 +25,7 @@ from euterpes.core.annotations import (
     read_annotations,
     write_annotations,
 )
+from euterpes.core.files import write_safely
 from euterpes.core.library import (
     LibraryNode,
     LibraryPiece,
@@ -39,7 +40,7 @@ from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.midifile import write_midi
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
-from euterpes.i18n import _, explained
+from euterpes.i18n import N_, _, explained
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import Measurer, Paper, _engraved, _Open
 from euterpes.paths import (
@@ -187,7 +188,8 @@ def open_piece(key: str) -> str:
     ``key`` is the piece's path from the library's root, or its slug alone. The library is the
     player's own, the pieces it began with included: a piece opened from it is saved back where
     it is. (The desktop opens a copy instead, since its Save can write anywhere on the computer;
-    a phone keeps its scores in the library.) The JSON says so, as ``own``.
+    a phone keeps its scores in the library.) The JSON says so, as ``own``, and where Save
+    writes, as ``owner``: the piece's path from the library's root.
 
     Raises:
         FileNotFoundError: If the library has no LilyPond text for the piece.
@@ -196,8 +198,45 @@ def open_piece(key: str) -> str:
     path = _score_of(shelf, key)
     annotations = read_annotations(path)
     shown = json.loads(open_text(path.read_text(encoding="utf-8"), str(path.parent)))
-    state().owner = path.parent.relative_to(shelf.root).as_posix()
-    return json.dumps({**shown, "own": True, "annotations": [item.json() for item in annotations]})
+    owner = path.parent.relative_to(shelf.root).as_posix()
+    state().owner = owner
+    marks = [item.json() for item in annotations]
+    return json.dumps({**shown, "own": True, "owner": owner, "annotations": marks})
+
+
+def open_file(path: str) -> str:
+    """Open a LilyPond file's own text, as the desktop does, from the app's copy of the file.
+
+    A file that is not UTF-8 text is refused, never read with its letters replaced: Save writes
+    the text back over the file. The open score is then left as it was.
+
+    Returns JSON as :func:`open_text` does, with an ``error``, empty when it was opened.
+
+    Raises:
+        OSError: If the file cannot be read.
+    """
+    file = Path(path)
+    try:
+        text = file.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        refused = ImportFailedError(N_("{name} is not UTF-8 text"), name=file.name)
+        return json.dumps({"error": explained(refused)})
+    return json.dumps({"error": "", **json.loads(open_text(text))})
+
+
+def open_draft(text: str, owner: str = "") -> str:
+    """Show again a score the app was left with unsaved, from the draft it kept.
+
+    ``owner`` is the library piece Save wrote to, by its path from the library's root, or ""
+    for none. Returns JSON as :func:`open_text` does, with ``owner``: that path while the
+    piece is still there, so that Save writes to it again, and "" otherwise, so that Save asks
+    for a title.
+    """
+    folder = library().root / owner
+    there = bool(owner) and folder.is_dir() and file_in(folder, "ly") is not None
+    shown = json.loads(open_text(text, str(folder) if there else ""))
+    state().owner = owner if there else None
+    return json.dumps({**shown, "owner": owner if there else ""})
 
 
 def preview_piece(key: str, measurer: Measurer | None = None) -> str:
@@ -218,7 +257,8 @@ def library_change(action: str, path: str, argument: str = "") -> str:
     ``remove category`` (an empty one), ``rename piece`` (``argument`` its new title),
     ``remove piece`` (deleted with every file in it) or ``move`` (into the category
     ``argument``). Paths are from the library's root. Returns JSON with an ``error``, empty when
-    it was done.
+    it was done, and the ``owner``: where Save now writes the open score, "" when it is in no
+    piece (it never was, or its piece was just removed), so that Save asks for a title.
     """
     shelf = library()
     parts = tuple(part for part in path.split("/") if part)
@@ -244,11 +284,16 @@ def library_change(action: str, path: str, argument: str = "") -> str:
         else:
             raise ValueError(f"unknown change: {action}")
     except FileExistsError:
-        return json.dumps({"error": _("A folder of that name is already there.")})
+        return _answered(_("A folder of that name is already there."))
     except (OSError, ValueError) as error:
         words = _("The library could not be changed: {error}").format(error=explained(error))
-        return json.dumps({"error": words})
-    return json.dumps({"error": ""})
+        return _answered(words)
+    return _answered("")
+
+
+def _answered(error: str) -> str:
+    """What :func:`library_change` returns."""
+    return json.dumps({"error": error, "owner": state().owner or ""})
 
 
 def _followed(old: tuple[str, ...], new: tuple[str, ...] | None) -> None:
@@ -386,10 +431,12 @@ def new_score() -> str:
 def save_score(text: str, annotations_json: str | None = None) -> str:
     """Save the text over the library piece that is open. Returns JSON with its slug.
 
-    A PDF of the piece shows it as it was, so it goes; the preview engraves the score instead.
+    The file is written whole or not at all, as the desktop writes it. A PDF of the piece shows
+    it as it was, so it goes; the preview engraves the score instead.
 
     Raises:
         RuntimeError: If the score is new: it needs :func:`save_new` first.
+        OSError: If the file cannot be written; the old one is then untouched.
     """
     shelf = library()
     owner = state().owner
@@ -399,9 +446,10 @@ def save_score(text: str, annotations_json: str | None = None) -> str:
         raise RuntimeError("the score is not in the library yet")
     annotations = parse_annotations(annotations_json) if annotations_json is not None else None
     annotations_changed = annotations is not None and annotations != read_annotations(path)
-    if path.read_text(encoding="utf-8") != text or annotations_changed:
+    changed = path.read_text(encoding="utf-8") != text or annotations_changed
+    write_safely(path, text)
+    if changed:
         (folder / f"{folder.name}.pdf").unlink(missing_ok=True)
-    path.write_text(text, encoding="utf-8")
     if annotations is not None:
         write_annotations(path, annotations)
     return json.dumps({"slug": folder.name})
@@ -412,7 +460,8 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
 
     ``folder`` is a path of the library's folders, as the desktop's "add to library" asks for it
     (``romantic/chopin``); each part is made kebab-case. Pictures beside the score come too.
-    Later saves go to the new piece. Returns JSON with its slug and title.
+    Later saves go to the new piece. Returns JSON with its slug and title, and its ``owner``:
+    its path from the library's root.
     """
     shelf = library()
     annotations = parse_annotations(annotations_json) if annotations_json is not None else None
@@ -437,7 +486,7 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
     state().owner = owner
     if opened is not None:  # its pictures are now looked for in the new piece's folder
         state().opened = replace(opened, folder=shelf.root / owner)
-    return json.dumps({"slug": piece.slug, "title": name})
+    return json.dumps({"slug": piece.slug, "title": name, "owner": owner})
 
 
 def open_text(text: str, folder: str = "") -> str:

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from euterpes import i18n, mobile, paths
-from euterpes.core import carrier, quest
+from euterpes.core import carrier, files, quest
 from euterpes.core.editing.armed import ArmedTools
 from euterpes.core.engraving import (
     Anchor,
@@ -506,7 +506,7 @@ def test_new_starts_from_the_desktop_s_blank_score(home):
 def test_a_new_score_saved_under_a_title_joins_the_library_at_its_top_and_saves_back(home):
     mobile.new_score()
     saved = json.loads(mobile.save_new("{ c'1 }", "My First Song"))
-    assert saved == {"slug": "my-first-song", "title": "My First Song"}
+    assert saved == {"slug": "my-first-song", "title": "My First Song", "owner": "my-first-song"}
     path = home / "Euterpes" / "Library" / "my-first-song" / "my-first-song.ly"
     assert path.read_text(encoding="utf-8") == "{ c'1 }"
     mobile.save_score("{ d'1 }")
@@ -643,6 +643,88 @@ def test_a_new_score_cannot_be_saved_back_before_it_has_a_title(home):
     mobile.new_score()
     again = json.loads(mobile.save_new("{ d'1 }", "Song"))
     assert (first["slug"], again["slug"]) == ("song", "song-2")  # the first is kept
+
+
+def test_a_lilypond_file_opens_with_its_own_text_unchanged(home, tmp_path):
+    source = tmp_path / "air.ly"
+    source.write_bytes("﻿% Étude\r\n{ c'1 }\r\n".encode())
+
+    opened = json.loads(mobile.open_file(str(source)))
+
+    assert opened["error"] == ""
+    assert opened["text"] == "﻿% Étude\r\n{ c'1 }\r\n"
+    assert mobile._current().text == opened["text"]
+    with pytest.raises(RuntimeError):
+        mobile.save_score("{ d'1 }")  # a file is not a library piece
+
+
+def test_a_file_that_is_not_utf8_is_refused_and_the_open_score_stays(home, tmp_path):
+    mobile.open_piece("seikilos-epitaph")
+    before = (mobile._current().text, mobile._state.owner)
+    source = tmp_path / "old.ly"
+    source.write_bytes("% Étude\n{ c'1 }\n".encode("latin-1"))
+
+    answer = json.loads(mobile.open_file(str(source)))
+
+    assert answer == {"error": "old.ly is not UTF-8 text"}
+    assert (mobile._current().text, mobile._state.owner) == before
+
+
+def test_a_draft_of_a_library_piece_comes_back_saving_to_it(home):
+    owner = json.loads(mobile.open_piece("seikilos-epitaph"))["owner"]
+    assert owner == "antiquity/seikilos/seikilos-epitaph"
+    mobile.new_score()  # the app was closed and started again: nothing of the piece is left
+
+    shown = json.loads(mobile.open_draft("{ d'1 }", owner))
+
+    assert (shown["text"], shown["owner"]) == ("{ d'1 }", owner)
+    assert mobile._current().folder == mobile.library().root / owner  # its pictures
+    mobile.save_score("{ d'1 }")
+    path = mobile.library().path_of("seikilos-epitaph", "ly")
+    assert path.read_text(encoding="utf-8") == "{ d'1 }"
+
+
+@pytest.mark.parametrize("owner", ["", "songs/gone"])
+def test_a_draft_with_no_piece_to_go_back_to_asks_for_a_title(home, owner):
+    mobile.open_piece("seikilos-epitaph")
+
+    shown = json.loads(mobile.open_draft("{ d'1 }", owner))
+
+    assert shown["owner"] == ""
+    with pytest.raises(RuntimeError, match="not in the library"):
+        mobile.save_score("{ d'1 }")
+
+
+def test_a_library_change_says_where_save_now_writes(home):
+    def owner(*change):
+        return json.loads(mobile.library_change(*change))["owner"]
+
+    mobile.save_new("{ c'1 }", "Tune")
+    assert owner("new category", "", "Songs") == "tune"
+    assert owner("move", "tune", "songs") == "songs/tune"
+    assert owner("rename piece", "songs/tune", "Air") == "songs/air"
+    assert owner("remove piece", "antiquity/seikilos/seikilos-epitaph") == "songs/air"
+    assert owner("remove piece", "songs/air") == ""
+    # Save asks for a title again, and the score goes to the piece it names.
+    assert json.loads(mobile.save_new("{ d'1 }", "Air"))["owner"] == "air"
+    mobile.save_score("{ e'1 }")
+
+
+def test_a_save_that_fails_leaves_the_piece_as_it_was(home, monkeypatch):
+    opened = json.loads(mobile.open_piece("petzold-minuet-in-g"))
+    folder = mobile.library().find("petzold-minuet-in-g")
+    before = sorted(file.name for file in folder.iterdir())
+    original = (folder / "petzold-minuet-in-g.ly").read_bytes()
+
+    def full(*_args):
+        raise OSError("no space left")
+
+    monkeypatch.setattr(files.os, "replace", full)
+    with pytest.raises(OSError, match="no space"):
+        mobile.save_score(opened["text"] + "% changed\n")
+
+    assert (folder / "petzold-minuet-in-g.ly").read_bytes() == original
+    assert sorted(file.name for file in folder.iterdir()) == before  # its PDF too
 
 
 class _Squares:
