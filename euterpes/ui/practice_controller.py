@@ -279,7 +279,11 @@ class PracticeController(QObject):
         """Start a run with the panel's choices."""
         options = self._panel.options(settings.get(settings.PRACTICE_DELAY_MS) / 1000)
         if not options.staves:
-            self.problem.emit(_("Tick at least one staff as your part."))
+            self.problem.emit(
+                _("Tick at least one staff as your part.")
+                if self._score is not None and self._score.staves
+                else _("There is nothing to practice yet: the score has no staff.")
+            )
             return
         if self._panel.input() == MICROPHONE and not self._take_microphone():
             return

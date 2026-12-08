@@ -176,6 +176,18 @@ def test_a_run_that_stops_leaves_the_microphone_to_the_record_window(practice):
     assert not source.open
 
 
+def test_there_is_nothing_to_practice_in_a_score_without_staves(practice):
+    shown, _clock, _source, _midi = practice
+    said = []
+    shown._practice.problem.disconnect()
+    shown._practice.problem.connect(said.append)
+    shown._editor.setPlainText("")
+    shown._reread_now()
+    shown._practice.start()
+    assert said == ["There is nothing to practice yet: the score has no staff."]
+    assert not shown._practice.running
+
+
 def test_a_calibration_tapped_on_a_midi_keyboard_stays_off_the_midi_thread(
     practice, qt, monkeypatch
 ):

@@ -117,6 +117,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Recording from a muted microphone now says so instead of recording silence, as practice does.
 - Stopping a practice run or the tuner no longer closes the microphone under a Record window, or
   a run, that is still listening.
+- Starting practice on a score with no staff says there is nothing to practice, instead of asking
+  you to tick a staff.
 
 ## [1.2.0] - 2026-12-08
 
