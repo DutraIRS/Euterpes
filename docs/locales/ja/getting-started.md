@@ -19,7 +19,7 @@
 |---|---|---|
 | **Euterpes-Setup.exe** | Windows 10 / 11（64 ビット） | 実行します。上のとおり、サウンドフォントとライブラリについて尋ねます。 |
 | **Euterpes-Portable.zip** | Windows（インストール不要） | 好きな場所に展開して `Euterpes.exe` を実行します。設定とログはインストーラー版と同じく `%LOCALAPPDATA%\Euterpes` に保存され、初回にライブラリの場所を尋ねます。 |
-| **Microsoft Store** | Windows | Store に掲載されたら、Store から入手します。Store が最新の状態に保ちます。 |
+| **Microsoft Store** | Windows | Store から入手します。Store が最新の状態に保ちます。 |
 | **Euterpes-Linux-amd64.deb** | Debian と Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | 64 ビットの Linux 全般 | 好きな場所に展開して `Euterpes/Euterpes` を実行します。 |
 | **Euterpes-Linux-x86_64.flatpak** | Flatpak のある Linux | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak` のあと `flatpak run io.github.dutrairs.euterpes` |
@@ -66,7 +66,7 @@ Euterpes にアカウントもインターネットも必要ありません。
 
 ## アップデート
 
-起動の約 4 秒後に、Euterpes は `https://dutrairs.github.io/Euterpes/version.json` へ HTTPS リクエストを 1 回だけ送ります。送るのはユーザーエージェントに含めたプログラムのバージョンだけです。新しいバージョンがあれば小さな通知で新しい点が一文で示されるとともに **ダウンロード** が表示され、通知はバージョンごとに 1 回だけです。**ダウンロード** は、snap では Snap Store を、`.deb` でのインストールでは最新の `.deb` を、Windows では Microsoft Store（掲載後）を、それ以外では Web サイトのダウンロード一覧を開きます。失敗しても何も表示されません。
+起動の約 4 秒後に、Euterpes は `https://dutrairs.github.io/Euterpes/version.json` へ HTTPS リクエストを 1 回だけ送ります。送るのはユーザーエージェントに含めたプログラムのバージョンだけです。新しいバージョンがあれば小さな通知で新しい点が一文で示されるとともに **ダウンロード** が表示され、通知はバージョンごとに 1 回だけです。**ダウンロード** は、snap では Snap Store を、`.deb` でのインストールでは最新の `.deb` を、Windows では Microsoft Store を、それ以外では Web サイトのダウンロード一覧を開きます。失敗しても何も表示されません。
 
 確認をやめるには、*ヘルプ ▸ 起動時にアップデートを確認* またはオプションの *起動時にアップデートを確認* のチェックを外します。
 

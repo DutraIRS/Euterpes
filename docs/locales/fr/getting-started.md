@@ -19,7 +19,7 @@ Chaque paquet se trouve dans la [dernière version](https://github.com/DutraIRS/
 |---|---|---|
 | **Euterpes-Setup.exe** | Windows 10 et 11, 64 bits | Lancez-le. Il pose les questions sur la soundfont et la bibliothèque, comme ci-dessus. |
 | **Euterpes-Portable.zip** | Windows, sans installation | Décompressez-le n'importe où et lancez `Euterpes.exe`. Les réglages et les journaux vont dans `%LOCALAPPDATA%\Euterpes`, comme avec l'installateur, et il demande où conserver la bibliothèque la première fois. |
-| **Microsoft Store** | Windows | Obtenez-le depuis le Store, une fois qu'il y sera publié ; le Store le tient à jour. |
+| **Microsoft Store** | Windows | Obtenez-le depuis le Store ; le Store le tient à jour. |
 | **Euterpes-Linux-amd64.deb** | Debian et Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | Tout Linux 64 bits | Décompressez-le n'importe où et lancez `Euterpes/Euterpes`. |
 | **Euterpes-Linux-x86_64.flatpak** | Tout Linux avec Flatpak | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`, puis `flatpak run io.github.dutrairs.euterpes` |
@@ -66,7 +66,7 @@ Appuyez sur **Ctrl+S** pour sauvegarder. Euterpes sauvegarde exactement le texte
 
 ## Mises à jour
 
-Environ quatre secondes après le démarrage, Euterpes envoie une seule requête HTTPS vers `https://dutrairs.github.io/Euterpes/version.json`. Elle indique la version du programme dans l'agent utilisateur et rien d'autre. Si une version plus récente existe, un petit avis dit en une phrase ce qu'il y a de nouveau et propose **Télécharger** ; il apparaît une fois par version. **Télécharger** ouvre le Snap Store pour un snap, le dernier `.deb` pour une installation par `.deb`, le Microsoft Store sous Windows une fois qu'Euterpes y figure, et sinon les téléchargements du site. Les échecs sont silencieux.
+Environ quatre secondes après le démarrage, Euterpes envoie une seule requête HTTPS vers `https://dutrairs.github.io/Euterpes/version.json`. Elle indique la version du programme dans l'agent utilisateur et rien d'autre. Si une version plus récente existe, un petit avis dit en une phrase ce qu'il y a de nouveau et propose **Télécharger** ; il apparaît une fois par version. **Télécharger** ouvre le Snap Store pour un snap, le dernier `.deb` pour une installation par `.deb`, le Microsoft Store sous Windows, et sinon les téléchargements du site. Les échecs sont silencieux.
 
 Pour désactiver la vérification, décochez *Aide ▸ Rechercher des mises à jour au démarrage*, ou *Rechercher des mises à jour au démarrage* dans les Options.
 

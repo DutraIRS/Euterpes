@@ -8,7 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
-- The website leaves out the Microsoft Store and Google Play until Euterpes is listed there.
+- Euterpes is in the Microsoft Store: the website shows the Store's badge, and the guides say
+  to get it there. The website leaves out Google Play until Euterpes is listed there.
 - The website and its documentation pages are rebuilt for 1.2.1.
 - The Microsoft Store package is made with the name and publisher the Store gives Euterpes.
 - **Faster engraving**, with the same result: a long score is laid out about a quarter sooner,
@@ -28,8 +29,8 @@ All notable changes to Euterpes are documented here. The format follows
 - The window no longer stands still after an edit, an opening or a tempo change while the sound
   is prepared: about two seconds each time on a symphony, a fraction of one on a nocturne.
 - The update notice's *Download* no longer opens GitHub's releases page. By how Euterpes was
-  installed, it opens the Snap Store, the newest `.deb`, the Microsoft Store (once Euterpes is
-  listed there) or the downloads on the website.
+  installed, it opens the Snap Store, the newest `.deb`, the Microsoft Store (on Windows) or
+  the downloads on the website.
 - The update notice says in one sentence, in your language, what is new in the newer version.
 - The Android and privacy pages are up to date in all ten translations.
 - The new messages are translated into all ten languages, and the docs say what Save does when

@@ -575,9 +575,9 @@ def buttons(c: Ctx, extra_class: str = ""):
     )
 
 
-# The Microsoft Store and Google Play stay empty until the stores have listed Euterpes; then give
-# the Store's address in euterpes/__init__.py (MS_STORE_URL, which the program reads too), Google
-# Play's here, and name them again in the "install_1" strings.
+# The Microsoft Store's address is MS_STORE_URL in euterpes/__init__.py, which the program reads
+# too. Google Play's stays empty until it has listed Euterpes; then give it here and name Google
+# Play in the "install_1" strings.
 PLAY_STORE_URL = ""
 """The Google Play listing. Empty: no badge, and no Android row."""
 DOWNLOADS = f"{RELEASES_URL}/download"

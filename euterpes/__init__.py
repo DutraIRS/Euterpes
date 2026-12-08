@@ -29,9 +29,9 @@ DEB_URL = RELEASES_URL + "/download/Euterpes-Linux-amd64.deb"
 """The newest .deb; the release workflow's file names carry no version."""
 SNAP_URL = "https://snapcraft.io/euterpes"
 """The Snap Store page."""
-MS_STORE_URL = ""
-"""The Microsoft Store listing, empty until the Store has listed Euterpes. Once given, the website
-shows the Store's badge and the program's update notice sends Windows users there."""
+MS_STORE_URL = "https://apps.microsoft.com/detail/9MXHPJLTHTWR"
+"""The Microsoft Store listing. The website shows the Store's badge and the program's update
+notice sends Windows users there. Empty: neither."""
 SPONSOR_URL = "https://ko-fi.com/dutrairs"
 
 SOUNDFONT_DOWNLOADS = (

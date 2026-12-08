@@ -30,7 +30,7 @@ recente](https://github.com/DutraIRS/Euterpes/releases/latest), cada um com chec
 |---|---|---|
 | **Euterpes-Setup.exe** | Windows 10 e 11, 64 bits | Execute-o. Pergunta sobre soundfont e biblioteca, como acima. |
 | **Euterpes-Portable.zip** | Windows, sem instalar | Extraia em qualquer lugar e execute `Euterpes.exe`. Configurações e registros ficam em `%LOCALAPPDATA%\Euterpes`, como na instalação, e a localização da biblioteca é pedida na primeira vez. |
-| **Microsoft Store** | Windows | Obtenha na Store quando estiver listado; a Store mantém atualizado. |
+| **Microsoft Store** | Windows | Obtenha na Store; a Store mantém atualizado. |
 | **Euterpes-Linux-amd64.deb** | Debian e Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | Qualquer Linux de 64 bits | Extraia em qualquer lugar e execute `Euterpes/Euterpes`. |
 | **Euterpes-Linux-x86_64.flatpak** | Qualquer Linux com Flatpak | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`, depois `flatpak run io.github.dutrairs.euterpes` |
@@ -98,8 +98,7 @@ Cerca de quatro segundos após iniciar, o Euterpes faz uma requisição HTTPS pa
 `https://dutrairs.github.io/Euterpes/version.json`. Envia a versão do programa no agente de usuário e
 nada mais. Se houver versão mais nova, um aviso diz em uma frase o que há de novo e oferece
 **Baixar** uma vez por versão. **Baixar** abre a Snap Store num snap, o `.deb` mais recente numa instalação por `.deb`, a Microsoft Store no Windows
-quando o Euterpes estiver publicado lá e, nos demais casos, os downloads do site. Falhas são
-silenciosas.
+e, nos demais casos, os downloads do site. Falhas são silenciosas.
 
 Para desligar essa procura, desmarque *Ajuda ▸ Procurar atualizações ao iniciar* ou *Procurar
 atualizações ao iniciar* em Opções.

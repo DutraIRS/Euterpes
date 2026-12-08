@@ -19,7 +19,7 @@
 |---|---|---|
 | **Euterpes-Setup.exe** | Windows 10 و11، 64 بت | شغّلها. تسألك عن ملف SoundFont وعن المكتبة، كما سبق. |
 | **Euterpes-Portable.zip** | Windows، دون تثبيت | فكّ ضغطها في أي مكان وشغّل `Euterpes.exe`. تذهب الإعدادات والسجلات إلى `%LOCALAPPDATA%\Euterpes`، كما مع المثبّت، وتسألك في المرة الأولى أين تُحفظ المكتبة. |
-| **Microsoft Store** | Windows | احصل عليه من المتجر بعد إدراجه فيه؛ ويتولى المتجر تحديثه. |
+| **Microsoft Store** | Windows | احصل عليه من المتجر؛ ويتولى المتجر تحديثه. |
 | **Euterpes-Linux-amd64.deb** | Debian وUbuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | أي Linux بنظام 64 بت | فكّ ضغطها في أي مكان وشغّل `Euterpes/Euterpes`. |
 | **Euterpes-Linux-x86_64.flatpak** | أي Linux فيه Flatpak | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`، ثم `flatpak run io.github.dutrairs.euterpes` |
@@ -66,7 +66,7 @@
 
 ## التحديثات
 
-بعد نحو أربع ثوانٍ من بدء التشغيل، يرسل Euterpes طلب HTTPS واحدًا إلى `https://dutrairs.github.io/Euterpes/version.json`. ويرسل إصدار البرنامج في وكيل المستخدم (user agent) ولا شيء غيره. إذا وُجد إصدار أحدث، يذكر إشعار صغير في جملة واحدة ما الجديد ويعرض **تنزيل**؛ ويظهر مرة واحدة لكل إصدار. ويفتح **تنزيل** متجر Snap لحزمة snap، وأحدث ملف `.deb` للتثبيت من `.deb`، ومتجر Microsoft على Windows بعد إدراج Euterpes فيه، وإلا فصفحة التنزيلات في الموقع. ولا يُبلَّغ عن الإخفاقات.
+بعد نحو أربع ثوانٍ من بدء التشغيل، يرسل Euterpes طلب HTTPS واحدًا إلى `https://dutrairs.github.io/Euterpes/version.json`. ويرسل إصدار البرنامج في وكيل المستخدم (user agent) ولا شيء غيره. إذا وُجد إصدار أحدث، يذكر إشعار صغير في جملة واحدة ما الجديد ويعرض **تنزيل**؛ ويظهر مرة واحدة لكل إصدار. ويفتح **تنزيل** متجر Snap لحزمة snap، وأحدث ملف `.deb` للتثبيت من `.deb`، ومتجر Microsoft على Windows، وإلا فصفحة التنزيلات في الموقع. ولا يُبلَّغ عن الإخفاقات.
 
 لإيقاف التحقق، ألغِ تحديد *المساعدة ◂ تحقق من التحديثات عند بدء التشغيل*، أو *تحقق من التحديثات عند بدء التشغيل* في الخيارات.
 

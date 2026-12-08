@@ -19,7 +19,7 @@ Every package is on the [latest release](https://github.com/DutraIRS/Euterpes/re
 |---|---|---|
 | **Euterpes-Setup.exe** | Windows 10 and 11, 64-bit | Run it. It asks about the soundfont and the library, as above. |
 | **Euterpes-Portable.zip** | Windows, without installing | Unzip it anywhere and run `Euterpes.exe`. Settings and logs go to `%LOCALAPPDATA%\Euterpes`, as with the installer, and it asks where the library is kept the first time. |
-| **Microsoft Store** | Windows | Get it from the Store, once it is listed there; the Store keeps it up to date. |
+| **Microsoft Store** | Windows | Get it from the Store; the Store keeps it up to date. |
 | **Euterpes-Linux-amd64.deb** | Debian and Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | Any 64-bit Linux | Unpack it anywhere and run `Euterpes/Euterpes`. |
 | **Euterpes-Linux-x86_64.flatpak** | Any Linux with Flatpak | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`, then `flatpak run io.github.dutrairs.euterpes` |
@@ -66,7 +66,7 @@ Press **Ctrl+S** to save. Euterpes saves exactly the text you see. If another pr
 
 ## Updates
 
-About four seconds after it starts, Euterpes makes one HTTPS request for `https://dutrairs.github.io/Euterpes/version.json`. It sends the program's version in the user agent and nothing else. If a newer version exists, a small notice says in a sentence what is new and offers **Download**; it appears once per version. **Download** opens the Snap Store for a snap, the newest `.deb` for a `.deb` install, the Microsoft Store on Windows once Euterpes is listed there, and otherwise the downloads on the website. Failures are silent.
+About four seconds after it starts, Euterpes makes one HTTPS request for `https://dutrairs.github.io/Euterpes/version.json`. It sends the program's version in the user agent and nothing else. If a newer version exists, a small notice says in a sentence what is new and offers **Download**; it appears once per version. **Download** opens the Snap Store for a snap, the newest `.deb` for a `.deb` install, the Microsoft Store on Windows, and otherwise the downloads on the website. Failures are silent.
 
 To stop the check, untick *Help ▸ Check for updates at startup*, or *Check for updates at startup* in Options.
 
