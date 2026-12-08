@@ -47,6 +47,7 @@ All notable changes to Euterpes are documented here. The format follows
   same pictures: each file is read once, which shortens start-up and a change of theme.
 - The Practice, Tuner and Metronome pages use far less of the processor while nothing runs on
   them.
+- With a large library the window shows sooner: the pieces are listed just after it appears.
 
 ### Fixed
 

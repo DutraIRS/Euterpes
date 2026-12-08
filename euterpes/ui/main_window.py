@@ -97,6 +97,10 @@ IDLE_TICK_MS = 50
 """The same while nothing plays or listens, to spare the processor. Playing that starts is fed
 within this long, well inside the player's lookahead."""
 
+LIBRARY_DELAY_MS = 100
+"""How long after the window is made the library is read: late enough for the window to be
+painted first, as a large library takes a while to list."""
+
 _STACK_OF_PAGE = {WRITE: 0, PRACTICE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3}
 
 TEXT, PRACTICING = "text", "practice"
@@ -208,7 +212,9 @@ class MainWindow(QMainWindow):
         self._reread_now()
         self.show_page(WRITE)
         self._ticker.start(TICK_MS)
-        parts.library.load()
+        self._library_load = QTimer(self, singleShot=True, interval=LIBRARY_DELAY_MS)
+        self._library_load.timeout.connect(parts.library.load)
+        self._library_load.start()
 
     def _take(self, parts: Parts) -> None:
         """Keep the parts the window itself works with."""
@@ -1133,6 +1139,7 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self._ticker.stop()
+        self._library_load.stop()
         self._show_waiting(False)
         self._practice.deactivate()
         self.sound.stop_listening()
