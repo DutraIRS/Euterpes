@@ -23,7 +23,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from fractions import Fraction
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QUrl, Signal
+from PySide6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import (
     QColor,
     QCursor,
@@ -55,7 +55,6 @@ from euterpes.core.engraving import (
     Spacing,
     System,
     Text,
-    layout_score,
     pinned_signs,
 )
 from euterpes.core.instruments import unplayable_notes
@@ -77,6 +76,7 @@ from euterpes.ui import (
     theme,
 )
 from euterpes.ui.practice_display import PracticeDisplay
+from euterpes.ui.recent_layouts import RecentLayouts
 from euterpes.ui.score_annotations import ScoreAnnotations
 from euterpes.ui.score_drag import NoteDrag, drag_target
 from euterpes.ui.score_keys import key_command, page_step
@@ -192,6 +192,7 @@ class ScoreView(ScoreAnnotations):
     def _init_arrangement(self) -> None:
         """How the lines are placed: the panes, the paper and what follow mode holds."""
         self._panes: tuple[Pane, ...] = ()
+        self._recent = RecentLayouts()
         self._page_mode = False
         self._pages: list[list[System]] = []
         self._page_width = 0.0
@@ -323,11 +324,44 @@ class ScoreView(ScoreAnnotations):
 
     def set_cursor(self, position: Fraction | None) -> None:
         """Move the playback cursor to a written position, or hide it."""
-        if position != self._cursor:
-            self._cursor = position
-            if self._follow:
-                self._recentre_follow()
+        if position == self._cursor:
+            return
+        old, self._cursor = self._cursor, position
+        if self._follow:  # the whole line slides
+            self._recentre_follow()
             self.update()
+        elif self.practice.shadow or self.practice.bars:  # drawn up to the cursor, anywhere
+            self.update()
+        else:
+            for place in (old, position):
+                for area in self._cursor_areas(place):
+                    self.update(area)
+
+    def _cursor_areas(self, position: Fraction | None) -> list[QRect]:
+        """The parts of the view that a cursor at ``position`` changes: its mark and its notes.
+
+        Nothing else moves with the cursor, so playback redraws only these.
+        """
+        if self._layout is None or position is None:
+            return []
+        z = self._zoom
+        areas = []
+        place = self._layout.cursor(position)
+        if place is not None:
+            size = self._cursor_size / 100.0
+            reach = max(2.0 * z * size, 16.0)  # half the width of the widest mark
+            above = (score_overlays.BOUNCE_SPACES + 2.4 * size) * z + 16.0
+            for pane in self._panes:
+                if pane.holds(place.system):
+                    left = place.x * z + pane.dx - reach
+                    top = place.top * z + pane.dy - above
+                    height = (place.bottom - place.top) * z + above + reach
+                    areas.append(QRectF(left, top, 2 * reach, height).toAlignedRect())
+        for event_id in self.practice.scales(position, frozenset()):  # heads that throb
+            found = self.event_rect(event_id)
+            if found is not None:
+                areas.append(found.adjusted(-2 * z, -2 * z, 2 * z, 2 * z).toAlignedRect())
+        return areas
 
     @property
     def layout(self) -> Layout | None:
@@ -598,7 +632,7 @@ class ScoreView(ScoreAnnotations):
                 picture_ratio=picture_ratio,
                 text_width=text_width,
             )
-            return layout_score(score, options, self._seconds_at)
+            return self._recent.lay_out(score, options, self._seconds_at)
 
         try:
             if self._page_mode and self._fixed_paper():
@@ -927,9 +961,9 @@ class ScoreView(ScoreAnnotations):
         painter.translate(pane.dx, pane.dy)
         self._paint_loop(painter, pane)
         systems = [s for s in pane.systems if s.bottom * z >= top and s.top * z <= bottom]
-        across = None
-        if self._follow:  # one line holds the whole piece: paint the part that shows
-            across = ((shown.left() - pane.dx) / z, (shown.right() - pane.dx) / z)
+        # Paint the part that shows: follow holds the whole piece on one line, and playback
+        # redraws a narrow strip around the cursor.
+        across = ((shown.left() - pane.dx) / z, (shown.right() - pane.dx) / z)
         self._painter.paint(
             painter, self._layout, z, colours, systems, header=pane.header, across=across
         )

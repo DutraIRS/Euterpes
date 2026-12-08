@@ -30,6 +30,10 @@ All notable changes to Euterpes are documented here. The format follows
   listed there) or the downloads on the website.
 - Moving the mouse over a dense score takes far less work: the note under the pointer is found
   about eight times sooner.
+- Playback redraws only around the cursor, with the same picture: drawing each step takes several
+  times less work, most on dense pages.
+- A layout made a moment ago is used again instead of being engraved anew: zooming a page back,
+  going between Write and Practice and showing or hiding the text are quicker.
 
 ### Fixed
 
