@@ -62,3 +62,16 @@ def test_save_asks_before_replacing_what_another_program_put_in_the_file(
     path.unlink()
     assert shown.files.save()  # a file that is gone has nothing to lose
     assert not asked and path.read_bytes() == b"{ d'4 }\r\n"
+
+
+def test_a_file_that_cannot_be_opened_or_saved_is_explained_in_plain_words(
+    shown, tmp_path, monkeypatch
+):
+    said = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda _parent, _title, text: said.append(text))
+    latin = tmp_path / "latin.ly"
+    latin.write_bytes("% Ménuet\n{ c'4 }".encode("latin-1"))
+    shown.files.open_path(latin)
+    assert said.pop() == "Could not open latin.ly: it is not a UTF-8 text file"
+    assert not shown.files.write(tmp_path / "gone" / "two.ly")
+    assert said.pop() == "Could not save two.ly: the file or its folder is no longer there"

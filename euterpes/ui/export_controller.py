@@ -28,6 +28,7 @@ from euterpes.ui import papers, soundfonts
 from euterpes.ui.background import run_in_background
 from euterpes.ui.export_checks import ask_save_path, carry, confirm_losses
 from euterpes.ui.exporting import Look, export_jpg, export_pdf, export_png, export_svg
+from euterpes.ui.file_errors import plain_reason
 
 EXPORTS = {
     "pdf": (N_("Export as PDF"), "PDF (*.pdf)", ".pdf"),
@@ -294,7 +295,7 @@ class ExportController(QObject):
         QMessageBox.warning(
             self._window,
             APP_NAME,
-            _("Could not write {name}: {error}").format(name=path.name, error=error),
+            _("Could not write {name}: {error}").format(name=path.name, error=plain_reason(error)),
         )
 
 

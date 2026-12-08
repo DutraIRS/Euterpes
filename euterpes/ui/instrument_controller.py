@@ -30,6 +30,7 @@ from euterpes.core.parts import extract_part
 from euterpes.i18n import _
 from euterpes.ui.export_checks import ask_save_path
 from euterpes.ui.file_controller import Files, score_filter
+from euterpes.ui.file_errors import plain_reason
 from euterpes.ui.instruments_dialog import staff_label
 from euterpes.ui.nav_rail import PRACTICE, WRITE
 from euterpes.ui.window_parts import Host, Parts
@@ -177,7 +178,9 @@ class StaffActions(QObject):
             QMessageBox.warning(
                 self._window,
                 APP_NAME,
-                _("Could not write {name}: {error}").format(name=path.name, error=error),
+                _("Could not write {name}: {error}").format(
+                    name=path.name, error=plain_reason(error)
+                ),
             )
             return
         self._host.flash(_("Saved {name}").format(name=path.name))

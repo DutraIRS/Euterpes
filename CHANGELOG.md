@@ -135,6 +135,9 @@ All notable changes to Euterpes are documented here. The format follows
   kept, and anything else is refused with a message.
 - An ABC tune with a repeat sign both before and after its first ending (`:|[1 ... :|[2`) imports
   as that repeat with its endings, instead of as a score with errors.
+- Error messages say in plain words what went wrong when a file is not UTF-8 text, a folder to
+  save into is gone, a library piece is moved onto a folder of the same name, or a recording was
+  deleted by other means.
 
 ## [1.2.0] - 2026-12-08
 

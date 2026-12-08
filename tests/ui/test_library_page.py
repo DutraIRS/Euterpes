@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QFile
 from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QMessageBox
 
 from euterpes.core.library import LibraryPiece
 from euterpes.services.library import Library
@@ -162,6 +163,22 @@ def test_categories_made_renamed_and_moved_on_the_page_change_the_folders(tmp_pa
     page.move(("favourites", "a-piece"), ())
     page.remove_category(("favourites",))
     assert _tree_names(page) == [("\U0001f4c3 A Piece", [])]
+
+
+def test_a_move_onto_a_folder_of_the_same_name_is_refused_in_plain_words(tmp_path, qt, monkeypatch):
+    library = _seed_apart(tmp_path)
+    library.make_folder(("baroque",), "a-piece")
+    page = LibraryPage()
+    page.set_library(library)
+    said = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda _parent, _title, text: said.append(text))
+
+    page.move(("a-piece",), ("baroque",))
+    page.make_category((), "baroque")
+
+    taken = "The library could not be changed: there is already a file or folder of that name"
+    assert said == [taken, taken]
+    assert library.find("a-piece") == library.root / "a-piece"
 
 
 def test_dropping_a_piece_on_a_category_moves_it_there(tmp_path, qt):

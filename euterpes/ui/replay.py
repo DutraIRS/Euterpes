@@ -46,9 +46,10 @@ from euterpes.dsp.offline import write_wav
 from euterpes.dsp.take_mix import read_wav, render_take
 from euterpes.i18n import N_, _
 from euterpes.services.practice import Played
-from euterpes.services.takes import TakeStore, safe_name
+from euterpes.services.takes import TAKE_FILE, TakeStore, safe_name
 from euterpes.ui import names, soundfonts
 from euterpes.ui.background import run_in_background
+from euterpes.ui.file_errors import plain_reason
 from euterpes.ui.practice_display import PracticeDisplay, chosen_effects
 from euterpes.ui.score_view import ScoreView
 
@@ -349,7 +350,8 @@ class ReplayWindow(QDialog):
         try:
             take = self.store.load(self._folders[row])
         except (OSError, ValueError) as error:
-            self.status.setText(_("Could not read this recording: {error}").format(error=error))
+            reason = plain_reason(error)
+            self.status.setText(_("Could not read this recording: {error}").format(error=reason))
             return
         self._mix = None
         self.stage.load(take)
@@ -424,7 +426,11 @@ class ReplayWindow(QDialog):
         try:
             change(folder)
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, APP_NAME, str(error))
+            gone = not (folder / TAKE_FILE).is_file()  # deleted by other means
+            reason = plain_reason(FileNotFoundError() if gone else error)
+            QMessageBox.warning(
+                self, APP_NAME, _("Could not change this recording: {error}").format(error=reason)
+            )
         self.refresh(folder)
 
     # Playing --------------------------------------------------------------------------------
@@ -530,7 +536,8 @@ class ReplayWindow(QDialog):
             if self._closed or take is not self.take:
                 return  # closed, perhaps deleted by now: nothing of it may be touched
             if isinstance(result, Exception):
-                self.status.setText(_("Could not make the sound: {error}").format(error=result))
+                reason = plain_reason(result)
+                self.status.setText(_("Could not make the sound: {error}").format(error=reason))
                 return
             self.status.setText("")
             self._mix = result
@@ -641,7 +648,9 @@ class ReplayWindow(QDialog):
             QMessageBox.warning(
                 self,
                 APP_NAME,
-                _("Could not write {name}: {error}").format(name=path.name, error=error),
+                _("Could not write {name}: {error}").format(
+                    name=path.name, error=plain_reason(error)
+                ),
             )
         else:
             settings.put(settings.LAST_FOLDER, str(path.parent))

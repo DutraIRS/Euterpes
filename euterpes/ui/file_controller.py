@@ -26,6 +26,7 @@ from euterpes.services.takes import safe_name
 from euterpes.ui import score_painter
 from euterpes.ui.export_checks import ask_save_path
 from euterpes.ui.export_controller import EXPORTS, ExportController, Exported
+from euterpes.ui.file_errors import plain_reason
 from euterpes.ui.imports import ALL_FILES
 from euterpes.ui.lilypond_controller import ExportPlace, LilyPondController
 from euterpes.ui.nav_rail import WRITE
@@ -202,7 +203,9 @@ class Files(QObject):
             QMessageBox.warning(
                 self._window,
                 APP_NAME,
-                _("Could not open {name}: {error}").format(name=path.name, error=error),
+                _("Could not open {name}: {error}").format(
+                    name=path.name, error=plain_reason(error)
+                ),
             )
             return
         settings.put(settings.LAST_FOLDER, str(path.parent))
@@ -291,7 +294,9 @@ class Files(QObject):
             QMessageBox.warning(
                 self._window,
                 APP_NAME,
-                _("Could not save {name}: {error}").format(name=path.name, error=error),
+                _("Could not save {name}: {error}").format(
+                    name=path.name, error=plain_reason(error)
+                ),
             )
             return False
         self.save_count += 1

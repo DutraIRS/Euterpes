@@ -38,6 +38,7 @@ from euterpes.core.ports import PdfPages
 from euterpes.i18n import _
 from euterpes.services.library import METADATA_FILE, Library, file_in
 from euterpes.ui import icons
+from euterpes.ui.file_errors import plain_reason
 from euterpes.ui.pdf_preview import PdfPreview
 
 REFRESH_DELAY = 300
@@ -317,8 +318,9 @@ class LibraryPage(QWidget):
         try:
             change(self._library)
         except (OSError, ValueError) as error:
+            reason = plain_reason(error)
             QMessageBox.warning(
-                self, APP_NAME, _("The library could not be changed: {error}").format(error=error)
+                self, APP_NAME, _("The library could not be changed: {error}").format(error=reason)
             )
         self.set_library(self._library)
 
@@ -421,7 +423,7 @@ class LibraryPage(QWidget):
                 self,
                 APP_NAME,
                 _("{name} could not be opened: {error}").format(
-                    name=self._piece.title, error=error
+                    name=self._piece.title, error=plain_reason(error)
                 ),
             )
             return

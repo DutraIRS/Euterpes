@@ -22,6 +22,7 @@ from euterpes.paths import ensure_dir
 from euterpes.services.library import Library
 from euterpes.ui import library_seed
 from euterpes.ui.background import run_in_background
+from euterpes.ui.file_errors import plain_reason
 from euterpes.ui.library_add import guess_piece, render_piece_files
 from euterpes.ui.library_add_dialog import LibraryPieceDialog
 from euterpes.ui.library_page import LibraryPage
@@ -173,7 +174,7 @@ class LibraryController(QObject):
         QMessageBox.warning(
             self._window,
             APP_NAME,
-            _("The library could not be changed: {error}").format(error=error),
+            _("The library could not be changed: {error}").format(error=plain_reason(error)),
         )
 
     def _work(self, doing: str, work, done) -> None:  # type: ignore[no-untyped-def]

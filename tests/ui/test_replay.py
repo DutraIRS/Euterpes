@@ -1,5 +1,6 @@
 """Recording from the Practice page, and watching, hearing and exporting the take."""
 
+import shutil
 import wave
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtCore import QEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from euterpes import settings
 from euterpes.core.practice import Verdict
@@ -165,6 +166,21 @@ def test_a_take_exports_as_wav_and_video(window, tmp_path):
     assert pictures and set(pictures) == {1280 * 720 * 3}
     with pytest.raises(RuntimeError):
         replay.export_audio(tmp_path / "run.mp3")  # no encoder in this window
+    replay.deleteLater()
+
+
+def test_a_recording_deleted_outside_the_program_is_said_so_in_plain_words(window, monkeypatch):
+    _record(window, 1.5)
+    replay = window.recordings_window()
+    folder = replay._folders[0]
+    shutil.rmtree(folder)
+    replay.select(0)
+    gone = "Could not read this recording: the file or its folder is no longer there"
+    assert replay.status.text() == gone
+    said = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda _parent, _title, text: said.append(text))
+    replay._change(replay.store.delete, folder)
+    assert said == ["Could not change this recording: the file or its folder is no longer there"]
     replay.deleteLater()
 
 
