@@ -696,8 +696,12 @@ def test_every_tab_shows_whole_after_the_practice_page(qt):
 def test_going_between_pages_never_scrolls_the_tabs_under_arrows(window, qt):
     """The corner tools keep or give up their names for the tabs shown now, not for those of
     the page left: kept for the Practice page's few tabs, they pushed the Write page's under
-    arrows, in a window with room for all of them once the names were given up."""
-    bar = window._toolbar.tabs
+    arrows, in a window with room for all of them once the names were given up.
+
+    Only a row with that room is checked: Linux's wider font fills a 900 px window's, and the
+    arrows are then how the tabs are reached."""
+    ribbon = window._toolbar
+    bar = ribbon.tabs
     for width in range(900, 1400, 50):
         window.resize(width, 700)
         qt.processEvents()
@@ -707,8 +711,13 @@ def test_going_between_pages_never_scrolls_the_tabs_under_arrows(window, qt):
             for index in [i for i in range(bar.count()) if bar.isTabVisible(i)]:
                 bar.setCurrentIndex(index)
                 qt.processEvents()
-                arrows = [b for b in bar.findChildren(QToolButton) if b.isVisible()]
-                assert not arrows, (width, page, bar.tabText(index))
+                narrowest = ribbon.minimumSizeHint().width()  # corner tools as icons
+                needed = narrowest - bar.minimumSizeHint().width() + bar.sizeHint().width()
+                assert width < 1100 or ribbon.width() >= needed, (width, ribbon.width(), needed)
+                if ribbon.width() >= needed:
+                    arrows = [b for b in bar.findChildren(QToolButton) if b.isVisible()]
+                    said = (width, page, bar.tabText(index), ribbon.width(), needed)
+                    assert not arrows, said
     window.show_page(WRITE)
 
 
