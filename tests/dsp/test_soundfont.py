@@ -70,6 +70,12 @@ def test_the_presets_and_instruments_are_listed(font):
     assert font.find_preset(1, 1) is None
 
 
+def test_damage_found_only_when_a_preset_is_first_played_is_a_soundfont_error(font):
+    font._pbag = font._pbag[:1]  # zones pointing past the end of a damaged table
+    with pytest.raises(SoundfontError, match="damaged"):
+        font.regions(font.presets[1])
+
+
 def test_a_region_has_the_sample_root_and_loop(font):
     (region,) = font.regions(font.presets[0])
     assert region.root_key == 57

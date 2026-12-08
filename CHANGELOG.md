@@ -210,6 +210,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A soundfont damaged in a part read only when a note first needs it is reported as damaged, on
+  the desktop as on the phone, instead of stopping the playback or export with a programming
+  error.
 - Opening a file built oddly, or to do harm, gives the ordinary "could not be read" or opens what
   makes sense, instead of a programming error, a freeze or the memory filling up:
   - ABC or MEI with a tuplet of no notes, a mark at an impossible beat, or music nested hundreds
