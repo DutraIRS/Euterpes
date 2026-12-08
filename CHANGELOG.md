@@ -126,6 +126,10 @@ All notable changes to Euterpes are documented here. The format follows
   questions have been answered.
 - Save no longer silently replaces changes another program made to the open file: it asks first,
   and keeps the changed file beside it under another name.
+- Chord names and words typed above a note are kept as typed: `F#m7` no longer loses everything
+  from the `#`. Changing words written without braces no longer overwrites music further on.
+- Making a tremolo between two notes no longer deletes what is written between them: a comment is
+  kept, and anything else is refused with a message.
 
 ## [1.2.0] - 2026-12-08
 

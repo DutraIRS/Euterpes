@@ -13,6 +13,7 @@ from itertools import pairwise
 from euterpes.core.duration import Duration
 from euterpes.core.lilypond.document import Document
 from euterpes.core.lilypond.editing import TextEdit
+from euterpes.core.lilypond.lexer import significant, tokenize
 from euterpes.core.lilypond.note_edits import (
     EditError,
     _duration_end,
@@ -81,6 +82,11 @@ def _made(document: Document, first: Event, second: Event) -> _Edit:
     _f, first_syntax, first_span = _event(document, first.id)
     _s, second_syntax, second_span = _event(document, second.id)
     text = document.text
+    # Only the two notes are written anew: a comment between them is kept, before the tremolo;
+    # anything else there (a clef, a bar line, the end of a repeat) cannot be moved out safely.
+    gap = text[first_span.end : second_span.start]
+    if second_span.start < first_span.end or significant(tokenize(gap)):
+        raise EditError(N_("A tremolo between notes needs the two notes written side by side"))
     heads = (
         text[first_span.start : _written(first_syntax)],
         text[second_span.start : _written(second_syntax)],
@@ -90,7 +96,7 @@ def _made(document: Document, first: Event, second: Event) -> _Edit:
         text[_duration_end(second_syntax) : second_span.end],
     )
     spelled = f"{heads[0]}{value}{marks[0]} {heads[1]}{marks[1]}"
-    return first_span.start, second_span.end, f"{_REPEAT} {count} {{ {spelled} }}"
+    return first_span.start, second_span.end, f"{gap.lstrip()}{_REPEAT} {count} {{ {spelled} }}"
 
 
 def _written(syntax: NoteSyntax) -> int:
@@ -120,4 +126,5 @@ def _undone(document: Document, first: Event, second: Event) -> _Edit:
         + value
         + text[_duration_end(second_syntax) : second_span.end]
     )
-    return start, close + 1, f"{one} {two}"
+    between = text[first_span.end : second_span.start] or " "
+    return start, close + 1, f"{one}{between}{two}"

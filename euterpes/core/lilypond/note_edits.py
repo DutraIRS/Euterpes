@@ -33,8 +33,9 @@ from euterpes.core.lilypond.interpreter import (
     checked_reference,
     relative_pitch,
 )
-from euterpes.core.lilypond.lexer import Token, TokenKind
+from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.names import DUTCH, note_name, spell
+from euterpes.core.lilypond.staff_head import quoted
 from euterpes.core.lilypond.syntax import NoteSyntax, PitchMode, PitchSyntax, PitchUse
 from euterpes.core.lilypond.words import (
     PEDAL_FORMS_OF,
@@ -2322,6 +2323,10 @@ def _ottava_edits(document: Document, events: list[Event], shift: int) -> list[_
 
 
 _MARKUP_START = r"-\markup"
+_MARKUP_SIGNS = re.compile(r'[#$\\{}"%]|<<|>>')
+"""What LilyPond would read in a markup as something other than words."""
+_WORD_PIECES = frozenset({TokenKind.WORD, TokenKind.PUNCTUATION, TokenKind.NUMBER})
+"""The tokens one unquoted word of a markup may be written as: ``D.C.`` is four of them."""
 
 
 def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
@@ -2338,19 +2343,14 @@ def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
     start = _duration_end(syntax)
     existing = _find(document.text[start : span.end], (_MARKUP_START,))
     if existing is not None:
-        at, _form = existing
-        brace_open = document.text.find("{", start + at)
-        if brace_open >= 0:
-            brace_close = _closing_brace(document.text, brace_open)
-            if brace_close >= 0:
-                if not text:
-                    edit = (start + at, brace_close + 1, "")
-                    return _settle(document, [edit], {event_id}, span.start)
-                edit = (brace_open + 1, brace_close, f" {text} ")
-                return _settle(document, [edit], {event_id}, span.start)
+        at = start + existing[0]
+        body = _markup_body(document.text, at, span.end)
+        if body is not None:
+            edit = (*body, f"{{ {_as_markup(text)} }}") if text else (at, body[1], "")
+            return _settle(document, [edit], {event_id}, span.start)
     if not text:
         return _settle(document, [], {event_id}, span.start)
-    edit = (span.end, span.end, f"{_MARKUP_START} {{ {text} }}")
+    edit = (span.end, span.end, f"{_MARKUP_START} {{ {_as_markup(text)} }}")
     return _settle(document, [edit], {event_id}, span.start)
 
 
@@ -2361,13 +2361,54 @@ def toggle_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
         EditError: If the note is not written on its own.
     """
     _item, syntax, span = _event(document, event_id)
-    region = document.text[_duration_end(syntax) : span.end]
-    at = region.find(_MARKUP_START)
-    opening = region.find("{", at) if at >= 0 else -1
-    closing = _closing_brace(region, opening) if opening >= 0 else -1
-    if closing >= 0 and region[opening + 1 : closing].split() == text.split():
-        return set_text_mark(document, event_id, "")
+    start = _duration_end(syntax)
+    existing = _find(document.text[start : span.end], (_MARKUP_START,))
+    if existing is not None:
+        body = _markup_body(document.text, start + existing[0], span.end)
+        if body is not None:
+            said = document.text[body[0] : body[1]]
+            said = said[1:-1] if said.startswith("{") else said
+            if said.split() == _as_markup(text).split():
+                return set_text_mark(document, event_id, "")
     return set_text_mark(document, event_id, text)
+
+
+def _as_markup(text: str) -> str:
+    r"""Typed words as the inside of a ``\markup``.
+
+    Markup of one's own, which begins with a backslash, is left to work. Other words are written
+    bare, or in quotes if LilyPond would read part of them as something else: ``"F#m7"``.
+    """
+    if text.startswith("\\") or not _MARKUP_SIGNS.search(text):
+        return text
+    return quoted(text)
+
+
+def _markup_body(text: str, at: int, end: int) -> tuple[int, int] | None:
+    r"""Where what the ``-\markup`` written at ``at`` says is: its braces, or its one word.
+
+    None if there is neither before ``end``, where the note's own text stops.
+    """
+    tokens = significant(tokenize(text[at:end]))
+    for index, token in enumerate(tokens):
+        if token.kind is TokenKind.OPEN_BRACE:
+            depth = 0
+            for later in tokens[index:]:
+                depth += {TokenKind.OPEN_BRACE: 1, TokenKind.CLOSE_BRACE: -1}.get(later.kind, 0)
+                if depth == 0:
+                    return at + token.start, at + later.end
+            return None
+        if token.kind is TokenKind.STRING:
+            return at + token.start, at + token.end
+        # A word, unless it is the second part of a command's name: \with-color.
+        if token.kind is TokenKind.WORD and not (index and tokens[index - 1].text == "-"):
+            stop = token.end
+            for later in tokens[index + 1 :]:
+                if later.start != stop or later.kind not in _WORD_PIECES:
+                    break
+                stop = later.end
+            return at + token.start, at + stop
+    return None
 
 
 def toggle_rehearsal(document: Document, event_id: int) -> TextEdit:
@@ -2396,16 +2437,6 @@ def rehearsal_markup(score: Score) -> str:
             break
         count -= 1
     return f"\\box \\bold {{ {letters} }}"
-
-
-def _closing_brace(text: str, opening: int) -> int:
-    """Where the brace that closes the one at ``opening`` is, or -1 if it is never closed."""
-    depth = 0
-    for index in range(opening, len(text)):
-        depth += {"{": 1, "}": -1}.get(text[index], 0)
-        if depth == 0:
-            return index
-    return -1
 
 
 # Tempo -------------------------------------------------------------------------------------
