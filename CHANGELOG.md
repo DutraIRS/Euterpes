@@ -13,6 +13,8 @@ All notable changes to Euterpes are documented here. The format follows
   and a piece with much pedal is made ready to play sooner.
 - Editing is quicker, most on a score of many staves: the Instruments window is brought up to
   date only while it is open.
+- The window opens about a third of a second sooner, and the program reserves some 220 MB less
+  memory: numpy no longer sets up threads Euterpes never uses.
 
 ## [1.2.0] - 2026-12-08
 

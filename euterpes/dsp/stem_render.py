@@ -22,6 +22,7 @@ from typing import Any, Protocol
 
 import numpy as np
 
+from euterpes import blas
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
 from euterpes.core.render_plan import CACHE_LIMIT_BYTES, CachePolicy, StemJob, discard
@@ -561,7 +562,8 @@ class StemRenderer:
             }
             process = multiprocessing.get_context("spawn").Process(target=_work, args=(work,))
             process.daemon = True
-            process.start()
+            with blas.one_thread():  # a renderer needs no more than the window does
+                process.start()
             self._workers.append(process)
 
     def stop(self) -> None:
