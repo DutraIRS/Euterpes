@@ -309,13 +309,12 @@ def _slid(start: float, end: float, pitch: int, target: int) -> Iterator[tuple[f
         yield middle + index * each, middle + (index + 1) * each, between
 
 
-def _slide_target(events: Sequence[Event], index: int, note_index: int) -> int | None:
-    """Where a glissando from a note lands: the matching note of the next one in its voice."""
+def _slide_target(
+    events: Sequence[Event], index: int, note_index: int, following: Event | None
+) -> int | None:
+    """Where a glissando from a note lands: the matching note of ``following``, the next one."""
     if "glissando" not in events[index].articulations:
         return None
-    following = next(
-        (e for e in events[index + 1 :] if e.kind is EventKind.NOTE and not e.grace), None
-    )
     if following is None:
         return None
     return following.notes[min(note_index, len(following.notes) - 1)].pitch.midi
@@ -353,6 +352,7 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
     events = voice.events
     consumed: set[tuple[int, int]] = set()
     joined = _slurred(events)
+    next_note = _next_notes(events)
     for index, event in enumerate(events):
         if event.kind is not EventKind.NOTE:
             continue
@@ -362,7 +362,8 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
             continue
         if event.tremolo_pair == 2:
             continue  # sounded with the first note of its two
-        twin = _twin_of(events, index)
+        following = next_note[index]
+        twin = following if event.tremolo_pair == 1 else None
         rolled = "arpeggio" in event.articulations
         decorated = event.id in trilled or any(
             name == "trill" or name in _ORNAMENTS for name in event.articulations
@@ -383,8 +384,8 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
                     length,
                     rolled=upward.index(note.pitch.midi) if rolled else 0,
                     neighbours=_neighbours(staff, event, note.pitch) if decorated else (0, 0),
-                    slides_to=_slide_target(events, index, note_index),
-                    slurred=last in joined and not _repeated(events, last, note.pitch.midi),
+                    slides_to=_slide_target(events, index, note_index, following),
+                    slurred=last in joined and not _repeated(next_note[last], note.pitch.midi),
                 )
 
 
@@ -400,33 +401,27 @@ def _slurred(events: Sequence[Event]) -> set[int]:
     return joined
 
 
-def _repeated(events: Sequence[Event], index: int, pitch: int) -> bool:
-    """Whether the next note after ``index`` sounds ``pitch`` again.
+def _next_notes(events: Sequence[Event]) -> list[Event | None]:
+    """For each event, the next main note after it in its voice (a rest is passed over).
+
+    Found in one pass from the end, so a voice of many notes is not scanned once for each.
+    """
+    found: list[Event | None] = [None] * len(events)
+    after: Event | None = None
+    for index in range(len(events) - 1, -1, -1):
+        found[index] = after
+        event = events[index]
+        if not event.grace and event.kind is EventKind.NOTE:
+            after = event
+    return found
+
+
+def _repeated(following: Event | None, pitch: int) -> bool:
+    """Whether ``following``, the next note, sounds ``pitch`` again.
 
     Sounding on into it would end the new note when the old one lets go of the same key.
     """
-    following = next(
-        (e for e in events[index + 1 :] if not e.grace and e.kind is EventKind.NOTE), None
-    )
     return following is not None and any(n.pitch.midi == pitch for n in following.notes)
-
-
-def _twin_of(events: Sequence[Event], index: int) -> Event | None:
-    """The second note of a two-note tremolo that the note at ``index`` begins, if it does."""
-    if events[index].tremolo_pair != 1:
-        return None
-    return (
-        next(
-            (
-                later
-                for later in events[index + 1 :]
-                if not later.grace and later.kind is EventKind.NOTE
-            ),
-            None,
-        )
-        if events[index + 1 :]
-        else None
-    )
 
 
 def _grace_rank(events: Sequence[Event], index: int) -> int:
