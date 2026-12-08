@@ -6,6 +6,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The website leaves out the Microsoft Store and Google Play until Euterpes is listed there.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added
