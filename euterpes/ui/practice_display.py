@@ -31,7 +31,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 
 from euterpes import settings
 from euterpes.core.engraving import Layout
-from euterpes.core.engraving.played import bar_end, nearest_staff, played_place, spell_midi
+from euterpes.core.engraving.played import PlayedPlaces, bar_end, nearest_staff, spell_midi
 from euterpes.core.model import Event, EventKind, Score, Staff
 from euterpes.core.practice import Judgement, Verdict
 from euterpes.services.practice import Played
@@ -119,6 +119,7 @@ class PracticeDisplay:
         self._at: dict[Fraction, list[int]] = {}
         self._events: dict[int, Event] = {}
         self._played: tuple[Played, ...] = ()
+        self._places = PlayedPlaces()
         self._staves: frozenset[int] = frozenset()
         self._bursts: dict[int, tuple[float, Verdict]] = {}
 
@@ -291,9 +292,10 @@ class PracticeDisplay:
         ink = QColor(theme.score_theme().q("shadow"))
         practiced = [s for s in self._score.staves if not self._staves or s.number in self._staves]
         for note in self._played:
-            if note.end is None and cursor is not None and cursor > note.start:
+            held = note.end is None
+            if held and cursor is not None and cursor > note.start:
                 note = replace(note, end=cursor)
-            self._shadow_note(painter, layout, zoom, practiced, note, ink)
+            self._shadow_note(painter, layout, zoom, practiced, note, held, ink)
 
     def _shadow_note(
         self,
@@ -302,9 +304,10 @@ class PracticeDisplay:
         zoom: float,
         staves: list[Staff],
         note: Played,
+        held: bool,
         ink: QColor,
     ) -> None:
-        place = played_place(layout, staves, note.pitch, note.start, note.end)
+        place = self._places.place(layout, staves, note.pitch, note.start, note.end, held)
         if place is None:
             return
         y = place.y * zoom

@@ -12,7 +12,7 @@ from typing import cast
 from euterpes.core.engraving import (
     Layout,
 )
-from euterpes.core.engraving.played import bar_end, played_place
+from euterpes.core.engraving.played import PlayedPlaces, bar_end
 from euterpes.core.lilypond import parse
 from euterpes.core.looping import bars_region, loop_seconds
 from euterpes.core.metronome import Click, clicks
@@ -46,6 +46,9 @@ from euterpes.services.app_practice import Session, calibration
 from euterpes.services.practice import Played
 
 _DIGITS = 3
+
+_PLACES = PlayedPlaces()
+"""Where the notes of a run or a recording are drawn, kept between frames."""
 
 
 def write_midi_file(
@@ -245,14 +248,17 @@ def _shadow(
     layout, sheets = laid
     staves = [staff for staff in score.staves if staff.number in practiced]
     rows: list[list[float | None]] = []
+    on: dict[int, tuple[int, float]] = {}  # each line's sheet, looked up once a frame
     for note in played:
         end = note.end
         if end is None and cursor > note.start:
             end = cursor
-        place = played_place(layout, staves, note.pitch, note.start, end)
+        place = _PLACES.place(layout, staves, note.pitch, note.start, end, held=note.end is None)
         if place is None:
             continue
-        page, dy = _on_sheet(sheets, place.system)
+        if place.system not in on:
+            on[place.system] = _on_sheet(sheets, place.system)
+        page, dy = on[place.system]
         reach = None if place.end is None else _r(place.end + sheets.dx)
         ledger = int(abs(place.steps) > 5)
         rows.append([page, _r(place.x + sheets.dx), _r(place.y + dy), reach, ledger])

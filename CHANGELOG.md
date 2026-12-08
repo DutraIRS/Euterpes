@@ -19,6 +19,8 @@ All notable changes to Euterpes are documented here. The format follows
   several times sooner, most felt on a phone.
 - Follow view draws only the part of the line that shows, with the same picture: on a long score
   it moves about three times more smoothly.
+- Practice and recording replay no longer slow down as you play: each note played is placed on
+  the staff once, not again every frame. Felt most on a phone.
 - The update notice's *Download* no longer opens GitHub's releases page. By how Euterpes was
   installed, it opens the Snap Store, the newest `.deb`, the Microsoft Store (once Euterpes is
   listed there) or the downloads on the website.
