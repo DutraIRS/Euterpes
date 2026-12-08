@@ -567,11 +567,11 @@ def buttons(c: Ctx, extra_class: str = ""):
     )
 
 
-# Placeholder links for the Microsoft Store and Google Play: replace them with the real
-# listings once the stores have given them. Empty: no badge for that store.
-MS_STORE_URL = "https://apps.microsoft.com/detail/euterpes"
+# The Microsoft Store and Google Play stay empty until the stores have listed Euterpes; then
+# give their addresses here and name them again in the "install_1" strings.
+MS_STORE_URL = ""
 """The Microsoft Store listing. Empty: no badge."""
-PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=io.github.dutrairs.euterpes"
+PLAY_STORE_URL = ""
 """The Google Play listing. Empty: no badge, and no Android row."""
 SNAP_URL = "https://snapcraft.io/euterpes"
 """The Snap Store page. Empty: no button."""
