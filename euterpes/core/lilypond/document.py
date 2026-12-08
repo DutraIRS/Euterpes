@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from euterpes.core.lilypond.interpreter import interpret
 from euterpes.core.lilypond.lexer import Token, significant, tokenize
@@ -91,8 +92,13 @@ class Document:
         return min(start + max(column, 0), end)
 
 
+@lru_cache(maxsize=2)
 def parse(text: str) -> Document:
-    """Read LilyPond text. Never raises: what cannot be read becomes a diagnostic."""
+    """Read LilyPond text. Never raises: what cannot be read becomes a diagnostic.
+
+    The last two texts read are kept: one edit asks for the old text and the new one several
+    times over. A document is never changed, so those who ask can share it.
+    """
     tokens = tokenize(text)
     parsed = parse_tokens(significant(tokens))
     score, syntax = interpret(parsed)

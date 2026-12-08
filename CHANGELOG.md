@@ -15,6 +15,8 @@ All notable changes to Euterpes are documented here. The format follows
   date only while it is open.
 - The window opens about a third of a second sooner, and the program reserves some 220 MB less
   memory: numpy no longer sets up threads Euterpes never uses.
+- An edit reads the score once instead of up to five times: a tap on a long score answers
+  several times sooner, most felt on a phone.
 
 ## [1.2.0] - 2026-12-08
 
