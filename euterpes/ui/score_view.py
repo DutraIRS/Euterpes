@@ -925,7 +925,12 @@ class ScoreView(ScoreAnnotations):
         painter.translate(pane.dx, pane.dy)
         self._paint_loop(painter, pane)
         systems = [s for s in pane.systems if s.bottom * z >= top and s.top * z <= bottom]
-        self._painter.paint(painter, self._layout, z, colours, systems, header=pane.header)
+        across = None
+        if self._follow:  # one line holds the whole piece: paint the part that shows
+            across = ((shown.left() - pane.dx) / z, (shown.right() - pane.dx) / z)
+        self._painter.paint(
+            painter, self._layout, z, colours, systems, header=pane.header, across=across
+        )
         if pane.sheet is not None:
             painter.setClipRect(pane.sheet.translated(-pane.dx, -pane.dy))
         self._paint_annotations(painter, self._panes.index(pane))

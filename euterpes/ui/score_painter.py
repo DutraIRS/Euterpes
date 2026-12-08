@@ -7,7 +7,7 @@ shape at any size.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
@@ -150,6 +150,61 @@ def _note_part(item: Primitive) -> bool:
     )
 
 
+ACROSS_MARGIN = 6.0
+"""Staff spaces beyond what shows that are painted too: a shaken or grown note reaches outside its
+box, and a font draws a little outside the sizes it gives."""
+
+_COLUMN = 24.0
+"""The width of the slices a long line's primitives are sorted into, in staff spaces."""
+
+
+def _extent(item: Primitive) -> tuple[float, float] | None:
+    """The leftmost and rightmost x a primitive may paint at, generously; None if not known."""
+    if isinstance(item, Glyph):
+        box = metrics.box(item.name)
+        return item.x + box.left * item.scale, item.x + box.right * item.scale
+    if isinstance(item, Line):
+        return min(item.x1, item.x2) - item.width, max(item.x1, item.x2) + item.width
+    if isinstance(item, Polygon):
+        across = [x for x, _y in item.points]
+        return min(across), max(across)
+    if isinstance(item, Curve):
+        across = [item.start[0], item.control1[0], item.control2[0], item.end[0]]
+        return min(across) - item.thickness, max(across) + item.thickness
+    if isinstance(item, Text):
+        # Wider than any font sets it, whichever end or middle of the words ``x`` is.
+        reach = max(len(item.text) * max(item.size, 1.0) * 1.2, item.justify)
+        return item.x - reach, item.x + reach
+    return None  # a picture is as wide as its file makes it
+
+
+class _Across:
+    """A line's primitives by where they stand, to paint only a part of a long one, in order."""
+
+    def __init__(self, items: Sequence[Primitive]) -> None:
+        self._items = items
+        self._extents = [_extent(item) for item in items]
+        self._always: list[int] = []
+        """What is long, or of a width not known: looked at whatever part is asked for."""
+        self._slices: dict[int, list[int]] = {}
+        for index, extent in enumerate(self._extents):
+            if extent is None or extent[1] - extent[0] > 3 * _COLUMN:
+                self._always.append(index)
+                continue
+            for at in range(int(extent[0] // _COLUMN), int(extent[1] // _COLUMN) + 1):
+                self._slices.setdefault(at, []).append(index)
+
+    def between(self, left: float, right: float) -> Iterator[Primitive]:
+        """What may paint between two x, in the order it is painted."""
+        found = set(self._always)
+        for at in range(int(left // _COLUMN), int(right // _COLUMN) + 1):
+            found.update(self._slices.get(at, ()))
+        for index in sorted(found):
+            extent = self._extents[index]
+            if extent is None or (extent[1] >= left and extent[0] <= right):
+                yield self._items[index]
+
+
 class ScorePainter:
     """Paints the primitives of a layout."""
 
@@ -159,6 +214,9 @@ class ScorePainter:
         self._as_paths = as_paths
         """Draw words and glyphs as filled outlines, so an SVG keeps them without the fonts."""
         self._scaled: dict[tuple[str, int], QImage] = {}
+        self._sorted_for: Layout | None = None
+        self._sorted: dict[int, _Across] = {}
+        """The lines of one layout sorted by place, as they are first painted in part."""
 
     def paint(
         self,
@@ -168,16 +226,33 @@ class ScorePainter:
         colours: Colours,
         systems: Iterable[System] | None = None,
         header: bool = True,
+        across: tuple[float, float] | None = None,
     ) -> None:
-        """Paint the header and the systems of a layout; all systems unless some are given."""
+        """Paint the header and the systems of a layout; all systems unless some are given.
+
+        With ``across``, the leftmost and rightmost x that show, in staff spaces, what stands
+        wholly outside them is left out.
+        """
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         if header:
             for item in layout.header:
                 self.primitive(painter, item, zoom, colours)
         for system in layout.systems if systems is None else systems:
-            for item in system.items:
+            items = system.items if across is None else self._between(layout, system, across)
+            for item in items:
                 self.primitive(painter, item, zoom, colours)
+
+    def _between(
+        self, layout: Layout, system: System, across: tuple[float, float]
+    ) -> Iterator[Primitive]:
+        if self._sorted_for is not layout:  # the layout holds its lines, so their ids stay theirs
+            self._sorted_for = layout
+            self._sorted = {}
+        found = self._sorted.get(id(system))
+        if found is None:
+            found = self._sorted[id(system)] = _Across(system.items)
+        return found.between(across[0] - ACROSS_MARGIN, across[1] + ACROSS_MARGIN)
 
     def primitive(self, painter: QPainter, item: Primitive, zoom: float, colours: Colours) -> None:
         """Paint one primitive."""
