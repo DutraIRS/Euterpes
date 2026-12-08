@@ -64,6 +64,11 @@
     <keyword>lilypond</keyword>
   </keywords>
   <releases>
+    <release version="1.2.1" date="2026-12-08" type="stable">
+      <description>
+        <p>Fixes several crashes, ways of losing work and mistakes in transposing and repeats, and makes the whole program faster and lighter.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-08" type="stable">
       <description>
         <p>Rhythm, sight-reading and dictation exercises; scans read by homr, also on Android from the camera; recordings transcribed on Android; LaTeX blocks on Android; and many fixes.</p>
