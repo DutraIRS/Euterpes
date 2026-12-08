@@ -36,11 +36,14 @@ def elf_loads(data):
 def check_elf(data, full, name, seen, errors):
     """Validate a single ELF and record its ABI and filename."""
     abi = next((abi for abi in ABIS if abi in full), None)
-    if abi is None:
-        errors.append(f"{full}: unknown ABI")
-        return
     try:
         machine, loads = elf_loads(data)
+        # A build of one ABI keeps its native modules in Chaquopy's common archive, whose path
+        # names none: there the file's own machine says which it is.
+        if abi is None and "requirements-common" in full:
+            abi = next((known for known, number in ABIS.items() if number == machine), None)
+        if abi is None:
+            raise ValueError("unknown ABI")
         if machine != ABIS[abi]:
             raise ValueError(f"wrong ELF machine {machine}")
         for align, file_offset, vaddr in loads:
