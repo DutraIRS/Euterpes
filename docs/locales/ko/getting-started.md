@@ -23,7 +23,7 @@
 | **Euterpes-Linux-amd64.deb** | Debian 및 Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | 모든 64비트 Linux | 아무 곳에나 풀고 `Euterpes/Euterpes`를 실행합니다. |
 | **Euterpes-Linux-x86_64.flatpak** | Flatpak이 있는 모든 Linux | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak` 후 `flatpak run io.github.dutrairs.euterpes` |
-| **Snap Store** | snapd가 있는 모든 Linux | 게시된 뒤 `sudo snap install euterpes`. |
+| **Snap Store** | snapd가 있는 모든 Linux | `sudo snap install euterpes` 또는 [Snap Store](https://snapcraft.io/euterpes)에서 설치합니다. 자동으로 업데이트됩니다. |
 
 소리를 내려면 PortAudio(`libportaudio2`)가 필요하며 .deb가 함께 설치합니다. 인쇄 품질의 조판에는 `sudo apt install lilypond`를 쓰세요. Flatpak은 홈 폴더를 읽고 소리 장치를 사용할 수 있으며, snap은 인터페이스 플러그를 통해 같은 권한을 요청합니다.
 

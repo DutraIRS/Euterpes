@@ -4,6 +4,8 @@
 
 *File ▸ Import…* (**Ctrl+I**) or **Import** in the toolbar. The result opens as a **new, unsaved score**, as LilyPond text. Save it to keep it. If the score you have open has unsaved changes, Euterpes asks first.
 
+You can also drag a file from Explorer or a file manager onto the window: a LilyPond file opens, and any other file in the table below is imported.
+
 | You bring in | File types | Notes |
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (compressed) | Read directly. |
@@ -25,13 +27,13 @@ A window shows how far the reading is. **Continue in the background** moves it t
 
 From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed *cresc.* or *dim.* line that was read as tenuto marks is put back. A part named for a guitar is given a treble clef with a small 8, as guitar music sounds an octave below what is written.
 
-A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots that stand alone are taken for specks and dropped, and a fermata under a note stays a fermata.
+A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots are kept, except a lone dot where a slur begins or ends, which is the slur's own end; a fermata under a note stays a fermata.
 
 Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
 
 ### Recordings (experimental)
 
-Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 3/4 when the long and loud notes fall every third beat, else in 4/4, counted from the first note (a piece that begins with an upbeat needs its bars moved). A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The work happens in the background, on this computer. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).
+Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 3/4 when the long and loud notes fall every third beat, else in 4/4, counted from the first note (a piece that begins with an upbeat needs its bars moved). A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The first twenty minutes are written down. The work happens on this computer, in the same window as a scan: it shows how much has been listened to, **Continue in the background** moves it to the bottom bar, and **Cancel** stops it. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).
 
 ### Record into notation
 

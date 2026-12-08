@@ -242,6 +242,9 @@ h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; }
 }
 .button.donate { color: #ffffff; background: #c2185b; box-shadow: var(--shadow); }
 .button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.store-badge { display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; transition: transform 0.15s ease; }
+.store-badge img { display: block; height: 46px; width: auto; }
+.store-badge:hover { transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } .button:hover { transform: none; } }
 
 .shot { margin: 0; }

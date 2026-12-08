@@ -4,15 +4,21 @@
 
 ## General
 
-- **Theme** of the program: follow Windows, light, dark, sepia, midnight, black or high contrast. **Black** is the dark theme on true black: on an OLED screen black pixels are switched off, which saves power and looks deepest in a dark room.
-- **Accent colour**, **Text colour**, **Link colour** and **Selection colour**: your own colours over whichever theme is chosen. The link colour is for links, such as those on the tutorial's cards; the selection colour is for selected text and for selected notes on the score. Unless you choose them, links and the selection take the accent colour. Click the swatch to pick a colour; the program takes it on Apply and keeps it, also when you switch themes. **Use the theme's colour** puts the theme's own back. Text on the accent, and on the selection, turns black or white, whichever reads better.
 - **Language** of the interface. It is used from the next start.
 - **Note names**: **Letters** (C D E F G A B), **German letters** (C D E F G A H, with B for B♭) or **Solfège** (Do Re Mi Fa Sol La Si, with Do always C). It changes the names the program shows, such as the note you drag, the keys in the Transpose window, the tuner (its A4 as well) and the lists of out-of-range notes. The score's own text keeps LilyPond's note names.
 - **Library**: where your pieces are kept. **Change…** moves it to another folder (see [The library](library.md)).
-- **Text size of the editor**, and whether long lines **break at the window's edge**.
-- **Check for updates at startup**: the only time Euterpes uses the network (see [Privacy](privacy.md)).
+- **Start on the piece that was open last time**, off at first; otherwise the program opens on the *Epitaph of Seikilos*.
+- **Check for updates at startup**: the one request Euterpes makes of its own (see [Privacy](privacy.md)).
 - **Keep a copy of the score inside exported files**, on at first: a PDF, picture, MIDI, MusicXML or audio file then opens here again with nothing lost ([Import and export](import-export.md#a-copy-of-the-score-in-every-file)). Anyone you send the file to receives the copy too.
 - **Say what a format cannot hold before exporting to it**, on at first ([What each format holds](import-export.md#what-each-format-holds)).
+- **LaTeX program (optional)**: the program that sets LaTeX text blocks (pdflatex, xelatex or tectonic), when Euterpes does not find it by itself.
+
+## Appearance
+
+- **Theme** of the program: follow Windows, light, dark, sepia, midnight, black or high contrast. **Black** is the dark theme on true black: on an OLED screen black pixels are switched off, which saves power and looks deepest in a dark room.
+- **Accent colour**, **Text colour**, **Link colour** and **Selection colour**: your own colours over whichever theme is chosen. The link colour is for links, such as those on the tutorial's cards; the selection colour is for selected text and for selected notes on the score. Unless you choose them, links and the selection take the accent colour. Click the swatch to pick a colour; the program takes it on Apply and keeps it, also when you switch themes. **Use the theme's colour** puts the theme's own back. Text on the accent, and on the selection, turns black or white, whichever reads better.
+- **Theme of the score**: the paper and ink colours of the score, apart from the program's theme.
+- **Text size of the editor**, and whether long lines **break at the window's edge**.
 
 ## Accessibility
 
@@ -24,7 +30,6 @@ The themes are on the Appearance page, and the colours of the notes, to read the
 
 ## Score view
 
-- **Theme of the score**: the paper and ink colours of the score, apart from the program's theme.
 - **Paper**, sideways or not, or a **custom** size; **page margins**; the **space between lines of music**, **between staves**, **between title and subtitle** and **above the composer**. The page view and a PDF export follow them.
 - **Printed score size** changes the physical size of the music on paper and in PDF, independently of screen zoom. 100% uses the automatic size; a larger percentage can require more pages. A system too tall for the chosen sheet is reduced to fit.
 - **Page numbers, header and footer**: where the page number stands (top right, top or bottom centre, bottom right, or none), the number of the first page and whether that page has one, a **header** for the pages after the first and a **footer** for every page. In the header and footer, `{title}`, `{composer}` and `{page}` stand for the score's title, composer and the page's number.
@@ -37,7 +42,7 @@ The themes are on the Appearance page, and the colours of the notes, to read the
 
 - **Practice mode**: *Wait for me* (the score waits for each right note) or *Keep tempo*.
 - **Play with**: the on-screen and computer keys, the microphone, or a MIDI keyboard chosen on the practice panel.
-- **Hear my part played too**, **sound the notes I play**, **accept a right note in any octave**.
+- **Hear my part played too**, **sound the notes I play**, **accept a right note in any octave**, **record each practice run, to watch it again**.
 - What the score shows while you play: the notes you played as **shadows**, the note at the cursor **throbbing**, **how long each note was held**.
 - **A loop starts slower, then speeds up**: where a slow loop begins and how much faster each pass is. The bars of the loop belong to the piece and are chosen on the practice panel.
 - **Timing**: the **input delay** and the **pendulum** that swings with the clicks.
@@ -49,6 +54,7 @@ The themes are on the Appearance page, and the colours of the notes, to read the
 ## Sound
 
 - **Silence the whole program**, and **keep the microphone closed** whatever asks for it. The two buttons at the right of the bottom bar do the same.
+- **Microphone**: the one that listens, or *The same as the system*. A microphone plugged in later is listed after the program starts again.
 - **Count-in before playing**, in bars: 0 starts the music at once.
 - **Pitch of A4 for the tuner**, from 400 to 480 Hz.
 - **Delay the cursor to match the sound**: how long the cursor, the pendulums and the other views of the
@@ -61,4 +67,4 @@ The themes are on the Appearance page, and the colours of the notes, to read the
 
 ## Kept where you use them
 
-Some choices are remembered by the page that uses them and are not repeated in Options: the window's size and place, the recent files, the zoom, the text beside the score and its width, the folded ribbon, the bars of a loop, the Metronome page's tempo and beats, the Tuner page's instrument, note and comparison, and the adventure's progress.
+Some choices are remembered by the page that uses them and are not repeated in Options: the window's size and place, the recent files, the zoom, the text beside the score and its width, the folded ribbon, the bars of a loop, the choices of each exercise on the Practice page, the Metronome page's tempo and beats, the Tuner page's instrument, note and comparison, and the adventure's progress.

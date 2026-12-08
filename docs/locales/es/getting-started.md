@@ -23,7 +23,7 @@ Cada paquete está en la [última versión](https://github.com/DutraIRS/Euterpes
 | **Euterpes-Linux-amd64.deb** | Debian y Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | Cualquier Linux de 64 bits | Descomprímelo en cualquier lugar y ejecuta `Euterpes/Euterpes`. |
 | **Euterpes-Linux-x86_64.flatpak** | Cualquier Linux con Flatpak | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`, luego `flatpak run io.github.dutrairs.euterpes` |
-| **Snap Store** | Cualquier Linux con snapd | `sudo snap install euterpes`, cuando se publique. |
+| **Snap Store** | Cualquier Linux con snapd | `sudo snap install euterpes`, o desde [la Snap Store](https://snapcraft.io/euterpes); se mantiene al día. |
 
 El sonido necesita PortAudio (`libportaudio2`), que instala el paquete `.deb`; para grabado con calidad de impresión, ejecuta `sudo apt install lilypond`. El Flatpak puede leer tu carpeta personal y usa los dispositivos de sonido; el snap pide lo mismo mediante sus conectores de interfaz (*plugs*).
 

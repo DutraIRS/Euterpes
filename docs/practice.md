@@ -6,7 +6,7 @@ Open **Practice** (**Ctrl+2**). Euterpes plays the rest of the music while you p
 
 ## Where things are
 
-The choices of a run are in the **Practice** tab of the ribbon (it shows on this page only, beside View): **Part**, **Tempo**, **Input** and **On the score**. Beside it are three exercises, each a tab of its own with its own staff: the [rhythm game](#rhythm-game), [sight-reading](#sight-reading) and [dictation](#dictation). None of them touches the open piece. The panel at the left, in the place the text has on the Write page, holds the **Loop**, **Start practicing**, **How it went** and **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
+The choices of a run are in the **Practice** tab of the ribbon (it shows on this page only, beside View): **Part**, **Tempo**, **Input** and **On the score**. Beside it are three exercises, each a tab of its own with its own staff: the [rhythm game](#rhythm-game), [sight-reading](#sight-reading) and [dictation](#dictation). None of them touches the open piece, and the choices of each are remembered. The exercises are on the desktop only, not in the Android app. The panel at the left, in the place the text has on the Write page, holds the **Loop**, **Start practicing**, **How it went** and **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
 
 ## Start a run
 
@@ -27,7 +27,7 @@ Also in the **Input** group:
 
 ### On-screen keys
 
-With *On-screen and computer keys* a piano appears. Click it, or play from the computer's keys: **A W S E D F T G Y H U J** are one octave from C, **K O L P ; '** continue it, **Z** and **X** move an octave down and up. See [Keyboard shortcuts](keyboard-shortcuts.md#the-on-screen-keyboard).
+With *On-screen and computer keys* a piano appears, with all 88 keys, A0 to C8. Click it, or play from the computer's keys: **A W S E D F T G Y H U J** are one octave from C, **K O L P ; '** continue it, **Z** and **X** move an octave down and up. See [Keyboard shortcuts](keyboard-shortcuts.md#the-on-screen-keyboard).
 
 ### Microphone
 
@@ -41,7 +41,7 @@ Every note you play reaches the program a few milliseconds late, and the delay d
 2. Tap any note, or any key, in time with the clicks.
 3. The median distance between click and tap is measured and set as the input delay.
 
-**You should see** "Input delay: n ms. It is set for practicing." You can also set it by hand under *Options ▸ Input delay when practicing* (0 to 400 ms). Raise it when notes played on time count as late.
+**You should see** "Input delay: n ms. It is set for practicing." You can also set it by hand under *Options ▸ Practice ▸ Input delay when practicing* (0 to 400 ms). Raise it when notes played on time count as late.
 
 ## Loop
 
@@ -69,7 +69,7 @@ Under **On the score**, three switches, each on its own and remembered:
 
 For the feel of a rhythm game, choose **Follow** in the ribbon's View tab (or *View ▸ Follow the cursor on one line*): the piece becomes one endless line across the middle of the view, the clef, key and time stay put at the left, and the bars slide towards a cursor that stays still. With the **Bouncing dot** cursor (*Options ▸ Practice ▸ Cursor style*) a ball lands on each note as it is due. The cursor style (a bar, a dot, the bouncing dot or an emoji) applies the moment it is chosen, when the score plays as well as when you practice.
 
-*Options ▸ Practice* also chooses the **effects**. On the note you hit, **Throb the head of each note you hit** makes its head swell once, and **Grow and shake the whole note you hit** shakes the whole note; the throb of the note at the cursor, while it waits, is a switch of its own, **Make the note at the cursor throb**, also on the Practice page. The others burst from every note you hit: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts or **fireworks** (sparks that shoot up, arc over and fall), alone or together. The halo and the aura say how the note went: green when it was right and in time, amber when right but early or late. The sparks, stars, hearts and fireworks shine in every colour. A wrong or missed note does not burst, and its colour on the score says what happened.
+*Options ▸ Practice* also chooses the **effects**. On the note you hit, **Throb the head of each note you hit** makes its head swell once, and **Grow and shake the whole note you hit** shakes the whole note; the throb of the note at the cursor, while it waits, is a switch of its own, **Make the note at the cursor throb**, also on the Practice page. The others burst from every note you hit: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts or **fireworks** (sparks that shoot up, arc over and fall), alone or together. The halo and the aura say how the note went: green when it was right and in time, amber when right but early or late (or the colours chosen under *Options ▸ Accessibility ▸ Verdict colours*). **Calm motion**, on the same Accessibility page, stops every one of these movements at once. The sparks, stars, hearts and fireworks shine in every colour. A wrong or missed note does not burst, and its colour on the score says what happened.
 
 ## Rhythm game
 
@@ -87,7 +87,7 @@ The **Sight-reading** tab shows a few bars you have never seen, to play once, at
 
 1. Choose a **level** (the same as dictation's, below), a **Clef**, how many **Bars** and the **Tempo**. Each level starts at a slow tempo of its own.
 2. Read the bars. **Listen** plays them, if you want to hear them first; **New bars** makes others.
-3. Press **Start**, or Space. After a bar of clicks, play the bars once on the input chosen in the Practice tab: a MIDI keyboard, the microphone or the on-screen piano.
+3. Press **Start**, or Space. After a bar of clicks, play the bars once on the input chosen in the Practice tab: a MIDI keyboard, the microphone or the on-screen piano. **Stop**, or Esc, ends the run.
 
 **You should see** each note coloured as it is judged, the pitch and the timing together, as in a practice run, and at the end the share right and a line counting each kind.
 

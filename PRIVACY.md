@@ -1,7 +1,7 @@
 # Privacy
 
 **Euterpes makes one network request of its own, the update check, and downloads a free
-soundfont when you ask for one. Nothing else.**
+soundfont, or Tectonic for LaTeX blocks on Windows, when you ask for one. Nothing else.**
 
 - About 4 seconds after it starts, Euterpes fetches
   `https://dutrairs.github.io/Euterpes/version.json` to see whether a newer version exists.
@@ -10,9 +10,13 @@ soundfont when you ask for one. Nothing else.**
 - To turn it off, untick *Help ▸ Check for updates at startup*. Euterpes then makes no network
   request unless you ask it to.
 - When you press **Download** beside one of the free soundfonts in *Options ▸ Sound*, Euterpes
-  downloads that file from its fixed address (GitHub, or the MuseScore mirror at OSU Open
-  Source Lab) with the same header, and keeps it only if its SHA-256 checksum is right. It
-  sends nothing about you. Without a press, it downloads nothing.
+  downloads that file from its fixed address (GitHub, the MuseScore mirror at OSU Open
+  Source Lab, or the Internet Archive for the chiptune font) with the same header, and keeps it
+  only if its SHA-256 checksum is right. It sends nothing about you. Without a press, it
+  downloads nothing. The Android app does the same from its own Options.
+- On Windows, a LaTeX text block needs a LaTeX program. If none is found and you agree,
+  Euterpes downloads one fixed version of Tectonic from GitHub, checked the same way. The first
+  time Tectonic sets a block, it fetches the TeX packages it needs from the internet itself.
 
 There are no accounts, no telemetry, no analytics, no ads and no crash uploads. Your scores,
 library, recordings and settings stay on your computer. The microphone is analysed as it

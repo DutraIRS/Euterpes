@@ -23,7 +23,7 @@
 | **Euterpes-Linux-amd64.deb** | Debian 和 Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | 任何 64 位 Linux | 解压到任意位置并运行 `Euterpes/Euterpes`。 |
 | **Euterpes-Linux-x86_64.flatpak** | 任何支持 Flatpak 的 Linux | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`，然后 `flatpak run io.github.dutrairs.euterpes` |
-| **Snap Store** | 任何安装了 snapd 的 Linux | 发布后运行 `sudo snap install euterpes`。 |
+| **Snap Store** | 任何安装了 snapd 的 Linux | 运行 `sudo snap install euterpes`，或从 [Snap Store](https://snapcraft.io/euterpes) 安装；它会自动保持更新。 |
 
 声音需要 PortAudio（`libportaudio2`），`.deb` 会一并安装；如需印刷品质的排版，请运行 `sudo apt install lilypond`。Flatpak 可以读取你的主目录并使用声音设备；snap 则通过其接口插槽请求同样的权限。
 

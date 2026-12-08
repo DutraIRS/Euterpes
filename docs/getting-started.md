@@ -23,7 +23,7 @@ Every package is on the [latest release](https://github.com/DutraIRS/Euterpes/re
 | **Euterpes-Linux-amd64.deb** | Debian and Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | Any 64-bit Linux | Unpack it anywhere and run `Euterpes/Euterpes`. |
 | **Euterpes-Linux-x86_64.flatpak** | Any Linux with Flatpak | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`, then `flatpak run io.github.dutrairs.euterpes` |
-| **Snap Store** | Any Linux with snapd | `sudo snap install euterpes`, once it is published. |
+| **Snap Store** | Any Linux with snapd | `sudo snap install euterpes`, or from [the Snap Store](https://snapcraft.io/euterpes); it is kept up to date. |
 
 Sound needs PortAudio (`libportaudio2`), which the .deb installs; for print-quality engraving, `sudo apt install lilypond`. The Flatpak can read your home folder and uses the sound devices; the snap asks for the same through its interface plugs.
 
@@ -56,13 +56,13 @@ The bar along the bottom has Play, Stop, the tempo, a button to the metronome, t
 
 ## Open a score
 
-Press **Ctrl+O** and choose a `.ly` file. You can also start Euterpes with a file: `Euterpes.exe piece.ly`. To bring in other kinds of file see [Import and export](import-export.md).
+Press **Ctrl+O** and choose a `.ly` file. You can also start Euterpes with a file: `Euterpes.exe piece.ly`, or drag a file from Explorer or a file manager onto the window: a `.ly` file opens, and any other (MusicXML, MIDI, a recording, a scanned page) is imported. To bring in other kinds of file see [Import and export](import-export.md).
 
 Press **Ctrl+S** to save. Euterpes saves exactly the text you see.
 
 ## Themes and language
 
-*View ▸ Theme* (or Options) offers Follow Windows (on Linux, Follow the system), Light, Dark, Sepia, Midnight and High contrast. The choice is remembered. Options also has *Break long lines in the editor at the window's edge*: off by default, so a long bar stays on one line of the text; tick it to wrap the text at the panel's width instead.
+*View ▸ Theme of the program* (or Options) offers Follow Windows (on Linux, Follow the system), Light, Dark, Sepia, Midnight, Black and High contrast. The choice is remembered. *Options ▸ General ▸ Language* chooses the language, used from the next start, and *Options ▸ Accessibility* the size of the whole program, from 100 to 200 %. Options also has *Break long lines in the editor at the window's edge*: off by default, so a long bar stays on one line of the text; tick it to wrap the text at the panel's width instead.
 
 ## Updates
 

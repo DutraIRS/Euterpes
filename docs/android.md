@@ -38,7 +38,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   lets Euterpes write; elsewhere (a file shared from another app, say) Save puts it in the
   library. A file outside the library keeps its text, not its annotations.
 - **Write:** the ribbon (Write, Marks, Score, Instruments and View tabs; New, Open, Save, Import,
-  Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab (tap it to hide
+  Scan (when the app has its models), Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab (tap it to hide
   or show the text, drag it sideways to make the text wider or narrower; the width is kept), and the
   score engraved by Euterpes' own engraver on A4 sheets with 2 cm margins: pinch to zoom, drag to
   scroll, Fit, page turning, and a cursor following playback. The score is light whatever the
@@ -65,6 +65,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   The palette's ☺ opens the grid at the emoji, and the one tapped goes above the note. *Tempo*
   asks for a word, chosen from Grave to Presto or written, and the crotchets a minute, each
   optional; choosing a word offers its usual speed.
+- **Annotations**, in the Write tab's *Annotations* section: *Freehand* with the *Pen* (colour,
+  width, opacity), *Text block*, *LaTeX block* and *Move annotations*. A phone has no TeX, so
+  it draws a LaTeX block itself, its formulas as MathML in the phone's web view and its words
+  with the common text commands, kept as a picture the size of the desktop's; what it cannot
+  draw is named in the block's window (see [Writing music](writing.md#annotations)).
 - **Choosing notes:** with nothing armed a tap chooses a note. Press and let go to add one to
   the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
   note inside). Only Cut, Copy, Paste, Delete and Duplicate act on what is chosen, as the
@@ -100,7 +105,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   slides past the cursor held still at a fifth of the way in, the clefs, key and time held at
   the left over the bars passing under them). *Constant speed*, in the bottom bar, spaces
   the notes by time so that the cursor moves at one speed, in any of the three. The choice is
-  kept.
+  kept. In *Pages*, *Two pages* shows the sheets two at a time, as a book's spread, and
+  *Horizontal* sets them in one row that scrolls sideways, as on the desktop.
 - **Edit or read:** *Edit* (beside Undo) switches between editing and reading the score: out of
   Edit, one finger moves the music any way and flings it on, two pinch, a double tap zooms in
   or back to the sheet's width, and nothing is chosen or armed. A phone shows the ribbon's tabs
@@ -111,9 +117,10 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   star before the title marks unsaved changes, and New or opening a piece asks first whether to
   save them.
 - **Export**, the desktop's list, each asking where with Android's file picker: PDF on the chosen
-  paper with page numbers and running header and footer, one tall PNG or SVG picture (the SVG
+  paper with page numbers and running header and footer, one tall PNG, JPEG or SVG picture (the SVG
   carries the music glyphs as outlines and the pictures inside it, so it needs no font), MIDI, WAV (the
-  desktop's additive synthesiser, carried into Kotlin in `Rendering.kt`), MP3 (the same sound,
+  soundfont chosen, or the built-in sound: the desktop's additive synthesiser, carried into
+  Kotlin in `Rendering.kt`), MP3 (the same sound,
   at 192 kbit/s, through LAME: `lameenc`, which Chaquopy's package index has built for Android),
   MusicXML and a copy of the LilyPond text.
 - **Record**, as the desktop's: play a piece and Euterpes writes it down as a new score, not
@@ -142,8 +149,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   tree, the chosen piece's details with *Open this piece*, and its pages (up to twelve, from its
   PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
   place of dragging) or removes categories and pieces; removing a piece deletes its files, since
-  Android has no bin. *Add a piece…* reads a LilyPond, MusicXML, MIDI or LaTeX file and asks for
-  its details. The library lives in the app's storage: there is no choosing its folder. A phone
+  Android has no bin. *Add a piece…* reads a LilyPond, MusicXML, MEI, ABC, MIDI or LaTeX file, a
+  recording or (when the app has its models) a PNG or JPEG picture of a page, and asks for its details. The library lives in the app's storage: there is no choosing its folder. A phone
   shows the details under the tree and the pages over the whole screen (*Preview*).
 - **Practice**, as the desktop's: tick your part; *Wait for me* or *Keep tempo*; hear your part
   too, sound the notes you play, any octave; loop bars, starting slower and speeding up; Start,
@@ -187,7 +194,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   and switches, the slow loop, the input delay, effects and cursor. *Sound*: silence, the
   microphone's mute, count-in, the pitch of A4, the soundfonts, and the picture's delay behind
   the sound (0 to 500 ms, set by ear with the metronome ticking). The desktop's language,
-  library folder, update check and microphone choice are not here.
+  library folder, update check, LaTeX program, microphone choice and Accessibility page are not
+  here.
 - **Printed score size** is a percentage of the automatic physical staff size, separate from
   screen zoom. A larger value may need more PDF pages; a system too tall for a sheet is reduced
   to fit. On phones the on-screen sheet is narrower than the paper chosen for PDF.
@@ -222,9 +230,10 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the metronome's switch), the microphone and sound stay in sight. The Library sets the details
   under the tree; the Metronome's controls wrap, and the Tuner's cards scroll.
 
-Not yet on Android: in Practice, choosing loop bars on the score and exporting a recording as
-video; the tuner's tone in a soundfont (it is the plain one), importing PDF scans, and a phone on its side
-laid out for landscape. A note's ghost under the pointer and its ledger lines, which the desktop
+Not yet on Android: the exercises (the rhythm game, sight-reading and dictation), which are on
+the desktop only; in Practice, choosing loop bars on the score and exporting a recording as
+video; the FLAC and Ogg Vorbis exports; the tuner's tone in a soundfont (it is the plain one),
+importing PDF scans, and a phone on its side laid out for landscape. A note's ghost under the pointer and its ledger lines, which the desktop
 shows as a mouse hovers, have no place on a touch screen.
 
 ## Building

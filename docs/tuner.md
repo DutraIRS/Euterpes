@@ -6,7 +6,7 @@ Open **Tuner** (**Ctrl+3**).
 
 ## Tune by needle
 
-The tuner is one dial. Its outer ring is a wheel of notes: the note in the visor at the top is the one to tune to, and the notes a semitone either side sit at 45°, so the next one is in sight. Turn it by dragging the ring, by clicking a note beside the visor, with the arrow keys (left and right a semitone, up and down an octave), or with the round buttons at the sides: *‹‹* down an octave, *‹* down a semitone, *›* up a semitone, *››* up an octave. Each note shows its name and octave with its other spelling: *C4 / B♯3*, *C♯4 / D♭4*. In solfège the names are in solfège. Inside the wheel, the needle shows the cents, and the round **Listen** button sits in the middle.
+The tuner is one dial. Its outer ring is a wheel of notes: the note in the visor at the top is the one to tune to, and the notes a semitone either side sit at 45°, so the next one is in sight. Turn it by dragging the ring, by clicking a note beside the visor, with the arrow keys (left and right a semitone, up and down an octave), or with the round buttons at the sides: *‹‹* down an octave, *‹* down a semitone, *›* up a semitone, *››* up an octave. Each note shows its name and octave with its other spelling: *C4 / B♯3*, *C♯4 / D♭4*. The names follow *Options ▸ General ▸ Note names*: in solfège they are in solfège, and in German letters B is H. Inside the wheel, the needle shows the cents, and the round **Listen** button sits in the middle.
 
 Press **Listen** and play one note at a time. The tuner shows:
 
@@ -24,9 +24,9 @@ The tuner listens to the microphone. It opens it only while Listen is on; what i
 
 **Tuning for.** The list chooses what you tune: *Any note* tunes whatever you play, with the wheel. *Guitar*, *Bass guitar*, *Ukulele*, *Violin*, *Viola* and *Cello* list their open strings in standard tuning; pick a string and its note is chosen for you, and the wheel turns to it.
 
-**Strike** sounds the note once and lets it die away, as a plucked or struck string does: in the sound chosen under *Instrument* when there is one, otherwise the instrument's own sound when your soundfont has it, otherwise as a plain tone.
+**Strike** sounds the note once and lets it die away, as a plucked or struck string does: in the sound chosen under *Instrument (soundfont)* when there is one, otherwise the instrument's own sound when your soundfont has it, otherwise as a plain tone.
 
-**Instrument.** The list after **Instrument** gives the held tone its sound: the plain tuning tone, or an instrument of your soundfont that holds its sound (organs, bowed strings, winds, pads). A piano, a guitar or a bell dies away, so it is offered only through **Strike**. Choosing the violin, viola or cello also chooses its sound for the tone. A held tone carries on in the new sound. Without a soundfont the box only offers the plain tuning tone; add one under *Options ▸ Sound* ([Your own soundfonts](soundfonts.md)), or choose one in the installer.
+**Instrument.** The list under **Instrument (soundfont)** gives the held tone its sound: the plain tuning tone, or an instrument of your soundfont that holds its sound (organs, bowed strings, winds, pads). A piano, a guitar or a bell dies away, so it is offered only through **Strike**. Choosing the violin, viola or cello also chooses its sound for the tone. A held tone carries on in the new sound. Without a soundfont the box only offers the plain tuning tone; add one under *Options ▸ Sound* ([Your own soundfonts](soundfonts.md)), or choose one in the installer.
 
 ## Goal note
 
@@ -34,7 +34,7 @@ Tick **Set as goal note** and the wheel locks on the note it shows: its buttons 
 
 ## The reference pitch
 
-**A4 =** sets the frequency of the A above middle C, from 400 to 480 Hz. The default is 440 Hz. Use 415 Hz for many Baroque ensembles. The tone and the needle both follow it.
+**A4 =** sets the frequency of the A above middle C, from 400 to 480 Hz. It names the note as *Note names* does (*La4 =* in solfège). The default is 440 Hz. Use 415 Hz for many Baroque ensembles. The tone and the needle both follow it.
 
 ## While you tune
 

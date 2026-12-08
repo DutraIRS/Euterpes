@@ -27,6 +27,8 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
 - clefs, keys, metres, tempo marks and repeats,
 - dynamics, articulations, fermatas, trills and the other common ornaments and marks,
 - the sustain pedal (`\sustainOn`, `\sustainOff`), words at notes (`^"dolce"`, `-\markup`),
+- a file's own short names for marks, read as the file defines them: with `sn = \sustainOn`
+  and `sf = \sustainOff`, `\sf` lets the pedal go instead of meaning a sforzando,
 - a picture over the composer's name: `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }` in the `\header`, the PNG beside the score (16 is its height in
   staff spaces), the picture and the name centred on each other at the right margin; or

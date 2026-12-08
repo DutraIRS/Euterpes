@@ -282,7 +282,10 @@ _GENERAL: tuple[Row, ...] = (
         lambda: (
             _("{name} keeps your scores and settings on this computer.").format(name=APP_NAME)
             + " "
-            + _("The microphone opens only while the tuner or practice listens; nothing is kept.")
+            + _(
+                "The microphone opens only while the tuner, practice or a recording listens; "
+                "what it hears is kept only in a practice run you record."
+            )
         )
     ),
 )

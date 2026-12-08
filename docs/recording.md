@@ -1,13 +1,13 @@
 # Recording into notation
 
 Play a piece and Euterpes writes it down. Open **File ▸ Record from keyboard or
-microphone…** or press **Record** in the toolbar.
+microphone…** or press **Record** at the right of the ribbon.
 
 1. **Play with**: the on-screen and computer keys (A S D F… for the white keys, Z and X to
    move the octave), a MIDI keyboard (press *Look for keyboards* if yours is not listed), or
    the microphone, which hears one note at a time.
 2. Choose the **tempo**, the **time signature**, whether the **metronome** clicks and how many
-   bars of **count-in** come first, and the note value to **round the rhythm to**.
+   bars of **count-in** come first, and the note value to **Round rhythm to**.
 3. Press **Start**, play after the count-in, and press **Stop and make the score**.
 
 The result opens as a new score that is not saved yet: save it to keep it. It is notated the
@@ -19,6 +19,8 @@ notes. The score is plain LilyPond text, so you can tidy anything by hand, or re
 
 Without the metronome there is no count-in: your first note starts the first bar, and the
 tempo you chose is still what the rhythm is measured against.
+
+The Android app has *Record* too, with the same choices and the same notation; see [Android](android.md).
 
 ## Privacy and limits
 

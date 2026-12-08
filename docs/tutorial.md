@@ -6,7 +6,7 @@ Prefer a game? *Help ▸ Orpheus' Journey* teaches the same skills as a short ad
 
 ## 1. Install and open the first score
 
-1. Download **Euterpes-Setup.exe** from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest) and run it.
+1. Download **Euterpes-Setup.exe** from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest) and run it. On Linux, take one of the Linux packages from the same page; see [Getting started](getting-started.md#install).
 2. Start Euterpes.
 
 **You should see** the Write page with the *Epitaph of Seikilos*, the oldest whole song known: LilyPond text on the left, the staff on the right. If a window asks where your library should live, accept the suggestion for now.
@@ -25,7 +25,7 @@ Try the **Tempo** box beside Play: 50 plays at half speed. The score is unchange
 
 Click the **Metronome** button in the bottom bar: the metronome starts ticking. Press Play: it now clicks along with the music. Click the button again to stop it. Its small arrow opens the Metronome page and sets the count-in.
 
-**You should see** a small pendulum swinging beside the Metronome button while it ticks, and hear a click on every beat, with an accent on the first beat of each bar.
+**You should see** a small pendulum swinging on the Metronome button while it ticks, and hear a click on every beat, with an accent on the first beat of each bar.
 
 ## 4. Change a note in the text
 
@@ -42,7 +42,7 @@ Type `zz4` somewhere among the notes.
 
 ## 6. Click a note
 
-A piece opens in **Read**, where a click on a note only sets where Play starts, so that nothing changes by accident. Press **E**, or the pencil button beside Undo, to switch to **Edit**. Then click a notehead on the staff.
+A piece opens in **Read** (**View**, the eye in the *Mouse* group of the Write tab), where a click on a note only sets where Play starts, so that nothing changes by accident. Press **E**, or **Edit**, the pencil under it, to switch to **Edit**. Then click a notehead on the staff.
 
 **You should see** the note highlighted and its text selected in the editor. It works the other way too: move the text cursor and the matching note lights up.
 
@@ -54,11 +54,11 @@ In Edit, choose **Move**, the hand on the Write tab. Press on a notehead and dra
 
 ## 8. Use the palette
 
-Click a symbol in the ribbon above the staff to arm it: a different note value (on the Notes tab), a rest, a dot, a sharp, a staccato dot (Marks), *mf*. It stays pressed, and a line under the ribbon says what is armed. Then click each note it goes on, or drag the symbol onto a note. The same symbol again, or **Stop**, puts it down.
+Click a symbol in the ribbon above the staff to arm it: a different note value (on the Notes tab), a rest, a dot, a sharp, a staccato dot (Marks), *mf*. It stays pressed, the pointer carries it over the score, and the bottom bar says what is armed. Then click each note it goes on, or drag the symbol onto a note. The same symbol again, **Esc** or a right-click puts it down.
 
 With a note value armed, click an empty place on the staff to write a note there.
 
-**You should see** the text change to match. Try the keyboard too: with a note selected, **Up** and **Down** move it a step, **Ctrl+Up** an octave, **3** makes it a quarter note, **.** adds a dot, **+** a sharp, **Delete** makes it a rest. The letters **A** to **G** add a note after it. See [Writing music](writing.md).
+**You should see** the text change to match. Try the keyboard too: with a note selected, **Up** and **Down** move it a step, **Ctrl+Up** an octave, **3** makes it a quarter note, **.** adds a dot, **+** a sharp, **Delete** makes it a rest. The letters **A** to **D**, **F** and **G** add a note after it (**E** switches between Read and Edit). See [Writing music](writing.md).
 
 ## 9. Select, copy and transpose
 
@@ -70,15 +70,15 @@ With a note value armed, click an empty place on the staff to write a note there
 
 ## 10. Hide the text
 
-Press **Ctrl+T**, or use the first button on the toolbar.
+Press **Ctrl+T**, click the tab on the divide between the text and the score, or press **Text** on the View tab.
 
 **You should see** the text slide away to the left and the score take the whole page. Press **Ctrl+T** again to bring it back as you left it.
 
 ## 11. Save and export
 
-Press **Ctrl+S** and give the score a name. Then click **Export** in the toolbar.
+Press **Ctrl+S** and give the score a name. Then click **Export**, at the far right of the ribbon.
 
-**You should see** a menu: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML and a copy as LilyPond. Choose *Export as PDF* and open the file.
+**You should see** a menu: PDF, PNG, JPEG, SVG, MIDI, WAV, FLAC, MP3, Ogg Vorbis, MusicXML and a copy as LilyPond. Choose *Export as PDF* and open the file.
 
 ## 12. Practice
 
@@ -102,13 +102,14 @@ Open **Tuner** (**Ctrl+3**). Choose an instrument, for example *Violin*, and pre
 
 ![The Tuner page](../website/assets/screenshots/tuner-light.png)
 
-**You should see** a needle that centres when the string is in tune, with the note's name and the cents above or below.
+**You should see** a needle that centers when the string is in tune, with the note's name and the cents above or below.
 
 ## 15. Look around
 
 - **Metronome** (**Ctrl+4**): a stand-alone click with tap tempo.
 - **Library** (**Ctrl+5**): the pieces you keep. *Open this piece* opens one.
-- *View ▸ Theme*: try Dark or Sepia.
+- **Rhythm**, **Sight-reading** and **Dictation**, the tabs beside Practice on the Practice page: play a rhythm in time, play a few bars at sight, or write down a melody you hear. See [Practicing](practice.md).
+- *View ▸ Theme of the program*: try Dark or Sepia.
 
 ## What next?
 

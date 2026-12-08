@@ -402,7 +402,7 @@ class Ribbon(QWidget):
         self._narrowest = 0  # measured again with this tool in
 
     def add_leading(self, widget: QWidget) -> None:
-        """Put a tool just after the tabs, with room between, shown whichever tab is chosen."""
+        """Put a tool at the far left, before the tabs, shown whichever tab is chosen."""
         self._place(self._leading, widget)
 
     @staticmethod

@@ -36,7 +36,7 @@ Right-click the tree for **New category…**, **Rename category…** and **Remov
 
 ## Add a piece
 
-Press **Add a piece…** on the Library page, or **Ctrl+Shift+I** (*File ▸ Add to library…*), and choose a file to bring in: a LilyPond file, MusicXML, MIDI, a LaTeX file, a scan or a recording (see [Import and export](import-export.md)). A LilyPond file comes in as it is written, with the pictures beside it that it names. The score you have open is never touched. Euterpes reads the file and guesses a title and composer. Check them, fill in *Catalogue number*, *Year*, *Character*, *Source*, *Licence* and *Folder* (for example `romantic/chopin`), and confirm. Euterpes then makes the piece's PDF, MIDI and audio.
+Press **Add a piece…** on the Library page, or **Ctrl+Shift+I** (*File ▸ Add to library…*), and choose a file to bring in: a LilyPond file, MusicXML, MEI, ABC, MIDI, a LaTeX file, a scan or a recording (see [Import and export](import-export.md)). A LilyPond file comes in as it is written, with the pictures beside it that it names. The score you have open is never touched. Euterpes reads the file and guesses a title and composer. Check them, fill in *Catalogue number*, *Year*, *Character*, *Source*, *Licence* and *Folder* (for example `romantic/chopin`), and confirm. Euterpes then makes the piece's PDF, MIDI and audio.
 
 ## What is on disk
 
@@ -45,7 +45,7 @@ Each piece has one folder, named after the piece, holding:
 - the LilyPond source (`.ly`),
 - its MIDI file,
 - its engraved PDF,
-- its audio (WAV, rendered by the built-in synthesiser),
+- its audio (WAV: a piece you add plays in the soundfont chosen in Options; the pieces that ship with Euterpes, and audio rendered again, use the built-in synthesiser),
 - `metadata.json`.
 
 Folders above a piece's own are yours to arrange by composer, era or anything else, as deep as you like, from the page or in your file manager. A folder with a `metadata.json` is a piece. You can copy, back up or sync the library folder like any other.

@@ -29,8 +29,8 @@ A file LilyPond engraves keeps a copy of the score inside it, as Euterpes' own e
 
 Euterpes looks, in order, at the place chosen in **Options**, your `PATH`, the usual Windows
 install folders (`Program Files\LilyPond*`, and `Programs\LilyPond*` under your local app data
-folder) and `lilypond.exe` in a folder you chose. Options ▸ LilyPond shows whether it was
-found and where, lets you pick the file or folder, and has **Find again** for after you
+folder) and `lilypond.exe` in a folder you chose. The **LilyPond** part of *Options ▸ Sound*
+shows whether it was found and where, lets you pick the file or folder, and has **Find again** for after you
 install it. If you chose a place and nothing is there, Euterpes does not quietly use another
 program.
 

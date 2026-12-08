@@ -23,7 +23,7 @@
 | **Euterpes-Linux-amd64.deb** | Debian と Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | 64 ビットの Linux 全般 | 好きな場所に展開して `Euterpes/Euterpes` を実行します。 |
 | **Euterpes-Linux-x86_64.flatpak** | Flatpak のある Linux | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak` のあと `flatpak run io.github.dutrairs.euterpes` |
-| **Snap Store** | snapd のある Linux | 公開されたら `sudo snap install euterpes`。 |
+| **Snap Store** | snapd のある Linux | `sudo snap install euterpes`、または [Snap Store](https://snapcraft.io/euterpes) から。自動で更新されます。 |
 
 音の再生には PortAudio (`libportaudio2`) が必要で、.deb が一緒にインストールします。印刷品質の組版には `sudo apt install lilypond`。Flatpak はホームフォルダーを読み取り、音声デバイスを使用できます。snap はインターフェイスのプラグを通じて同じ権限を求めます。
 

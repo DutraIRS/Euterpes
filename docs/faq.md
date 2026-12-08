@@ -6,7 +6,11 @@ Yes. It is free and open source, released into the public domain under [the Unli
 
 ### Is it ready for everyday use?
 
-Yes. Euterpes 1.0 is the stable release and its tests are thorough. Keep a copy of scores you care about.
+Yes. Euterpes has been stable since 1.0, and its tests are thorough. The Android app is still an alpha. Keep a copy of scores you care about.
+
+### Does it run on Android?
+
+Yes, as an alpha, on tablets and phones: the same editor, playback (in a soundfont too), practice, recording into notation, importing and scanning a page with the camera, tuner, metronome and library, laid out for touch. Scan needs the reading models, which come with the app from Google Play. The exercises (the rhythm game, sight-reading and dictation) are on the desktop only. See [Euterpes on Android](android.md), which also tells how to build the app.
 
 ### Does it need the internet?
 
@@ -30,11 +34,11 @@ It follows a moment after you stop typing. If a line is underlined, there is a p
 
 ### Can I import a scan, a MIDI file or MusicXML?
 
-Yes: *File ▸ Import…*. MusicXML, MIDI and LaTeX are read directly. Scans (PDF, PNG, JPG, TIFF) are read by [homr](https://github.com/liebharc/homr), which comes with Euterpes; this is experimental, so check the result against the page. See [Import and export](import-export.md).
+Yes: *File ▸ Import…*, or drop the file on the window. MusicXML, MEI, ABC, MIDI and LaTeX are read directly. Scans and pictures (PDF, PNG, JPG, TIFF, SVG) are read by [homr](https://github.com/liebharc/homr), which comes with Euterpes, and a recording of one voice (WAV, MP3, FLAC, Ogg) is written down by ear. Both are experimental, so check the result. On Android, Import reads the same files, except that a scanned page must be a PNG or JPEG picture, and *Scan* photographs one with the camera. See [Import and export](import-export.md).
 
 ### Can I play a piece in and get the score?
 
-Yes, with a MIDI keyboard, the on-screen keys or a microphone: *File ▸ Record from keyboard or microphone…*. See [Recording into notation](recording.md).
+Yes, with a MIDI keyboard, the on-screen keys or a microphone: *File ▸ Record from keyboard or microphone…*, or **Record** in the ribbon. On Android, **Record** is on the Write page (in the ⋮ menu on a phone). See [Recording into notation](recording.md).
 
 ### Can I practice with a microphone or a MIDI keyboard?
 
@@ -42,11 +46,11 @@ Yes. On the Practice page choose a MIDI keyboard or the microphone under *Input*
 
 ### Can I use my own instrument sounds?
 
-Yes: *Options ▸ Sound* adds a SoundFont 2 (`.sf2`) file. See [Playback and metronome](playback.md#your-own-soundfont).
+Yes: *Options ▸ Sound* downloads one of the free soundfonts it lists, or adds any SoundFont 2 (`.sf2`) file you have, on the desktop and on Android. See [Your own soundfonts](soundfonts.md).
 
 ### Is my microphone recorded?
 
-No. The microphone opens only while the tuner, practice or recording listens. The sound is analysed as it arrives and never stored or sent. See [Privacy](privacy.md#the-microphone).
+Not unless you ask. The microphone opens only while the tuner, practice or recording listens. The sound is analyzed as it arrives and never sent. It is kept in one case only: you tick **Record this run** on the Practice page and play with the microphone; the recording then stays on your computer until you delete it. See [Privacy](privacy.md#the-microphone).
 
 ### Does Euterpes check for updates?
 
@@ -59,6 +63,10 @@ Use *Settings ▸ Apps*. The uninstaller asks whether to delete your library and
 ### Which languages does it speak?
 
 The program and its documentation are available in Arabic, German, English, Spanish, French, Italian, Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese. The program follows the system language, and *Options* lets you choose another.
+
+### Can I make the program larger, or keep it still?
+
+Yes, on the desktop: *Options ▸ Accessibility* sets the **Size of the program** (100 % to 200 %, from the next start). **Calm motion** stops the throbbing, bursts and other movement, and **Verdict colours** can leave red and green out of practice. See [Options](options.md#accessibility).
 
 ### Where can I report a defect?
 

@@ -1,8 +1,9 @@
 """Turning an imported file into a library piece: a metadata guess, then the files it needs.
 
 A piece added this way is rendered the same way the bundled seed pieces are: the engraved PDF by
-the program's own engraver, the MIDI from the performance, and the audio by the built-in
-synthesiser. Nothing here touches the score open in the editor.
+the program's own engraver, the MIDI from the performance, and the audio in the sound chosen in
+Options (the built-in synthesizer or a soundfont). Nothing here touches the score open in the
+editor.
 """
 
 from __future__ import annotations

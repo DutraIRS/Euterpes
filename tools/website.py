@@ -512,8 +512,8 @@ def buttons(c: Ctx, extra_class: str = ""):
 
 MS_STORE_URL = ""
 """The Microsoft Store listing, once Partner Center has given one. Empty: no button."""
-SNAP_URL = ""
-"""The Snap Store page, once the snap is published (snapcraft.io/euterpes). Empty: no button."""
+SNAP_URL = "https://snapcraft.io/euterpes"
+"""The Snap Store page. Empty: no button."""
 DOWNLOADS = f"{RELEASES_URL}/download"
 """Where the release workflow puts each file; the names carry no version."""
 
@@ -543,12 +543,20 @@ def downloads(c: Ctx):
         button(t("download_flatpak"), f"{DOWNLOADS}/Euterpes-Linux-x86_64.flatpak"),
     ]
     if SNAP_URL:
+        # Snapcraft's own badge, kept with the site: the page loads nothing from elsewhere.
+        badge = h(
+            "img",
+            src=c.to("assets/snap-store.svg"),
+            alt=t("download_snap_label").rstrip(":： "),
+            width="182",
+            height="56",
+        )
+        linux.append(h("a", badge, class_="store-badge", href=SNAP_URL, rel="noopener"))
         snap = h(
             "p",
             t("download_snap_label"),
+            " ",
             h("code", "sudo snap install euterpes"),
-            " · ",
-            h("a", "snapcraft.io", href=SNAP_URL, rel="noopener"),
             class_="fine",
         )
     else:
