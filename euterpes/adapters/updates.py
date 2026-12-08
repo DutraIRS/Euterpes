@@ -8,14 +8,21 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
+import sys
 import urllib.request
+from pathlib import Path
 
-from euterpes import HOMEPAGE_URL, __version__
+from euterpes import DEB_URL, HOMEPAGE_URL, MS_STORE_URL, SNAP_URL, __version__
 
 log = logging.getLogger(__name__)
 
 VERSION_URL = HOMEPAGE_URL + "version.json"
+DOWNLOAD_PAGE = HOMEPAGE_URL + "#download"
+"""The website's list of every way to get Euterpes."""
+DEB_FOLDER = Path("/usr/lib/Euterpes")
+"""Where the .deb puts the program (packaging/build-linux.sh)."""
 MAX_RESPONSE_BYTES = 16 * 1024
 TIMEOUT_SECONDS = 8.0
 _VERSION_RE = re.compile(r"^\d{1,4}(?:\.\d{1,4}){1,3}$")
@@ -56,6 +63,21 @@ def latest_version(timeout: float = TIMEOUT_SECONDS) -> str | None:
     if isinstance(version, str) and parse_version(version) is not None:
         return version.strip()
     return None
+
+
+def download_url() -> str:
+    """Where this copy of Euterpes gets a newer version: its store or its kind of package.
+
+    A snap goes to the Snap Store, the .deb to the newest .deb, and Windows to the Microsoft
+    Store. Other copies, and Windows while the Store has no listing, go to the website.
+    """
+    if os.environ.get("SNAP_NAME") == "euterpes":  # not SNAP: another snap's terminal sets that
+        return SNAP_URL
+    if sys.platform == "win32":
+        return MS_STORE_URL or DOWNLOAD_PAGE
+    if sys.platform == "linux" and Path(sys.executable).parent == DEB_FOLDER:
+        return DEB_URL
+    return DOWNLOAD_PAGE
 
 
 def available_update() -> str | None:

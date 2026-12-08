@@ -21,7 +21,15 @@ from urllib.parse import urlparse
 
 from rational import App, Page, h, unsafe_html
 
-from euterpes import HOMEPAGE_URL, ISSUES_URL, RELEASES_URL, REPO_URL, SPONSOR_URL
+from euterpes import (
+    HOMEPAGE_URL,
+    ISSUES_URL,
+    MS_STORE_URL,
+    RELEASES_URL,
+    REPO_URL,
+    SNAP_URL,
+    SPONSOR_URL,
+)
 
 TOOLS = Path(__file__).resolve().parent
 RATIONAL_WEB = "https://github.com/DutraIRS/Rational-Web"
@@ -567,14 +575,11 @@ def buttons(c: Ctx, extra_class: str = ""):
     )
 
 
-# The Microsoft Store and Google Play stay empty until the stores have listed Euterpes; then
-# give their addresses here and name them again in the "install_1" strings.
-MS_STORE_URL = ""
-"""The Microsoft Store listing. Empty: no badge."""
+# The Microsoft Store and Google Play stay empty until the stores have listed Euterpes; then give
+# the Store's address in euterpes/__init__.py (MS_STORE_URL, which the program reads too), Google
+# Play's here, and name them again in the "install_1" strings.
 PLAY_STORE_URL = ""
 """The Google Play listing. Empty: no badge, and no Android row."""
-SNAP_URL = "https://snapcraft.io/euterpes"
-"""The Snap Store page. Empty: no button."""
 DOWNLOADS = f"{RELEASES_URL}/download"
 """Where the release workflow puts each file; the names carry no version."""
 

@@ -68,6 +68,31 @@ def test_any_failure_is_silent(monkeypatch, body):
     assert updates.available_update() is None
 
 
+@pytest.mark.parametrize(
+    ("platform", "executable", "snap", "store", "expected"),
+    [
+        ("linux", "/snap/euterpes/1/bin/python3", "euterpes", "", updates.SNAP_URL),
+        ("linux", "/usr/lib/Euterpes/Euterpes", None, "", updates.DEB_URL),
+        ("linux", "/home/me/Euterpes/Euterpes", None, "", updates.DOWNLOAD_PAGE),
+        ("linux", "/usr/lib/Euterpes/Euterpes", "code", "", updates.DEB_URL),  # a snap's shell
+        ("win32", r"C:\Program Files\Euterpes\Euterpes.exe", None, "", updates.DOWNLOAD_PAGE),
+        ("win32", r"C:\Euterpes\Euterpes.exe", None, "https://store", "https://store"),
+    ],
+)
+def test_a_newer_version_is_fetched_where_this_copy_came_from(
+    monkeypatch, platform, executable, snap, store, expected
+):
+    monkeypatch.setattr(updates.sys, "platform", platform)
+    monkeypatch.setattr(updates.sys, "executable", executable)
+    monkeypatch.setattr(updates, "MS_STORE_URL", store)
+    monkeypatch.delenv("SNAP_NAME", raising=False)
+    if snap:
+        monkeypatch.setenv("SNAP_NAME", snap)
+    found = updates.download_url()
+    assert found == expected
+    assert found == updates.DEB_URL or "/releases" not in found  # never the unsigned installer
+
+
 def test_only_a_newer_release_is_an_update(monkeypatch):
     monkeypatch.setattr(updates, "latest_version", lambda: "99.0.0")
     assert updates.available_update() == "99.0.0"

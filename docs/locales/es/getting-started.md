@@ -66,7 +66,7 @@ Pulsa **Ctrl+S** para guardar. Euterpes guarda exactamente el texto que ves.
 
 ## Actualizaciones
 
-Aproximadamente cuatro segundos después de iniciarse, Euterpes realiza una solicitud HTTPS para `https://dutrairs.github.io/Euterpes/version.json`. Envía la versión del programa en el agente de usuario y nada más. Si existe una versión más reciente, un pequeño aviso ofrece **Descargar** (abre la página de versiones); aparece una vez por versión. Si falla, no se muestra nada.
+Aproximadamente cuatro segundos después de iniciarse, Euterpes realiza una solicitud HTTPS para `https://dutrairs.github.io/Euterpes/version.json`. Envía la versión del programa en el agente de usuario y nada más. Si existe una versión más reciente, un pequeño aviso ofrece **Descargar**; aparece una vez por versión. **Descargar** abre la Snap Store en un snap, el `.deb` más reciente en una instalación desde `.deb`, la Microsoft Store en Windows cuando Euterpes esté publicado allí y, en los demás casos, las descargas del sitio web. Si falla, no se muestra nada.
 
 Para desactivar la comprobación, desmarca *Ayuda ▸ Buscar actualizaciones al iniciar* o *Buscar actualizaciones al iniciar* en Opciones.
 

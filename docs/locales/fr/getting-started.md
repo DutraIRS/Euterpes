@@ -66,7 +66,7 @@ Appuyez sur **Ctrl+S** pour sauvegarder. Euterpes sauvegarde exactement le texte
 
 ## Mises à jour
 
-Environ quatre secondes après le démarrage, Euterpes envoie une seule requête HTTPS vers `https://dutrairs.github.io/Euterpes/version.json`. Elle indique la version du programme dans l'agent utilisateur et rien d'autre. Si une version plus récente existe, un petit avis propose **Télécharger** (ouvre la page des versions) ; il apparaît une fois par version. Les échecs sont silencieux.
+Environ quatre secondes après le démarrage, Euterpes envoie une seule requête HTTPS vers `https://dutrairs.github.io/Euterpes/version.json`. Elle indique la version du programme dans l'agent utilisateur et rien d'autre. Si une version plus récente existe, un petit avis propose **Télécharger** ; il apparaît une fois par version. **Télécharger** ouvre le Snap Store pour un snap, le dernier `.deb` pour une installation par `.deb`, le Microsoft Store sous Windows une fois qu'Euterpes y figure, et sinon les téléchargements du site. Les échecs sont silencieux.
 
 Pour désactiver la vérification, décochez *Aide ▸ Rechercher des mises à jour au démarrage*, ou *Rechercher des mises à jour au démarrage* dans les Options.
 

@@ -25,6 +25,13 @@ ISSUES_URL = REPO_URL + "/issues"
 BUG_REPORT_URL = ISSUES_URL + "/new?template=bug_report.yml"
 """GitHub's form for a bug report, which ``.github/ISSUE_TEMPLATE/bug_report.yml`` shapes."""
 RELEASES_URL = REPO_URL + "/releases/latest"
+DEB_URL = RELEASES_URL + "/download/Euterpes-Linux-amd64.deb"
+"""The newest .deb; the release workflow's file names carry no version."""
+SNAP_URL = "https://snapcraft.io/euterpes"
+"""The Snap Store page."""
+MS_STORE_URL = ""
+"""The Microsoft Store listing, empty until the Store has listed Euterpes. Once given, the website
+shows the Store's badge and the program's update notice sends Windows users there."""
 SPONSOR_URL = "https://ko-fi.com/dutrairs"
 
 SOUNDFONT_DOWNLOADS = (

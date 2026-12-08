@@ -15,7 +15,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from euterpes import APP_NAME, RELEASES_URL
+from euterpes import APP_NAME
+from euterpes.adapters.updates import download_url
 from euterpes.i18n import _
 
 MARGIN = 16
@@ -130,7 +131,7 @@ class UpdateNotice(QFrame):
         return False
 
     def _download(self) -> None:
-        QDesktopServices.openUrl(QUrl(RELEASES_URL))
+        QDesktopServices.openUrl(QUrl(download_url()))
         self.close()
 
     def _silence(self) -> None:
