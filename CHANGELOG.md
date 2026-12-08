@@ -245,6 +245,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Building from source: the type check finds `latex2mathml` after installing the development
   requirements, the Android 16 KB check passes on a build of one processor type, and a ribbon
   test allows for Linux's wider font.
+- The dependency audit skips the 42 advisories of Pillow 12.3.0 listed in the CI workflow: homr,
+  which reads scanned pages, does not yet accept the Pillow that fixes them.
 - The tuner's gauge loses its 0, which ran into the edge of the note wheel above it; the wheel's
   pointer marks the middle. On the desktop and the phone.
 - A soundfont damaged in a part read only when a note first needs it is reported as damaged, on
