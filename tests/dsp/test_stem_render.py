@@ -308,6 +308,25 @@ def test_the_worker_process_renders_what_is_missing(cache: Path):
     renderer.stop()
 
 
+def test_a_worker_is_handed_its_work_in_a_file_which_does_not_stay(cache: Path, monkeypatch):
+    """Through the pipe, starting each worker waited for it to boot and read all the notes."""
+    notes = tuple(stem_notes(simple_score(TUNE, tempo=120), 0))
+    renderer = StemRenderer(cache)
+    handed = []
+    hand_over = renderer._hand_over
+    monkeypatch.setattr(
+        renderer, "_hand_over", lambda *given: handed.append(hand_over(*given)) or handed[-1]
+    )
+    renderer.render_async([StemJob("s0", notes)], RATE)
+    assert [type(item) for item in handed] == [str]
+    renderer.wait(60)
+    assert renderer.has("s0") and not list(cache.glob("*.part"))
+
+    renderer.render_async([StemJob("s1", notes)], RATE)
+    renderer.stop()  # before or after it read: nothing is left behind
+    assert not list(cache.glob("work.*"))
+
+
 def test_what_was_prepared_is_mixed_without_reading_the_disk(cache: Path):
     """The sound card's thread only adds up what is in memory."""
     built = two_staves()

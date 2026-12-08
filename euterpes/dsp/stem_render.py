@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import multiprocessing
 import os
+import pickle
 import time
 import wave
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -560,11 +561,29 @@ class StemRenderer:
                 "start": start,
                 "keep": keys,
             }
-            process = multiprocessing.get_context("spawn").Process(target=_work, args=(work,))
+            handed = self._hand_over(work, share)
+            process = multiprocessing.get_context("spawn").Process(target=_work, args=(handed,))
             process.daemon = True
             with blas.one_thread():  # a renderer needs no more than the window does
                 process.start()
             self._workers.append(process)
+
+    def _hand_over(self, work: dict[str, Any], share: int) -> str | dict[str, Any]:
+        """A worker's work as the name of a file that holds it, or as it is if none can be made.
+
+        Passed as it is, it goes through a pipe, and starting the process then waits until the
+        new Python has started and read it all: the window stood still for each worker.
+        """
+        # A part-written file by its name: stopping the workers and clearing the cache take away
+        # one that was never read.
+        path = self._store.directory / f"work.{os.getpid()}.{share}.{time.monotonic_ns()}.part"
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(pickle.dumps(work, pickle.HIGHEST_PROTOCOL))
+        except OSError:
+            discard(path)
+            return work
+        return str(path)
 
     def stop(self) -> None:
         """Stop the worker processes that are rendering."""
@@ -643,8 +662,13 @@ class StemRenderer:
         self._policy.touch(key)
 
 
-def _work(work: dict[str, Any]) -> None:
+def _work(handed: str | dict[str, Any]) -> None:
     """The renders of a worker process (top level, because Windows spawns)."""
+    work = handed
+    if isinstance(work, str):  # the app wrote it a moment ago, in its own cache
+        path = Path(work)
+        work = pickle.loads(path.read_bytes())
+        discard(path)
     renderer = StemRenderer(Path(work["directory"]), work["spec"], segment_frames=work["segment"])
     renderer.render_together(
         work["jobs"], work["rate"], work["percent"], work["start"], work["keep"]

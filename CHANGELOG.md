@@ -23,6 +23,8 @@ All notable changes to Euterpes are documented here. The format follows
   the staff once, not again every frame. Felt most on a phone.
 - A mark swept over many notes, or put on every selected one, is applied about three times
   sooner: the score is engraved once at the end, not after each note.
+- The window no longer stands still after an edit, an opening or a tempo change while the sound
+  is prepared: about two seconds each time on a symphony, a fraction of one on a nocturne.
 - The update notice's *Download* no longer opens GitHub's releases page. By how Euterpes was
   installed, it opens the Snap Store, the newest `.deb`, the Microsoft Store (once Euterpes is
   listed there) or the downloads on the website.
