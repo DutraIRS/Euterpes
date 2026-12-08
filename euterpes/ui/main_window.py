@@ -665,7 +665,8 @@ class MainWindow(QMainWindow):
         self._view.set_annotations(self._session.annotations)
         self._practice.set_score(self._document.score)
         self._parts.loop.set_score(self._document.score)
-        self._instruments.set_score(self._document.score)
+        if self._instruments.isVisible():  # it reads the score again when it is opened
+            self._instruments.set_score(self._document.score)
         self._editor.mark(self._document.diagnostics)
         self._bar.show_problems(len(self._editor.problems))
         self.files.update_title()

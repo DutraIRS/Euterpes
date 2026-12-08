@@ -115,9 +115,20 @@ def test_each_rail_button_opens_its_own_page_and_composition_is_on_the_ribbon(wi
     assert shown.page == LIBRARY
 
 
-def test_the_instruments_window_sees_the_score_as_it_is_reread(window):
+def test_the_instruments_window_follows_the_score_while_open_and_catches_up_when_opened(window):
     shown, _clock, _synth = window
-    assert shown._instruments._staff.count() == len(shown._document.score.staves)
+    staves = shown._instruments._staff
+    shown.instruments_dialog()
+    assert staves.count() == len(shown._document.score.staves)
+    shown.staves.insert_staff("Cello")  # while it is open
+    assert staves.count() == len(shown._document.score.staves)
+    shown._instruments.close()
+    before = staves.count()
+    shown.staves.insert_staff("Flute")
+    assert staves.count() == before  # a window nobody sees is not rebuilt at each edit
+    shown.instruments_dialog()
+    assert staves.count() == len(shown._document.score.staves) == before + 1
+    shown._instruments.close()
 
 
 def test_adding_an_instrument_adds_a_staff_beside_the_piano(window):

@@ -11,6 +11,8 @@ All notable changes to Euterpes are documented here. The format follows
 - The website leaves out the Microsoft Store and Google Play until Euterpes is listed there.
 - **Faster engraving**, with the same result: a long score is laid out about a quarter sooner,
   and a piece with much pedal is made ready to play sooner.
+- Editing is quicker, most on a score of many staves: the Instruments window is brought up to
+  date only while it is open.
 
 ## [1.2.0] - 2026-12-08
 
