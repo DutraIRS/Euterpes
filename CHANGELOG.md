@@ -20,6 +20,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 - A game shown with nothing playing looks again four times a second, not sixty, so it no
   longer keeps the processor busy; it goes back to full pace the moment it plays or a run starts.
+- Moving the mouse over the score with a writing tool armed redraws only around the tool's icon,
+  not the whole score.
+
+### Fixed
+
+- Android: a link written on the score is underlined, as on the desktop, so it looks like one.
 
 ## [1.2.2] - 2026-12-09
 

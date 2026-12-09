@@ -390,6 +390,7 @@ internal class Painter(music: Typeface) {
             else -> serif
         }
         words.textSize = max(t.size * z, 6f)
+        words.isUnderlineText = t.url.isNotEmpty() // a link reads as one, as on the desktop
         val baseline = top + t.y * z
         val spread = t.text.trim().split(' ').filter { it.isNotEmpty() }
         if (t.justify > 0 && spread.size > 1) {

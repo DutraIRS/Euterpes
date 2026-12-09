@@ -155,6 +155,23 @@ def test_the_armed_tool_is_carried_at_the_pointer(window, qt):
     assert view._pointer_at is None
 
 
+def test_the_carried_icon_redraws_only_where_it_was_and_is(window, qt, monkeypatch):
+    """Moving the mouse with a tool armed draws again around the icon, not the whole score."""
+    view = window._view
+    _press(window, qt, "sharp")
+    view._follow_pointer(QPointF(300, 200))
+    asked = []
+    monkeypatch.setattr(view, "update", lambda *area: asked.append(area))
+    view._follow_pointer(QPointF(320, 210))
+    assert len(asked) == 2 and all(len(area) == 1 for area in asked), "two areas, never all"
+    was, now = (area[0] for area in asked)
+    assert was.contains(QPoint(300, 200)) and now.contains(QPoint(320, 210))
+    assert max(was.width(), now.width()) < view.width() / 2
+    asked.clear()
+    view.leaveEvent(QEvent(QEvent.Type.Leave))
+    assert len(asked) == 1 and asked[0][0].contains(QPoint(320, 210))
+
+
 def test_an_armed_note_above_or_below_the_staff_shows_its_ledger_lines(window, qt):
     """Where the armed note would need ledger lines, they ride at the pointer as ghosts."""
     view = window._view

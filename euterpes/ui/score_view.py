@@ -1284,14 +1284,32 @@ class ScoreView(ScoreAnnotations):
         if self.pointer_miniature is None:
             return
         if self._pointer_at != position:
-            self._pointer_at = position
-            self.update()
+            old, self._pointer_at = self._pointer_at, position
+            self._update_miniature(old)
+            self._update_miniature(position)
+
+    def _update_miniature(self, point: QPointF | None) -> None:
+        """Draw again where the icon is or was at ``point``, and only there.
+
+        The music under it does not change as the mouse moves.
+        """
+        if point is None or self.pointer_miniature is None:
+            return
+        pixmap = self.pointer_miniature(self.devicePixelRatioF())
+        if pixmap is None:
+            return
+        size = QPointF(pixmap.width(), pixmap.height()) / pixmap.devicePixelRatio()
+        area = QRectF(point - size / 2, point + size / 2)
+        if self._layout is not None and self.writes_on_rests():
+            for left, right, y in score_geometry.ghost_ledgers(self._panes, point, self._zoom):
+                area = area.united(QRectF(left, y, right - left, 0.0))
+        self.update(area.toAlignedRect().adjusted(-3, -3, 3, 3))
 
     def leaveEvent(self, event: QEvent) -> None:  # noqa: N802 - Qt's name
         """The pointer left the score: put the armed tool's icon down."""
         if self._pointer_at is not None:
-            self._pointer_at = None
-            self.update()
+            old, self._pointer_at = self._pointer_at, None
+            self._update_miniature(old)
         super().leaveEvent(event)
 
     def refresh_pointer(self) -> None:
