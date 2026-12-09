@@ -8769,7 +8769,7 @@
  "{key} · {time}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:462",
+   "euterpes/mobile_games.py:465",
    "euterpes/ui/exercises.py:837"
   ]
  },
