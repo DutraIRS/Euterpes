@@ -486,6 +486,15 @@ def store_badge(c: Ctx, asset: str, alt: str, width: int, href: str):
     return h("a", image, class_="store-badge", href=href, rel="noopener")
 
 
+def store_installer(page: str) -> str:
+    """The link of Microsoft's badge, for the app whose Store page is ``page``.
+
+    It downloads the Store's small installer for the app, which installs it from the Store.
+    """
+    product = page.rstrip("/").rsplit("/", 1)[-1].lower()
+    return f"https://get.microsoft.com/installer/download/{product}?referrer=appbadge"
+
+
 def play_badge(c: Ctx, class_: str):
     """Google Play's badge in a row of its own; nothing while there is no listing."""
     if not PLAY_STORE_URL:
@@ -606,7 +615,8 @@ def downloads(c: Ctx):
         button(t("download_zip"), f"{DOWNLOADS}/Euterpes-Portable.zip"),
     ]
     if MS_STORE_URL:
-        store = store_badge(c, "microsoft-store.svg", t("download_store"), 205, MS_STORE_URL)
+        link = store_installer(MS_STORE_URL)
+        store = store_badge(c, "microsoft-store.svg", t("download_store"), 205, link)
         windows.insert(0, store)
     linux = [
         button(t("download_deb"), f"{DOWNLOADS}/Euterpes-Linux-amd64.deb"),
