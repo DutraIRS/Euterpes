@@ -57,10 +57,7 @@ Gradle プロジェクトは `android/` にあります。
   Chaquopy には、アプリに合わせて Python 3.13 がコンピューターに必要です。既定の `python` が別バージョンなら、`android/local.properties` に `euterpes.buildPython=<path to a python>`（python へのパスを指定） を設定します。
 - カメラスキャン用の wheel（numpy と Pillow、およびそれらがリンクするライブラリ）は Chaquopy のパッケージ索引から取得し、ハッシュで固定して 16 KB アラインを確認します。最初のビルドの前に一度、
   `python android/fetch_wheels.py` を実行してください。
-- homr の 3 つのモデルと文字読み取りの 3 つのモデルは、インストール時アセットパック（`android/models`）で配布され、これを運べるのはバンドルだけです。`python tools/fetch_engines.py` がモデルを `engines/homr` に置き、バンドルのビルドがそれらをパックにリンクします（ハードリンク。ディスクが許さない場合はコピー）。`assembleDebug` で作った APK にはアセットパックがないため、「スキャン」ボタンはモデルがないと伝えるだけです。端末やエミュレーターでスキャンを試すには、`bundleDebug` をビルドし、
-  [bundletool](https://github.com/google/bundletool) でインストールします：
-  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
-  --connected-device` の後に `java -jar bundletool.jar install-apks --apks=app.apks`。
+- homr の 3 つのモデルと文字読み取りの 3 つのモデルは、インストール時アセットパック（`android/models`）で配布され、Google Play がアプリと一緒にインストールします。`python tools/fetch_engines.py` がモデルを `engines/homr` に置き、ビルドがそれらをパックにリンクします（ハードリンク。ディスクが許さない場合はコピー）。APK はアセットパックを運べないため、`assembleDebug` で作った APK は代わりにモデルを自身のアセットに含み、インストールしたどの端末やエミュレーターでも「スキャン」が動作します。
 - `android/local.properties` のその他の設定：`euterpes.buildRoot=<folder>` は各モジュールをリポジトリ内ではなくそのフォルダー（`<folder>/app`）にビルドするので、空きの多いディスクを使えます。`euterpes.x86=true` はエミュレーター用の x86_64 を追加し、`euterpes.x86=only` は x86_64 だけをビルドして、半分の大きさのエミュレーター用 APK を作ります。リリースには x86_64 は含まれません。
 - LAME 3.100 のライブラリのソースは LGPL バージョン 2 以降、`lameenc` 1.7.0 の wheel は LGPL バージョン 3 を宣言しています。それぞれのライセンスファイルは、パッケージに含まれる依存物の中に残ります。ビルダーは、変更していない [LAME のソースアーカイブ](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz)と、[lameenc 1.7.0](https://github.com/chrisstaite/lameenc/tree/v1.7.0) に [Chaquopy のビルドパッチ](https://github.com/chaquo/chaquopy/blob/0438424bfc4cb582e4b214bbabfcd4bdf1152bb5/server/pypi/packages/lameenc/patches/chaquopy.patch)を当てた [Chaquopy のエンコーダー wheel](https://chaquo.com/pypi-13.1/lameenc/) を使います。
   バインディングの wheel には LGPLv3 の本文が含まれますが、それが取り込んでいる GPLv3 の本文は含まれません。

@@ -284,14 +284,11 @@ El proyecto Gradle está en `android/`.
   del índice de paquetes de Chaquopy, fijados por hash y comprobados para la alineación de 16 KB:
   `python android/fetch_wheels.py`, una vez, antes de la primera compilación.
 - Los tres modelos de homr y los tres del lector de texto van en un paquete de recursos de
-  instalación (`android/models`), que solo lleva un bundle: `python tools/fetch_engines.py` los
-  pone en `engines/homr`, y la compilación del bundle los enlaza en el paquete (enlaces duros, o
-  copias donde el disco no los admite). Un APK de `assembleDebug` no tiene paquete de recursos:
-  su botón Escanear solo dice que faltan los modelos. Para probar Escanear en un dispositivo o
-  emulador, compila `bundleDebug` e instálalo con
-  [bundletool](https://github.com/google/bundletool):
-  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
-  --connected-device`, y luego `java -jar bundletool.jar install-apks --apks=app.apks`.
+  instalación (`android/models`), que Google Play instala con la app: `python tools/fetch_engines.py`
+  los pone en `engines/homr`, y la compilación los enlaza en el paquete (enlaces duros, o
+  copias donde el disco no los admite). Un APK no lleva paquetes de recursos, así que un APK de
+  `assembleDebug` tiene los modelos entre sus propios recursos, y Escanear funciona en cualquier
+  dispositivo o emulador donde se instale.
 - Otros ajustes de `android/local.properties`: `euterpes.buildRoot=<folder>` compila cada módulo
   allí (`<folder>/app`) en lugar de en el repositorio, para un disco con más espacio;
   `euterpes.x86=true` añade x86_64 para el emulador, y `euterpes.x86=only` compila solo x86_64,

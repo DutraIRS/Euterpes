@@ -60,10 +60,7 @@ Gradle 프로젝트는 `android/`에 있습니다.
   Chaquopy는 앱과 맞도록 컴퓨터에 Python 3.13이 있어야 합니다. 기본 `python`이 다른 버전이면 `android/local.properties`에 `euterpes.buildPython=<path to a python>`을 설정합니다.
 - 카메라 스캔용 wheel(numpy와 Pillow, 그리고 이들이 링크하는 라이브러리)은 Chaquopy 패키지 인덱스에서 받으며, 해시로 고정하고 16 KB 정렬을 확인합니다. 첫 빌드 전에 한 번
   `python android/fetch_wheels.py`를 실행하세요.
-- homr의 세 모델과 글자 판독기의 세 모델은 설치 시 애셋 팩(`android/models`)에 담겨 배포되며, 이 팩은 번들만 실을 수 있습니다. `python tools/fetch_engines.py`가 모델을 `engines/homr`에 넣고, 번들 빌드가 이를 팩에 링크합니다(하드 링크, 디스크가 허용하지 않으면 복사본). `assembleDebug`로 만든 APK에는 애셋 팩이 없으므로 스캔 버튼은 모델이 없다고 알리기만 합니다. 기기나 에뮬레이터에서 스캔을 시험하려면 `bundleDebug`를 빌드하고
-  [bundletool](https://github.com/google/bundletool)로 설치합니다:
-  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
-  --connected-device`를 실행한 다음 `java -jar bundletool.jar install-apks --apks=app.apks`를 실행합니다.
+- homr의 세 모델과 글자 판독기의 세 모델은 설치 시 애셋 팩(`android/models`)에 담겨 배포되며, Google Play가 앱과 함께 설치합니다. `python tools/fetch_engines.py`가 모델을 `engines/homr`에 넣고, 빌드가 이를 팩에 링크합니다(하드 링크, 디스크가 허용하지 않으면 복사본). APK는 애셋 팩을 싣지 않으므로 `assembleDebug`로 만든 APK는 대신 모델을 자체 애셋에 담으며, 설치된 어느 기기나 에뮬레이터에서든 스캔이 작동합니다.
 - `android/local.properties`의 다른 설정: `euterpes.buildRoot=<folder>`는 각 모듈을 저장소 안이 아니라 그 폴더(`<folder>/app`)에 빌드하므로, 공간이 더 많은 디스크를 쓸 수 있습니다. `euterpes.x86=true`는 에뮬레이터용 x86_64를 추가하고, `euterpes.x86=only`는 x86_64만 빌드해 크기가 절반인 에뮬레이터용 APK를 만듭니다. 릴리스에는 x86_64가 없습니다.
 - LAME 3.100의 라이브러리 소스는 LGPL 버전 2 이상이며, `lameenc` 1.7.0 wheel은 LGPL 버전 3을 선언합니다. 두 라이선스 파일은 패키징된 요구 사항 안에 남아 있습니다. 빌더는 수정하지 않은 [LAME 소스 아카이브](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz)와
   [lameenc 1.7.0](https://github.com/chrisstaite/lameenc/tree/v1.7.0)에

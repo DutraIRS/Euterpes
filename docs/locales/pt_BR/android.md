@@ -270,13 +270,11 @@ O projeto Gradle fica em `android/`.
   do índice de pacotes do Chaquopy, fixados por hash e verificados quanto ao alinhamento de 16 KB:
   `python android/fetch_wheels.py`, uma vez, antes da primeira compilação.
 - Os três modelos do homr e os três do leitor de texto vão num pacote de recursos de instalação
-  (`android/models`), que só um bundle leva: `python tools/fetch_engines.py` os coloca em
-  `engines/homr`, e a compilação do bundle os liga ao pacote (links físicos, ou cópias onde o disco
-  não permite links). Um APK de `assembleDebug` não tem pacote de recursos: seu botão
-  Digitalizar só avisa que faltam os modelos. Para testar Digitalizar num dispositivo ou emulador, compile `bundleDebug` e
-  instale-o com [bundletool](https://github.com/google/bundletool):
-  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
-  --connected-device`, depois `java -jar bundletool.jar install-apks --apks=app.apks`.
+  (`android/models`), que o Google Play instala com o app: `python tools/fetch_engines.py` os coloca em
+  `engines/homr`, e a compilação os liga ao pacote (links físicos, ou cópias onde o disco
+  não permite links). Um APK não leva pacotes de recursos, então um APK de `assembleDebug` tem os
+  modelos entre seus próprios recursos, e Digitalizar funciona em qualquer dispositivo ou emulador
+  em que for instalado.
 - Outras configurações de `android/local.properties`: `euterpes.buildRoot=<folder>` compila cada
   módulo ali (`<folder>/app`) em vez de no repositório, para um disco com mais espaço;
   `euterpes.x86=true` acrescenta x86_64 para o emulador, e `euterpes.x86=only` compila só x86_64,

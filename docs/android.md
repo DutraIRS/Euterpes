@@ -264,14 +264,11 @@ The Gradle project lives in `android/`.
   Chaquopy's package index, pinned by hash and checked for 16 KB alignment:
   `python android/fetch_wheels.py`, once, before the first build.
 - homr's three models and the text reader's three ship in an install-time asset pack
-  (`android/models`), which only a bundle carries: `python tools/fetch_engines.py` puts them in
-  `engines/homr`, and the bundle's build links them into the pack (hard links, or copies where
-  the disk allows none). An APK from `assembleDebug` has no asset pack: its Scan button
-  only says the models are missing. To try Scan on a device or
-  emulator, build `bundleDebug` and install it with
-  [bundletool](https://github.com/google/bundletool):
-  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
-  --connected-device`, then `java -jar bundletool.jar install-apks --apks=app.apks`.
+  (`android/models`), which Google Play installs with the app: `python tools/fetch_engines.py`
+  puts them in `engines/homr`, and the build links them into the pack (hard links, or copies
+  where the disk allows none). An APK carries no asset pack, so an APK from `assembleDebug`
+  has the models among its own assets instead, and Scan works on any device or emulator it is
+  installed on.
 - Other settings of `android/local.properties`: `euterpes.buildRoot=<folder>` builds each module
   there (`<folder>/app`) instead of in the repository, for a disk with more room;
   `euterpes.x86=true` adds x86_64 for the emulator, and `euterpes.x86=only` builds x86_64 alone,

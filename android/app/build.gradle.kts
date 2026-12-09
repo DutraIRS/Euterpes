@@ -65,6 +65,11 @@ android {
         getByName("main") {
             res.srcDir(layout.buildDirectory.dir("generated/euterpesRes"))
         }
+        // An APK carries no asset packs, so a debug APK has the models as its own assets, where
+        // the pack would put them: every build can Scan, not only what Google Play installs.
+        getByName("debug") {
+            assets.srcDir(rootDir.resolve("models/src/main/assets"))
+        }
     }
 }
 
@@ -184,8 +189,11 @@ chaquopy {
     }
 }
 
-// Only a bundle carries the asset pack, so only a bundle needs the models in it.
-tasks.matching { it.name.startsWith("assetPack") && it.name.endsWith("PreBundleTask") }.configureEach {
+// The asset pack of a bundle, and a debug APK's own assets, need the models put in place.
+tasks.matching {
+    (it.name.startsWith("assetPack") && it.name.endsWith("PreBundleTask")) ||
+        it.name == "mergeDebugAssets"
+}.configureEach {
     dependsOn(":models:placeModels")
 }
 

@@ -3,9 +3,8 @@ import java.nio.file.Files
 // homr's three models, which read a photographed page, and RapidOCR's three, which read its
 // words, as an install-time asset pack: Google Play installs it with the app (it allows 1 GB of
 // these) and the base APK stays small. The app reads them as its own assets, under homr/. An APK
-// built with assembleDebug has no asset packs, so it has no Scan button; build the bundle and
-// install it with bundletool's --local-testing (docs/android.md). The app's bundle tasks run
-// placeModels (app/build.gradle.kts).
+// has no asset packs, so a debug APK carries the models among its own assets instead; the app's
+// bundle tasks and its debug assets run placeModels (app/build.gradle.kts).
 plugins {
     id("com.android.asset-pack")
 }

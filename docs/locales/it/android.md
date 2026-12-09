@@ -252,13 +252,11 @@ Il progetto Gradle è in `android/`.
   dall'indice dei pacchetti di Chaquopy, fissati per hash e verificati per l'allineamento a 16 KB:
   `python android/fetch_wheels.py`, una volta, prima della prima build.
 - I tre modelli di homr e i tre del lettore di testo sono in un pacchetto di risorse installato con l'app
-  (`android/models`), che solo un bundle porta con sé: `python tools/fetch_engines.py` li mette in
-  `engines/homr`, e la build del bundle li collega nel pacchetto (collegamenti fisici, o copie dove
-  il disco non ne consente). Un APK di `assembleDebug` non ha il pacchetto di risorse: il suo
-  pulsante Scansiona dice soltanto che mancano i modelli. Per provare Scansiona su un dispositivo o emulatore, compila `bundleDebug` e
-  installalo con [bundletool](https://github.com/google/bundletool):
-  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
-  --connected-device`, poi `java -jar bundletool.jar install-apks --apks=app.apks`.
+  (`android/models`), che Google Play installa con l'app: `python tools/fetch_engines.py` li mette in
+  `engines/homr`, e la build li collega nel pacchetto (collegamenti fisici, o copie dove
+  il disco non ne consente). Un APK non porta pacchetti di risorse, quindi un APK di `assembleDebug`
+  ha invece i modelli tra le proprie risorse, e Scansiona funziona su qualsiasi dispositivo o emulatore
+  in cui è installato.
 - Altre impostazioni di `android/local.properties`: `euterpes.buildRoot=<folder>` compila ogni modulo
   lì (`<folder>/app`) invece che nel repository, per un disco con più spazio;
   `euterpes.x86=true` aggiunge x86_64 per l'emulatore, e `euterpes.x86=only` compila solo x86_64,
