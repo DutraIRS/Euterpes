@@ -39,9 +39,22 @@ android {
         }
     }
 
+    // The upload key Google Play checks bundles with, named in android/local.properties (never
+    // committed): euterpes.upload.storeFile, .storePassword, .keyAlias and .keyPassword. Without
+    // them a release bundle is built unsigned, as on CI.
+    val upload = localProperties.getProperty("euterpes.upload.storeFile")?.let { store ->
+        signingConfigs.create("upload") {
+            storeFile = file(store)
+            storePassword = localProperties.getProperty("euterpes.upload.storePassword")
+            keyAlias = localProperties.getProperty("euterpes.upload.keyAlias") ?: "upload"
+            keyPassword = localProperties.getProperty("euterpes.upload.keyPassword") ?: storePassword
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (upload != null) signingConfig = upload
         }
     }
 
@@ -64,6 +77,11 @@ android {
     sourceSets {
         getByName("main") {
             res.srcDir(layout.buildDirectory.dir("generated/euterpesRes"))
+        }
+        // An APK carries no asset packs, so a debug APK has the models as its own assets, where
+        // the pack would put them: every build can Scan, not only what Google Play installs.
+        getByName("debug") {
+            assets.srcDir(rootDir.resolve("models/src/main/assets"))
         }
     }
 }
@@ -184,8 +202,11 @@ chaquopy {
     }
 }
 
-// Only a bundle carries the asset pack, so only a bundle needs the models in it.
-tasks.matching { it.name.startsWith("assetPack") && it.name.endsWith("PreBundleTask") }.configureEach {
+// The asset pack of a bundle, and a debug APK's own assets, need the models put in place.
+tasks.matching {
+    (it.name.startsWith("assetPack") && it.name.endsWith("PreBundleTask")) ||
+        it.name == "mergeDebugAssets"
+}.configureEach {
     dependsOn(":models:placeModels")
 }
 

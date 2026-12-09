@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication
 
 from euterpes.core.engraving import Place
 from euterpes.core.practice import Verdict
+from euterpes.core.transport import TransportState
 from euterpes.services.player import Player
 from euterpes.ui.exercises import DictationPage, RhythmGamePage, SightReadingPage
 from euterpes.ui.score_view import load_music_font
@@ -39,26 +40,29 @@ def run(page, clock, seconds):
 
 
 def due(page):
-    """Each note of the piece: when it is due, in seconds after the count-in, and its pitch."""
+    """Each note of the piece: when it is due and when it ends, in seconds after the count-in,
+    and its pitch."""
     whole = 60 / (page.piece.tempo * page.piece.meter.beat)  # seconds of a whole note
     found, at = [], Fraction(0)
     for bar in page.piece.bars:
         for value in bar:
-            if not value.rest and not (found and found[-1][2]):  # a tied note is not played again
-                found.append((float(at * whole), value.pitch.midi, value.tie))
-            elif found and found[-1][2] and not value.rest:
-                found[-1] = (found[-1][0], found[-1][1], value.tie)
+            end = float((at + value.length) * whole)
+            if not value.rest and not (found and found[-1][3]):  # a tied note is not played again
+                found.append((float(at * whole), end, value.pitch.midi, value.tie))
+            elif found and found[-1][3] and not value.rest:
+                found[-1] = (found[-1][0], end, found[-1][2], value.tie)
             at += value.length
-    return [(when, pitch) for when, pitch, _tie in found]
+    return [(when, end, pitch) for when, end, pitch, _tie in found]
 
 
-def play_it(page, clock, wrong_pitch=None):
+def play_it(page, clock, wrong_pitch=None, held=0.9):
+    """Play the piece in time, each note held for ``held`` of its length."""
     count_in = float(page.piece.meter.pulses * 60 / page.piece.tempo)
     begun = clock.now()
-    for when, pitch in due(page):
+    for when, end, pitch in due(page):
         run(page, clock, begun + count_in + when - clock.now())
         page.note(wrong_pitch or pitch, 90)
-        run(page, clock, 0.05)
+        run(page, clock, (end - when) * held)
         page.note(wrong_pitch or pitch, 0)
     run(page, clock, 6.0)
 
@@ -96,6 +100,48 @@ def test_sight_reading_wants_the_written_pitch(qt, player, clock):
     page.deactivate()
 
 
+def test_a_note_let_go_too_soon_spoils_a_perfect_run_unless_the_input_cannot_tell(
+    qt, player, clock
+):
+    page = SightReadingPage(player, load_music_font(), seed=4)
+    page.level.setCurrentIndex(0)
+    page.bars.setValue(2)
+    page.start()
+    play_it(page, clock, held=0.3)
+    summary = page.practice.summary()
+    assert summary.correct == summary.expected and summary.short > 0
+    assert "too short" in page.detail.text()
+    assert "Every note right" not in page.step.text()
+    page.input_choices = lambda options: options  # the microphone: no note's end is heard
+    page.start()
+    play_it(page, clock, held=0.3)
+    assert page.practice.summary().short == 0 and "Every note right" in page.step.text()
+    page.deactivate()
+
+
+def test_every_verdict_has_a_colour_on_the_staff(qt, player):
+    page = SightReadingPage(player, load_music_font(), seed=4)
+    page.bars.setValue(page.bars.maximum())
+    notes = [e.id for e in page.stage.view._score.events() if e.notes]
+    marks = dict(zip(notes, Verdict, strict=False))
+    assert len(marks) == len(Verdict)  # every verdict, a note each
+    page.stage.view.set_marks(marks)
+    assert set(page.stage.view.colours().events) >= set(marks)
+    page.stage.view.grab()  # and the staff paints with them
+    page.deactivate()
+
+
+def test_the_pedal_holds_a_key_let_go_in_a_game(qt, player, clock):
+    page = RhythmGamePage(player, load_music_font(), seed=3)
+    page.level.setCurrentIndex(0)
+    page.bars.setValue(2)
+    page.start()
+    page.pedal(True)
+    play_it(page, clock, held=0.3)
+    assert page.practice.summary().short == 0
+    page.deactivate()
+
+
 def test_sight_reading_follows_the_clef_chosen(qt, player):
     page = SightReadingPage(player, load_music_font(), seed=1)
     page.clef.setCurrentIndex(page.clef.findData("bass"))
@@ -117,16 +163,20 @@ def test_space_starts_a_run_escape_stops_it_and_keys_tap_only_while_it_runs(qt, 
     assert page.eventFilter(page.stage, escape)
     assert not page.running
     assert not page.eventFilter(page.stage, key)  # no run, no taps: keys work as ever
+    page.listen()
+    assert page.eventFilter(page.stage, escape)  # Escape stops the bars heard too
+    assert page.player.state is TransportState.STOPPED
+    assert not page.eventFilter(page.stage, escape)  # nothing going on: Escape is not taken
     page.close()
 
 
 def test_a_new_rhythm_follows_the_level_and_bars_chosen(qt, player):
     page = RhythmGamePage(player, load_music_font(), seed=5)
-    page.level.setCurrentIndex(2)
-    page.level.activated.emit(2)
+    page.level.setCurrentIndex(4)
+    page.level.activated.emit(4)
     page.bars.setValue(3)
     assert len(page.rhythm.bars) == 3
-    assert page.tempo.value() == page.rhythm.tempo == 66
+    assert page.tempo.value() == page.rhythm.tempo == 66  # level 5's own
     before = page.rhythm
     page.new_button.click()
     assert page.rhythm != before
@@ -192,6 +242,59 @@ def test_the_writing_tools_write_on_the_answer_staff_and_undo_takes_it_back(qt, 
     page.deactivate()
 
 
+def test_a_dictation_note_is_written_in_silence_and_both_melodies_play_once_checked(qt, player):
+    page = DictationPage(player, load_music_font(), seed=2)
+    assert page.writer._sound is None  # hearing each note as it is placed would give it away
+    assert not page.hear_button.isEnabled()
+    page.check_button.click()
+    assert page.hear_button.isEnabled()
+    page.hear_button.click()
+    assert player.playing and page._hearing_answer
+    page.tick()
+    assert page.stage.view._cursor is None  # the cursor runs on the answer heard
+    page.play_button.click()
+    assert player.playing and not page._hearing_answer
+    page.clear_button.click()
+    assert not page.hear_button.isEnabled()
+    page.deactivate()
+
+
+def test_the_transport_play_plays_the_bars_of_a_game_and_never_starts_a_run(qt, player):
+    page = SightReadingPage(player, load_music_font(), seed=2)
+    page.listen_or_stop()
+    assert player.playing and not page.running  # heard, as Listen does: nothing is judged
+    page.listen_or_stop()
+    assert not player.playing
+    page.start()
+    page.listen_or_stop()  # a run going on is stopped
+    assert not page.running and not player.playing
+    page.deactivate()
+
+
+def test_ctrl_and_the_wheel_zoom_every_staff_of_a_game_and_the_size_is_kept(qt, player):
+    page = DictationPage(player, load_music_font(), seed=2)
+    before = page.answer.view.zoom
+    page.stage.view.zoom_requested.emit(1.15)  # as Ctrl and the wheel ask
+    assert page.answer.view.zoom == pytest.approx(before * 1.15)
+    assert page.stage.view.zoom == page.answer.view.zoom
+    other = SightReadingPage(player, load_music_font(), seed=2)
+    assert other.stage.view.zoom == page.answer.view.zoom  # one size for every game
+    page.deactivate()
+    other.deactivate()
+
+
+def test_every_game_puts_its_bars_and_clef_under_the_level(qt, player):
+    for page in (
+        DictationPage(player, load_music_font(), seed=2),
+        SightReadingPage(player, load_music_font(), seed=2),
+    ):
+        sections = page.ribbon_sections()  # kept: the ribbon owns its groups' widgets
+        captions = [caption for caption, _content in sections]
+        assert captions[0] == "Level" and "Clef" not in captions
+        page.deactivate()
+        del sections
+
+
 def test_the_answer_staff_has_a_tie_tool_for_notes_held_over_the_bar_line(qt, player):
     page = DictationPage(player, load_music_font(), seed=2)
     sections = dict(page.ribbon_sections())
@@ -230,11 +333,29 @@ def test_the_practice_page_has_a_tab_for_each_exercise_and_leaves_the_piece_alon
         dictation = window.dictation_page
         dictation.writer.tool("value 2")
         dictation.answer.view.place_clicked.emit(Place(0, 0, Fraction(1, 2), 0))
+        undo = next(button for button, glyph in window.ribbon.buttons if glyph == "undo")
+        assert undo.isEnabled()  # it follows the answer's history, not the piece's
         window.undo()  # the answer's change, not the piece's
+        assert not undo.isEnabled()
         assert window._page == PRACTICE, "writing the answer stays on the Practice page"
         assert window._parts.editor.toPlainText() == piece
         dictation.check_button.click()
         assert dictation.marking is not None
+        tabs.setCurrentIndex(SIGHT_TAB)
+        window._practice._panel._octave.setChecked(True)  # "Any octave counts"
+        window.sight_page.bars.setFocus()  # the focus left in the Bars box
+        window.sight_page.start()
+        assert window.focusWidget() is window._keyboard  # the computer keys play
+        options = window.sight_page.practice._options
+        assert options.octave_free and options.lengths  # the panel's choices, keys' lengths
+        window._player_stop()  # the bottom bar's Stop ends the game's run too
+        assert not window.sight_page.running
+        window._player_toggle()  # the bottom bar's Play: the bars are heard
+        window._follow_playback()
+        assert window._bar._play.property("glyph") == "pause"  # the bar shows the game playing
+        window._player_stop()
+        window._follow_playback()
+        assert window._bar._play.property("glyph") == "play"
     finally:
         window._session.set_text(window._session._saved)
         window.close()

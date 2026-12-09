@@ -92,6 +92,7 @@ KEPT_ELSEWHERE: dict[str, str] = {
     settings.SIGHT_BARS: "the Sight-reading tab's bars",
     settings.SIGHT_CLEF: "the Sight-reading tab's clef",
     settings.SIGHT_TEMPO: "the Sight-reading tab's tempo",
+    settings.EXERCISE_ZOOM: "the games' zoom, Ctrl and the wheel on their staves",
 }
 """Settings not shown in Options, each kept by the part of the program that uses it."""
 

@@ -31,6 +31,23 @@ _NAMES = """
 NAMES: tuple[str, ...] = tuple(name.strip() for name in _NAMES.split(","))
 """Each sound's name at its program number, from 0."""
 
+_HELD = (
+    range(16, 24),  # organs, accordion, harmonica
+    range(40, 45),  # bowed strings, tremolo
+    range(48, 55),  # ensembles and voices
+    range(56, 96),  # brass, reeds, pipes, synth leads and pads
+    range(109, 112),  # bagpipe, fiddle, shanai
+)
+
+
+def holds_its_sound(program: int | None) -> bool:
+    """Whether a sound lasts as long as it is played, so a microphone hears where it stops.
+
+    A flute, a voice or a bowed string stops when the player stops; a piano, a guitar or a
+    drum fades by itself, and an unknown sound (None) is not trusted either.
+    """
+    return program is not None and any(program in sounds for sounds in _HELD)
+
 
 _KNOWN_BY_WORD: dict[str, str] = {
     word: sound

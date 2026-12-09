@@ -59,8 +59,22 @@ def test_keys_pressed_and_released_reach_the_callback(fake_mido):
     receive(SimpleNamespace(type="note_on", note=60, velocity=90))
     receive(SimpleNamespace(type="note_on", note=60, velocity=0))
     receive(SimpleNamespace(type="note_off", note=62, velocity=40))
-    receive(SimpleNamespace(type="control_change", note=None, velocity=None))
+    receive(SimpleNamespace(type="control_change", control=7, value=100))  # volume: no note
+    receive(SimpleNamespace(type="control_change", control=64, value=127))  # no pedal callback
     assert heard == [(60, 90), (60, 0), (62, 0)]
+
+
+def test_the_sustain_pedal_reaches_its_own_callback(fake_mido):
+    pedal: list[bool] = []
+    MidoInput().open("Piano", lambda _pitch, _velocity: None, pedal.append)
+    receive = fake_mido.ports[0].callback
+    receive(SimpleNamespace(type="control_change", control=64, value=127))
+    receive(SimpleNamespace(type="control_change", control=7, value=127))  # volume, not pedal
+    for depth in (100, 90, 70):  # a half pedal sends every depth: still down
+        receive(SimpleNamespace(type="control_change", control=64, value=depth))
+    receive(SimpleNamespace(type="control_change", control=64, value=0))
+    receive(SimpleNamespace(type="control_change", control=64, value=10))
+    assert pedal == [True, False]
 
 
 def test_opening_another_port_closes_the_first(fake_mido):

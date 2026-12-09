@@ -259,13 +259,11 @@ another, set <code>euterpes.buildPython=&lt;path to a python&gt;</code> in <code
 Chaquopy's package index, pinned by hash and checked for 16 KB alignment:
 <code>python android/fetch_wheels.py</code>, once, before the first build.</li>
 <li>homr's three models and the text reader's three ship in an install-time asset pack
-(<code>android/models</code>), which only a bundle carries: <code>python tools/fetch_engines.py</code> puts them in
-<code>engines/homr</code>, and the bundle's build links them into the pack (hard links, or copies where
-the disk allows none). An APK from <code>assembleDebug</code> has no asset pack, so it has no Scan
-button. To try Scan on a device or
-emulator, build <code>bundleDebug</code> and install it with
-<a href="https://github.com/google/bundletool">bundletool</a>:
-<code>java -jar bundletool.jar build-apks --bundle=&lt;aab&gt; --output=app.apks --local-testing --connected-device</code>, then <code>java -jar bundletool.jar install-apks --apks=app.apks</code>.</li>
+(<code>android/models</code>), which Google Play installs with the app: <code>python tools/fetch_engines.py</code>
+puts them in <code>engines/homr</code>, and the build links them into the pack (hard links, or copies
+where the disk allows none). An APK carries no asset pack, so an APK from <code>assembleDebug</code>
+has the models among its own assets instead, and Scan works on any device or emulator it is
+installed on.</li>
 <li>Other settings of <code>android/local.properties</code>: <code>euterpes.buildRoot=&lt;folder&gt;</code> builds each module
 there (<code>&lt;folder&gt;/app</code>) instead of in the repository, for a disk with more room;
 <code>euterpes.x86=true</code> adds x86_64 for the emulator, and <code>euterpes.x86=only</code> builds x86_64 alone,

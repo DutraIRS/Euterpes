@@ -52,6 +52,45 @@ def right_hand(mode=PracticeMode.WAIT, **options):
     return PracticeOptions(frozenset({0}), mode, **options)
 
 
+def test_the_pedal_holds_a_key_let_go_until_it_lifts(clock, synth):
+    playing = Player(clock, synth, lookahead=0.1)
+    playing.load(score(staff(melody("C4:1/2 D4:1/2")), tempo=60))  # notes of two seconds
+    practice = Practice(playing)
+    practice.start(right_hand(PracticeMode.TEMPO, lengths=True))
+    practice.pedal(True)
+    practice.note(60, 90)
+    run(playing, practice, clock, 0.5)
+    practice.note(60, 0)  # let go early, but the pedal holds it
+    judged = run(playing, practice, clock, 1.3)
+    practice.pedal(False)  # lifted near the note's end
+    judged += run(playing, practice, clock, 0.3)
+    assert Verdict.SHORT not in [item.verdict for item in judged]
+    practice.note(62, 90)
+    run(playing, practice, clock, 0.4)
+    practice.note(62, 0)  # without the pedal: short
+    judged = run(playing, practice, clock, 0.2)
+    assert [item.verdict for item in judged] == [Verdict.SHORT]
+    assert practice.summary().short == 1
+
+
+def test_a_key_struck_again_under_the_pedal_ends_the_sound_it_held(clock, synth):
+    playing = Player(clock, synth, lookahead=0.1)
+    playing.load(score(staff(melody("C4:1/2 C4:1/8 r:3/8")), tempo=60))
+    practice = Practice(playing)
+    practice.start(right_hand(PracticeMode.TEMPO, lengths=True))
+    practice.pedal(True)
+    practice.note(60, 90)
+    run(playing, practice, clock, 1.8)
+    practice.note(60, 0)  # held by the pedal
+    run(playing, practice, clock, 0.2)
+    practice.note(60, 90)  # the same key again, on the eighth note
+    judged = run(playing, practice, clock, 0.4)
+    practice.pedal(False)
+    practice.note(60, 0)
+    judged += run(playing, practice, clock, 1.0)
+    assert [item.verdict for item in judged] == [Verdict.CORRECT]
+
+
 def test_wait_mode_holds_the_music_at_the_first_note(player, practice, clock, synth):
     practice.start(right_hand())
     run(player, practice, clock, 1.0)
@@ -106,6 +145,17 @@ def test_tempo_mode_judges_timing_and_calls_unplayed_notes_missed(player, practi
         3: Verdict.MISSED,
     }
     assert practice.summary().found == 2
+
+
+def test_a_wrong_note_where_one_was_due_counts_once(player, practice, clock):
+    practice.start(right_hand(PracticeMode.TEMPO))
+    practice.note(61, 90)
+    run(player, practice, clock, 3.0)
+    assert not practice.active
+    summary = practice.summary()
+    assert (summary.wrong, summary.missed, summary.stood_in) == (1, 3, 1)
+    assert summary.accuracy == 0.0
+    assert practice.marks[0] is Verdict.WRONG
 
 
 def test_the_input_delay_is_taken_off_every_note(player, practice, clock):
@@ -185,6 +235,23 @@ def test_tempo_mode_judges_every_pass_of_the_loop(clock, synth):
     assert summary.expected == 12
     assert summary.missed >= 8
     assert practice.marks == {}, "the marks show the pass in progress only"
+
+
+def test_a_note_played_as_the_loop_comes_round_counts_for_the_next_pass(clock, synth):
+    player, practice, options = looped(clock, synth, PracticeMode.TEMPO)
+    practice.start(options)
+    begun = clock.now()
+    for pitch in (60, 62, 64, 65):
+        practice.note(pitch, 90)
+        run(player, practice, clock, 0.5)
+    while player.laps == 0:  # up to the tick where the music wraps, unseen by the practice
+        practice.tick()
+        player.tick()
+        clock.advance(1 / 60)
+    practice.note(60, 90, at=begun + 2.02)  # the first note again, just after the wrap
+    judged = practice.tick()
+    assert [j.verdict for j in judged if j.pitch == 60] == [Verdict.CORRECT]
+    assert practice.summary().wrong == 0
 
 
 def test_a_loop_with_a_ramp_slows_the_music_for_practice(clock, synth):

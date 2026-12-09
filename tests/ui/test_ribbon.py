@@ -82,10 +82,10 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 5) == ["Part", "Tempo", "Input", "On the score"]
     # The exercises, each a tab of the Practice page.
     assert _captions(ribbon, 6) == ["Level", "Tempo", "Music", "Play"]
-    assert _captions(ribbon, 7) == ["Level", "Clef", "Tempo", "Music", "Play"]
+    assert _captions(ribbon, 7) == ["Level", "Tempo", "Music", "Play"]  # the clef under Level
     assert _captions(ribbon, 8) == [
-        "Melody",
         "Level",
+        "Melody",
         "Note",
         "Rests",
         "Accidentals",

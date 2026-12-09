@@ -242,14 +242,11 @@ Python في تطبيق Android عادي: تقود شاشات Kotlin وJetpack Co
 - عجلات المسح بالكاميرا (numpy وPillow، مع المكتبات التي تربطان بها) تأتي من فهرس حزم Chaquopy،
   مثبّتة ببصماتها ومفحوصة لمحاذاة 16 KB:
   `python android/fetch_wheels.py`، مرة واحدة، قبل البناء الأول.
-- تُشحن نماذج homr الثلاثة ونماذج قارئ النصوص الثلاثة في حزمة أصول تُثبَّت مع التطبيق (`android/models`)، ولا تحملها إلا الحزمة المجمّعة (bundle):
-  يضعها `python tools/fetch_engines.py` في `engines/homr`، ويربطها بناء الحزمة المجمّعة بحزمة الأصول
-  (روابط صلبة، أو نسخ حيث لا يسمح القرص بها). ولا حزمة أصول في APK المبني بـ
-  `assembleDebug`، فلا زر «مسح» فيه. لتجربة المسح على جهاز أو
-  محاكٍ، ابنِ `bundleDebug` وثبّته بـ
-  [bundletool](https://github.com/google/bundletool):
-  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
-  --connected-device`، ثم `java -jar bundletool.jar install-apks --apks=app.apks`.
+- تُشحن نماذج homr الثلاثة ونماذج قارئ النصوص الثلاثة في حزمة أصول تُثبَّت مع التطبيق (`android/models`)، يثبّتها Google Play مع التطبيق:
+  يضعها `python tools/fetch_engines.py` في `engines/homr`، ويربطها البناء بحزمة الأصول
+  (روابط صلبة، أو نسخ حيث لا يسمح القرص بها). ولا يحمل APK حزمة أصول، لذا يضم APK المبني بـ
+  `assembleDebug` النماذج بين أصوله هو بدلًا من ذلك، ويعمل زر «مسح» على أي جهاز أو محاكٍ
+  يُثبَّت عليه.
 - إعدادات أخرى في `android/local.properties`: يبني `euterpes.buildRoot=<folder>` كل وحدة
   هناك (`<folder>/app`) بدل المستودع، لقرص فيه مساحة أكبر؛
   ويضيف `euterpes.x86=true` معمارية x86_64 للمحاكي، ويبني `euterpes.x86=only` معمارية x86_64 وحدها،

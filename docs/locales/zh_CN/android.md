@@ -67,13 +67,10 @@ Gradle 项目位于 `android/`。
   用哈希固定，并检查 16 KB 对齐：首次构建前运行一次
   `python android/fetch_wheels.py`。
 - homr 的三个模型和文字识别器的三个模型放在安装时资源包（`android/models`）中发布，
-  只有 bundle 能携带它：
-  `python tools/fetch_engines.py` 把模型放进 `engines/homr`，bundle 构建时再把它们
-  链接进资源包（硬链接；磁盘不支持时改为复制）。`assembleDebug` 生成的 APK 没有资源包，
-  因此没有“扫描”按钮。要在设备或模拟器上试用扫描，请构建 `bundleDebug`，并用
-  [bundletool](https://github.com/google/bundletool) 安装：
-  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
-  --connected-device`，然后运行 `java -jar bundletool.jar install-apks --apks=app.apks`。
+  由 Google Play 随应用一起安装：
+  `python tools/fetch_engines.py` 把模型放进 `engines/homr`，构建时再把它们
+  链接进资源包（硬链接；磁盘不支持时改为复制）。APK 不携带资源包，因此 `assembleDebug`
+  生成的 APK 改为把模型放在自身的资源中，安装到任何设备或模拟器上“扫描”都能使用。
 - `android/local.properties` 的其他设置：`euterpes.buildRoot=<folder>` 会把每个模块构建到
   该文件夹（`<folder>/app`）而不是仓库中，便于使用空间更大的磁盘；
   `euterpes.x86=true` 为模拟器加入 x86_64，`euterpes.x86=only` 则只构建 x86_64，

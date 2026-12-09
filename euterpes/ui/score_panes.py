@@ -151,10 +151,10 @@ def pane_of(panes: Sequence[Pane], system_index: int) -> Pane | None:
 
 
 def pane_at(panes: Sequence[Pane], point: QPointF) -> Pane | None:
-    """The pane under a point, or the nearest one."""
+    """The pane of the music or the sheet under a point, or else the nearest one."""
     best: tuple[float, Pane] | None = None
     for pane in panes:
-        if pane.clip.contains(point):
+        if pane.clip.contains(point) or (pane.sheet is not None and pane.sheet.contains(point)):
             return pane
         distance = max(pane.clip.top() - point.y(), point.y() - pane.clip.bottom(), 0.0)
         if best is None or distance < best[0]:

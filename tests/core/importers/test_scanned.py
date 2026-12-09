@@ -64,6 +64,16 @@ def test_the_words_of_the_page_replace_what_the_engine_guessed():
     assert tidy(second, []).staves[0].instrument == "Violino II."
 
 
+def test_the_voice_an_engine_guesses_for_a_lone_staff_leaves_no_name_and_no_sound():
+    # homr names any single staff "Voice" with Voice Oohs: a guess from the layout alone
+    scanned = parse(r'\new Staff \with { instrumentName = "Voice" } { c1 }').score
+    voiced = replace(scanned, staves=(replace(scanned.staves[0], program=53),))
+    staff = tidy(voiced, []).staves[0]
+    assert staff.instrument == "" and staff.program is None
+    named = replace(voiced, staves=(replace(voiced.staves[0], instrument="Flute"),))
+    assert tidy(named, []).staves[0].program == 53  # a name read from the page keeps its sound
+
+
 def test_tenuto_marks_in_a_row_become_the_dashed_crescendo_the_page_names():
     scanned = parse(
         r'\new Staff \with { instrumentName = "Voice" } '

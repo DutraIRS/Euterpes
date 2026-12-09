@@ -206,10 +206,13 @@ class Layout:
         ]
         return Hit(stem, min(heads)[1] if heads else None)
 
-    def place_at(self, x: float, y: float) -> Place | None:
-        """The staff, moment and staff position under a point, or None off the music."""
+    def place_at(self, x: float, y: float, among: Sequence[System] | None = None) -> Place | None:
+        """The staff, moment and staff position under a point, or None off the music.
+
+        ``among`` are the lines looked at, such as those of one page; all of them by default.
+        """
         system = min(
-            (s for s in self.systems if s.staff_tops),
+            (s for s in (self.systems if among is None else among) if s.staff_tops),
             key=lambda s: 0.0 if s.top <= y <= s.bottom else min(abs(y - s.top), abs(y - s.bottom)),
             default=None,
         )

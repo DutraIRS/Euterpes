@@ -418,14 +418,30 @@ def test_a_repeat_is_armed_then_takes_its_first_and_last_note_and_undoes_in_one_
     events = _events(window)
     window._view.note_pressed.emit(events[0].id, 0)
     assert editor.anchor == events[0].id
+    assert "last note" in window._bar.message
     window._view.note_pressed.emit(events[3].id, 0)
     assert editor.anchor is None and editor.armed == "repeat", "it stays armed"
+    assert "last note" not in window._bar.message  # the second click's hint is done with
     assert r"\repeat volta 2 { c4 d e r }" in window._session.text
     order = window._document.score.play_order
     assert sum(s.end - s.start for s in order) == Fraction(3)  # the first bar twice
     window._editor.undo()
     window._reread_now()
     assert window._session.text == MELODY
+
+
+def test_the_repeat_tools_say_how_they_work_and_no_hint_shows_a_bare_command():
+    from euterpes.core.symbols import GROUPS
+    from euterpes.ui import staff_tools
+
+    assert "first note of the passage, then its last" in staff_tools.hint("repeat")
+    assert "first ending" in staff_tools.hint("endings")
+    assert "first ending" in staff_tools.second_click("endings")
+    assert staff_tools.hint("barline ||").startswith("Double bar line")
+    assert "Segno" in staff_tools.hint("mark segno")
+    for group in GROUPS:
+        for symbol in group:
+            assert f"Armed: {symbol.command} —" not in staff_tools.hint(symbol.command)
 
 
 def test_two_endings_over_one_bar_are_refused_without_changing_the_score(window):

@@ -17,7 +17,7 @@ Las opciones de una sesión están en la pestaña **Práctica** de la cinta (sol
    - **Espérame** se detiene en cada nota hasta que la tocas. Las teclas pulsadas antes
      de que la música llegue a una nota no cuentan para ella, sean correctas o no: la
      música espera en cada nota, aunque pulses muchas teclas por adelantado.
-   - **Mantener el tempo** sigue al tempo fijado en la barra inferior. Cada nota se evalúa como *correcta*, *adelantada*, *atrasada*, *incorrecta* u *omitida*.
+   - **Mantener el tempo** sigue al tempo fijado en la barra inferior. Cada nota se evalúa como *correcta*, *adelantada*, *atrasada*, *incorrecta* u *omitida*. Una tecla equivocada tocada donde tocaba una nota es un solo error: cuenta como incorrecta, no también como omitida.
 3. **Entrada.** Elige *Teclas en pantalla y del ordenador*, un teclado MIDI (aparece como *MIDI: nombre*; **Buscar teclados MIDI de nuevo** actualiza la lista) o *Micrófono (una voz)*.
 4. Pulsa **Empezar a practicar**, o Reproducir en la barra inferior (**Ctrl+Espacio**): en la página Práctica, empieza una sesión. **Detener** (**Ctrl+.**) la termina, y con ella el metrónomo. **Reiniciar**, junto a Detener (**Ctrl+R**), vuelve a empezar la sesión desde el principio, o desde el inicio del bucle, con las marcas borradas; la sesión sin terminar no cuenta en tu historial.
 
@@ -28,6 +28,12 @@ También en el grupo **Entrada**:
 - **Oír también mi parte** toca tu parte junto con el resto.
 - **Hacer sonar las notas que toco** hace que suenen las notas que tocas (activado de forma predeterminada).
 - **Vale cualquier octava** acepta la nota correcta en cualquier octava. Útil con el micrófono, o para una voz a una octava de distancia.
+
+### Cuánto se mantiene cada nota
+
+En *Mantener el tempo*, y en el juego de ritmo y la lectura a primera vista, una nota también se evalúa al terminar: si la sueltas bastante antes de su final, es *demasiado corta*; si la mantienes bastante más allá, hasta la nota siguiente o un silencio, queda *sostenida demasiado*. Cada una de estas es una segunda marca sobre una nota ya encontrada, en el color de las notas adelantadas y atrasadas, y se cuenta bajo el resumen solo cuando la hay. Una nota mantenida demasiado poco o demasiado cuenta como la mitad de una nota correcta en la cifra grande, y una sesión solo es perfecta si cada nota se mantiene toda su duración.
+
+Las teclas y un teclado MIDI siempre indican cuándo se suelta una nota, y el pedal de resonancia de un teclado MIDI cuenta: una tecla soltada con el pedal pisado se mantiene hasta que el pedal se levanta. El micrófono solo oye el final de una nota en un instrumento que sostiene su sonido, como una flauta, un violín o una voz. Un piano o una guitarra se apagan solos, así que con el micrófono no se evalúan sus duraciones, ni tampoco las notas de los juegos, que no indican ningún instrumento.
 
 ### Teclas en pantalla
 
@@ -79,9 +85,9 @@ Para sentirlo como un juego de ritmo, elige **Seguimiento** en la pestaña Vista
 
 La pestaña **Ritmo** muestra unos compases de ritmo para tocar a tiempo. La música está hecha como una frase: un compás vuelve, otro le responde y el último compás cierra con una nota larga.
 
-1. Elige un **nivel**: el *1* tiene negras, blancas y silencios; el *2* añade corcheas, notas con puntillo y 6/8; el *3* añade semicorcheas, síncopas y 5/4. Elige cuántos **Compases** (de 1 a 8) y el **Tempo**, en pulsos por minuto.
-2. **Escuchar** toca el ritmo después de un compás de clics, para que oigas cómo va.
-3. Pulsa **Iniciar**, o Espacio. Después de un compás de clics, toca el ritmo: pulsa cualquier tecla del ordenador o el botón **Pulsar**, o toca cualquier nota en la entrada elegida en la pestaña Práctica, un teclado MIDI o el micrófono. Solo cuenta cuándo tocas, nunca la altura. **Clic en cada pulso** mantiene los clics mientras tocas. **Detener**, o Esc, termina el intento.
+1. Elige un **nivel**: el *1* tiene negras y blancas (en 3/4 el último compás cierra con una blanca con puntillo); el *2* añade silencios, blancas con puntillo y redondas; el *3* añade corcheas; el *4* añade notas con puntillo, silencios de corchea y 6/8; el *5* añade semicorcheas, síncopas y 5/4; el *6* añade notas ligadas sobre la barra de compás, 9/8 y 12/8. Elige cuántos **Compases** (de 1 a 8) y el **Tempo**, en pulsos por minuto.
+2. **Escuchar**, o Reproducir en la barra inferior, toca el ritmo después de un compás de clics, para que oigas cómo va.
+3. Pulsa **Iniciar**, o Espacio. Después de un compás de clics, toca el ritmo: pulsa cualquier tecla del ordenador o el botón **Pulsar**, o toca cualquier nota en la entrada elegida en la pestaña Práctica, un teclado MIDI o el micrófono. Mantén cada nota toda su duración: una blanca se mantiene dos pulsos (consulta [Cuánto se mantiene cada nota](#cuánto-se-mantiene-cada-nota)). La altura nunca cuenta. **Clic en cada pulso** mantiene los clics mientras tocas. **Detener**, o Esc, termina el intento.
 
 **Deberías ver** cada nota coloreada en el pentagrama a medida que se evalúa, como en *Mantener el tempo*: a tiempo, adelantada, atrasada u omitida, con la misma tolerancia y el mismo [retardo de entrada](#retardo-de-entrada). Al final, una cifra grande da la proporción a tiempo, y una línea debajo cuenta cada tipo. Pulsa **Iniciar** para volver a intentar los mismos compases, o **Ritmo nuevo** para otros.
 
@@ -89,8 +95,8 @@ La pestaña **Ritmo** muestra unos compases de ritmo para tocar a tiempo. La mú
 
 La pestaña **Lectura a primera vista** muestra unos compases que nunca has visto, para tocarlos una sola vez, a primera vista, a tiempo y a la altura escrita.
 
-1. Elige un **nivel** (el mismo que en el dictado, más abajo), una **Clave**, cuántos **Compases** y el **Tempo**. Cada nivel empieza con un tempo lento propio.
-2. Lee los compases. **Escuchar** los toca, si quieres oírlos antes; **Compases nuevos** crea otros.
+1. Elige un **nivel** (el mismo que en el dictado, más abajo), cuántos **Compases**, una clave y el **Tempo**. Cada nivel empieza con un tempo lento propio.
+2. Lee los compases. **Escuchar**, o Reproducir en la barra inferior, los toca, si quieres oírlos antes; **Compases nuevos** crea otros.
 3. Pulsa **Iniciar**, o Espacio. Después de un compás de clics, toca los compases una vez en la entrada elegida en la pestaña Práctica: un teclado MIDI, el micrófono o el piano en pantalla. **Detener**, o Esc, termina el intento.
 
 **Deberías ver** cada nota coloreada a medida que se evalúa, la altura y el momento a la vez, como en una sesión de práctica, y al final la proporción de notas correctas y una línea que cuenta cada tipo.
@@ -99,9 +105,9 @@ La pestaña **Lectura a primera vista** muestra unos compases que nunca has vist
 
 La pestaña **Dictado** toca una melodía breve para que la escribas, en un pentagrama propio dentro de la pestaña. Las herramientas de escritura están en la cinta de la pestaña, y la pieza abierta nunca se toca.
 
-1. Elige un **nivel**: el *1* avanza por grados conjuntos en do, sol o fa mayor; el *2* añade saltos hasta la quinta, corcheas y silencios; el *3* añade tonalidades menores, ligaduras, articulación y dinámica. Elige cuántos **Compases** y una clave. La tonalidad y la indicación de compás se muestran encima del pentagrama. Como en el juego de ritmo, un compás vuelve, otro le responde y la melodía termina en casa, en la tónica.
+1. Elige un **nivel**: el *1* avanza por grados conjuntos en do, sol o fa mayor, en negras y blancas; el *2* añade terceras, silencios, re y si bemol mayor; el *3* añade saltos hasta la quinta y corcheas; el *4* añade notas con puntillo, 6/8 y tonalidades de tres sostenidos o bemoles; el *5* añade tonalidades menores, ligaduras, articulación y dinámica; el *6* añade saltos amplios, semicorcheas y tonalidades de cuatro sostenidos o bemoles. Elige cuántos **Compases** y una clave. La tonalidad y la indicación de compás se muestran encima del pentagrama. Como en el juego de ritmo, un compás vuelve, otro le responde y la melodía termina en casa, en la tónica.
 2. **Reproducir** toca la melodía después de un compás de clics. Escúchala tantas veces como quieras.
-3. Escribe lo que oyes en el pentagrama, que ya tiene la clave, la armadura y el compás de la melodía: elige un valor en **Nota** y haz clic en el pentagrama, como en la página Escribir, con **Silencios**, **Alteraciones**, **Articulaciones** y **Dinámicas** al lado. La ligadura (‿) en **Nota** liga la nota en la que haces clic a la siguiente, para una nota que se mantiene más allá de la barra de compás (nivel 3). Con **Dar la primera nota**, el pentagrama empieza con la primera nota de la melodía. **Deshacer** (o Ctrl+Z) quita el último cambio, y **Borrar** vuelve a empezar.
+3. Escribe lo que oyes en el pentagrama, que ya tiene la clave, la armadura y el compás de la melodía: elige un valor en **Nota** y haz clic en el pentagrama, como en la página Escribir, aunque aquí una nota no suena al colocarla, con **Silencios**, **Alteraciones**, **Articulaciones** y **Dinámicas** al lado. La ligadura (‿) en **Nota** liga la nota en la que haces clic a la siguiente, para una nota que se mantiene más allá de la barra de compás (nivel 5). Con **Dar la primera nota**, el pentagrama empieza con la primera nota de la melodía. **Deshacer** (o Ctrl+Z) quita el último cambio, y **Borrar** vuelve a empezar.
 4. Pulsa **Comprobar**.
 
 **Deberías ver** el total sobre 100 y, debajo, seis apartados, cada uno evaluado por separado:
@@ -113,7 +119,7 @@ La pestaña **Dictado** toca una melodía breve para que la escribas, en un pent
 - **Dinámicas** (10): la dinámica de cada nota.
 - **Silencios y ligaduras** (15): los silencios, dónde están y cuánto duran, y las notas ligadas.
 
-Cuando la melodía no tiene marcas de un tipo, ese apartado sigue a las notas que tienes en el momento correcto, así que un pentagrama vacío no puntúa nada. Después, la melodía aparece bajo tu respuesta tal como se escribió, cada nota en verde cuando tu respuesta la tiene a la altura y en el momento correctos, y en rojo cuando no. **Melodía nueva** crea otra.
+Cuando la melodía no tiene marcas de un tipo, ese apartado sigue a las notas que tienes en el momento correcto, así que un pentagrama vacío no puntúa nada. Después, la melodía aparece bajo tu respuesta tal como se escribió, cada nota en verde cuando tu respuesta la tiene a la altura y en el momento correctos, y en rojo cuando no. **Reproducir** sigue tocando la melodía, y **Reproducir la tuya** toca tu respuesta tal como está escrita, para que oigas dónde se separan las dos. **Melodía nueva** crea otra.
 
 ## Graba una sesión y vuelve a verla
 

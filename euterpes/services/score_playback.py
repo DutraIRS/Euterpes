@@ -143,6 +143,11 @@ class ScorePlayback:
         self._score_changed()
 
     @property
+    def score(self) -> Score | None:
+        """The score loaded, or None before one is."""
+        return self._score
+
+    @property
     def timeline(self) -> Timeline | None:
         """The timeline of the loaded score, or None before one is loaded."""
         return self._timeline

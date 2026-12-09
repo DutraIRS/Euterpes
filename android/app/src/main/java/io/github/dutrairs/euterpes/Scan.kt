@@ -14,6 +14,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import java.io.File
 
+/** This copy of the app came without the models that read music: said as it is, not as a fault. */
+class NoScanModels(message: String) : Exception(message)
+
 /**
  * homr's models, which read a photographed page, and RapidOCR's, which read its words. Google
  * Play installs them with the app, in an install-time asset pack (`android/models`), where they
@@ -49,7 +52,7 @@ object ScanModels {
      * thread at a time ([Core.scan]'s), or one reading would remove another's.
      */
     fun <T> asFiles(context: Context, read: (File) -> T): T {
-        val names = names(context) ?: error(context.getString(R.string.scan_no_models))
+        val names = names(context) ?: throw NoScanModels(context.getString(R.string.scan_no_models))
         val folder = folder(context)
         clear(context)
         try {

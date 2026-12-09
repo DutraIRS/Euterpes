@@ -68,13 +68,11 @@ Le projet Gradle se trouve dans `android/`.
   de l'index de paquets de Chaquopy, épinglés par empreinte et vérifiés pour l'alignement de 16 Ko :
   `python android/fetch_wheels.py`, une fois, avant la première compilation.
 - Les trois modèles de homr et les trois du lecteur de texte sont livrés dans un pack d'éléments installé avec l'application
-  (`android/models`), que seul un bundle transporte : `python tools/fetch_engines.py` les place dans
-  `engines/homr`, et la compilation du bundle les lie dans le pack (liens physiques, ou copies si
-  le disque n'en permet pas). Un APK issu de `assembleDebug` n'a pas de pack d'éléments, donc pas de bouton
-  Numériser. Pour essayer Numériser sur un appareil ou un émulateur, compilez `bundleDebug` et installez-le avec
-  [bundletool](https://github.com/google/bundletool) :
-  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
-  --connected-device`, puis `java -jar bundletool.jar install-apks --apks=app.apks`.
+  (`android/models`), que Google Play installe avec l'application : `python tools/fetch_engines.py` les place dans
+  `engines/homr`, et la compilation les lie dans le pack (liens physiques, ou copies si
+  le disque n'en permet pas). Un APK ne transporte aucun pack d'éléments : un APK issu de `assembleDebug`
+  a donc les modèles parmi ses propres éléments, et Numériser fonctionne sur tout appareil ou émulateur
+  où il est installé.
 - Autres réglages de `android/local.properties` : `euterpes.buildRoot=<folder>` compile chaque module
   à cet endroit (`<folder>/app`) plutôt que dans le dépôt, pour un disque qui a plus de place ;
   `euterpes.x86=true` ajoute x86_64 pour l'émulateur, et `euterpes.x86=only` compile x86_64 seul,

@@ -19,7 +19,7 @@ from __future__ import annotations
 import random
 from fractions import Fraction
 
-from euterpes.core.exercises.rhythm import Filler, Meter
+from euterpes.core.exercises.rhythm import Filler, Meter, writable
 
 PLANS = {
     1: "Z",
@@ -46,6 +46,8 @@ def _closing(filler: Filler, rng: random.Random, beats: int, after_rest: bool) -
     """A bar that ends on a note held ``beats`` beats."""
     meter = filler.meter
     held = min(beats, meter.pulses)
+    while held > 1 and not writable(meter.beat * held):  # 9/8 holds two beats, not three
+        held -= 1
     lengths, _rest = filler.fill(rng, 0, meter.pulses - held, after_rest)
     return [*lengths, meter.beat * held]
 

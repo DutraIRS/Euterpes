@@ -11,6 +11,9 @@ from euterpes.core.engraving.notation import ledger_positions, y_of
 from euterpes.core.model import Score
 from euterpes.ui.score_panes import SHEET_GAP, Pane, pane_at, pane_of
 
+BLANK_REACH = 2.0
+"""How far beyond a sheet's music its signs still answer to the pointer, in staff spaces."""
+
 
 def text_holds(words: Text, x: float, y: float) -> bool:
     """Whether a layout point is on a line of words, whose width is estimated."""
@@ -112,6 +115,19 @@ def layout_point(panes: Sequence[Pane], point: QPointF, zoom: float) -> tuple[fl
     """Convert a view point to layout coordinates, or return None away from the music."""
     pane = pane_at(panes, point)
     return pane.to_layout(point, zoom) if pane is not None else None
+
+
+def in_blank(panes: Sequence[Pane], point: QPointF, zoom: float) -> bool:
+    """Whether a view point is in the blank of a sheet, away from its music.
+
+    The blank of a sheet has the heights of other sheets' music, so nothing is to be looked up
+    under a point there.
+    """
+    pane = pane_at(panes, point)
+    if pane is None or pane.sheet is None:
+        return False
+    y = pane.to_layout(point, zoom)[1]
+    return not pane.top - BLANK_REACH <= y <= pane.bottom + BLANK_REACH
 
 
 def cursor_rect(place: CursorPlace | None, panes: Sequence[Pane], zoom: float) -> QRectF | None:

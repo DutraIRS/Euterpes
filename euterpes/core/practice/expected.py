@@ -19,11 +19,13 @@ class Expected:
         start: When it is due, in performance seconds at the written tempo.
         pitch: Its MIDI number.
         event_id: The written event it comes from.
+        end: When it should be let go, or None when that is not known.
     """
 
     start: float
     pitch: int
     event_id: int
+    end: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +54,9 @@ class Chord:
 def expected_notes(notes: Sequence[PlayedNote], staves: Collection[int]) -> tuple[Expected, ...]:
     """The notes of the chosen staves, in the order they are due, lowest first."""
     chosen = (
-        Expected(note.start, note.pitch, note.event_id) for note in notes if note.staff in staves
+        Expected(note.start, note.pitch, note.event_id, note.end)
+        for note in notes
+        if note.staff in staves
     )
     return tuple(sorted(chosen, key=lambda note: (note.start, note.pitch)))
 

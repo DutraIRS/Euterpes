@@ -279,13 +279,11 @@ es otro, establece <code>euterpes.buildPython=&lt;path to a python&gt;</code> en
 del índice de paquetes de Chaquopy, fijados por hash y comprobados para la alineación de 16 KB:
 <code>python android/fetch_wheels.py</code>, una vez, antes de la primera compilación.</li>
 <li>Los tres modelos de homr y los tres del lector de texto van en un paquete de recursos de
-instalación (<code>android/models</code>), que solo lleva un bundle: <code>python tools/fetch_engines.py</code> los
-pone en <code>engines/homr</code>, y la compilación del bundle los enlaza en el paquete (enlaces duros, o
-copias donde el disco no los admite). Un APK de <code>assembleDebug</code> no tiene paquete de recursos,
-así que no tiene el botón Escanear. Para probar Escanear en un dispositivo o
-emulador, compila <code>bundleDebug</code> e instálalo con
-<a href="https://github.com/google/bundletool">bundletool</a>:
-<code>java -jar bundletool.jar build-apks --bundle=&lt;aab&gt; --output=app.apks --local-testing --connected-device</code>, y luego <code>java -jar bundletool.jar install-apks --apks=app.apks</code>.</li>
+instalación (<code>android/models</code>), que Google Play instala con la app: <code>python tools/fetch_engines.py</code>
+los pone en <code>engines/homr</code>, y la compilación los enlaza en el paquete (enlaces duros, o
+copias donde el disco no los admite). Un APK no lleva paquetes de recursos, así que un APK de
+<code>assembleDebug</code> tiene los modelos entre sus propios recursos, y Escanear funciona en cualquier
+dispositivo o emulador donde se instale.</li>
 <li>Otros ajustes de <code>android/local.properties</code>: <code>euterpes.buildRoot=&lt;folder&gt;</code> compila cada módulo
 allí (<code>&lt;folder&gt;/app</code>) en lugar de en el repositorio, para un disco con más espacio;
 <code>euterpes.x86=true</code> añade x86_64 para el emulador, y <code>euterpes.x86=only</code> compila solo x86_64,

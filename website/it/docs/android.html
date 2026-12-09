@@ -69,7 +69,7 @@ nota al suo interno). Solo Taglia, Copia, Incolla, Elimina e Duplica agiscono su
 comandi di selezione del desktop: non armano mai. La sezione <em>Selezione</em> della scheda Scrivi, come i
 tasti del desktop, sceglie tutte le note e sposta le note scelte in su o in giù di un grado o di un'ottava.</li>
 <li><strong>Sposta:</strong> la mano della scheda Scrivi si arma, e un dito appoggiato su una nota la trascina: in su o in giù per
-la sua altezza (nominata mentre si sposta), in orizzontale per il suo battito nella sua voce, oppure sull'altro rigo
+la sua altezza (nominata mentre si sposta), in orizzontale su un altro movimento della sua voce, oppure sull'altro rigo
 di un pianoforte. Una nota della selezione porta con sé tutta la selezione. Trascinare altrove continua a
 spostare la pagina.</li>
 <li><strong>Battute:</strong> <em>Questo rigo</em> o <em>Tutti i righi</em> si arma e sulle linee di battuta compaiono segni ⊕: toccane uno per aggiungere lì una
@@ -169,9 +169,9 @@ suono come WAV o MP3. Non c'è l'esportazione video.</li>
 per raggiungere il Metronomo, a destra per tornare, oppure tocca i loro nomi nel titolo, che segna quello
 mostrato. L'asta del pendolo e la ruota dell'accordatore accettano i trascinamenti che iniziano su di esse.</li>
 <li><strong>Metronomo</strong>, come sul desktop: trascina l'asta del pendolo per impostare il tempo (in silenzio mentre la tieni,
-batte da dove la lasci), toccala per fermarlo; da 30 a 250 al minuto, battiti per battuta, accento,
+batte da dove la lasci), toccala per fermarlo; da 30 a 250 al minuto, movimenti per battuta, accento,
 tempo battuto con Tocca, e un conteggio fino a quattro battute prima della partitura. È l'unico metronomo della
-barra in basso: mentre la partitura suona batte con i battiti della partitura (wood block scritti nel
+barra in basso: mentre la partitura suona batte con i movimenti della partitura (wood block scritti nel
 file MIDI che viene suonato), altrimenti batte da solo.</li>
 <li><strong>Accordatore</strong>, come sul desktop: la ruota delle note, girata trascinandola, toccando accanto alla finestrella
 o con i pulsanti di passo, con l'ago dei cent all'interno e <em>Ascolta</em> al centro; <em>Imposta come nota obiettivo</em>;
@@ -200,7 +200,7 @@ mantengono il nome completo.</li>
 risolve ciascuno appartengono al core (<code>euterpes/core/quest.py</code>), condiviso con il desktop; l'app formula
 ogni compito per il tocco, evidenzia il controllo da usare e osserva quando il compito è fatto. La scheda
 di un telefono si riduce al suo compito appena vai oltre.</li>
-<li><strong>Viste del battito</strong>, come sul desktop: oltre al pendolo, una barra dei battiti, una sfera
+<li><strong>Viste del movimento</strong>, come sul desktop: oltre al pendolo, una barra dei movimenti, una sfera
 oscillante e un cerchio (Metronomo, <em>Vista</em>); un tocco su di esse avvia e ferma il metronomo.</li>
 <li><strong>L'icona</strong> è adattiva, ricavata dal disegno del desktop (<code>tools/lyre.svg</code>) da
 <code>tools/make_icon.py</code>: il launcher la ritaglia nella sua forma, e le icone a tema colorano la lira.</li>
@@ -247,12 +247,11 @@ un altro, imposta <code>euterpes.buildPython=&lt;percorso di un python&gt;</code
 dall'indice dei pacchetti di Chaquopy, fissati per hash e verificati per l'allineamento a 16 KB:
 <code>python android/fetch_wheels.py</code>, una volta, prima della prima build.</li>
 <li>I tre modelli di homr e i tre del lettore di testo sono in un pacchetto di risorse installato con l'app
-(<code>android/models</code>), che solo un bundle porta con sé: <code>python tools/fetch_engines.py</code> li mette in
-<code>engines/homr</code>, e la build del bundle li collega nel pacchetto (collegamenti fisici, o copie dove
-il disco non ne consente). Un APK di <code>assembleDebug</code> non ha il pacchetto di risorse, quindi non ha il
-pulsante Scansiona. Per provare Scansiona su un dispositivo o emulatore, compila <code>bundleDebug</code> e
-installalo con <a href="https://github.com/google/bundletool">bundletool</a>:
-<code>java -jar bundletool.jar build-apks --bundle=&lt;aab&gt; --output=app.apks --local-testing --connected-device</code>, poi <code>java -jar bundletool.jar install-apks --apks=app.apks</code>.</li>
+(<code>android/models</code>), che Google Play installa con l'app: <code>python tools/fetch_engines.py</code> li mette in
+<code>engines/homr</code>, e la build li collega nel pacchetto (collegamenti fisici, o copie dove
+il disco non ne consente). Un APK non porta pacchetti di risorse, quindi un APK di <code>assembleDebug</code>
+ha invece i modelli tra le proprie risorse, e Scansiona funziona su qualsiasi dispositivo o emulatore
+in cui è installato.</li>
 <li>Altre impostazioni di <code>android/local.properties</code>: <code>euterpes.buildRoot=&lt;folder&gt;</code> compila ogni modulo
 lì (<code>&lt;folder&gt;/app</code>) invece che nel repository, per un disco con più spazio;
 <code>euterpes.x86=true</code> aggiunge x86_64 per l'emulatore, e <code>euterpes.x86=only</code> compila solo x86_64,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import re
 import struct
 from collections.abc import Callable, Sequence
@@ -113,13 +114,26 @@ def write_annotations(path: Path, annotations: list[Annotation]) -> None:
     )
 
 
-def anchored(item: Annotation, layout: Layout) -> Annotation:
-    """Remember the nearest event's position so the mark follows it on reflow."""
-    if not item.points or not layout.boxes:
+def anchored(
+    item: Annotation, layout: Layout, within: tuple[float, float] = (-math.inf, math.inf)
+) -> Annotation:
+    """Remember the nearest event's position so the mark follows it on reflow.
+
+    ``within`` are the heights the mark's page holds. A mark in the blank of a page is tied to
+    a note of that page, not to a nearer one of the next; on a page with no note, to none.
+    """
+    item = replace(item, anchor=None, origin=(0.0, 0.0))
+    low, high = within
+    boxes = [
+        (number, box)
+        for number, box in layout.boxes.items()
+        if low <= (box.top + box.bottom) / 2 <= high
+    ]
+    if not item.points or not boxes:
         return item
     x, y = item.points[0]
     number, box = min(
-        layout.boxes.items(),
+        boxes,
         key=lambda pair: (
             ((pair[1].left + pair[1].right) / 2 - x) ** 2
             + ((pair[1].top + pair[1].bottom) / 2 - y) ** 2
@@ -138,6 +152,16 @@ def positioned(item: Annotation, layout: Layout) -> Annotation:
     dx = (box.left + box.right) / 2 - item.origin[0]
     dy = (box.top + box.bottom) / 2 - item.origin[1]
     return replace(item, points=tuple((x + dx, y + dy) for x, y in item.points))
+
+
+def height_on_page(item: Annotation, layout: Layout) -> float:
+    """The height that says which page a mark is on: its note's, or else its own.
+
+    Its own cannot say by itself: the blank at the foot of a page has the heights of the music
+    on the next one.
+    """
+    box = layout.boxes.get(item.anchor) if item.anchor is not None else None
+    return (box.top + box.bottom) / 2 if box is not None else item.points[0][1]
 
 
 def extent(

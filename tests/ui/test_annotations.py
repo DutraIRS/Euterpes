@@ -14,6 +14,7 @@ from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QColorDialog, QInputDialog, QStyle, QStyleOptionSpinBox, QToolButton
 
+from euterpes import settings
 from euterpes.core.annotations import Annotation, positioned
 from euterpes.services.player import Player
 from euterpes.services.session import Session
@@ -23,6 +24,14 @@ from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
+
+BOOK = (
+    "\\new PianoStaff <<\n"
+    "  \\new Staff \\relative c'' { " + "c4 d e f | g f e d | " * 80 + "}\n"
+    "  \\new Staff \\fixed c { \\clef bass " + "c2 g | e2 g | " * 80 + "}\n"
+    ">>\n"
+)
+"""A piano piece long enough for more than two sheets of A4."""
 
 
 @pytest.fixture
@@ -371,6 +380,100 @@ def test_a_scribble_leaves_view_for_edit_and_undo_and_redo_take_it(window, qt):
     assert window._session.annotations == []
     window._editor.redo()
     assert len(window._session.annotations) == 1
+
+
+@pytest.fixture
+def sheets(qt, request):
+    """A long piece on sheets of A4, one or two to a row as asked."""
+    settings.put(settings.SCORE_PAPER, "A4")
+    settings.put(settings.SCORE_PAGE_MODE, True)
+    settings.put(settings.TEXT_PANEL, False)
+    shown = MainWindow(Session(BOOK), Player(FakeClock(10.0), RecordingSynth()), load_music_font())
+    shown.resize(1300, 800)
+    shown.show()
+    shown._view.set_zoom(5.0)
+    shown._view.set_pages_together(getattr(request, "param", 1))
+    qt.processEvents()
+    assert len(shown._view._panes) >= 2
+    yield shown
+    shown._session.set_text(shown._session._saved)
+    shown.close()
+
+
+def _foot(view, number):
+    """A point in the blank at the foot of a sheet."""
+    sheet = view._panes[number].sheet
+    return QPoint(round(sheet.center().x()), round(sheet.bottom() - 12))
+
+
+def _click(view, place):
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=place)
+    QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=place)
+
+
+@pytest.mark.parametrize("sheets", [1, 2], indirect=True)
+@pytest.mark.parametrize("mode", ["ink", "text"])
+def test_a_mark_in_the_blank_of_a_sheet_stays_on_that_sheet(sheets, monkeypatch, mode):
+    """The foot of a sheet is room to write in: its marks must not show on the next one."""
+    view = sheets._view
+    monkeypatch.setattr(QInputDialog, "getMultiLineText", lambda *_args: ("here", True))
+    sheets.arm_annotation(mode)
+    for number in (0, 1):
+        sheet = view._panes[number].sheet
+        for place in (
+            _foot(view, number),
+            QPoint(round(sheet.center().x()), round(sheet.top() + 4)),
+        ):
+            before = len(sheets._session.annotations)
+            _click(view, place)
+            assert len(sheets._session.annotations) == before + 1, (number, place)
+            item = positioned(sheets._session.annotations[-1], view.layout)
+            assert view._annotation_pane_for(item) == number, (number, place)
+            assert view._annotation_at(QPointF(place) + QPointF(1, 1)) == item.number
+
+
+def test_a_mark_dragged_to_another_sheet_shows_where_it_is_dropped(sheets):
+    view = sheets._view
+    sheets.arm_annotation("ink")
+    _click(view, _foot(view, 0))
+    sheets.arm_annotation("select")
+    target = _foot(view, 1)
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=_foot(view, 0))
+    QTest.mouseMove(view, target)
+    assert view._annotation_at(QPointF(target)) == 0  # shown there while it is dragged
+    QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=target)
+    assert view._annotation_at(QPointF(target)) == 0
+    assert view._annotation_at(QPointF(_foot(view, 0))) is None
+
+
+def test_the_pdf_has_a_mark_on_the_page_it_was_made_on(sheets, tmp_path):
+    view = sheets._view
+    sheets.ribbon.pen_width.setValue(2.0)
+    sheets.arm_annotation("ink")
+    _click(view, _foot(view, 0))
+    current = sheets.files.exported()
+    marked, plain = tmp_path / "marked.pdf", tmp_path / "plain.pdf"
+    sheets.files.exports.write("pdf", marked, current)
+    sheets.files.exports.write("pdf", plain, replace(current, annotations=()))
+    with pdfium.PdfDocument(marked) as one, pdfium.PdfDocument(plain) as other:
+        changed = [
+            bool(
+                np.any(
+                    one[page].render(scale=0.5).to_numpy()
+                    != other[page].render(scale=0.5).to_numpy()
+                )
+            )
+            for page in range(len(one))
+        ]
+    assert changed == [True] + [False] * (len(changed) - 1)
+
+
+def test_a_note_value_clicked_in_the_foot_of_a_sheet_writes_nothing_on_the_next(sheets):
+    view = sheets._view
+    sheets._staff_editor.tool("value 2")
+    before = sheets._editor.toPlainText()
+    _click(view, _foot(view, 0))
+    assert sheets._editor.toPlainText() == before
 
 
 def _scribble(window, top):

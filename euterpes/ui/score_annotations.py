@@ -9,7 +9,7 @@ from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QWidget
 
-from euterpes.core.annotations import Annotation, anchored, positioned
+from euterpes.core.annotations import Annotation, anchored, height_on_page, positioned
 from euterpes.core.engraving import Layout
 from euterpes.ui import annotation_painter, score_panes, theme
 from euterpes.ui.score_panes import Pane
@@ -77,9 +77,7 @@ class ScoreAnnotations(QWidget):
         if not text.strip():
             return
         number = max((item.number for item in self._annotations), default=-1) + 1
-        item = Annotation(number, kind, (point,), text, pane, image)
-        if self._layout is not None:
-            item = anchored(item, self._layout)
+        item = self._tied(Annotation(number, kind, (point,), text, pane, image))
         self._annotations.append(item)
         self._annotation_selected = number
         self.annotations_changed.emit(list(self._annotations))
@@ -152,12 +150,11 @@ class ScoreAnnotations(QWidget):
 
     def _annotation_at(self, point: QPointF) -> int | None:
         """Find the annotation nearest a view point."""
-        found = self._to_layout(point)
         pane = score_panes.pane_at(self._panes, point)
-        if found is None or pane is None:
+        if pane is None or self._to_layout(point) is None:
             return None
         pane_number = self._panes.index(pane)
-        x, y = found
+        x, y = pane.to_layout(point, self._zoom)  # a mark may be anywhere on its sheet
         for item in reversed(self._annotations):
             assert self._layout is not None
             item = positioned(item, self._layout)
@@ -175,23 +172,40 @@ class ScoreAnnotations(QWidget):
         return self._layout.width if self._layout is not None else None
 
     def _annotation_pane_for(self, item: Annotation) -> int:
+        """The pane a mark is drawn in: its note's sheet, or else the sheet it was made on."""
         if len(self._panes) <= 1:
             return 0
-        y = item.points[0][1]
+        if self._layout is None or item.anchor not in self._layout.boxes:
+            return min(max(item.pane, 0), len(self._panes) - 1)
+        y = height_on_page(item, self._layout)
         return min(
             range(len(self._panes)),
             key=lambda index: max(self._panes[index].top - y, y - self._panes[index].bottom, 0),
         )
 
+    def _tied(self, item: Annotation) -> Annotation:
+        """Tie a mark to the nearest note of the sheet it is on, so that it follows it."""
+        if self._layout is None:
+            return item
+        if len(self._panes) <= 1:
+            return anchored(item, self._layout)
+        pane = self._panes[item.pane]
+        return anchored(item, self._layout, (pane.top, pane.bottom))
+
+    def _as_shown(self, item: Annotation) -> Annotation:
+        """A mark where it shows now: its points moved with its note, and the sheet it is on."""
+        if self._layout is None:
+            return item
+        return replace(positioned(item, self._layout), pane=self._annotation_pane_for(item))
+
     def _annotation_place(self, point: QPointF) -> tuple[tuple[float, float], int] | None:
         """Return the layout coordinates and pane under a view point."""
-        found = self._to_layout(point)
         pane = score_panes.pane_at(self._panes, point)
-        if found is None or pane is None:
+        if pane is None or self._to_layout(point) is None:
             return None
         if pane.sheet is not None and not pane.sheet.contains(point):
             return None
-        return found, self._panes.index(pane)
+        return pane.to_layout(point, self._zoom), self._panes.index(pane)
 
     def _press_annotation(self, point: QPointF) -> bool:
         """Handle a press while an annotation tool is active."""
@@ -210,7 +224,9 @@ class ScoreAnnotations(QWidget):
             number = self._annotation_at(point)
             self._annotation_selected = number
             item = next((item for item in self._annotations if item.number == number), None)
-            self._annotation_drag = (number, where, item) if item is not None else None
+            self._annotation_drag = (
+                (number, where, self._as_shown(item)) if item is not None else None
+            )
             self.update()
         return True
 
@@ -242,8 +258,12 @@ class ScoreAnnotations(QWidget):
             if place is not None:
                 number, start, original = self._annotation_drag
                 dx, dy = place[0][0] - start[0], place[0][1] - start[1]
-                moved = replace(
-                    original, points=tuple((x + dx, y + dy) for x, y in original.points)
+                moved = replace(  # on the sheet under the pointer; tied to a note when let go
+                    original,
+                    points=tuple((x + dx, y + dy) for x, y in original.points),
+                    pane=place[1],
+                    anchor=None,
+                    origin=(0.0, 0.0),
                 )
                 self._annotations = [
                     moved if item.number == number else item for item in self._annotations
@@ -265,9 +285,7 @@ class ScoreAnnotations(QWidget):
                 width=self._pen_width,
                 opacity=self._pen_opacity,
             )
-            if self._layout is not None:
-                item = anchored(item, self._layout)
-            self._annotations.append(item)
+            self._annotations.append(self._tied(item))
             self.annotations_changed.emit(list(self._annotations))
             self._annotation_points = []
             self.update()
@@ -276,9 +294,7 @@ class ScoreAnnotations(QWidget):
             number = self._annotation_drag[0]
             if self._layout is not None:
                 self._annotations = [
-                    anchored(positioned(item, self._layout), self._layout)
-                    if item.number == number
-                    else item
+                    self._tied(self._as_shown(item)) if item.number == number else item
                     for item in self._annotations
                 ]
             self.annotations_changed.emit(list(self._annotations))

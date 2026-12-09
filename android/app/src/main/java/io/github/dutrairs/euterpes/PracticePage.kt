@@ -1,5 +1,6 @@
 package io.github.dutrairs.euterpes
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -133,6 +134,7 @@ private fun TabletPractice(state: AppState, practice: PracticeRun) {
 private fun PhonePractice(state: AppState, practice: PracticeRun) {
     val palette = colours
     var options by remember { mutableStateOf(false) }
+    BackHandler(enabled = options) { options = false } // Back closes the panel, not the app
     Column(Modifier.fillMaxSize()) {
         ScoreView(state, Modifier.weight(1f).fillMaxWidth(), practiceOverlay(practice))
         if (options) {

@@ -82,6 +82,7 @@ from euterpes.ui.score_drag import NoteDrag, drag_target
 from euterpes.ui.score_keys import key_command, page_step
 from euterpes.ui.score_painter import Colours, ScorePainter, Shake, picture_ratio, text_width
 from euterpes.ui.score_panes import SHEET_GAP, Pane, Paper
+from euterpes.ui.verdicts import verdict_colour
 
 BAND_MINIMUM = 6
 """How far the mouse must move, in pixels, for a drag on the bare staff to be a rectangle."""
@@ -103,14 +104,6 @@ REVEAL_MARGIN = 24
 
 HAND_SCROLL_HOLD = 4.0
 """Seconds a hand scroll keeps playback from moving the view, unless the cursor comes back."""
-
-_VERDICT_COLOURS = {
-    Verdict.CORRECT: "success",
-    Verdict.EARLY: "warning",
-    Verdict.LATE: "warning",
-    Verdict.WRONG: "danger",
-    Verdict.MISSED: "missed",
-}
 
 
 def load_music_font() -> str:
@@ -158,6 +151,8 @@ class ScoreView(ScoreAnnotations):
     titles_requested = Signal()
     chord_double_clicked = Signal(int)
     """The titles at the head of the score were double-clicked: change them."""
+    score_shown = Signal()
+    """A score was laid out and shown: what sits on a note may have to move with it."""
     """Page mode turned to another page, or the pages were laid out again."""
     FOLLOW_LEAD_SPACES = 5.0
     """The least room between the held signs and the cursor in follow mode, in staff spaces."""
@@ -274,6 +269,7 @@ class ScoreView(ScoreAnnotations):
         self._unplayable = unplayable_notes(score)
         self._colour_notes()
         self._relayout()
+        self.score_shown.emit()
 
     def set_reading_aids(self, accidentals: bool, names: bool) -> None:
         """Colour sharps and flats, and/or every note by its name, in the colours of Options."""
@@ -833,9 +829,7 @@ class ScoreView(ScoreAnnotations):
     def colours(self) -> Colours:
         """The colours of the current theme, with marks, the awaited chord and the selection."""
         current = theme.score_theme()
-        events = {
-            event: current.q(_VERDICT_COLOURS[verdict]) for event, verdict in self._marks.items()
-        }
+        events = {event: verdict_colour(current, verdict) for event, verdict in self._marks.items()}
         events.update(dict.fromkeys(self._awaited, current.q("accent")))
         events.update(dict.fromkeys(self._selected | self._hover, current.q("highlight")))
         scales = self.practice.scales(self._cursor, self._awaited)
@@ -1033,11 +1027,29 @@ class ScoreView(ScoreAnnotations):
         look = score_overlays.CursorLook(self._cursor_style, self._cursor_size, self._cursor_emoji)
         score_overlays.paint_cursor(painter, place, self._zoom, look, self._bounce(place))
 
+    def _music_at(self, point: QPointF) -> tuple[float, float] | None:
+        """As :meth:`_to_layout`, to look up what is there: None in the blank of a sheet."""
+        if score_geometry.in_blank(self._panes, point, self._zoom):
+            return None
+        return self._to_layout(point)
+
+    def _place_under(self, point: QPointF) -> Place | None:
+        """Where a click at a view point writes: on the music of the sheet it is on, or None."""
+        pane = score_panes.pane_at(self._panes, point)
+        if self._layout is None or pane is None or self._to_layout(point) is None:
+            return None
+        x, y = pane.to_layout(point, self._zoom)
+        place = self._layout.place_at(x, y, pane.systems)
+        if place is None or pane.sheet is None or pane.top <= y <= pane.bottom:
+            return place
+        # Far down the blank of a sheet is not writing on its staves.
+        return place if abs(place.step) <= score_geometry.GHOST_LEDGER_REACH else None
+
     def _bar_under(self, point: QPointF) -> int | None:
         """The index of the bar under a point of the view, or None off the music."""
         if self._layout is None or self._score is None:
             return None
-        found = self._to_layout(point)
+        found = self._music_at(point)
         position = self._layout.position_at(*found) if found is not None else None
         if position is None:
             return None
@@ -1070,7 +1082,7 @@ class ScoreView(ScoreAnnotations):
 
     def _press_with_bar_tool(self, event: QMouseEvent) -> bool:
         """A press with a Bar tool: on a ⊕ it asks for a bar; on a bar it may become a drag."""
-        found = self._to_layout(event.position())
+        found = self._music_at(event.position())
         if found is None or self._layout is None:
             return False
         handle = bar_handles.handle_at(self._bar_handles(), *found)
@@ -1104,14 +1116,14 @@ class ScoreView(ScoreAnnotations):
         if drag.moved and drag.target is not None and drag.target != drag.bar:
             self.bar_dragged.emit(drag.bar, drag.target, drag.staff)
             return
-        found = self._to_layout(drag.start)
+        found = self._music_at(drag.start)
         if found is None or self._layout is None:
             return
         hit = self._layout.event_at(*found)
         if hit is not None:
             self.note_clicked.emit(hit.event_id)
             self.note_pressed.emit(hit.event_id, -1 if hit.note is None else hit.note)
-        elif (place := self._layout.place_at(*found)) is not None:
+        elif (place := self._place_under(drag.start)) is not None:
             self.place_clicked.emit(self._in_bar(place, drag.bar))
 
     def _in_bar(self, place: Place, bar: int | None) -> Place:
@@ -1168,6 +1180,13 @@ class ScoreView(ScoreAnnotations):
         found = self._to_layout(event.position())
         if found is None:
             return
+        extend = bool(
+            event.modifiers()
+            & (Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.ControlModifier)
+        )
+        if self._music_at(event.position()) is None:  # the blank of a sheet: a click, or a box
+            self._band = (event.position(), event.position(), extend, False)
+            return
         x, y = found
         words = self._words_at(x, y)
         if words is not None:  # words under the music: a link opens; nothing is written
@@ -1177,10 +1196,6 @@ class ScoreView(ScoreAnnotations):
         hit = self._layout.event_at(x, y)
         if hit is not None and hit.note is None and self.writes_on_rests():
             hit = None  # writing: a click on a rest puts the note into it, at the click's pitch
-        extend = bool(
-            event.modifiers()
-            & (Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.ControlModifier)
-        )
         if hit is not None and extend:
             self.note_toggled.emit(hit.event_id)
         elif hit is not None and self.move_armed():
@@ -1213,7 +1228,8 @@ class ScoreView(ScoreAnnotations):
         found = self._to_layout(event.position())
         if found is None:
             return
-        if (chord := self._chord_name_at(*found)) is not None:
+        looked = self._music_at(event.position())
+        if looked is not None and (chord := self._chord_name_at(*looked)) is not None:
             self.chord_double_clicked.emit(chord)
         elif self._layout.header and found[1] < self._layout.systems[0].top:
             self.titles_requested.emit()
@@ -1311,7 +1327,7 @@ class ScoreView(ScoreAnnotations):
         if self.bar_armed():
             # A Bar tool points with a hand at the bar it will act on.
             return Qt.CursorShape.PointingHandCursor
-        found = self._to_layout(point) if self._layout is not None else None
+        found = self._music_at(point) if self._layout is not None else None
         if found is None or self._layout is None:
             return None
         words = self._words_at(*found)
@@ -1385,8 +1401,7 @@ class ScoreView(ScoreAnnotations):
         """A drag well across, by over a note's width: move the note in time, and pitch (A19)."""
         if not drag.goes_sideways(end, self._zoom):
             return False
-        found = self._to_layout(end)
-        place = self._layout.place_at(*found) if found is not None and self._layout else None
+        place = self._place_under(end)
         if place is None:
             return False
         self.update()
@@ -1402,8 +1417,7 @@ class ScoreView(ScoreAnnotations):
         if (end - start).manhattanLength() < BAND_MINIMUM:
             if on_note:
                 return  # a click on a note selected it on the press; the place stays
-            first = self._to_layout(start)
-            place = self._layout.place_at(*first) if first is not None else None
+            place = self._place_under(start)
             if place is not None:
                 self.place_clicked.emit(self._in_bar(place, self._bar_under(start)))
             return
@@ -1414,6 +1428,8 @@ class ScoreView(ScoreAnnotations):
             pane.to_layout(QPointF(min(start.x(), end.x()), min(start.y(), end.y())), self._zoom),
             pane.to_layout(QPointF(max(start.x(), end.x()), max(start.y(), end.y())), self._zoom),
         )
+        if pane.sheet is not None:  # a box drawn into the blank takes nothing of other sheets
+            top, bottom = max(top, pane.top), min(bottom, pane.bottom)
         found = score_geometry.events_in_rect(self._layout, left, top, right, bottom)
         self.rectangle_selected.emit(found, extend)
 
@@ -1477,7 +1493,7 @@ class ScoreView(ScoreAnnotations):
         """Light up the note a symbol would land on."""
         if self._layout is None:
             return
-        found = self._to_layout(event.position())
+        found = self._music_at(event.position())
         hit = self._layout.event_at(*found) if found is not None else None
         hover = frozenset({hit.event_id}) if hit is not None else frozenset()
         if hover != self._hover:
@@ -1496,12 +1512,12 @@ class ScoreView(ScoreAnnotations):
         self.update()
         if self._layout is None:
             return
-        found = self._to_layout(event.position())
-        if found is None:
+        if self._to_layout(event.position()) is None:
             return
         symbol = bytes(event.mimeData().data(SYMBOL_MIME).data()).decode("utf-8")
-        hit = self._layout.event_at(*found)
-        place = self._layout.place_at(*found)
+        found = self._music_at(event.position())
+        hit = self._layout.event_at(*found) if found is not None else None
+        place = self._place_under(event.position())
         event_id = hit.event_id if hit is not None else -1
         note = hit.note if hit is not None and hit.note is not None else -1
         self.symbol_dropped.emit(symbol, event_id, note, place)

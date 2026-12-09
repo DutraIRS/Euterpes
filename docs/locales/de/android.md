@@ -68,13 +68,11 @@ Das Gradle-Projekt liegt in `android/`.
   dem Paketindex von Chaquopy, per Hash festgelegt und auf 16-KB-Ausrichtung geprüft:
   `python android/fetch_wheels.py`, einmal, vor dem ersten Build.
 - Die drei Modelle von homr und die drei des Texterkenners liegen in einem Asset-Paket zur Installationszeit
-  (`android/models`), das nur ein Bundle mitbringt: `python tools/fetch_engines.py` legt sie in
-  `engines/homr` ab, und der Build des Bundles verlinkt sie in das Paket (harte Links oder Kopien, wo
-  das Dateisystem keine erlaubt). Eine APK aus `assembleDebug` hat kein Asset-Paket und daher keine
-  Schaltfläche Scannen. Um Scannen auf einem Gerät oder Emulator auszuprobieren, baue `bundleDebug` und
-  installiere es mit [bundletool](https://github.com/google/bundletool):
-  `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
-  --connected-device`, dann `java -jar bundletool.jar install-apks --apks=app.apks`.
+  (`android/models`), das Google Play mit der App installiert: `python tools/fetch_engines.py` legt sie in
+  `engines/homr` ab, und der Build verlinkt sie in das Paket (harte Links oder Kopien, wo
+  das Dateisystem keine erlaubt). Eine APK trägt kein Asset-Paket, daher hat eine APK aus `assembleDebug`
+  die Modelle stattdessen unter ihren eigenen Assets, und Scannen funktioniert auf jedem Gerät oder
+  Emulator, auf dem sie installiert ist.
 - Weitere Einstellungen in `android/local.properties`: `euterpes.buildRoot=<folder>` baut jedes Modul
   dort (`<folder>/app`) statt im Repository, für ein Laufwerk mit mehr Platz;
   `euterpes.x86=true` fügt x86_64 für den Emulator hinzu, und `euterpes.x86=only` baut nur x86_64,

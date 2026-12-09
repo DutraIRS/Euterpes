@@ -93,7 +93,7 @@
     <string name="problems">Der Text hat %1$d Problem(e): Es wird angezeigt, was lesbar ist</string>
 
     <!-- The library -->
-    <string name="open_to_practice">Zum Üben öffnen</string>
+    <string name="open_this_piece">Dieses Stück öffnen</string>
     <string name="library_hint">Halte gedrückt, um Kategorien und Stücke zu erstellen, umzubenennen, zu verschieben oder zu entfernen. Tippe zweimal auf ein Stück, um es zu öffnen.</string>
     <string name="library_search">Nach Titel, Komponist, Nummer oder Ordner suchen</string>
     <string name="clear_search">Suche löschen</string>

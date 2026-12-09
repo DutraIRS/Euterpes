@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 
 from euterpes import settings
 from euterpes.core.model import Clef, GroupKind, Score
-from euterpes.core.practice import Judgement, Suggestion, Summary, Verdict
+from euterpes.core.practice import LENGTHS, Judgement, Suggestion, Summary, Verdict
 from euterpes.i18n import N_, _, n_
 from euterpes.services.practice import PracticeMode, PracticeOptions
 from euterpes.ui import icons, theme, verdicts
@@ -101,10 +101,17 @@ def counts_text(summary: Summary) -> str:
             summary.missed,
             n_("{count} missed", "{count} missed", summary.missed),
         ),
+        (Verdict.SHORT, summary.short, n_("{count} too short", "{count} too short", summary.short)),
+        (
+            Verdict.LONG,
+            summary.long,
+            n_("{count} held too long", "{count} held too long", summary.long),
+        ),
     )
     parts = [
         (verdicts.verdict_colour(current, verdict).name(), words, count)
         for verdict, count, words in counts
+        if count or verdict not in LENGTHS  # how long notes were held, only when it went wrong
     ]
     return " &nbsp; ".join(
         f'<span style="color:{colour}">●</span> {words.format(count=count)}'
@@ -157,6 +164,7 @@ class PracticePanel(QWidget):
         self._calibrate = QPushButton(_("Calibrate"))
         self._hear = QCheckBox(_("Hear my part too"))
         self._echo = QCheckBox(_("Sound the notes I play"))
+        self._echo_on = bool(settings.get(settings.PRACTICE_ECHO))
         self._octave = QCheckBox(_("Any octave counts"))
         self._shadow = QCheckBox(_("Show what I played, as a shadow"))
         self._pulse = QCheckBox(_("Make the note at the cursor throb"))
@@ -353,7 +361,7 @@ class PracticePanel(QWidget):
             )
         )
         self._hear.toggled.connect(lambda on: settings.put(settings.PRACTICE_HEAR_PART, on))
-        self._echo.toggled.connect(lambda on: settings.put(settings.PRACTICE_ECHO, on))
+        self._echo.toggled.connect(self._echo_toggled)
         self._octave.toggled.connect(lambda on: settings.put(settings.PRACTICE_OCTAVE_FREE, on))
         for box, key in (
             (self._shadow, settings.PRACTICE_SHADOW),
@@ -425,8 +433,21 @@ class PracticePanel(QWidget):
 
     @property
     def echo(self) -> bool:
-        """Whether the notes you play should sound."""
-        return self._echo.isChecked()
+        """Whether the notes you play should sound.
+
+        Safe to read from any thread: the MIDI keyboard's asks it, and a widget is read on the
+        interface thread only.
+        """
+        return self._echo_on
+
+    def _echo_toggled(self, on: bool) -> None:
+        self._echo_on = on
+        settings.put(settings.PRACTICE_ECHO, on)
+
+    @property
+    def octave_free(self) -> bool:
+        """Whether the right note counts in any octave."""
+        return self._octave.isChecked()
 
     def options(self, delay: float) -> PracticeOptions:
         """The choices as options for a run, with the input delay in seconds."""
@@ -435,7 +456,7 @@ class PracticePanel(QWidget):
             self.chosen_staves(),
             mode,
             hear_part=self._hear.isChecked(),
-            octave_free=self._octave.isChecked(),
+            octave_free=self.octave_free,
             delay=delay,
         )
 
@@ -476,5 +497,7 @@ class PracticePanel(QWidget):
             Verdict.LATE: _("Late by {ms} ms"),
             Verdict.WRONG: _("Not that note"),
             Verdict.MISSED: _("Missed a note"),
+            Verdict.SHORT: _("Let go too soon"),
+            Verdict.LONG: _("Held too long"),
         }[judgement.verdict]
         self._last.setText(text.format(ms=round(abs(judgement.offset) * 1000)))

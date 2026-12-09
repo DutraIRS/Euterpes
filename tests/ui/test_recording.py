@@ -29,7 +29,7 @@ class FakeMidi:
     def port_names(self):
         return ["Keys"]
 
-    def open(self, name, on_note):
+    def open(self, name, on_note, on_pedal=None):
         if self.fail:
             raise RuntimeError("busy")
         self.opened.append(name)

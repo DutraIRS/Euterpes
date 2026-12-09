@@ -4,6 +4,89 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] - 2026-12-09
+
+### Added
+
+- Keep tempo, the rhythm game and sight-reading judge how long each note is held: a note let go
+  well before its end is *too short*, one held well past it *held too long*, marked in the
+  colour of early and late notes and counted under the summary. Keys and MIDI keyboards always
+  tell it, with the sustain pedal holding a key let go; the microphone only for an instrument
+  that holds its sound, such as a flute or a voice, not a piano or a guitar.
+- Android: a release bundle is signed with the upload key named in `android/local.properties`,
+  for Google Play.
+
+### Changed
+
+- Leaving the Write page puts down the tool in hand (a note value or symbol, Move, a Bar tool or
+  an annotation tool), so none is still armed when you come back. On Android too.
+- Android: the Library's button says **Open this piece** and opens it on the Write page, as on
+  the desktop; it said "Open to practice".
+- The repeat, two-endings, double and final bar line tools say how they work when armed: click
+  the first note, then the last, for a repeat; the last bar is the first ending. Every armed tool
+  is named as its button names it, never by its command ("barline ||").
+- A note held too short or too long counts as half a right note in a run's large figure, so
+  100 % means every note right, in time and held its length.
+- A wrong key played where a note was due counts once, as wrong; the note is no longer called
+  missed as well, and the figure no longer counts the mistake twice. In Keep tempo, the rhythm
+  game and sight-reading.
+- Android: a build made for testing (`assembleDebug`) carries the music-reading models, so Scan
+  works on any phone or emulator it is installed on, not only in the copy from Google Play.
+- The games have six levels each, from quarter and half notes alone, or steps in C, G and F
+  major, up to ties over the bar line in 9/8 and 12/8, or wide leaps in keys of four sharps or
+  flats. A level chosen before keeps its number, which now names an easier level.
+- Dictation: a note makes no sound as you place it, which gave the answer away. Once checked,
+  **Play yours** plays your answer, and **Play** still plays the melody, so you can hear where
+  they part.
+- In the Rhythm and Sight-reading tabs, Play in the bottom bar plays the bars, as **Listen**
+  does; it started a run. Space and **Start** still start one.
+- The games' Level group is the same in every tab: the bars and the clef on one row under the
+  level, with no gap after "Bars". Ctrl and the wheel, or Ctrl+Plus and Ctrl+Minus, zoom a
+  game's staves, and every game keeps that size.
+
+### Fixed
+
+- In page view, what is drawn or written in the blank of a page stays on that page: it showed on
+  the next one, or a click there did nothing. A PDF puts it on the same page too, and a click in
+  the blank no longer writes a note into another page's music.
+- A picture of a single staff no longer comes in sung by "voice oohs": the engine that reads
+  pictures names any lone staff a voice, a guess from the layout, which is now dropped with
+  its sound.
+- Sight-reading: the computer's keys play the on-screen piano as a run starts, wherever the
+  focus was left (another tab, the Bars box); every note was missed.
+- Dictation: Undo and Redo in the quick tools and the Edit menu, and Ctrl+Z, follow the answer's
+  changes; they stayed grey, following the open piece's.
+- The bottom bar shows a game's music playing, and its bar and time; Play pressed again in
+  Dictation stops the melody instead of starting it over; Esc stops the bars heard in the Rhythm
+  and Sight-reading tabs, as it stops a run.
+- After the second click of a repeat, the bottom bar stops saying "Now click the last note".
+- Android: Scan shows in a copy of the app without the models that read music, and says so when
+  tapped; it was missing with no word why. A picture imported there says the same, not
+  "Something went wrong".
+- Android: Back closes the Practice page's options instead of leaving the app.
+- During a practice run the text is read only and Undo waits for the run to end: a change read
+  the score again under the run, and its colours could land on other notes.
+- Typing lyrics or chord names note by note keeps up on a long score: the score is laid out
+  when the typing pauses or the box closes, not after every word, which took most of a second
+  on a symphony while the keys piled up. The box keeps to its note as the score moves.
+- Practicing a loop in Keep tempo, the first note of a pass played as the loop came round could
+  count as wrong, then missed: it was judged against the pass just ended. It counts for the new
+  one now.
+- Stop in the bottom bar stops the game shown, its run or its music, as Play starts it.
+- Sight-reading follows **Any octave counts** in the Practice tab, as practice runs do.
+- Undo keeps the last 200 scribbles, not every one since the score was opened, so a long
+  session of drawing no longer makes the program grow.
+- A MIDI sustain pedal that sends every depth as it moves no longer floods the notes waiting to
+  be judged: only its going down and coming up are passed on.
+- The colours that never set red against green mark the notes on the score too, as the option
+  promises; the score kept the theme's own green and red.
+- Translations: Japanese names a staff 譜表, as musicians do, not 譜 alone; Italian names a
+  bar's beat « movimento », keeping « battiti » for beats a minute; French calls the colour of
+  early and late notes « ambre » everywhere, since orange marks a wrong note in the colour-blind
+  set; an Arabic message reads more naturally.
+- Android: the bar and time in the bottom bar no longer flicker on a narrow screen: its digits
+  are all one width now, so the line no longer grows and shrinks as the time goes by.
+
 ## [1.2.1] - 2026-12-08
 
 ### Changed

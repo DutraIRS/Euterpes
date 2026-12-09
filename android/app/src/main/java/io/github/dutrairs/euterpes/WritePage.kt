@@ -316,9 +316,8 @@ private fun Ribbon(state: AppState) {
             )
             Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
             ToolButton("import", stringResource(R.string.import_score), state::importScore, label = stringResource(R.string.import_score))
-            if (state.canScan) {
-                ToolButton("scan", stringResource(R.string.scan_score), state::scanScore, label = stringResource(R.string.scan))
-            }
+            // Shown without the models too, so the way in is found: a tap says why it cannot read.
+            ToolButton("scan", stringResource(R.string.scan_score), state::scanScore, label = stringResource(R.string.scan))
             ToolButton("record", stringResource(R.string.record), state::recordScore, label = stringResource(R.string.record))
             var exports by remember { mutableStateOf(false) }
             Box {

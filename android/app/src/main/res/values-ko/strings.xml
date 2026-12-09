@@ -110,7 +110,7 @@
     <string name="problems">텍스트에 %1$d개의 문제가 있습니다. 읽을 수 있는 부분이 표시됩니다.</string>
 
     <!-- The library -->
-    <string name="open_to_practice">열어서 연습하기</string>
+    <string name="open_this_piece">이 곡 열기</string>
     <string name="library_hint">길게 눌러 카테고리와 곡을 만들거나, 이름을 바꾸거나, 옮기거나 삭제하세요. 곡을 두 번 탭하면 열립니다.</string>
     <string name="library_search">제목, 작곡가, 번호 또는 폴더로 검색</string>
     <string name="clear_search">검색 지우기</string>

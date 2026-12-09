@@ -58,7 +58,7 @@ I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pag
 - **Conteggio prima della riproduzione**, in battute: 0 fa partire subito la musica.
 - **Frequenza dell'A4 per l'accordatore**, da 400 a 480 Hz.
 - **Ritarda il cursore perché coincida col suono**: quanto il cursore, i pendoli e le altre viste del
-  battito aspettano che il suono si senta. Una scheda audio emette il suono un po' dopo averlo
+  movimento aspettano che il suono si senta. Una scheda audio emette il suono un po' dopo averlo
   ricevuto, quindi senza questa impostazione il cursore passa una nota, o il pendolo raggiunge il suo lato, poco prima
   che tu la senta. **Automatico** aspetta quanto la scheda audio dice di impiegare; se il suono sembra ancora
   in ritardo, alzalo (fino a 500 ms) mentre la musica o il metronomo suonano, finché si incontrano.
@@ -67,4 +67,4 @@ I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pag
 
 ## Conservate dove le usi
 
-Alcune scelte vengono ricordate dalla pagina che le usa e non sono ripetute nelle Opzioni: la dimensione e la posizione della finestra, i file recenti, l'ingrandimento, il testo accanto alla partitura e la sua larghezza, il nastro ripiegato, le battute di un ciclo, le scelte di ogni esercizio nella pagina Pratica, il tempo e i battiti della pagina Metronomo, lo strumento, la nota e il confronto della pagina Accordatore, e i progressi dell'avventura.
+Alcune scelte vengono ricordate dalla pagina che le usa e non sono ripetute nelle Opzioni: la dimensione e la posizione della finestra, i file recenti, l'ingrandimento, il testo accanto alla partitura e la sua larghezza, il nastro ripiegato, le battute di un ciclo, le scelte di ogni esercizio nella pagina Pratica, il tempo e i movimenti della pagina Metronomo, lo strumento, la nota e il confronto della pagina Accordatore, e i progressi dell'avventura.

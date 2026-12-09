@@ -74,12 +74,15 @@ def _record(window, seconds=4.0):
     controller = window._practice
     controller.start()
     player = window._player
-    pressed = False
+    state = "before"
+    expected = [n for n in player.notes if n.staff in panel.chosen_staves()]
     for _ in range(int(seconds / 0.05)):
-        if not pressed and player.position() >= 0.02:
-            expected = [n for n in player.notes if n.staff in panel.chosen_staves()]
+        if state == "before" and player.position() >= 0.02:
             controller._practice.note(expected[0].pitch, 90)
-            pressed = True
+            state = "held"
+        elif state == "held" and player.position() >= expected[0].end - 0.1:
+            controller._practice.note(expected[0].pitch, 0)  # let go as it ends: no length mark
+            state = "done"
         player.tick()
         window.clock.advance(0.05)
         controller.tick()

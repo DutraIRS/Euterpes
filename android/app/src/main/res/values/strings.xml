@@ -111,7 +111,7 @@
     <string name="problems">The text has %1$d problem(s): what can be read is shown</string>
 
     <!-- The library -->
-    <string name="open_to_practice">Open to practice</string>
+    <string name="open_this_piece">Open this piece</string>
     <string name="library_hint">Press and hold to make, rename, move or remove categories and pieces. Tap a piece twice to open it.</string>
     <string name="library_search">Search by title, composer, number or folder</string>
     <string name="clear_search">Clear the search</string>

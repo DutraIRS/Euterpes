@@ -93,7 +93,7 @@
     <string name="problems">El texto tiene %1$d problema(s): se muestra lo que se puede leer</string>
 
     <!-- The library -->
-    <string name="open_to_practice">Abrir para practicar</string>
+    <string name="open_this_piece">Abrir esta pieza</string>
     <string name="library_hint">Mantén pulsado para crear, renombrar, mover o eliminar categorías y piezas. Toca una pieza dos veces para abrirla.</string>
     <string name="library_search">Buscar por título, compositor, número o carpeta</string>
     <string name="clear_search">Borrar la búsqueda</string>

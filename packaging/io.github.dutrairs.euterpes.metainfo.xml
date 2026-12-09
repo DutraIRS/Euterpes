@@ -64,6 +64,11 @@
     <keyword>lilypond</keyword>
   </keywords>
   <releases>
+    <release version="1.2.2" date="2026-12-09" type="stable">
+      <description>
+        <p>Practice now judges how long each note is held, the games have six levels each, and many fixes reach dictation, sight-reading, page view and Android.</p>
+      </description>
+    </release>
     <release version="1.2.1" date="2026-12-08" type="stable">
       <description>
         <p>Fixes several crashes, ways of losing work and mistakes in transposing and repeats, and makes the whole program faster and lighter.</p>

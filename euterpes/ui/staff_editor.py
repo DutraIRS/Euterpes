@@ -272,10 +272,13 @@ class StaffEditor(QObject):
             if self.anchor is None:
                 self.anchor = event_id
                 self._view.refresh_pointer()  # the pointer shows the span is waiting
-                self._flash(_("Now click the note it ends on (Esc to cancel)"))
+                self._flash(staff_tools.second_click(command))
                 return
             anchor, self.anchor = self.anchor, None
+            before = self._editor.toPlainText()
             self._span(command, run_between(self._document().score, anchor, event_id))
+            if self._editor.toPlainText() != before:  # written: "now click the last note" is
+                self._flash(staff_tools.hint(command))  # done with; a refusal keeps its say
             return
         if command == "lyrics":
             self.lyrics_requested.emit(event_id)

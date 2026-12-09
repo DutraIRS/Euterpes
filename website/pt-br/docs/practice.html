@@ -21,7 +21,8 @@ vez.</li>
 chegar a uma nota não contam para ela, certas ou erradas: a música espera em cada nota, por mais
 teclas que você aperte antes.</li>
 <li><strong>Manter o andamento</strong> segue no andamento da barra inferior. Cada nota é julgada como <em>certa</em>,
-<em>adiantada</em>, <em>atrasada</em>, <em>errada</em> ou <em>perdida</em>.</li>
+<em>adiantada</em>, <em>atrasada</em>, <em>errada</em> ou <em>perdida</em>. Uma tecla errada tocada onde cabia uma nota é
+um só erro: conta como errada, não também como perdida.</li>
 </ul>
 </li>
 <li><strong>Entrada.</strong> Escolha <em>Teclas na tela e no computador</em>, um teclado MIDI (listado como
@@ -41,6 +42,18 @@ encontradas e a parcela no tempo.</p>
 <li><strong>Vale qualquer oitava</strong> aceita a nota correta em qualquer oitava. Útil com microfone ou voz uma
 oitava distante.</li>
 </ul>
+<h3 id="quanto-tempo-cada-nota-e-segurada">Quanto tempo cada nota é segurada</h3>
+<p>Em Manter o andamento, e no jogo de ritmo e na leitura à primeira vista, a nota também é julgada ao
+terminar: solta bem antes do fim, fica <em>curta demais</em>; segurada bem além dele, até a nota seguinte
+ou uma pausa, fica <em>segurada demais</em>. Cada uma é uma segunda marca numa nota já encontrada, na cor
+das notas adiantadas e atrasadas, e contada abaixo do resumo só quando ocorre. Uma nota segurada de menos ou demais conta como
+metade de uma nota certa no número grande, e uma rodada só é perfeita com cada nota segurada por toda
+a sua duração.</p>
+<p>As teclas e um teclado MIDI sempre informam quando uma nota é solta, e o pedal de sustentação de um
+teclado MIDI conta: uma tecla solta com o pedal abaixado fica segurada até o pedal subir. O
+microfone só ouve o fim de uma nota de um instrumento que sustenta o som, como flauta, violino ou
+voz. Piano e violão se apagam sozinhos, então com o microfone suas durações não são julgadas, nem as
+notas dos jogos, que não indicam instrumento.</p>
 <h3 id="teclas-na-tela">Teclas na tela</h3>
 <p>Com <em>Teclas na tela e no computador</em>, aparece um piano, com todas as 88 teclas, de Lá0 a Dó8. Clique nele ou use as teclas do computador:
 <strong>A W S E D F T G Y H U J</strong> percorrem uma oitava a partir de Dó; <strong>K O L P ; '</strong> continuam; <strong>Z</strong> e
@@ -107,13 +120,17 @@ Notas erradas ou perdidas não produzem efeito, e sua cor na partitura mostra o 
 <p>A aba <strong>Ritmo</strong> mostra alguns compassos de ritmo para tocar no tempo. A música é feita como uma
 frase: um compasso volta, outro responde, e o último fecha numa nota longa.</p>
 <ol>
-<li>Escolha um <strong>nível</strong>: <em>1</em> tem semínimas, mínimas e pausas; <em>2</em> acrescenta colcheias, notas
-pontuadas e 6/8; <em>3</em> acrescenta semicolcheias, síncopes e 5/4. Escolha quantos <strong>Compassos</strong>
-(1 a 8) e o <strong>Andamento</strong>, em tempos por minuto.</li>
-<li><strong>Escutar</strong> toca o ritmo depois de um compasso de cliques, para você ouvir como ele é.</li>
-<li>Pressione <strong>Iniciar</strong>, ou Espaço. Depois de um compasso de cliques, toque o ritmo: bata em
-qualquer tecla do computador ou no botão <strong>Bater</strong>, ou toque qualquer nota na entrada escolhida
-na aba Praticar, um teclado MIDI ou o microfone. Só o tempo conta, nunca a altura. <strong>Clique em
+<li>Escolha um <strong>nível</strong>: <em>1</em> tem semínimas e mínimas (em 3/4 o último compasso fecha numa mínima pontuada); <em>2</em> acrescenta pausas, mínimas pontuadas e
+semibreves; <em>3</em> acrescenta colcheias; <em>4</em> acrescenta notas pontuadas, pausas de colcheia e 6/8;
+<em>5</em> acrescenta semicolcheias, síncopes e 5/4; <em>6</em> acrescenta notas ligadas além da barra de
+compasso, 9/8 e 12/8. Escolha quantos <strong>Compassos</strong> (1 a 8) e o <strong>Andamento</strong>, em tempos por
+minuto.</li>
+<li><strong>Escutar</strong>, ou Tocar na barra inferior, toca o ritmo depois de um compasso de cliques, para você ouvir como ele é.</li>
+<li>Pressione <strong>Iniciar</strong>, ou Espaço. Depois de um compasso de cliques, toque o ritmo: pressione
+qualquer tecla do computador ou o botão <strong>Bater</strong>, ou toque qualquer nota na entrada escolhida
+na aba Praticar, um teclado MIDI ou o microfone. Segure cada nota por toda a sua duração: uma
+mínima é segurada por dois tempos (veja <a href="#quanto-tempo-cada-nota-e-segurada">Quanto tempo cada nota é
+segurada</a>). A altura nunca conta. <strong>Clique em
 cada tempo</strong> mantém os cliques enquanto você toca. <strong>Parar</strong>, ou Esc, encerra a rodada.</li>
 </ol>
 <p><strong>Você deve ver</strong> cada nota colorida na pauta à medida que é julgada, como em Manter o andamento:
@@ -125,9 +142,9 @@ para outros.</p>
 <p>A aba <strong>Leitura à primeira vista</strong> mostra alguns compassos que você nunca viu, para tocar uma vez,
 à primeira vista, no tempo e na altura escrita.</p>
 <ol>
-<li>Escolha um <strong>nível</strong> (o mesmo do ditado, abaixo), uma <strong>Clave</strong>, quantos <strong>Compassos</strong> e o
+<li>Escolha um <strong>nível</strong> (o mesmo do ditado, abaixo), quantos <strong>Compassos</strong>, uma clave e o
 <strong>Andamento</strong>. Cada nível começa num andamento lento próprio.</li>
-<li>Leia os compassos. <strong>Escutar</strong> os toca, se você quiser ouvi-los antes; <strong>Novos compassos</strong> cria
+<li>Leia os compassos. <strong>Escutar</strong>, ou Tocar na barra inferior, os toca, se você quiser ouvi-los antes; <strong>Novos compassos</strong> cria
 outros.</li>
 <li>Pressione <strong>Iniciar</strong>, ou Espaço. Depois de um compasso de cliques, toque os compassos uma vez na
 entrada escolhida na aba Praticar: um teclado MIDI, o microfone ou o piano na tela. <strong>Parar</strong>, ou
@@ -139,16 +156,18 @@ de prática, e no fim a proporção certa e uma linha que conta cada tipo.</p>
 <p>A aba <strong>Ditado</strong> toca uma melodia curta para você escrever, numa pauta própria dentro da aba. As
 ferramentas de escrita ficam na faixa da aba, e a peça aberta nunca é alterada.</p>
 <ol>
-<li>Escolha um <strong>nível</strong>: <em>1</em> anda por graus conjuntos em dó, sol ou fá maior; <em>2</em> acrescenta saltos
-até a quinta, colcheias e pausas; <em>3</em> acrescenta tonalidades menores, ligaduras de prolongamento,
-articulação e dinâmica. Escolha quantos <strong>Compassos</strong> e uma clave. A tonalidade e a fórmula de
+<li>Escolha um <strong>nível</strong>: <em>1</em> anda por graus conjuntos em dó, sol ou fá maior, em semínimas e
+mínimas; <em>2</em> acrescenta terças, pausas, ré e si bemol maior; <em>3</em> acrescenta saltos até a quinta
+e colcheias; <em>4</em> acrescenta notas pontuadas, 6/8 e tonalidades de três sustenidos ou bemóis; <em>5</em>
+acrescenta tonalidades menores, ligaduras de prolongamento, articulação e dinâmica; <em>6</em>
+acrescenta saltos amplos, semicolcheias e tonalidades de quatro sustenidos ou bemóis. Escolha quantos <strong>Compassos</strong> e uma clave. A tonalidade e a fórmula de
 compasso aparecem acima da pauta. Como no jogo de ritmo, um compasso volta, outro responde, e a
 melodia volta à tônica.</li>
 <li><strong>Tocar</strong> toca a melodia depois de um compasso de cliques. Toque-a quantas vezes quiser.</li>
 <li>Escreva o que ouvir na pauta, que já tem a clave, a tonalidade e a fórmula de compasso da
-melodia: escolha uma figura em <strong>Nota</strong> e clique na pauta, como na página Escrever, com
-<strong>Pausas</strong>, <strong>Acidentes</strong>, <strong>Articulações</strong> e <strong>Dinâmicas</strong> ao lado. A ligadura (‿) em <strong>Nota</strong>
-liga a nota clicada à próxima, para uma nota sustentada além da barra de compasso (nível 3).
+melodia: escolha uma figura em <strong>Nota</strong> e clique na pauta, como na página Escrever, só que aqui
+uma nota não soa ao ser colocada, com <strong>Pausas</strong>, <strong>Acidentes</strong>, <strong>Articulações</strong> e <strong>Dinâmicas</strong> ao lado. A ligadura (‿) em <strong>Nota</strong>
+liga a nota clicada à próxima, para uma nota sustentada além da barra de compasso (nível 5).
 Com <strong>Dar a primeira nota</strong>, a pauta começa com a primeira nota da melodia. <strong>Desfazer</strong> (ou Ctrl+Z) desfaz a última mudança,
 e <strong>Limpar</strong> recomeça.</li>
 <li>Pressione <strong>Conferir</strong>.</li>
@@ -166,7 +185,8 @@ todos os intervalos certos.</li>
 <p>Quando a melodia não tem marcas de um tipo, esse tipo acompanha as notas que você tem no momento
 certo, de modo que uma pauta vazia não pontua. A melodia aparece então sob a sua resposta como foi
 escrita, cada nota verde quando sua resposta a tem na altura e no momento certos e vermelha quando
-não tem. <strong>Nova melodia</strong> cria outra.</p>
+não tem. <strong>Tocar</strong> continua tocando a melodia, e <strong>Tocar a sua</strong> toca a sua resposta como está
+escrita, para você ouvir onde as duas se separam. <strong>Nova melodia</strong> cria outra.</p>
 <h2 id="gravar-uma-rodada-e-assisti-la-de-novo">Gravar uma rodada e assisti-la de novo</h2>
 <p>Marque <strong>Gravar esta rodada</strong> acima de <em>Começar a praticar</em> e pratique normalmente. Ao terminar,
 ela é salva se algo foi tocado. Recomeçar descarta a gravação inacabada. Uma gravação para de crescer

@@ -24,6 +24,7 @@ from euterpes.core.practice import (
     Verdict,
     WaitFollower,
     chords,
+    counted,
     expected_notes,
     worse,
 )
@@ -73,6 +74,8 @@ class PracticeOptions:
         delay: How many seconds your input reaches the program late, taken off every note.
         any_pitch: Whether any pitch counts for any note in Keep tempo, so only the timing is
             judged: the rhythm game.
+        lengths: Whether, in Keep tempo, where each note is let go is judged too: from keys,
+            and from the microphone when the instrument holds its sound.
     """
 
     staves: frozenset[int]
@@ -81,6 +84,12 @@ class PracticeOptions:
     octave_free: bool = False
     delay: float = 0.0
     any_pitch: bool = False
+    lengths: bool = False
+
+
+PEDAL = -1
+"""The pitch the inbox gives the sustain pedal: pressed holds every key let go, lifted lets
+them go."""
 
 
 class Practice:
@@ -94,10 +103,15 @@ class Practice:
         self._follower: Follower | None = None
         self._gate: float | None = None
         self._counts: Counter[Verdict] = Counter()
+        self._stood_in = 0
+        """The wrong notes played in place of a note, counted by the passes already over."""
         self._marks: dict[int, Verdict] = {}
         self._expected = 0
         self._pass_size = 0
         self._lap = 0
+        self._pedal_down = False
+        self._sustained: list[int] = []
+        """The keys let go while the pedal is down: still sounding, so still held."""
         self.recorder: Callable[[int, int, float], None] | None = None
         """Told of every key as it comes in: pitch, velocity and clock time."""
 
@@ -120,7 +134,8 @@ class Practice:
         follower, self._pass_size = self._new_pass()
         self._follower, self._expected = follower, self._pass_size
         self._lap = 0
-        self._counts, self._marks = Counter(), {}
+        self._sustained = []  # the pedal's place is kept: it may be down as the run starts
+        self._counts, self._marks, self._stood_in = Counter(), {}, 0
         self._played.clear()
         self._take_inbox()
         self._player.stop()
@@ -142,7 +157,10 @@ class Practice:
         if options.mode is PracticeMode.WAIT:
             return WaitFollower(chords(expected), options.octave_free), len(expected)
         follower = TempoFollower(
-            expected, octave_free=options.octave_free, any_pitch=options.any_pitch
+            expected,
+            octave_free=options.octave_free,
+            any_pitch=options.any_pitch,
+            lengths=options.lengths,
         )
         return follower, len(expected)
 
@@ -158,6 +176,7 @@ class Practice:
         """Call the notes left in this pass missed, forget its marks, and begin the next one."""
         rest = follower.reach(math.inf)
         self._counts.update(judgement.verdict for judgement in rest)
+        self._stood_in += follower.stood_in
         self._marks = {}
         self._lap = self._player.laps
         fresh, self._pass_size = self._new_pass()
@@ -183,6 +202,13 @@ class Practice:
             recorder(pitch, velocity, when)
         self._inbox.append((pitch, when, velocity > 0))
 
+    def pedal(self, down: bool, at: float | None = None) -> None:
+        """The sustain pedal was pressed or lifted. Safe to call from any thread.
+
+        While it is down, a key let go still sounds, so it is held until the pedal lifts.
+        """
+        self._inbox.append((PEDAL, self._player.now() if at is None else at, down))
+
     def tick(self) -> list[Judgement]:
         """Judge what was played since the last tick and move the music on. Call it often."""
         follower = self._follower
@@ -191,13 +217,13 @@ class Practice:
             return []
         if isinstance(follower, (TempoFollower, WaitFollower)):
             follower.rate = self._player.rate
-        found: list[Judgement] = []
-        for pitch, at, pressed in self._take_inbox():
-            position = self._player.position_at(at - self._options.delay)
-            self._remember(pitch, position, pressed)
-            if pressed:
-                found += follower.play(Attempt(pitch, position))
-        rest: list[Judgement] = []
+        played = [
+            (pitch, self._player.position_at(at - self._options.delay), pressed)
+            for pitch, at, pressed in self._take_inbox()
+        ]
+        follower, found, rest, played = self._wrap_in_time(follower, played)
+        for pitch, position, pressed in played:
+            found += self._take(follower, pitch, position, pressed)
         if self._pass_over(follower):
             follower, rest = self._next_pass(follower)
         found += follower.reach(self._player.position())
@@ -211,6 +237,51 @@ class Practice:
             found += self._finish(judge_rest=True)
         return found
 
+    def _wrap_in_time(
+        self, follower: Follower, played: list[tuple[int, float, bool]]
+    ) -> tuple[Follower, list[Judgement], list[Judgement], list[tuple[int, float, bool]]]:
+        """Begin the next pass if the loop came round in Keep tempo, before judging the keys.
+
+        What was played near the loop's end belongs to the pass that ends and is judged here;
+        what was played near its start is left for the next pass, which is returned with the
+        judgements, the notes the ended pass left missed, and the keys still to judge.
+        """
+        span = self._player.loop_seconds
+        tempo = self._options.mode is PracticeMode.TEMPO
+        if span is None or not tempo or not self._pass_over(follower):
+            return follower, [], [], played
+        middle = (span[0] + span[1]) / 2
+        found = [
+            judgement
+            for pitch, position, pressed in played
+            if position >= middle
+            for judgement in self._take(follower, pitch, position, pressed)
+        ]
+        follower, rest = self._next_pass(follower)
+        return follower, found, rest, [item for item in played if item[1] < middle]
+
+    def _take(
+        self, follower: Follower, pitch: int, position: float, pressed: bool
+    ) -> list[Judgement]:
+        """Judge a key pressed or let go, or the pedal pressed or lifted."""
+        if pitch == PEDAL:
+            self._pedal_down = pressed
+            if pressed:
+                return []
+            sustained, self._sustained = self._sustained, []
+            return [j for held in sustained for j in follower.release(Attempt(held, position))]
+        self._remember(pitch, position, pressed)
+        if pressed:
+            ended: list[Judgement] = []
+            if pitch in self._sustained:  # struck again: the sound the pedal held ends here
+                self._sustained.remove(pitch)
+                ended = follower.release(Attempt(pitch, position))
+            return ended + follower.play(Attempt(pitch, position))
+        if self._pedal_down:
+            self._sustained.append(pitch)
+            return []
+        return follower.release(Attempt(pitch, position))
+
     def _finish(self, judge_rest: bool) -> list[Judgement]:
         """End the run; with ``judge_rest``, call missed whatever was not played."""
         follower, self._follower = self._follower, None
@@ -218,6 +289,7 @@ class Practice:
             return []
         rest = follower.reach(math.inf) if judge_rest else []
         self._record(rest)
+        self._stood_in += follower.stood_in
         self._gate = None
         self._player.hold_at(None)
         self._player.set_muted_staves(())
@@ -291,12 +363,6 @@ class Practice:
 
     def summary(self) -> Summary:
         """The figures of the current or last run."""
-        counts = self._counts
-        return Summary(
-            correct=counts[Verdict.CORRECT],
-            early=counts[Verdict.EARLY],
-            late=counts[Verdict.LATE],
-            wrong=counts[Verdict.WRONG],
-            missed=counts[Verdict.MISSED],
-            expected=self._expected,
-        )
+        follower = self._follower
+        stood_in = self._stood_in + (follower.stood_in if follower is not None else 0)
+        return counted(self._counts, self._expected, stood_in)

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections import deque
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
@@ -96,6 +97,9 @@ TICK_MS = 16
 IDLE_TICK_MS = 50
 """The same while nothing plays or listens, to spare the processor. Playing that starts is fed
 within this long, well inside the player's lookahead."""
+
+ANNOTATION_UNDO_LIMIT = 200
+"""How many scribbles Undo can take back: the oldest are forgotten, so memory never grows."""
 
 LIBRARY_DELAY_MS = 100
 """How long after the window is made the library is read: late enough for the window to be
@@ -182,8 +186,8 @@ class MainWindow(QMainWindow):
         self._output_latency = outside.output_latency or (lambda: 0.0)
         self._document = session.document
         self._cursor_waiting = False
-        self._annotation_undo: list[Marks] = []
-        self._annotation_redo: list[Marks] = []
+        self._annotation_undo: deque[Marks] = deque(maxlen=ANNOTATION_UNDO_LIMIT)
+        self._annotation_redo: deque[Marks] = deque(maxlen=ANNOTATION_UNDO_LIMIT)
         self._annotation_last = False
         """Whether the last thing done was a scribble, so that Undo takes it back first."""
         self._annotation_score = session.serial
@@ -259,6 +263,7 @@ class MainWindow(QMainWindow):
         self.ribbon = WindowRibbon(self, parts)
         self._toolbar = self.ribbon.ribbon
         self.display = ScoreDisplay(self, parts, self.ribbon)
+        self.display.zoom_elsewhere = self._zoom_exercise
         self._build()
         self.sound = Sound(self, self._player, outside, parts, lambda: self._page)
         staff_screen = StaffScreen(lambda: self._page, self.show_page, self._note_clicked)
@@ -291,6 +296,14 @@ class MainWindow(QMainWindow):
         self.rhythm_page = RhythmGamePage(practice.companion(woodblock=True), music_font)
         self.sight_page = SightReadingPage(practice.companion(), music_font)
         self.dictation_page = DictationPage(practice.companion(), music_font, self.flash)
+        for game in (self.rhythm_page, self.sight_page):
+            game.input_choices = self._practice.for_a_game
+        # Sight-reading is played on the on-screen piano, which takes the computer's keys only
+        # with the focus: a run gives it, wherever the focus was left (a tab, the Bars box).
+        self.sight_page.run_begun = self._keyboard.setFocus
+        answer = self.dictation_page.answer_editor
+        answer.undoAvailable.connect(lambda _on: self._show_history())
+        answer.redoAvailable.connect(lambda _on: self._show_history())
         self._exercise_of_tab: dict[int, ExercisePage] = {
             RHYTHM_TAB: self.rhythm_page,
             SIGHT_TAB: self.sight_page,
@@ -313,10 +326,12 @@ class MainWindow(QMainWindow):
             if page is not chosen:
                 page.deactivate()
         self._exercises.setCurrentWidget(chosen or self._score_side)
-        sink = chosen.note if isinstance(chosen, PlayAlongPage) else None
+        self._show_history()
+        game = chosen if isinstance(chosen, PlayAlongPage) else None
+        sink = game.note if game is not None else None
         if sink != self._diverted:
             self._diverted = sink
-            self._practice.divert(sink)
+            self._practice.divert(sink, game.pedal if game is not None else None)
 
     def _exercise_shown(self) -> ExercisePage | None:
         """The exercise page now in the score's place, None when the score itself is shown."""
@@ -324,18 +339,26 @@ class MainWindow(QMainWindow):
             return None
         return self._exercise_of_tab.get(self._toolbar.tabs.currentIndex())
 
+    def _zoom_exercise(self, factor: float) -> bool:
+        """Zoom the game shown in the score's place; False when the score itself shows."""
+        exercise = self._exercise_shown()
+        if exercise is None:
+            return False
+        exercise.zoom_by(factor)
+        return True
+
     def undo(self) -> None:
         """Undo the last change: to the dictation's answer while it shows, else to the score."""
         if self._exercise_shown() is self.dictation_page:
             self.dictation_page.undo()
-        else:
+        elif not self._practice.running:
             self._editor.undo()
 
     def redo(self) -> None:
         """Redo the change last undone: to the dictation's answer while it shows, else the score."""
         if self._exercise_shown() is self.dictation_page:
             self.dictation_page.redo()
-        else:
+        elif not self._practice.running:
             self._editor.redo()
 
     # Building ---------------------------------------------------------------------------------
@@ -603,7 +626,13 @@ class MainWindow(QMainWindow):
         return self._page
 
     def show_page(self, index: int) -> None:
-        """Show a page; leaving one closes what it opened, such as the microphone."""
+        """Show a page; leaving one closes what it opened, such as the microphone.
+
+        Leaving the Write page also puts down the tool in hand, a staff or an annotation tool.
+        """
+        if self._page == WRITE and index != WRITE:
+            self._staff_editor.command("disarm")
+            self._view.set_annotation_mode(None)
         if self._page == TUNER and index != TUNER:
             self.sound.stop_tuner()
         if self._page == PRACTICE and index != PRACTICE:
@@ -712,13 +741,24 @@ class MainWindow(QMainWindow):
         self._session.restore_marks(marks)
         self._view.set_annotations(self._session.annotations)
         self.files.update_title()
-        self._editor.undoAvailable.emit(
-            bool(self._annotation_undo and self._annotation_last)
-            or self._editor.document().isUndoAvailable()
-        )
-        self._editor.redoAvailable.emit(
-            bool(self._annotation_redo) or self._editor.document().isRedoAvailable()
-        )
+        self._show_history()
+
+    def _show_history(self) -> None:
+        """Grey Undo and Redo out as what they would take back has nothing to.
+
+        That is the dictation's answer while it shows, else the scribbles and the text. The
+        buttons and the menu follow the text's signals, so the answer's state is told through
+        them.
+        """
+        if self._exercise_shown() is self.dictation_page:
+            answer = self.dictation_page.answer_editor.document()
+            undo, redo = answer.isUndoAvailable(), answer.isRedoAvailable()
+        else:
+            text = self._editor.document()
+            undo = bool(self._annotation_undo and self._annotation_last) or text.isUndoAvailable()
+            redo = bool(self._annotation_redo) or text.isRedoAvailable()
+        self._editor.undoAvailable.emit(undo)
+        self._editor.redoAvailable.emit(redo)
 
     def _undo_annotation(self) -> bool:
         """Take back the last scribble if it came after the last edit of the text."""
@@ -853,10 +893,13 @@ class MainWindow(QMainWindow):
             self._reread_now()
         exercise = self._exercise_shown()
         if isinstance(exercise, PlayAlongPage):
-            exercise.start_or_stop()
+            exercise.listen_or_stop()
             return
         if isinstance(exercise, DictationPage):
-            exercise.play()
+            if exercise.player.state is TransportState.STOPPED:
+                exercise.play()
+            else:
+                exercise.deactivate()  # Play again stops, as everywhere else
             return
         if self._page == PRACTICE and not self._practice.running:
             self._practice.start()
@@ -864,7 +907,10 @@ class MainWindow(QMainWindow):
         self._player.toggle()
 
     def _player_stop(self) -> None:
-        """Stop everything: the score, a practice run and the metronome."""
+        """Stop everything: the score, a practice run, the game shown and the metronome."""
+        exercise = self._exercise_shown()
+        if exercise is not None:
+            exercise.deactivate()
         if self._practice.running:
             self._practice.stop()
         self._player.stop()
@@ -880,8 +926,13 @@ class MainWindow(QMainWindow):
             self._practice.restart()
 
     def _practice_running(self, running: bool) -> None:
-        """A practice run started or ended: no editing during it, and its end stops the clicks."""
+        """A practice run started or ended: no editing during it, and its end stops the clicks.
+
+        The text is read only too, and Undo waits: a change would read the score again under
+        the run, whose marks would land on other notes.
+        """
         self._staff_editor.locked = running
+        self._editor.setReadOnly(running)
         if running:
             self._view.set_annotation_mode(None)
             self._run_began = True
@@ -951,6 +1002,14 @@ class MainWindow(QMainWindow):
                 self._view.reveal(rect)  # not while the person looks elsewhere (G21)
         bar = self._document.score.bar_at(position)
         seconds = max(self._player.shown_position(), 0.0)
+        exercise = self._exercise_shown()
+        if exercise is not None and exercise.player.score is not None:
+            # A game plays on its own player: the bar shows that music's place and state.
+            heard = exercise.player
+            playing = heard.state is TransportState.PLAYING
+            assert heard.score is not None
+            bar = heard.score.bar_at(heard.shown_written_position())
+            seconds = max(heard.shown_position(), 0.0)
         where = _("Bar {bar} · {minutes}:{seconds:04.1f}").format(
             bar=bar.number if bar else "–", minutes=int(seconds // 60), seconds=seconds % 60
         )

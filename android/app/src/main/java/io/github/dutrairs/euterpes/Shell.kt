@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -362,7 +363,18 @@ fun MicButton(state: AppState) {
  */
 @Composable
 fun Where(state: AppState, size: TextUnit, modifier: Modifier = Modifier) {
-    Text(where(state), modifier, color = colours.text, fontSize = size, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // Digits of one width ("tnum"): the time changes ten times a second, and a narrow 1 after a
+    // wide 0 made the text grow and shrink, so a line at the edge of its room flickered between
+    // whole and cut.
+    Text(
+        where(state),
+        modifier,
+        color = colours.text,
+        fontSize = size,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+    )
 }
 
 /** "Bar 3 · 0:07.5": the bar the cursor is in and the time played. */

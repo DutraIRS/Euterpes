@@ -163,13 +163,17 @@ def build_parts(
     )
 
     def sing(edit: TextEdit) -> None:
-        """Make an edit of the words as one Undo step, and read the score again."""
-        editor.apply_edit(edit)
-        host.reread()
+        """Make an edit of the words as one Undo step, and read the text again.
 
-    lyrics = LyricEntry(view, host.document, sing, host.flash)
+        The score is laid out once the typing pauses (the text's own short wait), not after
+        every word: on a long score that took most of a second, and the keys piled up.
+        """
+        editor.apply_edit(edit)
+        host.read()
+
+    lyrics = LyricEntry(view, host.document, sing, host.flash, host.reread)
     staff_editor.lyrics_requested.connect(lyrics.start)
-    chords = ChordEntry(view, host.document, sing, host.flash)
+    chords = ChordEntry(view, host.document, sing, host.flash, host.reread)
     staff_editor.chord_requested.connect(chords.start)
     view.chord_double_clicked.connect(staff_editor.edit_chord)
     tuner = TunerPage(outside.tone)

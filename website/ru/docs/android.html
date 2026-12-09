@@ -260,13 +260,11 @@ Chaquopy нужен Python 3.13 на компьютере, как в прило�
 <li>Колёса для сканирования камерой (numpy и Pillow, с библиотеками, с которыми они компонуются) берутся из
 индекса пакетов Chaquopy, закреплены по хешу и проверены на выравнивание 16 КБ:
 <code>python android/fetch_wheels.py</code>, один раз, перед первой сборкой.</li>
-<li>Три модели homr и три модели распознавания текста поставляются в пакете ресурсов, устанавливаемом вместе с приложением (<code>android/models</code>), а его несёт только
-бандл: <code>python tools/fetch_engines.py</code> кладёт их в <code>engines/homr</code>, а сборка бандла
-связывает их с пакетом (жёсткими ссылками или копиями, если диск ссылок не допускает). У APK из
-<code>assembleDebug</code> пакета ресурсов нет, поэтому нет и кнопки «Сканировать». Чтобы попробовать сканирование на устройстве или
-эмуляторе, соберите <code>bundleDebug</code> и установите его с помощью
-<a href="https://github.com/google/bundletool">bundletool</a>:
-<code>java -jar bundletool.jar build-apks --bundle=&lt;aab&gt; --output=app.apks --local-testing --connected-device</code>, затем <code>java -jar bundletool.jar install-apks --apks=app.apks</code>.</li>
+<li>Три модели homr и три модели распознавания текста поставляются в пакете ресурсов, устанавливаемом вместе с приложением (<code>android/models</code>), который Google Play
+устанавливает вместе с приложением: <code>python tools/fetch_engines.py</code> кладёт их в <code>engines/homr</code>, а сборка
+связывает их с пакетом (жёсткими ссылками или копиями, если диск ссылок не допускает). APK не несёт
+пакетов ресурсов, поэтому APK из <code>assembleDebug</code> содержит модели среди собственных ресурсов, и
+«Сканировать» работает на любом устройстве или эмуляторе, где он установлен.</li>
 <li>Другие настройки <code>android/local.properties</code>: <code>euterpes.buildRoot=&lt;folder&gt;</code> собирает каждый модуль
 там (<code>&lt;folder&gt;/app</code>), а не в репозитории, — для диска, где больше места;
 <code>euterpes.x86=true</code> добавляет x86_64 для эмулятора, а <code>euterpes.x86=only</code> собирает только x86_64 —

@@ -253,10 +253,16 @@ class MidiInput(Protocol):
         """The names of the MIDI inputs that can be opened now."""
         ...
 
-    def open(self, name: str, on_note: Callable[[int, int], None]) -> None:
+    def open(
+        self,
+        name: str,
+        on_note: Callable[[int, int], None],
+        on_pedal: Callable[[bool], None] | None = None,
+    ) -> None:
         """Open an input; ``on_note(pitch, velocity)`` is called for each key pressed.
 
-        A key released calls it with velocity 0. The callback runs on the MIDI thread.
+        A key released calls it with velocity 0, and ``on_pedal(down)`` is called as the
+        sustain pedal is pressed or lifted. The callbacks run on the MIDI thread.
 
         Raises:
             RuntimeError: If the input cannot be opened.
