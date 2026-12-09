@@ -66,7 +66,7 @@ Press **Ctrl+S** to save. Euterpes saves exactly the text you see. If another pr
 
 ## Updates
 
-About four seconds after it starts, Euterpes makes one HTTPS request for `https://dutrairs.github.io/Euterpes/version.json`. It sends the program's version in the user agent and nothing else. If a newer version exists, a small notice says in a sentence what is new and offers **Download**; it appears once per version. **Download** opens the Snap Store for a snap, the newest `.deb` for a `.deb` install, the Microsoft Store on Windows, and otherwise the downloads on the website. Failures are silent.
+About four seconds after it starts, Euterpes makes one HTTPS request for `https://dutrairs.github.io/Euterpes/version.json`. It sends the program's version in the user agent and nothing else. If a newer version exists, a small notice says in a sentence what is new and offers **Download**; it appears once per version. **Download** opens the Snap Store for a snap, the newest `.deb` for a `.deb` install, the Microsoft Store on Windows, and otherwise the downloads on the website. On Windows the notice waits until the Microsoft Store offers the new version, which can be a few days after a release. Failures are silent.
 
 To stop the check, untick *Help ▸ Check for updates at startup*, or *Check for updates at startup* in Options.
 

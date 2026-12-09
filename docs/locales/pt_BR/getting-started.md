@@ -98,7 +98,8 @@ Cerca de quatro segundos após iniciar, o Euterpes faz uma requisição HTTPS pa
 `https://dutrairs.github.io/Euterpes/version.json`. Envia a versão do programa no agente de usuário e
 nada mais. Se houver versão mais nova, um aviso diz em uma frase o que há de novo e oferece
 **Baixar** uma vez por versão. **Baixar** abre a Snap Store num snap, o `.deb` mais recente numa instalação por `.deb`, a Microsoft Store no Windows
-e, nos demais casos, os downloads do site. Falhas são silenciosas.
+e, nos demais casos, os downloads do site. No Windows, o aviso espera até a Microsoft Store oferecer
+a nova versão, o que pode levar alguns dias após o lançamento. Falhas são silenciosas.
 
 Para desligar essa procura, desmarque *Ajuda ▸ Procurar atualizações ao iniciar* ou *Procurar
 atualizações ao iniciar* em Opções.

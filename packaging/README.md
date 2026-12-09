@@ -68,6 +68,11 @@ downloads a soundfont, `-Interactive` drives the uninstaller's window.
 3. For the Store, build without `-Sign` and upload the package; the Store signs it. The name,
    publisher and publisher display name in `make_msix.ps1` are the ones Partner Center gives
    under *Product identity*; the release workflow's package is made with them too.
+4. On Windows the update notice tells of a new version only once the Store offers it: the
+   hourly *Store check* workflow finds it and runs *Pages*, and the website's `version.json`
+   then names it as `"windows"`. `python tools/store_version.py` prints the version the Store
+   offers. After 60 days without activity in the repository GitHub turns the Store check off;
+   re-enable it in the Actions tab, or run *Pages* by hand once the Store shows the release.
 
 An MSIX installs to a read-only folder and keeps what the program writes to `%LOCALAPPDATA%`
 and to the registry in private copies of its own, removed when it is uninstalled; the library,

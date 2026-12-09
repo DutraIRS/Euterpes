@@ -23,6 +23,10 @@ All notable changes to Euterpes are documented here. The format follows
 - Moving the mouse over the score with a writing tool armed redraws only around the tool's icon,
   not the whole score.
 - A text written on the score is laid out once and kept, not again at every redraw.
+- On Windows the update notice waits until the Microsoft Store offers the new version, since its
+  Download opens the Store: the website's build asks the Store which version it offers and writes
+  it into `version.json` as `"windows"`, and an hourly *Store check* workflow rebuilds the site
+  when that changes. The program's one request is unchanged.
 
 ### Fixed
 

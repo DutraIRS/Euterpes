@@ -1,16 +1,22 @@
 """Build the website into website/ with Rational Web (see tools/website.py).
 
-Run with:  .venv/Scripts/python tools/build_site.py
+Run with:  .venv/Scripts/python tools/build_site.py [--store]
 
 Exports the landing page and the documentation of every language, then writes the shared
 files once at the site root: style.css, site.js, assets/lang.js, assets/lyre.svg, sitemap.xml,
 robots.txt and version.json. Screenshots and icons already in website/assets are kept.
 Documentation is rendered from docs/*.md (English) and docs/locales/<code>/*.md, with
 markdown-it-py and raw HTML disabled, like the app.
+
+--store asks the Microsoft Store which version of Euterpes it offers (tools/store_version.py)
+and writes it into version.json as "windows", the version Windows copies' update notice tells
+of; the Pages workflow passes it. Without --store, or when the Store does not answer,
+version.json has no "windows", and the build makes no network request.
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import html
 import json
@@ -31,6 +37,7 @@ sys.path.insert(0, str(ROOT))
 
 from euterpes import APP_NAME, REPO_URL, __version__  # noqa: E402
 from euterpes.adapters.updates import parse_version  # noqa: E402
+from tools import store_version  # noqa: E402
 from tools.website import (  # noqa: E402
     ENGLISH,
     LANGS,
@@ -271,6 +278,27 @@ def release_summary(current: str = __version__) -> dict[str, str]:
     return data["summary"] if about == now else {}
 
 
+def version_file(store: bool = False) -> str:
+    """version.json, which the program's update notice reads (euterpes/adapters/updates.py).
+
+    The newest version and what is new in it; with *store*, also "windows": the version the
+    Microsoft Store offers, which Windows copies tell of, left out (with a warning for the
+    workflow's run) when the Store does not answer.
+    """
+    version: dict[str, object] = {"name": APP_NAME, "version": __version__}
+    if summary := release_summary():
+        version["summary"] = summary
+    if store:
+        if offered := store_version.offered_version():
+            version["windows"] = offered
+        else:  # an annotation on the workflow's run, which it does not fail
+            print(
+                "::warning::The Microsoft Store offers no version of Euterpes: version.json has"
+                ' no "windows", so Windows copies show no update notice.'
+            )
+    return json.dumps(version, indent=2, ensure_ascii=False) + "\n"
+
+
 def clean() -> None:
     """Remove what an earlier build wrote, keeping hand-made assets (screenshots, icons)."""
     for name in (*LANGS, *OLD_FOLDERS, "docs"):
@@ -317,8 +345,11 @@ def sitemap(files: list[str]) -> str:
     )
 
 
-def build(out: Path = WEBSITE) -> list[Path]:
-    """Export every page with Rational Web and write the shared files; return what was written."""
+def build(out: Path = WEBSITE, store: bool = False) -> list[Path]:
+    """Export every page with Rational Web and write the shared files; return what was written.
+
+    With *store*, version.json tells the version the Microsoft Store offers (version_file).
+    """
     check_strings()
     docs = load_docs(renderer())
     app = make_app(docs)
@@ -344,17 +375,19 @@ def build(out: Path = WEBSITE) -> list[Path]:
     written.append(write(out / "sitemap.xml", sitemap(pages)))
     robots = f"User-agent: *\nAllow: /\n\nSitemap: {absolute('sitemap.xml')}\n"
     written.append(write(out / "robots.txt", robots))
-    version: dict[str, object] = {"name": APP_NAME, "version": __version__}
-    if summary := release_summary():
-        version["summary"] = summary
-    text = json.dumps(version, indent=2, ensure_ascii=False) + "\n"
-    written.append(write(out / "version.json", text))
+    written.append(write(out / "version.json", version_file(store)))
     written.append(write(out / ".nojekyll", ""))
     return written
 
 
 if __name__ == "__main__":
-    files = build()
+    parser = argparse.ArgumentParser(description="Build the website into website/.")
+    parser.add_argument(
+        "--store",
+        action="store_true",
+        help='ask the Microsoft Store which version it offers, for version.json\'s "windows"',
+    )
+    files = build(store=parser.parse_args().store)
     print(f"Wrote {len(files)} files under {WEBSITE}")
     for folder in ("", *LANGS):
         print(f"  {folder or 'en'}: {landing_dir(folder)}")

@@ -1,0 +1,35 @@
+name: Store check
+
+# Every hour, asks the Microsoft Store which version of Euterpes it offers, and when that is not
+# the "windows" of the live version.json, runs the Pages workflow, whose build writes it there:
+# Windows copies' update notice then tells of the release once the Store has certified it.
+# Kept apart from pages.yml because GitHub turns off a scheduled workflow after 60 days without
+# activity in the repository; then only this check stops (re-enable it in the Actions tab), and
+# the site still deploys on a push. The run it starts builds the head of main, so it loses
+# nothing if it replaces a push's run that was waiting.
+
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write  # to start the Pages workflow
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      # Only the standard library, so nothing to install.
+      - id: store
+        run: python tools/store_version.py --changed >> "$GITHUB_OUTPUT"
+      - if: steps.store.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run pages.yml --ref main
