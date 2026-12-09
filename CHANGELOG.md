@@ -4,6 +4,13 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The release publishes the Snap with snapcraft 8: snapcraft 9.3.0 refused the Snap Store login
+  that the release had used the same day.
+
 ## [1.2.1] - 2026-12-08
 
 ### Changed

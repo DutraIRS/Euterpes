@@ -84,6 +84,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.ref_name }}" "${{ steps.snapcraft.outputs.snap }}" --clobber
+      # snapcraft 9.3.0 refused the stored login that 9.2.2 had accepted hours before. Publishing
+      # only uploads the file already built and tested, so the older line does it.
+      - name: Publish with snapcraft 8
+        if: inputs.publish
+        run: sudo snap refresh snapcraft --channel=8.x/stable
       - name: Publish to the Snap Store's stable channel
         if: inputs.publish
         uses: snapcore/action-publish@v1
