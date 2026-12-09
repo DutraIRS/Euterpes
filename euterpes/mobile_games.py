@@ -332,6 +332,8 @@ class _Dictation:
     """The answer's text, score and timeline."""
     laid: tuple[Layout, Sheets] | None = None
     """The answer as last engraved: taps are read against it."""
+    melody_lines: tuple[int, ...] = ()
+    """How many bars each line of the melody as last engraved holds: the answer's lines too."""
     undo: list[str] = field(default_factory=list)
     redo: list[str] = field(default_factory=list)
     marking: Marking | None = None
@@ -456,6 +458,7 @@ def dictation_new(level: int, bars: int, clef: str = "treble", first_note: bool 
     made.undo.clear()
     made.redo.clear()
     made.marking = None
+    made.melody_lines = ()  # the old melody's: this one's come when it is engraved
     made.tools.stop()
     made.tools.open(made.answer.text if made.answer is not None else "")
     made.tools.sweep(())
@@ -477,7 +480,9 @@ def dictation_engrave(
 ) -> str:
     """Engrave the ``answer`` or the ``melody``, as :func:`game_engrave` engraves a game's bars.
 
-    Taps on the answer staff are read against its sheets engraved last.
+    Taps on the answer staff are read against its sheets engraved last. The answer takes the
+    line breaks of the melody engraved last (the app engraves the melody first), so its bars
+    stand over the melody's, however much more room its notes and rests would like.
     """
     if which not in ("answer", "melody"):
         raise ValueError(f"no such staff: {which}")
@@ -491,9 +496,12 @@ def dictation_engrave(
         view,
         line,
         cached_views=False,
+        lines=made.melody_lines if which == "answer" else (),
     )
     if which == "answer":
         made.laid = laid
+    else:
+        made.melody_lines = tuple(len(system.bars) for system in laid[0].systems)
     return shown
 
 

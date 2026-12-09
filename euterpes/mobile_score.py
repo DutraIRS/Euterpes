@@ -218,11 +218,13 @@ def _engraved(
     constant: bool = False,
     annotations: Sequence[Annotation] = (),
     cached_views: bool = True,
+    lines: tuple[int, ...] = (),
 ) -> tuple[str, tuple[Layout, Sheets]]:
     """A score engraved for a view, as JSON, with the layout and sheets it was made of.
 
     ``cached_views`` is false for a score that is not the one shown, whose engraving neither
-    takes from the shown score's views kept nor adds to them.
+    takes from the shown score's views kept nor adds to them. ``lines`` counts the bars of each
+    line, as :class:`LayoutOptions` takes it.
     """
     if view not in VIEWS:
         raise ValueError(f"no such view: {view}")
@@ -237,6 +239,7 @@ def _engraved(
         view,
         line,
         constant,
+        lines,
         state().look,
         _Identity(measurer),
         opened.folder,
@@ -262,6 +265,7 @@ def _engraved(
             subtitle_gap=state().look.subtitle_gap,
             text_width=text_width,
             picture_ratio=lambda written: _picture_ratio(opened, written),
+            lines=lines,
         )
         return layout_score(opened.score, options, opened.timeline.written_seconds)
 

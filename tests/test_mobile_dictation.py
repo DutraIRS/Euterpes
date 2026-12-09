@@ -85,6 +85,18 @@ def test_each_level_makes_a_melody_and_an_answer_staff_apart_from_the_piece(made
     assert _engrave("melody")["pages"] and _engrave()["pages"]
 
 
+def test_the_answer_takes_the_melodys_line_breaks_bar_under_bar(made):
+    mobile.dictation_new(3, 8)
+    mobile.dictation_engrave("melody", 40, 160, 4)
+    melody = _dictation().melody_lines
+    assert len(melody) > 1 and sum(melody) == 8, "eight bars wrap on a narrow phone"
+    mobile.dictation_engrave("answer", 40, 160, 4)
+    layout, _sheets = _dictation().laid
+    assert tuple(len(system.bars) for system in layout.systems) == melody
+    mobile.dictation_new(3, 8)
+    assert _dictation().melody_lines == (), "a new melody's lines come when it is engraved"
+
+
 def test_bars_are_kept_between_one_and_eight_and_an_unknown_clef_is_the_treble(made):
     mobile.dictation_new(1, 20, "tuba", False)
     assert len(_dictation().melody.bars) == 8 and _dictation().melody.clef == "treble"
