@@ -22,6 +22,7 @@ All notable changes to Euterpes are documented here. The format follows
   longer keeps the processor busy; it goes back to full pace the moment it plays or a run starts.
 - Moving the mouse over the score with a writing tool armed redraws only around the tool's icon,
   not the whole score.
+- A text written on the score is laid out once and kept, not again at every redraw.
 
 ### Fixed
 
