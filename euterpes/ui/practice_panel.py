@@ -164,6 +164,7 @@ class PracticePanel(QWidget):
         self._calibrate = QPushButton(_("Calibrate"))
         self._hear = QCheckBox(_("Hear my part too"))
         self._echo = QCheckBox(_("Sound the notes I play"))
+        self._echo_on = bool(settings.get(settings.PRACTICE_ECHO))
         self._octave = QCheckBox(_("Any octave counts"))
         self._shadow = QCheckBox(_("Show what I played, as a shadow"))
         self._pulse = QCheckBox(_("Make the note at the cursor throb"))
@@ -360,7 +361,7 @@ class PracticePanel(QWidget):
             )
         )
         self._hear.toggled.connect(lambda on: settings.put(settings.PRACTICE_HEAR_PART, on))
-        self._echo.toggled.connect(lambda on: settings.put(settings.PRACTICE_ECHO, on))
+        self._echo.toggled.connect(self._echo_toggled)
         self._octave.toggled.connect(lambda on: settings.put(settings.PRACTICE_OCTAVE_FREE, on))
         for box, key in (
             (self._shadow, settings.PRACTICE_SHADOW),
@@ -432,8 +433,16 @@ class PracticePanel(QWidget):
 
     @property
     def echo(self) -> bool:
-        """Whether the notes you play should sound."""
-        return self._echo.isChecked()
+        """Whether the notes you play should sound.
+
+        Safe to read from any thread: the MIDI keyboard's asks it, and a widget is read on the
+        interface thread only.
+        """
+        return self._echo_on
+
+    def _echo_toggled(self, on: bool) -> None:
+        self._echo_on = on
+        settings.put(settings.PRACTICE_ECHO, on)
 
     @property
     def octave_free(self) -> bool:

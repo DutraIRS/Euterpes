@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 
@@ -120,19 +120,32 @@ class Summary:
         """The share of the notes found that came on time: from 0 to 1."""
         return self.correct / self.found if self.found else 0.0
 
+    @property
+    def perfect(self) -> bool:
+        """Whether every note was right, in time and held its length, with nothing wrong."""
+        return (
+            self.expected > 0
+            and self.correct == self.expected
+            and not (self.wrong or self.short or self.long)
+        )
+
 
 def summarise(judgements: Iterable[Judgement], expected: int) -> Summary:
     """Count the verdicts of a run in which ``expected`` notes were due."""
-    counts = Counter(judgement.verdict for judgement in judgements)
+    return counted(Counter(judgement.verdict for judgement in judgements), expected)
+
+
+def counted(counts: Mapping[Verdict, int], expected: int) -> Summary:
+    """The figures of a run from how many times each verdict was given."""
     return Summary(
-        correct=counts[Verdict.CORRECT],
-        early=counts[Verdict.EARLY],
-        late=counts[Verdict.LATE],
-        wrong=counts[Verdict.WRONG],
-        missed=counts[Verdict.MISSED],
+        correct=counts.get(Verdict.CORRECT, 0),
+        early=counts.get(Verdict.EARLY, 0),
+        late=counts.get(Verdict.LATE, 0),
+        wrong=counts.get(Verdict.WRONG, 0),
+        missed=counts.get(Verdict.MISSED, 0),
         expected=expected,
-        short=counts[Verdict.SHORT],
-        long=counts[Verdict.LONG],
+        short=counts.get(Verdict.SHORT, 0),
+        long=counts.get(Verdict.LONG, 0),
     )
 
 

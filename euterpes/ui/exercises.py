@@ -566,12 +566,9 @@ class PlayAlongPage(ExercisePage):
         if not summary.expected:
             return
         self.show_result(f"{round(summary.accuracy * 100)} %", counts_text(summary))
-        perfect = summary.correct == summary.expected and not (
-            summary.wrong or summary.short or summary.long
-        )
         self.say(
             _("Every note right, in time and held its length. Try new bars, or the next level.")
-            if perfect
+            if summary.perfect
             else _("The colours on the staff show each note. Start to try again.")
         )
 

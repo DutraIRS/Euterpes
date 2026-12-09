@@ -128,6 +128,22 @@ def test_the_microphone_follows_an_input_chosen_during_a_run(practice):
     assert not source.open
 
 
+def test_the_text_holds_still_while_a_run_goes_on(practice):
+    shown, _clock, _source, _midi = practice
+    editor = shown._editor
+    editor.insertPlainText("% a change to undo\n")
+    text = editor.toPlainText()
+    shown._practice.start()
+    assert editor.isReadOnly()
+    shown.undo()  # waits for the run to end
+    assert editor.toPlainText() == text
+    shown._practice.stop()
+    assert not editor.isReadOnly()
+    shown.undo()
+    assert editor.toPlainText() != text
+    shown._session.set_text(shown._session._saved)
+
+
 def test_a_run_closes_its_microphone_even_when_options_changed_the_input(practice):
     shown, _clock, source, _midi = practice
     pick(shown, MICROPHONE)

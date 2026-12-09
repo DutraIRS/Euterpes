@@ -344,14 +344,14 @@ class MainWindow(QMainWindow):
         """Undo the last change: to the dictation's answer while it shows, else to the score."""
         if self._exercise_shown() is self.dictation_page:
             self.dictation_page.undo()
-        else:
+        elif not self._practice.running:
             self._editor.undo()
 
     def redo(self) -> None:
         """Redo the change last undone: to the dictation's answer while it shows, else the score."""
         if self._exercise_shown() is self.dictation_page:
             self.dictation_page.redo()
-        else:
+        elif not self._practice.running:
             self._editor.redo()
 
     # Building ---------------------------------------------------------------------------------
@@ -905,8 +905,13 @@ class MainWindow(QMainWindow):
             self._practice.restart()
 
     def _practice_running(self, running: bool) -> None:
-        """A practice run started or ended: no editing during it, and its end stops the clicks."""
+        """A practice run started or ended: no editing during it, and its end stops the clicks.
+
+        The text is read only too, and Undo waits: a change would read the score again under
+        the run, whose marks would land on other notes.
+        """
         self._staff_editor.locked = running
+        self._editor.setReadOnly(running)
         if running:
             self._view.set_annotation_mode(None)
             self._run_began = True

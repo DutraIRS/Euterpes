@@ -43,6 +43,8 @@ All notable changes to Euterpes are documented here. The format follows
 - A picture of a single staff no longer comes in sung by "voice oohs": the engine that reads
   pictures names any lone staff a voice, a guess from the layout, which is now dropped with
   its sound.
+- During a practice run the text is read only and Undo waits for the run to end: a change read
+  the score again under the run, and its colours could land on other notes.
 - Typing lyrics or chord names note by note keeps up on a long score: the score is laid out
   when the typing pauses or the box closes, not after every word, which took most of a second
   on a symphony while the keys piled up. The box keeps to its note as the score moves.

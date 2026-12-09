@@ -24,6 +24,7 @@ from euterpes.core.practice import (
     Verdict,
     WaitFollower,
     chords,
+    counted,
     expected_notes,
     worse,
 )
@@ -358,14 +359,4 @@ class Practice:
 
     def summary(self) -> Summary:
         """The figures of the current or last run."""
-        counts = self._counts
-        return Summary(
-            correct=counts[Verdict.CORRECT],
-            early=counts[Verdict.EARLY],
-            late=counts[Verdict.LATE],
-            wrong=counts[Verdict.WRONG],
-            missed=counts[Verdict.MISSED],
-            expected=self._expected,
-            short=counts[Verdict.SHORT],
-            long=counts[Verdict.LONG],
-        )
+        return counted(self._counts, self._expected)
