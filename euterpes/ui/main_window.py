@@ -603,7 +603,13 @@ class MainWindow(QMainWindow):
         return self._page
 
     def show_page(self, index: int) -> None:
-        """Show a page; leaving one closes what it opened, such as the microphone."""
+        """Show a page; leaving one closes what it opened, such as the microphone.
+
+        Leaving the Write page also puts down the tool in hand, a staff or an annotation tool.
+        """
+        if self._page == WRITE and index != WRITE:
+            self._staff_editor.command("disarm")
+            self._view.set_annotation_mode(None)
         if self._page == TUNER and index != TUNER:
             self.sound.stop_tuner()
         if self._page == PRACTICE and index != PRACTICE:

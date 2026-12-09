@@ -188,6 +188,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             if (value != Page.TOOLS) leaveTuner()
             if (value != Page.PRACTICE && shownPage == Page.PRACTICE) practice.leave()
             if (value == Page.PRACTICE && shownPage != Page.PRACTICE) stop()
+            if (value != Page.WRITE && shownPage == Page.WRITE) putToolsDown()
             if (value != shownPage && messagePage != null) {
                 messageJob?.cancel()
                 message = ""
@@ -2063,6 +2064,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** Put the armed tool down and choose nothing. */
     fun stopTool() = staff { Core.call("staff_stop") }
+
+    /** Leaving the Write page puts down the tool in hand, staff or annotation, as on the desktop. */
+    private fun putToolsDown() {
+        annotationMode = null
+        selectedAnnotation = null
+        if (armed != null) stopTool()
+    }
 
     /** A tap on a sheet, in its staff spaces; held, it adds a note to those chosen. */
     fun staffTap(page: Int, x: Float, y: Float, hold: Boolean = false) {

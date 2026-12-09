@@ -11,6 +11,7 @@ from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui import score_geometry
 from euterpes.ui.main_window import MainWindow
+from euterpes.ui.nav_rail import LIBRARY, PRACTICE, WRITE
 from euterpes.ui.palette import BAR_AND_MOVE
 from euterpes.ui.ribbon import RibbonPage
 from euterpes.ui.score_view import load_music_font
@@ -91,6 +92,28 @@ def test_the_five_mouse_tools_are_mutually_exclusive(window, qt):
         _press(window, qt, tool)
         assert _tools_in_force(window) == [in_force], tool
         assert _pressed(window) == [], tool
+
+
+@pytest.mark.parametrize("command", ["sharp", "value 2", "move", "bar one", "lyrics"])
+def test_leaving_the_write_page_puts_the_armed_tool_down(window, command):
+    editor = window._staff_editor
+    editor.tool(command)
+    window.show_page(WRITE)  # showing the page already shown leaves nothing
+    assert editor.armed == command
+    window.show_page(LIBRARY)
+    assert editor.armed is None
+    window.show_page(WRITE)
+    assert editor.armed is None
+    assert _pressed(window) == []
+    assert _tools_in_force(window) == ["edit"]
+
+
+@pytest.mark.parametrize("mode", ["ink", "text", "latex", "select"])
+def test_leaving_the_write_page_puts_the_annotation_tool_down(window, mode):
+    window.arm_annotation(mode)
+    assert window._view._annotation_mode == mode
+    window.show_page(PRACTICE)
+    assert window._view._annotation_mode is None
 
 
 def test_an_arming_click_in_view_passes_into_edit_and_arms(window, qt):

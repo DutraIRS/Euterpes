@@ -57,7 +57,9 @@ one mental model, for every kind:
 **Arming is the same for every kind.** Clicking a tool arms it: it stays pressed, the pointer carries
 its miniature, and the status line says what is armed. **An armed tool stops as standard tools do:**
 clicking the same icon again, pressing **Esc**, or a **right-click** disarms it; clicking another
-tool changes the armed one; switching to **Read** disarms it too. Placing never disarms.
+tool changes the armed one; switching to **Read** disarms it too, and so does leaving the **Write**
+page (amended 2026-12-09, the user), which puts down an annotation tool as well. Placing never
+disarms.
 
 **Selection commands.** Five commands need a selection and only a selection: **Copy, Cut, Paste,
 Delete** and **Transpose** (the selection's transpose; key and general transpose keep their own places).
@@ -80,8 +82,8 @@ hand, over the whole score.)
 1. Clicking an icon **arms** it. The icon stays pressed, the pointer carries a **miniature of the icon**,
    and the status line says what is armed ("Placing: staccato. Click a note.").
 2. Each click on the score places **one** item and one Undo. The tool stays armed.
-3. It stops when you **click the same icon again**, press **Esc**, **right-click**, or switch to **Read**.
-   Clicking another icon changes the tool.
+3. It stops when you **click the same icon again**, press **Esc**, **right-click**, switch to **Read**
+   or leave the **Write** page. Clicking another icon changes the tool.
 4. Sweeping an armed **point** tool across notes marks each, and **dragging a box over a bunch marks
    them all in one Undo** (the selection is gathered by the armed gesture; a selection made before
    arming is never consulted). A **span** tool makes **one** mark: over the sweep, or over **two

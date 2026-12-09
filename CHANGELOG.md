@@ -4,6 +4,13 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Leaving the Write page puts down the tool in hand (a note value or symbol, Move, a Bar tool or
+  an annotation tool), so none is still armed when you come back. On Android too.
+
 ## [1.2.1] - 2026-12-08
 
 ### Changed
