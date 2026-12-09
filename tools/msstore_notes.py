@@ -28,11 +28,39 @@ def summary_for(language: str, summaries: dict[str, str]) -> str:
     return by_code.get(language) or by_code.get(language.split("-")[0]) or by_code["en"]
 
 
+def _key(mapping: dict, name: str, upper: bool | None = None) -> str:
+    """The mapping's own spelling of a key: the CLI writes "Listings", the Store API "listings".
+
+    A missing key takes the case of its neighbours, or ``upper``'s when it has none.
+    """
+    for key in mapping:
+        if key.lower() == name.lower():
+            return key
+    if mapping:
+        upper = any(key[:1].isupper() for key in mapping)
+    return name[0].upper() + name[1:] if upper else name
+
+
+def listings_of(submission: object) -> dict:
+    """The submission's listings by language; a submission without any is an error."""
+    if isinstance(submission, dict):
+        listings = submission.get(_key(submission, "listings"))
+        if isinstance(listings, dict) and listings:
+            return listings
+        names: object = sorted(submission)
+    else:
+        names = type(submission).__name__
+    # Only key names, never values: the workflow's log is public.
+    sys.exit(f"The submission has no listings; its keys: {names}")
+
+
 def with_release_notes(submission: dict, summaries: dict[str, str], tag: str) -> dict:
     """The submission with every listing's release notes set."""
-    for language, listing in submission.get("listings", {}).items():
+    upper = _key(submission, "listings")[0].isupper()
+    for language, listing in listings_of(submission).items():
         notes = f"{summary_for(language, summaries)}\n\n{RELEASES}{tag}"
-        listing.setdefault("baseListing", {})["releaseNotes"] = notes
+        base = listing.setdefault(_key(listing, "baseListing", upper), {})
+        base[_key(base, "releaseNotes", upper)] = notes
     return submission
 
 
@@ -46,14 +74,8 @@ def main(argv: list[str]) -> None:
     submission = json.loads(Path(submission_path).read_text(encoding="utf-8-sig"))
     summaries = json.loads(Path(version_path).read_text(encoding="utf-8"))["summary"]
     if output_path is None:
-        # Only key names, language codes and lengths: the log is public.
-        listings = submission.get("listings") if isinstance(submission, dict) else None
-        if not listings:
-            names = (
-                sorted(submission) if isinstance(submission, dict) else type(submission).__name__
-            )
-            sys.exit(f"The submission has no listings; its keys: {names}")
-        for language in sorted(listings):
+        # Only language codes and lengths: the log is public.
+        for language in sorted(listings_of(submission)):
             print(f"{language}: {len(summary_for(language, summaries))} characters")
         return
     updated = with_release_notes(submission, summaries, tag)

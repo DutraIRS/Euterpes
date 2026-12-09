@@ -45,6 +45,38 @@ def test_the_notes_end_with_the_release_link_and_keep_the_rest(tmp_path):
     assert updated["applicationCategory"] == "Music"
 
 
+def test_the_clis_pascal_case_keys_are_kept(tmp_path):
+    # msstore submission get writes the keys as the Store's .NET models name them.
+    submission = {
+        "ApplicationCategory": "Music",
+        "Listings": {
+            "en-us": {"BaseListing": {"Title": "Euterpes", "ReleaseNotes": "old"}},
+            "pt-br": {"BaseListing": {"Title": "Euterpes"}},
+            "de-de": {},
+        },
+    }
+    paths = _files(tmp_path, submission)
+    tool.main([str(paths[0]), str(paths[1]), "v1.2.3", str(paths[2])])
+    listings = json.loads(paths[2].read_text(encoding="utf-8"))["Listings"]
+    assert listings["en-us"]["BaseListing"]["ReleaseNotes"].startswith("Fixes playback.\n\n")
+    assert listings["pt-br"]["BaseListing"] == {
+        "Title": "Euterpes",
+        "ReleaseNotes": "Corrige a reprodução.\n\nhttps://github.com/DutraIRS/Euterpes/releases/tag/v1.2.3",
+    }
+    assert set(listings["de-de"]["BaseListing"]) == {"ReleaseNotes"}
+
+
+def test_a_release_without_listings_stops_rather_than_submit_without_notes(tmp_path):
+    paths = _files(tmp_path, {"Listings": {}, "Status": "PreProcessing"})
+    try:
+        tool.main([str(paths[0]), str(paths[1]), "v1.2.3", str(paths[2])])
+    except SystemExit as stop:
+        assert "no listings" in str(stop)
+    else:
+        raise AssertionError("no failure")
+    assert not paths[2].exists()
+
+
 def test_the_check_prints_languages_only_and_writes_nothing(tmp_path, capsys):
     submission = {"listings": {"pt-br": {"baseListing": {"title": "Euterpes", "description": "x"}}}}
     paths = _files(tmp_path, submission)
