@@ -46,8 +46,14 @@ def main(argv: list[str]) -> None:
     submission = json.loads(Path(submission_path).read_text(encoding="utf-8-sig"))
     summaries = json.loads(Path(version_path).read_text(encoding="utf-8"))["summary"]
     if output_path is None:
-        # Only the language codes, and how long each note would be: the log is public.
-        for language in sorted(submission.get("listings", {})):
+        # Only key names, language codes and lengths: the log is public.
+        listings = submission.get("listings") if isinstance(submission, dict) else None
+        if not listings:
+            names = (
+                sorted(submission) if isinstance(submission, dict) else type(submission).__name__
+            )
+            sys.exit(f"The submission has no listings; its keys: {names}")
+        for language in sorted(listings):
             print(f"{language}: {len(summary_for(language, summaries))} characters")
         return
     updated = with_release_notes(submission, summaries, tag)

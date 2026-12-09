@@ -51,3 +51,13 @@ def test_the_check_prints_languages_only_and_writes_nothing(tmp_path, capsys):
     tool.main(["--check", str(paths[0]), str(paths[1])])
     assert capsys.readouterr().out == f"pt-br: {len('Corrige a reprodução.')} characters\n"
     assert not paths[2].exists()
+
+
+def test_the_check_fails_on_a_submission_without_listings_naming_only_its_keys(tmp_path):
+    paths = _files(tmp_path, {"id": "secret-ish", "status": "PreProcessing"})
+    try:
+        tool.main(["--check", str(paths[0]), str(paths[1])])
+    except SystemExit as stop:
+        assert str(stop) == "The submission has no listings; its keys: ['id', 'status']"
+    else:
+        raise AssertionError("no failure")
