@@ -16,6 +16,9 @@ All notable changes to Euterpes are documented here. The format follows
 - In page view, what is drawn or written in the blank of a page stays on that page: it showed on
   the next one, or a click there did nothing. A PDF puts it on the same page too, and a click in
   the blank no longer writes a note into another page's music.
+- A picture of a single staff no longer comes in sung by "voice oohs": the engine that reads
+  pictures names any lone staff a voice, a guess from the layout, which is now dropped with
+  its sound.
 
 ## [1.2.1] - 2026-12-08
 

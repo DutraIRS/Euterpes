@@ -312,9 +312,11 @@ def _tidy_staff(staff: Staff, kinds: Sequence[str]) -> Staff:
         only = kinds[0] if len(kinds) == 1 else ""
         voices = tuple(_without_dashes(voice, only) for voice in voices)
     voices = tuple(_without_stray_marks(voice) for voice in voices)
-    name = "" if staff.instrument in UNNAMED else staff.instrument
+    guessed = staff.instrument in UNNAMED  # the name and the sound guessed from the layout
+    name = "" if guessed else staff.instrument
     name = re.sub(r" 11(?=\.?$)", " II", name)  # a Roman two read as figures
-    staff = replace(staff, instrument=name, voices=voices)
+    program = None if guessed else staff.program
+    staff = replace(staff, instrument=name, program=program, voices=voices)
     return _an_octave_down(staff) if _is_guitar(staff) else staff
 
 
