@@ -83,7 +83,7 @@ La scheda **Ritmo** mostra qualche battuta di ritmo da suonare a tempo. La music
 
 1. Scegli un **livello**: *1* ha semiminime e minime; *2* aggiunge pause, minime puntate e semibrevi; *3* aggiunge crome; *4* aggiunge note puntate, pause di croma e il 6/8; *5* aggiunge semicrome, sincopi e il 5/4; *6* aggiunge note legate oltre la stanghetta, il 9/8 e il 12/8. Scegli quante **Battute** (da 1 a 8) e il **Tempo**, in battiti al minuto.
 2. **Ascolta**, o Riproduci nella barra in basso, suona il ritmo dopo una battuta di clic, così senti come va.
-3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona il ritmo: tocca un tasto qualsiasi del computer o il pulsante **Tocca**, oppure suona una nota qualsiasi sull'input scelto nella scheda Pratica, una tastiera MIDI o il microfono. Conta solo il tempo, mai l'altezza. **Clic su ogni battito** mantiene i clic mentre suoni. **Ferma**, o Esc, termina la prova.
+3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona il ritmo: tocca un tasto qualsiasi del computer o il pulsante **Tocca**, oppure suona una nota qualsiasi sull'input scelto nella scheda Pratica, una tastiera MIDI o il microfono. Conta solo il tempo, mai l'altezza. **Clic su ogni movimento** mantiene i clic mentre suoni. **Ferma**, o Esc, termina la prova.
 
 **Dovresti vedere** ogni nota colorata sul rigo man mano che viene giudicata, come in Mantieni il tempo: a tempo, in anticipo, in ritardo o mancata, con la stessa tolleranza e lo stesso [ritardo dell'input](#ritardo-dellinput). Alla fine una grande cifra dà la parte a tempo, e una riga sotto conta ogni tipo. Premi **Avvia** per riprovare le stesse battute, o **Nuovo ritmo** per altre.
 

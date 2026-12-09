@@ -23,7 +23,7 @@
 Euterpes は、ライブラリの 10 曲を含め、LilyPond の一般的な部分を読み取ります。
 
 - 相対音高と絶対音高。LilyPond のどの音名言語でもかまいません（`\include "english.ly"` で選ぶ場合も含む）。
-- 和音、タイ、スラー、連符（`\scaleDurations` も含む）、装飾音符、複数の声部と譜（`\new Staff`、`\new PianoStaff`、`\parallelMusic`、`\change Staff`）。
+- 和音、タイ、スラー、連符（`\scaleDurations` も含む）、装飾音符、複数の声部と譜表（`\new Staff`、`\new PianoStaff`、`\parallelMusic`、`\change Staff`）。
 - 音部記号、調、拍子、テンポ記号、リピート。
 - 強弱記号、アーティキュレーション、フェルマータ、トリル、その他の一般的な装飾記号と記号。
 - サステインペダル（`\sustainOn`、`\sustainOff`）、音符に付けた言葉（`^"dolce"`、`-\markup`）。
@@ -31,7 +31,7 @@ Euterpes は、ライブラリの 10 曲を含め、LilyPond の一般的な部�
 - 作曲者名の上の絵: `\header` の中に `composer = \markup \center-column { \image #Y #16
   "picture.png" "Name" }` と書き、PNG を楽譜の横に置きます（16 は譜線間隔を単位とする高さ）。絵と名前は右余白で互いに中央揃えになります。タイトルの上に `dedication` として置くこともできます。LilyPond 2.24 以降でも印刷されます。
 - 楽譜の下の言葉: その後に置いたトップレベルの `\markup` はそれぞれ 1 つの段落になり、段落の間には余白が入ります。`\justify-string` は幅いっぱいに揃え（Euterpes は 1 行目を字下げしますが、LilyPond はしません）、`\wordwrap-string` は行末を揃えずに組み、`\fill-line` は 1 行を中央揃えにし、`\center-column { ... }` はまとめた複数行を中央揃えにします。それぞれを `\italic` や `\bold` にできます。`\with-url` はクリックで開くリンクを作ります。
-- 空の間は隠される譜。1 段目でも `\with { \override VerticalAxisGroup.remove-first = ##t }` で隠せます。
+- 空の間は隠される譜表。1 段目でも `\with { \override VerticalAxisGroup.remove-first = ##t }` で隠せます。
 
 スラー、タイ、アーティキュレーション、フェルマータ、トリル、強弱記号は譜表上に描画されます。
 

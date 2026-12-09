@@ -152,7 +152,7 @@
   ],
   "Bar actions": "Azioni battuta",
   "Bar check failed: the bar is not full here": "Verifica della battuta non riuscita: qui la battuta non è completa",
-  "Bar of beats": "Barra dei battiti",
+  "Bar of beats": "Barra dei movimenti",
   "Bar {bar} · {minutes}:{seconds:04.1f}": "Battuta {bar} · {minutes}:{seconds:04.1f}",
   "Bar {number} of {count}": "Battuta {number} di {count}",
   "Bar {number} of {count}: Ins adds, Ctrl+D copies, Del removes, Alt+arrows move": "Battuta {number} di {count}: Ins aggiunge, Ctrl+D copia, Canc elimina, Alt+frecce spostano",
@@ -169,7 +169,7 @@
   "bass clef": "chiave di basso",
   "Bass guitar": "Basso elettrico",
   "Beats a minute": "Battiti al minuto",
-  "Beats per bar": "Battiti per battuta",
+  "Beats per bar": "Movimenti per battuta",
   "Begin at": "Inizia a",
   "Begin the adventure": "Inizia l'avventura",
   "Begin the run again from the start (Ctrl+R)": "Ricomincia la prova dall'inizio (Ctrl+R)",
@@ -236,7 +236,7 @@
   "Click by click, your feet find the beat, and the mist parts ahead.": "Battito dopo battito i tuoi piedi trovano il tempo, e la nebbia si apre davanti.",
   "Click inside a bar to select it": "Clicca dentro una battuta per selezionarla",
   "Click near a note to find it in the text.": "Clicca vicino a una nota per trovarla nel testo.",
-  "Click the beat": "Clic su ogni battito",
+  "Click the beat": "Clic su ogni movimento",
   "Click the note it starts on, then the one it ends on (Esc to cancel)": "Clicca la nota su cui inizia, poi quella su cui finisce (Esc per annullare)",
   "Click, then click a note and type a chord name like Am7": "Clicca, poi clicca una nota e digita un nome di accordo come Am7",
   "Click, then click a note and type the words (Ctrl+L: the selected note)": "Clicca, poi clicca una nota e digita le parole (Ctrl+L: la nota selezionata)",
@@ -352,7 +352,7 @@
   "Drop the note on a note or a rest": "Deposita la nota su una nota o su una pausa",
   "Drop the note on a note or rest as long as itself": "Deposita la nota su una nota o su una pausa della sua stessa durata",
   "Drop the note on a note or rest of its own voice to move it in time": "Deposita la nota su una nota o su una pausa della sua voce per spostarla nel tempo",
-  "Drop the note on another beat": "Deposita la nota su un altro battito",
+  "Drop the note on another beat": "Deposita la nota su un altro movimento",
   "Duplicate": "Duplica",
   "Duplicate it (Ctrl+D)": "Duplicala (Ctrl+D)",
   "Dynamics": "Dinamica",
@@ -501,7 +501,7 @@
   "How long the cursor and the pendulum wait for the sound to be heard.": "Quanto a lungo cursore e pendolo attendono che il suono si senta.",
   "How notes and keys are named on screen. The score's text keeps LilyPond's names.": "Come sono nominati note e chiavi sullo schermo. Il testo della partitura conserva i nomi di LilyPond.",
   "How practice colours a note you hit, on the score and in the panel. The theme's own set says green in time and red wrong, which eyes that do not tell red from green cannot read; the other set never puts red against green.": "Come l'esercitazione colora una nota che colpisci, sulla partitura e nel pannello. L'insieme proprio del tema indica verde a tempo e rosso sbagliata, cosa che gli occhi che non distinguono il rosso dal verde non riescono a leggere; l'altro insieme non mette mai il rosso contro il verde.",
-  "How the beat is shown": "Come è mostrato il battito",
+  "How the beat is shown": "Come è mostrato il movimento",
   "how the notes are spelled (G sharp or A flat)": "come si scrivono le note (sol diesis o la bemolle)",
   "If the notes or clicks are heard after the cursor or the pendulum passes them, raise it while the music plays until they meet. Automatic waits as long as the sound card says it takes.": "Se le note o i clic si sentono dopo il passaggio del cursore o del pendolo, alzalo mentre la musica suona finché si incontrano. «Automatico» attende il tempo che la scheda audio dichiara.",
   "Import": "Importa",
@@ -859,12 +859,12 @@
   "Played by": "Suonato da",
   "Playful sounds, not made for every piece": "Suoni giocosi, non adatti a ogni brano",
   "Playing ahead of the beat: {errors} of {notes} note came early. Practice with the metronome, and listen for each beat.": [
-    "Suoni in anticipo sul battito: {errors} su {notes} nota è arrivata in anticipo. Esercitati con il metronomo e ascolta ogni battito.",
-    "Suoni in anticipo sul battito: {errors} su {notes} note sono arrivate in anticipo. Esercitati con il metronomo e ascolta ogni battito."
+    "Suoni in anticipo sul movimento: {errors} su {notes} nota è arrivata in anticipo. Esercitati con il metronomo e ascolta ogni movimento.",
+    "Suoni in anticipo sul movimento: {errors} su {notes} note sono arrivate in anticipo. Esercitati con il metronomo e ascolta ogni movimento."
   ],
   "Playing behind the beat: {errors} of {notes} note came late. Practice with the metronome, a little slower, and speed up step by step.": [
-    "Suoni in ritardo sul battito: {errors} su {notes} nota è arrivata tardi. Esercitati con il metronomo, un po' più lentamente, e accelera a poco a poco.",
-    "Suoni in ritardo sul battito: {errors} su {notes} note sono arrivate tardi. Esercitati con il metronomo, un po' più lentamente, e accelera a poco a poco."
+    "Suoni in ritardo sul movimento: {errors} su {notes} nota è arrivata tardi. Esercitati con il metronomo, un po' più lentamente, e accelera a poco a poco.",
+    "Suoni in ritardo sul movimento: {errors} su {notes} note sono arrivate tardi. Esercitati con il metronomo, un po' più lentamente, e accelera a poco a poco."
   ],
   "Playing sound: click to mute": "Suono in riproduzione: clicca per disattivare",
   "Polonaise in F major": "Polacca in fa maggiore",
@@ -915,7 +915,7 @@
     "Registrazione fermata a {minutes} minuto.",
     "Registrazione fermata a {minutes} minuti."
   ],
-  "Recording: bar {bar}, beat {beat}.": "Registrazione: battuta {bar}, battito {beat}.",
+  "Recording: bar {bar}, beat {beat}.": "Registrazione: battuta {bar}, movimento {beat}.",
   "Recordings…": "Registrazioni…",
   "Recording… play when the count-in ends, then press Stop and make the score.": "Registrazione… suona quando finisce il conteggio, poi premi «Ferma e crea la partitura».",
   "Redo (Ctrl+Y)": "Ripeti (Ctrl+Y)",

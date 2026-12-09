@@ -43,6 +43,10 @@ All notable changes to Euterpes are documented here. The format follows
 - A picture of a single staff no longer comes in sung by "voice oohs": the engine that reads
   pictures names any lone staff a voice, a guess from the layout, which is now dropped with
   its sound.
+- Translations: Japanese names a staff 譜表, as musicians do, not 譜 alone; Italian names a
+  bar's beat « movimento », keeping « battiti » for beats a minute; French calls the colour of
+  early and late notes « ambre » everywhere, since orange marks a wrong note in the colour-blind
+  set; an Arabic message reads more naturally.
 - Android: the bar and time in the bottom bar no longer flicker on a narrow screen: its digits
   are all one width now, so the line no longer grows and shrinks as the time goes by.
 

@@ -25,7 +25,7 @@ Prova la casella **Tempo** accanto a Riproduci: 50 suona a metà velocità. La p
 
 Fai clic sul pulsante **Metronomo** nella barra in basso: il metronomo comincia a battere. Premi Riproduci: ora batte con la musica. Un altro clic lo ferma. La sua piccola freccia apre la pagina Metronomo e imposta il conteggio.
 
-**Dovresti vedere** un piccolo pendolo oscillare sul pulsante Metronomo mentre batte, e sentire un clic a ogni battito, accentato sul primo di ogni battuta.
+**Dovresti vedere** un piccolo pendolo oscillare sul pulsante Metronomo mentre batte, e sentire un clic a ogni movimento, accentato sul primo di ogni battuta.
 
 ## 4. Cambiare una nota nel testo
 

@@ -60,7 +60,7 @@ passa a Modifica e lo arma lì.
 
 - Premi su una nota e trascinala in su o in giù. Si sposta per gradi lungo il rigo; quando la lasci, l'altezza cambia nel testo. Con più note selezionate, premi su una di esse per spostarle tutte.
 - **Su** e **Giù** spostano la selezione di un grado. **Ctrl+Su** e **Ctrl+Giù** la spostano di un'ottava.
-- Trascina una nota **in orizzontale** su un altro battito della sua voce, e in su o in giù nello stesso movimento per cambiarne l'altezza. Quando è una di più note selezionate che si susseguono, si spostano insieme: prende il posto della nota o della pausa della stessa durata che si trova lì, e il suo vecchio posto diventa una pausa, così la battuta resta completa. Un solo Annulla la riporta indietro. Uno spostamento nel tempo richiede un trascinamento orizzontale più largo di una nota; uno che va soprattutto in su o in giù cambia solo l'altezza.
+- Trascina una nota **in orizzontale** su un altro movimento della sua voce, e in su o in giù nello stesso gesto per cambiarne l'altezza. Quando è una di più note selezionate che si susseguono, si spostano insieme: prende il posto della nota o della pausa della stessa durata che si trova lì, e il suo vecchio posto diventa una pausa, così la battuta resta completa. Un solo Annulla la riporta indietro. Uno spostamento nel tempo richiede un trascinamento orizzontale più largo di una nota; uno che va soprattutto in su o in giù cambia solo l'altezza.
 
 ### La palette
 
@@ -121,7 +121,7 @@ Clicca un simbolo per armarlo, poi clicca le note su cui va, oppure trascinalo s
 | Diteggiatura | numeri da 0 a 5 sopra una nota, impostati dal gruppo Diteggiatura della scheda Segni sulla nota cliccata; passano attraverso MusicXML |
 | Glissando | una linea da una nota alla successiva, suonata come uno scivolamento attraverso i semitoni intermedi; si imposta dalla scheda Segni |
 | Tremolo | tratti attraverso il gambo, suonati come la nota ripetuta; si imposta dalla scheda Segni in crome, semicrome o biscrome. Un tremolo tra due note è il tremolo tra due note descritto sopra. |
-| Cesura e respiro | una cesura è disegnata attraverso la linea superiore e si sente come un battito di silenzio; un segno di respiro si sente come un breve stacco prima della nota successiva. Entrambi sono nella scheda Segni. |
+| Cesura e respiro | una cesura è disegnata attraverso la linea superiore e si sente come una pausa di un movimento; un segno di respiro si sente come un breve stacco prima della nota successiva. Entrambi sono nella scheda Segni. |
 | Linee di battuta | linee di battuta doppie e finali, scritte alla fine della battuta della nota cliccata |
 | Chiavi | violino, tenore, basso, contralto |
 | Metri | 2/4, 3/4, 4/4, 6/8, 5/4, 7/8, e *Un altro metro…* per qualsiasi altro, come 3+2/8 |

@@ -949,7 +949,7 @@
   "Problem in the text": "مشكلة في النص",
   "Problem {number} of {total}, line {line}": "المشكلة {number} من {total}، في السطر {line}",
   "Public domain": "الملك العام",
-  "q has no chord before it to repeat": "لا كورد قبله يعيده الـ q",
+  "q has no chord before it to repeat": "لا يوجد قبل q كورد يعيده",
   "Quarter note (3)": "نوتة ربعية (3)",
   "Quarter notes a minute": "ربعيات في الدقيقة",
   "Quarter rest": "سكتة ربعية",
