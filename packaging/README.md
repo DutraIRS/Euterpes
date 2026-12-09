@@ -32,6 +32,20 @@ the following in a terminal authenticated with `gh` and the Snap Store account t
 
 Replace the secret when the exported credentials expire or are revoked.
 
+## Google Play
+
+The release workflow also builds the Android bundle (`play.yml`), signs it with the upload key
+and sends it to the closed-testing track (`alpha`) when three repository secrets exist:
+`PLAY_SERVICE_ACCOUNT_JSON` (a Google Cloud service account's JSON key, invited in Play Console
+with "Release apps to testing tracks"), `ANDROID_UPLOAD_KEYSTORE_BASE64` (the upload key's
+`.jks`, base64) and `ANDROID_UPLOAD_PASSWORD`. The repository variables `PLAY_TRACK` and
+`PLAY_STATUS` change the track (`production` once Play allows it) and the release's status.
+Without the secrets the bundle is kept as the artifact `play-bundle`, for uploading by hand.
+
+Locally, `bundleRelease` signs with the key named in `android/local.properties`
+(`euterpes.upload.storeFile`, `.storePassword`, `.keyAlias`, `.keyPassword`); each version
+needs a higher version code, which comes from the version in `euterpes/__init__.py`.
+
 ## The installer's own test
 
 `powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1` builds a probe copy of

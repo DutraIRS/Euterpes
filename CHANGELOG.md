@@ -4,6 +4,14 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A release sends the Android bundle, signed with the upload key, to Google Play's closed test
+  when the repository has the Play secrets (`.github/workflows/play.yml`); without them it is
+  built and kept as a workflow artifact.
+
 ## [1.2.2] - 2026-12-09
 
 ### Added

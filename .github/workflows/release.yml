@@ -12,6 +12,8 @@ name: Release
 #             it) is kept as the artifact `microsoft-store-package`, for Partner Center
 #   snap      the snap, built from source (packaging/snap/snapcraft.yaml); attached to the
 #             release and published to the Snap Store's stable channel (snap.yml)
+#   play      the Android bundle, signed with the upload key and sent to Google Play's closed
+#             test (play.yml), when its secrets are set
 #
 # Run it by hand (Actions > Release > Run workflow) for a dry run: everything is built and kept
 # as workflow artifacts, nothing is published.
@@ -205,6 +207,13 @@ jobs:
   snap:
     needs: [release]
     uses: ./.github/workflows/snap.yml
+    with:
+      publish: ${{ github.event_name == 'push' }}
+    secrets: inherit
+
+  play:
+    needs: [release]
+    uses: ./.github/workflows/play.yml
     with:
       publish: ${{ github.event_name == 'push' }}
     secrets: inherit
