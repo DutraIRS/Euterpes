@@ -568,6 +568,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     private fun failed(error: Throwable) {
+        if (error is NoScanModels) { // not a fault: this copy of the app reads no pictures
+            flash(error.message.orEmpty())
+            return
+        }
         Log.e(TAG, "A call to the core failed", error)
         flash(context.getString(R.string.something_wrong, error.message ?: error.toString()))
     }
@@ -821,7 +825,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * Photograph a page with the camera app and show its music as the current, unsaved score,
      * once the open score's changes are seen to.
      */
-    fun scanScore() = whenSaved {
+    fun scanScore() {
+        if (!canScan) { // the button shows anyway, so the way in is found, and says why not
+            flash(context.getString(R.string.scan_no_models))
+            return
+        }
+        whenSaved { takeScan() }
+    }
+
+    private fun takeScan() {
         val picture = File(context.cacheDir, "camera/scan.jpg")
         picture.parentFile?.mkdirs()
         picture.delete()

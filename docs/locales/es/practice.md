@@ -31,7 +31,7 @@ También en el grupo **Entrada**:
 
 ### Cuánto se mantiene cada nota
 
-En *Mantener el tempo*, y en el juego de ritmo y la lectura a primera vista, una nota también se evalúa al terminar: si la sueltas bastante antes de su final, es *demasiado corta*; si la mantienes bastante más allá, hasta la nota siguiente o un silencio, queda *sostenida demasiado*. Cada una de estas es una segunda marca sobre una nota ya encontrada, se muestra en amarillo y se cuenta bajo el resumen solo cuando la hay. Una sesión solo es perfecta si cada nota se mantiene toda su duración.
+En *Mantener el tempo*, y en el juego de ritmo y la lectura a primera vista, una nota también se evalúa al terminar: si la sueltas bastante antes de su final, es *demasiado corta*; si la mantienes bastante más allá, hasta la nota siguiente o un silencio, queda *sostenida demasiado*. Cada una de estas es una segunda marca sobre una nota ya encontrada, en el color de las notas adelantadas y atrasadas, y se cuenta bajo el resumen solo cuando la hay. Una sesión solo es perfecta si cada nota se mantiene toda su duración.
 
 Las teclas y un teclado MIDI siempre indican cuándo se suelta una nota, y el pedal de resonancia de un teclado MIDI cuenta: una tecla soltada con el pedal pisado se mantiene hasta que el pedal se levanta. El micrófono solo oye el final de una nota en un instrumento que sostiene su sonido, como una flauta, un violín o una voz. Un piano o una guitarra se apagan solos, así que con el micrófono no se evalúan sus duraciones, ni tampoco las notas de los juegos, que no indican ningún instrumento.
 
@@ -85,9 +85,9 @@ Para sentirlo como un juego de ritmo, elige **Seguimiento** en la pestaña Vista
 
 La pestaña **Ritmo** muestra unos compases de ritmo para tocar a tiempo. La música está hecha como una frase: un compás vuelve, otro le responde y el último compás cierra con una nota larga.
 
-1. Elige un **nivel**: el *1* tiene negras y blancas; el *2* añade silencios, blancas con puntillo y redondas; el *3* añade corcheas; el *4* añade notas con puntillo, silencios de corchea y 6/8; el *5* añade semicorcheas, síncopas y 5/4; el *6* añade notas ligadas sobre la barra de compás, 9/8 y 12/8. Elige cuántos **Compases** (de 1 a 8) y el **Tempo**, en pulsos por minuto.
+1. Elige un **nivel**: el *1* tiene negras y blancas (en 3/4 el último compás cierra con una blanca con puntillo); el *2* añade silencios, blancas con puntillo y redondas; el *3* añade corcheas; el *4* añade notas con puntillo, silencios de corchea y 6/8; el *5* añade semicorcheas, síncopas y 5/4; el *6* añade notas ligadas sobre la barra de compás, 9/8 y 12/8. Elige cuántos **Compases** (de 1 a 8) y el **Tempo**, en pulsos por minuto.
 2. **Escuchar**, o Reproducir en la barra inferior, toca el ritmo después de un compás de clics, para que oigas cómo va.
-3. Pulsa **Iniciar**, o Espacio. Después de un compás de clics, toca el ritmo: pulsa cualquier tecla del ordenador o el botón **Pulsar**, o toca cualquier nota en la entrada elegida en la pestaña Práctica, un teclado MIDI o el micrófono. Solo cuenta cuándo tocas, nunca la altura. **Clic en cada pulso** mantiene los clics mientras tocas. **Detener**, o Esc, termina el intento.
+3. Pulsa **Iniciar**, o Espacio. Después de un compás de clics, toca el ritmo: pulsa cualquier tecla del ordenador o el botón **Pulsar**, o toca cualquier nota en la entrada elegida en la pestaña Práctica, un teclado MIDI o el micrófono. Mantén cada nota toda su duración: una blanca se mantiene dos pulsos (consulta [Cuánto se mantiene cada nota](#cuánto-se-mantiene-cada-nota)). La altura nunca cuenta. **Clic en cada pulso** mantiene los clics mientras tocas. **Detener**, o Esc, termina el intento.
 
 **Deberías ver** cada nota coloreada en el pentagrama a medida que se evalúa, como en *Mantener el tempo*: a tiempo, adelantada, atrasada u omitida, con la misma tolerancia y el mismo [retardo de entrada](#retardo-de-entrada). Al final, una cifra grande da la proporción a tiempo, y una línea debajo cuenta cada tipo. Pulsa **Iniciar** para volver a intentar los mismos compases, o **Ritmo nuevo** para otros.
 

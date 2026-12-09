@@ -298,6 +298,12 @@ class MainWindow(QMainWindow):
         self.dictation_page = DictationPage(practice.companion(), music_font, self.flash)
         for game in (self.rhythm_page, self.sight_page):
             game.input_choices = self._practice.for_a_game
+        # Sight-reading is played on the on-screen piano, which takes the computer's keys only
+        # with the focus: a run gives it, wherever the focus was left (a tab, the Bars box).
+        self.sight_page.run_begun = self._keyboard.setFocus
+        answer = self.dictation_page.answer_editor
+        answer.undoAvailable.connect(lambda _on: self._show_history())
+        answer.redoAvailable.connect(lambda _on: self._show_history())
         self._exercise_of_tab: dict[int, ExercisePage] = {
             RHYTHM_TAB: self.rhythm_page,
             SIGHT_TAB: self.sight_page,
@@ -320,6 +326,7 @@ class MainWindow(QMainWindow):
             if page is not chosen:
                 page.deactivate()
         self._exercises.setCurrentWidget(chosen or self._score_side)
+        self._show_history()
         game = chosen if isinstance(chosen, PlayAlongPage) else None
         sink = game.note if game is not None else None
         if sink != self._diverted:
@@ -734,13 +741,24 @@ class MainWindow(QMainWindow):
         self._session.restore_marks(marks)
         self._view.set_annotations(self._session.annotations)
         self.files.update_title()
-        self._editor.undoAvailable.emit(
-            bool(self._annotation_undo and self._annotation_last)
-            or self._editor.document().isUndoAvailable()
-        )
-        self._editor.redoAvailable.emit(
-            bool(self._annotation_redo) or self._editor.document().isRedoAvailable()
-        )
+        self._show_history()
+
+    def _show_history(self) -> None:
+        """Grey Undo and Redo out as what they would take back has nothing to.
+
+        That is the dictation's answer while it shows, else the scribbles and the text. The
+        buttons and the menu follow the text's signals, so the answer's state is told through
+        them.
+        """
+        if self._exercise_shown() is self.dictation_page:
+            answer = self.dictation_page.answer_editor.document()
+            undo, redo = answer.isUndoAvailable(), answer.isRedoAvailable()
+        else:
+            text = self._editor.document()
+            undo = bool(self._annotation_undo and self._annotation_last) or text.isUndoAvailable()
+            redo = bool(self._annotation_redo) or text.isRedoAvailable()
+        self._editor.undoAvailable.emit(undo)
+        self._editor.redoAvailable.emit(redo)
 
     def _undo_annotation(self) -> bool:
         """Take back the last scribble if it came after the last edit of the text."""
@@ -878,7 +896,10 @@ class MainWindow(QMainWindow):
             exercise.listen_or_stop()
             return
         if isinstance(exercise, DictationPage):
-            exercise.play()
+            if exercise.player.state is TransportState.STOPPED:
+                exercise.play()
+            else:
+                exercise.deactivate()  # Play again stops, as everywhere else
             return
         if self._page == PRACTICE and not self._practice.running:
             self._practice.start()
@@ -981,6 +1002,14 @@ class MainWindow(QMainWindow):
                 self._view.reveal(rect)  # not while the person looks elsewhere (G21)
         bar = self._document.score.bar_at(position)
         seconds = max(self._player.shown_position(), 0.0)
+        exercise = self._exercise_shown()
+        if exercise is not None and exercise.player.score is not None:
+            # A game plays on its own player: the bar shows that music's place and state.
+            heard = exercise.player
+            playing = heard.state is TransportState.PLAYING
+            assert heard.score is not None
+            bar = heard.score.bar_at(heard.shown_written_position())
+            seconds = max(heard.shown_position(), 0.0)
         where = _("Bar {bar} · {minutes}:{seconds:04.1f}").format(
             bar=bar.number if bar else "–", minutes=int(seconds // 60), seconds=seconds % 60
         )

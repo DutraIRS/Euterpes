@@ -70,8 +70,8 @@ Le projet Gradle se trouve dans `android/`.
 - Les trois modèles de homr et les trois du lecteur de texte sont livrés dans un pack d'éléments installé avec l'application
   (`android/models`), que seul un bundle transporte : `python tools/fetch_engines.py` les place dans
   `engines/homr`, et la compilation du bundle les lie dans le pack (liens physiques, ou copies si
-  le disque n'en permet pas). Un APK issu de `assembleDebug` n'a pas de pack d'éléments, donc pas de bouton
-  Numériser. Pour essayer Numériser sur un appareil ou un émulateur, compilez `bundleDebug` et installez-le avec
+  le disque n'en permet pas). Un APK issu de `assembleDebug` n'a pas de pack d'éléments : son bouton
+  Numériser indique seulement que les modèles manquent. Pour essayer Numériser sur un appareil ou un émulateur, compilez `bundleDebug` et installez-le avec
   [bundletool](https://github.com/google/bundletool) :
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
   --connected-device`, puis `java -jar bundletool.jar install-apks --apks=app.apks`.

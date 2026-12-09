@@ -60,7 +60,7 @@ Gradle 프로젝트는 `android/`에 있습니다.
   Chaquopy는 앱과 맞도록 컴퓨터에 Python 3.13이 있어야 합니다. 기본 `python`이 다른 버전이면 `android/local.properties`에 `euterpes.buildPython=<path to a python>`을 설정합니다.
 - 카메라 스캔용 wheel(numpy와 Pillow, 그리고 이들이 링크하는 라이브러리)은 Chaquopy 패키지 인덱스에서 받으며, 해시로 고정하고 16 KB 정렬을 확인합니다. 첫 빌드 전에 한 번
   `python android/fetch_wheels.py`를 실행하세요.
-- homr의 세 모델과 글자 판독기의 세 모델은 설치 시 애셋 팩(`android/models`)에 담겨 배포되며, 이 팩은 번들만 실을 수 있습니다. `python tools/fetch_engines.py`가 모델을 `engines/homr`에 넣고, 번들 빌드가 이를 팩에 링크합니다(하드 링크, 디스크가 허용하지 않으면 복사본). `assembleDebug`로 만든 APK에는 애셋 팩이 없으므로 스캔 버튼도 없습니다. 기기나 에뮬레이터에서 스캔을 시험하려면 `bundleDebug`를 빌드하고
+- homr의 세 모델과 글자 판독기의 세 모델은 설치 시 애셋 팩(`android/models`)에 담겨 배포되며, 이 팩은 번들만 실을 수 있습니다. `python tools/fetch_engines.py`가 모델을 `engines/homr`에 넣고, 번들 빌드가 이를 팩에 링크합니다(하드 링크, 디스크가 허용하지 않으면 복사본). `assembleDebug`로 만든 APK에는 애셋 팩이 없으므로 스캔 버튼은 모델이 없다고 알리기만 합니다. 기기나 에뮬레이터에서 스캔을 시험하려면 `bundleDebug`를 빌드하고
   [bundletool](https://github.com/google/bundletool)로 설치합니다:
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
   --connected-device`를 실행한 다음 `java -jar bundletool.jar install-apks --apks=app.apks`를 실행합니다.

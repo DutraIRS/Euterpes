@@ -376,6 +376,8 @@ class PlayAlongPage(ExercisePage):
         )
         """A run's options with the input's choices: any octave, and whether lengths are judged
         (only where the input tells when a note is let go). Keys by default."""
+        self.run_begun: Callable[[], None] = lambda: None
+        """Called as a run begins: the window gives the on-screen piano the keys."""
         self.level = _level_box(self._level_names(), level_key)
         self.bars = _bars_box(bars_key)
         self.tempo = QSpinBox()
@@ -503,6 +505,7 @@ class PlayAlongPage(ExercisePage):
             frozenset({0}), PracticeMode.TEMPO, delay=delay, any_pitch=self.ANY_PITCH
         )
         self.practice.start(self.input_choices(options))
+        self.run_begun()
         self._running = True
         self.start_button.setText(_("Stop"))
         self.say(_("Play after the bar of clicks. Escape stops."))
@@ -589,7 +592,7 @@ class PlayAlongPage(ExercisePage):
         super().hideEvent(event)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt's name
-        """Space starts and stops; Escape stops; while a run goes on the rest is :meth:`key`."""
+        """Space starts; Escape stops a run or the bars heard; in a run the rest is :meth:`key`."""
         kinds = (QEvent.Type.KeyPress, QEvent.Type.KeyRelease)
         if event.type() not in kinds or not isinstance(event, QKeyEvent):
             return False
@@ -597,7 +600,8 @@ class PlayAlongPage(ExercisePage):
         if not (self.isVisible() and mine) or isinstance(QApplication.focusWidget(), QSpinBox):
             return False
         pressed = event.type() == QEvent.Type.KeyPress
-        if event.key() == Qt.Key.Key_Escape and self._running:
+        listening = self.player.state is not TransportState.STOPPED
+        if event.key() == Qt.Key.Key_Escape and (self._running or listening):
             if pressed:
                 self.stop()
             return True
@@ -624,7 +628,9 @@ class RhythmGamePage(PlayAlongPage):
         parent: QWidget | None = None,
         seed: int | None = None,
     ) -> None:
-        self.tap_button = _button(_("Tap"), _("Tap the rhythm here, or on any key"))
+        self.tap_button = _button(
+            _("Tap"), _("Play the rhythm here, or on any key, holding each note its length")
+        )
         self.tap_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         keys = (settings.RHYTHM_LEVEL, settings.RHYTHM_BARS, settings.RHYTHM_TEMPO)
         super().__init__(player, music_font, keys, parent, seed)

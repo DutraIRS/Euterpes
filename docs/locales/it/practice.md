@@ -27,7 +27,7 @@ Sempre nel gruppo **Input**:
 
 ### Quanto è tenuta ogni nota
 
-In Mantieni il tempo, e nel gioco del ritmo e nella lettura a prima vista, una nota è giudicata anche quando finisce: lasciata ben prima della sua fine, è *troppo corta*; tenuta ben oltre, fin dentro la nota seguente o una pausa, è *tenuta troppo a lungo*. Ciascuno di questi è un secondo segno su una nota già trovata, mostrato in giallo, e contato sotto il riepilogo solo quando ce n'è uno. Una prova è perfetta solo se ogni nota è tenuta per tutta la sua durata.
+In Mantieni il tempo, e nel gioco del ritmo e nella lettura a prima vista, una nota è giudicata anche quando finisce: lasciata ben prima della sua fine, è *troppo corta*; tenuta ben oltre, fin dentro la nota seguente o una pausa, è *tenuta troppo a lungo*. Ciascuno di questi è un secondo segno su una nota già trovata, nel colore delle note in anticipo e in ritardo, e contato sotto il riepilogo solo quando ce n'è uno. Una prova è perfetta solo se ogni nota è tenuta per tutta la sua durata.
 
 I tasti e una tastiera MIDI dicono sempre quando una nota viene lasciata, e il pedale di risonanza di una tastiera MIDI conta: un tasto lasciato mentre il pedale è abbassato resta tenuto finché il pedale non si alza. Il microfono sente la fine di una nota solo da uno strumento che mantiene il suono, come un flauto, un violino o una voce. Un pianoforte o una chitarra si spengono da soli, quindi con il microfono le loro durate non sono giudicate, e nemmeno le note dei giochi, che non indicano alcuno strumento.
 
@@ -81,9 +81,9 @@ Per la sensazione di un gioco ritmico, scegli **Segui** nella scheda Vista del n
 
 La scheda **Ritmo** mostra qualche battuta di ritmo da suonare a tempo. La musica è costruita come una frase: una battuta ritorna, un'altra le risponde, e l'ultima battuta chiude su una nota tenuta.
 
-1. Scegli un **livello**: *1* ha semiminime e minime; *2* aggiunge pause, minime puntate e semibrevi; *3* aggiunge crome; *4* aggiunge note puntate, pause di croma e il 6/8; *5* aggiunge semicrome, sincopi e il 5/4; *6* aggiunge note legate oltre la stanghetta, il 9/8 e il 12/8. Scegli quante **Battute** (da 1 a 8) e il **Tempo**, in battiti al minuto.
+1. Scegli un **livello**: *1* ha semiminime e minime (in 3/4 l'ultima battuta chiude su una minima puntata); *2* aggiunge pause, minime puntate e semibrevi; *3* aggiunge crome; *4* aggiunge note puntate, pause di croma e il 6/8; *5* aggiunge semicrome, sincopi e il 5/4; *6* aggiunge note legate oltre la stanghetta, il 9/8 e il 12/8. Scegli quante **Battute** (da 1 a 8) e il **Tempo**, in battiti al minuto.
 2. **Ascolta**, o Riproduci nella barra in basso, suona il ritmo dopo una battuta di clic, così senti come va.
-3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona il ritmo: tocca un tasto qualsiasi del computer o il pulsante **Tocca**, oppure suona una nota qualsiasi sull'input scelto nella scheda Pratica, una tastiera MIDI o il microfono. Conta solo il tempo, mai l'altezza. **Clic su ogni movimento** mantiene i clic mentre suoni. **Ferma**, o Esc, termina la prova.
+3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona il ritmo: premi un tasto qualsiasi del computer o il pulsante **Tocca**, oppure suona una nota qualsiasi sull'input scelto nella scheda Pratica, una tastiera MIDI o il microfono. Tieni ogni nota per tutta la sua durata: una minima si tiene per due movimenti (vedi [Quanto è tenuta ogni nota](#quanto-è-tenuta-ogni-nota)). L'altezza non conta mai. **Clic su ogni movimento** mantiene i clic mentre suoni. **Ferma**, o Esc, termina la prova.
 
 **Dovresti vedere** ogni nota colorata sul rigo man mano che viene giudicata, come in Mantieni il tempo: a tempo, in anticipo, in ritardo o mancata, con la stessa tolleranza e lo stesso [ritardo dell'input](#ritardo-dellinput). Alla fine una grande cifra dà la parte a tempo, e una riga sotto conta ogni tipo. Premi **Avvia** per riprovare le stesse battute, o **Nuovo ritmo** per altre.
 

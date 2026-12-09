@@ -70,8 +70,8 @@ Das Gradle-Projekt liegt in `android/`.
 - Die drei Modelle von homr und die drei des Texterkenners liegen in einem Asset-Paket zur Installationszeit
   (`android/models`), das nur ein Bundle mitbringt: `python tools/fetch_engines.py` legt sie in
   `engines/homr` ab, und der Build des Bundles verlinkt sie in das Paket (harte Links oder Kopien, wo
-  das Dateisystem keine erlaubt). Eine APK aus `assembleDebug` hat kein Asset-Paket und daher keine
-  Schaltfläche Scannen. Um Scannen auf einem Gerät oder Emulator auszuprobieren, baue `bundleDebug` und
+  das Dateisystem keine erlaubt). Eine APK aus `assembleDebug` hat kein Asset-Paket: Ihre Schaltfläche
+  Scannen meldet nur, dass die Modelle fehlen. Um Scannen auf einem Gerät oder Emulator auszuprobieren, baue `bundleDebug` und
   installiere es mit [bundletool](https://github.com/google/bundletool):
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
   --connected-device`, dann `java -jar bundletool.jar install-apks --apks=app.apks`.

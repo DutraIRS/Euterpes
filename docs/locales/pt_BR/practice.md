@@ -48,8 +48,8 @@ Também no grupo **Entrada**:
 
 Em Manter o andamento, e no jogo de ritmo e na leitura à primeira vista, a nota também é julgada ao
 terminar: solta bem antes do fim, fica *curta demais*; segurada bem além dele, até a nota seguinte
-ou uma pausa, fica *segurada demais*. Cada uma é uma segunda marca numa nota já encontrada, mostrada
-em amarelo, e contada abaixo do resumo só quando ocorre. Uma rodada só é perfeita com cada nota
+ou uma pausa, fica *segurada demais*. Cada uma é uma segunda marca numa nota já encontrada, na cor
+das notas adiantadas e atrasadas, e contada abaixo do resumo só quando ocorre. Uma rodada só é perfeita com cada nota
 segurada por toda a sua duração.
 
 As teclas e um teclado MIDI sempre informam quando uma nota é solta, e o pedal de sustentação de um
@@ -142,15 +142,17 @@ Notas erradas ou perdidas não produzem efeito, e sua cor na partitura mostra o 
 A aba **Ritmo** mostra alguns compassos de ritmo para tocar no tempo. A música é feita como uma
 frase: um compasso volta, outro responde, e o último fecha numa nota longa.
 
-1. Escolha um **nível**: *1* tem semínimas e mínimas; *2* acrescenta pausas, mínimas pontuadas e
+1. Escolha um **nível**: *1* tem semínimas e mínimas (em 3/4 o último compasso fecha numa mínima pontuada); *2* acrescenta pausas, mínimas pontuadas e
    semibreves; *3* acrescenta colcheias; *4* acrescenta notas pontuadas, pausas de colcheia e 6/8;
    *5* acrescenta semicolcheias, síncopes e 5/4; *6* acrescenta notas ligadas além da barra de
    compasso, 9/8 e 12/8. Escolha quantos **Compassos** (1 a 8) e o **Andamento**, em tempos por
    minuto.
 2. **Escutar**, ou Tocar na barra inferior, toca o ritmo depois de um compasso de cliques, para você ouvir como ele é.
-3. Pressione **Iniciar**, ou Espaço. Depois de um compasso de cliques, toque o ritmo: bata em
-   qualquer tecla do computador ou no botão **Bater**, ou toque qualquer nota na entrada escolhida
-   na aba Praticar, um teclado MIDI ou o microfone. Só o tempo conta, nunca a altura. **Clique em
+3. Pressione **Iniciar**, ou Espaço. Depois de um compasso de cliques, toque o ritmo: pressione
+   qualquer tecla do computador ou o botão **Bater**, ou toque qualquer nota na entrada escolhida
+   na aba Praticar, um teclado MIDI ou o microfone. Segure cada nota por toda a sua duração: uma
+   mínima é segurada por dois tempos (veja [Quanto tempo cada nota é
+   segurada](#quanto-tempo-cada-nota-e-segurada)). A altura nunca conta. **Clique em
    cada tempo** mantém os cliques enquanto você toca. **Parar**, ou Esc, encerra a rodada.
 
 **Você deve ver** cada nota colorida na pauta à medida que é julgada, como em Manter o andamento:

@@ -286,8 +286,8 @@ El proyecto Gradle está en `android/`.
 - Los tres modelos de homr y los tres del lector de texto van en un paquete de recursos de
   instalación (`android/models`), que solo lleva un bundle: `python tools/fetch_engines.py` los
   pone en `engines/homr`, y la compilación del bundle los enlaza en el paquete (enlaces duros, o
-  copias donde el disco no los admite). Un APK de `assembleDebug` no tiene paquete de recursos,
-  así que no tiene el botón Escanear. Para probar Escanear en un dispositivo o
+  copias donde el disco no los admite). Un APK de `assembleDebug` no tiene paquete de recursos:
+  su botón Escanear solo dice que faltan los modelos. Para probar Escanear en un dispositivo o
   emulador, compila `bundleDebug` e instálalo con
   [bundletool](https://github.com/google/bundletool):
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing

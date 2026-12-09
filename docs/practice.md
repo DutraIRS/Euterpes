@@ -27,7 +27,7 @@ Also in the **Input** group:
 
 ### How long each note is held
 
-In Keep tempo, and in the rhythm game and sight-reading, a note is judged as it ends too: let go well before its end, it is *too short*; held well past it, into the next note or a rest, it is *held too long*. Each of these is a second mark on a note already found, shown in yellow, and counted under the summary only when there is one. A run is perfect only with every note held its length.
+In Keep tempo, and in the rhythm game and sight-reading, a note is judged as it ends too: let go well before its end, it is *too short*; held well past it, into the next note or a rest, it is *held too long*. Each of these is a second mark on a note already found, in the colour of early and late notes, and counted under the summary only when there is one. A run is perfect only with every note held its length.
 
 Keys and a MIDI keyboard always tell when a note is let go, and a MIDI keyboard's sustain pedal counts: a key let go while the pedal is down is held until the pedal lifts. The microphone hears a note end only from an instrument that holds its sound, such as a flute, a violin or a voice. A piano or a guitar fades by itself, so with the microphone their lengths are not judged, and neither are the games' notes, which name no instrument.
 
@@ -81,9 +81,9 @@ For the feel of a rhythm game, choose **Follow** in the ribbon's View tab (or *V
 
 The **Rhythm** tab shows a few bars of rhythm to play in time. The music is made like a phrase: a bar comes back, another answers it, and the last bar closes on a held note.
 
-1. Choose a **level**: *1* has quarter notes and half notes; *2* adds rests, dotted half notes and whole notes; *3* adds eighth notes; *4* adds dotted notes, eighth rests and 6/8; *5* adds sixteenth notes, syncopation and 5/4; *6* adds notes tied over the bar line, 9/8 and 12/8. Choose how many **Bars** (1 to 8) and the **Tempo**, in beats a minute.
+1. Choose a **level**: *1* has quarter notes and half notes (in 3/4 the last bar closes on a dotted half); *2* adds rests, dotted half notes and whole notes; *3* adds eighth notes; *4* adds dotted notes, eighth rests and 6/8; *5* adds sixteenth notes, syncopation and 5/4; *6* adds notes tied over the bar line, 9/8 and 12/8. Choose how many **Bars** (1 to 8) and the **Tempo**, in beats a minute.
 2. **Listen**, or Play in the bottom bar, plays the rhythm after a bar of clicks, so you hear how it goes.
-3. Press **Start**, or Space. After a bar of clicks, play the rhythm: tap any key of the computer or the **Tap** button, or play any note on the input chosen in the Practice tab, a MIDI keyboard or the microphone. Only the timing counts, never the pitch. **Click the beat** keeps the clicks going while you play. **Stop**, or Esc, ends the run.
+3. Press **Start**, or Space. After a bar of clicks, play the rhythm: press any key of the computer or the **Tap** button, or play any note on the input chosen in the Practice tab, a MIDI keyboard or the microphone. Hold each note its length: a half note is held for two beats (see [How long each note is held](#how-long-each-note-is-held)). The pitch never counts. **Click the beat** keeps the clicks going while you play. **Stop**, or Esc, ends the run.
 
 **You should see** each note coloured on the staff as it is judged, as in Keep tempo: in time, early, late or missed, with the same tolerance and the same [input delay](#input-delay). At the end a large figure gives the share in time, and a line under it counts each kind. Press **Start** to try the same bars again, or **New rhythm** for others.
 

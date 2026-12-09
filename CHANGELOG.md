@@ -43,6 +43,18 @@ All notable changes to Euterpes are documented here. The format follows
 - A picture of a single staff no longer comes in sung by "voice oohs": the engine that reads
   pictures names any lone staff a voice, a guess from the layout, which is now dropped with
   its sound.
+- Sight-reading: the computer's keys play the on-screen piano as a run starts, wherever the
+  focus was left (another tab, the Bars box); every note was missed.
+- Dictation: Undo and Redo in the quick tools and the Edit menu, and Ctrl+Z, follow the answer's
+  changes; they stayed grey, following the open piece's.
+- The bottom bar shows a game's music playing, and its bar and time; Play pressed again in
+  Dictation stops the melody instead of starting it over; Esc stops the bars heard in the Rhythm
+  and Sight-reading tabs, as it stops a run.
+- After the second click of a repeat, the bottom bar stops saying "Now click the last note".
+- Android: Scan shows in a copy of the app without the models that read music, and says so when
+  tapped; it was missing with no word why. A picture imported there says the same, not
+  "Something went wrong".
+- Android: Back closes the Practice page's options instead of leaving the app.
 - During a practice run the text is read only and Undo waits for the run to end: a change read
   the score again under the run, and its colours could land on other notes.
 - Typing lyrics or chord names note by note keeps up on a long score: the score is laid out

@@ -272,8 +272,8 @@ O projeto Gradle fica em `android/`.
 - Os três modelos do homr e os três do leitor de texto vão num pacote de recursos de instalação
   (`android/models`), que só um bundle leva: `python tools/fetch_engines.py` os coloca em
   `engines/homr`, e a compilação do bundle os liga ao pacote (links físicos, ou cópias onde o disco
-  não permite links). Um APK de `assembleDebug` não tem pacote de recursos, por isso não tem o botão
-  Digitalizar. Para testar Digitalizar num dispositivo ou emulador, compile `bundleDebug` e
+  não permite links). Um APK de `assembleDebug` não tem pacote de recursos: seu botão
+  Digitalizar só avisa que faltam os modelos. Para testar Digitalizar num dispositivo ou emulador, compile `bundleDebug` e
   instale-o com [bundletool](https://github.com/google/bundletool):
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
   --connected-device`, depois `java -jar bundletool.jar install-apks --apks=app.apks`.

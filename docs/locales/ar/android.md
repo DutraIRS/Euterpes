@@ -245,7 +245,7 @@ Python في تطبيق Android عادي: تقود شاشات Kotlin وJetpack Co
 - تُشحن نماذج homr الثلاثة ونماذج قارئ النصوص الثلاثة في حزمة أصول تُثبَّت مع التطبيق (`android/models`)، ولا تحملها إلا الحزمة المجمّعة (bundle):
   يضعها `python tools/fetch_engines.py` في `engines/homr`، ويربطها بناء الحزمة المجمّعة بحزمة الأصول
   (روابط صلبة، أو نسخ حيث لا يسمح القرص بها). ولا حزمة أصول في APK المبني بـ
-  `assembleDebug`، فلا زر «مسح» فيه. لتجربة المسح على جهاز أو
+  `assembleDebug`، فلا يقول زر «مسح» فيه إلا أن النماذج مفقودة. لتجربة المسح على جهاز أو
   محاكٍ، ابنِ `bundleDebug` وثبّته بـ
   [bundletool](https://github.com/google/bundletool):
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing

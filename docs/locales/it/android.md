@@ -254,8 +254,8 @@ Il progetto Gradle è in `android/`.
 - I tre modelli di homr e i tre del lettore di testo sono in un pacchetto di risorse installato con l'app
   (`android/models`), che solo un bundle porta con sé: `python tools/fetch_engines.py` li mette in
   `engines/homr`, e la build del bundle li collega nel pacchetto (collegamenti fisici, o copie dove
-  il disco non ne consente). Un APK di `assembleDebug` non ha il pacchetto di risorse, quindi non ha il
-  pulsante Scansiona. Per provare Scansiona su un dispositivo o emulatore, compila `bundleDebug` e
+  il disco non ne consente). Un APK di `assembleDebug` non ha il pacchetto di risorse: il suo
+  pulsante Scansiona dice soltanto che mancano i modelli. Per provare Scansiona su un dispositivo o emulatore, compila `bundleDebug` e
   installalo con [bundletool](https://github.com/google/bundletool):
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
   --connected-device`, poi `java -jar bundletool.jar install-apks --apks=app.apks`.

@@ -70,7 +70,7 @@ Gradle 项目位于 `android/`。
   只有 bundle 能携带它：
   `python tools/fetch_engines.py` 把模型放进 `engines/homr`，bundle 构建时再把它们
   链接进资源包（硬链接；磁盘不支持时改为复制）。`assembleDebug` 生成的 APK 没有资源包，
-  因此没有“扫描”按钮。要在设备或模拟器上试用扫描，请构建 `bundleDebug`，并用
+  其“扫描”按钮只会提示缺少模型。要在设备或模拟器上试用扫描，请构建 `bundleDebug`，并用
   [bundletool](https://github.com/google/bundletool) 安装：
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing
   --connected-device`，然后运行 `java -jar bundletool.jar install-apks --apks=app.apks`。

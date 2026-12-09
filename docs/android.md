@@ -266,8 +266,8 @@ The Gradle project lives in `android/`.
 - homr's three models and the text reader's three ship in an install-time asset pack
   (`android/models`), which only a bundle carries: `python tools/fetch_engines.py` puts them in
   `engines/homr`, and the bundle's build links them into the pack (hard links, or copies where
-  the disk allows none). An APK from `assembleDebug` has no asset pack, so it has no Scan
-  button. To try Scan on a device or
+  the disk allows none). An APK from `assembleDebug` has no asset pack: its Scan button
+  only says the models are missing. To try Scan on a device or
   emulator, build `bundleDebug` and install it with
   [bundletool](https://github.com/google/bundletool):
   `java -jar bundletool.jar build-apks --bundle=<aab> --output=app.apks --local-testing

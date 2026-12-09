@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication
 
 from euterpes.core.engraving import Place
 from euterpes.core.practice import Verdict
+from euterpes.core.transport import TransportState
 from euterpes.services.player import Player
 from euterpes.ui.exercises import DictationPage, RhythmGamePage, SightReadingPage
 from euterpes.ui.score_view import load_music_font
@@ -162,6 +163,10 @@ def test_space_starts_a_run_escape_stops_it_and_keys_tap_only_while_it_runs(qt, 
     assert page.eventFilter(page.stage, escape)
     assert not page.running
     assert not page.eventFilter(page.stage, key)  # no run, no taps: keys work as ever
+    page.listen()
+    assert page.eventFilter(page.stage, escape)  # Escape stops the bars heard too
+    assert page.player.state is TransportState.STOPPED
+    assert not page.eventFilter(page.stage, escape)  # nothing going on: Escape is not taken
     page.close()
 
 
@@ -328,18 +333,29 @@ def test_the_practice_page_has_a_tab_for_each_exercise_and_leaves_the_piece_alon
         dictation = window.dictation_page
         dictation.writer.tool("value 2")
         dictation.answer.view.place_clicked.emit(Place(0, 0, Fraction(1, 2), 0))
+        undo = next(button for button, glyph in window.ribbon.buttons if glyph == "undo")
+        assert undo.isEnabled()  # it follows the answer's history, not the piece's
         window.undo()  # the answer's change, not the piece's
+        assert not undo.isEnabled()
         assert window._page == PRACTICE, "writing the answer stays on the Practice page"
         assert window._parts.editor.toPlainText() == piece
         dictation.check_button.click()
         assert dictation.marking is not None
         tabs.setCurrentIndex(SIGHT_TAB)
         window._practice._panel._octave.setChecked(True)  # "Any octave counts"
+        window.sight_page.bars.setFocus()  # the focus left in the Bars box
         window.sight_page.start()
+        assert window.focusWidget() is window._keyboard  # the computer keys play
         options = window.sight_page.practice._options
         assert options.octave_free and options.lengths  # the panel's choices, keys' lengths
         window._player_stop()  # the bottom bar's Stop ends the game's run too
         assert not window.sight_page.running
+        window._player_toggle()  # the bottom bar's Play: the bars are heard
+        window._follow_playback()
+        assert window._bar._play.property("glyph") == "pause"  # the bar shows the game playing
+        window._player_stop()
+        window._follow_playback()
+        assert window._bar._play.property("glyph") == "play"
     finally:
         window._session.set_text(window._session._saved)
         window.close()

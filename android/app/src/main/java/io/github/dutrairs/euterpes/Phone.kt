@@ -176,11 +176,9 @@ private fun FileMenu(state: AppState) {
                 open = false
                 state.importScore()
             }
-            if (state.canScan) {
-                MenuLine("scan", R.string.scan) {
-                    open = false
-                    state.scanScore()
-                }
+            MenuLine("scan", R.string.scan) { // shown without the models too: it says why
+                open = false
+                state.scanScore()
             }
             MenuLine("record", R.string.record) {
                 open = false

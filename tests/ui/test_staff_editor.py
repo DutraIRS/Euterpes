@@ -418,8 +418,10 @@ def test_a_repeat_is_armed_then_takes_its_first_and_last_note_and_undoes_in_one_
     events = _events(window)
     window._view.note_pressed.emit(events[0].id, 0)
     assert editor.anchor == events[0].id
+    assert "last note" in window._bar.message
     window._view.note_pressed.emit(events[3].id, 0)
     assert editor.anchor is None and editor.armed == "repeat", "it stays armed"
+    assert "last note" not in window._bar.message  # the second click's hint is done with
     assert r"\repeat volta 2 { c4 d e r }" in window._session.text
     order = window._document.score.play_order
     assert sum(s.end - s.start for s in order) == Fraction(3)  # the first bar twice
