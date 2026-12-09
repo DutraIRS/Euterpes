@@ -32,34 +32,38 @@ class YinTracker(
         for (sample in samples) power += sample * sample
         val level = sqrt(power / samples.size)
         if (level < SILENCE) return null to level
-        difference(samples)
-        val period = period() ?: return null to level
+        val period = period(samples) ?: return null to level
         return sampleRate / period to level
     }
 
-    /** YIN's cumulative mean normalised difference, for shifts 0 to the longest period. */
-    private fun difference(samples: FloatArray) {
+    /**
+     * The first dip under the threshold of YIN's cumulative mean normalised difference, refined
+     * between samples. The curve is made only as far as that dip: a shift's value rests on the
+     * shorter shifts alone, and most sounds repeat long before the longest period looked for.
+     */
+    private fun period(samples: FloatArray): Double? {
         val window = samples.size - longest
-        curve[0] = 1.0
         var running = 0.0
-        for (shift in 1..longest) {
-            var sum = 0.0
-            for (j in 0 until window) {
-                val step = samples[j] - samples[j + shift]
-                sum += step * step
+        var made = 0
+        curve[0] = 1.0
+        fun at(wanted: Int): Double {
+            while (made < wanted) {
+                val shift = ++made
+                var sum = 0.0
+                for (j in 0 until window) {
+                    val step = samples[j] - samples[j + shift]
+                    sum += step * step
+                }
+                running += sum
+                curve[shift] = if (running > 0) sum * shift / running else 1.0
             }
-            running += sum
-            curve[shift] = if (running > 0) sum * shift / running else 1.0
+            return curve[wanted]
         }
-    }
-
-    /** The first dip of the curve under the threshold, refined between samples. */
-    private fun period(): Double? {
-        var shift = (shortest until longest).firstOrNull { curve[it] < threshold } ?: return null
-        while (shift + 1 < longest && curve[shift + 1] < curve[shift]) shift++
+        var shift = (shortest until longest).firstOrNull { at(it) < threshold } ?: return null
+        while (shift + 1 < longest && at(shift + 1) < curve[shift]) shift++
         val before = curve[shift - 1]
         val here = curve[shift]
-        val after = curve[shift + 1]
+        val after = at(shift + 1)
         val bend = before - 2 * here + after
         val step = if (bend > 0) (before - after) / (2 * bend) else 0.0
         return shift + step.coerceIn(-1.0, 1.0)

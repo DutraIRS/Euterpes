@@ -70,6 +70,8 @@ All notable changes to Euterpes are documented here. The format follows
   SoundFont, not at start.
 - Android: a library piece's PDF shows each page as soon as it is drawn, not all of them once
   the last one is.
+- Android: listening to the microphone takes less of the processor, with the same notes heard:
+  each sound is compared only up to the length at which it repeats.
 
 ### Fixed
 
