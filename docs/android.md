@@ -26,6 +26,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   (a note shows how far it is), then gives way to it at the same moment of the music. The
   sound is written as it is rendered, so a long score needs no more memory than a short one.
   The last three sounds rendered are kept, so playing the same thing again starts at once.
+  The on-screen keys play the chosen sound too, on the Practice page, while recording and as a
+  note is written: their notes are rendered once in the background when the soundfont or its
+  sound is chosen (half a minute or more) and kept, and the built-in sound plays until then.
 - **Open with and Share:** a LilyPond, MusicXML, MEI, ABC, MIDI or LaTeX file opened from a
   file manager, or shared from another app, opens in Euterpes as a new score. A recording (WAV,
   MP3, FLAC, Ogg, Opus, M4A or AAC), shared from a recorder app or chosen with Import or *Add a

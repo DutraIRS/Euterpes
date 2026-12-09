@@ -339,6 +339,9 @@ from euterpes.mobile_sound import (
     cancel_sound as cancel_sound,
 )
 from euterpes.mobile_sound import (
+    key_sounds as key_sounds,
+)
+from euterpes.mobile_sound import (
     prepare_sound as prepare_sound,
 )
 from euterpes.mobile_sound import (

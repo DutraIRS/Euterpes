@@ -27,7 +27,10 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   muestra su avance), y luego le cede el paso en el mismo momento de la música. El sonido se
   escribe a medida que se genera, de modo que una partitura larga no necesita más memoria que una
   corta. Se guardan los tres últimos sonidos generados, así que volver a reproducir lo mismo
-  empieza al instante.
+  empieza al instante. Las teclas en pantalla también tocan el sonido elegido, en la página
+  Práctica, al grabar y al escribir una nota: sus notas se generan una vez en segundo plano
+  cuando se elige el soundfont o su sonido (medio minuto o más) y se guardan, y el sonido
+  interno suena hasta entonces.
 - **Abrir con y Compartir:** un archivo LilyPond, MusicXML, MEI, ABC, MIDI o LaTeX abierto desde
   un gestor de archivos, o compartido desde otra aplicación, se abre en Euterpes como una partitura
   nueva. Una grabación (WAV, MP3, FLAC, Ogg, Opus, M4A o AAC), compartida desde una aplicación de

@@ -22,7 +22,11 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   suona finché quello generato non è pronto (un messaggio mostra a che punto è), poi gli cede il
   posto nello stesso momento della musica. Il suono viene scritto man mano che viene generato,
   perciò una partitura lunga non richiede più memoria di una corta. Gli ultimi tre suoni generati
-  vengono conservati, così riprodurre di nuovo la stessa cosa parte subito.
+  vengono conservati, così riprodurre di nuovo la stessa cosa parte subito. Anche i tasti a
+  schermo suonano con il suono scelto, nella pagina Pratica, durante la registrazione e mentre si
+  scrive una nota: le loro note vengono generate una volta in background quando si sceglie il
+  soundfont o il suo suono (mezzo minuto o più) e conservate, e fino ad allora suona il suono
+  integrato.
 - **Apri con e Condividi:** un file LilyPond, MusicXML, MEI, ABC, MIDI o LaTeX aperto da un gestore
   di file, o condiviso da un'altra app, si apre in Euterpes come nuova partitura. Una registrazione
   (WAV, MP3, FLAC, Ogg, Opus, M4A o AAC), condivisa da un'app di registrazione o scelta con *Importa*

@@ -465,6 +465,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             loadStrings()
             loadNoteNames()
             soundFonts.load()
+            useKeySounds()
             val restored = left != null && restoreDraft(left)
             followDrafts()
             settled = true
@@ -2560,8 +2561,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (wasPlaying && playing) player.play() // unless paused while the sound loaded
     }
 
-    /** The soundfont or its sound was changed in Options: hear the score with it. */
-    fun soundChanged() = reload {}
+    /** The soundfont or its sound was changed in Options: hear the score, and the keys, with it. */
+    fun soundChanged() {
+        useKeySounds()
+        reload {}
+    }
+
+    /** The on-screen keys play the chosen soundfont's sound, once its notes are rendered. */
+    private fun useKeySounds() =
+        KeySounds.use(soundFonts.chosen, soundFonts.preset, File(context.cacheDir, "keys"), scope)
 
     /**
      * Make a change to what is heard and write the sound again, keeping the place in the music:

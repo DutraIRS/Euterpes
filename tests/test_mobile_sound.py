@@ -76,6 +76,35 @@ def test_the_score_is_rendered_with_the_soundfont_and_kept(home, tmp_path):
     assert np.abs(counted[: rate // 10]).max() > 1000  # the count-in's first click
 
 
+def test_the_keys_sound_is_rendered_once_per_soundfont_and_sound(tmp_path, monkeypatch):
+    font = simple_font(tmp_path / "test.sf2")
+    folder = tmp_path / "keys"
+    monkeypatch.setattr(sound, "KEY_HIGH", 27)  # three notes are enough to tell
+    made = json.loads(mobile.key_sounds(str(folder), str(font), "0:0"))
+    assert (made["low"], made["step"], made["count"], made["rate"]) == (21, 3, 3, sound.RATE)
+    rate, samples = _samples(Path(made["file"]))
+    assert rate == sound.RATE and len(samples) >= 3 * made["span"] - rate
+    for number in range(3):  # each note sounds from the start of its span
+        start = number * made["span"]
+        assert np.abs(samples[start : start + rate // 10]).max() > 1000
+
+    renders = []
+    real = sound._render
+    monkeypatch.setattr(sound, "_render", lambda *args: renders.append(args))
+    assert json.loads(mobile.key_sounds(str(folder), str(font), "0:0")) == made
+    assert renders == []  # kept: the keys sound at once the next time
+
+    monkeypatch.setattr(sound, "_render", real)
+    other = json.loads(mobile.key_sounds(str(folder), str(font), "0:1"))  # the font's piano
+    assert other["file"] != made["file"]
+    assert not Path(made["file"]).exists()  # the folder keeps only the sound in use
+
+
+def test_the_keys_sound_says_what_went_wrong(tmp_path):
+    made = json.loads(mobile.key_sounds(str(tmp_path / "keys"), str(tmp_path / "gone.sf2"), "0:0"))
+    assert "error" in made
+
+
 def test_the_sound_is_the_desktops_offline_render(home, tmp_path):
     from euterpes.dsp.sf2 import SoundFont
     from euterpes.dsp.soundfont import SoundfontSynth

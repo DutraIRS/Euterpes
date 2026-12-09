@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Android: the on-screen keys play the chosen soundfont's sound, on the Practice page, while
+  recording and when a note is written, as the score does. Their notes are rendered once, in
+  the background, when the soundfont or its sound is chosen (half a minute or more), and kept;
+  until then the keys play the built-in sound.
 - A release sends the Android bundle, signed with the upload key, to Google Play's closed test
   when the repository has the Play secrets (`.github/workflows/play.yml`); without them it is
   built and kept as a workflow artifact.

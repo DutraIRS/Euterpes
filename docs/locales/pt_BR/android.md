@@ -27,6 +27,9 @@ novembro de 2026:
   mensagem mostra o progresso), e então lhe dá lugar no mesmo momento da música. O som é escrito à
   medida que é gerado, de modo que uma partitura longa não precisa de mais memória que uma curta.
   Os três últimos sons gerados ficam guardados, e assim tocar a mesma coisa de novo começa na hora.
+  As teclas na tela também tocam o som escolhido, na página Praticar, durante a gravação e quando
+  se escreve uma nota: suas notas são geradas uma vez em segundo plano quando o soundfont ou o som
+  dele é escolhido (meio minuto ou mais) e ficam guardadas, e o som integrado toca até lá.
 - **Abrir com e Compartilhar:** um arquivo LilyPond, MusicXML, MEI, ABC, MIDI ou LaTeX aberto num
   gerenciador de arquivos, ou compartilhado por outro aplicativo, abre no Euterpes como uma nova
   partitura. Uma gravação (WAV, MP3, FLAC, Ogg, Opus, M4A ou AAC), compartilhada por um aplicativo

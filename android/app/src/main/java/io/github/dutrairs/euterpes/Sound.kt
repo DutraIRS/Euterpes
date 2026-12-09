@@ -3,6 +3,15 @@ package io.github.dutrairs.euterpes
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.floor
@@ -196,14 +205,96 @@ class Metronome : SoundStream() {
 }
 
 /**
- * The notes played on the on-screen piano, sounded at once: each a few soft harmonics that fade
- * in quickly, die away slowly while held and quickly once let go.
+ * The on-screen keys' notes in the chosen soundfont, as `key_sounds` renders them: one note every
+ * [step] semitones from [low], each [span] samples long at [rate] samples a second.
+ */
+class KeyBank(val samples: ShortArray, val rate: Int, val low: Int, val step: Int, val count: Int, val span: Int) {
+    companion object {
+        /** The bank `key_sounds` described, its WAV file read in full (about 5 MB). */
+        fun read(about: JSONObject): KeyBank {
+            val bytes = File(about.getString("file")).readBytes()
+            val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            var at = 12 // past "RIFF", the size and "WAVE": the chunks, to the samples'
+            while (at + 8 <= bytes.size) {
+                val name = String(bytes, at, 4, Charsets.US_ASCII)
+                val size = buffer.getInt(at + 4)
+                if (name == "data") {
+                    val samples = ShortArray(minOf(size, bytes.size - at - 8) / 2)
+                    buffer.position(at + 8)
+                    buffer.asShortBuffer().get(samples)
+                    return KeyBank(
+                        samples, about.getInt("rate"), about.getInt("low"), about.getInt("step"),
+                        about.getInt("count"), about.getInt("span"),
+                    )
+                }
+                at += 8 + size + (size and 1)
+            }
+            throw java.io.IOException("No samples in ${about.getString("file")}")
+        }
+    }
+}
+
+/**
+ * Which sound the on-screen keys play: the chosen soundfont's, once its notes are rendered
+ * ([Core.keySounds], kept for the next time), else the built-in one. Changed from the main thread.
+ */
+object KeySounds {
+    @Volatile var bank: KeyBank? = null
+        private set
+    private var wanted: Pair<String, String>? = null
+
+    /** Play the keys in [font]'s [preset], or in the built-in sound when [font] is null. */
+    fun use(font: File?, preset: String, folder: File, scope: CoroutineScope) {
+        val key = font?.let { it.path to preset }
+        if (key == wanted) return
+        wanted = key
+        bank = null // the built-in sound until the new one is ready: the old one is another's
+        if (key == null) return
+        scope.launch {
+            val about = runCatching { JSONObject(Core.keySounds(folder.path, key.first, key.second)) }
+                .getOrElse { error -> Log.w(TAG, "The keys' sound could not be rendered", error); return@launch }
+            if (about.has("error")) {
+                Log.w(TAG, "The keys' sound could not be rendered: ${about.getString("error")}")
+                return@launch
+            }
+            val read = withContext(Dispatchers.IO) {
+                runCatching { KeyBank.read(about) }.onFailure { Log.w(TAG, "The keys' sound could not be read", it) }.getOrNull()
+            }
+            if (wanted == key) bank = read
+        }
+    }
+
+    private const val TAG = "Euterpes"
+}
+
+/**
+ * The notes played on the on-screen piano, sounded at once. In the chosen soundfont when its
+ * notes are ready ([KeySounds]): the nearest rendered note, shifted to the key's pitch, fading
+ * quickly once let go. Else each a few soft harmonics that fade in quickly, die away slowly
+ * while held and quickly once let go.
  */
 class Voices : SoundStream() {
-    private class Voice(val pitch: Int, val step: Double) {
+    private class Voice(val pitch: Int, val step: Double, val bank: KeyBank?) {
         var phase = 0.0
         var gain = 0.0
         var struck = false
+
+        /** For a soundfont's note: where in its rendered note, and how fast to go through it. */
+        var place = 0.0
+        val start: Int
+        val rate: Double
+
+        init {
+            if (bank != null) {
+                val nearest = ((pitch - bank.low + bank.step / 2) / bank.step).coerceIn(0, bank.count - 1)
+                start = nearest * bank.span
+                rate = 2.0.pow((pitch - bank.low - nearest * bank.step) / 12.0) * bank.rate / SAMPLE_RATE
+                gain = 1.0
+            } else {
+                start = 0
+                rate = 0.0
+            }
+        }
 
         @Volatile var released = false
     }
@@ -213,12 +304,30 @@ class Voices : SoundStream() {
     fun noteOn(pitch: Int) {
         noteOff(pitch)
         val hertz = 440.0 * 2.0.pow((pitch - 69) / 12.0)
-        sounding += Voice(pitch, 2 * PI * hertz / SAMPLE_RATE)
+        sounding += Voice(pitch, 2 * PI * hertz / SAMPLE_RATE, KeySounds.bank)
         open()
     }
 
     fun noteOff(pitch: Int) {
         for (voice in sounding) if (voice.pitch == pitch) voice.released = true
+    }
+
+    /** A soundfont's note: its rendered samples, shifted, faded once let go. */
+    private fun sample(voice: Voice, bank: KeyBank, block: FloatArray, let: Double) {
+        val last = bank.span - 2
+        for (i in block.indices) {
+            val at = voice.place.toInt()
+            if (at > last || voice.gain < SILENT) {
+                sounding.remove(voice)
+                return
+            }
+            val fraction = voice.place - at
+            val a = bank.samples[voice.start + at]
+            val b = bank.samples[voice.start + at + 1]
+            block[i] += (voice.gain * SAMPLED * (a + (b - a) * fraction) / 32768.0).toFloat()
+            voice.place += voice.rate
+            if (voice.released) voice.gain *= let
+        }
     }
 
     override fun render(block: FloatArray, first: Long) {
@@ -227,6 +336,11 @@ class Voices : SoundStream() {
         val held = SILENT.pow(1.0 / (HELD_SECONDS * SAMPLE_RATE))
         val let = SILENT.pow(1.0 / (RELEASE_SECONDS * SAMPLE_RATE))
         for (voice in sounding) {
+            val bank = voice.bank
+            if (bank != null) {
+                sample(voice, bank, block, let)
+                continue
+            }
             for (i in block.indices) {
                 if (!voice.struck && !voice.released) {
                     voice.gain += attack
@@ -249,6 +363,7 @@ class Voices : SoundStream() {
 
     private companion object {
         const val LEVEL = 0.22
+        const val SAMPLED = 0.9
         const val ATTACK_SECONDS = 0.008
         const val HELD_SECONDS = 4.0
         const val RELEASE_SECONDS = 0.15

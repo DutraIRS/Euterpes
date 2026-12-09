@@ -90,6 +90,19 @@ object Core {
         mobile.callAttr("render_sound", token).toString()
     }
 
+    private val keyer = Executors.newSingleThreadExecutor { job ->
+        Thread(job, "key-sounds").apply { priority = Thread.MIN_PRIORITY }
+    }.asCoroutineDispatcher()
+
+    /**
+     * The on-screen keys' notes in the chosen soundfont (`key_sounds`), rendered once into
+     * [folder] on a thread of its own: it takes half a minute or more, and the score's own
+     * render must not wait behind it. Gives back its JSON.
+     */
+    suspend fun keySounds(folder: String, font: String, preset: String): String = withContext(keyer) {
+        mobile.callAttr("key_sounds", folder, font, preset).toString()
+    }
+
     /**
      * Stop every soundfont render, an export's too (`cancel_sound`): the app is going away, and
      * nothing would play or save what they write. Called from the main thread as the window
