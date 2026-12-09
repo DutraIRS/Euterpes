@@ -9,7 +9,7 @@
 <li><strong>Tempo.</strong> Choose how the music behaves:
 <ul>
 <li><strong>Wait for me</strong> stops at each note until you play it. Keys struck before the music gets to a note do not count for it, right or wrong: the music waits at every note, however many keys you strike ahead.</li>
-<li><strong>Keep tempo</strong> runs on at the tempo set in the bottom bar. Each note is judged <em>right</em>, <em>early</em>, <em>late</em>, <em>wrong</em> or <em>missed</em>.</li>
+<li><strong>Keep tempo</strong> runs on at the tempo set in the bottom bar. Each note is judged <em>right</em>, <em>early</em>, <em>late</em>, <em>wrong</em> or <em>missed</em>. A wrong key played where a note was due is one mistake: it counts as wrong, not as missed as well.</li>
 </ul>
 </li>
 <li><strong>Input.</strong> Choose <em>On-screen and computer keys</em>, a MIDI keyboard (listed as <em>MIDI: name</em>; <strong>Look for MIDI keyboards again</strong> refreshes the list) or <em>Microphone (one voice)</em>.</li>
@@ -22,6 +22,9 @@
 <li><strong>Sound the notes I play</strong> makes the notes you play sound (on by default).</li>
 <li><strong>Any octave counts</strong> accepts the right note in any octave. Useful with the microphone, or for a voice an octave away.</li>
 </ul>
+<h3 id="how-long-each-note-is-held">How long each note is held</h3>
+<p>In Keep tempo, and in the rhythm game and sight-reading, a note is judged as it ends too: let go well before its end, it is <em>too short</em>; held well past it, into the next note or a rest, it is <em>held too long</em>. Each of these is a second mark on a note already found, in the colour of early and late notes, and counted under the summary only when there is one. A note held too short or too long counts as half a right note in the large figure, and a run is perfect only with every note held its length.</p>
+<p>Keys and a MIDI keyboard always tell when a note is let go, and a MIDI keyboard's sustain pedal counts: a key let go while the pedal is down is held until the pedal lifts. The microphone hears a note end only from an instrument that holds its sound, such as a flute, a violin or a voice. A piano or a guitar fades by itself, so with the microphone their lengths are not judged, and neither are the games' notes, which name no instrument.</p>
 <h3 id="on-screen-keys">On-screen keys</h3>
 <p>With <em>On-screen and computer keys</em> a piano appears, with all 88 keys, A0 to C8. Click it, or play from the computer's keys: <strong>A W S E D F T G Y H U J</strong> are one octave from C, <strong>K O L P ; '</strong> continue it, <strong>Z</strong> and <strong>X</strong> move an octave down and up. See <a href="keyboard-shortcuts.html#the-on-screen-keyboard">Keyboard shortcuts</a>.</p>
 <h3 id="microphone">Microphone</h3>
@@ -54,25 +57,25 @@
 <h2 id="rhythm-game">Rhythm game</h2>
 <p>The <strong>Rhythm</strong> tab shows a few bars of rhythm to play in time. The music is made like a phrase: a bar comes back, another answers it, and the last bar closes on a held note.</p>
 <ol>
-<li>Choose a <strong>level</strong>: <em>1</em> has quarter notes, half notes and rests; <em>2</em> adds eighth notes, dotted notes and 6/8; <em>3</em> adds sixteenth notes, syncopation and 5/4. Choose how many <strong>Bars</strong> (1 to 8) and the <strong>Tempo</strong>, in beats a minute.</li>
-<li><strong>Listen</strong> plays the rhythm after a bar of clicks, so you hear how it goes.</li>
-<li>Press <strong>Start</strong>, or Space. After a bar of clicks, play the rhythm: tap any key of the computer or the <strong>Tap</strong> button, or play any note on the input chosen in the Practice tab, a MIDI keyboard or the microphone. Only the timing counts, never the pitch. <strong>Click the beat</strong> keeps the clicks going while you play. <strong>Stop</strong>, or Esc, ends the run.</li>
+<li>Choose a <strong>level</strong>: <em>1</em> has quarter notes and half notes (in 3/4 the last bar closes on a dotted half); <em>2</em> adds rests, dotted half notes and whole notes; <em>3</em> adds eighth notes; <em>4</em> adds dotted notes, eighth rests and 6/8; <em>5</em> adds sixteenth notes, syncopation and 5/4; <em>6</em> adds notes tied over the bar line, 9/8 and 12/8. Choose how many <strong>Bars</strong> (1 to 8) and the <strong>Tempo</strong>, in beats a minute.</li>
+<li><strong>Listen</strong>, or Play in the bottom bar, plays the rhythm after a bar of clicks, so you hear how it goes.</li>
+<li>Press <strong>Start</strong>, or Space. After a bar of clicks, play the rhythm: press any key of the computer or the <strong>Tap</strong> button, or play any note on the input chosen in the Practice tab, a MIDI keyboard or the microphone. Hold each note its length: a half note is held for two beats (see <a href="#how-long-each-note-is-held">How long each note is held</a>). The pitch never counts. <strong>Click the beat</strong> keeps the clicks going while you play. <strong>Stop</strong>, or Esc, ends the run.</li>
 </ol>
 <p><strong>You should see</strong> each note coloured on the staff as it is judged, as in Keep tempo: in time, early, late or missed, with the same tolerance and the same <a href="#input-delay">input delay</a>. At the end a large figure gives the share in time, and a line under it counts each kind. Press <strong>Start</strong> to try the same bars again, or <strong>New rhythm</strong> for others.</p>
 <h2 id="sight-reading">Sight-reading</h2>
 <p>The <strong>Sight-reading</strong> tab shows a few bars you have never seen, to play once, at sight, in time and at the written pitch.</p>
 <ol>
-<li>Choose a <strong>level</strong> (the same as dictation's, below), a <strong>Clef</strong>, how many <strong>Bars</strong> and the <strong>Tempo</strong>. Each level starts at a slow tempo of its own.</li>
-<li>Read the bars. <strong>Listen</strong> plays them, if you want to hear them first; <strong>New bars</strong> makes others.</li>
+<li>Choose a <strong>level</strong> (the same as dictation's, below), how many <strong>Bars</strong>, a clef and the <strong>Tempo</strong>. Each level starts at a slow tempo of its own.</li>
+<li>Read the bars. <strong>Listen</strong>, or Play in the bottom bar, plays them, if you want to hear them first; <strong>New bars</strong> makes others.</li>
 <li>Press <strong>Start</strong>, or Space. After a bar of clicks, play the bars once on the input chosen in the Practice tab: a MIDI keyboard, the microphone or the on-screen piano. <strong>Stop</strong>, or Esc, ends the run.</li>
 </ol>
 <p><strong>You should see</strong> each note coloured as it is judged, the pitch and the timing together, as in a practice run, and at the end the share right and a line counting each kind.</p>
 <h2 id="dictation">Dictation</h2>
 <p>The <strong>Dictation</strong> tab plays a short melody for you to write down, on a staff of its own in the tab. The writing tools are in the tab's ribbon, and the open piece is never touched.</p>
 <ol>
-<li>Choose a <strong>level</strong>: <em>1</em> moves by step in C, G or F major; <em>2</em> adds leaps to a fifth, eighth notes and rests; <em>3</em> adds minor keys, ties, articulation and dynamics. Choose how many <strong>Bars</strong> and a clef. The key and the time signature are shown above the staff. As in the rhythm game, a bar comes back, another answers it, and the melody comes home to the tonic.</li>
+<li>Choose a <strong>level</strong>: <em>1</em> moves by step in C, G or F major, in quarter and half notes; <em>2</em> adds thirds, rests, D and B-flat major; <em>3</em> adds leaps to a fifth and eighth notes; <em>4</em> adds dotted notes, 6/8 and keys of three sharps or flats; <em>5</em> adds minor keys, ties, articulation and dynamics; <em>6</em> adds wide leaps, sixteenth notes and keys of four sharps or flats. Choose how many <strong>Bars</strong> and a clef. The key and the time signature are shown above the staff. As in the rhythm game, a bar comes back, another answers it, and the melody comes home to the tonic.</li>
 <li><strong>Play</strong> plays the melody after a bar of clicks. Play it as often as you like.</li>
-<li>Write what you hear on the staff, which already has the melody's clef, key and time: choose a value under <strong>Note</strong> and click the staff, as on the Write page, with the <strong>Rests</strong>, <strong>Accidentals</strong>, <strong>Articulations</strong> and <strong>Dynamics</strong> beside it. The tie (‿) under <strong>Note</strong> ties the note you click to the next one, for a note held over the bar line (level 3). With <strong>Give the first note</strong>, the staff begins with the melody's first note. <strong>Undo</strong> (or Ctrl+Z) takes back the last change, and <strong>Clear</strong> starts again.</li>
+<li>Write what you hear on the staff, which already has the melody's clef, key and time: choose a value under <strong>Note</strong> and click the staff, as on the Write page, though here a note makes no sound as it is placed, with the <strong>Rests</strong>, <strong>Accidentals</strong>, <strong>Articulations</strong> and <strong>Dynamics</strong> beside it. The tie (‿) under <strong>Note</strong> ties the note you click to the next one, for a note held over the bar line (level 5). With <strong>Give the first note</strong>, the staff begins with the melody's first note. <strong>Undo</strong> (or Ctrl+Z) takes back the last change, and <strong>Clear</strong> starts again.</li>
 <li>Press <strong>Check</strong>.</li>
 </ol>
 <p><strong>You should see</strong> the sum out of 100 and, under it, six marks, each judged on its own:</p>
@@ -84,7 +87,7 @@
 <li><strong>Dynamics</strong> (10): the dynamic on each note.</li>
 <li><strong>Rests and ties</strong> (15): the rests, where they are and how long, and the notes tied.</li>
 </ul>
-<p>Where the melody has no marks of a kind, that kind follows the notes you have at the right moment, so an empty staff scores nothing. The melody then appears under your answer as it was written, each note green when your answer has it at the right pitch and moment and red when it does not. <strong>New melody</strong> makes another one.</p>
+<p>Where the melody has no marks of a kind, that kind follows the notes you have at the right moment, so an empty staff scores nothing. The melody then appears under your answer as it was written, each note green when your answer has it at the right pitch and moment and red when it does not. <strong>Play</strong> still plays the melody, and <strong>Play yours</strong> plays your answer as written, so you can hear where the two part. <strong>New melody</strong> makes another one.</p>
 <h2 id="record-a-run-and-watch-it-again">Record a run and watch it again</h2>
 <p>Tick <strong>Record this run</strong> above <em>Start practicing</em>, then practice as usual. When the run ends it is saved, if you played anything. Restarting a run throws the unfinished recording away. A recording stops growing after 30 minutes.</p>
 <p><strong>Recordings…</strong> opens the saved runs:</p>

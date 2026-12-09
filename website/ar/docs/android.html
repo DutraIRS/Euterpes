@@ -237,13 +237,11 @@ MIDI المشغّل)، وإلا ينقر وحده.</li>
 <li>عجلات المسح بالكاميرا (numpy وPillow، مع المكتبات التي تربطان بها) تأتي من فهرس حزم Chaquopy،
 مثبّتة ببصماتها ومفحوصة لمحاذاة 16 KB:
 <code>python android/fetch_wheels.py</code>، مرة واحدة، قبل البناء الأول.</li>
-<li>تُشحن نماذج homr الثلاثة ونماذج قارئ النصوص الثلاثة في حزمة أصول تُثبَّت مع التطبيق (<code>android/models</code>)، ولا تحملها إلا الحزمة المجمّعة (bundle):
-يضعها <code>python tools/fetch_engines.py</code> في <code>engines/homr</code>، ويربطها بناء الحزمة المجمّعة بحزمة الأصول
-(روابط صلبة، أو نسخ حيث لا يسمح القرص بها). ولا حزمة أصول في APK المبني بـ
-<code>assembleDebug</code>، فلا زر «مسح» فيه. لتجربة المسح على جهاز أو
-محاكٍ، ابنِ <code>bundleDebug</code> وثبّته بـ
-<a href="https://github.com/google/bundletool">bundletool</a>:
-<code>java -jar bundletool.jar build-apks --bundle=&lt;aab&gt; --output=app.apks --local-testing --connected-device</code>، ثم <code>java -jar bundletool.jar install-apks --apks=app.apks</code>.</li>
+<li>تُشحن نماذج homr الثلاثة ونماذج قارئ النصوص الثلاثة في حزمة أصول تُثبَّت مع التطبيق (<code>android/models</code>)، يثبّتها Google Play مع التطبيق:
+يضعها <code>python tools/fetch_engines.py</code> في <code>engines/homr</code>، ويربطها البناء بحزمة الأصول
+(روابط صلبة، أو نسخ حيث لا يسمح القرص بها). ولا يحمل APK حزمة أصول، لذا يضم APK المبني بـ
+<code>assembleDebug</code> النماذج بين أصوله هو بدلًا من ذلك، ويعمل زر «مسح» على أي جهاز أو محاكٍ
+يُثبَّت عليه.</li>
 <li>إعدادات أخرى في <code>android/local.properties</code>: يبني <code>euterpes.buildRoot=&lt;folder&gt;</code> كل وحدة
 هناك (<code>&lt;folder&gt;/app</code>) بدل المستودع، لقرص فيه مساحة أكبر؛
 ويضيف <code>euterpes.x86=true</code> معمارية x86_64 للمحاكي، ويبني <code>euterpes.x86=only</code> معمارية x86_64 وحدها،

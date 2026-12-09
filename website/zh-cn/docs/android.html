@@ -62,12 +62,10 @@ Chaquopy 需要电脑上的 Python 3.13 与应用一致。如果默认的 <code>
 用哈希固定，并检查 16 KB 对齐：首次构建前运行一次
 <code>python android/fetch_wheels.py</code>。</li>
 <li>homr 的三个模型和文字识别器的三个模型放在安装时资源包（<code>android/models</code>）中发布，
-只有 bundle 能携带它：
-<code>python tools/fetch_engines.py</code> 把模型放进 <code>engines/homr</code>，bundle 构建时再把它们
-链接进资源包（硬链接；磁盘不支持时改为复制）。<code>assembleDebug</code> 生成的 APK 没有资源包，
-因此没有“扫描”按钮。要在设备或模拟器上试用扫描，请构建 <code>bundleDebug</code>，并用
-<a href="https://github.com/google/bundletool">bundletool</a> 安装：
-<code>java -jar bundletool.jar build-apks --bundle=&lt;aab&gt; --output=app.apks --local-testing --connected-device</code>，然后运行 <code>java -jar bundletool.jar install-apks --apks=app.apks</code>。</li>
+由 Google Play 随应用一起安装：
+<code>python tools/fetch_engines.py</code> 把模型放进 <code>engines/homr</code>，构建时再把它们
+链接进资源包（硬链接；磁盘不支持时改为复制）。APK 不携带资源包，因此 <code>assembleDebug</code>
+生成的 APK 改为把模型放在自身的资源中，安装到任何设备或模拟器上“扫描”都能使用。</li>
 <li><code>android/local.properties</code> 的其他设置：<code>euterpes.buildRoot=&lt;folder&gt;</code> 会把每个模块构建到
 该文件夹（<code>&lt;folder&gt;/app</code>）而不是仓库中，便于使用空间更大的磁盘；
 <code>euterpes.x86=true</code> 为模拟器加入 x86_64，<code>euterpes.x86=only</code> 则只构建 x86_64，

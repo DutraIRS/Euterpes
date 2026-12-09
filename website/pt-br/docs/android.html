@@ -265,12 +265,11 @@ defina <code>euterpes.buildPython=&lt;path to a python&gt;</code> em <code>andro
 do índice de pacotes do Chaquopy, fixados por hash e verificados quanto ao alinhamento de 16 KB:
 <code>python android/fetch_wheels.py</code>, uma vez, antes da primeira compilação.</li>
 <li>Os três modelos do homr e os três do leitor de texto vão num pacote de recursos de instalação
-(<code>android/models</code>), que só um bundle leva: <code>python tools/fetch_engines.py</code> os coloca em
-<code>engines/homr</code>, e a compilação do bundle os liga ao pacote (links físicos, ou cópias onde o disco
-não permite links). Um APK de <code>assembleDebug</code> não tem pacote de recursos, por isso não tem o botão
-Digitalizar. Para testar Digitalizar num dispositivo ou emulador, compile <code>bundleDebug</code> e
-instale-o com <a href="https://github.com/google/bundletool">bundletool</a>:
-<code>java -jar bundletool.jar build-apks --bundle=&lt;aab&gt; --output=app.apks --local-testing --connected-device</code>, depois <code>java -jar bundletool.jar install-apks --apks=app.apks</code>.</li>
+(<code>android/models</code>), que o Google Play instala com o app: <code>python tools/fetch_engines.py</code> os coloca em
+<code>engines/homr</code>, e a compilação os liga ao pacote (links físicos, ou cópias onde o disco
+não permite links). Um APK não leva pacotes de recursos, então um APK de <code>assembleDebug</code> tem os
+modelos entre seus próprios recursos, e Digitalizar funciona em qualquer dispositivo ou emulador
+em que for instalado.</li>
 <li>Outras configurações de <code>android/local.properties</code>: <code>euterpes.buildRoot=&lt;folder&gt;</code> compila cada
 módulo ali (<code>&lt;folder&gt;/app</code>) em vez de no repositório, para um disco com mais espaço;
 <code>euterpes.x86=true</code> acrescenta x86_64 para o emulador, e <code>euterpes.x86=only</code> compila só x86_64,

@@ -9,7 +9,7 @@
 <li><strong>Tempo.</strong> Scegli come si comporta la musica:
 <ul>
 <li><strong>Aspettami</strong> si ferma a ogni nota finché non la suoni. I tasti premuti prima che la musica arrivi a una nota non contano per quella nota, giusti o sbagliati: la musica aspetta a ogni nota, per quanti tasti tu prema in anticipo.</li>
-<li><strong>Mantieni il tempo</strong> prosegue al tempo impostato nella barra in basso. Ogni nota è giudicata <em>giusta</em>, <em>in anticipo</em>, <em>in ritardo</em>, <em>sbagliata</em> o <em>mancata</em>.</li>
+<li><strong>Mantieni il tempo</strong> prosegue al tempo impostato nella barra in basso. Ogni nota è giudicata <em>giusta</em>, <em>in anticipo</em>, <em>in ritardo</em>, <em>sbagliata</em> o <em>mancata</em>. Un tasto sbagliato suonato dove era attesa una nota è un solo errore: conta come sbagliata, non anche come mancata.</li>
 </ul>
 </li>
 <li><strong>Input.</strong> Scegli su cosa suoni: <em>Tasti a schermo e tasti del computer</em>, una tastiera MIDI (elencata come <em>MIDI: nome</em>; <strong>Cerca di nuovo le tastiere MIDI</strong> aggiorna l'elenco) o <em>Microfono (una voce)</em>.</li>
@@ -22,6 +22,9 @@
 <li><strong>Fai suonare le note che suono</strong> fa sentire le note che suoni (attivo di base).</li>
 <li><strong>Contano tutte le ottave</strong> accetta la nota giusta in qualsiasi ottava. Utile con il microfono, o per una voce a un'ottava di distanza.</li>
 </ul>
+<h3 id="quanto-e-tenuta-ogni-nota">Quanto è tenuta ogni nota</h3>
+<p>In Mantieni il tempo, e nel gioco del ritmo e nella lettura a prima vista, una nota è giudicata anche quando finisce: lasciata ben prima della sua fine, è <em>troppo corta</em>; tenuta ben oltre, fin dentro la nota seguente o una pausa, è <em>tenuta troppo a lungo</em>. Ciascuno di questi è un secondo segno su una nota già trovata, nel colore delle note in anticipo e in ritardo, e contato sotto il riepilogo solo quando ce n'è uno. Una nota tenuta troppo poco o troppo a lungo conta come metà di una nota giusta nella grande cifra, e una prova è perfetta solo se ogni nota è tenuta per tutta la sua durata.</p>
+<p>I tasti e una tastiera MIDI dicono sempre quando una nota viene lasciata, e il pedale di risonanza di una tastiera MIDI conta: un tasto lasciato mentre il pedale è abbassato resta tenuto finché il pedale non si alza. Il microfono sente la fine di una nota solo da uno strumento che mantiene il suono, come un flauto, un violino o una voce. Un pianoforte o una chitarra si spengono da soli, quindi con il microfono le loro durate non sono giudicate, e nemmeno le note dei giochi, che non indicano alcuno strumento.</p>
 <h3 id="tasti-a-schermo">Tasti a schermo</h3>
 <p>Con <em>Tasti a schermo e tasti del computer</em> compare un pianoforte, con tutti gli 88 tasti, da A0 a C8. Cliccalo, oppure suona con i tasti del computer: <strong>A W S E D F T G Y H U J</strong> sono un'ottava a partire da do, <strong>K O L P ; '</strong> la continuano, <strong>Z</strong> e <strong>X</strong> spostano di un'ottava in giù e in su. Vedi <a href="keyboard-shortcuts.html#tastiera-sullo-schermo">Scorciatoie da tastiera</a>.</p>
 <h3 id="microfono">Microfono</h3>
@@ -54,25 +57,25 @@
 <h2 id="gioco-del-ritmo">Gioco del ritmo</h2>
 <p>La scheda <strong>Ritmo</strong> mostra qualche battuta di ritmo da suonare a tempo. La musica è costruita come una frase: una battuta ritorna, un'altra le risponde, e l'ultima battuta chiude su una nota tenuta.</p>
 <ol>
-<li>Scegli un <strong>livello</strong>: <em>1</em> ha semiminime, minime e pause; <em>2</em> aggiunge crome, note puntate e il 6/8; <em>3</em> aggiunge semicrome, sincopi e il 5/4. Scegli quante <strong>Battute</strong> (da 1 a 8) e il <strong>Tempo</strong>, in battiti al minuto.</li>
-<li><strong>Ascolta</strong> suona il ritmo dopo una battuta di clic, così senti come va.</li>
-<li>Premi <strong>Avvia</strong>, o Spazio. Dopo una battuta di clic, suona il ritmo: tocca un tasto qualsiasi del computer o il pulsante <strong>Tocca</strong>, oppure suona una nota qualsiasi sull'input scelto nella scheda Pratica, una tastiera MIDI o il microfono. Conta solo il tempo, mai l'altezza. <strong>Clic su ogni battito</strong> mantiene i clic mentre suoni. <strong>Ferma</strong>, o Esc, termina la prova.</li>
+<li>Scegli un <strong>livello</strong>: <em>1</em> ha semiminime e minime (in 3/4 l'ultima battuta chiude su una minima puntata); <em>2</em> aggiunge pause, minime puntate e semibrevi; <em>3</em> aggiunge crome; <em>4</em> aggiunge note puntate, pause di croma e il 6/8; <em>5</em> aggiunge semicrome, sincopi e il 5/4; <em>6</em> aggiunge note legate oltre la stanghetta, il 9/8 e il 12/8. Scegli quante <strong>Battute</strong> (da 1 a 8) e il <strong>Tempo</strong>, in battiti al minuto.</li>
+<li><strong>Ascolta</strong>, o Riproduci nella barra in basso, suona il ritmo dopo una battuta di clic, così senti come va.</li>
+<li>Premi <strong>Avvia</strong>, o Spazio. Dopo una battuta di clic, suona il ritmo: premi un tasto qualsiasi del computer o il pulsante <strong>Tocca</strong>, oppure suona una nota qualsiasi sull'input scelto nella scheda Pratica, una tastiera MIDI o il microfono. Tieni ogni nota per tutta la sua durata: una minima si tiene per due movimenti (vedi <a href="#quanto-e-tenuta-ogni-nota">Quanto è tenuta ogni nota</a>). L'altezza non conta mai. <strong>Clic su ogni movimento</strong> mantiene i clic mentre suoni. <strong>Ferma</strong>, o Esc, termina la prova.</li>
 </ol>
 <p><strong>Dovresti vedere</strong> ogni nota colorata sul rigo man mano che viene giudicata, come in Mantieni il tempo: a tempo, in anticipo, in ritardo o mancata, con la stessa tolleranza e lo stesso <a href="#ritardo-dellinput">ritardo dell'input</a>. Alla fine una grande cifra dà la parte a tempo, e una riga sotto conta ogni tipo. Premi <strong>Avvia</strong> per riprovare le stesse battute, o <strong>Nuovo ritmo</strong> per altre.</p>
 <h2 id="lettura-a-prima-vista">Lettura a prima vista</h2>
 <p>La scheda <strong>Lettura a prima vista</strong> mostra qualche battuta che non hai mai visto, da suonare una volta, a prima vista, a tempo e all'altezza scritta.</p>
 <ol>
-<li>Scegli un <strong>livello</strong> (lo stesso del dettato, sotto), una <strong>Chiave</strong>, quante <strong>Battute</strong> e il <strong>Tempo</strong>. Ogni livello parte da un tempo lento tutto suo.</li>
-<li>Leggi le battute. <strong>Ascolta</strong> le suona, se vuoi sentirle prima; <strong>Nuove battute</strong> ne crea altre.</li>
+<li>Scegli un <strong>livello</strong> (lo stesso del dettato, sotto), quante <strong>Battute</strong>, una chiave e il <strong>Tempo</strong>. Ogni livello parte da un tempo lento tutto suo.</li>
+<li>Leggi le battute. <strong>Ascolta</strong>, o Riproduci nella barra in basso, le suona, se vuoi sentirle prima; <strong>Nuove battute</strong> ne crea altre.</li>
 <li>Premi <strong>Avvia</strong>, o Spazio. Dopo una battuta di clic, suona le battute una volta sull'input scelto nella scheda Pratica: una tastiera MIDI, il microfono o il pianoforte a schermo. <strong>Ferma</strong>, o Esc, termina la prova.</li>
 </ol>
 <p><strong>Dovresti vedere</strong> ogni nota colorata man mano che viene giudicata, l'altezza e il tempo insieme, come in una prova di esercitazione, e alla fine la percentuale di note giuste e una riga che conta ogni tipo.</p>
 <h2 id="dettato">Dettato</h2>
 <p>La scheda <strong>Dettato</strong> suona una breve melodia da trascrivere, su un rigo a sé nella scheda. Gli strumenti di scrittura sono nel nastro della scheda, e il pezzo aperto non viene mai toccato.</p>
 <ol>
-<li>Scegli un <strong>livello</strong>: <em>1</em> procede per grado in do, sol o fa maggiore; <em>2</em> aggiunge salti fino alla quinta, crome e pause; <em>3</em> aggiunge tonalità minori, legature di valore, articolazione e dinamica. Scegli quante <strong>Battute</strong> e una chiave. La tonalità e l'indicazione di tempo sono mostrate sopra il rigo. Come nel gioco del ritmo, una battuta ritorna, un'altra le risponde, e la melodia torna a casa sulla tonica.</li>
+<li>Scegli un <strong>livello</strong>: <em>1</em> procede per grado in do, sol o fa maggiore, in semiminime e minime; <em>2</em> aggiunge terze, pause, re e si bemolle maggiore; <em>3</em> aggiunge salti fino alla quinta e crome; <em>4</em> aggiunge note puntate, il 6/8 e tonalità con tre diesis o bemolli; <em>5</em> aggiunge tonalità minori, legature di valore, articolazione e dinamica; <em>6</em> aggiunge salti ampi, semicrome e tonalità con quattro diesis o bemolli. Scegli quante <strong>Battute</strong> e una chiave. La tonalità e l'indicazione di tempo sono mostrate sopra il rigo. Come nel gioco del ritmo, una battuta ritorna, un'altra le risponde, e la melodia torna a casa sulla tonica.</li>
 <li><strong>Riproduci</strong> suona la melodia dopo una battuta di clic. Suonala tutte le volte che vuoi.</li>
-<li>Scrivi ciò che senti sul rigo, che ha già la chiave, la tonalità e il tempo della melodia: scegli un valore sotto <strong>Nota</strong> e clicca sul rigo, come nella pagina Scrivi, con <strong>Pause</strong>, <strong>Alterazioni</strong>, <strong>Articolazioni</strong> e <strong>Dinamica</strong> accanto. La legatura di valore (‿) sotto <strong>Nota</strong> lega la nota che clicchi alla successiva, per una nota tenuta oltre la stanghetta (livello 3). Con <strong>Dai la prima nota</strong>, il rigo comincia con la prima nota della melodia. <strong>Annulla</strong> (o Ctrl+Z) toglie l'ultima modifica, e <strong>Cancella</strong> ricomincia da capo.</li>
+<li>Scrivi ciò che senti sul rigo, che ha già la chiave, la tonalità e il tempo della melodia: scegli un valore sotto <strong>Nota</strong> e clicca sul rigo, come nella pagina Scrivi, anche se qui una nota non suona quando la metti, con <strong>Pause</strong>, <strong>Alterazioni</strong>, <strong>Articolazioni</strong> e <strong>Dinamica</strong> accanto. La legatura di valore (‿) sotto <strong>Nota</strong> lega la nota che clicchi alla successiva, per una nota tenuta oltre la stanghetta (livello 5). Con <strong>Dai la prima nota</strong>, il rigo comincia con la prima nota della melodia. <strong>Annulla</strong> (o Ctrl+Z) toglie l'ultima modifica, e <strong>Cancella</strong> ricomincia da capo.</li>
 <li>Premi <strong>Verifica</strong>.</li>
 </ol>
 <p><strong>Dovresti vedere</strong> il totale su 100 e, sotto, sei voti, ciascuno giudicato a sé:</p>
@@ -84,7 +87,7 @@
 <li><strong>Dinamica</strong> (10): la dinamica su ogni nota.</li>
 <li><strong>Pause e legature</strong> (15): le pause, dove sono e quanto durano, e le note legate.</li>
 </ul>
-<p>Dove la melodia non ha segni di un tipo, quel tipo segue le note che hai al momento giusto, così un rigo vuoto non prende nulla. La melodia compare poi sotto la tua risposta così com'era scritta, ogni nota verde quando la tua risposta la ha all'altezza e nel momento giusti, e rossa quando no. <strong>Nuova melodia</strong> ne crea un'altra.</p>
+<p>Dove la melodia non ha segni di un tipo, quel tipo segue le note che hai al momento giusto, così un rigo vuoto non prende nulla. La melodia compare poi sotto la tua risposta così com'era scritta, ogni nota verde quando la tua risposta la ha all'altezza e nel momento giusti, e rossa quando no. <strong>Riproduci</strong> suona ancora la melodia, e <strong>Riproduci la tua</strong> suona la tua risposta così come è scritta, così senti dove le due si separano. <strong>Nuova melodia</strong> ne crea un'altra.</p>
 <h2 id="registrare-una-prova-e-rivederla">Registrare una prova e rivederla</h2>
 <p>Spunta <strong>Registra questa prova</strong> sopra <em>Inizia a esercitarti</em>, poi esercitati come al solito. Quando la prova finisce viene salvata, se hai suonato qualcosa. Riavviare una prova scarta la registrazione non finita. Una registrazione smette di crescere dopo 30 minuti.</p>
 <p><strong>Registrazioni…</strong> apre le prove salvate:</p>
