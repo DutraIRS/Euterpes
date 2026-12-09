@@ -6,7 +6,7 @@ This module is the single place for the program's names and addresses. Everythin
 including the packaging scripts and the website, reads them from here.
 """
 
-__version__ = "1.2.2"
+__version__ = "1.2.3"
 
 APP_NAME = "Euterpes"
 ORG_NAME = "Euterpes"

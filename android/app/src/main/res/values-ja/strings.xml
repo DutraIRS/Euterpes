@@ -301,6 +301,8 @@
     <string name="late">遅い</string>
     <string name="wrong">間違い</string>
     <string name="missed">弾き逃し</string>
+    <string name="too_short">短すぎ</string>
+    <string name="held_too_long">長すぎ</string>
     <string name="last_right">正確</string>
     <string name="last_early">%1$d ms 早かった</string>
     <string name="last_late">%1$d ms 遅かった</string>

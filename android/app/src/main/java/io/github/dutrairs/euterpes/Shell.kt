@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -75,8 +76,14 @@ fun App(state: AppState) {
             state.quest.touched(awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position)
         }
     }
+    // Measured in the density read here, not the box's own: when Android changes the density under
+    // the running app (the display size setting), the box goes on measuring in the old one until
+    // its size in pixels changes, and the phone's and the tablet's layouts came one change late.
+    val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize().then(watched)) {
-        val compact = maxWidth < COMPACT_WIDTH || maxHeight < COMPACT_HEIGHT
+        val compact = with(density) {
+            constraints.maxWidth.toDp() < COMPACT_WIDTH || constraints.maxHeight.toDp() < COMPACT_HEIGHT
+        }
         SideEffect { state.useCompact(compact) }
         CompositionLocalProvider(LocalCompact provides compact) {
             if (compact) PhoneApp(state) else TabletApp(state)
@@ -234,11 +241,11 @@ private fun TransportBar(state: AppState) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ToolButton(
-            if (state.playing || state.practice.running) "pause" else "play",
+            if (state.showsPause) "pause" else "play",
             stringResource(R.string.play_pause),
             state::playPause,
             Modifier.questTarget(state, "play"),
-            enabled = state.ready && state.sheets != null,
+            enabled = state.ready && state.playable,
             tint = palette.success,
         )
         ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
@@ -380,10 +387,21 @@ fun Where(state: AppState, size: TextUnit, modifier: Modifier = Modifier) {
 /** "Bar 3 · 0:07.5": the bar the cursor is in and the time played. */
 @Composable
 private fun where(state: AppState): String {
-    // While practicing, where the run is.
-    val practicing = state.practice.shown
-    val run = if (practicing) state.practice.position.coerceAtLeast(0f) else null
-    val bar = state.sheets?.cursorAt(run ?: state.writtenSeconds)?.bar ?: 1
+    // While practicing, where the run is; while a game's bars are heard, where they are, in its bars.
+    val games = state.practice.games
+    val dictation = state.practice.dictation
+    val run = when {
+        dictation.listening -> dictation.position.coerceAtLeast(0f)
+        games.listening -> games.position.coerceAtLeast(0f)
+        state.practice.shown -> state.practice.position.coerceAtLeast(0f)
+        else -> null
+    }
+    val sheets = when {
+        dictation.listening -> dictation.heardSheets // the melody or the answer heard, in its bars
+        run != null && games.kind != null -> games.sheets
+        else -> state.sheets
+    }
+    val bar = sheets?.cursorAt(run ?: state.writtenSeconds)?.bar ?: 1
     val total = run ?: state.seconds
     val minutes = (total / 60).toInt()
     return stringResource(R.string.where, bar.toString(), minutes, total - minutes * 60)

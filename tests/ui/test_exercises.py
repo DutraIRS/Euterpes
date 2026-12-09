@@ -16,7 +16,13 @@ from euterpes.core.engraving import Place
 from euterpes.core.practice import Verdict
 from euterpes.core.transport import TransportState
 from euterpes.services.player import Player
-from euterpes.ui.exercises import DictationPage, RhythmGamePage, SightReadingPage
+from euterpes.ui.exercises import (
+    IDLE_TICK_MS,
+    TICK_MS,
+    DictationPage,
+    RhythmGamePage,
+    SightReadingPage,
+)
 from euterpes.ui.score_view import load_music_font
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -268,6 +274,27 @@ def test_the_transport_play_plays_the_bars_of_a_game_and_never_starts_a_run(qt, 
     page.start()
     page.listen_or_stop()  # a run going on is stopped
     assert not page.running and not player.playing
+    page.deactivate()
+
+
+def test_a_game_ticks_slowly_while_idle_and_at_full_pace_while_it_plays(qt, player):
+    page = RhythmGamePage(player, load_music_font(), seed=2)
+    timer = page._timer
+    assert timer.interval() == IDLE_TICK_MS
+    page.listen()
+    assert timer.interval() == TICK_MS
+    page._ticked()
+    assert timer.interval() == TICK_MS  # still playing
+    page.stop()
+    page._ticked()
+    assert timer.interval() == IDLE_TICK_MS
+    page.start()
+    assert timer.interval() == TICK_MS
+    page._ticked()
+    assert timer.interval() == TICK_MS  # a run, counting in
+    page.stop()
+    page._ticked()
+    assert timer.interval() == IDLE_TICK_MS
     page.deactivate()
 
 

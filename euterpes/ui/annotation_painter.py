@@ -45,13 +45,26 @@ _TEXT_ZOOM = 20.0
 
 
 def _text_layout(item: Annotation, right: float | None) -> tuple[list[QTextLayout], float, float]:
+    """The text's lines, its widest line and its height, at :data:`_TEXT_ZOOM`.
+
+    Laid out once for each text, place and wrap: the view paints and hit-tests it often.
+    """
     font = QFont()
     font.setPixelSize(round(_TEXT_ZOOM * 1.5))
+    return _laid_out(item.text, item.points[0][0], right, font.toString())
+
+
+@lru_cache(maxsize=256)
+def _laid_out(
+    text: str, left: float, right: float | None, described: str
+) -> tuple[list[QTextLayout], float, float]:
+    font = QFont()
+    font.fromString(described)
     spacing = QFontMetricsF(font).lineSpacing()
-    width = max((right - item.points[0][0]) * _TEXT_ZOOM, 1.0) if right is not None else 1e7
+    width = max((right - left) * _TEXT_ZOOM, 1.0) if right is not None else 1e7
     layouts = []
     height = widest = 0.0
-    for paragraph in item.text.split("\n"):
+    for paragraph in text.split("\n"):
         if not paragraph:
             height += spacing
             continue

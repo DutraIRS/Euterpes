@@ -1,5 +1,6 @@
 """Recording practice runs: what is kept, the microphone's sound, and the sound's likeness."""
 
+import threading
 from fractions import Fraction
 
 import numpy as np
@@ -112,6 +113,24 @@ def test_a_run_with_nothing_played_is_not_kept(tmp_path):
     assert recorder.stop() is None
     assert practice.recorder is None and not recorder.recording
     assert list(tmp_path.iterdir()) == []
+
+
+def test_keys_from_another_thread_are_all_kept_while_sounds_come_and_go(tmp_path):
+    player = Player(FakeClock(), RecordingSynth())
+    player.load(_score())
+    practice = Practice(player)
+    recorder = TakeRecorder(player, practice, TakeStore(tmp_path))
+    recorder.start(RunInfo("x", "2026-01-01 00:00:00", "", (0,), "wait"))
+    keys = threading.Thread(target=lambda: [recorder._key(60, 90, n / 1000) for n in range(2000)])
+    keys.start()
+    for n in range(2000):  # the player's sounds, each silence cutting what was to come
+        recorder._sounded("on", n / 1000, 62, 80, 0)
+        recorder._sounded("silence" if n % 7 == 0 else "off", n / 1000, 62, 0, 0)
+    keys.join()
+    take = TakeStore(tmp_path).load(recorder.stop())
+    assert len(take.keys) == 2000
+    recorder._key(61, 90, 3.0)  # a key that comes once the recording is over is not kept
+    assert len(recorder._keys) == 2000
 
 
 def test_takes_are_renamed_and_deleted_only_inside_the_store(tmp_path):

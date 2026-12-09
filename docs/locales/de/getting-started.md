@@ -66,7 +66,7 @@ Mit **Strg+S** speicherst du. Euterpes speichert genau den Text, den du siehst. 
 
 ## Updates
 
-Etwa vier Sekunden nach dem Start sendet Euterpes eine einzige HTTPS-Anfrage nach `https://dutrairs.github.io/Euterpes/version.json`. Sie enthält die Programmversion im User-Agent und sonst nichts. Gibt es eine neuere Version, sagt ein kleiner Hinweis in einem Satz, was neu ist, und bietet **Herunterladen** an; er erscheint einmal pro Version. **Herunterladen** öffnet bei einem Snap den Snap Store, bei einer `.deb`-Installation das neueste `.deb`, unter Windows den Microsoft Store und sonst die Downloads auf der Website. Fehler bleiben unbemerkt.
+Etwa vier Sekunden nach dem Start sendet Euterpes eine einzige HTTPS-Anfrage nach `https://dutrairs.github.io/Euterpes/version.json`. Sie enthält die Programmversion im User-Agent und sonst nichts. Gibt es eine neuere Version, sagt ein kleiner Hinweis in einem Satz, was neu ist, und bietet **Herunterladen** an; er erscheint einmal pro Version. **Herunterladen** öffnet bei einem Snap den Snap Store, bei einer `.deb`-Installation das neueste `.deb`, unter Windows den Microsoft Store und sonst die Downloads auf der Website. Unter Windows erscheint der Hinweis erst, wenn der Microsoft Store die neue Version anbietet, was einige Tage nach einer Veröffentlichung sein kann. Fehler bleiben unbemerkt.
 
 Zum Abschalten entfernst du den Haken bei *Hilfe ▸ Beim Start nach Updates suchen* oder bei *Beim Start nach Updates suchen* in den Optionen.
 

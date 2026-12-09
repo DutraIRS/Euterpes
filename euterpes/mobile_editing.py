@@ -43,7 +43,7 @@ from euterpes.core.tuning import (
 from euterpes.i18n import _, n_
 from euterpes.mobile_library import open_text
 from euterpes.mobile_runtime import state
-from euterpes.mobile_score import _current, _named, _Open, _r
+from euterpes.mobile_score import Sheets, _current, _named, _Open, _r
 
 SOON = ("scribble",)
 FINGER_REACH = 1.8
@@ -206,25 +206,37 @@ def staff_tap(page: int, x: float, y: float, hold: bool = False) -> str:
 
     Answers as :func:`staff_tool` does. A tap is read against the sheets last engraved.
     """
+    return _staff(lambda held: tap_on(held, state().laid, page, x, y, hold))
 
-    def tap(held: ArmedTools) -> None:
-        found = _on_layout(page, x, y)
-        if found is None:
-            return
-        layout, shown, at_x, at_y = found
-        if held.armed in BAR_TOOLS and not hold and _tap_sign(held, layout, at_x, at_y):
-            return
-        hit = layout.event_at(at_x, at_y)
-        if hit is not None and hit.note is None and held.writes():
-            hit = None  # writing: a tap on a rest puts the note into it, at the tap's pitch
-        if hit is None and not held.writes():
-            hit = _near(layout, at_x, at_y)
-        if hit is not None:
-            held.press(hit.event_id, -1 if hit.note is None else hit.note, extend=hold)
-        elif not hold or held.armed in BAR_TOOLS:
-            held.place(_place(held, layout, shown, at_x, at_y), extend=hold)
 
-    return _staff(tap)
+def tap_on(
+    held: ArmedTools,
+    laid: tuple[Layout, Sheets] | None,
+    page: int,
+    x: float,
+    y: float,
+    hold: bool = False,
+) -> None:
+    """A tap on a sheet of ``laid``, in its staff spaces, given to the tools ``held``.
+
+    It works as on the Write page's staff: with ``hold`` it adds a note to the selection.
+    Nothing happens without sheets to read the tap against.
+    """
+    found = _point(laid, page, x, y)
+    if found is None:
+        return
+    layout, shown, at_x, at_y = found
+    if held.armed in BAR_TOOLS and not hold and _tap_sign(held, layout, at_x, at_y):
+        return
+    hit = layout.event_at(at_x, at_y)
+    if hit is not None and hit.note is None and held.writes():
+        hit = None  # writing: a tap on a rest puts the note into it, at the tap's pitch
+    if hit is None and not held.writes():
+        hit = _near(layout, at_x, at_y)
+    if hit is not None:
+        held.press(hit.event_id, -1 if hit.note is None else hit.note, extend=hold)
+    elif not hold or held.armed in BAR_TOOLS:
+        held.place(_place(held, layout, shown, at_x, at_y), extend=hold)
 
 
 def _tap_sign(held: ArmedTools, layout: Layout, x: float, y: float) -> bool:
@@ -424,8 +436,14 @@ def _chosen_bands(
 
 
 def _on_layout(page: int, x: float, y: float) -> tuple[Layout, set[int], float, float] | None:
+    """A point of a sheet of the score shown, as :func:`_point` finds it."""
+    return _point(state().laid, page, x, y)
+
+
+def _point(
+    laid: tuple[Layout, Sheets] | None, page: int, x: float, y: float
+) -> tuple[Layout, set[int], float, float] | None:
     """A point of a sheet in the layout: it, the lines on that sheet, and the point's x and y."""
-    laid = state().laid
     if laid is None:
         return None
     layout, sheets = laid

@@ -284,6 +284,8 @@
     <string name="late">atrasada</string>
     <string name="wrong">incorrecta</string>
     <string name="missed">omitida</string>
+    <string name="too_short">demasiado corta</string>
+    <string name="held_too_long">sostenida demasiado</string>
     <string name="last_right">Correcta</string>
     <string name="last_early">Adelantada %1$d ms</string>
     <string name="last_late">Atrasada %1$d ms</string>

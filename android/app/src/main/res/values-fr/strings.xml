@@ -284,6 +284,8 @@
     <string name="late">en retard</string>
     <string name="wrong">fausse</string>
     <string name="missed">manquée</string>
+    <string name="too_short">trop courte</string>
+    <string name="held_too_long">tenue trop longtemps</string>
     <string name="last_right">Juste</string>
     <string name="last_early">%1$d ms d’avance</string>
     <string name="last_late">%1$d ms de retard</string>

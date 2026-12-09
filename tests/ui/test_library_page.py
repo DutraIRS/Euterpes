@@ -311,7 +311,7 @@ def test_a_piece_with_a_pdf_shows_its_pages_and_one_without_shows_none(tmp_path,
     pdf = library.root / "b-piece" / "b-piece.pdf"
     assert pages.asked == [(pdf, 1)]  # the first page at once
     assert page._preview.page_count == 1 and page._preview.isVisible()
-    QTest.qWait(3 * REST_DELAY_MS)
+    assert _wait(qt, lambda: len(pages.asked) > 1)  # the rest, a moment later
     assert pages.asked[1] == (pdf, 12) and page._preview.page_count == 2
 
     page._tree.clearSelection()

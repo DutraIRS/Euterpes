@@ -17,24 +17,17 @@ from pathlib import Path
 from typing import Any
 
 from euterpes.core.frames import PitchFrame
+from euterpes.core.general_midi import holds_its_sound
 from euterpes.core.looping import Ramp, bars_region
-from euterpes.core.model import Clef, GroupKind, Score
+from euterpes.core.model import Score
 from euterpes.core.ports import Clock
 from euterpes.core.practice import Calibration, Judgement, Segmenter, Suggestion
 from euterpes.core.tuning import DEFAULT_REFERENCE
 from euterpes.services.player import Player
 from euterpes.services.practice import Played, Practice, PracticeMode, PracticeOptions
 from euterpes.services.progress import Progress
+from euterpes.services.staff_names import staff_labels
 from euterpes.services.takes import RunInfo, TakeRecorder, TakeStore
-
-_CLEF_NAMES = {
-    Clef.TREBLE: "treble clef",
-    Clef.BASS: "bass clef",
-    Clef.ALTO: "alto clef",
-    Clef.TENOR: "tenor clef",
-    Clef.TREBLE_8VB: "tenor voice",
-}
-
 
 HEARD_VELOCITY = 80
 """The loudness given to notes heard through the microphone, as on the desktop."""
@@ -84,21 +77,6 @@ class _Silent:
         pass
 
 
-def staff_labels(score: Score) -> list[str]:
-    """A name for each staff, as the desktop's practice panel names them."""
-    hands: dict[int, str] = {}
-    for group in score.groups:
-        if group.kind is GroupKind.BRACE and len(group.staves) == 2:
-            hands[group.staves[0]] = "Right hand"
-            hands[group.staves[1]] = "Left hand"
-    labels = []
-    for staff in score.staves:
-        clef = _CLEF_NAMES.get(staff.clefs[0].clef, "staff")
-        default = f"Staff {staff.number + 1} ({clef})"
-        labels.append(hands.get(staff.number) or staff.name or default)
-    return labels
-
-
 class Session:
     """The app's practice: one run at a time, and what is remembered of past ones."""
 
@@ -109,12 +87,15 @@ class Session:
         clock: Clock | None = None,
         gettext: Callable[[str], str] = lambda text: text,
         ngettext: Callable[[str, str, int], str] | None = None,
+        history: bool = True,
     ) -> None:
         self._player = Player(clock or _SystemClock(), _Silent())
         self._gettext, self._ngettext = gettext, ngettext
         """What puts the suggestions into the interface's language; English without them."""
         self._practice = Practice(self._player)
-        self._progress = Progress(folder)
+        self._progress = Progress(folder) if history else None
+        """The runs remembered, to suggest what to practice; none for a game's bars, whose
+        session does not even read the history kept."""
         self.takes = TakeStore(takes)
         """The recorded runs."""
         self._recorder = TakeRecorder(self._player, self._practice, self.takes)
@@ -132,7 +113,7 @@ class Session:
         """The parts of a score, its first and last bar numbers, and what to practice next."""
         numbers = [bar.number for bar in score.bars]
         return {
-            "parts": staff_labels(score),
+            "parts": staff_labels(score, self._gettext),
             "first_bar": min(numbers, default=0),
             "last_bar": max(numbers, default=0),
             "suggestions": self.suggestions(score),
@@ -140,15 +121,18 @@ class Session:
 
     def suggestions(self, score: Score) -> list[dict[str, Any]]:
         """Up to three things to practice next, in words, with the bars to loop if any."""
-        parts = staff_labels(score)
+        if self._progress is None:
+            return []
+        parts = staff_labels(score, self._gettext)
         return [
             _suggestion(item, parts, self._gettext, self._ngettext)
             for item in self._progress.suggestions(score)
         ]
 
     def forget(self) -> None:
-        """Delete the practice history."""
-        self._progress.forget()
+        """Delete the practice history (a session that keeps none leaves it alone)."""
+        if self._progress is not None:
+            self._progress.forget()
 
     # A run ----------------------------------------------------------------------------------
 
@@ -156,7 +140,9 @@ class Session:
         """Begin a run from the top (or the loop's start); a run going on is not counted.
 
         ``options``: ``staves`` (numbers), ``mode`` (``wait`` or ``tempo``), ``hear_part``,
-        ``octave_free``, ``delay_ms``, ``percent`` (of the written tempo), ``count_in`` (bars),
+        ``octave_free``, ``any_pitch`` (the rhythm game: only the timing counts), ``keys`` (true
+        when keys are played, which tell where a note is let
+        go), ``delay_ms``, ``percent`` (of the written tempo), ``count_in`` (bars),
         ``reference`` (A4 in hertz, to name what the microphone hears), and ``loop``: null or
         ``from``, ``to`` (bar numbers), ``slower``, ``start``, ``step``. ``record``: null, or the
         ``title`` and ``text`` of the score, to keep the run (with ``microphone`` true when the
@@ -183,12 +169,21 @@ class Session:
             at.setdefault(note.start, []).append(note.event_id)
         self._onsets = sorted(at)
         self._sounding = [at[onset] for onset in self._onsets]
+        staves = frozenset(int(number) for number in options["staves"])
+        # How long a note is held is judged as on the desktop: from keys always, and from the
+        # microphone only for an instrument that holds its sound, a flute or a voice.
+        chosen_staves = [staff for staff in score.staves if staff.number in staves]
+        lengths = bool(options.get("keys")) or (
+            bool(chosen_staves) and all(holds_its_sound(s.program) for s in chosen_staves)
+        )
         chosen = PracticeOptions(
-            frozenset(int(number) for number in options["staves"]),
+            staves,
             PracticeMode(options.get("mode", PracticeMode.WAIT.value)),
             hear_part=bool(options.get("hear_part")),
             octave_free=bool(options.get("octave_free")),
+            any_pitch=bool(options.get("any_pitch")),
             delay=int(options.get("delay_ms", 0)) / 1000,
+            lengths=lengths,
         )
         record = options.get("record")
         if record:
@@ -295,7 +290,7 @@ class Session:
 
     def _record(self) -> None:
         self._running = False
-        if self._score is not None:
+        if self._score is not None and self._progress is not None:
             self._progress.record(self._score, self._practice.marks.items())
 
     def _state(self, judged: Sequence[Judgement], with_marks: bool) -> dict[str, Any]:
@@ -343,6 +338,9 @@ class Session:
             "late": summary.late,
             "wrong": summary.wrong,
             "missed": summary.missed,
+            "short": summary.short,
+            "long": summary.long,
+            "perfect": summary.perfect,
         }
 
 

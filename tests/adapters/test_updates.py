@@ -18,6 +18,12 @@ class _Response(io.BytesIO):
         self.close()
 
 
+@pytest.fixture(autouse=True)
+def _no_store(monkeypatch):
+    """Download goes to the website, whatever system the tests run on, unless a test says not."""
+    monkeypatch.setattr(updates, "MS_STORE_URL", "")
+
+
 def _serve(monkeypatch, body: bytes | Exception):
     seen = []
 
@@ -29,6 +35,16 @@ def _serve(monkeypatch, body: bytes | Exception):
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     return seen
+
+
+def _platform(monkeypatch, platform: str, store: str = "https://store"):
+    monkeypatch.setattr(updates.sys, "platform", platform)
+    monkeypatch.setattr(updates, "MS_STORE_URL", store)
+    monkeypatch.delenv("SNAP_NAME", raising=False)
+
+
+RELEASED = {"version": "99.0.1", "windows": "99.0.0", "summary": {"en": "Faster."}}
+"""The website's version file a while after a release, before the Store has certified it."""
 
 
 def test_versions_compare_numerically():
@@ -111,6 +127,38 @@ def test_a_newer_version_is_fetched_where_this_copy_came_from(
     found = updates.download_url()
     assert found == expected
     assert found == updates.DEB_URL or "/releases" not in found  # never the unsigned installer
+
+
+def test_windows_tells_of_the_version_the_store_offers(monkeypatch):
+    _platform(monkeypatch, "win32")
+    _serve(monkeypatch, json.dumps(RELEASED).encode())
+    assert updates.latest_release() == updates.Update("99.0.0")  # the sentence is on 99.0.1
+    assert updates.available_update() == updates.Update("99.0.0")
+
+
+@pytest.mark.parametrize("windows", ["99.0.1", "99.0.1.0"])
+def test_the_sentence_goes_with_the_stores_version_once_it_is_the_newest(monkeypatch, windows):
+    _platform(monkeypatch, "win32")
+    _serve(monkeypatch, json.dumps(RELEASED | {"windows": windows}).encode())
+    assert updates.latest_release() == updates.Update(windows, {"en": "Faster."})
+
+
+@pytest.mark.parametrize(
+    "windows",
+    [{}, {"windows": None}, {"windows": ""}, {"windows": "99.0.0-rc1"}, {"windows": 99}],
+)
+def test_without_the_stores_version_windows_tells_of_none(monkeypatch, windows):
+    _platform(monkeypatch, "win32")
+    _serve(monkeypatch, json.dumps({"version": "99.0.1"} | windows).encode())
+    assert updates.latest_release() is None
+    assert updates.available_update() is None
+
+
+@pytest.mark.parametrize(("platform", "store"), [("linux", "https://store"), ("win32", "")])
+def test_elsewhere_the_newest_version_is_told_of(monkeypatch, platform, store):
+    _platform(monkeypatch, platform, store)  # Linux, and Windows while the Store has no listing
+    _serve(monkeypatch, json.dumps(RELEASED).encode())
+    assert updates.latest_release() == updates.Update("99.0.1", {"en": "Faster."})
 
 
 def test_only_a_newer_release_is_an_update(monkeypatch):

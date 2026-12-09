@@ -7,6 +7,10 @@ updates:
     groups:
       dev-and-runtime:
         patterns: ["*"]
+    ignore:
+      # homr, which reads printed music, wants OpenCV below 5; lift this when it does not.
+      - dependency-name: opencv-python-headless
+        versions: [">=5"]
 
   - package-ecosystem: github-actions
     directory: "/"

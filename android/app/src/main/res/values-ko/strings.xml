@@ -301,6 +301,8 @@
     <string name="late">늦음</string>
     <string name="wrong">틀림</string>
     <string name="missed">놓침</string>
+    <string name="too_short">너무 짧음</string>
+    <string name="held_too_long">너무 김</string>
     <string name="last_right">정확함</string>
     <string name="last_early">%1$d ms 빠름</string>
     <string name="last_late">%1$d ms 늦음</string>

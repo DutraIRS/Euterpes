@@ -43,6 +43,16 @@ KEPT = 3
 KEPT_BYTES = 256 * 1024 * 1024
 """The most the kept sounds take together (half an hour is about 115 MB); the latest stays."""
 
+KEY_LOW, KEY_HIGH, KEY_STEP = 21, 108, 3
+"""The pitches the keys' sound is rendered at, A0 to C8 every third semitone: a key between
+plays the nearest, a semitone up or down at most, which a sampler's pitch shift hides."""
+
+KEY_HELD = 2.5
+"""How long each key's note is held in its rendering, in seconds."""
+
+KEY_SPAN = 3.0
+"""Seconds from one rendered key's note to the next: its hold and its release."""
+
 
 class _CancelledError(Exception):
     """A newer preparation took the render's place."""
@@ -238,6 +248,64 @@ def render_sound(token: int) -> str:
             _kept.discard(token)
     _prune(job.target.parent)  # at best: the sound is written whatever befalls the others
     return ""
+
+
+def key_sounds(folder: str, font: str, preset: str) -> str:
+    """The on-screen keys' sound in the chosen soundfont, rendered once, as JSON.
+
+    One note every :data:`KEY_STEP` semitones from :data:`KEY_LOW` to :data:`KEY_HIGH`, each
+    held :data:`KEY_HELD` seconds, :data:`KEY_SPAN` seconds apart, in one mono 16-bit WAV file
+    in ``folder`` (about 5 MB), which the app's keys play from with a sampler's pitch shift.
+    Rendered for this soundfont, sound and version only; the folder keeps no other. Blocks
+    while it renders (half a minute or more on a phone): call it on a thread of its own.
+
+    Returns ``{file, rate, low, step, count, span}`` (``span`` in samples), or ``{error}``.
+    """
+    from euterpes.dsp.sf2 import SoundfontError
+
+    source = Path(font)
+    pitches = list(range(KEY_LOW, KEY_HIGH + 1, KEY_STEP))
+    try:
+        stamp = source.stat()
+        recipe = repr((font, stamp.st_mtime_ns, stamp.st_size, preset, pitches, RATE, __version__))
+        place = Path(folder)
+        target = place / f"keys-{hashlib.sha1(recipe.encode()).hexdigest()[:20]}.wav"
+        if not target.is_file():
+            place.mkdir(parents=True, exist_ok=True)
+            notes = [
+                PlayedNote(at * KEY_SPAN, at * KEY_SPAN + KEY_HELD, pitch, 90, 0, 0, -1)
+                for at, pitch in enumerate(pitches)
+            ]
+            partial = target.with_suffix(".part")
+            try:
+                _render(_Job(notes, [], source, preset, partial), _font(source), partial, _quiet)
+                os.replace(partial, target)
+            finally:
+                with contextlib.suppress(OSError):
+                    partial.unlink(missing_ok=True)
+        for other in place.glob("keys-*"):  # another soundfont's or sound's: never played again
+            if other != target:
+                with contextlib.suppress(OSError):
+                    other.unlink(missing_ok=True)
+    except (SoundfontError, OSError) as error:
+        return json.dumps({"error": str(error)})
+    except Exception as error:  # a damaged soundfont the synthesiser trips on, memory
+        logger.exception("The keys' sound could not be rendered")
+        return json.dumps({"error": str(error) or type(error).__name__})
+    return json.dumps(
+        {
+            "file": str(target),
+            "rate": RATE,
+            "low": KEY_LOW,
+            "step": KEY_STEP,
+            "count": len(pitches),
+            "span": round(KEY_SPAN * RATE),
+        }
+    )
+
+
+def _quiet(share: float) -> None:
+    """No one waits on the keys' render's progress."""
 
 
 def _render(job: _Job, font: SoundFont, target: Path, told: Callable[[float], None]) -> None:

@@ -41,6 +41,10 @@ class LayoutOptions:
         single_line: Set the whole piece on one endless line at its natural spacing, for a
             view that slides the music past a fixed cursor; ``width`` is then ignored.
         abbreviate_instrument_names: Use supplied short names after the first physical page.
+        lines: How many bars each line holds, from the first, to set a score with another's
+            line breaks (dictation's answer under its melody, bar under bar). A line too full is
+            packed tighter; the bars after them are set as usual. Empty: lines take the bars
+            that fit. Engraved spacing only.
     """
 
     width: float = 120.0
@@ -59,6 +63,7 @@ class LayoutOptions:
     hide_empty_staves: bool = True
     single_line: bool = False
     abbreviate_instrument_names: bool = False
+    lines: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.width > 0 or not self.speed > 0:

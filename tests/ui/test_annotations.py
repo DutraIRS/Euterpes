@@ -294,6 +294,20 @@ def test_text_wraps_long_words_and_preserves_blank_lines_at_any_zoom(qt):
     assert bounds(moved, 10, 12).height() > small.height()
 
 
+def test_a_text_is_laid_out_once_for_each_wrap_and_again_when_it_changes(qt):
+    from euterpes.ui import annotation_painter
+
+    annotation_painter._laid_out.cache_clear()
+    item = Annotation(0, "text", ((2, 3),), "a few words to wrap")
+    for zoom in (8, 10, 20):  # painting and pointing at it, at any zoom
+        bounds(item, zoom, 12)
+        contains(item, QPointF(25, 35), zoom, 12)
+    assert annotation_painter._laid_out.cache_info().misses == 1
+    taller = bounds(replace(item, text=item.text + "\nand more"), 10, 12)
+    assert taller.height() > bounds(item, 10, 12).height()  # a new text is laid out afresh
+    assert annotation_painter._laid_out.cache_info().misses == 2
+
+
 def test_text_near_page_edge_does_not_paint_past_it(qt):
     item = Annotation(0, "text", ((9.9, 1),), "wide")
     image = QImage(140, 200, QImage.Format.Format_RGB32)

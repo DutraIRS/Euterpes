@@ -4,6 +4,61 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.3] - 2026-12-09
+
+### Added
+
+- Android: the rhythm game, sight-reading and dictation, as on the desktop: three tabs beside
+  Practice at the top of the Practice page, with the same levels, bars, tempo, clefs and click on
+  the beat. A game's bars are its own, never the open piece; Listen plays them, and a run is
+  played on the big *Tap* pad (the rhythm), the on-screen piano, a MIDI keyboard or the
+  microphone, marked on the staff and judged as on the desktop. Dictation plays a melody as often
+  as wanted and takes the answer on an empty staff in its own tab, written with the desktop's
+  dictation tools and never sounding; Check marks it in the desktop's six parts, out of 100, and
+  shows the melody under it, its notes green or red, and Play yours plays the answer. The
+  answer's lines break where the melody's do, so its bars stand over the melody's even when its
+  notes and rests would like more room.
+- Android: the on-screen keys play the chosen soundfont's sound, on the Practice page, while
+  recording and when a note is written, as the score does. Their notes are rendered once, in
+  the background, when the soundfont or its sound is chosen (half a minute or more), and kept;
+  until then the keys play the built-in sound.
+- A release sends the Android bundle, signed with the upload key, to Google Play's closed test
+  when the repository has the Play secrets (`.github/workflows/play.yml`); without them it is
+  built and kept as a workflow artifact.
+- A release submits the Windows package to the Microsoft Store when the repository has the
+  Partner Center secrets, with each listing's "What's new" in its language
+  (`tools/msstore_notes.py`); the *Partner Center sign-in test* workflow checks those secrets
+  without submitting anything.
+
+### Changed
+
+- A game shown with nothing playing looks again four times a second, not sixty, so it no
+  longer keeps the processor busy; it goes back to full pace the moment it plays or a run starts.
+- Moving the mouse over the score with a writing tool armed redraws only around the tool's icon,
+  not the whole score.
+- A text written on the score is laid out once and kept, not again at every redraw.
+- A new push to a pull request cancels the checks still running for its older commit; on main
+  every run finishes.
+- On Windows the update notice waits until the Microsoft Store offers the new version, since its
+  Download opens the Store: the website's build asks the Store which version it offers and writes
+  it into `version.json` as `"windows"`, and an hourly *Store check* workflow rebuilds the site
+  when that changes. The program's one request is unchanged.
+
+### Fixed
+
+- Android: a link written on the score is underlined, as on the desktop, so it looks like one.
+- Android: a choice whose words are wider than the screen ends them in an ellipsis, so its
+  arrow stays in sight.
+- Android: a change of display size (screen density) switches between the phone's and the
+  tablet's layout at once; it lagged one change behind, so a phone could be left squeezed into
+  the tablet's layout. The Write page's text panel, the Tuner's step buttons and the Options'
+  labels follow at once too.
+- Android: in Keep tempo, a note let go too soon or held too long is judged as on the desktop,
+  counted under the run's results and costing half a note; and the parts are named as on the
+  desktop, in the app's language, an instrument's name first.
+- A recorded run could lose a key played on the MIDI keyboard at the moment the player cut its
+  sounds short, or as the take was being kept.
+
 ## [1.2.2] - 2026-12-09
 
 ### Added

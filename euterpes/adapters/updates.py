@@ -2,6 +2,11 @@
 
 The request contains only the public version file. Network failures are silent so an
 offline connection never interrupts score editing.
+
+Where Download opens the Microsoft Store (Windows), the release told of is the one the Store
+offers: the version file's "windows", which the website's build asks the Store for
+(tools/store_version.py). The Store offers a release only once it has certified it, hours to
+days after the website tells of it, and without "windows" there is no notice.
 """
 
 from __future__ import annotations
@@ -61,7 +66,12 @@ def is_newer(candidate: str, current: str = __version__) -> bool:
 
 
 def latest_release(timeout: float = TIMEOUT_SECONDS) -> Update | None:
-    """Read the release the website tells of, or return None on any failure."""
+    """Read the release the website tells of, or return None on any failure.
+
+    Where Download opens the Microsoft Store (see download_url), the release is the one the
+    Store offers, the file's "windows", and there is none without it. The sentence on what is
+    new is about "version", so it goes with the Store's release only when the two are the same.
+    """
     import urllib.request  # here, so that starting the program does not wait for it
 
     request = urllib.request.Request(
@@ -79,10 +89,12 @@ def latest_release(timeout: float = TIMEOUT_SECONDS) -> Update | None:
         return None
     if not isinstance(payload, dict):
         return None
-    version = payload.get("version")
-    if isinstance(version, str) and parse_version(version) is not None:
-        return Update(version.strip(), _sentences(payload.get("summary")))
-    return None
+    version = payload.get("windows" if download_url() == MS_STORE_URL else "version")
+    found = parse_version(version)
+    if not isinstance(version, str) or found is None:
+        return None
+    newest = found == parse_version(payload.get("version"))
+    return Update(version.strip(), _sentences(payload.get("summary")) if newest else {})
 
 
 def _sentences(value: object) -> dict[str, str]:

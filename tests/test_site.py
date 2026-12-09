@@ -15,7 +15,7 @@ import pytest
 from euterpes import HOMEPAGE_URL, RELEASES_URL, SPONSOR_URL
 from euterpes.adapters.updates import MAX_RESPONSE_BYTES, MAX_SUMMARY
 from euterpes.i18n import LANGUAGES
-from tools import build_site
+from tools import build_site, store_version
 from tools.website import LANGS, RATIONAL_WEB
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -192,6 +192,28 @@ def test_the_update_file_says_what_is_new_in_every_language():
     assert build_site.release_summary("0.0.1") == {}  # written ahead of the version bump
     with pytest.raises(SystemExit, match="what is new"):
         build_site.release_summary("999.0.0")  # left behind by one
+
+
+def test_the_update_file_tells_windows_the_stores_version_only_when_asked(
+    site, monkeypatch, capsys
+):
+    answers = iter(["1.2.0", None])  # the Microsoft Store's, as tools/store_version.py reads it
+    asked = []
+
+    def offered_version():
+        asked.append(True)
+        return next(answers)
+
+    monkeypatch.setattr(store_version, "offered_version", offered_version)
+    built = json.loads((site / "version.json").read_text(encoding="utf-8"))
+    capsys.readouterr()
+    assert "windows" not in built and json.loads(build_site.version_file()) == built
+    assert not asked  # a build asks the Store only when told to
+    assert json.loads(build_site.version_file(store=True)) == built | {"windows": "1.2.0"}
+    assert capsys.readouterr().out == ""
+    assert json.loads(build_site.version_file(store=True)) == built  # the Store did not answer
+    assert capsys.readouterr().out.startswith("::warning::")  # shown on the workflow's run
+    assert len(asked) == 2
 
 
 def test_language_alternates_and_sitemap(site):

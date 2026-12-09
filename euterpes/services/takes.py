@@ -13,6 +13,7 @@ import logging
 import re
 import shutil
 import tempfile
+import threading
 import wave
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
@@ -191,6 +192,8 @@ class TakeRecorder:
         self._keys: list[takes.PlayedKey] = []
         self._marks: list[takes.Mark] = []
         self._microphone: _Microphone | None = None
+        self._lock = threading.Lock()
+        """Keys come from the MIDI thread while sounds come and the take is kept."""
 
     @property
     def recording(self) -> bool:
@@ -209,7 +212,8 @@ class TakeRecorder:
             self._listener.tap = self._heard
         self._info = info
         self._origin = self._player.now()
-        self._track, self._sounds, self._keys, self._marks = [], [], [], []
+        with self._lock:
+            self._track, self._sounds, self._keys, self._marks = [], [], [], []
         self._player.listen(self._sounded)
         self._practice.recorder = self._key
 
@@ -247,7 +251,9 @@ class TakeRecorder:
             return None
         duration = min(self._player.now() - self._origin, SECONDS_LIMIT)
         microphone = self._detach()
-        if not self._keys and not self._marks:
+        with self._lock:  # nothing more comes once detached; a key on its way is in or out
+            sounds, keys = list(self._sounds), list(self._keys)
+        if not keys and not self._marks:
             self._drop(microphone)
             return None
         started = file = None
@@ -265,8 +271,8 @@ class TakeRecorder:
             mode=info.mode,
             duration=duration,
             track=tuple(self._track),
-            sounds=tuple(sorted(self._sounds, key=lambda event: event.time)),
-            keys=tuple(sorted(self._keys, key=lambda key: key.time)),
+            sounds=tuple(sorted(sounds, key=lambda event: event.time)),
+            keys=tuple(sorted(keys, key=lambda key: key.time)),
             marks=tuple(self._marks),
             microphone=started,
         )
@@ -299,18 +305,22 @@ class TakeRecorder:
     def _sounded(self, kind: str, at: float, pitch: int, velocity: int, channel: int) -> None:
         """Keep a sound the player asked for; a silence cancels what was still to come."""
         time = max(at - self._origin, 0.0)
-        if kind == takes.SILENCE:
-            self._sounds = [event for event in self._sounds if event.time <= time]
-        if len(self._sounds) < EVENT_LIMIT and time <= SECONDS_LIMIT:
-            accent = kind == takes.CLICK and velocity > 0
-            self._sounds.append(takes.SoundEvent(time, kind, pitch, velocity, channel, accent))
+        with self._lock:
+            if kind == takes.SILENCE:
+                self._sounds[:] = [event for event in self._sounds if event.time <= time]
+            if len(self._sounds) < EVENT_LIMIT and time <= SECONDS_LIMIT:
+                accent = kind == takes.CLICK and velocity > 0
+                self._sounds.append(takes.SoundEvent(time, kind, pitch, velocity, channel, accent))
 
     def _key(self, pitch: int, velocity: int, at: float) -> None:
-        """Keep a played key. Called from any thread: appending to a list is safe."""
-        delay = self._info.delay if self._info is not None else 0.0
-        time = max(at - delay - self._origin, 0.0)
-        if len(self._keys) < EVENT_LIMIT:
-            self._keys.append(takes.PlayedKey(time, pitch, velocity))
+        """Keep a played key. Called from any thread, so under the lock."""
+        info = self._info
+        if info is None:  # the recording ended as the key came
+            return
+        time = max(at - info.delay - self._origin, 0.0)
+        with self._lock:
+            if len(self._keys) < EVENT_LIMIT:
+                self._keys.append(takes.PlayedKey(time, pitch, velocity))
 
     def _heard(self, samples: Any, time: float) -> None:
         if self._microphone is not None and time - self._origin <= SECONDS_LIMIT:

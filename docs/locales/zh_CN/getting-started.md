@@ -66,7 +66,7 @@ Euterpes 无需账号，也无需联网。
 
 ## 更新
 
-启动约四秒后，Euterpes 会向 `https://dutrairs.github.io/Euterpes/version.json` 发出一次 HTTPS 请求。它只在用户代理中发送程序版本，别无其他。如果有更新的版本，一条小提示会用一句话说明新内容，并提供**下载**；每个版本只提示一次。**下载**会按安装方式打开：snap 版打开 Snap Store，`.deb` 版打开最新的 `.deb`，Windows 版打开 Microsoft Store，其他情况打开网站的下载列表。失败时不会有任何提示。
+启动约四秒后，Euterpes 会向 `https://dutrairs.github.io/Euterpes/version.json` 发出一次 HTTPS 请求。它只在用户代理中发送程序版本，别无其他。如果有更新的版本，一条小提示会用一句话说明新内容，并提供**下载**；每个版本只提示一次。**下载**会按安装方式打开：snap 版打开 Snap Store，`.deb` 版打开最新的 `.deb`，Windows 版打开 Microsoft Store，其他情况打开网站的下载列表。在 Windows 上，提示会等到 Microsoft Store 提供新版本后才出现，这可能在发布几天之后。失败时不会有任何提示。
 
 要停止检查，请取消勾选*帮助 ▸ 启动时检查更新*，或“选项”中的*启动时检查更新*。
 

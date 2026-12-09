@@ -70,7 +70,12 @@ def write_midi_file(
     seconds of count-in at the start of the file; and the ``clicks`` heard, each as
     ``[seconds of the file, accented, beat of its bar]``.
     """
-    heard = hearing(percent, metronome, count_in, silent, solo)
+    return write_heard(path, hearing(percent, metronome, count_in, silent, solo))
+
+
+def write_heard(path: str, heard: Hearing) -> str:
+    """Write music as it is to be heard to a MIDI file; returns :meth:`Hearing.about` as JSON."""
+    percent = round(100 / heard.stretch)
     with Path(path).open("wb") as target:
         if percent == 100 and not heard.clicks:
             write_midi(heard.notes, target, score=heard.score)
@@ -129,9 +134,13 @@ def hearing(
     count_in: int = 0,
     silent: str = "",
     solo: int = -1,
+    opened: _Open | None = None,
 ) -> Hearing:
-    """The score shown as it is to be heard; the arguments are :func:`write_midi_file`'s."""
-    opened = _current()
+    """The score shown (or ``opened``) as it is to be heard.
+
+    The other arguments are :func:`write_midi_file`'s.
+    """
+    opened = opened or _current()
     left_out = set(json.loads(silent)) if silent else set()
     if solo >= 0:
         left_out |= {staff.number for staff in opened.score.staves if staff.number != solo}

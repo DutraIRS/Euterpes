@@ -1,0 +1,98 @@
+name: Google Play
+
+# Builds the Android release bundle, signs it with the upload key and sends it to a Google Play
+# track. The release workflow calls it on a tag; run it by hand with "publish" ticked to send a
+# bundle again.
+#
+# Repository secrets (all three, or nothing is sent and the bundle is only kept as an artifact):
+#   PLAY_SERVICE_ACCOUNT_JSON       the service account's JSON key (Google Cloud), invited in Play
+#                                   Console with "Release apps to testing tracks"
+#   ANDROID_UPLOAD_KEYSTORE_BASE64  the upload key (.jks), base64
+#   ANDROID_UPLOAD_PASSWORD         its password (the store's and the key's)
+# Repository variables, optional: PLAY_TRACK (default alpha, the closed test) and PLAY_STATUS
+# (default completed; draft leaves the release for Play Console).
+
+on:
+  workflow_call:
+    inputs:
+      publish:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Send the bundle to Google Play
+        type: boolean
+        default: false
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"  # Match the Python embedded by Chaquopy.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build 16 KB-aligned LAME wheels
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370"
+          python android/build_lame_wheels.py --ndk "$ANDROID_HOME/ndk/30.0.16248370"
+      - name: The camera scan's wheels (pinned by hash)
+        run: python android/fetch_wheels.py
+      - uses: actions/cache@v4
+        with:
+          path: .downloads
+          key: engines-${{ hashFiles('tools/fetch_engines.py') }}
+      - name: homr's models (pinned by hash)
+        run: python tools/fetch_engines.py
+      - name: The upload key, where the build looks for it
+        id: key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+          ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ] || [ -z "$ACCOUNT" ]; then
+            echo "::notice::The Play secrets are not all set: the bundle is built unsigned and not sent."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          # local.properties is never committed; the build reads the key from it.
+          {
+            echo "euterpes.upload.storeFile=$RUNNER_TEMP/upload.jks"
+            echo "euterpes.upload.storePassword=$PASSWORD"
+            echo "euterpes.upload.keyAlias=upload"
+            echo "euterpes.upload.keyPassword=$PASSWORD"
+          } > android/local.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - name: The release bundle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease -Peuterpes.buildPython="$(which python)" --console=plain
+          python verify_16k.py app/build/outputs/bundle/release/app-release.aab
+      - name: Forget the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" android/local.properties
+      - uses: actions/upload-artifact@v7
+        with:
+          name: play-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+      - name: Send it to Google Play
+        if: inputs.publish && steps.key.outputs.signed == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.github.dutrairs.euterpes
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ vars.PLAY_TRACK || 'alpha' }}
+          status: ${{ vars.PLAY_STATUS || 'completed' }}

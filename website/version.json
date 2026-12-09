@@ -1,17 +1,17 @@
 {
   "name": "Euterpes",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "summary": {
-    "ar": "يحكم التمرين الآن على مدة إمساك كل نوتة، ولكل لعبة ستة مستويات، مع إصلاحات كثيرة في الإملاء الموسيقي والقراءة الفورية وعرض الصفحات وأندرويد.",
-    "de": "Beim Üben wird jetzt bewertet, wie lange jede Note gehalten wird, die Spiele haben je sechs Stufen, und viele Korrekturen betreffen Diktat, Vom-Blatt-Spiel, Seitenansicht und Android.",
-    "en": "Practice now judges how long each note is held, the games have six levels each, and many fixes reach dictation, sight-reading, page view and Android.",
-    "es": "La práctica juzga ahora cuánto se sostiene cada nota, los juegos tienen seis niveles cada uno y hay muchas correcciones en el dictado, la lectura a primera vista, la vista de página y Android.",
-    "fr": "L'entraînement juge maintenant la durée pendant laquelle chaque note est tenue, les jeux ont six niveaux chacun, et de nombreuses corrections touchent la dictée, le déchiffrage, la vue en pages et Android.",
-    "it": "La pratica ora valuta quanto viene tenuta ogni nota, i giochi hanno sei livelli ciascuno e molte correzioni riguardano il dettato, la lettura a prima vista, la vista a pagine e Android.",
-    "ja": "練習で各音を伸ばす長さも判定するようになり、ゲームはそれぞれ6段階になりました。聴音、初見、ページ表示、Android の多くの不具合も直しました。",
-    "ko": "연습에서 각 음을 얼마나 길게 유지하는지도 판정하고, 게임마다 여섯 단계가 생겼으며, 받아쓰기·초견·페이지 보기·Android의 여러 문제를 고쳤습니다.",
-    "pt_BR": "A prática agora avalia por quanto tempo cada nota é sustentada, os jogos têm seis níveis cada, e muitas correções chegam ao ditado, à leitura à primeira vista, à visualização de página e ao Android.",
-    "ru": "Практика теперь оценивает, как долго держится каждая нота, в каждой игре шесть уровней, а диктант, чтение с листа, постраничный вид и Android получили много исправлений.",
-    "zh_CN": "练习现在会评判每个音保持的时长，每个游戏都有六个级别，听写、视奏、页面视图和 Android 也有许多修复。"
+    "ar": "تصل لعبة الإيقاع والقراءة الفورية والإملاء إلى تطبيق أندرويد، وصارت مفاتيحه على الشاشة تعزف بصوت SoundFont المختار، ويستهلك إصدار سطح المكتب قدرًا أقل من المعالج أثناء انتظار لعبة.",
+    "de": "Das Rhythmusspiel, das Vom-Blatt-Spiel und das Diktat kommen in die Android-App, deren Bildschirmtasten jetzt mit der gewählten Soundfont klingen, und die Desktop-Version beansprucht den Prozessor weniger, während ein Spiel wartet.",
+    "en": "The rhythm game, sight-reading and dictation come to the Android app, whose on-screen keys now play the chosen soundfont, and the desktop uses less of the processor while a game waits.",
+    "es": "El juego de ritmo, la lectura a primera vista y el dictado llegan a la app de Android, cuyas teclas en pantalla suenan ahora con el soundfont elegido, y el escritorio usa menos el procesador mientras un juego espera.",
+    "fr": "Le jeu de rythme, le déchiffrage et la dictée arrivent dans l'app Android, dont les touches à l'écran jouent désormais avec la soundfont choisie, et le bureau sollicite moins le processeur pendant qu'un jeu attend.",
+    "it": "Il gioco del ritmo, la lettura a prima vista e il dettato arrivano nell'app Android, i cui tasti sullo schermo suonano ora con il soundfont scelto, e il desktop usa meno il processore mentre un gioco è in attesa.",
+    "ja": "リズムゲーム、初見演奏、聴音が Android アプリに加わり、画面の鍵盤は選んだサウンドフォントで鳴るようになりました。デスクトップ版は、ゲームの待機中にプロセッサーをあまり使わなくなりました。",
+    "ko": "리듬 게임, 초견, 청음이 Android 앱에 들어오고, 화면 건반은 고른 사운드폰트로 소리 나며, 데스크톱은 게임이 기다리는 동안 프로세서를 덜 씁니다.",
+    "pt_BR": "O jogo de ritmo, a leitura à primeira vista e o ditado chegam ao app Android, cujas teclas na tela agora tocam com o soundfont escolhido, e o desktop usa menos o processador enquanto um jogo espera.",
+    "ru": "Ритмическая игра, чтение с листа и диктант появились в приложении для Android, его экранные клавиши теперь звучат выбранным саундфонтом, а настольная версия меньше нагружает процессор, пока игра ждёт.",
+    "zh_CN": "节奏游戏、视奏和听写来到 Android 应用，屏幕琴键现在用所选的音色库发声；桌面版在游戏等待时占用的处理器更少。"
   }
 }

@@ -1,5 +1,15 @@
 name: Pages
 
+# Builds the website and publishes it on GitHub Pages: on a push to main that changes it, when
+# run by hand, and when the hourly Store check (store-check.yml) starts it. Windows copies'
+# update notice opens the Microsoft Store, which offers a release only once it has certified
+# it, hours to three business days after the release; so the build asks the Store which
+# version it offers (tools/store_version.py) and writes it into version.json as "windows".
+# The check lives in its own workflow: GitHub turns off a scheduled workflow after 60 days
+# without activity in the repository, and that would stop this one's deploys too. Nothing turns
+# a disabled workflow back on, so every run here enables the check again (job keep-check): after
+# a quiet stretch, the next release merge brings the Windows notice back within the hour.
+
 on:
   push:
     branches: [main]
@@ -8,6 +18,7 @@ on:
       - "tools/**"
       - "website/**"
       - ".github/workflows/pages.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -28,7 +39,7 @@ jobs:
           python-version: "3.14"
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev  # python-rtmidi builds from source
       - run: pip install -r requirements-dev.txt
-      - run: python tools/build_site.py
+      - run: python tools/build_site.py --store
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -43,3 +54,14 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  keep-check:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # Does nothing when the check is already on.
+      - name: Keep the hourly Store check enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable store-check.yml --repo "$GITHUB_REPOSITORY"

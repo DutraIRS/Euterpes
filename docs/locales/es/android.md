@@ -27,7 +27,10 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   muestra su avance), y luego le cede el paso en el mismo momento de la música. El sonido se
   escribe a medida que se genera, de modo que una partitura larga no necesita más memoria que una
   corta. Se guardan los tres últimos sonidos generados, así que volver a reproducir lo mismo
-  empieza al instante.
+  empieza al instante. Las teclas en pantalla también tocan el sonido elegido, en la página
+  Práctica, al grabar y al escribir una nota: sus notas se generan una vez en segundo plano
+  cuando se elige el soundfont o su sonido (medio minuto o más) y se guardan, y el sonido
+  interno suena hasta entonces.
 - **Abrir con y Compartir:** un archivo LilyPond, MusicXML, MEI, ABC, MIDI o LaTeX abierto desde
   un gestor de archivos, o compartido desde otra aplicación, se abre en Euterpes como una partitura
   nueva. Una grabación (WAV, MP3, FLAC, Ogg, Opus, M4A o AAC), compartida desde una aplicación de
@@ -194,6 +197,32 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   con el sonido del micrófono si es la entrada; *Grabaciones…* la reproduce sobre la partitura,
   enumera los errores, cambia el nombre, elimina y exporta su sonido como WAV o MP3. No se
   puede exportar vídeo.
+- **Ritmo** y **Lectura a primera vista**, pestañas en la parte superior de la página Práctica,
+  como los juegos del escritorio: unos compases nunca vistos en un nivel (de 1 a 6), con el
+  número de compases, el tempo, la clave para la lectura a primera vista y *Clic en cada pulso*;
+  *Escuchar* los toca después de un compás de clics, *Ritmo nuevo* o *Compases nuevos* crea
+  otros, e *Iniciar* toca un compás de clics y luego evalúa cada nota a medida que llega. El
+  ritmo se toca en la zona *Pulsar* (o en cualquier tecla de la entrada: la altura nunca cuenta),
+  manteniendo cada nota toda su duración; en la lectura a primera vista, los compases se tocan
+  una sola vez, a tiempo y a la altura escrita, en el piano en pantalla o en la entrada. Después
+  vienen el resultado, el recuento de cada tipo y los colores en el pentagrama. Los compases son
+  un documento aparte: la pieza abierta nunca se modifica, y las sesiones de un juego no se
+  recuerdan para *Qué practicar después* ni se graban. Los textos de los juegos son los del
+  escritorio, en sus traducciones.
+- **Dictado**, la tercera pestaña, como el del escritorio: una melodía corta nunca oída en un
+  nivel (de 1 a 6), con el número de compases, la clave y *Dar la primera nota*. *Reproducir* la
+  toca después de un compás de entrada, tantas veces como quieras, y *Melodía nueva* crea otra.
+  La respuesta se escribe en un pentagrama vacío, propio de la pestaña, con las herramientas del
+  dictado del escritorio (valores de nota, el puntillo y la ligadura de prolongación, silencios,
+  alteraciones, articulaciones y dinámicas), que se eligen y se pulsan en el pentagrama como en la
+  página Escribir; las notas elegidas suben o bajan un grado o una octava, o se vuelven silencios
+  con *Eliminar*. Nada suena al escribir una nota. Deshacer, Rehacer y *Borrar* actúan solo sobre
+  la respuesta. *Comprobar* la puntúa en las seis partes del escritorio, con la suma sobre 100
+  (pulsar una parte dice qué evalúa), y muestra la melodía bajo la respuesta, sus notas en verde
+  donde la respuesta las tiene a la altura y en el momento justos y en rojo donde no; después,
+  *Reproducir la tuya* toca la respuesta. Un teléfono deja las herramientas en secciones bajo la
+  respuesta, y el nivel, los compases, la clave y la primera nota en *Opciones*; una tableta las
+  pone en barras encima. La pieza abierta nunca se modifica.
 - **Herramientas:** el Afinador y el Metrónomo en una sola página de la barra de páginas. Desliza a la izquierda
   desde el Afinador para llegar al Metrónomo, a la derecha para volver, o pulsa sus nombres en
   el título, que indica cuál se muestra. La varilla del péndulo y la rueda del afinador responden
@@ -253,8 +282,7 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca coloca los detalles
   debajo del árbol; los controles del Metrónomo pasan a varias líneas y las tarjetas del Afinador se desplazan.
 
-Todavía no en Android: los ejercicios (el juego de ritmo, la lectura a primera vista y el
-dictado), que solo están en el escritorio; en Práctica, elegir compases de bucle en la partitura
+Todavía no en Android: en Práctica, elegir compases de bucle en la partitura
 y exportar una grabación como vídeo; las exportaciones FLAC y Ogg Vorbis; el tono del afinador con un soundfont (es el sencillo), importar escaneos
 en PDF, y un diseño horizontal para un teléfono girado.
 La sombra de una nota bajo el puntero y sus líneas adicionales, que el escritorio muestra al
@@ -350,6 +378,8 @@ El proyecto Gradle está en `android/`.
 | Las ventanas de la partitura: Instrumentos, Títulos, Transponer | `ScoreDialogs.kt` |
 | Biblioteca | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Práctica | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
+| Ritmo y Lectura a primera vista | `GamesPage.kt`, `Games.kt`; `euterpes/mobile_games.py`, `euterpes/core/exercises/` |
+| Dictado | `DictationPage.kt`, `Dictation.kt`; `euterpes/mobile_games.py`, `euterpes/core/exercises/` |
 | Grabar | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
 | Escanear: los modelos, la ventana de espera; homr en el proceso de la aplicación; su `cv2` y su `onnxruntime` | `Scan.kt`; `euterpes/mobile_scan.py`; `android/app/src/main/python/`; el paquete de los modelos en `android/models/` |
 | Herramientas | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |

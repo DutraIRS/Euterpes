@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from euterpes import i18n
 from euterpes.core import quest
@@ -48,6 +48,11 @@ class MobileState:
     look: ScoreLook = field(default_factory=_default_look)
     replay: tuple[Take, Score, tuple[Layout, Sheets], Timeline] | None = None
     recording: Recording | None = None
+    game: Any = None
+    """The game shown on the Practice page (:mod:`euterpes.mobile_games`), apart from the piece."""
+    dictation: Any = None
+    """The dictation shown on the Practice page (:mod:`euterpes.mobile_games`), apart from the
+    piece."""
 
 
 _state_getter: Callable[[], MobileState] | None = None

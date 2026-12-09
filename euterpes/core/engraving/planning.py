@@ -148,14 +148,22 @@ class Planner:
         """Fill lines with whole bars while they fit; a bar too wide stands alone.
 
         A pickup keeps the bar after it on its line, closer together if need be, as long as
-        no two notes touch: alone, its note or two would be all the first line held.
+        no two notes touch: alone, its note or two would be all the first line held. Lines the
+        options count out come first, as they are, however full.
         """
         if self._options.single_line:
             return [[bar.index for bar in self._score.bars]]
         lines: list[list[int]] = []
+        left = [bar.index for bar in self._score.bars]
+        for count in self._options.lines:
+            if not left:
+                break
+            if count > 0:
+                lines.append(left[:count])
+                left = left[count:]
         current: list[int] = []
         used = 0.0
-        for bar in self._score.bars:
+        for bar in (self._score.bars[index] for index in left):
             first = not current
             width = self._bar_width(bar, first=first)
             start = self._prefix(bar.index) + BAR_PADDING if first else 0.0
@@ -241,7 +249,8 @@ class Planner:
             return 1.0
         natural = self._engraved_width(plan, 1.0)
         if natural > target:
-            return self._squeezed(plan, target)  # a cadenza too wide, or a pickup and its bar
+            # A cadenza too wide, a pickup and its bar, or a line counted out too full.
+            return self._squeezed(plan, target)
         if natural >= target or (last and natural < STRETCH_LIMIT * target):
             return 1.0
         if self._is_pickup_line(plan.bars):
@@ -258,7 +267,8 @@ class Planner:
     def _squeezed(self, plan: Plan, target: float) -> float:
         """The factor that packs a line too wide into ``target``, no tighter than notes allow.
 
-        Such a line is a lone bar too wide for any, or a pickup kept with the bar after it.
+        Such a line is a lone bar too wide for any, a pickup kept with the bar after it, or a
+        line whose bars the options counted out.
         """
         if self._engraved_width(plan, 0.0) >= target:
             return -self._tightest(plan, target)  # not even at the least room: tighter still

@@ -10,7 +10,7 @@ Yes. Euterpes has been stable since 1.0, and its tests are thorough. The Android
 
 ### Does it run on Android?
 
-Yes, as an alpha, on tablets and phones: the same editor, playback (in a soundfont too), practice, recording into notation, importing and scanning a page with the camera, tuner, metronome and library, laid out for touch. Scan needs the reading models, which come with the app from Google Play. The exercises (the rhythm game, sight-reading and dictation) are on the desktop only. See [Euterpes on Android](android.md), which also tells how to build the app.
+Yes, as an alpha, on tablets and phones: the same editor, playback (in a soundfont too), practice, recording into notation, importing and scanning a page with the camera, tuner, metronome and library, laid out for touch. Scan needs the reading models, which come with the app from Google Play. The rhythm game, sight-reading and dictation are in the app too, as tabs of its Practice page. See [Euterpes on Android](android.md), which also tells how to build the app.
 
 ### Does it need the internet?
 

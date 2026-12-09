@@ -23,7 +23,10 @@ consegue carregar um soundfont, por isso o telefone gera primeiro o som da parti
 sintetizador do desktop, numa thread própria: o som integrado toca até o gerado ficar pronto (uma
 mensagem mostra o progresso), e então lhe dá lugar no mesmo momento da música. O som é escrito à
 medida que é gerado, de modo que uma partitura longa não precisa de mais memória que uma curta.
-Os três últimos sons gerados ficam guardados, e assim tocar a mesma coisa de novo começa na hora.</li>
+Os três últimos sons gerados ficam guardados, e assim tocar a mesma coisa de novo começa na hora.
+As teclas na tela também tocam o som escolhido, na página Praticar, durante a gravação e quando
+se escreve uma nota: suas notas são geradas uma vez em segundo plano quando o soundfont ou o som
+dele é escolhido (meio minuto ou mais) e ficam guardadas, e o som integrado toca até lá.</li>
 <li><strong>Abrir com e Compartilhar:</strong> um arquivo LilyPond, MusicXML, MEI, ABC, MIDI ou LaTeX aberto num
 gerenciador de arquivos, ou compartilhado por outro aplicativo, abre no Euterpes como uma nova
 partitura. Uma gravação (WAV, MP3, FLAC, Ogg, Opus, M4A ou AAC), compartilhada por um aplicativo
@@ -180,6 +183,30 @@ aparência do cursor (barra, ponto, ponto saltitante, emoji), como no desktop. <
 rodada</em> guarda a rodada no aparelho, incluindo o som do microfone quando ele for a entrada;
 <em>Gravações…</em> reproduz a rodada na partitura, lista erros, renomeia, exclui e exporta o som em WAV
 ou MP3. Não há exportação em vídeo.</li>
+<li><strong>Ritmo</strong> e <strong>Leitura à primeira vista</strong>, abas no alto da página Praticar, como os jogos do
+desktop: alguns compassos nunca vistos, num nível (1 a 6), com o número de compassos, o andamento,
+a clave na leitura à primeira vista e <em>Clique em cada tempo</em>; <em>Escutar</em> os toca depois de um
+compasso de cliques, <em>Novo ritmo</em> ou <em>Novos compassos</em> cria outros, e <em>Iniciar</em> toca um compasso
+de cliques e depois avalia cada nota à medida que ela chega. O ritmo é tocado na área <em>Bater</em> (ou
+em qualquer tecla da entrada: a altura nunca conta), segurando cada nota por toda a sua duração;
+na leitura à primeira vista, os compassos são tocados uma vez, no tempo e na altura escrita, no
+piano da tela ou na entrada. Depois vêm o resultado, a contagem de cada tipo e as cores na pauta.
+Os compassos são um documento à parte: a peça aberta nunca é alterada, e as rodadas de um jogo
+não são lembradas para <em>O que praticar em seguida</em> nem gravadas. Os textos dos jogos são os do
+desktop, nas suas traduções.</li>
+<li><strong>Ditado</strong>, a terceira aba, como o do desktop: uma melodia curta nunca ouvida, num nível (1 a 6),
+com o número de compassos, a clave e <em>Dar a primeira nota</em>. <em>Tocar</em> a toca depois de um compasso
+de contagem, quantas vezes você quiser, e <em>Nova melodia</em> cria outra. A resposta é escrita numa
+pauta vazia, própria da aba, com as ferramentas do ditado do desktop (valores de nota, o ponto e
+a ligadura de prolongamento, pausas, acidentes, articulações e dinâmicas), escolhidas e tocadas
+na pauta como na página Escrever; as notas escolhidas sobem ou descem um grau ou uma oitava, ou
+viram pausas com <em>Excluir</em>. Nada soa quando uma nota é escrita. Desfazer, Refazer e <em>Limpar</em>
+agem só na resposta. <em>Conferir</em> a pontua nas seis partes do desktop, com a soma sobre 100 (tocar
+numa parte diz o que ela avalia), e mostra a melodia sob a resposta, com as notas em verde onde a
+resposta as tem na altura e no momento certos e em vermelho onde não; depois, <em>Tocar a sua</em> toca
+a resposta. Um telefone deixa as ferramentas em seções sob a resposta, e o nível, os compassos,
+a clave e a primeira nota em <em>Opções</em>; um tablet as põe em barras acima. A peça aberta nunca é
+alterada.</li>
 <li><strong>Ferramentas:</strong> Afinador e Metrônomo na mesma página da barra lateral. Deslize para a esquerda a
 partir do Afinador para chegar ao Metrônomo, para a direita para voltar, ou toque em seus nomes no
 título, que marca o mostrado. A haste do pêndulo e a roda do afinador aceitam arrastos que
@@ -235,8 +262,7 @@ Metrônomo, andamento (seu menu contém a chave do metrônomo), microfone e som 
 Biblioteca põe os detalhes sob a árvore; os controles do Metrônomo quebram linha, e os cartões do
 Afinador rolam.</li>
 </ul>
-<p>Ainda não estão no Android: os exercícios (o jogo de ritmo, a leitura à primeira vista e o
-ditado), que existem só no desktop; na Prática, escolher compassos de repetição na partitura e
+<p>Ainda não estão no Android: na Prática, escolher compassos de repetição na partitura e
 exportar uma gravação em vídeo; as exportações FLAC e Ogg Vorbis; o tom do afinador num soundfont (é o simples), importar digitalizações em
 PDF, e layout paisagem para telefone deitado. A sombra da nota sob o
 ponteiro e suas linhas suplementares, que o desktop mostra quando o mouse passa, não têm lugar
@@ -364,6 +390,14 @@ vez, e duas páginas numa só execução excederam um emulador de 2,5 GB.</li>
 <tr>
 <td>Prática</td>
 <td><code>PracticePage.kt</code>, <code>Practice.kt</code>, <code>Piano.kt</code>, <code>MidiKeys.kt</code>; <code>euterpes/services/app_practice.py</code></td>
+</tr>
+<tr>
+<td>Ritmo e Leitura à primeira vista</td>
+<td><code>GamesPage.kt</code>, <code>Games.kt</code>; <code>euterpes/mobile_games.py</code>, <code>euterpes/core/exercises/</code></td>
+</tr>
+<tr>
+<td>Ditado</td>
+<td><code>DictationPage.kt</code>, <code>Dictation.kt</code>; <code>euterpes/mobile_games.py</code>, <code>euterpes/core/exercises/</code></td>
 </tr>
 <tr>
 <td>Gravar</td>

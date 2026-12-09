@@ -49,20 +49,27 @@ from euterpes.core.exercises import (
     rhythm,
 )
 from euterpes.core.exercises.dictation import RANGES, SIGHT_TEMPOS
+from euterpes.core.exercises.levels import (
+    ANSWER_TOOLS,
+    DIMENSION_NAMES,
+    MELODY_LEVELS,
+    RHYTHM_LEVELS,
+    TIE,
+)
 from euterpes.core.exercises.rhythm import TEMPOS, Value, level_of
 from euterpes.core.lilypond import Document, parse
 from euterpes.core.model import Clef, Score
 from euterpes.core.practice import Verdict
 from euterpes.core.selection import ScoreState
-from euterpes.core.symbols import Symbol
 from euterpes.core.timing import Timeline
 from euterpes.core.transport import TransportState
-from euterpes.i18n import N_, _
+from euterpes.i18n import _
 from euterpes.services.player import Player
 from euterpes.services.practice import Practice, PracticeMode, PracticeOptions
+from euterpes.services.staff_names import CLEF_NAMES
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.palette import Palette
-from euterpes.ui.practice_panel import CLEF_NAMES, counts_text
+from euterpes.ui.practice_panel import counts_text
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.staff_editor import EditorHost, StaffEditor
 from euterpes.ui.transpose_dialog import key_name
@@ -70,60 +77,13 @@ from euterpes.ui.transpose_dialog import key_name
 TICK_MS = 16
 """How often an exercise moves its music on, in milliseconds."""
 
+IDLE_TICK_MS = 250
+"""How often a game shown looks again while nothing plays: it wakes at once when it plays."""
+
 TAP_PITCH = 71
 """The note a tap on the computer's keys or the Tap button plays: B4, the rhythm's own."""
 
 TAP_VELOCITY = 100
-
-RHYTHM_LEVELS = {
-    1: N_("Level 1: quarter notes and half notes"),
-    2: N_("Level 2: rests, dotted half notes and whole notes"),
-    3: N_("Level 3: eighth notes"),
-    4: N_("Level 4: dotted notes, eighth rests and 6/8"),
-    5: N_("Level 5: sixteenth notes, syncopation and 5/4"),
-    6: N_("Level 6: ties over the bar line, 9/8 and 12/8"),
-}
-
-MELODY_LEVELS = {
-    1: N_("Level 1: steps, in C, G and F major"),
-    2: N_("Level 2: thirds and rests, in D and B-flat major too"),
-    3: N_("Level 3: leaps to a fifth and eighth notes"),
-    4: N_("Level 4: dotted notes, 6/8 and three sharps or flats"),
-    5: N_("Level 5: minor keys, ties, articulation and dynamics"),
-    6: N_("Level 6: wide leaps, sixteenth notes and four sharps or flats"),
-}
-"""The levels of the melodies sight-reading and dictation make."""
-
-DIMENSION_NAMES = {
-    "intervals": (
-        N_("Intervals"),
-        N_("The steps from each note to the next, wherever the melody starts"),
-    ),
-    "pitch": (N_("Pitch"), N_("The notes themselves, in the right octave")),
-    "rhythm": (N_("Rhythm"), N_("Where each note begins and how long it lasts")),
-    "articulation": (N_("Articulation"), N_("Staccato, accents and the other marks")),
-    "dynamics": (N_("Dynamics"), N_("The dynamic on each note: the same word at the same moment")),
-    "rests": (N_("Rests and ties"), N_("The rests, where and how long, and the ties")),
-}
-
-ANSWER_TOOLS = {
-    "Note": ("value 0", "value 1", "value 2", "value 3", "value 4", "dot"),
-    "Rests": ("rest", "rest 1", "rest 2", "rest 3"),
-    "Accidentals": ("sharp", "flat", "natural"),
-    "Articulations": ("legato", "mark staccato", "mark accent", "mark tenuto"),
-    "Dynamics": (
-        "dynamic pp",
-        "dynamic p",
-        "dynamic mp",
-        "dynamic mf",
-        "dynamic f",
-        "dynamic ff",
-    ),
-}
-"""The writing tools the answer staff offers, by the caption of their palette group."""
-
-TIE = Symbol("mark tie", "‿", N_("Tie to the next note"))
-"""The answer staff's own tool: the main palette has none, as a tie is written in the text."""
 
 Section = tuple[str, "QWidget | Sequence[QWidget]"]
 """A group of a tab: its caption, and one widget or the buttons to set in rows."""
@@ -266,8 +226,8 @@ class ExercisePage(QWidget):
         self.detail.setTextFormat(Qt.TextFormat.RichText)
         self.detail.setWordWrap(True)
         self._timer = QTimer(self)
-        self._timer.setInterval(TICK_MS)
-        self._timer.timeout.connect(self.tick)
+        self._timer.setInterval(IDLE_TICK_MS)
+        self._timer.timeout.connect(self._ticked)
 
     def _arrange(self, *rows: QWidget) -> None:
         """Lay the page out: what to do, the rows given (the music first), how it went."""
@@ -338,6 +298,19 @@ class ExercisePage(QWidget):
     def deactivate(self) -> None:
         """End what the page was doing, as another tab or page takes its place."""
         self.player.stop()
+
+    def busy(self) -> bool:
+        """Whether something goes on that the page must follow closely: music playing."""
+        return self.player.state is not TransportState.STOPPED
+
+    def wake(self) -> None:
+        """Something begins: follow it at full pace from now, not at the idle one."""
+        self._timer.setInterval(TICK_MS)
+
+    def _ticked(self) -> None:
+        """A tick of the timer: the page's, then the pace for the next, slow while idle."""
+        self.tick()
+        self._timer.setInterval(TICK_MS if self.busy() else IDLE_TICK_MS)
 
     def tick(self) -> None:
         """Move the music on, and the cursor with it."""
@@ -493,6 +466,7 @@ class PlayAlongPage(ExercisePage):
         self._prepare()
         self.player.set_muted_staves(())
         self.player.play()
+        self.wake()
 
     def start(self) -> None:
         """Begin a run: the count-in, then every note is judged as it is played."""
@@ -505,6 +479,7 @@ class PlayAlongPage(ExercisePage):
             frozenset({0}), PracticeMode.TEMPO, delay=delay, any_pitch=self.ANY_PITCH
         )
         self.practice.start(self.input_choices(options))
+        self.wake()
         self.run_begun()
         self._running = True
         self.start_button.setText(_("Stop"))
@@ -546,6 +521,10 @@ class PlayAlongPage(ExercisePage):
     def running(self) -> bool:
         """Whether a run is going on."""
         return self._running
+
+    def busy(self) -> bool:
+        """Music playing, or a run going on: its notes are judged at every tick."""
+        return self._running or super().busy()
 
     def note(self, pitch: int, velocity: int, at: float | None = None) -> None:
         """A note was played, or let go with velocity 0. Safe to call from any thread."""
@@ -907,6 +886,7 @@ class DictationPage(ExercisePage):
         self.player.set_count_in(1)
         self.player.set_metronome(False)
         self.player.play()
+        self.wake()
 
     def check(self) -> None:
         """Mark the answer, and show the melody as it was written under it."""

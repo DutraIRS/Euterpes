@@ -10,7 +10,7 @@ Sim. O Euterpes é estável desde a 1.0, e seus testes são rigorosos. O aplicat
 
 ### Funciona no Android?
 
-Sim, como alfa, em tablets e telefones: o mesmo editor, a reprodução (também num soundfont), a prática, a gravação em notação, a importação e a digitalização de uma página com a câmera, o afinador, o metrônomo e a biblioteca, adaptados ao toque. Digitalizar precisa dos modelos de leitura, que vêm com o aplicativo pelo Google Play. Os exercícios (o jogo de ritmo, a leitura à primeira vista e o ditado) existem só no desktop. Veja [Euterpes no Android](android.md), que também explica como compilar o aplicativo.
+Sim, como alfa, em tablets e telefones: o mesmo editor, a reprodução (também num soundfont), a prática, a gravação em notação, a importação e a digitalização de uma página com a câmera, o afinador, o metrônomo e a biblioteca, adaptados ao toque. Digitalizar precisa dos modelos de leitura, que vêm com o aplicativo pelo Google Play. O jogo de ritmo, a leitura à primeira vista e o ditado também estão no aplicativo, como abas da página Praticar. Veja [Euterpes no Android](android.md), que também explica como compilar o aplicativo.
 
 ### Precisa de internet?
 

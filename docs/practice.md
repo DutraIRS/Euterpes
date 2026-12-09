@@ -6,7 +6,7 @@ Open **Practice** (**Ctrl+2**). Euterpes plays the rest of the music while you p
 
 ## Where things are
 
-The choices of a run are in the **Practice** tab of the ribbon (it shows on this page only, beside View): **Part**, **Tempo**, **Input** and **On the score**. Beside it are three exercises, each a tab of its own with its own staff: the [rhythm game](#rhythm-game), [sight-reading](#sight-reading) and [dictation](#dictation). None of them touches the open piece, and the choices of each are remembered. The exercises are on the desktop only, not in the Android app. The panel at the left, in the place the text has on the Write page, holds the **Loop**, **Start practicing**, **How it went** and **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
+The choices of a run are in the **Practice** tab of the ribbon (it shows on this page only, beside View): **Part**, **Tempo**, **Input** and **On the score**. Beside it are three exercises, each a tab of its own with its own staff: the [rhythm game](#rhythm-game), [sight-reading](#sight-reading) and [dictation](#dictation). None of them touches the open piece, and the choices of each are remembered. In the [Android app](android.md), all three are tabs of the Practice page. The panel at the left, in the place the text has on the Write page, holds the **Loop**, **Start practicing**, **How it went** and **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
 
 ## Start a run
 

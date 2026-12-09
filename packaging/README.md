@@ -32,6 +32,20 @@ the following in a terminal authenticated with `gh` and the Snap Store account t
 
 Replace the secret when the exported credentials expire or are revoked.
 
+## Google Play
+
+The release workflow also builds the Android bundle (`play.yml`), signs it with the upload key
+and sends it to the closed-testing track (`alpha`) when three repository secrets exist:
+`PLAY_SERVICE_ACCOUNT_JSON` (a Google Cloud service account's JSON key, invited in Play Console
+with "Release apps to testing tracks"), `ANDROID_UPLOAD_KEYSTORE_BASE64` (the upload key's
+`.jks`, base64) and `ANDROID_UPLOAD_PASSWORD`. The repository variables `PLAY_TRACK` and
+`PLAY_STATUS` change the track (`production` once Play allows it) and the release's status.
+Without the secrets the bundle is kept as the artifact `play-bundle`, for uploading by hand.
+
+Locally, `bundleRelease` signs with the key named in `android/local.properties`
+(`euterpes.upload.storeFile`, `.storePassword`, `.keyAlias`, `.keyPassword`); each version
+needs a higher version code, which comes from the version in `euterpes/__init__.py`.
+
 ## The installer's own test
 
 `powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1` builds a probe copy of
@@ -51,9 +65,17 @@ downloads a soundfont, `-Interactive` drives the uninstaller's window.
    logos and Start menu entry, runs the packaged program's self-test through its `euterpes`
    alias, opens a `.ly` file in it, uninstalls it, checks nothing is left and takes the trust
    back (a second UAC prompt).
-3. For the Store, build without `-Sign` and upload the package; the Store signs it. The name,
-   publisher and publisher display name in `make_msix.ps1` are the ones Partner Center gives
-   under *Product identity*; the release workflow's package is made with them too.
+3. For the Store, build without `-Sign`; the Store signs it. The name, publisher and publisher
+   display name in `make_msix.ps1` are the ones Partner Center gives under *Product identity*;
+   the release workflow's package is made with them too, and a tag's release submits it to the
+   Store itself (job `msstore`), "What's new" included, when the four `PARTNER_CENTER_*` secrets
+   are set. It replaces a pending submission, so don't tag while one made by hand is still in
+   certification. *Partner Center sign-in test* (Actions) checks the secrets without submitting.
+4. On Windows the update notice tells of a new version only once the Store offers it: the
+   hourly *Store check* workflow finds it and runs *Pages*, and the website's `version.json`
+   then names it as `"windows"`. `python tools/store_version.py` prints the version the Store
+   offers. After 60 days without activity in the repository GitHub turns the Store check off;
+   every run of *Pages* (so every release merge) turns it back on.
 
 An MSIX installs to a read-only folder and keeps what the program writes to `%LOCALAPPDATA%`
 and to the registry in private copies of its own, removed when it is uninstalled; the library,
