@@ -381,14 +381,21 @@ class PracticeRun(
     /** The games, whose bars a run plays instead of the piece while one is shown. */
     val games = Games(state, context, scope) { if (!running) clearRun() } // other bars: the run's marks go
 
+    /** Dictation, written on its own staff apart from the piece; it has no run. */
+    val dictation = Dictation(state, context, scope)
+
     private val inGame get() = games.kind != null
 
-    /** Show a game ([Games.RHYTHM], [Games.SIGHT]) or, with null, the piece: a run ends there. */
+    /**
+     * Show a game ([Games.RHYTHM], [Games.SIGHT]), dictation ([Games.DICTATION]) or, with null,
+     * the piece: a run ends there.
+     */
     fun showGame(kind: String?) {
         if (kind == games.kind) return
         stop()
         clearRun()
         games.show(kind)
+        if (kind == Games.DICTATION) dictation.show() else dictation.stopListening()
     }
 
     /** Take a run's marks, cursor and counts off the page. */
@@ -462,6 +469,7 @@ class PracticeRun(
 
     /** Start a run from the top, or the loop's start; during one, begin it again. */
     fun start() {
+        if (games.kind == Games.DICTATION) return // dictation is written, not played: no run
         if (staves.isEmpty() && !inGame) {
             state.flash(context.getString(R.string.tick_a_staff))
             return
@@ -610,6 +618,7 @@ class PracticeRun(
     /** Stop the run, and the game's bars heard: the bar's Stop, leaving the app, a call. */
     fun stop() {
         games.stopListening()
+        dictation.stopListening()
         if (!running) return
         generation++
         running = false
@@ -633,6 +642,7 @@ class PracticeRun(
         voices.close()
         held = emptySet()
         games.stopListening()
+        dictation.stopListening()
         // The figure and the result words go with the marks, or they would greet a bare staff.
         summary = RunSummary()
         games.result = null
@@ -660,7 +670,8 @@ class PracticeRun(
         val time = System.nanoTime()
         picture.spend(time, look)
         games.tick()
-        if (picture.moving || running || games.listening) frame = time
+        dictation.tick()
+        if (picture.moving || running || games.listening || dictation.listening) frame = time
         if (!running || !live || busy) return
         busy = true
         val mine = generation
@@ -728,6 +739,7 @@ class PracticeRun(
     fun release() {
         sound.release()
         games.release()
+        dictation.release()
         voices.close()
         midi.close()
         microphone.stop()

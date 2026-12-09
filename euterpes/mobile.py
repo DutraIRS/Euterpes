@@ -112,6 +112,45 @@ from euterpes.mobile_editing import (
     transpose_to as transpose_to,
 )
 from euterpes.mobile_games import (
+    dictation_check as dictation_check,
+)
+from euterpes.mobile_games import (
+    dictation_choices as dictation_choices,
+)
+from euterpes.mobile_games import (
+    dictation_clear as dictation_clear,
+)
+from euterpes.mobile_games import (
+    dictation_command as dictation_command,
+)
+from euterpes.mobile_games import (
+    dictation_engrave as dictation_engrave,
+)
+from euterpes.mobile_games import (
+    dictation_first_note as dictation_first_note,
+)
+from euterpes.mobile_games import (
+    dictation_midi as dictation_midi,
+)
+from euterpes.mobile_games import (
+    dictation_new as dictation_new,
+)
+from euterpes.mobile_games import (
+    dictation_redo as dictation_redo,
+)
+from euterpes.mobile_games import (
+    dictation_stop as dictation_stop,
+)
+from euterpes.mobile_games import (
+    dictation_tap as dictation_tap,
+)
+from euterpes.mobile_games import (
+    dictation_tool as dictation_tool,
+)
+from euterpes.mobile_games import (
+    dictation_undo as dictation_undo,
+)
+from euterpes.mobile_games import (
     game_choices as game_choices,
 )
 from euterpes.mobile_games import (

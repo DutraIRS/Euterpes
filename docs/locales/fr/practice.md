@@ -6,7 +6,7 @@ Ouvrez **Exercice** (**Ctrl+2**). Euterpes joue le reste de la musique pendant q
 
 ## Organisation
 
-L'onglet **Exercice** du ruban (visible sur cette seule page, à côté d'Affichage) contient **Partie**, **Tempo**, **Entrée** et **Sur la partition**. À côté se trouvent trois exercices, chacun dans son propre onglet avec sa propre portée : le [jeu de rythme](#jeu-de-rythme), le [déchiffrage](#déchiffrage) et la [dictée](#dictée). Aucun ne touche à la pièce ouverte, et les choix de chacun sont mémorisés. Dans l'[application Android](android.md), le jeu de rythme et le déchiffrage sont des onglets de la page Exercice ; la dictée n'existe que sur ordinateur. Le panneau de gauche, à l'emplacement du texte sur la page Écrire, contient **Boucle**, **Commencer l'exercice**, **Bilan** et **À travailler ensuite**. Son onglet sur le séparateur le replie et le ramène, et faire glisser le séparateur règle sa largeur ; les deux sont mémorisés.
+L'onglet **Exercice** du ruban (visible sur cette seule page, à côté d'Affichage) contient **Partie**, **Tempo**, **Entrée** et **Sur la partition**. À côté se trouvent trois exercices, chacun dans son propre onglet avec sa propre portée : le [jeu de rythme](#jeu-de-rythme), le [déchiffrage](#déchiffrage) et la [dictée](#dictée). Aucun ne touche à la pièce ouverte, et les choix de chacun sont mémorisés. Dans l'[application Android](android.md), les trois sont des onglets de la page Exercice. Le panneau de gauche, à l'emplacement du texte sur la page Écrire, contient **Boucle**, **Commencer l'exercice**, **Bilan** et **À travailler ensuite**. Son onglet sur le séparateur le replie et le ramène, et faire glisser le séparateur règle sa largeur ; les deux sont mémorisés.
 
 ## Démarrer une séance
 

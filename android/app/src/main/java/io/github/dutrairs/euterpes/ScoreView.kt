@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -461,7 +462,11 @@ fun ScoreView(
     overlay: ScoreOverlay? = null,
     shown: Sheets? = state.sheets,
     view: ScoreViewState = state.view,
+    // A tap (or a press held) on music shown apart from the piece, on its sheet, for its own
+    // tools: dictation's answer. Without it, reading's taps are as they always were.
+    tapped: ((page: Int, x: Float, y: Float, hold: Boolean) -> Unit)? = null,
 ) {
+    val tap by rememberUpdatedState(tapped)
     val context = LocalContext.current
     val palette = colours
     val sheets = shown
@@ -578,6 +583,24 @@ fun ScoreView(
                                         state.staffBox(page, first.x, first.y, last.x, last.y)
                                     }
                                 },
+                            )
+                        }
+                } else if (tapped != null) {
+                    // Music with its own tools: it moves freely under the fingers, and a tap
+                    // goes to them at once; no double tap holds a quick second tap back.
+                    Modifier
+                        .pointerInput(sheets, editing) { roam(view, sheets) }
+                        .pointerInput(sheets, editing, true) {
+                            fun hit(at: Offset, hold: Boolean) {
+                                val shown = sheets ?: return
+                                if (at.x < view.heldEdge(shown)) return
+                                val page = view.pageAt(shown, at) ?: return
+                                val on = view.onSheet(shown, page, at)
+                                tap?.invoke(page, on.x, on.y, hold)
+                            }
+                            detectTapGestures(
+                                onLongPress = { at -> hit(at, true) },
+                                onTap = { at -> hit(at, false) },
                             )
                         }
                 } else {

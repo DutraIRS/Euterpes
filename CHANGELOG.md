@@ -8,11 +8,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
-- Android: the rhythm game and sight-reading, as on the desktop: two tabs beside Practice at the
-  top of the Practice page, with the same levels, bars, tempo, clefs and click on the beat. A
-  game's bars are its own, never the open piece; Listen plays them, and a run is played on the
-  big *Tap* pad (the rhythm), the on-screen piano, a MIDI keyboard or the microphone, marked
-  on the staff and judged as on the desktop. Dictation stays on the desktop only.
+- Android: the rhythm game, sight-reading and dictation, as on the desktop: three tabs beside
+  Practice at the top of the Practice page, with the same levels, bars, tempo, clefs and click on
+  the beat. A game's bars are its own, never the open piece; Listen plays them, and a run is
+  played on the big *Tap* pad (the rhythm), the on-screen piano, a MIDI keyboard or the
+  microphone, marked on the staff and judged as on the desktop. Dictation plays a melody as often
+  as wanted and takes the answer on an empty staff in its own tab, written with the desktop's
+  dictation tools and never sounding; Check marks it in the desktop's six parts, out of 100, and
+  shows the melody under it, its notes green or red, and Play yours plays the answer.
 - Android: the on-screen keys play the chosen soundfont's sound, on the Practice page, while
   recording and when a note is written, as the score does. Their notes are rendered once, in
   the background, when the soundfont or its sound is chosen (half a minute or more), and kept;

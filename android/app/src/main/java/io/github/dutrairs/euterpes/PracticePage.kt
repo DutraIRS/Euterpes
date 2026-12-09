@@ -87,6 +87,7 @@ fun PracticePage(state: AppState) {
     CalibrationDialog(practice)
     RecordingsDialog(state)
     when {
+        game == Games.DICTATION -> DictationPage(state, practice)
         game != null -> GamePage(state, practice)
         LocalCompact.current -> PhonePractice(state, practice)
         else -> TabletPractice(state, practice)
@@ -309,8 +310,14 @@ private fun ScoreChoices(look: PracticeLook) {
 
 @Composable
 internal fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
+    NamedSection(stringResource(title), content)
+}
+
+/** A [Section] whose title comes in words, as the core's translations give them. */
+@Composable
+internal fun NamedSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
-        Text(stringResource(title), color = colours.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, color = colours.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         content()
     }
 }

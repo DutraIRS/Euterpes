@@ -10,7 +10,7 @@ Sí. Euterpes es estable desde la 1.0 y sus pruebas son exhaustivas. La aplicaci
 
 ### ¿Funciona en Android?
 
-Sí, como versión alfa, en tabletas y teléfonos: el mismo editor, la reproducción (también con un soundfont), la práctica, la grabación en notación, la importación y el escaneo de una página con la cámara, el afinador, el metrónomo y la biblioteca, adaptados al uso táctil. Escanear necesita los modelos de lectura, que llegan con la aplicación desde Google Play. El juego de ritmo y la lectura a primera vista también están en la aplicación, como pestañas de la página Práctica; el dictado solo está en el escritorio. Consulta [Euterpes en Android](android.md), que también explica cómo compilar la aplicación.
+Sí, como versión alfa, en tabletas y teléfonos: el mismo editor, la reproducción (también con un soundfont), la práctica, la grabación en notación, la importación y el escaneo de una página con la cámara, el afinador, el metrónomo y la biblioteca, adaptados al uso táctil. Escanear necesita los modelos de lectura, que llegan con la aplicación desde Google Play. El juego de ritmo, la lectura a primera vista y el dictado también están en la aplicación, como pestañas de la página Práctica. Consulta [Euterpes en Android](android.md), que también explica cómo compilar la aplicación.
 
 ### ¿Necesita internet?
 

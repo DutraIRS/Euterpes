@@ -657,7 +657,7 @@
  "Added a staff for {name}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:516",
+   "euterpes/mobile_editing.py:534",
    "euterpes/ui/instrument_controller.py:116"
   ]
  },
@@ -695,7 +695,8 @@
  "All of it right. Try a new melody, or the next level.": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:934"
+   "euterpes/mobile_games.py:113",
+   "euterpes/ui/exercises.py:908"
   ]
  },
  "All parts": {
@@ -780,7 +781,8 @@
  "Answer": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:789"
+   "euterpes/mobile_games.py:94",
+   "euterpes/ui/exercises.py:763"
   ]
  },
  "Antiquity": {
@@ -840,7 +842,7 @@
  "Articulation": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:90"
+   "euterpes/core/exercises/levels.py:38"
   ]
  },
  "Articulations": {
@@ -942,10 +944,11 @@
  "Bars": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:46",
-   "euterpes/ui/exercises.py:164",
-   "euterpes/ui/exercises.py:204",
-   "euterpes/ui/exercises.py:205",
+   "euterpes/mobile_games.py:72",
+   "euterpes/mobile_games.py:91",
+   "euterpes/ui/exercises.py:138",
+   "euterpes/ui/exercises.py:178",
+   "euterpes/ui/exercises.py:179",
    "euterpes/ui/palette.py:345"
   ]
  },
@@ -1012,7 +1015,7 @@
  "Beats a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:386"
+   "euterpes/ui/exercises.py:360"
   ]
  },
  "Beats per bar": {
@@ -1270,7 +1273,8 @@
  "Check": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:753"
+   "euterpes/mobile_games.py:101",
+   "euterpes/ui/exercises.py:727"
   ]
  },
  "Check for updates at startup": {
@@ -1332,14 +1336,16 @@
  "Clear": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:752"
+   "euterpes/mobile_games.py:107",
+   "euterpes/ui/exercises.py:726"
   ]
  },
  "Clef": {
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:269",
-   "euterpes/ui/exercises.py:195"
+   "euterpes/mobile_games.py:92",
+   "euterpes/ui/exercises.py:169"
   ]
  },
  "Click a bar with a Bar tool first, or select a note in it": {
@@ -1418,8 +1424,8 @@
  "Click the beat": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:48",
-   "euterpes/ui/exercises.py:387"
+   "euterpes/mobile_games.py:74",
+   "euterpes/ui/exercises.py:361"
   ]
  },
  "Click the note it starts on, then the one it ends on (Esc to cancel)": {
@@ -1887,6 +1893,7 @@
  "Dictation": {
   "plural": null,
   "where": [
+   "euterpes/mobile_games.py:85",
    "euterpes/ui/window_ribbon.py:156"
   ]
  },
@@ -2117,8 +2124,8 @@
  "Dynamics": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:137",
-   "euterpes/ui/exercises.py:91"
+   "euterpes/core/exercises/levels.py:39",
+   "euterpes/core/symbols.py:137"
   ]
  },
  "Each note gets a bar as long as it lasts, as in a piano roll": {
@@ -2276,15 +2283,15 @@
  "Every note fits {instrument}'s range.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:578",
+   "euterpes/mobile_editing.py:596",
    "euterpes/ui/instruments_dialog.py:236"
   ]
  },
  "Every note right, in time and held its length. Try new bars, or the next level.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:55",
-   "euterpes/ui/exercises.py:578"
+   "euterpes/mobile_games.py:81",
+   "euterpes/ui/exercises.py:552"
   ]
  },
  "Every note went right.": {
@@ -2744,7 +2751,8 @@
  "Give the first note": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:745"
+   "euterpes/mobile_games.py:99",
+   "euterpes/ui/exercises.py:719"
   ]
  },
  "Glissando: slide to the next note": {
@@ -2840,7 +2848,7 @@
  "Hear it, after a bar of count-in": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:389"
+   "euterpes/ui/exercises.py:363"
   ]
  },
  "Hear my part played too": {
@@ -2858,13 +2866,15 @@
  "Hear the melody, after a bar of count-in": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:749"
+   "euterpes/mobile_games.py:96",
+   "euterpes/ui/exercises.py:723"
   ]
  },
  "Hear your answer, once it is checked": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:754"
+   "euterpes/mobile_games.py:104",
+   "euterpes/ui/exercises.py:728"
   ]
  },
  "Held too long": {
@@ -3141,7 +3151,7 @@
  "Intervals": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:85"
+   "euterpes/core/exercises/levels.py:33"
   ]
  },
  "it is not a UTF-8 text file": {
@@ -3342,81 +3352,82 @@
  "Level": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:45",
-   "euterpes/ui/exercises.py:178",
-   "euterpes/ui/exercises.py:185"
+   "euterpes/mobile_games.py:71",
+   "euterpes/mobile_games.py:90",
+   "euterpes/ui/exercises.py:152",
+   "euterpes/ui/exercises.py:159"
   ]
  },
  "Level 1: quarter notes and half notes": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:8"
+   "euterpes/core/exercises/levels.py:12"
   ]
  },
  "Level 1: steps, in C, G and F major": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:18"
+   "euterpes/core/exercises/levels.py:22"
   ]
  },
  "Level 2: rests, dotted half notes and whole notes": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:9"
+   "euterpes/core/exercises/levels.py:13"
   ]
  },
  "Level 2: thirds and rests, in D and B-flat major too": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:19"
+   "euterpes/core/exercises/levels.py:23"
   ]
  },
  "Level 3: eighth notes": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:10"
+   "euterpes/core/exercises/levels.py:14"
   ]
  },
  "Level 3: leaps to a fifth and eighth notes": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:20"
+   "euterpes/core/exercises/levels.py:24"
   ]
  },
  "Level 4: dotted notes, 6/8 and three sharps or flats": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:21"
+   "euterpes/core/exercises/levels.py:25"
   ]
  },
  "Level 4: dotted notes, eighth rests and 6/8": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:11"
+   "euterpes/core/exercises/levels.py:15"
   ]
  },
  "Level 5: minor keys, ties, articulation and dynamics": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:22"
+   "euterpes/core/exercises/levels.py:26"
   ]
  },
  "Level 5: sixteenth notes, syncopation and 5/4": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:12"
+   "euterpes/core/exercises/levels.py:16"
   ]
  },
  "Level 6: ties over the bar line, 9/8 and 12/8": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:13"
+   "euterpes/core/exercises/levels.py:17"
   ]
  },
  "Level 6: wide leaps, sixteenth notes and four sharps or flats": {
   "plural": null,
   "where": [
-   "euterpes/core/exercises/levels.py:23"
+   "euterpes/core/exercises/levels.py:27"
   ]
  },
  "Library": {
@@ -3538,8 +3549,8 @@
  "Listen": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:49",
-   "euterpes/ui/exercises.py:389",
+   "euterpes/mobile_games.py:75",
+   "euterpes/ui/exercises.py:363",
    "euterpes/ui/tuner.py:81",
    "euterpes/ui/tuner.py:456"
   ]
@@ -3639,7 +3650,7 @@
  "major": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:673",
+   "euterpes/mobile_editing.py:691",
    "euterpes/ui/transpose_dialog.py:39"
   ]
  },
@@ -3695,7 +3706,8 @@
  "Mark the answer against the melody": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:753"
+   "euterpes/mobile_games.py:102",
+   "euterpes/ui/exercises.py:727"
   ]
  },
  "Marks": {
@@ -3738,7 +3750,8 @@
  "Melody": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:784"
+   "euterpes/mobile_games.py:93",
+   "euterpes/ui/exercises.py:758"
   ]
  },
  "Menuet": {
@@ -3848,7 +3861,7 @@
  "minor": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:673",
+   "euterpes/mobile_editing.py:691",
    "euterpes/ui/transpose_dialog.py:39"
   ]
  },
@@ -3999,7 +4012,7 @@
  "Moved the staff.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:547",
+   "euterpes/mobile_editing.py:565",
    "euterpes/ui/instrument_controller.py:152"
   ]
  },
@@ -4025,7 +4038,7 @@
  "Music": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:422",
+   "euterpes/ui/exercises.py:396",
    "euterpes/ui/symbol_picker.py:28"
   ]
  },
@@ -4154,7 +4167,7 @@
  "Named the staff {name}.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:536",
+   "euterpes/mobile_editing.py:554",
    "euterpes/ui/instrument_controller.py:130"
   ]
  },
@@ -4179,8 +4192,8 @@
  "New bars": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:51",
-   "euterpes/ui/exercises.py:700"
+   "euterpes/mobile_games.py:77",
+   "euterpes/ui/exercises.py:674"
   ]
  },
  "New category": {
@@ -4198,14 +4211,15 @@
  "New melody": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:750"
+   "euterpes/mobile_games.py:98",
+   "euterpes/ui/exercises.py:724"
   ]
  },
  "New rhythm": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:50",
-   "euterpes/ui/exercises.py:657"
+   "euterpes/mobile_games.py:76",
+   "euterpes/ui/exercises.py:631"
   ]
  },
  "Next problem": {
@@ -4491,7 +4505,7 @@
  "One note falls outside {instrument}'s range. Tap it to see it.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:580"
+   "euterpes/mobile_editing.py:598"
   ]
  },
  "Only a note can be tied": {
@@ -4954,7 +4968,7 @@
  "Pitch": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:88"
+   "euterpes/core/exercises/levels.py:36"
   ]
  },
  "Pitch of {note} for the tuner": {
@@ -4991,8 +5005,9 @@
  "Play": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:749",
-   "euterpes/ui/exercises.py:423",
+   "euterpes/mobile_games.py:95",
+   "euterpes/ui/exercises.py:723",
+   "euterpes/ui/exercises.py:397",
    "euterpes/ui/replay.py:251",
    "euterpes/ui/replay.py:474"
   ]
@@ -5006,7 +5021,7 @@
  "Play after the bar of clicks. Escape stops.": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:512"
+   "euterpes/ui/exercises.py:486"
   ]
  },
  "Play and get the notes written": {
@@ -5042,7 +5057,7 @@
  "Play the rhythm here, or on any key, holding each note its length": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:637"
+   "euterpes/ui/exercises.py:611"
   ]
  },
  "Play with": {
@@ -5067,7 +5082,8 @@
  "Play yours": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:754"
+   "euterpes/mobile_games.py:103",
+   "euterpes/ui/exercises.py:728"
   ]
  },
  "Played by": {
@@ -5115,7 +5131,7 @@
  "Practice": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:42",
+   "euterpes/mobile_games.py:68",
    "euterpes/ui/nav_rail.py:15",
    "euterpes/ui/option_pages.py:800",
    "euterpes/ui/practice_panel.py:171",
@@ -5193,19 +5209,20 @@
  "Press Play to hear the melody, as often as you like; write it on the staff below.": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:880"
+   "euterpes/mobile_games.py:110",
+   "euterpes/ui/exercises.py:854"
   ]
  },
  "Press Start (or Space): a bar of clicks, then play.": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:466"
+   "euterpes/ui/exercises.py:440"
   ]
  },
  "Press Start (or Space): after a bar of clicks, play the rhythm on any key or any note, each held its length. The pitch never counts.": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:666"
+   "euterpes/ui/exercises.py:640"
   ]
  },
  "Press the sostenuto pedal: hold the sounding notes": {
@@ -5301,7 +5318,7 @@
  "Read the bars, then press Start (or Space): after a bar of clicks, play them once, in time, on the chosen input.": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:714"
+   "euterpes/ui/exercises.py:688"
   ]
  },
  "Read: a click sets where Play starts, nothing changes (E)": {
@@ -5598,7 +5615,7 @@
  "Rests and ties": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:92"
+   "euterpes/core/exercises/levels.py:40"
   ]
  },
  "Resume the adventure where you left it": {
@@ -5610,8 +5627,8 @@
  "Rhythm": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:43",
-   "euterpes/ui/exercises.py:89",
+   "euterpes/core/exercises/levels.py:37",
+   "euterpes/mobile_games.py:69",
    "euterpes/ui/window_ribbon.py:154"
   ]
  },
@@ -5998,7 +6015,7 @@
  "Sight-reading": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:44",
+   "euterpes/mobile_games.py:70",
    "euterpes/ui/window_ribbon.py:155"
   ]
  },
@@ -6233,7 +6250,7 @@
  "Staccato, accents and the other marks": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:90"
+   "euterpes/core/exercises/levels.py:38"
   ]
  },
  "staff": {
@@ -6251,7 +6268,7 @@
  "Staff {number}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:472",
+   "euterpes/mobile_editing.py:490",
    "euterpes/ui/instruments_dialog.py:42"
   ]
  },
@@ -6270,9 +6287,9 @@
  "Start": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:53",
-   "euterpes/ui/exercises.py:391",
-   "euterpes/ui/exercises.py:527",
+   "euterpes/mobile_games.py:79",
+   "euterpes/ui/exercises.py:365",
+   "euterpes/ui/exercises.py:501",
    "euterpes/ui/metronome_page.py:108",
    "euterpes/ui/metronome_page.py:306",
    "euterpes/ui/recording_dialog.py:90"
@@ -6306,7 +6323,8 @@
  "Start the answer again": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:752"
+   "euterpes/mobile_games.py:108",
+   "euterpes/ui/exercises.py:726"
   ]
  },
  "Start the metronome (its page and the count-in: the arrow, or Ctrl+4)": {
@@ -6318,7 +6336,7 @@
  "Start, or stop, a run (Space)": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:391"
+   "euterpes/ui/exercises.py:365"
   ]
  },
  "Starting up and updating": {
@@ -6348,8 +6366,9 @@
  "Stop": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:54",
-   "euterpes/ui/exercises.py:511",
+   "euterpes/mobile_games.py:80",
+   "euterpes/mobile_games.py:97",
+   "euterpes/ui/exercises.py:485",
    "euterpes/ui/metronome_page.py:306",
    "euterpes/ui/practice_panel.py:445"
   ]
@@ -6462,7 +6481,8 @@
  "Take back the last change to the answer": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:751"
+   "euterpes/mobile_games.py:106",
+   "euterpes/ui/exercises.py:725"
   ]
  },
  "Take the whole octave sign: click its first and last note": {
@@ -6486,9 +6506,9 @@
  "Tap": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:52",
+   "euterpes/mobile_games.py:78",
    "euterpes/ui/calibration_dialog.py:68",
-   "euterpes/ui/exercises.py:637",
+   "euterpes/ui/exercises.py:611",
    "euterpes/ui/metronome_page.py:171"
   ]
  },
@@ -6563,9 +6583,9 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:211",
-   "euterpes/mobile_games.py:47",
-   "euterpes/ui/exercises.py:385",
-   "euterpes/ui/exercises.py:421",
+   "euterpes/mobile_games.py:73",
+   "euterpes/ui/exercises.py:359",
+   "euterpes/ui/exercises.py:395",
    "euterpes/ui/metronome_page.py:148",
    "euterpes/ui/practice_panel.py:175",
    "euterpes/ui/tempo_dialog.py:37",
@@ -6674,21 +6694,21 @@
  "That staff cannot move: it is written in several places.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:545",
+   "euterpes/mobile_editing.py:563",
    "euterpes/ui/instrument_controller.py:147"
   ]
  },
  "That staff could not be found in the text.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:535",
+   "euterpes/mobile_editing.py:553",
    "euterpes/ui/instrument_controller.py:129"
   ]
  },
  "That staff's instrument cannot be changed safely in this text.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:524",
+   "euterpes/mobile_editing.py:542",
    "euterpes/ui/instrument_controller.py:139"
   ]
  },
@@ -6719,7 +6739,8 @@
  "The answer staff begins with the melody's first note": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:747"
+   "euterpes/mobile_games.py:100",
+   "euterpes/ui/exercises.py:721"
   ]
  },
  "the articulations (staccato, accents)": {
@@ -6767,8 +6788,8 @@
  "The colours on the staff show each note. Start to try again.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:58",
-   "euterpes/ui/exercises.py:580"
+   "euterpes/mobile_games.py:84",
+   "euterpes/ui/exercises.py:554"
   ]
  },
  "the compressed file holds no score": {
@@ -6811,7 +6832,7 @@
  "The dynamic on each note: the same word at the same moment": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:91"
+   "euterpes/core/exercises/levels.py:39"
   ]
  },
  "the dynamics and hairpins": {
@@ -6984,7 +7005,8 @@
  "The melody": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:769"
+   "euterpes/mobile_games.py:109",
+   "euterpes/ui/exercises.py:743"
   ]
  },
  "The Metronome button beside the tempo, in the bottom bar, starts and stops it; its arrow opens the Metronome page.": {
@@ -7130,7 +7152,7 @@
  "The notes themselves, in the right octave": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:88"
+   "euterpes/core/exercises/levels.py:36"
   ]
  },
  "The opening eight bars, after the Notebook for Anna Magdalena Bach (1725)": {
@@ -7252,7 +7274,7 @@
  "The rests, where and how long, and the ties": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:92"
+   "euterpes/core/exercises/levels.py:40"
   ]
  },
  "The Rivers of Time": {
@@ -7295,7 +7317,7 @@
  "The score keeps its last staff.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:555",
+   "euterpes/mobile_editing.py:573",
    "euterpes/ui/instrument_controller.py:123"
   ]
  },
@@ -7362,7 +7384,7 @@
  "The staff now plays the {name}.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:526",
+   "euterpes/mobile_editing.py:544",
    "euterpes/ui/instrument_controller.py:140"
   ]
  },
@@ -7387,7 +7409,7 @@
  "The steps from each note to the next, wherever the melody starts": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:86"
+   "euterpes/core/exercises/levels.py:34"
   ]
  },
  "The stone settles with a clear note, and the far shore is under your feet.": {
@@ -7881,7 +7903,7 @@
  "Tie to the next note": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:111"
+   "euterpes/core/exercises/levels.py:60"
   ]
  },
  "Time": {
@@ -7963,7 +7985,7 @@
  "Took the staff out.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:556",
+   "euterpes/mobile_editing.py:574",
    "euterpes/ui/instrument_controller.py:123"
   ]
  },
@@ -8203,13 +8225,15 @@
  "Under your answer, the melody as written: its notes in green you have at the right pitch and moment, those in red not.": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:937"
+   "euterpes/mobile_games.py:114",
+   "euterpes/ui/exercises.py:911"
   ]
  },
  "Undo": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:751"
+   "euterpes/mobile_games.py:105",
+   "euterpes/ui/exercises.py:725"
   ]
  },
  "Undo (Ctrl+Z)": {
@@ -8405,7 +8429,7 @@
  "Where each note begins and how long it lasts": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:89"
+   "euterpes/core/exercises/levels.py:37"
   ]
  },
  "Where is LilyPond?": {
@@ -8679,7 +8703,7 @@
  "{count} note falls outside {instrument}'s range. Tap one to see it.": {
   "plural": "{count} notes fall outside {instrument}'s range. Tap one to see it.",
   "where": [
-   "euterpes/mobile_editing.py:584"
+   "euterpes/mobile_editing.py:602"
   ]
  },
  "{count} page.": {
@@ -8745,7 +8769,8 @@
  "{key} · {time}": {
   "plural": null,
   "where": [
-   "euterpes/ui/exercises.py:863"
+   "euterpes/mobile_games.py:462",
+   "euterpes/ui/exercises.py:837"
   ]
  },
  "{megabytes:.0f} MB": {
@@ -8939,7 +8964,7 @@
  "{pitch} in bar {bar}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:597",
+   "euterpes/mobile_editing.py:615",
    "euterpes/ui/instruments_dialog.py:251"
   ]
  },

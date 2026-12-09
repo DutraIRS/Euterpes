@@ -197,6 +197,19 @@ novembro de 2026:
   Os compassos são um documento à parte: a peça aberta nunca é alterada, e as rodadas de um jogo
   não são lembradas para *O que praticar em seguida* nem gravadas. Os textos dos jogos são os do
   desktop, nas suas traduções.
+- **Ditado**, a terceira aba, como o do desktop: uma melodia curta nunca ouvida, num nível (1 a 6),
+  com o número de compassos, a clave e *Dar a primeira nota*. *Tocar* a toca depois de um compasso
+  de contagem, quantas vezes você quiser, e *Nova melodia* cria outra. A resposta é escrita numa
+  pauta vazia, própria da aba, com as ferramentas do ditado do desktop (valores de nota, o ponto e
+  a ligadura de prolongamento, pausas, acidentes, articulações e dinâmicas), escolhidas e tocadas
+  na pauta como na página Escrever; as notas escolhidas sobem ou descem um grau ou uma oitava, ou
+  viram pausas com *Excluir*. Nada soa quando uma nota é escrita. Desfazer, Refazer e *Limpar*
+  agem só na resposta. *Conferir* a pontua nas seis partes do desktop, com a soma sobre 100 (tocar
+  numa parte diz o que ela avalia), e mostra a melodia sob a resposta, com as notas em verde onde a
+  resposta as tem na altura e no momento certos e em vermelho onde não; depois, *Tocar a sua* toca
+  a resposta. Um telefone deixa as ferramentas em seções sob a resposta, e o nível, os compassos,
+  a clave e a primeira nota em *Opções*; um tablet as põe em barras acima. A peça aberta nunca é
+  alterada.
 - **Ferramentas:** Afinador e Metrônomo na mesma página da barra lateral. Deslize para a esquerda a
   partir do Afinador para chegar ao Metrônomo, para a direita para voltar, ou toque em seus nomes no
   título, que marca o mostrado. A haste do pêndulo e a roda do afinador aceitam arrastos que
@@ -252,8 +265,7 @@ novembro de 2026:
   Biblioteca põe os detalhes sob a árvore; os controles do Metrônomo quebram linha, e os cartões do
   Afinador rolam.
 
-Ainda não estão no Android: o ditado, que existe só no desktop; na Prática, escolher compassos de
-repetição na partitura e
+Ainda não estão no Android: na Prática, escolher compassos de repetição na partitura e
 exportar uma gravação em vídeo; as exportações FLAC e Ogg Vorbis; o tom do afinador num soundfont (é o simples), importar digitalizações em
 PDF, e layout paisagem para telefone deitado. A sombra da nota sob o
 ponteiro e suas linhas suplementares, que o desktop mostra quando o mouse passa, não têm lugar
@@ -350,6 +362,7 @@ O projeto Gradle fica em `android/`.
 | Biblioteca | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Prática | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
 | Ritmo e Leitura à primeira vista | `GamesPage.kt`, `Games.kt`; `euterpes/mobile_games.py`, `euterpes/core/exercises/` |
+| Ditado | `DictationPage.kt`, `Dictation.kt`; `euterpes/mobile_games.py`, `euterpes/core/exercises/` |
 | Gravar | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
 | Digitalizar: os modelos, a janela de espera; o homr no processo do aplicativo; seu `cv2` e `onnxruntime` | `Scan.kt`; `euterpes/mobile_scan.py`; `android/app/src/main/python/`; o pacote dos modelos em `android/models/` |
 | Ferramentas | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |

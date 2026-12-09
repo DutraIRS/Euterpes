@@ -49,16 +49,21 @@ from euterpes.core.exercises import (
     rhythm,
 )
 from euterpes.core.exercises.dictation import RANGES, SIGHT_TEMPOS
-from euterpes.core.exercises.levels import MELODY_LEVELS, RHYTHM_LEVELS
+from euterpes.core.exercises.levels import (
+    ANSWER_TOOLS,
+    DIMENSION_NAMES,
+    MELODY_LEVELS,
+    RHYTHM_LEVELS,
+    TIE,
+)
 from euterpes.core.exercises.rhythm import TEMPOS, Value, level_of
 from euterpes.core.lilypond import Document, parse
 from euterpes.core.model import Clef, Score
 from euterpes.core.practice import Verdict
 from euterpes.core.selection import ScoreState
-from euterpes.core.symbols import Symbol
 from euterpes.core.timing import Timeline
 from euterpes.core.transport import TransportState
-from euterpes.i18n import N_, _
+from euterpes.i18n import _
 from euterpes.services.player import Player
 from euterpes.services.practice import Practice, PracticeMode, PracticeOptions
 from euterpes.services.staff_names import CLEF_NAMES
@@ -79,37 +84,6 @@ TAP_PITCH = 71
 """The note a tap on the computer's keys or the Tap button plays: B4, the rhythm's own."""
 
 TAP_VELOCITY = 100
-
-DIMENSION_NAMES = {
-    "intervals": (
-        N_("Intervals"),
-        N_("The steps from each note to the next, wherever the melody starts"),
-    ),
-    "pitch": (N_("Pitch"), N_("The notes themselves, in the right octave")),
-    "rhythm": (N_("Rhythm"), N_("Where each note begins and how long it lasts")),
-    "articulation": (N_("Articulation"), N_("Staccato, accents and the other marks")),
-    "dynamics": (N_("Dynamics"), N_("The dynamic on each note: the same word at the same moment")),
-    "rests": (N_("Rests and ties"), N_("The rests, where and how long, and the ties")),
-}
-
-ANSWER_TOOLS = {
-    "Note": ("value 0", "value 1", "value 2", "value 3", "value 4", "dot"),
-    "Rests": ("rest", "rest 1", "rest 2", "rest 3"),
-    "Accidentals": ("sharp", "flat", "natural"),
-    "Articulations": ("legato", "mark staccato", "mark accent", "mark tenuto"),
-    "Dynamics": (
-        "dynamic pp",
-        "dynamic p",
-        "dynamic mp",
-        "dynamic mf",
-        "dynamic f",
-        "dynamic ff",
-    ),
-}
-"""The writing tools the answer staff offers, by the caption of their palette group."""
-
-TIE = Symbol("mark tie", "‿", N_("Tie to the next note"))
-"""The answer staff's own tool: the main palette has none, as a tie is written in the text."""
 
 Section = tuple[str, "QWidget | Sequence[QWidget]"]
 """A group of a tab: its caption, and one widget or the buttons to set in rows."""

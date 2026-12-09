@@ -10,7 +10,7 @@ diz como foi.
 As escolhas da rodada ficam na aba **Praticar** da faixa (aparece apenas nesta página, ao lado de
 Exibir): **Parte**, **Andamento**, **Entrada** e **Na partitura**. Ao lado ficam três exercícios, cada um com
 aba e pauta próprias: o [jogo de ritmo](#jogo-de-ritmo), a [leitura à primeira
-vista](#leitura-a-primeira-vista) e o [ditado](#ditado). Nenhum deles mexe na peça aberta, e as escolhas de cada um são lembradas. No [aplicativo Android](android.md), o jogo de ritmo e a leitura à primeira vista são abas da página Praticar; o ditado existe só no desktop. O painel à esquerda, no
+vista](#leitura-a-primeira-vista) e o [ditado](#ditado). Nenhum deles mexe na peça aberta, e as escolhas de cada um são lembradas. No [aplicativo Android](android.md), os três são abas da página Praticar. O painel à esquerda, no
 lugar do texto na página Escrever, contém **Repetir**, **Começar a praticar**, **Como foi** e **O que
 praticar em seguida**. A aba na divisão o recolhe e expande, e arrastar a divisão define a largura;
 ambos são lembrados.

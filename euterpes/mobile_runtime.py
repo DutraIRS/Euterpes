@@ -50,6 +50,9 @@ class MobileState:
     recording: Recording | None = None
     game: Any = None
     """The game shown on the Practice page (:mod:`euterpes.mobile_games`), apart from the piece."""
+    dictation: Any = None
+    """The dictation shown on the Practice page (:mod:`euterpes.mobile_games`), apart from the
+    piece."""
 
 
 _state_getter: Callable[[], MobileState] | None = None

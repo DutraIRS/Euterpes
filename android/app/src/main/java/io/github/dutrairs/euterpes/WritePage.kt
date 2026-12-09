@@ -592,7 +592,7 @@ private val SPAN_WORDS = setOf("hairpin", "legato", "ottava", "repeat", "endings
 
 /** A small text button, as the hint line's Stop. */
 @Composable
-private fun SmallTool(
+internal fun SmallTool(
     label: String,
     description: String,
     onClick: () -> Unit,
@@ -639,26 +639,39 @@ private fun SymbolGroupView(state: AppState, group: SymbolGroup) {
 private fun isMusic(glyph: String) = glyph.isNotEmpty() && glyph.all { it.code in 0xE000..0xF8FF }
 
 /** One palette symbol: its glyph in Bravura, or its words; a long press names it. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SymbolButton(state: AppState, symbol: Symbol) {
-    val palette = colours
     val armed = state.armed
     // A symbol that asks first arms what was written: it is pressed while that is.
     val pressed = armed == symbol.command ||
         (symbol.command in AppState.ASKED && armed != null &&
             armed.substringBefore(' ') == symbol.command.substringBefore(' '))
+    SymbolKey(symbol, pressed, { state.command(symbol.command) }, { state.flash(symbol.tip) })
+}
+
+/**
+ * A palette symbol's key, lit while [pressed]: its glyph in Bravura, or its words. The Write
+ * page's palette and dictation's answer tools are both made of these.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun SymbolKey(
+    symbol: Symbol,
+    pressed: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    width: Dp = 40.dp,
+    height: Dp = 36.dp,
+) {
+    val palette = colours
     Box(
         Modifier
             .padding(1.dp)
-            .size(width = 40.dp, height = 36.dp)
+            .size(width = width, height = height)
             .clip(RoundedCornerShape(4.dp))
             .background(if (pressed) palette.accentSubtle else Color.Transparent)
             .then(if (pressed) Modifier.border(1.dp, palette.accent, RoundedCornerShape(4.dp)) else Modifier)
-            .combinedClickable(
-                onClick = { state.command(symbol.command) },
-                onLongClick = { state.flash(symbol.tip) },
-            )
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .semantics { contentDescription = symbol.tip },
         contentAlignment = Alignment.Center,
     ) {

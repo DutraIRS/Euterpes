@@ -56,6 +56,7 @@ fun PracticeTabs(practice: PracticeRun) {
         if (games.words.isNotEmpty()) { // the games' names come from the core, in its languages
             PracticeTab(games.word("rhythm"), games.kind == Games.RHYTHM) { practice.showGame(Games.RHYTHM) }
             PracticeTab(games.word("sight"), games.kind == Games.SIGHT) { practice.showGame(Games.SIGHT) }
+            PracticeTab(games.word("dictation"), games.kind == Games.DICTATION) { practice.showGame(Games.DICTATION) }
         }
     }
 }
@@ -185,7 +186,7 @@ private fun GameChoices(practice: PracticeRun) {
 }
 
 @Composable
-private fun Named(name: String, content: @Composable () -> Unit) {
+internal fun Named(name: String, content: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(name, color = colours.text, fontSize = 14.sp)
         content()

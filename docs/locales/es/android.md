@@ -209,6 +209,20 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   un documento aparte: la pieza abierta nunca se modifica, y las sesiones de un juego no se
   recuerdan para *Qué practicar después* ni se graban. Los textos de los juegos son los del
   escritorio, en sus traducciones.
+- **Dictado**, la tercera pestaña, como el del escritorio: una melodía corta nunca oída en un
+  nivel (de 1 a 6), con el número de compases, la clave y *Dar la primera nota*. *Reproducir* la
+  toca después de un compás de entrada, tantas veces como quieras, y *Melodía nueva* crea otra.
+  La respuesta se escribe en un pentagrama vacío, propio de la pestaña, con las herramientas del
+  dictado del escritorio (valores de nota, el puntillo y la ligadura de prolongación, silencios,
+  alteraciones, articulaciones y dinámicas), que se eligen y se pulsan en el pentagrama como en la
+  página Escribir; las notas elegidas suben o bajan un grado o una octava, o se vuelven silencios
+  con *Eliminar*. Nada suena al escribir una nota. Deshacer, Rehacer y *Borrar* actúan solo sobre
+  la respuesta. *Comprobar* la puntúa en las seis partes del escritorio, con la suma sobre 100
+  (pulsar una parte dice qué evalúa), y muestra la melodía bajo la respuesta, sus notas en verde
+  donde la respuesta las tiene a la altura y en el momento justos y en rojo donde no; después,
+  *Reproducir la tuya* toca la respuesta. Un teléfono deja las herramientas en secciones bajo la
+  respuesta, y el nivel, los compases, la clave y la primera nota en *Opciones*; una tableta las
+  pone en barras encima. La pieza abierta nunca se modifica.
 - **Herramientas:** el Afinador y el Metrónomo en una sola página de la barra de páginas. Desliza a la izquierda
   desde el Afinador para llegar al Metrónomo, a la derecha para volver, o pulsa sus nombres en
   el título, que indica cuál se muestra. La varilla del péndulo y la rueda del afinador responden
@@ -268,8 +282,7 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca coloca los detalles
   debajo del árbol; los controles del Metrónomo pasan a varias líneas y las tarjetas del Afinador se desplazan.
 
-Todavía no en Android: el dictado, que solo está en el escritorio; en Práctica, elegir compases
-de bucle en la partitura
+Todavía no en Android: en Práctica, elegir compases de bucle en la partitura
 y exportar una grabación como vídeo; las exportaciones FLAC y Ogg Vorbis; el tono del afinador con un soundfont (es el sencillo), importar escaneos
 en PDF, y un diseño horizontal para un teléfono girado.
 La sombra de una nota bajo el puntero y sus líneas adicionales, que el escritorio muestra al
@@ -366,6 +379,7 @@ El proyecto Gradle está en `android/`.
 | Biblioteca | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Práctica | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
 | Ritmo y Lectura a primera vista | `GamesPage.kt`, `Games.kt`; `euterpes/mobile_games.py`, `euterpes/core/exercises/` |
+| Dictado | `DictationPage.kt`, `Dictation.kt`; `euterpes/mobile_games.py`, `euterpes/core/exercises/` |
 | Grabar | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
 | Escanear: los modelos, la ventana de espera; homr en el proceso de la aplicación; su `cv2` y su `onnxruntime` | `Scan.kt`; `euterpes/mobile_scan.py`; `android/app/src/main/python/`; el paquete de los modelos en `android/models/` |
 | Herramientas | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |

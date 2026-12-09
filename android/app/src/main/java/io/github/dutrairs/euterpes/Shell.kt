@@ -389,12 +389,18 @@ fun Where(state: AppState, size: TextUnit, modifier: Modifier = Modifier) {
 private fun where(state: AppState): String {
     // While practicing, where the run is; while a game's bars are heard, where they are, in its bars.
     val games = state.practice.games
+    val dictation = state.practice.dictation
     val run = when {
+        dictation.listening -> dictation.position.coerceAtLeast(0f)
         games.listening -> games.position.coerceAtLeast(0f)
         state.practice.shown -> state.practice.position.coerceAtLeast(0f)
         else -> null
     }
-    val sheets = if (run != null && games.kind != null) games.sheets else state.sheets
+    val sheets = when {
+        dictation.listening -> dictation.heardSheets // the melody or the answer heard, in its bars
+        run != null && games.kind != null -> games.sheets
+        else -> state.sheets
+    }
     val bar = sheets?.cursorAt(run ?: state.writtenSeconds)?.bar ?: 1
     val total = run ?: state.seconds
     val minutes = (total / 60).toInt()

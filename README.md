@@ -39,10 +39,10 @@ From the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest):
 
 See [Getting started](docs/getting-started.md).
 
-**Android** tablets and phones (alpha): the editor, player, practice with the rhythm game and
-sight-reading, tuner and library on a touch screen, with Record, imported recordings, LaTeX blocks
-and soundfonts as on the desktop, and *Scan*, which reads a page photographed with the camera.
-Dictation and the *Accessibility* page are on the desktop only. No release carries the app yet:
+**Android** tablets and phones (alpha): the editor, player, practice with the rhythm game,
+sight-reading and dictation, tuner and library on a touch screen, with Record, imported recordings,
+LaTeX blocks and soundfonts as on the desktop, and *Scan*, which reads a page photographed with the
+camera. The *Accessibility* page is on the desktop only. No release carries the app yet:
 [Euterpes on Android](docs/android.md) tells how to build it. *Scan* needs the models, which only a
 bundle carries; a debug APK has none.
 

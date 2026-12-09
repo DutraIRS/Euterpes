@@ -31,7 +31,7 @@ class Games(
 ) {
     private val preferences = context.getSharedPreferences("euterpes", Context.MODE_PRIVATE)
 
-    /** The game shown: [RHYTHM] or [SIGHT]; null when the piece is. */
+    /** The game shown: [RHYTHM], [SIGHT] or [DICTATION]; null when the piece is. */
     var kind by mutableStateOf<String?>(null)
         private set
 
@@ -123,7 +123,7 @@ class Games(
         stopListening()
         result = null
         kind = chosen
-        if (chosen == null) return
+        if (chosen == null || chosen == DICTATION) return // dictation is its own: [Dictation]
         beatFlag = preferences.getBoolean("game $chosen beat", true)
         if (chosen == madeKind && loaded == chosen && sheets != null) return
         sheets = null
@@ -296,6 +296,9 @@ class Games(
     companion object {
         const val RHYTHM = "rhythm"
         const val SIGHT = "sight"
+
+        /** The Dictation tab: shown as a game is, but made, written and marked by [Dictation]. */
+        const val DICTATION = "dictation"
 
         /** The note the Tap button plays: B4, the rhythm's own, as on the desktop. */
         const val TAP_PITCH = 71

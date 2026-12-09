@@ -1,16 +1,16 @@
 {
   "version": "1.2.3",
   "summary": {
-    "ar": "تصل لعبة الإيقاع والقراءة الفورية إلى تطبيق أندرويد، وصارت مفاتيحه على الشاشة تعزف بصوت SoundFont المختار، ويستهلك إصدار سطح المكتب قدرًا أقل من المعالج أثناء انتظار لعبة.",
-    "de": "Das Rhythmusspiel und das Vom-Blatt-Spiel kommen in die Android-App, deren Bildschirmtasten jetzt mit der gewählten Soundfont klingen, und die Desktop-Version beansprucht den Prozessor weniger, während ein Spiel wartet.",
-    "en": "The rhythm game and sight-reading come to the Android app, whose on-screen keys now play the chosen soundfont, and the desktop uses less of the processor while a game waits.",
-    "es": "El juego de ritmo y la lectura a primera vista llegan a la app de Android, cuyas teclas en pantalla suenan ahora con el soundfont elegido, y el escritorio usa menos el procesador mientras un juego espera.",
-    "fr": "Le jeu de rythme et le déchiffrage arrivent dans l'app Android, dont les touches à l'écran jouent désormais avec la soundfont choisie, et le bureau sollicite moins le processeur pendant qu'un jeu attend.",
-    "it": "Il gioco del ritmo e la lettura a prima vista arrivano nell'app Android, i cui tasti sullo schermo suonano ora con il soundfont scelto, e il desktop usa meno il processore mentre un gioco è in attesa.",
-    "ja": "リズムゲームと初見演奏が Android アプリに加わり、画面の鍵盤は選んだサウンドフォントで鳴るようになりました。デスクトップ版は、ゲームの待機中にプロセッサーをあまり使わなくなりました。",
-    "ko": "리듬 게임과 초견이 Android 앱에 들어오고, 화면 건반은 고른 사운드폰트로 소리 나며, 데스크톱은 게임이 기다리는 동안 프로세서를 덜 씁니다.",
-    "pt_BR": "O jogo de ritmo e a leitura à primeira vista chegam ao app Android, cujas teclas na tela agora tocam com o soundfont escolhido, e o desktop usa menos o processador enquanto um jogo espera.",
-    "ru": "Ритмическая игра и чтение с листа появились в приложении для Android, его экранные клавиши теперь звучат выбранным саундфонтом, а настольная версия меньше нагружает процессор, пока игра ждёт.",
-    "zh_CN": "节奏游戏和视奏来到 Android 应用，屏幕琴键现在用所选的音色库发声；桌面版在游戏等待时占用的处理器更少。"
+    "ar": "تصل لعبة الإيقاع والقراءة الفورية والإملاء إلى تطبيق أندرويد، وصارت مفاتيحه على الشاشة تعزف بصوت SoundFont المختار، ويستهلك إصدار سطح المكتب قدرًا أقل من المعالج أثناء انتظار لعبة.",
+    "de": "Das Rhythmusspiel, das Vom-Blatt-Spiel und das Diktat kommen in die Android-App, deren Bildschirmtasten jetzt mit der gewählten Soundfont klingen, und die Desktop-Version beansprucht den Prozessor weniger, während ein Spiel wartet.",
+    "en": "The rhythm game, sight-reading and dictation come to the Android app, whose on-screen keys now play the chosen soundfont, and the desktop uses less of the processor while a game waits.",
+    "es": "El juego de ritmo, la lectura a primera vista y el dictado llegan a la app de Android, cuyas teclas en pantalla suenan ahora con el soundfont elegido, y el escritorio usa menos el procesador mientras un juego espera.",
+    "fr": "Le jeu de rythme, le déchiffrage et la dictée arrivent dans l'app Android, dont les touches à l'écran jouent désormais avec la soundfont choisie, et le bureau sollicite moins le processeur pendant qu'un jeu attend.",
+    "it": "Il gioco del ritmo, la lettura a prima vista e il dettato arrivano nell'app Android, i cui tasti sullo schermo suonano ora con il soundfont scelto, e il desktop usa meno il processore mentre un gioco è in attesa.",
+    "ja": "リズムゲーム、初見演奏、聴音が Android アプリに加わり、画面の鍵盤は選んだサウンドフォントで鳴るようになりました。デスクトップ版は、ゲームの待機中にプロセッサーをあまり使わなくなりました。",
+    "ko": "리듬 게임, 초견, 청음이 Android 앱에 들어오고, 화면 건반은 고른 사운드폰트로 소리 나며, 데스크톱은 게임이 기다리는 동안 프로세서를 덜 씁니다.",
+    "pt_BR": "O jogo de ritmo, a leitura à primeira vista e o ditado chegam ao app Android, cujas teclas na tela agora tocam com o soundfont escolhido, e o desktop usa menos o processador enquanto um jogo espera.",
+    "ru": "Ритмическая игра, чтение с листа и диктант появились в приложении для Android, его экранные клавиши теперь звучат выбранным саундфонтом, а настольная версия меньше нагружает процессор, пока игра ждёт.",
+    "zh_CN": "节奏游戏、视奏和听写来到 Android 应用，屏幕琴键现在用所选的音色库发声；桌面版在游戏等待时占用的处理器更少。"
   }
 }
