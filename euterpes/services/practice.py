@@ -213,11 +213,13 @@ class Practice:
             return []
         if isinstance(follower, (TempoFollower, WaitFollower)):
             follower.rate = self._player.rate
-        found: list[Judgement] = []
-        for pitch, at, pressed in self._take_inbox():
-            position = self._player.position_at(at - self._options.delay)
+        played = [
+            (pitch, self._player.position_at(at - self._options.delay), pressed)
+            for pitch, at, pressed in self._take_inbox()
+        ]
+        follower, found, rest, played = self._wrap_in_time(follower, played)
+        for pitch, position, pressed in played:
             found += self._take(follower, pitch, position, pressed)
-        rest: list[Judgement] = []
         if self._pass_over(follower):
             follower, rest = self._next_pass(follower)
         found += follower.reach(self._player.position())
@@ -230,6 +232,29 @@ class Practice:
         if self._player.state is TransportState.STOPPED:
             found += self._finish(judge_rest=True)
         return found
+
+    def _wrap_in_time(
+        self, follower: Follower, played: list[tuple[int, float, bool]]
+    ) -> tuple[Follower, list[Judgement], list[Judgement], list[tuple[int, float, bool]]]:
+        """Begin the next pass if the loop came round in Keep tempo, before judging the keys.
+
+        What was played near the loop's end belongs to the pass that ends and is judged here;
+        what was played near its start is left for the next pass, which is returned with the
+        judgements, the notes the ended pass left missed, and the keys still to judge.
+        """
+        span = self._player.loop_seconds
+        tempo = self._options.mode is PracticeMode.TEMPO
+        if span is None or not tempo or not self._pass_over(follower):
+            return follower, [], [], played
+        middle = (span[0] + span[1]) / 2
+        found = [
+            judgement
+            for pitch, position, pressed in played
+            if position >= middle
+            for judgement in self._take(follower, pitch, position, pressed)
+        ]
+        follower, rest = self._next_pass(follower)
+        return follower, found, rest, [item for item in played if item[1] < middle]
 
     def _take(
         self, follower: Follower, pitch: int, position: float, pressed: bool

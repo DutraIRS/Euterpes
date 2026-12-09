@@ -226,6 +226,23 @@ def test_tempo_mode_judges_every_pass_of_the_loop(clock, synth):
     assert practice.marks == {}, "the marks show the pass in progress only"
 
 
+def test_a_note_played_as_the_loop_comes_round_counts_for_the_next_pass(clock, synth):
+    player, practice, options = looped(clock, synth, PracticeMode.TEMPO)
+    practice.start(options)
+    begun = clock.now()
+    for pitch in (60, 62, 64, 65):
+        practice.note(pitch, 90)
+        run(player, practice, clock, 0.5)
+    while player.laps == 0:  # up to the tick where the music wraps, unseen by the practice
+        practice.tick()
+        player.tick()
+        clock.advance(1 / 60)
+    practice.note(60, 90, at=begun + 2.02)  # the first note again, just after the wrap
+    judged = practice.tick()
+    assert [j.verdict for j in judged if j.pitch == 60] == [Verdict.CORRECT]
+    assert practice.summary().wrong == 0
+
+
 def test_a_loop_with_a_ramp_slows_the_music_for_practice(clock, synth):
     player, practice, options = looped(clock, synth, PracticeMode.TEMPO, Ramp(50, 25))
     practice.start(options)

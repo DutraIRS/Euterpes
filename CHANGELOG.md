@@ -43,6 +43,9 @@ All notable changes to Euterpes are documented here. The format follows
 - A picture of a single staff no longer comes in sung by "voice oohs": the engine that reads
   pictures names any lone staff a voice, a guess from the layout, which is now dropped with
   its sound.
+- Practicing a loop in Keep tempo, the first note of a pass played as the loop came round could
+  count as wrong, then missed: it was judged against the pass just ended. It counts for the new
+  one now.
 - Stop in the bottom bar stops the game shown, its run or its music, as Play starts it.
 - Sight-reading follows **Any octave counts** in the Practice tab, as practice runs do.
 - Undo keeps the last 200 scribbles, not every one since the score was opened, so a long
