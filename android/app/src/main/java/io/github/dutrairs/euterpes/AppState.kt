@@ -1030,15 +1030,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         return found
     }
 
-    /**
-     * Open a library piece, engrave it and get it ready to play, then show the Write page, or
-     * the Practice page for the Library's *Open to practice*.
-     */
-    fun openPiece(path: String, showWrite: Boolean = true, announce: Boolean = true, toPractice: Boolean = false) = whenSaved {
+    /** Open a library piece, engrave it and get it ready to play, then show the Write page. */
+    fun openPiece(path: String, showWrite: Boolean = true, announce: Boolean = true) = whenSaved {
         scope.launch {
             val opened = guarded { JSONObject(Core.call("open_piece", path)) } ?: return@launch
             options.lastPiece = path
-            begin(opened, showWrite || toPractice, if (toPractice) Page.PRACTICE else Page.WRITE)
+            begin(opened, showWrite, Page.WRITE)
             if (announce) flash(context.getString(R.string.opened, title))
         }
     }

@@ -62,7 +62,7 @@ private class PieceRow(val piece: LibraryPiece, override val depth: Int) : TreeR
 /**
  * The Library page, as on the desktop: a search box, the library's folders and pieces as a tree
  * with a way to add one, the details of the chosen piece, and its pages. Tap a piece to choose
- * it, again (or Open to practice) to open it; a long press makes, renames, moves or removes.
+ * it, again (or Open this piece) to open it; a long press makes, renames, moves or removes.
  */
 @Composable
 fun LibraryPage(state: AppState) {
@@ -311,7 +311,7 @@ private fun Details(state: AppState, modifier: Modifier) {
                     Spacer(Modifier.height(4.dp))
                 }
                 Spacer(Modifier.height(10.dp))
-                PushButton(stringResource(R.string.open_to_practice), { state.openPiece(piece.path, toPractice = true) })
+                PushButton(stringResource(R.string.open_this_piece), { state.openPiece(piece.path) })
             }
         } else {
             Spacer(Modifier.weight(1f))
@@ -343,7 +343,7 @@ private fun BriefDetails(state: AppState, piece: LibraryPiece) {
     )
     Spacer(Modifier.height(8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PushButton(stringResource(R.string.open_to_practice), { state.openPiece(piece.path, toPractice = true) }, tone = Tone.ACCENT)
+        PushButton(stringResource(R.string.open_this_piece), { state.openPiece(piece.path) }, tone = Tone.ACCENT)
         PushButton(stringResource(R.string.preview), { state.libraryAsk = LibraryAsk.Preview(piece) })
         PushButton(stringResource(R.string.close), { state.chosenPiece = null })
     }

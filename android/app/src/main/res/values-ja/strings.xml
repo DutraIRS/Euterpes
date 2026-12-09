@@ -110,7 +110,7 @@
     <string name="problems">テキストに %1$d 個の問題があります: 読み取れた部分を表示しています</string>
 
     <!-- The library -->
-    <string name="open_to_practice">開いて練習</string>
+    <string name="open_this_piece">この曲を開く</string>
     <string name="library_hint">長押しでカテゴリや曲の作成・名前変更・移動・削除ができます。曲を 2 回タップすると開きます。</string>
     <string name="library_search">タイトル、作曲者、番号、フォルダで検索</string>
     <string name="clear_search">検索をクリア</string>

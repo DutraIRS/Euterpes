@@ -10,6 +10,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 - Leaving the Write page puts down the tool in hand (a note value or symbol, Move, a Bar tool or
   an annotation tool), so none is still armed when you come back. On Android too.
+- Android: the Library's button says **Open this piece** and opens it on the Write page, as on
+  the desktop; it said "Open to practice".
 
 ### Fixed
 
@@ -19,6 +21,8 @@ All notable changes to Euterpes are documented here. The format follows
 - A picture of a single staff no longer comes in sung by "voice oohs": the engine that reads
   pictures names any lone staff a voice, a guess from the layout, which is now dropped with
   its sound.
+- Android: the bar and time in the bottom bar no longer flicker on a narrow screen: its digits
+  are all one width now, so the line no longer grows and shrinks as the time goes by.
 
 ## [1.2.1] - 2026-12-08
 

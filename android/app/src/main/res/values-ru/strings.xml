@@ -93,7 +93,7 @@
     <string name="problems">В тексте проблем: %1$d — показано то, что удалось прочитать</string>
 
     <!-- The library -->
-    <string name="open_to_practice">Открыть для практики</string>
+    <string name="open_this_piece">Открыть это произведение</string>
     <string name="library_hint">Нажмите и удерживайте, чтобы создать, переименовать, переместить или удалить категорию или произведение. Дважды нажмите на произведение, чтобы открыть его.</string>
     <string name="library_search">Поиск по названию, композитору, номеру или папке</string>
     <string name="clear_search">Очистить поиск</string>

@@ -224,10 +224,10 @@ private fun PreviewDialog(state: AppState, piece: LibraryPiece, close: () -> Uni
                 )
                 Answer(R.string.close, quiet = true, onClick = close)
                 PushButton(
-                    stringResource(R.string.open_to_practice),
+                    stringResource(R.string.open_this_piece),
                     {
                         close()
-                        state.openPiece(piece.path, toPractice = true)
+                        state.openPiece(piece.path)
                     },
                     tone = Tone.ACCENT,
                 )

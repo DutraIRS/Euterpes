@@ -93,7 +93,7 @@
     <string name="problems">النص فيه %1$d من المشكلات: يُعرض ما يمكن قراءته</string>
 
     <!-- The library -->
-    <string name="open_to_practice">افتحها للتدريب</string>
+    <string name="open_this_piece">افتح هذه القطعة</string>
     <string name="library_hint">اضغط مطولًا لإنشاء الفئات والقطع أو إعادة تسميتها أو نقلها أو حذفها. انقر نقرتين على قطعة لفتحها.</string>
     <string name="library_search">ابحث بالعنوان أو الملحّن أو الرقم أو المجلد</string>
     <string name="clear_search">امسح البحث</string>
