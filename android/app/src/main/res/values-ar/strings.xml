@@ -288,6 +288,8 @@
     <string name="late">متأخرًا</string>
     <string name="wrong">خطأ</string>
     <string name="missed">فاتتك</string>
+    <string name="too_short">قصيرة جدًا</string>
+    <string name="held_too_long">ممتدة أكثر من اللازم</string>
     <string name="last_right">صحيح</string>
     <string name="last_early">قبل الوقت بـ %1$d مللي ثانية</string>
     <string name="last_late">بعد الوقت بـ %1$d مللي ثانية</string>

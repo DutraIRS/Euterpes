@@ -60,9 +60,10 @@ from euterpes.core.transport import TransportState
 from euterpes.i18n import N_, _
 from euterpes.services.player import Player
 from euterpes.services.practice import Practice, PracticeMode, PracticeOptions
+from euterpes.services.staff_names import CLEF_NAMES
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.palette import Palette
-from euterpes.ui.practice_panel import CLEF_NAMES, counts_text
+from euterpes.ui.practice_panel import counts_text
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.staff_editor import EditorHost, StaffEditor
 from euterpes.ui.transpose_dialog import key_name

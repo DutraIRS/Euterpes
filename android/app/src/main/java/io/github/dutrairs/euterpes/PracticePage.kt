@@ -61,7 +61,7 @@ private val Missed = Color(0xFF8250DF)
 /** The colour a verdict marks a note with. */
 fun verdictColour(verdict: String, palette: Palette): Color = when (verdict) {
     "correct" -> palette.success
-    "early", "late" -> palette.warning
+    "early", "late", "short", "long" -> palette.warning
     "wrong" -> palette.danger
     else -> Missed
 }
@@ -537,6 +537,9 @@ private fun Results(practice: PracticeRun) {
             Count("late", summary.late, R.string.late)
             Count("wrong", summary.wrong, R.string.wrong)
             Count("missed", summary.missed, R.string.missed)
+            // How long notes were held, told only when a keyboard told it: as on the desktop.
+            if (summary.short > 0) Count("short", summary.short, R.string.too_short)
+            if (summary.long > 0) Count("long", summary.long, R.string.held_too_long)
         }
         practice.last?.let { Text(lastText(it), color = verdictColour(it.verdict, palette), fontSize = 14.sp) }
     }

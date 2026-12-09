@@ -52,12 +52,15 @@ data class RunSummary(
     val late: Int = 0,
     val wrong: Int = 0,
     val missed: Int = 0,
+    val short: Int = 0,
+    val long: Int = 0,
 ) {
     companion object {
         fun of(json: JSONObject) = RunSummary(
             json.getInt("expected"), json.getInt("found"), json.getInt("accuracy"),
             json.getInt("on_time"), json.getInt("correct"), json.getInt("early"),
             json.getInt("late"), json.getInt("wrong"), json.getInt("missed"),
+            json.optInt("short"), json.optInt("long"),
         )
     }
 }
@@ -522,6 +525,7 @@ class PracticeRun(
             .put("mode", if (waitForMe) "wait" else "tempo")
             .put("hear_part", hearPart)
             .put("octave_free", anyOctave)
+            .put("keys", input != MIC_INPUT) // keys tell where a note is let go
             .put("percent", state.tempoPercent)
             .put("count_in", state.countIn)
             .put("delay_ms", delayMs)

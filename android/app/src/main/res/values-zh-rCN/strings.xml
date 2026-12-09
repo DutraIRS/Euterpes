@@ -284,6 +284,8 @@
     <string name="late">过晚</string>
     <string name="wrong">错误</string>
     <string name="missed">漏奏</string>
+    <string name="too_short">过短</string>
+    <string name="held_too_long">过长</string>
     <string name="last_right">正确</string>
     <string name="last_early">提前 %1$d 毫秒</string>
     <string name="last_late">延迟 %1$d 毫秒</string>

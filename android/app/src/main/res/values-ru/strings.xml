@@ -286,6 +286,8 @@
     <string name="late">поздно</string>
     <string name="wrong">неверно</string>
     <string name="missed">пропущена</string>
+    <string name="too_short">слишком короткая</string>
+    <string name="held_too_long">удержана слишком долго</string>
     <string name="last_right">Верно</string>
     <string name="last_early">Раньше на %1$d мс</string>
     <string name="last_late">Позже на %1$d мс</string>

@@ -302,6 +302,8 @@
     <string name="late">late</string>
     <string name="wrong">wrong</string>
     <string name="missed">missed</string>
+    <string name="too_short">too short</string>
+    <string name="held_too_long">held too long</string>
     <string name="last_right">Right</string>
     <string name="last_early">Early by %1$d ms</string>
     <string name="last_late">Late by %1$d ms</string>

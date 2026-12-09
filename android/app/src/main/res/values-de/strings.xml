@@ -284,6 +284,8 @@
     <string name="late">zu spät</string>
     <string name="wrong">falsch</string>
     <string name="missed">ausgelassen</string>
+    <string name="too_short">zu kurz</string>
+    <string name="held_too_long">zu lange gehalten</string>
     <string name="last_right">Richtig</string>
     <string name="last_early">%1$d ms zu früh</string>
     <string name="last_late">%1$d ms zu spät</string>
