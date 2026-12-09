@@ -11,6 +11,12 @@ All notable changes to Euterpes are documented here. The format follows
 - Leaving the Write page puts down the tool in hand (a note value or symbol, Move, a Bar tool or
   an annotation tool), so none is still armed when you come back. On Android too.
 
+### Fixed
+
+- In page view, what is drawn or written in the blank of a page stays on that page: it showed on
+  the next one, or a click there did nothing. A PDF puts it on the same page too, and a click in
+  the blank no longer writes a note into another page's music.
+
 ## [1.2.1] - 2026-12-08
 
 ### Changed

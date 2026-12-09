@@ -19,7 +19,7 @@ from PySide6.QtGui import QImage, QPageLayout, QPainter, QPdfWriter
 from PySide6.QtSvg import QSvgGenerator
 
 from euterpes import APP_NAME
-from euterpes.core.annotations import Annotation
+from euterpes.core.annotations import Annotation, height_on_page
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
 from euterpes.core.model import Score
 from euterpes.core.page_scale import PageLayoutError, fit_page_layout, staff_space_mm
@@ -169,13 +169,9 @@ def export_pdf(
         painter.translate(-left * zoom, -top * zoom)
         music.paint(painter, layout, zoom, PRINT, systems, header=number == 1)
         next_top = pages[number][0].top - 1.0 if number < len(pages) else float("inf")
-        for item in annotations:
-            if (
-                item.points
-                and (number == 1 or item.points[0][1] >= top)
-                and item.points[0][1] < next_top
-            ):
-                annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
+        first = float("-inf") if number == 1 else top
+        for item in _marks_of_page(annotations, layout, first, next_top):
+            annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
         painter.restore()
         # The page number, header and footer stand in the margins, outside the music's area.
         rim = margin_mm / 25.4 * PDF_DPI
@@ -185,6 +181,15 @@ def export_pdf(
         )
     painter.end()
     return len(pages)
+
+
+def _marks_of_page(
+    annotations: tuple[Annotation, ...], layout: Layout, top: float, bottom: float
+) -> list[Annotation]:
+    """The marks of the page whose music runs from ``top`` to ``bottom``."""
+    return [
+        item for item in annotations if item.points and top <= height_on_page(item, layout) < bottom
+    ]
 
 
 def _extent(layout: Layout, annotations: tuple[Annotation, ...], right: float) -> QRectF:
