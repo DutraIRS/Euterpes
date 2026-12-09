@@ -27,6 +27,8 @@ All notable changes to Euterpes are documented here. The format follows
 ### Fixed
 
 - Android: a link written on the score is underlined, as on the desktop, so it looks like one.
+- A recorded run could lose a key played on the MIDI keyboard at the moment the player cut its
+  sounds short, or as the take was being kept.
 
 ## [1.2.2] - 2026-12-09
 
