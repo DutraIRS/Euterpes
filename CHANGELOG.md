@@ -24,8 +24,6 @@ All notable changes to Euterpes are documented here. The format follows
   Partner Center secrets, with each listing's "What's new" in its language
   (`tools/msstore_notes.py`); the *Partner Center sign-in test* workflow checks those secrets
   without submitting anything.
-- The website offers the Android app from Google Play: its badge in an Android row of the
-  downloads, and Google Play named beside the Microsoft Store and the Snap Store.
 
 ### Changed
 
