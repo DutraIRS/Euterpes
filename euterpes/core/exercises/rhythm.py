@@ -12,26 +12,33 @@ from __future__ import annotations
 
 import random
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 
 from euterpes.core.lilypond.words import key_text, pitch_text
 from euterpes.core.pitch import Key, Pitch
 
-LEVELS = (1, 2, 3)
+LEVELS = (1, 2, 3, 4, 5, 6)
 """The levels, from the easiest."""
 
 RHYTHM_PITCH = Pitch(6, 0, 4)
 """The pitch a rhythm is written on: B4, the middle line of the treble staff."""
 
-TEMPOS = {1: 80, 2: 72, 3: 66}
+TEMPOS = {1: 80, 2: 80, 3: 76, 4: 72, 5: 66, 6: 60}
 """The beats a minute each level is played at, unless another tempo is asked for."""
 
+_SIMPLE_METERS = ((2, 4), (3, 4), (4, 4))
 _METERS = {
-    1: ((2, 4), (3, 4), (4, 4)),
-    2: ((2, 4), (3, 4), (4, 4), (6, 8)),
-    3: ((2, 4), (3, 4), (4, 4), (6, 8), (5, 4)),
+    1: _SIMPLE_METERS,
+    2: _SIMPLE_METERS,
+    3: _SIMPLE_METERS,
+    4: (*_SIMPLE_METERS, (6, 8)),
+    5: (*_SIMPLE_METERS, (6, 8), (5, 4)),
+    6: (*_SIMPLE_METERS, (6, 8), (5, 4), (9, 8), (12, 8)),
 }
+
+TIES_FROM = 6
+"""The first level whose rhythms tie a note over the bar line."""
 
 _LENGTH_TEXT = {
     Fraction(1): "1",
@@ -154,18 +161,21 @@ def _cell(level: int, weight: int, span: int, *lengths: str) -> _Cell:
 
 _SIMPLE = (
     _cell(1, 6, 1, "1/4"),
-    _cell(1, 1, 1, "-1/4"),
     _cell(1, 3, 2, "1/2"),
-    _cell(1, 1, 4, "1"),
-    _cell(1, 1, 3, "3/4"),
-    _cell(2, 5, 1, "1/8", "1/8"),
-    _cell(2, 2, 2, "3/8", "1/8"),
-    _cell(2, 1, 1, "-1/8", "1/8"),
-    _cell(3, 2, 1, "1/16", "1/16", "1/16", "1/16"),
-    _cell(3, 2, 1, "1/8", "1/16", "1/16"),
-    _cell(3, 2, 1, "1/16", "1/16", "1/8"),
-    _cell(3, 2, 1, "3/16", "1/16"),
-    _cell(3, 1, 2, "1/8", "1/4", "1/8"),
+    _cell(2, 1, 1, "-1/4"),
+    _cell(2, 1, 4, "1"),
+    _cell(2, 1, 3, "3/4"),
+    _cell(3, 5, 1, "1/8", "1/8"),
+    _cell(4, 2, 2, "3/8", "1/8"),
+    _cell(4, 1, 1, "-1/8", "1/8"),
+    _cell(5, 2, 1, "1/16", "1/16", "1/16", "1/16"),
+    _cell(5, 2, 1, "1/8", "1/16", "1/16"),
+    _cell(5, 2, 1, "1/16", "1/16", "1/8"),
+    _cell(5, 2, 1, "3/16", "1/16"),
+    _cell(5, 1, 2, "1/8", "1/4", "1/8"),
+    _cell(6, 2, 1, "1/16", "1/8", "1/16"),
+    _cell(6, 1, 1, "1/16", "3/16"),
+    _cell(6, 1, 1, "-1/16", "1/16", "1/8"),
 )
 """The cells of a bar whose beat is a crotchet."""
 
@@ -175,12 +185,15 @@ _COMPOUND = (
     _cell(1, 3, 1, "3/8"),
     _cell(1, 1, 2, "3/4"),
     _cell(1, 1, 1, "-3/8"),
-    _cell(3, 2, 1, "1/8", "1/4"),
-    _cell(3, 2, 1, "1/16", "1/16", "1/8", "1/8"),
-    _cell(3, 2, 1, "3/16", "1/16", "1/8"),
-    _cell(3, 1, 1, "1/8", "-1/8", "1/8"),
+    _cell(5, 2, 1, "1/8", "1/4"),
+    _cell(5, 2, 1, "1/16", "1/16", "1/8", "1/8"),
+    _cell(5, 2, 1, "3/16", "1/16", "1/8"),
+    _cell(5, 1, 1, "1/8", "-1/8", "1/8"),
+    _cell(6, 1, 1, "1/16", "1/16", "1/16", "1/16", "1/8"),
+    _cell(6, 1, 1, "1/8", "1/16", "1/16", "1/8"),
 )
-"""The cells of a bar whose beat is a dotted crotchet (6/8 comes at level 2)."""
+"""The cells of a bar whose beat is a dotted crotchet. The plainest are open to every level:
+6/8 itself comes at level 4 (:func:`meters`), but a level asked for it still fills its bars."""
 
 
 def _fits(cell: _Cell, start: int, stop: int, meter: Meter) -> bool:
@@ -276,8 +289,9 @@ def rhythm(
     """A random rhythm of ``bars`` bars at a level, shaped as a phrase (:mod:`.phrase`).
 
     Args:
-        level: 1 has crotchets, minims and semibreves, with crotchet rests; 2 adds quavers,
-            dotted crotchets and 6/8; 3 adds semiquavers, syncopation and 5/4.
+        level: 1 has crotchets and minims; 2 adds crotchet rests, dotted minims and
+            semibreves; 3 adds quavers; 4 dotted crotchets, quaver rests and 6/8; 5
+            semiquavers, syncopation and 5/4; 6 ties over the bar line, 9/8 and 12/8.
         bars: How many bars, at least one.
         seed: The same seed makes the same rhythm.
         meter: The time signature; a random one of the level's when None.
@@ -289,8 +303,32 @@ def rhythm(
     level = level_of(level)
     chosen = meter or rng.choice(meters(level))
     _plan, lengths = phrase_lengths(rng, chosen, level, bars)
-    found = tuple(tuple(_value(length, RHYTHM_PITCH) for length in bar) for bar in lengths)
-    return Rhythm(chosen, tempo or TEMPOS[level], found)
+    found = [[_value(length, RHYTHM_PITCH) for length in bar] for bar in lengths]
+    if level >= TIES_FROM:
+        tie_over_a_bar_line(rng, found)
+    return Rhythm(chosen, tempo or TEMPOS[level], tuple(tuple(bar) for bar in found))
+
+
+def tie_over_a_bar_line(rng: random.Random, bars: list[list[Value]]) -> None:
+    """Tie the last note of one bar to the first of the next, of the same pitch, now and then.
+
+    The last bar, which closes the phrase, is left as it is, and so is the step before its last
+    note, which a tie would change to the pitch before it.
+    """
+    notes = [(n, i) for n, bar in enumerate(bars) for i, value in enumerate(bar) if not value.rest]
+    homeward = set(notes[-2:])
+    for number in range(len(bars) - 2):
+        last, first = bars[number][-1], bars[number + 1][0]
+        if last.rest or first.rest or (number + 1, 0) in homeward or rng.random() > 0.4:
+            continue
+        bars[number][-1] = replace(last, tie=True)
+        bars[number + 1][0] = replace(first, pitch=last.pitch)
+        return
+
+
+def writable(length: Fraction) -> bool:
+    """Whether a length is written as one note, dotted or not."""
+    return length in _LENGTH_TEXT
 
 
 def _value(length: Fraction, pitch: Pitch) -> Value:

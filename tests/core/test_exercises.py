@@ -1,6 +1,7 @@
 """The exercises: random rhythms and melodies, in three clefs, and a dictation marked six ways."""
 
 from fractions import Fraction
+from itertools import pairwise
 
 import pytest
 
@@ -55,11 +56,28 @@ def test_a_rhythm_reads_back_as_a_score_of_whole_bars(level):
 
 
 def test_the_time_signatures_grow_with_the_level():
-    assert [str(meter) for meter in meters(1)] == ["2/4", "3/4", "4/4"]
-    assert "6/8" in [str(meter) for meter in meters(2)]
-    assert "5/4" in [str(meter) for meter in meters(3)]
-    seen = {str(rhythm(3, seed=seed).meter) for seed in range(200)}
-    assert seen == {"2/4", "3/4", "4/4", "6/8", "5/4"}
+    for level in (1, 2, 3):
+        assert [str(meter) for meter in meters(level)] == ["2/4", "3/4", "4/4"]
+    assert "6/8" in [str(meter) for meter in meters(4)]
+    assert "5/4" in [str(meter) for meter in meters(5)]
+    seen = {str(rhythm(6, seed=seed).meter) for seed in range(300)}
+    assert seen == {"2/4", "3/4", "4/4", "6/8", "5/4", "9/8", "12/8"}
+
+
+def test_each_level_brings_its_own_values():
+    def lengths(level):
+        return {
+            (v.length, v.rest) for s in SEEDS for bar in rhythm(level, seed=s).bars for v in bar
+        }
+
+    assert not any(rest for _length, rest in lengths(1))  # quarter and half notes only
+    assert min(length for length, _rest in lengths(1)) == Fraction(1, 4)
+    assert any(rest for _length, rest in lengths(2))
+    assert (Fraction(1, 8), False) in lengths(3)
+    assert (Fraction(3, 8), False) in lengths(4)
+    ties = [v.tie for s in SEEDS for bar in rhythm(6, bars=8, seed=s).bars for v in bar]
+    assert any(ties)
+    assert not any(v.tie for s in SEEDS for bar in rhythm(5, bars=8, seed=s).bars for v in bar)
 
 
 def test_the_same_seed_makes_the_same_rhythm_and_another_seed_another():
@@ -67,11 +85,11 @@ def test_the_same_seed_makes_the_same_rhythm_and_another_seed_another():
     assert len({rhythm(2, seed=seed).text() for seed in range(10)}) > 5
 
 
-def test_level_one_has_no_quavers_and_level_three_has_semiquavers():
-    lengths_one = {v.length for s in SEEDS for bar in rhythm(1, seed=s).bars for v in bar}
-    assert min(lengths_one) == Fraction(1, 4)
-    lengths_three = {v.length for s in SEEDS for bar in rhythm(3, seed=s).bars for v in bar}
-    assert Fraction(1, 16) in lengths_three
+def test_level_two_has_no_quavers_and_level_five_has_semiquavers():
+    lengths_two = {v.length for s in SEEDS for bar in rhythm(2, seed=s).bars for v in bar}
+    assert min(lengths_two) == Fraction(1, 4)
+    lengths_five = {v.length for s in SEEDS for bar in rhythm(5, seed=s).bars for v in bar}
+    assert Fraction(1, 16) in lengths_five
 
 
 def test_a_rhythm_begins_with_a_note_and_no_bar_is_silent():
@@ -85,6 +103,7 @@ def test_a_rhythm_begins_with_a_note_and_no_bar_is_silent():
 @pytest.mark.parametrize("level", LEVELS)
 def test_a_rhythm_is_a_phrase_that_says_its_bar_again_and_closes_on_a_held_note(level):
     from euterpes.core.exercises.phrase import FINAL_BEATS, plan
+    from euterpes.core.exercises.rhythm import writable
 
     assert plan(8) == "AaBHAaBZ" and plan(1) == "Z" and plan(20) == plan(8)
     for seed in SEEDS:
@@ -92,8 +111,11 @@ def test_a_rhythm_is_a_phrase_that_says_its_bar_again_and_closes_on_a_held_note(
         lengths = [[value.length for value in bar] for bar in made.bars]
         assert lengths[4] == lengths[0] or made.bars[3][-1].rest  # A again
         assert lengths[6] == lengths[2] or made.bars[5][-1].rest  # B again
-        held = made.meter.beat * min(FINAL_BEATS.get(made.meter.pulses, 2), made.meter.pulses)
-        assert made.bars[-1][-1].length == held and not made.bars[-1][-1].rest
+        held = min(FINAL_BEATS.get(made.meter.pulses, 2), made.meter.pulses)
+        if not writable(made.meter.beat * held):
+            held -= 1  # 9/8 closes on two beats: nine eighths are no single note
+        assert made.bars[-1][-1].length == made.meter.beat * held
+        assert not made.bars[-1][-1].rest
         assert len(set(map(tuple, lengths))) >= 2  # not one bar over and over
 
 
@@ -115,7 +137,7 @@ def test_a_melody_brings_a_bar_back_with_its_notes_and_half_closes_on_the_domina
 
 
 def test_six_eight_is_written_in_dotted_beats():
-    made = rhythm(2, bars=2, seed=1, meter=Meter(6, 8), tempo=50)
+    made = rhythm(4, bars=2, seed=1, meter=Meter(6, 8), tempo=50)
     assert "\\time 6/8" in made.text()
     assert "\\tempo 4. = 50" in made.text()
     for bar in made.bars:
@@ -212,10 +234,35 @@ def test_level_one_moves_mostly_by_step_in_easy_keys():
         assert all(not value.rest for bar in made.bars for value in bar)
 
 
-def test_level_three_has_ties_and_articulations_somewhere():
-    made = [melody(3, seed=seed) for seed in range(60)]
+def test_level_five_has_ties_and_articulations_somewhere_and_level_four_none():
+    made = [melody(5, seed=seed) for seed in range(60)]
     assert any(value.tie for m in made for bar in m.bars for value in bar)
     assert any(value.articulation for m in made for bar in m.bars for value in bar)
+    plain = [melody(4, seed=seed) for seed in range(60)]
+    assert not any(v.tie or v.articulation or v.dynamic for m in plain for b in m.bars for v in b)
+
+
+def test_the_keys_and_the_leaps_grow_with_the_level():
+    def keys(level):
+        return {(m.key.fifths, m.key.mode) for m in (melody(level, seed=s) for s in range(80))}
+
+    assert keys(1) == {(0, "major"), (1, "major"), (-1, "major")}
+    assert max(abs(fifths) for fifths, _mode in keys(4)) == 3
+    assert {mode for _fifths, mode in keys(4)} == {"major"}
+    assert "minor" in {mode for _fifths, mode in keys(5)}
+    assert max(abs(fifths) for fifths, _mode in keys(6)) == 4
+
+    def moves(level):
+        found = []
+        for seed in range(40):
+            made = melody(level, bars=8, seed=seed)
+            heights = [v.pitch.diatonic for bar in made.bars for v in bar if v.pitch]
+            found += [abs(b - a) for a, b in pairwise(heights)]
+        return found
+
+    first = moves(1)  # steps; only the half close and the way home may leap a little
+    assert sum(move <= 1 for move in first) >= 0.8 * len(first) and max(first) <= 4
+    assert max(moves(6)) >= 6
 
 
 def test_the_answer_sheet_has_the_same_signatures_bars_of_rests_and_the_first_note():

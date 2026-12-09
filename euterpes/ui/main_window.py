@@ -259,6 +259,7 @@ class MainWindow(QMainWindow):
         self.ribbon = WindowRibbon(self, parts)
         self._toolbar = self.ribbon.ribbon
         self.display = ScoreDisplay(self, parts, self.ribbon)
+        self.display.zoom_elsewhere = self._zoom_exercise
         self._build()
         self.sound = Sound(self, self._player, outside, parts, lambda: self._page)
         staff_screen = StaffScreen(lambda: self._page, self.show_page, self._note_clicked)
@@ -323,6 +324,14 @@ class MainWindow(QMainWindow):
         if self._page != PRACTICE:
             return None
         return self._exercise_of_tab.get(self._toolbar.tabs.currentIndex())
+
+    def _zoom_exercise(self, factor: float) -> bool:
+        """Zoom the game shown in the score's place; False when the score itself shows."""
+        exercise = self._exercise_shown()
+        if exercise is None:
+            return False
+        exercise.zoom_by(factor)
+        return True
 
     def undo(self) -> None:
         """Undo the last change: to the dictation's answer while it shows, else to the score."""
@@ -859,7 +868,7 @@ class MainWindow(QMainWindow):
             self._reread_now()
         exercise = self._exercise_shown()
         if isinstance(exercise, PlayAlongPage):
-            exercise.start_or_stop()
+            exercise.listen_or_stop()
             return
         if isinstance(exercise, DictationPage):
             exercise.play()

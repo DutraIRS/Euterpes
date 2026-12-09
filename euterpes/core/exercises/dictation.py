@@ -5,7 +5,7 @@ close on a held note, from :mod:`.rhythm`'s cells (rests only from level 2). The
 scale mostly by step, with leaps that grow with the level, inside the range a clef's staff holds
 comfortably (:data:`RANGES`); a bar that comes again brings its notes back, the same or as a
 sequence. It begins on the tonic, the third or the fifth, a half close rests on the dominant, and
-it ends on the tonic, reached by step. Level 3 adds minor keys, a tie over a bar line, staccato,
+it ends on the tonic, reached by step. Level 5 adds minor keys, a tie over a bar line, staccato,
 accents and dynamics.
 """
 
@@ -23,48 +23,49 @@ from euterpes.core.exercises.rhythm import (
     level_of,
     lilypond_text,
     meters,
+    tie_over_a_bar_line,
 )
 from euterpes.core.lilypond.words import tonic_of
 from euterpes.core.pitch import Key, Pitch
 
+
+def _keys(mode: str, most: int) -> list[tuple[int, str]]:
+    """The keys of a mode up to ``most`` sharps or flats, the plainest first: C, G and F major."""
+    fifths = dict.fromkeys(sign * count for count in range(most + 1) for sign in (1, -1))
+    return [(each, mode) for each in fifths]
+
+
 _KEYS = {
-    1: ((0, "major"), (1, "major"), (-1, "major")),
-    2: ((0, "major"), (1, "major"), (-1, "major"), (2, "major"), (-2, "major")),
-    3: (
-        (0, "major"),
-        (1, "major"),
-        (-1, "major"),
-        (2, "major"),
-        (-2, "major"),
-        (3, "major"),
-        (-3, "major"),
-        (0, "minor"),
-        (1, "minor"),
-        (-1, "minor"),
-    ),
+    1: _keys("major", 1),
+    2: _keys("major", 2),
+    3: _keys("major", 2),
+    4: _keys("major", 3),
+    5: _keys("major", 3) + _keys("minor", 1),
+    6: _keys("major", 4) + _keys("minor", 3),
 }
-"""The keys of each level, as (sharps or minus flats, mode): C, G and F major first."""
+"""The keys of each level, as (sharps or minus flats, mode)."""
+
+
+def _moves(*weights: tuple[int, int]) -> list[tuple[int, int]]:
+    """Moves up and down by each number of steps, with their weights; staying put once."""
+    return [(0, 1)] + [(sign * steps, weight) for steps, weight in weights for sign in (1, -1)]
+
 
 _STEPS = {
-    1: ((0, 1), (1, 8), (-1, 8), (2, 2), (-2, 2)),
-    2: ((0, 1), (1, 7), (-1, 7), (2, 3), (-2, 3), (3, 1), (-3, 1), (4, 1), (-4, 1)),
-    3: (
-        (0, 1),
-        (1, 6),
-        (-1, 6),
-        (2, 3),
-        (-2, 3),
-        (3, 2),
-        (-3, 2),
-        (4, 2),
-        (-4, 2),
-        (5, 1),
-        (-5, 1),
-        (7, 1),
-        (-7, 1),
-    ),
+    1: _moves((1, 8)),
+    2: _moves((1, 8), (2, 3)),
+    3: _moves((1, 7), (2, 3), (3, 1), (4, 1)),
+    4: _moves((1, 6), (2, 3), (3, 2), (4, 2), (5, 1)),
+    5: _moves((1, 6), (2, 3), (3, 2), (4, 2), (5, 1), (7, 1)),
+    6: _moves((1, 5), (2, 3), (3, 2), (4, 2), (5, 2), (6, 1), (7, 2)),
 }
 """The moves from note to note of each level, in steps of the scale, with their weights."""
+
+_RHYTHM_LEVEL = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 5}
+"""The rhythm level (:mod:`.rhythm`) whose cells a melody of each level is made of."""
+
+MARKS_FROM = 5
+"""The first level whose melodies have minor keys, ties, articulation and dynamics."""
 
 LOWEST = Pitch(0, 0, 4).diatonic
 HIGHEST = Pitch(5, 0, 5).diatonic
@@ -81,10 +82,10 @@ line below the staff to one above it, so every note is read without counting far
 DYNAMICS = ("pp", "p", "mp", "mf", "f", "ff")
 """The dynamic marks, from softest to loudest; a melody moves one or two steps at a time."""
 
-DICTATION_TEMPOS = {1: 72, 2: 72, 3: 80}
+DICTATION_TEMPOS = {1: 72, 2: 72, 3: 72, 4: 76, 5: 80, 6: 84}
 """The beats a minute each level is played at."""
 
-SIGHT_TEMPOS = {1: 60, 2: 66, 3: 72}
+SIGHT_TEMPOS = {1: 60, 2: 60, 3: 66, 4: 66, 5: 72, 6: 72}
 """The beats a minute sight-reading plays each level at, unless another tempo is chosen."""
 
 
@@ -190,9 +191,10 @@ def melody(
     """A random melody of ``bars`` bars at a level.
 
     Args:
-        level: 1 moves mostly by step in C, G or F major; 2 adds leaps to a fifth, D and B flat
-            major, rests, quavers and 6/8; 3 adds wider leaps, minor keys, ties, staccato,
-            accents and dynamics.
+        level: 1 moves by step in C, G or F major, in crotchets and minims; 2 adds thirds,
+            rests, D and B flat major; 3 leaps to a fifth and quavers; 4 dotted notes, 6/8
+            and three sharps or flats; 5 minor keys, ties, staccato, accents and dynamics; 6
+            wide leaps, semiquavers and four sharps or flats.
         bars: How many bars, at least one.
         seed: The same seed makes the same melody.
         meter: The time signature; a random one of the level's when None.
@@ -201,18 +203,19 @@ def melody(
     """
     rng = random.Random(seed)
     level = level_of(level)
-    chosen_meter = meter or rng.choice([found for found in meters(level) if found.pulses != 5])
+    cells = _RHYTHM_LEVEL[level]
+    chosen_meter = meter or rng.choice([found for found in meters(cells) if found.pulses != 5])
     if key is None:
         fifths, mode = rng.choice(_KEYS[level])
         key = Key(fifths, mode)
-    shape, lengths = phrase_lengths(rng, chosen_meter, level, max(bars, 1), rests=level >= 2)
+    shape, lengths = phrase_lengths(rng, chosen_meter, cells, max(bars, 1), rests=level >= 2)
     tonic = tonic_of(key)
     low, high = (bound - tonic.diatonic for bound in RANGES[clef])
     degrees = _degrees(rng, level, shape, lengths, chosen_meter, (low, high))
     pitches = iter(_scale_pitch(key, tonic, degree) for degree in degrees)
     found = [[_note(length, pitches) for length in bar] for bar in lengths]
-    if level >= 3:
-        _tie_over_a_bar_line(rng, found)
+    if level >= MARKS_FROM:
+        tie_over_a_bar_line(rng, found)
         _articulate(rng, found)
         _dynamics(rng, found)
     bars_made = tuple(tuple(bar) for bar in found)
@@ -250,8 +253,8 @@ class _Tune:
 
     @property
     def widest(self) -> int:
-        """The widest a tune leaps into a bar that comes again."""
-        return max(4, max(move for move, _weight in _STEPS[self.level]))
+        """The widest a tune leaps into a bar that comes again; a third at the stepwise levels."""
+        return max(2, max(move for move, _weight in _STEPS[self.level]))
 
     def walk(self, previous: int | None) -> int:
         """The next note: a start the first time, then a move of the level, inside the range."""
@@ -366,23 +369,6 @@ def _dynamics(rng: random.Random, bars: list[list[Value]]) -> None:
         step = rng.choice((-2, -1, 1, 2))
         moved = loudness + step
         loudness = moved if 0 <= moved < len(DYNAMICS) else loudness - step
-
-
-def _tie_over_a_bar_line(rng: random.Random, bars: list[list[Value]]) -> None:
-    """Tie the last note of one bar to the same pitch at the start of the next, now and then.
-
-    The last bar, which brings the tune home, is left as it is, and so is the step before the
-    tonic, which a tie would change to the pitch before it.
-    """
-    notes = [(n, i) for n, bar in enumerate(bars) for i, value in enumerate(bar) if not value.rest]
-    homeward = set(notes[-2:])
-    for number in range(len(bars) - 2):
-        last, first = bars[number][-1], bars[number + 1][0]
-        if last.rest or first.rest or (number + 1, 0) in homeward or rng.random() > 0.4:
-            continue
-        bars[number][-1] = replace(last, tie=True)
-        bars[number + 1][0] = replace(first, pitch=last.pitch)
-        return
 
 
 def _articulate(rng: random.Random, bars: list[list[Value]]) -> None:

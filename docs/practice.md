@@ -75,8 +75,8 @@ For the feel of a rhythm game, choose **Follow** in the ribbon's View tab (or *V
 
 The **Rhythm** tab shows a few bars of rhythm to play in time. The music is made like a phrase: a bar comes back, another answers it, and the last bar closes on a held note.
 
-1. Choose a **level**: *1* has quarter notes, half notes and rests; *2* adds eighth notes, dotted notes and 6/8; *3* adds sixteenth notes, syncopation and 5/4. Choose how many **Bars** (1 to 8) and the **Tempo**, in beats a minute.
-2. **Listen** plays the rhythm after a bar of clicks, so you hear how it goes.
+1. Choose a **level**: *1* has quarter notes and half notes; *2* adds rests, dotted half notes and whole notes; *3* adds eighth notes; *4* adds dotted notes, eighth rests and 6/8; *5* adds sixteenth notes, syncopation and 5/4; *6* adds notes tied over the bar line, 9/8 and 12/8. Choose how many **Bars** (1 to 8) and the **Tempo**, in beats a minute.
+2. **Listen**, or Play in the bottom bar, plays the rhythm after a bar of clicks, so you hear how it goes.
 3. Press **Start**, or Space. After a bar of clicks, play the rhythm: tap any key of the computer or the **Tap** button, or play any note on the input chosen in the Practice tab, a MIDI keyboard or the microphone. Only the timing counts, never the pitch. **Click the beat** keeps the clicks going while you play. **Stop**, or Esc, ends the run.
 
 **You should see** each note coloured on the staff as it is judged, as in Keep tempo: in time, early, late or missed, with the same tolerance and the same [input delay](#input-delay). At the end a large figure gives the share in time, and a line under it counts each kind. Press **Start** to try the same bars again, or **New rhythm** for others.
@@ -85,8 +85,8 @@ The **Rhythm** tab shows a few bars of rhythm to play in time. The music is made
 
 The **Sight-reading** tab shows a few bars you have never seen, to play once, at sight, in time and at the written pitch.
 
-1. Choose a **level** (the same as dictation's, below), a **Clef**, how many **Bars** and the **Tempo**. Each level starts at a slow tempo of its own.
-2. Read the bars. **Listen** plays them, if you want to hear them first; **New bars** makes others.
+1. Choose a **level** (the same as dictation's, below), how many **Bars**, a clef and the **Tempo**. Each level starts at a slow tempo of its own.
+2. Read the bars. **Listen**, or Play in the bottom bar, plays them, if you want to hear them first; **New bars** makes others.
 3. Press **Start**, or Space. After a bar of clicks, play the bars once on the input chosen in the Practice tab: a MIDI keyboard, the microphone or the on-screen piano. **Stop**, or Esc, ends the run.
 
 **You should see** each note coloured as it is judged, the pitch and the timing together, as in a practice run, and at the end the share right and a line counting each kind.
@@ -95,9 +95,9 @@ The **Sight-reading** tab shows a few bars you have never seen, to play once, at
 
 The **Dictation** tab plays a short melody for you to write down, on a staff of its own in the tab. The writing tools are in the tab's ribbon, and the open piece is never touched.
 
-1. Choose a **level**: *1* moves by step in C, G or F major; *2* adds leaps to a fifth, eighth notes and rests; *3* adds minor keys, ties, articulation and dynamics. Choose how many **Bars** and a clef. The key and the time signature are shown above the staff. As in the rhythm game, a bar comes back, another answers it, and the melody comes home to the tonic.
+1. Choose a **level**: *1* moves by step in C, G or F major, in quarter and half notes; *2* adds thirds, rests, D and B-flat major; *3* adds leaps to a fifth and eighth notes; *4* adds dotted notes, 6/8 and keys of three sharps or flats; *5* adds minor keys, ties, articulation and dynamics; *6* adds wide leaps, sixteenth notes and keys of four sharps or flats. Choose how many **Bars** and a clef. The key and the time signature are shown above the staff. As in the rhythm game, a bar comes back, another answers it, and the melody comes home to the tonic.
 2. **Play** plays the melody after a bar of clicks. Play it as often as you like.
-3. Write what you hear on the staff, which already has the melody's clef, key and time: choose a value under **Note** and click the staff, as on the Write page, with the **Rests**, **Accidentals**, **Articulations** and **Dynamics** beside it. The tie (‿) under **Note** ties the note you click to the next one, for a note held over the bar line (level 3). With **Give the first note**, the staff begins with the melody's first note. **Undo** (or Ctrl+Z) takes back the last change, and **Clear** starts again.
+3. Write what you hear on the staff, which already has the melody's clef, key and time: choose a value under **Note** and click the staff, as on the Write page, though here a note makes no sound as it is placed, with the **Rests**, **Accidentals**, **Articulations** and **Dynamics** beside it. The tie (‿) under **Note** ties the note you click to the next one, for a note held over the bar line (level 5). With **Give the first note**, the staff begins with the melody's first note. **Undo** (or Ctrl+Z) takes back the last change, and **Clear** starts again.
 4. Press **Check**.
 
 **You should see** the sum out of 100 and, under it, six marks, each judged on its own:
@@ -109,7 +109,7 @@ The **Dictation** tab plays a short melody for you to write down, on a staff of 
 - **Dynamics** (10): the dynamic on each note.
 - **Rests and ties** (15): the rests, where they are and how long, and the notes tied.
 
-Where the melody has no marks of a kind, that kind follows the notes you have at the right moment, so an empty staff scores nothing. The melody then appears under your answer as it was written, each note green when your answer has it at the right pitch and moment and red when it does not. **New melody** makes another one.
+Where the melody has no marks of a kind, that kind follows the notes you have at the right moment, so an empty staff scores nothing. The melody then appears under your answer as it was written, each note green when your answer has it at the right pitch and moment and red when it does not. **Play** still plays the melody, and **Play yours** plays your answer as written, so you can hear where the two part. **New melody** makes another one.
 
 ## Record a run and watch it again
 

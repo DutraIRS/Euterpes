@@ -75,8 +75,8 @@ Pour l'impression d'un jeu de rythme, choisissez **Suivre** dans l'onglet Affich
 
 L'onglet **Rythme** affiche quelques mesures d'un rythme à jouer à temps. La musique est construite comme une phrase : une mesure revient, une autre lui répond, et la dernière mesure se clôt sur une note tenue.
 
-1. Choisissez un **niveau** : le *1* comporte des noires, des blanches et des silences ; le *2* ajoute les croches, les notes pointées et le 6/8 ; le *3* ajoute les doubles croches, les syncopes et le 5/4. Choisissez le nombre de **Mesures** (de 1 à 8) et le **Tempo**, en battements par minute.
-2. **Écouter** joue le rythme après une mesure de clics, pour que vous entendiez comment il va.
+1. Choisissez un **niveau** : le *1* comporte des noires et des blanches ; le *2* ajoute les silences, les blanches pointées et les rondes ; le *3* ajoute les croches ; le *4* ajoute les notes pointées, les demi-soupirs et le 6/8 ; le *5* ajoute les doubles croches, les syncopes et le 5/4 ; le *6* ajoute les notes liées par-dessus la barre de mesure, le 9/8 et le 12/8. Choisissez le nombre de **Mesures** (de 1 à 8) et le **Tempo**, en battements par minute.
+2. **Écouter**, ou Lecture dans la barre du bas, joue le rythme après une mesure de clics, pour que vous entendiez comment il va.
 3. Appuyez sur **Démarrer**, ou sur Espace. Après une mesure de clics, jouez le rythme : tapez sur n'importe quelle touche de l'ordinateur ou sur le bouton **Tapoter**, ou jouez n'importe quelle note sur l'entrée choisie dans l'onglet Exercice, un clavier MIDI ou le microphone. Seul le moment compte, jamais la hauteur. **Clic sur chaque temps** fait continuer les clics pendant que vous jouez. **Arrêter**, ou Échap, met fin au passage.
 
 **Vous devriez voir** chaque note colorée sur la portée à mesure qu'elle est jugée, comme en Garder le tempo : à temps, en avance, en retard ou manquée, avec la même tolérance et le même [délai d'entrée](#délai-dentrée). À la fin, un grand chiffre donne la part à temps, et une ligne en dessous compte chaque catégorie. Appuyez sur **Démarrer** pour réessayer les mêmes mesures, ou sur **Nouveau rythme** pour en avoir d'autres.
@@ -85,8 +85,8 @@ L'onglet **Rythme** affiche quelques mesures d'un rythme à jouer à temps. La m
 
 L'onglet **Déchiffrage** affiche quelques mesures que vous n'avez jamais vues, à jouer une seule fois, à vue, à temps et à la hauteur écrite.
 
-1. Choisissez un **niveau** (le même que celui de la dictée, ci-dessous), une **Clé**, le nombre de **Mesures** et le **Tempo**. Chaque niveau commence à un tempo lent qui lui est propre.
-2. Lisez les mesures. **Écouter** les joue, si vous voulez d'abord les entendre ; **Nouvelles mesures** en crée d'autres.
+1. Choisissez un **niveau** (le même que celui de la dictée, ci-dessous), le nombre de **Mesures**, une clé et le **Tempo**. Chaque niveau commence à un tempo lent qui lui est propre.
+2. Lisez les mesures. **Écouter**, ou Lecture dans la barre du bas, les joue, si vous voulez d'abord les entendre ; **Nouvelles mesures** en crée d'autres.
 3. Appuyez sur **Démarrer**, ou sur Espace. Après une mesure de clics, jouez les mesures une fois sur l'entrée choisie dans l'onglet Exercice : un clavier MIDI, le microphone ou le piano à l'écran. **Arrêter**, ou Échap, met fin à la séance.
 
 **Vous devriez voir** chaque note colorée à mesure qu'elle est jugée, la hauteur et le moment ensemble, comme dans une séance d'exercice, et à la fin la part de notes justes et une ligne qui compte chaque catégorie.
@@ -95,9 +95,9 @@ L'onglet **Déchiffrage** affiche quelques mesures que vous n'avez jamais vues, 
 
 L'onglet **Dictée** joue une courte mélodie que vous devez écrire, sur une portée à elle dans l'onglet. Les outils d'écriture sont dans le ruban de l'onglet, et la pièce ouverte n'est jamais touchée.
 
-1. Choisissez un **niveau** : le *1* avance par degrés conjoints en do, sol ou fa majeur ; le *2* ajoute les sauts jusqu'à la quinte, les croches et les silences ; le *3* ajoute les tonalités mineures, les liaisons de prolongation, l'articulation et les nuances. Choisissez le nombre de **Mesures** et une clé. La tonalité et le chiffrage de mesure sont affichés au-dessus de la portée. Comme dans le jeu de rythme, une mesure revient, une autre lui répond, et la mélodie retrouve la tonique.
+1. Choisissez un **niveau** : le *1* avance par degrés conjoints en do, sol ou fa majeur, en noires et en blanches ; le *2* ajoute les tierces, les silences, ré et si bémol majeur ; le *3* ajoute les sauts jusqu'à la quinte et les croches ; le *4* ajoute les notes pointées, le 6/8 et les tonalités à trois dièses ou bémols ; le *5* ajoute les tonalités mineures, les liaisons de prolongation, l'articulation et les nuances ; le *6* ajoute les grands sauts, les doubles croches et les tonalités à quatre dièses ou bémols. Choisissez le nombre de **Mesures** et une clé. La tonalité et le chiffrage de mesure sont affichés au-dessus de la portée. Comme dans le jeu de rythme, une mesure revient, une autre lui répond, et la mélodie retrouve la tonique.
 2. **Lecture** joue la mélodie après une mesure de clics. Écoutez-la aussi souvent que vous le voulez.
-3. Écrivez ce que vous entendez sur la portée, qui porte déjà la clé, l'armure et le chiffrage de mesure de la mélodie : choisissez une valeur sous **Note** et cliquez sur la portée, comme sur la page Écrire, avec à côté **Silences**, **Altérations**, **Articulations** et **Nuances**. La liaison de prolongation (‿) sous **Note** lie la note que vous cliquez à la suivante, pour une note tenue au-delà de la barre de mesure (niveau 3). Avec **Donner la première note**, la portée commence par la première note de la mélodie. **Annuler** (ou Ctrl+Z) revient sur la dernière modification, et **Effacer** permet de recommencer.
+3. Écrivez ce que vous entendez sur la portée, qui porte déjà la clé, l'armure et le chiffrage de mesure de la mélodie : choisissez une valeur sous **Note** et cliquez sur la portée, comme sur la page Écrire, à ceci près qu'ici une note ne sonne pas quand on la place, avec à côté **Silences**, **Altérations**, **Articulations** et **Nuances**. La liaison de prolongation (‿) sous **Note** lie la note que vous cliquez à la suivante, pour une note tenue au-delà de la barre de mesure (niveau 5). Avec **Donner la première note**, la portée commence par la première note de la mélodie. **Annuler** (ou Ctrl+Z) revient sur la dernière modification, et **Effacer** permet de recommencer.
 4. Appuyez sur **Vérifier**.
 
 **Vous devriez voir** le total sur 100 et, en dessous, six rubriques, chacune notée à part :
@@ -109,7 +109,7 @@ L'onglet **Dictée** joue une courte mélodie que vous devez écrire, sur une po
 - **Nuances** (10) : la nuance de chaque note.
 - **Silences et liaisons** (15) : les silences, leur place et leur durée, et les notes liées.
 
-Là où la mélodie n'a aucun signe d'une catégorie, cette rubrique suit les notes que vous avez placées au bon moment, si bien qu'une portée vide ne rapporte rien. La mélodie apparaît ensuite sous votre réponse telle qu'elle a été écrite, chaque note en vert quand votre réponse l'a à la bonne hauteur et au bon moment, et en rouge sinon. **Nouvelle mélodie** en crée une autre.
+Là où la mélodie n'a aucun signe d'une catégorie, cette rubrique suit les notes que vous avez placées au bon moment, si bien qu'une portée vide ne rapporte rien. La mélodie apparaît ensuite sous votre réponse telle qu'elle a été écrite, chaque note en vert quand votre réponse l'a à la bonne hauteur et au bon moment, et en rouge sinon. **Lecture** joue toujours la mélodie, et **Lire la vôtre** joue votre réponse telle qu'elle est écrite, pour que vous entendiez où les deux se séparent. **Nouvelle mélodie** en crée une autre.
 
 ## Enregistrer une séance et la revoir
 

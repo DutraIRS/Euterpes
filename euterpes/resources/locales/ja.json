@@ -327,6 +327,7 @@
     "付点リズム: {notes} 音中 {errors} 音が間違っていました。短い音を声に出して数えてください。"
   ],
   "Double bar line at the end of the bar": "小節末の複縦線",
+  "Double bar line: click a note to end its bar with one; click again to take it away (Esc or the icon to stop)": "複縦線: 音符をクリックすると、その小節の終わりに付けます。もう一度クリックすると取り除きます（Esc またはアイコンで解除）",
   "Double flat": "ダブルフラット",
   "Double sharp": "ダブルシャープ",
   "Double-click a tab to fold the ribbon away; click one to bring it back": "タブをダブルクリックするとリボンが折りたたまれます。クリックすると戻ります",
@@ -417,6 +418,7 @@
   "Faster by, each pass": "周回ごとに速くする幅",
   "Fermata": "フェルマータ",
   "Final bar line at the end of the bar": "小節末の終止線",
+  "Final bar line: click a note to end its bar with one; click again to take it away (Esc or the icon to stop)": "終止線: 音符をクリックすると、その小節の終わりに付けます。もう一度クリックすると取り除きます（Esc またはアイコンで解除）",
   "Find again": "もう一度探す",
   "Fine: where the piece ends": "Fine: 曲の終わりの位置",
   "Finger 1": "指 1",
@@ -474,6 +476,8 @@
   "Hear my part played too": "自分のパートも再生して聞く",
   "Hear my part too": "自分のパートも聞く",
   "Hear the melody, after a bar of count-in": "1小節のカウントインの後にメロディーを聴く",
+  "Held too long": "長く押さえすぎました",
+  "held too long": "長すぎ",
   "Hide the piano": "ピアノを隠す",
   "Hide the practice panel": "練習パネルを隠す",
   "Hide the practice panel, or drag to resize it": "練習パネルを隠す、またはドラッグでサイズ変更",
@@ -550,13 +554,20 @@
   "Legato needs two notes": "レガートには 2 つの音符が必要です",
   "Letters": "文字",
   "Letters: C D E F G A B": "文字: C D E F G A B",
+  "Let go too soon": "早く離しすぎました",
   "Level": "レベル",
-  "Level 1: quarter notes, half notes and rests": "レベル1：四分音符、二分音符、休符",
+  "Level 1: quarter notes and half notes": "レベル1：四分音符、二分音符",
   "Level 1: steps, in C, G and F major": "レベル1：順次進行、ハ長調・ト長調・ヘ長調",
-  "Level 2: eighth notes, dotted notes and 6/8": "レベル2：八分音符、付点音符、8分の6拍子",
-  "Level 2: leaps to a fifth, eighth notes and rests": "レベル2：5度までの跳躍、八分音符、休符",
-  "Level 3: minor keys, ties, articulation and dynamics": "レベル3：短調、タイ、アーティキュレーション、強弱",
-  "Level 3: sixteenth notes, syncopation and 5/4": "レベル3：十六分音符、シンコペーション、4分の5拍子",
+  "Level 2: rests, dotted half notes and whole notes": "レベル2：休符、付点二分音符、全音符",
+  "Level 2: thirds and rests, in D and B-flat major too": "レベル2：3度、休符、ニ長調・変ロ長調も",
+  "Level 3: eighth notes": "レベル3：八分音符",
+  "Level 3: leaps to a fifth and eighth notes": "レベル3：5度までの跳躍、八分音符",
+  "Level 4: dotted notes, 6/8 and three sharps or flats": "レベル4：付点音符、8分の6拍子、シャープまたはフラット3つ",
+  "Level 4: dotted notes, eighth rests and 6/8": "レベル4：付点音符、八分休符、8分の6拍子",
+  "Level 5: minor keys, ties, articulation and dynamics": "レベル5：短調、タイ、アーティキュレーション、強弱",
+  "Level 5: sixteenth notes, syncopation and 5/4": "レベル5：十六分音符、シンコペーション、4分の5拍子",
+  "Level 6: ties over the bar line, 9/8 and 12/8": "レベル6：小節線をまたぐタイ、8分の9拍子、8分の12拍子",
+  "Level 6: wide leaps, sixteenth notes and four sharps or flats": "レベル6：広い跳躍、十六分音符、シャープまたはフラット4つ",
   "Library": "ライブラリ",
   "Licence": "ライセンス",
   "Lift the sostenuto pedal": "ソステヌートペダルを上げる",
@@ -722,6 +733,8 @@
   "Nothing armed: a click selects; click a tool to arm it": "待機中のツールはありません: クリックで選択します。ツールをクリックすると待機します",
   "Nothing armed: a tap selects": "待機中のツールはありません: タップで選択します",
   "Nothing was played. Press Start to try again.": "何も演奏されませんでした。「開始」を押してやり直してください。",
+  "Now click a note in the bar that becomes the first ending (Esc to cancel)": "次に、1 番かっこになる小節の音符をクリックしてください（Esc で取り消し）",
+  "Now click the last note to repeat (Esc to cancel)": "次に、繰り返す最後の音符をクリックしてください（Esc で取り消し）",
   "Now click the note it ends on (Esc to cancel)": "次に終わりの音符をクリックしてください（Esc で取り消し）",
   "Now tap the note it ends on": "次に終わりの音符をタップしてください",
   "Number of the first page": "最初のページの番号",
@@ -912,6 +925,7 @@
   "Repeat the selected bars": "選択した小節を繰り返します",
   "Repeat the selected notes after them (Ctrl+D)": "選択した音符をその後ろに複製します（Ctrl+D）",
   "Repeat with two endings: the last selected bar, then the bar after": "1 番・2 番かっこ付きの繰り返し:最後に選択した小節、その次の小節",
+  "Repeat: click the first note of the passage, then its last; their bars play twice (Esc to cancel)": "繰り返し: パッセージの最初の音符、次に最後の音符をクリックしてください。その小節が 2 回演奏されます（Esc で取り消し）",
   "Repeats": "リピート",
   "Report a &problem…": "問題を報告(&P)…",
   "Report on GitHub…": "GitHub で報告…",
@@ -1038,6 +1052,8 @@
   "Start practicing": "練習を始める",
   "Start slower, then speed up": "遅く始めて、だんだん速くします",
   "Start the answer again": "解答を最初からやり直す",
+  "Play yours": "解答を再生",
+  "Hear your answer, once it is checked": "採点のあとで、自分の解答を聴く",
   "Start the metronome (its page and the count-in: the arrow, or Ctrl+4)": "メトロノームを始めます（そのページとカウントイン: 矢印、または Ctrl+4）",
   "Start, or stop, a run (Space)": "演奏を開始・停止（スペース）",
   "Starting up and updating": "起動とアップデート",
@@ -1309,6 +1325,7 @@
   "Too far from the staff to read; move it in two steps": "譜から離れすぎて読めません。2 段階で動かしてください",
   "Too few taps were counted.": "数えられたタップが少なすぎます。",
   "Took the staff out.": "譜を取り除きました。",
+  "too short": "短すぎ",
   "Top centre": "上中央",
   "Top right": "右上",
   "Transpose": "移調",
@@ -1336,6 +1353,7 @@
   "Turn the pages sideways, to landscape": "ページを横向き（ランドスケープ）にします",
   "Turn the wheel with the mouse, the arrow keys or the buttons": "ホイールをマウス、矢印キー、ボタンで回します",
   "Twinkling stars": "きらめく星",
+  "Two endings: click the first note of the passage, then a note in its last bar, the first ending; the bar after it is the second (Esc to cancel)": "1 番・2 番かっこ: パッセージの最初の音符、次にその最後の小節（1 番かっこ）の音符をクリックしてください。その次の小節が 2 番かっこになります（Esc で取り消し）",
   "Two numbers, such as 3/4 or 3+2/8:": "2 つの数字。たとえば 3/4 や 3+2/8:",
   "Two pages": "2 ページ",
   "Two quarter notes a bar": "1 小節に四分音符 2 つ",
@@ -1425,6 +1443,9 @@
   "{count} early": [
     "早い {count}"
   ],
+  "{count} held too long": [
+    "長すぎ {count}"
+  ],
   "{count} instrument": [
     "{count} 楽器"
   ],
@@ -1451,6 +1472,9 @@
   ],
   "{count} selected": [
     "{count} 個を選択中"
+  ],
+  "{count} too short": [
+    "短すぎ {count}"
   ],
   "{count} wrong": [
     "間違い {count}"

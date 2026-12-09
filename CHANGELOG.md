@@ -15,6 +15,17 @@ All notable changes to Euterpes are documented here. The format follows
 - The repeat, two-endings, double and final bar line tools say how they work when armed: click
   the first note, then the last, for a repeat; the last bar is the first ending. Every armed tool
   is named as its button names it, never by its command ("barline ||").
+- The games have six levels each, from quarter and half notes alone, or steps in C, G and F
+  major, up to ties over the bar line in 9/8 and 12/8, or wide leaps in keys of four sharps or
+  flats. A level chosen before keeps its number, which now names an easier level.
+- Dictation: a note makes no sound as you place it, which gave the answer away. Once checked,
+  **Play yours** plays your answer, and **Play** still plays the melody, so you can hear where
+  they part.
+- In the Rhythm and Sight-reading tabs, Play in the bottom bar plays the bars, as **Listen**
+  does; it started a run. Space and **Start** still start one.
+- The games' Level group is the same in every tab: the bars and the clef on one row under the
+  level, with no gap after "Bars". Ctrl and the wheel, or Ctrl+Plus and Ctrl+Minus, zoom a
+  game's staves, and every game keeps that size.
 
 ### Fixed
 

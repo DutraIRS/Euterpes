@@ -104,6 +104,7 @@ SIGHT_LEVEL = "exercises/sightLevel"  # sight-reading's level, 1 to 3
 SIGHT_BARS = "exercises/sightBars"  # its bars, 1 to 8
 SIGHT_CLEF = "exercises/sightClef"  # its clef, as LilyPond names it
 SIGHT_TEMPO = "exercises/sightTempo"  # its beats a minute; 0 means the level's own
+EXERCISE_ZOOM = "exercises/zoom"  # the games' staves, in pixels per staff space
 LOOP_ON = "loop/on"  # repeat the chosen bars
 LOOP_FROM = "loop/fromBar"
 LOOP_TO = "loop/toBar"
@@ -210,6 +211,7 @@ DEFAULTS: dict[str, Any] = {
     SIGHT_BARS: 4,
     SIGHT_CLEF: "treble",
     SIGHT_TEMPO: 0,
+    EXERCISE_ZOOM: 10.0,
     LOOP_ON: False,
     LOOP_FROM: 1,
     LOOP_TO: 4,

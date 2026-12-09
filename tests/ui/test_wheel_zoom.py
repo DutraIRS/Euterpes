@@ -23,6 +23,7 @@ def _display() -> ScoreDisplay:
     display._view = view
     display._pending = 1.0
     display.fitting = False
+    display.zoom_elsewhere = lambda _factor: False
     display._wheel = QTimer()
     display._wheel.setSingleShot(True)
     display._wheel.setInterval(1)

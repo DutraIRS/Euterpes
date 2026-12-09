@@ -75,8 +75,8 @@ Per la sensazione di un gioco ritmico, scegli **Segui** nella scheda Vista del n
 
 La scheda **Ritmo** mostra qualche battuta di ritmo da suonare a tempo. La musica è costruita come una frase: una battuta ritorna, un'altra le risponde, e l'ultima battuta chiude su una nota tenuta.
 
-1. Scegli un **livello**: *1* ha semiminime, minime e pause; *2* aggiunge crome, note puntate e il 6/8; *3* aggiunge semicrome, sincopi e il 5/4. Scegli quante **Battute** (da 1 a 8) e il **Tempo**, in battiti al minuto.
-2. **Ascolta** suona il ritmo dopo una battuta di clic, così senti come va.
+1. Scegli un **livello**: *1* ha semiminime e minime; *2* aggiunge pause, minime puntate e semibrevi; *3* aggiunge crome; *4* aggiunge note puntate, pause di croma e il 6/8; *5* aggiunge semicrome, sincopi e il 5/4; *6* aggiunge note legate oltre la stanghetta, il 9/8 e il 12/8. Scegli quante **Battute** (da 1 a 8) e il **Tempo**, in battiti al minuto.
+2. **Ascolta**, o Riproduci nella barra in basso, suona il ritmo dopo una battuta di clic, così senti come va.
 3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona il ritmo: tocca un tasto qualsiasi del computer o il pulsante **Tocca**, oppure suona una nota qualsiasi sull'input scelto nella scheda Pratica, una tastiera MIDI o il microfono. Conta solo il tempo, mai l'altezza. **Clic su ogni battito** mantiene i clic mentre suoni. **Ferma**, o Esc, termina la prova.
 
 **Dovresti vedere** ogni nota colorata sul rigo man mano che viene giudicata, come in Mantieni il tempo: a tempo, in anticipo, in ritardo o mancata, con la stessa tolleranza e lo stesso [ritardo dell'input](#ritardo-dellinput). Alla fine una grande cifra dà la parte a tempo, e una riga sotto conta ogni tipo. Premi **Avvia** per riprovare le stesse battute, o **Nuovo ritmo** per altre.
@@ -85,8 +85,8 @@ La scheda **Ritmo** mostra qualche battuta di ritmo da suonare a tempo. La music
 
 La scheda **Lettura a prima vista** mostra qualche battuta che non hai mai visto, da suonare una volta, a prima vista, a tempo e all'altezza scritta.
 
-1. Scegli un **livello** (lo stesso del dettato, sotto), una **Chiave**, quante **Battute** e il **Tempo**. Ogni livello parte da un tempo lento tutto suo.
-2. Leggi le battute. **Ascolta** le suona, se vuoi sentirle prima; **Nuove battute** ne crea altre.
+1. Scegli un **livello** (lo stesso del dettato, sotto), quante **Battute**, una chiave e il **Tempo**. Ogni livello parte da un tempo lento tutto suo.
+2. Leggi le battute. **Ascolta**, o Riproduci nella barra in basso, le suona, se vuoi sentirle prima; **Nuove battute** ne crea altre.
 3. Premi **Avvia**, o Spazio. Dopo una battuta di clic, suona le battute una volta sull'input scelto nella scheda Pratica: una tastiera MIDI, il microfono o il pianoforte a schermo. **Ferma**, o Esc, termina la prova.
 
 **Dovresti vedere** ogni nota colorata man mano che viene giudicata, l'altezza e il tempo insieme, come in una prova di esercitazione, e alla fine la percentuale di note giuste e una riga che conta ogni tipo.
@@ -95,9 +95,9 @@ La scheda **Lettura a prima vista** mostra qualche battuta che non hai mai visto
 
 La scheda **Dettato** suona una breve melodia da trascrivere, su un rigo a sé nella scheda. Gli strumenti di scrittura sono nel nastro della scheda, e il pezzo aperto non viene mai toccato.
 
-1. Scegli un **livello**: *1* procede per grado in do, sol o fa maggiore; *2* aggiunge salti fino alla quinta, crome e pause; *3* aggiunge tonalità minori, legature di valore, articolazione e dinamica. Scegli quante **Battute** e una chiave. La tonalità e l'indicazione di tempo sono mostrate sopra il rigo. Come nel gioco del ritmo, una battuta ritorna, un'altra le risponde, e la melodia torna a casa sulla tonica.
+1. Scegli un **livello**: *1* procede per grado in do, sol o fa maggiore, in semiminime e minime; *2* aggiunge terze, pause, re e si bemolle maggiore; *3* aggiunge salti fino alla quinta e crome; *4* aggiunge note puntate, il 6/8 e tonalità con tre diesis o bemolli; *5* aggiunge tonalità minori, legature di valore, articolazione e dinamica; *6* aggiunge salti ampi, semicrome e tonalità con quattro diesis o bemolli. Scegli quante **Battute** e una chiave. La tonalità e l'indicazione di tempo sono mostrate sopra il rigo. Come nel gioco del ritmo, una battuta ritorna, un'altra le risponde, e la melodia torna a casa sulla tonica.
 2. **Riproduci** suona la melodia dopo una battuta di clic. Suonala tutte le volte che vuoi.
-3. Scrivi ciò che senti sul rigo, che ha già la chiave, la tonalità e il tempo della melodia: scegli un valore sotto **Nota** e clicca sul rigo, come nella pagina Scrivi, con **Pause**, **Alterazioni**, **Articolazioni** e **Dinamica** accanto. La legatura di valore (‿) sotto **Nota** lega la nota che clicchi alla successiva, per una nota tenuta oltre la stanghetta (livello 3). Con **Dai la prima nota**, il rigo comincia con la prima nota della melodia. **Annulla** (o Ctrl+Z) toglie l'ultima modifica, e **Cancella** ricomincia da capo.
+3. Scrivi ciò che senti sul rigo, che ha già la chiave, la tonalità e il tempo della melodia: scegli un valore sotto **Nota** e clicca sul rigo, come nella pagina Scrivi, anche se qui una nota non suona quando la metti, con **Pause**, **Alterazioni**, **Articolazioni** e **Dinamica** accanto. La legatura di valore (‿) sotto **Nota** lega la nota che clicchi alla successiva, per una nota tenuta oltre la stanghetta (livello 5). Con **Dai la prima nota**, il rigo comincia con la prima nota della melodia. **Annulla** (o Ctrl+Z) toglie l'ultima modifica, e **Cancella** ricomincia da capo.
 4. Premi **Verifica**.
 
 **Dovresti vedere** il totale su 100 e, sotto, sei voti, ciascuno giudicato a sé:
@@ -109,7 +109,7 @@ La scheda **Dettato** suona una breve melodia da trascrivere, su un rigo a sé n
 - **Dinamica** (10): la dinamica su ogni nota.
 - **Pause e legature** (15): le pause, dove sono e quanto durano, e le note legate.
 
-Dove la melodia non ha segni di un tipo, quel tipo segue le note che hai al momento giusto, così un rigo vuoto non prende nulla. La melodia compare poi sotto la tua risposta così com'era scritta, ogni nota verde quando la tua risposta la ha all'altezza e nel momento giusti, e rossa quando no. **Nuova melodia** ne crea un'altra.
+Dove la melodia non ha segni di un tipo, quel tipo segue le note che hai al momento giusto, così un rigo vuoto non prende nulla. La melodia compare poi sotto la tua risposta così com'era scritta, ogni nota verde quando la tua risposta la ha all'altezza e nel momento giusti, e rossa quando no. **Riproduci** suona ancora la melodia, e **Riproduci la tua** suona la tua risposta così come è scritta, così senti dove le due si separano. **Nuova melodia** ne crea un'altra.
 
 ## Registrare una prova e rivederla
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtWidgets import QWidget
 
@@ -29,6 +31,8 @@ class ScoreDisplay(QObject):
         self._ribbon = ribbon
         self.fitting = False
         """Whether the zoom follows the window so a sheet fits, until zoomed by hand."""
+        self.zoom_elsewhere: Callable[[float], bool] = lambda _factor: False
+        """Zooms what stands in the score's place, a game of the Practice page; False if none."""
 
     def listen(self) -> None:
         """Take what the view and the bar ask."""
@@ -80,7 +84,10 @@ class ScoreDisplay(QObject):
 
         One step of the wheel relays the whole engraving, so a burst of steps laid out
         once per step and a wheel felt slow. The last zoom of a quiet moment applies.
+        A game shown in the score's place is zoomed instead.
         """
+        if self.zoom_elsewhere(factor):
+            return
         self.fitting = False
         self._pending *= factor
         self._wheel.start()

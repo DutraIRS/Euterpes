@@ -76,15 +76,21 @@ TAP_PITCH = 71
 TAP_VELOCITY = 100
 
 RHYTHM_LEVELS = {
-    1: N_("Level 1: quarter notes, half notes and rests"),
-    2: N_("Level 2: eighth notes, dotted notes and 6/8"),
-    3: N_("Level 3: sixteenth notes, syncopation and 5/4"),
+    1: N_("Level 1: quarter notes and half notes"),
+    2: N_("Level 2: rests, dotted half notes and whole notes"),
+    3: N_("Level 3: eighth notes"),
+    4: N_("Level 4: dotted notes, eighth rests and 6/8"),
+    5: N_("Level 5: sixteenth notes, syncopation and 5/4"),
+    6: N_("Level 6: ties over the bar line, 9/8 and 12/8"),
 }
 
 MELODY_LEVELS = {
     1: N_("Level 1: steps, in C, G and F major"),
-    2: N_("Level 2: leaps to a fifth, eighth notes and rests"),
-    3: N_("Level 3: minor keys, ties, articulation and dynamics"),
+    2: N_("Level 2: thirds and rests, in D and B-flat major too"),
+    3: N_("Level 3: leaps to a fifth and eighth notes"),
+    4: N_("Level 4: dotted notes, 6/8 and three sharps or flats"),
+    5: N_("Level 5: minor keys, ties, articulation and dynamics"),
+    6: N_("Level 6: wide leaps, sixteenth notes and four sharps or flats"),
 }
 """The levels of the melodies sight-reading and dictation make."""
 
@@ -162,6 +168,28 @@ def _column(*widgets: QWidget) -> QWidget:
     for widget in widgets:
         column.addWidget(widget)
     return box
+
+
+def _level_section(level: QComboBox, bars: QSpinBox, clef: QComboBox | None = None) -> Section:
+    """The Level group every game shares: the level, and under it the bars and the clef.
+
+    The row is packed to the start, so no gap opens between a caption and its box.
+    """
+    label = QLabel(_("Bars"))
+    label.setBuddy(bars)
+    row = QHBoxLayout()
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(6)
+    row.addWidget(label)
+    row.addWidget(bars)
+    if clef is not None:
+        row.addSpacing(6)
+        row.addWidget(clef, 1)
+    else:
+        row.addStretch(1)
+    under = QWidget()
+    under.setLayout(row)
+    return (_("Level"), _column(level, under))
 
 
 def _level_box(names: dict[int, str], key: str) -> QComboBox:
@@ -255,6 +283,29 @@ class ExercisePage(QWidget):
         result.addWidget(self.detail, 1)
         column.addLayout(result)
         self.clear_result()
+        zoom = float(settings.get(settings.EXERCISE_ZOOM))
+        for stage in self.stages():
+            stage.view.set_zoom(zoom)
+            stage.view.zoom_requested.connect(self.zoom_by)
+
+    def stages(self) -> list[ExerciseStage]:
+        """The staves the page shows, zoomed together."""
+        return [self.stage]
+
+    def zoom_by(self, factor: float) -> None:
+        """Make the page's staves larger or smaller together, and keep the size for every game."""
+        for stage in self.stages():
+            stage.view.set_zoom(stage.view.zoom * factor)
+        settings.put(settings.EXERCISE_ZOOM, self.stage.view.zoom)
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
+        """Take the size another game was zoomed to, then move the music on while it shows."""
+        zoom = float(settings.get(settings.EXERCISE_ZOOM))
+        for stage in self.stages():
+            if stage.view.zoom != zoom:
+                stage.view.set_zoom(zoom)
+        self._timer.start()
+        super().showEvent(event)
 
     def say(self, text: str) -> None:
         """Tell what to do next."""
@@ -277,11 +328,6 @@ class ExercisePage(QWidget):
     def ribbon_sections(self) -> list[Section]:
         """The tab's groups: each caption and what it holds."""
         raise NotImplementedError
-
-    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
-        """Move the music on while the page shows, again whenever it shows again."""
-        self._timer.start()
-        super().showEvent(event)
 
     def hideEvent(self, event: QHideEvent) -> None:  # noqa: N802 - Qt's name
         """Stop the music when the page goes, whatever hid it."""
@@ -365,7 +411,7 @@ class PlayAlongPage(ExercisePage):
     def ribbon_sections(self) -> list[Section]:
         """The tab's groups: the level and bars, the tempo, the music, the run."""
         return [
-            (_("Level"), _column(self.level, _row(QLabel(_("Bars")), self.bars))),
+            _level_section(self.level, self.bars, self._clef()),
             (_("Tempo"), _column(self.tempo, self.beat)),
             (_("Music"), _column(self.listen_button, self.new_button)),
             (_("Play"), _column(*self._play_buttons())),
@@ -373,6 +419,10 @@ class PlayAlongPage(ExercisePage):
 
     def _play_buttons(self) -> list[QWidget]:
         return [self.start_button]
+
+    def _clef(self) -> QComboBox | None:
+        """The clef box, for the games whose bars have a pitch."""
+        return None
 
     def _connect(self) -> None:
         self.level.activated.connect(lambda _index: self._level_chosen())
@@ -468,11 +518,21 @@ class PlayAlongPage(ExercisePage):
         self.start_button.setText(_("Start"))
 
     def start_or_stop(self) -> None:
-        """Begin a run, or end the one going on; the transport's Play does the same."""
+        """Begin a run, or end the one going on."""
         if self._running:
             self.stop()
         else:
             self.start()
+
+    def listen_or_stop(self) -> None:
+        """Play the bars, as Listen does, or stop the music or the run going on.
+
+        This is the transport's Play, which plays music everywhere else.
+        """
+        if self._running or self.player.state is not TransportState.STOPPED:
+            self.stop()
+        else:
+            self.listen()
 
     @property
     def running(self) -> bool:
@@ -628,11 +688,8 @@ class SightReadingPage(PlayAlongPage):
         super()._remember()
         settings.put(settings.SIGHT_CLEF, str(self.clef.currentData()))
 
-    def ribbon_sections(self) -> list[Section]:
-        """The groups of the play-along, the clef beside the level."""
-        sections = super().ribbon_sections()
-        sections.insert(1, (_("Clef"), _column(self.clef)))
-        return sections
+    def _clef(self) -> QComboBox | None:
+        return self.clef
 
     def _ready_text(self) -> str:
         return _(
@@ -662,6 +719,7 @@ class DictationPage(ExercisePage):
         self.melody: Melody | None = None
         self.score: Score | None = None
         self.marking: Marking | None = None
+        self._hearing_answer = False
         self.level = _level_box(MELODY_LEVELS, settings.DICTATION_LEVEL)
         self.bars = _bars_box(settings.DICTATION_BARS)
         self.clef = _clef_box(settings.DICTATION_CLEF)
@@ -674,6 +732,8 @@ class DictationPage(ExercisePage):
         self.undo_button = _button(_("Undo"), _("Take back the last change to the answer"))
         self.clear_button = _button(_("Clear"), _("Start the answer again"))
         self.check_button = _button(_("Check"), _("Mark the answer against the melody"), "go")
+        self.hear_button = _button(_("Play yours"), _("Hear your answer, once it is checked"))
+        self.hear_button.setEnabled(False)
         self.answer_editor = LilyPondEditor()
         self.answer_editor.hide()
         self.answer = ExerciseStage(music_font)
@@ -684,7 +744,7 @@ class DictationPage(ExercisePage):
             self.answer.view,
             self.palette,
             self.answer_editor,
-            EditorHost(self._answer_document, self._reread, flash, player.sound),
+            EditorHost(self._answer_document, self._reread, flash),  # silent: hearing is cheating
         )
         self._document: Document = parse("")
         self._melody_title = _label(_("The melody"), "caption")
@@ -701,15 +761,18 @@ class DictationPage(ExercisePage):
         }
         tools["Note"].append(self.tie_button)  # level 3 holds notes over the bar line
         sections: list[Section] = [
+            _level_section(self.level, self.bars, self.clef),
             (_("Melody"), _column(_row(self.play_button, self.new_button), self.first_note)),
-            (
-                _("Level"),
-                _column(self.level, _row(QLabel(_("Bars")), self.bars, self.clef)),
-            ),
         ]
         sections += [(_(caption), buttons) for caption, buttons in tools.items()]
         sections.append(
-            (_("Answer"), _column(self.check_button, _row(self.undo_button, self.clear_button)))
+            (
+                _("Answer"),
+                _column(
+                    _row(self.check_button, self.hear_button),
+                    _row(self.undo_button, self.clear_button),
+                ),
+            )
         )
         return sections
 
@@ -722,6 +785,7 @@ class DictationPage(ExercisePage):
         self.undo_button.clicked.connect(self.undo)
         self.clear_button.clicked.connect(self.clear)
         self.check_button.clicked.connect(self.check)
+        self.hear_button.clicked.connect(self.play_answer)
         self.first_note.toggled.connect(self._first_note_toggled)
 
     def _first_note_toggled(self) -> None:
@@ -789,6 +853,7 @@ class DictationPage(ExercisePage):
 
     def _forget_marks(self) -> None:
         self.marking = None
+        self.hear_button.setEnabled(False)
         self.stage.hide()
         self._melody_title.hide()
         self.clear_result()
@@ -798,7 +863,33 @@ class DictationPage(ExercisePage):
 
     def play(self) -> None:
         """Play the melody from its start, after a bar of clicks."""
+        if self.score is not None:
+            self._hear(self.score)
+
+    def play_answer(self) -> None:
+        """Play the answer as written, after a bar of clicks, once it is checked."""
+        if self.marking is not None:
+            self._hear(self._document.score)
+
+    def stages(self) -> list[ExerciseStage]:
+        """The answer staff and, under it, the melody."""
+        return [self.answer, self.stage]
+
+    def tick(self) -> None:
+        """Move the music on, the cursor on whichever staff is heard."""
+        self.player.tick()
+        playing = self.player.state is not TransportState.STOPPED
+        position = self.player.written_position() if playing else None
+        heard, other = (
+            (self.answer, self.stage) if self._hearing_answer else (self.stage, self.answer)
+        )
+        heard.view.set_cursor(position)
+        other.view.set_cursor(None)
+
+    def _hear(self, score: Score) -> None:
+        self._hearing_answer = score is not self.score
         self.player.stop()
+        self.player.load(score)
         self.player.set_count_in(1)
         self.player.set_metronome(False)
         self.player.play()
@@ -817,6 +908,7 @@ class DictationPage(ExercisePage):
         )
         self.stage.show()
         self._melody_title.show()
+        self.hear_button.setEnabled(True)
         self.show_result(f"{marking.total} / {marking.maximum}", _points_text(marking))
         if marking.total == marking.maximum:
             self.say(_("All of it right. Try a new melody, or the next level."))

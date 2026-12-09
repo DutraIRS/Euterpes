@@ -128,10 +128,12 @@ Notas erradas ou perdidas não produzem efeito, e sua cor na partitura mostra o 
 A aba **Ritmo** mostra alguns compassos de ritmo para tocar no tempo. A música é feita como uma
 frase: um compasso volta, outro responde, e o último fecha numa nota longa.
 
-1. Escolha um **nível**: *1* tem semínimas, mínimas e pausas; *2* acrescenta colcheias, notas
-   pontuadas e 6/8; *3* acrescenta semicolcheias, síncopes e 5/4. Escolha quantos **Compassos**
-   (1 a 8) e o **Andamento**, em tempos por minuto.
-2. **Escutar** toca o ritmo depois de um compasso de cliques, para você ouvir como ele é.
+1. Escolha um **nível**: *1* tem semínimas e mínimas; *2* acrescenta pausas, mínimas pontuadas e
+   semibreves; *3* acrescenta colcheias; *4* acrescenta notas pontuadas, pausas de colcheia e 6/8;
+   *5* acrescenta semicolcheias, síncopes e 5/4; *6* acrescenta notas ligadas além da barra de
+   compasso, 9/8 e 12/8. Escolha quantos **Compassos** (1 a 8) e o **Andamento**, em tempos por
+   minuto.
+2. **Escutar**, ou Tocar na barra inferior, toca o ritmo depois de um compasso de cliques, para você ouvir como ele é.
 3. Pressione **Iniciar**, ou Espaço. Depois de um compasso de cliques, toque o ritmo: bata em
    qualquer tecla do computador ou no botão **Bater**, ou toque qualquer nota na entrada escolhida
    na aba Praticar, um teclado MIDI ou o microfone. Só o tempo conta, nunca a altura. **Clique em
@@ -148,9 +150,9 @@ para outros.
 A aba **Leitura à primeira vista** mostra alguns compassos que você nunca viu, para tocar uma vez,
 à primeira vista, no tempo e na altura escrita.
 
-1. Escolha um **nível** (o mesmo do ditado, abaixo), uma **Clave**, quantos **Compassos** e o
+1. Escolha um **nível** (o mesmo do ditado, abaixo), quantos **Compassos**, uma clave e o
    **Andamento**. Cada nível começa num andamento lento próprio.
-2. Leia os compassos. **Escutar** os toca, se você quiser ouvi-los antes; **Novos compassos** cria
+2. Leia os compassos. **Escutar**, ou Tocar na barra inferior, os toca, se você quiser ouvi-los antes; **Novos compassos** cria
    outros.
 3. Pressione **Iniciar**, ou Espaço. Depois de um compasso de cliques, toque os compassos uma vez na
    entrada escolhida na aba Praticar: um teclado MIDI, o microfone ou o piano na tela. **Parar**, ou
@@ -164,16 +166,18 @@ de prática, e no fim a proporção certa e uma linha que conta cada tipo.
 A aba **Ditado** toca uma melodia curta para você escrever, numa pauta própria dentro da aba. As
 ferramentas de escrita ficam na faixa da aba, e a peça aberta nunca é alterada.
 
-1. Escolha um **nível**: *1* anda por graus conjuntos em dó, sol ou fá maior; *2* acrescenta saltos
-   até a quinta, colcheias e pausas; *3* acrescenta tonalidades menores, ligaduras de prolongamento,
-   articulação e dinâmica. Escolha quantos **Compassos** e uma clave. A tonalidade e a fórmula de
+1. Escolha um **nível**: *1* anda por graus conjuntos em dó, sol ou fá maior, em semínimas e
+   mínimas; *2* acrescenta terças, pausas, ré e si bemol maior; *3* acrescenta saltos até a quinta
+   e colcheias; *4* acrescenta notas pontuadas, 6/8 e tonalidades de três sustenidos ou bemóis; *5*
+   acrescenta tonalidades menores, ligaduras de prolongamento, articulação e dinâmica; *6*
+   acrescenta saltos amplos, semicolcheias e tonalidades de quatro sustenidos ou bemóis. Escolha quantos **Compassos** e uma clave. A tonalidade e a fórmula de
    compasso aparecem acima da pauta. Como no jogo de ritmo, um compasso volta, outro responde, e a
    melodia volta à tônica.
 2. **Tocar** toca a melodia depois de um compasso de cliques. Toque-a quantas vezes quiser.
 3. Escreva o que ouvir na pauta, que já tem a clave, a tonalidade e a fórmula de compasso da
-   melodia: escolha uma figura em **Nota** e clique na pauta, como na página Escrever, com
-   **Pausas**, **Acidentes**, **Articulações** e **Dinâmicas** ao lado. A ligadura (‿) em **Nota**
-   liga a nota clicada à próxima, para uma nota sustentada além da barra de compasso (nível 3).
+   melodia: escolha uma figura em **Nota** e clique na pauta, como na página Escrever, só que aqui
+   uma nota não soa ao ser colocada, com **Pausas**, **Acidentes**, **Articulações** e **Dinâmicas** ao lado. A ligadura (‿) em **Nota**
+   liga a nota clicada à próxima, para uma nota sustentada além da barra de compasso (nível 5).
    Com **Dar a primeira nota**, a pauta começa com a primeira nota da melodia. **Desfazer** (ou Ctrl+Z) desfaz a última mudança,
    e **Limpar** recomeça.
 4. Pressione **Conferir**.
@@ -191,7 +195,8 @@ ferramentas de escrita ficam na faixa da aba, e a peça aberta nunca é alterada
 Quando a melodia não tem marcas de um tipo, esse tipo acompanha as notas que você tem no momento
 certo, de modo que uma pauta vazia não pontua. A melodia aparece então sob a sua resposta como foi
 escrita, cada nota verde quando sua resposta a tem na altura e no momento certos e vermelha quando
-não tem. **Nova melodia** cria outra.
+não tem. **Tocar** continua tocando a melodia, e **Tocar a sua** toca a sua resposta como está
+escrita, para você ouvir onde as duas se separam. **Nova melodia** cria outra.
 
 ## Gravar uma rodada e assisti-la de novo
 

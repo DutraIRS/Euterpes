@@ -75,8 +75,8 @@ Für das Gefühl eines Rhythmusspiels wähle **Folgen** im Reiter Ansicht des Me
 
 Der Reiter **Rhythmus** zeigt ein paar Takte Rhythmus, die du im Takt spielst. Die Musik ist wie eine Phrase gebaut: Ein Takt kehrt wieder, ein anderer antwortet ihm, und der letzte Takt schließt mit einer gehaltenen Note.
 
-1. Wähle eine **Stufe**: *1* hat Viertel, Halbe und Pausen; *2* fügt Achtel, punktierte Noten und 6/8 hinzu; *3* fügt Sechzehntel, Synkopen und 5/4 hinzu. Wähle, wie viele **Takte** (1 bis 8), und das **Tempo** in Schlägen pro Minute.
-2. **Zuhören** spielt den Rhythmus nach einem Takt Klicks, damit du hörst, wie er geht.
+1. Wähle eine **Stufe**: *1* hat Viertel und Halbe; *2* fügt Pausen, punktierte Halbe und Ganze hinzu; *3* fügt Achtel hinzu; *4* fügt punktierte Noten, Achtelpausen und 6/8 hinzu; *5* fügt Sechzehntel, Synkopen und 5/4 hinzu; *6* fügt über den Taktstrich gebundene Noten, 9/8 und 12/8 hinzu. Wähle, wie viele **Takte** (1 bis 8), und das **Tempo** in Schlägen pro Minute.
+2. **Zuhören** oder Wiedergeben in der unteren Leiste spielt den Rhythmus nach einem Takt Klicks, damit du hörst, wie er geht.
 3. Drücke **Start** oder die Leertaste. Spiele nach einem Takt Klicks den Rhythmus: Tippe auf eine beliebige Taste des Computers oder auf die Schaltfläche **Tippen**, oder spiele eine beliebige Note über die im Reiter Üben gewählte Eingabe, ein MIDI-Keyboard oder das Mikrofon. Nur das Timing zählt, nie die Tonhöhe. **Klick auf jedem Schlag** lässt die Klicks weiterlaufen, während du spielst. **Stopp** oder Esc beendet den Durchlauf.
 
 **Du solltest sehen:** Jede Note wird im Notensystem gefärbt, sobald sie bewertet ist, wie bei Tempo halten: im Takt, zu früh, zu spät oder ausgelassen, mit derselben Toleranz und derselben [Eingabeverzögerung](#input-delay). Am Ende nennt eine große Zahl den Anteil im Takt, und eine Zeile darunter zählt jede Art. Drücke **Start**, um dieselben Takte noch einmal zu versuchen, oder **Neuer Rhythmus** für andere.
@@ -85,8 +85,8 @@ Der Reiter **Rhythmus** zeigt ein paar Takte Rhythmus, die du im Takt spielst. D
 
 Der Reiter **Vom-Blatt-Spiel** zeigt ein paar Takte, die du noch nie gesehen hast, um sie einmal vom Blatt zu spielen, im Takt und in der notierten Tonhöhe.
 
-1. Wähle eine **Stufe** (dieselben wie beim Diktat, siehe unten), einen **Notenschlüssel**, wie viele **Takte** und das **Tempo**. Jede Stufe beginnt mit einem eigenen langsamen Tempo.
-2. Lies die Takte. **Zuhören** spielt sie, wenn du sie zuerst hören möchtest; **Neue Takte** erzeugt andere.
+1. Wähle eine **Stufe** (dieselben wie beim Diktat, siehe unten), wie viele **Takte**, einen Notenschlüssel und das **Tempo**. Jede Stufe beginnt mit einem eigenen langsamen Tempo.
+2. Lies die Takte. **Zuhören** oder Wiedergeben in der unteren Leiste spielt sie, wenn du sie zuerst hören möchtest; **Neue Takte** erzeugt andere.
 3. Drücke **Start** oder die Leertaste. Spiele nach einem Takt Klicks die Takte einmal über die im Reiter Üben gewählte Eingabe: ein MIDI-Keyboard, das Mikrofon oder die Bildschirmklaviatur. **Stopp** oder Esc beendet den Durchlauf.
 
 **Du solltest sehen:** Jede Note wird gefärbt, sobald sie bewertet ist, Tonhöhe und Timing zusammen, wie bei einem Übungsdurchlauf, und am Ende stehen der Anteil richtiger Noten und eine Zeile, die jede Art zählt.
@@ -95,9 +95,9 @@ Der Reiter **Vom-Blatt-Spiel** zeigt ein paar Takte, die du noch nie gesehen has
 
 Der Reiter **Diktat** spielt eine kurze Melodie, die du aufschreibst, auf einem eigenen Notensystem im Reiter. Die Schreibwerkzeuge liegen im Menüband des Reiters, und das geöffnete Stück wird nie verändert.
 
-1. Wähle eine **Stufe**: *1* bewegt sich in Sekundschritten in C-, G- oder F-Dur; *2* fügt Sprünge bis zur Quinte, Achtel und Pausen hinzu; *3* fügt Molltonarten, Haltebögen, Artikulation und Dynamik hinzu. Wähle, wie viele **Takte**, und einen Notenschlüssel. Tonart und Taktart stehen über dem Notensystem. Wie beim Rhythmusspiel kehrt ein Takt wieder, ein anderer antwortet ihm, und die Melodie kehrt zur Tonika heim.
+1. Wähle eine **Stufe**: *1* bewegt sich in Sekundschritten in C-, G- oder F-Dur, in Vierteln und Halben; *2* fügt Terzen, Pausen, D- und B-Dur hinzu; *3* fügt Sprünge bis zur Quinte und Achtel hinzu; *4* fügt punktierte Noten, 6/8 und Tonarten mit drei Kreuzen oder Bs hinzu; *5* fügt Molltonarten, Haltebögen, Artikulation und Dynamik hinzu; *6* fügt weite Sprünge, Sechzehntel und Tonarten mit vier Kreuzen oder Bs hinzu. Wähle, wie viele **Takte**, und einen Notenschlüssel. Tonart und Taktart stehen über dem Notensystem. Wie beim Rhythmusspiel kehrt ein Takt wieder, ein anderer antwortet ihm, und die Melodie kehrt zur Tonika heim.
 2. **Wiedergeben** spielt die Melodie nach einem Takt Klicks. Spiele sie so oft ab, wie du willst.
-3. Schreibe, was du hörst, in das Notensystem, das schon Schlüssel, Tonart und Taktart der Melodie hat: Wähle einen Wert unter **Note** und klicke ins Notensystem, wie auf der Seite „Schreiben“, mit **Pausen**, **Vorzeichen**, **Artikulationen** und **Dynamik** daneben. Der Haltebogen (‿) unter **Note** bindet die angeklickte Note an die nächste, für eine Note, die über den Taktstrich gehalten wird (Stufe 3). Mit **Erste Note vorgeben** beginnt das Notensystem mit der ersten Note der Melodie. **Rückgängig** (oder Strg+Z) nimmt die letzte Änderung zurück, und **Leeren** beginnt von vorn.
+3. Schreibe, was du hörst, in das Notensystem, das schon Schlüssel, Tonart und Taktart der Melodie hat: Wähle einen Wert unter **Note** und klicke ins Notensystem, wie auf der Seite „Schreiben“, nur dass hier eine Note beim Setzen nicht erklingt, mit **Pausen**, **Vorzeichen**, **Artikulationen** und **Dynamik** daneben. Der Haltebogen (‿) unter **Note** bindet die angeklickte Note an die nächste, für eine Note, die über den Taktstrich gehalten wird (Stufe 5). Mit **Erste Note vorgeben** beginnt das Notensystem mit der ersten Note der Melodie. **Rückgängig** (oder Strg+Z) nimmt die letzte Änderung zurück, und **Leeren** beginnt von vorn.
 4. Drücke **Prüfen**.
 
 **Du solltest sehen:** die Gesamtpunktzahl von 100 und darunter sechs Teilwertungen, jede für sich bewertet:
@@ -109,7 +109,7 @@ Der Reiter **Diktat** spielt eine kurze Melodie, die du aufschreibst, auf einem 
 - **Dynamik** (10): die Dynamik an jeder Note.
 - **Pausen und Haltebögen** (15): die Pausen, wo sie stehen und wie lang sie sind, und die übergebundenen Noten.
 
-Wo die Melodie keine Zeichen einer Art hat, folgt diese Wertung den Noten, die du im richtigen Moment hast, sodass ein leeres Notensystem nichts erzielt. Danach erscheint die Melodie unter deiner Antwort, wie sie notiert war, jede Note grün, wenn deine Antwort sie in der richtigen Tonhöhe und im richtigen Moment hat, und rot, wenn nicht. **Neue Melodie** erzeugt eine andere.
+Wo die Melodie keine Zeichen einer Art hat, folgt diese Wertung den Noten, die du im richtigen Moment hast, sodass ein leeres Notensystem nichts erzielt. Danach erscheint die Melodie unter deiner Antwort, wie sie notiert war, jede Note grün, wenn deine Antwort sie in der richtigen Tonhöhe und im richtigen Moment hat, und rot, wenn nicht. **Wiedergeben** spielt weiterhin die Melodie, und **Deine wiedergeben** spielt deine Antwort, wie du sie notiert hast, sodass du hörst, wo die beiden auseinandergehen. **Neue Melodie** erzeugt eine andere.
 
 ## Einen Durchlauf aufnehmen und wieder ansehen
 

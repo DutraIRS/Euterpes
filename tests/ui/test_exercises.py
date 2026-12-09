@@ -122,11 +122,11 @@ def test_space_starts_a_run_escape_stops_it_and_keys_tap_only_while_it_runs(qt, 
 
 def test_a_new_rhythm_follows_the_level_and_bars_chosen(qt, player):
     page = RhythmGamePage(player, load_music_font(), seed=5)
-    page.level.setCurrentIndex(2)
-    page.level.activated.emit(2)
+    page.level.setCurrentIndex(4)
+    page.level.activated.emit(4)
     page.bars.setValue(3)
     assert len(page.rhythm.bars) == 3
-    assert page.tempo.value() == page.rhythm.tempo == 66
+    assert page.tempo.value() == page.rhythm.tempo == 66  # level 5's own
     before = page.rhythm
     page.new_button.click()
     assert page.rhythm != before
@@ -190,6 +190,59 @@ def test_the_writing_tools_write_on_the_answer_staff_and_undo_takes_it_back(qt, 
     page.undo()
     assert page.answer_editor.toPlainText() == before
     page.deactivate()
+
+
+def test_a_dictation_note_is_written_in_silence_and_both_melodies_play_once_checked(qt, player):
+    page = DictationPage(player, load_music_font(), seed=2)
+    assert page.writer._sound is None  # hearing each note as it is placed would give it away
+    assert not page.hear_button.isEnabled()
+    page.check_button.click()
+    assert page.hear_button.isEnabled()
+    page.hear_button.click()
+    assert player.playing and page._hearing_answer
+    page.tick()
+    assert page.stage.view._cursor is None  # the cursor runs on the answer heard
+    page.play_button.click()
+    assert player.playing and not page._hearing_answer
+    page.clear_button.click()
+    assert not page.hear_button.isEnabled()
+    page.deactivate()
+
+
+def test_the_transport_play_plays_the_bars_of_a_game_and_never_starts_a_run(qt, player):
+    page = SightReadingPage(player, load_music_font(), seed=2)
+    page.listen_or_stop()
+    assert player.playing and not page.running  # heard, as Listen does: nothing is judged
+    page.listen_or_stop()
+    assert not player.playing
+    page.start()
+    page.listen_or_stop()  # a run going on is stopped
+    assert not page.running and not player.playing
+    page.deactivate()
+
+
+def test_ctrl_and_the_wheel_zoom_every_staff_of_a_game_and_the_size_is_kept(qt, player):
+    page = DictationPage(player, load_music_font(), seed=2)
+    before = page.answer.view.zoom
+    page.stage.view.zoom_requested.emit(1.15)  # as Ctrl and the wheel ask
+    assert page.answer.view.zoom == pytest.approx(before * 1.15)
+    assert page.stage.view.zoom == page.answer.view.zoom
+    other = SightReadingPage(player, load_music_font(), seed=2)
+    assert other.stage.view.zoom == page.answer.view.zoom  # one size for every game
+    page.deactivate()
+    other.deactivate()
+
+
+def test_every_game_puts_its_bars_and_clef_under_the_level(qt, player):
+    for page in (
+        DictationPage(player, load_music_font(), seed=2),
+        SightReadingPage(player, load_music_font(), seed=2),
+    ):
+        sections = page.ribbon_sections()  # kept: the ribbon owns its groups' widgets
+        captions = [caption for caption, _content in sections]
+        assert captions[0] == "Level" and "Clef" not in captions
+        page.deactivate()
+        del sections
 
 
 def test_the_answer_staff_has_a_tie_tool_for_notes_held_over_the_bar_line(qt, player):

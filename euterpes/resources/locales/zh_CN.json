@@ -327,6 +327,7 @@
     "附点节奏：{notes} 个音符中有 {errors} 个出错。请大声数短音符。"
   ],
   "Double bar line at the end of the bar": "小节末尾的双小节线",
+  "Double bar line: click a note to end its bar with one; click again to take it away (Esc or the icon to stop)": "双小节线：单击音符，在其所在小节末尾加上双小节线；再次单击可将其移除（按 Esc 或图标停止）",
   "Double flat": "重降号",
   "Double sharp": "重升号",
   "Double-click a tab to fold the ribbon away; click one to bring it back": "双击标签页可收起功能区；单击标签页可重新展开",
@@ -417,6 +418,7 @@
   "Faster by, each pass": "每遍加快",
   "Fermata": "延长记号",
   "Final bar line at the end of the bar": "小节末尾的终止线",
+  "Final bar line: click a note to end its bar with one; click again to take it away (Esc or the icon to stop)": "终止线：单击音符，在其所在小节末尾加上终止线；再次单击可将其移除（按 Esc 或图标停止）",
   "Find again": "再次查找",
   "Fine: where the piece ends": "Fine：乐曲结束处",
   "Finger 1": "指法 1",
@@ -474,6 +476,8 @@
   "Hear my part played too": "同时播放我的声部",
   "Hear my part too": "也播放我的声部",
   "Hear the melody, after a bar of count-in": "在一小节预备拍后聆听旋律",
+  "Held too long": "按住过久",
+  "held too long": "过长",
   "Hide the piano": "隐藏钢琴",
   "Hide the practice panel": "隐藏练习面板",
   "Hide the practice panel, or drag to resize it": "隐藏练习面板，或拖动以调整其大小",
@@ -550,13 +554,20 @@
   "Legato needs two notes": "连奏需要两个音符",
   "Letters": "字母",
   "Letters: C D E F G A B": "字母：C D E F G A B",
+  "Let go too soon": "松开过早",
   "Level": "级别",
-  "Level 1: quarter notes, half notes and rests": "第1级：四分音符、二分音符和休止符",
+  "Level 1: quarter notes and half notes": "第1级：四分音符和二分音符",
   "Level 1: steps, in C, G and F major": "第1级：级进，C、G、F大调",
-  "Level 2: eighth notes, dotted notes and 6/8": "第2级：八分音符、附点音符和6/8拍",
-  "Level 2: leaps to a fifth, eighth notes and rests": "第2级：五度以内的跳进、八分音符和休止符",
-  "Level 3: minor keys, ties, articulation and dynamics": "第3级：小调、延音线、奏法和力度",
-  "Level 3: sixteenth notes, syncopation and 5/4": "第3级：十六分音符、切分音和5/4拍",
+  "Level 2: rests, dotted half notes and whole notes": "第2级：休止符、附点二分音符和全音符",
+  "Level 2: thirds and rests, in D and B-flat major too": "第2级：三度和休止符，另加D、降B大调",
+  "Level 3: eighth notes": "第3级：八分音符",
+  "Level 3: leaps to a fifth and eighth notes": "第3级：五度以内的跳进和八分音符",
+  "Level 4: dotted notes, 6/8 and three sharps or flats": "第4级：附点音符、6/8拍和三个升号或降号",
+  "Level 4: dotted notes, eighth rests and 6/8": "第4级：附点音符、八分休止符和6/8拍",
+  "Level 5: minor keys, ties, articulation and dynamics": "第5级：小调、延音线、奏法和力度",
+  "Level 5: sixteenth notes, syncopation and 5/4": "第5级：十六分音符、切分音和5/4拍",
+  "Level 6: ties over the bar line, 9/8 and 12/8": "第6级：跨小节线的延音线、9/8拍和12/8拍",
+  "Level 6: wide leaps, sixteenth notes and four sharps or flats": "第6级：大跳、十六分音符和四个升号或降号",
   "Library": "曲库",
   "Licence": "许可证",
   "Lift the sostenuto pedal": "抬起选择延音踏板",
@@ -722,6 +733,8 @@
   "Nothing armed: a click selects; click a tool to arm it": "未启用工具：单击即可选择；单击工具以启用",
   "Nothing armed: a tap selects": "未启用工具：点按即可选择",
   "Nothing was played. Press Start to try again.": "没有演奏任何内容。按“开始”重试。",
+  "Now click a note in the bar that becomes the first ending (Esc to cancel)": "现在单击将成为第一房子的小节中的一个音符（按 Esc 取消）",
+  "Now click the last note to repeat (Esc to cancel)": "现在单击要反复的最后一个音符（按 Esc 取消）",
   "Now click the note it ends on (Esc to cancel)": "现在单击结束音符（按 Esc 取消）",
   "Now tap the note it ends on": "现在点按结束音符",
   "Number of the first page": "首页的编号",
@@ -912,6 +925,7 @@
   "Repeat the selected bars": "重复所选小节",
   "Repeat the selected notes after them (Ctrl+D)": "在所选音符后重复这些音符（Ctrl+D）",
   "Repeat with two endings: the last selected bar, then the bar after": "带两个房子的反复：所选的最后一个小节，以及其后的小节",
+  "Repeat: click the first note of the passage, then its last; their bars play twice (Esc to cancel)": "反复：单击段落的第一个音符，再单击最后一个音符；这些小节将演奏两遍（按 Esc 取消）",
   "Repeats": "反复记号",
   "Report a &problem…": "报告问题(&P)…",
   "Report on GitHub…": "在 GitHub 上报告…",
@@ -1038,6 +1052,8 @@
   "Start practicing": "开始练习",
   "Start slower, then speed up": "先慢后快",
   "Start the answer again": "重新开始作答",
+  "Play yours": "播放我的",
+  "Hear your answer, once it is checked": "批改之后，听听你的答案",
   "Start the metronome (its page and the count-in: the arrow, or Ctrl+4)": "启动节拍器（其页面和预备拍：单击箭头或按 Ctrl+4）",
   "Start, or stop, a run (Space)": "开始或停止一次演奏（空格键）",
   "Starting up and updating": "启动与更新",
@@ -1309,6 +1325,7 @@
   "Too far from the staff to read; move it in two steps": "离谱表太远，难以识读；请分两步移动",
   "Too few taps were counted.": "统计到的轻触次数太少。",
   "Took the staff out.": "已移除该谱表。",
+  "too short": "过短",
   "Top centre": "顶部居中",
   "Top right": "右上角",
   "Transpose": "移调",
@@ -1336,6 +1353,7 @@
   "Turn the pages sideways, to landscape": "将页面旋转为横向",
   "Turn the wheel with the mouse, the arrow keys or the buttons": "使用鼠标、方向键或按钮转动转盘",
   "Twinkling stars": "闪烁星星",
+  "Two endings: click the first note of the passage, then a note in its last bar, the first ending; the bar after it is the second (Esc to cancel)": "两个房子：单击段落的第一个音符，再单击其最后一个小节（即第一房子）中的一个音符；其后的小节为第二房子（按 Esc 取消）",
   "Two numbers, such as 3/4 or 3+2/8:": "两个数字，例如 3/4 或 3+2/8：",
   "Two pages": "双页",
   "Two quarter notes a bar": "每小节两个四分音符",
@@ -1425,6 +1443,9 @@
   "{count} early": [
     "过早 {count}"
   ],
+  "{count} held too long": [
+    "过长 {count}"
+  ],
   "{count} instrument": [
     "{count} 件乐器"
   ],
@@ -1451,6 +1472,9 @@
   ],
   "{count} selected": [
     "已选择 {count} 项"
+  ],
+  "{count} too short": [
+    "过短 {count}"
   ],
   "{count} wrong": [
     "错误 {count}"
