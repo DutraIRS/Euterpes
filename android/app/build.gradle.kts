@@ -39,9 +39,22 @@ android {
         }
     }
 
+    // The upload key Google Play checks bundles with, named in android/local.properties (never
+    // committed): euterpes.upload.storeFile, .storePassword, .keyAlias and .keyPassword. Without
+    // them a release bundle is built unsigned, as on CI.
+    val upload = localProperties.getProperty("euterpes.upload.storeFile")?.let { store ->
+        signingConfigs.create("upload") {
+            storeFile = file(store)
+            storePassword = localProperties.getProperty("euterpes.upload.storePassword")
+            keyAlias = localProperties.getProperty("euterpes.upload.keyAlias") ?: "upload"
+            keyPassword = localProperties.getProperty("euterpes.upload.keyPassword") ?: storePassword
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (upload != null) signingConfig = upload
         }
     }
 

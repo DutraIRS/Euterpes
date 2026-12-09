@@ -4,15 +4,17 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.2] - 2026-12-09
 
 ### Added
 
 - Keep tempo, the rhythm game and sight-reading judge how long each note is held: a note let go
   well before its end is *too short*, one held well past it *held too long*, marked in the
-  colour of early and late notes and counted under the summary. Keys and MIDI keyboards always tell it, with the sustain pedal
-  holding a key let go; the microphone only for an instrument that holds its sound, such as a
-  flute or a voice, not a piano or a guitar.
+  colour of early and late notes and counted under the summary. Keys and MIDI keyboards always
+  tell it, with the sustain pedal holding a key let go; the microphone only for an instrument
+  that holds its sound, such as a flute or a voice, not a piano or a guitar.
+- Android: a release bundle is signed with the upload key named in `android/local.properties`,
+  for Google Play.
 
 ### Changed
 
