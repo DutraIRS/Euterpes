@@ -64,6 +64,11 @@
     <keyword>lilypond</keyword>
   </keywords>
   <releases>
+    <release version="1.2.3" date="2026-12-09" type="stable">
+      <description>
+        <p>The rhythm game and sight-reading come to the Android app, whose on-screen keys now play the chosen soundfont, and the desktop uses less of the processor while a game waits.</p>
+      </description>
+    </release>
     <release version="1.2.2" date="2026-12-09" type="stable">
       <description>
         <p>Practice now judges how long each note is held, the games have six levels each, and many fixes reach dictation, sight-reading, page view and Android.</p>
