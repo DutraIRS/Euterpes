@@ -103,6 +103,8 @@ class Practice:
         self._follower: Follower | None = None
         self._gate: float | None = None
         self._counts: Counter[Verdict] = Counter()
+        self._stood_in = 0
+        """The wrong notes played in place of a note, counted by the passes already over."""
         self._marks: dict[int, Verdict] = {}
         self._expected = 0
         self._pass_size = 0
@@ -133,7 +135,7 @@ class Practice:
         self._follower, self._expected = follower, self._pass_size
         self._lap = 0
         self._sustained = []  # the pedal's place is kept: it may be down as the run starts
-        self._counts, self._marks = Counter(), {}
+        self._counts, self._marks, self._stood_in = Counter(), {}, 0
         self._played.clear()
         self._take_inbox()
         self._player.stop()
@@ -174,6 +176,7 @@ class Practice:
         """Call the notes left in this pass missed, forget its marks, and begin the next one."""
         rest = follower.reach(math.inf)
         self._counts.update(judgement.verdict for judgement in rest)
+        self._stood_in += follower.stood_in
         self._marks = {}
         self._lap = self._player.laps
         fresh, self._pass_size = self._new_pass()
@@ -286,6 +289,7 @@ class Practice:
             return []
         rest = follower.reach(math.inf) if judge_rest else []
         self._record(rest)
+        self._stood_in += follower.stood_in
         self._gate = None
         self._player.hold_at(None)
         self._player.set_muted_staves(())
@@ -359,4 +363,6 @@ class Practice:
 
     def summary(self) -> Summary:
         """The figures of the current or last run."""
-        return counted(self._counts, self._expected)
+        follower = self._follower
+        stood_in = self._stood_in + (follower.stood_in if follower is not None else 0)
+        return counted(self._counts, self._expected, stood_in)

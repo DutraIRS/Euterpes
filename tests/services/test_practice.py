@@ -147,6 +147,17 @@ def test_tempo_mode_judges_timing_and_calls_unplayed_notes_missed(player, practi
     assert practice.summary().found == 2
 
 
+def test_a_wrong_note_where_one_was_due_counts_once(player, practice, clock):
+    practice.start(right_hand(PracticeMode.TEMPO))
+    practice.note(61, 90)
+    run(player, practice, clock, 3.0)
+    assert not practice.active
+    summary = practice.summary()
+    assert (summary.wrong, summary.missed, summary.stood_in) == (1, 3, 1)
+    assert summary.accuracy == 0.0
+    assert practice.marks[0] is Verdict.WRONG
+
+
 def test_the_input_delay_is_taken_off_every_note(player, practice, clock):
     practice.start(right_hand(PracticeMode.TEMPO, delay=0.2))
     run(player, practice, clock, 0.7)

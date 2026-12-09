@@ -13,7 +13,7 @@ Die Einstellungen eines Durchlaufs liegen im Reiter **Üben** des Menübands (er
 1. **Stimme.** Wähle das Notensystem, das du spielst: *Rechte Hand*, *Linke Hand* oder ein System nach dem Namen seines Instruments (*Flute*, *Horn in F*) oder, wenn es keinen hat, nach seiner Nummer und seinem Schlüssel. Jeweils eine Stimme.
 2. **Tempo.** Wähle, wie sich die Musik verhält:
    - **Warte auf mich** hält an jeder Note an, bis du sie spielst. Tasten, die du anschlägst, bevor die Musik bei einer Note ankommt, zählen für sie nicht, weder richtig noch falsch: Die Musik wartet an jeder Note, egal wie viele Tasten du vorweg anschlägst.
-   - **Tempo halten** läuft im Tempo weiter, das in der unteren Leiste eingestellt ist. Jede Note wird als *richtig*, *zu früh*, *zu spät*, *falsch* oder *ausgelassen* bewertet.
+   - **Tempo halten** läuft im Tempo weiter, das in der unteren Leiste eingestellt ist. Jede Note wird als *richtig*, *zu früh*, *zu spät*, *falsch* oder *ausgelassen* bewertet. Eine falsche Taste, gespielt, wo eine Note fällig war, ist ein Fehler: Sie zählt als falsch, nicht zusätzlich als ausgelassen.
 3. **Eingabe.** Wähle *Bildschirm- und Computertasten*, ein MIDI-Keyboard (aufgeführt als *MIDI: Name*; **Erneut nach MIDI-Keyboards suchen** aktualisiert die Liste) oder *Mikrofon (eine Stimme)*.
 4. Drücke **Üben beginnen** oder Wiedergeben in der unteren Leiste (**Strg+Leertaste**): Auf der Seite „Üben“ startet das einen Durchlauf. Stopp (**Strg+.**) beendet ihn und mit ihm das Metronom. **Neu starten** neben Stopp (**Strg+R**) beginnt den Durchlauf von vorn oder am Anfang der Schleife, mit gelöschten Markierungen; der unfertige Durchlauf zählt nicht für deinen Verlauf.
 
@@ -27,7 +27,7 @@ Ebenfalls in der Gruppe **Eingabe**:
 
 ### Wie lange jede Note gehalten wird
 
-Bei Tempo halten sowie im Rhythmusspiel und im Vom-Blatt-Spiel wird eine Note auch an ihrem Ende bewertet: Lässt du sie deutlich vor ihrem Ende los, ist sie *zu kurz*; hältst du sie deutlich darüber hinaus, bis in die nächste Note oder eine Pause, ist sie *zu lange gehalten*. Beides ist eine zweite Markierung an einer bereits getroffenen Note, in der Farbe zu früher und zu später Noten, und wird unter der Zusammenfassung nur gezählt, wenn es vorkommt. Ein Durchlauf ist nur dann perfekt, wenn jede Note ihre volle Länge gehalten wird.
+Bei Tempo halten sowie im Rhythmusspiel und im Vom-Blatt-Spiel wird eine Note auch an ihrem Ende bewertet: Lässt du sie deutlich vor ihrem Ende los, ist sie *zu kurz*; hältst du sie deutlich darüber hinaus, bis in die nächste Note oder eine Pause, ist sie *zu lange gehalten*. Beides ist eine zweite Markierung an einer bereits getroffenen Note, in der Farbe zu früher und zu später Noten, und wird unter der Zusammenfassung nur gezählt, wenn es vorkommt. Eine zu kurz oder zu lange gehaltene Note zählt in der großen Zahl nur zur Hälfte als richtige Note, und ein Durchlauf ist nur dann perfekt, wenn jede Note ihre volle Länge gehalten wird.
 
 Tasten und ein MIDI-Keyboard melden immer, wann eine Note losgelassen wird, und das Haltepedal eines MIDI-Keyboards zählt: Eine Taste, die bei gedrücktem Pedal losgelassen wird, gilt als gehalten, bis das Pedal sich hebt. Das Mikrofon hört das Ende einer Note nur bei einem Instrument, das seinen Klang hält, etwa einer Flöte, einer Geige oder einer Stimme. Ein Klavier oder eine Gitarre klingt von selbst aus, daher werden ihre Längen mit dem Mikrofon nicht bewertet, ebenso wenig die Noten der Spiele, die kein Instrument nennen.
 

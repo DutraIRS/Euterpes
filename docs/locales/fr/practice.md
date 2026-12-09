@@ -13,7 +13,7 @@ L'onglet **Exercice** du ruban (visible sur cette seule page, à côté d'Affich
 1. **Partie.** Choisissez la portée jouée : *Main droite*, *Main gauche*, une portée par le nom de son instrument (*Flûte*, *Cor en fa*), ou par son numéro et sa clé si elle n'en a pas. Une voix à la fois.
 2. **Tempo.** Choisissez le comportement de la musique :
    - **Attendez-moi** s'arrête à chaque note jusqu'à ce qu'elle soit jouée. Les touches frappées avant que la musique n'atteigne une note ne comptent pas pour celle-ci, qu'elles soient justes ou fausses : la musique attend à chaque note, quel que soit le nombre de touches jouées en avance.
-   - **Garder le tempo** continue au tempo réglé dans la barre du bas. Chaque note est jugée *juste*, *en avance*, *en retard*, *fausse* ou *manquée*.
+   - **Garder le tempo** continue au tempo réglé dans la barre du bas. Chaque note est jugée *juste*, *en avance*, *en retard*, *fausse* ou *manquée*. Une mauvaise touche jouée là où une note était attendue est une seule erreur : elle compte comme fausse, pas aussi comme manquée.
 3. **Entrée.** Choisissez *Touches à l'écran et du clavier*, un clavier MIDI (listé comme *MIDI : nom* ; **Rechercher de nouveau les claviers MIDI** actualise la liste) ou *Microphone (une voix)*.
 4. Appuyez sur **Commencer l'exercice**, ou sur Lecture dans la barre du bas (**Ctrl+Espace**) : sur la page Exercice, cela démarre une séance. Arrêter (**Ctrl+.**) la termine, et le métronome avec elle. **Recommencer**, à côté d'Arrêter (**Ctrl+R**), reprend la séance depuis le début, ou depuis le début de la boucle, avec les marques effacées ; la séance inachevée n'est pas comptée dans votre historique.
 
@@ -27,7 +27,7 @@ Aussi dans le groupe **Entrée** :
 
 ### Durée de tenue de chaque note
 
-En Garder le tempo, ainsi que dans le jeu de rythme et le déchiffrage, une note est aussi jugée à sa fin : relâchée bien avant sa fin, elle est *trop courte* ; tenue bien au-delà, jusque dans la note suivante ou un silence, elle est *tenue trop longtemps*. Chacune est une seconde marque sur une note déjà trouvée, de la couleur des notes en avance et en retard, et comptée sous le résumé seulement s'il y en a une. Une séance n'est parfaite que si chaque note est tenue sur toute sa durée.
+En Garder le tempo, ainsi que dans le jeu de rythme et le déchiffrage, une note est aussi jugée à sa fin : relâchée bien avant sa fin, elle est *trop courte* ; tenue bien au-delà, jusque dans la note suivante ou un silence, elle est *tenue trop longtemps*. Chacune est une seconde marque sur une note déjà trouvée, de la couleur des notes en avance et en retard, et comptée sous le résumé seulement s'il y en a une. Une note tenue trop peu ou trop longtemps compte pour la moitié d'une note juste dans le grand chiffre, et une séance n'est parfaite que si chaque note est tenue sur toute sa durée.
 
 Les touches et un clavier MIDI indiquent toujours quand une note est relâchée, et la pédale forte d'un clavier MIDI compte : une touche relâchée pendant que la pédale est enfoncée est tenue jusqu'à ce que la pédale remonte. Le microphone n'entend la fin d'une note que sur un instrument qui tient son son, comme une flûte, un violon ou une voix. Un piano ou une guitare s'éteint de lui-même, donc avec le microphone leurs durées ne sont pas jugées, pas plus que les notes des jeux, qui ne désignent aucun instrument.
 

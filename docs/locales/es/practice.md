@@ -17,7 +17,7 @@ Las opciones de una sesión están en la pestaña **Práctica** de la cinta (sol
    - **Espérame** se detiene en cada nota hasta que la tocas. Las teclas pulsadas antes
      de que la música llegue a una nota no cuentan para ella, sean correctas o no: la
      música espera en cada nota, aunque pulses muchas teclas por adelantado.
-   - **Mantener el tempo** sigue al tempo fijado en la barra inferior. Cada nota se evalúa como *correcta*, *adelantada*, *atrasada*, *incorrecta* u *omitida*.
+   - **Mantener el tempo** sigue al tempo fijado en la barra inferior. Cada nota se evalúa como *correcta*, *adelantada*, *atrasada*, *incorrecta* u *omitida*. Una tecla equivocada tocada donde tocaba una nota es un solo error: cuenta como incorrecta, no también como omitida.
 3. **Entrada.** Elige *Teclas en pantalla y del ordenador*, un teclado MIDI (aparece como *MIDI: nombre*; **Buscar teclados MIDI de nuevo** actualiza la lista) o *Micrófono (una voz)*.
 4. Pulsa **Empezar a practicar**, o Reproducir en la barra inferior (**Ctrl+Espacio**): en la página Práctica, empieza una sesión. **Detener** (**Ctrl+.**) la termina, y con ella el metrónomo. **Reiniciar**, junto a Detener (**Ctrl+R**), vuelve a empezar la sesión desde el principio, o desde el inicio del bucle, con las marcas borradas; la sesión sin terminar no cuenta en tu historial.
 
@@ -31,7 +31,7 @@ También en el grupo **Entrada**:
 
 ### Cuánto se mantiene cada nota
 
-En *Mantener el tempo*, y en el juego de ritmo y la lectura a primera vista, una nota también se evalúa al terminar: si la sueltas bastante antes de su final, es *demasiado corta*; si la mantienes bastante más allá, hasta la nota siguiente o un silencio, queda *sostenida demasiado*. Cada una de estas es una segunda marca sobre una nota ya encontrada, en el color de las notas adelantadas y atrasadas, y se cuenta bajo el resumen solo cuando la hay. Una sesión solo es perfecta si cada nota se mantiene toda su duración.
+En *Mantener el tempo*, y en el juego de ritmo y la lectura a primera vista, una nota también se evalúa al terminar: si la sueltas bastante antes de su final, es *demasiado corta*; si la mantienes bastante más allá, hasta la nota siguiente o un silencio, queda *sostenida demasiado*. Cada una de estas es una segunda marca sobre una nota ya encontrada, en el color de las notas adelantadas y atrasadas, y se cuenta bajo el resumen solo cuando la hay. Una nota mantenida demasiado poco o demasiado cuenta como la mitad de una nota correcta en la cifra grande, y una sesión solo es perfecta si cada nota se mantiene toda su duración.
 
 Las teclas y un teclado MIDI siempre indican cuándo se suelta una nota, y el pedal de resonancia de un teclado MIDI cuenta: una tecla soltada con el pedal pisado se mantiene hasta que el pedal se levanta. El micrófono solo oye el final de una nota en un instrumento que sostiene su sonido, como una flauta, un violín o una voz. Un piano o una guitarra se apagan solos, así que con el micrófono no se evalúan sus duraciones, ni tampoco las notas de los juegos, que no indican ningún instrumento.
 

@@ -93,6 +93,8 @@ class Summary:
         expected: How many notes the part has in all.
         short: Notes found that were let go too soon; counted among the found as well.
         long: Notes found that were held too long; counted among the found as well.
+        stood_in: Wrong notes played in place of an expected note that never came: counted
+            among the wrong, and not as missed, so one mistake counts once.
     """
 
     correct: int = 0
@@ -103,6 +105,7 @@ class Summary:
     expected: int = 0
     short: int = 0
     long: int = 0
+    stood_in: int = 0
 
     @property
     def found(self) -> int:
@@ -111,9 +114,14 @@ class Summary:
 
     @property
     def accuracy(self) -> float:
-        """The share of right notes, with wrong notes counting against: from 0 to 1."""
-        attempts = self.expected + self.wrong
-        return self.found / attempts if attempts else 0.0
+        """The share of right notes, with wrong notes counting against: from 0 to 1.
+
+        A note found but held too short or too long counts half. A wrong note in place of an
+        expected one counts once, as that note not found.
+        """
+        attempts = self.expected + self.wrong - self.stood_in
+        right = self.found - (self.short + self.long) / 2
+        return right / attempts if attempts else 0.0
 
     @property
     def on_time(self) -> float:
@@ -130,14 +138,19 @@ class Summary:
         )
 
 
-def summarise(judgements: Iterable[Judgement], expected: int) -> Summary:
+def summarise(judgements: Iterable[Judgement], expected: int, stood_in: int = 0) -> Summary:
     """Count the verdicts of a run in which ``expected`` notes were due."""
-    return counted(Counter(judgement.verdict for judgement in judgements), expected)
+    return counted(Counter(judgement.verdict for judgement in judgements), expected, stood_in)
 
 
-def counted(counts: Mapping[Verdict, int], expected: int) -> Summary:
-    """The figures of a run from how many times each verdict was given."""
+def counted(counts: Mapping[Verdict, int], expected: int, stood_in: int = 0) -> Summary:
+    """The figures of a run from how many times each verdict was given.
+
+    ``stood_in`` is how many of the wrong notes were played in place of a note never found
+    (:attr:`Summary.stood_in`).
+    """
     return Summary(
+        stood_in=stood_in,
         correct=counts.get(Verdict.CORRECT, 0),
         early=counts.get(Verdict.EARLY, 0),
         late=counts.get(Verdict.LATE, 0),

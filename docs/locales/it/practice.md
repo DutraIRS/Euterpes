@@ -13,7 +13,7 @@ Le scelte di una prova sono nella scheda **Pratica** del nastro (compare solo in
 1. **Parte.** Scegli il rigo che suoni: *Mano destra*, *Mano sinistra*, oppure un rigo dal nome del suo strumento (*Flauto*, *Corno in fa*), o dal numero e dalla chiave se non ne ha. Una voce alla volta.
 2. **Tempo.** Scegli come si comporta la musica:
    - **Aspettami** si ferma a ogni nota finché non la suoni. I tasti premuti prima che la musica arrivi a una nota non contano per quella nota, giusti o sbagliati: la musica aspetta a ogni nota, per quanti tasti tu prema in anticipo.
-   - **Mantieni il tempo** prosegue al tempo impostato nella barra in basso. Ogni nota è giudicata *giusta*, *in anticipo*, *in ritardo*, *sbagliata* o *mancata*.
+   - **Mantieni il tempo** prosegue al tempo impostato nella barra in basso. Ogni nota è giudicata *giusta*, *in anticipo*, *in ritardo*, *sbagliata* o *mancata*. Un tasto sbagliato suonato dove era attesa una nota è un solo errore: conta come sbagliata, non anche come mancata.
 3. **Input.** Scegli su cosa suoni: *Tasti a schermo e tasti del computer*, una tastiera MIDI (elencata come *MIDI: nome*; **Cerca di nuovo le tastiere MIDI** aggiorna l'elenco) o *Microfono (una voce)*.
 4. Premi **Inizia a esercitarti**, oppure Riproduci nella barra in basso (**Ctrl+Spazio**): nella pagina Pratica avvia una prova. Ferma (**Ctrl+.**) la termina, e con lei il metronomo. **Riavvia** accanto a Ferma (**Ctrl+R**) ricomincia la prova dall'inizio, o dall'inizio del ciclo, cancellando i segni; la prova non finita non viene contata nella tua cronologia.
 
@@ -27,7 +27,7 @@ Sempre nel gruppo **Input**:
 
 ### Quanto è tenuta ogni nota
 
-In Mantieni il tempo, e nel gioco del ritmo e nella lettura a prima vista, una nota è giudicata anche quando finisce: lasciata ben prima della sua fine, è *troppo corta*; tenuta ben oltre, fin dentro la nota seguente o una pausa, è *tenuta troppo a lungo*. Ciascuno di questi è un secondo segno su una nota già trovata, nel colore delle note in anticipo e in ritardo, e contato sotto il riepilogo solo quando ce n'è uno. Una prova è perfetta solo se ogni nota è tenuta per tutta la sua durata.
+In Mantieni il tempo, e nel gioco del ritmo e nella lettura a prima vista, una nota è giudicata anche quando finisce: lasciata ben prima della sua fine, è *troppo corta*; tenuta ben oltre, fin dentro la nota seguente o una pausa, è *tenuta troppo a lungo*. Ciascuno di questi è un secondo segno su una nota già trovata, nel colore delle note in anticipo e in ritardo, e contato sotto il riepilogo solo quando ce n'è uno. Una nota tenuta troppo poco o troppo a lungo conta come metà di una nota giusta nella grande cifra, e una prova è perfetta solo se ogni nota è tenuta per tutta la sua durata.
 
 I tasti e una tastiera MIDI dicono sempre quando una nota viene lasciata, e il pedale di risonanza di una tastiera MIDI conta: un tasto lasciato mentre il pedale è abbassato resta tenuto finché il pedale non si alza. Il microfono sente la fine di una nota solo da uno strumento che mantiene il suono, come un flauto, un violino o una voce. Un pianoforte o una chitarra si spengono da soli, quindi con il microfono le loro durate non sono giudicate, e nemmeno le note dei giochi, che non indicano alcuno strumento.
 

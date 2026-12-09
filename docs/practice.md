@@ -13,7 +13,7 @@ The choices of a run are in the **Practice** tab of the ribbon (it shows on this
 1. **Part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its instrument's name (*Flute*, *Horn in F*), or by its number and clef when it has none. One voice at a time.
 2. **Tempo.** Choose how the music behaves:
    - **Wait for me** stops at each note until you play it. Keys struck before the music gets to a note do not count for it, right or wrong: the music waits at every note, however many keys you strike ahead.
-   - **Keep tempo** runs on at the tempo set in the bottom bar. Each note is judged *right*, *early*, *late*, *wrong* or *missed*.
+   - **Keep tempo** runs on at the tempo set in the bottom bar. Each note is judged *right*, *early*, *late*, *wrong* or *missed*. A wrong key played where a note was due is one mistake: it counts as wrong, not as missed as well.
 3. **Input.** Choose *On-screen and computer keys*, a MIDI keyboard (listed as *MIDI: name*; **Look for MIDI keyboards again** refreshes the list) or *Microphone (one voice)*.
 4. Press **Start practicing**, or Play in the bottom bar (**Ctrl+Space**): on the Practice page it starts a run. Stop (**Ctrl+.**) ends it, and the metronome with it. **Restart** beside Stop (**Ctrl+R**) begins the run again from the start, or the loop's start, with the marks cleared; the unfinished run is not counted in your history.
 
@@ -27,7 +27,7 @@ Also in the **Input** group:
 
 ### How long each note is held
 
-In Keep tempo, and in the rhythm game and sight-reading, a note is judged as it ends too: let go well before its end, it is *too short*; held well past it, into the next note or a rest, it is *held too long*. Each of these is a second mark on a note already found, in the colour of early and late notes, and counted under the summary only when there is one. A run is perfect only with every note held its length.
+In Keep tempo, and in the rhythm game and sight-reading, a note is judged as it ends too: let go well before its end, it is *too short*; held well past it, into the next note or a rest, it is *held too long*. Each of these is a second mark on a note already found, in the colour of early and late notes, and counted under the summary only when there is one. A note held too short or too long counts as half a right note in the large figure, and a run is perfect only with every note held its length.
 
 Keys and a MIDI keyboard always tell when a note is let go, and a MIDI keyboard's sustain pedal counts: a key let go while the pedal is down is held until the pedal lifts. The microphone hears a note end only from an instrument that holds its sound, such as a flute, a violin or a voice. A piano or a guitar fades by itself, so with the microphone their lengths are not judged, and neither are the games' notes, which name no instrument.
 

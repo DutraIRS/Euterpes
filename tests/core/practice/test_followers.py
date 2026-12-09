@@ -155,6 +155,31 @@ def test_notes_the_music_passes_are_missed():
     assert follower.finished
 
 
+def test_a_wrong_note_in_place_of_one_is_one_mistake_not_also_a_miss():
+    follower = TempoFollower(line())
+    found = follower.play(Attempt(61, 1.0))  # the wrong key where 60 was due
+    found += follower.play(Attempt(62, 2.0))
+    found += follower.play(Attempt(63, 3.0))  # where 64 was due: wrong,
+    found += follower.play(Attempt(65, 3.05))  # and wrong again: one too many
+    found += follower.reach(math.inf)
+    assert [item.verdict for item in found].count(Verdict.MISSED) == 0
+    assert marks(found) == {1: Verdict.WRONG, 2: Verdict.CORRECT, 3: Verdict.WRONG}
+    assert follower.stood_in == 2
+    summary = summarise(found, 3, follower.stood_in)
+    assert (summary.wrong, summary.missed) == (3, 0)
+    assert summary.accuracy == 1 / 4  # three notes due and one wrong note beyond them
+
+
+def test_a_wrong_note_put_right_in_time_leaves_the_note_found():
+    follower = TempoFollower(line())
+    follower.play(Attempt(61, 1.0))
+    assert follower.play(Attempt(60, 1.05))[0].verdict is Verdict.CORRECT
+    follower.play(Attempt(62, 2.0))
+    follower.play(Attempt(64, 3.0))
+    follower.reach(math.inf)
+    assert follower.stood_in == 0
+
+
 def test_windows_are_in_real_time_and_scale_with_the_rate():
     follower = TempoFollower(line())
     follower.rate = 0.5
@@ -210,6 +235,12 @@ def test_a_summary_counts_the_verdicts():
     assert summary.found == 2
     assert summary.accuracy == 2 / 4
     assert summary.on_time == 1 / 2
+
+
+def test_a_note_held_too_short_or_too_long_counts_half_in_the_figure():
+    summary = Summary(correct=4, short=1, long=1, expected=4)
+    assert summary.accuracy == 3 / 4
+    assert not summary.perfect
 
 
 def test_an_empty_summary_has_no_figures():

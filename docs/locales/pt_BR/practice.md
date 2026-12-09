@@ -25,7 +25,8 @@ ambos são lembrados.
      chegar a uma nota não contam para ela, certas ou erradas: a música espera em cada nota, por mais
      teclas que você aperte antes.
    - **Manter o andamento** segue no andamento da barra inferior. Cada nota é julgada como *certa*,
-     *adiantada*, *atrasada*, *errada* ou *perdida*.
+     *adiantada*, *atrasada*, *errada* ou *perdida*. Uma tecla errada tocada onde cabia uma nota é
+     um só erro: conta como errada, não também como perdida.
 3. **Entrada.** Escolha *Teclas na tela e no computador*, um teclado MIDI (listado como
    *MIDI: nome*; **Procurar teclados MIDI de novo** atualiza a lista) ou *Microfone (uma voz)*.
 4. Pressione **Começar a praticar**, ou Tocar na barra inferior (**Ctrl+Espaço**): na página
@@ -49,8 +50,9 @@ Também no grupo **Entrada**:
 Em Manter o andamento, e no jogo de ritmo e na leitura à primeira vista, a nota também é julgada ao
 terminar: solta bem antes do fim, fica *curta demais*; segurada bem além dele, até a nota seguinte
 ou uma pausa, fica *segurada demais*. Cada uma é uma segunda marca numa nota já encontrada, na cor
-das notas adiantadas e atrasadas, e contada abaixo do resumo só quando ocorre. Uma rodada só é perfeita com cada nota
-segurada por toda a sua duração.
+das notas adiantadas e atrasadas, e contada abaixo do resumo só quando ocorre. Uma nota segurada de menos ou demais conta como
+metade de uma nota certa no número grande, e uma rodada só é perfeita com cada nota segurada por toda
+a sua duração.
 
 As teclas e um teclado MIDI sempre informam quando uma nota é solta, e o pedal de sustentação de um
 teclado MIDI conta: uma tecla solta com o pedal abaixado fica segurada até o pedal subir. O

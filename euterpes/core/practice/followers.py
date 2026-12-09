@@ -62,6 +62,14 @@ class Follower(Protocol):
         """Whether every expected note has been judged."""
         ...
 
+    @property
+    def stood_in(self) -> int:
+        """Expected notes passed by with a wrong note played in their place, so far.
+
+        Each was judged wrong where it was played and is not called missed as well.
+        """
+        ...
+
 
 def _key(pitch: int, octave_free: bool) -> int:
     """What two pitches must share to match: the pitch, or its pitch class."""
@@ -140,6 +148,11 @@ class WaitFollower:
         """Whether every chord has been played."""
         return self._index >= len(self._chords)
 
+    @property
+    def stood_in(self) -> int:
+        """Nothing is passed by while the music waits."""
+        return 0
+
 
 class TempoFollower:
     """Lets the music run and judges each played note by its timing.
@@ -147,7 +160,9 @@ class TempoFollower:
     A played note matches the nearest unjudged expected note of its pitch within :data:`WINDOW`
     of its due time: on time within :data:`ON_TIME`, otherwise early or late. A note that
     matches nothing is wrong. An expected note the music passes by more than the window is
-    missed. The windows are in real time; :attr:`rate` scales them to the performance.
+    missed, unless a wrong note was played in its place: that one mistake is counted once, as
+    wrong (:attr:`stood_in`). The windows are in real time; :attr:`rate` scales them to the
+    performance.
 
     With ``any_pitch`` every pitch matches every note, so only the timing is judged: the rhythm
     game asks for that.
@@ -175,6 +190,9 @@ class TempoFollower:
         self._notes = sorted(expected, key=lambda note: (note.start, note.pitch))
         self._starts = [note.start for note in self._notes]
         self._judged = [False] * len(self._notes)
+        self._tried: set[int] = set()
+        """The unjudged notes a wrong note has been played in place of."""
+        self._stood_in = 0
         self._next = 0
         self._window = window
         self._on_time = on_time
@@ -200,9 +218,7 @@ class TempoFollower:
         )
         best = self._nearest_match(nearby, attempt)
         if best is None:
-            near = min(nearby, key=lambda i: abs(self._starts[i] - attempt.position), default=None)
-            event = None if near is None else self._notes[near].event_id
-            return [Judgement(Verdict.WRONG, attempt.pitch, attempt.position, event)]
+            return [self._wrong(nearby, attempt)]
         found = []
         if self._lengths and self._judged_for_length(self._notes[best]):
             self._held.setdefault(attempt.pitch, []).append(best)
@@ -216,6 +232,21 @@ class TempoFollower:
                 verdict = Verdict.EARLY if offset < 0 else Verdict.LATE
             found.append(Judgement(verdict, note.pitch, attempt.position, note.event_id, offset))
         return found
+
+    def _wrong(self, nearby: range, attempt: Attempt) -> Judgement:
+        """A note that matches nothing: wrong, in place of the nearest note not yet tried."""
+
+        def distance(index: int) -> float:
+            return abs(self._starts[index] - attempt.position)
+
+        untried = [i for i in nearby if not self._judged[i] and i not in self._tried]
+        near = min(untried, key=distance, default=None)
+        if near is not None:
+            self._tried.add(near)
+        else:
+            near = min(nearby, key=distance, default=None)
+        event = None if near is None else self._notes[near].event_id
+        return Judgement(Verdict.WRONG, attempt.pitch, attempt.position, event)
 
     def _unisons(self, nearby: range, best: int) -> list[int]:
         """``best`` and every note the same key plays with it: two voices or staves in unison."""
@@ -286,7 +317,11 @@ class TempoFollower:
             if not self._judged[self._next]:
                 self._judged[self._next] = True
                 note = self._notes[self._next]
-                found.append(Judgement(Verdict.MISSED, note.pitch, note.start, note.event_id))
+                if self._next in self._tried:  # already judged wrong where it was played
+                    self._stood_in += 1
+                else:
+                    found.append(Judgement(Verdict.MISSED, note.pitch, note.start, note.event_id))
+            self._tried.discard(self._next)
             self._next += 1
         return found
 
@@ -294,3 +329,8 @@ class TempoFollower:
     def finished(self) -> bool:
         """Whether the music has passed every expected note."""
         return self._next >= len(self._notes)
+
+    @property
+    def stood_in(self) -> int:
+        """Expected notes passed by with a wrong note played in their place, so far."""
+        return self._stood_in

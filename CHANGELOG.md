@@ -9,8 +9,8 @@ All notable changes to Euterpes are documented here. The format follows
 ### Added
 
 - Keep tempo, the rhythm game and sight-reading judge how long each note is held: a note let go
-  well before its end is *too short*, one held well past it *held too long*, marked in yellow
-  and counted under the summary. Keys and MIDI keyboards always tell it, with the sustain pedal
+  well before its end is *too short*, one held well past it *held too long*, marked in the
+  colour of early and late notes and counted under the summary. Keys and MIDI keyboards always tell it, with the sustain pedal
   holding a key let go; the microphone only for an instrument that holds its sound, such as a
   flute or a voice, not a piano or a guitar.
 
@@ -23,6 +23,13 @@ All notable changes to Euterpes are documented here. The format follows
 - The repeat, two-endings, double and final bar line tools say how they work when armed: click
   the first note, then the last, for a repeat; the last bar is the first ending. Every armed tool
   is named as its button names it, never by its command ("barline ||").
+- A note held too short or too long counts as half a right note in a run's large figure, so
+  100 % means every note right, in time and held its length.
+- A wrong key played where a note was due counts once, as wrong; the note is no longer called
+  missed as well, and the figure no longer counts the mistake twice. In Keep tempo, the rhythm
+  game and sight-reading.
+- Android: a build made for testing (`assembleDebug`) carries the music-reading models, so Scan
+  works on any phone or emulator it is installed on, not only in the copy from Google Play.
 - The games have six levels each, from quarter and half notes alone, or steps in C, G and F
   major, up to ties over the bar line in 9/8 and 12/8, or wide leaps in keys of four sharps or
   flats. A level chosen before keeps its number, which now names an easier level.
