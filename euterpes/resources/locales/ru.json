@@ -897,7 +897,7 @@
   "Press Play and the metronome clicks this many bars first, then the music starts": "После нажатия «Играть» метроном сначала отщёлкает столько тактов, затем начнётся музыка",
   "Press Play to hear the melody, as often as you like; write it on the staff below.": "Нажмите «Воспроизвести», чтобы услышать мелодию, сколько угодно раз; запишите её на нотном стане ниже.",
   "Press Start (or Space): a bar of clicks, then play.": "Нажмите «Начать» (или пробел): такт щелчков, затем играйте.",
-  "Press Start (or Space): after a bar of clicks, tap the rhythm on any key or any note. Only the timing counts.": "Нажмите «Начать» (или пробел): после такта щелчков отстучите ритм любой клавишей или нотой. Важна только точность во времени.",
+  "Press Start (or Space): after a bar of clicks, play the rhythm on any key or any note, each held its length. The pitch never counts.": "Нажмите «Начать» (или пробел): после такта щелчков сыграйте ритм любой клавишей или нотой, удерживая каждую всю её длительность. Высота звука не учитывается.",
   "Press the sostenuto pedal: hold the sounding notes": "Нажать педаль sostenuto: держать звучащие ноты",
   "Press the sustain pedal (Ped.)": "Нажать педаль (Ped.)",
   "Print preview with LilyPond": "Предпросмотр печати через LilyPond",

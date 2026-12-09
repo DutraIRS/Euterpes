@@ -5188,7 +5188,7 @@
    "euterpes/ui/exercises.py:462"
   ]
  },
- "Press Start (or Space): after a bar of clicks, tap the rhythm on any key or any note. Only the timing counts.": {
+ "Press Start (or Space): after a bar of clicks, play the rhythm on any key or any note, each held its length. The pitch never counts.": {
   "plural": null,
   "where": [
    "euterpes/ui/exercises.py:659"

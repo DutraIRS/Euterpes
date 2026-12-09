@@ -657,8 +657,8 @@ class RhythmGamePage(PlayAlongPage):
 
     def _ready_text(self) -> str:
         return _(
-            "Press Start (or Space): after a bar of clicks, tap the rhythm on any key or any "
-            "note. Only the timing counts."
+            "Press Start (or Space): after a bar of clicks, play the rhythm on any key or any "
+            "note, each held its length. The pitch never counts."
         )
 
     def key(self, event: QKeyEvent, pressed: bool) -> bool:

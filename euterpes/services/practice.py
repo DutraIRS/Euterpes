@@ -107,7 +107,7 @@ class Practice:
         self._pass_size = 0
         self._lap = 0
         self._pedal_down = False
-        self._sustained: set[int] = set()
+        self._sustained: list[int] = []
         """The keys let go while the pedal is down: still sounding, so still held."""
         self.recorder: Callable[[int, int, float], None] | None = None
         """Told of every key as it comes in: pitch, velocity and clock time."""
@@ -131,7 +131,7 @@ class Practice:
         follower, self._pass_size = self._new_pass()
         self._follower, self._expected = follower, self._pass_size
         self._lap = 0
-        self._sustained = set()  # the pedal's place is kept: it may be down as the run starts
+        self._sustained = []  # the pedal's place is kept: it may be down as the run starts
         self._counts, self._marks = Counter(), {}
         self._played.clear()
         self._take_inbox()
@@ -239,16 +239,17 @@ class Practice:
             self._pedal_down = pressed
             if pressed:
                 return []
-            sustained, self._sustained = self._sustained, set()
-            return [
-                j for held in sorted(sustained) for j in follower.release(Attempt(held, position))
-            ]
+            sustained, self._sustained = self._sustained, []
+            return [j for held in sustained for j in follower.release(Attempt(held, position))]
         self._remember(pitch, position, pressed)
         if pressed:
-            self._sustained.discard(pitch)
-            return follower.play(Attempt(pitch, position))
+            ended: list[Judgement] = []
+            if pitch in self._sustained:  # struck again: the sound the pedal held ends here
+                self._sustained.remove(pitch)
+                ended = follower.release(Attempt(pitch, position))
+            return ended + follower.play(Attempt(pitch, position))
         if self._pedal_down:
-            self._sustained.add(pitch)
+            self._sustained.append(pitch)
             return []
         return follower.release(Attempt(pitch, position))
 

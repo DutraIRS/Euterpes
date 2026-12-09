@@ -82,6 +82,7 @@ from euterpes.ui.score_drag import NoteDrag, drag_target
 from euterpes.ui.score_keys import key_command, page_step
 from euterpes.ui.score_painter import Colours, ScorePainter, Shake, picture_ratio, text_width
 from euterpes.ui.score_panes import SHEET_GAP, Pane, Paper
+from euterpes.ui.verdicts import verdict_colour
 
 BAND_MINIMUM = 6
 """How far the mouse must move, in pixels, for a drag on the bare staff to be a rectangle."""
@@ -103,14 +104,6 @@ REVEAL_MARGIN = 24
 
 HAND_SCROLL_HOLD = 4.0
 """Seconds a hand scroll keeps playback from moving the view, unless the cursor comes back."""
-
-_VERDICT_COLOURS = {
-    Verdict.CORRECT: "success",
-    Verdict.EARLY: "warning",
-    Verdict.LATE: "warning",
-    Verdict.WRONG: "danger",
-    Verdict.MISSED: "missed",
-}
 
 
 def load_music_font() -> str:
@@ -833,9 +826,7 @@ class ScoreView(ScoreAnnotations):
     def colours(self) -> Colours:
         """The colours of the current theme, with marks, the awaited chord and the selection."""
         current = theme.score_theme()
-        events = {
-            event: current.q(_VERDICT_COLOURS[verdict]) for event, verdict in self._marks.items()
-        }
+        events = {event: verdict_colour(current, verdict) for event, verdict in self._marks.items()}
         events.update(dict.fromkeys(self._awaited, current.q("accent")))
         events.update(dict.fromkeys(self._selected | self._hover, current.q("highlight")))
         scales = self.practice.scales(self._cursor, self._awaited)

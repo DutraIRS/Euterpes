@@ -883,7 +883,7 @@
   "Press Play and the metronome clicks this many bars first, then the music starts": "Pulsa Reproducir y el metrónomo marca estos compases primero; después empieza la música",
   "Press Play to hear the melody, as often as you like; write it on the staff below.": "Pulsa Reproducir para oír la melodía, tantas veces como quieras; escríbela en el pentagrama de abajo.",
   "Press Start (or Space): a bar of clicks, then play.": "Pulsa Iniciar (o Espacio): un compás de clics y luego toca.",
-  "Press Start (or Space): after a bar of clicks, tap the rhythm on any key or any note. Only the timing counts.": "Pulsa Iniciar (o Espacio): tras un compás de clics, marca el ritmo con cualquier tecla o nota. Solo cuenta el tiempo.",
+  "Press Start (or Space): after a bar of clicks, play the rhythm on any key or any note, each held its length. The pitch never counts.": "Pulsa Iniciar (o Espacio): tras un compás de clics, toca el ritmo con cualquier tecla o nota, sosteniendo cada una su duración. La altura nunca cuenta.",
   "Press the sostenuto pedal: hold the sounding notes": "Pisar el pedal sostenuto: mantiene las notas que suenan",
   "Press the sustain pedal (Ped.)": "Pisar el pedal de resonancia (Ped.)",
   "Print preview with LilyPond": "Vista previa de impresión con LilyPond",

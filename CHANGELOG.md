@@ -43,6 +43,8 @@ All notable changes to Euterpes are documented here. The format follows
 - A picture of a single staff no longer comes in sung by "voice oohs": the engine that reads
   pictures names any lone staff a voice, a guess from the layout, which is now dropped with
   its sound.
+- The colours that never set red against green mark the notes on the score too, as the option
+  promises; the score kept the theme's own green and red.
 - Translations: Japanese names a staff 譜表, as musicians do, not 譜 alone; Italian names a
   bar's beat « movimento », keeping « battiti » for beats a minute; French calls the colour of
   early and late notes « ambre » everywhere, since orange marks a wrong note in the colour-blind

@@ -869,7 +869,7 @@
   "Press Play and the metronome clicks this many bars first, then the music starts": "再生を押すと、まずメトロノームがこの小節数だけ鳴り、それから音楽が始まります",
   "Press Play to hear the melody, as often as you like; write it on the staff below.": "「再生」を押すとメロディーを何度でも聴けます。下の五線に書き取りましょう。",
   "Press Start (or Space): a bar of clicks, then play.": "「開始」（またはスペース）を押すと、1小節のクリックの後に演奏です。",
-  "Press Start (or Space): after a bar of clicks, tap the rhythm on any key or any note. Only the timing counts.": "「開始」（またはスペース）を押し、1小節のクリックの後、任意のキーか音でリズムを打ちます。タイミングだけが採点されます。",
+  "Press Start (or Space): after a bar of clicks, play the rhythm on any key or any note, each held its length. The pitch never counts.": "「開始」（またはスペース）を押し、1小節のクリックの後、任意のキーか音でリズムを演奏し、各音をその長さだけ保ちます。音の高さは採点されません。",
   "Press the sostenuto pedal: hold the sounding notes": "ソステヌートペダルを踏みます: 鳴っている音符を保持します",
   "Press the sustain pedal (Ped.)": "サステインペダルを踏みます（Ped.）",
   "Print preview with LilyPond": "LilyPond で印刷プレビュー",

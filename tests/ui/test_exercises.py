@@ -118,6 +118,18 @@ def test_a_note_let_go_too_soon_spoils_a_perfect_run_unless_the_input_cannot_tel
     page.deactivate()
 
 
+def test_every_verdict_has_a_colour_on_the_staff(qt, player):
+    page = SightReadingPage(player, load_music_font(), seed=4)
+    page.bars.setValue(page.bars.maximum())
+    notes = [e.id for e in page.stage.view._score.events() if e.notes]
+    marks = dict(zip(notes, Verdict, strict=False))
+    assert len(marks) == len(Verdict)  # every verdict, a note each
+    page.stage.view.set_marks(marks)
+    assert set(page.stage.view.colours().events) >= set(marks)
+    page.stage.view.grab()  # and the staff paints with them
+    page.deactivate()
+
+
 def test_the_pedal_holds_a_key_let_go_in_a_game(qt, player, clock):
     page = RhythmGamePage(player, load_music_font(), seed=3)
     page.level.setCurrentIndex(0)

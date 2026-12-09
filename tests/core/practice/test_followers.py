@@ -285,6 +285,26 @@ def test_a_short_note_and_a_run_without_lengths_judge_only_the_start():
     assert plain.reach(1.2) == []
 
 
+def test_two_keys_of_one_pitch_each_end_their_own_note():
+    follower = TempoFollower(HALF_NOTES, lengths=True, any_pitch=True)  # the taps: one pitch
+    follower.play(Attempt(71, 0.0))
+    follower.play(Attempt(71, 0.98))  # the next key goes down before the first comes up
+    assert follower.release(Attempt(71, 1.02)) == []  # the first key: its note is over
+    (short,) = follower.release(Attempt(71, 1.3))  # the second key: let go far too soon
+    assert (short.verdict, short.event_id) == (Verdict.SHORT, 2)
+
+
+def test_a_note_judged_long_keeps_its_turn_until_its_key_comes_up():
+    follower = TempoFollower(HALF_NOTES, lengths=True, any_pitch=True)
+    follower.play(Attempt(71, 0.0))
+    follower.play(Attempt(71, 1.0))
+    (long,) = follower.reach(1.3)
+    assert (long.verdict, long.event_id) == (Verdict.LONG, 1)
+    assert follower.release(Attempt(71, 1.4)) == []  # the first key, judged already
+    (short,) = follower.release(Attempt(71, 1.5))  # the second ends its own note
+    assert short.event_id == 2
+
+
 def test_the_length_window_follows_the_music_speed():
     follower = TempoFollower(HALF_NOTES, lengths=True)
     follower.rate = 2.0  # twice as fast: a second of music lasts half a second

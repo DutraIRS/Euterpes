@@ -869,7 +869,7 @@
   "Press Play and the metronome clicks this many bars first, then the music starts": "재생을 누르면 여기서 지정한 마디만큼 메트로놈이 먼저 울린 뒤 음악이 시작됩니다",
   "Press Play to hear the melody, as often as you like; write it on the staff below.": "재생을 눌러 선율을 원하는 만큼 들으세요. 아래 오선에 받아 적으세요.",
   "Press Start (or Space): a bar of clicks, then play.": "시작(또는 스페이스)을 누르세요. 한 마디 클릭 후 연주합니다.",
-  "Press Start (or Space): after a bar of clicks, tap the rhythm on any key or any note. Only the timing counts.": "시작(또는 스페이스)을 누르고, 한 마디 클릭 후 아무 키나 음으로 리듬을 치세요. 타이밍만 평가합니다.",
+  "Press Start (or Space): after a bar of clicks, play the rhythm on any key or any note, each held its length. The pitch never counts.": "시작(또는 스페이스)을 누르고, 한 마디 클릭 후 아무 키나 음으로 리듬을 연주하되 각 음을 그 길이만큼 누르세요. 음높이는 평가하지 않습니다.",
   "Press the sostenuto pedal: hold the sounding notes": "소스테누토 페달 밟기: 울리고 있는 음 유지",
   "Press the sustain pedal (Ped.)": "서스테인 페달 밟기(Ped.)",
   "Print preview with LilyPond": "LilyPond로 인쇄 미리 보기",

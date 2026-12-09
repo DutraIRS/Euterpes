@@ -869,7 +869,7 @@
   "Press Play and the metronome clicks this many bars first, then the music starts": "按下“播放”后，节拍器先敲击指定的小节数，然后音乐开始",
   "Press Play to hear the melody, as often as you like; write it on the staff below.": "按“播放”聆听旋律，次数不限；把它写在下面的五线谱上。",
   "Press Start (or Space): a bar of clicks, then play.": "按“开始”（或空格键）：一小节咔嗒声后开始演奏。",
-  "Press Start (or Space): after a bar of clicks, tap the rhythm on any key or any note. Only the timing counts.": "按“开始”（或空格键）：一小节咔嗒声后，用任意键或任意音敲出节奏。只看时间是否准确。",
+  "Press Start (or Space): after a bar of clicks, play the rhythm on any key or any note, each held its length. The pitch never counts.": "按“开始”（或空格键）：一小节咔嗒声后，用任意键或任意音奏出节奏，每个音按住其时值。音高从不计分。",
   "Press the sostenuto pedal: hold the sounding notes": "踩下选择延音踏板：持续已发声的音符",
   "Press the sustain pedal (Ped.)": "踩下延音踏板（Ped.）",
   "Print preview with LilyPond": "使用 LilyPond 打印预览",

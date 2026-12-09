@@ -168,8 +168,10 @@ class TempoFollower:
         lengths: bool = False,
     ) -> None:
         self._lengths = lengths
-        self._held: dict[int, int] = {}
-        """The note each key still held has found, by the pitch played."""
+        self._held: dict[int, list[int | None]] = {}
+        """The notes the keys still held have found, by the pitch played, oldest first: two keys
+        can send one pitch (the rhythm game's taps), and the first let go ends the first note.
+        None stands for a note already judged held too long whose key is still down."""
         self._notes = sorted(expected, key=lambda note: (note.start, note.pitch))
         self._starts = [note.start for note in self._notes]
         self._judged = [False] * len(self._notes)
@@ -203,7 +205,7 @@ class TempoFollower:
             return [Judgement(Verdict.WRONG, attempt.pitch, attempt.position, event)]
         found = []
         if self._lengths and self._judged_for_length(self._notes[best]):
-            self._held[attempt.pitch] = best
+            self._held.setdefault(attempt.pitch, []).append(best)
         for index in self._unisons(nearby, best):
             self._judged[index] = True
             note = self._notes[index]
@@ -244,8 +246,13 @@ class TempoFollower:
 
     def release(self, attempt: Attempt) -> list[Judgement]:
         """Judge a note let go: short when well before its end; else nothing more to say."""
-        index = self._held.pop(attempt.pitch, None)
-        if index is None:
+        held = self._held.get(attempt.pitch)
+        if not held:
+            return []
+        index = held.pop(0)
+        if not held:
+            del self._held[attempt.pitch]
+        if index is None:  # already judged held too long
             return []
         note = self._notes[index]
         assert note.end is not None  # only notes judged for length are held
@@ -257,12 +264,15 @@ class TempoFollower:
     def _held_too_long(self, position: float) -> list[Judgement]:
         """The notes still held well past their end, each judged long once."""
         found = []
-        for pitch, index in list(self._held.items()):
-            note = self._notes[index]
-            assert note.end is not None
-            if (position - note.end) / self.rate > LET_GO_LATE:
-                del self._held[pitch]
-                found.append(Judgement(Verdict.LONG, note.pitch, position, note.event_id))
+        for held in self._held.values():
+            for place, index in enumerate(held):
+                if index is None:
+                    continue
+                note = self._notes[index]
+                assert note.end is not None
+                if (position - note.end) / self.rate > LET_GO_LATE:
+                    held[place] = None  # judged, but its key is still down: it keeps its turn
+                    found.append(Judgement(Verdict.LONG, note.pitch, position, note.event_id))
         return found
 
     def reach(self, position: float) -> list[Judgement]:

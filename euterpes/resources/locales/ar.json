@@ -939,7 +939,7 @@
   "Press Play and the metronome clicks this many bars first, then the music starts": "اضغط تشغيل فينقر المترونوم هذه المازورات أولًا، ثم تبدأ الموسيقى",
   "Press Play to hear the melody, as often as you like; write it on the staff below.": "اضغط تشغيل لسماع اللحن كلما شئت، واكتبه على المدرج أدناه.",
   "Press Start (or Space): a bar of clicks, then play.": "اضغط ابدأ (أو المسافة): مازورة من النقرات، ثم اعزف.",
-  "Press Start (or Space): after a bar of clicks, tap the rhythm on any key or any note. Only the timing counts.": "اضغط ابدأ (أو المسافة): بعد مازورة من النقرات، انقر الإيقاع على أي مفتاح أو أي نوتة. التوقيت وحده يُحتسب.",
+  "Press Start (or Space): after a bar of clicks, play the rhythm on any key or any note, each held its length. The pitch never counts.": "اضغط ابدأ (أو المسافة): بعد مازورة من النقرات، اعزف الإيقاع على أي مفتاح أو أي نوتة، مع إمساك كل نوتة طوال مدتها. طبقة الصوت لا تُحتسب أبدًا.",
   "Press the sostenuto pedal: hold the sounding notes": "اضغط دواسة السوستينو: تُمسك النوتات المسموعة",
   "Press the sustain pedal (Ped.)": "اضغط دواسة الاحتفاظ (Ped.)",
   "Print preview with LilyPond": "معاينة الطباعة عبر LilyPond",

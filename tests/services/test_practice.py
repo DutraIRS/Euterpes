@@ -73,6 +73,24 @@ def test_the_pedal_holds_a_key_let_go_until_it_lifts(clock, synth):
     assert practice.summary().short == 1
 
 
+def test_a_key_struck_again_under_the_pedal_ends_the_sound_it_held(clock, synth):
+    playing = Player(clock, synth, lookahead=0.1)
+    playing.load(score(staff(melody("C4:1/2 C4:1/8 r:3/8")), tempo=60))
+    practice = Practice(playing)
+    practice.start(right_hand(PracticeMode.TEMPO, lengths=True))
+    practice.pedal(True)
+    practice.note(60, 90)
+    run(playing, practice, clock, 1.8)
+    practice.note(60, 0)  # held by the pedal
+    run(playing, practice, clock, 0.2)
+    practice.note(60, 90)  # the same key again, on the eighth note
+    judged = run(playing, practice, clock, 0.4)
+    practice.pedal(False)
+    practice.note(60, 0)
+    judged += run(playing, practice, clock, 1.0)
+    assert [item.verdict for item in judged] == [Verdict.CORRECT]
+
+
 def test_wait_mode_holds_the_music_at_the_first_note(player, practice, clock, synth):
     practice.start(right_hand())
     run(player, practice, clock, 1.0)
