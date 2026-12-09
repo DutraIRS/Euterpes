@@ -180,6 +180,19 @@ sull'input. Seguono il risultato, il conteggio di ogni tipo e i colori sul rigo.
 documento a parte: il pezzo aperto non viene mai toccato, e le prove di un gioco non vengono né
 ricordate per <em>Cosa esercitare dopo</em> né registrate. I testi dei giochi sono quelli del desktop, nelle
 sue traduzioni.</li>
+<li><strong>Dettato</strong>, la terza scheda, come quello del desktop: una breve melodia mai sentita, a un livello
+(da 1 a 6), con il numero di battute, la chiave e <em>Dai la prima nota</em>. <em>Riproduci</em> la suona dopo
+una battuta di conteggio, tutte le volte che vuoi, e <em>Nuova melodia</em> ne crea un'altra. La risposta
+si scrive su un rigo vuoto, proprio della scheda, con gli strumenti del dettato del desktop
+(valori di nota, il punto e la legatura di valore, pause, alterazioni, articolazioni e dinamica),
+scelti e toccati sul rigo come nella pagina Scrivi; le note scelte salgono o scendono di un grado
+o di un'ottava, o diventano pause con <em>Elimina</em>. Scrivere una nota non produce alcun suono.
+Annulla, Ripeti e <em>Cancella</em> agiscono solo sulla risposta. <em>Verifica</em> la valuta nelle sei parti
+del desktop, con la somma su 100 (toccare una parte dice cosa giudica), e mostra la melodia sotto
+la risposta, con le note in verde dove la risposta le ha all'altezza e nel momento giusti e in
+rosso dove no; poi <em>Riproduci la tua</em> suona la risposta. Un telefono tiene gli strumenti in
+sezioni sotto la risposta, e il livello, le battute, la chiave e la prima nota in <em>Opzioni</em>; un
+tablet li mette in barre sopra. Il pezzo aperto non viene mai toccato.</li>
 <li><strong>Strumenti:</strong> l'Accordatore e il Metronomo in una sola pagina della barra laterale. Scorri a sinistra dall'Accordatore
 per raggiungere il Metronomo, a destra per tornare, oppure tocca i loro nomi nel titolo, che segna quello
 mostrato. L'asta del pendolo e la ruota dell'accordatore accettano i trascinamenti che iniziano su di esse.</li>
@@ -233,12 +246,11 @@ sullo schermo. Riproduci, ferma, il punto in cui è la musica, l'Accordatore, il
 l'interruttore del metronomo), il microfono e il suono restano in vista. La Libreria mette i dettagli
 sotto l'albero; i controlli del Metronomo vanno a capo, e le schede dell'Accordatore scorrono.</li>
 </ul>
-<p>Non ancora su Android: il dettato, che è solo sul desktop; nella Pratica, scegliere le battute del ciclo
-sulla partitura ed esportare una
-registrazione come video; le esportazioni FLAC e Ogg Vorbis; il tono dell'accordatore in un soundfont (è quello puro), l'importazione di
-scansioni PDF, e un telefono di lato con una disposizione orizzontale. L'ombra di una nota sotto il puntatore
-e i suoi tagli addizionali, che il desktop mostra al passaggio del mouse, non hanno posto su uno schermo
-tattile.</p>
+<p>Non ancora su Android: nella Pratica, scegliere le battute del ciclo sulla partitura ed esportare
+una registrazione come video; le esportazioni FLAC e Ogg Vorbis; il tono dell'accordatore in un
+soundfont (è quello puro), l'importazione di scansioni PDF, e un telefono di lato con una
+disposizione orizzontale. L'ombra di una nota sotto il puntatore e i suoi tagli addizionali, che il
+desktop mostra al passaggio del mouse, non hanno posto su uno schermo tattile.</p>
 <h2 id="compilazione">Compilazione</h2>
 <p>Il progetto Gradle è in <code>android/</code>.</p>
 <ul>
@@ -365,6 +377,10 @@ volta, e due pagine in una sola esecuzione hanno superato un emulatore da 2.5 GB
 <tr>
 <td>Ritmo e Lettura a prima vista</td>
 <td><code>GamesPage.kt</code>, <code>Games.kt</code>; <code>euterpes/mobile_games.py</code>, <code>euterpes/core/exercises/</code></td>
+</tr>
+<tr>
+<td>Dettato</td>
+<td><code>DictationPage.kt</code>, <code>Dictation.kt</code>; <code>euterpes/mobile_games.py</code>, <code>euterpes/core/exercises/</code></td>
 </tr>
 <tr>
 <td>Registra</td>
