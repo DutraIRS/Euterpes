@@ -292,6 +292,8 @@ class MainWindow(QMainWindow):
         self.rhythm_page = RhythmGamePage(practice.companion(woodblock=True), music_font)
         self.sight_page = SightReadingPage(practice.companion(), music_font)
         self.dictation_page = DictationPage(practice.companion(), music_font, self.flash)
+        for game in (self.rhythm_page, self.sight_page):
+            game.lengths_heard = self._practice.keys_tell_lengths
         self._exercise_of_tab: dict[int, ExercisePage] = {
             RHYTHM_TAB: self.rhythm_page,
             SIGHT_TAB: self.sight_page,
@@ -314,10 +316,11 @@ class MainWindow(QMainWindow):
             if page is not chosen:
                 page.deactivate()
         self._exercises.setCurrentWidget(chosen or self._score_side)
-        sink = chosen.note if isinstance(chosen, PlayAlongPage) else None
+        game = chosen if isinstance(chosen, PlayAlongPage) else None
+        sink = game.note if game is not None else None
         if sink != self._diverted:
             self._diverted = sink
-            self._practice.divert(sink)
+            self._practice.divert(sink, game.pedal if game is not None else None)
 
     def _exercise_shown(self) -> ExercisePage | None:
         """The exercise page now in the score's place, None when the score itself is shown."""

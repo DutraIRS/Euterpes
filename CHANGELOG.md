@@ -6,6 +6,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Keep tempo, the rhythm game and sight-reading judge how long each note is held: a note let go
+  well before its end is *too short*, one held well past it *held too long*, marked in yellow
+  and counted under the summary. Keys and MIDI keyboards always tell it, with the sustain pedal
+  holding a key let go; the microphone only for an instrument that holds its sound, such as a
+  flute or a voice, not a piano or a guitar.
+
 ### Changed
 
 - Leaving the Write page puts down the tool in hand (a note value or symbol, Move, a Bar tool or

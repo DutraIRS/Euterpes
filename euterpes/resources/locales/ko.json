@@ -378,7 +378,7 @@
   "Euterpes keeps a copy of your score inside the file, so opening it here again gives everything back, unless another program changes the file.": "Euterpes는 파일 안에 악보 사본을 보관하므로, 다른 프로그램이 파일을 변경하지 않았다면 여기서 다시 열 때 모든 내용을 그대로 복원합니다.",
   "Euterpes will close once the audio file is written.": "오디오 파일 쓰기가 끝나면 Euterpes가 닫힙니다.",
   "Every note fits {instrument}'s range.": "모든 음표가 {instrument}의 음역에 들어갑니다.",
-  "Every note right and in time. Try new bars, or the next level.": "모든 음이 맞고 박자도 정확합니다. 새 마디나 다음 레벨에 도전해 보세요.",
+  "Every note right, in time and held its length. Try new bars, or the next level.": "모든 음이 맞고 박자와 길이도 정확합니다. 새 마디나 다음 레벨에 도전해 보세요.",
   "Every note went right.": "모든 음표를 정확하게 연주했습니다.",
   "Every voice needs music in each part of the repeat": "반복 구간의 각 부분마다 모든 성부에 음악이 있어야 합니다",
   "Expanding halo ring": "퍼져 나가는 빛무리",

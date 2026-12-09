@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 
 from euterpes import settings
 from euterpes.core.model import Clef, GroupKind, Score
-from euterpes.core.practice import Judgement, Suggestion, Summary, Verdict
+from euterpes.core.practice import LENGTHS, Judgement, Suggestion, Summary, Verdict
 from euterpes.i18n import N_, _, n_
 from euterpes.services.practice import PracticeMode, PracticeOptions
 from euterpes.ui import icons, theme, verdicts
@@ -101,10 +101,17 @@ def counts_text(summary: Summary) -> str:
             summary.missed,
             n_("{count} missed", "{count} missed", summary.missed),
         ),
+        (Verdict.SHORT, summary.short, n_("{count} too short", "{count} too short", summary.short)),
+        (
+            Verdict.LONG,
+            summary.long,
+            n_("{count} held too long", "{count} held too long", summary.long),
+        ),
     )
     parts = [
         (verdicts.verdict_colour(current, verdict).name(), words, count)
         for verdict, count, words in counts
+        if count or verdict not in LENGTHS  # how long notes were held, only when it went wrong
     ]
     return " &nbsp; ".join(
         f'<span style="color:{colour}">●</span> {words.format(count=count)}'
@@ -476,5 +483,7 @@ class PracticePanel(QWidget):
             Verdict.LATE: _("Late by {ms} ms"),
             Verdict.WRONG: _("Not that note"),
             Verdict.MISSED: _("Missed a note"),
+            Verdict.SHORT: _("Let go too soon"),
+            Verdict.LONG: _("Held too long"),
         }[judgement.verdict]
         self._last.setText(text.format(ms=round(abs(judgement.offset) * 1000)))

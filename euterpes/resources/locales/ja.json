@@ -378,7 +378,7 @@
   "Euterpes keeps a copy of your score inside the file, so opening it here again gives everything back, unless another program changes the file.": "Euterpes はスコアのコピーをファイルの中に保存します。そのため、他のプログラムがファイルを変更していなければ、ここでもう一度開けばすべてが元どおりになります。",
   "Euterpes will close once the audio file is written.": "オーディオファイルの書き出しが終わると、Euterpes は終了します。",
   "Every note fits {instrument}'s range.": "すべての音符が {instrument} の音域に収まっています。",
-  "Every note right and in time. Try new bars, or the next level.": "すべての音が正しく、タイミングも合っています。新しい小節か、次のレベルに挑戦しましょう。",
+  "Every note right, in time and held its length. Try new bars, or the next level.": "すべての音が正しく、タイミングも長さも合っています。新しい小節か、次のレベルに挑戦しましょう。",
   "Every note went right.": "すべての音符が合っていました。",
   "Every voice needs music in each part of the repeat": "繰り返しの各部分に、すべての声部の音楽が必要です",
   "Expanding halo ring": "広がる光の輪",

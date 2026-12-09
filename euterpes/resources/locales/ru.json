@@ -386,7 +386,7 @@
   "Euterpes keeps a copy of your score inside the file, so opening it here again gives everything back, unless another program changes the file.": "Euterpes сохраняет копию вашей партитуры внутри файла, поэтому повторное открытие здесь возвращает всё, если другая программа не изменила файл.",
   "Euterpes will close once the audio file is written.": "Euterpes закроется, как только аудиофайл будет записан.",
   "Every note fits {instrument}'s range.": "Все ноты входят в диапазон инструмента «{instrument}».",
-  "Every note right and in time. Try new bars, or the next level.": "Все ноты верны и вовремя. Попробуйте новые такты или следующий уровень.",
+  "Every note right, in time and held its length. Try new bars, or the next level.": "Все ноты верны, вовремя и выдержаны полностью. Попробуйте новые такты или следующий уровень.",
   "Every note went right.": "Все ноты сыграны верно.",
   "Every voice needs music in each part of the repeat": "Каждому голосу нужна музыка в каждой части повтора",
   "Expanding halo ring": "Расширяющееся кольцо",

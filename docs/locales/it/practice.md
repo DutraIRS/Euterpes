@@ -25,6 +25,12 @@ Sempre nel gruppo **Input**:
 - **Fai suonare le note che suono** fa sentire le note che suoni (attivo di base).
 - **Contano tutte le ottave** accetta la nota giusta in qualsiasi ottava. Utile con il microfono, o per una voce a un'ottava di distanza.
 
+### Quanto è tenuta ogni nota
+
+In Mantieni il tempo, e nel gioco del ritmo e nella lettura a prima vista, una nota è giudicata anche quando finisce: lasciata ben prima della sua fine, è *troppo corta*; tenuta ben oltre, fin dentro la nota seguente o una pausa, è *tenuta troppo a lungo*. Ciascuno di questi è un secondo segno su una nota già trovata, mostrato in giallo, e contato sotto il riepilogo solo quando ce n'è uno. Una prova è perfetta solo se ogni nota è tenuta per tutta la sua durata.
+
+I tasti e una tastiera MIDI dicono sempre quando una nota viene lasciata, e il pedale di risonanza di una tastiera MIDI conta: un tasto lasciato mentre il pedale è abbassato resta tenuto finché il pedale non si alza. Il microfono sente la fine di una nota solo da uno strumento che mantiene il suono, come un flauto, un violino o una voce. Un pianoforte o una chitarra si spengono da soli, quindi con il microfono le loro durate non sono giudicate, e nemmeno le note dei giochi, che non indicano alcuno strumento.
+
 ### Tasti a schermo
 
 Con *Tasti a schermo e tasti del computer* compare un pianoforte, con tutti gli 88 tasti, da A0 a C8. Cliccalo, oppure suona con i tasti del computer: **A W S E D F T G Y H U J** sono un'ottava a partire da do, **K O L P ; '** la continuano, **Z** e **X** spostano di un'ottava in giù e in su. Vedi [Scorciatoie da tastiera](keyboard-shortcuts.md#tastiera-sullo-schermo).

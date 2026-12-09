@@ -10,13 +10,14 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from PySide6.QtCore import QObject, Signal, Slot
 from PySide6.QtWidgets import QWidget
 
 from euterpes import settings
+from euterpes.core.general_midi import holds_its_sound
 from euterpes.core.model import Score
 from euterpes.core.ports import MidiInput, Synth
 from euterpes.core.practice import HeardNote
@@ -115,6 +116,7 @@ class PracticeController(QObject):
         self._active = False
         self._calibrating: CalibrationDialog | None = None
         self._sink: Callable[[int, int, float | None], None] | None = None
+        self._pedal_sink: Callable[[bool, float | None], None] | None = None
         """Where notes go instead of a run while an exercise is open."""
         self._midi_tapped.connect(self._tap_calibration)
         panel.start_clicked.connect(self.start)
@@ -229,7 +231,7 @@ class PracticeController(QObject):
         self._close_midi()
         if name and self._midi is not None:
             try:
-                self._midi.open(name, self._midi_note)
+                self._midi.open(name, self._midi_note, self._midi_pedal)
             except RuntimeError as error:
                 self.problem.emit(
                     _("Could not open {name}: {error}").format(name=name, error=error)
@@ -301,6 +303,7 @@ class PracticeController(QObject):
             return
         if self._panel.input() == MICROPHONE and not self._take_microphone():
             return
+        options = replace(options, lengths=self.lengths_heard(options.staves))
         self._view.set_marks({})
         self._record(options)
         self._practice.start(options)
@@ -310,6 +313,25 @@ class PracticeController(QObject):
         self._view.key_sink = self._keyboard
         self._keyboard.setFocus()
         self.running_changed.emit(True)
+
+    def lengths_heard(self, staves: frozenset[int]) -> bool:
+        """Whether where a note is let go can be told, so how long it is held is judged.
+
+        Keys and a MIDI keyboard always tell it. The microphone hears it only from an
+        instrument that holds its sound, a flute or a voice: a piano or a guitar fades by
+        itself, and a staff with no sound named (an exercise's) is not trusted.
+        """
+        if self.keys_tell_lengths():
+            return True
+        chosen = [s for s in self._score.staves if s.number in staves] if self._score else []
+        return bool(chosen) and all(holds_its_sound(staff.program) for staff in chosen)
+
+    def keys_tell_lengths(self) -> bool:
+        """Whether the input chosen tells where a note is let go: keys do, the microphone not.
+
+        The games ask it: their bars name no sound the microphone could trust.
+        """
+        return self._panel.input() != MICROPHONE
 
     def _record(self, options: PracticeOptions) -> None:
         """Begin recording the run, if the panel asks for it."""
@@ -416,16 +438,21 @@ class PracticeController(QObject):
         """
         return self._player.companion(self._woodblock if woodblock else None)
 
-    def divert(self, sink: Callable[[int, int, float | None], None] | None) -> None:
+    def divert(
+        self,
+        sink: Callable[[int, int, float | None], None] | None,
+        pedal: Callable[[bool, float | None], None] | None = None,
+    ) -> None:
         """Send the notes played to ``sink`` instead of a run, or to runs again with None.
 
         An exercise is told every key of the MIDI keyboard and, when the microphone is the
         input, every note it hears, which it listens for while the notes go to the exercise.
         ``sink`` is called with the pitch, the velocity (0 for a release) and the clock time
-        (None for now), from any thread.
+        (None for now), from any thread; ``pedal`` with the sustain pedal's state and the time.
         """
         self.stop()  # which closes the microphone of the exercise left
         self._sink = sink
+        self._pedal_sink = pedal
         if sink is not None and self._listener is not None and self._panel.input() == MICROPHONE:
             self._take_microphone()
 
@@ -446,6 +473,15 @@ class PracticeController(QObject):
         self._note(pitch, velocity)
         if self._panel.echo:
             self._player.sound(pitch, velocity)
+
+    def _midi_pedal(self, down: bool) -> None:
+        """The sustain pedal of a MIDI keyboard, on the MIDI thread: keys it holds stay held."""
+        pedal = self._pedal_sink
+        if self._sink is not None:
+            if pedal is not None:
+                pedal(down, None)
+        else:
+            self._practice.pedal(down)
 
     def _midi_note(self, pitch: int, velocity: int) -> None:
         """A key of a MIDI keyboard, on the MIDI thread: no widgets are touched here."""

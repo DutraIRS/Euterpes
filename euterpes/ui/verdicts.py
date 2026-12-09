@@ -20,6 +20,8 @@ THEME_ROLES: dict[Verdict, str] = {
     Verdict.CORRECT: "success",
     Verdict.EARLY: "warning",
     Verdict.LATE: "warning",
+    Verdict.SHORT: "warning",
+    Verdict.LONG: "warning",
     Verdict.WRONG: "danger",
     Verdict.MISSED: "missed",
 }
@@ -29,6 +31,8 @@ _DISTINCT_LIGHT: dict[Verdict, str] = {
     Verdict.CORRECT: "#0072b2",
     Verdict.EARLY: "#8a6a00",
     Verdict.LATE: "#8a6a00",
+    Verdict.SHORT: "#8a6a00",
+    Verdict.LONG: "#8a6a00",
     Verdict.WRONG: "#e69f00",
 }
 """The never-red-against-green set for light themes: blue, ochre and orange."""
@@ -37,6 +41,8 @@ _DISTINCT_DARK: dict[Verdict, str] = {
     Verdict.CORRECT: "#56b4e9",
     Verdict.EARLY: "#f0e442",
     Verdict.LATE: "#f0e442",
+    Verdict.SHORT: "#f0e442",
+    Verdict.LONG: "#f0e442",
     Verdict.WRONG: "#ff9f40",
 }
 """The same set for dark themes, lightened: sky blue, yellow and orange."""

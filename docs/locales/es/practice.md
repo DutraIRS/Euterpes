@@ -29,6 +29,12 @@ También en el grupo **Entrada**:
 - **Hacer sonar las notas que toco** hace que suenen las notas que tocas (activado de forma predeterminada).
 - **Vale cualquier octava** acepta la nota correcta en cualquier octava. Útil con el micrófono, o para una voz a una octava de distancia.
 
+### Cuánto se mantiene cada nota
+
+En *Mantener el tempo*, y en el juego de ritmo y la lectura a primera vista, una nota también se evalúa al terminar: si la sueltas bastante antes de su final, es *demasiado corta*; si la mantienes bastante más allá, hasta la nota siguiente o un silencio, queda *sostenida demasiado*. Cada una de estas es una segunda marca sobre una nota ya encontrada, se muestra en amarillo y se cuenta bajo el resumen solo cuando la hay. Una sesión solo es perfecta si cada nota se mantiene toda su duración.
+
+Las teclas y un teclado MIDI siempre indican cuándo se suelta una nota, y el pedal de resonancia de un teclado MIDI cuenta: una tecla soltada con el pedal pisado se mantiene hasta que el pedal se levanta. El micrófono solo oye el final de una nota en un instrumento que sostiene su sonido, como una flauta, un violín o una voz. Un piano o una guitarra se apagan solos, así que con el micrófono no se evalúan sus duraciones, ni tampoco las notas de los juegos, que no indican ningún instrumento.
+
 ### Teclas en pantalla
 
 Con *Teclas en pantalla y del ordenador* aparece un piano, con las 88 teclas, de La0 a Do8. Púlsalo, o toca con las teclas del ordenador: **A W S E D F T G Y H U J** forman una octava desde Do, **K O L P ; '** la continúan, y **Z** y **X** bajan y suben una octava. Consulta [Atajos de teclado](keyboard-shortcuts.md#el-teclado-en-pantalla).

@@ -26,7 +26,7 @@ def played(start, pitch, staff=0, event_id=0):
 
 def test_expected_notes_come_from_the_chosen_staves_in_order():
     notes = [played(1.0, 64, 0, 1), played(0.0, 48, 1, 2), played(0.0, 60, 0, 3)]
-    assert expected_notes(notes, {0}) == (Expected(0.0, 60, 3), Expected(1.0, 64, 1))
+    assert expected_notes(notes, {0}) == (Expected(0.0, 60, 3, 0.5), Expected(1.0, 64, 1, 1.5))
     assert len(expected_notes(notes, {0, 1})) == 3
 
 
@@ -243,3 +243,51 @@ def test_the_window_before_a_chord_widens_with_the_music_speed():
     follower.play(Attempt(60, 0.0))
     follower.play(Attempt(64, 0.0))
     assert follower.play(Attempt(67, 0.45))[0].verdict is Verdict.CORRECT
+
+
+# How long a note is held ---------------------------------------------------------------------
+
+HALF_NOTES = [Expected(0.0, 60, 1, 1.0), Expected(1.0, 62, 2, 2.0), Expected(2.0, 64, 3, 2.2)]
+"""Two notes of a second, then a short one: at 60 crotchets a minute, two half notes and an
+eighth note."""
+
+
+def lengths_follower():
+    return TempoFollower(HALF_NOTES, lengths=True)
+
+
+def test_a_note_let_go_near_its_end_has_no_second_verdict():
+    follower = lengths_follower()
+    assert follower.play(Attempt(60, 0.0))[0].verdict is Verdict.CORRECT
+    assert follower.release(Attempt(60, 0.8)) == []  # a breath before the next note
+    assert follower.reach(1.2) == []
+
+
+def test_a_note_let_go_too_soon_is_short_and_one_held_on_is_long_once():
+    follower = lengths_follower()
+    follower.play(Attempt(60, 0.0))
+    (short,) = follower.release(Attempt(60, 0.3))
+    assert (short.verdict, short.event_id) == (Verdict.SHORT, 1)
+    follower.play(Attempt(62, 1.0))
+    assert follower.reach(2.2) == []  # a legato overlap is fine
+    (long,) = follower.reach(2.3)
+    assert (long.verdict, long.event_id) == (Verdict.LONG, 2)
+    assert follower.release(Attempt(62, 2.5)) == []  # judged already
+
+
+def test_a_short_note_and_a_run_without_lengths_judge_only_the_start():
+    follower = lengths_follower()
+    follower.play(Attempt(64, 2.0))
+    assert follower.release(Attempt(64, 2.01)) == []  # an eighth note: too short to judge
+    plain = TempoFollower(HALF_NOTES)
+    plain.play(Attempt(60, 0.0))
+    assert plain.release(Attempt(60, 0.1)) == []
+    assert plain.reach(1.2) == []
+
+
+def test_the_length_window_follows_the_music_speed():
+    follower = TempoFollower(HALF_NOTES, lengths=True)
+    follower.rate = 2.0  # twice as fast: a second of music lasts half a second
+    follower.play(Attempt(60, 0.0))
+    assert follower.release(Attempt(60, 0.7)) == []  # 0.15 s of real time early: fine
+    assert follower.release(Attempt(60, 0.7)) == []  # the key is no longer held

@@ -16,6 +16,7 @@ from euterpes.core.practice.calibration import Calibration, Measurement, Tap
 from euterpes.core.practice.expected import Chord, Expected, chords, expected_notes
 from euterpes.core.practice.followers import Follower, TempoFollower, WaitFollower
 from euterpes.core.practice.judging import (
+    LENGTHS,
     Attempt,
     Judgement,
     Summary,
@@ -29,6 +30,7 @@ from euterpes.core.practice.suggest import Suggestion, suggest
 from euterpes.core.practice.weakness import Stats, analyse, piece_key
 
 __all__ = [
+    "LENGTHS",
     "Attempt",
     "Calibration",
     "Chord",

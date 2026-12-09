@@ -25,6 +25,12 @@ Ebenfalls in der Gruppe **Eingabe**:
 - **Meine gespielten Noten erklingen lassen** lässt die Noten erklingen, die du spielst (standardmäßig an).
 - **Jede Oktave zählt** akzeptiert die richtige Note in jeder Oktave. Nützlich mit dem Mikrofon oder für eine Stimme eine Oktave entfernt.
 
+### Wie lange jede Note gehalten wird
+
+Bei Tempo halten sowie im Rhythmusspiel und im Vom-Blatt-Spiel wird eine Note auch an ihrem Ende bewertet: Lässt du sie deutlich vor ihrem Ende los, ist sie *zu kurz*; hältst du sie deutlich darüber hinaus, bis in die nächste Note oder eine Pause, ist sie *zu lange gehalten*. Beides ist eine zweite Markierung an einer bereits getroffenen Note, gelb dargestellt, und wird unter der Zusammenfassung nur gezählt, wenn es vorkommt. Ein Durchlauf ist nur dann perfekt, wenn jede Note ihre volle Länge gehalten wird.
+
+Tasten und ein MIDI-Keyboard melden immer, wann eine Note losgelassen wird, und das Haltepedal eines MIDI-Keyboards zählt: Eine Taste, die bei gedrücktem Pedal losgelassen wird, gilt als gehalten, bis das Pedal sich hebt. Das Mikrofon hört das Ende einer Note nur bei einem Instrument, das seinen Klang hält, etwa einer Flöte, einer Geige oder einer Stimme. Ein Klavier oder eine Gitarre klingt von selbst aus, daher werden ihre Längen mit dem Mikrofon nicht bewertet, ebenso wenig die Noten der Spiele, die kein Instrument nennen.
+
 ### Bildschirmtasten
 
 Mit *Bildschirm- und Computertasten* erscheint eine Klaviatur mit allen 88 Tasten, von A0 bis C8. Klicke darauf oder spiele auf den Tasten des Computers: **A W S E D F T G Y H U J** sind eine Oktave ab C, **K O L P ; '** setzen sie fort, **Z** und **X** gehen eine Oktave nach unten und oben. Siehe [Tastenkürzel](keyboard-shortcuts.md#the-on-screen-keyboard).

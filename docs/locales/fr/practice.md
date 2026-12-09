@@ -25,6 +25,12 @@ Aussi dans le groupe **Entrée** :
 - **Faire entendre les notes que je joue** fait sonner les notes que vous jouez (activé par défaut).
 - **Toutes les octaves sont acceptées** accepte la bonne note dans n'importe quelle octave. Utile avec le microphone, ou pour une voix à une octave de distance.
 
+### Durée de tenue de chaque note
+
+En Garder le tempo, ainsi que dans le jeu de rythme et le déchiffrage, une note est aussi jugée à sa fin : relâchée bien avant sa fin, elle est *trop courte* ; tenue bien au-delà, jusque dans la note suivante ou un silence, elle est *tenue trop longtemps*. Chacune est une seconde marque sur une note déjà trouvée, affichée en jaune, et comptée sous le résumé seulement s'il y en a une. Une séance n'est parfaite que si chaque note est tenue sur toute sa durée.
+
+Les touches et un clavier MIDI indiquent toujours quand une note est relâchée, et la pédale forte d'un clavier MIDI compte : une touche relâchée pendant que la pédale est enfoncée est tenue jusqu'à ce que la pédale remonte. Le microphone n'entend la fin d'une note que sur un instrument qui tient son son, comme une flûte, un violon ou une voix. Un piano ou une guitare s'éteint de lui-même, donc avec le microphone leurs durées ne sont pas jugées, pas plus que les notes des jeux, qui ne désignent aucun instrument.
+
 ### Touches à l'écran
 
 Avec *Touches à l'écran et du clavier*, un piano apparaît, avec ses 88 touches, de A0 à C8. Cliquez dessus, ou jouez avec les touches de l'ordinateur : **A W S E D F T G Y H U J** forment une octave depuis Do, **K O L P ; '** la prolongent, **Z** et **X** descendent et montent d'une octave. Voir [Raccourcis clavier](keyboard-shortcuts.md#le-clavier-à-lécran).

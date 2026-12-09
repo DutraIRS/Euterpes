@@ -25,6 +25,12 @@ Also in the **Input** group:
 - **Sound the notes I play** makes the notes you play sound (on by default).
 - **Any octave counts** accepts the right note in any octave. Useful with the microphone, or for a voice an octave away.
 
+### How long each note is held
+
+In Keep tempo, and in the rhythm game and sight-reading, a note is judged as it ends too: let go well before its end, it is *too short*; held well past it, into the next note or a rest, it is *held too long*. Each of these is a second mark on a note already found, shown in yellow, and counted under the summary only when there is one. A run is perfect only with every note held its length.
+
+Keys and a MIDI keyboard always tell when a note is let go, and a MIDI keyboard's sustain pedal counts: a key let go while the pedal is down is held until the pedal lifts. The microphone hears a note end only from an instrument that holds its sound, such as a flute, a violin or a voice. A piano or a guitar fades by itself, so with the microphone their lengths are not judged, and neither are the games' notes, which name no instrument.
+
 ### On-screen keys
 
 With *On-screen and computer keys* a piano appears, with all 88 keys, A0 to C8. Click it, or play from the computer's keys: **A W S E D F T G Y H U J** are one octave from C, **K O L P ; '** continue it, **Z** and **X** move an octave down and up. See [Keyboard shortcuts](keyboard-shortcuts.md#the-on-screen-keyboard).

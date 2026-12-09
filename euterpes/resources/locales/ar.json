@@ -398,7 +398,7 @@
   "Euterpes keeps a copy of your score inside the file, so opening it here again gives everything back, unless another program changes the file.": "يحتفظ Euterpes بنسخة من مدونتك داخل الملف، فإعادة فتحه هنا تعيد كل شيء، ما لم يغيّر برنامج آخر الملف.",
   "Euterpes will close once the audio file is written.": "سيُغلق Euterpes بعد الانتهاء من كتابة الملف الصوتي.",
   "Every note fits {instrument}'s range.": "كل نوتة داخل مدى {instrument}.",
-  "Every note right and in time. Try new bars, or the next level.": "كل النوتات صحيحة وفي وقتها. جرّب مازورات جديدة أو المستوى التالي.",
+  "Every note right, in time and held its length. Try new bars, or the next level.": "كل النوتات صحيحة وفي وقتها وبطولها الكامل. جرّب مازورات جديدة أو المستوى التالي.",
   "Every note went right.": "كل النوتات صحيحة.",
   "Every voice needs music in each part of the repeat": "كل صوت يحتاج موسيقى في كل جزء من التكرار",
   "Expanding halo ring": "هالة متوسعة",

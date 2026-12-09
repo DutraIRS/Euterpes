@@ -371,6 +371,8 @@ class PlayAlongPage(ExercisePage):
         self.piece: Piece | None = None
         self._random = random.Random(seed)
         self._running = False
+        self.lengths_heard: Callable[[], bool] = lambda: True
+        """Whether the input tells where a note is let go, so how long it is held is judged."""
         self.level = _level_box(self._level_names(), level_key)
         self.bars = _bars_box(bars_key)
         self.tempo = QSpinBox()
@@ -495,7 +497,11 @@ class PlayAlongPage(ExercisePage):
         self._prepare()
         delay = settings.get(settings.PRACTICE_DELAY_MS) / 1000
         options = PracticeOptions(
-            frozenset({0}), PracticeMode.TEMPO, delay=delay, any_pitch=self.ANY_PITCH
+            frozenset({0}),
+            PracticeMode.TEMPO,
+            delay=delay,
+            any_pitch=self.ANY_PITCH,
+            lengths=self.lengths_heard(),
         )
         self.practice.start(options)
         self._running = True
@@ -543,6 +549,10 @@ class PlayAlongPage(ExercisePage):
         """A note was played, or let go with velocity 0. Safe to call from any thread."""
         self.practice.note(pitch, velocity, at)
 
+    def pedal(self, down: bool, at: float | None = None) -> None:
+        """The sustain pedal went down or up: keys it holds count as held. Any thread."""
+        self.practice.pedal(down, at)
+
     def tick(self) -> None:
         """Move the music on, judge what was played, and show how the run went."""
         super().tick()
@@ -557,9 +567,11 @@ class PlayAlongPage(ExercisePage):
         if not summary.expected:
             return
         self.show_result(f"{round(summary.accuracy * 100)} %", counts_text(summary))
-        perfect = summary.correct == summary.expected and not summary.wrong
+        perfect = summary.correct == summary.expected and not (
+            summary.wrong or summary.short or summary.long
+        )
         self.say(
-            _("Every note right and in time. Try new bars, or the next level.")
+            _("Every note right, in time and held its length. Try new bars, or the next level.")
             if perfect
             else _("The colours on the staff show each note. Start to try again.")
         )

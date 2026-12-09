@@ -73,6 +73,8 @@ class PracticeOptions:
         delay: How many seconds your input reaches the program late, taken off every note.
         any_pitch: Whether any pitch counts for any note in Keep tempo, so only the timing is
             judged: the rhythm game.
+        lengths: Whether, in Keep tempo, where each note is let go is judged too: from keys,
+            and from the microphone when the instrument holds its sound.
     """
 
     staves: frozenset[int]
@@ -81,6 +83,12 @@ class PracticeOptions:
     octave_free: bool = False
     delay: float = 0.0
     any_pitch: bool = False
+    lengths: bool = False
+
+
+PEDAL = -1
+"""The pitch the inbox gives the sustain pedal: pressed holds every key let go, lifted lets
+them go."""
 
 
 class Practice:
@@ -98,6 +106,9 @@ class Practice:
         self._expected = 0
         self._pass_size = 0
         self._lap = 0
+        self._pedal_down = False
+        self._sustained: set[int] = set()
+        """The keys let go while the pedal is down: still sounding, so still held."""
         self.recorder: Callable[[int, int, float], None] | None = None
         """Told of every key as it comes in: pitch, velocity and clock time."""
 
@@ -120,6 +131,7 @@ class Practice:
         follower, self._pass_size = self._new_pass()
         self._follower, self._expected = follower, self._pass_size
         self._lap = 0
+        self._sustained = set()  # the pedal's place is kept: it may be down as the run starts
         self._counts, self._marks = Counter(), {}
         self._played.clear()
         self._take_inbox()
@@ -142,7 +154,10 @@ class Practice:
         if options.mode is PracticeMode.WAIT:
             return WaitFollower(chords(expected), options.octave_free), len(expected)
         follower = TempoFollower(
-            expected, octave_free=options.octave_free, any_pitch=options.any_pitch
+            expected,
+            octave_free=options.octave_free,
+            any_pitch=options.any_pitch,
+            lengths=options.lengths,
         )
         return follower, len(expected)
 
@@ -183,6 +198,13 @@ class Practice:
             recorder(pitch, velocity, when)
         self._inbox.append((pitch, when, velocity > 0))
 
+    def pedal(self, down: bool, at: float | None = None) -> None:
+        """The sustain pedal was pressed or lifted. Safe to call from any thread.
+
+        While it is down, a key let go still sounds, so it is held until the pedal lifts.
+        """
+        self._inbox.append((PEDAL, self._player.now() if at is None else at, down))
+
     def tick(self) -> list[Judgement]:
         """Judge what was played since the last tick and move the music on. Call it often."""
         follower = self._follower
@@ -194,9 +216,7 @@ class Practice:
         found: list[Judgement] = []
         for pitch, at, pressed in self._take_inbox():
             position = self._player.position_at(at - self._options.delay)
-            self._remember(pitch, position, pressed)
-            if pressed:
-                found += follower.play(Attempt(pitch, position))
+            found += self._take(follower, pitch, position, pressed)
         rest: list[Judgement] = []
         if self._pass_over(follower):
             follower, rest = self._next_pass(follower)
@@ -210,6 +230,27 @@ class Practice:
         if self._player.state is TransportState.STOPPED:
             found += self._finish(judge_rest=True)
         return found
+
+    def _take(
+        self, follower: Follower, pitch: int, position: float, pressed: bool
+    ) -> list[Judgement]:
+        """Judge a key pressed or let go, or the pedal pressed or lifted."""
+        if pitch == PEDAL:
+            self._pedal_down = pressed
+            if pressed:
+                return []
+            sustained, self._sustained = self._sustained, set()
+            return [
+                j for held in sorted(sustained) for j in follower.release(Attempt(held, position))
+            ]
+        self._remember(pitch, position, pressed)
+        if pressed:
+            self._sustained.discard(pitch)
+            return follower.play(Attempt(pitch, position))
+        if self._pedal_down:
+            self._sustained.add(pitch)
+            return []
+        return follower.release(Attempt(pitch, position))
 
     def _finish(self, judge_rest: bool) -> list[Judgement]:
         """End the run; with ``judge_rest``, call missed whatever was not played."""
@@ -299,4 +340,6 @@ class Practice:
             wrong=counts[Verdict.WRONG],
             missed=counts[Verdict.MISSED],
             expected=self._expected,
+            short=counts[Verdict.SHORT],
+            long=counts[Verdict.LONG],
         )

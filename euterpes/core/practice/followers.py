@@ -7,6 +7,7 @@ the player (:meth:`Follower.gate`). Positions are performance seconds at the wri
 
 from __future__ import annotations
 
+import math
 from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from typing import Protocol
@@ -19,6 +20,18 @@ WINDOW = 0.3
 
 ON_TIME = 0.1
 """How far from its due time, in seconds of real time, a note still counts as on time."""
+
+SHORTEST_HELD = 0.45
+"""The shortest note, in seconds of real time, whose length is judged: shorter notes, an
+eighth note at most tempos, are judged by where they begin alone."""
+
+LET_GO_EARLY = 0.2
+LET_GO_EARLY_SHARE = 0.35
+"""How long before its end a note may be let go: this many seconds of real time, or this share
+of its length when that is more, so a long note may breathe before the next."""
+
+LET_GO_LATE = 0.25
+"""How long past its end, in seconds of real time, a note may still be held: legato overlaps."""
 
 
 class Follower(Protocol):
@@ -34,6 +47,10 @@ class Follower(Protocol):
 
     def play(self, attempt: Attempt) -> list[Judgement]:
         """Judge a played note."""
+        ...
+
+    def release(self, attempt: Attempt) -> list[Judgement]:
+        """Judge where a played note was let go."""
         ...
 
     def reach(self, position: float) -> list[Judgement]:
@@ -110,6 +127,10 @@ class WaitFollower:
             self._left = self._keys(self._index)
         return found
 
+    def release(self, attempt: Attempt) -> list[Judgement]:
+        """How long a note is held does not count while the music waits for each one."""
+        return []
+
     def reach(self, position: float) -> list[Judgement]:
         """Nothing is missed while the music waits."""
         return []
@@ -130,6 +151,11 @@ class TempoFollower:
 
     With ``any_pitch`` every pitch matches every note, so only the timing is judged: the rhythm
     game asks for that.
+
+    With ``lengths``, a note found is judged again where it is let go (:meth:`release`): short
+    when let go well before its end, long when held well past it, into the next note or a rest
+    (then judged as soon as the music gets there). Notes shorter than :data:`SHORTEST_HELD` are
+    left alone, and a note let go near its end gets no second verdict.
     """
 
     def __init__(
@@ -139,7 +165,11 @@ class TempoFollower:
         on_time: float = ON_TIME,
         octave_free: bool = False,
         any_pitch: bool = False,
+        lengths: bool = False,
     ) -> None:
+        self._lengths = lengths
+        self._held: dict[int, int] = {}
+        """The note each key still held has found, by the pitch played."""
         self._notes = sorted(expected, key=lambda note: (note.start, note.pitch))
         self._starts = [note.start for note in self._notes]
         self._judged = [False] * len(self._notes)
@@ -172,6 +202,8 @@ class TempoFollower:
             event = None if near is None else self._notes[near].event_id
             return [Judgement(Verdict.WRONG, attempt.pitch, attempt.position, event)]
         found = []
+        if self._lengths and self._judged_for_length(self._notes[best]):
+            self._held[attempt.pitch] = best
         for index in self._unisons(nearby, best):
             self._judged[index] = True
             note = self._notes[index]
@@ -206,10 +238,40 @@ class TempoFollower:
             matching, key=lambda index: abs(self._starts[index] - attempt.position), default=None
         )
 
-    def reach(self, position: float) -> list[Judgement]:
-        """Call missed every expected note the music has passed by more than the window."""
-        limit = position - self._window * self.rate
+    def _judged_for_length(self, note: Expected) -> bool:
+        """Whether the note is long enough for where it is let go to count."""
+        return note.end is not None and (note.end - note.start) / self.rate >= SHORTEST_HELD
+
+    def release(self, attempt: Attempt) -> list[Judgement]:
+        """Judge a note let go: short when well before its end; else nothing more to say."""
+        index = self._held.pop(attempt.pitch, None)
+        if index is None:
+            return []
+        note = self._notes[index]
+        assert note.end is not None  # only notes judged for length are held
+        early = max(LET_GO_EARLY, LET_GO_EARLY_SHARE * (note.end - note.start) / self.rate)
+        if (note.end - attempt.position) / self.rate <= early:
+            return []
+        return [Judgement(Verdict.SHORT, note.pitch, attempt.position, note.event_id)]
+
+    def _held_too_long(self, position: float) -> list[Judgement]:
+        """The notes still held well past their end, each judged long once."""
         found = []
+        for pitch, index in list(self._held.items()):
+            note = self._notes[index]
+            assert note.end is not None
+            if (position - note.end) / self.rate > LET_GO_LATE:
+                del self._held[pitch]
+                found.append(Judgement(Verdict.LONG, note.pitch, position, note.event_id))
+        return found
+
+    def reach(self, position: float) -> list[Judgement]:
+        """Call missed the notes passed by more than the window, long those held past their end.
+
+        A note still held as the run ends (``position`` infinite) is not judged.
+        """
+        limit = position - self._window * self.rate
+        found = self._held_too_long(position) if self._held and position != math.inf else []
         while self._next < len(self._notes) and self._starts[self._next] < limit:
             if not self._judged[self._next]:
                 self._judged[self._next] = True

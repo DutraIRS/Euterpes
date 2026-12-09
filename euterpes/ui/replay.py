@@ -68,6 +68,8 @@ VERDICTS = {
     Verdict.LATE: N_("late"),
     Verdict.WRONG: N_("wrong"),
     Verdict.MISSED: N_("missed"),
+    Verdict.SHORT: N_("too short"),
+    Verdict.LONG: N_("held too long"),
 }
 
 

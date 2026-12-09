@@ -5,6 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+SUSTAIN = 64
+"""The controller number of the sustain pedal."""
+
+SUSTAIN_DOWN = 64
+"""The value from which the sustain pedal counts as pressed."""
+
 
 class MidoInput:
     """A ``MidiInput`` that listens to one MIDI port at a time."""
@@ -21,8 +27,16 @@ class MidoInput:
         except Exception:  # a missing or broken MIDI backend means no ports
             return []
 
-    def open(self, name: str, on_note: Callable[[int, int], None]) -> None:
-        """Listen to a port: ``on_note(pitch, velocity)`` for each key, velocity 0 on release.
+    def open(
+        self,
+        name: str,
+        on_note: Callable[[int, int], None],
+        on_pedal: Callable[[bool], None] | None = None,
+    ) -> None:
+        """Listen to a port: ``on_note(pitch, velocity)`` for each key, and the sustain pedal.
+
+        A key let go comes with velocity 0; ``on_pedal(down)`` is told as the pedal is pressed
+        or lifted.
 
         Raises:
             RuntimeError: If the port cannot be opened.
@@ -35,6 +49,12 @@ class MidoInput:
                 on_note(message.note, message.velocity)
             elif message.type == "note_off":
                 on_note(message.note, 0)
+            elif (
+                message.type == "control_change"
+                and message.control == SUSTAIN
+                and on_pedal is not None
+            ):
+                on_pedal(message.value >= SUSTAIN_DOWN)
 
         try:
             self._port = mido.open_input(name, callback=receive)

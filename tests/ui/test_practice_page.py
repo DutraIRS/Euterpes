@@ -54,7 +54,7 @@ class FakeMidi:
     def port_names(self):
         return ["Keys", "Broken"]
 
-    def open(self, name, on_note):
+    def open(self, name, on_note, on_pedal=None):
         self.callback = None  # the port open before is closed first
         if name == "Broken":
             raise RuntimeError("busy")

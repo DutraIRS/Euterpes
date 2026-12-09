@@ -382,7 +382,7 @@
   "Euterpes keeps a copy of your score inside the file, so opening it here again gives everything back, unless another program changes the file.": "Euterpes conserva una copia della tua partitura dentro il file, quindi riaprendolo qui ritrovi tutto, a meno che un altro programma non lo modifichi.",
   "Euterpes will close once the audio file is written.": "Euterpes si chiuderà appena il file audio sarà stato scritto.",
   "Every note fits {instrument}'s range.": "Ogni nota rientra nell'estensione di {instrument}.",
-  "Every note right and in time. Try new bars, or the next level.": "Ogni nota giusta e a tempo. Prova nuove battute o il livello successivo.",
+  "Every note right, in time and held its length. Try new bars, or the next level.": "Ogni nota giusta, a tempo e tenuta per tutta la sua durata. Prova nuove battute o il livello successivo.",
   "Every note went right.": "Tutte le note sono giuste.",
   "Every voice needs music in each part of the repeat": "Ogni voce richiede musica in ogni parte della ripetizione",
   "Expanding halo ring": "Anello di alone in espansione",

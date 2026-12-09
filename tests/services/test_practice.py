@@ -52,6 +52,27 @@ def right_hand(mode=PracticeMode.WAIT, **options):
     return PracticeOptions(frozenset({0}), mode, **options)
 
 
+def test_the_pedal_holds_a_key_let_go_until_it_lifts(clock, synth):
+    playing = Player(clock, synth, lookahead=0.1)
+    playing.load(score(staff(melody("C4:1/2 D4:1/2")), tempo=60))  # notes of two seconds
+    practice = Practice(playing)
+    practice.start(right_hand(PracticeMode.TEMPO, lengths=True))
+    practice.pedal(True)
+    practice.note(60, 90)
+    run(playing, practice, clock, 0.5)
+    practice.note(60, 0)  # let go early, but the pedal holds it
+    judged = run(playing, practice, clock, 1.3)
+    practice.pedal(False)  # lifted near the note's end
+    judged += run(playing, practice, clock, 0.3)
+    assert Verdict.SHORT not in [item.verdict for item in judged]
+    practice.note(62, 90)
+    run(playing, practice, clock, 0.4)
+    practice.note(62, 0)  # without the pedal: short
+    judged = run(playing, practice, clock, 0.2)
+    assert [item.verdict for item in judged] == [Verdict.SHORT]
+    assert practice.summary().short == 1
+
+
 def test_wait_mode_holds_the_music_at_the_first_note(player, practice, clock, synth):
     practice.start(right_hand())
     run(player, practice, clock, 1.0)

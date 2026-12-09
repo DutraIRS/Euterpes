@@ -39,26 +39,29 @@ def run(page, clock, seconds):
 
 
 def due(page):
-    """Each note of the piece: when it is due, in seconds after the count-in, and its pitch."""
+    """Each note of the piece: when it is due and when it ends, in seconds after the count-in,
+    and its pitch."""
     whole = 60 / (page.piece.tempo * page.piece.meter.beat)  # seconds of a whole note
     found, at = [], Fraction(0)
     for bar in page.piece.bars:
         for value in bar:
-            if not value.rest and not (found and found[-1][2]):  # a tied note is not played again
-                found.append((float(at * whole), value.pitch.midi, value.tie))
-            elif found and found[-1][2] and not value.rest:
-                found[-1] = (found[-1][0], found[-1][1], value.tie)
+            end = float((at + value.length) * whole)
+            if not value.rest and not (found and found[-1][3]):  # a tied note is not played again
+                found.append((float(at * whole), end, value.pitch.midi, value.tie))
+            elif found and found[-1][3] and not value.rest:
+                found[-1] = (found[-1][0], end, found[-1][2], value.tie)
             at += value.length
-    return [(when, pitch) for when, pitch, _tie in found]
+    return [(when, end, pitch) for when, end, pitch, _tie in found]
 
 
-def play_it(page, clock, wrong_pitch=None):
+def play_it(page, clock, wrong_pitch=None, held=0.9):
+    """Play the piece in time, each note held for ``held`` of its length."""
     count_in = float(page.piece.meter.pulses * 60 / page.piece.tempo)
     begun = clock.now()
-    for when, pitch in due(page):
+    for when, end, pitch in due(page):
         run(page, clock, begun + count_in + when - clock.now())
         page.note(wrong_pitch or pitch, 90)
-        run(page, clock, 0.05)
+        run(page, clock, (end - when) * held)
         page.note(wrong_pitch or pitch, 0)
     run(page, clock, 6.0)
 
@@ -93,6 +96,36 @@ def test_sight_reading_wants_the_written_pitch(qt, player, clock):
     play_it(page, clock, wrong_pitch=30)
     summary = page.practice.summary()
     assert summary.correct == 0 and summary.wrong > 0
+    page.deactivate()
+
+
+def test_a_note_let_go_too_soon_spoils_a_perfect_run_unless_the_input_cannot_tell(
+    qt, player, clock
+):
+    page = SightReadingPage(player, load_music_font(), seed=4)
+    page.level.setCurrentIndex(0)
+    page.bars.setValue(2)
+    page.start()
+    play_it(page, clock, held=0.3)
+    summary = page.practice.summary()
+    assert summary.correct == summary.expected and summary.short > 0
+    assert "too short" in page.detail.text()
+    assert "Every note right" not in page.step.text()
+    page.lengths_heard = lambda: False  # the microphone: where a note ends is not heard
+    page.start()
+    play_it(page, clock, held=0.3)
+    assert page.practice.summary().short == 0 and "Every note right" in page.step.text()
+    page.deactivate()
+
+
+def test_the_pedal_holds_a_key_let_go_in_a_game(qt, player, clock):
+    page = RhythmGamePage(player, load_music_font(), seed=3)
+    page.level.setCurrentIndex(0)
+    page.bars.setValue(2)
+    page.start()
+    page.pedal(True)
+    play_it(page, clock, held=0.3)
+    assert page.practice.summary().short == 0
     page.deactivate()
 
 

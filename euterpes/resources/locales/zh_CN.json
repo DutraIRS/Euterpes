@@ -378,7 +378,7 @@
   "Euterpes keeps a copy of your score inside the file, so opening it here again gives everything back, unless another program changes the file.": "Euterpes 会将乐谱副本保存在文件内，因此只要文件未被其他程序修改，再次在这里打开即可恢复全部内容。",
   "Euterpes will close once the audio file is written.": "音频文件写入完成后，Euterpes 将关闭。",
   "Every note fits {instrument}'s range.": "所有音符都在 {instrument} 的音域内。",
-  "Every note right and in time. Try new bars, or the next level.": "每个音都正确且准时。试试新的小节，或下一级。",
+  "Every note right, in time and held its length. Try new bars, or the next level.": "每个音都正确、准时且时值足够。试试新的小节，或下一级。",
   "Every note went right.": "所有音符都演奏正确。",
   "Every voice needs music in each part of the repeat": "反复的每个部分都必须包含每个声部的音乐",
   "Expanding halo ring": "扩散的光环",

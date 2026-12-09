@@ -44,6 +44,20 @@ Também no grupo **Entrada**:
 - **Vale qualquer oitava** aceita a nota correta em qualquer oitava. Útil com microfone ou voz uma
   oitava distante.
 
+### Quanto tempo cada nota é segurada
+
+Em Manter o andamento, e no jogo de ritmo e na leitura à primeira vista, a nota também é julgada ao
+terminar: solta bem antes do fim, fica *curta demais*; segurada bem além dele, até a nota seguinte
+ou uma pausa, fica *segurada demais*. Cada uma é uma segunda marca numa nota já encontrada, mostrada
+em amarelo, e contada abaixo do resumo só quando ocorre. Uma rodada só é perfeita com cada nota
+segurada por toda a sua duração.
+
+As teclas e um teclado MIDI sempre informam quando uma nota é solta, e o pedal de sustentação de um
+teclado MIDI conta: uma tecla solta com o pedal abaixado fica segurada até o pedal subir. O
+microfone só ouve o fim de uma nota de um instrumento que sustenta o som, como flauta, violino ou
+voz. Piano e violão se apagam sozinhos, então com o microfone suas durações não são julgadas, nem as
+notas dos jogos, que não indicam instrumento.
+
 ### Teclas na tela
 
 Com *Teclas na tela e no computador*, aparece um piano, com todas as 88 teclas, de Lá0 a Dó8. Clique nele ou use as teclas do computador:

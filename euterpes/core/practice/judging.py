@@ -21,10 +21,19 @@ class Verdict(Enum):
     """A pitch that was not expected there."""
     MISSED = "missed"
     """An expected note that was not played in time."""
+    SHORT = "short"
+    """A note let go well before its end."""
+    LONG = "long"
+    """A note held well past its end, into the next note or a rest."""
 
+
+LENGTHS = frozenset({Verdict.SHORT, Verdict.LONG})
+"""The verdicts on how long a note was held: a second verdict on a note already found."""
 
 _WEIGHT = {
     Verdict.CORRECT: 0,
+    Verdict.SHORT: 1,
+    Verdict.LONG: 1,
     Verdict.EARLY: 1,
     Verdict.LATE: 1,
     Verdict.MISSED: 2,
@@ -82,6 +91,8 @@ class Summary:
         wrong: Played notes that matched nothing expected.
         missed: Expected notes that were not played.
         expected: How many notes the part has in all.
+        short: Notes found that were let go too soon; counted among the found as well.
+        long: Notes found that were held too long; counted among the found as well.
     """
 
     correct: int = 0
@@ -90,6 +101,8 @@ class Summary:
     wrong: int = 0
     missed: int = 0
     expected: int = 0
+    short: int = 0
+    long: int = 0
 
     @property
     def found(self) -> int:
@@ -118,6 +131,8 @@ def summarise(judgements: Iterable[Judgement], expected: int) -> Summary:
         wrong=counts[Verdict.WRONG],
         missed=counts[Verdict.MISSED],
         expected=expected,
+        short=counts[Verdict.SHORT],
+        long=counts[Verdict.LONG],
     )
 
 
