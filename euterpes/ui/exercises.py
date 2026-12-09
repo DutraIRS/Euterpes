@@ -371,8 +371,11 @@ class PlayAlongPage(ExercisePage):
         self.piece: Piece | None = None
         self._random = random.Random(seed)
         self._running = False
-        self.lengths_heard: Callable[[], bool] = lambda: True
-        """Whether the input tells where a note is let go, so how long it is held is judged."""
+        self.input_choices: Callable[[PracticeOptions], PracticeOptions] = lambda options: replace(
+            options, lengths=True
+        )
+        """A run's options with the input's choices: any octave, and whether lengths are judged
+        (only where the input tells when a note is let go). Keys by default."""
         self.level = _level_box(self._level_names(), level_key)
         self.bars = _bars_box(bars_key)
         self.tempo = QSpinBox()
@@ -497,13 +500,9 @@ class PlayAlongPage(ExercisePage):
         self._prepare()
         delay = settings.get(settings.PRACTICE_DELAY_MS) / 1000
         options = PracticeOptions(
-            frozenset({0}),
-            PracticeMode.TEMPO,
-            delay=delay,
-            any_pitch=self.ANY_PITCH,
-            lengths=self.lengths_heard(),
+            frozenset({0}), PracticeMode.TEMPO, delay=delay, any_pitch=self.ANY_PITCH
         )
-        self.practice.start(options)
+        self.practice.start(self.input_choices(options))
         self._running = True
         self.start_button.setText(_("Stop"))
         self.say(_("Play after the bar of clicks. Escape stops."))

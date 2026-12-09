@@ -43,6 +43,12 @@ All notable changes to Euterpes are documented here. The format follows
 - A picture of a single staff no longer comes in sung by "voice oohs": the engine that reads
   pictures names any lone staff a voice, a guess from the layout, which is now dropped with
   its sound.
+- Stop in the bottom bar stops the game shown, its run or its music, as Play starts it.
+- Sight-reading follows **Any octave counts** in the Practice tab, as practice runs do.
+- Undo keeps the last 200 scribbles, not every one since the score was opened, so a long
+  session of drawing no longer makes the program grow.
+- A MIDI sustain pedal that sends every depth as it moves no longer floods the notes waiting to
+  be judged: only its going down and coming up are passed on.
 - The colours that never set red against green mark the notes on the score too, as the option
   promises; the score kept the theme's own green and red.
 - Translations: Japanese names a staff 譜表, as musicians do, not 譜 alone; Italian names a

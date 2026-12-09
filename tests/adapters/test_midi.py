@@ -70,7 +70,10 @@ def test_the_sustain_pedal_reaches_its_own_callback(fake_mido):
     receive = fake_mido.ports[0].callback
     receive(SimpleNamespace(type="control_change", control=64, value=127))
     receive(SimpleNamespace(type="control_change", control=7, value=127))  # volume, not pedal
+    for depth in (100, 90, 70):  # a half pedal sends every depth: still down
+        receive(SimpleNamespace(type="control_change", control=64, value=depth))
     receive(SimpleNamespace(type="control_change", control=64, value=0))
+    receive(SimpleNamespace(type="control_change", control=64, value=10))
     assert pedal == [True, False]
 
 

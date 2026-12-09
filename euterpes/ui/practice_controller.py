@@ -327,11 +327,18 @@ class PracticeController(QObject):
         return bool(chosen) and all(holds_its_sound(staff.program) for staff in chosen)
 
     def keys_tell_lengths(self) -> bool:
-        """Whether the input chosen tells where a note is let go: keys do, the microphone not.
-
-        The games ask it: their bars name no sound the microphone could trust.
-        """
+        """Whether the input chosen tells where a note is let go: keys do, the microphone not."""
         return self._panel.input() != MICROPHONE
+
+    def for_a_game(self, options: PracticeOptions) -> PracticeOptions:
+        """A game's options, with the panel's input choices: any octave, and lengths judged.
+
+        A game's bars name no sound the microphone could trust, so with the microphone where
+        a note ends is not judged.
+        """
+        return replace(
+            options, octave_free=self._panel.octave_free, lengths=self.keys_tell_lengths()
+        )
 
     def _record(self, options: PracticeOptions) -> None:
         """Begin recording the run, if the panel asks for it."""

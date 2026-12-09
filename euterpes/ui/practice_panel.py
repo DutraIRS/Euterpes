@@ -435,6 +435,11 @@ class PracticePanel(QWidget):
         """Whether the notes you play should sound."""
         return self._echo.isChecked()
 
+    @property
+    def octave_free(self) -> bool:
+        """Whether the right note counts in any octave."""
+        return self._octave.isChecked()
+
     def options(self, delay: float) -> PracticeOptions:
         """The choices as options for a run, with the input delay in seconds."""
         mode = PracticeMode.TEMPO if self._tempo.isChecked() else PracticeMode.WAIT
@@ -442,7 +447,7 @@ class PracticePanel(QWidget):
             self.chosen_staves(),
             mode,
             hear_part=self._hear.isChecked(),
-            octave_free=self._octave.isChecked(),
+            octave_free=self.octave_free,
             delay=delay,
         )
 

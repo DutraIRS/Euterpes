@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections import deque
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
@@ -96,6 +97,9 @@ TICK_MS = 16
 IDLE_TICK_MS = 50
 """The same while nothing plays or listens, to spare the processor. Playing that starts is fed
 within this long, well inside the player's lookahead."""
+
+ANNOTATION_UNDO_LIMIT = 200
+"""How many scribbles Undo can take back: the oldest are forgotten, so memory never grows."""
 
 LIBRARY_DELAY_MS = 100
 """How long after the window is made the library is read: late enough for the window to be
@@ -182,8 +186,8 @@ class MainWindow(QMainWindow):
         self._output_latency = outside.output_latency or (lambda: 0.0)
         self._document = session.document
         self._cursor_waiting = False
-        self._annotation_undo: list[Marks] = []
-        self._annotation_redo: list[Marks] = []
+        self._annotation_undo: deque[Marks] = deque(maxlen=ANNOTATION_UNDO_LIMIT)
+        self._annotation_redo: deque[Marks] = deque(maxlen=ANNOTATION_UNDO_LIMIT)
         self._annotation_last = False
         """Whether the last thing done was a scribble, so that Undo takes it back first."""
         self._annotation_score = session.serial
@@ -293,7 +297,7 @@ class MainWindow(QMainWindow):
         self.sight_page = SightReadingPage(practice.companion(), music_font)
         self.dictation_page = DictationPage(practice.companion(), music_font, self.flash)
         for game in (self.rhythm_page, self.sight_page):
-            game.lengths_heard = self._practice.keys_tell_lengths
+            game.input_choices = self._practice.for_a_game
         self._exercise_of_tab: dict[int, ExercisePage] = {
             RHYTHM_TAB: self.rhythm_page,
             SIGHT_TAB: self.sight_page,
@@ -882,7 +886,10 @@ class MainWindow(QMainWindow):
         self._player.toggle()
 
     def _player_stop(self) -> None:
-        """Stop everything: the score, a practice run and the metronome."""
+        """Stop everything: the score, a practice run, the game shown and the metronome."""
+        exercise = self._exercise_shown()
+        if exercise is not None:
+            exercise.deactivate()
         if self._practice.running:
             self._practice.stop()
         self._player.stop()

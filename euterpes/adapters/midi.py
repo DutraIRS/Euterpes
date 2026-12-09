@@ -36,7 +36,7 @@ class MidoInput:
         """Listen to a port: ``on_note(pitch, velocity)`` for each key, and the sustain pedal.
 
         A key let go comes with velocity 0; ``on_pedal(down)`` is told as the pedal is pressed
-        or lifted.
+        or lifted, once each way: a pedal that sends every depth in between is told no more.
 
         Raises:
             RuntimeError: If the port cannot be opened.
@@ -44,7 +44,10 @@ class MidoInput:
         self.close()
         import mido
 
+        pedal_down = False
+
         def receive(message: Any) -> None:
+            nonlocal pedal_down
             if message.type == "note_on":
                 on_note(message.note, message.velocity)
             elif message.type == "note_off":
@@ -53,8 +56,10 @@ class MidoInput:
                 message.type == "control_change"
                 and message.control == SUSTAIN
                 and on_pedal is not None
+                and (message.value >= SUSTAIN_DOWN) != pedal_down
             ):
-                on_pedal(message.value >= SUSTAIN_DOWN)
+                pedal_down = not pedal_down
+                on_pedal(pedal_down)
 
         try:
             self._port = mido.open_input(name, callback=receive)

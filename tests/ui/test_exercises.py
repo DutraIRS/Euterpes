@@ -111,7 +111,7 @@ def test_a_note_let_go_too_soon_spoils_a_perfect_run_unless_the_input_cannot_tel
     assert summary.correct == summary.expected and summary.short > 0
     assert "too short" in page.detail.text()
     assert "Every note right" not in page.step.text()
-    page.lengths_heard = lambda: False  # the microphone: where a note ends is not heard
+    page.input_choices = lambda options: options  # the microphone: no note's end is heard
     page.start()
     play_it(page, clock, held=0.3)
     assert page.practice.summary().short == 0 and "Every note right" in page.step.text()
@@ -333,6 +333,13 @@ def test_the_practice_page_has_a_tab_for_each_exercise_and_leaves_the_piece_alon
         assert window._parts.editor.toPlainText() == piece
         dictation.check_button.click()
         assert dictation.marking is not None
+        tabs.setCurrentIndex(SIGHT_TAB)
+        window._practice._panel._octave.setChecked(True)  # "Any octave counts"
+        window.sight_page.start()
+        options = window.sight_page.practice._options
+        assert options.octave_free and options.lengths  # the panel's choices, keys' lengths
+        window._player_stop()  # the bottom bar's Stop ends the game's run too
+        assert not window.sight_page.running
     finally:
         window._session.set_text(window._session._saved)
         window.close()
