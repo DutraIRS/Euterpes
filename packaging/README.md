@@ -75,7 +75,7 @@ downloads a soundfont, `-Interactive` drives the uninstaller's window.
    hourly *Store check* workflow finds it and runs *Pages*, and the website's `version.json`
    then names it as `"windows"`. `python tools/store_version.py` prints the version the Store
    offers. After 60 days without activity in the repository GitHub turns the Store check off;
-   re-enable it in the Actions tab, or run *Pages* by hand once the Store shows the release.
+   every run of *Pages* (so every release merge) turns it back on.
 
 An MSIX installs to a read-only folder and keeps what the program writes to `%LOCALAPPDATA%`
 and to the registry in private copies of its own, removed when it is uninstalled; the library,

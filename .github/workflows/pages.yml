@@ -6,7 +6,9 @@ name: Pages
 # it, hours to three business days after the release; so the build asks the Store which
 # version it offers (tools/store_version.py) and writes it into version.json as "windows".
 # The check lives in its own workflow: GitHub turns off a scheduled workflow after 60 days
-# without activity in the repository, and that would stop this one's deploys too.
+# without activity in the repository, and that would stop this one's deploys too. Nothing turns
+# a disabled workflow back on, so every run here enables the check again (job keep-check): after
+# a quiet stretch, the next release merge brings the Windows notice back within the hour.
 
 on:
   push:
@@ -52,3 +54,14 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  keep-check:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # Does nothing when the check is already on.
+      - name: Keep the hourly Store check enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable store-check.yml --repo "$GITHUB_REPOSITORY"
