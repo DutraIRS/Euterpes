@@ -585,9 +585,9 @@ def buttons(c: Ctx, extra_class: str = ""):
 
 
 # The Microsoft Store's address is MS_STORE_URL in euterpes/__init__.py, which the program reads
-# too. Google Play's stays empty until it has listed Euterpes; then give it here and name Google
-# Play in the "install_1" strings.
-PLAY_STORE_URL = ""
+# too. Emptying Google Play's hides its badge and the Android row; the "install_1" strings name
+# Google Play, so change them with it.
+PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=io.github.dutrairs.euterpes"
 """The Google Play listing. Empty: no badge, and no Android row."""
 DOWNLOADS = f"{RELEASES_URL}/download"
 """Where the release workflow puts each file; the names carry no version."""
