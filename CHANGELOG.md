@@ -16,6 +16,11 @@ All notable changes to Euterpes are documented here. The format follows
   when the repository has the Play secrets (`.github/workflows/play.yml`); without them it is
   built and kept as a workflow artifact.
 
+### Changed
+
+- A game shown with nothing playing looks again four times a second, not sixty, so it no
+  longer keeps the processor busy; it goes back to full pace the moment it plays or a run starts.
+
 ## [1.2.2] - 2026-12-09
 
 ### Added

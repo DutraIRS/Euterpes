@@ -70,6 +70,9 @@ from euterpes.ui.transpose_dialog import key_name
 TICK_MS = 16
 """How often an exercise moves its music on, in milliseconds."""
 
+IDLE_TICK_MS = 250
+"""How often a game shown looks again while nothing plays: it wakes at once when it plays."""
+
 TAP_PITCH = 71
 """The note a tap on the computer's keys or the Tap button plays: B4, the rhythm's own."""
 
@@ -266,8 +269,8 @@ class ExercisePage(QWidget):
         self.detail.setTextFormat(Qt.TextFormat.RichText)
         self.detail.setWordWrap(True)
         self._timer = QTimer(self)
-        self._timer.setInterval(TICK_MS)
-        self._timer.timeout.connect(self.tick)
+        self._timer.setInterval(IDLE_TICK_MS)
+        self._timer.timeout.connect(self._ticked)
 
     def _arrange(self, *rows: QWidget) -> None:
         """Lay the page out: what to do, the rows given (the music first), how it went."""
@@ -338,6 +341,19 @@ class ExercisePage(QWidget):
     def deactivate(self) -> None:
         """End what the page was doing, as another tab or page takes its place."""
         self.player.stop()
+
+    def busy(self) -> bool:
+        """Whether something goes on that the page must follow closely: music playing."""
+        return self.player.state is not TransportState.STOPPED
+
+    def wake(self) -> None:
+        """Something begins: follow it at full pace from now, not at the idle one."""
+        self._timer.setInterval(TICK_MS)
+
+    def _ticked(self) -> None:
+        """A tick of the timer: the page's, then the pace for the next, slow while idle."""
+        self.tick()
+        self._timer.setInterval(TICK_MS if self.busy() else IDLE_TICK_MS)
 
     def tick(self) -> None:
         """Move the music on, and the cursor with it."""
@@ -493,6 +509,7 @@ class PlayAlongPage(ExercisePage):
         self._prepare()
         self.player.set_muted_staves(())
         self.player.play()
+        self.wake()
 
     def start(self) -> None:
         """Begin a run: the count-in, then every note is judged as it is played."""
@@ -505,6 +522,7 @@ class PlayAlongPage(ExercisePage):
             frozenset({0}), PracticeMode.TEMPO, delay=delay, any_pitch=self.ANY_PITCH
         )
         self.practice.start(self.input_choices(options))
+        self.wake()
         self.run_begun()
         self._running = True
         self.start_button.setText(_("Stop"))
@@ -546,6 +564,10 @@ class PlayAlongPage(ExercisePage):
     def running(self) -> bool:
         """Whether a run is going on."""
         return self._running
+
+    def busy(self) -> bool:
+        """Music playing, or a run going on: its notes are judged at every tick."""
+        return self._running or super().busy()
 
     def note(self, pitch: int, velocity: int, at: float | None = None) -> None:
         """A note was played, or let go with velocity 0. Safe to call from any thread."""
@@ -907,6 +929,7 @@ class DictationPage(ExercisePage):
         self.player.set_count_in(1)
         self.player.set_metronome(False)
         self.player.play()
+        self.wake()
 
     def check(self) -> None:
         """Mark the answer, and show the melody as it was written under it."""
