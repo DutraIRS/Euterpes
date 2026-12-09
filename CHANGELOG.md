@@ -72,6 +72,8 @@ All notable changes to Euterpes are documented here. The format follows
   the last one is.
 - Android: listening to the microphone takes less of the processor, with the same notes heard:
   each sound is compared only up to the length at which it repeats.
+- Android: playing, practicing and the metronome redraw only what moves, which spares the
+  processor and the battery.
 
 ### Fixed
 

@@ -256,14 +256,7 @@ private fun PhoneTransport(state: AppState) {
             tint = palette.success,
         )
         ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
-        Text(
-            where(state),
-            Modifier.weight(1f).padding(start = 4.dp),
-            color = palette.text,
-            fontSize = 13.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Where(state, 13.sp, Modifier.weight(1f).padding(start = 4.dp))
         ToolButton(
             "fork",
             stringResource(R.string.page_tuner),

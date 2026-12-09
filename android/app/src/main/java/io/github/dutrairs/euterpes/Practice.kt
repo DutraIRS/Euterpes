@@ -38,8 +38,11 @@ internal fun midiTrackCount(file: File): Int {
 /** A suggestion of what to practice next, with the bars to loop and the staff, if it names any. */
 class Advice(val text: String, val firstBar: Int?, val lastBar: Int?, val staff: Int?)
 
-/** How a run went, or is going. */
-class RunSummary(
+/**
+ * How a run went, or is going. A data class: each tick makes one anew, and only a changed one
+ * has the screen composed again.
+ */
+data class RunSummary(
     val expected: Int = 0,
     val found: Int = 0,
     val accuracy: Int = 0,
