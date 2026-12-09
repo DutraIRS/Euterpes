@@ -32,6 +32,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Moving the mouse over the score with a writing tool armed redraws only around the tool's icon,
   not the whole score.
 - A text written on the score is laid out once and kept, not again at every redraw.
+- A new push to a pull request cancels the checks still running for its older commit; on main
+  every run finishes.
 - On Windows the update notice waits until the Microsoft Store offers the new version, since its
   Download opens the Store: the website's build asks the Store which version it offers and writes
   it into `version.json` as `"windows"`, and an hourly *Store check* workflow rebuilds the site
