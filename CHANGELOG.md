@@ -74,6 +74,7 @@ All notable changes to Euterpes are documented here. The format follows
   each sound is compared only up to the length at which it repeats.
 - Android: playing, practicing and the metronome redraw only what moves, which spares the
   processor and the battery.
+- Android: the app is about 3.6 MB smaller: files it never uses are no longer packed into it.
 
 ### Fixed
 
