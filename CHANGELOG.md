@@ -15,6 +15,10 @@ All notable changes to Euterpes are documented here. The format follows
 - A release sends the Android bundle, signed with the upload key, to Google Play's closed test
   when the repository has the Play secrets (`.github/workflows/play.yml`); without them it is
   built and kept as a workflow artifact.
+- A release submits the Windows package to the Microsoft Store when the repository has the
+  Partner Center secrets, with each listing's "What's new" in its language
+  (`tools/msstore_notes.py`); the *Partner Center sign-in test* workflow checks those secrets
+  without submitting anything.
 
 ### Changed
 

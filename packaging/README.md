@@ -65,9 +65,12 @@ downloads a soundfont, `-Interactive` drives the uninstaller's window.
    logos and Start menu entry, runs the packaged program's self-test through its `euterpes`
    alias, opens a `.ly` file in it, uninstalls it, checks nothing is left and takes the trust
    back (a second UAC prompt).
-3. For the Store, build without `-Sign` and upload the package; the Store signs it. The name,
-   publisher and publisher display name in `make_msix.ps1` are the ones Partner Center gives
-   under *Product identity*; the release workflow's package is made with them too.
+3. For the Store, build without `-Sign`; the Store signs it. The name, publisher and publisher
+   display name in `make_msix.ps1` are the ones Partner Center gives under *Product identity*;
+   the release workflow's package is made with them too, and a tag's release submits it to the
+   Store itself (job `msstore`), "What's new" included, when the four `PARTNER_CENTER_*` secrets
+   are set. It replaces a pending submission, so don't tag while one made by hand is still in
+   certification. *Partner Center sign-in test* (Actions) checks the secrets without submitting.
 4. On Windows the update notice tells of a new version only once the Store offers it: the
    hourly *Store check* workflow finds it and runs *Pages*, and the website's `version.json`
    then names it as `"windows"`. `python tools/store_version.py` prints the version the Store

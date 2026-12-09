@@ -1,0 +1,55 @@
+name: Partner Center sign-in test
+
+# Tests the Partner Center credentials the release's msstore job uses, without submitting
+# anything: it signs in, reads the status of Euterpes' Store submission, and says which listing
+# would get which language's "What's new" (tools/msstore_notes.py --check; only language codes
+# and lengths, as the log is public). It catches a mistyped or expired secret before a release
+# fails to reach the Store. Run it by hand (Actions > Partner Center sign-in test > Run
+# workflow), say after renewing the key; it also runs when this file or the release workflow
+# changes on a push.
+# Secrets: PARTNER_CENTER_TENANT_ID, _SELLER_ID, _CLIENT_ID and _CLIENT_SECRET (see release.yml).
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/msstore-check.yml
+      - .github/workflows/release.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+      - name: Sign in to Partner Center and read the submission
+        shell: pwsh
+        env:
+          TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          SELLER_ID: ${{ secrets.PARTNER_CENTER_SELLER_ID }}
+          CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+          PRODUCT_ID: 9MXHPJLTHTWR
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($name in "TENANT_ID", "SELLER_ID", "CLIENT_ID", "CLIENT_SECRET") {
+            if (-not [Environment]::GetEnvironmentVariable($name)) {
+              throw "The secret PARTNER_CENTER_$name is missing"
+            }
+          }
+          msstore settings --enableTelemetry false
+          msstore reconfigure --tenantId $env:TENANT_ID --sellerId $env:SELLER_ID `
+            --clientId $env:CLIENT_ID --clientSecret $env:CLIENT_SECRET
+          msstore submission status $env:PRODUCT_ID
+          msstore submission get $env:PRODUCT_ID |
+            Out-File -Encoding utf8 "$env:RUNNER_TEMP/submission.json"
+          python tools/msstore_notes.py --check "$env:RUNNER_TEMP/submission.json" website/version.json
+          Remove-Item "$env:RUNNER_TEMP/submission.json"
