@@ -68,6 +68,8 @@ All notable changes to Euterpes are documented here. The format follows
   the preview of a long piece.
 - Android: the app starts sooner: the math library is loaded at the first sound made with a
   SoundFont, not at start.
+- Android: a library piece's PDF shows each page as soon as it is drawn, not all of them once
+  the last one is.
 
 ### Fixed
 

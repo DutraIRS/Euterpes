@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.min
@@ -47,11 +48,19 @@ fun PiecePreview(state: AppState, piece: LibraryPiece, modifier: Modifier) {
         // The state is cleared for another piece, so its pages go with it: no growth per piece.
         val pages by produceState<List<Bitmap>?>(null, piece.path, piece.pdf, width) {
             value = null
-            value = if (piece.pdf.isNotEmpty()) {
-                withContext(Dispatchers.IO) { pdfPages(File(piece.pdf), width) }
-            } else {
-                state.engravedPages(piece, width)
+            if (piece.pdf.isEmpty()) {
+                value = state.engravedPages(piece, width)
+                return@produceState
             }
+            var drawn = emptyList<Bitmap>()
+            withContext(Dispatchers.IO) {
+                // Each page shows as it is drawn, not once the last one is.
+                pdfPages(File(piece.pdf), width, { isActive }) {
+                    drawn = drawn + it
+                    value = drawn
+                }
+            }
+            value = drawn
         }
         val shown = pages
         if (shown.isNullOrEmpty()) {
@@ -77,21 +86,27 @@ fun PiecePreview(state: AppState, piece: LibraryPiece, modifier: Modifier) {
     }
 }
 
-/** A PDF's first pages as pictures [width] pixels wide; none for a file that cannot be read. */
-private fun pdfPages(file: File, width: Int): List<Bitmap> = try {
-    ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-        PdfRenderer(descriptor).use { renderer ->
-            (0 until min(renderer.pageCount, PREVIEW_PAGES)).map { number ->
-                renderer.openPage(number).use { page ->
-                    val high = width * page.height / page.width
-                    Bitmap.createBitmap(width, high, Bitmap.Config.ARGB_8888).also {
-                        it.eraseColor(android.graphics.Color.WHITE) // a PDF paints no paper
-                        page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+/**
+ * Gives [show] a PDF's first pages as pictures [width] pixels wide, one by one, while they are
+ * still [wanted]; none for a file that cannot be read.
+ */
+private fun pdfPages(file: File, width: Int, wanted: () -> Boolean, show: (Bitmap) -> Unit) {
+    try {
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+            PdfRenderer(descriptor).use { renderer ->
+                for (number in 0 until min(renderer.pageCount, PREVIEW_PAGES)) {
+                    if (!wanted()) break
+                    renderer.openPage(number).use { page ->
+                        val high = width * page.height / page.width
+                        val drawn = Bitmap.createBitmap(width, high, Bitmap.Config.ARGB_8888)
+                        drawn.eraseColor(android.graphics.Color.WHITE) // a PDF paints no paper
+                        page.render(drawn, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        show(drawn)
                     }
                 }
             }
         }
+    } catch (_: Exception) {
+        // The pages already shown stay.
     }
-} catch (_: Exception) {
-    emptyList()
 }
