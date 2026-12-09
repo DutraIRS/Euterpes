@@ -24,7 +24,10 @@ del escritorio, en un hilo propio: el sonido interno suena hasta que está listo
 muestra su avance), y luego le cede el paso en el mismo momento de la música. El sonido se
 escribe a medida que se genera, de modo que una partitura larga no necesita más memoria que una
 corta. Se guardan los tres últimos sonidos generados, así que volver a reproducir lo mismo
-empieza al instante.</li>
+empieza al instante. Las teclas en pantalla también tocan el sonido elegido, en la página
+Práctica, al grabar y al escribir una nota: sus notas se generan una vez en segundo plano
+cuando se elige el soundfont o su sonido (medio minuto o más) y se guardan, y el sonido
+interno suena hasta entonces.</li>
 <li><strong>Abrir con y Compartir:</strong> un archivo LilyPond, MusicXML, MEI, ABC, MIDI o LaTeX abierto desde
 un gestor de archivos, o compartido desde otra aplicación, se abre en Euterpes como una partitura
 nueva. Una grabación (WAV, MP3, FLAC, Ogg, Opus, M4A o AAC), compartida desde una aplicación de
@@ -191,6 +194,18 @@ rebota, emoji), como en el escritorio. <em>Grabar esta sesión</em> la guarda en
 con el sonido del micrófono si es la entrada; <em>Grabaciones…</em> la reproduce sobre la partitura,
 enumera los errores, cambia el nombre, elimina y exporta su sonido como WAV o MP3. No se
 puede exportar vídeo.</li>
+<li><strong>Ritmo</strong> y <strong>Lectura a primera vista</strong>, pestañas en la parte superior de la página Práctica,
+como los juegos del escritorio: unos compases nunca vistos en un nivel (de 1 a 6), con el
+número de compases, el tempo, la clave para la lectura a primera vista y <em>Clic en cada pulso</em>;
+<em>Escuchar</em> los toca después de un compás de clics, <em>Ritmo nuevo</em> o <em>Compases nuevos</em> crea
+otros, e <em>Iniciar</em> toca un compás de clics y luego evalúa cada nota a medida que llega. El
+ritmo se toca en la zona <em>Pulsar</em> (o en cualquier tecla de la entrada: la altura nunca cuenta),
+manteniendo cada nota toda su duración; en la lectura a primera vista, los compases se tocan
+una sola vez, a tiempo y a la altura escrita, en el piano en pantalla o en la entrada. Después
+vienen el resultado, el recuento de cada tipo y los colores en el pentagrama. Los compases son
+un documento aparte: la pieza abierta nunca se modifica, y las sesiones de un juego no se
+recuerdan para <em>Qué practicar después</em> ni se graban. Los textos de los juegos son los del
+escritorio, en sus traducciones.</li>
 <li><strong>Herramientas:</strong> el Afinador y el Metrónomo en una sola página de la barra de páginas. Desliza a la izquierda
 desde el Afinador para llegar al Metrónomo, a la derecha para volver, o pulsa sus nombres en
 el título, que indica cuál se muestra. La varilla del péndulo y la rueda del afinador responden
@@ -250,8 +265,8 @@ la pantalla. Reproducir, detener, dónde está la música, el Afinador, el Metr�
 el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca coloca los detalles
 debajo del árbol; los controles del Metrónomo pasan a varias líneas y las tarjetas del Afinador se desplazan.</li>
 </ul>
-<p>Todavía no en Android: los ejercicios (el juego de ritmo, la lectura a primera vista y el
-dictado), que solo están en el escritorio; en Práctica, elegir compases de bucle en la partitura
+<p>Todavía no en Android: el dictado, que solo está en el escritorio; en Práctica, elegir compases
+de bucle en la partitura
 y exportar una grabación como vídeo; las exportaciones FLAC y Ogg Vorbis; el tono del afinador con un soundfont (es el sencillo), importar escaneos
 en PDF, y un diseño horizontal para un teléfono girado.
 La sombra de una nota bajo el puntero y sus líneas adicionales, que el escritorio muestra al
@@ -379,6 +394,10 @@ superaron la memoria de un emulador de 2,5 GB.</li>
 <tr>
 <td>Práctica</td>
 <td><code>PracticePage.kt</code>, <code>Practice.kt</code>, <code>Piano.kt</code>, <code>MidiKeys.kt</code>; <code>euterpes/services/app_practice.py</code></td>
+</tr>
+<tr>
+<td>Ritmo y Lectura a primera vista</td>
+<td><code>GamesPage.kt</code>, <code>Games.kt</code>; <code>euterpes/mobile_games.py</code>, <code>euterpes/core/exercises/</code></td>
 </tr>
 <tr>
 <td>Grabar</td>
