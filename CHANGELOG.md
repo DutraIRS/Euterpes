@@ -12,6 +12,9 @@ All notable changes to Euterpes are documented here. The format follows
   an annotation tool), so none is still armed when you come back. On Android too.
 - Android: the Library's button says **Open this piece** and opens it on the Write page, as on
   the desktop; it said "Open to practice".
+- The repeat, two-endings, double and final bar line tools say how they work when armed: click
+  the first note, then the last, for a repeat; the last bar is the first ending. Every armed tool
+  is named as its button names it, never by its command ("barline ||").
 
 ### Fixed
 

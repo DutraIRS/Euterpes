@@ -272,7 +272,7 @@ class StaffEditor(QObject):
             if self.anchor is None:
                 self.anchor = event_id
                 self._view.refresh_pointer()  # the pointer shows the span is waiting
-                self._flash(_("Now click the note it ends on (Esc to cancel)"))
+                self._flash(staff_tools.second_click(command))
                 return
             anchor, self.anchor = self.anchor, None
             self._span(command, run_between(self._document().score, anchor, event_id))

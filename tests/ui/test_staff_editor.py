@@ -428,6 +428,20 @@ def test_a_repeat_is_armed_then_takes_its_first_and_last_note_and_undoes_in_one_
     assert window._session.text == MELODY
 
 
+def test_the_repeat_tools_say_how_they_work_and_no_hint_shows_a_bare_command():
+    from euterpes.core.symbols import GROUPS
+    from euterpes.ui import staff_tools
+
+    assert "first note of the passage, then its last" in staff_tools.hint("repeat")
+    assert "first ending" in staff_tools.hint("endings")
+    assert "first ending" in staff_tools.second_click("endings")
+    assert staff_tools.hint("barline ||").startswith("Double bar line")
+    assert "Segno" in staff_tools.hint("mark segno")
+    for group in GROUPS:
+        for symbol in group:
+            assert f"Armed: {symbol.command} —" not in staff_tools.hint(symbol.command)
+
+
 def test_two_endings_over_one_bar_are_refused_without_changing_the_score(window):
     window._palette.chosen.emit("endings")
     events = _events(window)
