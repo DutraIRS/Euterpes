@@ -51,6 +51,36 @@ def test_typing_walks_the_notes_and_skips_the_slurred_one(window):
     assert r"\addlyrics { Twin -- kle lit -- tle }" in window._session.text
 
 
+def test_the_score_is_laid_out_once_the_box_closes_not_after_every_syllable(window):
+    first = next(e for e in window._document.score.events() if e.notes)
+    window._view.note_pressed.emit(first.id, 0)
+    window.type_lyrics()
+    box = window._lyrics._box
+    shown = []
+    window._view.score_shown.connect(lambda: shown.append(True))
+    for syllable in ("Twin", "kle", "lit"):
+        QTest.keyClicks(box, syllable)
+        QTest.keyClick(box, Qt.Key.Key_Space)
+    assert shown == [] and box.isVisible()  # typing on: the layout waits
+    assert _sung(window)[:3] == [["Twin"], ["kle"], ["lit"]]  # the text is read every time
+    QTest.keyClick(box, Qt.Key.Key_Return)
+    assert len(shown) == 1
+
+
+def test_the_box_stays_under_its_note_when_the_score_is_laid_out_again(window):
+    first = next(e for e in window._document.score.events() if e.notes)
+    window._view.note_pressed.emit(first.id, 0)
+    window.type_lyrics()
+    box = window._lyrics._box
+    QTest.keyClicks(box, "Twin")
+    QTest.keyClick(box, Qt.Key.Key_Space)
+    QTest.keyClicks(box, "kl")
+    window._reread_now()  # the typing paused
+    assert box.isVisible() and box.text() == "kl"  # what is being typed is kept
+    second = window._view.event_rect(window._lyrics._note)
+    assert abs(box.geometry().center().x() - second.center().x()) <= 2  # whole pixels
+
+
 def test_escape_leaves_without_singing_and_one_undo_takes_a_syllable_back(window):
     first = next(e for e in window._document.score.events() if e.notes)
     window._view.note_pressed.emit(first.id, 0)

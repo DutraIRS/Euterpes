@@ -33,18 +33,24 @@ class LyricEntry(QObject):
         document: Callable[[], Document],
         apply: Callable[[TextEdit], None],
         flash: Callable[[str], None],
+        settle: Callable[[], None] = lambda: None,
     ) -> None:
         super().__init__(view)
         self._view = view
         self._document = document
         self._apply = apply
         self._flash = flash
+        self._settle = settle
+        """Shows the score with what was typed, when the box closes; while it moves note to
+        note the score waits for the typing to pause."""
+        self._typed = False
         self._box = QLineEdit(view)
         self._box.setObjectName("LyricBox")
         self._box.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._box.hide()
         self._box.installEventFilter(self)
         self._note: int | None = None
+        view.score_shown.connect(self._follow)
 
     @property
     def active(self) -> bool:
@@ -68,18 +74,34 @@ class LyricEntry(QObject):
             self.stop()
             return
         self._box.setText(self._text_for(event))
-        rect = self._view.event_rect(event_id)
-        layout = self._view.layout
-        if rect is None or layout is None:
+        if not self._place(event):
             self.stop()
             return
+        self._box.show()
+        self._box.setFocus()
+        self._box.selectAll()
+
+    def _follow(self) -> None:
+        """Keep the open box under its note as the score is laid out again, the text kept."""
+        if self._note is None:
+            return
+        event = next((e for e in self._document().score.events() if e.id == self._note), None)
+        if event is None or not self._place(event):
+            self._typed = False  # the score just shown has what was typed
+            self.stop()
+
+    def _place(self, event: Event) -> bool:
+        """Put the box under the note, at its staff. False when the note is not shown."""
+        rect = self._view.event_rect(event.id)
+        layout = self._view.layout
+        if rect is None or layout is None:
+            return False
         system = next(
             (s for s in layout.systems if s.start <= event.onset <= s.end),
             layout.systems[0] if layout.systems else None,
         )
         if system is None:
-            self.stop()
-            return
+            return False
         z = self._view.zoom
         tops = [self._view.view_point(0, top).y() for top in system.staff_tops]
         # The note's staff: the lowest top line not far below the note itself.
@@ -90,15 +112,16 @@ class LyricEntry(QObject):
         self._box.setGeometry(
             int(rect.center().x() - width / 2), int(staff + (LYRIC_TOP - 1.6) * z), width, height
         )
-        self._box.show()
-        self._box.setFocus()
-        self._box.selectAll()
+        return True
 
     def stop(self) -> None:
         """Close the box."""
         self._note = None
         self._box.hide()
         self._view.setFocus()
+        if self._typed:
+            self._typed = False
+            self._settle()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt's name
         """Space, Tab, hyphen, Shift+Tab, Enter and Esc move through the notes."""
@@ -132,6 +155,7 @@ class LyricEntry(QObject):
         index = notes.index(note)
         try:
             self._apply(set_syllable(self._document(), note, self._box.text().strip(), hyphen))
+            self._typed = True
         except EditError as error:
             self._flash(_(str(error)))
             self.stop()
@@ -189,6 +213,7 @@ class ChordEntry(LyricEntry):
         index = notes.index(note)
         try:
             self._apply(set_text_mark(self._document(), note, self._box.text().strip()))
+            self._typed = True
         except EditError as error:
             self._flash(_(str(error)))
             self.stop()

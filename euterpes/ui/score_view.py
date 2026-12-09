@@ -151,6 +151,8 @@ class ScoreView(ScoreAnnotations):
     titles_requested = Signal()
     chord_double_clicked = Signal(int)
     """The titles at the head of the score were double-clicked: change them."""
+    score_shown = Signal()
+    """A score was laid out and shown: what sits on a note may have to move with it."""
     """Page mode turned to another page, or the pages were laid out again."""
     FOLLOW_LEAD_SPACES = 5.0
     """The least room between the held signs and the cursor in follow mode, in staff spaces."""
@@ -267,6 +269,7 @@ class ScoreView(ScoreAnnotations):
         self._unplayable = unplayable_notes(score)
         self._colour_notes()
         self._relayout()
+        self.score_shown.emit()
 
     def set_reading_aids(self, accidentals: bool, names: bool) -> None:
         """Colour sharps and flats, and/or every note by its name, in the colours of Options."""
