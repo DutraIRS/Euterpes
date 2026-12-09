@@ -119,7 +119,7 @@ jobs:
       - name: The camera scan's wheels (pinned by hash)
         run: python android/fetch_wheels.py
       # homr's models for the release bundle's asset pack, kept between runs: about 160 MB.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .downloads
           key: engines-${{ hashFiles('tools/fetch_engines.py') }}
