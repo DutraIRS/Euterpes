@@ -20,7 +20,7 @@ import numpy as np
 from euterpes.core.model import Score
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
-from euterpes.dsp.flac import pcm16
+from euterpes.dsp.flac import pcm16_chunks
 from euterpes.dsp.stem_render import BLOCK_FRAMES as BLOCK_FRAMES
 from euterpes.dsp.stem_render import TAIL_SECONDS as TAIL_SECONDS
 from euterpes.dsp.stem_render import RenderingSynth as RenderingSynth
@@ -50,12 +50,16 @@ def render_score(
 def write_wav(path: Path, samples: np.ndarray, sample_rate: int = 44100) -> None:
     """Write mono float32 samples within -1 to 1 as a 16-bit PCM WAV file.
 
+    The samples are converted a few seconds at a time, so a long sound is not copied whole.
+
     Raises:
         OSError: If the file cannot be written.
     """
-    pcm = pcm16(samples)
+    flat = np.asarray(samples).reshape(-1)
     with wave.open(str(path), "wb") as writer:
         writer.setnchannels(1)
         writer.setsampwidth(2)
         writer.setframerate(sample_rate)
-        writer.writeframes(pcm.tobytes())
+        writer.setnframes(len(flat))  # the header is then right from the start
+        for chunk in pcm16_chunks(flat):
+            writer.writeframesraw(chunk.tobytes())

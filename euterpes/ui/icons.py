@@ -467,6 +467,7 @@ def _draw(painter: QPainter, name: str, colour: QColor, size: int) -> None:
     painter.drawText(QRect(0, 0, size, size), Qt.AlignmentFlag.AlignCenter, chr(GLYPHS[name]))
 
 
+@cache
 def _fluent_file(name: str, size: int) -> str | None:
     """The bundled SVG for an icon at a size: its 16 px design when small and there is one."""
     if name not in FLUENT:
@@ -481,6 +482,12 @@ def _fluent_file(name: str, size: int) -> str | None:
     return None
 
 
+@cache
+def _renderer(file: str) -> QSvgRenderer:
+    """What draws one icon file, kept: reading the SVG takes longer than drawing it."""
+    return QSvgRenderer(file)
+
+
 def _draw_fluent(painter: QPainter, name: str, colour: QColor, size: int) -> None:
     file = _fluent_file(name, size)
     if file is None:
@@ -490,7 +497,7 @@ def _draw_fluent(painter: QPainter, name: str, colour: QColor, size: int) -> Non
     shape.fill(Qt.GlobalColor.transparent)
     inner = QPainter(shape)
     inner.setRenderHint(QPainter.RenderHint.Antialiasing)
-    QSvgRenderer(file).render(inner, QRectF(0, 0, size, size))
+    _renderer(file).render(inner, QRectF(0, 0, size, size))
     inner.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
     inner.fillRect(QRectF(0, 0, size, size), colour)  # tint the shape, keep its edges
     inner.end()

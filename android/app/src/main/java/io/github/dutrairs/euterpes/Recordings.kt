@@ -161,6 +161,7 @@ class Recordings(
         }
         if (time >= take.duration) time = 0f
         sound.seek(time)
+        state.claimAudio()
         sound.play()
         playing = true
     }
@@ -178,7 +179,7 @@ class Recordings(
             state.guarded {
                 val json = JSONObject(Core.call("recording_sound", take.folder))
                 val file = File(context.cacheDir, "take.wav")
-                withContext(Dispatchers.Default) { file.writeBytes(Renderer.wav(takeSound(json))) }
+                withContext(Dispatchers.Default) { takeSound(json).writeWav(file) }
                 if (withContext(Dispatchers.IO) { sound.load(file) }) ready = take.folder
             }
             preparing = false
@@ -190,10 +191,8 @@ class Recordings(
     fun export(kind: ExportKind = ExportKind.WAV) {
         val take = chosen ?: return
         val name = take.name.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim()
-        state.writeFile("$name.${kind.suffix}", kind.mime) {
-            val json = JSONObject(Core.call("recording_sound", take.folder))
-            val samples = withContext(Dispatchers.Default) { takeSound(json) }
-            if (kind == ExportKind.MP3) state.mp3(samples) else withContext(Dispatchers.Default) { Renderer.wav(samples) }
+        state.writeSound("$name.${kind.suffix}", kind) {
+            takeSound(JSONObject(Core.call("recording_sound", take.folder)))
         }
     }
 

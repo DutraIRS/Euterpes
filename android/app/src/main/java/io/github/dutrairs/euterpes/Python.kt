@@ -14,8 +14,9 @@ import java.util.concurrent.Executors
 /**
  * The bridge to Euterpes' Python core, through its Qt-free facade `euterpes.mobile`.
  *
- * Every call runs on one thread of its own: the facade keeps the open score between calls, and
- * the screen never waits on the main thread for an engraving.
+ * Every call that reads or changes what the facade keeps between calls runs on one thread of its
+ * own, and the screen never waits on the main thread for an engraving. The slow calls that keep
+ * nothing have threads of their own, so the others go on meanwhile.
  */
 object Core {
     private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
@@ -47,13 +48,16 @@ object Core {
     private val scanner = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 
     /**
-     * Read the music of a [picture] with homr's [models] (`scan_picture`), on a thread of its own:
+     * Read the music of a [picture] with homr's models (`scan_picture`), on a thread of its own:
      * it takes about a minute, and keeps no score, so the core's other calls go on meanwhile. One
      * page is read at a time.
      */
-    suspend fun scan(picture: String, models: String): String = withContext(scanner) {
-        mobile.callAttr("scan_picture", picture, models).toString()
+    suspend fun scan(context: Context, picture: String): String = withContext(scanner) {
+        ScanModels.asFiles(context) { models -> mobile.callAttr("scan_picture", picture, models.absolutePath).toString() }
     }
+
+    /** Remove copies of the scanning models left behind, once no page is being read. */
+    suspend fun clearScan(context: Context) = withContext(scanner) { ScanModels.clear(context) }
 
     /**
      * Listen to a [recording] decoded to WAV (`read_import`), on the same thread as [scan]: it
@@ -61,6 +65,16 @@ object Core {
      */
     suspend fun listen(recording: String): String = withContext(scanner) {
         mobile.callAttr("read_import", recording).toString()
+    }
+
+    private val previewer = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+
+    /**
+     * A library piece engraved for its preview (`preview_piece`), on a thread of its own: it
+     * keeps no score, and Open must not wait behind a long piece's.
+     */
+    suspend fun preview(path: String, measurer: Measurer): String = withContext(previewer) {
+        mobile.callAttr("preview_piece", path, measurer).toString()
     }
 
     private val sounder = Executors.newSingleThreadExecutor { job ->

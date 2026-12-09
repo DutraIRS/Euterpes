@@ -38,7 +38,7 @@ from euterpes.core.model import (
     Tuplet,
     Voice,
 )
-from euterpes.core.pitch import Pitch
+from euterpes.core.pitch import Pitch, instrument_pitch
 from euterpes.core.repeats import Repeat, from_signs
 
 FIXED_OCTAVE = 4
@@ -51,6 +51,7 @@ _BARS = {
     Barline.REPEAT_START: ".|:",
     Barline.REPEAT_END: ":|.",
     Barline.REPEAT_END_START: ":|.|:",
+    Barline.INVISIBLE: "",
 }
 _ARTICULATIONS = {
     "staccato": "-.",
@@ -184,6 +185,7 @@ class _VoiceWriter:
         self.directives = directives
         self.global_marks = global_marks
         self._bar_lines = [bar.end for bar in self.score.bars]
+        self._bar_ends = frozenset(self._bar_lines)  # asked after every word of a long piece
         self._previous: Duration | None = None
         self._line: list[str] = []
         self._lines: list[str] = []
@@ -231,12 +233,14 @@ class _VoiceWriter:
 
     def _marks(self) -> list[tuple[Fraction, int, str]]:
         """Changes to write, by position: repeats, time, key, clef, tempo and bar lines."""
-        repeats = from_signs(self.score.bars, self.score.voltas, self.score.inner_signs)
+        score = self.score
+        repeats = from_signs(score.bars, score.voltas, score.inner_signs, score.repeat_passes)
         found = _repeat_marks(repeats)
         signs = {position for repeat in repeats for position in repeat.barlines()}
         if self.directives:
             if self.score.numeric_time:  # LilyPond sets it staff by staff
                 found.append((Fraction(0), -1, r"\numericTimeSignature"))
+            found += _transpositions(self.staff)
             found += [
                 (change.position, 1, f"\\clef {CLEF_NAMES[change.clef]}")
                 for change in self.staff.clefs
@@ -252,6 +256,7 @@ class _VoiceWriter:
                 for change in self.score.times
             ]
             found += [(mark.position, 3, _tempo(mark)) for mark in self.score.tempos]
+            found += _irregular_bars(self.score)
             found += [
                 (bar.end, 4, f'\\bar "{_BARS[bar.barline]}"')
                 for bar in self.score.bars
@@ -378,7 +383,7 @@ class _VoiceWriter:
     def _advance(self, position: Fraction, check: bool = True) -> None:
         """Move on to a position; at a bar line, end the line with a bar check."""
         self._cursor = max(self._cursor, position)
-        if check and position in self._bar_lines:
+        if check and position in self._bar_ends:
             self._line.append("|")
             self._lines.append(" ".join(self._line))
             self._line = []
@@ -393,6 +398,36 @@ _GRACE_COMMANDS = {
 """The command for a grace note, by whether it is slashed and whether it is slurred."""
 
 _REPEAT_SIGNS = frozenset({Barline.REPEAT_START, Barline.REPEAT_END, Barline.REPEAT_END_START})
+
+
+def _transpositions(staff: Staff) -> list[tuple[Fraction, int, str]]:
+    r"""``\transposition`` where a staff's instrument begins to sound elsewhere than written."""
+    changes = dict(staff.sounding_changes)
+    changes.setdefault(Fraction(0), staff.sounding)
+    found: list[tuple[Fraction, int, str]] = []
+    before = 0
+    for position, semitones in sorted(changes.items()):
+        if semitones != before:
+            heard = instrument_pitch(semitones)
+            word = pitch_text(heard, heard.octave - 3)  # c without marks is below middle C
+            found.append((position, 1, f"\\transposition {word}"))
+        before = semitones
+    return found
+
+
+def _irregular_bars(score: Score) -> list[tuple[Fraction, int, str]]:
+    r"""``\partial`` at each bar that is not as long as its time signature says.
+
+    The pickup has its own, and a last bar may stop short as it is.
+    """
+    found = []
+    for bar in score.bars:
+        full = score.time_at(bar.start).bar_length
+        pickup = bar.start == 0 and bar.number == 0
+        stops_short = bar is score.bars[-1] and bar.length < full
+        if bar.length != full and not pickup and not stops_short:
+            found.append((bar.start, 3, f"\\partial {write_duration(as_duration(bar.length))}"))
+    return found
 
 
 def _repeat_marks(repeats: Sequence[Repeat]) -> list[tuple[Fraction, int, str]]:

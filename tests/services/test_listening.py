@@ -85,6 +85,23 @@ def test_stopping_closes_the_microphone_and_forgets_the_last_frame():
     listener.stop()
 
 
+def test_the_microphone_stays_open_while_anybody_still_listens():
+    microphone = FakeMicrophone()
+    listener = Listener(microphone, ScriptedTracker([]), FakeClock())
+    listener.start("practice")
+    listener.start("recording")
+    listener.start("recording")  # asking twice is asking once
+    listener.stop("practice")
+    listener.stop("practice")
+    assert listener.wanted and listener.listening and not microphone.stopped
+    listener.stop("recording")
+    assert microphone.stopped and not listener.wanted
+    listener.start("practice")
+    listener.start("tuner")
+    listener.stop()  # the program ends: whoever asked
+    assert not listener.listening and not listener.wanted
+
+
 def test_nothing_arrives_while_nothing_is_said():
     listener = Listener(FakeMicrophone(), ScriptedTracker([]), FakeClock())
     assert listener.tick() == ([], [])

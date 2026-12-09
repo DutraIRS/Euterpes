@@ -16,6 +16,18 @@ from euterpes.core.text import N_
 LONG_DURATIONS = {"breve": -1, "longa": -2, "maxima": -3}
 SHORTEST_VALUE = 128
 
+LONGEST_DURATION = 20_000
+"""The most whole notes one written duration may last, and the most its multiplier may be.
+
+``R1*999999`` asks for a million bars, each made one by one.
+"""
+
+
+def _count(token: Token) -> int:
+    """The number written, or a thousand million for one of more digits than Python reads."""
+    digits = token.text.lstrip("0") or "0"
+    return int(digits) if len(digits) < 10 else 10**9
+
 
 class ValueReader(TokenReader):
     """Reads pitches and durations, in the note-name language the file has chosen."""
@@ -69,7 +81,14 @@ class ValueReader(TokenReader):
         while self._attached(TokenKind.PUNCTUATION, "."):
             dots += 1
         multiplier = self._multiplier()
-        return Duration(log2, dots, multiplier), self._end(token.start)
+        span = self._end(token.start)
+        value = Duration(log2, dots).length
+        most = LONGEST_DURATION // value if value > 1 else LONGEST_DURATION
+        if multiplier > most:
+            message = N_("This duration is too long to read; its multiplier is read as {count}")
+            self._report(Severity.ERROR, message, span, count=str(most))
+            multiplier = Fraction(most)
+        return Duration(log2, dots, multiplier), span
 
     def _note_value(self, token: Token) -> int | None:
         """The power of two of a written note value, taking its token. None if there is none."""
@@ -79,7 +98,7 @@ class ValueReader(TokenReader):
         if token.kind is not TokenKind.NUMBER:
             return None
         self._take()
-        value = int(token.text)
+        value = _count(token)
         if 0 < value <= SHORTEST_VALUE and value & (value - 1) == 0:
             return value.bit_length() - 1
         self._report(
@@ -94,11 +113,11 @@ class ValueReader(TokenReader):
             denominator = None
             if numerator and self._accept(TokenKind.PUNCTUATION, "/"):
                 denominator = self._accept(TokenKind.NUMBER)
-            zero = denominator is not None and int(denominator.text) == 0
+            zero = denominator is not None and _count(denominator) == 0
             if numerator is None or zero:
                 self._report(Severity.ERROR, N_("Not a duration multiplier"), self._end(star.start))
                 continue
-            factor *= Fraction(int(numerator.text), int(denominator.text) if denominator else 1)
+            factor *= Fraction(_count(numerator), _count(denominator) if denominator else 1)
         return factor
 
     def _duration_or_inherited(self) -> tuple[Duration, Span | None]:

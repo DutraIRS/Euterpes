@@ -1,9 +1,9 @@
 # Build the Microsoft Store package (MSIX) from the PyInstaller folder.
 # Usage: powershell -ExecutionPolicy Bypass -File packaging\make_msix.ps1 [-Sign] [-Publisher "CN=..."]
 #
-#   -Publisher  The publisher the package is made for. For the Store, the "CN=..." Partner Center
-#               shows under Product identity (the Store signs the package itself). The default
-#               names Euterpes, for a package tested on this machine.
+#   -Publisher  The publisher the package is made for. The default is the one Partner Center gives
+#               Euterpes under Product identity, as are the package's name and publisher display
+#               name below; the Store takes no other, and signs the package itself.
 #   -Sign       Sign it with a self-signed certificate for that publisher, made once in the
 #               current user's store, to install it for testing (test_msix.ps1 trusts it for the
 #               test and takes the trust back). Windows installs no unsigned package that starts
@@ -15,7 +15,7 @@
 # Documents, is not redirected. packaging\test_msix.ps1 installs one and checks it.
 param(
     [switch]$Sign,
-    [string]$Publisher = "CN=Euterpes, O=Iago Dutra, C=BR"
+    [string]$Publisher = "CN=53099347-7B2E-461F-AD4A-B9F301A1269D"
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -24,7 +24,7 @@ Set-Location $root
 $python = Join-Path $root ".venv\Scripts\python.exe"
 if (-not (Test-Path $python)) { $python = "python" }
 $version = & $python -c "import euterpes; print(euterpes.__version__)"
-$identity = "31733IagoDutra.Euterpes"
+$identity = "DutraIRS.Euterpes"
 # The Store takes no package whose first number is 0, so the package counts one higher:
 # Euterpes 0.9.0 is package 1.9.0.0, and 1.0.0 is 2.0.0.0.
 $parts = ($version -split "-")[0] -split "\."
@@ -70,7 +70,7 @@ $manifest = @"
   <Identity Name="$identity" Publisher="$escapedPublisher" Version="$packageVersion" ProcessorArchitecture="x64"/>
   <Properties>
     <DisplayName>Euterpes</DisplayName>
-    <PublisherDisplayName>Iago Dutra</PublisherDisplayName>
+    <PublisherDisplayName>DutraIRS</PublisherDisplayName>
     <Logo>assets\StoreLogo.png</Logo>
   </Properties>
   <Resources>

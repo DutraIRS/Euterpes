@@ -1,10 +1,13 @@
 """MP3 encoding with LAME: a rendered sine comes out as a real MP3 of about the right length."""
 
+import tracemalloc
+
 import numpy as np
 import pytest
 
 from euterpes.adapters import mp3
 from euterpes.adapters.mp3 import BITRATE_KBPS, LameEncoder
+from euterpes.dsp import flac
 
 pytest.importorskip("lameenc")
 
@@ -40,6 +43,29 @@ def test_a_sine_becomes_a_mono_mp3_of_the_right_length():
     assert first_frame(data) == (BITRATE_KBPS, RATE, 1)
     expected = BITRATE_KBPS * 1000 / 8 * seconds  # constant bitrate: bytes follow the duration
     assert expected * 0.9 < len(data) < expected * 1.15
+
+
+@pytest.mark.parametrize("count", [0, 1, 1151, 4000, 12345])
+def test_encoding_in_chunks_gives_the_file_encoding_at_once_gives(monkeypatch, count):
+    samples = np.random.default_rng(1).uniform(-1.2, 1.2, count).astype(np.float32)
+    whole = LameEncoder().encode(samples, RATE)
+
+    monkeypatch.setattr(flac, "CHUNK", 1000)  # not a whole number of MP3 frames
+
+    assert LameEncoder().encode(samples, RATE) == whole
+
+
+def test_a_long_sound_is_not_copied_whole_while_it_is_encoded():
+    samples = np.zeros(16 * flac.CHUNK, dtype=np.float32)
+
+    tracemalloc.start()
+    try:
+        LameEncoder().encode(samples, RATE)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+    assert peak < samples.nbytes / 2
 
 
 def test_the_encoder_is_available_when_lameenc_is_installed():

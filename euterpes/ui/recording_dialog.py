@@ -168,6 +168,11 @@ class RecordingDialog(QDialog):
         if running:
             self.keyboard.setFocus()
 
+    def offer_score(self) -> None:
+        """A score was recorded and not opened: Stop and make the score offers it again."""
+        self._stop.setEnabled(True)
+        self.show_status(self._stop.text())
+
     def show_status(self, text: str) -> None:
         """Say what is happening."""
         self._status.setText(text)

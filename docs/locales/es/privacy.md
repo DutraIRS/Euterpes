@@ -21,7 +21,7 @@ LilyPond, homr, su lector de texto, un programa LaTeX y tu soundfont se ejecutan
 
 ## El micrófono
 
-El micrófono solo se abre mientras escuchan el afinador, la práctica (con sus ejercicios) o la grabación. El sonido se analiza a medida que llega, para encontrar la altura, y **nunca se envía** ni se escribe en los registros. Se guarda en un único caso: si marcas **Grabar esta sesión** en la página Práctica y tocas con el micrófono. La grabación se queda entonces en `Documents\Euterpes\Recordings` hasta que la elimines, en *Grabaciones…* o a mano. Grabar en notación guarda las notas que tocaste solo en memoria, hasta que guardas la partitura.
+El micrófono solo se abre mientras escuchan el afinador, la práctica (con sus ejercicios) o la grabación. El sonido se analiza a medida que llega, para encontrar la altura, y **nunca se envía** ni se escribe en los registros. Se guarda en un único caso: si marcas **Grabar esta sesión** en la página Práctica y tocas con el micrófono. La grabación se queda entonces en `Documents\Euterpes\Recordings` hasta que la elimines, en *Grabaciones…* o a mano. Grabar en notación guarda las notas que tocaste solo en memoria; la partitura que se escribe con ellas la guardas o la descartas tú.
 
 Dos interruptores de la barra inferior mandan sobre todo lo demás: el del **micrófono** lo mantiene cerrado lo pida quien lo pida, y el del **sonido** silencia todo el programa. Se recuerdan.
 
@@ -30,6 +30,7 @@ Dos interruptores de la barra inferior mandan sobre todo lo demás: el del **mic
 | Qué | Dónde |
 |---|---|
 | Tus partituras | En la ubicación donde las guardes. |
+| En Android, una partitura con cambios sin guardar | El almacenamiento privado de la aplicación, excluido de las copias de seguridad, hasta que la guardes o la descartes. |
 | La biblioteca: LilyPond, MIDI, PDF, audio y `metadata.json` para cada pieza | La carpeta que elegiste, por defecto *Documentos\Euterpes\Library*. |
 | Preferencias y progreso de la aventura | El registro, bajo `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
 | Qué practicar después | `practice-progress.json` en `%LOCALAPPDATA%\Euterpes`. Solo recuentos, nunca tus notas ni el nombre de la pieza. Como máximo 200 piezas. **Olvidar mi historial** lo elimina. |

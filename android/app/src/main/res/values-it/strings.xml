@@ -309,6 +309,7 @@
     <string name="save_folder">Nella cartella della libreria:</string>
     <string name="library_top">Nessuna: in cima alla libreria</string>
     <string name="saved">Salvato %1$s</string>
+    <string name="saved_small_picture">Salvato %1$s. Il brano è lungo, quindi l\'immagine è piccola: un PDF resta nitido.</string>
     <string name="untitled">Senza titolo</string>
     <string name="confirm_title">Salvare le modifiche a %1$s?</string>
     <string name="discard">Non salvare</string>

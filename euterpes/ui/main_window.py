@@ -50,7 +50,7 @@ from euterpes.core.transport import TransportState
 from euterpes.i18n import _
 from euterpes.paths import resource_path
 from euterpes.services.player import Player
-from euterpes.services.session import Session
+from euterpes.services.session import Marks, Session
 from euterpes.ui import icons, theme, title_bar
 from euterpes.ui.background import wait_for_background
 from euterpes.ui.exercises import (
@@ -97,8 +97,9 @@ IDLE_TICK_MS = 50
 """The same while nothing plays or listens, to spare the processor. Playing that starts is fed
 within this long, well inside the player's lookahead."""
 
-_LIVE_PAGES = (PRACTICE, TUNER, METRONOME)
-"""The pages that react to what is played or move on their own."""
+LIBRARY_DELAY_MS = 100
+"""How long after the window is made the library is read: late enough for the window to be
+painted first, as a large library takes a while to list."""
 
 _STACK_OF_PAGE = {WRITE: 0, PRACTICE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3}
 
@@ -181,11 +182,12 @@ class MainWindow(QMainWindow):
         self._output_latency = outside.output_latency or (lambda: 0.0)
         self._document = session.document
         self._cursor_waiting = False
-        self._annotation_undo: list[list] = []
-        self._annotation_redo: list[list] = []
+        self._annotation_undo: list[Marks] = []
+        self._annotation_redo: list[Marks] = []
         self._annotation_last = False
         """Whether the last thing done was a scribble, so that Undo takes it back first."""
-        self._annotation_path: object = None
+        self._annotation_score = session.serial
+        """The score the scribbles Undo holds belong to."""
         self._reread = QTimer(self)
         self._ticker = QTimer(self)
         self._run_began = False
@@ -201,7 +203,7 @@ class MainWindow(QMainWindow):
         self.title_bar: title_bar.TitleBar | None = None
         self._frame: title_bar.WindowFrame | None = None
         self.setAcceptDrops(True)  # files dragged in from outside open or import
-        host = Host(session, lambda: self._document, self._reread_now, self.flash)
+        host = Host(session, lambda: self._document, self._reread_now, self.flash, self._read_now)
         parts = build(self, player, music_font, outside, host)
         self._take(parts)
         self.apply_picture_delay()
@@ -210,7 +212,9 @@ class MainWindow(QMainWindow):
         self._reread_now()
         self.show_page(WRITE)
         self._ticker.start(TICK_MS)
-        parts.library.load()
+        self._library_load = QTimer(self, singleShot=True, interval=LIBRARY_DELAY_MS)
+        self._library_load.timeout.connect(parts.library.load)
+        self._library_load.start()
 
     def _take(self, parts: Parts) -> None:
         """Keep the parts the window itself works with."""
@@ -344,6 +348,9 @@ class MainWindow(QMainWindow):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         column.addWidget(self._toolbar)
+        # Music reads from the left, also where the interface reads the other way: in a
+        # mirrored area the score would open with its left side, clefs and all, out of sight.
+        self._scroll.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         self._scroll.setWidget(self._view)
         self._scroll.setWidgetResizable(True)
         # Under the ribbon, the score (with its side pane) shares its place with the two
@@ -651,21 +658,26 @@ class MainWindow(QMainWindow):
 
     # Reading the text ---------------------------------------------------------------------------
 
+    def _read_now(self) -> None:
+        """Read the text but show nothing: for the edits of one step, shown when it is over."""
+        self._document = self._session.set_text(self._editor.toPlainText())
+
     def _reread_now(self) -> None:
         self._reread.stop()
-        self._document = self._session.set_text(self._editor.toPlainText())
+        self._read_now()
         self._player.load(self._document.score)
         timeline = self._player.timeline
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
-        if self._session.path != self._annotation_path:  # another file: its scribbles are its own
-            self._annotation_path = self._session.path
+        if self._session.serial != self._annotation_score:  # another score has its own scribbles
+            self._annotation_score = self._session.serial
             self._annotation_undo.clear()
             self._annotation_redo.clear()
         self._view.set_annotations(self._session.annotations)
         self._practice.set_score(self._document.score)
         self._parts.loop.set_score(self._document.score)
-        self._instruments.set_score(self._document.score)
+        if self._instruments.isVisible():  # it reads the score again when it is opened
+            self._instruments.set_score(self._document.score)
         self._editor.mark(self._document.diagnostics)
         self._bar.show_problems(len(self._editor.problems))
         self.files.update_title()
@@ -683,7 +695,7 @@ class MainWindow(QMainWindow):
 
         Each change is a step Undo can take back, ahead of the text's own.
         """
-        self._annotation_undo.append(list(self._session.annotations))
+        self._annotation_undo.append(self._session.marks())
         self._annotation_redo.clear()
         self._annotation_last = True
         self._session.annotations = annotations
@@ -696,9 +708,9 @@ class MainWindow(QMainWindow):
         self._annotation_last = False
         self._annotation_redo.clear()
 
-    def _restore_annotations(self, annotations: list) -> None:
-        self._session.annotations = annotations
-        self._view.set_annotations(annotations)
+    def _restore_annotations(self, marks: Marks) -> None:
+        self._session.restore_marks(marks)
+        self._view.set_annotations(self._session.annotations)
         self.files.update_title()
         self._editor.undoAvailable.emit(
             bool(self._annotation_undo and self._annotation_last)
@@ -712,7 +724,7 @@ class MainWindow(QMainWindow):
         """Take back the last scribble if it came after the last edit of the text."""
         if not (self._annotation_last and self._annotation_undo):
             return False
-        self._annotation_redo.append(list(self._session.annotations))
+        self._annotation_redo.append(self._session.marks())
         self._restore_annotations(self._annotation_undo.pop())
         return True
 
@@ -720,7 +732,7 @@ class MainWindow(QMainWindow):
         """Do a scribble again."""
         if not self._annotation_redo:
             return False
-        self._annotation_undo.append(list(self._session.annotations))
+        self._annotation_undo.append(self._session.marks())
         self._annotation_last = True
         self._restore_annotations(self._annotation_redo.pop())
         return True
@@ -911,8 +923,8 @@ class MainWindow(QMainWindow):
         busy = (
             self._player.playing
             or self._player.pulse_running
-            or self._page in _LIVE_PAGES
             or self.sound.listening
+            or self._practice.live
         )
         interval = TICK_MS if busy else IDLE_TICK_MS
         if self._ticker.interval() != interval:
@@ -1114,11 +1126,20 @@ class MainWindow(QMainWindow):
         return super().nativeEvent(kind, message)  # type: ignore[arg-type]
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
-        """Offer to save, then stop playback and close every device."""
+        """Offer to save, then stop playback and close every device.
+
+        An audio export is finished first, with the window open: quitting under it would lose
+        the file.
+        """
+        if self.files.exports.defer(self.restart if self.restarting else self.close):
+            self._bar.flash(_("Euterpes will close once the audio file is written."))
+            event.ignore()
+            return
         if not (self.files.confirm_discard() and self._parts.imports.confirm_close()):
             event.ignore()
             return
         self._ticker.stop()
+        self._library_load.stop()
         self._show_waiting(False)
         self._practice.deactivate()
         self.sound.stop_listening()

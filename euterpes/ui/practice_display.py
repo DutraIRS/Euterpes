@@ -29,8 +29,9 @@ from fractions import Fraction
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 
+from euterpes import settings
 from euterpes.core.engraving import Layout
-from euterpes.core.engraving.played import bar_end, nearest_staff, played_place, spell_midi
+from euterpes.core.engraving.played import PlayedPlaces, bar_end, nearest_staff, spell_midi
 from euterpes.core.model import Event, EventKind, Score, Staff
 from euterpes.core.practice import Judgement, Verdict
 from euterpes.services.practice import Played
@@ -67,6 +68,16 @@ BURST_SECONDS = 0.7
 
 _BURSTING = frozenset({Verdict.CORRECT, Verdict.EARLY, Verdict.LATE})
 """The verdicts whose notes burst; the others do not burst, their colour says it."""
+
+
+def chosen_effects() -> set[str]:
+    """The practice effects switched on, or the usual ones if none was ever chosen.
+
+    A list of one comes back from some stores as plain text, so it is read as a list.
+    """
+    if not settings.has(settings.PRACTICE_EFFECTS):
+        return set(settings.DEFAULTS[settings.PRACTICE_EFFECTS])
+    return set(settings.get_list(settings.PRACTICE_EFFECTS))
 
 
 def pulse_scale(elapsed: float) -> float:
@@ -108,6 +119,7 @@ class PracticeDisplay:
         self._at: dict[Fraction, list[int]] = {}
         self._events: dict[int, Event] = {}
         self._played: tuple[Played, ...] = ()
+        self._places = PlayedPlaces()
         self._staves: frozenset[int] = frozenset()
         self._bursts: dict[int, tuple[float, Verdict]] = {}
 
@@ -280,9 +292,10 @@ class PracticeDisplay:
         ink = QColor(theme.score_theme().q("shadow"))
         practiced = [s for s in self._score.staves if not self._staves or s.number in self._staves]
         for note in self._played:
-            if note.end is None and cursor is not None and cursor > note.start:
+            held = note.end is None
+            if held and cursor is not None and cursor > note.start:
                 note = replace(note, end=cursor)
-            self._shadow_note(painter, layout, zoom, practiced, note, ink)
+            self._shadow_note(painter, layout, zoom, practiced, note, held, ink)
 
     def _shadow_note(
         self,
@@ -291,9 +304,10 @@ class PracticeDisplay:
         zoom: float,
         staves: list[Staff],
         note: Played,
+        held: bool,
         ink: QColor,
     ) -> None:
-        place = played_place(layout, staves, note.pitch, note.start, note.end)
+        place = self._places.place(layout, staves, note.pitch, note.start, note.end, held)
         if place is None:
             return
         y = place.y * zoom

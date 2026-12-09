@@ -4,6 +4,8 @@ Before writing a format that cannot hold all of a score, the window lists what i
 (:func:`euterpes.core.conversion.losses`), unless the user said not to be told again. After
 writing, the score's LilyPond text goes inside the file (:mod:`euterpes.core.carrier`, and a PDF
 attachment), so opening it here again loses nothing; both are switches in Options.
+
+Where a file goes, saved or exported, is asked by :func:`ask_save_path`.
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from PySide6.QtWidgets import QCheckBox, QMessageBox, QWidget
+from PySide6.QtWidgets import QCheckBox, QFileDialog, QMessageBox, QWidget
 
 from euterpes import APP_NAME, settings
 from euterpes.adapters.pdf_pages import PdfiumAttachments
@@ -51,6 +53,31 @@ RECORDING_NOTE = N_(
     "A recording holds only the sound. Reading it back writes down a single melody, as well as "
     "it can be heard."
 )
+
+
+def ask_save_path(
+    parent: QWidget, title: str, suggestion: str, filters: str, suffix: str
+) -> Path | None:
+    """Ask where to write a file. A name typed without an extension gets ``suffix``.
+
+    Not every system's dialog adds it before asking whether to replace a file. When the
+    name with the extension is taken, the dialog is therefore shown again with the whole name
+    filled in, so that it asks about replacing that file.
+
+    Returns:
+        The path chosen, or None if the dialog was cancelled.
+    """
+    while True:
+        name, _filter = QFileDialog.getSaveFileName(parent, title, suggestion, filters)
+        if not name:
+            return None
+        path = Path(name)
+        if path.suffix:
+            return path
+        path = path.with_suffix(suffix)
+        if not path.exists():
+            return path
+        suggestion = str(path)
 
 
 def message(score: Score, kind: str, copy: bool) -> tuple[str, list[str], str] | None:

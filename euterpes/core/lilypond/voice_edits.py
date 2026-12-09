@@ -1,21 +1,36 @@
-r"""Giving a bar a second voice: ``<< { the bar } \\ { r1 } >>``, for notes to be written in."""
+r"""Giving a bar a second voice, for notes to be written in.
+
+Usually ``<< { the bar } \\ { r1 } >>``. The two halves of ``\\`` are voices of their own, which
+would lose the lyrics of the bar and cut a tie or slur that crosses the bar line. Such a bar
+stays in its voice and gets the second one beside it:
+``\stemUp << { the bar } \new Voice { \voiceTwo r1 } >> \stemNeutral``.
+"""
 
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from fractions import Fraction
 
 from euterpes.core.lilypond.document import Document, parse
 from euterpes.core.lilypond.editing import TextEdit
-from euterpes.core.lilypond.note_edits import EditError, _event, _rest_words, one_edit
-from euterpes.core.model import EventKind, Score
+from euterpes.core.lilypond.note_edits import (
+    EditError,
+    _event,
+    _rest_words,
+    _settle,
+    whole_commands,
+)
+from euterpes.core.model import BeamMark, Event, EventKind, Score, Staff, Voice
 from euterpes.core.text import N_
 
 
-def _sounds(score: Score) -> Counter[tuple[int, Fraction]]:
-    """Every note of a score by pitch and length, whatever voice or staff it is in."""
+def _sounds(score: Score) -> Counter[tuple[int, Fraction, Fraction]]:
+    """Every note of a score by pitch, place and length, whatever voice or staff it is in."""
     return Counter(
-        (note.pitch.midi, event.length) for event in score.events() for note in event.notes
+        (note.pitch.midi, event.onset, event.length)
+        for event in score.events()
+        for note in event.notes
     )
 
 
@@ -50,33 +65,49 @@ def add_voice(document: Document, event_id: int) -> TextEdit:
         raise EditError(N_("A voice is added to a bar that holds notes or rests"))
     first, last = inside[0], inside[-1]
     assert first.span is not None and last.span is not None
-    text = document.text
-    start, end = first.span.start, last.span.end
-    end = _after_marks(text, end)
-    length = sum((e.length for e in inside if not e.grace), start=type(first.length)(0))
+    start, end = whole_commands(document.tokens, first.span.start, last.span.end)
+    length = sum((e.length for e in inside if not e.grace), start=Fraction(0))
     rests = _rest_words("r", first.onset, length, first, document)
-    words = f"<< {{ {text[start:end]} }} \\\\ {{ {rests} }} >>"
-    new = text[:start] + words + text[end:]
-    if _sounds(parse(new).score) != _sounds(score):
-        raise EditError(N_("This bar cannot be given a second voice here; do it in the text"))
-    return one_edit(text, new, start)
+    if _one_voice_needed(staff, voice, inside):
+        opening = "\\stemUp << { "
+        closing = f" }} \\new Voice {{ \\voiceTwo {rests} }} >> \\stemNeutral"
+    else:
+        opening = "<< { "
+        closing = f" }} \\\\ {{ {rests} }} >>"
+    refused = N_("This bar cannot be given a second voice here; do it in the text")
+    edits = [(start, start, opening), (end, end, closing)]
+    try:
+        # What follows may take its length from the last one written, which is now a rest's.
+        edit = _settle(document, edits, set(), start)
+    except EditError:
+        raise EditError(refused) from None
+    new = parse(edit.apply(document.text))
+    if _sounds(new.score) != _sounds(score) or len(new.score.staves) != len(score.staves):
+        raise EditError(refused)
+    return edit
 
 
-def _after_marks(text: str, end: int) -> int:
-    """``end`` moved past what is attached to the last note: slur ends, ties, articulations."""
-    index = end
-    while index < len(text):
-        char = text[index]
-        if char in ")]~":
-            index += 1
-        elif char in "-^_" and index + 1 < len(text) and not text[index + 1].isspace():
-            index += 2
-            while index < len(text) and (text[index].isalnum() or text[index] in "\\"):
-                index += 1
-        elif char == "\\" and index + 1 < len(text) and text[index + 1].isalpha():
-            index += 1
-            while index < len(text) and text[index].isalpha():
-                index += 1
-        else:
-            break
-    return index
+def _one_voice_needed(staff: Staff, voice: Voice, inside: Sequence[Event]) -> bool:
+    r"""Whether ``\\`` would lose something: lyrics, or a tie or line that crosses a bar line."""
+    if any(event.lyrics for other in staff.voices for event in other.events):
+        return True
+    first = voice.events.index(inside[0])
+    after = voice.events.index(inside[-1]) + 1
+    return _going_on(voice.events[:first]) or _going_on(voice.events[:after])
+
+
+def _going_on(before: Sequence[Event]) -> bool:
+    """Whether a tie, slur, beam or line begun in these events is still open after them."""
+    if before and any(note.tie for note in before[-1].notes):
+        return True
+    slurs = beams = trills = words = 0
+    hairpin = False
+    for event in before:
+        slurs += event.slur_starts - event.slur_ends
+        beams += (event.beam is BeamMark.START) - (event.beam is BeamMark.END)
+        trills += event.trill_span.count("start") - event.trill_span.count("stop")
+        words += sum(-1 if each == "stop" else 1 for each in event.text_span)
+        if event.hairpin_end or event.dynamic:
+            hairpin = False
+        hairpin = hairpin or bool(event.hairpin_start)
+    return hairpin or max(slurs, beams, trills, words) > 0

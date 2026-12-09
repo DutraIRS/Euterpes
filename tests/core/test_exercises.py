@@ -269,7 +269,7 @@ def test_a_transposed_answer_has_every_interval_and_no_pitch():
 
 
 def test_the_right_pitches_in_a_wrong_rhythm_lose_only_rhythm_and_rests():
-    even = r"""{ \time 4/4 c'4 d' e' f'-. | g'1 | e'->2 c'2 }"""
+    even = r"""{ \time 4/4 c'4 d' e' f'-. | g'1 | e'2-> c'2 }"""
     found, _marking = points(even)
     assert found["pitch"] == found["intervals"] == 20
     assert found["articulation"] == POINTS_OF["articulation"]

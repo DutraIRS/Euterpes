@@ -144,6 +144,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         state.pauseForBackground()
+        state.keepDraft() // from here Android may close the app at any time
     }
 
     override fun onDestroy() {

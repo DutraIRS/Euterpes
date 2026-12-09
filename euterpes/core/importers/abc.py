@@ -19,6 +19,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import chain
 
 from euterpes.core.duration import Duration
 from euterpes.core.importers.musicxml import read_musicxml
@@ -307,6 +308,22 @@ class _Voice:
             if notes:
                 return notes[-1]
         return None
+
+    def tied(self, step: int, octave: int, otherwise: int) -> int:
+        """The alteration of the note tied to here on this line or space, or ``otherwise``."""
+        finished = self.bars[-1].voices.get("1", []) if self.bars else []
+        before = chain(reversed(self.notes), reversed(finished))
+        last = next((note for note in before if not note.grace), None)
+        if last is None:
+            return otherwise
+        return next(
+            (
+                pitch.alter
+                for pitch, tie in zip(last.pitches, last.ties, strict=False)
+                if tie and (pitch.step, pitch.octave) == (step, octave)
+            ),
+            otherwise,
+        )
 
 
 class _Tune:
@@ -633,6 +650,8 @@ class _Tune:
             voice.accidentals[(step, octave)] = alter
         else:
             alter = voice.accidentals.get((step, octave), voice.key.alters.get(step, 0))
+            # A note tied to is the same note: its accidental goes with it over a bar line.
+            alter = voice.tied(step, octave, alter)
         return Pitch(step, alter, octave)
 
     def _chord(self, line: str, at: int) -> int:
@@ -819,6 +838,7 @@ class _Tune:
                 voice.bars[-1].ending_stop = True
             if voice.bars:
                 name = voice.name if voice.name not in self.voices else ""
+                _keep_first_endings_inside(voice.bars)
                 parts.append(Part(name=name, bars=voice.bars))
         if not parts:
             title = self.header.get("title", "")
@@ -826,6 +846,20 @@ class _Tune:
                 raise AbcError(N_("the tune holds no notes"))
             raise AbcError(N_("the tune {title} holds no notes"), title=repr(title))
         return to_musicxml(parts, self.header)
+
+
+def _keep_first_endings_inside(bars: list[Bar]) -> None:
+    """Read ``:|[1 ... :|[2`` as ``|[1 ... :|[2``.
+
+    Some tunes also mark a repeat just before the first ending, which would close the
+    repeat that the ending belongs to.
+    """
+    for index in range(1, len(bars)):
+        if bars[index - 1].repeat_end and bars[index].ending.split(",")[0] == "1":
+            last = next((bar for bar in bars[index:] if bar.ending_stop), None)
+            if last is not None and last.repeat_end:
+                bars[index - 1].repeat_end = False
+                bars[index].repeat_start = False  # written "::[1"
 
 
 def _strip_comment(text: str) -> str:

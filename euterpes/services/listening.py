@@ -35,7 +35,8 @@ class Listener:
         self._tracker = tracker
         self._clock = clock
         self._inbox: deque[tuple[Any, float, float]] = deque(maxlen=BLOCK_LIMIT)
-        self._wanted = False
+        self._users: set[str] = set()
+        """Who asked to listen and has not stopped."""
         self._muted = False
         self._open = False
         self._offset: float | None = None
@@ -60,7 +61,7 @@ class Listener:
     @property
     def wanted(self) -> bool:
         """Whether something asked to listen, muted or not."""
-        return self._wanted
+        return bool(self._users)
 
     @property
     def muted(self) -> bool:
@@ -97,22 +98,30 @@ class Listener:
         self._reference = hertz
         self._segmenter = Segmenter(reference=hertz)
 
-    def start(self) -> None:
-        """Ask to listen. The microphone opens unless the global mute is on.
+    def start(self, user: str = "") -> None:
+        """Ask to listen, for ``user``. The microphone opens unless the global mute is on.
 
         Raises:
             RuntimeError: If there is no microphone to open.
         """
-        self._wanted = True
+        asked = user in self._users
+        self._users.add(user)
         try:
             self._apply()
         except RuntimeError:
-            self._wanted = False
+            if not asked:
+                self._users.discard(user)
             raise
 
-    def stop(self) -> None:
-        """Stop listening and close the microphone."""
-        self._wanted = False
+    def stop(self, user: str | None = None) -> None:
+        """``user`` stops listening, and the microphone closes once nobody listens.
+
+        Without a user, it closes whoever asked, as when the program ends.
+        """
+        if user is None:
+            self._users.clear()
+        else:
+            self._users.discard(user)
         self._apply()
 
     def set_muted(self, muted: bool) -> None:
@@ -126,7 +135,7 @@ class Listener:
 
     def _apply(self) -> None:
         """Open or close the device to match what is wanted and the mute."""
-        should = self._wanted and not self._muted
+        should = bool(self._users) and not self._muted
         if should and not self._open:
             self._source.start(self._receive)
             self._open = True

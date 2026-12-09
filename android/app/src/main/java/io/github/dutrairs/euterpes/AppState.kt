@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -119,6 +121,7 @@ private data class EngravingRequest(
     val line: Double,
     val constant: Boolean,
     val annotations: String,
+    val typed: Int,
 )
 
 /** A folder of the library, as the facade gives it: Title Case name, folders, pieces. */
@@ -166,6 +169,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private var soundJob: Job? = null
     val recorder by lazy { Recorder(this, context, scope) }
     val quest by lazy { Quest(this, context, scope) }
+
+    /** What tells of another app taking the audio, or the headphones being unplugged. */
+    private val audio = AudioGuard(context, taken = { interrupted(false) }, unplugged = { interrupted(true) })
 
     /** Notes tapped in the score, edits made on it and scores saved: the adventure watches them. */
     var noteTaps = 0
@@ -431,11 +437,20 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Set by the window: asks Android for the microphone, then calls back with the answer. */
     var askMicrophone: ((granted: (Boolean) -> Unit) -> Unit)? = null
 
-    /** Start Python, fill the library on the first run, and open the opening score. */
+    /**
+     * Start Python, fill the library on the first run, and show the score left unsaved, or else
+     * open the opening one.
+     */
     fun start() = scope.launch {
-        // Copies of files imported when the app was last closed midway: nothing reads them now.
-        withContext(Dispatchers.IO) { File(context.cacheDir, IMPORTS).deleteRecursively() }
+        // Copies of files imported, and sounds being written, when the app was last closed
+        // midway: nothing reads them now.
+        withContext(Dispatchers.IO) {
+            File(context.cacheDir, IMPORTS).deleteRecursively()
+            File(context.cacheDir, SOUNDS).deleteRecursively()
+        }
+        launch { Core.clearScan(context) }
         try {
+            val left = withContext(Dispatchers.IO) { drafts.read() }
             val names = Core.start(context)
             version = names.getString("version")
             sponsorUrl = names.getString("sponsor")
@@ -449,9 +464,17 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             loadStrings()
             loadNoteNames()
             soundFonts.load()
+            val restored = left != null && restoreDraft(left)
+            followDrafts()
+            settled = true
             val handed = handedOver
             handedOver = null
-            if (handed == null || !importFrom(handed.first, handed.second)) openFirst()
+            if (restored) {
+                // A file handed over waits: first, whether to save the changes brought back.
+                handed?.let { openHandedOver(it.first, it.second) }
+            } else if (handed == null || !importFrom(handed.first, handed.second)) {
+                openFirst()
+            }
             quest.load()
         } catch (error: Exception) {
             Log.e(TAG, "Python did not start", error)
@@ -507,7 +530,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (found == null) {
             openPiece(OPENING_PIECE, showWrite = true, announce = false)
         } else {
-            begin(found, found.optBoolean("own"), showWrite = true)
+            begin(found, showWrite = true)
         }
     }
 
@@ -536,9 +559,16 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     } catch (stopped: CancellationException) {
         throw stopped // called off, as a drag is when the note is let go: nothing went wrong
     } catch (error: Exception) {
+        failed(error)
+        null
+    } catch (error: OutOfMemoryError) {
+        failed(error) // a picture or a file too large for the phone is said, not a crash
+        null
+    }
+
+    private fun failed(error: Throwable) {
         Log.e(TAG, "A call to the core failed", error)
         flash(context.getString(R.string.something_wrong, error.message ?: error.toString()))
-        null
     }
 
     // The library ---------------------------------------------------------------------------
@@ -556,14 +586,18 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         chosenPiece = (foundPieces ?: library)?.let { pieceIn(it, chosen) }
     }
 
+    private var searching: Job? = null
+
     /** Show the pieces a search finds, as it is typed; a piece chosen and not found is let go. */
     fun searchLibrary(query: String) {
         librarySearch = query
+        searching?.cancel()
         if (query.isBlank()) {
             foundPieces = null
             return
         }
-        scope.launch {
+        searching = scope.launch {
+            delay(SEARCH_PAUSE) // one search for a word typed, not one for each of its letters
             val found = readLibrary(query)
             if (query != librarySearch) return@launch // an older search answers too late
             foundPieces = found
@@ -580,8 +614,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun changeLibrary(action: String, path: String, argument: String = "") {
         scope.launch {
             val json = guarded { Core.call("library_change", action, path, argument) } ?: return@launch
-            val error = JSONObject(json).getString("error")
+            val done = JSONObject(json)
+            val error = done.getString("error")
             if (error.isNotEmpty()) flash(error)
+            // Save follows the open piece renamed or moved; removed, it asks for a title again.
+            owner = done.getString("owner")
+            keepDraftSoon()
             if (action != "new category") chosenPiece = null // its path may have changed
             loadLibrary()
         }
@@ -637,15 +675,18 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
-    /** A file handed over by another app before the core was ready: opened in place of the last piece. */
+    /** A file handed over by another app before the start was done: opened in place of the last piece. */
     private var handedOver: Pair<android.net.Uri, String?>? = null
+
+    /** Whether the start is done with the draft left: a file handed over before waits for it. */
+    private var settled = false
 
     /**
      * Another app opens a file with Euterpes or shares one to it, as a file dropped on the
      * desktop's window: it is imported as the current, unsaved score.
      */
     fun openHandedOver(uri: android.net.Uri, type: String?) {
-        if (!ready) {
+        if (!settled) {
             handedOver = uri to type // start() opens it once the core is up
             return
         }
@@ -682,7 +723,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         var shown = false
         whichPiece(read, name) { piece ->
             val opened = guarded { JSONObject(Core.call("open_text", piece.text)) } ?: return@whichPiece
-            begin(opened, own = false, showWrite = true)
+            begin(opened, showWrite = true, kept = false)
             shown = true
         }
         return shown
@@ -747,8 +788,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         val turn = ++scanTurn
         scanning = true
         try {
-            val models = ScanModels.folder(context)
-            val read = JSONObject(Core.scan(picture.absolutePath, models.absolutePath))
+            val read = JSONObject(Core.scan(context, picture.absolutePath))
             return read.takeIf { turn == scanTurn }
         } finally {
             if (turn == scanTurn) scanning = false
@@ -803,19 +843,42 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /**
      * A LilyPond file opened as itself, as the desktop opens one: its own text, unchanged, and
-     * Save writing back to it when Android lets the app write there; false if it could not be read.
+     * Save writing back to it when Android lets the app write there; false if it could not be
+     * read, or is not UTF-8 text, which the core says.
      */
     private suspend fun openInPlace(uri: android.net.Uri, name: String): Boolean {
         val opened = guarded {
-            val text = withContext(Dispatchers.IO) {
-                context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-            } ?: error(context.getString(R.string.not_read))
-            JSONObject(Core.call("open_text", text))
+            val copy = copyIn(uri)
+            try {
+                JSONObject(Core.call("open_file", copy.absolutePath))
+            } finally {
+                withContext(Dispatchers.IO) { copy.parentFile?.deleteRecursively() }
+            }
         } ?: return false
-        begin(opened, own = false, showWrite = true)
+        if (opened.getString("error").isNotEmpty()) {
+            flash(opened.getString("error"))
+            return false
+        }
+        begin(opened, showWrite = true)
         if (title.isEmpty()) title = name.substringBeforeLast('.')
         fileInPlace = uri.takeIf { writable(it) }
+        fileInPlace?.let { holdOn(it) }
         return true
+    }
+
+    /**
+     * Ask Android to let the app go on writing to the file opened, so that a draft of it brought
+     * back later can still be saved there; the file held before is let go. A file another app
+     * lends only for now cannot be held: Save then says so, and keeps the score in the library.
+     */
+    private fun holdOn(uri: android.net.Uri) {
+        val resolver = context.contentResolver
+        val both = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        for (held in resolver.persistedUriPermissions) {
+            if (held.uri != uri) runCatching { resolver.releasePersistableUriPermission(held.uri, both) }
+        }
+        runCatching { resolver.takePersistableUriPermission(uri, both) }
     }
 
     /**
@@ -851,6 +914,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             savedText = text
             savedAnnotations = annotations
             saves++
+            keepDraftSoon()
             // Annotations live beside a library piece; a file elsewhere keeps its text alone.
             flash(context.getString(if (annotations.isEmpty()) R.string.saved else R.string.saved_text_only, name))
             then?.invoke()
@@ -925,7 +989,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A piece without a PDF, engraved by the core and drawn as pictures [width] pixels wide. */
     suspend fun engravedPages(piece: LibraryPiece, width: Int): List<android.graphics.Bitmap> {
-        val json = guarded { Core.call("preview_piece", piece.path, measurer) } ?: return emptyList()
+        val json = guarded { Core.preview(piece.path, measurer) } ?: return emptyList()
         return withContext(Dispatchers.Default) {
             SheetWriter(music).pictures(Sheets.parse(json), width, PREVIEW_PAGES)
         }
@@ -973,7 +1037,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         scope.launch {
             val opened = guarded { JSONObject(Core.call("open_piece", path)) } ?: return@launch
             options.lastPiece = path
-            begin(opened, opened.optBoolean("own"), showWrite || toPractice, if (toPractice) Page.PRACTICE else Page.WRITE)
+            begin(opened, showWrite || toPractice, if (toPractice) Page.PRACTICE else Page.WRITE)
             if (announce) flash(context.getString(R.string.opened, title))
         }
     }
@@ -982,7 +1046,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun newScore() = whenSaved {
         scope.launch {
             val opened = guarded { JSONObject(Core.call("new_score")) } ?: return@launch
-            begin(opened, own = false, showWrite = true)
+            begin(opened, showWrite = true)
             title = ""
         }
     }
@@ -996,7 +1060,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** A recording written down: shown as the current, unsaved score, with a note on it. */
     fun showRecorded(opened: JSONObject, note: String) {
         scope.launch {
-            begin(opened, own = false, showWrite = true)
+            begin(opened, showWrite = true, kept = false)
             flash(note)
         }
     }
@@ -1004,8 +1068,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /**
      * Show a score just opened: its text with a new history, engraved and ready to play. With
      * [showWrite], [shown] (the Write page, or Practice) comes up at once, before the engraving.
+     * A score not [kept] anywhere yet is unsaved from the start. [left] is the draft it comes
+     * back from, with its changes.
      */
-    private suspend fun begin(opened: JSONObject, own: Boolean, showWrite: Boolean, shown: Page = Page.WRITE) {
+    private suspend fun begin(
+        opened: JSONObject,
+        showWrite: Boolean,
+        shown: Page = Page.WRITE,
+        kept: Boolean = true,
+        left: Draft? = null,
+    ) {
+        typing?.cancel() // letters of the last score never reach this one
+        unread = false
+        typedFrom = null
         stop()
         solo = null // a part or bars chosen in the last piece mean nothing in this one
         loop = null
@@ -1013,37 +1088,98 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         selectedAnnotation = null
         annotationEntry = null
         val marks = opened.optJSONArray("annotations")
-        annotationData = marks?.let { (0 until it.length()).map { i -> it.getJSONObject(i).toString() } }.orEmpty()
-        savedAnnotations = annotationData
+        annotationData = left?.annotations
+            ?: marks?.let { (0 until it.length()).map { i -> it.getJSONObject(i).toString() } }.orEmpty()
+        savedAnnotations = left?.savedAnnotations ?: annotationData
         annotationGeneration++
-        title = opened.getString("title")
+        title = left?.title ?: opened.getString("title")
         scoreText = opened.getString("text")
-        savedText = scoreText
-        ownPiece = own
-        fileInPlace = null // a LilyPond file opened in place says so once it is shown
+        savedText = left?.savedText ?: savedTextOf(scoreText, kept)
+        owner = opened.optString("owner") // the library piece it is, if any
+        // A LilyPond file opened in place says so once it is shown; a draft of one knows it.
+        fileInPlace = left?.file?.takeIf { it.isNotEmpty() }?.let(android.net.Uri::parse)
         textVersion++
         history.clear() // a new score starts a new history
         canUndo = false
         canRedo = false
         chosen = emptyList()
         problems = opened.getInt("problems")
+        countedIn()
         problemShown = null
         textMark = null
         foundProblems(opened)
         if (showWrite) page = shown
+        keepDraftSoon() // before the engraving: the app may be in the background, and closed there
         prepareScore()
         if (problems > 0) flash(context.getString(R.string.problems, problems))
+    }
+
+    // The draft ------------------------------------------------------------------------------
+
+    /** The unsaved score, kept where only the app can read it, and left out of backups. */
+    private val drafts = DraftStore(File(context.noBackupFilesDir, DRAFT))
+
+    /** Whether the start has had its say about the draft left: nothing is written before. */
+    private var keeping = false
+
+    /** The open score as a draft, or null while it has no unsaved changes. */
+    private fun draft(): Draft? = if (!dirty) null else Draft(
+        title, scoreText, savedText, annotationData, savedAnnotations, owner, fileInPlace?.toString().orEmpty(),
+    )
+
+    private fun writeDraft(draft: Draft?, ticket: Long) {
+        runCatching { drafts.keep(draft, ticket) }
+            .onFailure { Log.w(TAG, "The draft could not be kept", it) }
+    }
+
+    /**
+     * Keep the draft before returning, or remove it once there are no changes to keep: for the
+     * window being left, after which Android may close the app at any time.
+     */
+    fun keepDraft() {
+        if (keeping) writeDraft(draft(), drafts.ticket())
+    }
+
+    /** The same without holding up the screen, which syncing the file to storage would. */
+    private fun keepDraftSoon() {
+        if (!keeping) return
+        val draft = draft()
+        val ticket = drafts.ticket()
+        scope.launch(Dispatchers.IO) { writeDraft(draft, ticket) }
+    }
+
+    /** Keep the draft as the score changes, once the changes pause. */
+    private fun followDrafts() {
+        keeping = true
+        scope.launch {
+            snapshotFlow { draft() }.collectLatest {
+                if (it != null) delay(DRAFT_PAUSE) // not at every letter typed
+                val ticket = drafts.ticket()
+                withContext(Dispatchers.IO) { writeDraft(it, ticket) }
+            }
+        }
+    }
+
+    /**
+     * Show the score left with unsaved changes as it was left, Save going where it did; false
+     * when it could not be, and the draft then stays to be tried again.
+     */
+    private suspend fun restoreDraft(left: Draft): Boolean {
+        val opened = guarded { JSONObject(Core.call("open_draft", left.text, left.owner)) } ?: return false
+        drafts.shown()
+        begin(opened, showWrite = true, left = left)
+        return true
     }
 
     // Saving --------------------------------------------------------------------------------
 
     /** The text as last opened or saved: the score has changes while its text differs. */
     private var savedText by mutableStateOf("")
-    private var savedAnnotations: List<String> = emptyList()
+    private var savedAnnotations by mutableStateOf<List<String>>(emptyList())
 
-    /** Whether the open score is in the library, which Save writes back to; false for a new one. */
-    private var ownPiece = false
-    val dirty: Boolean get() = scoreText != savedText || annotationData != savedAnnotations
+    /** The library piece Save writes back to, its path from the library's root; "" for none. */
+    private var owner by mutableStateOf("")
+    val dirty: Boolean get() = unsavedChanges(scoreText, savedText, annotationData, savedAnnotations)
 
     /** What waits on the question "Save the changes?": New, or another piece to open. */
     var confirming by mutableStateOf<(() -> Unit)?>(null)
@@ -1071,7 +1207,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      */
     fun saveScore(then: (() -> Unit)? = null) {
         fileInPlace?.let { return saveInPlace(it, then) }
-        if (!ownPiece) {
+        if (owner.isEmpty()) {
             afterSave = then
             asking = SAVE_AS
             return
@@ -1083,6 +1219,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             savedText = text
             savedAnnotations = annotations
             saves++
+            keepDraftSoon()
             loadLibrary() // its PDF is gone if the music changed: the preview follows
             flash(context.getString(R.string.saved, title.ifEmpty { context.getString(R.string.untitled) }))
             then?.invoke()
@@ -1101,11 +1238,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             } ?: return@launch
             savedText = text
             savedAnnotations = annotations
-            ownPiece = true
+            owner = saved.getString("owner")
             saves++
             title = saved.getString("title")
-            val slug = saved.getString("slug")
-            options.lastPiece = if (folder.isEmpty()) slug else "$folder/$slug"
+            options.lastPiece = owner
+            keepDraftSoon()
             loadLibrary()
             flash(context.getString(R.string.saved, title))
             then?.invoke()
@@ -1140,7 +1277,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             return
         }
         scope.launch {
-            if (typing?.isActive == true) Core.call("set_text", scoreText)
+            flushTyping()
             val format = if (kind == ExportKind.JPEG) "jpg" else kind.name.lowercase()
             val lost = if (kind == ExportKind.LILYPOND) emptyList() else
                 guarded { JSONArray(Core.call("export_losses", format)).strings() } ?: return@launch
@@ -1191,16 +1328,29 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /** Ask where, then write what [bytes] gives to a file of a name and type. */
-    fun writeFile(name: String, mime: String, bytes: suspend () -> ByteArray) {
+    fun writeFile(name: String, mime: String, bytes: suspend () -> ByteArray) = askAndWrite(name, mime) { uri ->
+        val made = bytes()
+        put(uri) { it.write(made) }
+    }
+
+    /** Ask where, then write the sound [made] gives as a WAV or MP3 file, however long it is. */
+    fun writeSound(name: String, kind: ExportKind, made: suspend () -> Samples) = askAndWrite(name, kind.mime) { uri ->
+        val spare = spareSound(kind.suffix)
+        try {
+            writeSoundFile(made(), kind, spare)
+            put(uri) { out -> spare.inputStream().use { it.copyTo(out) } }
+        } finally {
+            spare.delete()
+        }
+    }
+
+    /** Ask where, then [write] to the place chosen and say it is saved. */
+    private fun askAndWrite(name: String, mime: String, write: suspend (android.net.Uri) -> Unit) {
         createFile?.invoke(name, mime) { uri ->
             if (uri == null) return@invoke
             scope.launch {
                 val written = guarded {
-                    val made = bytes()
-                    withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(made) }
-                            ?: error(context.getString(R.string.not_written))
-                    }
+                    write(uri)
                     displayName(uri)
                 }
                 if (written != null) flash(context.getString(R.string.saved, written))
@@ -1208,41 +1358,81 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
+    /** Write over the place the player chose. */
+    private suspend fun put(uri: android.net.Uri, write: (java.io.OutputStream) -> Unit) = withContext(Dispatchers.IO) {
+        context.contentResolver.openOutputStream(uri, "wt")?.use(write)
+            ?: error(context.getString(R.string.not_written))
+    }
+
+    /** A file of its own in the cache for a sound being written; any left behind go at the next start. */
+    private fun spareSound(suffix: String): File =
+        File.createTempFile("sound", ".$suffix", File(context.cacheDir, SOUNDS).apply { mkdirs() })
+
+    /** Write [sound] to [file] as WAV or MP3, a block at a time: half an hour is never held whole. */
+    private suspend fun writeSoundFile(sound: Samples, kind: ExportKind, file: File) {
+        if (kind != ExportKind.MP3) {
+            withContext(Dispatchers.Default) { sound.writeWav(file) }
+            return
+        }
+        val raw = spareSound("pcm")
+        try {
+            withContext(Dispatchers.Default) { raw.outputStream().use { sound.writePcm(it) } }
+            val failure = Core.call("encode_mp3", raw.absolutePath, file.absolutePath, Renderer.RATE)
+            if (failure.isNotEmpty()) error(failure)
+        } finally {
+            raw.delete()
+        }
+    }
+
+    /** Whether the picture last exported had to be drawn small, the piece being long. */
+    private var smallPicture = false
+
     private fun writeExport(kind: ExportKind, uri: android.net.Uri) = scope.launch {
         exporting = kind
-        if (kind == ExportKind.WAV || kind == ExportKind.MP3) flash(context.getString(R.string.rendering))
-        val font = if (kind == ExportKind.WAV || kind == ExportKind.MP3) soundFonts.chosen else null
+        smallPicture = false
+        val audio = kind == ExportKind.WAV || kind == ExportKind.MP3
+        if (audio) flash(context.getString(R.string.rendering))
+        val font = if (audio) soundFonts.chosen else null
         val written = guarded {
-            if (font != null) {
+            if (audio) {
                 // A long piece's sound is never held whole: it goes from file to file to the place chosen.
-                val spare = File(context.cacheDir, "carry.${kind.suffix}")
+                val spare = spareSound(kind.suffix)
                 try {
-                    val sound = soundfontFile(kind, font, spare)
+                    val sound = if (font != null) soundfontFile(kind, font, spare) else builtInFile(kind, spare)
                     if (carries(kind)) Core.call("export_carry", sound.absolutePath)
-                    withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
-                            sound.inputStream().use { it.copyTo(out) }
-                        } ?: error(context.getString(R.string.not_written))
-                    }
+                    put(uri) { out -> sound.inputStream().use { it.copyTo(out) } }
                 } finally {
                     spare.delete()
                 }
             } else {
                 val bytes = carrying(kind, exportBytes(kind))
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
-                        ?: error(context.getString(R.string.not_written))
-                }
+                put(uri) { it.write(bytes) }
             }
             displayName(uri)
         }
         exporting = null
-        if (written != null) flash(context.getString(R.string.saved, written))
+        val said = if (smallPicture) R.string.saved_small_picture else R.string.saved
+        if (written != null) flash(context.getString(said, written))
+    }
+
+    /** The score's sound in the built-in sound, written to [spare] as a WAV or MP3 file. */
+    private suspend fun builtInFile(kind: ExportKind, spare: File): File {
+        flushTyping()
+        val told = Core.call("performance_notes")
+        val notes = withContext(Dispatchers.Default) {
+            val rows = JSONArray(told)
+            (0 until rows.length()).map {
+                val row = rows.getJSONArray(it)
+                RenderedNote(row.getDouble(0), row.getDouble(1), row.getInt(2), row.getInt(3))
+            }
+        }
+        writeSoundFile(Performance(notes), kind, spare)
+        return spare
     }
 
     /** The file's bytes, from the core's latest reading of the text (typing read at once). */
     private suspend fun exportBytes(kind: ExportKind): ByteArray {
-        if (typing?.isActive == true) Core.call("set_text", scoreText)
+        flushTyping()
         return when (kind) {
             ExportKind.LILYPOND -> scoreText.toByteArray()
             ExportKind.MUSICXML -> Core.call("export_musicxml").toByteArray()
@@ -1268,19 +1458,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 withContext(Dispatchers.Default) {
                     val writer = SheetWriter(music)
                     val sheets = Sheets.parse(json)
+                    val longest = if (kind == ExportKind.JPEG) JPEG_SIDE else Float.MAX_VALUE
+                    smallPicture = pictureIsSmall(sheets.width, sheets.height, longest)
                     if (kind == ExportKind.PNG) writer.png(sheets) else writer.jpeg(sheets)
                 }
             }
-            ExportKind.WAV, ExportKind.MP3 -> run { // the built-in sound; a soundfont's is soundfontFile's
-                val rows = JSONArray(Core.call("performance_notes"))
-                withContext(Dispatchers.Default) {
-                    val notes = (0 until rows.length()).map {
-                        val row = rows.getJSONArray(it)
-                        RenderedNote(row.getDouble(0), row.getDouble(1), row.getInt(2), row.getInt(3))
-                    }
-                    Renderer.render(notes)
-                }.let { if (kind == ExportKind.MP3) mp3(it) else withContext(Dispatchers.Default) { Renderer.wav(it) } }
-            }
+            // Written from file to file: soundfontFile and builtInFile.
+            ExportKind.WAV, ExportKind.MP3 -> error("a sound is not held whole")
         }
     }
 
@@ -1293,7 +1477,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * holds the MP3, or the WAV's copy that takes the score inside it.
      */
     private suspend fun soundfontFile(kind: ExportKind, font: File, spare: File): File {
-        if (typing?.isActive == true) Core.call("set_text", scoreText)
+        flushTyping()
         val made = JSONObject(
             Core.call(
                 "prepare_sound", soundFonts.sounds.absolutePath, font.absolutePath, soundFonts.preset,
@@ -1326,29 +1510,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         return spare
     }
 
-    /** Samples as an MP3 file's bytes: LAME, in the core, through files in the cache. */
-    suspend fun mp3(samples: FloatArray): ByteArray = mp3(Renderer.pcm(samples), Renderer.RATE)
-
-    /** Raw 16-bit mono samples at [rate] as an MP3 file's bytes. */
-    private suspend fun mp3(pcm: ByteArray, rate: Int): ByteArray {
-        val raw = File(context.cacheDir, "sound.pcm")
-        val coded = File(context.cacheDir, "sound.mp3")
-        return try {
-            withContext(Dispatchers.IO) { raw.writeBytes(pcm) }
-            val failure = Core.call("encode_mp3", raw.absolutePath, coded.absolutePath, rate)
-            if (failure.isNotEmpty()) error(failure)
-            withContext(Dispatchers.IO) { coded.readBytes() }
-        } finally {
-            raw.delete()
-            coded.delete()
-        }
-    }
-
     /** The name the picker gave the file, as the player sees it in their files. */
     private fun displayName(uri: android.net.Uri): String =
-        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }
-            ?: uri.lastPathSegment.orEmpty()
+        runCatching { // the file's app may refuse, or be gone: the address's end then names it
+            context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment.orEmpty()
 
     /**
      * Engrave the open score; a new score starts fitted at its top, an edited one stays put.
@@ -1357,7 +1524,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      */
     private var shownEngraving: EngravingRequest? = null
 
+    /** The engravings under way: the score is being drawn anew while there is any. */
+    private var drawing = 0
+
     private suspend fun engrave(keepView: Boolean = false) {
+        drawing++
         engraving = true
         try {
             var paper: Boolean
@@ -1368,7 +1539,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 val annotations = annotationJson(annotationData)
                 val request = EngravingRequest(
                     textVersion, width, height, margin, options.look(), options.view,
-                    kotlin.math.round(line * 4) / 4, options.constantSpeed, annotations,
+                    kotlin.math.round(line * 4) / 4, options.constantSpeed, annotations, typedVersion,
                 )
                 if (request == shownEngraving) continue
                 val json = guarded {
@@ -1388,7 +1559,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 }
             } while (paper != compact) // the screen changed size while engraving
         } finally {
-            engraving = false
+            if (--drawing == 0) engraving = false
         }
     }
 
@@ -1485,16 +1656,33 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A command that needs words, a number or a choice first: its dialog is open. */
     var asking by mutableStateOf<String?>(null)
-    /** The text and the annotations as they were before each change, for Undo and Redo. */
-    private data class Written(val text: String, val annotations: List<String>)
+    /**
+     * The text and the annotations as they were before each change, for Undo and Redo, and the
+     * text the annotations count in.
+     */
+    private data class Written(val text: String, val annotations: List<String>, val anchored: String)
+
+    /** The text the annotations' numbers count in, and how many errors it has. */
+    private var anchored = ""
+    private var anchoredProblems = 0
 
     private val history = History<Written>(HISTORY)
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
         private set
+
+    /** The reading of what was typed: waiting for typing to pause, or under way. */
     private var typing: Job? = null
-    private var typedFrom = ""
+
+    /** The text before the typing that Undo does not hold yet, or null. */
+    private var typedFrom: String? = null
+
+    /** Whether the core has yet to read what was typed. */
+    private var unread = false
+
+    /** Counts readings of typed text by the core: each one asks for a new engraving. */
+    private var typedVersion = 0
 
     // Instruments ---------------------------------------------------------------------------
 
@@ -1591,8 +1779,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** Open the Titles window, filled in with the header as it is. */
     fun askTitles() {
-        scope.launch {
-            val json = guarded { Core.call("titles") } ?: return@launch
+        afterTyping {
+            val json = guarded { Core.call("titles") } ?: return@afterTyping
             val rows = JSONArray(json)
             titleFields = (0 until rows.length()).map {
                 rows.getJSONArray(it).let { row -> TitleField(row.getString(0), row.getString(1), row.getString(2)) }
@@ -1628,23 +1816,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun transpose(steps: Int, semitones: Int, toKey: Int?, whole: Boolean) {
         transposeChoices = null
         val notes = JSONArray(if (whole) emptyList() else chosen).toString()
-        scope.launch {
-            val json = guarded {
-                if (toKey == null) Core.call("transpose_by", steps, semitones, notes)
-                else Core.call("transpose_to", toKey, notes)
-            } ?: return@launch
-            val error = JSONObject(json).optString("error")
-            if (error.isNotEmpty()) flash(error) else change { json }
+        change {
+            if (toKey == null) Core.call("transpose_by", steps, semitones, notes)
+            else Core.call("transpose_to", toKey, notes)
         }
     }
 
     fun extractPart(staff: Int) {
-        scope.launch {
-            val result = guarded { JSONObject(Core.call("extract_instrument_part", staff)) } ?: return@launch
+        afterTyping {
+            val result = guarded { JSONObject(Core.call("extract_instrument_part", staff)) } ?: return@afterTyping
             val error = result.optString("error")
             if (error.isNotEmpty()) {
                 flash(error)
-                return@launch
+                return@afterTyping
             }
             val name = instruments?.staves?.firstOrNull { it.number == staff }?.label
                 ?: context.getString(R.string.untitled)
@@ -1883,7 +2067,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** A tap on a sheet, in its staff spaces; held, it adds a note to those chosen. */
     fun staffTap(page: Int, x: Float, y: Float, hold: Boolean = false) {
         if (sheets?.noteAt(page, x, y) != null) noteTaps++
-        staff({ Core.call("staff_tap", page, x.toDouble(), y.toDouble(), hold) }) { after ->
+        placed({ Core.call("staff_tap", page, x.toDouble(), y.toDouble(), hold) }) { after ->
             // One note chosen by a tap: the text panel selects where it is written.
             if (!hold && after.size == 1 && showText) selectInText(after[0])
         }
@@ -1891,7 +2075,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A box drawn on a sheet from one corner to the other. */
     fun staffBox(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
-        staff { Core.call("staff_box", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) }
+        placed({ Core.call("staff_box", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) })
 
     /** The signs and the chosen bars a Bar tool shows on the score. */
     var barMarks by mutableStateOf(BarMarks())
@@ -1913,7 +2097,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A bar is dragged onto another with a Bar tool. */
     fun staffBarDropped(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
-        staff { Core.call("staff_bar_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) }
+        placed({ Core.call("staff_bar_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) })
 
     /** Where a note held by the Move tool would land: its sheet and the place on it. */
     var ghost by mutableStateOf<Pair<Int, Offset>?>(null)
@@ -1949,7 +2133,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** The note is let go: it moves there. */
     fun staffDropped(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) {
         dragCancelled()
-        staff { Core.call("staff_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble(), true) }
+        placed({ Core.call("staff_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble(), true) })
     }
 
     fun dragCancelled() {
@@ -1962,32 +2146,59 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Do something with the staff's tools and show what came of it. */
     private fun staff(call: suspend () -> String) = staff(call, null)
 
-    /** As [staff], then [chose] with the notes chosen when the text did not change. */
-    private fun staff(call: suspend () -> String, chose: (suspend (List<Int>) -> Unit)?) {
+    /**
+     * As [staff], for a gesture placed on the sheets shown: its places mean nothing on another
+     * engraving, so it is dropped when the score is drawn anew before the core can read it.
+     */
+    private fun placed(call: suspend () -> String, chose: (suspend (List<Int>) -> Unit)? = null) {
+        val on = sheets ?: return
+        if (!engraving) staff(call, chose, on)
+    }
+
+    /**
+     * As [staff], then [chose] with the notes chosen when the text did not change; [on] is the
+     * engraving a gesture was placed on, if it was placed.
+     */
+    private fun staff(call: suspend () -> String, chose: (suspend (List<Int>) -> Unit)?, on: Sheets? = null) {
+        afterTyping {
+            if (on != null && (on !== sheets || engraving)) return@afterTyping
+            val before = scoreText
+            val json = guarded { call() } ?: return@afterTyping
+            val done = JSONObject(json)
+            armed = if (done.isNull("armed")) null else done.getString("armed")
+            waiting = done.getBoolean("waiting")
+            entry = done.optJSONObject("entry")?.let {
+                WordEntry(it.getString("kind"), it.getString("text"))
+            }
+            if (entry == null) entryPlace = null
+            val message = done.getString("message")
+            if (message.isNotEmpty()) flash(message)
+            val ids = done.getJSONArray("chosen")
+            val after = (0 until ids.length()).map { ids.getInt(it) }
+            if (done.getBoolean("changed")) {
+                // Typed while the edit was made: what was typed stays, and is read again.
+                if (scoreText != before) return@afterTyping
+                remember(scoreText)
+                chosen = after
+                staffEdits++
+                show(done)
+            } else {
+                chosen = after
+                chose?.invoke(after)
+            }
+            if (!done.isNull("sound")) sound(done.getInt("sound"))
+        }
+    }
+
+    /**
+     * Do something with the score's text as it stands, one such thing at a time: what was typed
+     * and still waits for the pause is read first, since an edit made without it would lose it.
+     */
+    private fun afterTyping(act: suspend () -> Unit) {
         scope.launch {
             gestures.withLock {
-                val json = guarded { call() } ?: return@withLock
-                val done = JSONObject(json)
-                armed = if (done.isNull("armed")) null else done.getString("armed")
-                waiting = done.getBoolean("waiting")
-                entry = done.optJSONObject("entry")?.let {
-                    WordEntry(it.getString("kind"), it.getString("text"))
-                }
-                if (entry == null) entryPlace = null
-                val message = done.getString("message")
-                if (message.isNotEmpty()) flash(message)
-                val ids = done.getJSONArray("chosen")
-                val after = (0 until ids.length()).map { ids.getInt(it) }
-                if (done.getBoolean("changed")) {
-                    remember(scoreText)
-                    chosen = after
-                    staffEdits++
-                    show(done)
-                } else {
-                    chosen = after
-                    chose?.invoke(after)
-                }
-                if (!done.isNull("sound")) sound(done.getInt("sound"))
+                readTyped()
+                if (!unread) act()
             }
         }
     }
@@ -2012,13 +2223,20 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * again), told whether the score changed: the core may refuse.
      */
     private fun change(call: suspend () -> String, then: ((changed: Boolean) -> Unit)?) {
-        scope.launch {
-            val json = guarded { call() } ?: return@launch
+        afterTyping {
+            val before = scoreText
+            val json = guarded { call() } ?: return@afterTyping
             val done = JSONObject(json)
+            val error = done.optString("error")
+            if (error.isNotEmpty()) {
+                flash(error)
+                return@afterTyping
+            }
             val message = done.optString("message")
             if (message.isNotEmpty()) flash(message)
             val changed = done.getBoolean("changed")
             if (changed) {
+                if (scoreText != before) return@afterTyping // typed meanwhile: that stays
                 remember(scoreText)
                 show(done)
             }
@@ -2033,13 +2251,24 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** The text is about to change from [before]: a step Undo can take back. */
     private fun remember(before: String) {
-        history.remember(Written(before, annotationData))
+        history.remember(Written(before, annotationData, anchored))
         canUndo = true
         canRedo = false
     }
 
     /** The annotations are about to change: a step Undo can take back, as on the desktop. */
-    private fun rememberAnnotations() = remember(scoreText)
+    private fun rememberAnnotations() {
+        rememberTyping() // first, so that Undo takes the two back in the order they were made
+        remember(scoreText)
+        if (!unread) countedIn() // the marks as they show are the ones being changed
+    }
+
+    /** Make the burst of typing a step of Undo's, if it is not one yet. */
+    private fun rememberTyping() {
+        val before = typedFrom ?: return
+        typedFrom = null
+        if (before != scoreText) remember(before)
+    }
 
     /** Show a score's text the core has read again: the text, its problems, the score, sound. */
     private suspend fun show(read: JSONObject) {
@@ -2047,7 +2276,37 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         textVersion++
         problems = read.getInt("problems")
         foundProblems(read)
+        followNotes()
         prepareScore(keepView = true)
+    }
+
+    /**
+     * Keep each annotation with its note through the edit just read, as the desktop does. A text
+     * with more errors than the one they count in is most likely half typed: they wait for it.
+     */
+    private suspend fun followNotes() {
+        if (annotationData.isNotEmpty() && anchored != scoreText) {
+            if (problems > anchoredProblems) return
+            val before = annotationData
+            val found = guarded { JSONArray(Core.call("annotations_follow", anchored, annotationJson(before))) }
+                ?: return
+            if (annotationData !== before) return // changed meanwhile
+            annotationData = before.mapIndexed { index, raw ->
+                val item = JSONObject(raw)
+                if (found.isNull(index) || item.optInt("anchor", -1) == found.getInt(index)) {
+                    raw
+                } else {
+                    item.put("anchor", found.getInt(index)).toString()
+                }
+            }
+        }
+        countedIn()
+    }
+
+    /** The annotations count in the score as it now reads. */
+    private fun countedIn() {
+        anchored = scoreText
+        anchoredProblems = problems
     }
 
     /** The problems of the text just read: the window closes if the one it showed is gone. */
@@ -2071,47 +2330,77 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         problemShown = null
     }
 
-    fun undo() = step(history.undo(Written(scoreText, annotationData)))
+    fun undo() = step { history.undo(it) }
 
-    fun redo() = step(history.redo(Written(scoreText, annotationData)))
+    fun redo() = step { history.redo(it) }
 
-    /** Go back or forward to [written]: its text read again if it differs, its annotations shown. */
-    private fun step(written: Written?) {
-        written ?: return
-        canUndo = history.canUndo
-        canRedo = history.canRedo
-        chosen = emptyList()
-        if (written.annotations != annotationData) {
-            annotationGeneration++ // a stroke on its way belonged to what was there
-            annotationData = written.annotations
-            if (annotationData.none { JSONObject(it).getInt("number") == selectedAnnotation }) selectedAnnotation = null
-        }
-        val text = written.text
+    /**
+     * Go back or forward to what [take] gives for the score as it is: its text read again if it
+     * differs, its annotations shown.
+     */
+    private fun step(take: (Written) -> Written?) {
         scope.launch {
-            if (text == scoreText) {
-                engrave(keepView = true)
-                return@launch
+            gestures.withLock {
+                // Typing not read yet is a step too: Undo right after it takes it back.
+                rememberTyping()
+                val written = take(Written(scoreText, annotationData, anchored)) ?: return@withLock
+                canUndo = history.canUndo
+                canRedo = history.canRedo
+                chosen = emptyList()
+                anchored = written.anchored // what the annotations coming back count in
+                if (written.annotations != annotationData) {
+                    annotationGeneration++ // a stroke on its way belonged to what was there
+                    annotationData = written.annotations
+                    if (annotationData.none { JSONObject(it).getInt("number") == selectedAnnotation }) selectedAnnotation = null
+                }
+                val text = written.text
+                if (text == scoreText && !unread) {
+                    engrave(keepView = true)
+                    return@withLock
+                }
+                typing?.cancel()
+                val before = scoreText
+                val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@withLock
+                if (scoreText != before) return@withLock // typed meanwhile: that stays
+                unread = false
+                show(read)
             }
-            val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@launch
-            show(read)
         }
     }
 
     /** Text typed in the text panel: shown at once, read again once typing pauses. */
     fun type(text: String) {
         if (text == scoreText) return
-        if (typing?.isActive != true) typedFrom = scoreText // one Undo takes back the whole burst
+        // One Undo takes back the whole burst. A burst ends once it is in Undo's history, though
+        // the score may still be being read or engraved when typing goes on.
+        if (typedFrom == null) typedFrom = scoreText
         scoreText = text
+        unread = true
         typing?.cancel()
         typing = scope.launch {
             delay(TYPING_PAUSE)
-            remember(typedFrom)
-            val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@launch
-            chosen = emptyList()
-            problems = read.getInt("problems")
-            foundProblems(read)
-            prepareScore(keepView = true)
+            gestures.withLock { readTyped() }
         }
+    }
+
+    /** Have the core read now what was typed, if it has not yet. */
+    private suspend fun flushTyping() = gestures.withLock { readTyped() }
+
+    /** Have the core read what was typed and show it. Called holding [gestures]. */
+    private suspend fun readTyped() {
+        if (!unread) return
+        rememberTyping()
+        val text = scoreText
+        val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return
+        if (text != scoreText) return // typed on meanwhile: its own reading follows
+        unread = false
+        // Not textVersion, which would make the text panel's field anew under the cursor.
+        typedVersion++
+        chosen = emptyList()
+        problems = read.getInt("problems")
+        foundProblems(read)
+        followNotes()
+        prepareScore(keepView = true)
     }
 
     /** The note the text panel's cursor last chose on the score, as the desktop's score follows it. */
@@ -2251,7 +2540,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         val at = player.seconds
         if (!withContext(Dispatchers.IO) { player.load(file) }) return
         if (at > 0f) player.seek(at)
-        if (wasPlaying) player.play()
+        if (wasPlaying && playing) player.play() // unless paused while the sound loaded
     }
 
     /** The soundfont or its sound was changed in Options: hear the score with it. */
@@ -2295,10 +2584,29 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         } else {
             // With a loop, playing starts at its start if the cursor is outside it.
             loop?.let { if (writtenSeconds < it.start || writtenSeconds >= it.end) startAt(it.start) }
+            claimAudio()
             player.play()
             playing = player.playing
         }
         followMetronome()
+    }
+
+    /** Music is about to sound: other apps' music pauses, and this one's when theirs comes back. */
+    fun claimAudio() = audio.claim()
+
+    /**
+     * Another app took the audio, or the headphones were [unplugged]: pause what plays. Unplugged,
+     * the metronome and the tone stop too, rather than carry on out of the speaker.
+     */
+    private fun interrupted(unplugged: Boolean) {
+        val sounding = playing || practice.running
+        if (player.playing) player.pause()
+        playing = false
+        practice.stop()
+        recordings.pause()
+        // The metronome's clicks within the music pause with it: it must not tick on by itself.
+        if ((unplugged || sounding) && metronomeOn) setMetronome(false)
+        if (unplugged && toneOn) toggleTone()
     }
 
     /** Move where the music plays from to a moment at the written tempo, playing or not. */
@@ -2426,7 +2734,14 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             else -> metronome.swing(late)
         }
         if (toneOn && !tone.sounding) toneOn = false
-        if (listening) follow()
+        if (listening) {
+            if (microphone.listening) {
+                follow()
+            } else { // reading it failed: say so, rather than show a tuner that hears nothing
+                stopListening()
+                flash(context.getString(R.string.mic_failed))
+            }
+        }
         practice.tick()
         recordings.tick()
     }
@@ -2723,9 +3038,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         recorder.finish()
         if (metronomeOn) setMetronome(false)
         leaveTuner()
+        audio.letGo()
     }
 
     fun release() {
+        audio.close()
         soundJob?.cancel()
         Core.stopSounds() // a render left going would write a sound for no one, at the battery's cost
         player.release()
@@ -2741,6 +3058,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** The folder in the cache where each file imported is copied, in a folder of its own. */
         const val IMPORTS = "import"
+
+        /** The folder in the cache where a sound being exported is written. */
+        const val SOUNDS = "sounds"
+
+        /** The file of the unsaved score, and how long changes pause before it is written, in ms. */
+        const val DRAFT = "draft"
+        const val DRAFT_PAUSE = 500L
         /** How long a change of the score's look waits for the next, in milliseconds. */
         const val LOOK_PAUSE = 300L
 
@@ -2817,6 +3141,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** How long typing pauses before the score is read again, in milliseconds. */
         const val TYPING_PAUSE = 600L
+
+        /** How long the library's search waits for another letter, in milliseconds. */
+        const val SEARCH_PAUSE = 200L
 
         /** The tempo's bounds, in per cent of the written tempo, as the desktop's. */
         const val TEMPO_LOWEST = 25

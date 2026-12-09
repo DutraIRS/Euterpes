@@ -18,6 +18,7 @@ from euterpes.core.lilypond.note_edits import (
     move_to_staff,
     rest_of,
     set_alteration,
+    set_bar_line,
     set_duration,
     set_dynamic,
     set_pitch,
@@ -53,6 +54,25 @@ def test_a_new_pitch_keeps_the_next_note_in_its_octave():
     edited = _edit(text, set_pitch, 0, 0, Pitch.parse("E4"))
     assert edited == r"\relative c' { e4 g, c }"
     assert _pitches(edited) == ["E4", "G3", "C4"]
+
+
+@pytest.mark.parametrize("graces", [r"\grace d'8", r"\grace { d'16 e' }"])
+@pytest.mark.parametrize("clicked", ["note", "grace"])
+def test_a_bar_line_can_be_set_where_grace_notes_end_the_piece(graces, clicked):
+    """A grace note after the last note stands past the last bar, which used to fail."""
+    text = rf"{{ c'1 {graces} }}"
+    index = 0 if clicked == "note" else -1
+    edited = _edit(text, set_bar_line, index, "|.")
+    assert edited == rf"""{{ c'1 \bar "|." {graces} }}"""
+    document = parse(edited)
+    assert document.score.bars[0].barline.value == "|."
+    assert _pitches(edited) == _pitches(text)
+    assert _edit(edited, set_bar_line, index, "|.") == text
+
+
+def test_a_bar_line_where_there_is_no_bar_is_refused():
+    with pytest.raises(EditError):
+        _edit(r"{ \grace d'8 }", set_bar_line, 0, "|.")
 
 
 def test_document_indexes_find_events_with_the_same_source_start():
@@ -195,6 +215,44 @@ def test_a_key_or_time_change_goes_to_every_staff_and_a_clef_to_one():
     assert clefed.count(r"\clef alto") == 1
 
 
+@pytest.mark.parametrize(
+    ("header", "command", "written"),
+    [
+        ('\\include "english.ly"\n', r"\key bes \major", r"\key bf \major"),
+        ('\\language "deutsch"\n', r"\key bes \major", r"\key b \major"),
+        ('\\language "deutsch"\n', r"\key b \major", r"\key h \major"),
+        ('\\language "italiano"\n', r"\key fis \minor", r"\key fad \minor"),
+        ("", r"\key bes \major", r"\key bes \major"),
+    ],
+)
+def test_a_key_is_written_in_the_note_names_of_the_score(header, command, written):
+    text = header + "{ \\skip 4 \\skip 4 \\skip 2 | R1 }"
+    edited = _edit(text, insert_command, 0, command)
+    assert edited == header + "{ " + written + " \\skip 4 \\skip 4 \\skip 2 | R1 }"
+    document = parse(edited)
+    assert [d.text() for d in document.diagnostics] == []
+    keys = parse("{ " + command + " c'1 }").score.staves[0].keys
+    assert document.score.staves[0].key_at(Fraction(0)) == keys[-1].key
+
+
+def test_a_transposing_staff_reads_its_key_in_the_note_names_of_the_score():
+    text = (
+        '\\language "english"\n'
+        r"<< \new Staff { c''1 } \new Staff { \transposition bf d''1 } >>"
+    )
+    edited = _edit(text, insert_command, 0, r"\key as \major")
+    assert r"\key af \major c''1" in edited
+    assert r"\key bf \major d''1" in edited
+    assert [d.text() for d in parse(edited).diagnostics] == []
+
+
+def test_a_note_written_after_a_skip_has_the_note_names_of_the_score():
+    text = '\\language "english"\n{ \\skip 4 r4 r2 }'
+    edited = _edit(text, insert_after, 0, Pitch.parse("Bb4"), QUARTER)
+    assert "bf'" in edited
+    assert [d.text() for d in parse(edited).diagnostics] == []
+
+
 def test_a_transposing_staff_gets_the_key_it_reads():
     text = (
         r"<< \new Staff { c''1 | d''1 } "
@@ -310,6 +368,31 @@ def test_copy_paste_respells_for_where_the_notes_land():
     edited = paste_after(parse(text), last, clips).apply(text)
     assert _pitches(edited)[-3:] == ["C4", "D4", "E4"]
     assert clips_text(clips).startswith(r"\fixed c' {")
+
+
+def test_copied_triplets_and_bar_rests_stay_what_they_are():
+    text = r"{ \tuplet 3/2 { c'8 d' e' } f'4 g'2 | R1 | a'1 }"
+    clips = copy_events(parse(text), _ids(text, 0, 1, 2, 3, 4, 5))
+    edited = paste_after(parse(text), _ids(text, 6)[0], clips).apply(text)
+    events = list(parse(edited).score.events())
+    assert [(e.kind, e.length) for e in events[7:]] == [(e.kind, e.length) for e in events[:6]]
+    alone = list(parse(clips_text(clips)).score.events())
+    assert [(e.kind, e.length) for e in alone] == [(e.kind, e.length) for e in events[:6]]
+
+
+@pytest.mark.parametrize("after", [0, 1, 2])
+def test_pasting_at_a_note_of_a_triplet_goes_after_the_whole_triplet(after):
+    text = r"{ \tuplet 3/2 { c'8 d' e' } f'4 g'2 }"
+    clips = copy_events(parse(text), _ids(text, 0, 1, 2))
+    edited = paste_after(parse(text), _ids(text, after)[0], clips).apply(text)
+    assert edited == r"{ \tuplet 3/2 { c'8 d' e' } \tuplet 3/2 { c'8 d'8 e'8 } f'4 g'2 }"
+
+
+def test_a_triplet_pasted_in_relative_mode_sounds_as_copied():
+    text = r"\relative c' { \tuplet 3/2 { c8 g' e' } c,2. | d1 }"
+    clips = copy_events(parse(text), _ids(text, 0, 1, 2))
+    edited = paste_after(parse(text), _ids(text, 4)[0], clips).apply(text)
+    assert _pitches(edited) == _pitches(text) + _pitches(text)[:3]
 
 
 def test_copying_from_two_staves_is_refused():

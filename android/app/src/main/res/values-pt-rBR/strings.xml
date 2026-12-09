@@ -309,6 +309,7 @@
     <string name="save_folder">Na pasta da biblioteca:</string>
     <string name="library_top">Nenhuma: no alto da biblioteca</string>
     <string name="saved">%1$s salvo</string>
+    <string name="saved_small_picture">%1$s salvo. A peça é longa, então a imagem ficou pequena: um PDF continua nítido.</string>
     <string name="untitled">Sem título</string>
     <string name="confirm_title">Salvar as mudanças em %1$s?</string>
     <string name="discard">Não salvar</string>

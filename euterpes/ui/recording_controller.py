@@ -7,6 +7,8 @@ played stays in memory; nothing is saved until the user saves the score.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QWidget
 
@@ -27,6 +29,9 @@ TICK_MS = 40
 HEARD_VELOCITY = 80
 """The loudness given to notes heard through the microphone."""
 
+LISTENING = "recording"
+"""Who the microphone is held for here: practice may be listening at the same time."""
+
 
 class RecordingController(QObject):
     """Opens the recording window and turns what is played into a score."""
@@ -35,6 +40,10 @@ class RecordingController(QObject):
     """A score to open as new: its LilyPond text and a note to show with it."""
     problem = Signal(str)
     """Something the user should know, such as a keyboard that cannot be opened."""
+    midi_taken = Signal()
+    """A MIDI port is about to be opened here, which closes the one open before."""
+    midi_freed = Signal()
+    """The MIDI port is no longer used here."""
 
     def __init__(
         self,
@@ -52,6 +61,11 @@ class RecordingController(QObject):
         self._dialog = RecordingDialog(window)
         self._options: RecordingOptions | None = None
         self._midi_open = False
+        self._microphone_open = False
+        self._waiting: tuple[str, str] | None = None
+        """A score made and not yet opened: its text and the note to show with it."""
+        self.may_replace: Callable[[], bool] = lambda: True
+        """Whether the open score may give way to the one just recorded."""
         self._timer = QTimer(self)
         self._timer.setInterval(TICK_MS)
         self._timer.timeout.connect(self.tick)
@@ -88,6 +102,7 @@ class RecordingController(QObject):
         options = self._dialog.options()
         if not self._open_input(options.source):
             return
+        self._waiting = None  # recording again gives up the take not opened
         self._options = options
         self._recorder.start(
             options.tempo,
@@ -106,9 +121,11 @@ class RecordingController(QObject):
         if source == MICROPHONE:
             return self._open_microphone()
         if source.startswith(MIDI_PREFIX) and self._midi is not None:
+            self.midi_taken.emit()
             try:
                 self._midi.open(source.removeprefix(MIDI_PREFIX), self._midi_note)
             except RuntimeError as error:
+                self.midi_freed.emit()
                 self.problem.emit(_("Could not open the keyboard: {error}").format(error=error))
                 return False
             self._midi_open = True
@@ -118,20 +135,28 @@ class RecordingController(QObject):
         if self._listener is None:
             self.problem.emit(_("There is no microphone to listen with."))
             return False
+        if self._listener.muted:  # it would hear nothing of what is played
+            self.problem.emit(
+                _("The microphone is muted. Unmute it in the bottom bar to record with it.")
+            )
+            return False
         try:
-            self._listener.start()
+            self._listener.start(LISTENING)
         except RuntimeError as error:
             self.problem.emit(_("The microphone could not be opened: {error}").format(error=error))
             return False
+        self._microphone_open = True
         return True
 
     def _close_inputs(self) -> None:
         self._timer.stop()
         if self._midi is not None and self._midi_open:
             self._midi.close()
-        self._midi_open = False
-        if self._listener is not None and self._options and self._options.source == MICROPHONE:
-            self._listener.stop()
+            self._midi_open = False
+            self.midi_freed.emit()
+        if self._listener is not None and self._microphone_open:
+            self._listener.stop(LISTENING)
+        self._microphone_open = False
         self._dialog.keyboard.release_all()
         self._dialog.set_running(False)
 
@@ -148,23 +173,41 @@ class RecordingController(QObject):
             )
 
     def cancel(self) -> None:
-        """Throw away a recording in progress, as when the window is closed."""
+        """Throw away a recording in progress or waiting, as when the window is closed."""
         if self._recorder.active:
             self._recorder.stop()
+        self._waiting = None
         self._close_inputs()
 
     def finish(self) -> None:
-        """End the recording, notate it and open it as a new score."""
-        if not self._timer.isActive():
+        """End the recording, notate it and open it as a new score.
+
+        When the open score may not give way, the new one waits in this window, and calling
+        this again offers it again.
+        """
+        if self._timer.isActive():
+            self._waiting = self._notated()
+        if self._waiting is None:
             return
+        if not self.may_replace():
+            self._dialog.offer_score()
+            return
+        text, note = self._waiting
+        self._waiting = None
+        self._dialog.set_running(False)
+        self._dialog.hide()
+        self.opened.emit(text, note)
+
+    def _notated(self) -> tuple[str, str] | None:
+        """Stop recording and write down what was played: the text and a note, if any."""
         options = self._options
         take = self._recorder.stop()
         self._close_inputs()
         if options is None:
-            return
+            return None
         if not take.notes:
             self._dialog.show_status(_("Nothing was played. Press Start to try again."))
-            return
+            return None
         score = take_to_score(take, options.tempo, options.time, options.grid, title=_("Recording"))
         note = _(
             "Recorded and rounded to {grid}: edit the text to tidy the rhythm, "
@@ -177,8 +220,7 @@ class RecordingController(QObject):
                 "Recording stopped at {minutes} minutes.",
                 minutes,
             ).format(minutes=minutes)
-        self._dialog.hide()
-        self.opened.emit(write_score(score), note)
+        return write_score(score), note
 
     # Notes in -----------------------------------------------------------------------------------
 

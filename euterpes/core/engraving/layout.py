@@ -6,13 +6,15 @@ mouse to the notes.
 
 from __future__ import annotations
 
+import gc
 from bisect import bisect_right
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
-from euterpes.core.engraving.analysis import Analysis, analyse
+from euterpes.core.engraving.analysis import Analysis, analyse, positions_kept
 from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
 from euterpes.core.engraving.metrics import Box
@@ -183,18 +185,15 @@ class Layout:
         """
         best: tuple[float, Hit] | None = None
         for box, event_id, note in self.targets:
-            grown = Box(
-                box.left - HIT_SIDEWAYS,
-                box.top - HIT_TOLERANCE,
-                box.right + HIT_SIDEWAYS,
-                box.bottom + HIT_TOLERANCE,
-            )
-            if grown.contains(x, y):
-                distance = (x - (box.left + box.right) / 2) ** 2 + (
-                    y - (box.top + box.bottom) / 2
-                ) ** 2
-                if best is None or distance < best[0]:
-                    best = (distance, Hit(event_id, note))
+            # Asked at every mouse move, over thousands of heads: make nothing for the far ones.
+            if not (
+                box.left - HIT_SIDEWAYS <= x <= box.right + HIT_SIDEWAYS
+                and box.top - HIT_TOLERANCE <= y <= box.bottom + HIT_TOLERANCE
+            ):
+                continue
+            distance = (x - (box.left + box.right) / 2) ** 2 + (y - (box.top + box.bottom) / 2) ** 2
+            if best is None or distance < best[0]:
+                best = (distance, Hit(event_id, note))
         if best is not None:
             return best[1]
         stem = next((event_id for box, event_id in self.stems if box.contains(x, y)), None)
@@ -303,6 +302,24 @@ class Layout:
         return self.boxes.get(event_id)
 
 
+@contextmanager
+def _collector_held() -> Iterator[None]:
+    """Hold back the search for reference cycles while a layout is built.
+
+    A layout makes objects by the hundred thousand, all of them kept, so the search ran over and
+    over and freed nothing; it runs again as soon as the layout is done.
+    """
+    enabled = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if enabled:
+            gc.enable()
+
+
+@_collector_held()
+@positions_kept()
 def layout_score(
     score: Score, options: LayoutOptions, seconds_at: Callable[[Fraction], float] | None = None
 ) -> Layout:

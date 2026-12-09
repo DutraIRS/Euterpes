@@ -134,6 +134,28 @@ def test_two_voices_on_a_staff_are_written_as_voices():
     assert sorted(v.number for v in document.score.staves[0].voices) == [1, 2]
 
 
+def test_writing_a_long_score_does_not_look_through_every_bar_line_for_every_note(monkeypatch):
+    """Comparisons, not seconds, are counted: twice the bars should cost about twice as many."""
+    equal = Fraction.__eq__
+    count = 0
+
+    def counted(self, other):
+        nonlocal count
+        count += 1
+        return equal(self, other)
+
+    found = {}
+    for bars in (100, 200):
+        long = simple_score("C4:1/4 " * 4 * bars)
+        count = 0
+        with monkeypatch.context() as patch:
+            patch.setattr(Fraction, "__eq__", counted)
+            text = write_score(long)
+        found[bars] = count
+        assert text.count("|\n") == bars
+    assert found[200] < 3 * found[100]
+
+
 def test_a_pickup_bar_is_written_as_partial():
     text = write_score(simple_score("G4:1/4 C5:3/4", time=(3, 4), partial=F(1, 4)))
     assert "\\partial 4" in text
@@ -298,6 +320,31 @@ def _page(head: str, before_the_note: str = "") -> bytes:
     ).encode()
 
 
+@pytest.mark.parametrize(
+    ("written", "damaged"),
+    [
+        (b"<duration>1</duration>", b"<duration>400000</duration>"),
+        (b"<beat-type>4</beat-type>", b"<beat-type>100000</beat-type>"),
+        (b"<note>", b"<forward><duration>400000</duration></forward><note>"),
+    ],
+)
+def test_music_longer_than_any_piece_is_refused_before_its_bars_are_made(written, damaged):
+    with pytest.raises(MusicXmlError, match="longer than 20000 bars"):
+        read_musicxml(_page("").replace(written, damaged))
+
+
+def test_an_octave_or_a_staff_no_instrument_has_is_brought_within_reach():
+    data = (
+        _page("")
+        .replace(b"<octave>4</octave>", b"<octave>999</octave>")
+        .replace(b"</divisions>", b"</divisions><staves>999</staves>")
+        .replace(b"<type>quarter</type>", b"<type>quarter</type><staff>999</staff>")
+    )
+    score = read_musicxml(data)
+    assert len(score.staves) == 64
+    assert next(score.events()).notes[0].pitch.octave == 9
+
+
 FIRST_LINE = "Chopin, Préludio, Op. 28, Nº 7 - Não faça essa bela peça de forma mecânica"
 SECOND_LINE = "procure se expressar de forma sentimental. Fique atento à correta leitura."
 
@@ -429,6 +476,26 @@ def test_any_recording_imports_into_something_the_reader_accepts(raw):
 def test_unreadable_midi_is_refused(data):
     with pytest.raises(MidiError):
         parse_midi(data)
+
+
+def _one_track(track: bytes) -> bytes:
+    """A MIDI file of one track, 96 ticks to the quarter note."""
+    track += b"\x00\xff\x2f\x00"
+    header = b"MThd\x00\x00\x00\x06\x00\x00\x00\x01\x00\x60"
+    return header + b"MTrk" + len(track).to_bytes(4, "big") + track
+
+
+def test_a_midi_note_held_longer_than_any_piece_is_refused():
+    held = _one_track(b"\x00\x90\x3c\x40\x83\xff\xff\x7f\x80\x3c\x00")
+    with pytest.raises(MidiError, match="longer than 20000 bars"):
+        read_midi(held)
+
+
+def test_a_midi_time_signature_no_music_has_is_left_out():
+    sixty_five_thousandths = b"\x00\xff\x58\x04\x04\x10\x18\x08"
+    found = read_midi(_one_track(sixty_five_thousandths + b"\x00\x90\x3c\x40\x60\x80\x3c\x00"))
+    assert (found.times[0].time.numerator, found.times[0].time.denominator) == (4, 4)
+    assert len(found.bars) == 1
 
 
 def test_running_status_and_note_on_with_velocity_zero_end_notes():

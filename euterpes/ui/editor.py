@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from bisect import bisect_right
+import re
+from bisect import bisect_left
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 
@@ -20,10 +21,14 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QPlainTextEdit, QTextEdit, QToolTip, QWidget
 
 from euterpes import settings
-from euterpes.core.lilypond import Diagnostic, Severity, Token, TokenKind, tokenize
+from euterpes.core.lilypond import Diagnostic, Severity, TokenKind
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.i18n import _
 from euterpes.ui import theme
+from euterpes.ui.relexing import Tokens
+
+_ASTRAL = re.compile("[\U00010000-\U0010ffff]")
+"""A character that Qt counts twice, being two UTF-16 units."""
 
 _STYLES = {
     TokenKind.COMMENT: ("comment", False, True),
@@ -49,15 +54,27 @@ def _format(colour: str, bold: bool, italic: bool) -> QTextCharFormat:
     return style
 
 
+_NUMBERS = {kind: number for number, kind in enumerate(_STYLES, 1)}
+"""A number for each coloured kind, from 1, for the state of a line."""
+
+
 class LilyPondHighlighter(QSyntaxHighlighter):
-    """Colours the text by token kind. The whole text is lexed once per change."""
+    """Colours the text by token kind. After a change, only what it touched is lexed again.
+
+    Python counts characters and Qt counts UTF-16 units, so the places Qt gives are turned into
+    the tokens' and back wherever the text has a character beyond U+FFFF.
+    """
 
     def __init__(self, document: QTextDocument) -> None:
-        super().__init__(document)
+        super().__init__(None)
+        self.setParent(document)
         self._formats: dict[TokenKind, QTextCharFormat] = {}
-        self._text: str | None = None
-        self._tokens: tuple[Token, ...] = ()
-        self._starts: list[int] = []
+        self._tokens = Tokens()
+        self._wide: list[int] = []  # where Qt has each character that it counts twice
+        self._stale = True  # whether the text may have changed since the tokens were taken
+        # Connected before Qt connects its own, so that a change is known before lines are done.
+        document.contentsChange.connect(self._changed)
+        self.setDocument(document)
         self.refresh_colours()
 
     def refresh_colours(self) -> None:
@@ -67,28 +84,41 @@ class LilyPondHighlighter(QSyntaxHighlighter):
             kind: _format(syntax.get(name, theme.current().text), bold, italic)
             for kind, (name, bold, italic) in _STYLES.items()
         }
+        self._stale = True
         self.rehighlight()
 
+    def _changed(self, *_span: int) -> None:
+        self._stale = True
+
     def highlightBlock(self, text: str) -> None:  # noqa: N802 - Qt's name
-        """Colour one line from the tokens that overlap it."""
-        document = self.document()
-        # Key the one lexing on the text itself, not the revision: a wholesale replace lexes
-        # the empty in-between text at the same revision, and nothing would be coloured again.
-        now = document.toPlainText()
-        if now != self._text:
-            self._text = now
-            self._tokens = tokenize(now)
-            self._starts = [token.start for token in self._tokens]
-        begin = self.currentBlock().position()
+        """Colour one line from the tokens that overlap it.
+
+        The line's state tells which token goes on past its end, and how far before the end of
+        the text it stops (0 for none): when that changes, as it does when ``%{`` is typed, Qt
+        colours the next line too.
+        """
+        if self._stale:  # once per change: asking for the whole text is slow on a long one
+            self._stale = False
+            whole = self.document().toPlainText()
+            self._tokens.update(whole)
+            self._wide = [found.start() + n for n, found in enumerate(_ASTRAL.finditer(whole))]
+        position = self.currentBlock().position()
+        begin = position - bisect_left(self._wide, position)
         end = begin + len(text)
-        index = max(bisect_right(self._starts, begin) - 1, 0)
-        while index < len(self._tokens) and self._tokens[index].start < end:
-            token = self._tokens[index]
-            style = self._formats.get(token.kind)
-            if style is not None and token.end > begin:
-                start = max(token.start, begin)
-                self.setFormat(start - begin, min(token.end, end) - start, style)
-            index += 1
+        inside = [found.start() for found in _ASTRAL.finditer(text)]
+        carried = 0
+        for kind, start, stop in self._tokens.overlapping(begin, end + 1):  # the line's break too
+            style = self._formats.get(kind)
+            if style is None:
+                continue
+            if stop > end + 1:
+                carried = (len(self._tokens.text) - stop) * (len(_NUMBERS) + 1) + _NUMBERS[kind]
+            first, last = max(start, begin) - begin, min(stop, end) - begin
+            first += bisect_left(inside, first)
+            last += bisect_left(inside, last)
+            if last > first:
+                self.setFormat(first, last - first, style)
+        self.setCurrentBlockState(carried)
 
 
 def problem_text(diagnostic: Diagnostic) -> str:
@@ -102,11 +132,19 @@ class LilyPondEditor(QPlainTextEdit):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("Editor")
+        # LilyPond is written from left to right, also where the interface reads the other way:
+        # the widget, and each line whatever letters its words and comments begin with.
+        self.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        written = self.document().defaultTextOption()
+        written.setTextDirection(Qt.LayoutDirection.LeftToRight)
+        self.document().setDefaultTextOption(written)
         self.set_font_size(settings.get(settings.EDITOR_FONT_SIZE))
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.set_wrap(settings.get(settings.EDITOR_WRAP))
         self._highlighter = LilyPondHighlighter(self.document())
         self._diagnostics: tuple[Diagnostic, ...] = ()
+        self._groups = 0  # how many grouped steps are open
+        self._focus: QTextCursor | None = None  # where the cursor goes once they are closed
         self.before_undo: Callable[[], bool] | None = None
         """Asked before Undo: True when it took back something that is not text (a scribble)."""
         self.before_redo: Callable[[], bool] | None = None
@@ -120,6 +158,16 @@ class LilyPondEditor(QPlainTextEdit):
         """Do again what Undo took back."""
         if self.before_redo is None or not self.before_redo():
             super().redo()
+
+    def toPlainText(self) -> str:  # noqa: N802 - Qt's name
+        """The text as it was written, no-break spaces included.
+
+        Qt's own gives a plain space for each of them, which would change a file on saving.
+        """
+        text = self.document().toRawText()
+        for break_ in (" ", " ", "﷐", "﷑"):  # Qt's ends of lines
+            text = text.replace(break_, "\n")
+        return text
 
     def set_wrap(self, on: bool) -> None:
         """Break long lines at the window's edge, or keep each bar on one line."""
@@ -144,16 +192,20 @@ class LilyPondEditor(QPlainTextEdit):
         Python counts characters; Qt counts UTF-16 units, two for a character beyond U+FFFF,
         such as an emoji or a musical symbol in a comment.
         """
-        text = self.toPlainText()
-        return offset + sum(1 for character in text[:offset] if ord(character) > 0xFFFF)
+        return offset + len(_ASTRAL.findall(self.toPlainText()[:offset]))
 
     def offset(self, position: int) -> int:
         """The text offset of an editor position: the opposite of :meth:`position`."""
         text, units, offset = self.toPlainText(), 0, 0
-        while offset < len(text) and units < position:
-            units += 2 if ord(text[offset]) > 0xFFFF else 1
-            offset += 1
-        return offset
+        for found in _ASTRAL.finditer(text):  # between two of them, units and offsets agree
+            before = found.start() - offset
+            if units + before >= position:
+                break
+            units += before + 2
+            offset = found.start() + 1
+            if units >= position:
+                return offset
+        return offset + min(max(position - units, 0), len(text) - offset)
 
     def select_span(self, start: int, end: int) -> None:
         """Select a stretch of the text, given as offsets, and scroll to it."""
@@ -172,20 +224,36 @@ class LilyPondEditor(QPlainTextEdit):
         cursor.insertText(edit.text)
         cursor.endEditBlock()
         if edit.focus is not None:
-            focus = self.textCursor()
+            focus = QTextCursor(self.document())  # kept in place by Qt through later edits
             focus.setPosition(self.position(edit.focus))
-            self.setTextCursor(focus)
-        self.ensureCursorVisible()
+            self._focus = focus
+        if not self._groups:
+            self._show_focus()
 
     @contextmanager
     def grouped(self) -> Iterator[None]:
-        """Make every edit inside the block one step that Undo takes back."""
+        """Make every edit inside the block one step that Undo takes back.
+
+        The cursor moves only when the block is over: Qt has not laid the changed text out
+        before that, and moving or scrolling to a place in it can crash the program.
+        """
         cursor = QTextCursor(self.document())
         cursor.beginEditBlock()
+        self._groups += 1
         try:
             yield
         finally:
+            self._groups -= 1
             cursor.endEditBlock()
+            if not self._groups:
+                self._show_focus()
+
+    def _show_focus(self) -> None:
+        """Put the cursor at the focus of the last edit, and scroll to the cursor."""
+        if self._focus is not None:
+            self.setTextCursor(self._focus)
+            self._focus = None
+        self.ensureCursorVisible()
 
     def mark(self, diagnostics: Iterable[Diagnostic]) -> None:
         """Underline the places of errors and warnings, which then explain themselves."""

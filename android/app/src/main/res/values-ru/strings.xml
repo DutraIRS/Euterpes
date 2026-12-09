@@ -311,6 +311,7 @@
     <string name="save_folder">В папке библиотеки:</string>
     <string name="library_top">Нет: в самом верху библиотеки</string>
     <string name="saved">Сохранено: %1$s</string>
+    <string name="saved_small_picture">Сохранено: %1$s. Пьеса длинная, поэтому изображение мелкое: PDF останется чётким.</string>
     <string name="untitled">Без названия</string>
     <string name="confirm_title">Сохранить изменения в %1$s?</string>
     <string name="discard">Не сохранять</string>

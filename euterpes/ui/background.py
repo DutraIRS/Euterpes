@@ -7,6 +7,7 @@ so nothing is collected half-way; there are never more than a few at once.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from collections.abc import Callable
 
@@ -37,7 +38,8 @@ class Task(QRunnable):
         except Exception as error:  # every failure goes back to the interface thread
             log.info("Background work failed", exc_info=True)
             result = error
-        self.signals.finished.emit(result)
+        with contextlib.suppress(RuntimeError):  # the program has quit: nobody is left to tell
+            self.signals.finished.emit(result)
 
 
 def run_in_background(work: Callable[[], object], done: Callable[[object], None]) -> Task:

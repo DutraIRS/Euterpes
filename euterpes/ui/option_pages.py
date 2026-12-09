@@ -31,6 +31,7 @@ from euterpes.ui.option_rows import (
     Switch,
     Whole,
 )
+from euterpes.ui.practice_display import chosen_effects
 from euterpes.ui.theme import SCORE_THEMES, THEMES
 
 VIEW_MODES = [
@@ -152,7 +153,7 @@ class _Effect(Option):
     @override
     def make(self, dialog: Any) -> QCheckBox:
         box = QCheckBox(_(self.label))
-        box.setChecked(self.name in settings.get(self.key))
+        box.setChecked(self.name in chosen_effects())
         box.toggled.connect(lambda on: dialog.toggle_effect(self.name, on))
         return box
 

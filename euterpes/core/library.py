@@ -18,7 +18,16 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-_SLUG_UNSAFE = re.compile(r"[^A-Za-z0-9]+")
+_SLUG_UNSAFE = re.compile(r"[^A-Za-z0-9\x80-\U0010ffff]+")
+"""The ASCII that parts the words of a name: everything but its letters and digits."""
+
+_DEVICES = frozenset(
+    ("con", "prn", "aux", "nul", *(f"{port}{n}" for port in ("com", "lpt") for n in range(10)))
+)
+"""Names Windows keeps for devices, which no file or folder of a library may have."""
+
+_NAME_BYTES = 200
+"""The most UTF-8 bytes of a name outside ASCII: file systems stop at 255, suffixes included."""
 
 METADATA_FORMAT = 1
 """The version of ``metadata.json`` this program writes; a file without one is this one."""
@@ -27,10 +36,27 @@ METADATA_FORMAT = 1
 def slugify(text: str) -> str:
     """A lower-case, filesystem-safe name for a piece of text, with no repeated separators.
 
-    Accents are folded rather than dropped: *Étude* becomes ``etude``, not ``tude``.
+    Letters and digits of every alphabet are kept. Accents on Latin letters are folded rather
+    than dropped: *Étude* becomes ``etude``, not ``tude``. Marks that belong to the letters of
+    other alphabets stay. A name Windows keeps for a device gets a ``_``.
     """
-    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
-    return _SLUG_UNSAFE.sub("-", plain).strip("-").lower() or "untitled"
+    kept = []
+    foreign = False  # whether the last character kept is a letter or digit outside ASCII
+    for char in unicodedata.normalize("NFKD", text):
+        if unicodedata.category(char).startswith("M"):
+            if foreign:
+                kept.append(char)
+            continue
+        foreign = not char.isascii() and char.isalnum()
+        if foreign or char.isascii():
+            kept.append(char)
+    plain = unicodedata.normalize("NFC", "".join(kept))
+    name = _SLUG_UNSAFE.sub("-", plain).strip("-").lower()
+    if not name.isascii():
+        name = name.encode("utf-8")[:_NAME_BYTES].decode("utf-8", "ignore").rstrip("-")
+    if name in _DEVICES:
+        return f"{name}_"
+    return name or "untitled"
 
 
 def slug_for(composer: str, title: str) -> str:
@@ -96,11 +122,24 @@ class LibraryPiece:
             composer=str(data["composer"]),
             catalogue=str(data.get("catalogue", "")),
             year=str(data.get("year", "")),
-            character=tuple(data.get("character", ())),
+            character=_words(data.get("character", ())),
             source=str(data.get("source", "")),
             licence=str(data.get("licence", "")),
             formats=frozenset(data.get("formats", ())),
         )
+
+
+def _words(value: object) -> tuple[str, ...]:
+    """Words of a ``metadata.json``, which people also write by hand: a list of them, or one.
+
+    Raises:
+        TypeError: If it is neither, as in another program's file.
+    """
+    if isinstance(value, list | tuple):
+        return tuple(str(word) for word in value)
+    if isinstance(value, str | int | float):
+        return (str(value),) if value != "" else ()
+    raise TypeError(f"not words: {value!r}")
 
 
 def _folded(text: str) -> str:

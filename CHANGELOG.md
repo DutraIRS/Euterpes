@@ -4,11 +4,213 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.1] - 2026-12-08
 
 ### Changed
 
-- The website leaves out the Microsoft Store and Google Play until Euterpes is listed there.
+- Euterpes is in the Microsoft Store: the website shows the Store's badge, which downloads the
+  Store's own installer, and the guides say to get it there. The website leaves out Google Play
+  until Euterpes is listed there.
+- The website and its documentation pages are rebuilt for 1.2.1.
+- Two library pieces of the same composer and title are always listed in the same order, by the
+  names of their folders. On Linux the order could change from one disk to another.
+- The interface tests draw words on Windows however they are run, as the program does.
+- The Microsoft Store package is made with the name and publisher the Store gives Euterpes.
+- **Faster engraving**, with the same result: a long score is laid out about a quarter sooner,
+  and a piece with much pedal is made ready to play sooner.
+- Editing is quicker, most on a score of many staves: the Instruments window is brought up to
+  date only while it is open.
+- The window opens about a third of a second sooner, and the program reserves some 220 MB less
+  memory: numpy no longer sets up threads Euterpes never uses.
+- An edit reads the score once instead of up to five times: a tap on a long score answers
+  several times sooner, most felt on a phone.
+- Follow view draws only the part of the line that shows, with the same picture: on a long score
+  it moves about three times more smoothly.
+- Practice and recording replay no longer slow down as you play: each note played is placed on
+  the staff once, not again every frame. Felt most on a phone.
+- A mark swept over many notes, or put on every selected one, is applied about three times
+  sooner: the score is engraved once at the end, not after each note.
+- The window no longer stands still after an edit, an opening or a tempo change while the sound
+  is prepared: about two seconds each time on a symphony, a fraction of one on a nocturne.
+- The update notice's *Download* no longer opens GitHub's releases page. By how Euterpes was
+  installed, it opens the Snap Store, the newest `.deb`, the Microsoft Store (on Windows) or
+  the downloads on the website.
+- The update notice says in one sentence, in your language, what is new in the newer version.
+- The Android and privacy pages are up to date in all ten translations.
+- The new messages are translated into all ten languages, and the docs say what Save does when
+  another program has changed the file and that annotations stay with their notes.
+- The window opens a little sooner: the PDF engine and the download code are loaded when first
+  used, not at start.
+- Moving the mouse over a dense score takes far less work: the note under the pointer is found
+  about eight times sooner.
+- Playback redraws only around the cursor, with the same picture: drawing each step takes several
+  times less work, most on dense pages.
+- A layout made a moment ago is used again instead of being engraved anew: zooming a page back,
+  going between Write and Practice and showing or hiding the text are quicker.
+- Exporting audio takes much less memory, with the same files: the sound is converted a few
+  seconds at a time. Writing a piece of three and a half minutes takes 3 to 15 MB beyond the
+  sound itself instead of 74.
+- Exporting FLAC takes about half as long, with the same file.
+- Typing in a long score's text is far quicker, with the same colors: only what a change touched
+  is read again. On a symphony a key press takes a few milliseconds instead of more than a tenth
+  of a second, and opening the text is faster too.
+- Where Euterpes draws its own icons (Linux), they are drawn about three times sooner, with the
+  same pictures: each file is read once, which shortens start-up and a change of theme.
+- The Practice, Tuner and Metronome pages use far less of the processor while nothing runs on
+  them.
+- With a large library the window shows sooner: the pieces are listed just after it appears.
+- A library piece's PDF shows its first page at once; the other pages follow a moment later.
+- Android: the music, practice and a recording's replay pause when another app takes the sound
+  or the headphones are unplugged; unplugged, the metronome and the tone stop too.
+- Android: drawing, moving or undoing an annotation no longer lays the score out again; on a
+  symphony that took several seconds each time.
+- Android: the library's search waits for a pause in typing instead of searching at each letter.
+- Android: opening a piece, and the rest of the app, no longer wait while the library engraves
+  the preview of a long piece.
+- Android: the app starts sooner: the math library is loaded at the first sound made with a
+  SoundFont, not at start.
+- Android: a library piece's PDF shows each page as soon as it is drawn, not all of them once
+  the last one is.
+- Android: listening to the microphone takes less of the processor, with the same notes heard:
+  each sound is compared only up to the length at which it repeats.
+- Android: playing, practicing and the metronome redraw only what moves, which spares the
+  processor and the battery.
+- Android: the app is about 3.6 MB smaller: files it never uses are no longer packed into it.
+- Android: scanning no longer keeps a second copy of its models, some 190 MB of storage. Each
+  scan makes the copy while it reads the page and removes it after, so it starts a little later.
+  The copy an earlier version kept is removed.
+- Android: exporting a very long piece as a PNG or JPEG picture now says that the picture came
+  out small, and that a PDF stays sharp.
+
+### Fixed
+
+- Memory no longer grows each time you zoom a score that has pictures: only the size on screen
+  is kept.
+- Two scores whose pictures have the same file name no longer show each other's picture.
+- Android: the microphone is closed if a practice run fails to start.
+- Android: unsaved work is no longer lost when Android closes or restarts the app; it comes back
+  as you left it.
+- Android: a recorded, scanned or imported score now counts as unsaved, so Euterpes asks before
+  replacing it.
+- Android: a LilyPond file that is not UTF-8 is refused with a message instead of being opened
+  with letters replaced, which Save then wrote back over the file.
+- Android: Save works after you remove the open piece from the library; it asks for a title.
+- Android: saving a library piece can no longer leave it half written.
+- Android: the score redraws again as you type in the text panel.
+- Library folders keep names written in any alphabet, instead of becoming `untitled`.
+- Two pieces of one name added one right after the other are both kept.
+- The *Tap* button of the input delay window counts again.
+- Fixed a possible crash when measuring the input delay with a MIDI keyboard.
+- Practice hears your MIDI keyboard again after you record with it.
+- Changing the practice input in the middle of a run opens or closes the microphone to match.
+- A single practice effect or soundfont is remembered after restarting.
+- Closing *Recordings* while its sound is being prepared no longer causes an error.
+- A finished recording asks before replacing changes you made while the Record window was open.
+- Saving keeps a file's line endings, byte order mark and non-breaking spaces.
+- A file name typed without its extension no longer replaces an existing file unasked.
+- Quitting during a LilyPond export no longer loses the file.
+- Undo no longer brings back the annotations of the unsaved score open before.
+- Opening a file that ends inside its header (`\header { title`) no longer fails half way, after
+  which Save could write the previous score over that file.
+- Exporting more than about half a minute of music as Ogg Vorbis no longer closes the program.
+- Sweeping a whole page, or pressing Ctrl+A, with a mark armed no longer closes the program.
+- The *Titles* window no longer writes a name twice into a header field made of several parts,
+  such as a composer with the years in small print; OK with nothing changed changes nothing.
+- Android: after an edit that changes nothing (OK in *Titles* as it was, or a refused staff
+  change), the score answers taps again.
+- Importing an ABC or LaTeX file written in the older Windows encoding keeps its accented
+  letters instead of showing `�`.
+- A damaged compressed MusicXML file (`.mxl`) is reported as unreadable instead of raising an
+  error.
+- Saving a score that has no annotations no longer leaves an empty `.annotations.json` beside
+  it.
+- The *View* menu's ticks follow what is shown (pages, follow, themes), however it was chosen.
+- An export of a library piece or an unsaved score is offered under its name, not `score`; a
+  recording's under the recording's name, without characters a file name cannot hold.
+- Closing *Options* no longer engraves the score again when the spacing did not change.
+- Transposing, or moving several notes, in `\relative` music no longer changes the octave of other
+  notes. A variable read from two places that would need two spellings is refused.
+- Repeats that are written out no longer climb an octave at each pass in `\relative` music.
+- Repeat endings written inside the repeat's braces are no longer lost.
+- A duration on its own (`c'4 4 4`) repeats the note before it instead of disappearing.
+- Quotes and backslashes in names, tempo words and lyrics are read correctly.
+- Repeats of three or more times, measures that are short, long or empty, and a `\partial` in the
+  middle of a piece now work.
+- `\transpose` and `\octaveCheck` inside `\relative`, an unquoted `\clef treble_8`, `\afterGrace`
+  with a fraction, `\volta`, a beat structure in `\time` and `\addlyrics` after two voices in one
+  staff are read as LilyPond reads them.
+- Adding a second voice keeps the bar's lyrics, ties, slurs, tuplets and grace notes; typing past
+  a full second voice goes on in the next bar.
+- Changing one syllable leaves the rest of the lyrics as written.
+- Deleting, copying or moving bars takes their lyrics along; copying and pasting keeps triplets
+  and whole-bar rests.
+- The bar-line tool works where grace notes end the piece, and a key signature is placed in the
+  score's own note names.
+- MusicXML export keeps a repeat that has a bar line written on it.
+- Transposing instruments keep their transposition through MusicXML and MEI.
+- Importing ABC and MEI carries an accidental tied over a bar line, and reads MEI's rests of
+  several measures and its repeated-measure signs. A long piece imports much sooner.
+- A file that ends after `\parallelMusic` is reported instead of raising an error.
+- Practicing in tempo no longer counts a miss when two voices share a key.
+- The key of a recorded tune is guessed right much more often.
+- A damaged soundfont whose presets point at missing sounds is refused with a message when it is
+  added, instead of failing when a note first plays.
+- A library `metadata.json` edited by hand, with a number as the year or the character, no longer
+  raises an error.
+- Android: the list of problems shows only the part of a very long line around each problem, so a
+  damaged file no longer makes the app handle many megabytes of it.
+- Recording from a muted microphone now says so instead of recording silence, as practice does.
+- Stopping a practice run or the tuner no longer closes the microphone under a Record window, or
+  a run, that is still listening.
+- Starting practice on a score with no staff says there is nothing to practice, instead of asking
+  you to tick a staff.
+- Quitting during a long audio export no longer loses the file: Euterpes closes once it is
+  written.
+- Asking for a second audio export while one is being made says so at once, not after its
+  questions have been answered.
+- Save no longer silently replaces changes another program made to the open file: it asks first,
+  and keeps the changed file beside it under another name.
+- Chord names and words typed above a note are kept as typed: `F#m7` no longer loses everything
+  from the `#`. Changing words written without braces no longer overwrites music further on.
+- Making a tremolo between two notes no longer deletes what is written between them: a comment is
+  kept, and anything else is refused with a message.
+- An ABC tune with a repeat sign both before and after its first ending (`:|[1 ... :|[2`) imports
+  as that repeat with its endings, instead of as a score with errors.
+- Error messages say in plain words what went wrong when a file is not UTF-8 text, a folder to
+  save into is gone, a library piece is moved onto a folder of the same name, or a recording was
+  deleted by other means.
+- In Arabic and other right-to-left interfaces the writing screen works again: the score, the
+  music of exercises and recordings and the LilyPond text read from the left, and the text
+  panel's edge and arrow sit where the panels meet.
+- A damaged MusicXML, MEI, ABC or MIDI file asking for an impossible octave, number of staves,
+  dots or length no longer makes the import use gigabytes of memory: the value is brought within
+  reason, or music longer than 20,000 bars is refused with a message.
+- A text with an enormous duration such as `R1*999999` no longer takes most of a minute and
+  hundreds of megabytes to read: the multiplier is cut to 20,000 whole notes and reported as a
+  problem.
+- Opening a file with braces nested thousands deep reports a problem in the text instead of
+  raising an error.
+- Annotations stay with their notes when music is added or removed before them, instead of
+  moving to other notes, on the desktop and on Android.
+- The *Save* button of the program's questions is worded as the File menu: in French it said
+  *Enregistrer*, the word used for recording.
+- Android: words typed in the text panel are no longer lost when a note is changed on the score,
+  or Undo is used, right after typing them.
+- Android: exporting a long piece as WAV or MP3, and playing or exporting a long recording, no
+  longer run out of memory: the sound is made and written a block at a time, with the same result.
+- Android: a very long piece is exported as a JPEG instead of failing: its picture is made no
+  taller than the format allows.
+- Android: changing the metronome while it ticks no longer leaves two ticking at once, and the
+  same for listening stopped and started again at once.
+- Android: typing on while a long score is still being read or drawn no longer leaves Undo steps
+  that do nothing.
+- Android: a second tap or drag on the score while it is still being drawn again is ignored,
+  instead of being read against the new layout, where it could change another note.
+- Android: restarting a practice run that records closes the recording of the run before, a MIDI
+  keyboard opened twice no longer gives each note twice, a microphone that stops answering is
+  reported, and keeping the unsaved score no longer holds up the screen.
+- The text's colors stay in place after an emoji or a musical symbol such as 𝄞, and typing `%{`,
+  a quote or `#(` colors the lines it takes in at once, not only as each is edited.
 
 ## [1.2.0] - 2026-12-08
 

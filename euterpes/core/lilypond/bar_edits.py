@@ -14,15 +14,22 @@ is refused.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from fractions import Fraction
 
 from euterpes.core.lilypond.bar_places import Places, Stretch
 from euterpes.core.lilypond.document import Document, parse
 from euterpes.core.lilypond.editing import TextEdit
-from euterpes.core.lilypond.note_edits import EditError, apply_edits, one_edit
+from euterpes.core.lilypond.note_edits import (
+    EditError,
+    apart,
+    apply_edits,
+    one_edit,
+    written_out,
+)
 from euterpes.core.lilypond.syntax import Severity
 from euterpes.core.lilypond.words import duration_text
-from euterpes.core.model import Bar, Event, EventKind
+from euterpes.core.model import Bar, Event, EventKind, LyricLine, Syllable
 from euterpes.core.text import N_
 
 _Edit = tuple[int, int, str]
@@ -268,7 +275,17 @@ class _Change:
             for number, order in enumerate(self.order)
         ]
         focus = min(start for start, _end, _new in self.edits)
-        text = apply_edits(old.text, self.edits)
+        sung = self._sung()
+        words = list(  # two lines may share their text, and one edit then does for both
+            dict.fromkeys(
+                edit for line, sources in sung for edit in _word_edits(old.text, line, sources)
+            )
+        )
+        if _overlapping(words, self.edits):
+            raise EditError(_REFUSED)
+        text = apply_edits(old.text, [*self.edits, *words])
+        # Lyrics written above the music move it along.
+        cursor = focus + sum(len(new) - (end - at) for at, end, new in words if end <= focus)
         grown = {
             (staff, self.order[staff].index(len(self.bars) - 1))
             for staff in self.filled
@@ -276,17 +293,41 @@ class _Change:
         }
         for _ in range(2 * len(self.edits) + SPARE_REPAIRS):
             new = parse(text)
-            if len(new.score.staves) != self.staves or _errors(new) > _errors(old):
+            if len(new.score.staves) != self.staves:
                 break
             fixes = _next_repair(new, wanted, grown)
             if fixes is None:
                 break
             if not fixes:
-                if not self._grid_kept(new, lengths, {bar for _staff, bar in grown}):
+                # A duration alone with its note gone is an error until a repair writes it out.
+                short = not self._grid_kept(new, lengths, {bar for _staff, bar in grown})
+                if short or _errors(new) > _errors(old) or not _sung_as_before(new, sung):
                     break
-                return one_edit(old.text, text, focus)
+                return one_edit(old.text, text, cursor)
             text = apply_edits(text, fixes)
         raise EditError(_REFUSED)
+
+    def _sung(self) -> list[tuple[LyricLine, list[int]]]:
+        """Each line of lyrics, with its notes (by index) in the order the new bars hold them."""
+        score = self.document.score
+        homes = {
+            event.id: number
+            for number, staff in enumerate(score.staves)
+            for voice in staff.voices
+            for event in voice.events
+        }
+        found = []
+        for line in score.lyrics:
+            held: dict[int, list[int]] = {}
+            for index, event_id in enumerate(line.notes):
+                event = self.document.event_by_id(event_id)
+                bar = None if event is None else score.bar_at(event.onset)
+                if bar is not None:
+                    held.setdefault(bar.index, []).append(index)
+            order = self.order[homes[line.notes[0]]] if line.notes else []
+            sources = [i for at in order if at is not None for i in held.get(at, [])]
+            found.append((line, sources))
+        return found
 
     def _grid_kept(self, new: Document, lengths: list[Fraction], grown: set[int]) -> bool:
         """Whether the new score has the bars wanted, and as long as wanted.
@@ -301,6 +342,72 @@ class _Change:
             return found[:kept] == [bar.length for bar in self.bars][:kept]
         whole = self.metre(len(self.bars) - 1)  # filled with rests, a short bar is whole
         return found == [whole if i in grown else length for i, length in enumerate(lengths)]
+
+
+def _word_edits(text: str, line: LyricLine, sources: list[int]) -> list[_Edit]:
+    """The edits that give a line of lyrics its words in the order its notes now have.
+
+    Only what changes is touched: words of notes taken out go, those of notes written again are
+    written again, and comments, commands and the other words stay as they are.
+    """
+    slots = [
+        (written.start, max(written.end, mark.end if mark is not None else 0))
+        for written, mark in line.places
+        if written is not None
+    ]
+    new: list[int | None] = [index if index < len(slots) else None for index in sources]
+    while new and new[-1] is None:
+        new.pop()
+    if not slots:
+        return []
+
+    def word(index: int | None) -> str:
+        return "_" if index is None else text[slice(*slots[index])]
+
+    edits: list[_Edit] = []
+    old: list[int | None] = list(range(len(slots)))
+    for tag, first, last, begin, end in SequenceMatcher(None, old, new, False).get_opcodes():
+        if tag == "equal":
+            continue
+        words = [word(index) for index in new[begin:end]]
+        paired = min(last - first, len(words))
+        for offset in range(paired):  # one word in the place of another
+            edits.append((*slots[first + offset], words[offset]))
+        for start, stop in slots[first + paired : last]:
+            while start > 0 and text[start - 1] in " \t":
+                start -= 1
+            edits.append((start, stop, ""))
+        rest = " ".join(words[paired:])
+        if rest:
+            after = first + paired
+            at = slots[after - 1][1] if after else slots[0][0]
+            edits.append((at, at, f" {rest}" if after else f"{rest} "))
+    return edits
+
+
+def _overlapping(words: list[_Edit], music: list[_Edit]) -> bool:
+    """Whether an edit of the lyrics would change what another edit changes."""
+    for index, (start, end, _new) in enumerate(words):
+        others = words[index + 1 :] + music
+        if any(first < end and start < last for first, last, _text in others):
+            return True
+    return False
+
+
+def _sung_as_before(new: Document, sung: list[tuple[LyricLine, list[int]]]) -> bool:
+    """Whether every note still has the word it had."""
+    if len(new.score.lyrics) != len(sung):
+        return False
+
+    def trimmed(syllables: list[Syllable | None]) -> list[Syllable | None]:
+        while syllables and syllables[-1] is None:
+            syllables.pop()
+        return syllables
+
+    return all(
+        trimmed(list(found.syllables)) == trimmed([line.syllables[i] for i in sources])
+        for found, (line, sources) in zip(new.score.lyrics, sung, strict=True)
+    )
 
 
 def _bar_events(document: Document, staff: int, bar: int) -> list[_Placed]:
@@ -372,21 +479,30 @@ def _shape(place: Fraction, event: Event) -> tuple[object, ...]:
 
 
 def _mend(new: Document, got: Event, want: Event) -> _Edit | None:
-    """Writing out the length or an octave a note lost with its surroundings; None if neither."""
+    """Writing out what a note lost with its surroundings; None if it cannot be had.
+
+    That is its length, an octave, or for a ``q`` or a duration alone its pitches.
+    """
     syntax = new.syntax_of(got.id)
-    if syntax is None or got.kind is not want.kind or len(got.notes) != len(want.notes):
+    if syntax is None:
         return None
     if got.duration != want.duration:
-        if syntax.duration_span is not None or syntax.duration_at < 0:
+        if got.kind is not want.kind or syntax.duration_span is not None or syntax.duration_at < 0:
             return None
         return syntax.duration_at, syntax.duration_at, duration_text(want.duration)
+    pitches = tuple(note.pitch for note in want.notes)
+    lost = pitches != tuple(note.pitch for note in got.notes)
+    if lost and pitches and syntax.repeat and not syntax.uses:
+        return written_out(got, syntax, pitches)
+    if got.kind is not want.kind or len(got.notes) != len(want.notes):
+        return None
     for written, was, now in zip(syntax.pitches, want.notes, got.notes, strict=False):
         if was.pitch != now.pitch:
             if (was.pitch.step, was.pitch.alter) != (now.pitch.step, now.pitch.alter):
                 return None
             marks = written.marks + was.pitch.octave - now.pitch.octave
             octaves = "'" * marks if marks > 0 else "," * -marks
-            return written.marks_span.start, written.marks_span.end, octaves
+            return apart(new.text, (written.marks_span.start, written.marks_span.end, octaves))
     return None
 
 

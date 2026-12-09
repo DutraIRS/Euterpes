@@ -122,7 +122,12 @@ novembro de 2026:
   como cópia, então o primeiro Salvar pede título e a guarda como própria do usuário em
   *Minhas partituras* na biblioteca (com as imagens); salvamentos posteriores escrevem ali. Uma
   estrela antes do título marca alterações não salvas, e Novo ou abrir peça pergunta antes se devem
-  ser salvas.
+  ser salvas. Uma partitura gravada, digitalizada ou importada já começa como não salva.
+- **O trabalho não salvo permanece.** O Android pode fechar um aplicativo em segundo plano, ou
+  recriar a janela dele, a qualquer momento. Enquanto isso, uma partitura com alterações não salvas
+  fica guardada no armazenamento privado do aplicativo, fora dos backups, e volta com o texto, as
+  anotações e o local onde Salvar escreve. O histórico de Desfazer, o andamento, o solo e a
+  repetição não são restaurados.
 - **Exportar**, com a lista do desktop; cada opção pergunta onde pelo seletor Android: PDF no papel escolhido, com números de página, cabeçalho e rodapé; uma imagem PNG, JPEG ou SVG alta (o SVG traz glifos
   musicais em contorno e imagens incorporadas, sem depender de fonte); MIDI, WAV (o soundfont
   escolhido, ou o som embutido: o sintetizador aditivo do desktop, levado ao Kotlin em
@@ -139,8 +144,8 @@ novembro de 2026:
   compasso, pausas e a armadura deduzida das notas. O piano da janela pode ser tocado qualquer que
   seja a entrada, com duas oitavas no telefone. Cada nota é medida pelos cliques tal como o
   alto-falante os tocou, menos o atraso da entrada que *Calibrar* mede na Prática. O microfone é
-  analisado e nunca gravado, as notas ficam na memória até a partitura ser salva, e uma tomada para
-  depois de vinte minutos.
+  analisado e nunca gravado, as notas tocadas ficam somente na memória, e uma tomada para depois de
+  vinte minutos.
 - **Digitalizar**, ao lado de Importar (no menu ⋮ no telefone): o aplicativo de câmera fotografa
   uma página, e o homr lê a música dela no telefone, como o desktop lê uma digitalização, em um
   minuto ou alguns (Cancelar para de esperar). A partitura abre como uma nova, ainda não salva.
@@ -150,8 +155,8 @@ novembro de 2026:
   palavras (título, compositor, *dolce*, nomes de acordes). Nada sai do telefone: a imagem é
   apagada assim que lida, e o próprio aplicativo nunca abre a câmera, por isso não pede nenhuma
   permissão. Os modelos do homr e os do leitor de texto vêm com o aplicativo pelo Google Play, num
-  pacote de recursos; a primeira digitalização os copia para o armazenamento do aplicativo (cerca
-  de 190 MB), e a memória deles é devolvida depois de cada página.
+  pacote de recursos; cada digitalização os copia para o armazenamento do aplicativo (cerca
+  de 190 MB) e remove as cópias ao terminar, e a memória deles também é devolvida.
 - **Biblioteca**, como no desktop: campo de busca (título, compositor, número ou pasta), árvore de
   pastas, detalhes da peça escolhida com *Abrir esta peça* e suas páginas (até doze, obtidas do
   PDF ou geradas pelo núcleo na ausência dele). Um toque longo cria, renomeia, move (*Mover para…*,

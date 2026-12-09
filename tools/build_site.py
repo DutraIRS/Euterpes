@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from euterpes import APP_NAME, REPO_URL, __version__  # noqa: E402
+from euterpes.adapters.updates import parse_version  # noqa: E402
 from tools.website import (  # noqa: E402
     ENGLISH,
     LANGS,
@@ -253,6 +254,23 @@ def check_strings() -> None:
         raise SystemExit("Site translations out of step:\n" + "\n".join(problems))
 
 
+def release_summary(current: str = __version__) -> dict[str, str]:
+    """What is new in this version, a sentence by language, for the update notice.
+
+    tools/release_summary.json says which version it is about. One written ahead of a version
+    bump is left out; one left behind by a bump stops the build, so that none goes out stale.
+    """
+    data = json.loads((TOOLS / "release_summary.json").read_text(encoding="utf-8"))
+    about, now = parse_version(data["version"]), parse_version(current)
+    assert about is not None and now is not None
+    if about < now:
+        raise SystemExit(
+            f"tools/release_summary.json is about {data['version']}: "
+            f"say there, in every language, what is new in {current}."
+        )
+    return data["summary"] if about == now else {}
+
+
 def clean() -> None:
     """Remove what an earlier build wrote, keeping hand-made assets (screenshots, icons)."""
     for name in (*LANGS, *OLD_FOLDERS, "docs"):
@@ -326,8 +344,11 @@ def build(out: Path = WEBSITE) -> list[Path]:
     written.append(write(out / "sitemap.xml", sitemap(pages)))
     robots = f"User-agent: *\nAllow: /\n\nSitemap: {absolute('sitemap.xml')}\n"
     written.append(write(out / "robots.txt", robots))
-    version = {"name": APP_NAME, "version": __version__}
-    written.append(write(out / "version.json", json.dumps(version, indent=2) + "\n"))
+    version: dict[str, object] = {"name": APP_NAME, "version": __version__}
+    if summary := release_summary():
+        version["summary"] = summary
+    text = json.dumps(version, indent=2, ensure_ascii=False) + "\n"
+    written.append(write(out / "version.json", text))
     written.append(write(out / ".nojekyll", ""))
     return written
 

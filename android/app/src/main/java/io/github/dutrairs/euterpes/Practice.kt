@@ -38,8 +38,11 @@ internal fun midiTrackCount(file: File): Int {
 /** A suggestion of what to practice next, with the bars to loop and the staff, if it names any. */
 class Advice(val text: String, val firstBar: Int?, val lastBar: Int?, val staff: Int?)
 
-/** How a run went, or is going. */
-class RunSummary(
+/**
+ * How a run went, or is going. A data class: each tick makes one anew, and only a changed one
+ * has the screen composed again.
+ */
+data class RunSummary(
     val expected: Int = 0,
     val found: Int = 0,
     val accuracy: Int = 0,
@@ -445,6 +448,8 @@ class PracticeRun(
 
     private fun begin() {
         state.stop() // the score's own playback
+        state.claimAudio()
+        if (running) dropTake() // begun again: the run before is not kept
         val mine = ++generation
         running = true
         live = false
@@ -457,7 +462,7 @@ class PracticeRun(
         scope.launch {
             percent = if (loopOn && loopSlower) loopStart else state.tempoPercent
             if (!write(percent)) {
-                if (mine == generation) running = false
+                if (mine == generation) abandon()
                 return@launch
             }
             if (mine != generation) return@launch
@@ -467,14 +472,33 @@ class PracticeRun(
                 microphone.writeTo(taking)
             }
             val json = state.guarded { Core.call("practice_start", options()) }
+            if (mine != generation) return@launch // a newer run, or stopped: not this one's to end
             if (json == null) {
-                running = false
+                abandon()
                 return@launch
             }
-            if (mine != generation) return@launch
             apply(JSONObject(json))
             live = true
         }
+    }
+
+    /** A run that could not begin: let go of what was opened for it, the microphone first. */
+    private fun abandon() {
+        running = false
+        microphone.stop()
+        dropTake()
+        sound.stop()
+        state.followMetronome()
+    }
+
+    /** Close and throw away the recording of a run that is not kept. */
+    private fun dropTake() {
+        microphone.writeTo(null)
+        taking?.let {
+            it.close()
+            it.file.delete()
+        }
+        taking = null
     }
 
     private fun options(): String {

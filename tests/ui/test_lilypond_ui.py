@@ -103,6 +103,34 @@ def test_a_pdf_is_engraved_in_the_background_and_written_to_the_chosen_path(
     finish(qt, shown)
 
 
+def test_the_worker_writes_the_file_so_quitting_meanwhile_cannot_lose_it(qt, tmp_path, monkeypatch):
+    """Quitting waits only so long, then the event loop ends and hears no more of the worker."""
+    from euterpes.core import carrier
+
+    engraver, _ = fake_engraver(tmp_path, monkeypatch)
+    shown = make(qt, engraver)
+    target = tmp_path / "piece.svg"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(target), ""))
+    shown._lilypond.export("svg")
+    assert wait_for_background()  # no events are handled: nothing reaches the window
+    assert carrier.extract_file(target) == TEXT
+    finish(qt, shown)
+
+
+def test_a_file_that_cannot_be_written_is_reported(qt, tmp_path, monkeypatch):
+    engraver, _ = fake_engraver(tmp_path, monkeypatch)
+    shown = make(qt, engraver)
+    target = tmp_path / "taken.pdf"
+    target.mkdir()
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(target), ""))
+    said = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: said.append(args[2]))
+    shown._lilypond.export("pdf")
+    settle(qt)
+    assert len(said) == 1 and said[0].startswith("Could not write taken.pdf")
+    finish(qt, shown)
+
+
 def test_a_cancelled_dialog_runs_nothing(qt, tmp_path, monkeypatch):
     engraver, log = fake_engraver(tmp_path, monkeypatch)
     shown = make(qt, engraver)

@@ -169,9 +169,13 @@ class NoteNode(Node):
         tie: A tie after the whole note or chord.
         marks: What is written after it.
         rest: Whether it is a pitched rest (``c4\rest``).
-        repeat: Whether it is ``q``, which repeats the pitches of the last chord.
+        repeat: Whether it is ``q``, which repeats the pitches of the last chord, or a
+            duration alone.
         language: The note-name language it was written in.
-        duration_at: Where its duration is written, or would be if it were.
+        duration_at: Where its duration is written, or would be if it were. For a duration
+            alone this is where it starts: the pitches would be written there.
+        bare: Whether it is a duration alone (``c4 8 8``), which repeats the last note or
+            chord.
     """
 
     pitches: tuple[PitchSyntax, ...]
@@ -184,6 +188,7 @@ class NoteNode(Node):
     repeat: bool = False
     language: str = "nederlands"
     duration_at: int = -1
+    bare: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -300,6 +305,17 @@ class RepeatNode(Node):
     count: int
     body: Node | None
     alternatives: tuple[Node, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class AlternativeNode(Node):
+    r"""``\alternative`` written inside the braces of its ``\repeat``.
+
+    Attributes:
+        endings: The alternative endings, in order.
+    """
+
+    endings: tuple[Node, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -479,6 +495,40 @@ class LyricsNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class PitchUse:
+    r"""One reading of a written pitch, in the order LilyPond reads the music.
+
+    A written pitch may be read more than once (a variable used twice, a repeat written out), and
+    in ``\relative`` mode each reading is measured from the reading before it, which is not
+    always the note before it in its voice. An edit that changes pitches needs every reading.
+
+    Attributes:
+        order: Its place among the readings.
+        written: The written pitch.
+        mode: The pitch mode it was read in.
+        fixed_octave: In fixed mode, the octave of a name without marks.
+        transpositions: The transpositions applied to it, outermost first.
+        language: The note-name language it is written in.
+        pitch: What it was read as, before any transposition.
+        after: In relative mode, the reading it is measured from, by its ``order``.
+        start: The ``\relative`` pitch it is measured from, when ``after`` is None and one is
+            written.
+        checks: The ``\octaveCheck`` pitches between that and this reading, in order.
+    """
+
+    order: int
+    written: PitchSyntax
+    mode: PitchMode
+    fixed_octave: int
+    transpositions: tuple[Interval, ...]
+    language: str
+    pitch: Pitch
+    after: int | None = None
+    start: PitchSyntax | None = None
+    checks: tuple[PitchSyntax, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class NoteSyntax:
     """Where and how one note, chord or rest is written, for edits that change it exactly.
 
@@ -496,6 +546,11 @@ class NoteSyntax:
         duration_at: Where its duration is written, or would be if it were.
         fixed_octave: In fixed mode, the octave of a name without marks.
         transpositions: The transpositions applied to it, outermost first.
+        uses: The readings that gave the event its pitches, in the order of its notes (those of
+            a pitched rest too).
+        copies: For ``q`` or a duration alone, the readings whose pitches it repeats.
+        repeat: Whether it is ``q`` or a duration alone, with no pitch of its own written.
+        bare: Whether it is a duration alone.
     """
 
     span: Span
@@ -510,3 +565,7 @@ class NoteSyntax:
     duration_at: int = -1
     fixed_octave: int = 3
     transpositions: tuple[Interval, ...] = ()
+    uses: tuple[PitchUse, ...] = ()
+    copies: tuple[PitchUse, ...] = ()
+    repeat: bool = False
+    bare: bool = False

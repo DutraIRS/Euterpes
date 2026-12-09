@@ -528,17 +528,20 @@ class LyricLine:
             grace notes, notes tied over, nor the later notes of a slur.
         syllables: The syllable on each of those notes, or None where none is sung.
         verse: Which line of the voice it is, from 0.
+        places: For each of those notes, where its syllable or skip is written and where the
+            ``--`` or ``__`` after its syllable is; None for what is not written.
     """
 
     body: Span
     notes: tuple[int, ...]
     syllables: tuple[Syllable | None, ...]
     verse: int = 0
+    places: tuple[tuple[Span | None, Span | None], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
 class Score:
-    """A whole piece, as far as the program understands it.
+    r"""A whole piece, as far as the program understands it.
 
     Attributes:
         staves: The staves, top to bottom.
@@ -549,8 +552,9 @@ class Score:
         play_order: The sections in the order they are played. A piece without repeats has one
             section that covers it. A repeated passage appears twice.
         voltas: Alternative endings.
-        inner_signs: Repeat signs that fall inside a bar, where no bar line can carry them,
-            as in a piece with a pickup whose repeat ends before the last beat is full.
+        inner_signs: Repeat signs that no bar line shows: those inside a bar, as in a piece
+            with a pickup whose repeat ends before the last beat is full, and those a
+            ``\bar`` is drawn in place of.
         header: The fields of the LilyPond header, such as ``("title", "Minuet")``.
         lyrics: The lines of lyrics, as written, in text order.
     """
@@ -578,6 +582,8 @@ class Score:
     ``none`` (the metronome mark made transparent or omitted). They play all the same."""
     numeric_time: bool = False
     r"""Whether 4/4 and 2/2 print as numbers (``\numericTimeSignature``), not as C and ¢."""
+    repeat_passes: tuple[tuple[Fraction, int], ...] = ()
+    """For repeats without endings played more than twice: where each ends, and how often."""
 
     def __post_init__(self) -> None:
         if not self.times or self.times[0].position != 0:

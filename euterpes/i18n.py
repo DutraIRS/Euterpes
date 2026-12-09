@@ -22,6 +22,7 @@ from euterpes.core.text import N_, MarkedError
 from euterpes.paths import resource_path
 
 if TYPE_CHECKING:
+    from PySide6.QtCore import QTranslator
     from PySide6.QtWidgets import QApplication
 
 __all__ = ["LANGUAGES", "N_", "_", "explained", "install", "language", "load", "n_", "resolve"]
@@ -230,7 +231,25 @@ def install(app: QApplication, setting: str | None) -> str:
         folder = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
         if translator.load(f"qtbase_{code}", folder):
             app.installTranslator(translator)
+        app.installTranslator(save_button_translator(app))  # asked before Qt's own
         QLocale.setDefault(QLocale(code))
     right_to_left = Qt.LayoutDirection.RightToLeft
     app.setLayoutDirection(right_to_left if is_right_to_left() else Qt.LayoutDirection.LeftToRight)
     return code
+
+
+def save_button_translator(app: QApplication) -> QTranslator:
+    """A translator for Qt's Save button alone, to word it as the File menu does.
+
+    Qt's French word for it, "Enregistrer", is this program's word for Record.
+    """
+    from PySide6.QtCore import QTranslator
+
+    class SaveButton(QTranslator):
+        def translate(self, context: str, source: str, *_rest: object) -> str | None:
+            return _("&Save") if (context, source) == ("QPlatformTheme", "Save") else None
+
+        def isEmpty(self) -> bool:  # noqa: N802 (Qt's name)
+            return False
+
+    return SaveButton(app)

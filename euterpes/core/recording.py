@@ -9,6 +9,7 @@ signature is guessed from the notes.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -31,6 +32,21 @@ _MAJOR_PROFILE = (6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.
 _MINOR_PROFILE = (6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
 _MAJOR_FIFTHS = (0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5)
 """The key signature of the major key on each pitch class, C first."""
+
+_MAJOR_DEGREES = frozenset({0, 2, 4, 5, 7, 9, 11})
+_MINOR_DEGREES = frozenset({0, 2, 3, 5, 7, 8, 9, 10, 11})  # with the raised sixth and seventh
+_LEADING_NOTE = 11
+
+# What guess_key adds to or takes from a correlation (which lies between -1 and 1).
+_OUTSIDE = 0.8  # for all the notes being outside the key
+_UNUSED = 0.08  # for each sharp or flat of the signature never played
+_SIMPLER = 0.002
+_DOUBTFUL_MINOR = 0.2
+_ENDS_ON = 0.12
+_BEGINS_ON = 0.03
+
+_TOGETHER = 0.1
+"""Notes beginning this close, in seconds, are one chord, whose lowest note names it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,26 +87,55 @@ def beat_seconds(tempo: float, time: TimeSignature) -> float:
     return 60.0 / tempo * 4 / time.denominator
 
 
-def guess_key(pitches: Sequence[tuple[int, float]]) -> Key:
+def guess_key(
+    pitches: Sequence[tuple[int, float]], first: int | None = None, last: int | None = None
+) -> Key:
     """The key that best fits pitches, each with a weight such as its length.
 
     Compares the weight of each pitch class with the Krumhansl-Kessler profiles of every major
-    and minor key and takes the one that correlates best. Nothing played gives C major.
+    and minor key. A short tune says too little for that alone, so each key is also judged by:
+
+    - the notes outside it, which count against it;
+    - the sharps or flats of its signature that no note uses;
+    - for a minor key, whether it is ended on or its leading note is played;
+    - whether it is the key of the ``last`` note, and a little of the ``first``.
+
+    Nothing played gives C major.
     """
     weights = [0.0] * 12
     for pitch, weight in pitches:
         weights[pitch % 12] += weight
-    if not any(weights):
+    total = sum(weights)
+    if not total:
         return Key(0)
-    best = (-2.0, Key(0))
+    best = (-math.inf, Key(0))
     for tonic in range(12):
         for profile, minor in ((_MAJOR_PROFILE, False), (_MINOR_PROFILE, True)):
             rotated = [weights[(tonic + degree) % 12] for degree in range(12)]
+            fifths = _MAJOR_FIFTHS[(tonic + 3) % 12] if minor else _MAJOR_FIFTHS[tonic]
+            inside = _MINOR_DEGREES if minor else _MAJOR_DEGREES
+            outside = sum(w for degree, w in enumerate(rotated) if degree not in inside)
             score = _correlation(rotated, profile)
+            score -= _OUTSIDE * outside / total
+            score -= _UNUSED * sum(not weights[altered] for altered in _altered(fifths))
+            score -= _SIMPLER * abs(fifths)  # between two that fit as well
+            ends_here = last is not None and last % 12 == tonic
+            if minor and not ends_here and not rotated[_LEADING_NOTE]:
+                score -= _DOUBTFUL_MINOR
+            if ends_here:
+                score += _ENDS_ON
+            if first is not None and first % 12 == tonic:
+                score += _BEGINS_ON
             if score > best[0]:
-                fifths = _MAJOR_FIFTHS[(tonic + 3) % 12] if minor else _MAJOR_FIFTHS[tonic]
                 best = (score, Key(fifths, "minor" if minor else "major"))
     return best[1]
+
+
+def _altered(fifths: int) -> list[int]:
+    """The pitch classes a key signature raises or lowers to."""
+    if fifths >= 0:
+        return [(6 + 7 * index) % 12 for index in range(fifths)]  # F sharp first
+    return [(10 + 5 * index) % 12 for index in range(-fifths)]  # B flat first
 
 
 def _correlation(first: Sequence[float], second: Sequence[float]) -> float:
@@ -135,8 +180,12 @@ def take_to_score(
         )
         for note in take.notes
     ]
+    opening = min(note.start for note in take.notes)
+    closing = max(note.start for note in take.notes)
     chosen = key or guess_key(
-        [(note.pitch, max(note.end - note.start, 0.05)) for note in take.notes]
+        [(note.pitch, max(note.end - note.start, 0.05)) for note in take.notes],
+        first=min(note.pitch for note in take.notes if note.start - opening <= _TOGETHER),
+        last=min(note.pitch for note in take.notes if closing - note.start <= _TOGETHER),
     )
     midi = MidiFile(TICKS_PER_BEAT, raw, tempo, time, chosen.fifths, chosen.mode == "minor", title)
     return notate(midi, grid)

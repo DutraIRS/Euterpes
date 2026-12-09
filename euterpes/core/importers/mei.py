@@ -18,7 +18,7 @@ MusicXML reader, as the ABC reader does.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from xml.etree import ElementTree
 
@@ -36,6 +36,12 @@ LARGEST_FILE = 50_000_000
 
 DEEPEST = 100
 """How deep beams, tuplets and the like may nest in a layer; real music nests a few deep."""
+
+MOST_BARS = 10_000
+"""The most bars a rest of several may bring a piece to."""
+
+MOST_DOTS = 8
+"""The most dots a duration is given; a file asking for more is read with these."""
 
 _XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 _STEPS = "CDEFGAB"
@@ -155,6 +161,8 @@ class _Definition:
     meter: tuple[int, int, str] | None = None
     clef: Clef | None = None
     tempo: Tempo | None = None
+    sounding: int | None = None
+    """Semitones from a written note to the note that sounds (``trans.semi``)."""
 
 
 def _definition(element: ElementTree.Element) -> _Definition:
@@ -184,6 +192,9 @@ def _definition(element: ElementTree.Element) -> _Definition:
         )
     if element.get("midi.bpm"):
         found.tempo = Tempo(Fraction(1, 4), _number(element.get("midi.bpm")))
+    transposed = (element.get("trans.semi") or "").strip()
+    if re.fullmatch(r"[+-]?\d{1,2}", transposed):
+        found.sounding = int(transposed)
     return found
 
 
@@ -297,6 +308,10 @@ class _Layer:
     clef: Clef | None = None
     depth: int = 0
     """How many elements deep the walk through the layer is."""
+    tied: dict[tuple[int, int], int] = field(default_factory=dict)
+    """The alteration of each note tied from the one before, by step and octave."""
+    before: list[Sounding] = field(default_factory=list)
+    """What this layer held in the measure before, which ``mRpt`` asks for again."""
 
 
 class _Piece:
@@ -310,6 +325,10 @@ class _Piece:
         self._staves: dict[str, _Staff] = {}
         self._pending: dict[int, Bar] = {}
         """What the next bar of each part begins with: keys, metres, clefs and the tempo."""
+        self._layers: dict[str, _Layer] = {}
+        """The layers of the measure read last, by their voice names."""
+        self._ties: dict[str, dict[tuple[int, int], int]] = {}
+        """For each voice, what is tied from its last note."""
         self._ending: str = ""
         self._ending_left = 0
 
@@ -364,6 +383,8 @@ class _Piece:
         bar.key = staff.key
         bar.time = bar.time or staff.meter or (4, 4, "")
         bar.clefs[number] = own.clef or Clef.TREBLE
+        if own.sounding is not None:
+            bar.transposes[number] = own.sounding
         if part == 0 and (own.tempo or overall.tempo):
             bar.tempo = own.tempo or overall.tempo
 
@@ -389,6 +410,8 @@ class _Piece:
                 staff.meter = bar.time = meter
             if own.clef is not None:
                 bar.clefs[staff.number] = own.clef
+            if own.sounding is not None:
+                bar.transposes[staff.number] = own.sounding
             if overall.tempo is not None and staff.part == 0:
                 bar.tempo = overall.tempo
 
@@ -430,6 +453,26 @@ class _Piece:
             if not part.bars:
                 bar.pickup = measure.get("metcon") == "false" or self._short(bar)
             part.bars.append(bar)
+        self._more_bar_rests(measure, bars)
+
+    def _more_bar_rests(self, measure: ElementTree.Element, bars: list[Bar]) -> None:
+        """A rest of several bars (``multiRest``) is one measure here: write the others."""
+        counts = [element.get("num", "") for element in measure.iter("multiRest")]
+        numbers = [int(c) if len(c) < 7 else MOST_BARS + 1 for c in counts if c.isdecimal()]
+        count = max(numbers, default=1)
+        if any(note.pitches for bar in bars for notes in bar.voices.values() for note in notes):
+            return
+        if count - 1 + max(len(part.bars) for part in self._parts) > MOST_BARS:
+            raise MeiError(N_("a tune longer than {count} bars cannot be read"), count=MOST_BARS)
+        for part in self._parts:
+            first = part.bars[-1]
+            rest = first.voices[next(iter(first.voices))][0]
+            more = [Bar(voices={"1": [replace(rest)]}) for _ in range(count - 1)]
+            if more:  # the bar line at the end of the measure is at the end of the last
+                for name in ("repeat_end", "style", "ending_stop"):
+                    setattr(more[-1], name, getattr(first, name))
+                first.repeat_end, first.style, first.ending_stop = False, "", False
+            part.bars += more
 
     def _bar_lines(self, measure: ElementTree.Element, bars: list[Bar]) -> None:
         """Repeats, double and final bar lines, endings and the tempo of a measure."""
@@ -452,13 +495,19 @@ class _Piece:
 
     def _contents(self, measure: ElementTree.Element, bars: list[Bar]) -> None:
         """Each staff's layers, as voices of its part's bar."""
+        before, self._layers = self._layers, {}
         for staff_element in measure.findall("staff"):
             staff = self._staves.get(staff_element.get("n", "1"))
             if staff is None:
                 continue
             for number, layer in enumerate(staff_element.findall("layer"), 1):
                 name = str((staff.number - 1) * 4 + int(layer.get("n") or number))
-                read = self._layer(layer, staff, measure)
+                key = f"{staff.part}:{name}"
+                previous = before[key].notes if key in before else []
+                read = _Layer(before=previous, tied=self._ties.get(key, {}))
+                self._layer(layer, staff, measure, read)
+                self._layers[key] = read
+                self._ties[key] = read.tied
                 if read.notes:
                     bars[staff.part].voices[name] = read.notes
                 if read.clef is not None:
@@ -481,17 +530,19 @@ class _Piece:
         beat = Fraction(1, 4)
         unit = _DURATIONS.get(element.get("mm.unit", ""))
         if unit is not None and element.get("mm"):
-            beat = Duration(unit, int(element.get("mm.dots") or 0)).length
+            beat = Duration(unit, min(int(element.get("mm.dots") or 0), MOST_DOTS)).length
         return Tempo(beat, per_minute, _text(element))
 
     def _layer(
-        self, layer: ElementTree.Element, staff: _Staff, measure: ElementTree.Element
-    ) -> _Layer:
-        read = _Layer()
+        self,
+        layer: ElementTree.Element,
+        staff: _Staff,
+        measure: ElementTree.Element,
+        read: _Layer,
+    ) -> None:
         accidentals: dict[tuple[int, int], int] = {}
         self._walk(layer, read, staff, accidentals)
         self._timed(measure, staff, read)
-        return read
 
     def _walk(
         self,
@@ -509,13 +560,8 @@ class _Piece:
                 self._tuplet(child, read, staff, accidentals)
             elif tag in ("note", "chord", "rest", "space"):
                 self._event(child, read, staff, accidentals)
-            elif tag == "mRest":
-                meter = staff.meter or (4, 4, "")
-                read.onsets.append(read.at)
-                read.notes.append(
-                    Sounding(Fraction(meter[0], meter[1]), (), whole_bar=True, staff=staff.number)
-                )
-                read.at += Fraction(meter[0], meter[1])
+            elif tag in ("mRest", "mRpt"):
+                self._whole_measure(tag, read, staff)
             elif tag == "clef":
                 read.clef = _clef(
                     child.get("shape"), child.get("line"), child.get("dis"), child.get("dis.place")
@@ -537,6 +583,21 @@ class _Piece:
                 if chosen is not None:
                     self._walk(chosen, read, staff, accidentals)
         read.depth -= 1
+
+    @staticmethod
+    def _whole_measure(tag: str, read: _Layer, staff: _Staff) -> None:
+        """A rest of the whole measure (``mRest``), or the measure before again (``mRpt``)."""
+        if tag == "mRpt":
+            added = [replace(note, lyrics=()) for note in read.before]
+        else:
+            meter = staff.meter or (4, 4, "")
+            length = Fraction(meter[0], meter[1])
+            added = [Sounding(length, (), whole_bar=True, staff=staff.number)]
+            read.tied = {}
+        for note in added:
+            read.onsets.append(read.at)
+            read.notes.append(note)
+            read.at += note.length
 
     def _tuplet(
         self,
@@ -581,7 +642,7 @@ class _Piece:
             first = element.find("note")
             log2 = _DURATIONS.get(first.get("dur", "") if first is not None else "", 2)
         dots = int(element.get("dots") or 0) or len(element.findall("dot"))
-        shown = Duration(log2, dots)
+        shown = Duration(log2, min(dots, MOST_DOTS))
         length = shown.length
         ratio = None
         for numerator, denominator in [*read.ratios, *((n, d) for n, d, _end in read.spans)]:
@@ -591,22 +652,14 @@ class _Piece:
             element.tag == "chord" and any(n.get("grace") for n in element.findall("note"))
         )
         notes = element.findall("note") if element.tag == "chord" else [element]
-        pitches: list[Pitch] = []
-        ties: list[bool] = []
         ids = [ident] + [note.get(_XML_ID, "") for note in notes if note is not element]
-        if element.tag in ("note", "chord"):
-            for note in notes:
-                pitch = self._pitch(note, staff, accidentals)
-                if pitch is None:
-                    continue
-                pitches.append(pitch)
-                tie = note.get("tie", "") or element.get("tie", "")
-                ties.append(
-                    "i" in tie
-                    or "m" in tie
-                    or note.get(_XML_ID, "") in self._controls.ties
-                    or ident in self._controls.ties
-                )
+        pitches, ties = self._heads(element, staff, accidentals, read.tied)
+        if not grace:
+            read.tied = {
+                (pitch.step, pitch.octave): pitch.alter
+                for pitch, tied in zip(pitches, ties, strict=True)
+                if tied
+            }
         sounding = Sounding(
             Fraction(0) if grace else length,
             tuple(pitches),
@@ -629,8 +682,38 @@ class _Piece:
                 sounding.tuplet_stop = True
                 read.spans.remove((numerator, denominator, end))
 
+    def _heads(
+        self,
+        element: ElementTree.Element,
+        staff: _Staff,
+        accidentals: dict[tuple[int, int], int],
+        tied: dict[tuple[int, int], int],
+    ) -> tuple[list[Pitch], list[bool]]:
+        """The pitches of a note or chord, and whether each is tied on. A rest has none."""
+        pitches: list[Pitch] = []
+        ties: list[bool] = []
+        if element.tag not in ("note", "chord"):
+            return pitches, ties
+        for note in element.findall("note") if element.tag == "chord" else [element]:
+            pitch = self._pitch(note, staff, accidentals, tied)
+            if pitch is None:
+                continue
+            pitches.append(pitch)
+            tie = note.get("tie", "") or element.get("tie", "")
+            ties.append(
+                "i" in tie
+                or "m" in tie
+                or note.get(_XML_ID, "") in self._controls.ties
+                or element.get(_XML_ID, "") in self._controls.ties
+            )
+        return pitches, ties
+
     def _pitch(
-        self, note: ElementTree.Element, staff: _Staff, accidentals: dict[tuple[int, int], int]
+        self,
+        note: ElementTree.Element,
+        staff: _Staff,
+        accidentals: dict[tuple[int, int], int],
+        tied: dict[tuple[int, int], int],
     ) -> Pitch | None:
         name = (note.get("pname") or "").upper()
         octave = note.get("oct")
@@ -644,6 +727,8 @@ class _Piece:
             accidentals[(step, number)] = _ACCIDENTALS[written]
         if sounding in _ACCIDENTALS:
             alter = _ACCIDENTALS[sounding]
+        elif written not in _ACCIDENTALS and (step, number) in tied:
+            alter = tied[step, number]  # the same note, whose accidental goes with it
         else:
             alter = accidentals.get((step, number), staff.key.alteration(step))
         return Pitch(step, max(min(alter, 2), -2), number)

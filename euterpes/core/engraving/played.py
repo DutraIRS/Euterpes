@@ -7,7 +7,7 @@ staff spaces of the layout, for each interface to paint.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -72,6 +72,43 @@ def played_place(
     top = system.staff_tops[numbers.index(staff.number)]
     steps = staff_position(spell_midi(pitch), staff.clef_at(start))
     return PlayedPlace(index, place.x, y_of(steps, top), _held_until(layout, end, index), steps)
+
+
+class PlayedPlaces:
+    """:func:`played_place`, remembered, so a long run is not placed anew every frame.
+
+    A finished note stays where it is until the score is laid out again or other staves are
+    practiced. A key still held is placed afresh each time: its end moves with the music.
+    """
+
+    LIMIT = 2048
+    """How many places are kept before starting over; far above the notes shown at once."""
+
+    def __init__(self) -> None:
+        self._layout: Layout | None = None
+        self._staves: tuple[int, ...] = ()
+        self._kept: dict[tuple[int, Fraction, Fraction], PlayedPlace | None] = {}
+
+    def place(
+        self,
+        layout: Layout,
+        staves: Sequence[Staff],
+        pitch: int,
+        start: Fraction,
+        end: Fraction | None,
+        held: bool,
+    ) -> PlayedPlace | None:
+        """As :func:`played_place`; ``held`` for a note that is not yet let go."""
+        if held or end is None:
+            return played_place(layout, staves, pitch, start, end)
+        numbers = tuple(staff.number for staff in staves)
+        if layout is not self._layout or numbers != self._staves or len(self._kept) >= self.LIMIT:
+            self._layout, self._staves = layout, numbers
+            self._kept.clear()
+        key = (pitch, start, end)
+        if key not in self._kept:
+            self._kept[key] = played_place(layout, staves, pitch, start, end)
+        return self._kept[key]
 
 
 def _held_until(layout: Layout, end: Fraction | None, system: int) -> float | None:

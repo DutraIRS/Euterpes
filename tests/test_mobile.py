@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from euterpes import i18n, mobile, paths
-from euterpes.core import carrier, quest
+from euterpes.core import carrier, files, quest
 from euterpes.core.editing.armed import ArmedTools
 from euterpes.core.engraving import (
     Anchor,
@@ -506,7 +506,7 @@ def test_new_starts_from_the_desktop_s_blank_score(home):
 def test_a_new_score_saved_under_a_title_joins_the_library_at_its_top_and_saves_back(home):
     mobile.new_score()
     saved = json.loads(mobile.save_new("{ c'1 }", "My First Song"))
-    assert saved == {"slug": "my-first-song", "title": "My First Song"}
+    assert saved == {"slug": "my-first-song", "title": "My First Song", "owner": "my-first-song"}
     path = home / "Euterpes" / "Library" / "my-first-song" / "my-first-song.ly"
     assert path.read_text(encoding="utf-8") == "{ c'1 }"
     mobile.save_score("{ d'1 }")
@@ -565,6 +565,24 @@ def test_mobile_annotations_follow_reflow_and_can_be_moved(home):
     assert after["points"][0][0] == pytest.approx(mark["points"][0][0] + 3, abs=0.01)
     assert after["points"][0][1] == pytest.approx(mark["points"][0][1] + 2, abs=0.01)
     assert len(json.loads(mobile.engrave_picture(None, items))["annotations"]) == 1
+
+
+def test_a_mark_stays_with_its_note_through_edits_of_the_text(home):
+    before, after = "{ c'4 d' e' f' }\n", "{ b4 c'4 d' e' f' }\n"
+    mobile.open_text(before)
+    notes = [event.id for event in mobile._state.opened.score.events()]
+    marks = json.dumps(
+        [
+            {"number": 1, "kind": "ink", "points": [[0, 0]], "anchor": notes[2]},
+            {"number": 2, "kind": "ink", "points": [[0, 0]]},
+        ]
+    )
+    mobile.set_text(after)
+    now = [event.id for event in mobile._state.opened.score.events()]
+    assert json.loads(mobile.annotations_follow(before, marks)) == [now[3], None]
+    mobile.set_text(before)
+    moved = json.dumps([{"number": 1, "kind": "ink", "points": [[0, 0]], "anchor": now[3]}])
+    assert json.loads(mobile.annotations_follow(after, moved)) == [notes[2]]
 
 
 def test_picture_and_svg_include_annotations_outside_the_score(home):
@@ -643,6 +661,88 @@ def test_a_new_score_cannot_be_saved_back_before_it_has_a_title(home):
     mobile.new_score()
     again = json.loads(mobile.save_new("{ d'1 }", "Song"))
     assert (first["slug"], again["slug"]) == ("song", "song-2")  # the first is kept
+
+
+def test_a_lilypond_file_opens_with_its_own_text_unchanged(home, tmp_path):
+    source = tmp_path / "air.ly"
+    source.write_bytes("﻿% Étude\r\n{ c'1 }\r\n".encode())
+
+    opened = json.loads(mobile.open_file(str(source)))
+
+    assert opened["error"] == ""
+    assert opened["text"] == "﻿% Étude\r\n{ c'1 }\r\n"
+    assert mobile._current().text == opened["text"]
+    with pytest.raises(RuntimeError):
+        mobile.save_score("{ d'1 }")  # a file is not a library piece
+
+
+def test_a_file_that_is_not_utf8_is_refused_and_the_open_score_stays(home, tmp_path):
+    mobile.open_piece("seikilos-epitaph")
+    before = (mobile._current().text, mobile._state.owner)
+    source = tmp_path / "old.ly"
+    source.write_bytes("% Étude\n{ c'1 }\n".encode("latin-1"))
+
+    answer = json.loads(mobile.open_file(str(source)))
+
+    assert answer == {"error": "old.ly is not UTF-8 text"}
+    assert (mobile._current().text, mobile._state.owner) == before
+
+
+def test_a_draft_of_a_library_piece_comes_back_saving_to_it(home):
+    owner = json.loads(mobile.open_piece("seikilos-epitaph"))["owner"]
+    assert owner == "antiquity/seikilos/seikilos-epitaph"
+    mobile.new_score()  # the app was closed and started again: nothing of the piece is left
+
+    shown = json.loads(mobile.open_draft("{ d'1 }", owner))
+
+    assert (shown["text"], shown["owner"]) == ("{ d'1 }", owner)
+    assert mobile._current().folder == mobile.library().root / owner  # its pictures
+    mobile.save_score("{ d'1 }")
+    path = mobile.library().path_of("seikilos-epitaph", "ly")
+    assert path.read_text(encoding="utf-8") == "{ d'1 }"
+
+
+@pytest.mark.parametrize("owner", ["", "songs/gone"])
+def test_a_draft_with_no_piece_to_go_back_to_asks_for_a_title(home, owner):
+    mobile.open_piece("seikilos-epitaph")
+
+    shown = json.loads(mobile.open_draft("{ d'1 }", owner))
+
+    assert shown["owner"] == ""
+    with pytest.raises(RuntimeError, match="not in the library"):
+        mobile.save_score("{ d'1 }")
+
+
+def test_a_library_change_says_where_save_now_writes(home):
+    def owner(*change):
+        return json.loads(mobile.library_change(*change))["owner"]
+
+    mobile.save_new("{ c'1 }", "Tune")
+    assert owner("new category", "", "Songs") == "tune"
+    assert owner("move", "tune", "songs") == "songs/tune"
+    assert owner("rename piece", "songs/tune", "Air") == "songs/air"
+    assert owner("remove piece", "antiquity/seikilos/seikilos-epitaph") == "songs/air"
+    assert owner("remove piece", "songs/air") == ""
+    # Save asks for a title again, and the score goes to the piece it names.
+    assert json.loads(mobile.save_new("{ d'1 }", "Air"))["owner"] == "air"
+    mobile.save_score("{ e'1 }")
+
+
+def test_a_save_that_fails_leaves_the_piece_as_it_was(home, monkeypatch):
+    opened = json.loads(mobile.open_piece("petzold-minuet-in-g"))
+    folder = mobile.library().find("petzold-minuet-in-g")
+    before = sorted(file.name for file in folder.iterdir())
+    original = (folder / "petzold-minuet-in-g.ly").read_bytes()
+
+    def full(*_args):
+        raise OSError("no space left")
+
+    monkeypatch.setattr(files.os, "replace", full)
+    with pytest.raises(OSError, match="no space"):
+        mobile.save_score(opened["text"] + "% changed\n")
+
+    assert (folder / "petzold-minuet-in-g.ly").read_bytes() == original
+    assert sorted(file.name for file in folder.iterdir()) == before  # its PDF too
 
 
 class _Squares:
@@ -735,6 +835,16 @@ def test_titles_are_read_and_written_as_one_edit():
     assert rows[1][1:] == ["Title", "Old"]
     written = json.loads(mobile.set_score_titles(json.dumps({"title": "New", "composer": "Me"})))
     assert 'title = "New"' in written["text"] and 'composer = "Me"' in written["text"]
+
+
+def test_an_edit_that_changes_nothing_keeps_the_engraving_taps_are_read_against():
+    mobile.open_text('\\header { title = "Same" }\n\\new Staff { c\'1 }')
+    mobile.engrave()
+    laid = mobile._state.laid
+    done = json.loads(mobile.set_score_titles(json.dumps({"title": "Same"})))
+    assert not done["changed"] and mobile._state.laid is laid
+    kept = json.loads(mobile.remove_instrument(0))  # refused: the last staff stays
+    assert not kept["changed"] and mobile._state.laid is laid
 
 
 def test_solo_leaves_every_other_staff_out(tmp_path):

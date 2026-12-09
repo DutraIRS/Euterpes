@@ -15,33 +15,37 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from euterpes import APP_NAME, RELEASES_URL
-from euterpes.i18n import _
+from euterpes import APP_NAME
+from euterpes.adapters.updates import Update, download_url
+from euterpes.i18n import _, language
 
 MARGIN = 16
+WIDTH = 380
 
 
 class UpdateNotice(QFrame):
     """A lower-right card that never grabs focus or blocks the editor."""
 
-    def __init__(self, window: QMainWindow, version: str) -> None:
+    def __init__(self, window: QMainWindow, update: Update) -> None:
         super().__init__(window)
         self.window = window
         self.setObjectName("UpdateNotice")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setAccessibleName(
-            _("{name} {version} is available").format(name=APP_NAME, version=version)
+            _("{name} {version} is available").format(name=APP_NAME, version=update.version)
         )
+        summary = update.summary.get(language()) or update.summary.get("en", "")
+        self.setAccessibleDescription(summary)
         self._apply_style(window.palette())
         self._cast_shadow()
         row = QHBoxLayout(self)
         row.setContentsMargins(14, 12, 8, 12)
         row.setSpacing(10)
-        row.addLayout(self._content(version), 1)
+        row.addLayout(self._content(update.version, summary), 1)
         row.addWidget(self._close_button(), 0, Qt.AlignmentFlag.AlignTop)
-        self.setFixedWidth(380)
-        self.adjustSize()
+        self.setFixedWidth(WIDTH)
+        self.setFixedHeight(row.totalHeightForWidth(WIDTH))  # the sentences wrap to the width
         window.installEventFilter(self)
         self.reposition()
 
@@ -52,7 +56,7 @@ class UpdateNotice(QFrame):
         shadow.setColor(QColor(0, 0, 0, 65))
         self.setGraphicsEffect(shadow)
 
-    def _content(self, version: str) -> QVBoxLayout:
+    def _content(self, version: str, summary: str) -> QVBoxLayout:
         """What the card says, and what can be done about it."""
         content = QVBoxLayout()
         content.setSpacing(5)
@@ -64,6 +68,13 @@ class UpdateNotice(QFrame):
         message.setWordWrap(True)
         content.addWidget(title)
         content.addWidget(message)
+        if summary:
+            news = QLabel()
+            news.setObjectName("UpdateSummary")
+            news.setTextFormat(Qt.TextFormat.PlainText)  # from the network: never markup
+            news.setText(summary)
+            news.setWordWrap(True)
+            content.addWidget(news)
 
         actions = QHBoxLayout()
         actions.setSpacing(8)
@@ -130,7 +141,7 @@ class UpdateNotice(QFrame):
         return False
 
     def _download(self) -> None:
-        QDesktopServices.openUrl(QUrl(RELEASES_URL))
+        QDesktopServices.openUrl(QUrl(download_url()))
         self.close()
 
     def _silence(self) -> None:

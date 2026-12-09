@@ -1,5 +1,8 @@
 r"""The sustain pedal: read from ``\sustainOn`` and ``\sustainOff``, played, drawn and edited."""
 
+from fractions import Fraction
+
+from euterpes.core import playback
 from euterpes.core.engraving import metrics
 from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.note_edits import set_pedal
@@ -143,3 +146,22 @@ def test_the_pedals_come_back_from_musicxml_and_text():
     pedals = [e.pedal for e in original.events()]
     assert [e.pedal for e in through.events()] == pedals
     assert [e.pedal for e in back.events()] == pedals
+
+
+def test_the_searched_pedals_answer_as_a_look_at_every_stretch_would():
+    # Two braced staves share their pedals, so stretches may overlap or sit one in another.
+    quarters = ((0, 3), (1, 9), (2, 4), (5, 6), (12, 14))
+    spans = [(Fraction(a, 4), Fraction(b, 4)) for a, b in quarters]
+    pedals = playback._Pedals(spans, spans, spans)
+    times = [Fraction(n, 8) for n in range(32)]
+    for onset in times:
+        softer = any(down <= onset < up for down, up in spans)
+        assert playback._softened(onset, 80, pedals) == (60 if softer else 80), onset
+        for end in (time for time in times if time > onset):
+            sustained = [up for down, up in spans if down < end < up]
+            caught = [up for down, up in spans if onset <= down < end < up]
+            for held, expected in (
+                (playback._Pedals(sustain=spans), sustained),
+                (playback._Pedals(sostenuto=spans), caught),
+            ):
+                assert playback._held_until(onset, end, held) == max([end, *expected]), (onset, end)

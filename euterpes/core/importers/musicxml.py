@@ -21,10 +21,10 @@ from euterpes.core import musicxml_names as xml_names
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_for_name
-from euterpes.core.importers.fit import Grid, complete_bars, fitted, grid
+from euterpes.core.importers.fit import Grid, complete_bars, fitted, grid, shared_spans
 from euterpes.core.importers.notate import pieces
 from euterpes.core.importers.tempo_text import metronome_words
-from euterpes.core.importers.untrusted import parse_xml
+from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
     DEFAULT_TIME,
@@ -55,6 +55,15 @@ from euterpes.core.text import N_, MarkedError
 
 LARGEST_FILE = 50_000_000
 """The largest MusicXML text the importer reads, in bytes."""
+
+MOST_PASSES = 64
+"""The most times a repeat is played, whatever a file asks."""
+
+MOST_STAVES = 64
+"""The most staves a part is given; a note naming one beyond is read on the first."""
+
+OCTAVES = (-1, 9)
+"""The lowest and highest octave a note is read in: what lies beyond is no instrument's."""
 
 _TYPES = {name: power for power, name in xml_names.NOTE_TYPES.items()}
 _CLEFS = {("G", 2): Clef.TREBLE, ("F", 4): Clef.BASS, ("C", 3): Clef.ALTO, ("C", 4): Clef.TENOR}
@@ -105,6 +114,8 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
         _part_names(root), grid(root.findall("part")) if fit_bars else None, _part_sounds(root)
     )
     header = _header(root)  # first: a caption it takes leaves the measure before it is read
+    if not fit_bars:
+        reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
         reader.read_part(part)
     return reader.score(header)
@@ -327,7 +338,13 @@ def _notation_lines(element: ElementTree.Element, staff: int, state: _PartState)
 
 def _staves_used(part: ElementTree.Element) -> int:
     """The staves a part's notes are on: an engine may write on a second one it never declares."""
-    return max((int(note.findtext("staff") or 1) for note in part.iter("note")), default=1)
+    return max((_staff_of(note) for note in part.iter("note")), default=1)
+
+
+def _staff_of(element: ElementTree.Element) -> int:
+    """The staff a note or direction names, or the first."""
+    number = int(element.findtext("staff") or 1)
+    return number if number <= MOST_STAVES else 1
 
 
 def _lyrics(element: ElementTree.Element) -> tuple[Syllable, ...]:
@@ -436,9 +453,15 @@ class _Reader:
         """The General MIDI sound each part asks for, by its id."""
         self._grid = held
         """The bars every part is held to, or None when each bar is as long as it reads."""
+        self.spans: list[tuple[Fraction, Fraction]] = []
+        """Where each measure, as written, begins and ends in every part (without a grid)."""
+        self._passes: dict[Fraction, int] = {}
+        """How often each repeat that ends at a position is played, when more than twice."""
         self._events: dict[tuple[int, int, str], list[Event]] = {}
         self._clefs: dict[tuple[int, int], dict[Fraction, Clef]] = {}
         self._keys: dict[tuple[int, int], dict[Fraction, Key]] = {}
+        self._sounding: dict[tuple[int, int], dict[Fraction, int]] = {}
+        """Per staff, semitones from a written note to the note that sounds, by position."""
         self._staff_counts: list[int] = []
         self._names: list[str] = []
         self._times: dict[Fraction, TimeSignature] = {}
@@ -467,7 +490,10 @@ class _Reader:
             span = self._grid.spans[measure.get("number", "")] if self._grid else None
             if span is not None:
                 start = span[0]  # a bar the part lacks stays empty
-            end = self._read_measure(index, measure, start, state, span and span[1])
+            until = None
+            if number < len(self.spans):
+                start, until = self.spans[number]
+            end = self._read_measure(index, measure, start, state, span and span[1], until)
             if number == 0 and start == 0 and measure.get("implicit") == "yes" and end > start:
                 self._pickup = end - start
             if span is not None:
@@ -495,8 +521,12 @@ class _Reader:
         start: Fraction,
         state: _PartState,
         end: Fraction | None = None,
+        until: Fraction | None = None,
     ) -> Fraction:
-        """Read one measure and return where the next one starts: ``end``, when it is given."""
+        """Read one measure and return where the next one starts: ``end``, when it is given.
+
+        ``until`` is where the other parts end it: a part that holds less is silent up to there.
+        """
         position = start
         furthest = start
         previous: tuple[int, str] | None = None
@@ -518,6 +548,8 @@ class _Reader:
             furthest = max(furthest, position)
         if end is not None:
             furthest = end
+        elif until is not None:
+            furthest = max(furthest, until)
         for staff, at in list(state.pending_at.items()):
             if at < furthest:
                 self._to_spacer(part, staff, state)
@@ -601,7 +633,8 @@ class _Reader:
                 N_("the file keeps time with {divisions} divisions"), divisions=divisions
             )
         state.divisions = divisions
-        state.staves = max(state.staves, int(element.findtext("staves") or 1))
+        declared = min(int(element.findtext("staves") or 1), MOST_STAVES)
+        state.staves = max(state.staves, declared)
         for key in element.findall("key"):
             fifths = int(key.findtext("fifths") or 0)
             mode = key.findtext("mode") or "major"
@@ -623,6 +656,19 @@ class _Reader:
             found = _clef(clef)
             if found is not None:
                 self._clefs.setdefault((part, int(clef.get("number", "1"))), {})[position] = found
+        self._transposes(part, element, position, state.staves)
+
+    def _transposes(
+        self, part: int, element: ElementTree.Element, position: Fraction, count: int
+    ) -> None:
+        """Note how far each staff of a transposing part sounds from what is written."""
+        for transpose in element.findall("transpose"):
+            chromatic = int(transpose.findtext("chromatic") or 0)
+            semitones = chromatic + 12 * int(transpose.findtext("octave-change") or 0)
+            number = transpose.get("number")
+            for staff in [int(number)] if number else range(1, count + 1):
+                changes = self._sounding.setdefault((part, staff), {})
+                changes[position] = max(min(semitones, 60), -60)  # beyond is no instrument
 
     def _note(
         self,
@@ -633,7 +679,7 @@ class _Reader:
         previous: tuple[int, str] | None,
     ) -> tuple[Fraction, tuple[int, str] | None]:
         """Read one note; returns the position after it and where it went (staff, voice)."""
-        staff = int(element.findtext("staff") or 1)
+        staff = _staff_of(element)
         voice = element.findtext("voice") or "1"
         grace_mark = element.find("grace")
         grace = grace_mark is not None
@@ -685,7 +731,7 @@ class _Reader:
                 hairpin_text=marks.hairpin_text,
                 pedal=marks.pedal,
                 trill_span=marks.trill_span,
-                ottava=state.ottava.get(int(element.findtext("staff") or 1), 0),
+                ottava=state.ottava.get(staff, 0),
             )
         )
         self._next_id += 1
@@ -728,7 +774,7 @@ class _Reader:
     def _direction(
         self, part: int, element: ElementTree.Element, position: Fraction, state: _PartState
     ) -> None:
-        staff = int(element.findtext("staff") or 1)
+        staff = _staff_of(element)
         if state.pending_at.get(staff, position) != position:
             self._to_spacer(part, staff, state)  # marks elsewhere that no note took
         self._direction_marks(element, staff, position, state)
@@ -799,17 +845,27 @@ class _Reader:
             return
         backward = repeat.get("direction") == "backward"
         sign = Barline.REPEAT_END if backward else Barline.REPEAT_START
+        if backward:
+            self._count_passes(repeat, position)
         if self._inner.get(position, sign) is not sign:
             sign = Barline.REPEAT_END_START  # one ends where the next begins
         self._inner[position] = sign
 
-    @staticmethod
-    def _measure_end_signs(measure: ElementTree.Element, end: Fraction) -> dict[Fraction, Barline]:
+    def _count_passes(self, repeat: ElementTree.Element, position: Fraction) -> None:
+        """How often the repeat ending here is played: ``times``, within reason."""
+        written = repeat.get("times", "")
+        if written.isdecimal() and (times := int(written[:9])) > 2:
+            self._passes[position] = min(times, MOST_PASSES)
+
+    def _measure_end_signs(
+        self, measure: ElementTree.Element, end: Fraction
+    ) -> dict[Fraction, Barline]:
         for barline in measure.findall("barline"):
             if barline.get("location", "right") != "right":
                 continue
             repeat = barline.find("repeat")
             if repeat is not None and repeat.get("direction") == "backward":
+                self._count_passes(repeat, end)
                 return {end: Barline.REPEAT_END}
             style = _BAR_STYLES.get(barline.findtext("bar-style") or "")
             if style is not None:
@@ -832,14 +888,33 @@ class _Reader:
                 found.append((start, end))
         return found
 
+    def _short_measures(self, changes: tuple[TimeChange, ...]) -> dict[Fraction, Fraction]:
+        """Measures holding less than their time signature says, but for the last one.
+
+        Where each begins, and how long it is.
+        """
+        return {
+            start: end - start
+            for start, end in self._measures[:-1]
+            if 0 < end - start < change_at(changes, start).time.bar_length
+        }
+
     def score(self, header: tuple[tuple[str, str], ...]) -> Score:
         times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
         changes = tuple(TimeChange(at, time) for at, time in sorted(times.items()))
         length = self._length
-        bars = build_bars(changes, length, self._pickup, self._barlines, self._overlong(changes))
+        if too_long(changes, length):
+            raise MusicXmlError(
+                N_("a tune longer than {count} bars cannot be read"), count=MOST_BARS
+            )
+        short = {} if self._grid else self._short_measures(changes)
+        pickup = self._pickup or short.pop(Fraction(0), None)  # marked as one or not
+        overlong = self._overlong(changes)
+        bars = build_bars(changes, length, pickup, self._barlines, overlong, short)
         voltas = tuple(volta for _, volta in sorted(self._voltas.items()))
         inner = tuple(sorted(self._inner.items()))
+        passes = tuple(sorted(self._passes.items()))
         self._place_spacers([bar.end for bar in bars])
         staves: list[Staff] = []
         groups: list[StaffGroup] = []
@@ -856,9 +931,10 @@ class _Reader:
             times=changes,
             tempos=tuple(mark for _, mark in sorted(self._tempos.items())),
             bars=bars,
-            play_order=play_order(from_signs(bars, voltas, inner), length),
+            play_order=play_order(from_signs(bars, voltas, inner, passes), length),
             voltas=voltas,
             inner_signs=inner,
+            repeat_passes=passes,
             header=header,
             numeric_time=self._numeric_time,
         )
@@ -936,9 +1012,13 @@ class _Reader:
             name, printed = self._part_names.get(self._names[part], ("", False))
         clefs.setdefault(Fraction(0), Clef.TREBLE)
         keys.setdefault(Fraction(0), C_MAJOR)
+        sounding = self._sounding.get((part, staff), {})
+        changed = tuple(sorted(sounding.items())) if any(sounding.values()) else ()
         return Staff(
             number=number,
             voices=voices,
+            sounding=sounding.get(Fraction(0), 0),
+            sounding_changes=changed,
             clefs=tuple(ClefChange(at, clef) for at, clef in sorted(clefs.items())),
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
             program=self._sounds.get(self._names[part]),
@@ -976,16 +1056,18 @@ def _pitch(element: ElementTree.Element) -> Pitch | None:
         if unpitched is None:
             return None
         pitch = unpitched
-        step, octave = (
-            pitch.findtext("display-step") or "C",
-            int(pitch.findtext("display-octave") or 4),
-        )
-        return Pitch(_STEPS.index(step), 0, octave)
+        step = pitch.findtext("display-step") or "C"
+        return Pitch(_STEPS.index(step), 0, _octave(pitch.findtext("display-octave")))
     step = pitch.findtext("step") or "C"
     alter = round(float(pitch.findtext("alter") or 0))
     return Pitch(
-        _STEPS.index(step.upper()), max(min(alter, 2), -2), int(pitch.findtext("octave") or 4)
+        _STEPS.index(step.upper()), max(min(alter, 2), -2), _octave(pitch.findtext("octave"))
     )
+
+
+def _octave(written: str | None) -> int:
+    lowest, highest = OCTAVES
+    return max(min(int(written or 4), highest), lowest)
 
 
 def _duration(

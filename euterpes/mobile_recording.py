@@ -4,7 +4,8 @@ The desktop's recorder (:class:`~euterpes.services.recorder.Recorder`) collects 
 and :func:`~euterpes.core.recording.take_to_score` notates it, as the desktop's Record window
 does. The app sounds the metronome and the notes itself, so it keeps the time: every call says
 what time it is on the app's clock, and every key and every frame the microphone heard comes
-with its own time on that clock. Notes are kept in memory only, until the score is saved.
+with its own time on that clock. Notes are kept in memory only; the score written from them is
+unsaved until the player saves it, the app keeping a draft of it meanwhile.
 """
 
 from __future__ import annotations

@@ -173,14 +173,24 @@ class _Menus:
             keys.ZoomOut,
         )
         menu.addSeparator()
-        self._action(
+        pages = self._action(
             menu, _("Show one &page at a time"), display.toggle_page_mode, "Ctrl+Shift+P"
-        ).setCheckable(True)
-        self._action(
+        )
+        self._ticked(menu, pages, lambda: parts.view.page_mode)
+        follow = self._action(
             menu, _("&Follow the cursor on one line"), display.toggle_follow_mode, "Ctrl+Shift+F"
-        ).setCheckable(True)
+        )
+        self._ticked(menu, follow, lambda: parts.view.follow_mode)
         self._action(menu, _("The page be&fore"), lambda: parts.view.turn_page(-1), "Ctrl+Left")
         self._action(menu, _("The &next page"), lambda: parts.view.turn_page(1), "Ctrl+Right")
+
+    def _ticked(self, menu: QMenu, action: QAction, state: Callable[[], bool]) -> None:
+        """Make an action checkable, ticked afresh each time its menu opens.
+
+        What it tells of is also changed from the ribbon, from Options and at startup.
+        """
+        action.setCheckable(True)
+        menu.aboutToShow.connect(lambda: action.setChecked(state()))
 
     def _theme_menu(
         self,
@@ -193,12 +203,20 @@ class _Menus:
         """One theme menu: every theme a checkable action, the current one checked."""
         menu = view.addMenu(title)
         group = QActionGroup(self._window)
+        actions: dict[str, QAction] = {}
         for value, name in themes.items():
             action = QAction(_(name), self._window, checkable=True)
             action.setChecked(value == settings.get(key))
             action.triggered.connect(lambda _c=False, v=value: choose(v))
             group.addAction(action)
             menu.addAction(action)
+            actions[value] = action
+
+        def tick() -> None:  # Options changes the theme too
+            if (current := actions.get(settings.get(key))) is not None:
+                current.setChecked(True)
+
+        menu.aboutToShow.connect(tick)
 
     def playback(self, menu: QMenu, playing: Playing) -> None:
         sound = self._window.sound

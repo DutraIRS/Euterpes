@@ -109,6 +109,17 @@ class Pitch:
         return Pitch(target.step, alter, target.octave)
 
 
+_NAMED_BY = (0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6)
+"""The step a transposing instrument is named by, for each semitone above C: B flat, E flat."""
+
+
+def instrument_pitch(semitones: int) -> Pitch:
+    """What a written middle C sounds on an instrument that sounds ``semitones`` from it."""
+    octaves, within = divmod(semitones, SEMITONES_PER_OCTAVE)
+    step = _NAMED_BY[within]
+    return Pitch(step, within - _NATURAL_SEMITONES[step], 4 + octaves)
+
+
 @dataclass(frozen=True, slots=True)
 class Interval:
     """The distance between two spelled pitches.

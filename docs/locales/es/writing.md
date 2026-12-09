@@ -111,7 +111,9 @@ verse algo distintas de las de TeX.
 Las anotaciones se guardan por separado junto a la partitura como
 `<score filename>.annotations.json`; mantén ambos archivos juntos. No son
 texto LilyPond ni participan en el Deshacer del texto de la partitura. Consulta las
-[exportaciones](import-export.md#exportar) para saber qué formatos las incluyen.
+[exportaciones](import-export.md#exportar) para saber qué formatos las incluyen. En el escritorio,
+una marca sigue junto a la nota más cercana a ella cuando se añade o se quita música antes de esa
+nota.
 
 Pulsa un símbolo para armarlo; luego pulsa las notas a las que vaya, o arrástralo sobre una nota. Aplicar de nuevo la misma marca, palabra, emoji o letra de ensayo la quita. Una alteración cambia solo la nota del acorde que pulsas. **Letra** y **Acorde** funcionan igual: pulsa el botón, después una nota, y escribe. Puedes soltar una armadura, una clave o una indicación de compás en cualquier punto de un compás.
 

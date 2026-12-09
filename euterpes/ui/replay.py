@@ -46,10 +46,11 @@ from euterpes.dsp.offline import write_wav
 from euterpes.dsp.take_mix import read_wav, render_take
 from euterpes.i18n import N_, _
 from euterpes.services.practice import Played
-from euterpes.services.takes import TakeStore
+from euterpes.services.takes import TAKE_FILE, TakeStore, safe_name
 from euterpes.ui import names, soundfonts
 from euterpes.ui.background import run_in_background
-from euterpes.ui.practice_display import PracticeDisplay
+from euterpes.ui.file_errors import plain_reason
+from euterpes.ui.practice_display import PracticeDisplay, chosen_effects
 from euterpes.ui.score_view import ScoreView
 
 TICK_MS = 30
@@ -95,6 +96,7 @@ class ReplayStage(QScrollArea):
 
     def __init__(self, music_font: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setLayoutDirection(Qt.LayoutDirection.LeftToRight)  # music reads from the left
         self.view = ScoreView(music_font)
         self.take: takes.Take | None = None
         self._timeline: Timeline | None = None
@@ -113,7 +115,7 @@ class ReplayStage(QScrollArea):
         display.shadow = True
         display.pulse = settings.get(settings.PRACTICE_PULSE)
         display.bars = settings.get(settings.PRACTICE_BARS)
-        display.effects = set(settings.get(settings.PRACTICE_EFFECTS))
+        display.effects = chosen_effects()
         self.view.set_score(score, timeline.written_seconds)
         self.show_time(0.0)
 
@@ -234,6 +236,8 @@ class ReplayWindow(QDialog):
         self._folders: list[Path] = []
         self._mix: object | None = None
         self._mixing = False
+        self._closed = False
+        """Whether the window was closed: sound that arrives late is then not wanted."""
         self._playing = False
         self._started = 0.0
         self.time = 0.0
@@ -347,7 +351,8 @@ class ReplayWindow(QDialog):
         try:
             take = self.store.load(self._folders[row])
         except (OSError, ValueError) as error:
-            self.status.setText(_("Could not read this recording: {error}").format(error=error))
+            reason = plain_reason(error)
+            self.status.setText(_("Could not read this recording: {error}").format(error=reason))
             return
         self._mix = None
         self.stage.load(take)
@@ -422,7 +427,11 @@ class ReplayWindow(QDialog):
         try:
             change(folder)
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, APP_NAME, str(error))
+            gone = not (folder / TAKE_FILE).is_file()  # deleted by other means
+            reason = plain_reason(FileNotFoundError() if gone else error)
+            QMessageBox.warning(
+                self, APP_NAME, _("Could not change this recording: {error}").format(error=reason)
+            )
         self.refresh(folder)
 
     # Playing --------------------------------------------------------------------------------
@@ -444,6 +453,7 @@ class ReplayWindow(QDialog):
         take = self.take
         if take is None:
             return
+        self._closed = False
         if self.time >= take.duration:
             self.seek(0.0)
         if self._track is not None and self._mix is None:
@@ -524,10 +534,11 @@ class ReplayWindow(QDialog):
 
         def done(result: object) -> None:
             self._mixing = False
-            if take is not self.take:
-                return
+            if self._closed or take is not self.take:
+                return  # closed, perhaps deleted by now: nothing of it may be touched
             if isinstance(result, Exception):
-                self.status.setText(_("Could not make the sound: {error}").format(error=result))
+                reason = plain_reason(result)
+                self.status.setText(_("Could not make the sound: {error}").format(error=reason))
                 return
             self.status.setText("")
             self._mix = result
@@ -537,6 +548,7 @@ class ReplayWindow(QDialog):
 
     def done(self, result: int) -> None:
         """Close the window, silencing the replay."""
+        self._closed = True
         self.pause()
         super().done(result)
 
@@ -590,7 +602,8 @@ class ReplayWindow(QDialog):
 
     def _ask_path(self, title: str, kinds: str, suffix: str) -> Path | None:
         assert self.take is not None
-        start = Path(settings.get(settings.LAST_FOLDER)) / f"{self.take.title}{suffix}"
+        named = safe_name(self.take.name or self.take.title)  # a title may hold "/" or "?"
+        start = Path(settings.get(settings.LAST_FOLDER)) / f"{named}{suffix}"
         name, _kind = QFileDialog.getSaveFileName(self, title, str(start), kinds)
         return Path(name) if name else None
 
@@ -636,7 +649,9 @@ class ReplayWindow(QDialog):
             QMessageBox.warning(
                 self,
                 APP_NAME,
-                _("Could not write {name}: {error}").format(name=path.name, error=error),
+                _("Could not write {name}: {error}").format(
+                    name=path.name, error=plain_reason(error)
+                ),
             )
         else:
             settings.put(settings.LAST_FOLDER, str(path.parent))

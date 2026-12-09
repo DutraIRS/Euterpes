@@ -19,7 +19,7 @@
 |---|---|---|
 | **Euterpes-Setup.exe** | Windows 10 및 11, 64비트 | 실행합니다. 위와 같이 사운드폰트와 라이브러리를 묻습니다. |
 | **Euterpes-Portable.zip** | 설치 없이 쓰는 Windows | 아무 곳에나 압축을 풀고 `Euterpes.exe`를 실행합니다. 설정과 로그는 설치 프로그램과 마찬가지로 `%LOCALAPPDATA%\Euterpes`에 저장되며, 처음 실행할 때 라이브러리를 둘 곳을 묻습니다. |
-| **Microsoft Store** | Windows | Store에 등록되면 Store에서 받으세요. Store가 최신 상태로 유지해 줍니다. |
+| **Microsoft Store** | Windows | Store에서 받으세요. Store가 최신 상태로 유지해 줍니다. |
 | **Euterpes-Linux-amd64.deb** | Debian 및 Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | 모든 64비트 Linux | 아무 곳에나 풀고 `Euterpes/Euterpes`를 실행합니다. |
 | **Euterpes-Linux-x86_64.flatpak** | Flatpak이 있는 모든 Linux | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak` 후 `flatpak run io.github.dutrairs.euterpes` |
@@ -58,7 +58,7 @@ Euterpes는 계정도 인터넷도 필요하지 않습니다.
 
 **Ctrl+O**를 누르고 `.ly` 파일을 고르세요. 파일을 지정해 Euterpes를 시작할 수도 있습니다: `Euterpes.exe piece.ly`. 탐색기나 파일 관리자에서 파일을 창으로 끌어다 놓아도 됩니다. `.ly` 파일은 열리고, 그 밖의 파일(MusicXML, MIDI, 녹음, 스캔한 페이지)은 가져옵니다. 다른 종류의 파일을 들여오려면 [가져오기와 내보내기](import-export.md)를 참고하세요.
 
-저장하려면 **Ctrl+S**를 누르세요. Euterpes는 보이는 텍스트를 그대로 저장합니다.
+저장하려면 **Ctrl+S**를 누르세요. Euterpes는 보이는 텍스트를 그대로 저장합니다. Euterpes가 파일을 읽은 뒤에 다른 프로그램이 파일을 변경했다면 먼저 확인을 요청하며, 그 버전은 다른 이름으로 같은 위치에 보관됩니다.
 
 ## 테마와 언어
 
@@ -66,7 +66,7 @@ Euterpes는 계정도 인터넷도 필요하지 않습니다.
 
 ## 업데이트
 
-시작하고 약 4초 뒤, Euterpes는 `https://dutrairs.github.io/Euterpes/version.json`에 HTTPS 요청을 한 번 보냅니다. 사용자 에이전트에 프로그램 버전을 담을 뿐 다른 것은 보내지 않습니다. 새 버전이 있으면 작은 알림이 **다운로드**(릴리스 페이지를 엽니다)를 제안하며, 알림은 버전마다 한 번만 나타납니다. 실패해도 아무것도 표시되지 않습니다.
+시작하고 약 4초 뒤, Euterpes는 `https://dutrairs.github.io/Euterpes/version.json`에 HTTPS 요청을 한 번 보냅니다. 사용자 에이전트에 프로그램 버전을 담을 뿐 다른 것은 보내지 않습니다. 새 버전이 있으면 작은 알림이 새로운 점을 한 문장으로 알려 주고 **다운로드**를 제안하며, 알림은 버전마다 한 번만 나타납니다. **다운로드**는 snap이면 Snap Store를, `.deb`로 설치했으면 최신 `.deb`를, Windows에서는 Microsoft Store를, 그 밖에는 웹사이트의 다운로드 목록을 엽니다. 실패해도 아무것도 표시되지 않습니다.
 
 확인을 끄려면 *도움말 ▸ 시작할 때 업데이트 확인* 또는 옵션의 *시작할 때 업데이트 확인*의 체크를 해제하세요.
 

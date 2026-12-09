@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_left, bisect_right
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import groupby
@@ -110,6 +112,21 @@ class Analysis:
     _timed: tuple[int, dict[int, tuple[list[Placed], list[Fraction]]]] | None = field(
         default=None, repr=False
     )
+    _grouped: tuple[int, dict[int, list[int]]] | None = field(default=None, repr=False)
+
+    def beams_of(self, ids: Iterable[int]) -> list[tuple[Staff, list[Event]]]:
+        """The beam groups that hold any of these events, in the order of :attr:`beams`.
+
+        A line asks for its own, instead of going through those of the whole score.
+        """
+        if self._grouped is None or self._grouped[0] != len(self.beams):
+            where: dict[int, list[int]] = {}
+            for index, (_staff, group) in enumerate(self.beams):
+                for event in group:
+                    where.setdefault(event.id, []).append(index)
+            self._grouped = (len(self.beams), where)
+        found = {index for each in ids for index in self._grouped[1].get(each, ())}
+        return [self.beams[index] for index in sorted(found)]
 
     def events_between(self, staff: int, start: Fraction, end: Fraction) -> list[Placed]:
         """The events of a staff that start from ``start`` up to ``end``, by onset.
@@ -168,14 +185,37 @@ def analyse(score: Score) -> Analysis:
     return analysis
 
 
+_found: ContextVar[dict[tuple[int, int], tuple[Event, Staff, tuple[int, ...]]] | None] = ContextVar(
+    "positions", default=None
+)
+
+
+@contextmanager
+def positions_kept() -> Iterator[None]:
+    """Work out each event's staff positions once while the block runs: a layout asks often."""
+    token = _found.set({})
+    try:
+        yield
+    finally:
+        _found.reset(token)
+
+
 def positions(event: Event, staff: Staff) -> list[int]:
     """The staff positions of the notes of an event, read in the clef in force where it starts.
 
     A note before a change of clef is read in the clef it was written under, however low or
     high it goes; the change applies from its own position on.
     """
+    found = _found.get()
+    # What is kept holds its event and staff, so no other object can take their ids meanwhile.
+    kept = None if found is None else found.get((id(event), id(staff)))
+    if kept is not None:
+        return list(kept[2])
     clef = staff.clef_at(event.onset)
-    return [staff_position(note.pitch, clef) - 7 * event.ottava for note in event.notes]
+    places = [staff_position(note.pitch, clef) - 7 * event.ottava for note in event.notes]
+    if found is not None:
+        found[id(event), id(staff)] = (event, staff, tuple(places))
+    return places
 
 
 def space(time: Fraction) -> float:
@@ -333,14 +373,14 @@ CLEF_CHANGE_ROOM = 2.2
 
 def clef_before(staff: Staff, position: Fraction) -> Clef:
     """The clef in force just before a position: what a bar line at that position closes."""
-    earlier = [change for change in staff.clefs if change.position < position]
-    return earlier[-1].clef if earlier else staff.clef_at(position)
+    earlier = bisect_left(staff.clefs, position, key=lambda change: change.position)
+    return staff.clefs[earlier - 1].clef if earlier else staff.clef_at(position)
 
 
 def key_before(staff: Staff, position: Fraction) -> Key:
     """The key in force just before a position."""
-    earlier = [change for change in staff.keys if change.position < position]
-    return earlier[-1].key if earlier else staff.key_at(position)
+    earlier = bisect_left(staff.keys, position, key=lambda change: change.position)
+    return staff.keys[earlier - 1].key if earlier else staff.key_at(position)
 
 
 def _clef_changes_inside(score: Score, bar: Bar) -> set[Fraction]:

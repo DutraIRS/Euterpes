@@ -50,6 +50,7 @@ from euterpes.ui.option_pages import (
     VIEW_MODES,
 )
 from euterpes.ui.option_rows import A4, Column, Row, Switch
+from euterpes.ui.practice_display import chosen_effects
 from euterpes.ui.sound_options import SoundOptions
 
 KEPT_ELSEWHERE: dict[str, str] = {
@@ -428,7 +429,7 @@ class OptionsDialog(QDialog):
 
     def toggle_effect(self, key: str, on: bool) -> None:
         """Put a practice effect among those switched on, or take it out."""
-        effects = set(settings.get(settings.PRACTICE_EFFECTS))
+        effects = chosen_effects()
         effects.add(key) if on else effects.discard(key)
         settings.put(settings.PRACTICE_EFFECTS, sorted(effects))
         self.effects_changed.emit()

@@ -371,3 +371,25 @@ def test_a_scribble_leaves_view_for_edit_and_undo_and_redo_take_it(window, qt):
     assert window._session.annotations == []
     window._editor.redo()
     assert len(window._session.annotations) == 1
+
+
+def _scribble(window, top):
+    window.arm_annotation("ink")
+    if window._view._annotation_mode != "ink":  # pressing the armed tool again put it away
+        window.arm_annotation("ink")
+    QTest.mousePress(window._view, Qt.MouseButton.LeftButton, pos=QPoint(150, top))
+    QTest.mouseMove(window._view, QPoint(190, top + 10))
+    QTest.mouseRelease(window._view, Qt.MouseButton.LeftButton, pos=QPoint(190, top + 10))
+
+
+def test_undo_never_brings_back_the_scribbles_of_another_unsaved_score(window, qt):
+    _scribble(window, 100)
+    _scribble(window, 140)
+    assert len(window._session.annotations) == 2
+    window.files.new_file()  # another score with no file, as the one before had none
+    qt.processEvents()
+    _scribble(window, 100)
+    assert len(window._session.annotations) == 1
+    window._editor.undo()
+    window._editor.undo()
+    assert window._session.annotations == []

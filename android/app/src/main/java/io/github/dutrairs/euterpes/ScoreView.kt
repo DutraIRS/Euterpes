@@ -38,6 +38,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +51,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -471,7 +473,9 @@ fun ScoreView(
     var annotationPreview by remember { mutableStateOf<AnnotationMark?>(null) }
     val density = LocalDensity.current
     var box by remember { mutableStateOf<Pair<Offset, Offset>?>(null) }
-    view.gap = with(density) { (if (LocalCompact.current) 6f else 18f) * this.density }
+    // Read through this, the time going by does not compose all of the score's view again.
+    val started by remember(state) { derivedStateOf { state.seconds > 0f } }
+    view.gap =with(density) { (if (LocalCompact.current) 6f else 18f) * this.density }
     // The lines of a scroll are as wide as the view at this zoom: another zoom, another width.
     LaunchedEffect(sheets?.view, view.width, view.zoom, state.sheets) {
         if (shown === state.sheets && sheets?.view == SCROLL && view.width > 0) {
@@ -664,8 +668,9 @@ fun ScoreView(
                 }
             }
         }
-        if (sheets != null && (overlay != null || state.playing || state.seconds > 0f)) {
-            Canvas(Modifier.fillMaxSize()) {
+        if (sheets != null && (overlay != null || state.playing || started)) {
+            // A layer of its own: a step of the cursor does not draw the whole score again.
+            Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 val shown = sheets
                 val seconds = if (overlay == null) state.writtenSeconds else overlay.cursor() ?: return@Canvas
                 val row = shown.cursorAt(seconds) ?: return@Canvas

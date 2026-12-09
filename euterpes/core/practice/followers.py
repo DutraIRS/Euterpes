@@ -11,7 +11,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from typing import Protocol
 
-from euterpes.core.practice.expected import Chord, Expected
+from euterpes.core.practice.expected import CHORD_SPREAD, Chord, Expected
 from euterpes.core.practice.judging import Attempt, Judgement, Verdict
 
 WINDOW = 0.3
@@ -171,14 +171,28 @@ class TempoFollower:
             near = min(nearby, key=lambda i: abs(self._starts[i] - attempt.position), default=None)
             event = None if near is None else self._notes[near].event_id
             return [Judgement(Verdict.WRONG, attempt.pitch, attempt.position, event)]
-        self._judged[best] = True
-        note = self._notes[best]
-        offset = (attempt.position - note.start) / self.rate
-        if abs(offset) <= self._on_time:
-            verdict = Verdict.CORRECT
-        else:
-            verdict = Verdict.EARLY if offset < 0 else Verdict.LATE
-        return [Judgement(verdict, note.pitch, attempt.position, note.event_id, offset)]
+        found = []
+        for index in self._unisons(nearby, best):
+            self._judged[index] = True
+            note = self._notes[index]
+            offset = (attempt.position - note.start) / self.rate
+            if abs(offset) <= self._on_time:
+                verdict = Verdict.CORRECT
+            else:
+                verdict = Verdict.EARLY if offset < 0 else Verdict.LATE
+            found.append(Judgement(verdict, note.pitch, attempt.position, note.event_id, offset))
+        return found
+
+    def _unisons(self, nearby: range, best: int) -> list[int]:
+        """``best`` and every note the same key plays with it: two voices or staves in unison."""
+        wanted = self._notes[best]
+        return [
+            index
+            for index in nearby
+            if not self._judged[index]
+            and self._notes[index].pitch == wanted.pitch
+            and abs(self._starts[index] - wanted.start) <= CHORD_SPREAD
+        ]
 
     def _nearest_match(self, nearby: range, attempt: Attempt) -> int | None:
         key = _key(attempt.pitch, self._octave_free)

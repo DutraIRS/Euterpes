@@ -21,7 +21,15 @@ from urllib.parse import urlparse
 
 from rational import App, Page, h, unsafe_html
 
-from euterpes import HOMEPAGE_URL, ISSUES_URL, RELEASES_URL, REPO_URL, SPONSOR_URL
+from euterpes import (
+    HOMEPAGE_URL,
+    ISSUES_URL,
+    MS_STORE_URL,
+    RELEASES_URL,
+    REPO_URL,
+    SNAP_URL,
+    SPONSOR_URL,
+)
 
 TOOLS = Path(__file__).resolve().parent
 RATIONAL_WEB = "https://github.com/DutraIRS/Rational-Web"
@@ -478,6 +486,15 @@ def store_badge(c: Ctx, asset: str, alt: str, width: int, href: str):
     return h("a", image, class_="store-badge", href=href, rel="noopener")
 
 
+def store_installer(page: str) -> str:
+    """The link of Microsoft's badge, for the app whose Store page is ``page``.
+
+    It downloads the Store's small installer for the app, which installs it from the Store.
+    """
+    product = page.rstrip("/").rsplit("/", 1)[-1].lower()
+    return f"https://get.microsoft.com/installer/download/{product}?referrer=appbadge"
+
+
 def play_badge(c: Ctx, class_: str):
     """Google Play's badge in a row of its own; nothing while there is no listing."""
     if not PLAY_STORE_URL:
@@ -567,14 +584,11 @@ def buttons(c: Ctx, extra_class: str = ""):
     )
 
 
-# The Microsoft Store and Google Play stay empty until the stores have listed Euterpes; then
-# give their addresses here and name them again in the "install_1" strings.
-MS_STORE_URL = ""
-"""The Microsoft Store listing. Empty: no badge."""
+# The Microsoft Store's address is MS_STORE_URL in euterpes/__init__.py, which the program reads
+# too. Google Play's stays empty until it has listed Euterpes; then give it here and name Google
+# Play in the "install_1" strings.
 PLAY_STORE_URL = ""
 """The Google Play listing. Empty: no badge, and no Android row."""
-SNAP_URL = "https://snapcraft.io/euterpes"
-"""The Snap Store page. Empty: no button."""
 DOWNLOADS = f"{RELEASES_URL}/download"
 """Where the release workflow puts each file; the names carry no version."""
 
@@ -601,7 +615,8 @@ def downloads(c: Ctx):
         button(t("download_zip"), f"{DOWNLOADS}/Euterpes-Portable.zip"),
     ]
     if MS_STORE_URL:
-        store = store_badge(c, "microsoft-store.svg", t("download_store"), 205, MS_STORE_URL)
+        link = store_installer(MS_STORE_URL)
+        store = store_badge(c, "microsoft-store.svg", t("download_store"), 205, link)
         windows.insert(0, store)
     linux = [
         button(t("download_deb"), f"{DOWNLOADS}/Euterpes-Linux-amd64.deb"),

@@ -3,7 +3,7 @@ name: Microsoft Store package
 # Builds the unsigned .msix for the Microsoft Store and keeps it as the artifact
 # `microsoft-store-package` (90 days). Run it by hand (Actions > Microsoft Store package > Run
 # workflow). Partner Center signs the package itself, but takes only one made for the publisher
-# it gives under Product identity: paste that "CN=..." here, or leave it empty for the default.
+# it gives under Product identity: leave the input empty for Euterpes' own, the default.
 
 on:
   workflow_dispatch:

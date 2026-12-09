@@ -165,7 +165,6 @@ private fun Pendulum(state: AppState, modifier: Modifier) {
     var held by remember { mutableStateOf(false) }
     var heldAngle by remember { mutableFloatStateOf(0f) }
     var box by remember { mutableStateOf(Rect.Zero) }
-    val swing = state.swing
 
     fun pivot() = Offset(box.center.x, box.top + box.height * 0.8f)
     fun length() = box.height * 0.72f
@@ -218,6 +217,7 @@ private fun Pendulum(state: AppState, modifier: Modifier) {
                 }
             },
     ) {
+        val swing = state.swing // read while drawing: each frame repaints, nothing is composed again
         val side0 = min(size.width / 0.8f, size.height)
         val width = side0 * 0.8f
         val height = side0

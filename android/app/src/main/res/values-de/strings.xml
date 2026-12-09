@@ -309,6 +309,7 @@
     <string name="save_folder">Im Ordner der Bibliothek:</string>
     <string name="library_top">Keiner: ganz oben in der Bibliothek</string>
     <string name="saved">%1$s gespeichert</string>
+    <string name="saved_small_picture">%1$s gespeichert. Das Stück ist lang, daher ist das Bild klein: Ein PDF bleibt scharf.</string>
     <string name="untitled">Ohne Titel</string>
     <string name="confirm_title">Änderungen an %1$s speichern?</string>
     <string name="discard">Nicht speichern</string>

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QMainWindow, QScrollArea, QStackedWidget
 
+from euterpes.adapters.updates import Update
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.ports import Engraver, MidiInput, Mp3Encoder, PdfPages, Synth, VideoEncoder
@@ -54,7 +55,7 @@ class Outside:
     """What the window uses from outside the interface, each optional.
 
     Attributes:
-        update_check: Gives the newest version, or None; no checks without it.
+        update_check: Gives the newer release, or None; no checks without it.
         listener: The microphone.
         midi: The MIDI keyboards.
         volume: The master volume of the sound card's stream.
@@ -71,7 +72,7 @@ class Outside:
         woodblock: The rhythm game's own synthesiser, mixed into the sound card's stream.
     """
 
-    update_check: Callable[[], str | None] | None = None
+    update_check: Callable[[], Update | None] | None = None
     listener: Listener | None = None
     midi: MidiInput | None = None
     volume: MasterVolume | None = None
@@ -97,12 +98,14 @@ class Host:
         document: Gives the score's text as it was last read.
         reread: Reads the text again, after an edit.
         flash: Shows a short message.
+        read: Reads the text again without showing it, between the edits of one step.
     """
 
     session: Session
     document: Callable[[], Document]
     reread: Callable[[], None]
     flash: Callable[[str], None]
+    read: Callable[[], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +156,10 @@ def build_parts(
     keyboard = PianoKeyboard()
     palette = Palette(music_font)
     staff_editor = StaffEditor(
-        view, palette, editor, EditorHost(host.document, host.reread, host.flash, player.sound)
+        view,
+        palette,
+        editor,
+        EditorHost(host.document, host.reread, host.flash, player.sound, host.read),
     )
 
     def sing(edit: TextEdit) -> None:
@@ -196,6 +202,9 @@ def build_parts(
         outside.woodblock,
     )
     controller = PracticeController(practice, player, panel, keyboard, view, extras)
+    # One MIDI port is open at a time: practice lends it to the Record window.
+    recording.midi_taken.connect(controller.lend_midi)
+    recording.midi_freed.connect(controller.take_back_midi)
     loop = LoopController(panel.loop, player, view, bar, selected_onsets)
     return Parts(
         editor=editor,

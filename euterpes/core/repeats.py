@@ -127,16 +127,20 @@ def from_signs(
     bars: Sequence[Bar],
     voltas: Sequence[Volta],
     inner: Sequence[tuple[Fraction, Barline]] = (),
+    passes: Sequence[tuple[Fraction, int]] = (),
 ) -> list[Repeat]:
     """The repeats that repeat signs and volta brackets show, in order.
 
-    The signs are those at the ends of ``bars`` and the ``inner`` ones, inside a bar.
+    The signs are those at the ends of ``bars`` and the ``inner`` ones, which no bar line
+    shows.
 
     A repeat runs from the last start sign (or the end of the repeat before it) to an end sign.
     A volta closing at that end sign is its first ending; the voltas that follow on from it are
-    the others. The passes are the most a label names, and at least two.
+    the others. The passes are the most a label names, and at least two. A repeat without
+    endings is played as often as ``passes`` says for where it ends, and otherwise twice.
     """
     written = [(bar.end, bar.barline) for bar in bars] + list(inner)
+    counted = dict(passes)
     signs = sorted(
         (item for item in written if item[1] in _CLOSING | _OPENING), key=lambda item: item[0]
     )
@@ -146,17 +150,17 @@ def from_signs(
     for position, sign in signs:
         inside = found and position <= found[-1].end
         if sign in _CLOSING and not inside and position > start:
-            found.append(_repeat(start, position, ordered))
+            found.append(_repeat(start, position, ordered, counted.get(position, 2)))
             start = found[-1].end
         if sign in _OPENING:
             start = position
     return found
 
 
-def _repeat(start: Fraction, close: Fraction, voltas: Sequence[Volta]) -> Repeat:
+def _repeat(start: Fraction, close: Fraction, voltas: Sequence[Volta], times: int) -> Repeat:
     first = next((v for v in voltas if v.end == close and v.start >= start), None)
     if first is None:
-        return Repeat(start, close, (), 2)
+        return Repeat(start, close, (), times)
     chain = [first]
     for volta in voltas:
         if volta.start == chain[-1].end:

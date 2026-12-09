@@ -42,6 +42,15 @@ class YinTrackerTest {
     }
 
     @Test
+    fun aTrackerUsedBeforeHearsAsAFreshOneDoes() {
+        // The curve is made only as far as the first dip, over what the frame before left.
+        for (hertz in listOf(41.2, 4186.0, 440.0, 82.41, 1046.5)) {
+            val fresh = YinTracker().analyse(tone(hertz)).first!!
+            assertEquals(fresh, tracker.analyse(tone(hertz)).first!!, 0.0)
+        }
+    }
+
+    @Test
     fun silenceHasNoPitch() {
         assertNull(tracker.analyse(FloatArray(YinTracker.FRAME)).first)
         assertNull(tracker.analyse(tone(440.0).map { it * 0.001f }.toFloatArray()).first)

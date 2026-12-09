@@ -79,12 +79,15 @@ class EditorHost:
         reread: Reads the text again, after an edit.
         flash: Shows a short message.
         sound: Sounds a note (pitch, velocity), to be heard as it is written; None for silence.
+        read: Reads the text again without showing it, between the edits of one step; None
+            to use ``reread``, which engraves the score each time.
     """
 
     document: Callable[[], Document]
     reread: Callable[[], None]
     flash: Callable[[str], None]
     sound: Callable[[int, int], None] | None = None
+    read: Callable[[], None] | None = None
 
 
 class StaffEditor(QObject):
@@ -113,6 +116,7 @@ class StaffEditor(QObject):
         self._editor = editor
         self._document = host.document
         self._reread = host.reread
+        self._read = host.read or host.reread
         self._flash = host.flash
         self._sound = host.sound
         self.selected: tuple[int, int] | None = None
@@ -306,7 +310,8 @@ class StaffEditor(QObject):
                     self._flash(_(str(error)))
                     continue
                 self._editor.apply_edit(edit)
-                self._reread()
+                self._read()
+        self._reread()
         self.edited.emit()
 
     # Selection ---------------------------------------------------------------------------
@@ -602,7 +607,8 @@ class StaffEditor(QObject):
                     self._flash(_(str(error)))
                     continue
                 self._editor.apply_edit(edit)
-                self._reread()
+                self._read()
+        self._reread()
         self._choose(self._ids_of(keys))
         self.edited.emit()
 

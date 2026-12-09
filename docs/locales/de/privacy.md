@@ -21,7 +21,7 @@ LilyPond, homr, seine Texterkennung, ein LaTeX-Programm und deine Soundfont werd
 
 ## Das Mikrofon
 
-Das Mikrofon wird nur geöffnet, während Stimmgerät, Üben (samt seinen Übungen) oder Aufnahme zuhören. Der eintreffende Ton wird sofort zur Tonhöhenbestimmung analysiert und **nie gesendet** oder protokolliert. Gespeichert wird er nur, wenn du auf der Übungsseite **Diesen Durchlauf aufnehmen** aktivierst und mit Mikrofon spielst. Die Aufnahme bleibt dann in `Documents\Euterpes\Recordings`, bis du sie unter *Aufnahmen…* oder von Hand löschst. Beim Aufnehmen ins Notenbild bleiben die gespielten Noten nur bis zum Speichern der Partitur im Arbeitsspeicher.
+Das Mikrofon wird nur geöffnet, während Stimmgerät, Üben (samt seinen Übungen) oder Aufnahme zuhören. Der eintreffende Ton wird sofort zur Tonhöhenbestimmung analysiert und **nie gesendet** oder protokolliert. Gespeichert wird er nur, wenn du auf der Übungsseite **Diesen Durchlauf aufnehmen** aktivierst und mit Mikrofon spielst. Die Aufnahme bleibt dann in `Documents\Euterpes\Recordings`, bis du sie unter *Aufnahmen…* oder von Hand löschst. Beim Aufnehmen ins Notenbild bleiben die gespielten Noten nur im Arbeitsspeicher; die daraus geschriebene Partitur kannst du speichern oder verwerfen.
 
 Zwei Schalter in der unteren Leiste haben Vorrang: **Mikrofon** hält das Mikrofon unabhängig von allen Anfragen geschlossen; **Klang** schaltet das gesamte Programm stumm. Beide Zustände werden gespeichert.
 
@@ -30,6 +30,7 @@ Zwei Schalter in der unteren Leiste haben Vorrang: **Mikrofon** hält das Mikrof
 | Inhalt | Ort |
 |---|---|
 | Deine Partituren | Wo immer du sie speicherst. |
+| Unter Android: eine Partitur mit ungespeicherten Änderungen | Im privaten Speicher der App, von Backups ausgenommen, bis du sie speicherst oder verwirfst. |
 | Bibliothek: LilyPond, MIDI, PDF, Audio und `metadata.json` pro Stück | Gewählter Ordner, standardmäßig *Documents\Euterpes\Library*. |
 | Einstellungen und Fortschritt des Abenteuers | Registry unter `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
 | Vorschläge für die nächste Übung | `practice-progress.json` in `%LOCALAPPDATA%\Euterpes`; nur Zähler, nie gespielte Noten oder Stücknamen. Höchstens 200 Stücke. **Meinen Verlauf löschen** löscht die Datei. |

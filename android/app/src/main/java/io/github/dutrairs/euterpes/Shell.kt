@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -281,7 +282,7 @@ private fun TransportBar(state: AppState) {
                 )
             }
         }
-        Text(where(state), color = palette.text, fontSize = 14.sp)
+        Where(state, 14.sp)
         ProblemsButton(state)
         MicButton(state)
         ToolButton(
@@ -355,9 +356,18 @@ fun MicButton(state: AppState) {
     )
 }
 
+/**
+ * [where] written out, as a part of the screen on its own: while the time goes by only this is
+ * composed again, not the bar around it.
+ */
+@Composable
+fun Where(state: AppState, size: TextUnit, modifier: Modifier = Modifier) {
+    Text(where(state), modifier, color = colours.text, fontSize = size, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
 /** "Bar 3 · 0:07.5": the bar the cursor is in and the time played. */
 @Composable
-fun where(state: AppState): String {
+private fun where(state: AppState): String {
     // While practicing, where the run is.
     val practicing = state.practice.shown
     val run = if (practicing) state.practice.position.coerceAtLeast(0f) else null

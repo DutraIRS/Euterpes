@@ -1,5 +1,7 @@
 """Lyrics: read from \\addlyrics and \\lyricsto, sung on the notes LilyPond would give them."""
 
+import pytest
+
 from euterpes.core.engraving import LayoutOptions, Text, layout_score
 from euterpes.core.lilypond import parse
 
@@ -96,6 +98,93 @@ def test_a_voice_without_lyrics_gets_a_line_with_skips_before_the_note():
     assert edited == r"\relative c' { c4 d e( f) g } \addlyrics { _ _ la -- }"
     sung = _sung(edited)
     assert sung[2][1] == [("la", True, False)]
+
+
+@pytest.mark.parametrize(
+    ("text", "index", "word", "expected"),
+    [
+        (
+            r"""{ c'4 d' e' f' } \addlyrics { \set stanza = "1." one two three four }""",
+            1,
+            "too",
+            r"""{ c'4 d' e' f' } \addlyrics { \set stanza = "1." one too three four }""",
+        ),
+        (
+            "{ c'4 d' e' f' }\n\\addlyrics {\n  one two % first half\n  three four\n}\n",
+            0,
+            "won",
+            "{ c'4 d' e' f' }\n\\addlyrics {\n  won two % first half\n  three four\n}\n",
+        ),
+        (
+            r"{ c'4 d' } \addlyrics { one two three four }",
+            0,
+            "won",
+            r"{ c'4 d' } \addlyrics { won two three four }",
+        ),
+        (
+            r"{ c'4 d' e' f' } \addlyrics { one \skip 1 three four }",
+            1,
+            "two",
+            r"{ c'4 d' e' f' } \addlyrics { one two three four }",
+        ),
+        (
+            r"{ c'4 d' e' } \addlyrics { one4 two2 three }",
+            1,
+            "deux",
+            r"{ c'4 d' e' } \addlyrics { one4 deux2 three }",
+        ),
+        (
+            "{ c'4 d' e' f' } \\addlyrics { one % two\n}",
+            2,
+            "three",
+            "{ c'4 d' e' f' } \\addlyrics { one _ three % two\n}",
+        ),
+        (
+            r"{ c'4 d' e' } \addlyrics { one two __ _ }",
+            1,
+            "deux",
+            r"{ c'4 d' e' } \addlyrics { one deux __ _ }",
+        ),
+        (
+            r"{ c'4 d' e' } \addlyrics { one -- two three }",
+            0,
+            "won",
+            r"{ c'4 d' e' } \addlyrics { won two three }",
+        ),
+        (
+            r"{ c'4 d' e' } \addlyrics { one two three }",
+            1,
+            "",
+            r"{ c'4 d' e' } \addlyrics { one _ three }",
+        ),
+        (
+            r"{ c'4 d' e' } \addlyrics { one two -- three }",
+            2,
+            "",
+            r"{ c'4 d' e' } \addlyrics { one two -- }",
+        ),
+        (
+            r"""words = \lyricmode { \set stanza = "2." la la % la
+ la la }
+\new Staff << \new Voice = "a" { c'4 d' e' f' } \new Lyrics \lyricsto "a" \words >>""",
+            3,
+            "lo",
+            r"""words = \lyricmode { \set stanza = "2." la la % la
+ la lo }
+\new Staff << \new Voice = "a" { c'4 d' e' f' } \new Lyrics \lyricsto "a" \words >>""",
+        ),
+    ],
+)
+def test_changing_one_syllable_leaves_the_rest_of_the_lyrics_as_written(
+    text, index, word, expected
+):
+    assert _edit_syllable(text, index, word) == expected
+
+
+def test_a_hyphen_is_added_after_a_syllable_without_touching_what_follows():
+    text = "{ c'4 d' }\n\\addlyrics { hel % first\n lo }"
+    edited = _edit_syllable(text, 0, "hel", hyphen=True)
+    assert edited == "{ c'4 d' }\n\\addlyrics { hel -- % first\n lo }"
 
 
 def test_a_note_under_a_slur_cannot_take_its_own_syllable():

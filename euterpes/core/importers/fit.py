@@ -76,6 +76,28 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
     return Grid(spans, meters)
 
 
+def shared_spans(parts: Sequence[ElementTree.Element]) -> list[tuple[Fraction, Fraction]]:
+    """Where each measure of a file begins and ends, counted in order and as written.
+
+    A measure lasts as long as the part that holds most in it, so that a part that holds less,
+    or nothing, still goes on with the others. One that is empty in every part lasts what the
+    meter says, but for the last, which adds nothing.
+    """
+    read = [_measures(part) for part in parts]
+    count = max((len(each) for each in read), default=0)
+    spans: list[tuple[Fraction, Fraction]] = []
+    start, time = Fraction(0), DEFAULT_TIME
+    for index in range(count):
+        held = [each[index] for each in read if index < len(each)]
+        time = next((m.time for m in held if m.time is not None), time)
+        length = max(m.length for m in held)
+        if not length and index < count - 1:
+            length = time.bar_length
+        spans.append((start, start + length))
+        start += length
+    return spans
+
+
 def complete_bars(parts: Sequence[ElementTree.Element]) -> tuple[int, int]:
     """How many measures of a read file hold just what their bar does, and how many there are.
 
@@ -116,7 +138,7 @@ def _content(measure: ElementTree.Element, divisions: int) -> Fraction:
     for child in measure:
         duration = int(child.findtext("duration") or 0)
         if child.tag == "backup":
-            position -= duration
+            position = max(position - duration, 0)
         elif child.tag == "forward" or (child.tag == "note" and child.find("chord") is None):
             position += duration
         furthest = max(furthest, position)

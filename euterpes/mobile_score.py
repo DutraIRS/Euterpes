@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import shutil
+import struct
+import tempfile
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
@@ -10,6 +15,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from euterpes.core import carrier, naming, note_colours
+from euterpes.core.anchors import renumbered
 from euterpes.core.annotations import (
     Annotation,
     anchored,
@@ -40,6 +46,7 @@ from euterpes.core.engraving.pages import page_breaks, page_top
 from euterpes.core.engraving.svg import write_svg
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.latex_page import LatexPageError, block_page
+from euterpes.core.lilypond import parse
 from euterpes.core.model import Score, Section
 from euterpes.core.page_scale import DEFAULT_SPACE_MM, fit_page_layout, staff_space_mm
 from euterpes.core.playback import performance
@@ -55,6 +62,7 @@ STAFF_SPACE_MM = DEFAULT_SPACE_MM
 PAGES, SCROLL, FOLLOW = "pages", "scroll", "follow"
 VIEWS = (PAGES, SCROLL, FOLLOW)
 MP3_KBPS = 192
+_SOUND_BLOCK = 1 << 20  # how much of a sound is read at a time: even, its samples two bytes
 STRIP_RIM = 2.0
 PICTURE_WIDTH = 120.0
 _DIGITS = 3
@@ -209,8 +217,13 @@ def _engraved(
     line: float = 0.0,
     constant: bool = False,
     annotations: Sequence[Annotation] = (),
+    cached_views: bool = True,
 ) -> tuple[str, tuple[Layout, Sheets]]:
-    """A score engraved for a view, as JSON, with the layout and sheets it was made of."""
+    """A score engraved for a view, as JSON, with the layout and sheets it was made of.
+
+    ``cached_views`` is false for a score that is not the one shown, whose engraving neither
+    takes from the shown score's views kept nor adds to them.
+    """
     if view not in VIEWS:
         raise ValueError(f"no such view: {view}")
     space_mm = staff_space_mm(opened.score, state().look.page_scale)
@@ -228,11 +241,10 @@ def _engraved(
         _Identity(measurer),
         opened.folder,
         _picture_inputs(opened) if view != FOLLOW else (),
-        tuple(json.dumps(item.json(), ensure_ascii=False, sort_keys=True) for item in annotations),
     )
-    cached = _remembered(opened.score, key)
+    cached = _remembered(opened.score, key) if cached_views else None
     if cached is not None:
-        return cached
+        return cached.shown(annotations), cached.laid
     text_width = None if measurer is None else _measure_with(measurer)
 
     def layout_at(scale: float) -> Layout:
@@ -273,7 +285,7 @@ def _engraved(
         _page(layout, systems, number, sheets, opened.folder)
         for number, systems in enumerate(sheets.pages)
     ]
-    shown = json.dumps(
+    before = _compact(
         {
             "view": view,
             "width": _r(sheet[0]),
@@ -285,25 +297,48 @@ def _engraved(
             "title": opened.score.title,
             "composer": opened.score.header_field("composer"),
             "pages": placed,
-            "annotations": _annotation_sheets(annotations, layout, sheets),
+        }
+    )
+    after = _compact(
+        {
             "signs": held_signs(opened.score, layout, sheets) if view == FOLLOW else [],
             "cursor": cursor_table(opened.score, opened.timeline, layout, sheets),
             "tints": _tints(opened.score),
-        },
-        ensure_ascii=False,
-        separators=(",", ":"),
+        }
     )
-    result = shown, (layout, sheets)
-    _remember(opened.score, key, result)
-    return result
+    result = _Engraved(before.removesuffix("}"), after.removeprefix("{"), (layout, sheets))
+    if cached_views:
+        _remember(opened.score, key, result)
+    return result.shown(annotations), result.laid
 
 
-_EngravingResult = tuple[str, tuple[Layout, "Sheets"]]
+def _compact(value: object) -> str:
+    """An engraving's JSON, written as short as it goes."""
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+@dataclass(frozen=True, slots=True)
+class _Engraved:
+    """A view engraved: its JSON on either side of the annotations, and what they go on.
+
+    The annotations are not part of the engraving, so a stroke of the pen lays nothing out again.
+    """
+
+    before: str
+    after: str
+    laid: tuple[Layout, Sheets]
+
+    def shown(self, annotations: Sequence[Annotation]) -> str:
+        """The view's JSON with these annotations placed on it."""
+        placed = _compact(_annotation_sheets(annotations, *self.laid))
+        return f'{self.before},"annotations":{placed},{self.after}'
+
+
 _engraving_score: Score | None = None
-_engraving_cache: dict[tuple[Any, ...], _EngravingResult] = {}
+_engraving_cache: dict[tuple[Any, ...], _Engraved] = {}
 
 
-def _remembered(score: Score, key: tuple[Any, ...]) -> _EngravingResult | None:
+def _remembered(score: Score, key: tuple[Any, ...]) -> _Engraved | None:
     """Return a previous view of the same parsed score without engraving or serialising it."""
     global _engraving_score
     if _engraving_score is not score:
@@ -312,7 +347,7 @@ def _remembered(score: Score, key: tuple[Any, ...]) -> _EngravingResult | None:
     return _engraving_cache.get(key)
 
 
-def _remember(score: Score, key: tuple[Any, ...], result: _EngravingResult) -> None:
+def _remember(score: Score, key: tuple[Any, ...], result: _Engraved) -> None:
     """Keep the last few display views, dropping the oldest when the phone switches among them."""
     if _engraving_score is not score:
         return
@@ -392,6 +427,17 @@ def annotation_create(
         }
     )
     return json.dumps(_anchor_on_page(item, layout, sheets, page).json())
+
+
+def annotations_follow(before: str, annotations_json: str) -> str:
+    """The number each annotation's note has in the open score, as a JSON list.
+
+    The annotations count in the score as ``before`` reads: a mark stays with its note wherever
+    the edits since have put it, as on the desktop.
+    """
+    opened = _current()
+    numbers = [item.anchor for item in parse_annotations(annotations_json)]
+    return json.dumps(renumbered(numbers, before, parse(before).score, opened.text, opened.score))
 
 
 def _mathml(latex: str, display: bool) -> str:
@@ -647,7 +693,65 @@ def export_carry(path: str) -> bool:
 
     Opening it again then loses nothing. False for a format that cannot carry a copy.
     """
-    return carrier.embed_file(Path(path), _current().text)
+    file, source = Path(path), _current().text
+    return _carry_in_blocks(file, source) or carrier.embed_file(file, source)
+
+
+def _carry_in_blocks(path: Path, source: str) -> bool:
+    """:func:`carrier.embed_file` for a sound the app wrote, without holding the sound.
+
+    Half an hour of it is hundreds of megabytes, which embedding in memory needs several times
+    over. False, with the file untouched, for any other kind or shape of file.
+    """
+    form = carrier.form_of(path)
+    if form == "wav":
+        if not _plain_wav(path):
+            return False
+    elif form == "mp3":
+        with path.open("rb") as sound:
+            if sound.read(3) == b"ID3":
+                return False
+    else:
+        return False
+    with path.open("rb") as sound:
+        stamp = hashlib.file_digest(sound, "sha256").hexdigest()
+    # What the carrier puts round or after a file with nothing in it is the copy's own part.
+    empty = b"RIFF\x04\x00\x00\x00WAVE" if form == "wav" else b""
+    added = carrier._INSERT[form](empty, carrier.pack(source, stamp))[len(empty) :]
+    handle, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(handle, "wb") as target, path.open("rb") as sound:
+            if form == "wav":
+                size = path.stat().st_size - 8 + len(added)
+                target.write(b"RIFF" + struct.pack("<I", size))
+                sound.seek(8)
+                shutil.copyfileobj(sound, target, _SOUND_BLOCK)
+                target.write(added)
+            else:
+                target.write(added)
+                shutil.copyfileobj(sound, target, _SOUND_BLOCK)
+        os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
+    return True
+
+
+def _plain_wav(path: Path) -> bool:
+    """Whether a WAV file is whole chunks to its end, with no copy of a score among them."""
+    size = path.stat().st_size
+    with path.open("rb") as file:
+        head = file.read(12)
+        if head != b"RIFF" + struct.pack("<I", max(size - 8, 0)) + b"WAVE":
+            return False
+        at = 12
+        while at + 8 <= size:
+            file.seek(at)
+            kind, length = struct.unpack("<4sI", file.read(8))
+            if kind == b"eutp":
+                return False
+            at += 8 + length + (length & 1)
+    return at == size
 
 
 def encode_mp3(source: str, target: str, rate: int) -> str:
@@ -665,8 +769,11 @@ def encode_mp3(source: str, target: str, rate: int) -> str:
     encoder.set_in_sample_rate(rate)
     encoder.set_channels(1)
     encoder.set_quality(2)
-    sound = Path(source).read_bytes()
-    Path(target).write_bytes(bytes(encoder.encode(sound) + encoder.flush()))
+    # A block at a time, which LAME makes the same file of: a long piece is never held whole.
+    with Path(source).open("rb") as sound, Path(target).open("wb") as coded:
+        while block := sound.read(_SOUND_BLOCK):
+            coded.write(encoder.encode(block))
+        coded.write(encoder.flush())
     return ""
 
 

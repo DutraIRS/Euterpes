@@ -1,5 +1,6 @@
 """Export as WAV and MP3 in the window: rendered in the background, written where chosen."""
 
+import threading
 import wave
 
 import pytest
@@ -10,6 +11,7 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from euterpes.services.player import Player
 from euterpes.services.session import Session
+from euterpes.ui import export_controller
 from euterpes.ui.background import wait_for_background
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
@@ -69,6 +71,45 @@ def test_wav_is_rendered_in_the_background_and_written_to_the_chosen_path(
         assert reader.getframerate() == 44100 and reader.getnframes() > 44100
     assert not shown._exports.rendering
     finish(qt, shown)
+
+
+def test_a_second_audio_export_says_to_wait_before_it_asks_anything(qt, tmp_path, monkeypatch):
+    shown = make(qt, FakeEncoder())
+    shown._exports.rendering = True  # one is under way
+    monkeypatch.setattr(
+        "euterpes.ui.export_controller.confirm_losses",
+        lambda *_args: pytest.fail("asked about what is lost"),
+    )
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName", lambda *a, **k: pytest.fail("asked for a file")
+    )
+    shown.export("wav")
+    assert "please wait" in shown._bar.message
+    shown._exports.rendering = False
+    finish(qt, shown)
+
+
+def test_closing_during_an_audio_export_waits_for_the_file(qt, tmp_path, monkeypatch):
+    shown = make(qt, FakeEncoder())
+    target = tmp_path / "piece.wav"
+    choose(monkeypatch, target)
+    held = threading.Event()
+    real = export_controller.render_score
+
+    def slow(*args, **kwargs):
+        assert held.wait(30)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(export_controller, "render_score", slow)
+    shown.export("wav")
+    assert not shown.close()  # it stays, with the progress in sight
+    assert shown.isVisible() and "once the audio file is written" in shown._bar.message
+    held.set()
+    assert wait_for_background()
+    for _ in range(5):
+        qt.processEvents()
+    assert target.stat().st_size > 44100
+    assert not shown.isVisible()  # and closes by itself
 
 
 def test_mp3_goes_through_the_encoder(qt, tmp_path, monkeypatch):

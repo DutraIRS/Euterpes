@@ -1,8 +1,9 @@
 """The piece library on disk: pieces kept together, under any folders the user likes."""
 
 import contextlib
+from pathlib import Path
 
-from euterpes.core.library import LibraryPiece
+from euterpes.core.library import LibraryPiece, slug_for
 from euterpes.services.library import Library
 
 
@@ -71,6 +72,23 @@ def test_added_pieces_are_listed_sorted_by_composer_then_title(tmp_path):
     pieces = library.list_pieces()
 
     assert [piece.composer for piece in pieces] == ["A", "B"]
+
+
+def test_pieces_of_one_name_are_listed_alike_whatever_order_the_disk_gives(tmp_path, monkeypatch):
+    library = Library(tmp_path)
+    library.add_piece(_piece("chopin-nocturne"), {})
+    library.add_piece(_piece("chopin-nocturne-2"), {})
+    walk = Path.rglob
+    for backwards in (False, True):
+        monkeypatch.setattr(
+            Path,
+            "rglob",
+            lambda self, pattern, backwards=backwards: sorted(
+                walk(self, pattern), reverse=backwards
+            ),
+        )
+        slugs = [piece.slug for piece in library.list_pieces()]
+        assert slugs == ["chopin-nocturne", "chopin-nocturne-2"]
 
 
 def test_path_of_is_none_for_a_format_the_library_does_not_have(tmp_path):
@@ -174,6 +192,26 @@ def test_unique_slug_is_numbered_when_the_slug_is_already_taken(tmp_path):
     assert library.unique_slug("a-piece") == "a-piece-2"
     library.add_piece(LibraryPiece(slug="a-piece-2", title="T", composer="C"), {})
     assert library.unique_slug("a-piece") == "a-piece-3"
+
+
+def test_unique_slug_keeps_clear_of_names_still_being_added(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(LibraryPiece(slug="a-piece", title="T", composer="C"), {})
+    assert library.unique_slug("a-piece", {"a-piece-2"}) == "a-piece-3"
+    assert library.unique_slug("another", {"another"}) == "another-2"
+
+
+def test_categories_and_pieces_in_other_alphabets_keep_their_names(tmp_path):
+    library = Library(tmp_path)
+    assert library.make_folder((), "Романтизм") == ("романтизм",)
+    assert library.make_folder((), "バロック") == ("バロック",)
+    (tmp_path / "untitled").mkdir()  # as an older version named such a category
+    piece = LibraryPiece(
+        slug=slug_for("バッハ", "メヌエット"), title="メヌエット", composer="バッハ"
+    )
+    library.add_piece(piece, {}, under="バロック")
+    assert library.find("バッハ-メヌエット") == tmp_path / "バロック" / "バッハ-メヌエット"
+    assert library.folders() == [("untitled",), ("романтизм",), ("バロック",)]
 
 
 def test_renaming_a_piece_retitles_it_and_renames_its_folder_and_files(tmp_path):

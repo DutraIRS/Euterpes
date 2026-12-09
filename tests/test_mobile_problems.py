@@ -37,6 +37,26 @@ def test_errors_and_warnings_in_the_text_s_order_with_their_lines():
     assert repeat["written"] == "g2 a4 b c8 d e f g1 | c,='4 q }"
 
 
+def test_a_long_line_is_cut_to_what_is_around_the_problem():
+    line = "  { " + "r4 " * 300 + "q8 " + "r4 " * 300 + "}"
+    (repeat,) = [each for each in marks(line) if each["error"]]
+    shown = repeat["written"]
+    assert len(shown) == 202
+    assert shown.startswith("…") and shown.endswith("…")
+    assert "r4 q8 r4" in shown
+
+
+def test_a_long_line_s_start_and_end_are_not_marked_as_cut():
+    first, last = [each for each in marks("{ q8 " + "r4 " * 300 + "q8 }") if each["error"]]
+    assert first["written"].startswith("{ q8 ") and first["written"].endswith("…")
+    assert last["written"].startswith("…") and last["written"].endswith("q8 }")
+
+
+def test_many_problems_on_one_line_do_not_carry_the_line_each_time():
+    out = mobile.open_text("{ " + "q " * 3000 + "}")
+    assert len(out) < 400 * len(json.loads(out)["marks"]) + 10_000
+
+
 def test_the_count_of_errors_alone_is_kept():
     shown = json.loads(mobile.open_text("\\relative c' { c4 d |\n e f g a b | q }"))
     assert shown["problems"] == 1

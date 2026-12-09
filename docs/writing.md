@@ -105,7 +105,8 @@ look a little different from TeX's.
 
 Annotations are saved separately beside the score as `<score filename>.annotations.json`;
 keep both files together. They are not LilyPond text and do not participate in score-text
-Undo. See [exports](import-export.md#export) for which formats include them.
+Undo. See [exports](import-export.md#export) for which formats include them. On the desktop, a
+mark stays with the note nearest to it as music is added or removed before that note.
 
 Click a symbol to arm it, then click the notes it goes on, or drag it onto a note. The same mark, words, emoji or rehearsal letter a second time takes it away. An accidental changes the one note of a chord you click. **Lyrics** and **Chord** work the same way: click the button, then a note, and type. A key, clef or metre may be dropped anywhere in a bar.
 

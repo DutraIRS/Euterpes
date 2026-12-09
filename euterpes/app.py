@@ -128,10 +128,19 @@ def _devices(clock):  # type: ignore[no-untyped-def]
 
 def _theme(app) -> None:  # type: ignore[no-untyped-def]
     from euterpes import settings
-    from euterpes.ui import field_polish, wheel_guard
     from euterpes.ui.theme import apply_theme
 
     apply_theme(app, settings.get(settings.THEME))
+
+
+def _guard_fields(app) -> None:  # type: ignore[no-untyped-def]
+    """Look after every number box and drop-down list: their wheel, margin and focus.
+
+    Installed once the window is built and before anything shows: these filters see every event
+    of the program, and while the window was being built they only slowed it.
+    """
+    from euterpes.ui import field_polish, wheel_guard
+
     wheel_guard.install(app)
     field_polish.install(app)
 
@@ -248,9 +257,12 @@ def main(argv: list[str] | None = None) -> int:
     from PySide6.QtCore import QTimer
 
     from euterpes import i18n, settings
+    from euterpes.dsp import blas
     from euterpes.services.session import Session
     from euterpes.ui import scale
-    from euterpes.ui.main_window import MainWindow, welcome_text
+
+    with blas.one_thread():  # the window's modules are the first to load numpy
+        from euterpes.ui.main_window import MainWindow, welcome_text
     from euterpes.ui.score_view import load_music_font
     from euterpes.ui.single_instance import listen, message_from_args, send_to_running
 
@@ -267,6 +279,7 @@ def main(argv: list[str] | None = None) -> int:
     outside = _outside(output, synth, volume, clock, tone, woodblock)
     player, stop_rendering = _player(output, synth, clock, stems)
     window = MainWindow(Session(welcome_text()), player, load_music_font(), outside)
+    _guard_fields(app)
     listen(window, window.handle_launch)
     _report_errors(window)
     path = next((arg for arg in args if not arg.startswith("-")), None)

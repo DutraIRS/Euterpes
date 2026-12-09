@@ -19,7 +19,7 @@ Cada paquete está en la [última versión](https://github.com/DutraIRS/Euterpes
 |---|---|---|
 | **Euterpes-Setup.exe** | Windows 10 y 11, 64 bits | Ejecútalo. Pregunta por el soundfont y la biblioteca, como se indica arriba. |
 | **Euterpes-Portable.zip** | Windows, sin instalar | Descomprímelo en cualquier lugar y ejecuta `Euterpes.exe`. La configuración y los registros van a `%LOCALAPPDATA%\Euterpes`, al igual que con el instalador, y pregunta dónde se guarda la biblioteca la primera vez. |
-| **Microsoft Store** | Windows | Consíguelo en la Store, cuando aparezca allí; la Store lo mantiene actualizado. |
+| **Microsoft Store** | Windows | Consíguelo en la Store; la Store lo mantiene actualizado. |
 | **Euterpes-Linux-amd64.deb** | Debian y Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | Cualquier Linux de 64 bits | Descomprímelo en cualquier lugar y ejecuta `Euterpes/Euterpes`. |
 | **Euterpes-Linux-x86_64.flatpak** | Cualquier Linux con Flatpak | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`, luego `flatpak run io.github.dutrairs.euterpes` |
@@ -58,7 +58,7 @@ La barra inferior contiene Reproducir, Detener, el tempo, un botón para el metr
 
 Pulsa **Ctrl+O** y elige un archivo `.ly`. También puedes iniciar Euterpes con un archivo: `Euterpes.exe piece.ly`, o arrastrar un archivo desde el Explorador o un gestor de archivos hasta la ventana: un archivo `.ly` se abre, y cualquier otro (MusicXML, MIDI, una grabación, una página escaneada) se importa. Para traer otros tipos de archivo, consulta [Importar y exportar](import-export.md).
 
-Pulsa **Ctrl+S** para guardar. Euterpes guarda exactamente el texto que ves.
+Pulsa **Ctrl+S** para guardar. Euterpes guarda exactamente el texto que ves. Si otro programa ha cambiado el archivo desde que Euterpes lo leyó, antes se te pregunta, y esa versión se conserva a su lado con otro nombre.
 
 ## Temas e idioma
 
@@ -66,7 +66,7 @@ Pulsa **Ctrl+S** para guardar. Euterpes guarda exactamente el texto que ves.
 
 ## Actualizaciones
 
-Aproximadamente cuatro segundos después de iniciarse, Euterpes realiza una solicitud HTTPS para `https://dutrairs.github.io/Euterpes/version.json`. Envía la versión del programa en el agente de usuario y nada más. Si existe una versión más reciente, un pequeño aviso ofrece **Descargar** (abre la página de versiones); aparece una vez por versión. Si falla, no se muestra nada.
+Aproximadamente cuatro segundos después de iniciarse, Euterpes realiza una solicitud HTTPS para `https://dutrairs.github.io/Euterpes/version.json`. Envía la versión del programa en el agente de usuario y nada más. Si existe una versión más reciente, un pequeño aviso dice en una frase qué hay de nuevo y ofrece **Descargar**; aparece una vez por versión. **Descargar** abre la Snap Store en un snap, el `.deb` más reciente en una instalación desde `.deb`, la Microsoft Store en Windows y, en los demás casos, las descargas del sitio web. Si falla, no se muestra nada.
 
 Para desactivar la comprobación, desmarca *Ayuda ▸ Buscar actualizaciones al iniciar* o *Buscar actualizaciones al iniciar* en Opciones.
 

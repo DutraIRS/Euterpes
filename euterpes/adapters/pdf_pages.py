@@ -4,12 +4,17 @@ from __future__ import annotations
 
 import hashlib
 import io
+import threading
 from pathlib import Path
-from typing import NamedTuple
-
-import pypdfium2 as pdfium
+from typing import TYPE_CHECKING, NamedTuple
 
 from euterpes.core.importers.scanned import PageLine
+
+if TYPE_CHECKING:  # imported where used, so that starting the program does not wait for it
+    import pypdfium2 as pdfium
+
+_ONE_AT_A_TIME = threading.RLock()
+"""PDFium cannot be used from two threads at once: an export's worker waits for a preview."""
 
 WORD_PAGES = 20
 """The most pages whose words are read from a scanned PDF."""
@@ -34,6 +39,12 @@ class PdfiumPages:
 
     def render(self, path: Path, width: int, limit: int) -> list[tuple[int, int, bytes]]:
         """The first ``limit`` pages, each ``width`` pixels wide, as RGB rows."""
+        with _ONE_AT_A_TIME:
+            return self._render(path, width, limit)
+
+    def _render(self, path: Path, width: int, limit: int) -> list[tuple[int, int, bytes]]:
+        import pypdfium2 as pdfium
+
         try:
             document = pdfium.PdfDocument(path)
         except pdfium.PdfiumError as error:
@@ -67,6 +78,10 @@ class PdfiumAttachments:
 
     def attach(self, path: Path, source: str) -> None:
         """Attach ``source`` as ``score.ly``, in place of any score attached before."""
+        with _ONE_AT_A_TIME:
+            self._attach(path, source)
+
+    def _attach(self, path: Path, source: str) -> None:
         document = _open(path)
         try:
             _drop_attachment(document)
@@ -81,6 +96,10 @@ class PdfiumAttachments:
 
     def attached(self, path: Path) -> str | None:
         """The score attached to the PDF, or None."""
+        with _ONE_AT_A_TIME:
+            return self._attached(path)
+
+    def _attached(self, path: Path) -> str | None:
         document = _open(path)
         try:
             for index in range(document.count_attachments()):
@@ -97,6 +116,10 @@ class PdfiumAttachments:
 
     def lines(self, path: Path) -> list[PageLine]:
         """The lines of words on the pages; see :class:`euterpes.core.ports.PdfAttachments`."""
+        with _ONE_AT_A_TIME:
+            return self._lines(path)
+
+    def _lines(self, path: Path) -> list[PageLine]:
         document = _open(path)
         try:
             found: list[PageLine] = []
@@ -168,6 +191,8 @@ def _pieces(row: list[_Char]) -> list[list[_Char]]:
 
 
 def _open(path: Path) -> pdfium.PdfDocument:
+    import pypdfium2 as pdfium
+
     try:
         return pdfium.PdfDocument(path.read_bytes())
     except pdfium.PdfiumError as error:
@@ -175,6 +200,8 @@ def _open(path: Path) -> pdfium.PdfDocument:
 
 
 def _value(attachment: pdfium.PdfAttachment, key: str) -> str:
+    import pypdfium2 as pdfium
+
     try:
         return str(attachment.get_str_value(key))
     except pdfium.PdfiumError:

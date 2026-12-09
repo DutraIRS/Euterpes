@@ -67,6 +67,7 @@ def codepoint(name: str) -> int:
     return int(_data()["glyphs"][name]["codepoint"])
 
 
+@cache
 def box(name: str) -> Box:
     """The box of a glyph around its origin, y downwards."""
     west, south, east, north = _data()["glyphs"][name]["box"]

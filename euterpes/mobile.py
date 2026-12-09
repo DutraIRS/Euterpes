@@ -142,6 +142,12 @@ from euterpes.mobile_library import (
     new_score as new_score,
 )
 from euterpes.mobile_library import (
+    open_draft as open_draft,
+)
+from euterpes.mobile_library import (
+    open_file as open_file,
+)
+from euterpes.mobile_library import (
     open_piece as open_piece,
 )
 from euterpes.mobile_library import (
@@ -283,6 +289,9 @@ from euterpes.mobile_score import (
 )
 from euterpes.mobile_score import (
     annotation_move as annotation_move,
+)
+from euterpes.mobile_score import (
+    annotations_follow as annotations_follow,
 )
 from euterpes.mobile_score import (
     cursor_table as cursor_table,

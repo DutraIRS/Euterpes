@@ -17,7 +17,7 @@ import urllib.parse
 from pathlib import Path
 from types import TracebackType
 
-from PySide6.QtCore import QObject, QThread, QUrl, Signal
+from PySide6.QtCore import QObject, Qt, QThread, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
@@ -85,6 +85,7 @@ class ErrorDialog(QDialog):
         advice.setWordWrap(True)
         self.details = QPlainTextEdit(self._traceback)
         self.details.setReadOnly(True)
+        self.details.setLayoutDirection(Qt.LayoutDirection.LeftToRight)  # a traceback
         self.details.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         copy = QPushButton(_("Copy the report"))
         copy.clicked.connect(self.copy_report)

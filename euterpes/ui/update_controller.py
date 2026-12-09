@@ -9,6 +9,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QWidget
 
 from euterpes import settings
+from euterpes.adapters.updates import Update
 from euterpes.ui.background import run_in_background
 
 
@@ -20,7 +21,7 @@ class Updates(QObject):
         notice: The notice shown, or None.
     """
 
-    def __init__(self, window: QWidget, check: Callable[[], str | None] | None) -> None:
+    def __init__(self, window: QWidget, check: Callable[[], Update | None] | None) -> None:
         super().__init__(window)
         self._window = window
         self._check = check
@@ -47,17 +48,17 @@ class Updates(QObject):
         self._checking = True
         run_in_background(self._check, self.show_notice)
 
-    def show_notice(self, version: object) -> None:
-        """Say that this version is out, unless it was said before."""
+    def show_notice(self, found: object) -> None:
+        """Say that this release is out, unless it was said before."""
         self._checking = False
         if (
-            not isinstance(version, str)
+            not isinstance(found, Update)
             or not settings.get(settings.UPDATE_CHECK)
-            or version == settings.get(settings.UPDATE_NOTIFIED)
+            or found.version == settings.get(settings.UPDATE_NOTIFIED)
         ):
             return
-        settings.put(settings.UPDATE_NOTIFIED, version)
+        settings.put(settings.UPDATE_NOTIFIED, found.version)
         from euterpes.ui.update_notice import UpdateNotice
 
-        self.notice = UpdateNotice(self._window, version)
+        self.notice = UpdateNotice(self._window, found)
         self.notice.show()

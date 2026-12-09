@@ -1,11 +1,21 @@
 """Fixtures for the tests of the interface: one Qt application, drawing offscreen."""
 
+import os
+import sys
+from pathlib import Path
+
 import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication
+
+if sys.platform == "win32":
+    # Offscreen Qt on Windows finds no fonts unless told where they are, and would draw no words:
+    # set before the application is made, so that a file run alone draws as the whole run does.
+    fonts = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+    os.environ.setdefault("QT_QPA_FONTDIR", str(fonts))
 
 
 @pytest.fixture(scope="session")

@@ -1,6 +1,15 @@
 """The piece library model: slugs, the piece record, and the folder tree."""
 
-from euterpes.core.library import LibraryPiece, display_name, group_tree, slug_for, slugify
+import pytest
+
+from euterpes.core.library import (
+    LibraryPiece,
+    display_name,
+    group_tree,
+    matches,
+    slug_for,
+    slugify,
+)
 
 
 def test_slugify_keeps_only_letters_and_digits_lower_case():
@@ -37,6 +46,17 @@ def test_a_mapping_missing_optional_fields_reads_back_with_defaults():
     assert piece.source == ""
     assert piece.licence == ""
     assert piece.formats == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("written", "read"),
+    [(1905, ("1905",)), ([1, "calm"], ("1", "calm")), ("calm", ("calm",)), ("", ())],
+)
+def test_numbers_written_by_hand_into_a_mapping_are_read_as_words(written, read):
+    data = {"slug": "a", "title": "T", "composer": "C", "year": 1905, "character": written}
+    piece = LibraryPiece.from_mapping(data)
+    assert piece.year == "1905" and piece.character == read
+    assert matches(piece, (), "t 1905")
 
 
 def test_with_formats_replaces_only_the_formats():
@@ -112,3 +132,50 @@ def test_a_kebab_case_folder_shows_in_title_case():
 def test_accents_are_folded_not_dropped():
     assert slugify("Étude in C") == "etude-in-c"
     assert slugify("Dvořák: Humoreske") == "dvorak-humoreske"
+
+
+@pytest.mark.parametrize(
+    ("name", "slug"),
+    [
+        ("Романтизм", "романтизм"),
+        ("Йоганн Бах: Менуэт", "йоганн-бах-менуэт"),
+        ("バロック", "バロック"),
+        ("バッハ メヌエット", "バッハ-メヌエット"),
+        ("한국 가곡", "한국-가곡"),
+        ("हिन्दी", "हिन्दी"),
+        ("موسيقى", "موسيقى"),
+        ("Łódź", "łodz"),
+        ("Chopin: Мазурка", "chopin-мазурка"),
+    ],
+)
+def test_names_in_any_alphabet_keep_their_letters(name, slug):
+    assert slugify(name) == slug
+    assert slugify(slug) == slug
+
+
+@pytest.mark.parametrize(
+    ("name", "slug"),
+    [
+        ("Bach’s Minuet – No. 2", "bachs-minuet-no-2"),
+        ("Opp. 9–10", "opp-910"),
+        ("Suite ½", "suite-12"),
+        ("İstanbul", "istanbul"),
+        ("♪ ♫", "untitled"),
+    ],
+)
+def test_latin_names_are_written_as_they_always_were(name, slug):
+    assert slugify(name) == slug
+
+
+@pytest.mark.parametrize("name", ["CON", "nul", "Aux.", "prn ", "Com1", "LPT9", "COM¹"])
+def test_a_name_windows_keeps_for_a_device_is_not_used_alone(name):
+    slug = slugify(name)
+    assert slug.endswith("_") and slugify(slug) == slug
+    assert display_name(slug) == display_name(slug.rstrip("_"))
+
+
+def test_a_folder_name_has_nothing_a_file_system_refuses():
+    assert slugify(' ..a<b>c:d"e/f\\g|h?i*j\tk.. ') == "a-b-c-d-e-f-g-h-i-j-k"
+    assert slugify("Вальс. ") == "вальс"
+    long = slugify("音楽" * 200)
+    assert len(long.encode("utf-8")) <= 200 and set(long) == {"音", "楽"}

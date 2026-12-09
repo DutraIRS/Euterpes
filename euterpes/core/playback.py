@@ -8,10 +8,11 @@ tools take their expected notes from it, and the MIDI export writes it to a file
 
 from __future__ import annotations
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
+from itertools import accumulate
 
 from euterpes.core.model import Event, EventKind, GroupKind, Score, Staff, Voice
 from euterpes.core.pitch import Pitch
@@ -142,6 +143,31 @@ class _Pedals:
     sustain: Pedalled = field(default_factory=list)
     sostenuto: Pedalled = field(default_factory=list)
     soft: Pedalled = field(default_factory=list)
+    sustained: _Spans = field(init=False)
+    """The sustain pedal's stretches, ready to be searched; so for the two below."""
+    caught: _Spans = field(init=False)
+    softened: _Spans = field(init=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "sustained", _Spans.of(self.sustain))
+        object.__setattr__(self, "caught", _Spans.of(self.sostenuto))
+        object.__setattr__(self, "softened", _Spans.of(self.soft))
+
+
+@dataclass(frozen=True, slots=True)
+class _Spans:
+    """The stretches of one pedal, searched by bisection: a long piece has many of each."""
+
+    starts: list[Fraction]
+    """When each stretch begins, in order."""
+    reach: list[Fraction]
+    """The latest end among each stretch and those before it."""
+
+    @classmethod
+    def of(cls, spans: Pedalled) -> _Spans:
+        """The spans, given in the order of their beginnings."""
+        starts = [down for down, _up in spans]
+        return cls(starts, list(accumulate((up for _down, up in spans), max)))
 
 
 def _pedals(score: Score) -> dict[int, _Pedals]:
@@ -194,18 +220,19 @@ def _held_until(onset: Fraction, end: Fraction, pedals: _Pedals) -> Fraction:
     sounding when it went down.
     """
     held = end
-    for down, up in pedals.sustain:
-        if down < end < up:
-            held = max(held, up)
-    for down, up in pedals.sostenuto:
-        if onset <= down < end < up:
-            held = max(held, up)
+    pressed = bisect_left(pedals.sustained.starts, end)  # the presses before the release
+    if pressed:
+        held = max(held, pedals.sustained.reach[pressed - 1])
+    first = bisect_left(pedals.caught.starts, onset)
+    for _down, up in pedals.sostenuto[first : bisect_left(pedals.caught.starts, end)]:
+        held = max(held, up)
     return held
 
 
 def _softened(onset: Fraction, velocity: int, pedals: _Pedals) -> int:
     """A note struck under the una corda pedal is softer."""
-    if any(down <= onset < up for down, up in pedals.soft):
+    pressed = bisect_right(pedals.softened.starts, onset)
+    if pressed and onset < pedals.softened.reach[pressed - 1]:
         return max(1, round(velocity * UNA_CORDA_FACTOR))
     return velocity
 

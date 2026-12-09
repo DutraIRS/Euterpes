@@ -1,12 +1,15 @@
 """Rendering a whole score to audio, offline, with the built-in synthesiser."""
 
+import tracemalloc
 import wave
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
+from euterpes.dsp import flac
 from euterpes.dsp.offline import TAIL_SECONDS, render_score, write_wav
 
 from ..builders import simple_score
@@ -76,6 +79,37 @@ def test_write_wav_round_trips_mono_sixteen_bit_samples(tmp_path: Path):
         assert reader.getnframes() == len(samples)
         decoded = np.frombuffer(reader.readframes(len(samples)), dtype=np.int16)
     assert decoded.tolist() == [0, 16383, -16383, 32767, -32767]
+
+
+@pytest.mark.parametrize("count", [0, 1, 1000, 2000, 2345])
+def test_write_wav_in_chunks_gives_the_file_writing_at_once_gives(
+    tmp_path: Path, monkeypatch, count
+):
+    samples = np.random.default_rng(1).uniform(-1.2, 1.2, count).astype(np.float32)
+    at_once = tmp_path / "at-once.wav"
+    with wave.open(str(at_once), "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(RATE)
+        writer.writeframes(flac.pcm16(samples).tobytes())
+    monkeypatch.setattr(flac, "CHUNK", 1000)
+
+    write_wav(tmp_path / "chunks.wav", samples, sample_rate=RATE)
+
+    assert (tmp_path / "chunks.wav").read_bytes() == at_once.read_bytes()
+
+
+def test_a_long_sound_is_not_copied_whole_while_it_is_written(tmp_path: Path):
+    samples = np.zeros(16 * flac.CHUNK, dtype=np.float32)
+
+    tracemalloc.start()
+    try:
+        write_wav(tmp_path / "long.wav", samples, sample_rate=RATE)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+    assert peak < samples.nbytes / 2
 
 
 def test_write_wav_clips_samples_outside_the_unit_range(tmp_path: Path):

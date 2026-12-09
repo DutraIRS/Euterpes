@@ -2,14 +2,14 @@
 
 LAME is licensed under the LGPL and ``lameenc`` ships it as a separate compiled module that
 Euterpes loads at run time. Nothing is written to disk here and nothing leaves the computer:
-the encoder takes samples in memory and returns the bytes of the file.
+the encoder takes samples in memory, a few seconds at a time, and returns the bytes of the file.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from euterpes.dsp.flac import pcm16
+from euterpes.dsp.flac import pcm16_chunks
 
 BITRATE_KBPS = 192
 """Constant bitrate, plenty for a synthesised piano."""
@@ -41,10 +41,13 @@ class LameEncoder:
         lame = _module()
         if lame is None:
             raise RuntimeError(MISSING)
-        pcm = pcm16(samples)
         encoder = lame.Encoder()
         encoder.set_bit_rate(BITRATE_KBPS)
         encoder.set_in_sample_rate(sample_rate)
         encoder.set_channels(1)
         encoder.set_quality(2)
-        return bytes(encoder.encode(pcm.tobytes()) + encoder.flush())
+        data = bytearray()
+        for chunk in pcm16_chunks(samples):  # LAME keeps its own state between them
+            data += encoder.encode(chunk.tobytes())
+        data += encoder.flush()
+        return bytes(data)

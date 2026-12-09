@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import struct
+from collections.abc import Iterator
 
 import numpy as np
 
@@ -22,9 +23,13 @@ BLOCK = 4096
 BITS = 16
 """Bits a sample is written with."""
 
+CHUNK = 1 << 18
+"""Samples :func:`pcm16_chunks` converts at a time: about six seconds of exported sound."""
+
 _MAX_ORDER = 4
 _MAX_PARTITION_ORDER = 6
 _MAX_RICE = 14  # 15 means "escape" with four-bit parameters
+_PARAMETERS = np.arange(_MAX_RICE + 1)[:, None]  # every Rice parameter, one to a row
 
 
 def _crc_table(polynomial: int, width: int) -> list[int]:
@@ -63,6 +68,17 @@ def pcm16(samples: np.ndarray) -> np.ndarray:
     return pcm
 
 
+def pcm16_chunks(samples: np.ndarray) -> Iterator[np.ndarray]:
+    """:func:`pcm16` of one channel, :data:`CHUNK` samples at a time, in order.
+
+    A writer that takes them one by one never holds a second copy of a long sound. Something is
+    always yielded, for no samples one empty chunk.
+    """
+    flat = np.asarray(samples).reshape(-1)
+    for start in range(0, max(len(flat), 1), CHUNK):
+        yield pcm16(flat[start : start + CHUNK])
+
+
 def encode_flac(samples: np.ndarray, sample_rate: int) -> bytes:
     """Mono float samples within -1 to 1 as the bytes of a 16-bit FLAC file.
 
@@ -71,17 +87,19 @@ def encode_flac(samples: np.ndarray, sample_rate: int) -> bytes:
     """
     if not 0 < sample_rate < 1 << 20:
         raise ValueError(f"FLAC cannot hold a sample rate of {sample_rate}")
-    pcm = pcm16(np.asarray(samples).reshape(-1))
-    frames = [
-        _frame(pcm[start : start + BLOCK].astype(np.int64), number)
-        for number, start in enumerate(range(0, len(pcm), BLOCK))
-    ]
+    flat = np.asarray(samples).reshape(-1)
+    signature = hashlib.md5(usedforsecurity=False)  # of the samples as little-endian integers
+    frames = []
+    for number, start in enumerate(range(0, len(flat), BLOCK)):
+        pcm = pcm16(flat[start : start + BLOCK])  # a block at a time: no copy of the whole
+        signature.update(pcm.astype("<i2", copy=False).tobytes())
+        frames.append(_frame(pcm.astype(np.int64), number))
     sizes = [len(frame) for frame in frames] or [0]
-    info = _stream_info(len(pcm), sample_rate, min(sizes), max(sizes), pcm)
-    return b"fLaC" + info + b"".join(frames)
+    info = _stream_info(len(flat), sample_rate, min(sizes), max(sizes), signature.digest())
+    return b"".join([b"fLaC", info, *frames])
 
 
-def _stream_info(count: int, rate: int, smallest: int, largest: int, pcm: np.ndarray) -> bytes:
+def _stream_info(count: int, rate: int, smallest: int, largest: int, signature: bytes) -> bytes:
     """The STREAMINFO block, marked as the last block of metadata.
 
     Every block holds :data:`BLOCK` samples but the last, which the smallest size leaves out.
@@ -92,7 +110,7 @@ def _stream_info(count: int, rate: int, smallest: int, largest: int, pcm: np.nda
         + smallest.to_bytes(3, "big")
         + largest.to_bytes(3, "big")
         + packed.to_bytes(8, "big")
-        + hashlib.md5(pcm.astype("<i2").tobytes(), usedforsecurity=False).digest()
+        + signature
     )
     return bytes([0x80]) + len(body).to_bytes(3, "big") + body
 
@@ -222,40 +240,41 @@ def _fold(residual: np.ndarray) -> np.ndarray:
 
 
 def _rice_plan(residual: np.ndarray, size: int, order: int) -> tuple[int, int, list[int]]:
-    """The cheapest partitioning: its cost in bits, its order and each partition's parameter."""
-    folded = _fold(residual)
+    """The cheapest partitioning: its cost in bits, its order and each partition's parameter.
+
+    With parameter p, Rice codes take for a partition's numbers their sum shifted right by p,
+    and p + 1 bits each. Those sums are taken once, over the finest partitions, and added in
+    pairs for the coarser ones. For each partition the parameters near the logarithm of its
+    mean are weighed.
+    """
+    finest = 0
+    while (
+        finest < _MAX_PARTITION_ORDER and not size % (2 << finest) and size >> (finest + 1) > order
+    ):
+        finest += 1
+    padded = np.zeros(size, dtype=np.int64)  # the warm-up samples add nothing to a sum
+    padded[order:] = _fold(residual)
+    # One row for each parameter, one column for each of the finest partitions.
+    sums = (padded >> _PARAMETERS).reshape(len(_PARAMETERS), 1 << finest, -1).sum(axis=2)
+    levels = [sums]
+    for _ in range(finest):
+        sums = sums[:, 0::2] + sums[:, 1::2]
+        levels.append(sums)
     best: tuple[int, int, list[int]] | None = None
-    for partition_order in range(_MAX_PARTITION_ORDER + 1):
-        if size % (1 << partition_order) or (size >> partition_order) <= order:
-            break
-        part = size >> partition_order
-        cost, parameters = 6, []
-        at = 0
-        for index in range(1 << partition_order):
-            count = part - order if index == 0 else part
-            piece_cost, parameter = _rice_cost(folded[at : at + count])
-            cost += 4 + piece_cost
-            parameters.append(parameter)
-            at += count
+    for partition_order, sums in enumerate(reversed(levels)):
+        parts = 1 << partition_order
+        counts = np.full(parts, size >> partition_order)
+        counts[0] -= order
+        guess = np.log2(np.maximum(sums[0] / counts, 1.0)).astype(np.int64)  # of the mean
+        costs = sums + counts * (_PARAMETERS + 1)
+        lowest = np.clip(guess - 1, 0, _MAX_RICE)
+        costs[(lowest > _PARAMETERS) | (guess + 2 < _PARAMETERS)] = np.iinfo(np.int64).max
+        parameters = costs.argmin(axis=0)  # the smallest parameter of equal cost
+        cost = 6 + 4 * parts + int(costs[parameters, np.arange(parts)].sum())
         if best is None or cost < best[0]:
-            best = (cost, partition_order, parameters)
+            best = (cost, partition_order, parameters.tolist())
     assert best is not None
     return best
 
 
-def _rice_cost(folded: np.ndarray) -> tuple[int, int]:
-    """The fewest bits Rice codes take for these numbers, and the parameter that does it."""
-    if not len(folded):
-        return 0, 0
-    mean = float(folded.mean())
-    guess = max(int(np.log2(mean)) if mean >= 1 else 0, 0)
-    best: tuple[int, int] | None = None
-    for parameter in range(max(guess - 1, 0), min(guess + 2, _MAX_RICE) + 1):
-        cost = int((folded >> parameter).sum()) + len(folded) * (parameter + 1)
-        if best is None or cost < best[0]:
-            best = (cost, parameter)
-    assert best is not None
-    return best
-
-
-__all__ = ["BITS", "BLOCK", "encode_flac", "pcm16"]
+__all__ = ["BITS", "BLOCK", "CHUNK", "encode_flac", "pcm16", "pcm16_chunks"]

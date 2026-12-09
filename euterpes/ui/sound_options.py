@@ -133,7 +133,7 @@ class SoundOptions(QGroupBox):
     @staticmethod
     def _remember(path: Path) -> None:
         """Keep a file the user added in the list, even while another sound plays."""
-        known = list(settings.get(settings.SOUNDFONT_KNOWN))
+        known = settings.get_list(settings.SOUNDFONT_KNOWN)
         if str(path) not in known:
             settings.put_now(settings.SOUNDFONT_KNOWN, [*known, str(path)])
 
@@ -163,7 +163,7 @@ class SoundOptions(QGroupBox):
         if copy:
             soundfonts.forget(path)
         else:
-            known = [p for p in settings.get(settings.SOUNDFONT_KNOWN) if p != str(path)]
+            known = [p for p in settings.get_list(settings.SOUNDFONT_KNOWN) if p != str(path)]
             settings.put_now(settings.SOUNDFONT_KNOWN, known)
         if playing:
             self.use_builtin()
@@ -287,7 +287,7 @@ class SoundOptions(QGroupBox):
         self.delete_buttons.clear()
         self._own_row("", _("Built-in synthesizer"), not current_path, deletable=False)
         copies = soundfonts.installed_fonts()
-        known = [str(p) for p in copies] + list(settings.get(settings.SOUNDFONT_KNOWN))
+        known = [str(p) for p in copies] + settings.get_list(settings.SOUNDFONT_KNOWN)
         if current_path:
             known.append(current_path)
         for text in dict.fromkeys(known):  # each file once, in order

@@ -129,6 +129,22 @@ def test_an_expected_note_is_matched_once():
     assert follower.play(Attempt(60, 1.05))[0].verdict is Verdict.WRONG
 
 
+def test_one_press_plays_a_note_two_voices_share():
+    """A unison is one key on the instrument: both written notes are played by it."""
+    shared = [Expected(1.0, 60, 1), Expected(1.0, 60, 2), Expected(2.0, 60, 3)]
+    follower = TempoFollower(shared)
+    found = follower.play(Attempt(60, 1.0))
+    assert [(item.verdict, item.event_id) for item in found] == [
+        (Verdict.CORRECT, 1),
+        (Verdict.CORRECT, 2),
+    ]
+    found += follower.reach(1.9)
+    found += follower.play(Attempt(60, 2.0))
+    found += follower.reach(math.inf)
+    summary = summarise(found, len(shared))
+    assert (summary.accuracy, summary.missed, summary.wrong) == (1.0, 0, 0)
+
+
 def test_notes_the_music_passes_are_missed():
     follower = TempoFollower(line())
     follower.play(Attempt(60, 1.0))

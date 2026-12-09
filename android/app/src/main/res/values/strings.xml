@@ -327,6 +327,7 @@
     <string name="save_folder">In the library\'s folder:</string>
     <string name="library_top">None: at the top of the library</string>
     <string name="saved">Saved %1$s</string>
+    <string name="saved_small_picture">Saved %1$s. The piece is long, so the picture is small: a PDF stays sharp.</string>
     <string name="untitled">Untitled</string>
     <string name="confirm_title">Save the changes to %1$s?</string>
     <string name="discard">Don\'t save</string>

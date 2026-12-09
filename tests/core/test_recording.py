@@ -124,6 +124,55 @@ def test_no_notes_guess_c():
     assert guess_key([]) == Key(0)
 
 
+# Familiar tunes, as pitch names in the octave of middle C with their lengths in beats.
+_NAMES = {
+    name: 60 + index
+    for index, name in enumerate(("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "Bb", "B"))
+}
+_NAMES |= {"G#,": 56, "G,": 55, "A,": 57, "B,": 59, "E,": 52}
+_NAMES |= {"c": 72, "d": 74, "e": 76, "f": 77, "g": 79}
+
+_MARY = "E D C D E E E:2 D D D:2 E G G:2 E D C D E E E E D D E D C:4"
+_BIRTHDAY = "G:.75 G:.25 A G c B:2 G:.75 G:.25 A G d c:2"
+_JINGLE = "E E E:2 E E E:2 E G C:1.5 D:.5 E:4 F F F:1.5 F:.5 F E E E:.5 E:.5 G G F D C:4"
+_LOW_C = "G G E G c B A G:4 F E D C:2"
+_TWINKLE = "C C G G A A G:2"
+_ELISE = "e D# e D# e B d c A:2 C E A B:2 E G# B c:2"
+_GREENSLEEVES = "A, C:2 D E:1.5 F:.5 E D:2 B, G,:1.5 A,:.5 B, C:2 A, A,:1.5 G#,:.5 A, B,:2 G#, E,:2"
+
+
+def _played(tune, up=0):
+    at, notes = 0.0, []
+    for word in tune.split():
+        name, _, length = word.partition(":")
+        notes.append((_NAMES[name] + up, at, float(length or 1)))
+        at += float(length or 1)
+    return take(*notes)
+
+
+# Each tune with its key as C or A, and how far up it is also played: not so far that a short
+# tune never plays the note that tells its key from the next one.
+@pytest.mark.parametrize(
+    ("tune", "tonic", "mode", "ups"),
+    [
+        (_MARY, 0, "major", (0, 2, -3)),
+        (_BIRTHDAY, 0, "major", (0, 2)),
+        (_JINGLE, 0, "major", (0, 2, -3)),
+        (_LOW_C, 0, "major", (0, 2, -3)),
+        (_TWINKLE, 0, "major", (0,)),
+        (_ELISE, 9, "minor", (0, 2)),
+        (_GREENSLEEVES, 9, "minor", (0, 2, -3)),
+    ],
+    ids=["mary", "birthday", "jingle", "low c", "twinkle", "elise", "greensleeves"],
+)
+def test_a_recorded_tune_gets_the_key_it_is_in(tune, tonic, mode, ups):
+    for up in ups:
+        found = take_to_score(_played(tune, up), 120, FOUR_FOUR).staves[0].keys[0].key
+        # A key signature counts fifths from C; a minor key has that of its relative major.
+        fifths = (7 * (tonic + up + (3 if mode == "minor" else 0))) % 12
+        assert (found.fifths % 12, found.mode) == (fifths, mode), f"{up} semitones up"
+
+
 def test_every_event_is_a_note():
     score = take_to_score(take((60, 0, 1)), 120, FOUR_FOUR)
     assert all(e.kind is EventKind.NOTE for e in events(score))

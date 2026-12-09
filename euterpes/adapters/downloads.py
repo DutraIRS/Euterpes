@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import urllib.request
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from euterpes import __version__
+
+if TYPE_CHECKING:  # imported where used, so that starting the program does not wait for it
+    import urllib.request
 
 log = logging.getLogger(__name__)
 
@@ -53,6 +56,8 @@ def download(
         DownloadCancelledError: If ``cancelled`` said so.
         DownloadError: If the server failed or the file's hash is wrong. Nothing is left behind.
     """
+    import urllib.request
+
     partial = target.with_name(target.name + ".part")
     request = urllib.request.Request(url, headers={"User-Agent": f"Euterpes/{__version__}"})
     try:
@@ -78,6 +83,8 @@ def _fetch(
     timeout: float,
 ) -> str:
     """Stream the response into ``partial``; the SHA-256 of what came."""
+    import urllib.request
+
     hasher = hashlib.sha256()
     with urllib.request.urlopen(request, timeout=timeout) as response, partial.open("wb") as out:
         total = int(response.headers.get("Content-Length") or 0)

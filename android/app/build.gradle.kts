@@ -78,7 +78,7 @@ require((android.defaultConfig.minSdk ?: 0) >= 26) { "The rebuilt LAME library r
 // into a generated directory first: pointing Chaquopy's srcDir at the repository root would make
 // it a task input holding other tasks' outputs, which Gradle 8 rejects.
 val pySrcDir = layout.buildDirectory.dir("generated/pythonSrc")
-val bundlePython by tasks.registering(Copy::class) {
+val bundlePython by tasks.registering(Sync::class) { // a file left out leaves the app too
     // Each source's patterns in its own spec: a pattern of the task's own would filter both.
     from(repoRoot) {
         include("euterpes/**")
@@ -92,7 +92,11 @@ val bundlePython by tasks.registering(Copy::class) {
             "euterpes/cli.py",
             "euterpes/cli_tools.py",
             "euterpes/settings.py",
+            // The desktop's icons and its copy of the music font: the app has its own (res/).
             "euterpes/resources/icon.ico",
+            "euterpes/resources/icon-256.png",
+            "euterpes/resources/icons/**/*.svg",
+            "euterpes/resources/fonts/Bravura.otf",
         )
     }
     // One adapter has no desktop library in it: the listener to sound files, numpy and the
@@ -189,8 +193,17 @@ afterEvaluate {
     tasks.matching { it.name.endsWith("PythonSources") }.configureEach {
         dependsOn(bundlePython)
     }
+    val installed = layout.buildDirectory.dir("python/pip")
     tasks.matching { it.name.startsWith("install") && it.name.endsWith("PythonRequirements") }
-        .configureEach { inputs.dir(lameWheels) }
+        .configureEach {
+            inputs.dir(lameWheels)
+            // numpy's own tests, its Fortran wrapper and its type stubs are never run on a phone.
+            doLast {
+                fileTree(installed) {
+                    include("**/numpy/**/tests/**", "**/numpy/f2py/**", "**/numpy/**/*.pyi")
+                }.forEach { it.delete() }
+            }
+        }
 }
 
 dependencies {

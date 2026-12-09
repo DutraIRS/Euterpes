@@ -758,6 +758,9 @@ def _parse_interval(written: str) -> Interval:
 
 def _edited(opened: _Open, text: str, message: str) -> str:
     """Show a changed text, with nothing chosen, and say what was done."""
-    shown = json.loads(set_text(text))
-    shown.update(chosen=[], message=message, changed=text != opened.text)
+    changed = text != opened.text
+    # An unchanged text is not read again: that would drop the engraving taps are read against,
+    # and the app engraves only what changed.
+    shown = json.loads(set_text(text)) if changed else {}
+    shown.update(chosen=[], message=message, changed=changed)
     return json.dumps(shown, ensure_ascii=False)

@@ -38,7 +38,8 @@ internal class RecordClock(private val origin: Double, private val began: Long, 
  * The app sounds the clicks and the notes, so it keeps the time and tells the core of it with
  * every call: with the metronome a note is placed by what the speaker had played of the clicks,
  * less the input delay measured in Practice ([PracticeRun.delayMs]). Notes are kept in memory
- * only, and the microphone is open only while recording; nothing is saved until the score is.
+ * only, and the microphone is open only while recording; the score written from them is unsaved
+ * until the player saves it, [AppState] keeping a draft of it meanwhile.
  */
 class Recorder(
     private val state: AppState,

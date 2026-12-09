@@ -76,6 +76,39 @@ def test_nothing_to_change_is_no_edit():
     assert set_titles(text, {"title": "Song"}) is None
 
 
+TWO_PARTS = (
+    '\\header {\n  composer = \\markup { "Sergei Rachmaninoff" \\small "(1873-1943)" }\n}\n' + MUSIC
+)
+
+
+def test_words_given_back_unchanged_leave_a_markup_as_written():
+    """OK in the Titles dialog wrote the whole name into the last part, twice over."""
+    shown = parse(TWO_PARTS).score.header_field("composer")
+    assert set_titles(TWO_PARTS, {"composer": shown}) is None
+
+
+def test_a_change_within_one_part_of_a_markup_changes_that_part_alone():
+    for wanted, written in (
+        ("Sergei Rachmaninoff (1873-1944)", '"Sergei Rachmaninoff" \\small "(1873-1944)"'),
+        ("S. Rachmaninoff (1873-1943)", '"S. Rachmaninoff" \\small "(1873-1943)"'),
+    ):
+        new = _changed(TWO_PARTS, composer=wanted)
+        assert written in new
+        assert parse(new).score.header_field("composer") == wanted
+
+
+def test_a_change_across_the_parts_of_a_markup_is_written_plainly():
+    new = _changed(TWO_PARTS, composer="Anonymous")
+    assert 'composer = "Anonymous"\n}' in new
+    assert parse(new).score.header_field("composer") == "Anonymous"
+
+
+def test_words_outside_the_strings_of_a_markup_are_not_doubled():
+    text = '\\header {\n  composer = \\markup { Sergei \\bold "Rachmaninoff" }\n}\n' + MUSIC
+    new = _changed(text, composer="Anonymous")
+    assert parse(new).score.header_field("composer") == "Anonymous"
+
+
 def test_several_fields_are_one_edit():
     text = '\\header {\n  title = "A"\n  composer = "B"\n}\n' + MUSIC
     edit = set_titles(text, {"title": "C", "composer": "D"})

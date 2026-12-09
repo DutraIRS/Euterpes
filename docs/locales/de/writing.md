@@ -102,7 +102,9 @@ sieht auf beiden gleich aus; Formeln können etwas anders aussehen als bei TeX.
 
 Anmerkungen werden separat neben der Partitur als `<score filename>.annotations.json` gespeichert;
 behalte beide Dateien zusammen. Sie sind kein LilyPond-Text und nehmen an Rückgängig im
-Partiturtext nicht teil. Siehe [Exporte](import-export.md#export), welche Formate sie enthalten.
+Partiturtext nicht teil. Siehe [Exporte](import-export.md#export), welche Formate sie enthalten. Am
+Desktop bleibt eine Markierung bei der Note, die ihr am nächsten ist, wenn vor dieser Note Musik
+hinzugefügt oder entfernt wird.
 
 Klicke auf ein Symbol, um es zu aktivieren, und dann auf die Noten, zu denen es gehört, oder ziehe es auf eine Note. Dasselbe Zeichen, dieselben Wörter, dasselbe Emoji oder Studierzeichen ein zweites Mal entfernt es wieder. Ein Vorzeichen ändert die eine Note eines Akkords, die du anklickst. **Liedtext** und **Akkord** funktionieren genauso: Klicke auf die Schaltfläche, dann auf eine Note, und tippe. Tonart, Schlüssel oder Taktart können an beliebiger Stelle eines Takts abgelegt werden.
 

@@ -35,7 +35,7 @@
 <tr>
 <td><strong>Microsoft Store</strong></td>
 <td>Windows</td>
-<td>Obtenez-le depuis le Store, une fois qu'il y sera publié ; le Store le tient à jour.</td>
+<td>Obtenez-le depuis le Store ; le Store le tient à jour.</td>
 </tr>
 <tr>
 <td><strong>Euterpes-Linux-amd64.deb</strong></td>
@@ -110,11 +110,11 @@
 <p>La barre du bas contient Lecture, Arrêter, le tempo, un bouton vers le métronome, les interrupteurs du microphone et du son, et un compteur de problèmes du texte.</p>
 <h2 id="ouvrir-une-partition">Ouvrir une partition</h2>
 <p>Appuyez sur <strong>Ctrl+O</strong> et choisissez un fichier <code>.ly</code>. Vous pouvez aussi lancer Euterpes avec un fichier : <code>Euterpes.exe piece.ly</code>, ou faire glisser un fichier depuis l'Explorateur ou un gestionnaire de fichiers sur la fenêtre : un fichier <code>.ly</code> s'ouvre, et tout autre (MusicXML, MIDI, un enregistrement, une page numérisée) est importé. Pour les autres types de fichiers, voir <a href="import-export.html">Import et export</a>.</p>
-<p>Appuyez sur <strong>Ctrl+S</strong> pour sauvegarder. Euterpes sauvegarde exactement le texte que vous voyez.</p>
+<p>Appuyez sur <strong>Ctrl+S</strong> pour sauvegarder. Euterpes sauvegarde exactement le texte que vous voyez. Si un autre programme a modifié le fichier depuis qu'Euterpes l'a lu, la question vous est d'abord posée, et cette version est conservée à côté sous un autre nom.</p>
 <h2 id="themes-et-langue">Thèmes et langue</h2>
 <p><em>Affichage ▸ Thème du programme</em> (ou les Options) propose Suivre Windows (sous Linux, Suivre le système), Clair, Sombre, Sépia, Minuit, Noir et Contraste élevé. Le choix est mémorisé. <em>Options ▸ Général ▸ Langue</em> choisit la langue, utilisée à partir du prochain lancement, et <em>Options ▸ Accessibilité</em> la taille de tout le programme, de 100 à 200 %. Les Options proposent aussi <em>Couper les longues lignes de l'éditeur au bord de la fenêtre</em> : désactivé par défaut, pour qu'une longue mesure reste sur une seule ligne du texte ; cochez-le pour que le texte revienne à la ligne à la largeur du panneau.</p>
 <h2 id="mises-a-jour">Mises à jour</h2>
-<p>Environ quatre secondes après le démarrage, Euterpes envoie une seule requête HTTPS vers <code>https://dutrairs.github.io/Euterpes/version.json</code>. Elle indique la version du programme dans l'agent utilisateur et rien d'autre. Si une version plus récente existe, un petit avis propose <strong>Télécharger</strong> (ouvre la page des versions) ; il apparaît une fois par version. Les échecs sont silencieux.</p>
+<p>Environ quatre secondes après le démarrage, Euterpes envoie une seule requête HTTPS vers <code>https://dutrairs.github.io/Euterpes/version.json</code>. Elle indique la version du programme dans l'agent utilisateur et rien d'autre. Si une version plus récente existe, un petit avis dit en une phrase ce qu'il y a de nouveau et propose <strong>Télécharger</strong> ; il apparaît une fois par version. <strong>Télécharger</strong> ouvre le Snap Store pour un snap, le dernier <code>.deb</code> pour une installation par <code>.deb</code>, le Microsoft Store sous Windows, et sinon les téléchargements du site. Les échecs sont silencieux.</p>
 <p>Pour désactiver la vérification, décochez <em>Aide ▸ Rechercher des mises à jour au démarrage</em>, ou <em>Rechercher des mises à jour au démarrage</em> dans les Options.</p>
 <h2 id="desinstaller">Désinstaller</h2>
 <p>Utilisez <em>Paramètres ▸ Applications</em> ou le désinstallateur du dossier d'installation. Il affiche une case non cochée, <strong>Delete the library, the settings, the logs and the caches</strong> (le texte de cette case n'existe qu'en anglais) : cliquez sur <em>OK</em> sans la cocher et seul le programme est supprimé, pour réinstaller sans rien perdre. Voir <a href="privacy.html#emplacement-des-donnees">Confidentialité</a> pour savoir ce qui est où.</p>
