@@ -12,15 +12,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
  * homr's models, which read a photographed page, and RapidOCR's, which read its words. Google
  * Play installs them with the app, in an install-time asset pack (`android/models`), where they
- * are assets under `homr/`. Both open each as a file, so the first scan copies them into the
- * app's own storage; an update of the app copies them again.
+ * are assets under `homr/`. Both open each as a file, so each reading copies them into the app's
+ * own storage and removes them when it ends: kept, they were a second copy of some 190 MB.
  */
 object ScanModels {
     private const val FOLDER = "homr"
@@ -39,23 +37,30 @@ object ScanModels {
     /** Whether the app came with the models: an APK built without its asset pack has none. */
     fun shipped(context: Context): Boolean = names(context) != null
 
-    /** The folder of the models as files, copied from the assets the first time. */
-    suspend fun folder(context: Context): File = withContext(Dispatchers.IO) {
+    private fun folder(context: Context) = File(context.noBackupFilesDir, FOLDER)
+
+    /** Remove the copies a reading cut short, or an earlier version, left behind. */
+    fun clear(context: Context) {
+        folder(context).deleteRecursively()
+    }
+
+    /**
+     * Run [read] with the models as files in a folder, there only while it runs. Call it on one
+     * thread at a time ([Core.scan]'s), or one reading would remove another's.
+     */
+    fun <T> asFiles(context: Context, read: (File) -> T): T {
         val names = names(context) ?: error(context.getString(R.string.scan_no_models))
-        val folder = File(context.noBackupFilesDir, FOLDER)
-        val stamp = File(folder, "copied")
-        val version = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
-        val wanted = "$version ${names.joinToString(" ")}"
-        if (stamp.isFile && stamp.readText() == wanted) return@withContext folder
-        folder.deleteRecursively()
-        folder.mkdirs()
-        for (name in names) {
-            val part = File(folder, "$name.part")
-            context.assets.open("$FOLDER/$name").use { input -> part.outputStream().use(input::copyTo) }
-            check(part.renameTo(File(folder, name))) { "$name was not copied" }
+        val folder = folder(context)
+        clear(context)
+        try {
+            folder.mkdirs()
+            for (name in names) {
+                context.assets.open("$FOLDER/$name").use { input -> File(folder, name).outputStream().use(input::copyTo) }
+            }
+            return read(folder)
+        } finally {
+            clear(context)
         }
-        stamp.writeText(wanted)
-        folder
     }
 }
 

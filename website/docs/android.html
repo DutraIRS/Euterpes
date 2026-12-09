@@ -144,8 +144,8 @@ RapidOCR): the notes, the marks, the pedal and the words (title, composer, <em>d
 names). Nothing
 leaves the phone: the picture is deleted once read, and the app itself never opens the camera,
 so it asks for no permission. homr's models and the text reader's come with the app from
-Google Play, in an asset pack; the first scan copies them into the app's storage (about
-190 MB), and their memory is given back after each page.</li>
+Google Play, in an asset pack; each scan copies them into the app's storage (about
+190 MB) and removes the copies when it ends, and their memory is given back too.</li>
 <li><strong>Library</strong>, as the desktop's: a search box (title, composer, number or folder), the folder
 tree, the chosen piece's details with <em>Open this piece</em>, and its pages (up to twelve, from its
 PDF, or engraved by the core without one). A long press makes, renames, moves (<em>Move to…</em>, in
@@ -305,10 +305,9 @@ report is in <code>adb logcat -s EuterpesCheck</code> and in <code>files/selfche
 <li><code>cv2_cases.json</code>, made with <code>python android/make_cv2_cases.py cv2_cases.json</code>: the OpenCV
 calls homr makes, run again with the app's <code>cv2</code> (<code>app/src/main/python/cv2</code>) and compared
 with the desktop's OpenCV.</li>
-<li><code>scan.png</code> with the six models in <code>files/models/</code> (or the copy the app's first scan
-made): the page read as the app reads a photograph; the result is written to
-<code>files/scan-read.json</code>, and the report gives the app's memory before and after the page
-and any model session still loaded.</li>
+<li><code>scan.png</code> with the six models in <code>files/models/</code>: the page read as the app reads a
+photograph; the result is written to <code>files/scan-read.json</code>, and the report gives the app's
+memory before and after the page and any model session still loaded.</li>
 <li><code>bench/&lt;piece&gt;/page&lt;n&gt;.png</code>, the pages of a piece of the accuracy test set, with the
 models: each folder's pages read in one run; its <code>read.musicxml</code> is left beside them, to be
 scored on the computer with <code>tools/accuracy</code>, and the report gives the time and the memory

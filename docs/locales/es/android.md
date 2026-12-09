@@ -162,9 +162,9 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   el pedal y las palabras (título, compositor, *dolce*, nombres de acordes). Nada sale del
   teléfono: la imagen se borra en cuanto se ha leído, y la propia aplicación nunca abre la
   cámara, así que no pide ningún permiso. Los modelos de homr y los del lector de texto llegan
-  con la aplicación desde Google Play, en un paquete de recursos; el primer escaneo los copia en
-  el almacenamiento de la aplicación (unos 190 MB), y su memoria se devuelve después de cada
-  página.
+  con la aplicación desde Google Play, en un paquete de recursos; cada escaneo los copia en
+  el almacenamiento de la aplicación (unos 190 MB) y quita las copias al terminar, y su memoria
+  también se devuelve.
 - **Biblioteca**, como la del escritorio: un cuadro de búsqueda (título, compositor, número o
   carpeta), el árbol de carpetas, los detalles de la pieza elegida con *Abrir esta pieza*
   y sus páginas (hasta doce, tomadas de su PDF o dibujadas por el núcleo si no tiene). Una

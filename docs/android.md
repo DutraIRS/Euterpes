@@ -147,8 +147,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   names). Nothing
   leaves the phone: the picture is deleted once read, and the app itself never opens the camera,
   so it asks for no permission. homr's models and the text reader's come with the app from
-  Google Play, in an asset pack; the first scan copies them into the app's storage (about
-  190 MB), and their memory is given back after each page.
+  Google Play, in an asset pack; each scan copies them into the app's storage (about
+  190 MB) and removes the copies when it ends, and their memory is given back too.
 - **Library**, as the desktop's: a search box (title, composer, number or folder), the folder
   tree, the chosen piece's details with *Open this piece*, and its pages (up to twelve, from its
   PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
@@ -310,10 +310,9 @@ The Gradle project lives in `android/`.
   - `cv2_cases.json`, made with `python android/make_cv2_cases.py cv2_cases.json`: the OpenCV
     calls homr makes, run again with the app's `cv2` (`app/src/main/python/cv2`) and compared
     with the desktop's OpenCV.
-  - `scan.png` with the six models in `files/models/` (or the copy the app's first scan
-    made): the page read as the app reads a photograph; the result is written to
-    `files/scan-read.json`, and the report gives the app's memory before and after the page
-    and any model session still loaded.
+  - `scan.png` with the six models in `files/models/`: the page read as the app reads a
+    photograph; the result is written to `files/scan-read.json`, and the report gives the app's
+    memory before and after the page and any model session still loaded.
   - `bench/<piece>/page<n>.png`, the pages of a piece of the accuracy test set, with the
     models: each folder's pages read in one run; its `read.musicxml` is left beside them, to be
     scored on the computer with `tools/accuracy`, and the report gives the time and the memory

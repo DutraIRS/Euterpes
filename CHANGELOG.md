@@ -75,6 +75,9 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: playing, practicing and the metronome redraw only what moves, which spares the
   processor and the battery.
 - Android: the app is about 3.6 MB smaller: files it never uses are no longer packed into it.
+- Android: scanning no longer keeps a second copy of its models, some 190 MB of storage. Each
+  scan makes the copy while it reads the page and removes it after, so it starts a little later.
+  The copy an earlier version kept is removed.
 
 ### Fixed
 

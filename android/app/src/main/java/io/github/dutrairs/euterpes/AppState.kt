@@ -448,6 +448,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             File(context.cacheDir, IMPORTS).deleteRecursively()
             File(context.cacheDir, SOUNDS).deleteRecursively()
         }
+        launch { Core.clearScan(context) }
         try {
             val left = withContext(Dispatchers.IO) { drafts.read() }
             val names = Core.start(context)
@@ -787,8 +788,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         val turn = ++scanTurn
         scanning = true
         try {
-            val models = ScanModels.folder(context)
-            val read = JSONObject(Core.scan(picture.absolutePath, models.absolutePath))
+            val read = JSONObject(Core.scan(context, picture.absolutePath))
             return read.takeIf { turn == scanTurn }
         } finally {
             if (turn == scanTurn) scanning = false

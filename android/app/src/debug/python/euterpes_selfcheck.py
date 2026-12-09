@@ -38,9 +38,7 @@ def main(folder: str) -> str:
     if (base / "cv2_cases.json").is_file():
         lines += _check_cv2(base / "cv2_cases.json")
     pictures = sorted(base.glob("scan.*"))
-    models = base / "models"
-    if not models.is_dir():  # where the app's first scan copied them from its asset pack
-        models = base.parent / "no_backup" / "homr"
+    models = base / "models"  # the app keeps none of its own once a page is read
     if pictures and models.is_dir():
         lines += _check_scan(pictures[0], models, base / "scan-read.json")
     if (base / "bench").is_dir() and models.is_dir():

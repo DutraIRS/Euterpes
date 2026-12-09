@@ -142,8 +142,8 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   gli stessi lettori (homr e RapidOCR): le note, i segni, il pedale e le parole (titolo, compositore,
   *dolce*, nomi degli accordi). Nulla lascia il telefono: l'immagine è eliminata appena letta, e l'app
   stessa non apre mai la fotocamera, quindi non chiede alcun permesso. I modelli di homr e quelli del
-  lettore di testo arrivano con l'app da Google Play, in un pacchetto di risorse; la prima scansione li
-  copia nella memoria dell'app (circa 190 MB), e la loro memoria viene restituita dopo ogni pagina.
+  lettore di testo arrivano con l'app da Google Play, in un pacchetto di risorse; ogni scansione li
+  copia nella memoria dell'app (circa 190 MB) e rimuove le copie quando finisce, e anche la loro memoria viene restituita.
 - **Libreria**, come quella del desktop: una casella di ricerca (titolo, compositore, numero o cartella), l'albero
   delle cartelle, i dettagli del pezzo scelto con *Apri questo pezzo*, e le sue pagine (fino a dodici, dal suo
   PDF, o incise dal core se non ne ha). Una pressione lunga crea, rinomina, sposta (*Sposta in…*, al
