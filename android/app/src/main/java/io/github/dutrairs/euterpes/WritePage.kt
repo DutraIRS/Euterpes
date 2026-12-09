@@ -95,9 +95,11 @@ fun WritePage(state: AppState) {
     Column(Modifier.fillMaxSize()) {
         Ribbon(state)
         HintLine(state)
+        // The box's own maxWidth keeps the old density for a change of display size alone.
+        val density = LocalDensity.current
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             // The score keeps at least a third of the width, however wide the text is dragged.
-            val widest = (maxWidth * 2 / 3).value
+            val widest = with(density) { constraints.maxWidth.toDp() * 2 / 3 }.value
             Row(Modifier.fillMaxSize()) {
                 if (state.showText) {
                     val wide = state.textWidth.coerceAtMost(widest).dp

@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Android: the rhythm game and sight-reading, as on the desktop: two tabs beside Practice at the
+  top of the Practice page, with the same levels, bars, tempo, clefs and click on the beat. A
+  game's bars are its own, never the open piece; Listen plays them, and a run is played on the
+  big *Tap* pad (the rhythm), the on-screen piano, a MIDI keyboard or the microphone, marked
+  on the staff and judged as on the desktop. Dictation stays on the desktop only.
 - Android: the on-screen keys play the chosen soundfont's sound, on the Practice page, while
   recording and when a note is written, as the score does. Their notes are rendered once, in
   the background, when the soundfont or its sound is chosen (half a minute or more), and kept;
@@ -35,6 +40,12 @@ All notable changes to Euterpes are documented here. The format follows
 ### Fixed
 
 - Android: a link written on the score is underlined, as on the desktop, so it looks like one.
+- Android: a choice whose words are wider than the screen ends them in an ellipsis, so its
+  arrow stays in sight.
+- Android: a change of display size (screen density) switches between the phone's and the
+  tablet's layout at once; it lagged one change behind, so a phone could be left squeezed into
+  the tablet's layout. The Write page's text panel, the Tuner's step buttons and the Options'
+  labels follow at once too.
 - Android: in Keep tempo, a note let go too soon or held too long is judged as on the desktop,
   counted under the run's results and costing half a note; and the parts are named as on the
   desktop, in the app's language, an instrument's name first.

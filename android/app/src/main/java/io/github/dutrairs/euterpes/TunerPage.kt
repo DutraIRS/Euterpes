@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -101,9 +102,11 @@ private fun DialCard(state: AppState) {
         }
     }
 
+    // The box's own maxWidth keeps the old density for a change of display size alone.
+    val density = LocalDensity.current
     Card {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth >= SIDES_FROM) {
+            if (with(density) { constraints.maxWidth.toDp() } >= SIDES_FROM) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

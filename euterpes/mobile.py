@@ -111,6 +111,33 @@ from euterpes.mobile_editing import (
 from euterpes.mobile_editing import (
     transpose_to as transpose_to,
 )
+from euterpes.mobile_games import (
+    game_choices as game_choices,
+)
+from euterpes.mobile_games import (
+    game_engrave as game_engrave,
+)
+from euterpes.mobile_games import (
+    game_leave as game_leave,
+)
+from euterpes.mobile_games import (
+    game_midi as game_midi,
+)
+from euterpes.mobile_games import (
+    game_new as game_new,
+)
+from euterpes.mobile_games import (
+    game_start as game_start,
+)
+from euterpes.mobile_games import (
+    game_stop as game_stop,
+)
+from euterpes.mobile_games import (
+    game_tempo as game_tempo,
+)
+from euterpes.mobile_games import (
+    game_tick as game_tick,
+)
 from euterpes.mobile_library import (
     OFFERED_FILE as OFFERED_FILE,
 )

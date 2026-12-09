@@ -87,12 +87,15 @@ class Session:
         clock: Clock | None = None,
         gettext: Callable[[str], str] = lambda text: text,
         ngettext: Callable[[str, str, int], str] | None = None,
+        history: bool = True,
     ) -> None:
         self._player = Player(clock or _SystemClock(), _Silent())
         self._gettext, self._ngettext = gettext, ngettext
         """What puts the suggestions into the interface's language; English without them."""
         self._practice = Practice(self._player)
-        self._progress = Progress(folder)
+        self._progress = Progress(folder) if history else None
+        """The runs remembered, to suggest what to practice; none for a game's bars, whose
+        session does not even read the history kept."""
         self.takes = TakeStore(takes)
         """The recorded runs."""
         self._recorder = TakeRecorder(self._player, self._practice, self.takes)
@@ -118,6 +121,8 @@ class Session:
 
     def suggestions(self, score: Score) -> list[dict[str, Any]]:
         """Up to three things to practice next, in words, with the bars to loop if any."""
+        if self._progress is None:
+            return []
         parts = staff_labels(score, self._gettext)
         return [
             _suggestion(item, parts, self._gettext, self._ngettext)
@@ -125,8 +130,9 @@ class Session:
         ]
 
     def forget(self) -> None:
-        """Delete the practice history."""
-        self._progress.forget()
+        """Delete the practice history (a session that keeps none leaves it alone)."""
+        if self._progress is not None:
+            self._progress.forget()
 
     # A run ----------------------------------------------------------------------------------
 
@@ -134,7 +140,8 @@ class Session:
         """Begin a run from the top (or the loop's start); a run going on is not counted.
 
         ``options``: ``staves`` (numbers), ``mode`` (``wait`` or ``tempo``), ``hear_part``,
-        ``octave_free``, ``keys`` (true when keys are played, which tell where a note is let
+        ``octave_free``, ``any_pitch`` (the rhythm game: only the timing counts), ``keys`` (true
+        when keys are played, which tell where a note is let
         go), ``delay_ms``, ``percent`` (of the written tempo), ``count_in`` (bars),
         ``reference`` (A4 in hertz, to name what the microphone hears), and ``loop``: null or
         ``from``, ``to`` (bar numbers), ``slower``, ``start``, ``step``. ``record``: null, or the
@@ -174,6 +181,7 @@ class Session:
             PracticeMode(options.get("mode", PracticeMode.WAIT.value)),
             hear_part=bool(options.get("hear_part")),
             octave_free=bool(options.get("octave_free")),
+            any_pitch=bool(options.get("any_pitch")),
             delay=int(options.get("delay_ms", 0)) / 1000,
             lengths=lengths,
         )
@@ -282,7 +290,7 @@ class Session:
 
     def _record(self) -> None:
         self._running = False
-        if self._score is not None:
+        if self._score is not None and self._progress is not None:
             self._progress.record(self._score, self._practice.marks.items())
 
     def _state(self, judged: Sequence[Judgement], with_marks: bool) -> dict[str, Any]:
@@ -332,6 +340,7 @@ class Session:
             "missed": summary.missed,
             "short": summary.short,
             "long": summary.long,
+            "perfect": summary.perfect,
         }
 
 

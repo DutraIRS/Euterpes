@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -301,8 +302,9 @@ fun Choice(
         ) {
             // As wide as the widest item, whichever is chosen, so the controls around it do not
             // move (or wrap onto another line) when the choice changes. The others are laid out
-            // unseen and hidden from screen readers.
-            Box {
+            // unseen and hidden from screen readers. Items too wide for the screen end in an
+            // ellipsis, so that the arrow stays in sight.
+            Box(Modifier.weight(1f, fill = false)) {
                 items.forEachIndexed { index, item ->
                     val shown = index == chosen
                     Text(
@@ -311,6 +313,7 @@ fun Choice(
                         color = if (enabled) palette.text else palette.textMuted,
                         fontSize = 14.sp,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

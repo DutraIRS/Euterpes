@@ -10,7 +10,7 @@ Sì. Euterpes è stabile dalla 1.0 e i suoi test sono approfonditi. L'app Androi
 
 ### Funziona su Android?
 
-Sì, come alfa, su tablet e telefoni: lo stesso editor, la riproduzione (anche con un soundfont), la pratica, la registrazione in notazione, l'importazione e la scansione di una pagina con la fotocamera, l'accordatore, il metronomo e la libreria, disposti per il tocco. Scansiona ha bisogno dei modelli di lettura, che arrivano con l'app da Google Play. Gli esercizi (il gioco del ritmo, la lettura a prima vista e il dettato) sono solo sul desktop. Vedi [Euterpes su Android](android.md), che spiega anche come compilare l'app.
+Sì, come alfa, su tablet e telefoni: lo stesso editor, la riproduzione (anche con un soundfont), la pratica, la registrazione in notazione, l'importazione e la scansione di una pagina con la fotocamera, l'accordatore, il metronomo e la libreria, disposti per il tocco. Scansiona ha bisogno dei modelli di lettura, che arrivano con l'app da Google Play. Il gioco del ritmo e la lettura a prima vista ci sono anche nell'app, come schede della pagina Pratica; il dettato è solo sul desktop. Vedi [Euterpes su Android](android.md), che spiega anche come compilare l'app.
 
 ### Serve internet?
 

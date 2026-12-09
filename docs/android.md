@@ -175,6 +175,16 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   run* keeps the run on the device, with the microphone's sound when that is the input;
   *Recordings…* replays it on the score, lists its mistakes, renames, deletes and exports its
   sound as WAV or MP3. There is no video export.
+- **Rhythm** and **Sight-reading**, tabs over the Practice page, as the desktop's games: a few
+  bars never seen before at a level (one to six), with how many bars, the tempo, the clef for
+  sight-reading and *Click the beat*; *Listen* plays them after a bar of clicks, *New rhythm*
+  or *New bars* makes others, and *Start* plays a bar of clicks, then judges every note as it
+  comes. The rhythm is tapped on the Tap pad (or any key of the input: the pitch never counts),
+  held its length; sight-reading is played once, in time, at the written pitch, on the piano or
+  the input. The result, the counts and the colours on the staff follow. The bars are a
+  document apart: the open piece is never touched, and a game's runs are neither remembered for
+  *What to practice next* nor recorded. The games' words are the desktop's, in its
+  translations.
 - **Tools:** the Tuner and the Metronome on one page of the rail. Swipe left from the Tuner
   to reach the Metronome, right to come back, or tap their names in the title, which marks the one
   shown. The pendulum's stick and the tuner's wheel take drags that start on them.
@@ -237,11 +247,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the metronome's switch), the microphone and sound stay in sight. The Library sets the details
   under the tree; the Metronome's controls wrap, and the Tuner's cards scroll.
 
-Not yet on Android: the exercises (the rhythm game, sight-reading and dictation), which are on
-the desktop only; in Practice, choosing loop bars on the score and exporting a recording as
-video; the FLAC and Ogg Vorbis exports; the tuner's tone in a soundfont (it is the plain one),
-importing PDF scans, and a phone on its side laid out for landscape. A note's ghost under the pointer and its ledger lines, which the desktop
-shows as a mouse hovers, have no place on a touch screen.
+Not yet on Android: dictation, which is on the desktop only; in Practice, choosing loop bars on
+the score and exporting a recording as video; the FLAC and Ogg Vorbis exports; the tuner's tone
+in a soundfont (it is the plain one), importing PDF scans, and a phone on its side laid out for
+landscape. A note's ghost under the pointer and its ledger lines, which the desktop shows as a
+mouse hovers, have no place on a touch screen.
 
 ## Building
 
@@ -332,6 +342,7 @@ The Gradle project lives in `android/`.
 | The score's windows: Instruments, Titles, Transpose | `ScoreDialogs.kt` |
 | Library | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Practice | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
+| Rhythm and Sight-reading | `GamesPage.kt`, `Games.kt`; `euterpes/mobile_games.py`, `euterpes/core/exercises/` |
 | Record | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
 | Scan: the models, the waiting window; homr in the app's process; its `cv2` and `onnxruntime` | `Scan.kt`; `euterpes/mobile_scan.py`; `android/app/src/main/python/`; the models' pack in `android/models/` |
 | Tools | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |

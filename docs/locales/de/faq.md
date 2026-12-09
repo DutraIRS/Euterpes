@@ -10,7 +10,7 @@ Ja. Euterpes ist seit 1.0 stabil, und die Tests sind gründlich. Die Android-App
 
 ### Läuft es auf Android?
 
-Ja, als Alpha, auf Tablets und Handys: derselbe Editor, Wiedergabe (auch in einer Soundfont), Üben, Aufnehmen ins Notenbild, Import und Scannen einer Seite mit der Kamera, Stimmgerät, Metronom und Bibliothek, für die Bedienung per Touch gestaltet. Scannen braucht die Lesemodelle, die mit der App aus Google Play kommen. Die Übungen (das Rhythmusspiel, Vom-Blatt-Spiel und Diktat) gibt es nur am Desktop. Siehe [Euterpes unter Android](android.md), wo auch steht, wie man die App baut.
+Ja, als Alpha, auf Tablets und Handys: derselbe Editor, Wiedergabe (auch in einer Soundfont), Üben, Aufnehmen ins Notenbild, Import und Scannen einer Seite mit der Kamera, Stimmgerät, Metronom und Bibliothek, für die Bedienung per Touch gestaltet. Scannen braucht die Lesemodelle, die mit der App aus Google Play kommen. Das Rhythmusspiel und das Vom-Blatt-Spiel gibt es auch in der App, als Reiter der Seite „Üben“; das Diktat gibt es nur am Desktop. Siehe [Euterpes unter Android](android.md), wo auch steht, wie man die App baut.
 
 ### Braucht es Internet?
 

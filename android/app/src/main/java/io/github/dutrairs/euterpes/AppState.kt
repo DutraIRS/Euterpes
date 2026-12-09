@@ -1609,6 +1609,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (value == compact) return
         compact = value
         paletteTab = -1
+        practice.games.paperChanged()
         if (sheets != null && !engraving) {
             scope.launch {
                 engrave()
@@ -2599,8 +2600,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     fun playPause() {
-        if (page == Page.PRACTICE) { // the bar's Play runs practice there
-            if (practice.running) practice.stop() else practice.start()
+        if (page == Page.PRACTICE) { // the bar's Play runs practice there; on a game, Listen, as on the desktop
+            when {
+                practice.running -> practice.stop()
+                practice.games.kind != null -> practice.games.listen() // again, it stops the bars
+                else -> practice.start()
+            }
             return
         }
         if (playing) {
@@ -2616,6 +2621,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         followMetronome()
     }
 
+    /** Whether the bar's Play is for a game's bars: a game is shown on the Practice page. */
+    private val onGame get() = page == Page.PRACTICE && practice.games.kind != null
+
+    /** Whether the bar's Play has something to play: the piece, or on a game its bars. */
+    val playable get() = if (onGame) practice.games.sheets != null else sheets != null
+
+    /** Whether the bar shows Pause: the piece plays, a run goes on or a game's bars are heard. */
+    val showsPause get() = playing || practice.running || practice.games.listening
+
     /** Music is about to sound: other apps' music pauses, and this one's when theirs comes back. */
     fun claimAudio() = audio.claim()
 
@@ -2624,7 +2638,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * the metronome and the tone stop too, rather than carry on out of the speaker.
      */
     private fun interrupted(unplugged: Boolean) {
-        val sounding = playing || practice.running
+        val sounding = playing || practice.running || practice.games.listening
         if (player.playing) player.pause()
         playing = false
         practice.stop()
@@ -2686,10 +2700,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /**
      * The one metronome, as on the desktop: while the score plays it clicks with the score (the
-     * clicks are in the sound), and otherwise it ticks on its own.
+     * clicks are in the sound), and otherwise it ticks on its own. A game's bars heard carry
+     * their own clicks too.
      */
     fun followMetronome() {
-        if (!metronomeOn || playing || practice.running) {
+        if (!metronomeOn || playing || practice.running || practice.games.listening) {
             metronome.close()
         } else if (!metronome.playing) {
             metronome.start(perMinute, beatsPerBar, accentFirst)
@@ -2698,7 +2713,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** Start the metronome ticking on its own again, after a change to how it ticks. */
     private fun restartPulse() {
-        if (metronomeOn && !playing && !practice.running) metronome.start(perMinute, beatsPerBar, accentFirst)
+        if (metronomeOn && !playing && !practice.running && !practice.games.listening) metronome.start(perMinute, beatsPerBar, accentFirst)
     }
 
     /** Stop and go back to the start. */
@@ -2725,12 +2740,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /**
-     * Whether something changes from frame to frame: the music or a recording playing, the
-     * metronome, the tone, listening, or a practice run. Otherwise the app sleeps between
-     * frames, in place of waking on every one of the screen's.
+     * Whether something changes from frame to frame: the music, a game's bars or a recording
+     * playing, the metronome, the tone, listening, or a practice run. Otherwise the app sleeps
+     * between frames, in place of waking on every one of the screen's.
      */
     val moving: Boolean
-        get() = playing || metronomeOn || toneOn || listening || practice.running || recordings.playing
+        get() = playing || metronomeOn || toneOn || listening || practice.running ||
+            practice.games.listening || recordings.playing
 
     /** The effects of hits still fading out after a run or a replay has stopped. */
     val settling: Boolean

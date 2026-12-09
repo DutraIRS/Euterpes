@@ -10,7 +10,7 @@ Oui. Euterpes est stable depuis la 1.0 et ses tests sont approfondis. L'applicat
 
 ### Fonctionne-t-il sur Android ?
 
-Oui, en alpha, sur tablettes et téléphones : le même éditeur, la lecture (dans une soundfont aussi), l'exercice, l'enregistrement en notation, l'importation et la numérisation d'une page avec l'appareil photo, l'accordeur, le métronome et la bibliothèque, disposés pour le tactile. Numériser a besoin des modèles de lecture, qui arrivent avec l'application depuis Google Play. Les exercices (le jeu de rythme, le déchiffrage et la dictée) n'existent que sur ordinateur. Voyez [Euterpes sur Android](android.md), qui explique aussi comment construire l'application.
+Oui, en alpha, sur tablettes et téléphones : le même éditeur, la lecture (dans une soundfont aussi), l'exercice, l'enregistrement en notation, l'importation et la numérisation d'une page avec l'appareil photo, l'accordeur, le métronome et la bibliothèque, disposés pour le tactile. Numériser a besoin des modèles de lecture, qui arrivent avec l'application depuis Google Play. Le jeu de rythme et le déchiffrage existent aussi dans l'application, sous forme d'onglets de la page Exercice ; la dictée n'existe que sur ordinateur. Voyez [Euterpes sur Android](android.md), qui explique aussi comment construire l'application.
 
 ### Faut-il une connexion Internet ?
 

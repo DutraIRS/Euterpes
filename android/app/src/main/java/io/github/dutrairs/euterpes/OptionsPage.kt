@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -680,9 +681,11 @@ private fun Labelled(label: Int, content: @Composable () -> Unit) = Labelled(str
 @Composable
 private fun Labelled(label: String, content: @Composable () -> Unit) {
     // On a phone a wide control (a list of naming systems) would squeeze the name to a letter a
-    // line: there the name goes above what chooses it.
+    // line: there the name goes above what chooses it. The box's own maxWidth keeps the old
+    // density for a change of display size alone.
+    val density = LocalDensity.current
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < NARROW_OPTIONS) {
+        if (with(density) { constraints.maxWidth.toDp() } < NARROW_OPTIONS) {
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Text(label, Modifier.padding(bottom = 4.dp), color = colours.text, fontSize = 15.sp)
                 content()

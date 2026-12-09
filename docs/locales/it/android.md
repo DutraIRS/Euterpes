@@ -172,6 +172,17 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   prova* conserva la prova sul dispositivo, con il suono del microfono quando è quello l'input;
   *Registrazioni…* la riproduce sulla partitura, ne elenca gli errori, rinomina, elimina ed esporta il suo
   suono come WAV o MP3. Non c'è l'esportazione video.
+- **Ritmo** e **Lettura a prima vista**, schede in cima alla pagina Pratica, come i giochi del desktop:
+  qualche battuta mai vista, a un livello (da 1 a 6), con il numero di battute, il tempo, la chiave per
+  la lettura a prima vista e *Clic su ogni movimento*; *Ascolta* le suona dopo una battuta di clic,
+  *Nuovo ritmo* o *Nuove battute* ne crea altre, e *Avvia* suona una battuta di clic, poi giudica ogni
+  nota man mano che arriva. Il ritmo si batte sul riquadro *Tocca* (o su un tasto qualsiasi dell'input:
+  l'altezza non conta mai), tenendo ogni nota per tutta la sua durata; nella lettura a prima vista le
+  battute si suonano una volta sola, a tempo e all'altezza scritta, sul pianoforte a schermo o
+  sull'input. Seguono il risultato, il conteggio di ogni tipo e i colori sul rigo. Le battute sono un
+  documento a parte: il pezzo aperto non viene mai toccato, e le prove di un gioco non vengono né
+  ricordate per *Cosa esercitare dopo* né registrate. I testi dei giochi sono quelli del desktop, nelle
+  sue traduzioni.
 - **Strumenti:** l'Accordatore e il Metronomo in una sola pagina della barra laterale. Scorri a sinistra dall'Accordatore
   per raggiungere il Metronomo, a destra per tornare, oppure tocca i loro nomi nel titolo, che segna quello
   mostrato. L'asta del pendolo e la ruota dell'accordatore accettano i trascinamenti che iniziano su di esse.
@@ -225,8 +236,8 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   l'interruttore del metronomo), il microfono e il suono restano in vista. La Libreria mette i dettagli
   sotto l'albero; i controlli del Metronomo vanno a capo, e le schede dell'Accordatore scorrono.
 
-Non ancora su Android: gli esercizi (il gioco del ritmo, la lettura a prima vista e il dettato), che sono
-solo sul desktop; nella Pratica, scegliere le battute del ciclo sulla partitura ed esportare una
+Non ancora su Android: il dettato, che è solo sul desktop; nella Pratica, scegliere le battute del ciclo
+sulla partitura ed esportare una
 registrazione come video; le esportazioni FLAC e Ogg Vorbis; il tono dell'accordatore in un soundfont (è quello puro), l'importazione di
 scansioni PDF, e un telefono di lato con una disposizione orizzontale. L'ombra di una nota sotto il puntatore
 e i suoi tagli addizionali, che il desktop mostra al passaggio del mouse, non hanno posto su uno schermo
@@ -321,6 +332,7 @@ Il progetto Gradle è in `android/`.
 | Le finestre della partitura: Strumenti, Titoli, Trasponi | `ScoreDialogs.kt` |
 | Libreria | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Pratica | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
+| Ritmo e Lettura a prima vista | `GamesPage.kt`, `Games.kt`; `euterpes/mobile_games.py`, `euterpes/core/exercises/` |
 | Registra | `Recorder.kt`, `RecordDialog.kt`; `euterpes/mobile_recording.py` |
 | Scansione: i modelli, la finestra d'attesa; homr nel processo dell'app; il suo `cv2` e `onnxruntime` | `Scan.kt`; `euterpes/mobile_scan.py`; `android/app/src/main/python/`; il pacchetto dei modelli in `android/models/` |
 | Strumenti | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |

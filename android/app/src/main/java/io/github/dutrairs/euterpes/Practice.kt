@@ -376,6 +376,32 @@ class PracticeRun(
         }
     }
 
+    // The games ---------------------------------------------------------------------------------
+
+    /** The games, whose bars a run plays instead of the piece while one is shown. */
+    val games = Games(state, context, scope) { if (!running) clearRun() } // other bars: the run's marks go
+
+    private val inGame get() = games.kind != null
+
+    /** Show a game ([Games.RHYTHM], [Games.SIGHT]) or, with null, the piece: a run ends there. */
+    fun showGame(kind: String?) {
+        if (kind == games.kind) return
+        stop()
+        clearRun()
+        games.show(kind)
+    }
+
+    /** Take a run's marks, cursor and counts off the page. */
+    private fun clearRun() {
+        generation++
+        shown = false
+        hints = emptySet()
+        picture.clear()
+        position = 0f
+        summary = RunSummary()
+        last = null
+    }
+
     // The run -----------------------------------------------------------------------------------
 
     var running by mutableStateOf(false)
@@ -436,7 +462,7 @@ class PracticeRun(
 
     /** Start a run from the top, or the loop's start; during one, begin it again. */
     fun start() {
-        if (staves.isEmpty()) {
+        if (staves.isEmpty() && !inGame) {
             state.flash(context.getString(R.string.tick_a_staff))
             return
         }
@@ -453,6 +479,9 @@ class PracticeRun(
         state.stop() // the score's own playback
         state.claimAudio()
         if (running) dropTake() // begun again: the run before is not kept
+        games.stopListening()
+        games.result = null
+        val game = inGame
         val mine = ++generation
         running = true
         live = false
@@ -460,21 +489,27 @@ class PracticeRun(
         picture.clear()
         last = null
         keys.clear()
-        if (look.bars) picture.loadBars(state, scope)
+        if (look.bars && !game) picture.loadBars(state, scope) // a game's bars have none
         state.followMetronome()
         scope.launch {
-            percent = if (loopOn && loopSlower) loopStart else state.tempoPercent
+            percent = when {
+                game -> 100 // a game's tempo is its own
+                loopOn && loopSlower -> loopStart
+                else -> state.tempoPercent
+            }
             if (!write(percent)) {
                 if (mine == generation) abandon()
                 return@launch
             }
             if (mine != generation) return@launch
-            if (record && input == MIC_INPUT) {
+            if (record && input == MIC_INPUT && !game) { // a game's runs are not kept
                 taking = WavWriter(File(context.cacheDir, "microphone.wav"))
                 wavBegan = SystemClock.elapsedRealtimeNanos()
                 microphone.writeTo(taking)
             }
-            val json = state.guarded { Core.call("practice_start", options()) }
+            val json = state.guarded {
+                if (game) Core.call("game_start", gameOptions()) else Core.call("practice_start", options())
+            }
             if (mine != generation) return@launch // a newer run, or stopped: not this one's to end
             if (json == null) {
                 abandon()
@@ -503,6 +538,14 @@ class PracticeRun(
         }
         taking = null
     }
+
+    /** A game run's choices: the input's, as the piece's run has them. */
+    private fun gameOptions(): String = JSONObject()
+        .put("keys", input != MIC_INPUT)
+        .put("octave_free", anyOctave)
+        .put("delay_ms", delayMs)
+        .put("reference", state.reference.toDouble()) // the tuner's A4 names what the microphone hears
+        .toString()
 
     private fun options(): String {
         val taken = if (!record) {
@@ -541,7 +584,11 @@ class PracticeRun(
             val file = File(context.cacheDir, "practice.mid")
             val silent = if (hearPart) "" else JSONArray(staves.sorted()).toString()
             val made = JSONObject(
-                Core.call("write_midi_file", file.absolutePath, tempo, state.metronomeOn, state.countIn, silent),
+                if (inGame) { // the bar of count-in, and the beat if it is clicked: the notes are played
+                    Core.call("game_midi", file.absolutePath, games.beat, false)
+                } else {
+                    Core.call("write_midi_file", file.absolutePath, tempo, state.metronomeOn, state.countIn, silent)
+                },
             )
             // A run whose heard parts hold nothing (one staff, practiced) may make no file
             // the player takes: it then runs in silence.  Test that intended shape instead of
@@ -560,19 +607,22 @@ class PracticeRun(
         } ?: false
     }
 
+    /** Stop the run, and the game's bars heard: the bar's Stop, leaving the app, a call. */
     fun stop() {
+        games.stopListening()
         if (!running) return
         generation++
         running = false
         microphone.stop()
         sound.stop()
         state.followMetronome()
+        val game = inGame
+        val mine = generation
         scope.launch {
-            val json = state.guarded { Core.call("practice_stop") } ?: return@launch
-            apply(JSONObject(json))
-            keepTake()
+            val json = state.guarded { Core.call(if (game) "game_stop" else "practice_stop") } ?: return@launch
+            if (mine == generation) apply(JSONObject(json)) // not once another game is shown
+            if (!game) keepTake()
         }
-
     }
 
     /** The Practice page is left: stop the run and take its marks off the score. */
@@ -582,6 +632,10 @@ class PracticeRun(
         closeCalibration()
         voices.close()
         held = emptySet()
+        games.stopListening()
+        // The figure and the result words go with the marks, or they would greet a bare staff.
+        summary = RunSummary()
+        games.result = null
         if (!shown && !running) return
         generation++
         running = false
@@ -593,14 +647,20 @@ class PracticeRun(
         taking = null
         microphone.writeTo(null)
         position = 0f
-        scope.launch { state.guarded { Core.call("practice_leave") } }
+        scope.launch {
+            state.guarded {
+                Core.call("practice_leave")
+                Core.call("game_leave")
+            }
+        }
     }
 
     /** Called on every frame: send the keys to the core and follow where it says the music is. */
     fun tick() {
         val time = System.nanoTime()
         picture.spend(time, look)
-        if (picture.moving || running) frame = time
+        games.tick()
+        if (picture.moving || running || games.listening) frame = time
         if (!running || !live || busy) return
         busy = true
         val mine = generation
@@ -610,8 +670,9 @@ class PracticeRun(
         val heard = JSONArray(
             microphone.drain().map { JSONArray(listOf((now - it.at) / 1e9, it.frequency ?: 0.0, it.level)) },
         )
+        val ticked = if (inGame) "game_tick" else "practice_tick"
         scope.launch {
-            val json = state.guarded { Core.call("practice_tick", sent.toString(), heard.toString()) }
+            val json = state.guarded { Core.call(ticked, sent.toString(), heard.toString()) }
             if (json != null && mine == generation) {
                 val read = JSONObject(json)
                 apply(read)
@@ -627,14 +688,15 @@ class PracticeRun(
         picture.awaited = ints(read.getJSONArray("awaited")).toSet()
         hints = ints(read.getJSONArray("hints")).toSet()
         read.optJSONArray("last")?.let { last = LastNote(it.getString(0), it.getInt(1)) }
-        read.optJSONArray("suggestions")?.let { advice = advice(it) }
+        if (!inGame) read.optJSONArray("suggestions")?.let { advice = advice(it) }
+        read.optJSONObject("result")?.let { games.result = GameResult(it.getInt("accuracy"), it.getBoolean("perfect")) }
         picture.apply(read, look)
         if (!read.getBoolean("active") && running) { // the music reached its end
             running = false
             microphone.stop()
             sound.stop()
             state.followMetronome()
-            keepTake()
+            if (!inGame) keepTake()
         }
         if (!running) {
             picture.awaited = emptySet()
@@ -665,6 +727,7 @@ class PracticeRun(
 
     fun release() {
         sound.release()
+        games.release()
         voices.close()
         midi.close()
         microphone.stop()

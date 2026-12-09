@@ -74,21 +74,30 @@ fun verdictColour(verdict: String, palette: Palette): Color = when (verdict) {
 @Composable
 fun PracticePage(state: AppState) {
     val practice = state.practice
+    val game = practice.games.kind
     LaunchedEffect(state.textVersion) { practice.refresh() }
-    LaunchedEffect(Unit) { practice.findKeyboards() }
-    // The bars are placed on the sheets, so a new engraving moves them.
-    LaunchedEffect(state.sheets, practice.look.bars) {
-        if (practice.look.bars) practice.picture.loadBars(state, this)
+    LaunchedEffect(Unit) {
+        practice.findKeyboards()
+        practice.games.loadWords()
+    }
+    // The bars are placed on the sheets, so a new engraving moves them; a game's bars have none.
+    LaunchedEffect(state.sheets, practice.look.bars, game) {
+        if (practice.look.bars && game == null) practice.picture.loadBars(state, this)
     }
     CalibrationDialog(practice)
     RecordingsDialog(state)
-    if (LocalCompact.current) PhonePractice(state, practice) else TabletPractice(state, practice)
+    when {
+        game != null -> GamePage(state, practice)
+        LocalCompact.current -> PhonePractice(state, practice)
+        else -> TabletPractice(state, practice)
+    }
 }
 
 @Composable
 private fun TabletPractice(state: AppState, practice: PracticeRun) {
     val palette = colours
     Column(Modifier.fillMaxSize()) {
+        PracticeTabs(practice)
         Row(
             Modifier
                 .fillMaxWidth()
@@ -136,6 +145,7 @@ private fun PhonePractice(state: AppState, practice: PracticeRun) {
     var options by remember { mutableStateOf(false) }
     BackHandler(enabled = options) { options = false } // Back closes the panel, not the app
     Column(Modifier.fillMaxSize()) {
+        PracticeTabs(practice)
         ScoreView(state, Modifier.weight(1f).fillMaxWidth(), practiceOverlay(practice))
         if (options) {
             Column(
@@ -201,6 +211,7 @@ fun pictureOverlay(
     frame: () -> Long,
     cursor: () -> Float?,
     following: () -> Boolean,
+    withBars: Boolean = true,
 ): ScoreOverlay {
     val score = Light // the score is light whatever the theme
     return ScoreOverlay(
@@ -215,7 +226,7 @@ fun pictureOverlay(
         cursor = cursor,
         following = following,
         moved = { if (shown()) picture.moved(frame(), look) else emptyMap() },
-        over = { view, sheets -> paintPractice(picture, look, frame(), view, sheets, score) },
+        over = { view, sheets -> paintPractice(picture, look, frame(), view, sheets, score, withBars) },
     )
 }
 
@@ -227,12 +238,13 @@ private fun DrawScope.paintPractice(
     view: ScoreViewState,
     sheets: Sheets,
     score: Palette,
+    withBars: Boolean,
 ) {
     val z = view.zoom
     fun across(page: Int, along: Float) = view.sheetLeft(sheets, page) + along * z
     fun y(page: Int, height: Float) = view.sheetTop(sheets, page) + height * z
     fun shows(at: Float) = at > -4 * z && at < size.height + 4 * z
-    if (look.bars) {
+    if (look.bars && withBars) {
         for (bar in picture.bars) {
             val middle = y(bar.page, bar.y)
             if (!shows(middle)) continue
@@ -296,7 +308,7 @@ private fun ScoreChoices(look: PracticeLook) {
 }
 
 @Composable
-private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
     Column {
         Text(stringResource(title), color = colours.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         content()
@@ -404,7 +416,7 @@ private fun Pick(text: Int, chosen: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun InputChoices(practice: PracticeRun, modifier: Modifier = Modifier) {
+internal fun InputChoices(practice: PracticeRun, modifier: Modifier = Modifier) {
     val keysName = stringResource(R.string.input_keys)
     val microphone = stringResource(R.string.input_microphone)
     val inputs = listOf(PracticeRun.KEYS_INPUT to keysName) +
@@ -431,10 +443,12 @@ private fun InputChoices(practice: PracticeRun, modifier: Modifier = Modifier) {
                 )
             }
         }
+        val game = practice.games.kind
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CheckRow(stringResource(R.string.hear_my_part), practice.hearPart, { practice.hearPart = it })
+            // A game never plays its own bars in a run, and the rhythm takes any key at all.
+            if (game == null) CheckRow(stringResource(R.string.hear_my_part), practice.hearPart, { practice.hearPart = it })
             CheckRow(stringResource(R.string.sound_my_notes), practice.echo, { practice.echo = it })
-            CheckRow(stringResource(R.string.any_octave), practice.anyOctave, { practice.anyOctave = it })
+            if (game != Games.RHYTHM) CheckRow(stringResource(R.string.any_octave), practice.anyOctave, { practice.anyOctave = it })
         }
     }
 }
@@ -488,7 +502,7 @@ private fun Buttons(state: AppState, practice: PracticeRun) {
 }
 
 @Composable
-private fun lastText(last: LastNote): String = when (last.verdict) {
+internal fun lastText(last: LastNote): String = when (last.verdict) {
     "correct" -> stringResource(R.string.last_right)
     "early" -> stringResource(R.string.last_early, last.milliseconds)
     "late" -> stringResource(R.string.last_late, last.milliseconds)
@@ -531,17 +545,24 @@ private fun Results(practice: PracticeRun) {
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
-            Count("correct", summary.correct, R.string.right)
-            Count("early", summary.early, R.string.early)
-            Count("late", summary.late, R.string.late)
-            Count("wrong", summary.wrong, R.string.wrong)
-            Count("missed", summary.missed, R.string.missed)
-            // How long notes were held, told only when a keyboard told it: as on the desktop.
-            if (summary.short > 0) Count("short", summary.short, R.string.too_short)
-            if (summary.long > 0) Count("long", summary.long, R.string.held_too_long)
-        }
+        Counts(summary)
         practice.last?.let { Text(lastText(it), color = verdictColour(it.verdict, palette), fontSize = 14.sp) }
+    }
+}
+
+/** How many notes of a run took each verdict, each with its colour. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun Counts(summary: RunSummary) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+        Count("correct", summary.correct, R.string.right)
+        Count("early", summary.early, R.string.early)
+        Count("late", summary.late, R.string.late)
+        Count("wrong", summary.wrong, R.string.wrong)
+        Count("missed", summary.missed, R.string.missed)
+        // How long notes were held, told only when a keyboard told it: as on the desktop.
+        if (summary.short > 0) Count("short", summary.short, R.string.too_short)
+        if (summary.long > 0) Count("long", summary.long, R.string.held_too_long)
     }
 }
 
