@@ -151,6 +151,10 @@ internal fun pictureZoom(width: Float, height: Float, longest: Float = Float.MAX
     return min(zoom, longest / maxOf(width, height))
 }
 
+/** Whether such a picture is less than half as fine as usual: the player is told of a PDF. */
+internal fun pictureIsSmall(width: Float, height: Float, longest: Float = Float.MAX_VALUE): Boolean =
+    pictureZoom(width, height, longest) < PICTURE_ZOOM / 2
+
 private const val PICTURE_ZOOM = 20f
 private const val PICTURE_PIXELS = 40_000_000f
 

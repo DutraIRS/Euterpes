@@ -1384,8 +1384,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
+    /** Whether the picture last exported had to be drawn small, the piece being long. */
+    private var smallPicture = false
+
     private fun writeExport(kind: ExportKind, uri: android.net.Uri) = scope.launch {
         exporting = kind
+        smallPicture = false
         val audio = kind == ExportKind.WAV || kind == ExportKind.MP3
         if (audio) flash(context.getString(R.string.rendering))
         val font = if (audio) soundFonts.chosen else null
@@ -1407,7 +1411,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             displayName(uri)
         }
         exporting = null
-        if (written != null) flash(context.getString(R.string.saved, written))
+        val said = if (smallPicture) R.string.saved_small_picture else R.string.saved
+        if (written != null) flash(context.getString(said, written))
     }
 
     /** The score's sound in the built-in sound, written to [spare] as a WAV or MP3 file. */
@@ -1453,6 +1458,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 withContext(Dispatchers.Default) {
                     val writer = SheetWriter(music)
                     val sheets = Sheets.parse(json)
+                    val longest = if (kind == ExportKind.JPEG) JPEG_SIDE else Float.MAX_VALUE
+                    smallPicture = pictureIsSmall(sheets.width, sheets.height, longest)
                     if (kind == ExportKind.PNG) writer.png(sheets) else writer.jpeg(sheets)
                 }
             }

@@ -326,6 +326,7 @@
     <string name="save_folder">ライブラリのフォルダ内:</string>
     <string name="library_top">なし: ライブラリの最上部</string>
     <string name="saved">%1$s を保存しました</string>
+    <string name="saved_small_picture">%1$s を保存しました。曲が長いため画像は小さくなります。PDF なら鮮明なままです。</string>
     <string name="untitled">無題</string>
     <string name="confirm_title">%1$s への変更を保存しますか？</string>
     <string name="discard">保存しない</string>

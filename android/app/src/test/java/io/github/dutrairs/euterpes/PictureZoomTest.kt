@@ -1,6 +1,7 @@
 package io.github.dutrairs.euterpes
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -10,6 +11,14 @@ class PictureZoomTest {
     fun aShortPieceIsDrawnAtTwentyPixelsAStaffSpace() {
         assertEquals(20f, pictureZoom(120f, 200f), 0f)
         assertEquals(20f, pictureZoom(120f, 200f, JPEG_SIDE), 0f)
+    }
+
+    @Test
+    fun onlyAPictureLessThanHalfAsFineIsCalledSmall() {
+        assertFalse(pictureIsSmall(120f, 200f))
+        assertFalse(pictureIsSmall(120f, 2_800f)) // some ten pages: about 11 pixels a staff space
+        assertTrue(pictureIsSmall(120f, 18_000f))
+        assertTrue(pictureIsSmall(120f, 18_000f, JPEG_SIDE))
     }
 
     @Test

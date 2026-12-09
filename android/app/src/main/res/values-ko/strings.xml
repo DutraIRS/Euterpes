@@ -326,6 +326,7 @@
     <string name="save_folder">라이브러리 안의 폴더:</string>
     <string name="library_top">없음: 라이브러리 맨 위</string>
     <string name="saved">%1$s을(를) 저장했습니다</string>
+    <string name="saved_small_picture">%1$s을(를) 저장했습니다. 곡이 길어 그림이 작습니다. PDF는 선명하게 유지됩니다.</string>
     <string name="untitled">제목 없음</string>
     <string name="confirm_title">%1$s의 변경 사항을 저장할까요?</string>
     <string name="discard">저장 안 함</string>

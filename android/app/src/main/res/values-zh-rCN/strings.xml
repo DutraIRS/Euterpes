@@ -309,6 +309,7 @@
     <string name="save_folder">放在曲库的文件夹中：</string>
     <string name="library_top">无：放在曲库顶层</string>
     <string name="saved">已保存 %1$s</string>
+    <string name="saved_small_picture">已保存 %1$s。乐曲较长，因此图片较小；PDF 则保持清晰。</string>
     <string name="untitled">无标题</string>
     <string name="confirm_title">要保存对 %1$s 的更改吗？</string>
     <string name="discard">不保存</string>

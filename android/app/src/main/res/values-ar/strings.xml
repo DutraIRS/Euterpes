@@ -313,6 +313,7 @@
     <string name="save_folder">في مجلد المكتبة:</string>
     <string name="library_top">لا شيء: أعلى المكتبة</string>
     <string name="saved">حُفظ %1$s</string>
+    <string name="saved_small_picture">حُفظ %1$s. القطعة طويلة، لذا الصورة صغيرة: ملف PDF يبقى واضحًا.</string>
     <string name="untitled">بلا عنوان</string>
     <string name="confirm_title">أتحفظ التغييرات في %1$s؟</string>
     <string name="discard">لا تحفظ</string>

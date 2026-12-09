@@ -309,6 +309,7 @@
     <string name="save_folder">Dans le dossier de la bibliothèque :</string>
     <string name="library_top">Aucun : à la racine de la bibliothèque</string>
     <string name="saved">%1$s sauvegardé</string>
+    <string name="saved_small_picture">%1$s sauvegardé. La pièce est longue, l\'image est donc petite : un PDF reste net.</string>
     <string name="untitled">Sans titre</string>
     <string name="confirm_title">Sauvegarder les modifications de %1$s ?</string>
     <string name="discard">Ne pas sauvegarder</string>

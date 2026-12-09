@@ -78,6 +78,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: scanning no longer keeps a second copy of its models, some 190 MB of storage. Each
   scan makes the copy while it reads the page and removes it after, so it starts a little later.
   The copy an earlier version kept is removed.
+- Android: exporting a very long piece as a PNG or JPEG picture now says that the picture came
+  out small, and that a PDF stays sharp.
 
 ### Fixed
 
