@@ -47,7 +47,8 @@ def logos() -> dict[str, tuple[int, int]]:
     files = {}
     for name, (width, height) in TILES.items():
         for scale in SCALES:
-            files[f"{name}.scale-{scale}.png"] = (round(width * scale / 100), round(height * scale / 100))
+            pixels = (round(width * scale / 100), round(height * scale / 100))
+            files[f"{name}.scale-{scale}.png"] = pixels
     for size in TARGET_SIZES:
         for form in ICON_FORMS:
             files[f"Square44x44Logo.targetsize-{size}{form}.png"] = (size, size)
