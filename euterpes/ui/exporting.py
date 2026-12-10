@@ -9,7 +9,7 @@ score as one tall picture.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
@@ -21,6 +21,7 @@ from PySide6.QtSvg import QSvgGenerator
 from euterpes import APP_NAME
 from euterpes.core.annotations import Annotation, height_on_page
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
+from euterpes.core.engraving.pages import book_pages
 from euterpes.core.model import Score
 from euterpes.core.page_scale import PageLayoutError, fit_page_layout, staff_space_mm
 from euterpes.ui import annotation_painter, page_dress
@@ -174,6 +175,67 @@ def export_pdf(
             annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
         painter.restore()
         # The page number, header and footer stand in the margins, outside the music's area.
+        rim = margin_mm / 25.4 * PDF_DPI
+        sheet = QRectF(-rim, -rim, area.width() + 2 * rim, area.height() + 2 * rim)
+        page_dress.paint(
+            painter, sheet, rim, dress, number - 1, len(pages), PDF_DPI / 72, PRINT.ink
+        )
+    painter.end()
+    return len(pages)
+
+
+def export_book_pdf(
+    path: Path,
+    scores: Sequence[Score],
+    music_font: str,
+    paper: str | Paper | None = None,
+    margin_mm: float = MARGIN_MM,
+    look: Look = USUAL,
+) -> int:
+    r"""Write the scores of a file that holds several as one PDF, one after another.
+
+    As LilyPond prints a file of several ``\score`` blocks: the book's title over the first,
+    each score's piece over it, the words between them where they stand, a score begun on
+    the page the one before ends on when there is room. All are set at the first score's
+    staff size. Returns the number of pages.
+
+    Raises:
+        OSError: If the file cannot be written.
+    """
+    chosen = by_key(paper) if isinstance(paper, str) else paper
+    if chosen is None or chosen is FIT:
+        chosen = by_key("A4")
+    assert chosen is not None
+    try:
+        space_mm, first = _page_layout(scores[0], chosen, margin_mm, look, None)
+    except PageLayoutError as error:
+        raise OSError(str(error)) from error
+    layouts = [first, *(_layout(score, first.options_width, look) for score in scores[1:])]
+    writer = QPdfWriter(str(path))
+    writer.setResolution(PDF_DPI)
+    writer.setPageSize(chosen.page_size())
+    writer.setPageMargins(QMarginsF(*[margin_mm] * 4), QPageLayout.Unit.Millimeter)
+    writer.setTitle(scores[0].title or path.stem)
+    writer.setCreator(APP_NAME)
+    area = writer.pageLayout().paintRectPixels(PDF_DPI)
+    paper_width, paper_height_mm = chosen.size_mm()
+    zoom = space_mm / 25.4 * PDF_DPI
+    width = (paper_width - 2 * margin_mm) / space_mm
+    pages = book_pages(layouts, (paper_height_mm - 2 * margin_mm) / space_mm)
+    dress = page_dress.current(scores[0])
+    painter = QPainter()
+    if not painter.begin(writer):
+        raise OSError(f"cannot write {path}")
+    music = ScorePainter(music_font)
+    for number, placed in enumerate(pages, start=1):
+        if number > 1:
+            writer.newPage()
+        for part in placed:
+            layout = layouts[part.score]
+            painter.save()
+            painter.translate(-(layout.width - width) / 2 * zoom, -part.top * zoom)
+            music.paint(painter, layout, zoom, PRINT, part.systems, header=part.header)
+            painter.restore()
         rim = margin_mm / 25.4 * PDF_DPI
         sheet = QRectF(-rim, -rim, area.width() + 2 * rim, area.height() + 2 * rim)
         page_dress.paint(

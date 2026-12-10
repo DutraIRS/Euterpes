@@ -21,7 +21,14 @@ from euterpes.core import musicxml_names as xml_names
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_for_name
-from euterpes.core.importers.fit import Grid, complete_bars, fitted, grid, shared_spans
+from euterpes.core.importers.fit import (
+    Grid,
+    complete_bars,
+    fitted,
+    grid,
+    shared_spans,
+    untupled,
+)
 from euterpes.core.importers.notate import pieces
 from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
@@ -505,7 +512,7 @@ class _Reader:
             if number == 0 and start == 0 and measure.get("implicit") == "yes" and end > start:
                 self._pickup = end - start
             if span is not None:
-                self._fit(index, before, end)
+                self._fit(index, before, span[0], end)
             if index == 0:
                 self._measures.append((start, end))
             start = end
@@ -515,12 +522,18 @@ class _Reader:
         self._names.append(part.get("id", ""))
         self._length = max(self._length, start)
 
-    def _fit(self, part: int, before: dict[tuple[int, int, str], int], end: Fraction) -> None:
-        """Cut what a measure just read put past its end, in each voice of the part."""
+    def _fit(
+        self, part: int, before: dict[tuple[int, int, str], int], start: Fraction, end: Fraction
+    ) -> None:
+        """Cut what a measure just read put past its end, in each voice of the part.
+
+        Tuplets an engine made up to account for a rest it misread are undone first
+        (:func:`~euterpes.core.importers.fit.untupled`).
+        """
         for key, lane in self._events.items():
             if key[0] == part:
                 first = before.get(key, 0)
-                lane[first:] = fitted(lane[first:], end)
+                lane[first:] = fitted(untupled(lane[first:], start, end), end)
 
     def _read_measure(
         self,
@@ -917,6 +930,7 @@ class _Reader:
     def score(self, header: tuple[tuple[str, str], ...]) -> Score:
         times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
+        unbarred = self._grid is not None and self._grid.unbarred
         changes = tuple(TimeChange(at, time) for at, time in sorted(times.items()))
         length = self._length
         if too_long(changes, length):
@@ -952,6 +966,8 @@ class _Reader:
             repeat_passes=passes,
             header=header,
             numeric_time=self._numeric_time,
+            bar_lines=not unbarred,
+            time_signatures=not unbarred,
         )
 
     def _place_spacers(self, bar_lines: list[Fraction]) -> None:

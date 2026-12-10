@@ -1,4 +1,4 @@
-"""How many notes PDF import reads correctly, against scores whose LilyPond source is known.
+r"""How many notes PDF import reads correctly, against scores whose LilyPond source is known.
 
 Give a folder with one sub-folder per piece, holding ``NAME.ly`` (the truth) and
 ``NAME-a4.pdf``. By default the current importer reads each PDF again without overwriting
@@ -12,7 +12,8 @@ A note is correct when its bar, as read, holds a note of the same pitch and exac
 two are first lined up so that a bar missed or read twice costs only itself. The percentages
 are recall, not precision: unmatched read notes, including wrong durations, are counted
 separately. Grace notes are counted apart, by pitch and bar only: how long a grace note is
-written is cosmetic.
+written is cosmetic. A piece whose source prints no bar lines (``\hide BarLine``) shows no
+bars on its page to read, so its notes are counted over the whole piece instead.
 
 Marks are counted the same way, by bar and by kind: articulations, dynamics, hairpins (a
 crescendo or diminuendo begun, as a wedge or as words), the words written at the notes (each
@@ -89,7 +90,29 @@ def marks(score: Score, kind: str) -> list[Counter]:
         bar = score.bar_at(event.onset)
         if bar is not None:
             bars[bar.index].update(_MARKS[kind](event))
+    if kind == "words":  # a tempo's words, written as \tempo or as words over the note alike
+        for mark in score.tempos:
+            bar = score.bar_at(mark.position)
+            if bar is not None:
+                bars[bar.index].update(_words(mark.text))
     return bars
+
+
+_HIDDEN_BARS = re.compile(
+    r"\\(?:hide|omit)\s+(?:Score\.|Staff\.)?BarLine\b|BarLine\.stencil\s*=\s*##f"
+    r"|\\remove\s+\"?Bar_engraver"
+)
+"""A score that prints no bar lines: its page shows no bars to line up."""
+
+
+def hides_bar_lines(text: str) -> bool:
+    """Whether a LilyPond source prints its music without bar lines."""
+    return _HIDDEN_BARS.search(text) is not None
+
+
+def as_whole(bars: list[Counter], whole: bool) -> list[Counter]:
+    """The bars as they are, or, for a page without bar lines, the whole piece as one."""
+    return [sum(bars, Counter())] if whole else bars
 
 
 def matched(truth: list[Counter], read: list[Counter]) -> tuple[int, int]:
@@ -170,7 +193,9 @@ def main(
     for piece in chosen:
         truth_file, read_file = piece / f"{piece.name}.ly", piece / f"{piece.name}.read.ly"
         try:
-            truth = parse_score(truth_file.read_text(encoding="utf-8"), "reference")
+            truth_text = truth_file.read_text(encoding="utf-8")
+            truth = parse_score(truth_text, "reference")
+            whole = hides_bar_lines(truth_text)
             if cached:
                 text = read_file.read_text(encoding="utf-8")
             else:
@@ -184,9 +209,13 @@ def main(
         except (OSError, ValueError, ImportFailedError) as error:
             print(f"accuracy: {piece.name}: {error}", file=sys.stderr)
             return 1
-        pitched, count = matched(notes(truth, False), notes(read, False))
-        full, _count = matched(notes(truth, True), notes(read, True))
-        graced, graces = matched(notes(truth, False, True), notes(read, False, True))
+
+        def scored(of: Callable[[Score], list[Counter]]) -> tuple[int, int]:
+            return matched(as_whole(of(truth), whole), as_whole(of(read), whole))  # noqa: B023
+
+        pitched, count = scored(lambda score: notes(score, False))
+        full, _count = scored(lambda score: notes(score, True))
+        graced, graces = scored(lambda score: notes(score, False, True))
         if not count:
             print(f"accuracy: {piece.name}: reference contains no measured notes", file=sys.stderr)
             return 1
@@ -195,7 +224,10 @@ def main(
         found_marks.append(
             (
                 piece.name,
-                {kind: matched(marks(truth, kind), marks(read, kind)) for kind in MARK_KINDS},
+                {
+                    kind: scored(lambda score, kind=kind: marks(score, kind))  # type: ignore[misc]
+                    for kind in MARK_KINDS
+                },
             )
         )
         totals = [totals[0] + pitched, totals[1] + full, totals[2] + count, totals[3] + extra]

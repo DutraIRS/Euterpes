@@ -624,6 +624,12 @@ class Score:
     bar_numbers: bool = True
     r"""Whether each line after the first starts with its bar number; ``\omit BarNumber``
     takes them away."""
+    bar_lines: bool = True
+    r"""Whether bar lines are drawn; ``\hide BarLine`` or ``\remove "Bar_engraver"`` takes them
+    away, as in music written without bars."""
+    time_signatures: bool = True
+    r"""Whether time signatures are drawn; ``\omit TimeSignature`` or ``\remove
+    "Time_signature_engraver"`` takes them away."""
     repeat_passes: tuple[tuple[Fraction, int], ...] = ()
     """For repeats without endings played more than twice: where each ends, and how often."""
     breaks: tuple[Fraction, ...] = ()

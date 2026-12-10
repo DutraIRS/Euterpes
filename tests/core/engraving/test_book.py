@@ -1,0 +1,68 @@
+r"""A file of several ``\score`` blocks, printed one after another as LilyPond prints a book."""
+
+from euterpes.core.engraving import LayoutOptions, Text, layout_score
+from euterpes.core.engraving.pages import book_pages
+from euterpes.core.lilypond import parse
+from euterpes.core.lilypond.document import book
+
+BOOK = r"""\header { title = "Two Little Pieces" composer = "Anon." }
+\markup { "Play both without a break." }
+\score {
+  \header { piece = "No. 1" }
+  { c'1 d'1 }
+}
+\markup { "The second is in G." }
+\score {
+  \header { piece = "No. 2" }
+  { \key g \major e'1 fis'1 g'1 }
+  \layout { \context { \Score \omit BarNumber } }
+}
+\markup { "End." }
+"""
+
+
+def test_each_score_is_read_with_its_own_words_settings_and_titles():
+    first, second = book(BOOK)
+    assert dict(first.header) == {
+        "title": "Two Little Pieces",
+        "composer": "Anon.",
+        "piece": "No. 1",
+    }
+    assert dict(second.header) == {"piece": "No. 2"}  # the book's title is printed once
+    assert [(p.text, p.before) for p in first.paragraphs] == [("Play both without a break.", True)]
+    assert [(p.text, p.before) for p in second.paragraphs] == [
+        ("The second is in G.", True),
+        ("End.", False),
+    ]
+    assert len(first.bars) == 2 and len(second.bars) == 3
+    assert first.bar_numbers and not second.bar_numbers  # a score's \layout is its own
+
+
+def test_the_editor_still_shows_the_first_score_and_says_so():
+    document = parse(BOOK)
+    assert len(document.score.bars) == 2
+    assert any("Only the first score" in d.message for d in document.diagnostics)
+    assert book(r"{ c'1 }")[0].bars == parse(r"{ c'1 }").score.bars
+
+
+def _words(layout):
+    return [item.text for item in layout.header if isinstance(item, Text)]
+
+
+def test_the_piece_stands_under_the_words_before_the_music():
+    first, second = book(BOOK)
+    options = LayoutOptions(width=100.0)
+    words = _words(layout_score(first, options, None))
+    assert words.index("Play both without a break.") < words.index("No. 1")
+    assert _words(layout_score(second, options, None))[-1] == "No. 2"
+
+
+def test_a_score_begins_where_the_one_before_ends_if_it_fits():
+    layouts = [layout_score(score, LayoutOptions(width=100.0), None) for score in book(BOOK)]
+    pages = book_pages(layouts, 200.0)
+    assert len(pages) == 1 and [part.score for part in pages[0]] == [0, 1]
+    first, second = pages[0]
+    assert second.top < -first.systems[-1].bottom  # below the first score, with room between
+    short = book_pages(layouts, layouts[0].systems[-1].bottom + 1.0)
+    assert [[part.score for part in page] for page in short] == [[0], [1]]
+    assert all(part.header for page in short for part in page)

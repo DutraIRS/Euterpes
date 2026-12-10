@@ -67,6 +67,21 @@ def test_the_sentences_of_a_scanned_page_are_kept_above_the_music():
     assert "Die Finger möglichst lange liegen lassen." in written
 
 
+def test_a_file_of_several_scores_is_printed_whole(tmp_path):
+    import pypdfium2
+
+    source = tmp_path / "book.ly"
+    pieces = "".join(
+        f"\\score {{ \\header {{ piece = \"No. {n}\" }} {{ c'1 d'1 }} }}\n" for n in (1, 2, 3)
+    )
+    source.write_text('\\header { title = "Book" }\n' + pieces, encoding="utf-8")
+    target = tmp_path / "book.pdf"
+    assert cli.main(["export", str(source), "-o", str(target)]) == 0
+    text = pypdfium2.PdfDocument(str(target))[0].get_textpage().get_text_range()
+    joined = "".join(text.split())  # the reader of the PDF breaks lines where it likes
+    assert all(f"No.{n}" in joined for n in (1, 2, 3))
+
+
 def test_export_writes_midi_a_picture_and_a_copy_by_suffix(score, tmp_path):
     for suffix in (".mid", ".png", ".ly"):
         target = tmp_path / f"out{suffix}"

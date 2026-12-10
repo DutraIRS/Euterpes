@@ -390,10 +390,22 @@ def _picture(document: Document, output: Path, suffix: str) -> None:
     cli_tools.offscreen()
     from PySide6.QtWidgets import QApplication
 
-    from euterpes.ui.exporting import export_jpg, export_pdf, export_png, export_svg
+    from euterpes.core.lilypond.document import book
+    from euterpes.ui.exporting import (
+        export_book_pdf,
+        export_jpg,
+        export_pdf,
+        export_png,
+        export_svg,
+    )
     from euterpes.ui.score_view import load_music_font
 
     _application = QApplication.instance() or QApplication([APP_NAME])
+    if suffix == ".pdf":
+        scores = book(document.text)
+        if len(scores) > 1:  # every score of the file, one after another, as LilyPond prints
+            export_book_pdf(output, scores, load_music_font())
+            return
     writer = {
         ".pdf": export_pdf,
         ".png": export_png,

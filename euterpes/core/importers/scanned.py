@@ -328,7 +328,7 @@ def _unforced(voice: Voice) -> Voice:
 _HEADING = re.compile(
     r"""^(?:(?:n[o°º]?|nr)\s*\.?\s*\d+\s*[.:)]?\s*)?   # the study's number: No 2.
     (?:tempo\b|grave|largo|larghetto|lento|adagi|andant|moderat|allegr|vivac|presto
-      |maestoso|sostenuto|comodo|tranquill|con\s+moto|scherz|marcia|tempo\s+di)""",
+      |maestoso|sostenuto|comodo|tranquill|con\s+moto|marcia|tempo\s+di)""",
     re.IGNORECASE | re.VERBOSE,
 )
 """Words over the music that set its pace, the number of a study before them or not."""

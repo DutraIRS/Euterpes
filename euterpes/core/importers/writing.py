@@ -90,7 +90,18 @@ def write_score(score: Score) -> str:
     for block in _staff_blocks(score):
         lines.extend("    " + line for line in block)
     lines.append("  >>")
-    lines += ["  \\layout { }", "  \\midi { }", "}", ""]
+    hidden = [
+        setting
+        for shown, setting in (
+            (score.bar_lines, "\\hide BarLine"),
+            (score.time_signatures, "\\omit TimeSignature"),
+        )
+        if not shown
+    ]
+    layout = (
+        f"\\layout {{ \\context {{ \\Score {' '.join(hidden)} }} }}" if hidden else "\\layout { }"
+    )
+    lines += [f"  {layout}", "  \\midi { }", "}", ""]
     return "\n".join(lines)
 
 

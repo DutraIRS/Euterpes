@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 
 from euterpes.core.engraving.layout import Layout, System
 
@@ -26,6 +27,63 @@ def page_breaks(
             system = replace(system, items=system.later_page_items)
         pages[-1].append(system)
     return pages
+
+
+SCORE_GAP = 4.0
+"""The room between one score of a book and the next on a page, in staff spaces."""
+
+
+@dataclass(frozen=True, slots=True)
+class Placed:
+    """Part of one score of a book on one page.
+
+    Attributes:
+        score: Which score, counted from 0.
+        systems: Its lines of music on the page.
+        header: Whether its header (title, piece) is printed here: on the page it begins.
+        top: The layout y that stands at the top of the page's music area.
+    """
+
+    score: int
+    systems: tuple[System, ...]
+    header: bool
+    top: float
+
+
+def book_pages(
+    layouts: Sequence[Layout], page_height: float, gap: float = SCORE_GAP
+) -> list[list[Placed]]:
+    r"""The scores of a book on pages ``page_height`` staff spaces tall, one after another.
+
+    A score begins on the page the one before it ends on, below it, when its header and
+    first line fit there, and on a new page when not or when it asks (``\pageBreak``). Lines
+    never split, and a page holds at least one.
+    """
+    pages: list[list[Placed]] = [[]]
+    used = 0.0  # how far down the page the music goes
+    for index, layout in enumerate(layouts):
+        if not layout.systems:
+            continue
+        first = layout.systems[0]
+        if pages[-1]:
+            used += gap
+            if used + first.bottom > page_height:
+                pages.append([])
+                used = 0.0
+        top = -used  # the layout's 0 stands where the page is used up to
+        systems: list[System] = []
+        header = True
+        for system in layout.systems:
+            if systems and (system.new_page or system.bottom - top > page_height):
+                pages[-1].append(Placed(index, tuple(systems), header, top))
+                pages.append([])
+                systems, header, top = [], False, system.top - 1.0
+            if not header and system.later_page_items is not None:
+                system = replace(system, items=system.later_page_items)
+            systems.append(system)
+        pages[-1].append(Placed(index, tuple(systems), header, top))
+        used = systems[-1].bottom - top
+    return [page for page in pages if page]
 
 
 def page_top(systems: list[System], number: int) -> float:

@@ -310,7 +310,8 @@ class SystemDrawer:
         for number, bar in enumerate(self._bars):
             if number:
                 self._bar_start(bar.index)
-            self._barline(self._plan.barlines[bar.index], bar.barline)
+            if self._score.bar_lines:
+                self._barline(self._plan.barlines[bar.index], bar.barline)
         for item in self._canvas.placed():
             self._event(item)
         self._place_dots()
@@ -443,6 +444,8 @@ class SystemDrawer:
         return end
 
     def _time(self, staff: Staff, x: float, position: Fraction | None = None) -> None:
+        if not self._score.time_signatures:
+            return
         time = self._score.time_at(self._start if position is None else position)
         numeric = self._score.numeric_time
         self._drawn.items.extend(time_signature(time, x, self._top(staff), numeric))

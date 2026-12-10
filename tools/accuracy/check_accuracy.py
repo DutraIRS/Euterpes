@@ -36,6 +36,19 @@ def test_lengths_include_dots_and_tuplets():
     ) == (1, 4)
 
 
+def test_a_page_without_bar_lines_is_scored_as_one_bar():
+    source = r"\layout { \context { \Score \hide BarLine } } { \time 3/4 c'4 d' e' f' g' a' }"
+    assert omr_accuracy.hides_bar_lines(source)
+    assert not omr_accuracy.hides_bar_lines(r"{ c'4 \bar " "|." " }")
+    truth = omr_accuracy.notes(parse(source).score, True)
+    read = omr_accuracy.notes(parse(r"{ \time 6/4 c'4 d' e' f' g' a' }").score, True)
+    assert omr_accuracy.matched(truth, read) == (3, 6)  # one long bar meets only one
+    whole = omr_accuracy.matched(
+        omr_accuracy.as_whole(truth, True), omr_accuracy.as_whole(read, True)
+    )
+    assert whole == (6, 6)
+
+
 def test_default_recognises_only_training_pdfs(tmp_path, monkeypatch, capsys):
     from euterpes import cli_tools
 

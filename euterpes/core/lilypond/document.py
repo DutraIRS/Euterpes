@@ -138,6 +138,33 @@ def parse(text: str) -> Document:
     return _parse(text, _INCLUDES.folder)
 
 
+SCORE_TITLES = ("piece", "opus")
+"""The header fields LilyPond prints over each score of a book after the first: the book's
+title is printed once, at its head."""
+
+
+def book(text: str) -> tuple[Score, ...]:
+    r"""Every score of a file, as LilyPond prints them one after another on its pages.
+
+    A file with one score gives it as :func:`parse` reads it. With several, each comes with
+    the words written between it and the score before (the last also with those after it),
+    and each after the first with only its own piece and opus over it.
+    """
+    first = parse(text).score
+    tokens = significant(tokenize(text))
+    count = parse_tokens(tokens, _INCLUDES.folder, 0).scores
+    if count <= 1:
+        return (first,)
+    scores = []
+    for index in range(count):
+        score, _syntax = interpret(parse_tokens(tokens, _INCLUDES.folder, index))
+        if index:
+            titles = tuple((name, value) for name, value in score.header if name in SCORE_TITLES)
+            score = replace(score, header=titles)
+        scores.append(score)
+    return tuple(scores)
+
+
 @lru_cache(maxsize=2)
 def _parse(text: str, folder: Path | None) -> Document:
     with _collection_paused():

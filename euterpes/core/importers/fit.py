@@ -26,10 +26,13 @@ class Grid:
     Attributes:
         spans: Each bar's start and end, by its number.
         meters: Where each time signature begins.
+        unbarred: Whether the page prints no bar lines: each line of music is one measure,
+            of its own length, and the meters only measure them out.
     """
 
     spans: dict[str, tuple[Fraction, Fraction]]
     meters: dict[Fraction, TimeSignature]
+    unbarred: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +45,8 @@ class _Measure:
     implicit: bool
     closes: bool = False
     """Whether it ends with a double, final or repeat bar line: a section may end there."""
+    opens_line: bool = False
+    """Whether it begins a new line of music."""
 
 
 _CLOSING_STYLES = frozenset({"light-light", "light-heavy", "heavy-light", "heavy-heavy"})
@@ -74,6 +79,8 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
         if times[number]:
             meter = times[number].most_common(1)[0][0]
         declared.append(meter)
+    if _unbarred(order, held, declared):
+        return _by_lines(order, held)
     chosen = _held_meters(order, held, declared)
     spans: dict[str, tuple[Fraction, Fraction]] = {}
     meters: dict[Fraction, TimeSignature] = {}
@@ -88,6 +95,55 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
         spans[number] = (start, start + length)
         start += length
     return Grid(spans, meters)
+
+
+UNBARRED_LINES = 3
+"""The fewest lines of music a page without bar lines is recognised by."""
+
+
+def _unbarred(
+    order: Sequence[str], held: dict[str, list[_Measure]], declared: Sequence[TimeSignature]
+) -> bool:
+    """Whether the page printed no bar lines: one measure a line, each of its own length.
+
+    An engine then reads each line as one measure and works a meter out of the first
+    (``13/4``); held to it, every other line would lose notes or gain rests. A score that
+    merely sets one long bar a line keeps its meter: its bars all fill it.
+    """
+    if len(order) < UNBARRED_LINES:
+        return False
+    if not all(any(m.opens_line for m in held[number]) for number in order[1:]):
+        return False
+    lengths = [max((m.length for m in held[number]), default=Fraction(0)) for number in order]
+    off = sum(
+        1 for length, meter in zip(lengths, declared, strict=True) if length != meter.bar_length
+    )
+    return off * 2 >= len(order) and len(set(lengths)) > 1
+
+
+def _by_lines(order: Sequence[str], held: dict[str, list[_Measure]]) -> Grid:
+    """Each measure as long as it holds, measured out by a meter of that length."""
+    spans: dict[str, tuple[Fraction, Fraction]] = {}
+    meters: dict[Fraction, TimeSignature] = {}
+    start = Fraction(0)
+    for number in order:
+        length = (
+            max((m.length for m in held[number]), default=Fraction(0)) or DEFAULT_TIME.bar_length
+        )
+        meter = _meter_of(length)
+        if not meters or meter != list(meters.values())[-1]:
+            meters[start] = meter
+        spans[number] = (start, start + length)
+        start += length
+    return Grid(spans, meters, unbarred=True)
+
+
+def _meter_of(length: Fraction) -> TimeSignature:
+    if (length * 4).denominator == 1:
+        return TimeSignature(int(length * 4), 4)
+    if (length * 8).denominator == 1:
+        return TimeSignature(int(length * 8), 8)
+    return TimeSignature(length.numerator, length.denominator)
 
 
 def _held_meters(
@@ -195,6 +251,11 @@ def _measures(part: ElementTree.Element) -> list[_Measure]:
                 _content(measure, divisions),
                 measure.get("implicit") == "yes",
                 _closes(measure),
+                any(  # where pages are joined, a page's first measure keeps only its time
+                    "yes" in (p.get("new-system"), p.get("new-page"))
+                    for p in measure.findall("print")
+                )
+                or measure.find("attributes/time") is not None,
             )
         )
     return found
@@ -242,6 +303,42 @@ def _time_of(measure: ElementTree.Element) -> TimeSignature | None:
         return TimeSignature(sum(int(part) for part in beats.split("+")), int(unit))
     except ValueError:
         return None
+
+
+def untupled(events: Sequence[Event], start: Fraction, end: Fraction) -> list[Event]:
+    """A voice's events of one bar, as plain notes if the tuplets in it were made up.
+
+    An engine whose bar does not add up, because it took a smudge or a pencilled figure for a
+    rest, makes tuplets of the notes around it until it does: eight plain quavers and a
+    "rest" become four quavers and three triplets, one of them the rest alone. A bar with such
+    a tuplet, of one note or of rests only, whose notes as plain values fill it exactly, is
+    what the page prints, and the rests that needed the tuplets are left out. Real tuplets,
+    whole groups, stay as they are.
+    """
+    sounding = [event for event in events if not event.grace]
+    notes = [event for event in sounding if event.notes]
+    groups: dict[int, list[Event]] = {}
+    for event in sounding:
+        if event.tuplets:
+            groups.setdefault(event.tuplets[-1].id, []).append(event)
+    made_up = any(  # no engraver prints a tuplet of one note, or of a rest alone
+        len(group) == 1 or not any(each.notes for each in group) for group in groups.values()
+    )
+    if (
+        not made_up
+        or len(notes) == len(sounding)  # no rest to account for
+        or sum(event.duration.length for event in notes) != end - start
+    ):
+        return list(events)
+    out: list[Event] = []
+    cursor = start
+    for event in sorted(events, key=lambda each: (each.onset, not each.grace)):
+        if event.grace:
+            out.append(replace(event, onset=cursor, tuplets=()))
+        elif event.notes:
+            out.append(replace(event, onset=cursor, length=event.duration.length, tuplets=()))
+            cursor += event.duration.length
+    return out
 
 
 def fitted(events: Sequence[Event], end: Fraction) -> list[Event]:

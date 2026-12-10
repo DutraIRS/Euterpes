@@ -29,6 +29,8 @@ class ParsedFile:
     header: dict[str, str] = field(default_factory=dict)
     diagnostics: list[Diagnostic] = field(default_factory=list)
     paragraphs: list[Paragraph] = field(default_factory=list)
+    scores: int = 0
+    r"""How many scores the file holds: ``\score`` blocks and music written alone."""
     """The ``\\markup`` blocks written outside the music, as words set under it."""
     accidental_style: str = ""
     """The style with reminders asked for; see :attr:`Score.accidental_style`."""
@@ -38,6 +40,10 @@ class ParsedFile:
     """Whether 4/4 and 2/2 print as numbers; see :attr:`Score.numeric_time`."""
     bar_numbers: bool = True
     """Whether lines start with their bar numbers; see :attr:`Score.bar_numbers`."""
+    bar_lines: bool = True
+    """Whether bar lines are drawn; see :attr:`Score.bar_lines`."""
+    time_signatures: bool = True
+    """Whether time signatures are drawn; see :attr:`Score.time_signatures`."""
     remove_empty: str = ""
     r"""What a ``\layout`` asks of empty staves: nothing, ``empty`` (``\RemoveEmptyStaves``:
     hidden from the second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``)."""

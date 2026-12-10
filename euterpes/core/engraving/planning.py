@@ -257,6 +257,8 @@ class Planner:
         return width
 
     def _time_starts(self, bar_index: int) -> bool:
+        if not self._score.time_signatures:
+            return False
         return bar_index == 0 or self._score.bars[bar_index].start in self._time_changes
 
     def _changes_width(self, bar: Bar) -> float:
@@ -268,7 +270,7 @@ class Planner:
 
     def _find_changes_width(self, bar: Bar) -> float:
         width = 0.0
-        if bar.start in self._time_changes and bar.index > 0:
+        if bar.start in self._time_changes and bar.index > 0 and self._score.time_signatures:
             time = self._score.time_at(bar.start)
             width += time_width(time, self._score.numeric_time) + PREFIX_GAP
         clef, key = change_widths(self._score.staves, bar.start)

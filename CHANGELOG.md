@@ -48,6 +48,18 @@ All notable changes to Euterpes are documented here. The format follows
   are fives in the time of four.
 - `\omit BarNumber`, `\hide BarNumber` and `\override BarNumber.stencil = ##f`, in a `\layout`
   or in the music, take away the bar numbers at the start of each line.
+- Music printed without bar lines or time signatures is drawn so: `\hide BarLine`,
+  `\remove "Bar_engraver"`, `\omit TimeSignature`, `\remove "Time_signature_engraver"` and
+  their `stencil = ##f` overrides, in a `\layout` or in the music, take them away; with
+  `\once` in the music they are all still drawn.
+- A scanned page printed without bar lines, one measure a line of music, keeps each line whole,
+  written without bar lines or time signatures as the page has them. The recognition engine
+  measured every line by the first, and the notes over were lost or rests added.
+- A file of several scores, as a `\book` prints it, is printed whole to PDF by `euterpes-cli
+  export`: each score after the one before, with its piece name and the words written between
+  them. On screen, the first is shown as before.
+- A score's piece name (`piece` in its `\header`) is printed at the left above its music, after
+  the words written before it, as LilyPond places it.
 
 ### Fixed
 
@@ -96,6 +108,10 @@ All notable changes to Euterpes are documented here. The format follows
   above the music, where only its last line was kept and its first taken for the subtitle. A
   composer's line with the catalogue number after it (`Franz Wohlfahrt.Op.45, Book I.`) gives
   the composer and the opus apart.
+- A scanned bar of plain notes keeps them plain when a smudge or a pencilled figure under it
+  was taken for a rest: the recognition engine made triplets of the notes around it, one of
+  them of that rest alone, so the bar would add up. A tuplet of one note or of rests only is
+  no printed tuplet: where the notes fill the bar as written, they stand so and the rest goes.
 - Tempo words read over a scanned study (`No 2. Allegro moderato.`) are its tempo mark, printed
   bold above the staff, and a new section begins there; they were words at the note.
 - `convert` of a scanned page keeps the sentences found over the music, as a `\markup` before

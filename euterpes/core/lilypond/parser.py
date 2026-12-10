@@ -215,6 +215,16 @@ _BAR_NUMBERS_HIDDEN = re.compile(
     r"|BarNumber\.(?:stencil=##f|transparent=##t)"
 )
 r"""``\omit BarNumber`` in a layout's ``\context { \Score }``, or the like, tokens joined."""
+_BAR_LINES_HIDDEN = re.compile(
+    r"\\(?:omit|hide)(?:Score\.|Staff\.)?BarLine(?![.\w])"
+    r"|BarLine\.(?:stencil=##f|transparent=##t)|\\remove\"Bar_engraver\""
+)
+r"""``\hide BarLine`` or ``\remove "Bar_engraver"`` in a layout, tokens joined."""
+_TIME_HIDDEN = re.compile(
+    r"\\(?:omit|hide)(?:Score\.|Staff\.)?TimeSignature(?![.\w])"
+    r"|TimeSignature\.(?:stencil=##f|transparent=##t)|\\remove\"Time_signature_engraver\""
+)
+r"""``\omit TimeSignature`` or ``\remove "Time_signature_engraver"`` in a layout, joined."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -245,13 +255,19 @@ def _removal(words: str) -> str:
     return "empty" if "\\RemoveEmptyStaves" in words else ""
 
 
-def parse_tokens(tokens: Sequence[Token], folder: Path | None = None) -> ParsedFile:
+def parse_tokens(
+    tokens: Sequence[Token], folder: Path | None = None, score: int | None = None
+) -> ParsedFile:
     r"""Parse the meaningful tokens of a file (no whitespace or comments).
 
     ``folder`` is where the file is: an ``\include`` of a file there is read in its place.
     Without one, an include is kept as written, as a file of LilyPond's own is.
+
+    ``score`` reads one score of a file that holds several, counted from 0, as a book prints
+    it: with the words written between it and the score before, and, for the last, those
+    after it. Without it, the first is read, with every word outside the music.
     """
-    parser = _Parser(tokens, folder)
+    parser = _Parser(tokens, folder, score)
     parser.parse_file()
     return parser.result
 
@@ -267,10 +283,20 @@ named."""
 class _Parser(MarkReader, LyricReader, ValueReader):
     """The reader of one file. Its state is what LilyPond keeps while reading."""
 
-    def __init__(self, tokens: Sequence[Token], folder: Path | None = None) -> None:
+    def __init__(
+        self, tokens: Sequence[Token], folder: Path | None = None, score: int | None = None
+    ) -> None:
         super().__init__(tokens)
         self._folder = folder
         r"""Where the score is, which an ``\include`` is read from; None to read none."""
+        self._whole_book = score is not None
+        """Whether one score of several is read, as a book prints it."""
+        self._chosen = score or 0
+        """Which score is read, counted from 0."""
+        self._offered = 0
+        """How many scores have been read past."""
+        self._placed: list[tuple[int, Paragraph]] = []
+        """The words outside the music, each with how many scores stand before it."""
         self._read_in: set[Path] = set()
         """The files an include has read in, so one including itself is read once."""
         self._included_folders: dict[int, Path] = {}
@@ -301,6 +327,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._report(Severity.ERROR, TOO_DEEP, token.span)
         self.result.header.update(self._score_header)
         self.result.language = self._language
+        self.result.scores = self._offered
+        last = self._chosen == self._offered - 1
+        self.result.paragraphs = [
+            paragraph
+            for before, paragraph in self._placed
+            if not self._whole_book or before == self._chosen or (last and before == self._offered)
+        ]
 
     def _top_level_item(self) -> None:
         token = self._peek()
@@ -316,10 +349,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._offer_score(music, self._end(start))
 
     def _offer_score(self, music: Node, span: Span) -> None:
-        if self.result.music is None:
+        if self._offered == self._chosen:
             self.result.music = music
-        else:
+        elif not self._whole_book:
             self._report(Severity.INFO, N_("Only the first score is shown; this one is kept"), span)
+        self._offered += 1
 
     def _word_assigns(self) -> bool:
         """Whether the word ahead starts an assignment: ``name =``, hyphens included."""
@@ -509,6 +543,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self.result.paragraph_padding = float(padding["value"])
         if _BAR_NUMBERS_HIDDEN.search(words):
             self.result.bar_numbers = False
+        if _BAR_LINES_HIDDEN.search(words):
+            self.result.bar_lines = False
+        if _TIME_HIDDEN.search(words):
+            self.result.time_signatures = False
         if "\\RemoveAllEmptyStaves" in commands:
             self.result.remove_empty = "all"
         elif "\\RemoveEmptyStaves" in commands and not self.result.remove_empty:
@@ -520,9 +558,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._report(Severity.ERROR, N_("A score needs braces"), self._end(start))
             return
         music: Node | None = None
+        chosen = self._offered == self._chosen
         while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
             if self._at_command("header"):
-                self._header(self._score_header if self.result.music is None else {})
+                self._header(self._score_header if chosen else {})
+            elif self._at_command(*SILENT_BLOCKS) and not chosen:
+                self._take()  # another score's \layout or \midi is its own
+                self._skip_block()
             elif self._at_command(*SILENT_BLOCKS):
                 self._silent_block()
             else:
@@ -561,19 +603,22 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             text = "\n".join(line.text for line in lines)
         styles = tuple((line.italic, line.bold) for line in lines)
         justified = "\\justify" in names
-        self.result.paragraphs.append(
-            Paragraph(
-                text,
-                found.italic,
-                found.bold,
-                centred,
-                url_of(tokens),
-                justified,
-                styles,
-                found.boxed,
-                found.size,
-                found.colour,
-                before=self.result.music is None,
+        self._placed.append(
+            (
+                self._offered,
+                Paragraph(
+                    text,
+                    found.italic,
+                    found.bold,
+                    centred,
+                    url_of(tokens),
+                    justified,
+                    styles,
+                    found.boxed,
+                    found.size,
+                    found.colour,
+                    before=self._offered <= self._chosen,
+                ),
             )
         )
 

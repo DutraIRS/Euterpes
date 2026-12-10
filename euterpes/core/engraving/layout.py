@@ -389,14 +389,7 @@ def layout_score(
     _slurs(analysis, drawn)
     _clear_slur_marks(drawn)
     _clear_words(drawn)
-    y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
-    earlier = [paragraph for paragraph in score.paragraphs if paragraph.before]
-    if earlier and options.title:
-        # Words written before the music stand above it, under the titles, as LilyPond sets them.
-        top = _extent(header)[1] if header else TOP_MARGIN - PARAGRAPH_LINE
-        words, foot = _paragraphs(score, margin, options.width, top, options.text_width, earlier)
-        header = [*header, *words]
-        y = foot + 2.0
+    header, y = _above_music(score, options, header, margin)
     systems = []
     targets: list[tuple[Box, int, int | None]] = []
     boxes: dict[int, Box] = {}
@@ -790,6 +783,56 @@ def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primiti
         y = y + size * DESCENT + gap + COMPOSER_SIZE * ASCENT
         items.append(Text(right, y, opus, COMPOSER_SIZE, Anchor.RIGHT))
     return items
+
+
+def _above_music(
+    score: Score, options: LayoutOptions, header: list[Primitive], margin: float
+) -> tuple[list[Primitive], float]:
+    """The header with the words written before the music and the piece's name under it.
+
+    Returns it and where the first line of music begins.
+    """
+    y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
+    if not options.title:
+        return header, y
+    earlier = [paragraph for paragraph in score.paragraphs if paragraph.before]
+    foot: float | None = None
+    if earlier:
+        # Words written before the music stand above it, under the titles, as LilyPond sets them.
+        top = _extent(header)[1] if header else TOP_MARGIN - PARAGRAPH_LINE
+        words, foot = _paragraphs(score, margin, options.width, top, options.text_width, earlier)
+        header = [*header, *words]
+        y = foot + 2.0
+    piece = _piece(score, header, margin, foot)
+    if piece:
+        header = [*header, *piece]
+        y = max(y, _extent(header)[1] + 2.0)
+    return header, y
+
+
+def _piece(score: Score, header: list[Primitive], left: float, foot: float | None) -> list[Text]:
+    """The piece's name at the left over the music, as LilyPond sets each score's.
+
+    It stands under the titles and the words written before the music (``foot`` is where
+    they end, None if there are none), or on the catalogue number's line when nothing
+    stands under that.
+    """
+    piece = score.header_field("piece")
+    if not piece:
+        return []
+    opus = score.header_field("opus")
+    if foot is None and opus:
+        line = next(item for item in header if isinstance(item, Text) and item.text == opus)
+        return [Text(left, line.y, piece, COMPOSER_SIZE, Anchor.LEFT)]
+    if foot is None:
+        foot = _extent(header)[1] if header else TOP_MARGIN - COMPOSER_SIZE
+    return [
+        Text(left, foot + PIECE_GAP + COMPOSER_SIZE * ASCENT, piece, COMPOSER_SIZE, Anchor.LEFT)
+    ]
+
+
+PIECE_GAP = 0.8
+"""The room above a piece's name over its music, in staff spaces."""
 
 
 def _pictured_composer(

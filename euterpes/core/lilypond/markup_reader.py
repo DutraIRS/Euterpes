@@ -237,7 +237,12 @@ def tempo_display(command: str, written: str) -> str | None:
 
 def bar_numbers_hidden(command: str, written: str) -> bool:
     r"""Whether a setting such as ``\omit Score.BarNumber`` takes the bar numbers away."""
-    if "BarNumber" not in written:
+    return grob_hidden("BarNumber", command, written)
+
+
+def grob_hidden(grob: str, command: str, written: str) -> bool:
+    r"""Whether a setting such as ``\hide Staff.BarLine`` takes away the signs it names."""
+    if re.search(rf"(?:^|\.){grob}(?![\w])", written) is None:
         return False
     if command in ("omit", "hide"):
         return True
@@ -595,8 +600,14 @@ class MarkupReader(TokenReader):
         shown = tempo_display(command, written)
         if shown is not None:
             self.result.tempo_shown = shown
+        if start >= 2 and self._tokens[start - 2].text == "\\once":
+            return  # one sign only, as \once \omit Staff.TimeSignature hides one
         if bar_numbers_hidden(command, written):
             self.result.bar_numbers = False
+        if grob_hidden("BarLine", command, written):
+            self.result.bar_lines = False
+        if grob_hidden("TimeSignature", command, written):
+            self.result.time_signatures = False
 
     def _skip_shape(self) -> None:
         r"""Skip ``\shape #'((0 . 1)) Slur``: the offsets, then the kind of curve."""
