@@ -566,6 +566,7 @@ def primitive_json(item: Primitive, folder: Path | None = None) -> list[Any] | N
 
 
 def _text_json(item: Text) -> list[Any]:
+    turned = [_r(item.angle)] if item.angle else []  # last, and only when turned (\rotate)
     return [
         "t",
         _r(item.x),
@@ -577,6 +578,7 @@ def _text_json(item: Text) -> list[Any]:
         _r(item.justify),
         item.url,
         item.colour,
+        *turned,
     ]
 
 

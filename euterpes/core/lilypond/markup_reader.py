@@ -126,7 +126,7 @@ DRAWN_MARKUP = frozenset(
     | {"column", "center-column", "left-column", "right-column", "fill-line", "line", "concat"}
     | {"justify", "justify-string", "dynamic", "note-by-number", "note", "musicglyph"}
     | {"flat", "sharp", "natural", "doubleflat", "doublesharp", "image", "super", "underline"}
-    | {"whiteout"}
+    | {"whiteout", "rotate"}
     # The plain letters, which the words already have.
     | {"normal-text", "roman", "upright", "medium", "serif"}
 )
@@ -154,6 +154,7 @@ class _Shaping:
     styles: set[str] = field(default_factory=set)
     size: float = 0.0
     colour: str = ""
+    angle: float = 0.0
     end: int = -1
     """Where the last word read ends, so a piece written against it joins it."""
     level: int = 0
@@ -202,6 +203,7 @@ class _Shaping:
             self.colour,
             bool(styles & {"normal-text", "medium"}),
             whiteout="whiteout" in styles,
+            angle=self.angle,
         )
 
 
@@ -228,6 +230,16 @@ class MarkupText:
     r"""Whether the staff lines under it break around its letters (``\whiteout``)."""
     align: str = ""
     r"""``centre`` or ``right`` for the lines of a ``\center-column`` or ``\right-column``."""
+    angle: float = 0.0
+    r"""How far it is turned, in degrees, anticlockwise (``\rotate``)."""
+
+
+def _number(argument: str, otherwise: float) -> float:
+    """A markup command's number as written (``#15``), or ``otherwise`` if it is none."""
+    try:
+        return float(argument.lstrip("#"))
+    except ValueError:
+        return otherwise
 
 
 def font_size(name: str, argument: str, size: float) -> float:
@@ -471,6 +483,8 @@ class MarkupReader(TokenReader):
             shaping.size = font_size(name, arguments[0] if arguments else "", shaping.size)
             if name == "with-color" and arguments:
                 shaping.colour = colour_of(arguments[0]) or shaping.colour
+            if name == "rotate" and arguments:
+                shaping.angle = _number(arguments[0], shaping.angle)
         shaping.words.extend(_note_sign(name, arguments))
         return name in MARKUP_WHOLE
 

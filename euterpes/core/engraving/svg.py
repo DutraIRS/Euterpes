@@ -25,6 +25,7 @@ from euterpes.core.engraving.primitives import (
     Polygon,
     Primitive,
     Text,
+    underlined_runs,
 )
 
 Outline = Callable[[int], str]
@@ -39,6 +40,8 @@ ZOOM = 10.0
 """Units per staff space, as the desktop's SVG pictures have."""
 
 _ANCHORS = {Anchor.LEFT: "start", Anchor.CENTRE: "middle", Anchor.RIGHT: "end"}
+_ANCHOR_SHARE = {Anchor.LEFT: 1.0, Anchor.CENTRE: 0.0, Anchor.RIGHT: -1.0}
+"""Which way the middle of words lies from their anchor, in half their width."""
 
 
 def write_svg(
@@ -195,10 +198,27 @@ def _text(text: Text, zoom: float) -> str:
         attributes.append(f'text-anchor="{_ANCHORS[text.anchor]}"')
     if text.url:
         attributes.append('text-decoration="underline"')
-    element = f"<text {' '.join(attributes)}>{escape(text.text)}</text>"
+    if text.angle:  # about the middle of its letters, as near as their width is known
+        letters = len(underlined_runs(text.text)[0])
+        middle = text.x + 0.26 * text.size * letters * _ANCHOR_SHARE[text.anchor]
+        centre = f"{_n(middle * zoom)} {_n((text.y - 0.35 * text.size) * zoom)}"
+        attributes.append(f'transform="rotate({_n(-text.angle)} {centre})"')
+    element = f"<text {' '.join(attributes)}>{_letters(text.text)}</text>"
     if text.url:
         return f"<a href={quoteattr(text.url)}>{element}</a>"
     return element
+
+
+def _letters(words: str) -> str:
+    r"""Words for a ``<text>``, the letters ``\underline`` marked in underlined spans."""
+    plain, runs = underlined_runs(words)
+    out, at = [], 0
+    for start, end in runs:
+        out.append(escape(plain[at:start]))
+        out.append(f'<tspan text-decoration="underline">{escape(plain[start:end])}</tspan>')
+        at = end
+    out.append(escape(plain[at:]))
+    return "".join(out)
 
 
 def _picture(picture: Picture, zoom: float, file: tuple[bytes, float] | None) -> str:

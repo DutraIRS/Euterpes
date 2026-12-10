@@ -52,6 +52,8 @@ class TextItem(
     val url: String = "",
     /** The colour the score asks for, as #rrggbb or a CSS name; empty for the ink. */
     val colour: String = "",
+    /** How far the words are turned about their middle, in degrees anticlockwise (\rotate). */
+    val angle: Float = 0f,
 ) : Primitive
 
 /** A picture a score names, top at y, set on x by its anchor. */
@@ -442,7 +444,7 @@ class Sheets(
             "t" -> TextItem(
                 item.f(1), item.f(2), item.getString(3), item.f(4),
                 item.getString(5)[0], item.getString(6)[0], item.f(7), item.optString(8, ""),
-                item.optString(9, ""),
+                item.optString(9, ""), item.optDouble(10, 0.0).toFloat(),
             )
             "i" -> PictureItem(
                 item.f(1), item.f(2), item.f(3), item.getString(4), item.getString(5)[0],

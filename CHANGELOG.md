@@ -129,6 +129,10 @@ All notable changes to Euterpes are documented here. The format follows
   bar at least 9 spaces wide, as printed editions set it. It stood just after the repeat sign.
 - The lines of a `\center-column` or `\right-column` at a note are centred on, or set flush right
   against, one another; they were all flush left.
+- `\rotate` turns words at a note about their middle, on the screen, in PDF and SVG files and on
+  Android, and a slanted word keeps clear of the notes its low end reaches. They printed level.
+- An underline under raised letters (`4\super \underline "th"`) is drawn as a rule under those
+  letters alone, raised with them; it stood apart, running on into the space after them.
 
 ### Changed
 

@@ -208,6 +208,7 @@ class MarkCollector:
                     hangs=found.hangs,
                     whiteout=found.whiteout,
                     align=found.align,
+                    angle=found.angle,
                 )
             )
 

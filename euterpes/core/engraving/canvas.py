@@ -11,7 +11,7 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, Placed
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.planning import Plan
-from euterpes.core.engraving.primitives import Glyph, Line, Polygon, Primitive, Text
+from euterpes.core.engraving.primitives import UNDERLINE, Glyph, Line, Polygon, Primitive, Text
 from euterpes.core.model import Event, EventKind, Staff
 
 TEXT_SIZE = 1.6
@@ -30,7 +30,9 @@ STEM_THICKNESS = metrics.default("stemThickness")
 
 def text_width(text: str) -> float:
     """About how wide words are at :data:`TEXT_SIZE`, in staff spaces: wide signs count double."""
-    return sum(TEXT_SIZE * (1.0 if ord(char) > 0x2E7F else 0.52) for char in text)
+    return sum(
+        TEXT_SIZE * (1.0 if ord(char) > 0x2E7F else 0.52) for char in text if char != UNDERLINE
+    )
 
 
 @dataclass(frozen=True, slots=True)

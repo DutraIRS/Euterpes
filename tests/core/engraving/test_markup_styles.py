@@ -7,8 +7,9 @@ import math
 import pytest
 
 from euterpes.core.engraving import LayoutOptions, Line, Text, layout_score
-from euterpes.core.engraving.primitives import TextStyle, magnified
-from euterpes.core.engraving.svg import write_svg
+from euterpes.core.engraving.canvas import text_width
+from euterpes.core.engraving.primitives import TextStyle, magnified, raised, underlined_runs
+from euterpes.core.engraving.svg import _letters, write_svg
 from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.markup_reader import colour_of, font_size
 
@@ -57,6 +58,32 @@ def test_a_center_column_centres_its_lines_on_one_another():
     assert long + room < short < long + 4 * room  # pushed right, about half the difference
     right = starts("right-column")
     assert right["Repeat this"] > short
+
+
+def test_rotate_slants_the_words_and_keeps_them_clear_of_the_notes():
+    r"""Hanon No. 1's "ascending" and "descending" (``\rotate #15``, ``#-15``)."""
+    assert _mark(r'\rotate #15 "ascending"').angle == 15.0
+    assert _mark(r'\rotate #-15 "descending"').angle == -15.0
+    assert _mark('"level"').angle == 0.0
+
+    def placed(markup: str) -> tuple[float, float]:
+        score = parse(r"{ c''4 d'' e'' f''^\markup " + markup + " | g''1 }").score
+        (system,) = layout_score(score, LayoutOptions(width=100.0)).systems
+        words = next(i for i in system.items if isinstance(i, Text) and i.text == "descending")
+        return words.y - system.staff_tops[0], words.angle
+
+    (level, _flat), (turned, angle) = placed('"descending"'), placed(r'\rotate #-15 "descending"')
+    assert angle == -15.0
+    assert turned < level - 0.5  # its low end would reach the note after it: set higher
+
+
+def test_an_underline_marks_letters_the_painters_rule_under():
+    plain, runs = underlined_runs("4ᵗ̲ʰ̲ and")
+    assert (plain, runs) == ("4ᵗʰ and", [(1, 3)])
+    assert raised(plain[1:3]) and not raised("th")
+    assert text_width("ᵗ̲ʰ̲") == text_width("ᵗʰ")  # the marks take no room
+    svg = _letters("4ᵗ̲ʰ̲ & 5")
+    assert svg == '4<tspan text-decoration="underline">ᵗʰ</tspan> &amp; 5'
 
 
 def test_a_fill_line_with_an_empty_item_sets_the_other_against_the_far_side():

@@ -6,6 +6,7 @@ a practice mark, and a note head names which note of the event it is.
 
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass, replace
 from enum import Enum
 
@@ -137,10 +138,48 @@ class Text:
     colour: str = ""
     r"""The colour the score asks for (``\with-color``), as ``#rrggbb`` or a CSS name; empty
     for the ink of the theme."""
+    angle: float = 0.0
+    r"""How far the words are turned about their middle, in degrees anticlockwise
+    (``\rotate``)."""
 
     def moved(self, dx: float, dy: float) -> Text:
         """The same text, moved."""
         return replace(self, x=self.x + dx, y=self.y + dy)
+
+
+UNDERLINE = "̲"
+r"""The combining low line ``\underline`` puts after each letter it underlines in a word."""
+
+
+def underlined_runs(text: str) -> tuple[str, list[tuple[int, int]]]:
+    r"""Words without their underline marks, and the stretches of letters marked, start to end.
+
+    The painters draw a rule under each stretch: the mark itself does not keep under a raised
+    letter (``\super``), standing apart from it as a glyph of its own.
+    """
+    plain: list[str] = []
+    runs: list[tuple[int, int]] = []
+    for char in text:
+        if char != UNDERLINE:
+            plain.append(char)
+        elif plain:
+            at = len(plain) - 1
+            if runs and runs[-1][1] == at:
+                runs[-1] = (runs[-1][0], at + 1)
+            else:
+                runs.append((at, at + 1))
+    return "".join(plain), runs
+
+
+RAISED_LIFT = 0.5
+"""How far a rule under raised letters goes up with them, in the font's x-height."""
+
+
+def raised(letters: str) -> bool:
+    r"""Whether letters are all raised ones (``ᵗʰ``, as ``\super`` sets them)."""
+    return bool(letters) and all(
+        unicodedata.decomposition(letter).startswith("<super>") for letter in letters
+    )
 
 
 @dataclass(frozen=True, slots=True)

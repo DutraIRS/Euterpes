@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from fractions import Fraction
 
@@ -565,14 +566,15 @@ class MarkDrawer:
                 y += cap - TEXT_CAP  # larger words hang lower, their tops where small ones' are
             if mark.boxed and not mark.below:
                 y -= BOX_PAD  # the frame keeps clear of the notes, as the words do
+            slant = abs(math.sin(math.radians(mark.angle))) * (right - left) / 2  # \rotate
             if mark.below:  # under the notes and signs already there, not through them
-                letters = Box(left, -cap, right, TEXT_TAIL * scale)
+                letters = Box(left, -cap - slant, right, TEXT_TAIL * scale + slant)
                 lower = self._clear_of_ink(left, right, letters, y)
                 y = lower if lower - y <= TEXT_DROP else y  # but not far from its note
             else:
-                height = cap + rise if mark.text or mark.dynamic else rise + 0.4
+                height = (cap + rise if mark.text or mark.dynamic else rise + 0.4) + slant
                 tail = _dynamic_box(mark.dynamic).bottom if mark.dynamic else 0.0  # f's foot
-                y = self._canvas.clear_upwards(left, right, height, max(tail, 0.1), y)
+                y = self._canvas.clear_upwards(left, right, height, max(tail, 0.1) + slant, y)
             for place, name in enumerate(stack):
                 small = STACK_SMALL if "ornamentTurn" in stack and name != "ornamentTurn" else 1.0
                 x = centre - 0.5 * metrics.advance(name) * small
@@ -655,6 +657,7 @@ class MarkDrawer:
                 style,
                 event.id,
                 colour=mark.colour,
+                angle=mark.angle,
             )
         )
         if mark.whiteout:

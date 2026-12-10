@@ -66,10 +66,10 @@ def _left_out(text: str) -> list[str]:
 
 def test_check_lists_markup_commands_whose_effect_is_not_drawn():
     found = _left_out(
-        r"""{ c''4^\markup \rotate #30 "ascending" d''^\markup { a \hspace #2 b }
+        r"""{ c''4^\markup \raise #1 "ascending" d''^\markup { a \hspace #2 b }
         e''^\markup \bold \fontsize #2 "drawn" }"""
     )
-    assert any("\\rotate" in message for message in found)
+    assert any("\\raise" in message for message in found)
     assert any("\\hspace" in message for message in found)
     assert not any("\\bold" in message or "\\fontsize" in message for message in found)
 

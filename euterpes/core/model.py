@@ -252,6 +252,8 @@ class TextMark:
     align: str = ""
     r"""How the lines of a column stand on one another: ``centre`` (``\center-column``),
     ``right`` (``\right-column``), or empty for flush left."""
+    angle: float = 0.0
+    r"""How far they are turned about their middle, in degrees anticlockwise (``\rotate``)."""
 
 
 @dataclass(frozen=True, slots=True)
