@@ -98,6 +98,9 @@ All notable changes to Euterpes are documented here. The format follows
   is chosen.
 - Words written after a score and before a `\pageBreak`, as a footnote is, end that score's
   page under its music; they moved on to the next score's page.
+- The file's own footer is set at LilyPond's text size for its staff, a step smaller or
+  larger as `\fontsize`, `\smaller` and the like ask, with the indent an `\hspace` gives, and
+  a `\justify-line` with a `line-width` is spread to that width. It was small and ragged.
 
 ### Changed
 

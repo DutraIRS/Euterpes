@@ -64,13 +64,17 @@ def test_headers_and_footers_are_read_from_the_paper_block():
   oddHeaderMarkup = \markup \fill-line { "" \fromproperty #'page:page-number-string }
   evenHeaderMarkup = \markup \fill-line { \fromproperty #'page:page-number-string "" }
   oddFooterMarkup = \markup \column {
-    \if \on-first-page \column { \line { \fontsize #-1 \justify-line { "(1)" "A" "note." } } }
+    \if \on-first-page \column { \line { \hspace #3 \fontsize #-1
+      \override #'(line-width . 100.5) \justify-line { "(1)" "A" "note." } } }
     \fill-line { \smaller "15538" "" } }
 }
 { c'1 }"""
     ).score
     assert score.page_number_place == "top-outer"
-    assert score.footer == (FooterLine("(1) A note.", "left", True), FooterLine("15538"))
+    assert score.footer == (
+        FooterLine("(1) A note.", "left", True, size=-1.0, spread=100.5, indent=3.0),
+        FooterLine("15538", size=-1.0),
+    )
     silent = parse(r'\paper { oddHeaderMarkup = \markup "" } { c1 }').score
     assert silent.page_number_place == "off"
     assert parse("{ c1 }").score.page_number_place is None

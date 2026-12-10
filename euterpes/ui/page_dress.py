@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QPainter
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter
 
 from euterpes import settings
 from euterpes.core.model import FooterLine, Score
@@ -26,6 +26,9 @@ _ALIGN = {
     "center": Qt.AlignmentFlag.AlignHCenter,
     "right": Qt.AlignmentFlag.AlignRight,
 }
+_MIDDLE_LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+TEXT_POINTS = 11.0
+"""LilyPond's text size on a 20-point staff, which the file's own footer is set in."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +56,8 @@ class PageDress:
     title: str
     composer: str
     lines: tuple[FooterLine, ...] = ()
+    staff_points: float = 20.0
+    """The staff size the file's own footer is measured by, in points."""
 
     def number_of(self, index: int) -> int:
         """The number printed on a page, from its index (0 for the first)."""
@@ -111,6 +116,7 @@ def current(score: Score) -> PageDress:
         title=score.title,
         composer=score.header_field("composer"),
         lines=score.footer,
+        staff_points=score.staff_size or 20.0,
     )
 
 
@@ -143,14 +149,9 @@ def paint(
     if area is not None:
         inner = QRectF(area.left(), sheet.top(), area.width(), sheet.height())
         above, below = area.top() - sheet.top(), sheet.bottom() - area.bottom()
-    row = painter.fontMetrics().lineSpacing()
-    # The file's own footer lines, one under another, the last a half line above the edge.
-    y = sheet.bottom() - row * (sum(1 for item in items if item[0] == "footer") + 0.5)
+    _footer(painter, dress, index, inner, sheet.bottom(), scale)
     for edge, side, words in items:
         if edge == "footer":
-            line = QRectF(inner.left(), y, inner.width(), row)
-            painter.drawText(line, _ALIGN[side] | Qt.AlignmentFlag.AlignVCenter, words)
-            y += row
             continue
         band = (
             QRectF(inner.left(), sheet.top(), inner.width(), above)
@@ -159,3 +160,41 @@ def paint(
         )
         painter.drawText(band, _ALIGN[side] | Qt.AlignmentFlag.AlignVCenter, words)
     painter.restore()
+
+
+def _footer(
+    painter: QPainter, dress: PageDress, index: int, inner: QRectF, bottom: float, scale: float
+) -> None:
+    """The file's own footer lines, one under another, the last a half line above ``bottom``.
+
+    Each is set at LilyPond's text size for the file's staff, a step at a time smaller or
+    larger as it asks, indented and spread to its width as it asks, in its staff spaces.
+    """
+    lines = [line for line in dress.lines if index == 0 or not line.first_only]
+    if not lines:
+        return
+    space = dress.staff_points / 4 * scale  # a staff space, in pixels
+    fonts = []
+    for line in lines:
+        font = QFont(TEXT_FAMILY)
+        points = TEXT_POINTS * dress.staff_points / 20 * 2 ** (line.size / 6)
+        font.setPixelSize(max(round(points * scale), 6))
+        fonts.append(font)
+    rows = [QFontMetricsF(font).lineSpacing() for font in fonts]
+    y = bottom - sum(rows) - rows[-1] / 2
+    for line, font, row in zip(lines, fonts, rows, strict=True):
+        painter.setFont(font)
+        left = inner.left() + line.indent * space
+        if line.spread > 0 and len(words := line.text.split()) > 1:
+            metrics = QFontMetricsF(font)
+            widths = [metrics.horizontalAdvance(word) for word in words]
+            gap = (line.spread * space - sum(widths)) / (len(words) - 1)
+            gap = max(gap, metrics.horizontalAdvance(" "))
+            x = left
+            for word, width in zip(words, widths, strict=True):
+                painter.drawText(QRectF(x, y, width + 1, row), _MIDDLE_LEFT, word)
+                x += width + gap
+        else:
+            box = QRectF(left, y, inner.right() - left, row)
+            painter.drawText(box, _ALIGN[line.side] | Qt.AlignmentFlag.AlignVCenter, line.text)
+        y += row

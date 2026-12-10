@@ -435,11 +435,17 @@ class FooterLine:
         text: Its words.
         side: Where it stands across the page: ``left``, ``center`` or ``right``.
         first_only: Whether only the first page prints it (``\if \on-first-page``).
+        size: How much larger it is set, in LilyPond's steps (``\fontsize #-1``: -1).
+        spread: The width it is spread to (``\justify-line``), in staff spaces; 0 for none.
+        indent: The room before it (``\hspace``), in staff spaces.
     """
 
     text: str
     side: str = "left"
     first_only: bool = False
+    size: float = 0.0
+    spread: float = 0.0
+    indent: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
