@@ -447,6 +447,8 @@ class FooterLine:
         size: How much larger it is set, in LilyPond's steps (``\fontsize #-1``: -1).
         spread: The width it is spread to (``\justify-line``), in staff spaces; 0 for none.
         indent: The room before it (``\hspace``), in staff spaces.
+        part_first: Whether only the first page of each ``\bookpart`` prints it
+            (``\if \on-first-page-of-part``).
     """
 
     text: str
@@ -455,6 +457,7 @@ class FooterLine:
     size: float = 0.0
     spread: float = 0.0
     indent: float = 0.0
+    part_first: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -732,6 +735,8 @@ class Score:
     r"""The margins the file's ``\paper`` sets, in mm: top, bottom, left and right, and
     whether the sheets are two-sided, when the left one is the inner margin of a right-hand
     (odd) page and the right one the outer; None for the reader's choice."""
+    part: int = 0
+    r"""Which ``\bookpart`` of the file holds the score, counted from 1; 0 for none."""
     opens_page: bool = False
     r"""Whether the score begins a page in a book of several: a ``\pageBreak`` before it or at
     the start of its music."""

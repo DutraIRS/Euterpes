@@ -10,7 +10,7 @@ score as one tall picture.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -21,7 +21,7 @@ from PySide6.QtSvg import QSvgGenerator
 from euterpes import APP_NAME
 from euterpes.core.annotations import Annotation, height_on_page
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
-from euterpes.core.engraving.pages import book_pages
+from euterpes.core.engraving.pages import Placed, book_pages
 from euterpes.core.model import Score
 from euterpes.core.page_scale import PageLayoutError, fit_page_layout, staff_space_mm
 from euterpes.ui import annotation_painter, page_dress
@@ -255,6 +255,7 @@ def _dress(
     dress: page_dress.PageDress,
     index: int,
     count: int,
+    part_first: bool | None = None,
 ) -> None:
     """The page number, header and footer of a page, in its margins."""
     width, height = paper.size_mm()
@@ -262,7 +263,9 @@ def _dress(
     sheet = QRectF(0, 0, width * pixels, height * pixels)
     area = _area(paper, margins.of_page(dress.number_of(index)))
     rim = max(margins.top, margins.bottom, margins.left, margins.right) * pixels
-    page_dress.paint(painter, sheet, rim, dress, index, count, PDF_DPI / 72, PRINT.ink, area)
+    page_dress.paint(
+        painter, sheet, rim, dress, index, count, PDF_DPI / 72, PRINT.ink, area, part_first
+    )
 
 
 def export_book_pdf(
@@ -312,9 +315,29 @@ def export_book_pdf(
             )
             music.paint(painter, layout, zoom, PRINT, part.systems, header=part.header)
             painter.restore()
-        _dress(painter, chosen, margins, dress, number - 1, len(pages))
+        own, part_first = _part_dress(scores, placed, dress)
+        _dress(painter, chosen, margins, own, number - 1, len(pages), part_first)
     painter.end()
     return len(pages)
+
+
+def _part_dress(
+    scores: Sequence[Score], placed: Sequence[Placed], dress: page_dress.PageDress
+) -> tuple[page_dress.PageDress, bool | None]:
+    r"""The dress of a book page, and whether it opens a ``\bookpart``.
+
+    A page takes the footer lines of the score it begins with, so a part's own ``\paper``
+    footer shows on its pages; the numbering stays the book's. A page opens a part when the
+    first score of a part (after the first) starts on it.
+    """
+    if not placed:
+        return dress, None
+    s = placed[0].score
+    if scores[s].part == 0:
+        return dress, None
+    own = replace(dress, lines=page_dress.current(scores[s]).lines)
+    first = placed[0].header and (s == 0 or scores[s].part != scores[s - 1].part)
+    return own, first
 
 
 def _marks_of_page(

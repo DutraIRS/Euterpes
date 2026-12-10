@@ -114,6 +114,10 @@ All notable changes to Euterpes are documented here. The format follows
   written inside a chord to the left of its heads.
 - Grace notes show their fingerings, small, stacked over the notes (under them when written
   with `_`); they were left out.
+- `\bookpart` is read: each part of a `\book` begins a new page, and a part's own `\paper`
+  footer is printed on that part's pages. Lines inside `\if \on-first-page-of-part` show only on
+  the first page of each part, and the separate lines of a footer's `\column` are set one under
+  another.
 
 ### Changed
 

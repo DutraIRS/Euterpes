@@ -62,6 +62,8 @@ class ParsedFile:
     """Whether the first page is numbered; see :attr:`Score.first_page_numbered`."""
     margins_mm: tuple[float, float, float, float, bool] | None = None
     """See :attr:`Score.margins_mm`."""
+    part: int = 0
+    """See :attr:`Score.part`."""
     opens_page: bool = False
     r"""Whether a ``\pageBreak`` stands before the score read; see :attr:`Score.opens_page`."""
     remove_empty: str = ""

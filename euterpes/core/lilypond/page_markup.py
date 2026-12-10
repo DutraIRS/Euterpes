@@ -60,6 +60,10 @@ class _Frame:
     words: list[str] = field(default_factory=list)
     start: int = 0
     """Where its brace stands among the tokens."""
+    part_first: bool = False
+    r"""Whether only the first page of a ``\bookpart`` prints it."""
+    column: bool = False
+    r"""Whether it is a ``\column``: each word written in it straight is a line."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +77,8 @@ class MarkupLine:
         size: How much larger it is set, in LilyPond's steps (``\fontsize #-1``: -1).
         spread: The width a ``\justify-line`` spreads it to, in staff spaces; 0 for none.
         indent: The room before it (``\hspace``), in staff spaces.
+        part_first: Whether only the first page of each part prints it
+            (``\on-first-page-of-part``).
     """
 
     words: list[str]
@@ -81,6 +87,7 @@ class MarkupLine:
     size: float = 0.0
     spread: float = 0.0
     indent: float = 0.0
+    part_first: bool = False
 
 
 _SPREAD = re.compile(r"line-width\s*\.\s*(\d+(?:\.\d+)?)\s*\)")
@@ -131,7 +138,9 @@ def _closed(stack: list[_Frame], lines: list[MarkupLine], tokens: Sequence[Token
     if frame.lined and any(words):
         start = next((f.start for f in stack[1:] if f.lined), frame.start)
         size, spread, indent = _setting(tokens[start : at + 1])
-        lines.append(MarkupLine(words, filled, frame.first_only, size, spread, indent))
+        lines.append(
+            MarkupLine(words, filled, frame.first_only, size, spread, indent, frame.part_first)
+        )
     elif words:
         stack[-1].words.extend(word for word in words if word)
 
@@ -144,21 +153,35 @@ def markup_lines(tokens: Sequence[Token]) -> list[MarkupLine]:
     lines: list[MarkupLine] = []
     stack: list[_Frame] = [_Frame(lined=True, first_only=False, words=[""])]
     pending_kind = ""
-    pending_first = False
+    pending_first = ""  # "page" after \on-first-page, "part" after \on-first-page-of-part
     joined = _joined(tokens)
     for at, token in enumerate(joined):
-        if token.kind is TokenKind.COMMAND and token.text in _LINES:
+        if token.kind is TokenKind.COMMAND and token.text in _LINES | {"\\column"}:
             pending_kind = token.text
         elif token.kind is TokenKind.COMMAND and token.text in _FIRST_PAGE:
-            pending_first = True
+            pending_first = "part" if token.text.endswith("-part") else "page"
         elif token.kind is TokenKind.OPEN_BRACE:
-            frame = _Frame(lined=bool(pending_kind), first_only=stack[-1].first_only, start=at)
-            frame.first_only = frame.first_only or pending_first
+            outer = stack[-1]
+            lined = bool(pending_kind) and pending_kind != "\\column"
+            frame = _Frame(lined, outer.first_only or pending_first == "page", start=at)
+            frame.part_first = outer.part_first or pending_first == "part"
+            frame.column = pending_kind == "\\column"
             frame.words.append("\1" if pending_kind == "\\fill-line" else "")
             stack.append(frame)
-            pending_kind, pending_first = "", False
+            pending_kind, pending_first = "", ""
         elif token.kind is TokenKind.CLOSE_BRACE and len(stack) > 1:
             _closed(stack, lines, joined, at)
+        elif token.kind is TokenKind.STRING and stack[-1].column:  # a line of the column
+            outer = stack[-1]
+            lines.append(
+                MarkupLine(
+                    [unquoted(token.text)],
+                    False,
+                    outer.first_only or pending_first == "page",
+                    part_first=outer.part_first or pending_first == "part",
+                )
+            )
+            pending_first = ""
         elif token.kind is TokenKind.STRING:
             stack[-1].words.append(unquoted(token.text))
         elif PAGE_NUMBER in token.text:
@@ -207,6 +230,7 @@ def footer_lines(tokens: Sequence[Token]) -> tuple[FooterLine, ...]:
                 size=line.size,
                 spread=line.spread,
                 indent=line.indent,
+                part_first=line.part_first,
             )
         )
     return tuple(found)

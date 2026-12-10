@@ -56,6 +56,15 @@ def test_the_file_s_footer_replaces_the_chosen_one_and_keeps_lines_to_the_first_
     assert dress.texts(1, 2) == [("footer", "left", "15538")]
 
 
+def test_a_part_s_first_page_shows_its_part_lines():
+    lines = (FooterLine("Part note.", part_first=True), FooterLine("15538"))
+    dress = _dress(where="off", lines=lines)
+    assert dress.texts(0, 4) == [("footer", "left", "Part note."), ("footer", "left", "15538")]
+    assert dress.texts(1, 4) == [("footer", "left", "15538")]
+    assert dress.texts(2, 4, part_first=True)[0] == ("footer", "left", "Part note.")
+    assert dress.texts(0, 4, part_first=False) == [("footer", "left", "15538")]
+
+
 def test_headers_and_footers_are_read_from_the_paper_block():
     from euterpes.core.lilypond import parse
 

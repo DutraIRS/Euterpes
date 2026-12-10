@@ -99,6 +99,27 @@ def test_words_before_a_page_break_end_the_page_of_the_score_before():
     assert "(1) A footnote." in words  # under the first score's music, on its page
 
 
+PARTS = r"""\paper { oddFooterMarkup = \markup "plain" }
+\book {
+  \bookpart { \score { { c'1 } } \score { { d'1 } } }
+  \bookpart {
+    \paper { oddFooterMarkup = \markup \column { \if \on-first-page-of-part "Note" "plain" } }
+    \score { { e'1 } }
+  }
+}"""
+
+
+def test_each_book_part_begins_a_page_with_its_own_footer():
+    scores = book(PARTS)
+    assert [score.part for score in scores] == [1, 1, 2]
+    assert [score.opens_page for score in scores] == [False, False, True]
+    assert [line.text for line in scores[0].footer] == ["plain"]
+    assert [(line.text, line.part_first) for line in scores[2].footer] == [
+        ("Note", True),
+        ("plain", False),
+    ]
+
+
 PLACED = r"""\score {{ \new Staff {{ c'1 }} }}
 \markup "No. 2"
 \score {{ \new Staff {{

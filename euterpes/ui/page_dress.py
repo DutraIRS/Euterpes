@@ -71,7 +71,22 @@ class PageDress:
             .replace("{page}", str(self.number_of(index)))
         )
 
-    def texts(self, index: int, count: int) -> list[tuple[str, str, str]]:
+    def footer_lines(self, index: int, part_first: bool | None = None) -> list[FooterLine]:
+        r"""The lines of the file's own footer a page prints.
+
+        ``part_first`` says whether the page begins a ``\bookpart``; None for the first page
+        only, as in a file of no parts.
+        """
+        part_first = index == 0 if part_first is None else part_first
+        return [
+            line
+            for line in self.lines
+            if (index == 0 or not line.first_only) and (part_first or not line.part_first)
+        ]
+
+    def texts(
+        self, index: int, count: int, part_first: bool | None = None
+    ) -> list[tuple[str, str, str]]:
         """What a page carries: (edge, side, words).
 
         The edge is ``top`` or ``bottom``, or ``footer`` for the lines of the file's own
@@ -82,9 +97,7 @@ class PageDress:
             found.append(("top", "left", self._words(self.header, index, count)))
         if self.lines:
             found += [
-                ("footer", line.side, line.text)
-                for line in self.lines
-                if index == 0 or not line.first_only
+                ("footer", line.side, line.text) for line in self.footer_lines(index, part_first)
             ]
         elif self.footer:
             found.append(("bottom", "left", self._words(self.footer, index, count)))
@@ -130,13 +143,14 @@ def paint(
     scale: float,
     ink: QColor,
     area: QRectF | None = None,
+    part_first: bool | None = None,
 ) -> None:
     """Draw a page's words in the margins of ``sheet``, ``margin`` pixels deep.
 
     ``scale`` is the pixels in a printed point: 1 for a page at 72 dpi. ``area``, the
     music's part of the sheet, gives margins of their own depth on each side instead.
     """
-    items = dress.texts(index, count)
+    items = dress.texts(index, count, part_first)
     if not items or margin <= 0:
         return
     painter.save()
@@ -149,7 +163,7 @@ def paint(
     if area is not None:
         inner = QRectF(area.left(), sheet.top(), area.width(), sheet.height())
         above, below = area.top() - sheet.top(), sheet.bottom() - area.bottom()
-    _footer(painter, dress, index, inner, sheet.bottom(), scale)
+    _footer(painter, dress.footer_lines(index, part_first), dress, inner, sheet.bottom(), scale)
     for edge, side, words in items:
         if edge == "footer":
             continue
@@ -163,14 +177,18 @@ def paint(
 
 
 def _footer(
-    painter: QPainter, dress: PageDress, index: int, inner: QRectF, bottom: float, scale: float
+    painter: QPainter,
+    lines: list[FooterLine],
+    dress: PageDress,
+    inner: QRectF,
+    bottom: float,
+    scale: float,
 ) -> None:
     """The file's own footer lines, one under another, the last a half line above ``bottom``.
 
     Each is set at LilyPond's text size for the file's staff, a step at a time smaller or
     larger as it asks, indented and spread to its width as it asks, in its staff spaces.
     """
-    lines = [line for line in dress.lines if index == 0 or not line.first_only]
     if not lines:
         return
     space = dress.staff_points / 4 * scale  # a staff space, in pixels

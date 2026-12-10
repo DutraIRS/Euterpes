@@ -357,6 +357,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         """How many scores have been read past."""
         self._page_next = False
         r"""Whether a ``\pageBreak`` stands since the last score, so the next begins a page."""
+        self._parts = 0
+        r"""How many ``\bookpart`` blocks have begun."""
+        self._part = 0
+        r"""Which ``\bookpart`` the reader is inside, counted from 1; 0 outside any."""
+        self._part_papers: list[tuple[str, Sequence[Token]]] = []
+        r"""The ``\paper`` blocks of the part the reader is inside: joined, and as tokens."""
         self._placed: list[tuple[int, Paragraph]] = []
         """The words outside the music, each with how many scores stand before it."""
         self._read_in: set[Path] = set()
@@ -434,6 +440,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if self._offered == self._chosen:
             self.result.music = music
             self.result.opens_page = self._page_next
+            self.result.part = self._part
+            for words, tokens in self._part_papers:  # its part's own settings, read before it
+                self._paper(words)
+                self._page_markups(tokens)
         elif not self._whole_book:
             self._report(Severity.INFO, N_("Only the first score is shown; this one is kept"), span)
         self._offered += 1
@@ -622,7 +632,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         self._skip_block()
         commands = {token.text for token in self._tokens[start : self._index]}
         words = "".join(token.text for token in self._tokens[start : self._index])
-        if block == "\\paper":
+        if block == "\\paper" and self._part:  # a part's own: for its scores only
+            self._part_papers.append((words, self._tokens[start : self._index]))
+            if self.result.part == self._part:  # its score is read already
+                self._paper(words)
+                self._page_markups(self._tokens[start : self._index])
+        elif block == "\\paper":
             self._paper(words)
             self._page_markups(self._tokens[start : self._index])
         self.result.staff_size = staff_size(words) or self.result.staff_size
@@ -700,10 +715,21 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._offer_score(music, self._end(start))
 
     def _book(self) -> None:
-        self._take()
+        r"""``\book`` or ``\bookpart``: the scores inside, read as at the top level.
+
+        A part begins a page, and its own ``\paper`` (a footer of its own) holds for its
+        scores only.
+        """
+        part = self._take().text == "\\bookpart"
+        if part:
+            self._parts += 1
+            self._part, self._part_papers = self._parts, []
+            self._page_next = self._page_next or self._offered > 0
         if self._accept(TokenKind.OPEN_BRACE):
             while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
                 self._top_level_item()
+        if part:
+            self._part, self._part_papers = 0, []
 
     def _kept_markup(self) -> None:
         r"""A ``\markup`` outside the music: words set under it, a link kept with them."""
