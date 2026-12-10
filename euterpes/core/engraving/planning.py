@@ -157,7 +157,8 @@ class Planner:
 
         Where the score breaks its lines by hand, the bars up to the next ``\break`` are one
         line as the author laid it out, packed closer if they fit so: wrapped, the last of them
-        would stand alone, stretched across the page.
+        would stand alone, stretched across the page. A bar a ``\noBreak`` stands before
+        never begins a line.
         """
         if self._options.single_line:
             return [[bar.index for bar in self._score.bars]]
@@ -172,6 +173,7 @@ class Planner:
         current: list[int] = []
         used = 0.0
         forced = self._forced_starts()
+        held = {bar.index for bar in self._score.bars if bar.start in set(self._score.held)}
         for bar in (self._score.bars[index] for index in left):
             first = not current
             width = self._bar_width(bar, first=first)
@@ -179,6 +181,8 @@ class Planner:
             room = self._room(len(lines))
             full = used + width > room and not self._joins_pickup(current, bar, room)
             if full and current and self._laid_out(current, bar.index, forced, room):
+                full = False
+            if bar.index in held:  # \noBreak: it stays on the line, the line squeezed
                 full = False
             if current and (full or bar.index in forced):
                 lines.append(current)

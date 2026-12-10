@@ -38,6 +38,7 @@ from euterpes.core.lilypond.syntax import (
     MarkNode,
     Marks,
     ModeNode,
+    NoBreakNode,
     Node,
     NoteNode,
     NoteSyntax,
@@ -476,6 +477,8 @@ class _Interpreter:
         self._places: dict[Fraction, SystemPlace] = {}
         self._breaks: dict[Fraction, bool] = {}
         r"""Where ``\break`` (False) or ``\pageBreak`` (True) stands."""
+        self._held: set[Fraction] = set()
+        r"""Where ``\noBreak`` stands: no line begins there."""
         self._cadenzas: dict[Fraction, bool] = {}
         self._checks: dict[Span, Fraction] = {}
         self._repeats: list[Repeat] = []
@@ -652,6 +655,11 @@ class _Interpreter:
 
     def _break(self, node: BreakNode, _where: _Where, position: Fraction) -> Fraction:
         self._breaks[position] = self._breaks.get(position, False) or node.page
+        return position
+
+    def _no_break(self, node: NoBreakNode, _where: _Where, position: Fraction) -> Fraction:
+        if not node.page:
+            self._held.add(position)
         return position
 
     def _staff_lines(self, node: StaffLinesNode, where: _Where, position: Fraction) -> Fraction:
@@ -1166,6 +1174,7 @@ class _Interpreter:
                 sorted(at for at, page in self._breaks.items() if page and 0 < at < length)
             ),
             opens_page=self._breaks.get(Fraction(0), False),
+            held=tuple(sorted(at for at in self._held - set(self._breaks) if 0 < at < length)),
             system_places=tuple(place for _at, place in sorted(self._places.items())),
         )
 
@@ -1376,6 +1385,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     StemNode: _Interpreter._stem,
     BeamCountNode: _Interpreter._beam_count,
     BreakNode: _Interpreter._break,
+    NoBreakNode: _Interpreter._no_break,
     SystemPlaceNode: _Interpreter._system_place,
     StaffLinesNode: _Interpreter._staff_lines,
     OttavaNode: _Interpreter._ottava,

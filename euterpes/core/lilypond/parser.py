@@ -58,6 +58,7 @@ from euterpes.core.lilypond.syntax import (
     KeyNode,
     MarkNode,
     ModeNode,
+    NoBreakNode,
     Node,
     NoteNode,
     OctaveCheckNode,
@@ -116,7 +117,13 @@ MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
 r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
 
 # Commands that switch a state on or off: the node each makes, and whether it is the "on".
-_SWITCH_NODES = type[CadenzaNode] | type[HiddenNotesNode] | type[BreakNode] | type[StaffLinesNode]
+_SWITCH_NODES = (
+    type[CadenzaNode]
+    | type[HiddenNotesNode]
+    | type[BreakNode]
+    | type[StaffLinesNode]
+    | type[NoBreakNode]
+)
 _SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
     "startStaff": (StaffLinesNode, True),
     "stopStaff": (StaffLinesNode, False),
@@ -126,6 +133,7 @@ _SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
     "unHideNotes": (HiddenNotesNode, False),
     "break": (BreakNode, False),
     "pageBreak": (BreakNode, True),
+    "noBreak": (NoBreakNode, False),
 }
 _SPANNER_TEXT = re.compile(r'TextSpanner\.bound-details\.left\.text="((?:[^"\\]|\\.)*)"')
 r"""The words a line of words begins with, as the tokens of an ``\override`` read joined."""
@@ -168,7 +176,7 @@ BARLINES = {
     "": Barline.INVISIBLE,
 }
 LAYOUT_ONLY = frozenset(
-    {"noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
+    {"pageTurn", "noPageBreak", "noPageTurn", "breathe"}
     | {"caesura"}
     | {"tieUp"}
     | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
@@ -386,7 +394,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._page_next = self._page_next or music.page
                 if music.page:
                     self._close_page()
-            elif music is not None:
+            elif music is not None and not isinstance(music, NoBreakNode):
                 self._offer_score(music, self._end(start))
 
     def _close_page(self) -> None:

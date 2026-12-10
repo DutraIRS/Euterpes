@@ -463,6 +463,13 @@ class BreakNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class NoBreakNode(Node):
+    r"""``\noBreak``: no new line here; ``page`` would say no new page (not read yet)."""
+
+    page: bool
+
+
+@dataclass(frozen=True, slots=True)
 class StaffLinesNode(Node):
     r"""``\startStaff`` (lines drawn from here) or ``\stopStaff`` (none from here)."""
 

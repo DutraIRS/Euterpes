@@ -48,6 +48,16 @@ def test_a_break_at_the_end_or_in_one_staff_only_is_harmless():
     assert _lines(text) == [[0], [1]]
 
 
+def test_no_line_begins_at_a_no_break_however_full():
+    wrapped = _lines("{ " + BARS * 8 + "}", width=60.0)
+    assert len(wrapped) > 1
+    held = "{ " + BARS + "".join(r"\noBreak " + BARS for _ in range(7)) + "}"
+    assert parse(held).score.held == tuple(Fraction(n) for n in range(1, 8))
+    assert _lines(held, width=60.0) == [list(range(8))]
+    both = "{ " + BARS + r"\noBreak \break " + BARS + "}"  # a \break wins where both stand
+    assert _lines(both) == [[0], [1]]
+
+
 def test_a_page_break_begins_a_page_and_a_line():
     text = "{ " + BARS * 2 + r"\pageBreak " + BARS * 2 + "}"
     document = parse(text)

@@ -104,6 +104,8 @@ All notable changes to Euterpes are documented here. The format follows
 - `\concat` joins its words with no space between them, and `\super` raises a word, as an
   ordinal is written (`\concat { "3" \super \underline "rd" }`: 3ʳᵈ); `\underline` underlines
   it.
+- `\noBreak` keeps the bar after it on the line, the line squeezed to hold it; a line was
+  broken there when the bars did not fit at their usual width.
 
 ### Changed
 
