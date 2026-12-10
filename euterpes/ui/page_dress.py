@@ -123,10 +123,12 @@ def paint(
     count: int,
     scale: float,
     ink: QColor,
+    area: QRectF | None = None,
 ) -> None:
     """Draw a page's words in the margins of ``sheet``, ``margin`` pixels deep.
 
-    ``scale`` is the pixels in a printed point: 1 for a page at 72 dpi.
+    ``scale`` is the pixels in a printed point: 1 for a page at 72 dpi. ``area``, the
+    music's part of the sheet, gives margins of their own depth on each side instead.
     """
     items = dress.texts(index, count)
     if not items or margin <= 0:
@@ -137,6 +139,10 @@ def paint(
     painter.setFont(font)
     painter.setPen(ink)
     inner = sheet.adjusted(margin, 0, -margin, 0)
+    above = below = margin
+    if area is not None:
+        inner = QRectF(area.left(), sheet.top(), area.width(), sheet.height())
+        above, below = area.top() - sheet.top(), sheet.bottom() - area.bottom()
     row = painter.fontMetrics().lineSpacing()
     # The file's own footer lines, one under another, the last a half line above the edge.
     y = sheet.bottom() - row * (sum(1 for item in items if item[0] == "footer") + 0.5)
@@ -147,9 +153,9 @@ def paint(
             y += row
             continue
         band = (
-            QRectF(inner.left(), sheet.top(), inner.width(), margin)
+            QRectF(inner.left(), sheet.top(), inner.width(), above)
             if edge == "top"
-            else QRectF(inner.left(), sheet.bottom() - margin, inner.width(), margin)
+            else QRectF(inner.left(), sheet.bottom() - below, inner.width(), below)
         )
         painter.drawText(band, _ALIGN[side] | Qt.AlignmentFlag.AlignVCenter, words)
     painter.restore()

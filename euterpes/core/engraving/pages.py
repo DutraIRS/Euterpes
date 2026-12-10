@@ -33,6 +33,9 @@ def page_breaks(
 SCORE_GAP = 4.0
 """The room between one score of a book and the next on a page, in staff spaces."""
 
+PLACED_PADDING = 1.0
+"""The least room above the words of a score whose first line has a Y-offset, in staff spaces."""
+
 
 @dataclass(frozen=True, slots=True)
 class Placed:
@@ -68,15 +71,16 @@ def book_pages(
             continue
         first = layout.systems[0]
         placed = first.page_top() if first.y_offset is not None else None
+        top = 0.0 if placed is None else placed  # the layout y at the top of the page
         if pages[-1]:
+            # Where its Y-offset puts it, as long as its words (the layout's 0) begin below
+            # what the page holds: lower if not; else the gap below the score before.
+            below = used + PLACED_PADDING
             used += gap
-            fits = used + first.bottom <= page_height
-            if placed is not None:  # where its Y-offset puts it, below what the page holds
-                fits = first.top - placed >= used - gap and first.bottom - placed <= page_height
-            if first.new_page or not fits:
+            top = -used if placed is None else min(placed, -below)
+            if first.new_page or first.bottom - top > page_height:
                 pages.append([])
-                used = 0.0
-        top = -used if placed is None else placed  # the layout's 0 where the page is used to
+                top = 0.0 if placed is None else placed
         systems: list[System] = []
         header = True
         for system in layout.systems:

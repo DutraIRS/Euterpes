@@ -36,6 +36,7 @@ from euterpes.core.lilypond.paper import (
     SYSTEM_DISTANCE,
     SYSTEM_PADDING,
     first_page_number,
+    margins,
     numbers_first_page,
     paper_size,
     spacing,
@@ -383,8 +384,24 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             music = self._music()
             if isinstance(music, BreakNode):  # between scores: the next begins a line or page
                 self._page_next = self._page_next or music.page
+                if music.page:
+                    self._close_page()
             elif music is not None:
                 self._offer_score(music, self._end(start))
+
+    def _close_page(self) -> None:
+        r"""Give the words since the last score to it, set under its music.
+
+        A ``\pageBreak`` after them ends their page: a footnote written after a score ends
+        the page that score ends on, and does not move on with the next.
+        """
+        if self._offered:
+            self._placed = [
+                (before - 1, replace(paragraph, before=False))
+                if before == self._offered
+                else (before, paragraph)
+                for before, paragraph in self._placed
+            ]
 
     def _offer_score(self, music: Node, span: Span) -> None:
         if self._offered == self._chosen:
@@ -602,6 +619,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""The sheet and page numbers a ``\paper`` block, its tokens joined, asks for."""
         result = self.result
         result.paper_mm = paper_size(words) or result.paper_mm
+        result.margins_mm = margins(words) or result.margins_mm
         found = first_page_number(words)
         result.first_page = result.first_page if found is None else found
         numbered = numbers_first_page(words)

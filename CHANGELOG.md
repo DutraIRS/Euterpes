@@ -91,7 +91,13 @@ All notable changes to Euterpes are documented here. The format follows
   stopped staff was stand there. Such a markup was cut short and its words read as music.
 - A line placed with a `Y-offset` in `line-break-system-details` that opens a page stands that
   far below the page's top, and a piece whose first line is placed that way is put where its
-  offset says on the page already begun, if it fits there.
+  offset says on the page already begun, if it fits there. Its words never cover the music
+  above them: it is set lower when they would.
+- A PDF keeps the margins the file's `\paper` sets (`top-margin`, `left-margin` and the
+  others), two-sided ones too (`two-sided`, `inner-margin`, `outer-margin`), unless a margin
+  is chosen.
+- Words written after a score and before a `\pageBreak`, as a footnote is, end that score's
+  page under its music; they moved on to the next score's page.
 
 ### Changed
 

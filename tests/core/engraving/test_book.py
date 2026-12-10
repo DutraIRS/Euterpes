@@ -80,3 +80,39 @@ def test_a_page_break_before_a_score_or_at_its_start_begins_a_page():
         layouts = [layout_score(score, LayoutOptions(width=100.0), None) for score in scores]
         assert [[part.score for part in page] for page in book_pages(layouts, 200.0)] == [[0], [1]]
     assert len(parse(between).score.bars) == 2  # the editor shows the first as before
+
+
+def test_words_before_a_page_break_end_the_page_of_the_score_before():
+    text = r"""\score { \new Staff { c'1 } }
+\noPageBreak
+\markup "(1) A footnote."
+\pageBreak
+\markup "No. 2"
+\score { \new Staff { d'1 } }"""
+    first, second = book(text)
+    assert [(p.text, p.before) for p in first.paragraphs] == [("(1) A footnote.", False)]
+    assert [(p.text, p.before) for p in second.paragraphs] == [("No. 2", True)]
+    layouts = [layout_score(score, LayoutOptions(width=100.0), None) for score in (first, second)]
+    pages = book_pages(layouts, 200.0)
+    assert [[part.score for part in page] for page in pages] == [[0], [1]]
+    words = [item.text for item in pages[0][0].systems[-1].items if isinstance(item, Text)]
+    assert "(1) A footnote." in words  # under the first score's music, on its page
+
+
+PLACED = r"""\score {{ \new Staff {{ c'1 }} }}
+\markup "No. 2"
+\score {{ \new Staff {{
+  \once \override Score.NonMusicalPaperColumn.line-break-system-details = #'((Y-offset . {}))
+  d'1 }} }}"""
+
+
+def test_a_placed_score_stands_at_its_offset_unless_its_words_would_cover_the_one_before():
+    for offset, at_offset in ((60.0, True), (8.0, False)):
+        layouts = [
+            layout_score(score, LayoutOptions(width=100.0), None)
+            for score in book(PLACED.format(offset))
+        ]
+        first, second = book_pages(layouts, 200.0)[0]
+        system = second.systems[0]
+        assert (abs(system.staff_tops[0] + 2.0 - second.top - offset) < 1e-9) is at_offset
+        assert -second.top >= first.systems[-1].bottom - first.top  # its words below the first

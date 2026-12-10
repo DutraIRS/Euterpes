@@ -711,6 +711,10 @@ class Score:
     first_page_numbered: bool | None = None
     r"""Whether the first page carries its number (``print-first-page-number``); None for the
     reader's choice."""
+    margins_mm: tuple[float, float, float, float, bool] | None = None
+    r"""The margins the file's ``\paper`` sets, in mm: top, bottom, left and right, and
+    whether the sheets are two-sided, when the left one is the inner margin of a right-hand
+    (odd) page and the right one the outer; None for the reader's choice."""
     opens_page: bool = False
     r"""Whether the score begins a page in a book of several: a ``\pageBreak`` before it or at
     the start of its music."""

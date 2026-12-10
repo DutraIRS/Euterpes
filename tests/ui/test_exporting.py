@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication
 
 from euterpes.core.lilypond import parse
 from euterpes.core.timing import Timeline
-from euterpes.ui.exporting import Look, export_pdf, export_png, export_svg
+from euterpes.ui.exporting import Look, _Margins, export_pdf, export_png, export_svg
 from euterpes.ui.papers import chosen_paper, custom_paper
 from euterpes.ui.score_view import load_music_font
 from tests.builders import minuet as minuet_text
@@ -118,3 +118,29 @@ def test_a_line_of_many_staves_fits_its_page_and_clears_the_page_number(tmp_path
     dark = [x for x in range(width) for y in range(foot.height) if foot.getpixel((x, y)) < 128]
     # only the page number, at the middle, stands in the foot of the page
     assert all(abs(x - width / 2) < width * 0.05 for x in dark)
+
+
+def test_the_file_s_margins_are_kept_unless_others_are_chosen(tmp_path, font):
+    pdfium = pytest.importorskip("pypdfium2")
+    pytest.importorskip("PIL")
+    text = r"""\paper { two-sided = ##t inner-margin = 10\mm outer-margin = 60\mm
+  first-page-number = 1 }
+{ \repeat unfold 8 { c'1 } }"""
+    score = parse(text).score
+    assert _Margins.of(None, score).of_page(2).left() == 60.0  # a left-hand page: outer left
+    assert _Margins.of(15.0, score) == _Margins(15.0, 15.0, 15.0, 15.0)
+
+    def ink_left(path) -> float:
+        page = pdfium.PdfDocument(str(path))[0].render(scale=1.0).to_pil().convert("L")
+        dark = [
+            x
+            for x in range(page.width)
+            for y in range(0, page.height, 4)
+            if page.getpixel((x, y)) < 128
+        ]
+        return min(dark) / page.width
+
+    export_pdf(tmp_path / "own.pdf", score, font, "A4")
+    export_pdf(tmp_path / "chosen.pdf", score, font, "A4", 20.0)
+    # page 1 is a right-hand page: its inner margin, 10 mm of 210, on the left
+    assert ink_left(tmp_path / "own.pdf") < 0.06 < ink_left(tmp_path / "chosen.pdf")

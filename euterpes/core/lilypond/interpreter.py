@@ -144,6 +144,7 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         footer=parsed.footer,
         first_page=parsed.first_page,
         first_page_numbered=parsed.first_page_numbered,
+        margins_mm=parsed.margins_mm,
     )
     if parsed.remove_empty:
         first = parsed.remove_empty == "all"

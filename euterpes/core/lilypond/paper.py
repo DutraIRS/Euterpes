@@ -77,6 +77,32 @@ def numbers_first_page(text: str) -> bool | None:
     return found[-1] == "t" if found else None
 
 
+_MARGIN = re.compile(rf"(?<!-)(top|bottom|left|right|inner|outer)-margin\s*=\s*#?{_LENGTH}")
+_TWO_SIDED = re.compile(r"(?<!-)two-sided\s*=\s*##([tf])")
+LILYPOND_MARGINS_MM = (5.0, 6.0, 10.0, 10.0)
+"""LilyPond's top, bottom, left and right margins unless a file sets them, in mm."""
+
+
+def margins(text: str) -> tuple[float, float, float, float, bool] | None:
+    r"""The margins ``text`` (a ``\paper`` block) sets, in mm, or None if it sets none.
+
+    Top, bottom, left and right, and whether the sheets are two-sided: then the third and
+    fourth are the inner and outer margins (``inner-margin``, ``outer-margin``), the inner
+    one on the left of a right-hand (odd) page. Margins it does not set are LilyPond's.
+    """
+    found = {match[1]: _mm(match.groups()[1:]) for match in _MARGIN.finditer(text)}
+    sided = _TWO_SIDED.findall(text)
+    two_sided = bool(sided) and sided[-1] == "t"
+    if not found and not two_sided:
+        return None
+    top, bottom, left, right = LILYPOND_MARGINS_MM
+    if two_sided:
+        left, right = found.get("inner", left), found.get("outer", right)
+    else:
+        left, right = found.get("left", left), found.get("right", right)
+    return found.get("top", top), found.get("bottom", bottom), left, right, two_sided
+
+
 SYSTEM_DISTANCE = 12.0
 """LilyPond's ``system-system-spacing.basic-distance`` unless a file sets it, staff spaces."""
 SYSTEM_PADDING = 1.0

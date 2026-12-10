@@ -90,17 +90,54 @@ def _layout(score: Score, width: float, look: Look) -> Layout:
     return layout_score(score, options, look.seconds_at)
 
 
+@dataclass(frozen=True, slots=True)
+class _Margins:
+    """The blank rims of a printed page, in mm.
+
+    ``left`` and ``right`` are the inner and outer ones of a right-hand page when the sheets
+    are two-sided.
+    """
+
+    top: float
+    bottom: float
+    left: float
+    right: float
+    two_sided: bool = False
+
+    @classmethod
+    def of(cls, margin_mm: float | None, score: Score) -> _Margins:
+        """The margin chosen on every side; when none is, the file's own, else the usual."""
+        if margin_mm is None and score.margins_mm is not None:
+            return cls(*score.margins_mm)
+        margin = MARGIN_MM if margin_mm is None else margin_mm
+        return cls(margin, margin, margin, margin)
+
+    def of_page(self, number: int) -> QMarginsF:
+        """The margins of the page printed with ``number``.
+
+        A left-hand (even) page of a two-sided book has its inner margin on the right.
+        """
+        flipped = self.two_sided and number % 2 == 0
+        left, right = (self.right, self.left) if flipped else (self.left, self.right)
+        return QMarginsF(left, self.top, right, self.bottom)
+
+
 def _page_layout(
-    score: Score, paper: Paper, margin_mm: float, look: Look, existing: Layout | None
+    score: Score, paper: Paper, margins: _Margins | float, look: Look, existing: Layout | None
 ) -> tuple[float, Layout]:
+    if not isinstance(margins, _Margins):
+        margins = _Margins(margins, margins, margins, margins)
     width_mm, height_mm = paper.size_mm()
+    across = width_mm - margins.left - margins.right
 
     def layout_at(scale: float) -> Layout:
         if existing is not None:
             return existing
-        return _layout(score, max((width_mm - 2 * margin_mm) / scale, 20.0), look)
+        return _layout(score, max(across / scale, 20.0), look)
 
-    return fit_page_layout(staff_space_mm(score, look.page_scale), height_mm, margin_mm, layout_at)
+    space_mm = staff_space_mm(score, look.page_scale)
+    upright = (margins.top + margins.bottom) / 2  # the page's height less both, as one
+    return fit_page_layout(space_mm, height_mm, upright, layout_at)
 
 
 def _sheet(paper: str | Paper | None, score: Score) -> Paper:
@@ -119,7 +156,7 @@ def export_pdf(
     score: Score,
     music_font: str,
     paper: str | Paper | None = None,
-    margin_mm: float = MARGIN_MM,
+    margin_mm: float | None = None,
     look: Look = USUAL,
     annotations: tuple[Annotation, ...] = (),
     layout: Layout | None = None,
@@ -130,27 +167,24 @@ def export_pdf(
     A paper may be named — one of the keys :mod:`euterpes.ui.papers` knows — or given as a
     :class:`~euterpes.ui.papers.Paper` itself; ``fit`` prints A4, and ``None`` the sheet the
     file asks for (``\paper``) or A4. The margin, in millimetres, and the spacing of ``look``
-    are those the page view shows. Returns the number of pages.
+    are those the page view shows; ``None`` for the file's own margins, else 20 mm. Returns
+    the number of pages.
 
     Raises:
         OSError: If the file cannot be written.
     """
     chosen = _sheet(paper, score)
+    margins = _Margins.of(margin_mm, score)
     supplied_layout = layout is not None
     try:
-        space_mm, layout = _page_layout(score, chosen, margin_mm, look, layout)
+        space_mm, layout = _page_layout(score, chosen, margins, look, layout)
     except PageLayoutError as error:
         raise OSError(str(error)) from error
-    writer = QPdfWriter(str(path))
-    writer.setResolution(PDF_DPI)
-    writer.setPageSize(chosen.page_size())
-    writer.setPageMargins(QMarginsF(*[margin_mm] * 4), QPageLayout.Unit.Millimeter)
-    writer.setTitle(score.title or path.stem)
-    writer.setCreator(APP_NAME)
-    area = writer.pageLayout().paintRectPixels(PDF_DPI)
+    writer = _writer(path, chosen, score.title)
     paper_width, paper_height_mm = chosen.size_mm()
+    area = _area(chosen, margins.of_page(1))
     zoom = space_mm / 25.4 * PDF_DPI
-    width = (paper_width - 2 * margin_mm) / space_mm
+    width = (paper_width - margins.left - margins.right) / space_mm
     right = annotation_right if annotation_right is not None else layout.width
     extent = _extent(layout, annotations, right)
     page_layout = (
@@ -160,7 +194,7 @@ def export_pdf(
     )
     if (supplied_layout or annotations) and not page_layout:
         zoom = min(zoom, area.width() / extent.width())
-    page_height = (paper_height_mm - 2 * margin_mm) / space_mm
+    page_height = (paper_height_mm - margins.top - margins.bottom) / space_mm
     if zoom < space_mm / 25.4 * PDF_DPI:
         page_height = area.height() / zoom
     pages = page_breaks(layout, page_height)
@@ -175,21 +209,60 @@ def export_pdf(
         top = min(0.0, extent.top()) if number == 1 else systems[0].page_top()
         painter.save()
         left = (layout.width - width) / 2 if page_layout else extent.left()
-        painter.translate(-left * zoom, -top * zoom)
+        corner = _area(chosen, margins.of_page(dress.number_of(number - 1))).topLeft()
+        painter.translate(corner.x() - left * zoom, corner.y() - top * zoom)
         music.paint(painter, layout, zoom, PRINT, systems, header=number == 1)
         next_top = pages[number][0].page_top() if number < len(pages) else float("inf")
         first = float("-inf") if number == 1 else top
         for item in _marks_of_page(annotations, layout, first, next_top):
             annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
         painter.restore()
-        # The page number, header and footer stand in the margins, outside the music's area.
-        rim = margin_mm / 25.4 * PDF_DPI
-        sheet = QRectF(-rim, -rim, area.width() + 2 * rim, area.height() + 2 * rim)
-        page_dress.paint(
-            painter, sheet, rim, dress, number - 1, len(pages), PDF_DPI / 72, PRINT.ink
-        )
+        _dress(painter, chosen, margins, dress, number - 1, len(pages))
     painter.end()
     return len(pages)
+
+
+def _writer(path: Path, paper: Paper, title: str) -> QPdfWriter:
+    """A PDF writer of the paper's sheets, drawn on edge to edge.
+
+    The margins are kept by hand, as a two-sided book's differ from page to page.
+    """
+    writer = QPdfWriter(str(path))
+    writer.setResolution(PDF_DPI)
+    writer.setPageSize(paper.page_size())
+    writer.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout.Unit.Millimeter)
+    writer.setTitle(title or path.stem)
+    writer.setCreator(APP_NAME)
+    return writer
+
+
+def _area(paper: Paper, margins: QMarginsF) -> QRectF:
+    """The music's part of a sheet, in PDF pixels from its top left corner."""
+    width, height = paper.size_mm()
+    pixels = PDF_DPI / 25.4
+    return QRectF(
+        margins.left() * pixels,
+        margins.top() * pixels,
+        (width - margins.left() - margins.right()) * pixels,
+        (height - margins.top() - margins.bottom()) * pixels,
+    )
+
+
+def _dress(
+    painter: QPainter,
+    paper: Paper,
+    margins: _Margins,
+    dress: page_dress.PageDress,
+    index: int,
+    count: int,
+) -> None:
+    """The page number, header and footer of a page, in its margins."""
+    width, height = paper.size_mm()
+    pixels = PDF_DPI / 25.4
+    sheet = QRectF(0, 0, width * pixels, height * pixels)
+    area = _area(paper, margins.of_page(dress.number_of(index)))
+    rim = max(margins.top, margins.bottom, margins.left, margins.right) * pixels
+    page_dress.paint(painter, sheet, rim, dress, index, count, PDF_DPI / 72, PRINT.ink, area)
 
 
 def export_book_pdf(
@@ -197,7 +270,7 @@ def export_book_pdf(
     scores: Sequence[Score],
     music_font: str,
     paper: str | Paper | None = None,
-    margin_mm: float = MARGIN_MM,
+    margin_mm: float | None = None,
     look: Look = USUAL,
 ) -> int:
     r"""Write the scores of a file that holds several as one PDF, one after another.
@@ -211,22 +284,17 @@ def export_book_pdf(
         OSError: If the file cannot be written.
     """
     chosen = _sheet(paper, scores[0])
+    margins = _Margins.of(margin_mm, scores[0])
     try:
-        space_mm, first = _page_layout(scores[0], chosen, margin_mm, look, None)
+        space_mm, first = _page_layout(scores[0], chosen, margins, look, None)
     except PageLayoutError as error:
         raise OSError(str(error)) from error
     layouts = [first, *(_layout(score, first.options_width, look) for score in scores[1:])]
-    writer = QPdfWriter(str(path))
-    writer.setResolution(PDF_DPI)
-    writer.setPageSize(chosen.page_size())
-    writer.setPageMargins(QMarginsF(*[margin_mm] * 4), QPageLayout.Unit.Millimeter)
-    writer.setTitle(scores[0].title or path.stem)
-    writer.setCreator(APP_NAME)
-    area = writer.pageLayout().paintRectPixels(PDF_DPI)
+    writer = _writer(path, chosen, scores[0].title)
     paper_width, paper_height_mm = chosen.size_mm()
     zoom = space_mm / 25.4 * PDF_DPI
-    width = (paper_width - 2 * margin_mm) / space_mm
-    pages = book_pages(layouts, (paper_height_mm - 2 * margin_mm) / space_mm)
+    width = (paper_width - margins.left - margins.right) / space_mm
+    pages = book_pages(layouts, (paper_height_mm - margins.top - margins.bottom) / space_mm)
     dress = page_dress.current(scores[0])
     painter = QPainter()
     if not painter.begin(writer):
@@ -235,17 +303,16 @@ def export_book_pdf(
     for number, placed in enumerate(pages, start=1):
         if number > 1:
             writer.newPage()
+        corner = _area(chosen, margins.of_page(dress.number_of(number - 1))).topLeft()
         for part in placed:
             layout = layouts[part.score]
             painter.save()
-            painter.translate(-(layout.width - width) / 2 * zoom, -part.top * zoom)
+            painter.translate(
+                corner.x() - (layout.width - width) / 2 * zoom, corner.y() - part.top * zoom
+            )
             music.paint(painter, layout, zoom, PRINT, part.systems, header=part.header)
             painter.restore()
-        rim = margin_mm / 25.4 * PDF_DPI
-        sheet = QRectF(-rim, -rim, area.width() + 2 * rim, area.height() + 2 * rim)
-        page_dress.paint(
-            painter, sheet, rim, dress, number - 1, len(pages), PDF_DPI / 72, PRINT.ink
-        )
+        _dress(painter, chosen, margins, dress, number - 1, len(pages))
     painter.end()
     return len(pages)
 

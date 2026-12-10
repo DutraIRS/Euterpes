@@ -6,6 +6,7 @@ from euterpes.core.engraving import LayoutOptions, Text, layout_score
 from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.paper import (
     first_page_number,
+    margins,
     numbers_first_page,
     paper_size,
     spacing,
@@ -47,10 +48,20 @@ def test_a_file_s_paper_and_staff_reach_the_score():
     assert score.paper_mm == pytest.approx((258.0, 347.0))
     assert score.staff_size == 16.0
     assert score.first_page == 2 and score.first_page_numbered is None
+    assert score.margins_mm is None  # it sets none: the reader's own
     assert staff_space_mm(score) == pytest.approx(16 * 25.4 / 72.27 / 4)
     plain = parse("{ c'1 }").score
     assert plain.paper_mm is None and plain.staff_size is None and plain.first_page is None
     assert staff_space_mm(plain) == 1.75
+
+
+def test_margins_are_read_one_or_two_sided():
+    assert margins(r"top-margin = 12\mm left-margin = #(* 1 cm)") == (12.0, 6.0, 10.0, 10.0, False)
+    sided = r"two-sided = ##t inner-margin = 8.3\mm outer-margin = 22.94\mm bottom-margin = 6\mm"
+    assert margins(sided) == pytest.approx((5.0, 6.0, 8.3, 22.94, True))
+    assert margins("paper-width = 200\\mm") is None
+    joined = parse(r"\paper { top-margin = 12\mm two-sided = ##t inner-margin = 8\mm } { c'1 }")
+    assert joined.score.margins_mm == (12.0, 6.0, 8.0, 10.0, True)
 
 
 def test_spacing_is_read_one_part_at_a_time_or_as_a_list():
