@@ -123,6 +123,23 @@ def test_the_first_page_number_and_whether_it_is_printed():
     assert numbers_first_page("print-first-page-number=##f") is False
 
 
+def test_a_justified_line_is_spread_to_its_width_after_its_indent():
+    score = parse(
+        r"""\markup \line { \hspace #3 \override #'(line-width . 60) \justify-line {
+  "Stretch" "between" "the" "fifth" "and" "fourth" "fin-" } }
+\markup \line { \line { "gers" "of" "the" "right" "hand." } }
+{ c'1 }"""
+    ).score
+    spread, plain = score.paragraphs
+    assert (spread.spread, spread.indent, spread.justified) == (60.0, 3.0, False)
+    assert (plain.spread, plain.indent) == (0.0, 0.0)
+    layout = layout_score(score, LayoutOptions(width=100.0), None)
+    words = {i.text: i for i in layout.header if isinstance(i, Text)}
+    first = words["Stretch between the fifth and fourth fin-"]
+    assert first.justify == 60.0
+    assert first.x == pytest.approx(words["gers of the right hand."].x + 3.0)
+
+
 def test_an_instrument_name_in_a_larger_font_is_drawn_larger():
     text = r"""\new PianoStaff \with { instrumentName = \markup \fontsize #6 "1." }
 << \new Staff { c''1 } \new Staff { \clef bass c1 } >>"""

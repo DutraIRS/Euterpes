@@ -1009,6 +1009,22 @@ def _paragraph(
     scale = magnified(paragraph.size)
     size = PARAGRAPH_SIZE * scale
     style = text_style(paragraph.bold, paragraph.italic)
+    if paragraph.spread:  # \justify-line: one line, its words spread to the width it is given
+        x = left + paragraph.indent
+        spread = max(min(paragraph.spread, width - paragraph.indent), 0.0)
+        y += PARAGRAPH_LINE * scale
+        line = " ".join(paragraph.text.split())
+        words = Text(
+            x,
+            y,
+            line,
+            size,
+            style=style,
+            url=paragraph.url,
+            justify=spread,
+            colour=paragraph.colour,
+        )
+        return [words], y
     indent = PARAGRAPH_INDENT if paragraph.justified else 0.0
     items: list[Text] = []
     for index, (line, first, last) in enumerate(

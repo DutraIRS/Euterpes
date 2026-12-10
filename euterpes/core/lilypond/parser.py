@@ -223,6 +223,11 @@ SLURRED_GRACES = frozenset({"acciaccatura", "appoggiatura"})
 """The grace kinds slurred to the note after them."""
 SILENT_BLOCKS = frozenset({"layout", "midi", "paper"})
 
+_SPREAD = re.compile(r"line-width\s*\.\s*(\d+(?:\.\d+)?)\s*\)")
+r"""The width ``\override #'(line-width . 108.6)`` gives a markup, tokens joined."""
+_INDENT = re.compile(r"(?:\\line\{)?\\hspace#?(\d+(?:\.\d+)?)")
+r"""An ``\hspace`` that opens a markup, tokens joined: ``\line { \hspace #3 ...``."""
+
 _HEADERS = ("oddHeaderMarkup", "evenHeaderMarkup")
 _FOOTERS = ("oddFooterMarkup", "evenFooterMarkup")
 
@@ -674,7 +679,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if lines:
             text = "\n".join(line.text for line in lines)
         styles = tuple((line.italic, line.bold) for line in lines)
-        justified = "\\justify" in names
+        written = "".join(token.text for token in tokens)
+        spread = _SPREAD.search(written) if "\\justify-line" in written else None
+        justified = "\\justify" in names and spread is None
+        indent = _INDENT.match(written) if spread is not None else None
         self._placed.append(
             (
                 self._offered,
@@ -690,6 +698,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                     found.size,
                     found.colour,
                     before=self._offered <= self._chosen,
+                    spread=float(spread[1]) if spread else 0.0,
+                    indent=float(indent[1]) if indent else 0.0,
                 ),
             )
         )

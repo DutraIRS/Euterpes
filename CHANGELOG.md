@@ -81,6 +81,8 @@ All notable changes to Euterpes are documented here. The format follows
   each page when they mirror each other. The lines of `oddFooterMarkup` are printed at the
   foot of the page, those under `\if \on-first-page` on the first page only, as a footnote and
   a plate number are.
+- A line of words set with `\override #'(line-width . N) \justify-line` is spread to that
+  width, after the `\hspace` before it, as a paragraph copied line by line from an edition is.
 
 ### Fixed
 

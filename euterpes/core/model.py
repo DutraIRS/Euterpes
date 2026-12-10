@@ -193,6 +193,11 @@ class Paragraph:
     before: bool = False
     """Whether it is written before the music, so it is set above it, under the titles, as
     LilyPond sets the parts of a book in the order they are written."""
+    spread: float = 0.0
+    r"""The width its one line is spread to, in staff spaces, as ``\override #'(line-width .
+    N) \justify-line`` asks; 0 to set it as written."""
+    indent: float = 0.0
+    r"""The room before it, in staff spaces (``\hspace``)."""
 
 
 @dataclass(frozen=True, slots=True)
