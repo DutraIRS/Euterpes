@@ -106,6 +106,8 @@ All notable changes to Euterpes are documented here. The format follows
   it.
 - `\noBreak` keeps the bar after it on the line, the line squeezed to hold it; a line was
   broken there when the bars did not fit at their usual width.
+- A `\fill-line` of an empty item and words sets the words against the far side, as LilyPond
+  does: `\fill-line { "" "C. L. HANON." }` flush right. It was centred.
 
 ### Changed
 

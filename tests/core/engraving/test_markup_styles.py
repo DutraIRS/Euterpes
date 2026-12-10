@@ -26,6 +26,16 @@ def test_concat_joins_its_words_and_super_raises_one():
     assert [p.text for p in score.paragraphs] == ["for 5ᵗʰ fingers"]
 
 
+def test_a_fill_line_with_an_empty_item_sets_the_other_against_the_far_side():
+    text = r'\markup \fill-line { "" \line { "C." "L." "HANON." } } { c1 }'
+    score = parse(text).score
+    assert [(p.centred, p.side) for p in score.paragraphs] == [(False, "right")]
+    layout = layout_score(score, LayoutOptions(width=120.0, title=True))
+    (words,) = [item for item in layout.header if isinstance(item, Text)]
+    assert words.anchor.value == "right" and words.x == pytest.approx(layout.width - 4.0, abs=4.0)
+    assert parse(r'\markup \fill-line { "a" "b" } { c1 }').score.paragraphs[0].centred
+
+
 @pytest.mark.parametrize(
     ("markup", "size"),
     [

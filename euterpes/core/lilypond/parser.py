@@ -241,6 +241,23 @@ r"""The width ``\override #'(line-width . 108.6)`` gives a markup, tokens joined
 _INDENT = re.compile(r"(?:\\line\{)?\\hspace#?(\d+(?:\.\d+)?)")
 r"""An ``\hspace`` that opens a markup, tokens joined: ``\line { \hspace #3 ...``."""
 
+_FILL_RIGHT = re.compile(r'\\fill-line\{""(?!\})')
+_FILL_LEFT = re.compile(r'\\fill-line\{(?!"").*[^{]""\}$')
+
+
+def _fill_side(written: str) -> str:
+    r"""Where a ``\fill-line`` of two items, one of them empty, sets the other, tokens joined.
+
+    ``\fill-line { "" "words" }`` sets them flush right, as the empty item takes the left end;
+    ``\fill-line { "words" "" }`` flush left; empty for centred.
+    """
+    if _FILL_RIGHT.search(written):
+        return "right"
+    if _FILL_LEFT.search(written.rstrip()):
+        return "left"
+    return ""
+
+
 _HEADERS = ("oddHeaderMarkup", "evenHeaderMarkup")
 _FOOTERS = ("oddFooterMarkup", "evenFooterMarkup")
 
@@ -710,6 +727,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             text = "\n".join(line.text for line in lines)
         styles = tuple((line.italic, line.bold) for line in lines)
         written = "".join(token.text for token in tokens)
+        side = _fill_side(written) if centred else ""
+        centred = centred and not side
         spread = _SPREAD.search(written) if "\\justify-line" in written else None
         justified = "\\justify" in names and spread is None
         indent = _INDENT.match(written) if spread is not None else None
@@ -730,6 +749,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                     before=self._offered <= self._chosen,
                     spread=float(spread[1]) if spread else 0.0,
                     indent=float(indent[1]) if indent else 0.0,
+                    side=side,
                 ),
             )
         )

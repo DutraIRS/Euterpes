@@ -198,6 +198,9 @@ class Paragraph:
     N) \justify-line`` asks; 0 to set it as written."""
     indent: float = 0.0
     r"""The room before it, in staff spaces (``\hspace``)."""
+    side: str = ""
+    r"""``right`` or ``left`` for words a ``\fill-line`` sets flush against that side, an
+    empty item taking the other end; empty otherwise."""
 
 
 @dataclass(frozen=True, slots=True)

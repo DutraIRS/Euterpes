@@ -1051,6 +1051,8 @@ def _paragraph(
             style = text_style(bold, italic)
         if paragraph.centred:
             x, anchor, spread = left + width / 2, Anchor.CENTRE, 0.0
+        elif paragraph.side == "right":
+            x, anchor, spread = left + width, Anchor.RIGHT, 0.0
         else:
             shift = indent if first else 0.0
             x, anchor = left + shift, Anchor.LEFT
