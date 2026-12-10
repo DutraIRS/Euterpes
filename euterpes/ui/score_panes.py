@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from PySide6.QtCore import QPointF, QRectF, QSize
 
 from euterpes.core.engraving import Layout, System
+from euterpes.core.engraving.pages import page_top
 from euterpes.ui.score_painter import page_breaks
 
 SHEET_GAP = 18.0
@@ -121,7 +122,7 @@ def sheet_panes(
         column = index % together
         if column == 0 and index:  # a new set, below the last
             x, y = left, row_bottom + SHEET_GAP
-        top = 0.0 if index == 0 or not systems else systems[0].top - 1.0
+        top = page_top(systems, index)
         bottom = systems[-1].bottom + 0.5 if systems else top + height - 2 * margin
         # A line taller than the sheet's room (a big score on a small window) stretches
         # its sheet: a line is never cut, and the view scrolls over it.

@@ -116,6 +116,14 @@ def test_each_line_stands_where_the_file_places_it():
     assert third.staff_tops[1] - third.staff_tops[0] == pytest.approx(9.0)  # its own: none
 
 
+def test_a_page_opened_by_a_placed_line_puts_it_at_its_offset():
+    first, second, third = layout_score(parse(PLACED).score, LayoutOptions(width=200.0)).systems
+    # the staff's middle line stands at the Y-offset below the page's top, as in LilyPond
+    assert second.staff_tops[0] + 2.0 - second.page_top() == pytest.approx(26.0)
+    assert first.staff_tops[0] + 2.0 - first.page_top() == pytest.approx(10.0)
+    assert third.page_top() == pytest.approx(third.top - 1.0)  # no offset: its ink, a space up
+
+
 def test_the_first_page_number_and_whether_it_is_printed():
     assert first_page_number("first-page-number=12print-first-page-number=##t") == 12
     assert numbers_first_page("first-page-number=12print-first-page-number=##t") is True

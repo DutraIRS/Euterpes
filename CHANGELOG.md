@@ -89,6 +89,15 @@ All notable changes to Euterpes are documented here. The format follows
   (`\with-dimensions #'(0 . 0) #'(0 . 0)`) hang from the staff's top line and move nothing,
   and a `\translate` moves words where it says: the closing words an edition prints where a
   stopped staff was stand there. Such a markup was cut short and its words read as music.
+- A line placed with a `Y-offset` in `line-break-system-details` that opens a page stands that
+  far below the page's top, and a piece whose first line is placed that way is put where its
+  offset says on the page already begun, if it fits there.
+
+### Changed
+
+- Words set under the music (paragraphs and taglines) are set at LilyPond's text size, a
+  little larger than before, and stacked as LilyPond stacks markups. Justified lines no longer
+  open wide gaps between their words.
 
 ### Fixed
 

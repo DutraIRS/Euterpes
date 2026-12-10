@@ -172,12 +172,12 @@ def export_pdf(
     for number, systems in enumerate(pages, start=1):
         if number > 1:
             writer.newPage()
-        top = min(0.0, extent.top()) if number == 1 else systems[0].top - 1.0
+        top = min(0.0, extent.top()) if number == 1 else systems[0].page_top()
         painter.save()
         left = (layout.width - width) / 2 if page_layout else extent.left()
         painter.translate(-left * zoom, -top * zoom)
         music.paint(painter, layout, zoom, PRINT, systems, header=number == 1)
-        next_top = pages[number][0].top - 1.0 if number < len(pages) else float("inf")
+        next_top = pages[number][0].page_top() if number < len(pages) else float("inf")
         first = float("-inf") if number == 1 else top
         for item in _marks_of_page(annotations, layout, first, next_top):
             annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)

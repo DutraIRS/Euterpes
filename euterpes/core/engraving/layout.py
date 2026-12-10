@@ -107,6 +107,18 @@ class System:
     """Alternative items with abbreviated names, selected only after pagination."""
     new_page: bool = False
     r"""Whether it must begin a page, as ``\pageBreak`` asks."""
+    y_offset: float | None = None
+    r"""How far below the top of the page its first staff's middle line stands, as
+    ``line-break-system-details`` sets it, in staff spaces; None to stand where it falls."""
+
+    def page_top(self) -> float:
+        """The layout y the top of a page it begins stands at.
+
+        Its Y-offset below that when it has one, else a staff space above its ink.
+        """
+        if self.y_offset is not None and self.staff_tops:
+            return self.staff_tops[0] + 2.0 - self.y_offset
+        return self.top - 1.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -411,7 +423,7 @@ def layout_score(
         if lines.staff_tops:
             before = (lines.staff_tops[0] + dy, lines.staff_tops[-1] + dy, offset)
         dx = margin + indent
-        system = _system(number, plan, lines, analysis, (dx, dy))
+        system = replace(_system(number, plan, lines, analysis, (dx, dy)), y_offset=offset)
         system = _name_variants(system, score, names, short_names, dx - gap)
         systems.append(system)
         targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)
@@ -953,11 +965,12 @@ def _field_picture(score: Score, name: str, x: float, anchor: Anchor) -> Picture
     return Picture(x, TOP_MARGIN, height, path, anchor)
 
 
-PARAGRAPH_SIZE = 1.7
-"""The size of words set under the music, in staff spaces."""
+PARAGRAPH_SIZE = 2.2
+"""The size of words set apart from the music, in staff spaces: LilyPond's 11 points to a
+staff of 20, so a line written to fill a width fills it with the gaps the edition has."""
 
-PARAGRAPH_LINE = 2.4
-"""From one line of those words to the next, in staff spaces."""
+PARAGRAPH_LINE = 3.0
+"""From one line of those words to the next, in staff spaces: LilyPond's ``baseline-skip``."""
 
 FOOTER_SIZE = 1.2
 """The size of copyright and footer lines under the music, in staff spaces."""
@@ -987,11 +1000,13 @@ def _paragraphs(
     size = PARAGRAPH_SIZE
     padding = MARKUP_PADDING if score.paragraph_padding is None else score.paragraph_padding
     for number, paragraph in enumerate(score.paragraphs if paragraphs is None else paragraphs):
-        if number:
-            y += max(padding - MARKUP_PADDING, 0.0)  # a line's own leading already gives that
+        scale = magnified(paragraph.size)
+        if number:  # as LilyPond stacks markups: ink to ink, the padding between
+            step = size * DESCENT + PARAGRAPH_SIZE * scale * ASCENT + padding
+            y += step - PARAGRAPH_LINE * scale  # the paragraph's first line steps by its pitch
         lines, y = _paragraph(paragraph, left, width, y, measure)
         items.extend(lines)
-        size = PARAGRAPH_SIZE * magnified(paragraph.size)
+        size = PARAGRAPH_SIZE * scale
     return items, y + size * DESCENT
 
 
