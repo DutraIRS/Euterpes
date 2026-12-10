@@ -106,6 +106,13 @@ def notehead(duration: Duration) -> str:
     )
 
 
+def head_of(duration: Duration, harmonic: bool) -> str:
+    """The note head of one note: an open diamond for a harmonic, as LilyPond draws it."""
+    if not harmonic:
+        return notehead(duration)
+    return "noteheadDiamondWhole" if duration.log2 <= 0 else "noteheadDiamondHalf"
+
+
 def has_stem(duration: Duration) -> bool:
     """Whether notes of this value have a stem."""
     return duration.log2 >= 1

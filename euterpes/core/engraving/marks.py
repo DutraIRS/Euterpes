@@ -24,6 +24,8 @@ from euterpes.core.model import Event, TempoMark, TextMark
 TEXT_LINE = 2.0
 """The distance between two lines of words, when one would run into another."""
 FINGER_GAP = 0.4
+FINGER_LEFT_GAP = 0.3
+"""The room between a fingering set left of a head and the head, in staff spaces."""
 """Room between a stem's end, or its beam, and the fingerings past it."""
 TEXT_CAP = 1.15
 """How far a capital letter of such words rises above their baseline, in staff spaces."""
@@ -338,10 +340,24 @@ class MarkDrawer:
                 last = 2 * ESPRESSIVO_HALF
         return reach
 
+    def finger_left(self, event: Event, index: int, left: float, y: float, scale: float) -> None:
+        r"""A note's fingering left of its head, level with it.
+
+        As ``fingeringOrientations = #'(left)`` sets it. ``left`` is the head's left edge,
+        ``y`` its middle.
+        """
+        note = event.notes[index]
+        if note.finger is None or not note.finger_left:
+            return
+        glyph = f"fingering{note.finger}"
+        ink = metrics.box(glyph)
+        x = left - FINGER_LEFT_GAP - ink.right * scale
+        self._canvas.add(Glyph(x, y - (ink.top + ink.bottom) / 2 * scale, glyph, scale, event.id))
+
     def _fingers(self, event: Event, centre: float, high: float) -> float:
         """Stack a note's fingerings above it, the lowest note's lowest; returns their top."""
         for note in sorted(event.notes, key=lambda note: note.pitch.diatonic):
-            if note.finger is None or note.finger_below:
+            if note.finger is None or note.finger_below or note.finger_left:
                 continue
             glyph = f"fingering{note.finger}"
             ink = metrics.box(glyph)
@@ -358,7 +374,7 @@ class MarkDrawer:
         ``low`` is where the first one's top stands.
         """
         for note in sorted(event.notes, key=lambda note: -note.pitch.diatonic):
-            if note.finger is None or not note.finger_below:
+            if note.finger is None or not note.finger_below or note.finger_left:
                 continue
             glyph = f"fingering{note.finger}"
             ink = metrics.box(glyph)

@@ -30,7 +30,9 @@ from euterpes.core.lilypond.syntax import (
     ClefNode,
     ContextNode,
     Diagnostic,
+    FingerSideNode,
     GraceNode,
+    HeadStyleNode,
     HiddenNotesNode,
     KeyNode,
     LyricsNode,
@@ -182,6 +184,12 @@ class _Voice:
         self.beam_counts: dict[bool, int] = {}
         r"""The beams ``\set stemRightBeamCount`` (True) and ``stemLeftBeamCount`` (False) ask
         of the next note only."""
+        self.head_style = ""
+        r"""The heads' shape ``NoteHead.style`` sets: ``harmonic`` for diamonds, else usual."""
+        self.next_head: str | None = None
+        r"""What ``\once`` asks of the next note's heads only; None for nothing."""
+        self.fingers_left = False
+        r"""Whether ``fingeringOrientations`` sets a chord's fingerings to its left."""
         self._lanes: dict[int, list[list[Event]]] = {}
 
     def add(self, event: Event) -> int:
@@ -727,6 +735,18 @@ class _Interpreter:
         self._home_voice(where).spanner_text = node.text.strip()
         return position
 
+    def _head_style(self, node: HeadStyleNode, where: _Where, position: Fraction) -> Fraction:
+        home = self._home_voice(where)
+        if node.once:
+            home.next_head = node.style
+        else:
+            home.head_style = node.style
+        return position
+
+    def _finger_side(self, node: FingerSideNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).fingers_left = node.left
+        return position
+
     def _tuplet_style(self, node: TupletStyleNode, where: _Where, position: Fraction) -> Fraction:
         home = self._home_voice(where)
         asked = {"number": node.number, "bracket": node.bracket}
@@ -904,7 +924,18 @@ class _Interpreter:
             self._memory = self._memory._replace(note=heard)
         number = self._voice_for(where).number  # fingers go below in \voiceTwo and \voiceFour
         upper = number == 0 or number % 2 == 1
-        notes = tuple(_note(pitch, node, index, upper) for index, pitch in enumerate(pitches))
+        home = self._home_voice(where)
+        style = home.head_style if home.next_head is None else home.next_head
+        home.next_head = None
+        diamond = style == "harmonic" or node.marks.harmonic
+        notes = tuple(
+            replace(
+                _note(pitch, node, index, upper),
+                harmonic=diamond or _written_harmonic(node, index),
+                finger_left=home.fingers_left and _chord_finger(node, index),
+            )
+            for index, pitch in enumerate(pitches)
+        )
         event = self._event(node, where, position, _Value(kind, length, shape, notes))
         self._add(event, where, self._syntax_of(node, where, reference, (uses, copies)))
         return position + length
@@ -1316,6 +1347,21 @@ def _tremolo_of(node: NoteNode | RestNode, where: _Where, marks: Marks, value: _
     return 1 << node.duration.log2 if where.pair else marks.tremolo
 
 
+def _written_harmonic(node: NoteNode, index: int) -> bool:
+    r"""Whether a ``\harmonic`` is written after a chord's pitch ``index``."""
+    return not node.repeat and index < len(node.pitches) and node.pitches[index].harmonic
+
+
+def _chord_finger(node: NoteNode, index: int) -> bool:
+    r"""Whether pitch ``index`` has a fingering written inside the chord's ``< >``.
+
+    Those are the only ones ``fingeringOrientations`` sets, as in LilyPond.
+    """
+    if node.repeat or index >= len(node.pitches):
+        return False
+    return node.pitches[index].finger is not None
+
+
 def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
     """One pitch of a note or chord; ``upper`` is whether its voice sets fingers above."""
     if node.repeat:
@@ -1367,6 +1413,8 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     AlternativeNode: _Interpreter._alternative,
     TupletNode: _Interpreter._tuplet,
     TupletStyleNode: _Interpreter._tuplet_style,
+    HeadStyleNode: _Interpreter._head_style,
+    FingerSideNode: _Interpreter._finger_side,
     SpannerTextNode: _Interpreter._spanner_text,
     SlurSideNode: _Interpreter._slur_side,
     HiddenNotesNode: _Interpreter._hidden_notes,

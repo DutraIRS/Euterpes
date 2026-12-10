@@ -67,7 +67,7 @@ HARMLESS_AFTER_NOTE = frozenset(
     {"<", ">", "!", "[", "]", "laissezVibrer", "repeatTie"}
     | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
     | {"sostenutoOff", "unaCorda", "treCorde"}
-    | {"harmonic", "noBeam"}
+    | {"noBeam"}
     | {"startGroup", "stopGroup", "fermataMarkup", "melisma", "melismaEnd", "breathe"}
     | {"sustainUp", "sustainDown", "startTrillSpan", "stopTrillSpan", "~"}
 )
@@ -122,6 +122,11 @@ class MarkCollector:
     fingers: list[int] = field(default_factory=list)
     finger_sides: list[str] = field(default_factory=list)
     dynamic_above: bool = False
+    harmonic: bool = False
+
+    def made_harmonic(self, _name: str) -> None:
+        r"""``\harmonic``: the note is drawn with a diamond head."""
+        self.harmonic = True
 
     def merge(self, other: MarkCollector) -> None:
         r"""Add the marks kept in a variable, such as ``tei = ^\markup { Tempo I. }``."""
@@ -237,6 +242,7 @@ class MarkCollector:
             tuple(self.text_span),
             tuple(self.finger_sides),
             self.dynamic_above and bool(self.dynamic),
+            self.harmonic,
         )
 
 
@@ -268,6 +274,7 @@ _MARK_COMMANDS: dict[str, Callable[[MarkCollector, str], None]] = {
     # A name in two of these groups is read as the later group says.
     **dict.fromkeys(HARMLESS_AFTER_NOTE, MarkCollector.ignored),
     "rest": MarkCollector.made_rest,
+    "harmonic": MarkCollector.made_harmonic,
     **dict.fromkeys(("(", ")"), MarkCollector.slur),
     **dict.fromkeys((*PEDALS, *TRILL_SPANS, *TEXT_SPANS), MarkCollector.line_mark),
     **dict.fromkeys(ARTICULATIONS, MarkCollector.articulated),

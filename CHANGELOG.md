@@ -108,6 +108,10 @@ All notable changes to Euterpes are documented here. The format follows
   broken there when the bars did not fit at their usual width.
 - A `\fill-line` of an empty item and words sets the words against the far side, as LilyPond
   does: `\fill-line { "" "C. L. HANON." }` flush right. It was centred.
+- Diamond heads for `\harmonic` and `\override NoteHead.style = #'harmonic` (with `\once`
+  or until `\revert`), as keys held down unstruck are written. A whole-note grace chord has
+  whole heads and no stem, and `\set fingeringOrientations = #'(left)` sets the fingerings
+  written inside a chord to the left of its heads.
 
 ### Changed
 

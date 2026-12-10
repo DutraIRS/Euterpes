@@ -52,6 +52,8 @@ GLYPHS = (
     "noteheadWhole",
     "noteheadHalf",
     "noteheadBlack",
+    "noteheadDiamondWhole",
+    "noteheadDiamondHalf",
     # Flags.
     *(
         f"flag{value}{direction}"

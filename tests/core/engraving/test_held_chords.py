@@ -1,0 +1,47 @@
+r"""Held chords: diamond heads (``\harmonic``, ``NoteHead.style``), whole grace notes with no
+stem, and a chord's fingerings set to its left (``fingeringOrientations``)."""
+
+from euterpes.core.engraving import Glyph, LayoutOptions, Line, layout_score
+from euterpes.core.lilypond import parse
+
+HELD = r"""{
+  \set fingeringOrientations = #'(left)
+  \grace <d''\harmonic-2 f''\harmonic-4 a''\harmonic-5>1
+  c''4^1 e'' c'' e''
+}"""
+
+
+def _items(text: str):
+    (system,) = layout_score(parse(text).score, LayoutOptions(width=120.0, title=False)).systems
+    return system.items
+
+
+def test_a_held_grace_chord_has_diamond_heads_no_stem_and_its_fingers_to_the_left():
+    score = parse(HELD).score
+    grace = next(event for event in score.events() if event.grace)
+    assert [(n.harmonic, n.finger, n.finger_left) for n in grace.notes] == [
+        (True, 2, True),
+        (True, 4, True),
+        (True, 5, True),
+    ]
+    after = next(event for event in score.events() if not event.grace)
+    assert not after.notes[0].finger_left  # ^1 after a note: not a chord's fingering
+    items = _items(HELD)
+    heads = [
+        g for g in items if isinstance(g, Glyph) and g.event_id == grace.id and "Diamond" in g.name
+    ]
+    assert len(heads) == 3
+    fingers = [g for g in items if isinstance(g, Glyph) and g.name.startswith("fingering")]
+    left = [g for g in fingers if g.event_id == grace.id]
+    assert len(left) == 3 and all(g.x < min(h.x for h in heads) for g in left)
+    stems = [i for i in items if isinstance(i, Line) and i.event_id == grace.id]
+    assert not stems  # a whole note: heads alone
+
+
+def test_a_note_head_style_sets_diamonds_once_or_until_reverted():
+    text = r"""{ \once \override NoteHead.style = #'harmonic c''4 d''
+  \override NoteHead.style = #'harmonic e'' f'' \revert NoteHead.style g''1 }"""
+    events = [event for event in parse(text).score.events() if event.notes]
+    assert [event.notes[0].harmonic for event in events] == [True, False, True, True, False]
+    names = {g.name for g in _items(text) if isinstance(g, Glyph)}
+    assert "noteheadDiamondHalf" in names and "noteheadWhole" in names

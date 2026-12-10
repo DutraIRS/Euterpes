@@ -42,6 +42,7 @@ from euterpes.core.engraving.notation import (
     beam_count,
     flag_glyph,
     has_stem,
+    head_of,
     key_glyph,
     key_positions,
     ledger_positions,
@@ -653,7 +654,10 @@ class SystemDrawer:
             x = left + other_side if aside else left
             y = y_of(position, top)
             if self._owns(item, index):
-                self._add(Glyph(x, y, head, event_id=event.id, note=index))
+                shape = head_of(event.duration, event.notes[index].harmonic)
+                shift = (width - metrics.box(shape).width) / 2  # a diamond centred in its room
+                self._add(Glyph(x + shift, y, shape, event_id=event.id, note=index))
+                self._markings.finger_left(event, index, x, y, 1.0)
                 box = metrics.box(head).moved(x, y)
                 self._head_boxes.setdefault(int(x // _STRETCH), []).append(box)
                 for ledger in ledger_positions(position):
@@ -832,6 +836,8 @@ class SystemDrawer:
         top = self._top(item.staff)
         width = metrics.box("noteheadBlack").width * GRACE_SCALE
         self._grace_heads(item, x_of(rank), width, top)
+        if not has_stem(event.duration):
+            return  # a whole note: a head alone, as LilyPond draws a held grace chord
         places = positions(event, item.staff)
         low, high = y_of(min(places), top), y_of(max(places), top)
         beamed = len(siblings) > 1 and all(
@@ -875,7 +881,14 @@ class SystemDrawer:
                 box = metrics.box(sign)
                 left = x - 0.12 - (box.left + box.width) * GRACE_SCALE
                 self._add(Glyph(left, y, sign, GRACE_SCALE, event.id, index))
-            self._add(Glyph(x, y, "noteheadBlack", GRACE_SCALE, event.id, index))
+            shape = head_of(event.duration, event.notes[index].harmonic)
+            if shape == "noteheadDiamondHalf" or not has_stem(event.duration):
+                shift = width - metrics.box(shape).width * GRACE_SCALE
+                x += shift / 2  # centred where a black head would stand
+            else:
+                shape = "noteheadBlack"  # a grace note is black whatever its value
+            self._add(Glyph(x, y, shape, GRACE_SCALE, event.id, index))
+            self._markings.finger_left(event, index, x, y, GRACE_SCALE)
             self._canvas.record(event, Box(x, y - 0.35, x + width, y + 0.35), index)
             self._drawn.heads[(event.id, index)] = Head(x, x + width, y, True)
 

@@ -59,7 +59,7 @@ class PitchMode(Enum):
 
 @dataclass(frozen=True, slots=True)
 class PitchSyntax:
-    """One written pitch.
+    r"""One written pitch.
 
     Attributes:
         step: 0 to 6 for C to B.
@@ -73,6 +73,7 @@ class PitchSyntax:
         check: An octave check (``='``): the octave the note must have, in marks.
         finger: A fingering after this pitch inside a chord (``-1``).
         finger_side: How that fingering is written: ``^``, ``_`` or ``-``.
+        harmonic: A ``\harmonic`` after this pitch inside a chord: a diamond head.
     """
 
     step: int
@@ -86,6 +87,7 @@ class PitchSyntax:
     check: int | None = None
     finger: int | None = None
     finger_side: str = "-"
+    harmonic: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +117,8 @@ class Marks:
     places it."""
     dynamic_above: bool = False
     r"""Whether the dynamic is written with ``^`` (``^\mf``): set over the staff."""
+    harmonic: bool = False
+    r"""Whether ``\harmonic`` is written after it: diamond heads."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -460,6 +464,23 @@ class BreakNode(Node):
     r"""``\break`` (a new line here) or ``\pageBreak`` (a new page, so a new line too)."""
 
     page: bool
+
+
+@dataclass(frozen=True, slots=True)
+class HeadStyleNode(Node):
+    r"""``\override NoteHead.style = #'harmonic``: the shape of the heads from here."""
+
+    style: str
+    """``harmonic`` for diamonds; empty for the usual heads (``\\revert``)."""
+    once: bool = False
+    r"""Whether it was written after ``\once``: for the next note only."""
+
+
+@dataclass(frozen=True, slots=True)
+class FingerSideNode(Node):
+    r"""``\set fingeringOrientations = #'(left)``: the side a chord's fingerings stand on."""
+
+    left: bool
 
 
 @dataclass(frozen=True, slots=True)

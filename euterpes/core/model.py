@@ -87,7 +87,7 @@ class Span:
 
 @dataclass(frozen=True, slots=True)
 class Note:
-    """One pitch of an event.
+    r"""One pitch of an event.
 
     Attributes:
         pitch: The spelled pitch.
@@ -98,6 +98,10 @@ class Note:
         finger: The finger written to play it, 0 to 5, or None.
         finger_below: Whether that finger is set under the notes: written with ``_``, or
             with ``-`` in a lower voice.
+        harmonic: Whether it has a diamond head (``\harmonic``, ``NoteHead.style``): a key
+            held down unstruck, a string touched for a harmonic.
+        finger_left: Whether that finger stands left of the head, as LilyPond's
+            ``fingeringOrientations = #'(left)`` sets it.
     """
 
     pitch: Pitch
@@ -107,6 +111,8 @@ class Note:
     span: Span | None = None
     finger: int | None = None
     finger_below: bool = False
+    harmonic: bool = False
+    finger_left: bool = False
 
 
 @dataclass(frozen=True, slots=True)

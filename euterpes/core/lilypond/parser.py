@@ -53,7 +53,9 @@ from euterpes.core.lilypond.syntax import (
     ChangeNode,
     ClefNode,
     ContextNode,
+    FingerSideNode,
     GraceNode,
+    HeadStyleNode,
     HiddenNotesNode,
     KeyNode,
     MarkNode,
@@ -877,9 +879,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 continue
             own, tie, _rest = self._marks()  # a chord note may carry a tie or a fingering
             finger = own.fingers[0] if own.fingers else None
-            if tie or finger is not None:
+            if tie or finger is not None or own.harmonic:
                 side = own.finger_sides[0] if own.finger_sides else "-"
-                pitch = replace(pitch, tie=tie, finger=finger, finger_side=side)
+                pitch = replace(
+                    pitch, tie=tie, finger=finger, finger_side=side, harmonic=own.harmonic
+                )
             pitches.append(pitch)
         if not self._accept(TokenKind.CLOSE_CHORD):
             self._report(Severity.ERROR, N_("A chord is not closed"), Span(start, start + 1))
@@ -1081,6 +1085,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             found = system_details(written)
             if found is not None:
                 return SystemPlaceNode(self._end(start), *found)
+        if written.removeprefix("Voice.").startswith("NoteHead.style"):
+            harmonic = name == "override" and written.endswith("#'harmonic")
+            return HeadStyleNode(self._end(start), "harmonic" if harmonic else "", once=once)
         self._kept(name, start)
         return None
 
@@ -1091,11 +1098,15 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         ):
             self._take()
 
-    def _set(self) -> ShortInstrumentNameNode | BeamCountNode | None:
+    def _set(self) -> ShortInstrumentNameNode | BeamCountNode | FingerSideNode | None:
         start = self._take().start
         argument = self._index
         self._skip_path_and_value(assigns=True, command="set")
         written = "".join(token.text for token in self._tokens[argument : self._index])
+        if written.removeprefix("Voice.").startswith("fingeringOrientations="):
+            sides = written.partition("=")[2]
+            left = "left" in sides and not ("up" in sides or "down" in sides)
+            return FingerSideNode(self._end(start), left)
         short = SHORT_INSTRUMENT_NAME.fullmatch(written.removeprefix("Staff."))
         if short:
             return ShortInstrumentNameNode(self._end(start), unquoted(f'"{short.group(1)}"'))
