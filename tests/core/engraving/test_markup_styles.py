@@ -42,6 +42,23 @@ def test_whiteout_breaks_the_staff_lines_around_the_words():
     assert _mark(r'\whiteout "w"').whiteout and not _mark('"w"').whiteout
 
 
+def test_a_center_column_centres_its_lines_on_one_another():
+    r"""Hanon No. 34: "Repeat this" stands centred over "measure 10 times."."""
+    written = r"""{{ c''2^\markup \{} {{ "Repeat this" "measure 10 times." }} c''2 }}"""
+
+    def starts(column: str) -> dict[str, float]:
+        layout = layout_score(parse(written.format(column)).score, LayoutOptions(width=100.0))
+        return {i.text: i.x for i in layout.systems[0].items if isinstance(i, Text)}
+
+    left, centred = starts("column"), starts("center-column")
+    assert left["Repeat this"] == pytest.approx(left["measure 10 times."])
+    long, short = centred["measure 10 times."], centred["Repeat this"]
+    room = (len("measure 10 times.") - len("Repeat this")) * 0.3
+    assert long + room < short < long + 4 * room  # pushed right, about half the difference
+    right = starts("right-column")
+    assert right["Repeat this"] > short
+
+
 def test_a_fill_line_with_an_empty_item_sets_the_other_against_the_far_side():
     text = r'\markup \fill-line { "" \line { "C." "L." "HANON." } } { c1 }'
     score = parse(text).score

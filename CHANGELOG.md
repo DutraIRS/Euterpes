@@ -127,6 +127,8 @@ All notable changes to Euterpes are documented here. The format follows
   next line begins with `.|:`, after its clef and key. The whole sign hung at the end of the line.
 - The closing chord of a piece, alone in its bar after a repeat sign, stands in the middle of a
   bar at least 9 spaces wide, as printed editions set it. It stood just after the repeat sign.
+- The lines of a `\center-column` or `\right-column` at a note are centred on, or set flush right
+  against, one another; they were all flush left.
 
 ### Changed
 

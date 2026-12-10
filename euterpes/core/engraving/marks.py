@@ -622,10 +622,13 @@ class MarkDrawer:
                 len(lines) - 1
             )
         dx, dy = mark.shift
+        widest = right - left
         for place, words in enumerate(lines):
+            room = widest - text_width(words) * scale
+            x = left + dx + {"centre": room / 2, "right": room}.get(mark.align, 0.0)
             self._canvas.add(
                 Text(
-                    left + dx,
+                    x,
                     first + dy + step * place,
                     words,
                     TEXT_SIZE * scale,
@@ -636,7 +639,7 @@ class MarkDrawer:
                 )
             )
             if mark.whiteout:
-                self._white_out(left + dx, first + dy + step * place, words, scale)
+                self._white_out(x, first + dy + step * place, words, scale)
 
     def _set_words(self, event: Event, mark: TextMark, left: float, baseline: float) -> None:
         """A mark's words on one line, from ``left`` on ``baseline``."""

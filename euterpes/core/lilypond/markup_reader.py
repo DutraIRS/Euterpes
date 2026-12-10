@@ -226,6 +226,8 @@ class MarkupText:
     where it stands, its lines going down, and other marks do not move for it."""
     whiteout: bool = False
     r"""Whether the staff lines under it break around its letters (``\whiteout``)."""
+    align: str = ""
+    r"""``centre`` or ``right`` for the lines of a ``\center-column`` or ``\right-column``."""
 
 
 def font_size(name: str, argument: str, size: float) -> float:

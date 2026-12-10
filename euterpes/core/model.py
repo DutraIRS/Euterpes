@@ -249,6 +249,9 @@ class TextMark:
     joined in :attr:`text` by newlines."""
     whiteout: bool = False
     r"""Whether the staff lines under them break around their letters (``\whiteout``)."""
+    align: str = ""
+    r"""How the lines of a column stand on one another: ``centre`` (``\center-column``),
+    ``right`` (``\right-column``), or empty for flush left."""
 
 
 @dataclass(frozen=True, slots=True)
