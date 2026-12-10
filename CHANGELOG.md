@@ -81,6 +81,18 @@ All notable changes to Euterpes are documented here. The format follows
   it was taken into the markup, so a variable written next (`right = \relative c { … }`) was
   lost and its music shown wrongly.
 - `\right-column` sets its words one under another, as `\column` does; they ran on in a line.
+- A scanned page that holds the end of one study and the next, in another key, keeps each in
+  its own key. The new key was taken for one the recognition engine had missed at the top of
+  the page and moved to the first bar, so the first study was read with the second's sharps.
+  The thick double bar that ends a study, as the engine writes it, is now read as a final bar.
+- A scanned study in 4/4 followed on its page by one in 2/4 keeps its whole bars. The engine
+  works a time signature out from the bars of the whole page, so the 2/4 of the longer study
+  was declared for both, and every bar of the first was cut in half, its second half lost.
+  When most bars of a section plainly add up to another meter than the one declared, that
+  meter is taken; a few misread bars do not change it.
+- Bars that a `\break` keeps on one line are packed closer, as LilyPond packs them, when they
+  fit at three quarters of their room; the last of them was wrapped onto a line of its own and
+  stretched across the page, as in Hanon's No. 20 and the last bar of No. 1.
 
 ## [1.2.4] - 2026-12-09
 

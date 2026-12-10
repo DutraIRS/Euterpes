@@ -5,6 +5,7 @@ from fractions import Fraction
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.importers.musicxml import bars_adding_up
 from euterpes.core.lilypond import parse
+from euterpes.core.model import Barline
 
 
 def _note(step, duration, extra="", staff=""):
@@ -70,6 +71,32 @@ def test_a_time_signature_the_engine_missed_is_worked_out_from_the_bars():
     time = score.times[0].time
     assert (time.numerator, time.denominator) == (2, 4)
     assert len(score.bars) == 5
+
+
+_BOLD_END = '<barline location="right"><bar-style>heavy-heavy</bar-style></barline>'
+
+
+def test_a_meter_worked_out_for_the_whole_page_gives_way_to_the_bars():
+    """A study in 4/4 read as 2/4 because the next one, in 2/4, holds more bars."""
+    whole = _note("C", 2) * 4
+    half = _note("D", 2) * 2
+    four = [(str(n), whole) for n in (1, 2)] + [("3", whole + _BOLD_END)]
+    two = [(str(n), half) for n in range(4, 9)]
+    score = _score(four + two)
+    found = [
+        (change.position, change.time.numerator, change.time.denominator) for change in score.times
+    ]
+    assert found == [(Fraction(0), 4, 4), (Fraction(3), 2, 4)]
+    assert len(_heard(score)) == 4 * 3 + 2 * 5  # no note of a whole bar cut away
+    assert score.bars[2].barline is Barline.FINAL
+    _readable(score)
+
+
+def test_a_few_misread_bars_do_not_make_a_meter():
+    bars = [(str(n), _note("C", 2) * 2) for n in range(1, 5)]
+    bars += [("5", _note("C", 2) * 4), ("6", _note("C", 2) * 4)]
+    score = _score(bars)
+    assert [(c.time.numerator, c.time.denominator) for c in score.times] == [(2, 4)]
 
 
 def test_a_second_staff_the_engine_never_declared_is_kept():

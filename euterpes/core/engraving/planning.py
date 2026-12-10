@@ -91,9 +91,12 @@ def change_widths(staves: Sequence[Staff], position: Fraction) -> tuple[float, f
 
 
 SQUEEZE_LIMIT = 0.5
+"""The least share of its room a column may keep when a lone bar is packed into a line."""
 SQUEEZED_COLUMN = 1.35
 """The nearest two columns of a packed bar come: a note head and a little air, in staff spaces."""
-"""The least share of its room a column may keep when a lone bar is packed into a line."""
+HAND_BREAK_SQUEEZE = 0.75
+r"""How close the bars of a line laid out by hand, up to its ``\break``, may come to stay one
+line: this share of their natural room, and no less than the notes need."""
 
 
 class Planner:
@@ -146,11 +149,15 @@ class Planner:
         return self._options.width - self._indent
 
     def _break_lines(self) -> list[list[int]]:
-        """Fill lines with whole bars while they fit; a bar too wide stands alone.
+        r"""Fill lines with whole bars while they fit; a bar too wide stands alone.
 
         A pickup keeps the bar after it on its line, closer together if need be, as long as
         no two notes touch: alone, its note or two would be all the first line held. Lines the
         options count out come first, as they are, however full.
+
+        Where the score breaks its lines by hand, the bars up to the next ``\break`` are one
+        line as the author laid it out, packed closer if they fit so: wrapped, the last of them
+        would stand alone, stretched across the page.
         """
         if self._options.single_line:
             return [[bar.index for bar in self._score.bars]]
@@ -171,6 +178,8 @@ class Planner:
             start = self._prefix(bar.index) + BAR_PADDING if first else 0.0
             room = self._room(len(lines))
             full = used + width > room and not self._joins_pickup(current, bar, room)
+            if full and current and self._laid_out(current, bar.index, forced, room):
+                full = False
             if current and (full or bar.index in forced):
                 lines.append(current)
                 current, used = [], 0.0
@@ -189,6 +198,20 @@ class Planner:
         """
         starts = [bar.start for bar in self._score.bars]
         return {bisect_left(starts, at) for at in self._score.breaks} - {len(starts)}
+
+    def _laid_out(self, current: list[int], bar: int, forced: set[int], room: float) -> bool:
+        r"""Whether ``bar`` and the rest before the next ``\break`` fit on the line, packed.
+
+        Only a score that breaks its lines by hand is held to them; its last bars run to the
+        end of the score as to a break.
+        """
+        if not forced or bar in forced:
+            return False
+        ahead = [at for at in forced if at > bar]
+        end = min(ahead) if ahead else len(self._score.bars)
+        line = [*current, *range(bar, end)]
+        plan = Plan(line, self._prefix(line[0]), self._time_starts(line[0]))
+        return self._engraved_width(plan, HAND_BREAK_SQUEEZE) <= room
 
     def _is_pickup_line(self, bars: list[int]) -> bool:
         """Whether a line holds the pickup bar alone."""

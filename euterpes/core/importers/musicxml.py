@@ -84,6 +84,8 @@ TEMPO_SYSTEMS = frozenset({"only-top", "also-top"})
 _BAR_STYLES = {
     "light-light": Barline.DOUBLE,
     "light-heavy": Barline.FINAL,
+    "heavy-heavy": Barline.FINAL,  # a recognition engine's "bold double bar": a study's end
+    "heavy-light": Barline.DOUBLE,
     "none": Barline.INVISIBLE,
 }
 

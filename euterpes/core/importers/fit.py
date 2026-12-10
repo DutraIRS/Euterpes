@@ -40,13 +40,22 @@ class _Measure:
     length: Fraction
     """How much it holds."""
     implicit: bool
+    closes: bool = False
+    """Whether it ends with a double, final or repeat bar line: a section may end there."""
+
+
+_CLOSING_STYLES = frozenset({"light-light", "light-heavy", "heavy-light", "heavy-heavy"})
+
+_HELD_SHARE = Fraction(3, 5)
+"""How many of a section's bars must add up to one other length for it to be the meter."""
 
 
 def grid(parts: Sequence[ElementTree.Element]) -> Grid:
     """The bars of a partwise score, shared by its parts.
 
-    A bar's meter is the one most parts declare for it. A file that declares none is given the
-    meter most of its bars add up to. A first bar marked as a pickup keeps its own length.
+    A bar's meter is the one most parts declare for it, unless what the bars hold says
+    otherwise (:func:`_held_meters`). A file that declares none is given the meter most of its
+    bars add up to. A first bar marked as a pickup keeps its own length.
     """
     read = [_measures(part) for part in parts]
     longest = max(read, key=len, default=[])
@@ -60,12 +69,17 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
         if measure.time is not None:
             times[measure.number][measure.time] += 1
     meter = _guessed([m for each in read for m in each])
+    declared: list[TimeSignature] = []
+    for number in order:
+        if times[number]:
+            meter = times[number].most_common(1)[0][0]
+        declared.append(meter)
+    chosen = _held_meters(order, held, declared)
     spans: dict[str, tuple[Fraction, Fraction]] = {}
     meters: dict[Fraction, TimeSignature] = {}
     start = Fraction(0)
     for index, number in enumerate(order):
-        if times[number]:
-            meter = times[number].most_common(1)[0][0]
+        meter = chosen[index]
         if not meters or meter != list(meters.values())[-1]:
             meters[start] = meter
         length = meter.bar_length
@@ -74,6 +88,59 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
         spans[number] = (start, start + length)
         start += length
     return Grid(spans, meters)
+
+
+def _held_meters(
+    order: Sequence[str], held: dict[str, list[_Measure]], declared: Sequence[TimeSignature]
+) -> list[TimeSignature]:
+    """Each bar's meter: the declared one, or the one its section's bars plainly add up to.
+
+    An engine may not read a time signature's figures at all, but work them out from the bars
+    of the whole page: a page that ends one study in 4/4 and holds more bars of the next, in
+    2/4, then has its 4/4 declared as 2/4, and every bar of it would be cut in half. The bars
+    hold what the page shows. A section runs from one declared change, or one double or final
+    bar line, to the next; when most of its bars add up to one length the meter does not, that
+    length is its meter. A few misread bars do not make a section's meter.
+    """
+    chosen = list(declared)
+    first = 0
+    for index in range(1, len(order) + 1):
+        ends = index == len(order) or (
+            declared[index] != declared[index - 1] or any(m.closes for m in held[order[index - 1]])
+        )
+        if ends:
+            meter = _section_meter(order[first:index], held, declared[first], first == 0)
+            chosen[first:index] = [meter] * (index - first)
+            first = index
+    return chosen
+
+
+def _section_meter(
+    numbers: Sequence[str], held: dict[str, list[_Measure]], declared: TimeSignature, opening: bool
+) -> TimeSignature:
+    lengths = Counter(
+        max(m.length for m in held[number])
+        for place, number in enumerate(numbers)
+        if held[number]
+        and max(m.length for m in held[number]) > 0
+        and not (opening and place == 0 and any(m.implicit for m in held[number]))
+    )
+    if not lengths:
+        return declared
+    length, count = lengths.most_common(1)[0]
+    if (
+        length == declared.bar_length
+        or count < 2
+        or count < _HELD_SHARE * lengths.total()
+        or count <= lengths[declared.bar_length]
+    ):
+        return declared
+    beats = length * declared.denominator
+    if beats.denominator == 1:
+        return TimeSignature(int(beats), declared.denominator)
+    if length.denominator <= 4:
+        return TimeSignature(int(length * 4), 4)
+    return TimeSignature(length.numerator, length.denominator)
 
 
 def shared_spans(parts: Sequence[ElementTree.Element]) -> list[tuple[Fraction, Fraction]]:
@@ -127,9 +194,19 @@ def _measures(part: ElementTree.Element) -> list[_Measure]:
                 time,
                 _content(measure, divisions),
                 measure.get("implicit") == "yes",
+                _closes(measure),
             )
         )
     return found
+
+
+def _closes(measure: ElementTree.Element) -> bool:
+    for barline in measure.findall("barline"):
+        if barline.get("location", "right") != "right":
+            continue
+        if barline.find("repeat") is not None or barline.findtext("bar-style") in _CLOSING_STYLES:
+            return True
+    return False
 
 
 def _content(measure: ElementTree.Element, divisions: int) -> Fraction:

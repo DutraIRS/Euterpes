@@ -34,6 +34,14 @@ def test_lines_still_break_where_the_music_does_not_fit():
     assert lines[-1] == [12]
 
 
+def test_bars_laid_out_by_hand_are_packed_rather_than_one_wrapped_alone():
+    plain = "{ " + BARS * 5 + "}"
+    width = next(w for w in range(400, 20, -1) if len(_lines(plain, float(w))) == 2)
+    assert _lines(plain, float(width)) == [[0, 1, 2, 3], [4]]
+    by_hand = "{ " + BARS * 5 + r"\break " + BARS + "}"
+    assert _lines(by_hand, float(width)) == [[0, 1, 2, 3, 4], [5]]
+
+
 def test_a_break_at_the_end_or_in_one_staff_only_is_harmless():
     assert _lines("{ " + BARS * 2 + r"\break }") == [[0, 1]]
     text = "<< { " + BARS + r"\break " + BARS + "} \\new Staff { " + BARS * 2 + "} >>"
