@@ -125,6 +125,8 @@ All notable changes to Euterpes are documented here. The format follows
 - A repeat sign that opens a repeat (`.|:`, `:|.|:`) and falls at a line break is split as
   LilyPond splits it: the line ends with its closing half (`:|.`, or a plain bar line) and the
   next line begins with `.|:`, after its clef and key. The whole sign hung at the end of the line.
+- The closing chord of a piece, alone in its bar after a repeat sign, stands in the middle of a
+  bar at least 9 spaces wide, as printed editions set it. It stood just after the repeat sign.
 
 ### Changed
 

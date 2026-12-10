@@ -31,6 +31,10 @@ BARLINE_GAP = 0.9
 STRETCH_LIMIT = 0.6
 """The last line is stretched to the full width only if it is fuller than this."""
 
+CLOSING_BAR = 9.0
+"""The width of the last bar of a piece, one chord after a repeat sign, at natural spacing:
+the median of 33 such bars in Hanon's edition, from the bar line to the next."""
+
 COLUMN_GAP = 0.4
 """At constant speed, the least free room between two neighbouring columns."""
 
@@ -358,8 +362,24 @@ class Planner:
             if number:
                 width += self._changes_width(bar) + BAR_PADDING
             barline = at_line_end(bar.barline) if index == plan.bars[-1] else bar.barline
-            width += columns[0].lead + _gaps(columns, factor) + BARLINE_WIDTHS[barline]
+            content = columns[0].lead + _gaps(columns, factor)
+            width += content + self._closing_room(index, content, factor) + BARLINE_WIDTHS[barline]
         return width
+
+    def _closing_room(self, index: int, content: float, factor: float) -> float:
+        """The room a closing bar takes beyond its notes' ``content``; 0 for any other bar.
+
+        The last bar of a piece, one chord after a repeat sign, is as wide as Hanon's edition
+        sets it, its chord in the middle: 9 spaces, the median of 33 such bars measured, or
+        what its chord needs if more; less only on a line packed tighter than natural.
+        """
+        bars = self._score.bars
+        if index != len(bars) - 1 or index == 0 or len(self._analysis.columns[index]) != 1:
+            return 0.0
+        if bars[index - 1].barline not in (Barline.REPEAT_END, Barline.REPEAT_END_START):
+            return 0.0
+        room = max(CLOSING_BAR - BAR_PADDING - content, 0.0)
+        return room * min(max(factor, 0.0), 1.0)
 
     def _place_engraved(self, plan: Plan, factor: float) -> None:
         x = plan.prefix
@@ -371,6 +391,13 @@ class Planner:
             for column, following in zip(columns, [*columns[1:], None], strict=True):
                 plan.centres[column.onset] = x
                 x += _gap(column, following, factor)
+            content = columns[0].lead + _gaps(columns, factor)
+            closing = self._closing_room(index, content, factor)
+            if closing:  # the chord in the middle of its bar
+                x += closing
+                plan.centres[columns[0].onset] = max(
+                    (plan.bar_starts[index] + x) / 2, plan.centres[columns[0].onset]
+                )
             plan.barlines[index] = x
             x += BARLINE_WIDTHS[at_line_end(bar.barline) if index == plan.bars[-1] else bar.barline]
         plan.right = x
