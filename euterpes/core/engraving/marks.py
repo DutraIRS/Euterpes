@@ -195,6 +195,15 @@ def _dynamic_box(name: str) -> Box:
     )
 
 
+_TEMPO_STYLES = {
+    (True, False): TextStyle.BOLD,
+    (True, True): TextStyle.BOLD_ITALIC,
+    (False, False): TextStyle.REGULAR,
+    (False, True): TextStyle.ITALIC,
+}
+"""How a tempo mark's words are set, by whether they are bold and whether in italics."""
+
+
 def tempo_words(mark: TempoMark) -> str:
     """A tempo mark as it reads: ``Allegro ♩ = 120``, the word or the number alone."""
     parts = [mark.text] if mark.text else []
@@ -574,4 +583,5 @@ class MarkDrawer:
             line = canvas.free_line((staff, False), left, right)
             above = canvas.ink_top(left, right, top + 4.0) - TEMPO_GAP  # over high notes too
             y = min(top - TEMPO_RISE, above) - line * TEXT_LINE
-            canvas.add(Text(left, y, words, TEMPO_SIZE, Anchor.LEFT, TextStyle.BOLD))
+            style = _TEMPO_STYLES[mark.bold, mark.italic]
+            canvas.add(Text(left, y, words, TEMPO_SIZE, Anchor.LEFT, style))

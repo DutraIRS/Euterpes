@@ -548,7 +548,7 @@ class SystemDrawer:
         return spans
 
     def _bar_number(self) -> None:
-        if not self._first:
+        if not self._first and self._score.bar_numbers:
             number = str(self._bars[0].number)
             self._add(Text(PREFIX_START, -2.0, number, 1.3, Anchor.LEFT, TextStyle.ITALIC))
 

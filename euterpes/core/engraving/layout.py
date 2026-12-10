@@ -1074,6 +1074,22 @@ def _clear_words(lines: list[Drawn]) -> None:
         for index, item in enumerate(line.items):
             if isinstance(item, Text):
                 _clear_word(line, index, item, points)
+                moved = line.items[index]
+                if isinstance(moved, Text) and moved.y != item.y:
+                    _carry_tuplet_number(line, item, moved.y - item.y)
+
+
+def _carry_tuplet_number(line: Drawn, word: Text, rise: float) -> None:
+    """Move a tuplet's numeral with the *sim.* beside it, so the two stay one mark."""
+    for place, other in enumerate(line.items):
+        if (
+            isinstance(other, Glyph)
+            and other.name.startswith("tuplet")
+            and other.event_id == word.event_id
+            and other.y == word.y
+            and other.x < word.x
+        ):
+            line.items[place] = replace(other, y=other.y + rise)
 
 
 def _clear_slur_marks(lines: list[Drawn]) -> None:

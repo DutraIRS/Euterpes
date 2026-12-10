@@ -387,11 +387,15 @@ class TempoNode(Node):
         beat: The length of the beat it counts, or None for a word alone.
         per_minute: Beats per minute, or None for a word alone.
         text: The word, or empty.
+        bold: Whether the words print bold, as they do unless ``\normal-text`` asks otherwise.
+        italic: Whether the words print in italics (``\italic``).
     """
 
     beat: Fraction | None
     per_minute: float | None
     text: str
+    bold: bool = True
+    italic: bool = False
 
 
 @dataclass(frozen=True, slots=True)

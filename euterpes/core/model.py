@@ -111,7 +111,7 @@ class Note:
 
 @dataclass(frozen=True, slots=True)
 class Tuplet:
-    """Membership of one tuplet level. Events that share an ``id`` sit under one bracket.
+    r"""Membership of one tuplet level. Events that share an ``id`` sit under one bracket.
 
     A triplet has ``numerator=3`` and ``denominator=2``: three notes in the time of two.
     A note under nested tuplets carries one :class:`Tuplet` per level, outermost first.
@@ -122,6 +122,9 @@ class Tuplet:
         denominator: How many notes of the same value the group replaces.
         number: Whether LilyPond's ``TupletNumber.stencil`` allows the numeral.
         bracket: Whether LilyPond's ``TupletBracket.stencil`` allows the bracket.
+        scaled: Whether the lengths were changed with ``\scaleDurations``, which prints no
+            tuplet. Euterpes numbers the passage's first group all the same, with *sim.*, so
+            the page shows what they are; a reader would otherwise take them for plain notes.
     """
 
     id: int
@@ -129,6 +132,7 @@ class Tuplet:
     denominator: int
     number: bool = True
     bracket: bool = True
+    scaled: bool = False
 
     @property
     def ratio(self) -> Fraction:
@@ -421,12 +425,16 @@ class TempoMark:
         beat: The length of the beat it counts, in whole notes: 1/4 for a crotchet.
         per_minute: Beats per minute, or None for a mark that is only a word.
         text: The word, such as ``"Allegro"``. Empty if none.
+        bold: Whether the words print bold, as tempo words do unless asked otherwise.
+        italic: Whether the words print in italics.
     """
 
     position: Fraction
     beat: Fraction
     per_minute: float | None
     text: str = ""
+    bold: bool = True
+    italic: bool = False
 
 
 DEFAULT_TIME = TimeSignature(4, 4)
@@ -613,6 +621,9 @@ class Score:
     ``none`` (the metronome mark made transparent or omitted). They play all the same."""
     numeric_time: bool = False
     r"""Whether 4/4 and 2/2 print as numbers (``\numericTimeSignature``), not as C and ¢."""
+    bar_numbers: bool = True
+    r"""Whether each line after the first starts with its bar number; ``\omit BarNumber``
+    takes them away."""
     repeat_passes: tuple[tuple[Fraction, int], ...] = ()
     """For repeats without endings played more than twice: where each ends, and how often."""
     breaks: tuple[Fraction, ...] = ()

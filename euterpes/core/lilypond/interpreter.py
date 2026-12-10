@@ -129,6 +129,7 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         tempo_shown=parsed.tempo_shown,
         accidental_style=parsed.accidental_style,
         numeric_time=parsed.numeric_time,
+        bar_numbers=parsed.bar_numbers,
     )
     if parsed.remove_empty:
         first = parsed.remove_empty == "all"
@@ -566,6 +567,7 @@ class _Interpreter:
             if members:
                 kind = GroupKind.BRACE if node.kind in _BRACES else GroupKind.BRACKET
                 self._groups.append((kind, members))
+                self._group_name(node, kind, members)
             if where.group is not None:
                 where.group.extend(members)
             return end
@@ -574,6 +576,23 @@ class _Interpreter:
             voice = staff.voice(node.name)
             return self._walk(node.body, replace(where, staff=staff, voice=voice), position)
         return self._walk(node.body, where, position)
+
+    def _group_name(self, node: ContextNode, kind: GroupKind, members: list[_Staff]) -> None:
+        r"""Give a piano's name (its ``\with { instrumentName }``) to its first staff.
+
+        A name there stands in the middle of the braced staves, as LilyPond sets the
+        group's. A group whose staves have names of their own, or a bracketed group, keeps
+        its name as written but does not show it yet.
+        """
+        if not (node.instrument or node.short_instrument):
+            return
+        named = any(member.instrument or member.short_instrument for member in members)
+        if kind is not GroupKind.BRACE or named:
+            message = N_("Kept as written but not shown: {what}")
+            self._report(Severity.INFO, message, node.span, what="instrumentName")
+            return
+        members[0].instrument = node.instrument
+        members[0].short_instrument = node.short_instrument
 
     def _staff_named(self, name: str, group: list[_Staff] | None) -> _Staff:
         """The staff of this name if there is one already, otherwise a new staff."""
@@ -639,6 +658,7 @@ class _Interpreter:
             node.denominator,
             not node.hidden and once.get("number", home.tuplet_number),
             False if node.hidden else once.get("bracket", home.tuplet_bracket),
+            node.hidden,
         )
         self._next_tuplet += 1
         scale = where.scale * tuplet.ratio
@@ -775,7 +795,8 @@ class _Interpreter:
 
     def _tempo(self, node: TempoNode, where: _Where, position: Fraction) -> Fraction:
         beat = node.beat or Fraction(1, 4)
-        self._tempos.append(TempoMark(position, beat, node.per_minute, node.text))
+        mark = TempoMark(position, beat, node.per_minute, node.text, node.bold, node.italic)
+        self._tempos.append(mark)
         return position
 
     def _partial(self, node: PartialNode, where: _Where, position: Fraction) -> Fraction:

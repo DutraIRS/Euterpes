@@ -21,7 +21,17 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 
-from euterpes.core.model import Clef, Event, EventKind, KeyChange, Score, Staff, TempoMark, Voice
+from euterpes.core.model import (
+    Barline,
+    Clef,
+    Event,
+    EventKind,
+    KeyChange,
+    Score,
+    Staff,
+    TempoMark,
+    Voice,
+)
 from euterpes.core.pitch import C_MAJOR, Key
 
 GUITARS = ("guitar", "guitare", "gitarre", "gitaar", "chitarra", "guitarra", "violão")
@@ -160,7 +170,7 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
     tidied = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
-    staves = _opening_keys(_joined_names(tidied), [bar.start for bar in score.bars])
+    staves = _opening_keys(_joined_names(tidied), [bar.start for bar in score.bars], score)
     return replace(score, header=tuple(header.items()), staves=staves, tempos=_opening_tempo(score))
 
 
@@ -203,23 +213,39 @@ def _is_prose(line: str) -> bool:
     return sum(1 for word in line.split() if any(map(str.isalpha, word))) >= PROSE_WORDS
 
 
-def _opening_keys(staves: tuple[Staff, ...], starts: Sequence[Fraction]) -> tuple[Staff, ...]:
+def _opening_keys(
+    staves: tuple[Staff, ...], starts: Sequence[Fraction], score: Score
+) -> tuple[Staff, ...]:
     """The staves with a key an engine missed at the start put back.
 
     An engine often misses the key signature at the head of the page and declares it only
     where it finally spots it, mid-page. One such late change on a staff whose first key is
     the plain default is the piece's key from the first bar, and the change itself nothing.
     ``starts`` are where the bars begin.
+
+    A change that comes with a new time signature, a tempo mark, or after a double or final
+    bar line is a new section or the next piece on the page, as in a book of studies, and
+    stays where it is.
     """
-    return tuple(_opening_key(staff, starts) for staff in staves)
+    sections = _section_starts(score)
+    return tuple(_opening_key(staff, starts, sections) for staff in staves)
 
 
-def _opening_key(staff: Staff, starts: Sequence[Fraction]) -> Staff:
+def _section_starts(score: Score) -> set[Fraction]:
+    """Where something begins that a key may truly change at: a new metre, tempo or section."""
+    found = {change.position for change in score.times if change.position > 0}
+    found |= {mark.position for mark in score.tempos if mark.position > 0}
+    found |= {bar.end for bar in score.bars if bar.barline is not Barline.NORMAL}
+    return found
+
+
+def _opening_key(staff: Staff, starts: Sequence[Fraction], sections: set[Fraction]) -> Staff:
     if (
         len(staff.keys) == 2
         and staff.keys[0].position == 0
         and staff.keys[0].key == C_MAJOR
         and staff.keys[1].position > 0
+        and staff.keys[1].position not in sections
     ):
         late = staff.keys[1]
         voices = tuple(_in_key(voice, late.key, late.position, starts) for voice in staff.voices)

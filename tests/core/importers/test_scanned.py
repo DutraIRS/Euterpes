@@ -3,6 +3,8 @@
 from dataclasses import replace
 from fractions import Fraction
 
+import pytest
+
 from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.scanned import PageLine, prose, tidy, titles
 from euterpes.core.lilypond import parse
@@ -223,6 +225,27 @@ def test_a_real_key_change_stays_where_it_is():
         KeyChange(Fraction(0), Key(1, "major")),
         KeyChange(Fraction(8), Key(2, "major")),
     )
+
+
+@pytest.mark.parametrize(
+    "music",
+    [
+        r"{ \time 4/4 f'1 \time 2/4 f'2 }",  # the next study, in a new metre
+        r"""{ f'1 \bar "||" f'1 }""",  # a new section after a double bar
+        r"""{ f'1 \tempo "Allegro" f'1 }""",  # a new tempo
+    ],
+)
+def test_a_key_that_comes_with_a_new_section_is_not_the_key_from_the_first_bar(music):
+    """Two studies on a page, the first in C, the second in G: the first keeps its F naturals."""
+    scanned = parse(music).score
+    late = scanned.bars[1].start
+    staff = replace(
+        scanned.staves[0],
+        keys=(KeyChange(Fraction(0), C_MAJOR), KeyChange(late, Key(1, "major"))),
+    )
+    tidied = tidy(replace(scanned, staves=(staff,)), [])
+    assert tidied.staves[0].keys == staff.keys
+    assert next(tidied.events()).notes[0].pitch.name() == "F4"
 
 
 def _marks(score):

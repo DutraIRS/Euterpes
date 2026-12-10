@@ -35,6 +35,19 @@ All notable changes to Euterpes are documented here. The format follows
 - `\set stemRightBeamCount` and `\set stemLeftBeamCount` break the inner beams of a group where
   they ask, for the next note only, as in Hanon's exercises: eight sixteenths under one beam,
   their second beam parted in the middle. They were kept and the beams drawn whole.
+- A tempo mark written as markup (`\tempo \markup \normal-text "(M.M. ♩ = 60 to 108.)"`) is
+  shown, in bold unless `\normal-text` or `\medium` asks for plain letters, in italics with
+  `\italic`; it was left out.
+- A name given to a piano's staves together (`\new PianoStaff \with { instrumentName = "1." }`)
+  stands in the middle of them, as LilyPond sets it. When its staves have names of their own,
+  or for a bracketed group, it is kept and listed by `check --left-out`. A name written as markup
+  (`instrumentName = \markup \fontsize #6 "1."`) is read for its words.
+- Notes whose lengths `\scaleDurations` changes, which LilyPond prints as plain notes, are
+  marked: the passage's first group carries its tuplet number and *sim.*, as engravers mark a
+  run of like tuplets, so the page shows that the groups of Scriabin's Prelude Op. 11 No. 1
+  are fives in the time of four.
+- `\omit BarNumber`, `\hide BarNumber` and `\override BarNumber.stencil = ##f`, in a `\layout`
+  or in the music, take away the bar numbers at the start of each line.
 
 ### Fixed
 
@@ -64,6 +77,9 @@ All notable changes to Euterpes are documented here. The format follows
   was drawn with a flag. With no stem direction asked, the beam
   lies between the staves, the upper staff's stems down to it and the lower staff's up. A
   dynamic under such a beam steps aside rather than push the staves apart.
+- A markup of space alone, outside the music (`\markup \vspace #2`), ends there; the word after
+  it was taken into the markup, so a variable written next (`right = \relative c { … }`) was
+  lost and its music shown wrongly.
 - `\right-column` sets its words one under another, as `\column` does; they ran on in a line.
 
 ## [1.2.4] - 2026-12-09

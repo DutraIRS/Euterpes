@@ -210,6 +210,12 @@ _PARAGRAPH_PADDING = re.compile(
 )
 """``markup-markup-spacing.padding = #2`` or its padding in the alist form, tokens joined."""
 
+_BAR_NUMBERS_HIDDEN = re.compile(
+    r"\\(?:omit|hide)(?:Score\.)?BarNumber(?![.\w])"
+    r"|BarNumber\.(?:stencil=##f|transparent=##t)"
+)
+r"""``\omit BarNumber`` in a layout's ``\context { \Score }``, or the like, tokens joined."""
+
 
 @dataclass(frozen=True, slots=True)
 class _ContextOptions:
@@ -501,6 +507,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         padding = _PARAGRAPH_PADDING.search(words.replace(" ", ""))
         if padding is not None:
             self.result.paragraph_padding = float(padding["value"])
+        if _BAR_NUMBERS_HIDDEN.search(words):
+            self.result.bar_numbers = False
         if "\\RemoveAllEmptyStaves" in commands:
             self.result.remove_empty = "all"
         elif "\\RemoveEmptyStaves" in commands and not self.result.remove_empty:
@@ -1086,11 +1094,32 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 removal = _removal(words) or removal
                 found = INSTRUMENT_NAME.search(words)
                 instrument = unquoted(f'"{found.group(1)}"') if found else instrument
+                instrument = self._name_markup("instrumentName", start) or instrument
                 short = SHORT_INSTRUMENT_NAME.search(words)
                 short_instrument = unquoted(f'"{short.group(1)}"') if short else short_instrument
+                short_instrument = self._name_markup("shortInstrumentName", start) or (
+                    short_instrument
+                )
                 played = MIDI_INSTRUMENT.search(words)
                 sound = played.group(1) if played else sound
         return _ContextOptions(name, removal, instrument, sound, short_instrument)
+
+    def _name_markup(self, setting: str, start: int) -> str:
+        r"""The words of a name written as a markup: ``instrumentName = \markup ...``.
+
+        Looked for in the ``\with`` just read from ``start``; empty when not written so.
+        """
+        end = self._index
+        for at in range(start, end - 2):
+            name, equals, markup = self._tokens[at : at + 3]
+            if name.text == setting and equals.text == "=" and markup.text == "\\markup":
+                self._index = at + 3
+                try:
+                    found = self._markup_words()
+                finally:
+                    self._index = end
+                return found.text if found is not None else ""
+        return ""
 
     def _repeat(self) -> Node | None:
         start = self._take().start
@@ -1249,13 +1278,16 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _tempo(self) -> Node:
         start = self._take().start
         text = ""
+        bold, italic = True, False
         if self._at(TokenKind.STRING):
             text = unquoted(self._take().text)
         elif self._at_command("markup"):
             self._take()
-            self._skip_markup()
+            found = self._markup_words()
+            if found is not None:
+                text, bold, italic = found.text, not found.plain or found.bold, found.italic
         beat, per_minute = self._metronome_mark()
-        return TempoNode(self._end(start), beat, per_minute, text)
+        return TempoNode(self._end(start), beat, per_minute, text, bold, italic)
 
     def _metronome_mark(self) -> tuple[Fraction | None, float | None]:
         """The ``4 = 120`` of a tempo mark; a range such as ``100-120`` counts as its start."""

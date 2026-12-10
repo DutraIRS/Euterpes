@@ -11,7 +11,7 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed
 from euterpes.core.engraving.canvas import STEM_THICKNESS, Canvas
 from euterpes.core.engraving.notation import beam_count, flag_glyph, y_of
-from euterpes.core.engraving.primitives import Glyph, Line, Polygon
+from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Polygon, Text, TextStyle
 from euterpes.core.model import Event, EventKind, Staff
 
 STEM_LENGTH = 3.5
@@ -22,6 +22,8 @@ STEEPEST_BEAM = 1.0
 """The most a beam may rise or fall from its first note to its last, in staff spaces."""
 BEAMLET = 1.1
 BEAM_THICKNESS = metrics.default("beamThickness")
+SIMILE_SIZE = 1.4
+"""The size of the *sim.* after the first numbered group of a passage of like tuplets."""
 
 type _BeamLine = Callable[[float], float]
 
@@ -51,6 +53,8 @@ class BeamDrawer:
         """Stems that tremolo strokes will cross: event, x and the head nearest the stem's end."""
         self._twins: list[tuple[Event, float, float]] = []
         """The same for the notes of two-note tremolos, whose strokes go between two stems."""
+        self._scaled_starts: dict[int, int | None] = {}
+        r"""The first unmarked note of each ``\scaleDurations`` passage, by its tuplet's id."""
 
     def stem(
         self, event: Event, places: list[int], left: float, width: float, up: bool, top: float
@@ -279,26 +283,93 @@ class BeamDrawer:
     def _tuplet(self, members: list[Placed], depth: int) -> None:
         tuplet = members[0].event.tuplets[depth]
         assert tuplet is not None
+        if tuplet.scaled:
+            first = self._first_scaled(tuplet.id, depth)
+            for group in self._scaled_groups(members, depth):
+                if any(item.event.id == first for item in group):
+                    beamed = self._single_unbroken_beam(group)
+                    self._mark_tuplet(group, depth, str(tuplet.numerator), not beamed, "sim.")
+            return
         if not tuplet.number and not tuplet.bracket:
             return
+        bracket = tuplet.bracket and not self._single_unbroken_beam(members)
+        self._mark_tuplet(members, depth, str(tuplet.numerator) if tuplet.number else "", bracket)
+
+    def _first_scaled(self, tuplet_id: int, depth: int) -> int | None:
+        r"""The first note of a ``\scaleDurations`` passage that no marked tuplet covers.
+
+        Its group alone is numbered, with *sim.* after it, as engravers mark a passage of
+        like tuplets: the rest go the same way.
+        """
+        if tuplet_id not in self._scaled_starts:
+            first = None
+            for event in sorted(self._canvas.score.events(), key=lambda event: event.onset):
+                if (
+                    len(event.tuplets) > depth
+                    and event.tuplets[depth].id == tuplet_id
+                    and event.kind is EventKind.NOTE
+                    and not event.grace
+                    and not any(t.number for t in event.tuplets[depth + 1 :])
+                ):
+                    first = event.id
+                    break
+            self._scaled_starts[tuplet_id] = first
+        return self._scaled_starts[tuplet_id]
+
+    def _scaled_groups(self, members: list[Placed], depth: int) -> list[list[Placed]]:
+        r"""The notes of a ``\scaleDurations`` passage, group by group.
+
+        Each beam is a group, and so is each run of notes and rests between beams. A group
+        whose every note is under a marked tuplet of its own already says what it is.
+        """
+        beam_of = {
+            event.id: number
+            for number, (_staff, events) in enumerate(self._canvas.analysis.beams)
+            for event in events
+        }
+        groups: list[list[Placed]] = []
+        for item in sorted(members, key=lambda item: item.event.onset):
+            beam = beam_of.get(item.event.id)
+            if groups and beam_of.get(groups[-1][-1].event.id) == beam:
+                groups[-1].append(item)
+            else:
+                groups.append([item])
+        return [
+            group
+            for group in groups
+            if any(item.event.kind is EventKind.NOTE for item in group)
+            and not all(any(t.number for t in item.event.tuplets[depth + 1 :]) for item in group)
+        ]
+
+    def _mark_tuplet(
+        self, members: list[Placed], depth: int, digits: str, bracket: bool, words: str = ""
+    ) -> None:
+        """The numeral and, if asked, the bracket over a tuplet's notes; words after it."""
         notes = [item for item in members if item.event.kind is EventKind.NOTE]
         up = self._canvas.analysis.up[notes[0].event.id] if notes else True
         top = self._canvas.top(members[0].staff)
         ends = [self._ends.get(item.event.id) for item in members]
         known = [end for end in ends if end is not None] or [y_of(4 if up else -4, top)]
-        y = min(known) - 0.6 if up else max(known) + 0.6 + 1.5
+        if bracket or not words:
+            y = min(known) - 0.6 if up else max(known) + 0.6 + 1.5
+        else:  # over the middle of its beam, which may slant, so the words beside it fit
+            middle = (known[0] + known[-1]) / 2
+            y = middle - 0.6 if up else middle + 0.6 + 1.5
         y = min(y, top - 0.6) if up else max(y, top + 4 + 2.1)
         xs = [self._canvas.plan.centres[item.event.onset] for item in members]
-        if tuplet.number:
-            digits = str(tuplet.numerator)
+        if digits:
             width = sum(metrics.advance(f"tuplet{digit}") for digit in digits)
             x = (min(xs) + max(xs)) / 2 - width / 2
             y -= depth * 1.6 if up else -depth * 1.6
             for digit in digits:
                 self._canvas.add(Glyph(x, y, f"tuplet{digit}", event_id=members[0].event.id))
                 x += metrics.advance(f"tuplet{digit}")
+            if words:
+                style = TextStyle.ITALIC
+                owner = members[0].event.id
+                self._canvas.add(Text(x + 0.4, y, words, SIMILE_SIZE, Anchor.LEFT, style, owner))
         # A bracket over a single note, the rest of its group on another staff, says nothing.
-        if tuplet.bracket and len(members) > 1 and not self._single_unbroken_beam(members):
+        if bracket and len(members) > 1:
             self._tuplet_bracket(min(xs) - 0.6, max(xs) + 0.6, y - 0.75, up)
 
     def _single_unbroken_beam(self, members: list[Placed]) -> bool:

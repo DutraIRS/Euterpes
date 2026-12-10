@@ -94,3 +94,14 @@ def test_the_gaps_score_reads_without_errors(tmp_path: Path):
     )
     document = parse(score.read_text(encoding="utf-8"))
     assert [d for d in document.diagnostics if d.severity is Severity.ERROR] == []
+
+
+def test_a_markup_of_space_alone_ends_before_what_follows():
+    document = parse(
+        r"""\markup \vspace #2.55
+        right = \relative c' { c4 d e f }
+        \score { \right }"""
+    )
+    notes = [n.pitch.name() for e in document.score.events() for n in e.notes]
+    assert notes == ["C4", "D4", "E4", "F4"]
+    assert not any("right" in paragraph.text for paragraph in document.score.paragraphs)

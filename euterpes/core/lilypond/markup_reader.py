@@ -13,6 +13,25 @@ from euterpes.core.lilypond.token_reader import TokenReader
 MARKUP_GLYPHS = frozenset({"musicglyph", "char", "note-by-number", "note", "image"})
 """Markup commands that draw a sign of their own: at the top of a markup, one ends it."""
 
+MARKUP_WHOLE = MARKUP_GLYPHS | {
+    "hspace",
+    "vspace",
+    "null",
+    "strut",
+    "fromproperty",
+    "draw-line",
+    "draw-circle",
+    "epsfile",
+    "fret-diagram",
+    "flat",
+    "sharp",
+    "natural",
+    "doubleflat",
+    "doublesharp",
+}
+r"""Markup commands that are a whole markup once their arguments are read, as the glyphs are:
+``\markup \vspace #2`` ends there, and what follows is not part of it."""
+
 MARKUP_ARGUMENTS = {
     "image": 2,
     "general-align": 2,
@@ -35,6 +54,7 @@ MARKUP_ARGUMENTS = {
     "override": 1,
     "musicglyph": 1,
     "char": 1,
+    "fromproperty": 1,
     "fret-diagram": 1,
     "note-by-number": 3,
     "note": 2,
@@ -130,7 +150,13 @@ class _Shaping:
             return None
         styles = self.styles
         return MarkupText(
-            text, "italic" in styles, "bold" in styles, "box" in styles, self.size, self.colour
+            text,
+            "italic" in styles,
+            "bold" in styles,
+            "box" in styles,
+            self.size,
+            self.colour,
+            bool(styles & {"normal-text", "medium"}),
         )
 
 
@@ -146,6 +172,8 @@ class MarkupText:
     """In LilyPond's steps: 6 doubles the size."""
     colour: str = ""
     """As ``#rrggbb`` or a CSS name; empty for black."""
+    plain: bool = False
+    r"""Asked not to be bold (``\normal-text``, ``\medium``), as a tempo's words otherwise are."""
 
 
 def font_size(name: str, argument: str, size: float) -> float:
@@ -207,6 +235,17 @@ def tempo_display(command: str, written: str) -> str | None:
     return None
 
 
+def bar_numbers_hidden(command: str, written: str) -> bool:
+    r"""Whether a setting such as ``\omit Score.BarNumber`` takes the bar numbers away."""
+    if "BarNumber" not in written:
+        return False
+    if command in ("omit", "hide"):
+        return True
+    return command == "override" and (
+        written.endswith("transparent=##t") or written.endswith("stencil=##f")
+    )
+
+
 def unquoted(text: str) -> str:
     """A LilyPond string without its quotes, with its escaped quotes and backslashes undone."""
     inner = text[1:-1] if len(text) >= 2 and text[0] == text[-1] == '"' else text
@@ -266,7 +305,7 @@ class MarkupReader(TokenReader):
             if token.kind is TokenKind.COMMAND:
                 name = self._markup_command(self._take())
                 self._markup_arguments(name)
-                if name in MARKUP_GLYPHS:  # a sign of its own, \image's file and all: done
+                if name in MARKUP_WHOLE:  # a sign of its own, \image's file and all: done
                     return
                 if name == "etc":  # the end of a markup command's definition
                     return
@@ -354,7 +393,7 @@ class MarkupReader(TokenReader):
             if name == "with-color" and arguments:
                 shaping.colour = colour_of(arguments[0]) or shaping.colour
         shaping.words.extend(_note_sign(name, arguments))
-        return name in MARKUP_GLYPHS
+        return name in MARKUP_WHOLE
 
     def _expand(self, name: str, shaping: _Shaping) -> bool:
         r"""Read what a markup command of the file's own stands for, as if written here.
@@ -556,6 +595,8 @@ class MarkupReader(TokenReader):
         shown = tempo_display(command, written)
         if shown is not None:
             self.result.tempo_shown = shown
+        if bar_numbers_hidden(command, written):
+            self.result.bar_numbers = False
 
     def _skip_shape(self) -> None:
         r"""Skip ``\shape #'((0 . 1)) Slur``: the offsets, then the kind of curve."""
