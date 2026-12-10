@@ -55,6 +55,19 @@ def test_a_grace_chord_s_fingerings_stand_above_it_small_the_lowest_note_s_lowes
     assert all(g.scale < 1.0 and g.y < min(h.y for h in heads) for g in fingers)
 
 
+def test_fingerings_go_left_once_or_until_set_otherwise_unless_written_up_or_down():
+    r"""As LilyPond 2.26: ``\once`` holds for the next chord; ``^1`` keeps its side."""
+    text = r"""{ \once \set fingeringOrientations = #'(left) <a'-1 e''-5>4 <a'-1 e''-5>4
+  \set fingeringOrientations = #'(left) <a'^1 e''^5>4 <a'-1 e''-5>4 }"""
+    events = [event for event in parse(text).score.events() if event.notes]
+    assert [[n.finger_left for n in e.notes] for e in events] == [
+        [True, True],
+        [False, False],
+        [False, False],
+        [True, True],
+    ]
+
+
 def test_a_note_head_style_sets_diamonds_once_or_until_reverted():
     text = r"""{ \once \override NoteHead.style = #'harmonic c''4 d''
   \override NoteHead.style = #'harmonic e'' f'' \revert NoteHead.style g''1 }"""

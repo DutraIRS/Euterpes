@@ -1156,6 +1156,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _set(
         self,
     ) -> ShortInstrumentNameNode | BeamCountNode | FingerSideNode | OttavaWordsNode | None:
+        before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
+        once = getattr(next(before, None), "text", "") == "\\once"
         start = self._take().start
         argument = self._index
         self._skip_path_and_value(assigns=True, command="set")
@@ -1163,7 +1165,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if written.removeprefix("Voice.").startswith("fingeringOrientations="):
             sides = written.partition("=")[2]
             left = "left" in sides and not ("up" in sides or "down" in sides)
-            return FingerSideNode(self._end(start), left)
+            return FingerSideNode(self._end(start), left, once)
         short = SHORT_INSTRUMENT_NAME.fullmatch(written.removeprefix("Staff."))
         words = OTTAVATION.fullmatch(written.removeprefix("Staff."))
         if words:

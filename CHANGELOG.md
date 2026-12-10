@@ -136,6 +136,8 @@ All notable changes to Euterpes are documented here. The format follows
 - `\numericTimeSignature` in one score of a file numbers that score's 4/4 and 2/2 only; it
   numbered every score's. Written in a `\layout` it now counts too: for its own score, or for
   every score when the `\layout` stands outside them.
+- `\once \set fingeringOrientations` holds for the next chord only, and a fingering written `^1`
+  or `_1` inside a chord keeps the side it asks for, as in LilyPond; both were set to the left.
 
 ### Changed
 

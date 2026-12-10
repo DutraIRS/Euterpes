@@ -481,6 +481,8 @@ class FingerSideNode(Node):
     r"""``\set fingeringOrientations = #'(left)``: the side a chord's fingerings stand on."""
 
     left: bool
+    once: bool = False
+    r"""Whether it was written after ``\once``: for the next chord only."""
 
 
 @dataclass(frozen=True, slots=True)

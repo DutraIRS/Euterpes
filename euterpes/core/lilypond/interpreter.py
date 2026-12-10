@@ -192,6 +192,8 @@ class _Voice:
         r"""What ``\once`` asks of the next note's heads only; None for nothing."""
         self.fingers_left = False
         r"""Whether ``fingeringOrientations`` sets a chord's fingerings to its left."""
+        self.next_fingers_left: bool | None = None
+        r"""What ``\once \set fingeringOrientations`` asks of the next chord only."""
         self._lanes: dict[int, list[list[Event]]] = {}
 
     def add(self, event: Event) -> int:
@@ -760,7 +762,11 @@ class _Interpreter:
         return position
 
     def _finger_side(self, node: FingerSideNode, where: _Where, position: Fraction) -> Fraction:
-        self._home_voice(where).fingers_left = node.left
+        home = self._home_voice(where)
+        if node.once:
+            home.next_fingers_left = node.left
+        else:
+            home.fingers_left = node.left
         return position
 
     def _tuplet_style(self, node: TupletStyleNode, where: _Where, position: Fraction) -> Fraction:
@@ -943,12 +949,14 @@ class _Interpreter:
         home = self._home_voice(where)
         style = home.head_style if home.next_head is None else home.next_head
         home.next_head = None
+        left = home.fingers_left if home.next_fingers_left is None else home.next_fingers_left
+        home.next_fingers_left = None
         diamond = style == "harmonic" or node.marks.harmonic
         notes = tuple(
             replace(
                 _note(pitch, node, index, upper),
                 harmonic=diamond or _written_harmonic(node, index),
-                finger_left=home.fingers_left and _chord_finger(node, index),
+                finger_left=left and _chord_finger(node, index),
             )
             for index, pitch in enumerate(pitches)
         )
@@ -1375,7 +1383,8 @@ def _chord_finger(node: NoteNode, index: int) -> bool:
     """
     if node.repeat or index >= len(node.pitches):
         return False
-    return node.pitches[index].finger is not None
+    written = node.pitches[index]  # one written ^1 or _1 keeps the side it asks for
+    return written.finger is not None and written.finger_side not in ("^", "_")
 
 
 def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
