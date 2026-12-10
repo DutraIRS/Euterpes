@@ -836,10 +836,11 @@ class SystemDrawer:
         top = self._top(item.staff)
         width = metrics.box("noteheadBlack").width * GRACE_SCALE
         self._grace_heads(item, x_of(rank), width, top)
-        if not has_stem(event.duration):
-            return  # a whole note: a head alone, as LilyPond draws a held grace chord
         places = positions(event, item.staff)
         low, high = y_of(min(places), top), y_of(max(places), top)
+        if not has_stem(event.duration):  # a whole note: a head alone, as a held chord is
+            self._markings.grace_fingers(event, x_of(rank), high - 0.6, low + 0.6, GRACE_SCALE)
+            return
         beamed = len(siblings) > 1 and all(
             beam_count(other.duration) and self._analysis.up[other.id] for other in siblings
         )
@@ -864,6 +865,8 @@ class SystemDrawer:
             top_y = high + 0.4 if up else high + 0.8
             bottom_y = low - 0.4 if up else low - 0.8
             self._add(Line(left, top_y, right, bottom_y, 0.14, event.id))
+        above, below = min(high - 0.6, stem_end - 0.4), max(low + 0.6, stem_end + 0.4)
+        self._markings.grace_fingers(event, x_of(rank), above, below, GRACE_SCALE)
 
     def _bar_index(self, position: Fraction) -> int:
         bar = self._score.bar_at(position)

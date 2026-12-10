@@ -354,6 +354,32 @@ class MarkDrawer:
         x = left - FINGER_LEFT_GAP - ink.right * scale
         self._canvas.add(Glyph(x, y - (ink.top + ink.bottom) / 2 * scale, glyph, scale, event.id))
 
+    def grace_fingers(
+        self, event: Event, centre: float, high: float, low: float, scale: float
+    ) -> None:
+        """A grace note's fingerings, small: stacked up from ``high``.
+
+        Those set under it go down from ``low``; those set to its left are drawn with its
+        heads.
+        """
+        for below in (False, True):
+            ordered = sorted(
+                event.notes, key=lambda note: note.pitch.diatonic * (-1 if below else 1)
+            )
+            for note in ordered:
+                if note.finger is None or note.finger_left or note.finger_below is not below:
+                    continue
+                glyph = f"fingering{note.finger}"
+                ink = metrics.box(glyph)
+                x = centre - (ink.width / 2 + ink.left) * scale
+                if below:
+                    y = low - ink.top * scale
+                    low = y + ink.bottom * scale + 0.2
+                else:
+                    y = high - ink.bottom * scale
+                    high = y + ink.top * scale - 0.2
+                self._canvas.add(Glyph(x, y, glyph, scale, event.id))
+
     def _fingers(self, event: Event, centre: float, high: float) -> float:
         """Stack a note's fingerings above it, the lowest note's lowest; returns their top."""
         for note in sorted(event.notes, key=lambda note: note.pitch.diatonic):

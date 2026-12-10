@@ -38,6 +38,23 @@ def test_a_held_grace_chord_has_diamond_heads_no_stem_and_its_fingers_to_the_lef
     assert not stems  # a whole note: heads alone
 
 
+def test_a_grace_chord_s_fingerings_stand_above_it_small_the_lowest_note_s_lowest():
+    text = r"{ \grace <d''-2 f''-4 a''-5>1 c''4 e'' c'' e'' }"
+    grace = next(event for event in parse(text).score.events() if event.grace)
+    fingers = [
+        g
+        for g in _items(text)
+        if isinstance(g, Glyph) and g.event_id == grace.id and g.name.startswith("fingering")
+    ]
+    heads = [g for g in _items(text) if isinstance(g, Glyph) and g.name == "noteheadWhole"]
+    assert [g.name for g in sorted(fingers, key=lambda g: -g.y)] == [
+        "fingering2",
+        "fingering4",
+        "fingering5",
+    ]
+    assert all(g.scale < 1.0 and g.y < min(h.y for h in heads) for g in fingers)
+
+
 def test_a_note_head_style_sets_diamonds_once_or_until_reverted():
     text = r"""{ \once \override NoteHead.style = #'harmonic c''4 d''
   \override NoteHead.style = #'harmonic e'' f'' \revert NoteHead.style g''1 }"""

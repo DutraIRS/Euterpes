@@ -112,6 +112,8 @@ All notable changes to Euterpes are documented here. The format follows
   or until `\revert`), as keys held down unstruck are written. A whole-note grace chord has
   whole heads and no stem, and `\set fingeringOrientations = #'(left)` sets the fingerings
   written inside a chord to the left of its heads.
+- Grace notes show their fingerings, small, stacked over the notes (under them when written
+  with `_`); they were left out.
 
 ### Changed
 
