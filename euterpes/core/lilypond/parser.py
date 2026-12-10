@@ -72,6 +72,7 @@ from euterpes.core.lilypond.syntax import (
     SimultaneousNode,
     SlurSideNode,
     SpannerTextNode,
+    StaffLinesNode,
     StemNode,
     SystemPlaceNode,
     TempoNode,
@@ -114,7 +115,10 @@ MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
 r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
 
 # Commands that switch a state on or off: the node each makes, and whether it is the "on".
-_SWITCHES: dict[str, tuple[type[CadenzaNode] | type[HiddenNotesNode] | type[BreakNode], bool]] = {
+_SWITCH_NODES = type[CadenzaNode] | type[HiddenNotesNode] | type[BreakNode] | type[StaffLinesNode]
+_SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
+    "startStaff": (StaffLinesNode, True),
+    "stopStaff": (StaffLinesNode, False),
     "cadenzaOn": (CadenzaNode, True),
     "cadenzaOff": (CadenzaNode, False),
     "hideNotes": (HiddenNotesNode, True),

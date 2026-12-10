@@ -4,13 +4,18 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.markup_reader import MarkupReader, MarkupText, unquoted
 from euterpes.core.lilypond.syntax import Marks, Severity
 from euterpes.core.model import BeamMark, TextMark
 from euterpes.core.text import N_
+
+_TRANSLATE = re.compile(r"\\translate#'\(\s*(-?\d+(?:\.\d+)?)\s*\.\s*(-?\d+(?:\.\d+)?)\s*\)")
+r"""``\translate #'(-6 . 0)`` in a markup, its tokens joined."""
+_NO_ROOM = re.compile(r"\\with-dimensions#'\(\s*0\s*\.\s*0\s*\)#'\(\s*0\s*\.\s*0\s*\)")
+r"""``\with-dimensions #'(0 . 0) #'(0 . 0)`` in a markup, its tokens joined: no room taken."""
 
 DYNAMICS = frozenset(
     {"ppppp", "pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff", "fffff"}
@@ -192,6 +197,8 @@ class MarkCollector:
                     neutral,
                     found.size,
                     found.colour,
+                    shift=found.shift,
+                    hangs=found.hangs,
                 )
             )
 
@@ -370,7 +377,17 @@ class MarkReader(MarkupReader):
         dynamic = self._markup_command_string("dynamic")
         start = self._index
         found = self._markup_words() or MarkupText("")
-        signs = self._signs_between(start, self._index)
+        end = self._index
+        signs = self._signs_between(start, end)
+        written = "".join(token.text for token in self._tokens[start:end])
+        moved = _TRANSLATE.search(written)
+        if moved is not None:  # LilyPond's y goes up, the page's down
+            found = replace(found, shift=(float(moved[1]), -float(moved[2])))
+        if _NO_ROOM.search(written):
+            found = replace(found, hangs=True)
+        lines = self._column_lines(start, end)
+        if len(lines) > 1:
+            found = replace(found, text="\n".join(line.text for line in lines))
         return dynamic, found, signs
 
     def _signs_between(self, start: int, end: int) -> tuple[str, ...]:

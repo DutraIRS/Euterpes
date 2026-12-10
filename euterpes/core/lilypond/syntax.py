@@ -463,6 +463,13 @@ class BreakNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class StaffLinesNode(Node):
+    r"""``\startStaff`` (lines drawn from here) or ``\stopStaff`` (none from here)."""
+
+    on: bool
+
+
+@dataclass(frozen=True, slots=True)
 class SystemPlaceNode(Node):
     r"""``\override ...line-break-system-details``: where the line beginning here stands.
 

@@ -55,6 +55,7 @@ from euterpes.core.lilypond.syntax import (
     SimultaneousNode,
     SlurSideNode,
     SpannerTextNode,
+    StaffLinesNode,
     StemNode,
     SystemPlaceNode,
     TempoNode,
@@ -235,6 +236,21 @@ def _mergeable(first: Event, second: Event) -> bool:
     )
 
 
+def _unlined(switches: dict[Fraction, bool]) -> tuple[tuple[Fraction, Fraction | None], ...]:
+    r"""Where a staff has no lines, from its ``\stopStaff`` and ``\startStaff``: (from, to)."""
+    spans: list[tuple[Fraction, Fraction | None]] = []
+    stopped: Fraction | None = None
+    for at, on in sorted(switches.items()):
+        if not on and stopped is None:
+            stopped = at
+        elif on and stopped is not None:
+            spans.append((stopped, at))
+            stopped = None
+    if stopped is not None:
+        spans.append((stopped, None))
+    return tuple(spans)
+
+
 class _Staff:
     """A staff context: its voices, clefs and keys."""
 
@@ -246,6 +262,8 @@ class _Staff:
         self.instrument = ""
         self.short_instrument = ""
         self.instrument_size = 0.0
+        self.line_switches: dict[Fraction, bool] = {}
+        r"""Where its lines stop (``\stopStaff``, False) or start again (True)."""
         self.sounding = 0
         self.sounding_changes: dict[Fraction, int] = {}
         self.program: int | None = None
@@ -333,6 +351,7 @@ class _Staff:
             instrument=self.instrument,
             short_instrument=self.short_instrument,
             instrument_size=self.instrument_size,
+            unlined=_unlined(self.line_switches),
             sounding=self.sounding,
             sounding_changes=tuple(sorted(self.sounding_changes.items())),
             program=self.program,
@@ -632,6 +651,10 @@ class _Interpreter:
 
     def _break(self, node: BreakNode, _where: _Where, position: Fraction) -> Fraction:
         self._breaks[position] = self._breaks.get(position, False) or node.page
+        return position
+
+    def _staff_lines(self, node: StaffLinesNode, where: _Where, position: Fraction) -> Fraction:
+        self._staff_for(where).line_switches[position] = node.on
         return position
 
     def _system_place(self, node: SystemPlaceNode, _where: _Where, position: Fraction) -> Fraction:
@@ -1353,6 +1376,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     BeamCountNode: _Interpreter._beam_count,
     BreakNode: _Interpreter._break,
     SystemPlaceNode: _Interpreter._system_place,
+    StaffLinesNode: _Interpreter._staff_lines,
     OttavaNode: _Interpreter._ottava,
     ChangeNode: _Interpreter._change,
     OctaveCheckNode: _Interpreter._octave_check,

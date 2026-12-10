@@ -175,10 +175,16 @@ def dynamic_width(name: str) -> float:
 
 
 def _words_of(event: Event) -> tuple[TextMark, ...]:
-    r"""The words set at an event, a dynamic over the staff (``^\mf``) first among them."""
-    if event.dynamic_above and not any(mark.dynamic == event.dynamic for mark in event.texts):
-        return (TextMark("", dynamic=event.dynamic, dynamic_first=True), *event.texts)
-    return event.texts
+    r"""The words set on one line at an event, a dynamic over the staff (``^\mf``) first."""
+    texts = tuple(mark for mark in event.texts if not _set_apart(mark))
+    if event.dynamic_above and not any(mark.dynamic == event.dynamic for mark in texts):
+        return (TextMark("", dynamic=event.dynamic, dynamic_first=True), *texts)
+    return texts
+
+
+def _set_apart(mark: TextMark) -> bool:
+    r"""Whether words are set line under line (``\column``) or hang taking no room."""
+    return mark.hangs or "\n" in mark.text
 
 
 def _dynamic_box(name: str) -> Box:
@@ -492,6 +498,9 @@ class MarkDrawer:
         """
         for event, staff, centre, high, low in self._words:
             self._place_words(event, staff, centre, high, low)
+            sides = (high, self._lows.get(event.id, low))
+            for mark in filter(_set_apart, event.texts):
+                self._place_column(event, staff, centre, sides, mark)
 
     def _place_words(
         self, event: Event, staff: int, centre: float, high: float, low: float
@@ -548,6 +557,52 @@ class MarkDrawer:
                     x += metrics.advance(glyph)
             if mark.boxed:
                 self._frame(left, right, y, event.id, cap)
+
+    def _place_column(
+        self, event: Event, staff: int, centre: float, sides: tuple[float, float], mark: TextMark
+    ) -> None:
+        r"""Words set line under line (``\column``), or taking no room (``\with-dimensions``).
+
+        Over the staff the last line stands where one line of words would, the others above
+        it; under the staff the first does, the others below. Words that take no room hang
+        from the staff's top line, or from under the notes when written below, the rest going
+        down, and nothing moves for them: so they stand where a stopped staff was. A
+        ``\translate`` moves them after.
+        """
+        high, low = sides
+        style = text_style(mark.bold, mark.italic)
+        scale = magnified(mark.size)
+        lines = mark.text.split("\n")
+        step = TEXT_LINE * scale
+        left = centre - 0.6
+        right = left + max(text_width(line) * scale for line in lines)
+        if mark.hangs:
+            top = low if mark.below else self._canvas.tops.get(staff, high)
+            first = top + TEXT_CAP * scale
+        elif mark.below:
+            line = self._canvas.free_line((staff, True), left, right)
+            first = low + line * TEXT_LINE + TEXT_CAP * scale
+        else:
+            line = self._canvas.free_line((staff, False), left, right)
+            last = high - 0.3 - line * TEXT_LINE
+            height = TEXT_CAP * scale + step * (len(lines) - 1)
+            first = self._canvas.clear_upwards(left, right, height, 0.1, last) - step * (
+                len(lines) - 1
+            )
+        dx, dy = mark.shift
+        for place, words in enumerate(lines):
+            self._canvas.add(
+                Text(
+                    left + dx,
+                    first + dy + step * place,
+                    words,
+                    TEXT_SIZE * scale,
+                    Anchor.LEFT,
+                    style,
+                    event.id,
+                    colour=mark.colour,
+                )
+            )
 
     def _frame(
         self, left: float, right: float, baseline: float, event_id: int, cap: float = TEXT_CAP

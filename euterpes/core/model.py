@@ -232,6 +232,12 @@ class TextMark:
     ``\small`` is -1 and ``\large`` 1."""
     colour: str = ""
     r"""Their colour (``\with-color``), as ``#rrggbb`` or a CSS name; empty for black."""
+    shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far they are moved, right and down, in staff spaces (``\translate``)."""
+    hangs: bool = False
+    r"""Whether they take no room (``\with-dimensions #'(0 . 0) #'(0 . 0)``): they hang from
+    their place, line under line, and nothing moves for them. Lines of a ``\column`` are
+    joined in :attr:`text` by newlines."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -516,6 +522,9 @@ class Staff:
     """The source's abbreviated instrument name (``shortInstrumentName``), or empty."""
     instrument_size: float = 0.0
     r"""How much larger the name is set, in LilyPond's steps (``\fontsize``): 6 doubles it."""
+    unlined: tuple[tuple[Fraction, Fraction | None], ...] = ()
+    r"""Where it is drawn without lines (``\stopStaff`` to ``\startStaff``): from, to, or
+    None for to the end."""
 
     def __post_init__(self) -> None:
         if not self.clefs or self.clefs[0].position != 0:

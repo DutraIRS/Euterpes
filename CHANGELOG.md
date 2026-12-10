@@ -83,6 +83,12 @@ All notable changes to Euterpes are documented here. The format follows
   a plate number are.
 - A line of words set with `\override #'(line-width . N) \justify-line` is spread to that
   width, after the `\hspace` before it, as a paragraph copied line by line from an edition is.
+- `\stopStaff` takes a staff's lines away from where it stands, and the bar lines after it
+  leave that staff out; `\startStaff` brings them back.
+- Words at a note written as a `\column` are set line under line. Words that take no room
+  (`\with-dimensions #'(0 . 0) #'(0 . 0)`) hang from the staff's top line and move nothing,
+  and a `\translate` moves words where it says: the closing words an edition prints where a
+  stopped staff was stand there. Such a markup was cut short and its words read as music.
 
 ### Fixed
 

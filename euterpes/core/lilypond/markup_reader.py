@@ -45,6 +45,11 @@ MARKUP_ARGUMENTS = {
     "lower": 1,
     "translate": 1,
     "translate-scaled": 1,
+    "with-dimensions": 2,
+    "with-dimension": 2,
+    "with-dimensions-from": 1,
+    "with-outline": 1,
+    "extender": 0,
     "rotate": 1,
     "scale": 1,
     "pad-markup": 1,
@@ -174,6 +179,11 @@ class MarkupText:
     """As ``#rrggbb`` or a CSS name; empty for black."""
     plain: bool = False
     r"""Asked not to be bold (``\normal-text``, ``\medium``), as a tempo's words otherwise are."""
+    shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far it is moved, right and down, in staff spaces (``\translate``)."""
+    hangs: bool = False
+    r"""Whether it takes no room (``\with-dimensions #'(0 . 0) #'(0 . 0)``): it hangs from
+    where it stands, its lines going down, and other marks do not move for it."""
 
 
 def font_size(name: str, argument: str, size: float) -> float:

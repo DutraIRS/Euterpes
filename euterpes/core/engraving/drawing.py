@@ -53,6 +53,7 @@ from euterpes.core.engraving.notation import (
 )
 from euterpes.core.engraving.options import LayoutOptions
 from euterpes.core.engraving.planning import (
+    BARLINE_WIDTHS,
     KEY_STEP,
     PREFIX_GAP,
     PREFIX_START,
@@ -315,7 +316,7 @@ class SystemDrawer:
             if number:
                 self._bar_start(bar.index)
             if self._score.bar_lines:
-                self._barline(self._plan.barlines[bar.index], bar.barline)
+                self._barline(self._plan.barlines[bar.index], bar.barline, bar.end)
         for item in self._canvas.placed():
             self._event(item)
         self._place_dots()
@@ -425,11 +426,44 @@ class SystemDrawer:
     # Staves and signs -------------------------------------------------------------------------
 
     def _staff_lines(self) -> None:
-        for top in self._drawn.staff_tops:
-            for line in range(5):
-                self._add(Line(0.0, top + line, self._plan.right, top + line, THIN_LINE))
+        numbers = self._drawn.staff_numbers
+        for place, top in enumerate(self._drawn.staff_tops):
+            staff = self._score.staves[numbers[place]] if place < len(numbers) else None
+            for left, right in self._lined(staff):
+                for line in range(5):
+                    self._add(Line(left, top + line, right, top + line, THIN_LINE))
         if len(self._drawn.staff_tops) > 1:
             self._add(Line(_THIN / 2, 0.0, _THIN / 2, self._drawn.staff_tops[-1] + 4, _THIN))
+
+    def _lined(self, staff: Staff | None) -> list[tuple[float, float]]:
+        r"""Where along this line a staff has its lines: all of it but where ``\stopStaff`` is."""
+        spans = [(0.0, self._plan.right)]
+        for start, end in staff.unlined if staff is not None else ():
+            if start >= self._end or (end is not None and end <= self._start):
+                continue
+            west = self._x_at(start) if start > self._start else 0.0
+            east = self._x_at(end) if end is not None and end < self._end else self._plan.right
+            spans = [
+                piece
+                for left, right in spans
+                for piece in ((left, min(right, west)), (max(left, east), right))
+                if piece[1] - piece[0] > 1e-6
+            ]
+        return spans
+
+    def _x_at(self, position: Fraction) -> float:
+        """Where a written position stands on this line: at its bar line, if a bar starts there."""
+        plan = self._plan
+        for index in plan.bars:
+            if self._score.bars[index].start == position:
+                if index == plan.bars[0]:
+                    return 0.0
+                return (
+                    plan.barlines.get(index - 1, 0.0)
+                    + BARLINE_WIDTHS[self._score.bars[index - 1].barline]
+                )
+        centre = plan.centres.get(position)
+        return centre - 1.0 if centre is not None else 0.0
 
     def _groups(self) -> None:
         self._drawn.items.extend(group_signs(self._score, self._tops))
@@ -524,34 +558,55 @@ class SystemDrawer:
                     x = self._plan.centres[change.position] - column.lead + 0.2
                     self._add(Glyph(x, y_of(line, self._top(staff)), small))
 
-    def _barline(self, x: float, kind: Barline) -> None:
+    def _barline(self, x: float, kind: Barline, position: Fraction) -> None:
         cursor = x
+        stopped = self._stopped(position)
         for part in _BARLINE_PARTS[kind]:
             if part == "dots":
-                for top in self._drawn.staff_tops:
-                    self._add(Glyph(cursor, top + 4, "repeatDots"))
+                for place, top in enumerate(self._drawn.staff_tops):
+                    if self._drawn.staff_numbers[place] not in stopped:
+                        self._add(Glyph(cursor, top + 4, "repeatDots"))
                 cursor += 0.4 + 0.16
                 continue
             thickness = _THIN if part == "thin" else _THICK
-            for top, bottom in self._spans():
+            for top, bottom in self._spans(stopped):
                 self._add(
                     Line(cursor + thickness / 2, top, cursor + thickness / 2, bottom, thickness)
                 )
             cursor += thickness + 0.4
 
-    def _spans(self) -> list[tuple[float, float]]:
-        """The stretches a bar line covers: through braced or bracketed staves, else each staff."""
+    def _stopped(self, position: Fraction) -> set[int]:
+        r"""The staves whose lines a ``\stopStaff`` took away before ``position``."""
+        return {
+            staff.number
+            for staff in self._shown
+            for start, end in staff.unlined
+            if start < position and (end is None or position <= end)
+        }
+
+    def _spans(self, stopped: set[int] | frozenset[int] = frozenset()) -> list[tuple[float, float]]:
+        """The stretches a bar line covers: through braced or bracketed staves, else each staff.
+
+        A staff without lines there (``stopped``) has none: a bar line through a group goes
+        through the others only.
+        """
         tops = self._drawn.staff_tops
         joined = set()
         for group in self._score.groups:
             members = [number for number in group.staves if number in self._tops]
             joined.update(members[:-1])
         spans: list[tuple[float, float]] = []
-        start = 0
+        start: int | None = None
         for place, number in enumerate(self._drawn.staff_numbers):
+            if number in stopped:
+                if start is not None:
+                    spans.append((tops[start], tops[place - 1] + 4))
+                start = None
+                continue
+            start = place if start is None else start
             if number not in joined:
                 spans.append((tops[start], tops[place] + 4))
-                start = place + 1
+                start = None
         return spans
 
     def _bar_number(self) -> None:
