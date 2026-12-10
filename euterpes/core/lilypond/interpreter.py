@@ -960,6 +960,8 @@ class _Interpreter:
             )
             for index, pitch in enumerate(pitches)
         )
+        if number == 0 and not left:
+            notes = _fingers_split(node, notes)
         event = self._event(node, where, position, _Value(kind, length, shape, notes))
         self._add(event, where, self._syntax_of(node, where, reference, (uses, copies)))
         return position + length
@@ -1385,6 +1387,22 @@ def _chord_finger(node: NoteNode, index: int) -> bool:
         return False
     written = node.pitches[index]  # one written ^1 or _1 keeps the side it asks for
     return written.finger is not None and written.finger_side not in ("^", "_")
+
+
+def _fingers_split(node: NoteNode, notes: tuple[Note, ...]) -> tuple[Note, ...]:
+    r"""A chord's fingerings written in its ``< >`` with ``-``, split as LilyPond sets them.
+
+    In a voice that sets no side, ``fingeringOrientations`` is ``'(up down)``: the lower half
+    go under the chord, the rest over it, the odd one over. One alone stays over.
+    """
+    neutral = [index for index in range(len(notes)) if _chord_finger(node, index)]
+    if len(neutral) < 2:
+        return notes
+    lowest = sorted(neutral, key=lambda index: notes[index].pitch.diatonic)[: len(neutral) // 2]
+    return tuple(
+        replace(note, finger_below=index in lowest) if index in neutral else note
+        for index, note in enumerate(notes)
+    )
 
 
 def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:

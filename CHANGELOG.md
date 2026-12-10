@@ -138,6 +138,9 @@ All notable changes to Euterpes are documented here. The format follows
   every score when the `\layout` stands outside them.
 - `\once \set fingeringOrientations` holds for the next chord only, and a fingering written `^1`
   or `_1` inside a chord keeps the side it asks for, as in LilyPond; both were set to the left.
+- A chord's fingerings written inside its `< >` with `-` are split as LilyPond sets them in a
+  voice that sets no side: the lower half under the chord, the rest over it. They all stood
+  over it.
 
 ### Changed
 

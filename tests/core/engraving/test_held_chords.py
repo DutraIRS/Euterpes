@@ -39,7 +39,7 @@ def test_a_held_grace_chord_has_diamond_heads_no_stem_and_its_fingers_to_the_lef
 
 
 def test_a_grace_chord_s_fingerings_stand_above_it_small_the_lowest_note_s_lowest():
-    text = r"{ \grace <d''-2 f''-4 a''-5>1 c''4 e'' c'' e'' }"
+    text = r"{ \grace <d''^2 f''^4 a''^5>1 c''4 e'' c'' e'' }"  # written over: all over it
     grace = next(event for event in parse(text).score.events() if event.grace)
     fingers = [
         g
@@ -66,6 +66,26 @@ def test_fingerings_go_left_once_or_until_set_otherwise_unless_written_up_or_dow
         [False, False],
         [True, True],
     ]
+
+
+def test_a_chord_s_fingerings_split_over_and_under_it_as_lilypond_sets_them():
+    r"""``'(up down)``, LilyPond's default: lower half under, the rest over; in voices, no split."""
+    text = r"""{ <a'-1 e''-5>4 <c'-1 e'-2 g'-3>4 <c'-1 e'-2 g'-3 c''-5>4 <c'-1 e'>4 |
+  <a' e''>-1-5 << { \voiceOne <a'-1 e''-5>2 } \\ { \voiceTwo <c'-1 e'-3>2 } >> }"""
+    events = [event for event in parse(text).score.events() if event.notes]
+    below = [[n.finger_below for n in e.notes if n.finger is not None] for e in events]
+    assert below == [
+        [True, False],
+        [True, False, False],
+        [True, True, False, False],
+        [False],
+        [False, False],  # written after the chord: both over it
+        [False, False],  # \voiceOne: over
+        [True, True],  # \voiceTwo: under
+    ]
+    grace = r"{ \grace <d''-2 f''-4 a''-5>1 c''1 }"  # a grace chord's too, as LilyPond 2.26
+    (held,) = [event for event in parse(grace).score.events() if event.grace]
+    assert [n.finger_below for n in held.notes] == [True, False, False]
 
 
 def test_a_note_head_style_sets_diamonds_once_or_until_reverted():
