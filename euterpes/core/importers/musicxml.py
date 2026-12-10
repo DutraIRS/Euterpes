@@ -252,7 +252,7 @@ def _caption(root: ElementTree.Element) -> str:
 
     A tunebook prints its line above the first system of a piece with no other title, and
     the engine leaves it as words at the first note. A tempo carries a sound with it, and
-    stays where it is.
+    stays where it is. Words in several lines are an instruction set as a block, not a title.
     """
     part = root.find("part")
     first = part.find("measure") if part is not None else None
@@ -264,7 +264,7 @@ def _caption(root: ElementTree.Element) -> str:
             break
         if child.tag == "direction" and child.find("sound") is None:
             text = " ".join(each.text or "" for each in child.findall("direction-type/words"))
-            if len(re.findall(r"[A-Za-z]+", text)) >= 3:
+            if len(re.findall(r"[A-Za-z]+", text)) >= 3 and "\n" not in text.strip():
                 words.append(" ".join(text.split()))
                 first.remove(child)
     return " ".join(words)

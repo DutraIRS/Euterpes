@@ -169,6 +169,7 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         header = {**found, **header}
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
+    score = _tempo_headings(score)
     tidied = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
     staves = _opening_keys(_joined_names(tidied), [bar.start for bar in score.bars], score)
     return replace(score, header=tuple(header.items()), staves=staves, tempos=_opening_tempo(score))
@@ -204,9 +205,35 @@ def prose(score: Score) -> tuple[Score, tuple[str, ...]]:
     elif _is_prose(subtitle):
         del header["subtitle"]
         found.append(subtitle)
+    score, lifted = _opening_prose(score)
+    found.extend(lifted)
     if not found:
         return score, ()
     return replace(score, header=tuple(header.items())), tuple(found)
+
+
+def _opening_prose(score: Score) -> tuple[Score, list[str]]:
+    """The score without the instruction set over its first note as a block, and its lines.
+
+    What a page tells the player before the music, in lines or in a sentence, is read as words
+    at the first note; it is a block of words above the music, line by line as on the page.
+    """
+    if not score.staves or not score.staves[0].voices:
+        return score, []
+    staff = score.staves[0]
+    voice = staff.voices[0]
+    if not voice.events:
+        return score, []
+    first = voice.events[0]
+    block = [mark for mark in first.texts if "\n" in mark.text or _is_prose(mark.text)]
+    if not block:
+        return score, []
+    kept = tuple(mark for mark in first.texts if mark not in block)
+    events = (replace(first, texts=kept), *voice.events[1:])
+    voices = (replace(voice, events=events), *staff.voices[1:])
+    staves = (replace(staff, voices=voices), *score.staves[1:])
+    lines = [line.strip() for mark in block for line in mark.text.split("\n") if line.strip()]
+    return replace(score, staves=staves), lines
 
 
 def _is_prose(line: str) -> bool:
@@ -296,6 +323,54 @@ def _unforced(voice: Voice) -> Voice:
         return replace(event, notes=notes)
 
     return replace(voice, events=tuple(map(plain, voice.events)))
+
+
+_HEADING = re.compile(
+    r"""^(?:(?:n[o°º]?|nr)\s*\.?\s*\d+\s*[.:)]?\s*)?   # the study's number: No 2.
+    (?:tempo\b|grave|largo|larghetto|lento|adagi|andant|moderat|allegr|vivac|presto
+      |maestoso|sostenuto|comodo|tranquill|con\s+moto|scherz|marcia|tempo\s+di)""",
+    re.IGNORECASE | re.VERBOSE,
+)
+"""Words over the music that set its pace, the number of a study before them or not."""
+
+
+def _tempo_headings(score: Score) -> Score:
+    r"""The score with the tempo words an engine read as words at a note made its tempo marks.
+
+    A text reader finds ``No 2. Allegro moderato.`` over a study's first bar, and it is put at
+    that bar's first note as words. It is the study's tempo and heading, printed bold as LilyPond
+    prints ``\tempo``.
+    """
+    if not score.staves:
+        return score
+    taken = {mark.position for mark in score.tempos}
+    found: list[TempoMark] = []
+    staff = score.staves[0]
+    voices = []
+    for voice in staff.voices:
+        events = []
+        for event in voice.events:
+            heading = next(
+                (
+                    mark
+                    for mark in event.texts
+                    if not mark.below
+                    and _HEADING.match(mark.text.strip())
+                    and "\n" not in mark.text
+                ),
+                None,
+            )
+            if heading is not None and event.onset not in taken:
+                taken.add(event.onset)
+                found.append(TempoMark(event.onset, Fraction(1, 4), None, heading.text.strip()))
+                event = replace(event, texts=tuple(m for m in event.texts if m is not heading))
+            events.append(event)
+        voices.append(replace(voice, events=tuple(events)))
+    if not found:
+        return score
+    tempos = tuple(sorted((*score.tempos, *found), key=lambda mark: mark.position))
+    staves = (replace(staff, voices=tuple(voices)), *score.staves[1:])
+    return replace(score, staves=staves, tempos=tempos)
 
 
 def _opening_tempo(score: Score) -> tuple[TempoMark, ...]:

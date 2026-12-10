@@ -121,8 +121,17 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
     )
     if title is None:
         below = above
+        name = ""
     else:
-        below = [line for line in above if line.top > title.top and line is not title]
+        translations = _beside(title, above)
+        name = " / ".join(_TRIMMED.sub("", each.text) for each in [title, *translations])
+        below = [
+            line
+            for line in above
+            if line.top > title.top and line is not title and line not in translations
+        ]
+    columns = _two_columns(below, width)
+    below = [line for line in below if line not in columns]
     composer = opus = subtitle = instruction = arranger = ""
     for line in below:
         right_aligned = line.centre > 0.6 * width
@@ -131,13 +140,73 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
         elif _ARRANGER.match(line.text.strip()):
             arranger = arranger or line.text.strip()
         elif right_aligned and not composer:
-            composer = line.text.strip()
+            composer, catalogue = _composer_and_opus(line.text.strip())
+            opus = opus or catalogue
         elif abs(line.centre - width / 2) < 0.12 * width and not subtitle:
             subtitle = line.text.strip()
         elif line.left < 0.4 * width and line.bottom > staff_top - 4 * line.height:
             instruction = _METRONOME.sub("", line.text).strip()
-    name = title.text.strip() if title is not None else ""
-    return Header(name, subtitle, composer, opus, instruction, arranger)
+    if columns:
+        left = [each.text.strip() for each in columns if each.centre < width / 2]
+        right = [each.text.strip() for each in columns if each.centre >= width / 2]
+        instruction = "\n".join(filter(None, (*left, *right, instruction)))
+    return Header(name, subtitle, composer.strip(), opus, instruction, arranger)
+
+
+_TRIMMED = re.compile(r"^[\s.,:;|]+|\s+$")
+"""What the reader takes in from a rule beside a title: a dot, a bar, a space."""
+_COMPOSER_OPUS = re.compile(r"^(.*?)([\s.,]*\b((?:op\.?|opus)\s*\d.*))?$", re.IGNORECASE)
+"""A composer's name with the catalogue number after it: ``Franz Wohlfahrt.Op.45, Book I.``"""
+
+
+def _composer_and_opus(text: str) -> tuple[str, str]:
+    found = _COMPOSER_OPUS.match(text)
+    if found is None or not found.group(3):
+        return text, ""
+    return found.group(1).rstrip(" .,"), found.group(3)
+
+
+def _same_row(one: Line, other: Line) -> bool:
+    overlap = min(one.bottom, other.bottom) - max(one.top, other.top)
+    return overlap > 0.5 * min(one.height, other.height)
+
+
+def _beside(title: Line, lines: list[Line]) -> list[Line]:
+    """The lines in the title's row and of its size: the title in another language.
+
+    A book printed for two countries sets its title twice, side by side, a rule between them:
+    ``Etuden. | Studies.``
+    """
+    return sorted(
+        (
+            line
+            for line in lines
+            if line is not title
+            and _same_row(line, title)
+            and abs(line.height - title.height) <= 0.2 * title.height
+        ),
+        key=lambda line: line.left,
+    )
+
+
+def _two_columns(lines: list[Line], width: float) -> list[Line]:
+    """The lines of a text set in two columns, one language in each, top to bottom.
+
+    Two rows or more, each with a line on either side of the middle, are such a text: the
+    instruction to the player, as a book for two countries prints it. A lone line, such as the
+    composer's name at the right, is none of it.
+    """
+    paired: list[Line] = []
+    for line in lines:
+        partner = any(
+            _same_row(line, other) and (other.centre < width / 2) != (line.centre < width / 2)
+            for other in lines
+            if other is not line
+        )
+        if partner:
+            paired.append(line)
+    rows = {round(line.top) for line in paired if line.centre < width / 2}
+    return sorted(paired, key=lambda line: line.top) if len(rows) >= 2 else []
 
 
 def write_header(header: Header, musicxml: ElementTree.Element) -> None:

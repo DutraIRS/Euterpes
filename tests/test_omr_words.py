@@ -112,6 +112,33 @@ def test_a_title_the_reader_cut_in_two_is_joined():
     assert header_of(halves, WIDTH, 300).title == "Old French Song"
 
 
+def test_a_page_printed_for_two_countries():
+    """Wohlfahrt's Op. 45 as Schirmer printed it: German at the left, English at the right."""
+    page = [
+        line("Etuden.", 455, 75, height=45, width=175),
+        line(". Studies.", 885, 75, height=45, width=190),
+        line("Herunterstrich.", 525, 190, width=200),
+        line("Down-bow.", 815, 190, width=150),
+        line("Hinaufstrich.", 525, 220, width=180),
+        line("Up-bow.", 815, 220, width=110),
+        line("Die Finger möglichst lange liegen lassen.", 100, 265, width=530),
+        line("Hold the fingers down as long as possible.", 790, 265, width=520),
+        line("Franz Wohlfahrt.Op.45, Book I.", 1000, 330, width=420),
+    ]
+    got = header_of(page, WIDTH, 400)
+    assert got.title == "Etuden. / Studies."
+    assert (got.composer, got.opus) == ("Franz Wohlfahrt", "Op.45, Book I.")
+    assert got.instruction.split("\n") == [
+        "Herunterstrich.",
+        "Hinaufstrich.",
+        "Die Finger möglichst lange liegen lassen.",
+        "Down-bow.",
+        "Up-bow.",
+        "Hold the fingers down as long as possible.",
+    ]
+    assert not got.subtitle
+
+
 def _score():
     return ElementTree.fromstring(
         "<score-partwise><work><work-title/></work><part-list/>"

@@ -214,6 +214,37 @@ def test_a_long_subtitle_under_a_real_title_is_words_and_the_title_stays():
     assert dict(score.header) == {"title": "Etude No. 3"}
 
 
+def test_an_instruction_in_lines_over_the_first_note_is_a_block_of_words():
+    words = "<direction placement='above'><direction-type><words>Herunterstrich.\nDown-bow."
+    words += "</words></direction-type></direction>"
+    dolce = "<direction placement='above'><direction-type><words>dolce</words>"
+    dolce += "</direction-type></direction>"
+    read = read_musicxml(_scanned_page(words + dolce + _f() * 4), fit_bars=True)
+    score, block = prose(tidy(read, []))
+    assert block == ("Herunterstrich.", "Down-bow.")
+    assert [mark.text for mark in next(score.events()).texts] == ["dolce"]
+
+
+@pytest.mark.parametrize(
+    ("text", "tempo"),
+    [("No 2. Allegro moderato.", True), ("Moderato", True), ("dolce", False), ("a tempo", False)],
+)
+def test_tempo_words_over_a_study_are_its_tempo_mark(text, tempo):
+    words = f"<direction placement='above'><direction-type><words>{text}</words>"
+    words += "</direction-type></direction>"
+    read = read_musicxml(_scanned_page(_f() * 2 + words + _f() * 2), fit_bars=True)
+    score = tidy(read, [])
+    texts = [mark.text for event in score.events() for mark in event.texts]
+    if tempo:
+        assert [(mark.position, mark.text, mark.bold) for mark in score.tempos] == [
+            (Fraction(0), text, True)  # in the first bar: the piece's tempo, from its start
+        ]
+        assert texts == []
+    else:
+        assert score.tempos == ()
+        assert texts == [text]
+
+
 def test_a_real_key_change_stays_where_it_is():
     scanned = parse(r"{ c'1 d'1 }").score
     staff = replace(

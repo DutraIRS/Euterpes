@@ -55,6 +55,18 @@ def test_convert_turns_musicxml_into_lilypond(tmp_path, capsys):
     assert r"\score" in capsys.readouterr().out  # to standard output without -o
 
 
+def test_the_sentences_of_a_scanned_page_are_kept_above_the_music():
+    from euterpes.core.lilypond import parse
+
+    text = '\\version "2.26.0"\n\\score { { c\'1 } }\n'
+    words = ("Die Finger möglichst lange liegen lassen.", 'Say "legato" \\ softly.')
+    written = cli._with_words(text, words)
+    assert written.index("\\markup") < written.index("\\score")
+    document = parse(written)
+    assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
+    assert "Die Finger möglichst lange liegen lassen." in written
+
+
 def test_export_writes_midi_a_picture_and_a_copy_by_suffix(score, tmp_path):
     for suffix in (".mid", ".png", ".ly"):
         target = tmp_path / f"out{suffix}"

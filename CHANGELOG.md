@@ -90,6 +90,16 @@ All notable changes to Euterpes are documented here. The format follows
   was declared for both, and every bar of the first was cut in half, its second half lost.
   When most bars of a section plainly add up to another meter than the one declared, that
   meter is taken; a few misread bars do not change it.
+- A scanned page printed for two countries is read as it is set: a title given twice side by
+  side (`Etuden. | Studies.`) is one title, `Etuden. / Studies.`, not a title and a composer;
+  the instruction set in two columns, German and English, is kept whole, line by line, as words
+  above the music, where only its last line was kept and its first taken for the subtitle. A
+  composer's line with the catalogue number after it (`Franz Wohlfahrt.Op.45, Book I.`) gives
+  the composer and the opus apart.
+- Tempo words read over a scanned study (`No 2. Allegro moderato.`) are its tempo mark, printed
+  bold above the staff, and a new section begins there; they were words at the note.
+- `convert` of a scanned page keeps the sentences found over the music, as a `\markup` before
+  the `\score`; the window set them as text, but the command line left them out.
 - Bars that a `\break` keeps on one line are packed closer, as LilyPond packs them, when they
   fit at three quarters of their room; the last of them was wrapped onto a line of its own and
   stretched across the page, as in Hanon's No. 20 and the last bar of No. 1.

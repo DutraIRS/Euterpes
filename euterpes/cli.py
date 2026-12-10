@@ -132,6 +132,8 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
             f"{source} holds {len(imported.texts)} pieces; there is no piece {piece}", as_json
         )
     text = imported.texts[piece - 1]
+    if imported.words and piece == 1:
+        text = _with_words(text, imported.words)
     if output is None:
         sys.stdout.write(text)
         return 0
@@ -142,6 +144,18 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
             return export(score, output, as_json)
     output.write_text(text, encoding="utf-8", newline="")
     return _done({"written": str(output), "pieces": len(imported.texts)}, as_json)
+
+
+def _with_words(text: str, words: tuple[str, ...]) -> str:
+    r"""The score with the sentences found on its page set above the music, line by line.
+
+    The window sets them as text over the first line, to move or edit; a file has them as a
+    ``\markup`` before the ``\score``, which LilyPond prints there too.
+    """
+    lines = " ".join('"' + line.replace("\\", "\\\\").replace('"', '\\"') + '"' for line in words)
+    block = f"\\markup \\column {{ {lines} }}\n\n"
+    at = text.find("\\score")
+    return text + "\n" + block if at < 0 else text[:at] + block + text[at:]
 
 
 def _read_drawing(source: Path) -> Imported:
