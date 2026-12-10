@@ -1,17 +1,17 @@
 {
   "name": "Euterpes",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "summary": {
-    "ar": "تصل لعبة الإيقاع والقراءة الفورية والإملاء إلى تطبيق أندرويد، وصارت مفاتيحه على الشاشة تعزف بصوت SoundFont المختار، ويستهلك إصدار سطح المكتب قدرًا أقل من المعالج أثناء انتظار لعبة.",
-    "de": "Das Rhythmusspiel, das Vom-Blatt-Spiel und das Diktat kommen in die Android-App, deren Bildschirmtasten jetzt mit der gewählten Soundfont klingen, und die Desktop-Version beansprucht den Prozessor weniger, während ein Spiel wartet.",
-    "en": "The rhythm game, sight-reading and dictation come to the Android app, whose on-screen keys now play the chosen soundfont, and the desktop uses less of the processor while a game waits.",
-    "es": "El juego de ritmo, la lectura a primera vista y el dictado llegan a la app de Android, cuyas teclas en pantalla suenan ahora con el soundfont elegido, y el escritorio usa menos el procesador mientras un juego espera.",
-    "fr": "Le jeu de rythme, le déchiffrage et la dictée arrivent dans l'app Android, dont les touches à l'écran jouent désormais avec la soundfont choisie, et le bureau sollicite moins le processeur pendant qu'un jeu attend.",
-    "it": "Il gioco del ritmo, la lettura a prima vista e il dettato arrivano nell'app Android, i cui tasti sullo schermo suonano ora con il soundfont scelto, e il desktop usa meno il processore mentre un gioco è in attesa.",
-    "ja": "リズムゲーム、初見演奏、聴音が Android アプリに加わり、画面の鍵盤は選んだサウンドフォントで鳴るようになりました。デスクトップ版は、ゲームの待機中にプロセッサーをあまり使わなくなりました。",
-    "ko": "리듬 게임, 초견, 청음이 Android 앱에 들어오고, 화면 건반은 고른 사운드폰트로 소리 나며, 데스크톱은 게임이 기다리는 동안 프로세서를 덜 씁니다.",
-    "pt_BR": "O jogo de ritmo, a leitura à primeira vista e o ditado chegam ao app Android, cujas teclas na tela agora tocam com o soundfont escolhido, e o desktop usa menos o processador enquanto um jogo espera.",
-    "ru": "Ритмическая игра, чтение с листа и диктант появились в приложении для Android, его экранные клавиши теперь звучат выбранным саундфонтом, а настольная версия меньше нагружает процессор, пока игра ждёт.",
-    "zh_CN": "节奏游戏、视奏和听写来到 Android 应用，屏幕琴键现在用所选的音色库发声；桌面版在游戏等待时占用的处理器更少。"
+    "ar": "تعرض نسخة Microsoft Store الآن أيقونة واضحة في اختصارات سطح المكتب وفي مستكشف الملفات وعلى شريط المهام.",
+    "de": "Die Version aus dem Microsoft Store zeigt jetzt ein scharfes Symbol auf Desktop-Verknüpfungen, im Explorer und in der Taskleiste.",
+    "en": "The Microsoft Store version now shows a sharp icon on desktop shortcuts, in Explorer and on the taskbar.",
+    "es": "La versión de Microsoft Store muestra ahora un icono nítido en los accesos directos del escritorio, en el Explorador de archivos y en la barra de tareas.",
+    "fr": "La version du Microsoft Store affiche désormais une icône nette sur les raccourcis du bureau, dans l'Explorateur de fichiers et dans la barre des tâches.",
+    "it": "La versione di Microsoft Store mostra ora un'icona nitida nei collegamenti sul desktop, in Esplora file e sulla barra delle applicazioni.",
+    "ja": "Microsoft Store 版で、デスクトップのショートカット、エクスプローラー、タスク バーのアイコンがくっきり表示されるようになりました。",
+    "ko": "Microsoft Store 버전에서 바탕 화면 바로 가기, 파일 탐색기, 작업 표시줄의 아이콘이 이제 선명하게 보입니다.",
+    "pt_BR": "A versão da Microsoft Store agora mostra um ícone nítido nos atalhos da área de trabalho, no Explorador de Arquivos e na barra de tarefas.",
+    "ru": "Версия из Microsoft Store теперь показывает чёткий значок на ярлыках рабочего стола, в Проводнике и на панели задач.",
+    "zh_CN": "Microsoft Store 版本现在会在桌面快捷方式、文件资源管理器和任务栏中显示清晰的图标。"
   }
 }
