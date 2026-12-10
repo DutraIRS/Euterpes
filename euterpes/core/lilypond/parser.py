@@ -31,6 +31,7 @@ from euterpes.core.lilypond.markup_reader import (
 )
 from euterpes.core.lilypond.mutopia import copyright_lines
 from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
+from euterpes.core.lilypond.page_markup import footer_lines, markup_settings, page_number_side
 from euterpes.core.lilypond.paper import (
     SYSTEM_DISTANCE,
     SYSTEM_PADDING,
@@ -221,6 +222,9 @@ SLASHED_GRACES = frozenset({"acciaccatura", "slashedGrace"})
 SLURRED_GRACES = frozenset({"acciaccatura", "appoggiatura"})
 """The grace kinds slurred to the note after them."""
 SILENT_BLOCKS = frozenset({"layout", "midi", "paper"})
+
+_HEADERS = ("oddHeaderMarkup", "evenHeaderMarkup")
+_FOOTERS = ("oddFooterMarkup", "evenFooterMarkup")
 
 _PARAGRAPH_PADDING = re.compile(
     r"markup-markup-spacing(?:\.padding=#?|=#?'?\(.*?\(padding\.)(?P<value>-?\d+(?:\.\d+)?)"
@@ -567,6 +571,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         words = "".join(token.text for token in self._tokens[start : self._index])
         if block == "\\paper":
             self._paper(words)
+            self._page_markups(self._tokens[start : self._index])
         self.result.staff_size = staff_size(words) or self.result.staff_size
         grouped = spacing(words, "staff-staff-spacing").get("basic-distance")
         self.result.staff_spacing = grouped or self.result.staff_spacing
@@ -600,6 +605,24 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 between.get("basic-distance", basic),
                 between.get("padding", padding),
             )
+
+    def _page_markups(self, tokens: Sequence[Token]) -> None:
+        r"""Where a ``\paper`` block's headers and footers put the page number; the footer."""
+        markups = markup_settings(tokens)
+        if not markups.keys() & {*_HEADERS, *_FOOTERS}:
+            return
+        place = "off"
+        for edge, (odd_name, even_name) in (("top", _HEADERS), ("bottom", _FOOTERS)):
+            odd = page_number_side(markups.get(odd_name, []))
+            even = page_number_side(markups.get(even_name, [])) if even_name in markups else odd
+            if odd is not None:
+                side = "outer" if (odd, even) == ("right", "left") else odd
+                place = f"{edge}-{side}"
+                break
+        self.result.page_number_place = place
+        footer = markups.get(_FOOTERS[0]) or markups.get(_FOOTERS[1])
+        if footer is not None:
+            self.result.footer = footer_lines(footer)
 
     def _score(self) -> None:
         start = self._take().start

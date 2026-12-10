@@ -76,6 +76,11 @@ All notable changes to Euterpes are documented here. The format follows
   as its `alignment-distances` say.
 - An instrument name written larger (`instrumentName = \markup \fontsize #6 "1."`) is drawn
   that much larger, as the exercise numbers of a study book are.
+- A file's own page headers and footers are printed as it writes them. The page number stands
+  where `oddHeaderMarkup` and `evenHeaderMarkup` (or the footers) put it, on the outer side of
+  each page when they mirror each other. The lines of `oddFooterMarkup` are printed at the
+  foot of the page, those under `\if \on-first-page` on the first page only, as a footnote and
+  a plate number are.
 
 ### Fixed
 

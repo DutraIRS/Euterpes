@@ -11,7 +11,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter
 
 from euterpes import settings
-from euterpes.core.model import Score
+from euterpes.core.model import FooterLine, Score
 
 TEXT_FAMILY = "Georgia"
 POINTS = 9
@@ -41,6 +41,8 @@ class PageDress:
         footer: The footer of every page, with the same words.
         title: The score's title.
         composer: The score's composer.
+        lines: The file's own footer (``oddFooterMarkup``), line by line, set in place of
+            ``footer``.
     """
 
     where: str
@@ -50,6 +52,7 @@ class PageDress:
     footer: str
     title: str
     composer: str
+    lines: tuple[FooterLine, ...] = ()
 
     def number_of(self, index: int) -> int:
         """The number printed on a page, from its index (0 for the first)."""
@@ -64,14 +67,26 @@ class PageDress:
         )
 
     def texts(self, index: int, count: int) -> list[tuple[str, str, str]]:
-        """What a page carries: (edge, side, words), the edge ``top`` or ``bottom``."""
+        """What a page carries: (edge, side, words).
+
+        The edge is ``top`` or ``bottom``, or ``footer`` for the lines of the file's own
+        footer, set one under another.
+        """
         found: list[tuple[str, str, str]] = []
         if self.header and index > 0:
             found.append(("top", "left", self._words(self.header, index, count)))
-        if self.footer:
+        if self.lines:
+            found += [
+                ("footer", line.side, line.text)
+                for line in self.lines
+                if index == 0 or not line.first_only
+            ]
+        elif self.footer:
             found.append(("bottom", "left", self._words(self.footer, index, count)))
         if self.where != OFF and (index > 0 or self.on_first):
             edge, _, side = self.where.partition("-")
+            if side == "outer":  # right on odd pages, left on even ones, as a book is bound
+                side = "right" if self.number_of(index) % 2 else "left"
             found.append((edge, side, str(self.number_of(index))))
         return found
 
@@ -84,8 +99,9 @@ def current(score: Score) -> PageDress:
     """
     start = score.first_page
     on_first = score.first_page_numbered
+    where = score.page_number_place
     return PageDress(
-        where=str(settings.get(settings.PAGE_NUMBERS)),
+        where=str(settings.get(settings.PAGE_NUMBERS)) if where is None else where,
         start=int(settings.get(settings.PAGE_NUMBER_START)) if start is None else start,
         on_first=bool(settings.get(settings.PAGE_NUMBER_ON_FIRST))
         if on_first is None
@@ -94,6 +110,7 @@ def current(score: Score) -> PageDress:
         footer=str(settings.get(settings.PAGE_FOOTER)),
         title=score.title,
         composer=score.header_field("composer"),
+        lines=score.footer,
     )
 
 
@@ -120,7 +137,15 @@ def paint(
     painter.setFont(font)
     painter.setPen(ink)
     inner = sheet.adjusted(margin, 0, -margin, 0)
+    row = painter.fontMetrics().lineSpacing()
+    # The file's own footer lines, one under another, the last a half line above the edge.
+    y = sheet.bottom() - row * (sum(1 for item in items if item[0] == "footer") + 0.5)
     for edge, side, words in items:
+        if edge == "footer":
+            line = QRectF(inner.left(), y, inner.width(), row)
+            painter.drawText(line, _ALIGN[side] | Qt.AlignmentFlag.AlignVCenter, words)
+            y += row
+            continue
         band = (
             QRectF(inner.left(), sheet.top(), inner.width(), margin)
             if edge == "top"

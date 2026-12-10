@@ -5,6 +5,7 @@ import pytest
 pytest.importorskip("PySide6.QtWidgets")
 
 from euterpes import settings
+from euterpes.core.model import FooterLine
 from euterpes.ui.page_dress import PageDress
 
 
@@ -40,6 +41,39 @@ def test_the_header_starts_on_the_second_page_and_the_footer_is_on_every_one():
     dress = _dress(where="off", header="{composer}: {title}", footer="p. {page} of {pages}")
     assert dress.texts(0, 4) == [("bottom", "left", "p. 1 of 4")]
     assert dress.texts(1, 4) == [("top", "left", "Bach: Minuet"), ("bottom", "left", "p. 2 of 4")]
+
+
+def test_an_outer_number_alternates_sides_as_a_book_is_bound():
+    dress = _dress(where="top-outer", start=2, on_first=True)
+    assert dress.texts(0, 3) == [("top", "left", "2")]
+    assert dress.texts(1, 3) == [("top", "right", "3")]
+
+
+def test_the_file_s_footer_replaces_the_chosen_one_and_keeps_lines_to_the_first_page():
+    lines = (FooterLine("(1) A footnote.", first_only=True), FooterLine("15538"))
+    dress = _dress(where="off", footer="chosen", lines=lines)
+    assert dress.texts(0, 2) == [("footer", "left", "(1) A footnote."), ("footer", "left", "15538")]
+    assert dress.texts(1, 2) == [("footer", "left", "15538")]
+
+
+def test_headers_and_footers_are_read_from_the_paper_block():
+    from euterpes.core.lilypond import parse
+
+    score = parse(
+        r"""\paper {
+  oddHeaderMarkup = \markup \fill-line { "" \fromproperty #'page:page-number-string }
+  evenHeaderMarkup = \markup \fill-line { \fromproperty #'page:page-number-string "" }
+  oddFooterMarkup = \markup \column {
+    \if \on-first-page \column { \line { \fontsize #-1 \justify-line { "(1)" "A" "note." } } }
+    \fill-line { \smaller "15538" "" } }
+}
+{ c'1 }"""
+    ).score
+    assert score.page_number_place == "top-outer"
+    assert score.footer == (FooterLine("(1) A note.", "left", True), FooterLine("15538"))
+    silent = parse(r'\paper { oddHeaderMarkup = \markup "" } { c1 }').score
+    assert silent.page_number_place == "off"
+    assert parse("{ c1 }").score.page_number_place is None
 
 
 def test_a_pdf_carries_the_words(qt, tmp_path):

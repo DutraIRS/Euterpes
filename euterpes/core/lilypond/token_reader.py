@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.names import DUTCH
 from euterpes.core.lilypond.syntax import Diagnostic, Node, Severity
-from euterpes.core.model import Paragraph, Span
+from euterpes.core.model import FooterLine, Paragraph, Span
 from euterpes.core.text import N_
 
 
@@ -52,6 +52,10 @@ class ParsedFile:
     """See :attr:`Score.system_spacing`."""
     staff_spacing: float | None = None
     """See :attr:`Score.staff_spacing`."""
+    page_number_place: str | None = None
+    """See :attr:`Score.page_number_place`."""
+    footer: tuple[FooterLine, ...] = ()
+    """See :attr:`Score.footer`."""
     first_page: int | None = None
     """The number of the first page; see :attr:`Score.first_page`."""
     first_page_numbered: bool | None = None

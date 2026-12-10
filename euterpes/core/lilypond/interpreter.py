@@ -139,6 +139,8 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         staff_size=parsed.staff_size,
         system_spacing=parsed.system_spacing,
         staff_spacing=parsed.staff_spacing,
+        page_number_place=parsed.page_number_place,
+        footer=parsed.footer,
         first_page=parsed.first_page,
         first_page_numbered=parsed.first_page_numbered,
     )

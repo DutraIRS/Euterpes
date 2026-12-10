@@ -417,6 +417,21 @@ class TimeChange:
 
 
 @dataclass(frozen=True, slots=True)
+class FooterLine:
+    r"""A line a file's page footer prints (``oddFooterMarkup``).
+
+    Attributes:
+        text: Its words.
+        side: Where it stands across the page: ``left``, ``center`` or ``right``.
+        first_only: Whether only the first page prints it (``\if \on-first-page``).
+    """
+
+    text: str
+    side: str = "left"
+    first_only: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class SystemPlace:
     r"""Where a line of music stands, as LilyPond's ``line-break-system-details`` sets it.
 
@@ -671,6 +686,12 @@ class Score:
     ``StaffGrouper.staff-staff-spacing`` sets it, in staff spaces; None for the program's own."""
     system_places: tuple[SystemPlace, ...] = ()
     """Where lines beginning at given positions stand, as the file sets them, in order."""
+    page_number_place: str | None = None
+    r"""Where the file's page headers or footers put the page number (``oddHeaderMarkup``):
+    ``top`` or ``bottom``, a hyphen, and ``left``, ``center``, ``right`` or ``outer`` (right on
+    odd pages, left on even ones); None for the reader's choice."""
+    footer: tuple[FooterLine, ...] = ()
+    """The lines the file's page footer prints, top down; empty for the reader's choice."""
     first_page: int | None = None
     r"""The number of the first page (``first-page-number``); None for the reader's choice."""
     first_page_numbered: bool | None = None
