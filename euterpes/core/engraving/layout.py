@@ -393,9 +393,13 @@ def layout_score(
     systems = []
     targets: list[tuple[Box, int, int | None]] = []
     boxes: dict[int, Box] = {}
+    last_staff: float | None = None  # where the line before's last staff has its top line
     for number, (plan, lines) in enumerate(zip(plans, drawn, strict=True)):
         top, bottom = _extent(lines.items)
-        dy = y - top
+        spaced = _drop(score, lines, top, y - options.system_distance, last_staff)
+        dy = y - top if spaced is None else spaced
+        if lines.staff_tops:
+            last_staff = lines.staff_tops[-1] + dy
         dx = margin + indent
         system = _system(number, plan, lines, analysis, (dx, dy))
         system = _name_variants(system, score, names, short_names, dx - gap)
@@ -636,6 +640,22 @@ def pinned_signs(
     items.extend(group_signs(score, tops))
     items.extend(signs)
     return tuple(item.moved(system.left, 0.0) for item in items), right + system.left
+
+
+def _drop(
+    score: Score, lines: Drawn, top: float, above: float, last_staff: float | None
+) -> float | None:
+    r"""How far down a line of music goes as the file's ``system-system-spacing`` places it.
+
+    As LilyPond spaces lines: from the line before's last staff (its top line at
+    ``last_staff``) to this one's first, unless the ink would come closer than the padding to
+    that line's ink, which ends at ``above``. None where the file sets no spacing, or for the
+    first line.
+    """
+    if score.system_spacing is None or last_staff is None or not lines.staff_tops:
+        return None
+    basic, padding = score.system_spacing
+    return max(last_staff + basic - lines.staff_tops[0], above + padding - top)
 
 
 def _system(

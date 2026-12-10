@@ -67,6 +67,10 @@ All notable changes to Euterpes are documented here. The format follows
   on when no paper is chosen. `set-global-staff-size` sets the printed staff, on screen as on
   paper. `first-page-number` and `print-first-page-number` number the pages as the edition
   does.
+- Lines of music stand as far apart as `system-system-spacing` in `\paper` asks: from staff to
+  staff, as LilyPond measures, unless the ink would come closer than its padding. The staves of
+  a piano staff stand as `StaffGrouper.staff-staff-spacing` asks. A file set to fit an
+  edition's lines to its pages fits them so.
 
 ### Fixed
 

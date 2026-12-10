@@ -77,6 +77,33 @@ def numbers_first_page(text: str) -> bool | None:
     return found[-1] == "t" if found else None
 
 
+SYSTEM_DISTANCE = 12.0
+"""LilyPond's ``system-system-spacing.basic-distance`` unless a file sets it, staff spaces."""
+SYSTEM_PADDING = 1.0
+"""LilyPond's ``system-system-spacing.padding`` unless a file sets it, in staff spaces."""
+
+SPACING_KEYS = ("basic-distance", "minimum-distance", "padding", "stretchability")
+
+
+def spacing(text: str, name: str) -> dict[str, float]:
+    r"""The parts of a spacing setting ``text`` gives, by key: ``basic-distance`` and others.
+
+    Written one part at a time (``system-system-spacing.padding = #1``) or as an alist
+    (``system-system-spacing = #'((basic-distance . 12) (padding . 1))``); only numbers are
+    read, so a part worked out in Scheme is left to the program's own spacing.
+    """
+    found: dict[str, float] = {}
+    for match in re.finditer(rf"(?<!-){re.escape(name)}\s*=\s*#'\((.*?\))\s*\)", text):
+        for key, value in re.findall(rf"\(\s*([\w-]+)\s*\.\s*(-?{_NUMBER[1:-1]})\s*\)", match[1]):
+            if key in SPACING_KEYS:
+                found[key] = float(value)
+    for key in SPACING_KEYS:
+        parts = re.findall(rf"(?<!-){re.escape(name)}\.{key}\s*=\s*#?(-?{_NUMBER[1:-1]})", text)
+        if parts:
+            found[key] = float(parts[-1])
+    return found
+
+
 def staff_size(text: str) -> float | None:
     """The staff height in points ``text`` sets (``set-global-staff-size 18``), or None."""
     found = [float(match[1]) for match in _STAFF.finditer(text)]

@@ -26,9 +26,12 @@ from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, image_of, unquot
 from euterpes.core.lilypond.mutopia import copyright_lines
 from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
 from euterpes.core.lilypond.paper import (
+    SYSTEM_DISTANCE,
+    SYSTEM_PADDING,
     first_page_number,
     numbers_first_page,
     paper_size,
+    spacing,
     staff_size,
 )
 from euterpes.core.lilypond.syntax import (
@@ -555,6 +558,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if block == "\\paper":
             self._paper(words)
         self.result.staff_size = staff_size(words) or self.result.staff_size
+        grouped = spacing(words, "staff-staff-spacing").get("basic-distance")
+        self.result.staff_spacing = grouped or self.result.staff_spacing
         padding = _PARAGRAPH_PADDING.search(words.replace(" ", ""))
         if padding is not None:
             self.result.paragraph_padding = float(padding["value"])
@@ -578,6 +583,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         numbered = numbers_first_page(words)
         if numbered is not None:
             result.first_page_numbered = numbered
+        between = spacing(words, "system-system-spacing")
+        if "basic-distance" in between or "padding" in between:
+            basic, padding = result.system_spacing or (SYSTEM_DISTANCE, SYSTEM_PADDING)
+            result.system_spacing = (
+                between.get("basic-distance", basic),
+                between.get("padding", padding),
+            )
 
     def _score(self) -> None:
         start = self._take().start

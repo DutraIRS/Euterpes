@@ -2,11 +2,13 @@ r"""The sheet and staff size a file asks for, read from ``\paper`` and Scheme.""
 
 import pytest
 
+from euterpes.core.engraving import LayoutOptions, layout_score
 from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.paper import (
     first_page_number,
     numbers_first_page,
     paper_size,
+    spacing,
     staff_size,
 )
 from euterpes.core.page_scale import staff_space_mm
@@ -49,6 +51,44 @@ def test_a_file_s_paper_and_staff_reach_the_score():
     plain = parse("{ c'1 }").score
     assert plain.paper_mm is None and plain.staff_size is None and plain.first_page is None
     assert staff_space_mm(plain) == 1.75
+
+
+def test_spacing_is_read_one_part_at_a_time_or_as_a_list():
+    whole = "system-system-spacing=#'((basic-distance . 9) (minimum-distance . 8) (padding . 0.5))"
+    assert spacing(whole, "system-system-spacing") == {
+        "basic-distance": 9.0,
+        "minimum-distance": 8.0,
+        "padding": 0.5,
+    }
+    parts = r"347\mmsystem-system-spacing.basic-distance=#14score-system-spacing.padding=#3"
+    assert spacing(parts, "system-system-spacing") == {"basic-distance": 14.0}
+    worked_out = "system-system-spacing.padding=#(/ obsolete-between-system-padding staff-space)"
+    assert spacing(worked_out, "system-system-spacing") == {}
+
+
+PIANO = r"""\paper { %s }
+\layout { %s }
+\new PianoStaff << \new Staff { \repeat unfold 24 { c''4 d'' e'' f'' } }
+                   \new Staff { \clef bass \repeat unfold 24 { c4 d e f } } >>"""
+
+
+def _layout(paper="", layout=""):
+    return layout_score(parse(PIANO % (paper, layout)).score, LayoutOptions(width=60.0), None)
+
+
+def test_lines_and_staves_stand_as_far_apart_as_the_file_asks():
+    plain = _layout()
+    spaced = _layout(
+        "system-system-spacing = #'((basic-distance . 30) (padding . 1))",
+        r"\context { \PianoStaff \override StaffGrouper.staff-staff-spacing.basic-distance = #12 }",
+    )
+    first, second = spaced.systems[:2]
+    assert second.staff_tops[0] - first.staff_tops[-1] == pytest.approx(30.0)
+    assert first.staff_tops[1] - first.staff_tops[0] == pytest.approx(12.0)
+    close = _layout("system-system-spacing.basic-distance = #4")  # the ink keeps them apart
+    a, b = close.systems[:2]
+    assert b.top >= a.bottom + 1.0 - 1e-9
+    assert len(plain.systems) == len(spaced.systems)
 
 
 def test_the_first_page_number_and_whether_it_is_printed():

@@ -170,7 +170,8 @@ class SystemDrawer:
         self._start = self._bars[0].start
         self._end = self._bars[-1].end
         self._shown = self._visible_staves(first, options.hide_empty_staves)
-        self._tops = self._staff_tops(4 + options.staff_distance)
+        stride = self._score.staff_spacing  # LilyPond's StaffGrouper.staff-staff-spacing
+        self._tops = self._staff_tops(4 + options.staff_distance if stride is None else stride)
         self._canvas = Canvas(analysis, plan, self._shown, self._tops)
         self._drawn = self._canvas.drawn
         self._markings = MarkDrawer(self._canvas)

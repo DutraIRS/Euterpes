@@ -643,6 +643,14 @@ class Score:
     staff_size: float | None = None
     """The staff height the file sets (``set-global-staff-size``), in points, as LilyPond
     measures it; None for the size the program picks."""
+    system_spacing: tuple[float, float] | None = None
+    r"""How far apart lines of music stand, as ``system-system-spacing`` in ``\paper`` sets it:
+    the distance from the middle of one line's last staff to the middle of the next one's
+    first, and the least room between their ink, in staff spaces; None for the program's own
+    spacing."""
+    staff_spacing: float | None = None
+    r"""The distance from the middle of one staff of a group to the middle of the next, as
+    ``StaffGrouper.staff-staff-spacing`` sets it, in staff spaces; None for the program's own."""
     first_page: int | None = None
     r"""The number of the first page (``first-page-number``); None for the reader's choice."""
     first_page_numbered: bool | None = None
