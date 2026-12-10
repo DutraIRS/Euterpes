@@ -91,6 +91,31 @@ def test_lines_and_staves_stand_as_far_apart_as_the_file_asks():
     assert len(plain.systems) == len(spaced.systems)
 
 
+PLACED = r"""\new PianoStaff
+\with { \override StaffGrouper.staff-staff-spacing.basic-distance = #9 }
+<< \new Staff { \once \override Score.NonMusicalPaperColumn.line-break-system-details =
+                #'((Y-offset . 10) (alignment-distances . (11)))
+                c''1 d'' \break
+                \once \override Score.NonMusicalPaperColumn.line-break-system-details =
+                #'((Y-offset . 26) (alignment-distances . (13)))
+                e'' f'' \break g'' a'' }
+   \new Staff { \clef bass c1 d e f g a } >>"""
+
+
+def test_each_line_stands_where_the_file_places_it():
+    score = parse(PLACED).score
+    assert [(p.y_offset, p.distances) for p in score.system_places] == [
+        (10.0, (11.0,)),
+        (26.0, (13.0,)),
+    ]
+    assert score.staff_spacing == 9.0  # from the piano staff's \with
+    first, second, third = layout_score(score, LayoutOptions(width=200.0), None).systems
+    assert second.staff_tops[0] - first.staff_tops[0] == pytest.approx(16.0)
+    assert first.staff_tops[1] - first.staff_tops[0] == pytest.approx(11.0)
+    assert second.staff_tops[1] - second.staff_tops[0] == pytest.approx(13.0)
+    assert third.staff_tops[1] - third.staff_tops[0] == pytest.approx(9.0)  # its own: none
+
+
 def test_the_first_page_number_and_whether_it_is_printed():
     assert first_page_number("first-page-number=12print-first-page-number=##t") == 12
     assert numbers_first_page("first-page-number=12print-first-page-number=##t") is True

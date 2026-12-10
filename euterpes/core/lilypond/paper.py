@@ -104,6 +104,27 @@ def spacing(text: str, name: str) -> dict[str, float]:
     return found
 
 
+_Y_OFFSET = re.compile(rf"\(\s*Y-offset\s*\.\s*(-?{_NUMBER[1:-1]})\s*\)")
+_ALIGNMENT = re.compile(r"\(\s*alignment-distances\s*\.\s*\(([-\d.\s]*)\)\s*\)")
+
+
+def system_details(text: str) -> tuple[float | None, tuple[float, ...]] | None:
+    r"""The Y-offset and alignment distances a ``line-break-system-details`` alist gives.
+
+    ``#'((Y-offset . 40) (alignment-distances . (12)))`` gives ``(40.0, (12.0,))``; None
+    when it gives neither.
+    """
+    offset = _Y_OFFSET.search(text)
+    aligned = _ALIGNMENT.search(text)
+    try:
+        distances = tuple(float(part) for part in aligned[1].split()) if aligned else ()
+    except ValueError:
+        distances = ()
+    if offset is None and not distances:
+        return None
+    return (float(offset[1]) if offset else None), distances
+
+
 def staff_size(text: str) -> float | None:
     """The staff height in points ``text`` sets (``set-global-staff-size 18``), or None."""
     found = [float(match[1]) for match in _STAFF.finditer(text)]

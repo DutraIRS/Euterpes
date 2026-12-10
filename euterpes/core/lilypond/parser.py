@@ -33,6 +33,7 @@ from euterpes.core.lilypond.paper import (
     paper_size,
     spacing,
     staff_size,
+    system_details,
 )
 from euterpes.core.lilypond.syntax import (
     AlternativeNode,
@@ -65,6 +66,7 @@ from euterpes.core.lilypond.syntax import (
     SlurSideNode,
     SpannerTextNode,
     StemNode,
+    SystemPlaceNode,
     TempoNode,
     TimeNode,
     TransposeNode,
@@ -984,6 +986,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         spanner = _SPANNER_TEXT.search(written) if name == "override" else None
         if spanner is not None:
             return SpannerTextNode(self._end(start), spanner[1])
+        if name == "override" and "line-break-system-details" in written:
+            found = system_details(written)
+            if found is not None:
+                return SystemPlaceNode(self._end(start), *found)
         self._kept(name, start)
         return None
 
@@ -1186,6 +1192,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 )
                 played = MIDI_INSTRUMENT.search(words)
                 sound = played.group(1) if played else sound
+                grouped = spacing(words, "staff-staff-spacing").get("basic-distance")
+                if grouped and self._offered == self._chosen:
+                    self.result.staff_spacing = grouped
         return _ContextOptions(name, removal, instrument, sound, short_instrument)
 
     def _name_markup(self, setting: str, start: int) -> str:

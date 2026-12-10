@@ -417,6 +417,22 @@ class TimeChange:
 
 
 @dataclass(frozen=True, slots=True)
+class SystemPlace:
+    r"""Where a line of music stands, as LilyPond's ``line-break-system-details`` sets it.
+
+    Attributes:
+        position: The written position the line begins at.
+        y_offset: How far below the top of the page its first staff's middle line stands, in
+            staff spaces; None if not given.
+        distances: The distances from each staff's middle line to the next one's, top down.
+    """
+
+    position: Fraction
+    y_offset: float | None
+    distances: tuple[float, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class TempoMark:
     """A tempo indication such as ``Allegro`` or a crotchet at 120.
 
@@ -651,6 +667,8 @@ class Score:
     staff_spacing: float | None = None
     r"""The distance from the middle of one staff of a group to the middle of the next, as
     ``StaffGrouper.staff-staff-spacing`` sets it, in staff spaces; None for the program's own."""
+    system_places: tuple[SystemPlace, ...] = ()
+    """Where lines beginning at given positions stand, as the file sets them, in order."""
     first_page: int | None = None
     r"""The number of the first page (``first-page-number``); None for the reader's choice."""
     first_page_numbered: bool | None = None
@@ -673,6 +691,10 @@ class Score:
     def title(self) -> str:
         """The title from the header, or an empty string."""
         return self.header_field("title")
+
+    def system_place(self, position: Fraction) -> SystemPlace | None:
+        """Where the file sets the line beginning at ``position`` to stand, if it does."""
+        return next((place for place in self.system_places if place.position == position), None)
 
     def header_field(self, name: str) -> str:
         """A header field by name, or an empty string when it is absent."""

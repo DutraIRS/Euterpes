@@ -56,6 +56,7 @@ from euterpes.core.lilypond.syntax import (
     SlurSideNode,
     SpannerTextNode,
     StemNode,
+    SystemPlaceNode,
     TempoNode,
     TimeNode,
     TransposeNode,
@@ -84,6 +85,7 @@ from euterpes.core.model import (
     Staff,
     StaffGroup,
     Syllable,
+    SystemPlace,
     TempoMark,
     TextMark,
     TimeChange,
@@ -447,6 +449,7 @@ class _Interpreter:
         self._pickup: Fraction | None = None
         self._partials: dict[Fraction, Fraction] = {}
         self._barlines: dict[Fraction, Barline] = {}
+        self._places: dict[Fraction, SystemPlace] = {}
         self._breaks: dict[Fraction, bool] = {}
         r"""Where ``\break`` (False) or ``\pageBreak`` (True) stands."""
         self._cadenzas: dict[Fraction, bool] = {}
@@ -623,6 +626,10 @@ class _Interpreter:
 
     def _break(self, node: BreakNode, _where: _Where, position: Fraction) -> Fraction:
         self._breaks[position] = self._breaks.get(position, False) or node.page
+        return position
+
+    def _system_place(self, node: SystemPlaceNode, _where: _Where, position: Fraction) -> Fraction:
+        self._places[position] = SystemPlace(position, node.y_offset, node.distances)
         return position
 
     def _beam_count(self, node: BeamCountNode, where: _Where, position: Fraction) -> Fraction:
@@ -1129,6 +1136,7 @@ class _Interpreter:
                 sorted(at for at, page in self._breaks.items() if page and 0 < at < length)
             ),
             opens_page=self._breaks.get(Fraction(0), False),
+            system_places=tuple(place for _at, place in sorted(self._places.items())),
         )
 
     def _time_changes(self) -> tuple[TimeChange, ...]:
@@ -1338,6 +1346,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     StemNode: _Interpreter._stem,
     BeamCountNode: _Interpreter._beam_count,
     BreakNode: _Interpreter._break,
+    SystemPlaceNode: _Interpreter._system_place,
     OttavaNode: _Interpreter._ottava,
     ChangeNode: _Interpreter._change,
     OctaveCheckNode: _Interpreter._octave_check,

@@ -69,8 +69,11 @@ All notable changes to Euterpes are documented here. The format follows
   does.
 - Lines of music stand as far apart as `system-system-spacing` in `\paper` asks: from staff to
   staff, as LilyPond measures, unless the ink would come closer than its padding. The staves of
-  a piano staff stand as `StaffGrouper.staff-staff-spacing` asks. A file set to fit an
-  edition's lines to its pages fits them so.
+  a piano staff stand as `StaffGrouper.staff-staff-spacing` asks, in a `\layout` or the piano
+  staff's `\with`. A file set to fit an edition's lines to its pages fits them so.
+- A line placed by `line-break-system-details` stands where the file puts it: as far below
+  the line before as their `Y-offset`s differ, on one page, and with its staves as far apart
+  as its `alignment-distances` say.
 
 ### Fixed
 

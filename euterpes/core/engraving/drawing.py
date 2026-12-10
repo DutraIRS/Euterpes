@@ -171,6 +171,9 @@ class SystemDrawer:
         self._end = self._bars[-1].end
         self._shown = self._visible_staves(first, options.hide_empty_staves)
         stride = self._score.staff_spacing  # LilyPond's StaffGrouper.staff-staff-spacing
+        place = self._score.system_place(self._start)
+        if place is not None and place.distances:  # this line's own, line-break-system-details
+            stride = place.distances[0]
         self._tops = self._staff_tops(4 + options.staff_distance if stride is None else stride)
         self._canvas = Canvas(analysis, plan, self._shown, self._tops)
         self._drawn = self._canvas.drawn
