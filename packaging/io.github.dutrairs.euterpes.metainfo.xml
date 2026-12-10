@@ -64,6 +64,11 @@
     <keyword>lilypond</keyword>
   </keywords>
   <releases>
+    <release version="1.2.4" date="2026-12-09" type="stable">
+      <description>
+        <p>The Microsoft Store version now shows a sharp icon on desktop shortcuts, in Explorer and on the taskbar.</p>
+      </description>
+    </release>
     <release version="1.2.3" date="2026-12-09" type="stable">
       <description>
         <p>The rhythm game, sight-reading and dictation come to the Android app, whose on-screen keys now play the chosen soundfont, and the desktop uses less of the processor while a game waits.</p>

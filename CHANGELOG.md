@@ -4,6 +4,14 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.4] - 2026-12-09
+
+### Fixed
+
+- Windows (Store): the icon is sharp on desktop shortcuts, in Explorer and on the taskbar. The
+  package carried the icon only at 44 pixels, which Windows enlarged into a blur; it now carries
+  every size from 16 to 256 pixels, and its tiles at each display scale up to 400%.
+
 ## [1.2.3] - 2026-12-09
 
 ### Added

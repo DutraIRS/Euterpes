@@ -81,7 +81,8 @@ try {
     $expected = "{0}.{1}.{2}.0" -f ([int]$parts[0] + 1), $parts[1], $parts[2]
     Check ($package.Version -eq $expected) "it is version $version, package $expected"
     $location = $package.InstallLocation
-    foreach ($logo in "Square44x44Logo.png", "Square150x150Logo.png", "Wide310x150Logo.png", "StoreLogo.png") {
+    foreach ($logo in "Square44x44Logo.targetsize-48_altform-unplated.png", "Square44x44Logo.targetsize-256.png",
+                      "Square150x150Logo.scale-200.png", "Wide310x150Logo.scale-100.png", "StoreLogo.scale-100.png") {
         Check (Test-Path (Join-Path $location "assets\$logo")) "it carries its $logo"
     }
     $family = $package.PackageFamilyName
