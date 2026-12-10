@@ -243,6 +243,7 @@ class _Staff:
         self.remove_first = False
         self.instrument = ""
         self.short_instrument = ""
+        self.instrument_size = 0.0
         self.sounding = 0
         self.sounding_changes: dict[Fraction, int] = {}
         self.program: int | None = None
@@ -329,6 +330,7 @@ class _Staff:
             remove_first=self.remove_first,
             instrument=self.instrument,
             short_instrument=self.short_instrument,
+            instrument_size=self.instrument_size,
             sounding=self.sounding,
             sounding_changes=tuple(sorted(self.sounding_changes.items())),
             program=self.program,
@@ -565,7 +567,8 @@ class _Interpreter:
             staff = self._staff_named(node.name, where.group)
             staff.remove_empty = staff.remove_empty or bool(node.removal)
             staff.remove_first = staff.remove_first or node.removal == "all"
-            staff.instrument = node.instrument or staff.instrument
+            if node.instrument:
+                staff.instrument, staff.instrument_size = node.instrument, node.instrument_size
             staff.short_instrument = node.short_instrument or staff.short_instrument
             own = program_of(node.sound)
             staff.program = staff.program if own is None else own
@@ -604,6 +607,7 @@ class _Interpreter:
             self._report(Severity.INFO, message, node.span, what="instrumentName")
             return
         members[0].instrument = node.instrument
+        members[0].instrument_size = node.instrument_size
         members[0].short_instrument = node.short_instrument
 
     def _staff_named(self, name: str, group: list[_Staff] | None) -> _Staff:

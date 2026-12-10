@@ -34,7 +34,15 @@ from euterpes.core.engraving.primitives import (
     magnified,
     text_style,
 )
-from euterpes.core.model import Event, EventKind, GroupKind, Paragraph, Score, grace_slurs
+from euterpes.core.model import (
+    Event,
+    EventKind,
+    GroupKind,
+    Paragraph,
+    Score,
+    Staff,
+    grace_slurs,
+)
 
 TOP_MARGIN = 1.5
 _ARC_GAP = 0.9
@@ -519,6 +527,11 @@ def _sign_reach(signs: Iterable[Primitive]) -> float:
     return reach
 
 
+def name_size(staff: Staff) -> float:
+    r"""The size a staff's full instrument name is set at, larger by its ``\fontsize``."""
+    return NAME_SIZE * 2 ** (staff.instrument_size / 6)
+
+
 def instrument_names(
     score: Score, options: LayoutOptions, *, short: bool = False
 ) -> list[tuple[int, str, float]]:
@@ -527,15 +540,16 @@ def instrument_names(
     A name set on two lines has them joined by a line break, and the width is the widest line's.
     """
     measure = options.text_width
-
-    def width(text: str) -> float:
-        if measure is not None:
-            return measure(text, NAME_SIZE)
-        return len(text) * LETTER_WIDTH * NAME_SIZE
-
     found = []
     for staff in score.staves:
         name = (staff.short_instrument or staff.instrument) if short else staff.instrument
+        size = NAME_SIZE if short else name_size(staff)
+
+        def width(text: str, size: float = size) -> float:
+            if measure is not None:
+                return measure(text, size)
+            return len(text) * LETTER_WIDTH * size
+
         if name:
             lines, widest = _split_name(name, width)
             found.append((staff.number, "\n".join(lines), widest))
@@ -549,7 +563,7 @@ def _name_variants(
     short_names: list[tuple[int, str, float]],
     right: float,
 ) -> System:
-    def named(selected: list[tuple[int, str, float]]) -> System:
+    def named(selected: list[tuple[int, str, float]], *, full: bool) -> System:
         named_staves = {staff for staff, _name, _width in selected}
         braces = {
             group.staves[0]: group.staves[-1]
@@ -559,10 +573,11 @@ def _name_variants(
             and group.staves[0] in named_staves
             and not any(staff in named_staves for staff in group.staves[1:])
         }
-        return _named(system, selected, right, braces)
+        sizes = {staff.number: name_size(staff) for staff in score.staves} if full else {}
+        return _named(system, selected, right, braces, sizes)
 
-    later = named(short_names).items if short_names else None
-    result = named(names) if names else system
+    later = named(short_names, full=False).items if short_names else None
+    result = named(names, full=True) if names else system
     return replace(result, later_page_items=later)
 
 
@@ -571,10 +586,12 @@ def _named(
     names: list[tuple[int, str, float]],
     right: float,
     braces: dict[int, int] | None = None,
+    sizes: dict[int, float] | None = None,
 ) -> System:
     """A first line with each shown staff's instrument name before it, set right.
 
     A shared name for a braced pair of staves (a piano) stands in the middle of the pair.
+    ``sizes`` gives a name's size by staff, where it is not the usual one.
     """
     tops = dict(zip(system.staff_numbers, system.staff_tops, strict=False))
     words = []
@@ -586,9 +603,11 @@ def _named(
         last = (braces or {}).get(number)
         if last in tops:
             middle = (middle + tops[last] + 2.6) / 2
-        first = middle - NAME_LINE * (len(lines) - 1)
+        size = (sizes or {}).get(number, NAME_SIZE)
+        step = NAME_LINE * size / NAME_SIZE
+        first = middle - step * (len(lines) - 1) + (size - NAME_SIZE) * 0.35
         words += [
-            Text(right, first + NAME_LINE * 2 * place, line, NAME_SIZE, Anchor.RIGHT)
+            Text(right, first + step * 2 * place, line, size, Anchor.RIGHT)
             for place, line in enumerate(lines)
         ]
     return replace(system, items=(*system.items, *words))

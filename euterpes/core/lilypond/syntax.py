@@ -255,6 +255,7 @@ class ContextNode(Node):
         instrument: The ``instrumentName`` its ``\with`` gives, or empty.
         sound: The ``midiInstrument`` its ``\with`` gives, or empty.
         short_instrument: The ``shortInstrumentName`` its ``\with`` gives, or empty.
+        instrument_size: How much larger the name is set, in LilyPond's steps.
     """
 
     kind: str
@@ -264,6 +265,7 @@ class ContextNode(Node):
     instrument: str = ""
     sound: str = ""
     short_instrument: str = ""
+    instrument_size: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)

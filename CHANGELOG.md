@@ -74,6 +74,8 @@ All notable changes to Euterpes are documented here. The format follows
 - A line placed by `line-break-system-details` stands where the file puts it: as far below
   the line before as their `Y-offset`s differ, on one page, and with its staves as far apart
   as its `alignment-distances` say.
+- An instrument name written larger (`instrumentName = \markup \fontsize #6 "1."`) is drawn
+  that much larger, as the exercise numbers of a study book are.
 
 ### Fixed
 

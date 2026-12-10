@@ -22,7 +22,13 @@ from pathlib import Path
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
 from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader
-from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, image_of, unquoted, url_of
+from euterpes.core.lilypond.markup_reader import (
+    PATH_COMMANDS,
+    MarkupText,
+    image_of,
+    unquoted,
+    url_of,
+)
 from euterpes.core.lilypond.mutopia import copyright_lines
 from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
 from euterpes.core.lilypond.paper import (
@@ -257,6 +263,8 @@ class _ContextOptions:
     instrument: str
     sound: str
     short_instrument: str
+    instrument_size: float = 0.0
+    r"""How much larger the name is set, in LilyPond's steps (``\fontsize``)."""
 
 
 def _removal(words: str) -> str:
@@ -1131,6 +1139,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 options.instrument,
                 options.sound,
                 options.short_instrument,
+                options.instrument_size,
             )
         if kind.text == "Lyrics":
             return self._lyrics_context(start)
@@ -1172,6 +1181,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _context_options(self) -> _ContextOptions:
         r"""The context's name, and what its ``\with`` asks of it."""
         name = removal = instrument = sound = short_instrument = ""
+        size = 0.0
         for _ in range(2):
             if self._accept(TokenKind.PUNCTUATION, "="):
                 token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
@@ -1184,23 +1194,26 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 removal = _removal(words) or removal
                 found = INSTRUMENT_NAME.search(words)
                 instrument = unquoted(f'"{found.group(1)}"') if found else instrument
-                instrument = self._name_markup("instrumentName", start) or instrument
+                marked = self._name_markup("instrumentName", start)
+                if marked is not None:
+                    instrument, size = marked.text, marked.size
                 short = SHORT_INSTRUMENT_NAME.search(words)
                 short_instrument = unquoted(f'"{short.group(1)}"') if short else short_instrument
-                short_instrument = self._name_markup("shortInstrumentName", start) or (
-                    short_instrument
-                )
+                short_marked = self._name_markup("shortInstrumentName", start)
+                if short_marked is not None:
+                    short_instrument = short_marked.text
                 played = MIDI_INSTRUMENT.search(words)
                 sound = played.group(1) if played else sound
                 grouped = spacing(words, "staff-staff-spacing").get("basic-distance")
                 if grouped and self._offered == self._chosen:
                     self.result.staff_spacing = grouped
-        return _ContextOptions(name, removal, instrument, sound, short_instrument)
+        return _ContextOptions(name, removal, instrument, sound, short_instrument, size)
 
-    def _name_markup(self, setting: str, start: int) -> str:
-        r"""The words of a name written as a markup: ``instrumentName = \markup ...``.
+    def _name_markup(self, setting: str, start: int) -> MarkupText | None:
+        r"""A name written as a markup: ``instrumentName = \markup ...``, words and size.
 
-        Looked for in the ``\with`` just read from ``start``; empty when not written so.
+        Looked for in the ``\with`` just read from ``start``; None when not written so, or
+        when the markup has no words.
         """
         end = self._index
         for at in range(start, end - 2):
@@ -1211,8 +1224,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                     found = self._markup_words()
                 finally:
                     self._index = end
-                return found.text if found is not None else ""
-        return ""
+                return found if found is not None and found.text else None
+        return None
 
     def _repeat(self) -> Node | None:
         start = self._take().start

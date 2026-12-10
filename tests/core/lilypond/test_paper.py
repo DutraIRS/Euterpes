@@ -2,7 +2,7 @@ r"""The sheet and staff size a file asks for, read from ``\paper`` and Scheme.""
 
 import pytest
 
-from euterpes.core.engraving import LayoutOptions, layout_score
+from euterpes.core.engraving import LayoutOptions, Text, layout_score
 from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.paper import (
     first_page_number,
@@ -121,3 +121,16 @@ def test_the_first_page_number_and_whether_it_is_printed():
     assert numbers_first_page("first-page-number=12print-first-page-number=##t") is True
     assert first_page_number("print-first-page-number=##f") is None
     assert numbers_first_page("print-first-page-number=##f") is False
+
+
+def test_an_instrument_name_in_a_larger_font_is_drawn_larger():
+    text = r"""\new PianoStaff \with { instrumentName = \markup \fontsize #6 "1." }
+<< \new Staff { c''1 } \new Staff { \clef bass c1 } >>"""
+    score = parse(text).score
+    assert score.staves[0].instrument == "1." and score.staves[0].instrument_size == 6.0
+    layout = layout_score(score, LayoutOptions(width=80.0), None)
+    name = next(i for i in layout.systems[0].items if isinstance(i, Text) and i.text == "1.")
+    plain = parse(text.replace(r"\fontsize #6 ", "")).score
+    usual = layout_score(plain, LayoutOptions(width=80.0), None)
+    small = next(i for i in usual.systems[0].items if isinstance(i, Text) and i.text == "1.")
+    assert name.size == pytest.approx(2 * small.size)

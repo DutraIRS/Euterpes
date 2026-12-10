@@ -494,6 +494,8 @@ class Staff:
     when it asks for none, and the chosen sound plays."""
     short_instrument: str = ""
     """The source's abbreviated instrument name (``shortInstrumentName``), or empty."""
+    instrument_size: float = 0.0
+    r"""How much larger the name is set, in LilyPond's steps (``\fontsize``): 6 doubles it."""
 
     def __post_init__(self) -> None:
         if not self.clefs or self.clefs[0].position != 0:
