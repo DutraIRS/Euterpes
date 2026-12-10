@@ -44,6 +44,8 @@ class ParsedFile:
     """Whether bar lines are drawn; see :attr:`Score.bar_lines`."""
     time_signatures: bool = True
     """Whether time signatures are drawn; see :attr:`Score.time_signatures`."""
+    opens_page: bool = False
+    r"""Whether a ``\pageBreak`` stands before the score read; see :attr:`Score.opens_page`."""
     remove_empty: str = ""
     r"""What a ``\layout`` asks of empty staves: nothing, ``empty`` (``\RemoveEmptyStaves``:
     hidden from the second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``)."""

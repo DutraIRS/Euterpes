@@ -310,10 +310,11 @@ def untupled(events: Sequence[Event], start: Fraction, end: Fraction) -> list[Ev
 
     An engine whose bar does not add up, because it took a smudge or a pencilled figure for a
     rest, makes tuplets of the notes around it until it does: eight plain quavers and a
-    "rest" become four quavers and three triplets, one of them the rest alone. A bar with such
-    a tuplet, of one note or of rests only, whose notes as plain values fill it exactly, is
-    what the page prints, and the rests that needed the tuplets are left out. Real tuplets,
-    whole groups, stay as they are.
+    "rest" become four quavers and three triplets, one of them the rest alone. Or it makes
+    them and still falls short: four quavers, a triplet and a triplet of one note. A bar with
+    such a tuplet, of one note or of rests only, whose notes as plain values fill it exactly
+    where the bar as read does not, is what the page prints, and any rests that needed the
+    tuplets are left out. Real tuplets, whole groups, stay as they are.
     """
     sounding = [event for event in events if not event.grace]
     notes = [event for event in sounding if event.notes]
@@ -324,9 +325,10 @@ def untupled(events: Sequence[Event], start: Fraction, end: Fraction) -> list[Ev
     made_up = any(  # no engraver prints a tuplet of one note, or of a rest alone
         len(group) == 1 or not any(each.notes for each in group) for group in groups.values()
     )
+    read = sum(event.length for event in sounding)
     if (
         not made_up
-        or len(notes) == len(sounding)  # no rest to account for
+        or (len(notes) == len(sounding) and read == end - start)  # the bar adds up as read
         or sum(event.duration.length for event in notes) != end - start
     ):
         return list(events)

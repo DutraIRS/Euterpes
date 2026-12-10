@@ -60,6 +60,8 @@ All notable changes to Euterpes are documented here. The format follows
   them. On screen, the first is shown as before.
 - A score's piece name (`piece` in its `\header`) is printed at the left above its music, after
   the words written before it, as LilyPond places it.
+- A `\pageBreak` between two scores of a book, or at the start of a score's music, begins that
+  score on a new page. One between scores was taken for a score of its own.
 
 ### Fixed
 
@@ -110,8 +112,9 @@ All notable changes to Euterpes are documented here. The format follows
   the composer and the opus apart.
 - A scanned bar of plain notes keeps them plain when a smudge or a pencilled figure under it
   was taken for a rest: the recognition engine made triplets of the notes around it, one of
-  them of that rest alone, so the bar would add up. A tuplet of one note or of rests only is
-  no printed tuplet: where the notes fill the bar as written, they stand so and the rest goes.
+  them of that rest alone, so the bar would add up, or it made them and still left the bar
+  short. A tuplet of one note or of rests only is no printed tuplet: where the notes fill the
+  bar as written, they stand so and any rest goes.
 - Tempo words read over a scanned study (`No 2. Allegro moderato.`) are its tempo mark, printed
   bold above the staff, and a new section begins there; they were words at the note.
 - `convert` of a scanned page keeps the sentences found over the music, as a `\markup` before

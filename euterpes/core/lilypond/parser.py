@@ -295,6 +295,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         """Which score is read, counted from 0."""
         self._offered = 0
         """How many scores have been read past."""
+        self._page_next = False
+        r"""Whether a ``\pageBreak`` stands since the last score, so the next begins a page."""
         self._placed: list[tuple[int, Paragraph]] = []
         """The words outside the music, each with how many scores stand before it."""
         self._read_in: set[Path] = set()
@@ -345,15 +347,19 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         else:
             start = token.start
             music = self._music()
-            if music is not None:
+            if isinstance(music, BreakNode):  # between scores: the next begins a line or page
+                self._page_next = self._page_next or music.page
+            elif music is not None:
                 self._offer_score(music, self._end(start))
 
     def _offer_score(self, music: Node, span: Span) -> None:
         if self._offered == self._chosen:
             self.result.music = music
+            self.result.opens_page = self._page_next
         elif not self._whole_book:
             self._report(Severity.INFO, N_("Only the first score is shown; this one is kept"), span)
         self._offered += 1
+        self._page_next = False
 
     def _word_assigns(self) -> bool:
         """Whether the word ahead starts an assignment: ``name =``, hyphens included."""

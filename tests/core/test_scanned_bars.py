@@ -2,6 +2,8 @@
 
 from fractions import Fraction
 
+import pytest
+
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.importers.musicxml import bars_adding_up
 from euterpes.core.lilypond import parse
@@ -135,11 +137,13 @@ def _six(step, duration, tuplet="", rest=False):
     )
 
 
-def test_tuplets_made_up_around_a_misread_rest_are_undone():
-    """The print has eight plain quavers; a pencilled 7 under them was read as a rest."""
+@pytest.mark.parametrize("misread", [True, False], ids=["rest-read", "bar-short"])
+def test_tuplets_made_up_around_a_misread_rest_are_undone(misread):
+    """The print has eight plain quavers; a pencilled 7 under them was read as a rest, or the
+    engine made its triplets and left the bar short (Wohlfahrt Op. 45 p. 3)."""
     bar = "".join(_six(step, 3) for step in "GBED")
     bar += _six("C", 2, "start") + _six("B", 2, "middle") + _six("A", 2, "stop")
-    bar += _six("G", 2, "alone") + _six("", 4, "alone", rest=True)
+    bar += _six("G", 2, "alone") + (_six("", 4, "alone", rest=True) if misread else "")
     xml = (
         '<score-partwise><part-list><score-part id="P0"/></part-list><part id="P0">'
         '<measure number="1"><attributes><divisions>6</divisions>'

@@ -637,6 +637,9 @@ class Score:
     a bar begins with the next bar."""
     page_breaks: tuple[Fraction, ...] = ()
     r"""Where a new page must begin (``\pageBreak``), in order; each is among :attr:`breaks`."""
+    opens_page: bool = False
+    r"""Whether the score begins a page in a book of several: a ``\pageBreak`` before it or at
+    the start of its music."""
 
     def __post_init__(self) -> None:
         if not self.times or self.times[0].position != 0:

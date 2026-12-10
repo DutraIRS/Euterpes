@@ -56,7 +56,8 @@ def book_pages(
     r"""The scores of a book on pages ``page_height`` staff spaces tall, one after another.
 
     A score begins on the page the one before it ends on, below it, when its header and
-    first line fit there, and on a new page when not or when it asks (``\pageBreak``). Lines
+    first line fit there, and on a new page when not or when it asks (``\pageBreak`` before it
+    or at its start, which marks its first line). Lines
     never split, and a page holds at least one.
     """
     pages: list[list[Placed]] = [[]]
@@ -67,7 +68,7 @@ def book_pages(
         first = layout.systems[0]
         if pages[-1]:
             used += gap
-            if used + first.bottom > page_height:
+            if first.new_page or used + first.bottom > page_height:
                 pages.append([])
                 used = 0.0
         top = -used  # the layout's 0 stands where the page is used up to

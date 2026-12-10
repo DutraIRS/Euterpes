@@ -132,6 +132,7 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         bar_numbers=parsed.bar_numbers,
         bar_lines=parsed.bar_lines,
         time_signatures=parsed.time_signatures,
+        opens_page=score.opens_page or parsed.opens_page,
     )
     if parsed.remove_empty:
         first = parsed.remove_empty == "all"
@@ -1121,6 +1122,7 @@ class _Interpreter:
             page_breaks=tuple(
                 sorted(at for at, page in self._breaks.items() if page and 0 < at < length)
             ),
+            opens_page=self._breaks.get(Fraction(0), False),
         )
 
     def _time_changes(self) -> tuple[TimeChange, ...]:

@@ -648,7 +648,9 @@ def _system(
     previous = score.bars[bars[0] - 1].start if bars[0] > 0 else None
     start = score.bars[bars[0]].start
     return System(
-        new_page=previous is not None and any(previous < at <= start for at in score.page_breaks),
+        new_page=score.opens_page
+        if previous is None
+        else any(previous < at <= start for at in score.page_breaks),
         index=number,
         top=top,
         bottom=bottom,

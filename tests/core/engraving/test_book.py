@@ -66,3 +66,17 @@ def test_a_score_begins_where_the_one_before_ends_if_it_fits():
     short = book_pages(layouts, layouts[0].systems[-1].bottom + 1.0)
     assert [[part.score for part in page] for page in short] == [[0], [1]]
     assert all(part.header for page in short for part in page)
+
+
+def test_a_page_break_before_a_score_or_at_its_start_begins_a_page():
+    between = r"""\score { \new Staff { c'4 d' e' f' | g'1 } }  \pageBreak  \markup "Second"
+\score { \new Staff { c''4 b' a' g' | f'1 } }"""
+    inside = r"""\score { \new Staff { c'4 d' e' f' | g'1 } }
+\score { \new Staff { \pageBreak c''4 b' a' g' | f'1 } }"""
+    for text in (between, inside):
+        scores = book(text)
+        assert len(scores) == 2  # the break is no score of its own
+        assert [score.opens_page for score in scores] == [False, True]
+        layouts = [layout_score(score, LayoutOptions(width=100.0), None) for score in scores]
+        assert [[part.score for part in page] for page in book_pages(layouts, 200.0)] == [[0], [1]]
+    assert len(parse(between).score.bars) == 2  # the editor shows the first as before
