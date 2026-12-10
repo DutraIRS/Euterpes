@@ -488,7 +488,7 @@
     <string name="page_running_header">Encabezado</string>
     <string name="page_running_footer">Pie de página</string>
     <string name="page_templates_hint">Usa {title}, {composer}, {page} y {pages}. El encabezado comienza en la segunda página.</string>
-    <string name="abbreviate_instruments">Abreviar los nombres de los instrumentos después de la primera página</string>
+    <string name="repeat_instrument_names">Repetir los nombres completos de los instrumentos cuando no hay nombre corto</string>
     <string name="printed_score_size">Tamaño de la partitura impresa</string>
     <string name="printed_score_size_hint">Porcentaje del tamaño automático del pentagrama en las páginas impresas y en el PDF. Una partitura más grande puede necesitar más páginas; los sistemas muy altos se reducen para que quepan.</string>
     <string name="instruments_window">Instrumentos…</string>

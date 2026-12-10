@@ -488,7 +488,7 @@
     <string name="page_running_header">En-tête courant</string>
     <string name="page_running_footer">Pied de page</string>
     <string name="page_templates_hint">Utilisez {title}, {composer}, {page} et {pages}. L’en-tête commence à la deuxième page.</string>
-    <string name="abbreviate_instruments">Abréger les noms des instruments après la première page</string>
+    <string name="repeat_instrument_names">Répéter le nom complet des instruments quand il n\'y a pas de nom court</string>
     <string name="printed_score_size">Taille de la partition imprimée</string>
     <string name="printed_score_size_hint">Pourcentage de la taille automatique de la portée sur les pages imprimées et dans le PDF. Une musique plus grande peut demander plus de pages ; les systèmes très hauts sont réduits pour tenir.</string>
     <string name="instruments_window">Instruments…</string>

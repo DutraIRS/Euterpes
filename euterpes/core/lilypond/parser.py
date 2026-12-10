@@ -36,6 +36,7 @@ from euterpes.core.lilypond.paper import (
     SYSTEM_DISTANCE,
     SYSTEM_PADDING,
     first_page_number,
+    indents,
     margins,
     numbers_first_page,
     paper_size,
@@ -681,6 +682,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         result = self.result
         result.paper_mm = paper_size(words) or result.paper_mm
         result.margins_mm = margins(words) or result.margins_mm
+        first, later = indents(words)
+        old_first, old_later = result.indents_mm
+        result.indents_mm = (
+            old_first if first is None else first,
+            old_later if later is None else later,
+        )
         found = first_page_number(words)
         result.first_page = result.first_page if found is None else found
         numbered = numbers_first_page(words)

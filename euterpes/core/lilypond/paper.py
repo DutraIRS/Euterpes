@@ -103,6 +103,19 @@ def margins(text: str) -> tuple[float, float, float, float, bool] | None:
     return found.get("top", top), found.get("bottom", bottom), left, right, two_sided
 
 
+_INDENT = re.compile(rf"(?<!-)(short-indent|indent)\s*=\s*#?{_LENGTH}")
+
+
+def indents(text: str) -> tuple[float | None, float | None]:
+    r"""The ``indent`` and ``short-indent`` ``text`` (a ``\paper`` block) sets, in mm.
+
+    The first line of music starts ``indent`` in from the left margin, the others
+    ``short-indent``; None for one the file does not set.
+    """
+    found = {match[1]: _mm(match.groups()[1:]) for match in _INDENT.finditer(text)}
+    return found.get("indent"), found.get("short-indent")
+
+
 SYSTEM_DISTANCE = 12.0
 """LilyPond's ``system-system-spacing.basic-distance`` unless a file sets it, staff spaces."""
 SYSTEM_PADDING = 1.0

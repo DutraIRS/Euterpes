@@ -479,7 +479,7 @@
     <string name="quest_fold">과제만 보기</string>
     <string name="quest_unfold">이야기 보기</string>
     <string name="page_typesetting">페이지 조판</string>
-    <string name="abbreviate_instruments">첫 페이지 다음부터 악기 이름 줄여 쓰기</string>
+    <string name="repeat_instrument_names">짧은 이름이 없으면 악기 전체 이름 반복하기</string>
     <string name="page_number_position">페이지 번호 위치</string>
     <string name="page_numbers_off">끔</string>
     <string name="page_numbers_top_right">오른쪽 위</string>

@@ -52,7 +52,8 @@ PAGE_FOOTER = "score/pageFooter"  # the footer of every page
 SCORE_TWO_PAGES = "score/twoPages"  # page mode: two sheets side by side, as a book's spread
 SCORE_MARGIN = "score/marginMm"  # the blank rim of a printed page, in millimetres
 SCORE_PAGE_SCALE = "score/pageScalePercent"  # physical staff size relative to automatic
-SCORE_ABBREVIATE_INSTRUMENTS = "score/abbreviateInstruments"
+# Repeat a staff's full name on later lines where the file gives no short name (old key name).
+SCORE_REPEAT_INSTRUMENT_NAMES = "score/abbreviateInstruments"
 SCORE_LINE_SPACE = "score/lineSpace"  # free room between lines of music, in staff spaces
 SCORE_STAFF_SPACE = "score/staffSpace"  # free room between the staves of a line, in staff spaces
 SCORE_TITLE_GAP = "score/titleGap"  # free room between title and subtitle, in staff spaces
@@ -164,7 +165,7 @@ DEFAULTS: dict[str, Any] = {
     SCORE_TWO_PAGES: False,
     SCORE_MARGIN: 20.0,
     SCORE_PAGE_SCALE: 100,
-    SCORE_ABBREVIATE_INSTRUMENTS: False,
+    SCORE_REPEAT_INSTRUMENT_NAMES: False,
     SCORE_LINE_SPACE: 6.0,
     SCORE_STAFF_SPACE: 7.0,
     SCORE_TITLE_GAP: 1.2,

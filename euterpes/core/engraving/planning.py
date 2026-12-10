@@ -128,14 +128,15 @@ class Planner:
         analysis: Analysis,
         options: LayoutOptions,
         seconds_at: Callable[[Fraction], float] | None,
-        indent: float = 0.0,
+        indent: float | tuple[float, float] = 0.0,
     ) -> None:
         self._analysis = analysis
         self._score = analysis.score
         self._changes_cache: dict[int, float] = {}
         self._options = options
-        self._indent = indent
-        """How much narrower the first line is: room at its left for the instruments' names."""
+        self._indents = indent if isinstance(indent, tuple) else (indent, indent)
+        """How much narrower the first line is, and the others: room for the names at their
+        left, or what the file's ``indent`` and ``short-indent`` ask."""
         self._seconds_at = seconds_at
         self._time_changes = {change.position for change in self._score.times}
         self._needs: dict[int, float] = {}
@@ -159,12 +160,12 @@ class Planner:
     # Line breaking ------------------------------------------------------------------------
 
     def _room(self, line: int) -> float:
-        """The width a line's music may fill: every line is narrower by the indent.
+        """The width a line's music may fill: narrower by its indent.
 
-        Every line carries the instrument names at its left, as a printed score does,
-        so the room is the same for each (2026-11-27).
+        As LilyPond sets it, the first line carries the full instrument names and the others
+        the short ones, if any, so the first has an indent of its own.
         """
-        return self._options.width - self._indent
+        return self._options.width - self._indents[0 if line == 0 else 1]
 
     def _break_lines(self) -> list[list[int]]:
         r"""Fill lines with whole bars while they fit; a bar too wide stands alone.

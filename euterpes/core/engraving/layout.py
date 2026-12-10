@@ -103,8 +103,6 @@ class System:
     stops: tuple[TimeStop, ...]
     items: tuple[Primitive, ...]
     staff_numbers: tuple[int, ...] = ()
-    later_page_items: tuple[Primitive, ...] | None = field(default=None, repr=False)
-    """Alternative items with abbreviated names, selected only after pagination."""
     new_page: bool = False
     r"""Whether it must begin a page, as ``\pageBreak`` asks."""
     y_offset: float | None = None
@@ -377,21 +375,15 @@ def layout_score(
         )
     analysis = analyse(score)
     names = [] if options.single_line else instrument_names(score, options)
-    short_names = (
-        instrument_names(score, options, short=True)
-        if options.abbreviate_instrument_names and not options.single_line
-        else []
-    )
-    reserved_names = [*names, *short_names]
+    short_names = [] if options.single_line else instrument_names(score, options, short=True)
     reach = _group_reach(score, options)
     while True:
         gap = max(NAME_GAP, reach + NAME_CLEAR)
-        indent = (
-            max(width for _staff, _name, width in reserved_names) + gap
-            if reserved_names
-            else max(0.0, reach - margin)
+        first, later = (
+            _indent(score, options, written, given, (gap, reach - margin))
+            for written, given in zip(score.indents_mm, (names, short_names), strict=True)
         )
-        plans = Planner(analysis, options, seconds_at, indent).plans()
+        plans = Planner(analysis, options, seconds_at, (first, later)).plans()
         drawn = [_drawn(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
         actual = max(
             (
@@ -422,9 +414,9 @@ def layout_score(
         dy = y - top if spaced is None else spaced
         if lines.staff_tops:
             before = (lines.staff_tops[0] + dy, lines.staff_tops[-1] + dy, offset)
-        dx = margin + indent
+        dx = margin + (first if number == 0 else later)
         system = replace(_system(number, plan, lines, analysis, (dx, dy)), y_offset=offset)
-        system = _name_variants(system, score, names, short_names, dx - gap)
+        system = _names_of_line(system, score, names if number == 0 else short_names, dx - gap)
         systems.append(system)
         targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)
         boxes.update({event_id: box.moved(dx, dy) for event_id, box in lines.boxes.items()})
@@ -436,21 +428,13 @@ def layout_score(
         words, foot = _paragraphs(
             score, margin, options.width, last.bottom + PARAGRAPH_LINE, options.text_width, after
         )
-        later = (*last.later_page_items, *words) if last.later_page_items is not None else None
-        systems[-1] = replace(
-            last, items=(*last.items, *words), later_page_items=later, bottom=foot
-        )
+        systems[-1] = replace(last, items=(*last.items, *words), bottom=foot)
         y = foot + options.system_distance
     if systems and options.footer:
         last = systems[-1]
         metadata, foot = _footer(score, margin, options.width, last.bottom + PARAGRAPH_LINE)
         if metadata:
-            later = (
-                (*last.later_page_items, *metadata) if last.later_page_items is not None else None
-            )
-            systems[-1] = replace(
-                last, items=(*last.items, *metadata), later_page_items=later, bottom=foot
-            )
+            systems[-1] = replace(last, items=(*last.items, *metadata), bottom=foot)
             y = foot + options.system_distance
     return Layout(
         width=options.width + 2 * margin,
@@ -549,13 +533,18 @@ def instrument_names(
 ) -> list[tuple[int, str, float]]:
     r"""Each staff's instrument name (``instrumentName``) with its width: (staff, name, width).
 
+    With ``short``, the names of the lines after the first (``shortInstrumentName``): none where
+    the file gives none, as LilyPond prints them, unless the options repeat the full name there.
     A name set on two lines has them joined by a line break, and the width is the widest line's.
     """
     measure = options.text_width
     found = []
     for staff in score.staves:
-        name = (staff.short_instrument or staff.instrument) if short else staff.instrument
-        size = NAME_SIZE if short else name_size(staff)
+        name = staff.short_instrument if short else staff.instrument
+        full = not (short and name)
+        if short and not name and options.repeat_instrument_names:
+            name = staff.instrument
+        size = name_size(staff) if full else NAME_SIZE
 
         def width(text: str, size: float = size) -> float:
             if measure is not None:
@@ -568,29 +557,59 @@ def instrument_names(
     return found
 
 
-def _name_variants(
-    system: System,
+def _indent(
     score: Score,
+    options: LayoutOptions,
+    written_mm: float | None,
     names: list[tuple[int, str, float]],
-    short_names: list[tuple[int, str, float]],
-    right: float,
-) -> System:
-    def named(selected: list[tuple[int, str, float]], *, full: bool) -> System:
-        named_staves = {staff for staff, _name, _width in selected}
-        braces = {
-            group.staves[0]: group.staves[-1]
-            for group in score.groups
-            if group.kind is GroupKind.BRACE
-            and len(group.staves) >= 2
-            and group.staves[0] in named_staves
-            and not any(staff in named_staves for staff in group.staves[1:])
-        }
-        sizes = {staff.number: name_size(staff) for staff in score.staves} if full else {}
-        return _named(system, selected, right, braces, sizes)
+    room: tuple[float, float],
+) -> float:
+    r"""How far a line starts in from the left margin, in staff spaces.
 
-    later = named(short_names, full=False).items if short_names else None
-    result = named(names, full=True) if names else system
-    return replace(result, later_page_items=later)
+    What the file's ``indent`` or ``short-indent`` sets, as LilyPond sets it: the names stand
+    in it, reaching into the margin if it is too narrow. Else room for the line's names and
+    their gap (``room``), or for the brace's reach when it has none.
+    """
+    gap, reach = room
+    if written_mm is not None:
+        space_mm = options.space_mm
+        if space_mm is None:
+            # Imported here: page_scale imports this package.
+            from euterpes.core.page_scale import staff_space_mm
+
+            space_mm = staff_space_mm(score)
+        return written_mm / space_mm
+    if names:
+        return max(width for _staff, _name, width in names) + gap
+    return max(0.0, reach)
+
+
+def _names_of_line(
+    system: System, score: Score, names: list[tuple[int, str, float]], right: float
+) -> System:
+    """A line with its staves' names before it, as LilyPond sets them.
+
+    The full names stand before the first line and the short ones before the others; ``names``
+    holds the ones of this line.
+    """
+    if not names:
+        return system
+    full = system.index == 0
+    named_staves = {staff for staff, _name, _width in names}
+    braces = {
+        group.staves[0]: group.staves[-1]
+        for group in score.groups
+        if group.kind is GroupKind.BRACE
+        and len(group.staves) >= 2
+        and group.staves[0] in named_staves
+        and not any(staff in named_staves for staff in group.staves[1:])
+    }
+    sizes = {  # a full name, also one repeated where no short name was given, keeps its size
+        staff.number: name_size(staff)
+        for staff in score.staves
+        if full or not staff.short_instrument
+    }
+    return _named(system, names, right, braces, sizes)
 
 
 def _named(

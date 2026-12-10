@@ -134,7 +134,8 @@ class ScoreLook:
 
     Spaces are free room in staff spaces, with the desktop's usual values; ``accidentals`` and
     ``names`` are the reading aids that colour notes; ``spelling`` is how notes are named
-    (``letters``, ``german`` or ``solfege``).
+    (``letters``, ``german`` or ``solfege``). ``repeat_instrument_names`` repeats a staff's
+    full name on later lines where the file gives it no short name.
     """
 
     line_space: float = 6.0
@@ -142,7 +143,7 @@ class ScoreLook:
     title_gap: float = 1.2
     subtitle_gap: float = 0.6
     page_scale: int = 100
-    abbreviate_instrument_names: bool = False
+    repeat_instrument_names: bool = False
     accidentals: bool = False
     names: bool = False
     spelling: str = naming.LETTERS
@@ -259,7 +260,8 @@ def _engraved(
             spacing=Spacing.CONSTANT_SPEED if constant else Spacing.ENGRAVED,
             system_distance=state().look.line_space,
             staff_distance=state().look.staff_space,
-            abbreviate_instrument_names=state().look.abbreviate_instrument_names,
+            repeat_instrument_names=state().look.repeat_instrument_names,
+            space_mm=scale,
             title=view != FOLLOW,
             single_line=view == FOLLOW,
             title_gap=state().look.title_gap,

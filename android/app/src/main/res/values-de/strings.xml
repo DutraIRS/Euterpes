@@ -488,7 +488,7 @@
     <string name="page_running_header">Laufende Kopfzeile</string>
     <string name="page_running_footer">Fußzeile</string>
     <string name="page_templates_hint">Verwende {title}, {composer}, {page} und {pages}. Die Kopfzeile beginnt auf der zweiten Seite.</string>
-    <string name="abbreviate_instruments">Instrumentnamen nach der ersten Seite abkürzen</string>
+    <string name="repeat_instrument_names">Volle Instrumentnamen wiederholen, wenn es keinen Kurznamen gibt</string>
     <string name="printed_score_size">Druckgröße der Partitur</string>
     <string name="printed_score_size_hint">Prozentsatz der automatischen Notensystemgröße auf gedruckten Seiten und im PDF. Größere Noten können mehr Seiten brauchen; sehr hohe Systeme werden passend verkleinert.</string>
     <string name="instruments_window">Instrumente…</string>

@@ -488,7 +488,7 @@
     <string name="page_running_header">Intestazione corrente</string>
     <string name="page_running_footer">Piè di pagina</string>
     <string name="page_templates_hint">Usa {title}, {composer}, {page} e {pages}. L’intestazione inizia dalla seconda pagina.</string>
-    <string name="abbreviate_instruments">Abbrevia i nomi degli strumenti dopo la prima pagina</string>
+    <string name="repeat_instrument_names">Ripeti i nomi completi degli strumenti se manca il nome breve</string>
     <string name="printed_score_size">Dimensione della partitura stampata</string>
     <string name="printed_score_size_hint">Percentuale della dimensione automatica del rigo sulle pagine stampate e nel PDF. Una musica più grande può richiedere più pagine; i sistemi molto alti vengono ridotti per entrare.</string>
     <string name="instruments_window">Strumenti…</string>

@@ -492,7 +492,7 @@
     <string name="page_running_header">الترويسة</string>
     <string name="page_running_footer">التذييل</string>
     <string name="page_templates_hint">استخدم {title} و{composer} و{page} و{pages}. تبدأ الترويسة من الصفحة الثانية.</string>
-    <string name="abbreviate_instruments">اختصار أسماء الآلات بعد الصفحة الأولى</string>
+    <string name="repeat_instrument_names">تكرار الأسماء الكاملة للآلات عند غياب الاسم المختصر</string>
     <string name="printed_score_size">حجم المدونة المطبوعة</string>
     <string name="printed_score_size_hint">نسبة مئوية من حجم المدرج التلقائي على الصفحات المطبوعة وفي PDF. قد تحتاج الموسيقى الأكبر إلى صفحات أكثر؛ تُصغَّر أسطر الموسيقى العالية جدًا لتتسع.</string>
     <string name="instruments_window">الآلات…</string>

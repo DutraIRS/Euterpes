@@ -228,10 +228,10 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - **Printed score size** is a percentage of the automatic physical staff size, separate from
   screen zoom. A larger value may need more PDF pages; a system too tall for a sheet is reduced
   to fit. On phones the on-screen sheet is narrower than the paper chosen for PDF.
-- **Abbreviate instrument names after the first page**, off initially, uses a staff's quoted
-  `shortInstrumentName` in its `\with` block or initial `\set Staff.shortInstrumentName` on later
-  physical pages of the view and PDF. All systems on the first page and staves without a short name
-  keep the full name.
+- Instrument names follow the file, as LilyPond prints them: a staff's `instrumentName` before
+  the first line, its `shortInstrumentName` before the later ones, and nothing there when it has
+  none. **Repeat full instrument names when there is no short name**, off initially, sets the full
+  name before every line of a staff without a short name.
 - **Page decorations**, in *Options ▸ Score view* and the Write page's Score tab, apply to the
   on-screen page view and PDF export. Choose page-number position or turn numbers off, whether to
   number the first page, and the first number. Running header and footer templates accept `{title}`,

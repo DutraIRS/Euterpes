@@ -202,7 +202,7 @@ class ScoreView(ScoreAnnotations):
         self._page_scale = 100
         self._line_space = 6.0
         self._staff_space = 7.0
-        self._abbreviate_instruments = False
+        self._repeat_names = False
         self._title_gaps = (1.2, 0.6)
         self._pinned: tuple[tuple[Primitive, ...], float] = ((), 0.0)
         self._pinned_bar: int | None = None
@@ -622,7 +622,8 @@ class ScoreView(ScoreAnnotations):
                 single_line=self._follow,
                 system_distance=self._line_space,
                 staff_distance=self._staff_space,
-                abbreviate_instrument_names=self._abbreviate_instruments,
+                repeat_instrument_names=self._repeat_names,
+                space_mm=space_mm,
                 title_gap=self._title_gaps[0],
                 subtitle_gap=self._title_gaps[1],
                 picture_ratio=picture_ratio,
@@ -706,12 +707,13 @@ class ScoreView(ScoreAnnotations):
         staff_space: float,
         title_gaps: tuple[float, float] = (1.2, 0.6),
         page_scale: int = 100,
-        abbreviate_instruments: bool = False,
+        repeat_names: bool = False,
     ) -> None:
         """Choose the page margin and the room between lines, staves and title lines.
 
         The margin is in millimetres, the rest in staff spaces; ``title_gaps`` is the room under
-        the title and the room above the composer.
+        the title and the room above the composer. ``repeat_names`` repeats a staff's full name
+        on later lines where the file gives it no short name.
         """
         spacing = (
             margin_mm,
@@ -719,7 +721,7 @@ class ScoreView(ScoreAnnotations):
             staff_space,
             title_gaps,
             page_scale,
-            abbreviate_instruments,
+            repeat_names,
         )
         if spacing != (
             self._margin_mm,
@@ -727,7 +729,7 @@ class ScoreView(ScoreAnnotations):
             self._staff_space,
             self._title_gaps,
             self._page_scale,
-            self._abbreviate_instruments,
+            self._repeat_names,
         ):
             (
                 self._margin_mm,
@@ -735,7 +737,7 @@ class ScoreView(ScoreAnnotations):
                 self._staff_space,
                 self._title_gaps,
                 self._page_scale,
-                self._abbreviate_instruments,
+                self._repeat_names,
             ) = spacing
             self._relayout()
 

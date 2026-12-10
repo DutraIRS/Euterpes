@@ -218,10 +218,10 @@ disattivazione del microfono, il conteggio, la frequenza dell'A4, i soundfont e 
 500 ms, regolato a orecchio con il metronomo che batte). La lingua, la cartella della libreria, il controllo degli
 aggiornamenti, il programma LaTeX, la scelta del microfono e la pagina Accessibilità del desktop qui non ci sono.</li>
 <li><strong>Dimensione della partitura stampata</strong> è una percentuale della dimensione fisica automatica del rigo, separata dallo zoom dello schermo. Un valore maggiore può richiedere più pagine PDF; un sistema troppo alto per un foglio viene ridotto per entrare. Sul telefono il foglio sullo schermo è più stretto della carta scelta per il PDF.</li>
-<li><strong>Abbrevia i nomi degli strumenti dopo la prima pagina</strong>, disattivato all'inizio, usa lo
-<code>shortInstrumentName</code> tra virgolette nel blocco <code>\with</code> di un rigo o un <code>\set Staff.shortInstrumentName</code> iniziale nelle
-pagine fisiche successive della vista e del PDF. Tutti i sistemi della prima pagina e i righi senza nome breve
-mantengono il nome completo.</li>
+<li>I nomi degli strumenti seguono il file, come li stampa LilyPond: l'<code>instrumentName</code> di un rigo prima
+della prima riga, il suo <code>shortInstrumentName</code> prima delle successive e nulla se non ne ha.
+<strong>Ripeti i nomi completi degli strumenti se manca il nome breve</strong>, disattivato all'inizio, mette il nome
+completo prima di ogni riga di un rigo senza nome breve.</li>
 <li><strong>Decorazioni di pagina</strong>, in <em>Opzioni ▸ Vista della partitura</em> e nella scheda Partitura della pagina Scrivi, valgono per la vista a pagine e l'esportazione PDF: posizione del numero di pagina o nessuno, se numerare la prima pagina e il primo numero. I modelli di intestazione e piè di pagina accettano <code>{title}</code>, <code>{composer}</code>, <code>{page}</code> e <code>{pages}</code>; l'intestazione inizia dalla seconda pagina.</li>
 <li><strong>Viaggio di Orfeo</strong>, l'avventura del desktop, proposta una volta al primo avvio e conservata in
 <em>Opzioni ▸ Generale</em> (riprendi, ricomincia). La storia, l'ordine dei suoi undici capitoli e ciò che

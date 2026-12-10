@@ -481,7 +481,7 @@
     <string name="quest_fold">Show only the task</string>
     <string name="quest_unfold">Show the story</string>
     <string name="page_typesetting">Page typesetting</string>
-    <string name="abbreviate_instruments">Abbreviate instrument names after the first page</string>
+    <string name="repeat_instrument_names">Repeat full instrument names when there is no short name</string>
     <string name="page_number_position">Page number position</string>
     <string name="page_numbers_off">Off</string>
     <string name="page_numbers_top_right">Top right</string>

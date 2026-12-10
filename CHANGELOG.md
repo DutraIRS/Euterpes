@@ -147,6 +147,14 @@ All notable changes to Euterpes are documented here. The format follows
 - Words set under the music (paragraphs and taglines) are set at LilyPond's text size, a
   little larger than before, and stacked as LilyPond stacks markups. Justified lines no longer
   open wide gaps between their words.
+- Instrument names follow the file, as LilyPond prints them: a staff's `instrumentName` stands
+  before the first line only, its `shortInstrumentName` before the later lines, and nothing
+  stands there when it has none. The full name stood before every line. The first line starts
+  the `\paper` block's `indent` in from the margin and the others its `short-indent`; where the
+  file sets neither, each line is set in as far as its own names need. Every line was set in as
+  far as the first. The option *Abbreviate instrument names after the first
+  page* becomes *Repeat full instrument names when there is no short name*, on the desktop and
+  on Android, and is kept off or on as it was set.
 
 ### Fixed
 

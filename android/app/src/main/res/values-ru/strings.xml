@@ -490,7 +490,7 @@
     <string name="page_running_header">Верхний колонтитул</string>
     <string name="page_running_footer">Нижний колонтитул</string>
     <string name="page_templates_hint">Используйте {title}, {composer}, {page} и {pages}. Верхний колонтитул начинается со второй страницы.</string>
-    <string name="abbreviate_instruments">Сокращать названия инструментов после первой страницы</string>
+    <string name="repeat_instrument_names">Повторять полные названия инструментов, если нет коротких</string>
     <string name="printed_score_size">Размер печатной партитуры</string>
     <string name="printed_score_size_hint">Процент от автоматического размера нотного стана на печатных страницах и в PDF. Более крупные ноты могут занять больше страниц; слишком высокие системы уменьшаются, чтобы поместиться.</string>
     <string name="instruments_window">Инструменты…</string>

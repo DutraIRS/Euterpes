@@ -40,7 +40,11 @@ class LayoutOptions:
             ``\RemoveAllEmptyStaves`` (on the first line too) ask.
         single_line: Set the whole piece on one endless line at its natural spacing, for a
             view that slides the music past a fixed cursor; ``width`` is then ignored.
-        abbreviate_instrument_names: Use supplied short names after the first physical page.
+        repeat_instrument_names: On the lines after the first, set a staff's full name where
+            the file gives it no short name. Off, those lines show the short name or nothing,
+            as LilyPond prints them.
+        space_mm: How long a staff space prints, in mm, to turn lengths the file gives in
+            mm (``indent``) into staff spaces; None for the score's usual size.
         lines: How many bars each line holds, from the first, to set a score with another's
             line breaks (dictation's answer under its melody, bar under bar). A line too full is
             packed tighter; the bars after them are set as usual. Empty: lines take the bars
@@ -62,7 +66,8 @@ class LayoutOptions:
     text_width: Callable[[str, float], float] | None = None
     hide_empty_staves: bool = True
     single_line: bool = False
-    abbreviate_instrument_names: bool = False
+    repeat_instrument_names: bool = False
+    space_mm: float | None = None
     lines: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:

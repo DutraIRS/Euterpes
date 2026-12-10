@@ -60,6 +60,8 @@ class Look:
         seconds_at: Seconds at each written position, to space the notes by time (the cursor
             then moves at one speed); None to space them as an engraver does.
         page_scale: Physical staff size as a percentage of the adaptive default.
+        repeat_instrument_names: Repeat a staff's full name on later lines where the file
+            gives it no short name.
     """
 
     line_space: float = LINE_SPACE
@@ -67,21 +69,22 @@ class Look:
     title_gaps: tuple[float, float] = (1.2, 0.6)
     seconds_at: Callable[[Fraction], float] | None = None
     page_scale: int = 100
-    abbreviate_instrument_names: bool = False
+    repeat_instrument_names: bool = False
 
 
 USUAL = Look()
 """The spacing used unless another is chosen."""
 
 
-def _layout(score: Score, width: float, look: Look) -> Layout:
+def _layout(score: Score, width: float, look: Look, space_mm: float | None = None) -> Layout:
     spacing = Spacing.ENGRAVED if look.seconds_at is None else Spacing.CONSTANT_SPEED
     options = LayoutOptions(
         width=width,
         spacing=spacing,
         system_distance=look.line_space,
         staff_distance=look.staff_space,
-        abbreviate_instrument_names=look.abbreviate_instrument_names,
+        repeat_instrument_names=look.repeat_instrument_names,
+        space_mm=space_mm,
         title_gap=look.title_gaps[0],
         subtitle_gap=look.title_gaps[1],
         picture_ratio=picture_ratio,
@@ -133,7 +136,7 @@ def _page_layout(
     def layout_at(scale: float) -> Layout:
         if existing is not None:
             return existing
-        return _layout(score, max(across / scale, 20.0), look)
+        return _layout(score, max(across / scale, 20.0), look, scale)
 
     space_mm = staff_space_mm(score, look.page_scale)
     upright = (margins.top + margins.bottom) / 2  # the page's height less both, as one
@@ -292,7 +295,10 @@ def export_book_pdf(
         space_mm, first = _page_layout(scores[0], chosen, margins, look, None)
     except PageLayoutError as error:
         raise OSError(str(error)) from error
-    layouts = [first, *(_layout(score, first.options_width, look) for score in scores[1:])]
+    layouts = [
+        first,
+        *(_layout(score, first.options_width, look, space_mm) for score in scores[1:]),
+    ]
     writer = _writer(path, chosen, scores[0].title)
     paper_width, paper_height_mm = chosen.size_mm()
     zoom = space_mm / 25.4 * PDF_DPI

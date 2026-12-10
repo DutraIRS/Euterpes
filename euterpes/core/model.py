@@ -744,6 +744,9 @@ class Score:
     r"""The margins the file's ``\paper`` sets, in mm: top, bottom, left and right, and
     whether the sheets are two-sided, when the left one is the inner margin of a right-hand
     (odd) page and the right one the outer; None for the reader's choice."""
+    indents_mm: tuple[float | None, float | None] = (None, None)
+    r"""How far the first line of music and the others start in from the left margin, in mm
+    (``indent``, ``short-indent``); None for one the file does not set: room for the names."""
     part: int = 0
     r"""Which ``\bookpart`` of the file holds the score, counted from 1; 0 for none."""
     opens_page: bool = False

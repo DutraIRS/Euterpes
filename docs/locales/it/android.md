@@ -221,10 +221,10 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   500 ms, regolato a orecchio con il metronomo che batte). La lingua, la cartella della libreria, il controllo degli
   aggiornamenti, il programma LaTeX, la scelta del microfono e la pagina Accessibilità del desktop qui non ci sono.
 - **Dimensione della partitura stampata** è una percentuale della dimensione fisica automatica del rigo, separata dallo zoom dello schermo. Un valore maggiore può richiedere più pagine PDF; un sistema troppo alto per un foglio viene ridotto per entrare. Sul telefono il foglio sullo schermo è più stretto della carta scelta per il PDF.
-- **Abbrevia i nomi degli strumenti dopo la prima pagina**, disattivato all'inizio, usa lo
-  `shortInstrumentName` tra virgolette nel blocco `\with` di un rigo o un `\set Staff.shortInstrumentName` iniziale nelle
-  pagine fisiche successive della vista e del PDF. Tutti i sistemi della prima pagina e i righi senza nome breve
-  mantengono il nome completo.
+- I nomi degli strumenti seguono il file, come li stampa LilyPond: l'`instrumentName` di un rigo prima
+  della prima riga, il suo `shortInstrumentName` prima delle successive e nulla se non ne ha.
+  **Ripeti i nomi completi degli strumenti se manca il nome breve**, disattivato all'inizio, mette il nome
+  completo prima di ogni riga di un rigo senza nome breve.
 - **Decorazioni di pagina**, in *Opzioni ▸ Vista della partitura* e nella scheda Partitura della pagina Scrivi, valgono per la vista a pagine e l'esportazione PDF: posizione del numero di pagina o nessuno, se numerare la prima pagina e il primo numero. I modelli di intestazione e piè di pagina accettano `{title}`, `{composer}`, `{page}` e `{pages}`; l'intestazione inizia dalla seconda pagina.
 - **Viaggio di Orfeo**, l'avventura del desktop, proposta una volta al primo avvio e conservata in
   *Opzioni ▸ Generale* (riprendi, ricomincia). La storia, l'ordine dei suoi undici capitoli e ciò che

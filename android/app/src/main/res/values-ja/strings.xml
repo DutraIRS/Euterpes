@@ -479,7 +479,7 @@
     <string name="quest_fold">タスクだけを表示</string>
     <string name="quest_unfold">物語を表示</string>
     <string name="page_typesetting">ページの組版</string>
-    <string name="abbreviate_instruments">最初のページ以降は楽器名を略す</string>
+    <string name="repeat_instrument_names">短い楽器名がなければ正式な楽器名を繰り返す</string>
     <string name="page_number_position">ページ番号の位置</string>
     <string name="page_numbers_off">オフ</string>
     <string name="page_numbers_top_right">右上</string>

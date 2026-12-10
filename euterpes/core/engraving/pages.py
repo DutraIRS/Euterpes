@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from euterpes.core.engraving.layout import Layout, System
 
@@ -24,8 +24,6 @@ def page_breaks(
         if pages[-1] and (system.new_page or system.bottom - top > page_height):
             pages.append([])
             top = system.page_top()
-        if len(pages) > 1 and system.later_page_items is not None:
-            system = replace(system, items=system.later_page_items)
         pages[-1].append(system)
     return pages
 
@@ -88,8 +86,6 @@ def book_pages(
                 pages[-1].append(Placed(index, tuple(systems), header, top))
                 pages.append([])
                 systems, header, top = [], False, system.page_top()
-            if not header and system.later_page_items is not None:
-                system = replace(system, items=system.later_page_items)
             systems.append(system)
         pages[-1].append(Placed(index, tuple(systems), header, top))
         used = systems[-1].bottom - top

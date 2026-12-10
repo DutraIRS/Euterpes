@@ -62,6 +62,8 @@ class ParsedFile:
     """Whether the first page is numbered; see :attr:`Score.first_page_numbered`."""
     margins_mm: tuple[float, float, float, float, bool] | None = None
     """See :attr:`Score.margins_mm`."""
+    indents_mm: tuple[float | None, float | None] = (None, None)
+    """See :attr:`Score.indents_mm`."""
     part: int = 0
     """See :attr:`Score.part`."""
     opens_page: bool = False
