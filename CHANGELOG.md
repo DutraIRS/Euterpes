@@ -59,6 +59,11 @@ All notable changes to Euterpes are documented here. The format follows
   under it. MusicXML keeps the side both ways, and taking the dynamic away takes its `^` too.
 - `\stemUp` and `\stemDown` hold for notes that `\change Staff` moves to the other staff of a
   piano score, as LilyPond keeps them; those notes took the other staff's stem direction.
+- A beam that a voice carries from one staff to the other with `\change Staff` is drawn whole,
+  as LilyPond draws it; it was cut into a part on each staff, and a note left alone on one staff
+  was drawn with a flag. With no stem direction asked, the beam
+  lies between the staves, the upper staff's stems down to it and the lower staff's up. A
+  dynamic under such a beam steps aside rather than push the staves apart.
 - `\right-column` sets its words one under another, as `\column` does; they ran on in a line.
 
 ## [1.2.4] - 2026-12-09

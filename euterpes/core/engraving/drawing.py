@@ -268,10 +268,13 @@ class SystemDrawer:
         return self._analysis.events_between(staff, self._start, self._end)
 
     def _reach(self, item: Placed) -> tuple[float, float]:
-        """How high and how low a note reaches with its stem, from its staff's top line."""
+        """How high and how low a note reaches with its stem, from its staff's top line.
+
+        The stem of a beam that crosses staves is left out: it is meant to reach the other.
+        """
         places = positions(item.event, item.staff)
         high, low = y_of(max(places), 0.0) - 0.5, y_of(min(places), 0.0) + 0.5
-        if has_stem(item.event.duration):
+        if has_stem(item.event.duration) and item.event.id not in self._analysis.crossing:
             if self._analysis.up[item.event.id]:
                 high -= _STEM_ROOM
             else:
@@ -350,7 +353,7 @@ class SystemDrawer:
         for item in self._drawn.items:
             event_id = getattr(item, "event_id", None)
             box = ink_box(item)
-            if box is not None and event_id in owner:
+            if box is not None and event_id in owner and not self._joins_staves(item, event_id):
                 boxes.setdefault(owner[event_id], []).append(box)
         needed: dict[int, float] = {}
         shown = [staff.number for staff in self._shown]
@@ -359,6 +362,17 @@ class SystemDrawer:
             if worst > 0:
                 needed[upper] = min(worst, _MOST_CROWDING)
         return needed
+
+    def _joins_staves(self, item: Primitive, event_id: int | None) -> bool:
+        """Whether a stem, a beam or a fingering past it belongs to a beam across staves.
+
+        Such ink reaches from one staff to the other on purpose: the staves keep their room.
+        """
+        if event_id not in self._analysis.crossing:
+            return False
+        if isinstance(item, Glyph):
+            return item.name.startswith("fingering")
+        return isinstance(item, Line | Polygon)
 
     @staticmethod
     def _crowding_between(

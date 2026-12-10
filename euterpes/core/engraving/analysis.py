@@ -103,6 +103,9 @@ class Analysis:
     """Every group of notes joined by a beam, with its staff."""
     beamed: set[int] = field(default_factory=set)
     """The ids of the events under a beam."""
+    crossing: set[int] = field(default_factory=set)
+    r"""The ids of the events under a beam that runs from one staff to another
+    (``\change Staff``): their stems and beam join the staves rather than crowd them."""
     columns: list[list[Column]] = field(default_factory=list)
     """The columns of each bar, by bar index."""
     placed: list[Placed] = field(default_factory=list)
@@ -179,6 +182,8 @@ def analyse(score: Score) -> Analysis:
             analysis.placed.extend(
                 Placed(event, staff, voice, index) for index, event in enumerate(voice.events)
             )
+    _cross_staff_beams(analysis)
+    for staff in score.staves:
         _stems(analysis, staff)
     _all_accidentals(analysis)
     analysis.columns = [_columns(analysis, bar) for bar in score.bars]
@@ -297,10 +302,48 @@ def _accidentals(analysis: Analysis, staff: Staff) -> None:
                 analysis.shown[(item.event.id, index)] = shown
 
 
+def _cross_staff_beams(analysis: Analysis) -> None:
+    r"""The beams of a voice that ``\change Staff`` moves from one staff to another.
+
+    The voice is followed as it was written, across the staves, so a beam begun on one staff
+    ends on the other. Its stems go the way the voice asks (``\stemUp``); else the beam lies
+    between the staves, the stems of the upper staff's notes down to it and the lower's up.
+    """
+    lanes: dict[tuple[int, int], list[Placed]] = {}
+    for item in analysis.placed:
+        if item.event.slur_voice:
+            lanes.setdefault((item.event.slur_voice, item.voice.number), []).append(item)
+    for items in lanes.values():
+        if len({item.staff.number for item in items}) < 2:
+            continue
+        items.sort(key=lambda item: (item.event.onset, not item.event.grace))
+        moments = [(item.event.onset, item.event.grace) for item in items]
+        if len(set(moments)) < len(moments):
+            continue  # notes at once on both staves: not one voice moving between them
+        where = {item.event.id: item.staff for item in items}
+        for group in beam_groups([item.event for item in items], analysis.score):
+            staves = {where[event.id].number for event in group}
+            if len(staves) < 2:
+                continue  # left to its staff
+            asked = {event.stem for event in group if event.kind is EventKind.NOTE}
+            forced = asked.pop() if len(asked) == 1 else 0
+            analysis.beams.append((where[group[0].id], group))
+            for event in group:
+                below = where[event.id].number != min(staves)
+                analysis.up[event.id] = forced > 0 if forced else below
+                analysis.beamed.add(event.id)
+                analysis.crossing.add(event.id)
+
+
 def _stems(analysis: Analysis, staff: Staff) -> None:
     """Decide stem directions: a beam group as a whole, other notes one by one."""
     for voice in staff.voices:
-        for group in beam_groups(voice.events, analysis.score):
+        runs = [
+            list(run)
+            for apart, run in groupby(voice.events, key=lambda e: e.id in analysis.beamed)
+            if not apart
+        ]  # the notes a beam to another staff took are not beamed again
+        for group in (group for run in runs for group in beam_groups(run, analysis.score)):
             every = [position for event in group for position in positions(event, staff)]
             asked = {event.stem for event in group if event.kind is EventKind.NOTE}
             up = (

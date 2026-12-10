@@ -146,7 +146,11 @@ class BeamDrawer:
             self._canvas.add(self._beam_polygon(x1, x2, beam_y, offset, 1.0, first.id))
 
     def _beam(self, staff: Staff, group: list[Event], stems: list[_Stem]) -> None:
-        up = self._canvas.analysis.up[group[0].id]
+        ups = [self._canvas.analysis.up[event.id] for event in group]
+        if len(set(ups)) > 1:
+            self._kneed_beam(group, stems, ups)
+            return
+        up = ups[0]
         sign = -1.0 if up else 1.0
         first, last = stems[0], stems[-1]
         y1 = first.near + sign * STEM_LENGTH
@@ -173,6 +177,36 @@ class BeamDrawer:
             self._ends[event.id] = beam_y(stem.x)
         for level in range(max(stem.beams for stem in stems)):
             self._beam_level(group, stems, level, beam_y, -sign)
+
+    def _kneed_beam(self, group: list[Event], stems: list[_Stem], ups: list[bool]) -> None:
+        """A level beam between notes above and below it: a beam that crosses two staves.
+
+        The stems of the notes under it rise to its top, those of the notes over it come down
+        through every beam to the lowest.
+        """
+        levels = max(stem.beams for stem in stems)
+        depth = (levels - 1) * BEAM_STEP + BEAM_THICKNESS
+        highest = min(
+            stem.near - SHORTEST_BEAMED_STEM - (levels - 1) * BEAM_STEP
+            for stem, up in zip(stems, ups, strict=True)
+            if up
+        )
+        lowest = max(
+            stem.near + SHORTEST_BEAMED_STEM - BEAM_THICKNESS
+            for stem, up in zip(stems, ups, strict=True)
+            if not up
+        )
+        top = (highest + lowest) / 2  # halfway, where both kinds of stem have room
+
+        def beam_y(_x: float) -> float:
+            return top
+
+        for event, stem, up in zip(group, stems, ups, strict=True):
+            end = top if up else top + depth
+            self._canvas.add(Line(stem.x, stem.start, stem.x, end, STEM_THICKNESS, event.id))
+            self._ends[event.id] = end
+        for level in range(levels):
+            self._beam_level(group, stems, level, beam_y, 1.0)
 
     def _beam_level(
         self, group: list[Event], stems: list[_Stem], level: int, beam_y: _BeamLine, inward: float

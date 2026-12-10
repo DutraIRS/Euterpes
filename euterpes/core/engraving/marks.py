@@ -124,7 +124,8 @@ PEDAL_WORD_SIZE = 1.5
 PEDAL_DROP = 2.8
 """How far under the dynamics' line the pedal signs stand, in staff spaces."""
 
-_DYNAMIC_ASIDE = (0.8, 1.6, 2.4)  # how far right a dynamic may move to stay between staves
+_DYNAMIC_ASIDE = (0.8, 1.6, 2.4, -0.8, -1.6, -2.4)
+"""How far a dynamic may move aside to stay between the staves: right first, then left."""
 DYNAMIC_GAP = 0.5
 """The least room between a dynamic and any ink over it, in staff spaces."""
 
@@ -428,7 +429,8 @@ class MarkDrawer:
     def _dynamic_place(self, staff: int, left: float, box: Box, low: float) -> tuple[float, float]:
         """Where a dynamic starts and stands: clear of ink, and above the staff below if it can.
 
-        Rather than pass that staff, it moves a little to the right, past what is in its way.
+        Rather than pass that staff, it moves a little aside, right and then left, past what
+        is in its way.
         """
         below = min((top for top in self._canvas.tops.values() if top > low - 4), default=None)
         first = (left, self._clear_of_ink(left, left + box.width + 0.6, box, low))
