@@ -10,6 +10,7 @@ from __future__ import annotations
 import heapq
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from fractions import Fraction
 from itertools import groupby, pairwise, zip_longest
 
@@ -144,6 +145,31 @@ def _head_key(item: Placed, index: int) -> _HeadKey:
     height = positions(event, item.staff)[index]  # an 8va line moves where it stands
     alter = Fraction(event.notes[index].pitch.alter)
     return (item.staff.number, event.onset, notehead(event.duration), height, alter)
+
+
+def _white_out(drawn: Drawn) -> None:
+    r"""Break the level lines (staff lines, ledger lines) where words asked for ``\whiteout``.
+
+    LilyPond paints white under such words; cutting the lines does the same on any paper,
+    a dark theme's too. A line keeps its place in the list and its pieces after the first go
+    at the end, so what holds an item's index still finds it.
+    """
+    for box in drawn.whiteouts:
+        for index in range(len(drawn.items)):
+            item = drawn.items[index]
+            if not isinstance(item, Line) or item.y1 != item.y2:
+                continue
+            if not box.top < item.y1 < box.bottom:
+                continue
+            west, east = min(item.x1, item.x2), max(item.x1, item.x2)
+            if east <= box.left or west >= box.right:
+                continue
+            pieces = [(west, box.left), (box.right, east)]
+            kept = [(a, b) for a, b in pieces if b - a > 1e-6]
+            if not kept:  # wholly under the words: left as a point, so indices hold
+                kept = [(west, west)]
+            drawn.items[index] = replace(item, x1=kept[0][0], x2=kept[0][1])
+            drawn.items.extend(replace(item, x1=a, x2=b) for a, b in kept[1:])
 
 
 def _covers(first: Box, second: Box) -> bool:
@@ -338,6 +364,7 @@ class SystemDrawer:
         self._spanning.glissandos()
         self._spanning.voltas()
         self._bar_number()
+        _white_out(self._drawn)
         self._drawn.stops = [
             (column.onset, self._plan.centres[column.onset])
             for bar in self._bars

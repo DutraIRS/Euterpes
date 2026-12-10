@@ -600,6 +600,17 @@ def test_an_octave_sign_over_two_voices_of_one_staff_is_drawn_once():
     assert len(signs) == 1
 
 
+def test_an_octave_sign_says_the_words_the_file_gives_it_until_the_next_sign():
+    r"""``\set Staff.ottavation = "8"`` after ``\ottava #1``, as Hanon's edition prints it."""
+    score = parse(
+        r"""{ c''4 \ottava #1 \set Staff.ottavation = "8" d''' e''' f''' | \ottava #0 c''1 |
+        \ottava #1 g'''1 \ottava #0 }"""
+    ).score
+    layout = layout_score(score, LayoutOptions(width=100))
+    words = [i.text for s in layout.systems for i in s.items if isinstance(i, Text)]
+    assert words == ["8", "8va"]
+
+
 def test_a_hidden_slur_inside_a_shown_one_keeps_the_outer_slur_whole():
     laid = _items(r"{ c'4( \hideNotes d'4\( e'4\) \unHideNotes f'4) }")
     assert sum(isinstance(item, Curve) for item in laid) == 1

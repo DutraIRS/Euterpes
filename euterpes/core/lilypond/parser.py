@@ -65,6 +65,7 @@ from euterpes.core.lilypond.syntax import (
     NoteNode,
     OctaveCheckNode,
     OttavaNode,
+    OttavaWordsNode,
     PartialNode,
     PitchMode,
     PitchSyntax,
@@ -111,6 +112,8 @@ r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined toge
 
 SHORT_INSTRUMENT_NAME = re.compile(r'shortInstrumentName=#?"((?:[^"\\]|\\.)*)"')
 r"""``shortInstrumentName = "Vln."`` in a ``\with``."""
+OTTAVATION = re.compile(r'ottavation=#?("(?:[^"\\]|\\.)*")')
+r"""``\set Staff.ottavation = "8"``: the words of the octave sign in force."""
 
 BEAM_COUNT = re.compile(r"(?:Voice\.)?stem(Left|Right)BeamCount=#?(\d)")
 r"""``\set stemRightBeamCount = 1``, as its tokens read joined together."""
@@ -1124,7 +1127,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         ):
             self._take()
 
-    def _set(self) -> ShortInstrumentNameNode | BeamCountNode | FingerSideNode | None:
+    def _set(
+        self,
+    ) -> ShortInstrumentNameNode | BeamCountNode | FingerSideNode | OttavaWordsNode | None:
         start = self._take().start
         argument = self._index
         self._skip_path_and_value(assigns=True, command="set")
@@ -1134,6 +1139,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             left = "left" in sides and not ("up" in sides or "down" in sides)
             return FingerSideNode(self._end(start), left)
         short = SHORT_INSTRUMENT_NAME.fullmatch(written.removeprefix("Staff."))
+        words = OTTAVATION.fullmatch(written.removeprefix("Staff."))
+        if words:
+            return OttavaWordsNode(self._end(start), unquoted(words.group(1)))
         if short:
             return ShortInstrumentNameNode(self._end(start), unquoted(f'"{short.group(1)}"'))
         beams = BEAM_COUNT.fullmatch(written)

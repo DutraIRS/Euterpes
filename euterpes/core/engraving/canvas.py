@@ -67,6 +67,8 @@ class Drawn:
     """The top of the fingerings over an event, which a slur above it must clear."""
     word_lines: dict[int, tuple[int, ...]] = field(default_factory=dict)
     """Indices of the dashes and hooks attached to each text item's index."""
+    whiteouts: list[Box] = field(default_factory=list)
+    r"""Where words asked for ``\whiteout``: the staff lines break around these."""
 
 
 INK_COLUMN = 8.0

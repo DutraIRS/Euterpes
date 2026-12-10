@@ -171,7 +171,7 @@ class SpanDrawer:
         y = min([top, *heads]) - OTTAVA_CLEAR if above else max([top + 4.0, *heads]) + OTTAVA_CLEAR
         left = canvas.plan.centres.get(first.event.onset, canvas.plan.prefix) - 0.8
         right = canvas.plan.centres.get(run[-1].event.onset, left) + 1.0
-        words = OTTAVA_SIGNS[shift]
+        words = first.event.ottava_text or OTTAVA_SIGNS[shift]
         end = max(right, left + text_width(words) + 0.3 + DASH)
         if above:  # over the words and notes already there, not through them
             y = canvas.clear_upwards(left, end, 1.0, 0.8, y)

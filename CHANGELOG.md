@@ -118,6 +118,10 @@ All notable changes to Euterpes are documented here. The format follows
   footer is printed on that part's pages. Lines inside `\if \on-first-page-of-part` show only on
   the first page of each part, and the separate lines of a footer's `\column` are set one under
   another.
+- `\set Staff.ottavation = "8"` gives an octave sign its own words, which last until the next
+  `\ottava`; it was always "8va".
+- `\whiteout` in a markup breaks the staff lines around its words, as LilyPond's white
+  backing does, on any paper or theme. The lines ran through the letters.
 
 ### Changed
 

@@ -126,6 +126,7 @@ DRAWN_MARKUP = frozenset(
     | {"column", "center-column", "left-column", "right-column", "fill-line", "line", "concat"}
     | {"justify", "justify-string", "dynamic", "note-by-number", "note", "musicglyph"}
     | {"flat", "sharp", "natural", "doubleflat", "doublesharp", "image", "super", "underline"}
+    | {"whiteout"}
     # The plain letters, which the words already have.
     | {"normal-text", "roman", "upright", "medium", "serif"}
 )
@@ -200,6 +201,7 @@ class _Shaping:
             self.size,
             self.colour,
             bool(styles & {"normal-text", "medium"}),
+            whiteout="whiteout" in styles,
         )
 
 
@@ -222,6 +224,8 @@ class MarkupText:
     hangs: bool = False
     r"""Whether it takes no room (``\with-dimensions #'(0 . 0) #'(0 . 0)``): it hangs from
     where it stands, its lines going down, and other marks do not move for it."""
+    whiteout: bool = False
+    r"""Whether the staff lines under it break around its letters (``\whiteout``)."""
 
 
 def font_size(name: str, argument: str, size: float) -> float:

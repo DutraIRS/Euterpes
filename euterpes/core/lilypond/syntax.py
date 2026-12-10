@@ -539,6 +539,13 @@ class OttavaNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class OttavaWordsNode(Node):
+    r"""``\set Staff.ottavation = "8"``: the words of the octave sign in force."""
+
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
 class VoiceNumberNode(Node):
     r"""``\voiceOne`` to ``\voiceFour``, or ``\oneVoice`` (number 0)."""
 

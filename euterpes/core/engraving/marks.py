@@ -31,6 +31,8 @@ TEXT_CAP = 1.15
 """How far a capital letter of such words rises above their baseline, in staff spaces."""
 TEXT_TAIL = 0.35
 """How far the letters of such words reach under their baseline, in staff spaces."""
+WHITEOUT_PAD = 0.3
+r"""The clear margin ``\whiteout`` leaves round the letters: LilyPond's three line widths."""
 TEXT_DROP = 3.0
 """The furthest words under a staff move down to clear what is there."""
 BOX_PAD = 0.35
@@ -550,7 +552,6 @@ class MarkDrawer:
         """Set one event's words in the first free line of their side."""
         low = self._lows.get(event.id, low)  # the dynamics' line, where it ended
         for mark in _words_of(event):
-            style = text_style(mark.bold, mark.italic)
             scale = magnified(mark.size)
             cap = TEXT_CAP * scale
             left = centre - 0.6
@@ -580,18 +581,7 @@ class MarkDrawer:
             y -= rise
             words_at = left + (sign if mark.dynamic_first else 0.0)
             if mark.text:
-                self._canvas.add(
-                    Text(
-                        words_at,
-                        y,
-                        mark.text,
-                        TEXT_SIZE * scale,
-                        Anchor.LEFT,
-                        style,
-                        event.id,
-                        colour=mark.colour,
-                    )
-                )
+                self._set_words(event, mark, words_at, y)
             if mark.dynamic:
                 x = left if mark.dynamic_first else left + text_width(mark.text) * scale + TEXT_GAP
                 for glyph in dynamic_glyphs(mark.dynamic):
@@ -645,6 +635,39 @@ class MarkDrawer:
                     colour=mark.colour,
                 )
             )
+            if mark.whiteout:
+                self._white_out(left + dx, first + dy + step * place, words, scale)
+
+    def _set_words(self, event: Event, mark: TextMark, left: float, baseline: float) -> None:
+        """A mark's words on one line, from ``left`` on ``baseline``."""
+        scale = magnified(mark.size)
+        style = text_style(mark.bold, mark.italic)
+        self._canvas.add(
+            Text(
+                left,
+                baseline,
+                mark.text,
+                TEXT_SIZE * scale,
+                Anchor.LEFT,
+                style,
+                event.id,
+                colour=mark.colour,
+            )
+        )
+        if mark.whiteout:
+            self._white_out(left, baseline, mark.text, scale)
+
+    def _white_out(self, left: float, baseline: float, words: str, scale: float) -> None:
+        r"""Keep the staff lines out of words set from ``left`` on ``baseline`` (``\whiteout``)."""
+        right = left + text_width(words) * scale
+        self._canvas.drawn.whiteouts.append(
+            Box(
+                left - WHITEOUT_PAD,
+                baseline - TEXT_CAP * scale - WHITEOUT_PAD,
+                right + WHITEOUT_PAD,
+                baseline + TEXT_TAIL * scale + WHITEOUT_PAD,
+            )
+        )
 
     def _frame(
         self, left: float, right: float, baseline: float, event_id: int, cap: float = TEXT_CAP

@@ -26,6 +26,22 @@ def test_concat_joins_its_words_and_super_raises_one():
     assert [p.text for p in score.paragraphs] == ["for 5ᵗʰ fingers"]
 
 
+def test_whiteout_breaks_the_staff_lines_around_the_words():
+    r"""Hanon Nos. 32-34 hang words over the staff, ``\whiteout`` keeping the lines out of them."""
+    written = r"""\new Staff << {{ c''2. c''2. }}
+\new Voice {{ s2.^\markup \with-dimensions #'(0 . 0) #'(0 . 0) \translate #'(0 . -3.5)
+  {} \fontsize #-1 \center-column {{ "Repeat this" "measure 4 times." }} }} >>"""
+
+    def level_lines(whiteout: str) -> list[Line]:
+        layout = layout_score(parse(written.format(whiteout)).score, LayoutOptions(width=100.0))
+        items = layout.systems[0].items
+        return [i for i in items if isinstance(i, Line) and i.y1 == i.y2 and i.x2 > i.x1]
+
+    plain, broken = level_lines(""), level_lines(r"\whiteout")
+    assert len(broken) == len(plain) + 1  # one staff line in two pieces, a gap under the words
+    assert _mark(r'\whiteout "w"').whiteout and not _mark('"w"').whiteout
+
+
 def test_a_fill_line_with_an_empty_item_sets_the_other_against_the_far_side():
     text = r'\markup \fill-line { "" \line { "C." "L." "HANON." } } { c1 }'
     score = parse(text).score

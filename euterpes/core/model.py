@@ -247,6 +247,8 @@ class TextMark:
     r"""Whether they take no room (``\with-dimensions #'(0 . 0) #'(0 . 0)``): they hang from
     their place, line under line, and nothing moves for them. Lines of a ``\column`` are
     joined in :attr:`text` by newlines."""
+    whiteout: bool = False
+    r"""Whether the staff lines under them break around their letters (``\whiteout``)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,6 +312,8 @@ class Event:
     r"""Whether the hairpin begun here is words and a dashed line (``\cresc``, ``\dim``)."""
     ottava: int = 0
     """Octaves the note is printed below its sound (1 is 8va, -1 is 8vb); 0 as it sounds."""
+    ottava_text: str = ""
+    r"""The words of its octave sign when the file gives its own (``ottavation``)."""
     tremolo: int = 0
     r"""The note value a note is trembled in (``c4:32`` is 32), or 0 for none."""
     tremolo_pair: int = 0

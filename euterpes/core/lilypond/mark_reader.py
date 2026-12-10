@@ -204,6 +204,7 @@ class MarkCollector:
                     found.colour,
                     shift=found.shift,
                     hangs=found.hangs,
+                    whiteout=found.whiteout,
                 )
             )
 

@@ -46,6 +46,7 @@ from euterpes.core.lilypond.syntax import (
     NoteSyntax,
     OctaveCheckNode,
     OttavaNode,
+    OttavaWordsNode,
     PartialNode,
     PitchMode,
     PitchSyntax,
@@ -282,6 +283,8 @@ class _Staff:
         self.keys: dict[Fraction, Key] = {}
         self.ottavas: dict[Fraction, int] = {}
         r"""The octaves ``\ottava`` prints the notes lower (1 is 8va), by where it is asked."""
+        self.ottava_words: dict[Fraction, str] = {}
+        r"""The words ``\set Staff.ottavation`` gives the octave sign in force, by where."""
         self.default = _Voice("")
         self.waiting: list[tuple[Fraction, tuple[TextMark, ...]]] = []
         r"""The words of ``\mark`` and where they stand, for the next note from there on."""
@@ -378,11 +381,17 @@ class _Staff:
         if not self.ottavas:
             return voice
         places = sorted(self.ottavas)
+        named = sorted(self.ottava_words)
         events = []
         for event in voice.events:
             found = bisect_right(places, event.onset)
             shift = self.ottavas[places[found - 1]] if found else 0
-            events.append(replace(event, ottava=shift))
+            words = ""
+            if shift:  # the last words given since this sign began
+                said = named[: bisect_right(named, event.onset)]
+                if said and said[-1] >= places[found - 1]:
+                    words = self.ottava_words[said[-1]]
+            events.append(replace(event, ottava=shift, ottava_text=words))
         return replace(voice, events=tuple(events))
 
 
@@ -688,7 +697,13 @@ class _Interpreter:
         return position
 
     def _ottava(self, node: OttavaNode, where: _Where, position: Fraction) -> Fraction:
-        self._staff_for(where).ottavas[position] = node.shift
+        staff = self._staff_for(where)
+        staff.ottavas[position] = node.shift
+        staff.ottava_words.pop(position, None)  # \ottava sets its own words
+        return position
+
+    def _ottava_words(self, node: OttavaWordsNode, where: _Where, position: Fraction) -> Fraction:
+        self._staff_for(where).ottava_words[position] = node.text
         return position
 
     # Pitch modes and transformations ------------------------------------------------------
@@ -1438,6 +1453,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     SystemPlaceNode: _Interpreter._system_place,
     StaffLinesNode: _Interpreter._staff_lines,
     OttavaNode: _Interpreter._ottava,
+    OttavaWordsNode: _Interpreter._ottava_words,
     ChangeNode: _Interpreter._change,
     OctaveCheckNode: _Interpreter._octave_check,
     NoteNode: _Interpreter._note,
