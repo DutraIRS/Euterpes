@@ -385,6 +385,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             for match in DEFINED_FUNCTION.finditer(token.text)
         }
         """The no-op functions the file defines for itself (ADR 10): called, kept, ignored."""
+        self._in_score: bool | None = None
+        r"""None outside a score's music; inside, whether ``\numericTimeSignature`` was read
+        in it, which numbers that score's 4/4 and 2/2 only."""
 
     # The file ------------------------------------------------------------------------------
 
@@ -417,7 +420,14 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self.result.staff_size = staff_size(self._take().text)
         else:
             start = token.start
-            music = self._music()
+            self._in_score = False
+            try:
+                music = self._music()
+                numeric = self._in_score
+            finally:
+                self._in_score = None
+            if numeric and self._offered == self._chosen:
+                self.result.numeric_time = True
             if isinstance(music, BreakNode):  # between scores: the next begins a line or page
                 self._page_next = self._page_next or music.page
                 if music.page:
@@ -649,12 +659,18 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         padding = _PARAGRAPH_PADDING.search(words.replace(" ", ""))
         if padding is not None:
             self.result.paragraph_padding = float(padding["value"])
+        self._block_switches(words, commands)
+
+    def _block_switches(self, words: str, commands: set[str]) -> None:
+        r"""What a ``\layout`` turns on or off: bar numbers, bar lines, signs, empty staves."""
         if _BAR_NUMBERS_HIDDEN.search(words):
             self.result.bar_numbers = False
         if _BAR_LINES_HIDDEN.search(words):
             self.result.bar_lines = False
         if _TIME_HIDDEN.search(words):
             self.result.time_signatures = False
+        if "\\numericTimeSignature" in commands:  # in a \layout: its score's, or every one's
+            self.result.numeric_time = True
         if "\\RemoveAllEmptyStaves" in commands:
             self.result.remove_empty = "all"
         elif "\\RemoveEmptyStaves" in commands and not self.result.remove_empty:
@@ -703,17 +719,24 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return
         music: Node | None = None
         chosen = self._offered == self._chosen
-        while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
-            if self._at_command("header"):
-                self._header(self._score_header if chosen else {})
-            elif self._at_command(*SILENT_BLOCKS) and not chosen:
-                self._take()  # another score's \layout or \midi is its own
-                self._skip_block()
-            elif self._at_command(*SILENT_BLOCKS):
-                self._silent_block()
-            else:
-                found = self._music()
-                music = music or found
+        self._in_score = False
+        try:
+            while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
+                if self._at_command("header"):
+                    self._header(self._score_header if chosen else {})
+                elif self._at_command(*SILENT_BLOCKS) and not chosen:
+                    self._take()  # another score's \layout or \midi is its own
+                    self._skip_block()
+                elif self._at_command(*SILENT_BLOCKS):
+                    self._silent_block()
+                else:
+                    found = self._music()
+                    music = music or found
+            numeric = self._in_score
+        finally:
+            self._in_score = None
+        if numeric and chosen:
+            self.result.numeric_time = True
         if music is not None:
             self._offer_score(music, self._end(start))
 
@@ -1077,8 +1100,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if switch is not None:
             node, on = switch
             return node(self._end(start), on)
-        if name == "numericTimeSignature":  # for the whole piece, wherever it stands
-            self.result.numeric_time = True
+        if name == "numericTimeSignature":  # for the whole score, wherever it stands in it
+            if self._in_score is None:
+                self.result.numeric_time = True  # outside any score: for every one
+            else:
+                self._in_score = True
             return None
         if name in LAYOUT_ONLY:
             return None

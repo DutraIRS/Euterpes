@@ -133,6 +133,9 @@ All notable changes to Euterpes are documented here. The format follows
   Android, and a slanted word keeps clear of the notes its low end reaches. They printed level.
 - An underline under raised letters (`4\super \underline "th"`) is drawn as a rule under those
   letters alone, raised with them; it stood apart, running on into the space after them.
+- `\numericTimeSignature` in one score of a file numbers that score's 4/4 and 2/2 only; it
+  numbered every score's. Written in a `\layout` it now counts too: for its own score, or for
+  every score when the `\layout` stands outside them.
 
 ### Changed
 
