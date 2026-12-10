@@ -19,6 +19,13 @@ def _mark(markup: str):
     return mark
 
 
+def test_concat_joins_its_words_and_super_raises_one():
+    ordinal = r'{ "the" \concat { "3" \super \underline "rd" "," } \concat { "4" \super "th" } }'
+    assert _mark(ordinal).text == "the 3ʳ̲ᵈ̲, 4ᵗʰ"
+    score = parse(r'\markup \line { "for" \concat { "5" \super "th" } "fingers" } { c1 }').score
+    assert [p.text for p in score.paragraphs] == ["for 5ᵗʰ fingers"]
+
+
 @pytest.mark.parametrize(
     ("markup", "size"),
     [

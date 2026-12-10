@@ -125,12 +125,21 @@ DRAWN_MARKUP = frozenset(
     | {"fontsize", "magnify", "abs-fontsize", *FONT_SIZES, *FONT_STEPS}
     | {"column", "center-column", "left-column", "right-column", "fill-line", "line", "concat"}
     | {"justify", "justify-string", "dynamic", "note-by-number", "note", "musicglyph"}
-    | {"flat", "sharp", "natural", "doubleflat", "doublesharp", "image"}
+    | {"flat", "sharp", "natural", "doubleflat", "doublesharp", "image", "super", "underline"}
     # The plain letters, which the words already have.
     | {"normal-text", "roman", "upright", "medium", "serif"}
 )
 r"""The markup commands whose effect the score shows. Any other is kept and noted for
 ``check --left-out``: ``\rotate``, ``\hspace``, ``\raise``, a command made in Scheme."""
+
+GLUE = "\x02"
+r"""Marks a word that joins the one before it, as in a ``\concat``."""
+
+SUPERSCRIPT = str.maketrans(
+    "0123456789+-=()abcdefghijklmnoprstuvwxyzABDEGHIJKLMNOPRTUVW",
+    "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᴬᴮᴰᴱᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾᴿᵀᵁⱽᵂ",
+)
+r"""The raised letters ``\super`` sets a word in, where the alphabet has them."""
 
 MAX_EXPANSION = 20
 """How deep markup commands of the file's own are read inside one another."""
@@ -146,10 +155,39 @@ class _Shaping:
     colour: str = ""
     end: int = -1
     """Where the last word read ends, so a piece written against it joins it."""
+    level: int = 0
+    """How many braces deep the reader stands in the whole markup."""
+    concat: list[int] = field(default_factory=list)
+    r"""The levels of the ``\concat`` blocks the reader is inside: their words join."""
+    concat_next: bool = False
+    r"""Whether a ``\concat`` was just read, so the block after it joins its words."""
+    started: set[int] = field(default_factory=set)
+    r"""The ``\concat`` levels whose first word is read: the words after it join it."""
+    marks: list[str] = field(default_factory=list)
+    r"""How the next word is set: ``super`` (raised) and ``underline``, as read."""
+
+    def add(self, word: str) -> None:
+        """Take a word, set as the commands before it ask, joined to the last in a concat."""
+        if "super" in self.marks:
+            word = word.translate(SUPERSCRIPT)
+        if "underline" in self.marks:
+            word = "".join(letter + "̲" for letter in word)
+        self.marks.clear()
+        inner = self.concat[-1] if self.concat else None
+        if inner is not None and inner in self.started and self.words:
+            word = GLUE + word
+        if inner is not None:
+            self.started.add(inner)
+        self.words.append(word)
 
     def result(self) -> MarkupText | None:
         """The words and their setting; None when there are no words."""
-        text = " ".join(word for word in self.words if word)
+        text = ""
+        for word in self.words:
+            if word.startswith(GLUE):
+                text += word[1:]
+            elif word:
+                text += (" " if text else "") + word
         text = text.replace("( ", "(").replace(" )", ")")
         if not text.strip():
             return None
@@ -379,17 +417,32 @@ class MarkupReader(TokenReader):
                     break
                 continue
             depth += _MARKUP_DEPTH.get(token.kind, 0)
+            self._concat_level(token, shaping)
             if token.kind is TokenKind.STRING or token.kind not in _MARKUP_SILENT:
                 word = unquoted(token.text) if token.kind is TokenKind.STRING else token.text
                 if token.start == shaping.end and shaping.words:  # "D.C." in pieces: one word
                     shaping.words[-1] += word
                 else:
-                    shaping.words.append(word)
+                    shaping.add(word)
                 shaping.end = token.end
             if whole:
                 continue
             if depth <= 0 and not (token.kind in _WORD_PIECES and self._word_goes_on()):
                 break
+
+    @staticmethod
+    def _concat_level(token: Token, shaping: _Shaping) -> None:
+        r"""Follow the braces: a ``\concat``'s block opens and closes with them."""
+        step = _MARKUP_DEPTH.get(token.kind, 0)
+        if step > 0:
+            shaping.level += 1
+            if shaping.concat_next:
+                shaping.concat.append(shaping.level)
+                shaping.concat_next = False
+        elif step < 0:
+            if shaping.concat and shaping.concat[-1] == shaping.level:
+                shaping.started.discard(shaping.concat.pop())
+            shaping.level -= 1
 
     def _shape_command(self, token: Token, shaping: _Shaping) -> bool:
         r"""Read a markup command and its arguments into ``shaping``.
@@ -401,6 +454,11 @@ class MarkupReader(TokenReader):
         if name in self._markup_commands and self._expanding < MAX_EXPANSION:
             return not self._expand(name, shaping)
         self._note_undrawn(name, token)
+        if name == "concat":
+            shaping.concat_next = True
+        elif name in ("super", "underline"):
+            shaping.marks.append(name)
+            return False
         shaping.styles.add(name)
         arguments = self._command_arguments(name)
         if not any(shaping.words):  # one setting for all the words: that of the first

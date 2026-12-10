@@ -101,6 +101,9 @@ All notable changes to Euterpes are documented here. The format follows
 - The file's own footer is set at LilyPond's text size for its staff, a step smaller or
   larger as `\fontsize`, `\smaller` and the like ask, with the indent an `\hspace` gives, and
   a `\justify-line` with a `line-width` is spread to that width. It was small and ragged.
+- `\concat` joins its words with no space between them, and `\super` raises a word, as an
+  ordinal is written (`\concat { "3" \super \underline "rd" }`: 3ʳᵈ); `\underline` underlines
+  it.
 
 ### Changed
 
