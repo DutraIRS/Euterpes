@@ -49,6 +49,20 @@ BARLINE_WIDTHS = {
     Barline.INVISIBLE: 0.0,
 }
 
+_AT_LINE_END = {Barline.REPEAT_START: Barline.NORMAL, Barline.REPEAT_END_START: Barline.REPEAT_END}
+"""What a repeat sign that opens a repeat is at the end of a line: its opening half goes to
+the start of the next, after the clef and key, as LilyPond splits ``.|:`` and ``:|.|:``."""
+
+
+def at_line_end(barline: Barline) -> Barline:
+    """The bar line drawn where a line ends: a repeat sign keeps its closing half only."""
+    return _AT_LINE_END.get(barline, barline)
+
+
+def opens_repeat(bars: Sequence[Bar], index: int) -> bool:
+    """Whether a line beginning with bar ``index`` begins with the opening half of a repeat."""
+    return index > 0 and bars[index - 1].barline in _AT_LINE_END
+
 
 @dataclass
 class Plan:
@@ -258,6 +272,8 @@ class Planner:
         if self._time_starts(bar_index):
             time = self._score.time_at(bar.start)
             width += time_width(time, self._score.numeric_time) + PREFIX_GAP
+        if opens_repeat(self._score.bars, bar_index):
+            width += BARLINE_WIDTHS[Barline.REPEAT_START]
         return width
 
     def _time_starts(self, bar_index: int) -> bool:
@@ -341,7 +357,8 @@ class Planner:
             columns = self._analysis.columns[index]
             if number:
                 width += self._changes_width(bar) + BAR_PADDING
-            width += columns[0].lead + _gaps(columns, factor) + BARLINE_WIDTHS[bar.barline]
+            barline = at_line_end(bar.barline) if index == plan.bars[-1] else bar.barline
+            width += columns[0].lead + _gaps(columns, factor) + BARLINE_WIDTHS[barline]
         return width
 
     def _place_engraved(self, plan: Plan, factor: float) -> None:
@@ -355,7 +372,7 @@ class Planner:
                 plan.centres[column.onset] = x
                 x += _gap(column, following, factor)
             plan.barlines[index] = x
-            x += BARLINE_WIDTHS[bar.barline]
+            x += BARLINE_WIDTHS[at_line_end(bar.barline) if index == plan.bars[-1] else bar.barline]
         plan.right = x
         plan.final_x = plan.barlines[plan.bars[-1]]
 
@@ -456,7 +473,7 @@ class Planner:
         last = self._score.bars[plan.bars[-1]]
         origin = self._origin(first.index)
         seconds = self._seconds(last.end) - self._seconds(first.start)
-        room = max(target - origin - BARLINE_WIDTHS[last.barline], 0.0)
+        room = max(target - origin - BARLINE_WIDTHS[at_line_end(last.barline)], 0.0)
         speed = self._constant_speed()
         if seconds > 0 and speed * seconds > room and not self._options.single_line:
             speed = max(room / seconds, self.MIN_SPEED)
@@ -478,7 +495,8 @@ class Planner:
             after = BARLINE_GAP if index == last.index else self._after(index)
             plan.barlines[index] = x_of(bar.end) - after
         plan.final_x = x_of(last.end)
-        plan.right = max(plan.final_x, plan.barlines[last.index] + BARLINE_WIDTHS[last.barline])
+        end = BARLINE_WIDTHS[at_line_end(last.barline)]
+        plan.right = max(plan.final_x, plan.barlines[last.index] + end)
 
     def _seconds(self, position: Fraction) -> float:
         assert self._seconds_at is not None

@@ -2,7 +2,7 @@ r"""Lines and pages begun where the score asks: ``\break`` and ``\pageBreak``.""
 
 from fractions import Fraction
 
-from euterpes.core.engraving import LayoutOptions, layout_score
+from euterpes.core.engraving import Glyph, LayoutOptions, layout_score
 from euterpes.core.engraving.pages import page_breaks
 from euterpes.core.lilypond import parse
 
@@ -56,6 +56,26 @@ def test_no_line_begins_at_a_no_break_however_full():
     assert _lines(held, width=60.0) == [list(range(8))]
     both = "{ " + BARS + r"\noBreak \break " + BARS + "}"  # a \break wins where both stand
     assert _lines(both) == [[0], [1]]
+
+
+def test_a_repeat_sign_at_a_break_closes_one_line_and_opens_the_next():
+    r"""``:|.|:`` at a break: ``:|.`` ends the line, ``.|:`` begins the next after the key."""
+    text = r"""{ \key d \major c'1 \bar ".|:" d'1 \bar ":|.|:" \break e'1 \bar ":|." f'1 }"""
+    layout = layout_score(parse(text).score, LayoutOptions(width=60.0, title=False), None)
+    first, second = layout.systems
+
+    def dots(system) -> list[float]:
+        return sorted(i.x for i in system.items if isinstance(i, Glyph) and i.name == "repeatDots")
+
+    def heads(system) -> list[float]:
+        found = [i.x for i in system.items if isinstance(i, Glyph) and "notehead" in i.name]
+        return sorted(found)
+
+    keys = [i.x for i in second.items if isinstance(i, Glyph) and i.name == "accidentalSharp"]
+    assert len(dots(first)) == 2  # .|: between the bars, :|. at the end; no .|: hanging there
+    assert dots(first)[-1] > heads(first)[-1]
+    opening, closing = dots(second)
+    assert max(keys) < opening < heads(second)[0] < closing
 
 
 def test_a_page_break_begins_a_page_and_a_line():

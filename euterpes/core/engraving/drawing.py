@@ -60,7 +60,9 @@ from euterpes.core.engraving.planning import (
     PREFIX_GAP,
     PREFIX_START,
     Plan,
+    at_line_end,
     change_widths,
+    opens_repeat,
     time_sign,
     time_width,
 )
@@ -339,11 +341,13 @@ class SystemDrawer:
         self._staff_lines()
         self._groups()
         self._prefix()
+        last = len(self._bars) - 1
         for number, bar in enumerate(self._bars):
             if number:
                 self._bar_start(bar.index)
             if self._score.bar_lines:
-                self._barline(self._plan.barlines[bar.index], bar.barline, bar.end)
+                kind = at_line_end(bar.barline) if number == last else bar.barline
+                self._barline(self._plan.barlines[bar.index], kind, bar.end)
         for item in self._canvas.placed():
             self._event(item)
         self._place_dots()
@@ -502,6 +506,10 @@ class SystemDrawer:
                 self._score, self._start, self._shown, self._tops, self._plan.time_at_start
             )
         )
+        first = self._bars[0].index if self._bars else 0
+        if self._score.bar_lines and opens_repeat(self._score.bars, first):
+            x = self._plan.prefix - BARLINE_WIDTHS[Barline.REPEAT_START]
+            self._barline(x, Barline.REPEAT_START, self._start)
 
     def _key(self, staff: Staff, key: Key, x: float, cancel: Key | None = None) -> float:
         """Draw a key signature, after naturals cancelling the old one. Returns where it ends."""

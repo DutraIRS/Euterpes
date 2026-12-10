@@ -122,6 +122,9 @@ All notable changes to Euterpes are documented here. The format follows
   `\ottava`; it was always "8va".
 - `\whiteout` in a markup breaks the staff lines around its words, as LilyPond's white
   backing does, on any paper or theme. The lines ran through the letters.
+- A repeat sign that opens a repeat (`.|:`, `:|.|:`) and falls at a line break is split as
+  LilyPond splits it: the line ends with its closing half (`:|.`, or a plain bar line) and the
+  next line begins with `.|:`, after its clef and key. The whole sign hung at the end of the line.
 
 ### Changed
 
