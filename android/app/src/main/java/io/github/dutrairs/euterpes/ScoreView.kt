@@ -326,6 +326,7 @@ internal class Painter(music: Typeface) {
     private val serif = Typeface.SERIF
     private val bold = Typeface.create(Typeface.SERIF, Typeface.BOLD)
     private val italic = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+    private val boldItalic = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
     val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif }
     private val path = Path()
     private val pictures = PictureCache()
@@ -388,10 +389,21 @@ internal class Painter(music: Typeface) {
         words.typeface = when (t.style) {
             'b' -> bold
             'i' -> italic
+            'x' -> boldItalic
             else -> serif
         }
         words.textSize = max(t.size * z, 6f)
         words.isUnderlineText = t.url.isNotEmpty() // a link reads as one, as on the desktop
+        val ink = words.color
+        words.color = scoreColour(t.colour) ?: ink // the score's \with-color; black stays the ink
+        try {
+            spreadOrSet(canvas, t, left, top, z)
+        } finally {
+            words.color = ink
+        }
+    }
+
+    private fun spreadOrSet(canvas: android.graphics.Canvas, t: TextItem, left: Float, top: Float, z: Float) {
         val baseline = top + t.y * z
         val spread = t.text.trim().split(' ').filter { it.isNotEmpty() }
         if (t.justify > 0 && spread.size > 1) {
@@ -411,6 +423,17 @@ internal class Painter(music: Typeface) {
             else -> 0f
         }
         canvas.drawText(t.text, x, baseline, words)
+    }
+
+    /** A colour the score asks for words in, or null for none, black or a name Android lacks. */
+    private fun scoreColour(written: String): Int? {
+        if (written.isEmpty()) return null
+        val colour = try {
+            android.graphics.Color.parseColor(written)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        return if (colour == android.graphics.Color.BLACK) null else colour
     }
 
     private fun picture(canvas: android.graphics.Canvas, p: PictureItem, left: Float, top: Float, z: Float) {

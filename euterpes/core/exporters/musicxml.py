@@ -598,7 +598,7 @@ class _Part:
                 other.text = state
                 elements.append(direction)
         if event.dynamic:
-            elements.append(self._dynamic(event.dynamic, lane))
+            elements.append(self._dynamic(event.dynamic, lane, event.dynamic_above))
         elements.extend(self._words(mark, lane) for mark in event.texts)
         return elements
 
@@ -651,8 +651,8 @@ class _Part:
             _text(direction, "staff", lane.staff)
         return direction
 
-    def _dynamic(self, name: str, lane: _Lane) -> Element:
-        direction = Element("direction", placement="below")
+    def _dynamic(self, name: str, lane: _Lane, above: bool = False) -> Element:
+        direction = Element("direction", placement="above" if above else "below")
         dynamics = SubElement(SubElement(direction, "direction-type"), "dynamics")
         if name in _DYNAMICS:
             SubElement(dynamics, name)
@@ -704,7 +704,8 @@ def _fingering(notations: Element, note: Note | None) -> None:
     technical = notations.find("technical")
     if technical is None:
         technical = SubElement(notations, "technical")
-    _text(technical, "fingering", note.finger)
+    placement = {"placement": "below"} if note.finger_below else {}
+    _text(technical, "fingering", note.finger, **placement)
 
 
 def _in_voice(direction: Element, voice: str) -> None:

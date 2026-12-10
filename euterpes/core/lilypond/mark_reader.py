@@ -7,7 +7,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
-from euterpes.core.lilypond.markup_reader import MarkupReader, unquoted
+from euterpes.core.lilypond.markup_reader import MarkupReader, MarkupText, unquoted
 from euterpes.core.lilypond.syntax import Marks, Severity
 from euterpes.core.model import BeamMark, TextMark
 from euterpes.core.text import N_
@@ -72,9 +72,9 @@ _FINGERS = 5
 """The highest finger number shown; 0 is the thumb of some books, or an open string."""
 
 
-_Markup = tuple[str, str, bool, bool, bool, tuple[str, ...]]
-"""A markup as read: the dynamic in it, its words, whether italic, bold and boxed, and the signs
-(a turn, accidentals) it stacks."""
+_Markup = tuple[str, MarkupText, tuple[str, ...]]
+"""A markup as read: the dynamic in it, its words and how they are set, and the signs (a turn,
+accidentals) it stacks."""
 
 _SIGN_COMMANDS = {
     "flat": "accidentalFlat",
@@ -115,6 +115,8 @@ class MarkCollector:
     text_span: list[str] = field(default_factory=list)
     tremolo: int = 0
     fingers: list[int] = field(default_factory=list)
+    finger_sides: list[str] = field(default_factory=list)
+    dynamic_above: bool = False
 
     def merge(self, other: MarkCollector) -> None:
         r"""Add the marks kept in a variable, such as ``tei = ^\markup { Tempo I. }``."""
@@ -159,15 +161,16 @@ class MarkCollector:
         else:
             self.slur_ends += 1
 
-    def markup(self, read: _Markup, below: bool) -> None:
+    def markup(self, read: _Markup, below: bool, neutral: bool = False) -> None:
         """Take a markup: a dynamic in it is drawn as the sign, other words stay words."""
-        dynamic, words, italic, bold, boxed, signs = read
+        dynamic, found, signs = read
+        words = found.text
         inline = ""
         first = False
         if dynamic in DYNAMICS:
             self.louder(dynamic)
-            found = re.search(rf"\b{dynamic}\b", words)
-            first = found is not None and not words[: found.start()].strip()
+            sign = re.search(rf"\b{dynamic}\b", words)
+            first = sign is not None and not words[: sign.start()].strip()
             rest = re.sub(rf"\b{dynamic}\b", " ", words, count=1)
             words = " ".join(rest.split()).replace("( ", "(").replace(" )", ")")
             if words == "()":
@@ -176,7 +179,21 @@ class MarkCollector:
             self.articulations.append("turn")  # a turn set as a sign: the turn itself
         elif words or signs:
             inline = dynamic if dynamic in DYNAMICS else ""
-            self.texts.append(TextMark(words, below, italic, bold, boxed, inline, first, signs))
+            self.texts.append(
+                TextMark(
+                    words,
+                    below,
+                    found.italic,
+                    found.bold,
+                    found.boxed,
+                    inline,
+                    first,
+                    signs,
+                    neutral,
+                    found.size,
+                    found.colour,
+                )
+            )
 
     def louder(self, name: str) -> None:
         """Read a dynamic, which ends a hairpin begun on the same note."""
@@ -211,6 +228,8 @@ class MarkCollector:
             self.tremolo,
             tuple(self.fingers),
             tuple(self.text_span),
+            tuple(self.finger_sides),
+            self.dynamic_above and bool(self.dynamic),
         )
 
 
@@ -283,7 +302,7 @@ class MarkReader(MarkupReader):
             return True
         if token.kind is TokenKind.DIRECTION:
             self._take()
-            self._directed_mark(collected, below=token.text == "_")
+            self._directed_mark(collected, token.text)
             return True
         if token.kind is TokenKind.COMMAND:
             return self._command_mark(token.text[1:], collected)
@@ -304,11 +323,17 @@ class MarkReader(MarkupReader):
             span = self._end(self._tokens[self._index - 1].start)
             self._report(Severity.ERROR, message, span, value=str(value))
 
-    def _directed_mark(self, collected: MarkCollector, below: bool = False) -> None:
-        """What follows ``-``, ``^`` or ``_``: an articulation, a fingering, a text."""
+    def _directed_mark(self, collected: MarkCollector, side: str = "^") -> None:
+        """What follows ``-``, ``^`` or ``_``: an articulation, a fingering, a text.
+
+        Words after ``-`` go below, as LilyPond sets them, unless the voice puts them above:
+        the interpreter, which knows the voice, decides that.
+        """
         token = self._peek()
         if token is None:
             return
+        below = side != "^"
+        neutral = side == "-"
         if token.text in SHORTHANDS:
             self._take()
             collected.articulations.append(SHORTHANDS[token.text])
@@ -316,35 +341,37 @@ class MarkReader(MarkupReader):
             self._take()
             words = unquoted(token.text)
             if words.strip():
-                collected.texts.append(TextMark(words, below))
+                collected.texts.append(TextMark(words, below, neutral=neutral))
         elif token.kind is TokenKind.NUMBER:
             finger = int(self._take().text)
             if finger <= _FINGERS:  # larger numbers are printed by LilyPond, not shown here
                 collected.fingers.append(finger)
+                collected.finger_sides.append(side)
         elif token.kind is TokenKind.COMMAND:
-            self._directed_command(token.text[1:], collected, below)
+            self._directed_command(token.text[1:], collected, below, neutral)
 
-    def _directed_command(self, name: str, collected: MarkCollector, below: bool) -> None:
+    def _directed_command(
+        self, name: str, collected: MarkCollector, below: bool, neutral: bool = False
+    ) -> None:
         """A command after ``-``, ``^`` or ``_``: a markup, a kept text or a mark."""
         if name == "markup":
             self._take()
-            collected.markup(self._read_markup(), below)
+            collected.markup(self._read_markup(), below, neutral)
         elif name in self._markup_variables:
             self._take()
-            collected.markup(self._markup_variables[name], below)
+            collected.markup(self._markup_variables[name], below, neutral)
         elif name in self._variables:
             self._take()  # a text kept in a variable, such as  ^\pedalMark
-        else:
-            self._command_mark(name, collected)
+        elif self._command_mark(name, collected) and name in DYNAMICS:
+            collected.dynamic_above = not below  # ^\mf: over the staff
 
     def _read_markup(self) -> _Markup:
         r"""Read what follows ``\markup``: the dynamic in it, and its words."""
         dynamic = self._markup_command_string("dynamic")
         start = self._index
-        found = self._markup_words()
+        found = self._markup_words() or MarkupText("")
         signs = self._signs_between(start, self._index)
-        words, italic, bold, boxed = found or ("", False, False, False)
-        return dynamic, words, italic, bold, boxed, signs
+        return dynamic, found, signs
 
     def _signs_between(self, start: int, end: int) -> tuple[str, ...]:
         r"""The turn and accidentals a markup stacks, top to bottom: ``\flat``, ``\musicglyph``."""

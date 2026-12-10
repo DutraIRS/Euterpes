@@ -43,6 +43,14 @@ class ParsedFile:
     r"""``\paper``'s ``markup-markup-spacing`` padding, or None when it is not set."""
     language: str = DUTCH
     r"""The language the file names its notes in, as its last ``\language`` or include says."""
+    included: list[tuple[int, int, Span]] = field(default_factory=list)
+    r"""The files read in by ``\include``: where their text was placed, past the end of the
+    score's own (start and end), and where their ``\include`` is written."""
+
+
+INCLUDED_AT = 1 << 40
+r"""Where the text of the first file read in by ``\include`` is placed: past any score's own
+text, so a note written there is never taken for one the score's text holds."""
 
 
 class TokenReader:

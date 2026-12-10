@@ -21,6 +21,7 @@ from typing import Any
 
 from euterpes import APP_NAME
 from euterpes.core.lilypond import Document, parse
+from euterpes.core.lilypond.document import include_from
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.services.importing import Importer, ImportFailedError
 
@@ -345,7 +346,9 @@ def offscreen() -> None:
 
 
 def _read(path: Path) -> Document:
-    return parse(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    include_from(path.resolve().parent)  # an \include names a file beside the score
+    return parse(text)
 
 
 def _write(text: str, output: Path | None, as_json: bool) -> int:

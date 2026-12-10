@@ -1,0 +1,87 @@
+r"""``\include`` of a file beside the score: read in its place, never changed from here."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from euterpes.core.lilypond import Severity, parse
+from euterpes.core.lilypond.document import include_from
+from euterpes.core.lilypond.note_edits import EditError, set_text_mark
+
+
+@pytest.fixture
+def folder(tmp_path: Path) -> Iterator[Path]:
+    include_from(tmp_path)
+    yield tmp_path
+    include_from(None)
+
+
+def _pitches(text: str) -> list[str]:
+    names = "CDEFGAB"
+    return [
+        f"{names[note.pitch.step]}{note.pitch.octave}"
+        for event in parse(text).score.events()
+        for note in event.notes
+    ]
+
+
+def test_music_kept_in_an_included_file_is_shown(folder: Path):
+    (folder / "notes.ily").write_text("melody = \\relative c'' { c4 d e f }\n", encoding="utf-8")
+    text = '\\include "notes.ily"\n\\score { \\new Staff \\melody }\n'
+    assert _pitches(text) == ["C5", "D5", "E5", "F5"]
+    assert not [d for d in parse(text).diagnostics if d.severity is not Severity.INFO]
+
+
+def test_an_include_inside_an_included_file_is_read_from_its_own_folder(folder: Path):
+    (folder / "parts").mkdir()
+    (folder / "parts" / "all.ily").write_text('\\include "upper.ily"\n', encoding="utf-8")
+    (folder / "parts" / "upper.ily").write_text("upper = { g'2 a' }\n", encoding="utf-8")
+    assert _pitches('\\include "parts/all.ily"\n{ \\upper }') == ["G4", "A4"]
+
+
+def test_a_file_that_includes_itself_is_read_once(folder: Path):
+    (folder / "loop.ily").write_text('\\include "loop.ily"\nloop = { c\'1 }\n', encoding="utf-8")
+    assert _pitches('\\include "loop.ily"\n{ \\loop }') == ["C4"]
+
+
+def test_notes_from_an_included_file_are_not_edited_from_the_score(folder: Path):
+    (folder / "notes.ily").write_text("melody = { c'4 d' }\n", encoding="utf-8")
+    text = '\\include "notes.ily"\n{ \\melody e\'4 }'
+    document = parse(text)
+    first, _second, own = document.score.events()
+    with pytest.raises(EditError):
+        set_text_mark(document, first.id, "dolce")
+    assert set_text_mark(document, own.id, "dolce").apply(text).endswith("e'4^\\markup { dolce } }")
+
+
+def test_what_is_wrong_in_an_included_file_is_reported_at_its_include(folder: Path):
+    (folder / "broken.ily").write_text("broken = { c'4 = }\n", encoding="utf-8")
+    text = '{ c\'1 }\n\\include "broken.ily"\n'
+    document = parse(text)
+    errors = [d for d in document.diagnostics if d.severity is Severity.ERROR]
+    assert errors
+    assert all(text[d.span.start : d.span.end].startswith("\\include") for d in errors)
+
+
+def test_without_a_folder_an_include_is_kept_as_written(tmp_path: Path):
+    (tmp_path / "notes.ily").write_text("melody = { c'4 }\n", encoding="utf-8")
+    include_from(None)
+    document = parse('\\include "notes.ily"\n{ c\'1 }')
+    assert [d.arguments for d in document.diagnostics if d.severity is Severity.INFO] == [
+        (("what", "include"),)
+    ]
+
+
+def test_a_setting_given_a_list_of_numbers_is_read_whole():
+    # LilyPond 2.24 writes lists of numbers with commas, as Mutopia's Hanon sets its beats.
+    document = parse(r"{ \set beatStructure = 4,4 \set Timing.beamExceptions = #'() c'1 }")
+    assert not [d for d in document.diagnostics if d.severity is Severity.ERROR]
+    assert len(list(document.score.events())) == 1
+
+
+def test_a_file_of_lilyponds_own_is_kept_as_written(folder: Path):
+    document = parse('\\include "articulate.ly"\n{ c\'1 }')
+    assert (("what", "include"),) in [d.arguments for d in document.diagnostics]

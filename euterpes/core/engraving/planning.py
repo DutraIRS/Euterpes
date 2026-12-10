@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -163,12 +164,14 @@ class Planner:
                 left = left[count:]
         current: list[int] = []
         used = 0.0
+        forced = self._forced_starts()
         for bar in (self._score.bars[index] for index in left):
             first = not current
             width = self._bar_width(bar, first=first)
             start = self._prefix(bar.index) + BAR_PADDING if first else 0.0
             room = self._room(len(lines))
-            if current and used + width > room and not self._joins_pickup(current, bar, room):
+            full = used + width > room and not self._joins_pickup(current, bar, room)
+            if current and (full or bar.index in forced):
                 lines.append(current)
                 current, used = [], 0.0
                 width = self._bar_width(bar, first=True)
@@ -178,6 +181,14 @@ class Planner:
         if current:
             lines.append(current)
         return lines
+
+    def _forced_starts(self) -> set[int]:
+        r"""The bars a ``\break`` or ``\pageBreak`` begins a line with.
+
+        Each is the first bar that starts at or after it.
+        """
+        starts = [bar.start for bar in self._score.bars]
+        return {bisect_left(starts, at) for at in self._score.breaks} - {len(starts)}
 
     def _is_pickup_line(self, bars: list[int]) -> bool:
         """Whether a line holds the pickup bar alone."""

@@ -72,6 +72,7 @@ class PitchSyntax:
         tie: A tie after this pitch inside a chord.
         check: An octave check (``='``): the octave the note must have, in marks.
         finger: A fingering after this pitch inside a chord (``-1``).
+        finger_side: How that fingering is written: ``^``, ``_`` or ``-``.
     """
 
     step: int
@@ -84,6 +85,7 @@ class PitchSyntax:
     tie: bool = False
     check: int | None = None
     finger: int | None = None
+    finger_side: str = "-"
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +110,11 @@ class Marks:
     """The fingerings, in text order: ``-1``."""
     text_span: tuple[str, ...] = ()
     r"""Lines of words here: ``"start"`` for ``\startTextSpan``, ``"stop"`` for its end."""
+    finger_sides: tuple[str, ...] = ()
+    """For each fingering, how it is written: ``^`` above, ``_`` below, ``-`` as the voice
+    places it."""
+    dynamic_above: bool = False
+    r"""Whether the dynamic is written with ``^`` (``^\mf``): set over the staff."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -440,6 +447,26 @@ class StemNode(Node):
     r"""``\stemUp`` (1), ``\stemDown`` (-1) or ``\stemNeutral`` (0)."""
 
     direction: int
+
+
+@dataclass(frozen=True, slots=True)
+class BreakNode(Node):
+    r"""``\break`` (a new line here) or ``\pageBreak`` (a new page, so a new line too)."""
+
+    page: bool
+
+
+@dataclass(frozen=True, slots=True)
+class BeamCountNode(Node):
+    r"""``\set stemRightBeamCount = 1``: how many beams leave the next note on one side.
+
+    Attributes:
+        right: Whether it is the right side, towards the following note; else the left.
+        count: How many beams.
+    """
+
+    right: bool
+    count: int
 
 
 @dataclass(frozen=True, slots=True)

@@ -96,6 +96,8 @@ class Note:
         cautionary: The composer asked for a cautionary accidental in brackets (``?``).
         span: Where the pitch, with its octave marks, is written.
         finger: The finger written to play it, 0 to 5, or None.
+        finger_below: Whether that finger is set under the notes: written with ``_``, or
+            with ``-`` in a lower voice.
     """
 
     pitch: Pitch
@@ -104,6 +106,7 @@ class Note:
     cautionary: bool = False
     span: Span | None = None
     finger: int | None = None
+    finger_below: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,7 +155,9 @@ class Syllable:
 
 @dataclass(frozen=True, slots=True)
 class Paragraph:
-    r"""Words set under the music, from a ``\markup`` written after it in the file.
+    r"""Words set apart from the music, from a ``\markup`` written outside it.
+
+    They stand under the music when written after it, above it when written before.
 
     Attributes:
         text: The words, as they are shown.
@@ -175,6 +180,15 @@ class Paragraph:
     justified: bool = False
     line_styles: tuple[tuple[bool, bool], ...] = ()
     """For a column, each line's italics and bold, as written; empty to use the paragraph's."""
+    boxed: bool = False
+    r"""Whether it is framed (``\box``)."""
+    size: float = 0.0
+    r"""How much larger it is set, in LilyPond's steps (``\fontsize``): 6 doubles it."""
+    colour: str = ""
+    r"""Its colour (``\with-color``), as ``#rrggbb`` or a CSS name; empty for black."""
+    before: bool = False
+    """Whether it is written before the music, so it is set above it, under the titles, as
+    LilyPond sets the parts of a book in the order they are written."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -183,7 +197,8 @@ class TextMark:
 
     Attributes:
         text: The words, as they are shown.
-        below: Whether they go under the staff (``_``); otherwise above it (``^`` or ``-``).
+        below: Whether they go under the staff: written with ``_``, or with ``-`` outside an
+            upper voice, as LilyPond places them; otherwise above it.
         italic: Whether they are set in italics, as LilyPond's ``italic`` command asks.
         bold: Whether they are set in bold, as its ``bold`` command asks.
         boxed: Whether they are framed, as its ``box`` command asks: a rehearsal mark.
@@ -200,6 +215,14 @@ class TextMark:
     """Whether that dynamic stands before the words."""
     glyphs: tuple[str, ...] = ()
     """SMuFL signs stacked under the words, top to bottom: the turn with its accidentals."""
+    neutral: bool = False
+    r"""Whether they were written with ``-``, which leaves the side to the voice: above in
+    ``\voiceOne`` and ``\voiceThree``, below elsewhere."""
+    size: float = 0.0
+    r"""How much larger they are set, in LilyPond's steps (``\fontsize``): 6 doubles them,
+    ``\small`` is -1 and ``\large`` 1."""
+    colour: str = ""
+    r"""Their colour (``\with-color``), as ``#rrggbb`` or a CSS name; empty for black."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,6 +263,12 @@ class Event:
     grace_slash: bool = False
     grace_slur: bool = False
     beam: BeamMark = BeamMark.AUTO
+    beam_left: int = -1
+    r"""How many beams reach this note from the left (``\set stemLeftBeamCount``); -1 for
+    as many as its value has."""
+    beam_right: int = -1
+    r"""How many beams leave it to the right (``\set stemRightBeamCount``); -1 for as many as
+    its value has."""
     slur_starts: int = 0
     slur_ends: int = 0
     slur_voice: int = 0
@@ -247,6 +276,8 @@ class Event:
     """The logical voice's identity before notes move between staves."""
     articulations: tuple[str, ...] = ()
     dynamic: str = ""
+    dynamic_above: bool = False
+    r"""Whether the dynamic is set over the staff, as ``^\mf`` asks; else under it."""
     hairpin_start: str = ""
     """``"cresc"`` or ``"dim"`` when a hairpin begins on this event, empty otherwise."""
     hairpin_end: bool = False
@@ -570,7 +601,7 @@ class Score:
     header: tuple[tuple[str, str], ...] = ()
     lyrics: tuple[LyricLine, ...] = ()
     paragraphs: tuple[Paragraph, ...] = ()
-    """Words set under the music, in text order."""
+    """Words set apart from the music, in text order: above it those written before it."""
     paragraph_padding: float | None = None
     r"""The room between two of those paragraphs, in staff spaces, as ``\paper``'s
     ``markup-markup-spacing.padding`` asks; None for LilyPond's own."""
@@ -584,6 +615,11 @@ class Score:
     r"""Whether 4/4 and 2/2 print as numbers (``\numericTimeSignature``), not as C and ¢."""
     repeat_passes: tuple[tuple[Fraction, int], ...] = ()
     """For repeats without endings played more than twice: where each ends, and how often."""
+    breaks: tuple[Fraction, ...] = ()
+    r"""Where a new line of music must begin (``\break``, ``\pageBreak``), in order. One inside
+    a bar begins with the next bar."""
+    page_breaks: tuple[Fraction, ...] = ()
+    r"""Where a new page must begin (``\pageBreak``), in order; each is among :attr:`breaks`."""
 
     def __post_init__(self) -> None:
         if not self.times or self.times[0].position != 0:

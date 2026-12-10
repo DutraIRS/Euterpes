@@ -181,11 +181,15 @@ def test_text_can_be_added_replaced_and_cleared():
     from euterpes.core.lilypond.note_edits import set_text_mark
 
     marked = _edit(r"{ c'4 d' }", set_text_mark, 0, "cresc.")
-    assert marked == r"{ c'4-\markup { cresc. } d' }"
+    assert marked == r"{ c'4^\markup { cresc. } d' }"
     replaced = _edit(marked, set_text_mark, 0, "dim.")
-    assert replaced == r"{ c'4-\markup { dim. } d' }"
+    assert replaced == r"{ c'4^\markup { dim. } d' }"
     cleared = _edit(replaced, set_text_mark, 0, "")
     assert cleared == r"{ c'4 d' }"
+    # A text Euterpes wrote before 1.3.0, with -, is still the one replaced or taken away.
+    older = r"{ c'4-\markup { cresc. } d' }"
+    assert _edit(older, set_text_mark, 0, "dim.") == r"{ c'4-\markup { dim. } d' }"
+    assert _edit(older, set_text_mark, 0, "") == r"{ c'4 d' }"
 
 
 def test_a_dynamic_is_added_replaced_and_taken_away():

@@ -14,7 +14,7 @@ def test_reading_leaves_the_collector_as_it_was(collecting: bool) -> None:
     was = gc.isenabled()
     try:
         gc.enable() if collecting else gc.disable()
-        parse.cache_clear()
+        document._parse.cache_clear()
         parse("\\new Staff { c'4 d' e' f' }")
         assert gc.isenabled() is collecting
     finally:
@@ -26,7 +26,7 @@ def test_a_failing_read_leaves_the_collector_on(monkeypatch: pytest.MonkeyPatch)
         raise MemoryError
 
     monkeypatch.setattr(document, "interpret", fail)
-    parse.cache_clear()
+    document._parse.cache_clear()
     assert gc.isenabled()
     with pytest.raises(MemoryError):
         parse("c'1")

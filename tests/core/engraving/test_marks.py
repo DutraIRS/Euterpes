@@ -160,11 +160,30 @@ def test_words_written_at_notes_are_read_with_their_side_and_style():
     ).score
     texts = [event.texts for event in score.events()]
     assert texts[0] == (TextMark("Allegro"),)
-    assert texts[1] == (TextMark("dolce", italic=True),)
+    # Written with -, words go below, as LilyPond sets them.
+    assert texts[1] == (TextMark("dolce", below=True, italic=True, neutral=True),)
     assert texts[2] == (TextMark("cresc.", below=True, bold=True),)
-    assert texts[3] == (TextMark("🎵"),)
+    assert texts[3] == (TextMark("🎵", below=True, neutral=True),)
     assert texts[4] == ()  # a glyph alone is not words
     assert texts[5] == (TextMark("Andante (♩ = 132)"),)
+
+
+def test_words_written_with_a_dash_take_the_side_their_voice_gives():
+    score = parse(
+        r"""<< \new Staff << { c''4-"high" d''-"up"^"over" } \\ { c'4-"low" d'_"under" } >>
+        \new Staff { \voiceOne e'4-"one" \voiceTwo f'-"two" \voiceThree g'-"three" } >>"""
+    ).score
+    sides = {mark.text: mark.below for event in score.events() for mark in event.texts}
+    assert sides == {
+        "high": False,  # the first voice of << \\ >> is \voiceOne: above
+        "up": False,
+        "over": False,
+        "low": True,
+        "under": True,
+        "one": False,
+        "two": True,
+        "three": False,
+    }
 
 
 def test_words_are_drawn_above_or_below_the_staff_in_their_style():

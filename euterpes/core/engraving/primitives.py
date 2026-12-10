@@ -24,6 +24,29 @@ class TextStyle(Enum):
     REGULAR = "regular"
     BOLD = "bold"
     ITALIC = "italic"
+    BOLD_ITALIC = "bold italic"
+
+    @property
+    def bold(self) -> bool:
+        """Whether the letters are bold."""
+        return self in (TextStyle.BOLD, TextStyle.BOLD_ITALIC)
+
+    @property
+    def italic(self) -> bool:
+        """Whether the letters lean."""
+        return self in (TextStyle.ITALIC, TextStyle.BOLD_ITALIC)
+
+
+def text_style(bold: bool, italic: bool) -> TextStyle:
+    """The style of words set in bold, in italics, in both or in neither."""
+    if bold:
+        return TextStyle.BOLD_ITALIC if italic else TextStyle.BOLD
+    return TextStyle.ITALIC if italic else TextStyle.REGULAR
+
+
+def magnified(steps: float) -> float:
+    r"""How much larger words are set some of LilyPond's size steps up: 6 steps double them."""
+    return float(2 ** (steps / 6))
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +134,9 @@ class Text:
     """The address the words link to, or empty."""
     justify: float = 0.0
     """The width to spread the words over, a justified line; 0 to set them as they come."""
+    colour: str = ""
+    r"""The colour the score asks for (``\with-color``), as ``#rrggbb`` or a CSS name; empty
+    for the ink of the theme."""
 
     def moved(self, dx: float, dy: float) -> Text:
         """The same text, moved."""

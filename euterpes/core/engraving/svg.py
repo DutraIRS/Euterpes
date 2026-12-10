@@ -25,7 +25,6 @@ from euterpes.core.engraving.primitives import (
     Polygon,
     Primitive,
     Text,
-    TextStyle,
 )
 
 Outline = Callable[[int], str]
@@ -184,10 +183,12 @@ def _text(text: Text, zoom: float) -> str:
         f'font-size="{_n(max(text.size * zoom, 6.0))}"',
         'font-family="serif"',
     ]
-    if text.style is TextStyle.BOLD:
+    if text.style.bold:
         attributes.append('font-weight="bold"')
-    elif text.style is TextStyle.ITALIC:
+    if text.style.italic:
         attributes.append('font-style="italic"')
+    if text.colour:
+        attributes.append(f"fill={quoteattr(text.colour)}")
     if text.justify > 0 and " " in text.text.strip():  # spread to fill its width exactly
         attributes.append(f'textLength="{_n(text.justify * zoom)}" lengthAdjust="spacing"')
     elif text.anchor is not Anchor.LEFT:

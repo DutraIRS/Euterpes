@@ -10,15 +10,16 @@ from euterpes.core.engraving.layout import Layout, System
 def page_breaks(
     layout: Layout, page_height: float, first_offset: float = 0.0
 ) -> list[list[System]]:
-    """The systems of each page, for pages ``page_height`` staff spaces tall.
+    r"""The systems of each page, for pages ``page_height`` staff spaces tall.
 
     A system never splits; a page holds at least one. The first page starts at the top of the
-    layout, below the header; later pages start just above their first system.
+    layout, below the header; later pages start just above their first system, and one the
+    score asks to begin a page (``\pageBreak``) begins one.
     """
     pages: list[list[System]] = [[]]
     top = first_offset
     for system in layout.systems:
-        if pages[-1] and system.bottom - top > page_height:
+        if pages[-1] and (system.new_page or system.bottom - top > page_height):
             pages.append([])
             top = system.top - 1.0
         if len(pages) > 1 and system.later_page_items is not None:

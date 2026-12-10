@@ -23,6 +23,8 @@ from euterpes.core.lilypond.syntax import (
     AlternativeNode,
     BarCheckNode,
     BarNode,
+    BeamCountNode,
+    BreakNode,
     CadenzaNode,
     ChangeNode,
     ClefNode,
@@ -160,6 +162,9 @@ class _Voice:
         r"""The words ``\startTextSpan`` begins a line with, as last set."""
         self.next_tuplet: dict[str, bool] = {}
         r"""What ``\once`` asks of the next tuplet only."""
+        self.beam_counts: dict[bool, int] = {}
+        r"""The beams ``\set stemRightBeamCount`` (True) and ``stemLeftBeamCount`` (False) ask
+        of the next note only."""
         self._lanes: dict[int, list[list[Event]]] = {}
 
     def add(self, event: Event) -> int:
@@ -432,6 +437,8 @@ class _Interpreter:
         self._pickup: Fraction | None = None
         self._partials: dict[Fraction, Fraction] = {}
         self._barlines: dict[Fraction, Barline] = {}
+        self._breaks: dict[Fraction, bool] = {}
+        r"""Where ``\break`` (False) or ``\pageBreak`` (True) stands."""
         self._cadenzas: dict[Fraction, bool] = {}
         self._checks: dict[Span, Fraction] = {}
         self._repeats: list[Repeat] = []
@@ -583,7 +590,15 @@ class _Interpreter:
         return position
 
     def _stem(self, node: StemNode, where: _Where, position: Fraction) -> Fraction:
-        self._voice_for(where).stem = node.direction
+        self._home_voice(where).stem = node.direction  # it goes with the voice to another staff
+        return position
+
+    def _break(self, node: BreakNode, _where: _Where, position: Fraction) -> Fraction:
+        self._breaks[position] = self._breaks.get(position, False) or node.page
+        return position
+
+    def _beam_count(self, node: BeamCountNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).beam_counts[node.right] = node.count
         return position
 
     def _hidden_notes(self, node: HiddenNotesNode, where: _Where, position: Fraction) -> Fraction:
@@ -812,7 +827,9 @@ class _Interpreter:
         kind = EventKind.NOTE if pitches and not node.rest else EventKind.REST
         if kind is EventKind.NOTE:
             self._memory = self._memory._replace(note=heard)
-        notes = tuple(_note(pitch, node, index) for index, pitch in enumerate(pitches))
+        number = self._voice_for(where).number  # fingers go below in \voiceTwo and \voiceFour
+        upper = number == 0 or number % 2 == 1
+        notes = tuple(_note(pitch, node, index, upper) for index, pitch in enumerate(pitches))
         event = self._event(node, where, position, _Value(kind, length, shape, notes))
         self._add(event, where, self._syntax_of(node, where, reference, (uses, copies)))
         return position + length
@@ -842,6 +859,7 @@ class _Interpreter:
         self, node: NoteNode | RestNode, where: _Where, position: Fraction, value: _Value
     ) -> Event:
         marks = node.marks
+        counts = self._home_voice(where).beam_counts if value.kind is EventKind.NOTE else {}
         event = Event(
             id=self._next_id,
             kind=value.kind,
@@ -854,15 +872,18 @@ class _Interpreter:
             grace_slash=where.grace_slash,
             grace_slur=where.grace_slur,
             beam=marks.beam,
+            beam_left=counts.pop(False, -1),
+            beam_right=counts.pop(True, -1),
             slur_starts=marks.slur_starts,
             slur_ends=marks.slur_ends,
             slur_voice=id(self._home_voice(where)),
             slur_side=self._home_voice(where).slur_side,
             articulations=marks.articulations,
             dynamic=marks.dynamic,
+            dynamic_above=marks.dynamic_above,
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
-            texts=marks.texts,
+            texts=self._sided(marks.texts, where),
             pedal=marks.pedal,
             trill_span=marks.trill_span,
             text_span=tuple(
@@ -873,11 +894,19 @@ class _Interpreter:
             tremolo=_tremolo_of(node, where, marks, value),
             tremolo_pair=self._next_in_pair(where, value),
             span=node.span,
-            stem=self._voice_for(where).stem,
+            stem=self._home_voice(where).stem,
             hidden=self._home_voice(where).hidden,
         )
         self._next_id += 1
         return event
+
+    def _sided(self, texts: tuple[TextMark, ...], where: _Where) -> tuple[TextMark, ...]:
+        r"""Words written with ``-`` go above in ``\voiceOne`` and ``\voiceThree``, else below."""
+        upper = self._voice_for(where).number % 2 == 1
+        return tuple(
+            replace(text, below=not upper) if text.neutral and text.below == upper else text
+            for text in texts
+        )
 
     def _add(self, event: Event, where: _Where, syntax: NoteSyntax) -> None:
         voice = self._voice_for(where)
@@ -1065,6 +1094,10 @@ class _Interpreter:
             ),
             header=tuple(header.items()),
             lyrics=lyrics,
+            breaks=tuple(sorted(at for at in self._breaks if 0 < at < length)),
+            page_breaks=tuple(
+                sorted(at for at, page in self._breaks.items() if page and 0 < at < length)
+            ),
         )
 
     def _time_changes(self) -> tuple[TimeChange, ...]:
@@ -1205,20 +1238,25 @@ def _tremolo_of(node: NoteNode | RestNode, where: _Where, marks: Marks, value: _
     return 1 << node.duration.log2 if where.pair else marks.tremolo
 
 
-def _note(pitch: Pitch, node: NoteNode, index: int) -> Note:
+def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
+    """One pitch of a note or chord; ``upper`` is whether its voice sets fingers above."""
     if node.repeat:
         return Note(pitch, tie=node.tie)
     written = node.pitches[index]
+    finger, side = written.finger, written.finger_side
     after = node.marks.fingers  # written after the note or chord: its pitches' in turn
+    if finger is None and index < len(after):
+        finger = after[index]
+        sides = node.marks.finger_sides
+        side = sides[index] if index < len(sides) else "-"
     return Note(
         pitch,
         tie=node.tie or written.tie,
         forced_accidental=written.forced,
         cautionary=written.cautionary,
         span=Span(written.name_span.start, written.marks_span.end),
-        finger=written.finger
-        if written.finger is not None
-        else (after[index] if index < len(after) else None),
+        finger=finger,
+        finger_below=side == "_" or (side == "-" and not upper),
     )
 
 
@@ -1267,6 +1305,8 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     BarCheckNode: _Interpreter._bar_check,
     VoiceNumberNode: _Interpreter._voice_number,
     StemNode: _Interpreter._stem,
+    BeamCountNode: _Interpreter._beam_count,
+    BreakNode: _Interpreter._break,
     OttavaNode: _Interpreter._ottava,
     ChangeNode: _Interpreter._change,
     OctaveCheckNode: _Interpreter._octave_check,

@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 from euterpes import APP_NAME, __version__, cli_tools
 from euterpes.core.lilypond import Document, Severity, parse
+from euterpes.core.lilypond.document import include_from
 
 if TYPE_CHECKING:
     from euterpes.services.importing import Imported
@@ -56,7 +57,9 @@ UNKNOWN_COMMAND = r"Unknown command \{name}, read as taking no arguments"
 
 
 def _read(path: Path) -> Document:
-    return parse(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    include_from(path.resolve().parent)  # an \include names a file beside the score
+    return parse(text)
 
 
 KEPT = "Kept as written but not shown: {what}"

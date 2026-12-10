@@ -10,6 +10,7 @@ from euterpes.core.anchors import Place, Places, mover
 from euterpes.core.annotations import Annotation, read_annotations, write_annotations
 from euterpes.core.files import write_safely
 from euterpes.core.lilypond import Document, parse
+from euterpes.core.lilypond.document import include_from
 
 UNTITLED = "Untitled"
 
@@ -34,6 +35,7 @@ class Session:
     """
 
     def __init__(self, text: str = "", path: Path | None = None) -> None:
+        include_from(path.parent if path is not None else None)
         self._document = parse(text)
         self._saved = text
         self._mark = ""
@@ -121,6 +123,7 @@ class Session:
     def new(self, text: str = "", title: str = "") -> Document:
         """Start a new, unsaved score: empty, or with a text it is not yet changed from."""
         text = text.removeprefix(_MARK)
+        include_from(None)  # a score in no folder has nothing beside it to include
         document = parse(text)
         self.serial += 1
         self.path = None
@@ -148,6 +151,7 @@ class Session:
         annotations = read_annotations(path)
         # Read before anything changes: a failure must not leave Save aimed at this file
         # while the text is still the previous score's.
+        include_from(path.parent)  # an \include names a file beside the score
         document = parse(text)
         self.serial += 1
         self.path = path
@@ -199,6 +203,9 @@ class Session:
         if target == self.path:  # known at once, should what follows fail
             self._on_disk = written.encode("utf-8")
         write_annotations(target, self._annotations)
+        if self.path is None or target.parent != self.path.parent:
+            include_from(target.parent)  # its includes are now looked for beside it
+            self._document = parse(self.text)
         self.path = target
         self._on_disk = written.encode("utf-8")
         self._saved = self.text

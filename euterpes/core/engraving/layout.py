@@ -17,6 +17,7 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, analyse, positions_kept
 from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
+from euterpes.core.engraving.marks import BOX_LINE, BOX_PAD, TEXT_CAP
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.options import LayoutOptions, Spacing
 from euterpes.core.engraving.planning import PREFIX_GAP, PREFIX_START, Plan, Planner
@@ -30,8 +31,10 @@ from euterpes.core.engraving.primitives import (
     Primitive,
     Text,
     TextStyle,
+    magnified,
+    text_style,
 )
-from euterpes.core.model import Event, EventKind, GroupKind, Score, grace_slurs
+from euterpes.core.model import Event, EventKind, GroupKind, Paragraph, Score, grace_slurs
 
 TOP_MARGIN = 1.5
 _ARC_GAP = 0.9
@@ -94,6 +97,8 @@ class System:
     staff_numbers: tuple[int, ...] = ()
     later_page_items: tuple[Primitive, ...] | None = field(default=None, repr=False)
     """Alternative items with abbreviated names, selected only after pagination."""
+    new_page: bool = False
+    r"""Whether it must begin a page, as ``\pageBreak`` asks."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -385,6 +390,13 @@ def layout_score(
     _clear_slur_marks(drawn)
     _clear_words(drawn)
     y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
+    earlier = [paragraph for paragraph in score.paragraphs if paragraph.before]
+    if earlier and options.title:
+        # Words written before the music stand above it, under the titles, as LilyPond sets them.
+        top = _extent(header)[1] if header else TOP_MARGIN - PARAGRAPH_LINE
+        words, foot = _paragraphs(score, margin, options.width, top, options.text_width, earlier)
+        header = [*header, *words]
+        y = foot + 2.0
     systems = []
     targets: list[tuple[Box, int, int | None]] = []
     boxes: dict[int, Box] = {}
@@ -398,11 +410,12 @@ def layout_score(
         targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)
         boxes.update({event_id: box.moved(dx, dy) for event_id, box in lines.boxes.items()})
         y = bottom + dy + options.system_distance
-    if systems and score.paragraphs and options.title:
+    after = [paragraph for paragraph in score.paragraphs if not paragraph.before]
+    if systems and after and options.title:
         # Words written after the music are set under its last line, and travel with it.
         last = systems[-1]
         words, foot = _paragraphs(
-            score, margin, options.width, last.bottom + PARAGRAPH_LINE, options.text_width
+            score, margin, options.width, last.bottom + PARAGRAPH_LINE, options.text_width, after
         )
         later = (*last.later_page_items, *words) if last.later_page_items is not None else None
         systems[-1] = replace(
@@ -639,13 +652,16 @@ def _system(
     score, bars, (dx, dy) = analysis.score, plan.bars, offset
     items = tuple(item.moved(dx, dy) for item in lines.items)
     top, bottom = _extent(items)
+    previous = score.bars[bars[0] - 1].start if bars[0] > 0 else None
+    start = score.bars[bars[0]].start
     return System(
+        new_page=previous is not None and any(previous < at <= start for at in score.page_breaks),
         index=number,
         top=top,
         bottom=bottom,
         left=dx,
         right=plan.right + dx,
-        start=score.bars[bars[0]].start,
+        start=start,
         end=score.bars[bars[-1]].end,
         bars=tuple(bars),
         staff_tops=tuple(top_line + dy for top_line in lines.staff_tops),
@@ -858,8 +874,11 @@ def _paragraphs(
     width: float,
     top: float,
     measure: Callable[[str, float], float] | None = None,
+    paragraphs: Sequence[Paragraph] | None = None,
 ) -> tuple[list[Primitive], float]:
-    r"""The words written after the music, broken into lines of ``width``; and their foot.
+    r"""Words set apart from the music, broken into lines of ``width``; and their foot.
+
+    ``paragraphs`` are those to set, all the score's if None.
 
     A justified paragraph indents its first line and spreads every line but its last over the
     width. Paragraphs stand as far apart as ``\paper``'s ``markup-markup-spacing`` asks, so the
@@ -867,36 +886,90 @@ def _paragraphs(
     """
     items: list[Primitive] = []
     y = top
+    size = PARAGRAPH_SIZE
     padding = MARKUP_PADDING if score.paragraph_padding is None else score.paragraph_padding
-    for number, paragraph in enumerate(score.paragraphs):
+    for number, paragraph in enumerate(score.paragraphs if paragraphs is None else paragraphs):
         if number:
             y += max(padding - MARKUP_PADDING, 0.0)  # a line's own leading already gives that
-        style = (
-            TextStyle.BOLD
-            if paragraph.bold
-            else TextStyle.ITALIC
-            if paragraph.italic
-            else TextStyle.REGULAR
-        )
-        indent = PARAGRAPH_INDENT if paragraph.justified else 0.0
-        broken = _broken(paragraph.text, width, indent, measure)
-        for index, (line, first, last) in enumerate(broken):
-            y += PARAGRAPH_LINE
-            if index < len(paragraph.line_styles):
-                italic, bold = paragraph.line_styles[index]
-                style = (
-                    TextStyle.BOLD if bold else TextStyle.ITALIC if italic else TextStyle.REGULAR
-                )
-            if paragraph.centred:
-                x, anchor, spread = left + width / 2, Anchor.CENTRE, 0.0
-            else:
-                shift = indent if first else 0.0
-                x, anchor = left + shift, Anchor.LEFT
-                spread = width - shift if paragraph.justified and not last else 0.0
-            items.append(
-                Text(x, y, line, PARAGRAPH_SIZE, anchor, style, url=paragraph.url, justify=spread)
+        lines, y = _paragraph(paragraph, left, width, y, measure)
+        items.extend(lines)
+        size = PARAGRAPH_SIZE * magnified(paragraph.size)
+    return items, y + size * DESCENT
+
+
+def _paragraph(
+    paragraph: Paragraph,
+    left: float,
+    width: float,
+    y: float,
+    measure: Callable[[str, float], float] | None,
+) -> tuple[list[Primitive], float]:
+    r"""One paragraph's lines, set from ``y`` down; and the baseline the next one follows.
+
+    They are set in the paragraph's size and colour, and framed if it asks (``\box``).
+    """
+    scale = magnified(paragraph.size)
+    size = PARAGRAPH_SIZE * scale
+    style = text_style(paragraph.bold, paragraph.italic)
+    indent = PARAGRAPH_INDENT if paragraph.justified else 0.0
+    items: list[Text] = []
+    for index, (line, first, last) in enumerate(
+        _broken(paragraph.text, width / scale, indent / scale, measure)
+    ):
+        y += PARAGRAPH_LINE * scale
+        if index < len(paragraph.line_styles):
+            italic, bold = paragraph.line_styles[index]
+            style = text_style(bold, italic)
+        if paragraph.centred:
+            x, anchor, spread = left + width / 2, Anchor.CENTRE, 0.0
+        else:
+            shift = indent if first else 0.0
+            x, anchor = left + shift, Anchor.LEFT
+            spread = width - shift if paragraph.justified and not last else 0.0
+        items.append(
+            Text(
+                x,
+                y,
+                line,
+                size,
+                anchor,
+                style,
+                url=paragraph.url,
+                justify=spread,
+                colour=paragraph.colour,
             )
-    return items, y + PARAGRAPH_SIZE * DESCENT
+        )
+    if not paragraph.boxed or not items:
+        return list(items), y
+    return [*items, *_framed(items, measure)], y + BOX_PAD
+
+
+def _framed(lines: Sequence[Text], measure: Callable[[str, float], float] | None) -> list[Line]:
+    r"""A box around lines of words, as LilyPond's ``\box`` draws one round a markup."""
+    lefts, rights = [], []
+    for line in lines:
+        wide = line.justify or (
+            measure(line.text, line.size)
+            if measure
+            else text_width(line.text) * line.size / TEXT_SIZE
+        )
+        start = {Anchor.LEFT: line.x, Anchor.CENTRE: line.x - wide / 2}.get(
+            line.anchor, line.x - wide
+        )
+        lefts.append(start)
+        rights.append(start + wide)
+    west, east = min(lefts) - BOX_PAD, max(rights) + BOX_PAD
+    top = lines[0].y - lines[0].size * TEXT_CAP / TEXT_SIZE - BOX_PAD
+    bottom = lines[-1].y + lines[-1].size * DESCENT + BOX_PAD
+    return [
+        Line(x1, y1, x2, y2, BOX_LINE)
+        for x1, y1, x2, y2 in (
+            (west, top, east, top),
+            (east, top, east, bottom),
+            (east, bottom, west, bottom),
+            (west, bottom, west, top),
+        )
+    ]
 
 
 def _footer(score: Score, left: float, width: float, top: float) -> tuple[list[Text], float]:

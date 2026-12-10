@@ -38,7 +38,6 @@ from euterpes.core.engraving import (
     Primitive,
     System,
     Text,
-    TextStyle,
     codepoint,
     metrics,
 )
@@ -105,7 +104,15 @@ PRINT = Colours(QColor("#ffffff"), QColor("#000000"), {})
 
 
 def _ink(item: Primitive, colours: Colours) -> QColor:
-    """The colour one primitive is painted in: a mark's, a reading aid's, or the ink."""
+    r"""The colour one primitive is painted in: a mark's, a reading aid's, or the ink.
+
+    Words the score colours (``\with-color``) keep their colour unless their note is marked;
+    black stays the ink, so it reads on a dark theme too.
+    """
+    if isinstance(item, Text) and item.colour and item.event_id not in colours.events:
+        asked = QColor(item.colour)
+        if asked.isValid() and asked.name() != "#000000":
+            return asked
     if item.event_id is None:
         return colours.ink
     colour = colours.events.get(item.event_id, colours.ink)
@@ -367,8 +374,8 @@ class ScorePainter:
     def _text(self, painter: QPainter, text: Text, zoom: float, colour: QColor) -> None:
         font = QFont(TEXT_FAMILY)
         font.setPixelSize(max(int(text.size * zoom), 6))
-        font.setBold(text.style is TextStyle.BOLD)
-        font.setItalic(text.style is TextStyle.ITALIC)
+        font.setBold(text.style.bold)
+        font.setItalic(text.style.italic)
         font.setUnderline(bool(text.url))  # a link reads as one
         painter.setFont(font)
         painter.setPen(colour)

@@ -71,6 +71,7 @@ _STYLES = {
     TextStyle.REGULAR: "r",
     TextStyle.BOLD: "b",
     TextStyle.ITALIC: "i",
+    TextStyle.BOLD_ITALIC: "x",
 }
 
 
@@ -575,6 +576,7 @@ def _text_json(item: Text) -> list[Any]:
         _STYLES[item.style],
         _r(item.justify),
         item.url,
+        item.colour,
     ]
 
 

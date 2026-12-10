@@ -2,18 +2,29 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, positions
 from euterpes.core.engraving.canvas import TEXT_SIZE, THIN_LINE, Canvas, text_width
 from euterpes.core.engraving.metrics import Box
-from euterpes.core.engraving.notation import y_of
-from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Text, TextStyle
-from euterpes.core.model import Event, TempoMark
+from euterpes.core.engraving.notation import has_stem, y_of
+from euterpes.core.engraving.primitives import (
+    Anchor,
+    Glyph,
+    Line,
+    Text,
+    TextStyle,
+    magnified,
+    text_style,
+)
+from euterpes.core.model import Event, TempoMark, TextMark
 
 TEXT_LINE = 2.0
 """The distance between two lines of words, when one would run into another."""
+FINGER_GAP = 0.4
+"""Room between a stem's end, or its beam, and the fingerings past it."""
 TEXT_CAP = 1.15
 """How far a capital letter of such words rises above their baseline, in staff spaces."""
 TEXT_TAIL = 0.35
@@ -162,6 +173,13 @@ def dynamic_width(name: str) -> float:
     return sum(metrics.advance(glyph) for glyph in dynamic_glyphs(name))
 
 
+def _words_of(event: Event) -> tuple[TextMark, ...]:
+    r"""The words set at an event, a dynamic over the staff (``^\mf``) first among them."""
+    if event.dynamic_above and not any(mark.dynamic == event.dynamic for mark in event.texts):
+        return (TextMark("", dynamic=event.dynamic, dynamic_first=True), *event.texts)
+    return event.texts
+
+
 def _dynamic_box(name: str) -> Box:
     x = 0.0
     boxes = []
@@ -204,6 +222,9 @@ class MarkDrawer:
         """Dynamics and pedal signs kept until every note is drawn: event, staff, centre, low."""
         self._lows: dict[int, float] = {}
         """The line each event's dynamics and pedals ended on, for the words under them."""
+        self._stem_side: list[tuple[Event, float, bool, float]] = []
+        """Fingerings on a stem's side, kept until its end is known: event, centre, whether
+        the stem is up, and the nearest they may stand."""
 
     # At a note or a rest ----------------------------------------------------------------------
 
@@ -212,10 +233,18 @@ class MarkDrawer:
         event, top = item.event, self._canvas.top(item.staff)
         ys = [y_of(position, top) for position in positions(event, item.staff)]
         reach = self._head_side(event, centre, up, ys, top)
-        high = self._fingers(event, centre, min(min(ys), top, reach) - 1.2)
+        over = min(min(ys), top, reach) - 1.2
+        under = max(max(ys), top + 4.0, reach) + 1.2
+        stemmed = has_stem(event.duration)
+        if stemmed:  # those on its side go past the stem's end or beam, drawn later
+            self._stem_side.append((event, centre, up, over if up else under))
+        high = over if stemmed and up else self._fingers(event, centre, over)
+        deep = under if stemmed and not up else self._fingers_below(event, centre, under)
         high = self._above(event, centre, high)
         self._after(event, centre, top)
         low = max(max(ys) + 1.0, top + 4.0) + 3.4
+        if deep > under:  # a dynamic under the fingerings
+            low = max(low, deep + 2.4)
         self._keep(event, item.staff.number, centre, high, low)
 
     def rest(self, item: Placed, centre: float, position: float, box: Box) -> None:
@@ -260,9 +289,10 @@ class MarkDrawer:
 
     def _keep(self, event: Event, staff: int, centre: float, high: float, low: float) -> None:
         """Keep an event's dynamic, pedals and words for after every note of the line."""
-        if dynamic_glyphs(event.dynamic) or event.pedal:
+        above = event.dynamic_above and bool(dynamic_glyphs(event.dynamic))
+        if (dynamic_glyphs(event.dynamic) and not above) or event.pedal:
             self._dynamics.append((event, staff, centre, low))
-        if event.texts:
+        if event.texts or above:
             self._words.append((event, staff, centre, high, low))
 
     def _head_side(
@@ -295,7 +325,7 @@ class MarkDrawer:
     def _fingers(self, event: Event, centre: float, high: float) -> float:
         """Stack a note's fingerings above it, the lowest note's lowest; returns their top."""
         for note in sorted(event.notes, key=lambda note: note.pitch.diatonic):
-            if note.finger is None:
+            if note.finger is None or note.finger_below:
                 continue
             glyph = f"fingering{note.finger}"
             ink = metrics.box(glyph)
@@ -305,6 +335,22 @@ class MarkDrawer:
             self._canvas.drawn.fingered[event.id] = y + ink.top
             high = y + ink.top - 0.25
         return high
+
+    def _fingers_below(self, event: Event, centre: float, low: float) -> float:
+        """Stack the fingerings set under a note, the highest note's highest; returns their foot.
+
+        ``low`` is where the first one's top stands.
+        """
+        for note in sorted(event.notes, key=lambda note: -note.pitch.diatonic):
+            if note.finger is None or not note.finger_below:
+                continue
+            glyph = f"fingering{note.finger}"
+            ink = metrics.box(glyph)
+            y = low - min(ink.top, 0.0)
+            x = centre - ink.width / 2 - ink.left
+            self._canvas.add(Glyph(x, y, glyph, 1.0, event.id))
+            low = y + ink.bottom + 0.25
+        return low
 
     def _above(self, event: Event, centre: float, high: float) -> float:
         """Stack the marks that are always above, from ``high`` up; returns where they end."""
@@ -327,6 +373,20 @@ class MarkDrawer:
 
     # After every note -------------------------------------------------------------------------
 
+    def place_fingers(self, stem_ends: Mapping[int, float]) -> None:
+        """The fingerings on a stem's side, past its end or its beam, as LilyPond sets them.
+
+        Drawn once the beams are, since a note cannot know where its beam will run.
+        """
+        for event, centre, up, nearest in self._stem_side:
+            end = stem_ends.get(event.id)
+            if up:
+                start = nearest if end is None else min(nearest, end - FINGER_GAP)
+                self._fingers(event, centre, start)
+            else:
+                start = nearest if end is None else max(nearest, end + FINGER_GAP)
+                self._fingers_below(event, centre, start)
+
     def place_dynamics(self) -> None:
         """Dynamics under each staff, once every note of the line is drawn.
 
@@ -337,7 +397,9 @@ class MarkDrawer:
         """
         pedalled: dict[int, list[tuple[Event, float, float]]] = {}
         for event, staff, centre, low in self._dynamics:
-            inline = any(mark.dynamic == event.dynamic for mark in event.texts)
+            inline = event.dynamic_above or any(
+                mark.dynamic == event.dynamic for mark in event.texts
+            )
             dynamic = () if inline else dynamic_glyphs(event.dynamic)  # set in words instead
             if dynamic:
                 box = _dynamic_box(event.dynamic)
@@ -425,30 +487,29 @@ class MarkDrawer:
     ) -> None:
         """Set one event's words in the first free line of their side."""
         low = self._lows.get(event.id, low)  # the dynamics' line, where it ended
-        for mark in event.texts:
-            style = (
-                TextStyle.BOLD
-                if mark.bold
-                else TextStyle.ITALIC
-                if mark.italic
-                else TextStyle.REGULAR
-            )
+        for mark in _words_of(event):
+            style = text_style(mark.bold, mark.italic)
+            scale = magnified(mark.size)
+            cap = TEXT_CAP * scale
             left = centre - 0.6
             sign = dynamic_width(mark.dynamic) + TEXT_GAP if mark.dynamic else 0.0
             stack = () if mark.below else mark.glyphs
             rise = STACK_STEP * len(stack)  # the signs stand under the words, nearest the notes
-            right = left + max(text_width(mark.text) + sign, 1.6 if stack else 0.0)
+            right = left + max(text_width(mark.text) * scale + sign, 1.6 if stack else 0.0)
             line = self._canvas.free_line((staff, mark.below), left, right)
             y = low + line * TEXT_LINE if mark.below else high - 0.3 - line * TEXT_LINE
+            if mark.below:
+                y += cap - TEXT_CAP  # larger words hang lower, their tops where small ones' are
             if mark.boxed and not mark.below:
                 y -= BOX_PAD  # the frame keeps clear of the notes, as the words do
             if mark.below:  # under the notes and signs already there, not through them
-                letters = Box(left, -TEXT_CAP, right, TEXT_TAIL)
+                letters = Box(left, -cap, right, TEXT_TAIL * scale)
                 lower = self._clear_of_ink(left, right, letters, y)
                 y = lower if lower - y <= TEXT_DROP else y  # but not far from its note
             else:
-                height = TEXT_CAP + rise if mark.text else rise + 0.4
-                y = self._canvas.clear_upwards(left, right, height, 0.1, y)
+                height = cap + rise if mark.text or mark.dynamic else rise + 0.4
+                tail = _dynamic_box(mark.dynamic).bottom if mark.dynamic else 0.0  # f's foot
+                y = self._canvas.clear_upwards(left, right, height, max(tail, 0.1), y)
             for place, name in enumerate(stack):
                 small = STACK_SMALL if "ornamentTurn" in stack and name != "ornamentTurn" else 1.0
                 x = centre - 0.5 * metrics.advance(name) * small
@@ -458,19 +519,30 @@ class MarkDrawer:
             words_at = left + (sign if mark.dynamic_first else 0.0)
             if mark.text:
                 self._canvas.add(
-                    Text(words_at, y, mark.text, TEXT_SIZE, Anchor.LEFT, style, event.id)
+                    Text(
+                        words_at,
+                        y,
+                        mark.text,
+                        TEXT_SIZE * scale,
+                        Anchor.LEFT,
+                        style,
+                        event.id,
+                        colour=mark.colour,
+                    )
                 )
             if mark.dynamic:
-                x = left if mark.dynamic_first else left + text_width(mark.text) + TEXT_GAP
+                x = left if mark.dynamic_first else left + text_width(mark.text) * scale + TEXT_GAP
                 for glyph in dynamic_glyphs(mark.dynamic):
                     self._canvas.add(Glyph(x, y, glyph, 1.0, event.id))
                     x += metrics.advance(glyph)
             if mark.boxed:
-                self._frame(left, right, y, event.id)
+                self._frame(left, right, y, event.id, cap)
 
-    def _frame(self, left: float, right: float, baseline: float, event_id: int) -> None:
+    def _frame(
+        self, left: float, right: float, baseline: float, event_id: int, cap: float = TEXT_CAP
+    ) -> None:
         """A box around words set on ``baseline`` from ``left`` to ``right``: a rehearsal mark."""
-        top, bottom = baseline - TEXT_CAP - BOX_PAD, baseline + BOX_PAD
+        top, bottom = baseline - cap - BOX_PAD, baseline + BOX_PAD
         west, east = left - BOX_PAD, right + BOX_PAD
         for x1, y1, x2, y2 in (
             (west, top, east, top),

@@ -229,6 +229,8 @@ def _repairs(
         span = event.span
         if span is None or event.id in touched or _touched(span.start, span.end, layers[0]):
             continue
+        if span.start >= len(old.text):
+            continue  # read in by \include: the edit cannot have moved it
         index = seen[span.start]
         seen[span.start] += 1
         twins = new.events_at_start(_forward(span.start, layers))
@@ -1571,6 +1573,9 @@ def set_dynamic(document: Document, event_id: int, dynamic: str) -> TextEdit:
         raise EditError(N_("This mark is written somewhere the staff cannot change"))
     at, form = found
     new = "" if dynamic == event.dynamic else "\\" + dynamic
+    if not new and at > 0 and document.text[start + at - 1] in "^_-":
+        at -= 1  # ^\mf goes with its sign
+        form = document.text[start + at] + form
     edit = (start + at, start + at + len(form), new)
     return _settle(document, [edit], {event_id}, span.start)
 
@@ -2322,7 +2327,10 @@ def _ottava_edits(document: Document, events: list[Event], shift: int) -> list[_
     return [(start, start, f"\\ottava #{shift} "), (end, end, r" \ottava #0")]
 
 
-_MARKUP_START = r"-\markup"
+_MARKUP_START = r"^\markup"
+_MARKUP_FORMS = (_MARKUP_START, r"-\markup")
+r"""How a text above a note is found: as written now, and as Euterpes wrote it before 1.3.0,
+which LilyPond sets below the note unless the voice puts it above."""
 _MARKUP_SIGNS = re.compile(r'[#$\\{}"%]|<<|>>')
 """What LilyPond would read in a markup as something other than words."""
 _WORD_PIECES = frozenset({TokenKind.WORD, TokenKind.PUNCTUATION, TokenKind.NUMBER})
@@ -2332,7 +2340,7 @@ _WORD_PIECES = frozenset({TokenKind.WORD, TokenKind.PUNCTUATION, TokenKind.NUMBE
 def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
     r"""Put a text annotation above a note, replace the one it has, or take it away.
 
-    The text is wrapped as ``-\markup { text }`` after the note. An empty string removes it.
+    The text is wrapped as ``^\markup { text }`` after the note. An empty string removes it.
     Emoji and unicode are passed through to LilyPond as-is.
 
     Raises:
@@ -2341,7 +2349,7 @@ def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
     _ev = _event(document, event_id)
     syntax, span = _ev[1], _ev[2]
     start = _duration_end(syntax)
-    existing = _find(document.text[start : span.end], (_MARKUP_START,))
+    existing = _find(document.text[start : span.end], _MARKUP_FORMS)
     if existing is not None:
         at = start + existing[0]
         body = _markup_body(document.text, at, span.end)
@@ -2362,7 +2370,7 @@ def toggle_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
     """
     _item, syntax, span = _event(document, event_id)
     start = _duration_end(syntax)
-    existing = _find(document.text[start : span.end], (_MARKUP_START,))
+    existing = _find(document.text[start : span.end], _MARKUP_FORMS)
     if existing is not None:
         body = _markup_body(document.text, start + existing[0], span.end)
         if body is not None:
@@ -2385,7 +2393,7 @@ def _as_markup(text: str) -> str:
 
 
 def _markup_body(text: str, at: int, end: int) -> tuple[int, int] | None:
-    r"""Where what the ``-\markup`` written at ``at`` says is: its braces, or its one word.
+    r"""Where what the ``^\markup`` written at ``at`` says is: its braces, or its one word.
 
     None if there is neither before ``end``, where the note's own text stops.
     """

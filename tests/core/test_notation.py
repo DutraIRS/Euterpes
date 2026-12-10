@@ -5,6 +5,7 @@ from fractions import Fraction
 import pytest
 
 from euterpes.core.engraving import Glyph, LayoutOptions, Line, layout_score
+from euterpes.core.engraving.primitives import Polygon
 from euterpes.core.engraving.spans import SLIDE_LINE
 from euterpes.core.exporters.musicxml import write_musicxml
 from euterpes.core.importers import read_musicxml
@@ -15,6 +16,7 @@ from euterpes.core.lilypond.note_edits import (
     add_grace,
     make_triplet,
     set_bar_line,
+    set_dynamic,
     toggle_finger,
     toggle_mark,
     toggle_tremolo,
@@ -173,6 +175,141 @@ def test_fingerings_survive_musicxml_and_are_written_back():
     assert _fingers(again) == [[1], [None, 3], [None]]
     assert _marks(again)[0] == ("upbow",)
     assert _fingers(_score(write_lilypond(again))) == _fingers(again)
+
+
+def _sides(score) -> list[list[bool]]:
+    return [
+        [n.finger_below for n in e.notes if n.finger is not None]
+        for voice in score.staves[0].voices
+        for e in voice.events
+        if e.notes
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "sides"),
+    [
+        (
+            r"{ c''4-1 d''^2 e''_3 <c''_1 e''^3 g''-5>4 }",
+            [[False], [False], [True], [True, False, False]],
+        ),
+        (r"{ <c'' e''>4_1_3 c''4^1 }", [[True, True], [False]]),
+        (r"<< { c''4-1 d''_2 } \\ { a'4-1 b'^2 } >>", [[False], [True], [True], [False]]),
+        (r"{ \voiceTwo c''4-1 \voiceThree d''-2 \oneVoice e''-3 }", [[True], [False], [False]]),
+    ],
+)
+def test_a_fingering_goes_above_or_below_as_written_and_as_its_voice_sets_it(text, sides):
+    assert _sides(_score(text)) == sides
+
+
+def test_fingerings_written_below_are_drawn_under_their_notes():
+    layout = layout_score(
+        _score(r"{ <c''_1 e''_3>2\p g''2-2 }"), LayoutOptions(width=110.0, title=False), None
+    )
+    glyphs = {i.name: i.y for s in layout.systems for i in s.items if isinstance(i, Glyph)}
+    assert glyphs["noteheadHalf"] < glyphs["fingering3"] < glyphs["fingering1"]
+    assert glyphs["fingering1"] < glyphs["dynamicPiano"]  # the dynamic clears them
+    assert glyphs["fingering2"] < glyphs["noteheadHalf"]
+
+
+@pytest.mark.parametrize(
+    ("music", "above"),
+    [
+        (r"\stemUp a'16^1[ c''^2 e''^3 g''^5]", True),
+        (r"\stemDown c''16_1[ e''_2 g''_3 c'''_5]", False),
+    ],
+)
+def test_fingerings_on_the_stem_side_stand_past_the_beam(music, above):
+    layout = layout_score(
+        _score("{ " + music + " r4 }"), LayoutOptions(width=110.0, title=False), None
+    )
+    items = [i for s in layout.systems for i in s.items]
+    fingers = [i for i in items if isinstance(i, Glyph) and i.name.startswith("fingering")]
+    beams = [i.points for i in items if isinstance(i, Polygon)]
+    assert len(fingers) == 4
+    for finger in fingers:  # clear of the beam nearest it
+
+        def away(points, centre=finger.x + 0.3):
+            xs = [x for x, _ in points]
+            return max(min(xs) - centre, centre - max(xs), 0.0)
+
+        nearest = min(beams, key=away)
+        if above:
+            assert finger.y < min(y for _x, y in nearest)
+        else:
+            assert finger.y > max(y for _x, y in nearest)
+
+
+def test_a_fingering_below_survives_musicxml_and_is_written_back():
+    again = _again(r"{ c''4_1 <c'' e''_3>4 g''2-2 }")
+    assert _sides(again) == [[True], [True], [False]]
+    written = write_lilypond(again)
+    assert "_1" in written and "_3" in written
+    assert _sides(_score(written)) == _sides(again)
+
+
+def test_a_dynamic_written_with_a_caret_is_set_over_the_staff():
+    score = _score(r"{ c''4^\mf d''4\p e''4_\f f''4-\pp }")
+    events = list(score.events())
+    assert [e.dynamic for e in events] == ["mf", "p", "f", "pp"]
+    assert [e.dynamic_above for e in events] == [True, False, False, False]
+    layout = layout_score(score, LayoutOptions(width=110.0, title=False), None)
+    glyphs = [i for s in layout.systems for i in s.items if isinstance(i, Glyph)]
+    top = min(i.y for i in glyphs if i.name.startswith("notehead"))
+    over = [i for i in glyphs if i.event_id == events[0].id and i.name.startswith("dynamic")]
+    under = [i for i in glyphs if i.event_id == events[1].id and i.name.startswith("dynamic")]
+    assert over and max(i.y for i in over) < top
+    assert under and min(i.y for i in under) > top
+
+
+def test_a_dynamic_over_the_staff_survives_musicxml_and_is_written_back():
+    again = _again(r"{ c''4^\mf d''4\p e''2 }")
+    assert [e.dynamic_above for e in again.events() if e.notes] == [True, False, False]
+    written = write_lilypond(again)
+    assert "^\\mf" in written
+    assert [e.dynamic_above for e in _score(written).events() if e.notes] == [True, False, False]
+
+
+def test_the_staff_takes_a_dynamic_over_the_staff_away_with_its_caret():
+    text = r"{ c''4^\mf d''4 }"
+    assert set_dynamic(parse(text), 0, "mf").apply(text) == "{ c''4 d''4 }"
+    assert set_dynamic(parse(text), 0, "p").apply(text) == r"{ c''4^\p d''4 }"
+
+
+def _beams_between(text: str, before: int, after: int) -> int:
+    """How many beams cross the gap between two notes."""
+    score = _score(text)
+    layout = layout_score(score, LayoutOptions(width=110.0, title=False), None)
+    items = [i for s in layout.systems for i in s.items]
+    heads = {
+        i.event_id: i.x for i in items if isinstance(i, Glyph) and i.name.startswith("notehead")
+    }
+    middle = (heads[before] + heads[after]) / 2
+    return sum(
+        1
+        for i in items
+        if isinstance(i, Polygon)
+        and min(x for x, _ in i.points) < middle < max(x for x, _ in i.points)
+    )
+
+
+def test_a_beam_count_breaks_the_inner_beam_and_lasts_for_one_note():
+    plain = "{ c''16[ d'' e'' f'' g'' f'' e'' d''] c''16[ d'' e'' f'' g'' f'' e'' d''] }"
+    broken = (
+        r"{ c''16[ d'' e'' \set stemRightBeamCount = 1 f'' \set stemLeftBeamCount = 1 g'' f'' e''"
+        r" d''] c''16[ d'' e'' f'' g'' f'' e'' d''] }"
+    )
+    events = [e for e in _score(broken).events() if e.notes]
+    assert [(e.beam_left, e.beam_right) for e in events[2:6]] == [
+        (-1, -1),
+        (-1, 1),
+        (1, -1),
+        (-1, -1),
+    ]
+    assert _beams_between(plain, 3, 4) == 2
+    assert _beams_between(broken, 3, 4) == 1
+    assert _beams_between(broken, 2, 3) == 2 and _beams_between(broken, 4, 5) == 2
+    assert _beams_between(broken, 11, 12) == 2  # the next group is whole again
 
 
 def _lines(text: str) -> list[Line]:

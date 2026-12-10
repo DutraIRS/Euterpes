@@ -4,6 +4,63 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Markup is drawn in the size, colour and style it asks for, at notes and in the words set under
+  the music: `\fontsize`, `\magnify`, `\abs-fontsize`, `\small`, `\large`, `\huge`, `\tiny`,
+  `\teeny`, `\larger` and `\smaller`; `\with-color`, with LilyPond's colour names,
+  `rgb-color`, `x11-color` or a CSS colour; bold and italics together (`\bold \italic`), which
+  showed only the bold. `\box` frames the words under the music too, not only those at a note.
+  The Android app draws them the same way. A colour stays the ink when it is black, so it reads
+  on a dark theme. Words that change size partway (`\bold "Andante (" \tiny …`) are set in the
+  size of their first words.
+- Markup commands a score makes for itself without Scheme, as LilyPond allows
+  (`\markup bolditalic = \markup \bold \italic \etc`), are read where they are called: the words
+  after `\bolditalic` are set in bold italics. The definition is kept as written; it was taken
+  for a mistake ("Unexpected =") and its name was shown as words under the music.
+- `check --left-out` lists the markup commands whose effect the score does not show, each where
+  it stands: `\rotate`, `\hspace`, `\raise`, a command made in Scheme. They are kept, never run,
+  and still do not fail the check.
+- `\include` of a file beside the score is read where it stands, as LilyPond reads it: music,
+  settings and markup commands kept in another file are shown, as in Mutopia's Hanon, whose
+  book includes each exercise. Notes written in an included file are shown but not changed from
+  the score; what is wrong in one is reported at its `\include`. Files of LilyPond's own
+  (`articulate.ly`) and files not found are kept as written, as before. Files are only read,
+  never run, and only on this computer.
+- `\break` begins a new line of music and `\pageBreak` a new page, where the score asks, as in
+  LilyPond; lines still break wherever the music does not fit. One inside a bar begins the line
+  with the next bar. Both were kept and ignored.
+- `\set stemRightBeamCount` and `\set stemLeftBeamCount` break the inner beams of a group where
+  they ask, for the next note only, as in Hanon's exercises: eight sixteenths under one beam,
+  their second beam parted in the middle. They were kept and the beams drawn whole.
+
+### Fixed
+
+- A setting given a list of numbers with commas, as LilyPond 2.24 writes it
+  (`\set beatStructure = 4,4`), is read whole; the comma was taken for a mistake.
+- Words written at a note with `-` (`-"dolce"`, `-\markup`) stand where LilyPond prints them:
+  below the staff, or above in an upper voice (`\voiceOne`, `\voiceThree`, the first voice of
+  `<< { } \\ { } >>`). They were always drawn above. Words typed in Euterpes, chord names and
+  rehearsal letters are now written with `^\markup`, so LilyPond prints them above the note too;
+  before, they were written with `-\markup`, which LilyPond printed below. Those written so
+  before can still be changed or taken away.
+- Words written outside the music before it (a top-level `\markup` above `\score`) stand above
+  the music, under the titles, as LilyPond prints them; they were set under the last line.
+- A fingering written with `_` (`c4_1`, `<c_1 e>`) is set under the note, and one written with
+  `-` goes under it in a lower voice (`\voiceTwo`, the second voice of `<< { } \\ { } >>`), as
+  LilyPond prints them; every fingering was set above. MusicXML keeps the side both ways.
+  Fingerings on the stem's side of a note stand past the end of the stem or its beam, as
+  LilyPond sets them; they were drawn between the heads and the beam, through the stems.
+- Words and dynamics between two staves no longer climb into the lines of the staff above when
+  the gap is full; the staves move apart to make room.
+- A dynamic written with `^` (`c4^\mf`) is set over the staff, as LilyPond prints it; it was set
+  under it. MusicXML keeps the side both ways, and taking the dynamic away takes its `^` too.
+- `\stemUp` and `\stemDown` hold for notes that `\change Staff` moves to the other staff of a
+  piano score, as LilyPond keeps them; those notes took the other staff's stem direction.
+- `\right-column` sets its words one under another, as `\column` does; they ran on in a line.
+
 ## [1.2.4] - 2026-12-09
 
 ### Fixed

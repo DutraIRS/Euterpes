@@ -50,6 +50,8 @@ class TextItem(
     val style: Char,
     val justify: Float,
     val url: String = "",
+    /** The colour the score asks for, as #rrggbb or a CSS name; empty for the ink. */
+    val colour: String = "",
 ) : Primitive
 
 /** A picture a score names, top at y, set on x by its anchor. */
@@ -342,6 +344,7 @@ class Sheets(
             paint.typeface = when (item.style) {
                 'b' -> android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD)
                 'i' -> android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.ITALIC)
+                'x' -> android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD_ITALIC)
                 else -> android.graphics.Typeface.SERIF
             }
             paint.textSize = item.size * LINK_SCALE
@@ -439,6 +442,7 @@ class Sheets(
             "t" -> TextItem(
                 item.f(1), item.f(2), item.getString(3), item.f(4),
                 item.getString(5)[0], item.getString(6)[0], item.f(7), item.optString(8, ""),
+                item.optString(9, ""),
             )
             "i" -> PictureItem(
                 item.f(1), item.f(2), item.f(3), item.getString(4), item.getString(5)[0],

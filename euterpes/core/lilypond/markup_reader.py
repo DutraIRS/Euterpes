@@ -2,8 +2,10 @@ r"""Reading ``\markup`` for its words, and skipping the settings that only shape
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Sequence
+from dataclasses import dataclass, field
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.token_reader import TokenReader
@@ -59,6 +61,133 @@ NOTE_SIGNS = {"0": "𝅝", "1": "𝅗𝅥", "2": "♩", "3": "♪"}
 PATH_COMMANDS = frozenset({"override", "revert", "set", "unset", "omit", "hide"})
 """The settings commands: a path of names, and for some a value after it."""
 
+FONT_SIZES = {"teeny": -3.0, "tiny": -2.0, "small": -1.0, "normalsize": 0.0}
+FONT_SIZES |= {"large": 1.0, "huge": 2.0}
+r"""The markup commands that set the size, in LilyPond's steps: ``\small`` is -1."""
+
+FONT_STEPS = {"larger": 1.0, "bigger": 1.0, "smaller": -1.0}
+r"""The markup commands that make the size a step larger or smaller."""
+
+TEXT_POINTS = 11.0
+r"""The size of LilyPond's text at step 0, in points, which ``\abs-fontsize`` measures from."""
+
+LILYPOND_COLOURS = {
+    "black": "#000000",
+    "white": "#ffffff",
+    "red": "#ff0000",
+    "green": "#00ff00",
+    "blue": "#0000ff",
+    "cyan": "#00ffff",
+    "magenta": "#ff00ff",
+    "yellow": "#ffff00",
+    "grey": "#808080",
+    "darkred": "#800000",
+    "darkgreen": "#008000",
+    "darkblue": "#000080",
+    "darkcyan": "#008080",
+    "darkmagenta": "#800080",
+    "darkyellow": "#808000",
+}
+r"""LilyPond's own colour names (``\with-color #red``), as it mixes them."""
+
+X11_NOT_CSS = {"green": "#00ff00", "grey": "#bebebe", "gray": "#bebebe"}
+X11_NOT_CSS |= {"maroon": "#b03060", "purple": "#a020f0"}
+r"""The X11 colours (``#(x11-color 'Name)``) a CSS name of the same spelling would change."""
+
+
+DRAWN_MARKUP = frozenset(
+    {"markup", "etc", "italic", "bold", "box", "with-color", "with-url"}
+    | {"fontsize", "magnify", "abs-fontsize", *FONT_SIZES, *FONT_STEPS}
+    | {"column", "center-column", "left-column", "right-column", "fill-line", "line", "concat"}
+    | {"justify", "justify-string", "dynamic", "note-by-number", "note", "musicglyph"}
+    | {"flat", "sharp", "natural", "doubleflat", "doublesharp", "image"}
+    # The plain letters, which the words already have.
+    | {"normal-text", "roman", "upright", "medium", "serif"}
+)
+r"""The markup commands whose effect the score shows. Any other is kept and noted for
+``check --left-out``: ``\rotate``, ``\hspace``, ``\raise``, a command made in Scheme."""
+
+MAX_EXPANSION = 20
+"""How deep markup commands of the file's own are read inside one another."""
+
+
+@dataclass(slots=True)
+class _Shaping:
+    """A markup being read: its words so far and how they are set."""
+
+    words: list[str] = field(default_factory=list)
+    styles: set[str] = field(default_factory=set)
+    size: float = 0.0
+    colour: str = ""
+    end: int = -1
+    """Where the last word read ends, so a piece written against it joins it."""
+
+    def result(self) -> MarkupText | None:
+        """The words and their setting; None when there are no words."""
+        text = " ".join(word for word in self.words if word)
+        text = text.replace("( ", "(").replace(" )", ")")
+        if not text.strip():
+            return None
+        styles = self.styles
+        return MarkupText(
+            text, "italic" in styles, "bold" in styles, "box" in styles, self.size, self.colour
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MarkupText:
+    """A markup's words, and how they are set."""
+
+    text: str
+    italic: bool = False
+    bold: bool = False
+    boxed: bool = False
+    size: float = 0.0
+    """In LilyPond's steps: 6 doubles the size."""
+    colour: str = ""
+    """As ``#rrggbb`` or a CSS name; empty for black."""
+
+
+def font_size(name: str, argument: str, size: float) -> float:
+    r"""The size after a markup command, in steps: ``\fontsize #2`` adds two."""
+    if name in FONT_SIZES:
+        return FONT_SIZES[name]
+    if name in FONT_STEPS:
+        return size + FONT_STEPS[name]
+    try:
+        number = float(argument.lstrip("#"))
+    except ValueError:
+        return size
+    if name == "fontsize":
+        return size + number
+    if name == "magnify" and number > 0:
+        return size + 6 * math.log2(number)
+    if name == "abs-fontsize" and number > 0:
+        return 6 * math.log2(number / TEXT_POINTS)
+    return size
+
+
+def colour_of(argument: str) -> str:
+    r"""The colour ``\with-color`` names: ``#red``, ``#(rgb-color 1 0 0)``, ``"#ff0000"``.
+
+    Empty for one written in a way not understood, such as a colour kept in a variable.
+    """
+    written = argument.strip()
+    if written.startswith('"') or written.startswith('#"'):
+        return unquoted(written.removeprefix("#")).strip().lower()
+    name = written.removeprefix("#").lower()
+    if name in LILYPOND_COLOURS:
+        return LILYPOND_COLOURS[name]
+    mixed = re.fullmatch(r"\(rgb-colou?r\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)", name)
+    if mixed is not None:
+        parts = [min(max(float(part), 0.0), 1.0) for part in mixed.groups()]
+        return "#" + "".join(f"{round(part * 255):02x}" for part in parts)
+    named = re.fullmatch(r"""\(x11-colou?r\s+['"]?([a-z0-9 ]+?)"?\s*\)""", name)
+    if named is not None:
+        x11 = named.group(1).replace(" ", "")
+        return X11_NOT_CSS.get(x11, x11)
+    return ""
+
 
 def tempo_display(command: str, written: str) -> str | None:
     """How tempo marks print after a setting such as ``Score.MetronomeMark.transparent=##t``.
@@ -82,6 +211,14 @@ def unquoted(text: str) -> str:
     """A LilyPond string without its quotes, with its escaped quotes and backslashes undone."""
     inner = text[1:-1] if len(text) >= 2 and text[0] == text[-1] == '"' else text
     return re.sub(r'\\(["\\])', r"\1", inner)
+
+
+def _note_sign(name: str, arguments: list[str]) -> list[str]:
+    r"""The sign of a metronome mark's note (``\note-by-number #2``) as a word; else none."""
+    if name in ("note-by-number", "note") and arguments:
+        log = arguments[0].lstrip("#").strip('"').split(".")[0]
+        return [NOTE_SIGNS.get(log, "♩")]
+    return []
 
 
 def url_of(tokens: Sequence[Token]) -> str:
@@ -110,6 +247,17 @@ def image_of(tokens: Sequence[Token]) -> str:
 class MarkupReader(TokenReader):
     """Reads markups, and skips arguments that may be markups."""
 
+    def __init__(self, tokens: Sequence[Token]) -> None:
+        super().__init__(tokens)
+        self._markup_commands: dict[str, tuple[tuple[Token, ...], bool]] = {}
+        r"""The markup commands the file defines (``\markup name = \markup \bold \etc``): what
+        each stands for, up to its ``\etc``, and whether it has one, an argument to take."""
+        self._expanding = 0
+        """How many of those are being read inside one another: a definition that calls itself
+        is read only so deep."""
+        self._undrawn: set[int] = set()
+        """Where the markup commands already noted as not drawn stand, so each is noted once."""
+
     def _skip_markup(self) -> None:
         """Skip markup: commands that shape it, then one text, word or block."""
         while self._peek() is not None:
@@ -120,6 +268,10 @@ class MarkupReader(TokenReader):
                 self._markup_arguments(name)
                 if name in MARKUP_GLYPHS:  # a sign of its own, \image's file and all: done
                     return
+                if name == "etc":  # the end of a markup command's definition
+                    return
+                if name in self._markup_commands and not self._markup_commands[name][1]:
+                    return  # one of the file's own that takes nothing: it is the whole markup
                 continue
             if token.kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
                 self._skip_block()
@@ -147,40 +299,86 @@ class MarkupReader(TokenReader):
             and following.kind in _WORD_PIECES
         )
 
-    def _markup_words(self) -> tuple[str, bool, bool, bool] | None:
-        """Read a markup for its words, and whether it asks for italics, bold or a box.
+    def _markup_words(self) -> MarkupText | None:
+        """Read a markup for its words, and how it sets them: italics, bold, a box, size, colour.
 
-        The shaping commands are noted, not drawn as they would be; words in nested blocks are
-        joined with spaces. None for a markup with no words, such as one built by Scheme.
+        The shaping commands are noted for the whole markup, not drawn word by word as they
+        would be; words in nested blocks are joined with spaces. None for a markup with no
+        words, such as one built by Scheme.
         """
-        words: list[str] = []
-        styles: set[str] = set()
+        shaping = _Shaping()
+        self._read_shaping(shaping)
+        return shaping.result()
+
+    def _read_shaping(self, shaping: _Shaping, whole: bool = False) -> None:
+        r"""Read one markup into ``shaping``; with ``whole``, every token left.
+
+        A markup command the file defines for itself is read as what it stands for, its
+        argument after it, as LilyPond reads it. Commands that change nothing drawn here are
+        noted once each, for ``check --left-out``.
+        """
         depth = 0
-        end = -1
         while self._peek() is not None:
             token = self._take()
             if token.kind is TokenKind.COMMAND:
-                name = self._markup_command(token)
-                styles.add(name)
-                words.extend(self._markup_arguments(name))
-                # \markup \italic "x": the shaping goes on to what follows; a glyph ends it.
-                if depth <= 0 and name in MARKUP_GLYPHS:
+                if self._shape_command(token, shaping) and depth <= 0 and not whole:
                     break
                 continue
             depth += _MARKUP_DEPTH.get(token.kind, 0)
             if token.kind is TokenKind.STRING or token.kind not in _MARKUP_SILENT:
                 word = unquoted(token.text) if token.kind is TokenKind.STRING else token.text
-                if token.start == end and words:  # "D.C." is read in pieces; one word
-                    words[-1] += word
+                if token.start == shaping.end and shaping.words:  # "D.C." in pieces: one word
+                    shaping.words[-1] += word
                 else:
-                    words.append(word)
-                end = token.end
+                    shaping.words.append(word)
+                shaping.end = token.end
+            if whole:
+                continue
             if depth <= 0 and not (token.kind in _WORD_PIECES and self._word_goes_on()):
                 break
-        text = " ".join(word for word in words if word).replace("( ", "(").replace(" )", ")")
-        if not text.strip():
-            return None
-        return text, "italic" in styles, "bold" in styles, "box" in styles
+
+    def _shape_command(self, token: Token, shaping: _Shaping) -> bool:
+        r"""Read a markup command and its arguments into ``shaping``.
+
+        Returns whether it ends the markup, as a glyph does, or a command of the file's own
+        that takes no argument; ``\italic`` and the like shape what follows.
+        """
+        name = self._markup_command(token)
+        if name in self._markup_commands and self._expanding < MAX_EXPANSION:
+            return not self._expand(name, shaping)
+        self._note_undrawn(name, token)
+        shaping.styles.add(name)
+        arguments = self._command_arguments(name)
+        if not any(shaping.words):  # one setting for all the words: that of the first
+            shaping.size = font_size(name, arguments[0] if arguments else "", shaping.size)
+            if name == "with-color" and arguments:
+                shaping.colour = colour_of(arguments[0]) or shaping.colour
+        shaping.words.extend(_note_sign(name, arguments))
+        return name in MARKUP_GLYPHS
+
+    def _expand(self, name: str, shaping: _Shaping) -> bool:
+        r"""Read what a markup command of the file's own stands for, as if written here.
+
+        Returns whether it takes an argument (its definition ends in ``\etc``).
+        """
+        body, takes = self._markup_commands[name]
+        saved = self._tokens, self._index
+        self._tokens, self._index = body, 0
+        self._expanding += 1
+        try:
+            self._read_shaping(shaping, whole=True)
+        finally:
+            self._expanding -= 1
+            self._tokens, self._index = saved
+        shaping.end = -1  # the argument is a word of its own, not more of the last one
+        return takes
+
+    def _note_undrawn(self, name: str, token: Token) -> None:
+        r"""Note, once, a markup command whose effect is not drawn: ``\rotate``, ``\hspace``."""
+        if name in DRAWN_MARKUP or token.start in self._undrawn:
+            return
+        self._undrawn.add(token.start)
+        self._kept(f"\\{name}", token.start)
 
     def _markup_command_string(self, command: str) -> str:
         r"""The first string or word argument of one command in the markup ahead."""
@@ -231,7 +429,7 @@ class MarkupReader(TokenReader):
         finally:
             self._index = start
 
-    def _column_lines(self, first: int, end: int) -> list[tuple[str, bool, bool, bool]]:
+    def _column_lines(self, first: int, end: int) -> list[MarkupText]:
         r"""The lines of a ``\column { "a" \italic "b" }`` markup, one per item; else none."""
         self._index = first
         column = False
@@ -239,9 +437,9 @@ class MarkupReader(TokenReader):
             name = self._markup_command(self._take())
             if name == "fill-line" and self._accept(TokenKind.OPEN_BRACE):
                 continue  # \fill-line { \center-column { ... } }: a column centred on the page
-            column = column or name in ("column", "center-column", "left-column")
+            column = column or name in ("column", "center-column", "left-column", "right-column")
             self._markup_arguments(name)
-        lines: list[tuple[str, bool, bool, bool]] = []
+        lines: list[MarkupText] = []
         if column and self._accept(TokenKind.OPEN_BRACE):
             while self._index < end and not self._accept(TokenKind.CLOSE_BRACE):
                 item = self._index
@@ -274,6 +472,10 @@ class MarkupReader(TokenReader):
 
     def _markup_arguments(self, name: str) -> list[str]:
         """Take the arguments a markup command needs; a metronome note becomes its sign."""
+        return _note_sign(name, self._command_arguments(name))
+
+    def _command_arguments(self, name: str) -> list[str]:
+        """Take the arguments a markup command needs that are not words, as written."""
         taken = []
         for _ in range(MARKUP_ARGUMENTS.get(name, 0)):
             if self._peek():
@@ -281,10 +483,7 @@ class MarkupReader(TokenReader):
                 taken.append(argument + (self._spaced_number() if argument == "#" else ""))
         if name == "image" and self._at(TokenKind.STRING):
             self._take()  # the file: a picture has no words
-        if name in ("note-by-number", "note") and taken:
-            log = taken[0].lstrip("#").strip('"').split(".")[0]
-            return [NOTE_SIGNS.get(log, "♩")]
-        return []
+        return taken
 
     def _spaced_number(self) -> str:
         r"""The number of ``\hspace # -1.0``, written apart from its ``#``."""
@@ -318,7 +517,18 @@ class MarkupReader(TokenReader):
             self._take()
 
     def _skip_number(self) -> None:
-        """Skip a number such as ``-1.7`` written as an assigned value."""
+        """Skip a number such as ``-1.7`` written as an assigned value, or a list ``4,4``."""
+        self._skip_one_number()
+        while (
+            (comma := self._peek()) is not None
+            and comma.text == ","
+            and (number := self._peek(1)) is not None
+            and number.kind is TokenKind.NUMBER
+        ):
+            self._take()
+            self._skip_one_number()
+
+    def _skip_one_number(self) -> None:
         self._accept(TokenKind.DIRECTION, "-")
         whole = self._accept(TokenKind.NUMBER)
         point = self._peek()

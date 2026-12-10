@@ -495,7 +495,9 @@ def _chord_text(notes: Sequence[Note]) -> str:
 
 
 def _finger(note: Note) -> str:
-    return f"-{note.finger}" if note.finger is not None else ""
+    if note.finger is None:
+        return ""
+    return f"{'_' if note.finger_below else '-'}{note.finger}"
 
 
 def _after(event: Event) -> str:
@@ -513,7 +515,7 @@ def _after(event: Event) -> str:
     if event.hairpin_end and not event.hairpin_start and not event.dynamic:
         text += "\\!"
     if event.dynamic:
-        text += f"\\{event.dynamic}"
+        text += f"{'^' if event.dynamic_above else ''}\\{event.dynamic}"
     if event.hairpin_start:
         sign, words = ("\\<", "\\cresc") if event.hairpin_start == "cresc" else ("\\>", "\\dim")
         text += words if event.hairpin_text else sign

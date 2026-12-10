@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import gc
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
+from pathlib import Path
 
 from euterpes.core.lilypond.interpreter import interpret
 from euterpes.core.lilypond.lexer import Token, significant, tokenize
 from euterpes.core.lilypond.parser import parse_tokens
 from euterpes.core.lilypond.syntax import Diagnostic, NoteSyntax
-from euterpes.core.model import Event, Score
+from euterpes.core.model import Event, Score, Span
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,16 +111,69 @@ def _collection_paused() -> Iterator[None]:
             gc.enable()
 
 
-@lru_cache(maxsize=2)
+@dataclass(slots=True)
+class _Includes:
+    folder: Path | None = None
+
+
+_INCLUDES = _Includes()
+r"""Where ``\include`` finds the files a score names; see :func:`include_from`."""
+
+
+def include_from(folder: Path | None) -> None:
+    r"""Read the files a score's ``\include`` names from ``folder`` (the score's own), or none.
+
+    The score open sets it, so that every reading of its text, an edit's included, sees the
+    same music. With none, an include is kept as written and not read.
+    """
+    _INCLUDES.folder = folder
+
+
 def parse(text: str) -> Document:
     """Read LilyPond text. Never raises: what cannot be read becomes a diagnostic.
 
     The last two texts read are kept: one edit asks for the old text and the new one several
     times over. A document is never changed, so those who ask can share it.
     """
+    return _parse(text, _INCLUDES.folder)
+
+
+@lru_cache(maxsize=2)
+def _parse(text: str, folder: Path | None) -> Document:
     with _collection_paused():
         tokens = tokenize(text)
-        parsed = parse_tokens(significant(tokens))
+        parsed = parse_tokens(significant(tokens), folder)
         score, syntax = interpret(parsed)
-        diagnostics = sorted(parsed.diagnostics, key=lambda item: item.span.start)
+        diagnostics = parsed.diagnostics
+        if parsed.included:
+            syntax, diagnostics = _own_text(text, parsed.included, score, syntax, diagnostics)
+        diagnostics = sorted(diagnostics, key=lambda item: item.span.start)
         return Document(text, tokens, score, tuple(diagnostics), syntax)
+
+
+def _own_text(
+    text: str,
+    included: Sequence[tuple[int, int, Span]],
+    score: Score,
+    syntax: Mapping[int, NoteSyntax],
+    diagnostics: Sequence[Diagnostic],
+) -> tuple[dict[int, NoteSyntax], list[Diagnostic]]:
+    r"""Keep edits to the score's own text, and report what is wrong where it is written.
+
+    Notes read in by ``\include`` are not edited here, and what is wrong in an included file is
+    reported where its ``\include`` stands.
+    """
+    foreign = {
+        event.id
+        for event in score.events()
+        if event.span is not None and event.span.start >= len(text)
+    }
+    own = {key: value for key, value in syntax.items() if key not in foreign}
+    moved = []
+    for diagnostic in diagnostics:
+        span = diagnostic.span
+        for start, end, written in included:
+            if start <= span.start < end:
+                span = written
+        moved.append(replace(diagnostic, span=span) if span != diagnostic.span else diagnostic)
+    return own, moved

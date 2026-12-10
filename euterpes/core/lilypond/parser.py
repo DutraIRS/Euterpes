@@ -17,8 +17,9 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
+from pathlib import Path
 
-from euterpes.core.lilypond.lexer import Token, TokenKind
+from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
 from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader
 from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, image_of, unquoted, url_of
@@ -28,6 +29,8 @@ from euterpes.core.lilypond.syntax import (
     AlternativeNode,
     BarCheckNode,
     BarNode,
+    BeamCountNode,
+    BreakNode,
     CadenzaNode,
     ChangeNode,
     ClefNode,
@@ -61,7 +64,7 @@ from euterpes.core.lilypond.syntax import (
     TupletStyleNode,
     VoiceNumberNode,
 )
-from euterpes.core.lilypond.token_reader import ParsedFile
+from euterpes.core.lilypond.token_reader import INCLUDED_AT, ParsedFile
 from euterpes.core.lilypond.value_reader import LONG_DURATIONS, SHORTEST_VALUE, ValueReader
 from euterpes.core.model import (
     Barline,
@@ -86,15 +89,20 @@ r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined toge
 SHORT_INSTRUMENT_NAME = re.compile(r'shortInstrumentName=#?"((?:[^"\\]|\\.)*)"')
 r"""``shortInstrumentName = "Vln."`` in a ``\with``."""
 
+BEAM_COUNT = re.compile(r"(?:Voice\.)?stem(Left|Right)BeamCount=#?(\d)")
+r"""``\set stemRightBeamCount = 1``, as its tokens read joined together."""
+
 MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
 r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
 
 # Commands that switch a state on or off: the node each makes, and whether it is the "on".
-_SWITCHES: dict[str, tuple[type[CadenzaNode] | type[HiddenNotesNode], bool]] = {
+_SWITCHES: dict[str, tuple[type[CadenzaNode] | type[HiddenNotesNode] | type[BreakNode], bool]] = {
     "cadenzaOn": (CadenzaNode, True),
     "cadenzaOff": (CadenzaNode, False),
     "hideNotes": (HiddenNotesNode, True),
     "unHideNotes": (HiddenNotesNode, False),
+    "break": (BreakNode, False),
+    "pageBreak": (BreakNode, True),
 }
 _SPANNER_TEXT = re.compile(r'TextSpanner\.bound-details\.left\.text="((?:[^"\\]|\\.)*)"')
 r"""The words a line of words begins with, as the tokens of an ``\override`` read joined."""
@@ -137,7 +145,7 @@ BARLINES = {
     "": Barline.INVISIBLE,
 }
 LAYOUT_ONLY = frozenset(
-    {"break", "pageBreak", "noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
+    {"noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
     | {"caesura"}
     | {"tieUp"}
     | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
@@ -231,18 +239,37 @@ def _removal(words: str) -> str:
     return "empty" if "\\RemoveEmptyStaves" in words else ""
 
 
-def parse_tokens(tokens: Sequence[Token]) -> ParsedFile:
-    """Parse the meaningful tokens of a file (no whitespace or comments)."""
-    parser = _Parser(tokens)
+def parse_tokens(tokens: Sequence[Token], folder: Path | None = None) -> ParsedFile:
+    r"""Parse the meaningful tokens of a file (no whitespace or comments).
+
+    ``folder`` is where the file is: an ``\include`` of a file there is read in its place.
+    Without one, an include is kept as written, as a file of LilyPond's own is.
+    """
+    parser = _Parser(tokens, folder)
     parser.parse_file()
     return parser.result
+
+
+MAX_INCLUDED = 50
+r"""How many files ``\include`` reads in for one score, those they include counted."""
+
+MAX_INCLUDED_BYTES = 4 << 20
+"""The largest file an include reads in: a score's notes, not anything that happens to be
+named."""
 
 
 class _Parser(MarkReader, LyricReader, ValueReader):
     """The reader of one file. Its state is what LilyPond keeps while reading."""
 
-    def __init__(self, tokens: Sequence[Token]) -> None:
+    def __init__(self, tokens: Sequence[Token], folder: Path | None = None) -> None:
         super().__init__(tokens)
+        self._folder = folder
+        r"""Where the score is, which an ``\include`` is read from; None to read none."""
+        self._read_in: set[Path] = set()
+        """The files an include has read in, so one including itself is read once."""
+        self._included_folders: dict[int, Path] = {}
+        """The folder of each file read in, by where its text was placed: its own includes
+        are looked for there first."""
         self._score_header: dict[str, str] = {}
         self._depth = 0
         """How many braces or ``<< >>`` of music the reader is inside."""
@@ -331,6 +358,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._index = first
             self._skip_markup()
             self._variables[name] = None
+            if self._tokens[self._index - 1].text == "\\etc":  # a markup function: \name "x"
+                self._markup_commands[name] = (self._tokens[first : self._index - 1], True)
         else:
             self._variables[name] = self._music()
 
@@ -367,14 +396,66 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._variables[name] = SequentialNode(music.span, tuple(dealt))
 
     def _include(self) -> None:
-        r"""``\include``: a note-name language such as ``"english.ly"``, or a file kept as is."""
+        r"""``\include``: a note-name language, a file read in its place, or one kept as is.
+
+        A language is ``"english.ly"`` and the like; a file beside the score is read where the
+        include stands; one of LilyPond's own, or one not found, is kept as written.
+        """
         start = self._take().start
         token = self._accept(TokenKind.STRING)
         language = language_of_include(token.text.strip('"')) if token else None
         if language is not None:
             self._language = language
-        else:
+            return
+        found = self._file_to_include(unquoted(token.text), start) if token else None
+        if found is None:
             self._kept("include", start)
+            return
+        self._read_in.add(found)
+        try:
+            text = found.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            self._kept("include", start)
+            return
+        self._place_included(text, self._end(start), found.parent)
+
+    def _file_to_include(self, name: str, at: int) -> Path | None:
+        r"""The file an ``\include`` names, beside the file it is written in, or None.
+
+        None if there is none, it was read in already, or too many have been.
+        """
+        if self._folder is None or not name or len(self._read_in) >= MAX_INCLUDED:
+            return None
+        folder = self._folder
+        for start, end, _span in self.result.included:  # an include inside an included file
+            if start <= at < end:
+                folder = self._included_folders.get(start, folder)
+        for candidate in (folder / name, self._folder / name):
+            try:
+                path = candidate.resolve()
+                if path.is_file() and path.stat().st_size <= MAX_INCLUDED_BYTES:
+                    return None if path in self._read_in else path
+            except OSError:
+                continue
+        return None
+
+    def _place_included(self, text: str, span: Span, folder: Path) -> None:
+        """Read an included file's tokens next, as LilyPond does, placed past the score's text."""
+        start = self.result.included[-1][1] + 1 if self.result.included else INCLUDED_AT
+        tokens = tuple(
+            Token(token.kind, token.text, token.start + start, token.end + start)
+            for token in significant(tokenize(text))
+        )
+        self.result.included.append((start, start + len(text) + 1, span))
+        self._included_folders[start] = folder
+        self._defined |= {
+            match.group(1)
+            for token in tokens
+            if token.kind is TokenKind.SCHEME
+            for match in DEFINED_FUNCTION.finditer(token.text)
+        }
+        here = self._index
+        self._tokens = (*self._tokens[:here], *tokens, *self._tokens[here:])
 
     def _header(self, into: dict[str, str] | None = None) -> None:
         self._take()
@@ -405,9 +486,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._index = end
             if found is not None:
                 mutopia = copyright_lines(
-                    found[0], target.get("maintainer", ""), target.get("footer", "")
+                    found.text, target.get("maintainer", ""), target.get("footer", "")
                 )
-                target[name] = mutopia or found[0]
+                target[name] = mutopia or found.text
         elif self._peek() is not None:
             self._take()
 
@@ -451,6 +532,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _kept_markup(self) -> None:
         r"""A ``\markup`` outside the music: words set under it, a link kept with them."""
         start = self._take().start
+        if self._at(TokenKind.WORD) and self._word_assigns():
+            self._markup_definition()
+            return
         first = self._index
         self._skip_markup()
         end = self._index
@@ -463,15 +547,46 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return
         names = {t.text for t in tokens if t.kind is TokenKind.COMMAND}
         centred = bool(names & {"\\fill", "\\center", "\\centre"})
-        text, italic, bold, _boxed = found
+        text = found.text
         lines = self._column_lines(first, end)
         if lines:
-            text = "\n".join(line[0] for line in lines)
-        styles = tuple((line[1], line[2]) for line in lines)
+            text = "\n".join(line.text for line in lines)
+        styles = tuple((line.italic, line.bold) for line in lines)
         justified = "\\justify" in names
         self.result.paragraphs.append(
-            Paragraph(text, italic, bold, centred, url_of(tokens), justified, styles)
+            Paragraph(
+                text,
+                found.italic,
+                found.bold,
+                centred,
+                url_of(tokens),
+                justified,
+                styles,
+                found.boxed,
+                found.size,
+                found.colour,
+                before=self.result.music is None,
+            )
         )
+
+    def _markup_definition(self) -> None:
+        r"""``\markup name = \markup \bold \italic \etc``: a markup command of the file's own.
+
+        LilyPond's way to make one without Scheme. A call, ``\name "words"``, is read as the
+        commands it stands for with the words after them; the definition stays as written.
+        """
+        name = self._joined_word()
+        assert name is not None
+        self._take()  # '='
+        if not self._at_command("markup"):
+            self._unexpected()
+            return
+        self._take()
+        first = self._index
+        self._skip_markup()
+        end = self._index
+        takes = self._tokens[end - 1].text == "\\etc"
+        self._markup_commands[name] = (self._tokens[first : end - takes], takes)
 
     # Music ---------------------------------------------------------------------------------
 
@@ -578,7 +693,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             own, tie, _rest = self._marks()  # a chord note may carry a tie or a fingering
             finger = own.fingers[0] if own.fingers else None
             if tie or finger is not None:
-                pitch = replace(pitch, tie=tie, finger=finger)
+                side = own.finger_sides[0] if own.finger_sides else "-"
+                pitch = replace(pitch, tie=tie, finger=finger, finger_side=side)
             pitches.append(pitch)
         if not self._accept(TokenKind.CLOSE_CHORD):
             self._report(Severity.ERROR, N_("A chord is not closed"), Span(start, start + 1))
@@ -786,7 +902,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         ):
             self._take()
 
-    def _set(self) -> ShortInstrumentNameNode | None:
+    def _set(self) -> ShortInstrumentNameNode | BeamCountNode | None:
         start = self._take().start
         argument = self._index
         self._skip_path_and_value(assigns=True, command="set")
@@ -794,6 +910,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         short = SHORT_INSTRUMENT_NAME.fullmatch(written.removeprefix("Staff."))
         if short:
             return ShortInstrumentNameNode(self._end(start), unquoted(f'"{short.group(1)}"'))
+        beams = BEAM_COUNT.fullmatch(written)
+        if beams:
+            return BeamCountNode(self._end(start), beams[1] == "Right", int(beams[2]))
         self._kept("set", start)
         return None
 
@@ -810,11 +929,15 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if found is None:
                 self._kept("mark", start)
                 return None
-            words, italic, bold, boxed = found
-            return MarkNode(
-                self._end(start),
-                texts=(TextMark(words, italic=italic, bold=bold, boxed=boxed),),
+            mark = TextMark(
+                found.text,
+                italic=found.italic,
+                bold=found.bold,
+                boxed=found.boxed,
+                size=found.size,
+                colour=found.colour,
             )
+            return MarkNode(self._end(start), texts=(mark,))
         token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
         if token is None:
             self._skip_argument()

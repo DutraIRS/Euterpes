@@ -315,6 +315,7 @@ class SystemDrawer:
         # each kind clears what was placed before it.
         self._clef_changes()
         self._beaming.beams()
+        self._markings.place_fingers(self._beaming.stem_ends)
         self._beaming.tuplets()
         self._markings.place_dynamics()
         self._spanning.trills()
@@ -337,12 +338,15 @@ class SystemDrawer:
     def crowding(self) -> dict[int, float]:
         """How far each staff must move from the one below it, from what was drawn.
 
-        The ink of a staff (its notes, marks, words, dynamics) is compared with the ink of the
-        staff under it: where they meet, the lower staff needs that much room more. Only what the
-        height estimate missed shows here, so a line that was spaced well asks for nothing.
+        The ink of a staff (its lines, notes, marks, words, dynamics) is compared with the ink of
+        the staff under it: where they meet, the lower staff needs that much room more. Only what
+        the height estimate missed shows here, so a line that was spaced well asks for nothing.
         """
         owner = {item.event.id: item.staff.number for item in self._canvas.placed()}
-        boxes: dict[int, list[tuple[float, float, float, float]]] = {}
+        boxes: dict[int, list[tuple[float, float, float, float]]] = {
+            staff.number: [(0.0, self._plan.right, self._top(staff), self._top(staff) + 4.0)]
+            for staff in self._shown
+        }
         for item in self._drawn.items:
             event_id = getattr(item, "event_id", None)
             box = ink_box(item)

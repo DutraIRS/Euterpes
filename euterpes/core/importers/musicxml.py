@@ -371,6 +371,8 @@ class _PartState:
     tuplets: list[int] = field(default_factory=list)
     """The ids of the tuplets currently open, innermost last."""
     pending_dynamic: dict[int, str] = field(default_factory=dict)
+    dynamics_above: set[int] = field(default_factory=set)
+    """The staves whose waiting dynamic is placed over the staff."""
     pending_texts: dict[int, list[TextMark]] = field(default_factory=dict)
     """Words met in directions, waiting for the next note of their staff."""
     pending_hairpin: dict[int, str] = field(default_factory=dict)
@@ -415,8 +417,11 @@ class _PartState:
                 self.spacer_hairpin_voice.pop(staff, None)
         dashed = staff in self.dashed
         self.dashed.discard(staff)
+        above = staff in self.dynamics_above
+        self.dynamics_above.discard(staff)
         return _Marks(
             hairpin_text=dashed,
+            dynamic_above=above and staff in self.pending_dynamic,
             dynamic=self.pending_dynamic.pop(staff, ""),
             texts=tuple(self.pending_texts.pop(staff, ())),
             hairpin_start=self.pending_hairpin.pop(staff, ""),
@@ -437,6 +442,7 @@ class _Marks:
     pedal: tuple[str, ...] = ()
     hairpin_text: bool = False
     trill_span: tuple[str, ...] = ()
+    dynamic_above: bool = False
 
 
 class _Reader:
@@ -722,6 +728,7 @@ class _Reader:
                 articulations=_articulations(element),
                 tremolo=_tremolo(element, duration) if pitch is not None else 0,
                 dynamic=marks.dynamic,
+                dynamic_above=marks.dynamic_above,
                 texts=marks.texts,
                 slur_starts=sum(1 for slur in slurs if slur.get("type") == "start"),
                 slur_ends=sum(1 for slur in slurs if slur.get("type") == "stop"),
@@ -749,6 +756,8 @@ class _Reader:
             tie=tie,
             finger=_finger(element),
             forced_accidental=self._grid is not None and printed and pitch.alter == 0,
+            finger_below=element.find("notations/technical/fingering[@placement='below']")
+            is not None,
         )
 
     def _tuplets(self, element: ElementTree.Element, state: _PartState) -> tuple[Tuplet, ...]:
@@ -792,6 +801,10 @@ class _Reader:
                 name = (mark.text or "").strip() if mark.tag == "other-dynamics" else mark.tag
                 if name in DYNAMICS:
                     state.pending_dynamic[staff] = name
+                    if element.get("placement") == "above":
+                        state.dynamics_above.add(staff)
+                    else:
+                        state.dynamics_above.discard(staff)
         words = element.findall("direction-type/words")
         metronome = element.find("direction-type/metronome")
         sound = element.find("sound")
@@ -985,6 +998,7 @@ class _Reader:
             length=duration.length,
             duration=duration,
             dynamic=marks.dynamic,
+            dynamic_above=marks.dynamic_above,
             texts=marks.texts,
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,

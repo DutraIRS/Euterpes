@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from itertools import groupby
 
@@ -92,6 +92,11 @@ class BeamDrawer:
         glyph = f"tremolo{event.duration.tremolo_strokes(event.tremolo)}"
         self._canvas.add(Glyph(x, y, glyph, event_id=event.id))
 
+    @property
+    def stem_ends(self) -> Mapping[int, float]:
+        """Where each stem drawn so far ends, by its event's id: at its beam, if it has one."""
+        return self._ends
+
     # Beams ------------------------------------------------------------------------------------
 
     def beams(self) -> None:
@@ -177,7 +182,7 @@ class BeamDrawer:
         runs: list[list[int]] = []
         for index, stem in enumerate(stems):
             if stem.beams > level:
-                if runs and runs[-1][-1] == index - 1:
+                if runs and runs[-1][-1] == index - 1 and _joined(group, stems, index, level):
                     runs[-1].append(index)
                 else:
                     runs.append([index])
@@ -185,7 +190,8 @@ class BeamDrawer:
             x1 = stems[run[0]].x - STEM_THICKNESS / 2
             x2 = stems[run[-1]].x + STEM_THICKNESS / 2
             if len(run) == 1:
-                if run[0] == len(stems) - 1:
+                cut = run[0] > 0 and 0 <= group[run[0]].beam_right <= level  # nothing on the right
+                if run[0] == len(stems) - 1 or cut:
                     x1 = x2 - BEAMLET
                 else:
                     x2 = x1 + BEAMLET
@@ -280,3 +286,15 @@ class BeamDrawer:
                 self._canvas.add(Line(start, y, end, y, 0.12))
         self._canvas.add(Line(left, y, left, y + hook, 0.12))
         self._canvas.add(Line(right, y, right, y + hook, 0.12))
+
+
+def _joined(group: list[Event], stems: list[_Stem], index: int, level: int) -> bool:
+    r"""Whether the beam of ``level`` runs on from the note before ``index`` to it.
+
+    It does unless ``\set stemRightBeamCount`` on the one or ``stemLeftBeamCount`` on the
+    other asks for fewer beams on that side.
+    """
+    before, here = group[index - 1], group[index]
+    right = before.beam_right if before.beam_right >= 0 else stems[index - 1].beams
+    left = here.beam_left if here.beam_left >= 0 else stems[index].beams
+    return right > level and left > level
