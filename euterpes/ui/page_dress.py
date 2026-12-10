@@ -77,11 +77,19 @@ class PageDress:
 
 
 def current(score: Score) -> PageDress:
-    """The dress the settings ask for, with the title and composer of a score."""
+    r"""The dress the settings ask for, with the title and composer of a score.
+
+    A file that numbers its pages itself (``first-page-number``, ``print-first-page-number``
+    in ``\paper``), as an edition's pages are numbered, is numbered so.
+    """
+    start = score.first_page
+    on_first = score.first_page_numbered
     return PageDress(
         where=str(settings.get(settings.PAGE_NUMBERS)),
-        start=int(settings.get(settings.PAGE_NUMBER_START)),
-        on_first=bool(settings.get(settings.PAGE_NUMBER_ON_FIRST)),
+        start=int(settings.get(settings.PAGE_NUMBER_START)) if start is None else start,
+        on_first=bool(settings.get(settings.PAGE_NUMBER_ON_FIRST))
+        if on_first is None
+        else on_first,
         header=str(settings.get(settings.PAGE_HEADER)),
         footer=str(settings.get(settings.PAGE_FOOTER)),
         title=score.title,

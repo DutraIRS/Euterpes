@@ -637,6 +637,17 @@ class Score:
     a bar begins with the next bar."""
     page_breaks: tuple[Fraction, ...] = ()
     r"""Where a new page must begin (``\pageBreak``), in order; each is among :attr:`breaks`."""
+    paper_mm: tuple[float, float] | None = None
+    r"""The sheet the file asks to be printed on (``\paper`` sizes, ``set-paper-size``), width
+    and height in millimetres; None for the reader's choice."""
+    staff_size: float | None = None
+    """The staff height the file sets (``set-global-staff-size``), in points, as LilyPond
+    measures it; None for the size the program picks."""
+    first_page: int | None = None
+    r"""The number of the first page (``first-page-number``); None for the reader's choice."""
+    first_page_numbered: bool | None = None
+    r"""Whether the first page carries its number (``print-first-page-number``); None for the
+    reader's choice."""
     opens_page: bool = False
     r"""Whether the score begins a page in a book of several: a ``\pageBreak`` before it or at
     the start of its music."""

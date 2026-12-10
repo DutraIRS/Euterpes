@@ -82,6 +82,17 @@ def test_a_file_of_several_scores_is_printed_whole(tmp_path):
     assert all(f"No.{n}" in joined for n in (1, 2, 3))
 
 
+def test_a_pdf_is_printed_on_the_sheet_the_file_asks_for(tmp_path):
+    import pypdfium2
+
+    source = tmp_path / "old.ly"
+    source.write_text(r"\paper { paper-width = 258\mm paper-height = 347\mm } { c'1 }", "utf-8")
+    target = tmp_path / "old.pdf"
+    assert cli.main(["export", str(source), "-o", str(target)]) == 0
+    width, height = pypdfium2.PdfDocument(str(target))[0].get_size()
+    assert (round(width / 72 * 25.4), round(height / 72 * 25.4)) == (258, 347)
+
+
 def test_export_writes_midi_a_picture_and_a_copy_by_suffix(score, tmp_path):
     for suffix in (".mid", ".png", ".ly"):
         target = tmp_path / f"out{suffix}"

@@ -62,6 +62,11 @@ All notable changes to Euterpes are documented here. The format follows
   the words written before it, as LilyPond places it.
 - A `\pageBreak` between two scores of a book, or at the start of a score's music, begins that
   score on a new page. One between scores was taken for a score of its own.
+- The sheet, staff size and page numbers a file asks for are kept. `paper-width`,
+  `paper-height` and `set-paper-size` in `\paper` give the sheet `euterpes-cli export` prints
+  on when no paper is chosen. `set-global-staff-size` sets the printed staff, on screen as on
+  paper. `first-page-number` and `print-first-page-number` number the pages as the edition
+  does.
 
 ### Fixed
 

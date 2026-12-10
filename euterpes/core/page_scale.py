@@ -8,6 +8,8 @@ from euterpes.core.model import Score
 
 DEFAULT_SPACE_MM = 1.75
 ORCHESTRA_SPACE_MM = 7.0 / 6.0
+POINT_MM = 25.4 / 72.27
+"""A printer's point, LilyPond's unit of staff size, in millimetres."""
 
 
 class PageLayoutError(ValueError):
@@ -15,12 +17,18 @@ class PageLayoutError(ValueError):
 
 
 def staff_space_mm(score: Score | None, percent: float = 100.0) -> float:
-    """Scale the adaptive staff size by the user's physical-page percentage."""
+    """Scale the staff size by the user's physical-page percentage.
+
+    The size is the one the file sets (``set-global-staff-size``: a staff of four spaces that
+    many printer's points tall), or else one that shrinks as the staves grow many.
+    """
     if not isfinite(percent):
         raise PageLayoutError("Printed score size must be finite.")
+    percent = min(max(percent, 50.0), 200.0)
+    if score is not None and score.staff_size is not None:
+        return score.staff_size * POINT_MM / 4 * percent / 100
     count = len(score.staves) if score is not None else 0
     fraction = min(max((count - 6) / 6, 0.0), 1.0)
-    percent = min(max(percent, 50.0), 200.0)
     return (DEFAULT_SPACE_MM + (ORCHESTRA_SPACE_MM - DEFAULT_SPACE_MM) * fraction) * percent / 100
 
 

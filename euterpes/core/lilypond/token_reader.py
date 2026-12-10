@@ -44,6 +44,14 @@ class ParsedFile:
     """Whether bar lines are drawn; see :attr:`Score.bar_lines`."""
     time_signatures: bool = True
     """Whether time signatures are drawn; see :attr:`Score.time_signatures`."""
+    paper_mm: tuple[float, float] | None = None
+    """The sheet the file asks for; see :attr:`Score.paper_mm`."""
+    staff_size: float | None = None
+    """The staff height the file sets, in points; see :attr:`Score.staff_size`."""
+    first_page: int | None = None
+    """The number of the first page; see :attr:`Score.first_page`."""
+    first_page_numbered: bool | None = None
+    """Whether the first page is numbered; see :attr:`Score.first_page_numbered`."""
     opens_page: bool = False
     r"""Whether a ``\pageBreak`` stands before the score read; see :attr:`Score.opens_page`."""
     remove_empty: str = ""

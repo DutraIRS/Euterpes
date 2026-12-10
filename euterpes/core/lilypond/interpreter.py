@@ -133,6 +133,10 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         bar_lines=parsed.bar_lines,
         time_signatures=parsed.time_signatures,
         opens_page=score.opens_page or parsed.opens_page,
+        paper_mm=parsed.paper_mm,
+        staff_size=parsed.staff_size,
+        first_page=parsed.first_page,
+        first_page_numbered=parsed.first_page_numbered,
     )
     if parsed.remove_empty:
         first = parsed.remove_empty == "all"

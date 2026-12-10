@@ -25,6 +25,12 @@ from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader
 from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, image_of, unquoted, url_of
 from euterpes.core.lilypond.mutopia import copyright_lines
 from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
+from euterpes.core.lilypond.paper import (
+    first_page_number,
+    numbers_first_page,
+    paper_size,
+    staff_size,
+)
 from euterpes.core.lilypond.syntax import (
     AlternativeNode,
     BarCheckNode,
@@ -344,6 +350,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._assignment()
         elif token.kind is TokenKind.COMMAND and token.text[1:] in _FILE_COMMANDS:
             _FILE_COMMANDS[token.text[1:]](self)
+        elif token.kind is TokenKind.SCHEME and staff_size(token.text) is not None:
+            self.result.staff_size = staff_size(self._take().text)
         else:
             start = token.start
             music = self._music()
@@ -539,11 +547,14 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._take()
 
     def _silent_block(self) -> None:
-        self._take()
+        block = self._take().text
         start = self._index
         self._skip_block()
         commands = {token.text for token in self._tokens[start : self._index]}
         words = "".join(token.text for token in self._tokens[start : self._index])
+        if block == "\\paper":
+            self._paper(words)
+        self.result.staff_size = staff_size(words) or self.result.staff_size
         padding = _PARAGRAPH_PADDING.search(words.replace(" ", ""))
         if padding is not None:
             self.result.paragraph_padding = float(padding["value"])
@@ -557,6 +568,16 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self.result.remove_empty = "all"
         elif "\\RemoveEmptyStaves" in commands and not self.result.remove_empty:
             self.result.remove_empty = "empty"
+
+    def _paper(self, words: str) -> None:
+        r"""The sheet and page numbers a ``\paper`` block, its tokens joined, asks for."""
+        result = self.result
+        result.paper_mm = paper_size(words) or result.paper_mm
+        found = first_page_number(words)
+        result.first_page = result.first_page if found is None else found
+        numbered = numbers_first_page(words)
+        if numbered is not None:
+            result.first_page_numbered = numbered
 
     def _score(self) -> None:
         start = self._take().start

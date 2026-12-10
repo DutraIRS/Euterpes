@@ -25,7 +25,7 @@ from euterpes.core.engraving.pages import book_pages
 from euterpes.core.model import Score
 from euterpes.core.page_scale import PageLayoutError, fit_page_layout, staff_space_mm
 from euterpes.ui import annotation_painter, page_dress
-from euterpes.ui.papers import FIT, Paper, by_key
+from euterpes.ui.papers import FIT, Paper, by_key, custom_paper
 from euterpes.ui.papers import STAFF_SPACE_MM as STAFF_SPACE_MM
 from euterpes.ui.score_painter import (
     PRINT,
@@ -103,6 +103,17 @@ def _page_layout(
     return fit_page_layout(staff_space_mm(score, look.page_scale), height_mm, margin_mm, layout_at)
 
 
+def _sheet(paper: str | Paper | None, score: Score) -> Paper:
+    """The paper chosen; when none is, the one the file asks for, else A4."""
+    chosen = by_key(paper) if isinstance(paper, str) else paper
+    if chosen is None and score.paper_mm is not None:
+        chosen = custom_paper(*score.paper_mm)
+    if chosen is None or chosen is FIT:
+        chosen = by_key("A4")
+    assert chosen is not None
+    return chosen
+
+
 def export_pdf(
     path: Path,
     score: Score,
@@ -114,20 +125,17 @@ def export_pdf(
     layout: Layout | None = None,
     annotation_right: float | None = None,
 ) -> int:
-    """Write the score as a PDF of the given paper, A4 until one is chosen.
+    r"""Write the score as a PDF of the given paper, A4 until one is chosen.
 
     A paper may be named — one of the keys :mod:`euterpes.ui.papers` knows — or given as a
-    :class:`~euterpes.ui.papers.Paper` itself; ``fit`` and ``None`` print A4. The margin, in
-    millimetres, and the spacing of ``look`` are those the page view shows. Returns the number
-    of pages.
+    :class:`~euterpes.ui.papers.Paper` itself; ``fit`` prints A4, and ``None`` the sheet the
+    file asks for (``\paper``) or A4. The margin, in millimetres, and the spacing of ``look``
+    are those the page view shows. Returns the number of pages.
 
     Raises:
         OSError: If the file cannot be written.
     """
-    chosen = by_key(paper) if isinstance(paper, str) else paper
-    if chosen is None or chosen is FIT:
-        chosen = by_key("A4")
-    assert chosen is not None
+    chosen = _sheet(paper, score)
     supplied_layout = layout is not None
     try:
         space_mm, layout = _page_layout(score, chosen, margin_mm, look, layout)
@@ -202,10 +210,7 @@ def export_book_pdf(
     Raises:
         OSError: If the file cannot be written.
     """
-    chosen = by_key(paper) if isinstance(paper, str) else paper
-    if chosen is None or chosen is FIT:
-        chosen = by_key("A4")
-    assert chosen is not None
+    chosen = _sheet(paper, scores[0])
     try:
         space_mm, first = _page_layout(scores[0], chosen, margin_mm, look, None)
     except PageLayoutError as error:

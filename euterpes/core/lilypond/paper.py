@@ -1,0 +1,83 @@
+r"""The sheet and staff size a file asks for: ``\paper`` sizes and ``set-global-staff-size``.
+
+LilyPond prints on A4 at a 20-point staff unless told otherwise; a file written to match an
+old edition names its own sheet (``paper-width = 258\mm``, ``#(set-paper-size "a5")``) and
+staff (``#(set-global-staff-size 18)``), and its pages fall as the edition's only on that sheet.
+"""
+
+from __future__ import annotations
+
+import re
+
+_UNIT_MM = {"mm": 1.0, "cm": 10.0, "in": 25.4, "pt": 25.4 / 72.27}
+"""Millimetres in each unit LilyPond measures paper in (its point is a printer's point)."""
+
+_NUMBER = r"(\d+(?:\.\d+)?)"
+_LENGTH = rf"(?:#?\(\*\s*{_NUMBER}\s*(mm|cm|in|pt)\s*\)|{_NUMBER}\s*\\(mm|cm|in|pt))"
+r"""A length as written: ``258\mm`` or ``#(* 258 mm)``."""
+
+_SIDE = re.compile(rf"paper-(width|height)\s*=\s*{_LENGTH}")
+_NAMED = re.compile(r"set-paper-size\s+\"([\w.]+)\"(\s+'landscape)?")
+_GIVEN = re.compile(rf"set-paper-size\s+'?\(cons\s+{_LENGTH}\s+{_LENGTH}\s*\)")
+_STAFF = re.compile(rf"(?:set-global-staff-size|layout-set-staff-size)\s+{_NUMBER}")
+
+PAPER_SIZES_MM = {
+    "a3": (297.0, 420.0),
+    "a4": (210.0, 297.0),
+    "a5": (148.0, 210.0),
+    "a6": (105.0, 148.0),
+    "b4": (250.0, 353.0),
+    "b5": (176.0, 250.0),
+    "letter": (215.9, 279.4),
+    "legal": (215.9, 355.6),
+    "11x17": (279.4, 431.8),
+    "tabloid": (279.4, 431.8),
+}
+"""The sheets of LilyPond's ``set-paper-size`` by name, in millimetres, portrait."""
+
+
+def _mm(groups: tuple[str | None, ...]) -> float:
+    """A length in millimetres from the four groups of :data:`_LENGTH`."""
+    number, unit = (groups[0], groups[1]) if groups[0] is not None else (groups[2], groups[3])
+    assert number is not None and unit is not None
+    return float(number) * _UNIT_MM[unit]
+
+
+def paper_size(text: str) -> tuple[float, float] | None:
+    r"""The sheet ``text`` (a ``\paper`` block) asks for, width and height in mm, or None."""
+    size: tuple[float, float] | None = None
+    for match in _NAMED.finditer(text):
+        name = match[1].lower()
+        landscape = name.endswith("landscape") or match[2] is not None
+        found = PAPER_SIZES_MM.get(name.removesuffix("landscape"))
+        if found is not None:
+            size = (found[1], found[0]) if landscape else found
+    for match in _GIVEN.finditer(text):
+        size = (_mm(match.groups()[:4]), _mm(match.groups()[4:]))
+    sides = {match[1]: _mm(match.groups()[1:]) for match in _SIDE.finditer(text)}
+    if sides:
+        width, height = size or PAPER_SIZES_MM["a4"]
+        size = (sides.get("width", width), sides.get("height", height))
+    return size
+
+
+_FIRST_NUMBER = re.compile(r"(?<!-)first-page-number\s*=\s*#?(-?\d+)")
+_NUMBERS_FIRST = re.compile(r"print-first-page-number\s*=\s*##([tf])")
+
+
+def first_page_number(text: str) -> int | None:
+    r"""The number ``text`` (a ``\paper`` block) gives the first page, or None."""
+    found = _FIRST_NUMBER.findall(text)
+    return int(found[-1]) if found else None
+
+
+def numbers_first_page(text: str) -> bool | None:
+    r"""Whether ``text`` (a ``\paper`` block) has the first page numbered, or None if silent."""
+    found = _NUMBERS_FIRST.findall(text)
+    return found[-1] == "t" if found else None
+
+
+def staff_size(text: str) -> float | None:
+    """The staff height in points ``text`` sets (``set-global-staff-size 18``), or None."""
+    found = [float(match[1]) for match in _STAFF.finditer(text)]
+    return found[-1] if found and 4.0 <= found[-1] <= 100.0 else None
