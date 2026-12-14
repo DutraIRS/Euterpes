@@ -16,6 +16,11 @@ All notable changes to Euterpes are documented here. The format follows
   edition's layout is reproduced bar for bar. The block that defines the commands for LilyPond
   goes after `\version`, between `% euterpes-commands: begin` and `% euterpes-commands: end`;
   `check` warns when a file calls a command without it, since LilyPond could not run that file.
+- `tools/fidelity/page_fidelity.py` measures an engraved page against the scan it reproduces,
+  never by eye: the staves, systems and bar lines of both are found, each system's place and bar
+  lines are compared in millimetres, and the run fails past a tolerance, 1 mm by default. It
+  writes overlays to look at and prints the `\euterpes-bars` line each system of the scan asks
+  for.
 - **To text** (Write ▸ Annotations) turns handwriting into a text block: click a word drawn with
   the pen, correct what was read, and it takes the writing's place; one Undo brings the strokes
   back. It is read on your computer by the word reader that already came for scans: Latin and
