@@ -177,6 +177,8 @@ class BeamDrawer:
         inner beams hang from it towards the notes.
         """
         ups = [self._canvas.analysis.up[event.id] for event in group]
+        if len({stem.top for stem in stems}) > 1:
+            self._canvas.drawn.cross_staff.update(event.id for event in group)
         if len(set(ups)) > 1:
             self._kneed_beam(group, stems, ups)
             return

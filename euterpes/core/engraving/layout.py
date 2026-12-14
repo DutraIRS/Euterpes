@@ -111,22 +111,29 @@ class System:
     r"""How far below the top of the page's music area the top of its ink stands, as
     ``line-break-system-details`` sets it and LilyPond measures it, in staff spaces; None to
     stand where it falls."""
+    skyline: tuple[float, float] | None = None
+    """The top and the bottom of what counts for where it stands, as LilyPond's skylines
+    count: everything drawn but the stems, beams and marks of a beam across two staves, which
+    may reach past them. None when the whole of its ink counts."""
 
     def page_top(self) -> float:
         """The layout y the top of a page it begins stands at.
 
         Its Y-offset above its ink when it has one, else a staff space above it.
         """
+        top = self.top if self.skyline is None else self.skyline[0]
         if self.y_offset is not None:
-            return self.top - self.y_offset
-        return self.top - 1.0
+            return top - self.y_offset
+        return top - 1.0
 
     def moved(self, dx: float, dy: float) -> System:
         """The same line, moved."""
+        skyline = self.skyline
         return replace(
             self,
             top=self.top + dy,
             bottom=self.bottom + dy,
+            skyline=None if skyline is None else (skyline[0] + dy, skyline[1] + dy),
             left=self.left + dx,
             right=self.right + dx,
             staff_tops=tuple(top + dy for top in self.staff_tops),
@@ -425,15 +432,16 @@ def layout_score(
     systems = []
     targets: list[tuple[Box, int, int | None]] = []
     boxes: dict[int, Box] = {}
-    before: tuple[float, float, float | None] | None = None  # the line before, see _drop
+    before: tuple[float, float, float | None, float] | None = None  # the line before, see _drop
     for number, (plan, lines) in enumerate(zip(plans, drawn, strict=True)):
         top, bottom = _extent(lines.items)
+        counted = _extent(_counted(lines, lines.items))
         place = score.system_place(score.bars[plan.bars[0]].start)
         offset = None if place is None else place.y_offset
-        spaced = _drop(score, lines, top, y - options.system_distance, before, offset)
+        spaced = _drop(score, lines, counted, before, offset)
         dy = y - top if spaced is None else spaced
         if lines.staff_tops:
-            before = (top + dy, lines.staff_tops[-1] + dy, offset)
+            before = (counted[0] + dy, lines.staff_tops[-1] + dy, offset, counted[1] + dy)
         dx = margin + (first if number == 0 else later)
         system = replace(_system(number, plan, lines, analysis, (dx, dy)), y_offset=offset)
         system = _names_of_line(system, score, names if number == 0 else short_names, dx - gap)
@@ -744,9 +752,8 @@ def pinned_signs(
 def _drop(
     score: Score,
     lines: Drawn,
-    top: float,
-    above: float,
-    last: tuple[float, float, float | None] | None,
+    counted: tuple[float, float],
+    last: tuple[float, float, float | None, float] | None,
     offset: float | None,
 ) -> float | None:
     r"""How far down a line of music goes as the file places it, or None as the program does.
@@ -757,21 +764,23 @@ def _drop(
     first page; and a line whose Y-offset is lower than the line before's, on the same page,
     stands that much below that line, ink to ink, exactly. Else, as ``system-system-spacing``
     asks: from the line before's last staff to this one's first, unless the ink would come
-    closer than the padding to that line's ink, which ends at ``above``. ``last`` is the line
-    before's ink top, last staff top and Y-offset; None for the first line. ``top`` is where
-    this line's ink begins as drawn.
+    closer than the padding to that line's ink. The ink is what LilyPond's skylines hold,
+    ``counted`` here: the line's top and bottom as drawn, without the stems, beams and marks
+    of a beam across two staves. ``last`` is the line before's counted top, last staff top,
+    Y-offset and counted bottom; None for the first line.
     """
     if not lines.staff_tops:
         return None
+    top = counted[0]
     if last is None:
         return offset - top if offset is not None else None
-    last_top, last_staff, last_offset = last
+    last_top, last_staff, last_offset, last_bottom = last
     if offset is not None and last_offset is not None and offset > last_offset:
         return last_top + offset - last_offset - top
     if score.system_spacing is None:
         return None
     basic, padding = score.system_spacing
-    return max(last_staff + basic - lines.staff_tops[0], above + padding - top)
+    return max(last_staff + basic - lines.staff_tops[0], last_bottom + padding - top)
 
 
 def _system(
@@ -781,6 +790,7 @@ def _system(
     score, bars, (dx, dy) = analysis.score, plan.bars, offset
     items = tuple(item.moved(dx, dy) for item in lines.items)
     top, bottom = _extent(items)
+    skyline = _extent(_counted(lines, items)) if lines.cross_staff else None
     previous = score.bars[bars[0] - 1].start if bars[0] > 0 else None
     start = score.bars[bars[0]].start
     return System(
@@ -798,6 +808,7 @@ def _system(
         staff_tops=tuple(top_line + dy for top_line in lines.staff_tops),
         stops=tuple(TimeStop(position, x + dx) for position, x in lines.stops),
         items=items,
+        skyline=skyline,
         staff_numbers=tuple(lines.staff_numbers),
     )
 
@@ -1571,6 +1582,25 @@ def _curve(left: float, right: float, y: float, below: bool, event_id: int) -> C
     return Curve(
         (left, base), (left + third, lift), (right - third, lift), (right, base), _TIE, event_id
     )
+
+
+def _counted(lines: Drawn, items: Iterable[Primitive]) -> Iterator[Primitive]:
+    """The items of a drawn line that count for where it stands, as LilyPond counts them.
+
+    A beam that crosses two staves is placed after the staves are, so LilyPond leaves it, its
+    stems and the fingerings, marks and words on its notes out of the line's skyline: the line
+    stands as if they were not there, and they may reach past its ink. The heads keep their
+    staves' places and count.
+    """
+    for item in items:
+        if item.event_id is not None and item.event_id in lines.cross_staff:
+            if isinstance(item, Polygon | Text):
+                continue
+            if isinstance(item, Line) and item.x1 == item.x2:
+                continue
+            if isinstance(item, Glyph) and item.name.startswith(("fingering", "artic")):
+                continue
+        yield item
 
 
 def _extent(items: Iterable[Primitive]) -> tuple[float, float]:

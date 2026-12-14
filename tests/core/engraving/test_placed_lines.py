@@ -8,8 +8,9 @@ margin plus offset to the hundredth, with and without a page-number header and t
 
 import pytest
 
-from euterpes.core.engraving import LayoutOptions, System, layout_score
+from euterpes.core.engraving import LayoutOptions, System, layout_score, metrics
 from euterpes.core.engraving.pages import page_breaks
+from euterpes.core.engraving.primitives import Glyph
 from euterpes.core.lilypond import parse
 
 PLACE = (
@@ -68,3 +69,43 @@ def test_alignment_distances_hold_whatever_the_ink_does():
     assert line.staff_tops[1] - line.staff_tops[0] == pytest.approx(7.0)  # into the upper staff
     (free,) = layout_score(parse(PIANO.format("")).score, LayoutOptions(width=80.0)).systems
     assert free.staff_tops[1] - free.staff_tops[0] > 7.0  # moved apart for the ink
+
+
+CROSSING = r"""\score {{ \new PianoStaff << \new Staff = "upper" {{ \clef treble {} \stemUp {} }}
+  \new Staff = "lower" {{ \clef bass s2 }} >> }}"""
+
+
+def _crossing(music: str) -> System:
+    source = CROSSING.format(PLACE.format(12), music)
+    (line,) = layout_score(parse(source).score, LayoutOptions(width=80.0)).systems
+    return line
+
+
+def _digit_top(line: System) -> float:
+    return min(
+        item.y + metrics.layout_box(item.name).top * item.scale
+        for item in line.items
+        if isinstance(item, Glyph) and item.name.startswith("fingering")
+    )
+
+
+def test_a_beam_across_the_staves_does_not_count_for_the_offset():
+    """LilyPond keeps a cross-staff beam, its stems and its fingerings out of the line's skyline.
+
+    Engraved clean by LilyPond 2.26 with a Y-offset of 12 (``g''8[-5`` beamed with ``c'-1`` on
+    the lower staff, twice): the upper staff's top line stood 13.70 spaces below the margin,
+    fingerings or not, just as with the clef alone, and the digits reached 5.3 spaces above
+    the offset. With the same notes on one staff, the digits' top stood at the offset.
+    """
+    plain = _crossing(r"g''8[-5 g''-5 g''-5 g''-5]")
+    assert plain.top == pytest.approx(12.0)
+    assert plain.page_top() == pytest.approx(0.0)
+    assert _digit_top(plain) == pytest.approx(12.0)  # the digits are the highest ink
+    crossing = _crossing(
+        r"""g''8[-5 \change Staff = "lower" c'-1 \change Staff = "upper" g''-5"""
+        r""" \change Staff = "lower" c'-1] \change Staff = "upper" """
+    )
+    assert crossing.page_top() == pytest.approx(0.0)  # it stands at its offset all the same
+    assert crossing.staff_tops[0] == pytest.approx(_crossing("s2").staff_tops[0])  # the clef
+    assert crossing.top < 12.0 - 3.0  # its ink reaches above its place, as LilyPond's does
+    assert _digit_top(crossing) == pytest.approx(crossing.top)

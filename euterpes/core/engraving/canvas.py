@@ -71,6 +71,12 @@ class Drawn:
     """Indices of the dashes and hooks attached to each text item's index."""
     whiteouts: list[Box] = field(default_factory=list)
     r"""Where words asked for ``\whiteout``: the staff lines break around these."""
+    cross_staff: set[int] = field(default_factory=set)
+    """The events whose beam crosses two staves.
+
+    LilyPond keeps the stems, beams and marks of such notes out of a line's skyline, so they
+    do not count for where the line stands on the page, and may reach past its ink.
+    """
 
 
 INK_COLUMN = 8.0

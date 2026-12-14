@@ -194,6 +194,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A beam across two staves, its stems and the fingerings, marks and words on its notes no
+  longer count for where a line stands. LilyPond places the staves before such a beam and keeps
+  it out of the line's skyline, so a `Y-offset`, a `system-system-spacing` padding and a page's
+  first line are measured without it, and it may reach past the line's ink. In Hanon, whose
+  right hand begins each exercise in the lower staff with its fingerings over a crossing beam,
+  the first line of exercise 20 stood 4.7 mm too low and three other lines 1 to 2 mm off. A
+  line the file does not place keeps the program's spacing, which counts everything, so
+  nothing collides.
 - Beams stand on LilyPond's quants: the rules that place them count with LilyPond's beam and
   staff-line thicknesses, 0.48 and 0.1 spaces, and only the ink takes Bravura's, 0.5 and 0.13.
   The quant grid (a beam sitting on a line, hanging from one), the distance between beams and
