@@ -475,11 +475,14 @@ def _rough(
     """A line of music as first drawn, and how far its staves must still move apart.
 
     Its staves are spaced by an estimate of how far their notes reach; they move where the ink
-    of two of them came to touch.
+    of two of them came to touch, unless the file sets their distances
+    (``alignment-distances``), which hold whatever the ink does, as in LilyPond.
     """
     drawing = SystemDrawer(analysis, plan, options, first)
     drawn = drawing.draw()
-    return drawn, drawing.crowding() if options.measured_spacing else {}
+    place = analysis.score.system_place(analysis.score.bars[plan.bars[0]].start)
+    fixed = place is not None and bool(place.distances)
+    return drawn, drawing.crowding() if options.measured_spacing and not fixed else {}
 
 
 def _settled_tops(rough: Drawn, needed: dict[int, float]) -> dict[int, float]:

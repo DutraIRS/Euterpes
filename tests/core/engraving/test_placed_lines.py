@@ -55,3 +55,16 @@ def test_a_page_begins_where_its_first_line_asks():
     (first,), (second,) = page_breaks(layout, 100.0)
     assert first.top == pytest.approx(30.0)
     assert second.top - second.page_top() == pytest.approx(8.0)
+
+
+PIANO = r"""\score {{ \new PianoStaff << \new Staff {{ {} c''4 d'' e'' f'' }}
+  \new Staff {{ \clef bass \stemUp c''4^5 d''^5 e''^5 f''^5 }} >> }}"""
+
+
+def test_alignment_distances_hold_whatever_the_ink_does():
+    details = r"\once \override Score.NonMusicalPaperColumn.line-break-system-details ="
+    placed = parse(PIANO.format(f"{details} #'((Y-offset . 20) (alignment-distances . (7)))"))
+    (line,) = layout_score(placed.score, LayoutOptions(width=80.0)).systems
+    assert line.staff_tops[1] - line.staff_tops[0] == pytest.approx(7.0)  # into the upper staff
+    (free,) = layout_score(parse(PIANO.format("")).score, LayoutOptions(width=80.0)).systems
+    assert free.staff_tops[1] - free.staff_tops[0] > 7.0  # moved apart for the ink

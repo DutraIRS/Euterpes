@@ -202,9 +202,12 @@ class SystemDrawer:
         self._shown = self._visible_staves(first, options.hide_empty_staves)
         stride = self._score.staff_spacing  # LilyPond's StaffGrouper.staff-staff-spacing
         place = self._score.system_place(self._start)
+        fixed = False
         if place is not None and place.distances:  # this line's own, line-break-system-details
-            stride = place.distances[0]
-        self._tops = self._staff_tops(4 + options.staff_distance if stride is None else stride)
+            stride, fixed = place.distances[0], True
+        self._tops = self._staff_tops(
+            4 + options.staff_distance if stride is None else stride, fixed
+        )
         self._canvas = Canvas(analysis, plan, self._shown, self._tops)
         self._drawn = self._canvas.drawn
         self._markings = MarkDrawer(self._canvas)
@@ -239,11 +242,12 @@ class SystemDrawer:
         """Whether this event draws that head: grace notes follow each other, sharing none."""
         return item.event.grace or self._head_owners[_head_key(item, index)] == item.event.id
 
-    def _staff_tops(self, stride: float) -> dict[int, float]:
+    def _staff_tops(self, stride: float, fixed: bool = False) -> dict[int, float]:
         """Where each shown staff's top line is: a stride apart, more where something needs it.
 
         Verses of lyrics need more, and so do two staves whose notes reach into each other,
-        or leave a dynamic or words no room between them.
+        or leave a dynamic or words no room between them. A ``fixed`` stride is the file's
+        own (``alignment-distances``) and holds whatever the ink does, as in LilyPond.
         """
         verses = self._analysis.verses()
         pedalled = {
@@ -261,7 +265,7 @@ class SystemDrawer:
                 under += PEDAL_ROOM
             if following is not None:
                 under = max(under, self._room_between(staff, following))
-            y += max(stride, under) + self._extra.get(staff.number, 0.0)
+            y += stride if fixed else max(stride, under) + self._extra.get(staff.number, 0.0)
         return tops
 
     def _room_between(self, upper: Staff, lower: Staff) -> float:
