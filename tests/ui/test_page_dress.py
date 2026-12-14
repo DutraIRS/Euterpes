@@ -87,6 +87,8 @@ def test_headers_and_footers_are_read_from_the_paper_block():
     silent = parse(r'\paper { oddHeaderMarkup = \markup "" } { c1 }').score
     assert silent.page_number_place == "off"
     assert parse("{ c1 }").score.page_number_place is None
+    footed = parse(r'\paper { oddFooterMarkup = \markup "mine" } { c1 }').score
+    assert footed.page_number_place is None  # the default header's number stays
 
 
 def test_a_pdf_carries_the_words(qt, tmp_path):

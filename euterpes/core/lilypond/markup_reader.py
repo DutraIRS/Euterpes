@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
-from euterpes.core.lilypond.token_reader import TokenReader
+from euterpes.core.lilypond.token_reader import TokenReader, on_network
 
 MARKUP_GLYPHS = frozenset({"musicglyph", "char", "note-by-number", "note", "image"})
 """Markup commands that draw a sign of their own: at the top of a markup, one ends it."""
@@ -350,7 +350,8 @@ def image_of(tokens: Sequence[Token]) -> str:
             axis = axis.lstrip("#'").upper()
             size = size.lstrip("#")
             if axis in ("X", "Y") and re.fullmatch(r"\d+(\.\d+)?", size):
-                return f"{axis} {size} {unquoted(file)}"
+                name = unquoted(file)
+                return "" if on_network(name) else f"{axis} {size} {name}"
     return ""
 
 
@@ -676,6 +677,10 @@ class MarkupReader(TokenReader):
             self._take()
             self._take()
 
+    def _in_another_score(self) -> bool:
+        """Whether what is read belongs to a score other than the one being read."""
+        return False
+
     def _skip_path_and_value(self, assigns: bool, command: str = "") -> None:
         """Skip ``Staff.TimeSignature.stencil = ##f`` and the like, noting how tempos print."""
         start = self._index
@@ -684,6 +689,8 @@ class MarkupReader(TokenReader):
             self._take()  # the old #'property #'subproperty spelling
         if assigns and self._accept(TokenKind.PUNCTUATION, "="):
             self._skip_argument()
+        if self._in_another_score():
+            return  # another score's signs and tempo marks are its own
         written = "".join(token.text for token in self._tokens[start : self._index])
         shown = tempo_display(command, written)
         if shown is not None:

@@ -45,6 +45,32 @@ def test_the_editor_still_shows_the_first_score_and_says_so():
     assert book(r"{ c'1 }")[0].bars == parse(r"{ c'1 }").score.bars
 
 
+MIDI = r"""music = { c'1 d'1 }
+\score { \new Staff \music \layout { } }
+\markup { "Between." }
+\score { \new Staff \music \midi { } }
+\markup { "After." }
+"""
+
+
+def test_a_score_for_midi_alone_is_not_printed():
+    (only,) = book(MIDI)
+    assert [p.text for p in only.paragraphs] == ["Between.", "After."]
+    first, second = book(r"\score { c'1 \midi { } } \score { d'1 } \score { e'1 }")
+    assert [e.notes[0].pitch.step for s in (first, second) for e in s.events()] == [1, 2]
+    (alone,) = book(r"\score { c'1 \midi { } }")  # with nothing else to print, it is shown
+    assert len(list(alone.events())) == 1
+
+
+def test_signs_hidden_in_another_scores_music_stay_there():
+    text = r"""\score { c'1 }
+\score { { \omit Score.BarNumber \omit Staff.TimeSignature \hide Staff.BarLine d'1 } }"""
+    shown = parse(text).score
+    assert shown.bar_numbers and shown.time_signatures and shown.bar_lines
+    second = book(text)[1]
+    assert not (second.bar_numbers or second.time_signatures or second.bar_lines)
+
+
 def _words(layout):
     return [item.text for item in layout.header if isinstance(item, Text)]
 

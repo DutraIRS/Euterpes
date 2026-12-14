@@ -29,9 +29,11 @@ class ParsedFile:
     header: dict[str, str] = field(default_factory=dict)
     diagnostics: list[Diagnostic] = field(default_factory=list)
     paragraphs: list[Paragraph] = field(default_factory=list)
+    r"""The ``\markup`` blocks written outside the music, as words set under it."""
     scores: int = 0
     r"""How many scores the file holds: ``\score`` blocks and music written alone."""
-    """The ``\\markup`` blocks written outside the music, as words set under it."""
+    midi_only: set[int] = field(default_factory=set)
+    r"""Which of those are for MIDI alone (``\midi`` and no ``\layout``), counted from 0."""
     accidental_style: str = ""
     """The style with reminders asked for; see :attr:`Score.accidental_style`."""
     tempo_shown: str = "all"
@@ -79,10 +81,24 @@ class ParsedFile:
     r"""The files read in by ``\include``: where their text was placed, past the end of the
     score's own (start and end), and where their ``\include`` is written."""
 
+    @property
+    def printed(self) -> list[int]:
+        """The scores LilyPond prints: all but those for MIDI alone, unless every one is."""
+        every = range(self.scores)
+        return [index for index in every if index not in self.midi_only] or list(every)
+
 
 INCLUDED_AT = 1 << 40
 r"""Where the text of the first file read in by ``\include`` is placed: past any score's own
 text, so a note written there is never taken for one the score's text holds."""
+
+
+def on_network(name: str) -> bool:
+    r"""Whether a file a score names is on another computer (``//server/share/...``).
+
+    Such a file is never looked for: opening it would send this computer's sign-in to that one.
+    """
+    return name.replace("\\", "/").startswith("//")
 
 
 class TokenReader:

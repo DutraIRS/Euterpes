@@ -170,6 +170,16 @@ All notable changes to Euterpes are documented here. The format follows
 - A score with `\include` no longer stops on a click on a note from the included file, on an
   error two includes deep, or on moving or transposing several included notes: those say they are
   not written in the text.
+- `\include` never looks for a file, and `\image` never for a picture, on another computer
+  (`//server/...`). A file included twice is read both times, one saved with a byte order mark
+  gives no stray text, and one changed since it was read is read again when the score is opened.
+  Marks and words drawn on an included file's notes stay on them when the score is edited.
+- A `\score` for MIDI alone (`\midi` and no `\layout`) is left out of the printed book; it was
+  printed as a second copy of the music.
+- `\omit`, `\hide` and tempo settings written in a later score's music stay in that score; they
+  changed the one shown.
+- A `\paper` that sets only a footer keeps the page number where the default header has it; the
+  number was taken away.
 - Ties and slurs that share a note are drawn apart: the tie by the note heads, the slur round it
   and a longer slur round both, and one slur ends clear of where the next begins. They were drawn
   from the same point, over each other.

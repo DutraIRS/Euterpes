@@ -89,7 +89,7 @@ from euterpes.core.lilypond.syntax import (
     TupletStyleNode,
     VoiceNumberNode,
 )
-from euterpes.core.lilypond.token_reader import INCLUDED_AT, ParsedFile
+from euterpes.core.lilypond.token_reader import INCLUDED_AT, ParsedFile, on_network
 from euterpes.core.lilypond.value_reader import LONG_DURATIONS, SHORTEST_VALUE, ValueReader
 from euterpes.core.model import (
     Barline,
@@ -369,11 +369,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""The ``\paper`` blocks of the part the reader is inside: joined, and as tokens."""
         self._placed: list[tuple[int, Paragraph]] = []
         """The words outside the music, each with how many scores stand before it."""
-        self._read_in: set[Path] = set()
-        """The files an include has read in, so one including itself is read once."""
-        self._included_folders: dict[int, Path] = {}
-        """The folder of each file read in, by where its text was placed: its own includes
-        are looked for there first."""
+        self._included_files: dict[int, Path] = {}
+        """Each file read in, by where its text was placed: its own includes are looked for
+        beside it first, and one of the files around them is not read again."""
         self._score_header: dict[str, str] = {}
         self._depth = 0
         """How many braces or ``<< >>`` of music the reader is inside."""
@@ -403,11 +401,17 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         self.result.header.update(self._score_header)
         self.result.language = self._language
         self.result.scores = self._offered
-        last = self._chosen == self._offered - 1
+        printed = self.result.printed
+
+        def under(before: int) -> int:
+            """The printed score words go with: the next one, or the last for those after all."""
+            after = printed[-1] if printed else before
+            return next((index for index in printed if index >= before), after)
+
         self.result.paragraphs = [
             paragraph
             for before, paragraph in self._placed
-            if not self._whole_book or before == self._chosen or (last and before == self._offered)
+            if not self._whole_book or under(before) == self._chosen
         ]
 
     def _top_level_item(self) -> None:
@@ -559,35 +563,44 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if found is None:
             self._kept("include", start)
             return
-        self._read_in.add(found)
         try:
-            text = found.read_text(encoding="utf-8", errors="replace")
+            text = found.read_text(encoding="utf-8-sig", errors="replace")
         except OSError:
             self._kept("include", start)
             return
-        self._place_included(text, self._end(start), found.parent)
+        self._place_included(text, self._end(start), found)
 
     def _file_to_include(self, name: str, at: int) -> Path | None:
         r"""The file an ``\include`` names, beside the file it is written in, or None.
 
-        None if there is none, it was read in already, or too many have been.
+        None if there is none, it is on another computer, it is one of the files the include is
+        written inside, or too many have been read.
         """
-        if self._folder is None or not name or len(self._read_in) >= MAX_INCLUDED:
+        if self._folder is None or not name or len(self.result.included) >= MAX_INCLUDED:
             return None
-        folder = self._folder
-        for start, end, _span in self.result.included:  # an include inside an included file
-            if start <= at < end:
-                folder = self._included_folders.get(start, folder)
+        if on_network(name):
+            return None
+        around = self._files_around(at)
+        folder = around[0].parent if around else self._folder
         for candidate in (folder / name, self._folder / name):
             try:
                 path = candidate.resolve()
                 if path.is_file() and path.stat().st_size <= MAX_INCLUDED_BYTES:
-                    return None if path in self._read_in else path
+                    return None if path in around else path
             except OSError:
                 continue
         return None
 
-    def _place_included(self, text: str, span: Span, folder: Path) -> None:
+    def _files_around(self, at: int) -> list[Path]:
+        r"""The files read in that ``at`` is written inside, the innermost first."""
+        around = []
+        for start, end, span in reversed(self.result.included):
+            if start <= at < end:
+                around.append(self._included_files[start])
+                at = span.start
+        return around
+
+    def _place_included(self, text: str, span: Span, path: Path) -> None:
         """Read an included file's tokens next, as LilyPond does, placed past the score's text."""
         start = self.result.included[-1][1] + 1 if self.result.included else INCLUDED_AT
         tokens = tuple(
@@ -595,7 +608,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             for token in significant(tokenize(text))
         )
         self.result.included.append((start, start + len(text) + 1, span))
-        self._included_folders[start] = folder
+        self._included_files[start] = path
         self._defined |= {
             match.group(1)
             for token in tokens
@@ -706,7 +719,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         markups = markup_settings(tokens)
         if not markups.keys() & {*_HEADERS, *_FOOTERS}:
             return
-        place = "off"
+        # Headers of its own without a number print none; a footer alone leaves the default.
+        place = "off" if markups.keys() & set(_HEADERS) else None
         for edge, (odd_name, even_name) in (("top", _HEADERS), ("bottom", _FOOTERS)):
             odd = page_number_side(markups.get(odd_name, []))
             even = page_number_side(markups.get(even_name, [])) if even_name in markups else odd
@@ -714,7 +728,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 side = "outer" if (odd, even) == ("right", "left") else odd
                 place = f"{edge}-{side}"
                 break
-        self.result.page_number_place = place
+        self.result.page_number_place = place or self.result.page_number_place
         footer = markups.get(_FOOTERS[0]) or markups.get(_FOOTERS[1])
         if footer is not None:
             self.result.footer = footer_lines(footer)
@@ -726,16 +740,15 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return
         music: Node | None = None
         chosen = self._offered == self._chosen
+        blocks: set[str] = set()
         self._in_score = False
         try:
-            while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
+            while (token := self._peek()) is not None and not self._accept(TokenKind.CLOSE_BRACE):
                 if self._at_command("header"):
                     self._header(self._score_header if chosen else {})
-                elif self._at_command(*SILENT_BLOCKS) and not chosen:
-                    self._take()  # another score's \layout or \midi is its own
-                    self._skip_block()
                 elif self._at_command(*SILENT_BLOCKS):
-                    self._silent_block()
+                    blocks.add(token.text)
+                    self._score_block(chosen)
                 else:
                     found = self._music()
                     music = music or found
@@ -745,7 +758,20 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if numeric and chosen:
             self.result.numeric_time = True
         if music is not None:
+            if "\\midi" in blocks and "\\layout" not in blocks:
+                self.result.midi_only.add(self._offered)  # LilyPond prints no music for it
             self._offer_score(music, self._end(start))
+
+    def _score_block(self, chosen: bool) -> None:
+        r"""A ``\layout``, ``\midi`` or ``\paper`` in a score: another score's is its own."""
+        if chosen:
+            self._silent_block()
+        else:
+            self._take()
+            self._skip_block()
+
+    def _in_another_score(self) -> bool:
+        return self._in_score is not None and self._offered != self._chosen
 
     def _book(self) -> None:
         r"""``\book`` or ``\bookpart``: the scores inside, read as at the top level.

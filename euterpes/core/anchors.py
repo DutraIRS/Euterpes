@@ -87,8 +87,8 @@ def mover(before: str, after: str) -> Callable[[int], int]:
     line_for = _lined_up(old, new)
 
     def moved(offset: int) -> int:
-        if offset < head:
-            return offset
+        if offset < head or offset > len(before):
+            return offset  # past the text: in a file read by \include, which did not change
         if offset >= len(before) - tail:
             return offset + len(after) - len(before)
         line = bisect_right(old_starts, offset - head) - 1

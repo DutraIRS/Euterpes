@@ -6,6 +6,7 @@ import pytest
 
 from euterpes.core.anchors import Places, mover
 from euterpes.core.lilypond import parse
+from euterpes.core.lilypond.token_reader import INCLUDED_AT
 
 BARS = "\\relative {\n  c'4 d e f |\n  g4 a b c |\n  d4 e f g |\n}\n"
 
@@ -63,6 +64,11 @@ def test_one_text_used_twice_keeps_the_mark_on_the_same_time_round():
     twice = "tune = { c'4 d' }\n{ \\tune \\tune }\n"
     assert _steps(twice) == [0, 1, 0, 1]
     assert _follow(3, twice, "tune = { b4 c'4 d' }\n{ \\tune \\tune }\n") == 5
+
+
+def test_a_place_in_an_included_file_stays_where_it_is():
+    moved = mover("{ c'1 }", "{ c'1 d'1 }")
+    assert moved(INCLUDED_AT + 12) == INCLUDED_AT + 12  # an edit of the score moves nothing there
 
 
 def test_there_is_no_place_for_a_score_without_notes():

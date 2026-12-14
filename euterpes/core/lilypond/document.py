@@ -124,9 +124,11 @@ def include_from(folder: Path | None) -> None:
     r"""Read the files a score's ``\include`` names from ``folder`` (the score's own), or none.
 
     The score open sets it, so that every reading of its text, an edit's included, sees the
-    same music. With none, an include is kept as written and not read.
+    same music. With none, an include is kept as written and not read. What was read before is
+    forgotten, so a file that has changed since is read again.
     """
     _INCLUDES.folder = folder
+    _parse.cache_clear()
 
 
 def parse(text: str) -> Document:
@@ -148,17 +150,18 @@ def book(text: str) -> tuple[Score, ...]:
 
     A file with one score gives it as :func:`parse` reads it. With several, each comes with
     the words written between it and the score before (the last also with those after it),
-    and each after the first with only its own piece and opus over it.
+    and each after the first with only its own piece and opus over it. A score for MIDI alone
+    is not printed.
     """
     first = parse(text).score
     tokens = significant(tokenize(text))
-    count = parse_tokens(tokens, _INCLUDES.folder, 0).scores
-    if count <= 1:
+    printed = parse_tokens(tokens, _INCLUDES.folder, 0).printed
+    if printed in ([], [0]):
         return (first,)
     scores = []
-    for index in range(count):
+    for place, index in enumerate(printed):
         score, _syntax = interpret(parse_tokens(tokens, _INCLUDES.folder, index))
-        if index:
+        if place:
             titles = tuple((name, value) for name, value in score.header if name in SCORE_TITLES)
             score = replace(score, header=titles)
         scores.append(score)

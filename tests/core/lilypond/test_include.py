@@ -47,6 +47,34 @@ def test_a_file_that_includes_itself_is_read_once(folder: Path):
     assert _pitches('\\include "loop.ily"\n{ \\loop }') == ["C4"]
 
 
+def test_a_file_included_twice_is_read_twice_and_a_byte_order_mark_is_no_note(folder: Path):
+    (folder / "bar.ily").write_text("c'2 d'2\n", encoding="utf-8-sig")
+    text = '{ \\include "bar.ily" \\include "bar.ily" }'
+    assert _pitches(text) == ["C4", "D4", "C4", "D4"]
+    assert not [d for d in parse(text).diagnostics if d.severity is not Severity.INFO]
+
+
+def test_a_file_changed_since_it_was_read_is_read_again(folder: Path):
+    notes = folder / "notes.ily"
+    notes.write_text("melody = { c'4 }\n", encoding="utf-8")
+    text = '\\include "notes.ily"\n{ \\melody }'
+    assert _pitches(text) == ["C4"]
+    notes.write_text("melody = { c'4 d' }\n", encoding="utf-8")
+    include_from(folder)  # as opening the score again does
+    assert _pitches(text) == ["C4", "D4"]
+
+
+@pytest.mark.parametrize("start", ["//", "\\\\\\\\"])
+def test_a_file_on_another_computer_is_never_looked_for(folder: Path, monkeypatch, start: str):
+    looked = []
+    monkeypatch.setattr(Path, "resolve", lambda self, *a, **k: looked.append(self))
+    document = parse(f'\\include "{start}server/share/a.ily"\n{{ c\'1 }}')
+    assert (("what", "include"),) in [d.arguments for d in document.diagnostics]
+    assert not looked
+    marked = parse(f'{{ c\'1^\\markup \\image #Y #4 "{start}server/share/a.png" }}')
+    assert "server" not in repr(marked.score.staves)
+
+
 def test_notes_from_an_included_file_are_not_edited_from_the_score(folder: Path):
     (folder / "notes.ily").write_text("melody = { c'4 d' }\n", encoding="utf-8")
     text = '\\include "notes.ily"\n{ \\melody e\'4 }'
