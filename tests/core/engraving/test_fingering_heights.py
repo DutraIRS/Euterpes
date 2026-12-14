@@ -50,11 +50,6 @@ def _top(glyph: Glyph, middle: float) -> float:
         # An up stem's flag hangs right of the stem, clear of the digit over the head
         (r"\stemUp g'8-5", "bottom", 2.55),
         (r"\stemUp e''8-5", "bottom", 2.55),
-        # A down stem's flag curls back over the digit: half a space under its hook
-        (r"\stemDown g'8_5", "top", -4.111),
-        (r"\stemDown c''8_5", "top", -2.986),
-        (r"\stemDown g'16_5", "top", -4.282),
-        (r"\stemDown c''32_5", "top", -3.780),
         # Half a space past the far edge of the beam
         (r"\stemUp g'16[-5 g'-5 g'-5 g'-5]", "bottom", 2.74),
         (r"\stemUp e''16[-5 e''-5 e''-5 e''-5]", "bottom", 4.93),
@@ -69,6 +64,23 @@ def test_a_fingering_stands_where_lilypond_puts_it(music, edge, expected):
     measure = _bottom if edge == "bottom" else _top
     for digit in digits:
         assert measure(digit, middle) == pytest.approx(expected, abs=0.02)
+
+
+@pytest.mark.parametrize(
+    "music",
+    [r"\stemDown g'8_5", r"\stemDown c''8_5", r"\stemDown g'16_5", r"\stemDown c''32_5"],
+)
+def test_a_fingering_under_a_flag_keeps_half_a_space_from_its_ink(music):
+    """A down stem's flag curls back over the digit.
+
+    LilyPond's digits stand half a space under the hook of its own font where it curls over
+    them (their tops at -4.111, -2.986, -4.282 and -3.780); Bravura's hook reaches lower, so
+    the digit keeps half a space from all of the flag's ink instead.
+    """
+    middle, items = _drawn(music)
+    (flag,) = [i for i in items if isinstance(i, Glyph) and i.name.startswith("flag")]
+    (digit,) = _digits(items)
+    assert _top(digit, middle) == pytest.approx(_bottom(flag, middle) - 0.5, abs=0.01)
 
 
 @pytest.mark.parametrize(

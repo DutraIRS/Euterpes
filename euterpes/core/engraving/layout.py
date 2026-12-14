@@ -1583,8 +1583,8 @@ def _extent(items: Iterable[Primitive]) -> tuple[float, float]:
 
 
 def _ys(item: Primitive) -> tuple[float, ...]:
-    if isinstance(item, Glyph):
-        box = metrics.box(item.name)
+    if isinstance(item, Glyph):  # measured as LilyPond measures it, so a Y-offset lands alike
+        box = metrics.layout_box(item.name)
         return (item.y + box.top * item.scale, item.y + box.bottom * item.scale)
     if isinstance(item, Line):
         return (item.y1, item.y2)

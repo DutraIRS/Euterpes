@@ -10,7 +10,7 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, positions
 from euterpes.core.engraving.canvas import TEXT_SIZE, THIN_LINE, Canvas, text_width
 from euterpes.core.engraving.metrics import Box
-from euterpes.core.engraving.notation import beam_count, has_stem, y_of
+from euterpes.core.engraving.notation import flag_glyph, has_stem, y_of
 from euterpes.core.engraving.primitives import (
     Anchor,
     Glyph,
@@ -26,14 +26,8 @@ TEXT_LINE = 2.0
 """The distance between two lines of words, when one would run into another."""
 FINGER_PAD = 0.5
 """Room between a fingering and what it stands off: the heads' ink or the staff's edge, a beam's
-far edge, the mark or digit before it in a stack. LilyPond's ``padding`` and ``staff-padding``
-of a fingering."""
-FLAG_HOOK = {1: 0.51}
-"""How far short of a down stem's end its flag's hook stands over the digit under the note, in
-staff spaces, by the number of flags (``FLAG_HOOK_MORE`` past the table): measured in LilyPond,
-where the digit keeps ``FINGER_PAD`` from the hook. A plain stem is no support for a fingering
-there, and an up stem's flag hangs to the right of the stem, clear of the digit."""
-FLAG_HOOK_MORE = 0.47
+far edge, a flag's ink, the mark or digit before it in a stack. LilyPond's ``padding`` and
+``staff-padding`` of a fingering."""
 FINGER_LEFT_GAP = 0.3
 """The room between a fingering set left of a head and the head, in staff spaces."""
 TEXT_CAP = 1.15
@@ -463,17 +457,19 @@ class MarkDrawer:
         Past the far edge of the beam, when the note has one; else off the heads and the
         staff, across the stem if need be: a stem alone supports no fingering in LilyPond,
         and an up stem's flag hangs right of the stem, clear of the digit. A down stem's flag
-        curls back over the digit, which keeps clear of its hook. Drawn once the beams are,
-        since a note cannot know where its beam will run.
+        curls back over the digit, which keeps clear of its ink (LilyPond's digit stands
+        higher, under the thinner hook of its own font). Drawn once the beams are, since a
+        note cannot know where its beam will run.
         """
         beamed = self._canvas.analysis.beamed
         for event, centre, up, nearest in self._stem_side:
             end = stem_ends.get(event.id)
-            flags = beam_count(event.duration)
+            flag = None if up or event.id in beamed else flag_glyph(event.duration, up)
             if end is not None and event.id in beamed:
                 past = end - FINGER_PAD if up else end + FINGER_PAD
-            elif end is not None and flags and not up:
-                past = end + FINGER_PAD - FLAG_HOOK.get(flags, FLAG_HOOK_MORE)
+            elif end is not None and flag is not None:  # hung from the stem's end by its anchor
+                hung = end - metrics.anchor(flag, "stemDownSW")[1]
+                past = hung + metrics.box(flag).bottom + FINGER_PAD
             else:
                 past = nearest
             if up:

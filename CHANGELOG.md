@@ -194,10 +194,18 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A line placed by `line-break-system-details` lands where LilyPond lands it when its highest
+  ink is a clef, a note head or a fingering: the engraver measures a line's ink with the heights
+  of LilyPond's own glyphs, which Bravura's do not share. LilyPond's treble clef reaches 1.8
+  staff spaces above the top line and Bravura's 1.4, so a line that begins with an empty treble
+  staff stood 0.4 spaces (0.7 mm) too high; its fingering digits are 1.12 spaces tall and
+  Bravura's 1.03, its heads 1.09 and 1.0. The heights are LilyPond 2.26.0's, printed for
+  `tests/fixtures/lilypond/extents.ly`. The golden display lists changed for the 24 systems
+  whose highest ink is one of those glyphs, since each moved.
 - Fingerings stand where LilyPond puts them: half a space off the heads' ink, the staff's outer
   line or the mark before them, and half a space past the far edge of a beam. A stem alone is no
   support, so a digit may cross it, as in LilyPond, and under a down stem's flag the digit keeps
-  half a space from the flag's hook, which curls back over it. The digits stacked on a chord
+  half a space from the flag's ink, which curls back over it. The digits stacked on a chord
   stand half a space apart, not a quarter. Before, a digit stood no nearer than 1.2 spaces to
   the staff's top line or the head's centre, and 0.4 from a stem's end whether the stem had a
   beam or not: in Hanon, whose beams run inside the staff, every fingering over a beam stood
