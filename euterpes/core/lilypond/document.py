@@ -11,7 +11,7 @@ from pathlib import Path
 
 from euterpes.core.lilypond.interpreter import interpret
 from euterpes.core.lilypond.lexer import Token, significant, tokenize
-from euterpes.core.lilypond.parser import parse_tokens
+from euterpes.core.lilypond.parser import parse_scores, parse_tokens
 from euterpes.core.lilypond.syntax import Diagnostic, NoteSyntax
 from euterpes.core.model import Event, Score, Span
 
@@ -154,13 +154,13 @@ def book(text: str) -> tuple[Score, ...]:
     is not printed.
     """
     first = parse(text).score
-    tokens = significant(tokenize(text))
-    printed = parse_tokens(tokens, _INCLUDES.folder, 0).printed
+    readings = parse_scores(significant(tokenize(text)), _INCLUDES.folder)
+    printed = readings[0].printed
     if printed in ([], [0]):
         return (first,)
     scores = []
     for place, index in enumerate(printed):
-        score, _syntax = interpret(parse_tokens(tokens, _INCLUDES.folder, index))
+        score, _syntax = interpret(readings[index])
         if place:
             titles = tuple((name, value) for name, value in score.header if name in SCORE_TITLES)
             score = replace(score, header=titles)

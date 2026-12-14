@@ -677,10 +677,6 @@ class MarkupReader(TokenReader):
             self._take()
             self._take()
 
-    def _in_another_score(self) -> bool:
-        """Whether what is read belongs to a score other than the one being read."""
-        return False
-
     def _skip_path_and_value(self, assigns: bool, command: str = "") -> None:
         """Skip ``Staff.TimeSignature.stencil = ##f`` and the like, noting how tempos print."""
         start = self._index
@@ -689,20 +685,21 @@ class MarkupReader(TokenReader):
             self._take()  # the old #'property #'subproperty spelling
         if assigns and self._accept(TokenKind.PUNCTUATION, "="):
             self._skip_argument()
-        if self._in_another_score():
-            return  # another score's signs and tempo marks are its own
         written = "".join(token.text for token in self._tokens[start : self._index])
         shown = tempo_display(command, written)
-        if shown is not None:
-            self.result.tempo_shown = shown
-        if start >= 2 and self._tokens[start - 2].text == "\\once":
-            return  # one sign only, as \once \omit Staff.TimeSignature hides one
-        if bar_numbers_hidden(command, written):
-            self.result.bar_numbers = False
-        if grob_hidden("BarLine", command, written):
-            self.result.bar_lines = False
-        if grob_hidden("TimeSignature", command, written):
-            self.result.time_signatures = False
+        # One sign only, as \once \omit Staff.TimeSignature hides one, turns nothing off.
+        once = start >= 2 and self._tokens[start - 2].text == "\\once"
+        for reading in self._readings():  # another score's signs and tempo marks are its own
+            if shown is not None:
+                reading.tempo_shown = shown
+            if once:
+                continue
+            if bar_numbers_hidden(command, written):
+                reading.bar_numbers = False
+            if grob_hidden("BarLine", command, written):
+                reading.bar_lines = False
+            if grob_hidden("TimeSignature", command, written):
+                reading.time_signatures = False
 
     def _skip_shape(self) -> None:
         r"""Skip ``\shape #'((0 . 1)) Slur``: the offsets, then the kind of curve."""

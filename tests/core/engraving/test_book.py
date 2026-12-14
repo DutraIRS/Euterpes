@@ -71,6 +71,32 @@ def test_signs_hidden_in_another_scores_music_stay_there():
     assert not (second.bar_numbers or second.time_signatures or second.bar_lines)
 
 
+def test_settings_outside_the_scores_reach_every_one_and_those_inside_only_their_own():
+    text = r"""\accidentalStyle modern
+\score { c'1 \layout { #(layout-set-staff-size 14) } }
+#(set-global-staff-size 24)
+\score { d'1 }
+\paper { paper-width = 150\mm paper-height = 200\mm }
+\score { e'1 \paper { indent = 0\mm } }"""
+    first, second, third = book(text)
+    assert {score.accidental_style for score in (first, second, third)} == {"modern"}
+    assert [score.staff_size for score in (first, second, third)] == [24, 24, 24]
+    assert first.paper_mm == second.paper_mm == third.paper_mm == (150.0, 200.0)
+    assert [score.indents_mm[0] for score in (first, second, third)] == [None, None, 0.0]
+
+
+def test_a_part_of_a_book_keeps_its_own_paper():
+    text = r"""\book {
+\bookpart { \paper { paper-width = 100\mm paper-height = 120\mm }
+\score { c'1 } \score { d'1 \paper { indent = 0\mm } } }
+\bookpart { \score { e'1 } }
+}"""
+    first, second, third = book(text)
+    assert first.paper_mm == second.paper_mm == (100.0, 120.0)
+    assert third.paper_mm is None
+    assert [score.indents_mm[0] for score in (first, second, third)] == [None, 0.0, None]
+
+
 def _words(layout):
     return [item.text for item in layout.header if isinstance(item, Text)]
 

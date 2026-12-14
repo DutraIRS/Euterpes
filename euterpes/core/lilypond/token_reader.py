@@ -111,6 +111,10 @@ class TokenReader:
         """What the file's assignments hold, by name; None for what is not music."""
         self.result = ParsedFile()
 
+    def _readings(self) -> tuple[ParsedFile, ...]:
+        """The readings a setting written here holds for; a parser of several scores says which."""
+        return (self.result,)
+
     # Looking and taking -------------------------------------------------------------------
 
     def _peek(self, ahead: int = 0) -> Token | None:

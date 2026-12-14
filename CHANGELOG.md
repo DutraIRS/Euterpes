@@ -169,6 +169,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 - The code review notes of the 1.1.0 work are no longer part of the documentation and the
   website; they are kept in `CODE_REVIEW.md`.
+- A file of several scores is read once for all of them, so printing and exporting one is much
+  quicker: 60 scores are read in about 1 s where they took 11.
 - Words set under the music (paragraphs and taglines) are set at LilyPond's text size, a
   little larger than before, and stacked as LilyPond stacks markups. Justified lines no longer
   open wide gaps between their words.
