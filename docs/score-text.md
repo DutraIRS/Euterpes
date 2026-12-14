@@ -30,7 +30,10 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
 - `\break` and `\pageBreak`,
 - the size, colour and style markup asks for, and markup commands a file makes for itself
   without Scheme,
-- the sheet, staff size, spacing, page numbers and footer that `\paper` sets,
+- the sheet, staff size, spacing, page numbers and footer that `\paper` sets, and where each
+  line stands (`line-break-system-details`): its `Y-offset` is measured as LilyPond measures
+  it, from the top of the page's music area to the top of the line's ink, whatever the page
+  holds above it, and `alignment-distances` space its staves,
 - a top-level `\markup` before a `\score`, printed above its music,
 - dynamics, articulations, fermatas, trills and the other common ornaments and marks,
 - the sustain pedal (`\sustainOn`, `\sustainOff`), words at notes (`^"dolce"`, `-\markup`),

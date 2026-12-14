@@ -14,9 +14,9 @@ def page_breaks(
     r"""The systems of each page, for pages ``page_height`` staff spaces tall.
 
     A system never splits; a page holds at least one. The first page starts at the top of the
-    layout, below the header; later pages start where their first system puts them, its
-    Y-offset or just above it, and one the score asks to begin a page (``\pageBreak``) begins
-    one.
+    layout, where the header stands and from which the first system's Y-offset is measured;
+    later pages start where their first system puts them, its Y-offset above its ink or just
+    above it, and one the score asks to begin a page (``\pageBreak``) begins one.
     """
     pages: list[list[System]] = [[]]
     top = first_offset
@@ -41,7 +41,9 @@ class Placed:
 
     Attributes:
         score: Which score, counted from 0.
-        systems: Its lines of music on the page.
+        systems: Its lines of music on the page, where the page stands them: a score begun
+            under another has its lines moved from where its layout stands them, so that its
+            first line keeps its Y-offset while its words follow the score before.
         header: Whether its header (title, piece) is printed here: on the page it begins.
         top: The layout y that stands at the top of the page's music area.
     """
@@ -59,8 +61,12 @@ def book_pages(
 
     A score begins on the page the one before it ends on, below it, when its header and
     first line fit there, and on a new page when not or when it asks (``\pageBreak`` before it
-    or at its start, which marks its first line). Lines
-    never split, and a page holds at least one.
+    or at its start, which marks its first line). Lines never split, and a page holds at
+    least one.
+
+    A first line with a Y-offset stands at it, below the top of the page, as LilyPond stands
+    it, whatever else the page holds: the words before it keep their place under the score
+    before, and the lines are moved from where their layout stands them to its offset.
     """
     pages: list[list[Placed]] = [[]]
     used = 0.0  # how far down the page the music goes
@@ -68,20 +74,23 @@ def book_pages(
         if not layout.systems:
             continue
         first = layout.systems[0]
-        placed = first.page_top() if first.y_offset is not None else None
-        top = 0.0 if placed is None else placed  # the layout y at the top of the page
+        offset = first.y_offset
+        top = 0.0  # the layout y at the top of the page: the words begin there
+        shift = 0.0  # how far the lines move from where the layout stands them
         if pages[-1]:
-            # Where its Y-offset puts it, as long as its words (the layout's 0) begin below
-            # what the page holds: lower if not; else the gap below the score before.
-            below = used + PLACED_PADDING
-            used += gap
-            top = -used if placed is None else min(placed, -below)
-            if first.new_page or first.bottom - top > page_height:
+            # The words begin below what the page holds: the gap below the score before, or
+            # just below it when the first line is placed, which goes back to its offset.
+            below = used + (PLACED_PADDING if offset is not None else gap)
+            top = -below
+            if offset is not None:
+                shift = -below
+            if first.new_page or first.bottom + shift - top > page_height:
                 pages.append([])
-                top = 0.0 if placed is None else placed
+                top, shift = 0.0, 0.0
         systems: list[System] = []
         header = True
-        for system in layout.systems:
+        for drawn in layout.systems:
+            system = drawn.moved(0.0, shift) if shift else drawn
             if systems and (system.new_page or system.bottom - top > page_height):
                 pages[-1].append(Placed(index, tuple(systems), header, top))
                 pages.append([])

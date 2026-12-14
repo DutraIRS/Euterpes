@@ -108,17 +108,31 @@ class System:
     new_page: bool = False
     r"""Whether it must begin a page, as ``\pageBreak`` asks."""
     y_offset: float | None = None
-    r"""How far below the top of the page its first staff's middle line stands, as
-    ``line-break-system-details`` sets it, in staff spaces; None to stand where it falls."""
+    r"""How far below the top of the page's music area the top of its ink stands, as
+    ``line-break-system-details`` sets it and LilyPond measures it, in staff spaces; None to
+    stand where it falls."""
 
     def page_top(self) -> float:
         """The layout y the top of a page it begins stands at.
 
-        Its Y-offset below that when it has one, else a staff space above its ink.
+        Its Y-offset above its ink when it has one, else a staff space above it.
         """
-        if self.y_offset is not None and self.staff_tops:
-            return self.staff_tops[0] + 2.0 - self.y_offset
+        if self.y_offset is not None:
+            return self.top - self.y_offset
         return self.top - 1.0
+
+    def moved(self, dx: float, dy: float) -> System:
+        """The same line, moved."""
+        return replace(
+            self,
+            top=self.top + dy,
+            bottom=self.bottom + dy,
+            left=self.left + dx,
+            right=self.right + dx,
+            staff_tops=tuple(top + dy for top in self.staff_tops),
+            stops=tuple(TimeStop(stop.position, stop.x + dx) for stop in self.stops),
+            items=tuple(item.moved(dx, dy) for item in self.items),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,6 +180,9 @@ class Layout:
     options_width: float = 120.0
     """The ``LayoutOptions.width`` the systems were laid out at, in staff spaces."""
     header: tuple[Primitive, ...] = ()
+    words: float = 0.0
+    """Where the header, and the words written before the music, end: the layout y under
+    them, from which the music may begin."""
     targets: tuple[tuple[Box, int, int | None], ...] = field(default=(), repr=False)
     boxes: Mapping[int, Box] = field(default_factory=dict, repr=False)
     stems: tuple[tuple[Box, int], ...] = field(default=(), repr=False)
@@ -404,10 +421,11 @@ def layout_score(
     _clear_slur_marks(drawn)
     _clear_words(drawn)
     header, y = _above_music(score, options, header, margin)
+    under = _extent(header)[1] if header else 0.0  # where what stands above the music ends
     systems = []
     targets: list[tuple[Box, int, int | None]] = []
     boxes: dict[int, Box] = {}
-    before: tuple[float, float, float | None] | None = None  # the line before's staves, Y-offset
+    before: tuple[float, float, float | None] | None = None  # the line before, see _drop
     for number, (plan, lines) in enumerate(zip(plans, drawn, strict=True)):
         top, bottom = _extent(lines.items)
         place = score.system_place(score.bars[plan.bars[0]].start)
@@ -415,7 +433,7 @@ def layout_score(
         spaced = _drop(score, lines, top, y - options.system_distance, before, offset)
         dy = y - top if spaced is None else spaced
         if lines.staff_tops:
-            before = (lines.staff_tops[0] + dy, lines.staff_tops[-1] + dy, offset)
+            before = (top + dy, lines.staff_tops[-1] + dy, offset)
         dx = margin + (first if number == 0 else later)
         system = replace(_system(number, plan, lines, analysis, (dx, dy)), y_offset=offset)
         system = _names_of_line(system, score, names if number == 0 else short_names, dx - gap)
@@ -444,6 +462,7 @@ def layout_score(
         systems=tuple(systems),
         options_width=options.width,
         header=tuple(header),
+        words=under,
         targets=tuple(targets),
         boxes=boxes,
         stems=tuple(stem for system in systems for stem in _stems(system)),
@@ -729,18 +748,23 @@ def _drop(
 ) -> float | None:
     r"""How far down a line of music goes as the file places it, or None as the program does.
 
-    Where it and the line before both have a Y-offset (``line-break-system-details``) and it
-    is the lower, on the same page, it stands that much below that line, staff to staff,
-    exactly. Else, as ``system-system-spacing`` asks: from the line before's last staff to
-    this one's first, unless the ink would come closer than the padding to that line's ink,
-    which ends at ``above``. ``last`` is the line before's first and last staff tops and its
-    Y-offset; None for the first line.
+    A Y-offset (``line-break-system-details``) is LilyPond's: the top of the line's ink stands
+    that far below the top of the page's music area, whatever else the page holds, even the
+    titles. So the first line stands at its Y-offset below the layout's 0, the top of the
+    first page; and a line whose Y-offset is lower than the line before's, on the same page,
+    stands that much below that line, ink to ink, exactly. Else, as ``system-system-spacing``
+    asks: from the line before's last staff to this one's first, unless the ink would come
+    closer than the padding to that line's ink, which ends at ``above``. ``last`` is the line
+    before's ink top, last staff top and Y-offset; None for the first line. ``top`` is where
+    this line's ink begins as drawn.
     """
-    if last is None or not lines.staff_tops:
+    if not lines.staff_tops:
         return None
-    first_staff, last_staff, last_offset = last
+    if last is None:
+        return offset - top if offset is not None else None
+    last_top, last_staff, last_offset = last
     if offset is not None and last_offset is not None and offset > last_offset:
-        return first_staff + offset - last_offset - lines.staff_tops[0]
+        return last_top + offset - last_offset - top
     if score.system_spacing is None:
         return None
     basic, padding = score.system_spacing

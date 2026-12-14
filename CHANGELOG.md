@@ -185,6 +185,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A line placed by `line-break-system-details` stands where LilyPond stands it: the top of
+  its ink at the `Y-offset` below the top of the page's music area, on the first page too and
+  whatever the titles and words above it. The engraver put its first staff's middle line there,
+  ignored the offset on the first page of a single score, and lowered a score begun under
+  another to keep its words after it: lines measured on LilyPond's output landed about four
+  staff spaces too high, or too low. Now the words of a later score follow the score before
+  and its lines keep their offsets.
 - A score with `\include` no longer stops on a click on a note from the included file, on an
   error two includes deep, or on moving or transposing several included notes: those say they are
   not written in the text.

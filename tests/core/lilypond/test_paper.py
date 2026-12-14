@@ -121,7 +121,7 @@ def test_each_line_stands_where_the_file_places_it():
     ]
     assert score.staff_spacing == 9.0  # from the piano staff's \with
     first, second, third = layout_score(score, LayoutOptions(width=200.0), None).systems
-    assert second.staff_tops[0] - first.staff_tops[0] == pytest.approx(16.0)
+    assert second.top - first.top == pytest.approx(16.0)  # ink to ink: the bar number counts
     assert first.staff_tops[1] - first.staff_tops[0] == pytest.approx(11.0)
     assert second.staff_tops[1] - second.staff_tops[0] == pytest.approx(13.0)
     assert third.staff_tops[1] - third.staff_tops[0] == pytest.approx(9.0)  # its own: none
@@ -129,9 +129,9 @@ def test_each_line_stands_where_the_file_places_it():
 
 def test_a_page_opened_by_a_placed_line_puts_it_at_its_offset():
     first, second, third = layout_score(parse(PLACED).score, LayoutOptions(width=200.0)).systems
-    # the staff's middle line stands at the Y-offset below the page's top, as in LilyPond
-    assert second.staff_tops[0] + 2.0 - second.page_top() == pytest.approx(26.0)
-    assert first.staff_tops[0] + 2.0 - first.page_top() == pytest.approx(10.0)
+    # the top of the line's ink stands at the Y-offset below the page's top, as in LilyPond
+    assert second.top - second.page_top() == pytest.approx(26.0)
+    assert first.top - first.page_top() == pytest.approx(10.0)
     assert third.page_top() == pytest.approx(third.top - 1.0)  # no offset: its ink, a space up
 
 

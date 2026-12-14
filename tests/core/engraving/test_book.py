@@ -179,13 +179,13 @@ PLACED = r"""\score {{ \new Staff {{ c'1 }} }}
   d'1 }} }}"""
 
 
-def test_a_placed_score_stands_at_its_offset_unless_its_words_would_cover_the_one_before():
-    for offset, at_offset in ((60.0, True), (8.0, False)):
+def test_a_placed_score_stands_at_its_offset_and_its_words_follow_the_one_before():
+    for offset in (60.0, 8.0):  # 8 is over the first score: as LilyPond would set it
         layouts = [
             layout_score(score, LayoutOptions(width=100.0), None)
             for score in book(PLACED.format(offset))
         ]
         first, second = book_pages(layouts, 200.0)[0]
         system = second.systems[0]
-        assert (abs(system.staff_tops[0] + 2.0 - second.top - offset) < 1e-9) is at_offset
-        assert -second.top >= first.systems[-1].bottom - first.top  # its words below the first
+        assert abs(system.top - second.top - offset) < 1e-9  # its ink top, below the page top
+        assert abs(-second.top - (first.systems[-1].bottom - first.top + 1.0)) < 1e-9
