@@ -586,6 +586,7 @@
   "LilyPond": "LilyPond",
   "LilyPond could not engrave this score": "LilyPond konnte diese Partitur nicht setzen",
   "LilyPond could not engrave this score.": "LilyPond konnte diese Partitur nicht setzen.",
+  "LilyPond could not run this file: the block that defines {name} is missing": "LilyPond könnte diese Datei nicht ausführen: Der Block, der {name} definiert, fehlt",
   "LilyPond does not include these annotations. Use the regular PDF, PNG or SVG export to include them. Continue without annotations?": "LilyPond übernimmt diese Anmerkungen nicht. Der normale PDF-, PNG- oder SVG-Export enthält sie. Ohne Anmerkungen fortfahren?",
   "LilyPond found: {path}": "LilyPond gefunden: {path}",
   "LilyPond is optional. When Euterpes finds it, the Export menu offers PDF, PNG and SVG engraved by LilyPond, and a print preview. Choose its file or folder here if it is not found by itself.": "LilyPond ist optional. Wenn Euterpes es findet, bietet das Exportmenü PDF, PNG und SVG im LilyPond-Satz sowie eine Druckvorschau. Wähle hier Datei oder Ordner, falls es nicht automatisch gefunden wird.",
@@ -1555,7 +1556,9 @@
   "{name} keeps your scores and settings on this computer.": "{name} speichert deine Partituren und Einstellungen auf diesem Computer.",
   "{name} was deleted.": "{name} wurde gelöscht.",
   "{name} {version} is available": "{name} {version} ist verfügbar",
+  "{name} needs one number for each bar line, growing from left to right": "{name} braucht eine Zahl für jeden Taktstrich, von links nach rechts wachsend",
   "{name} {version} is ready to download.": "{name} {version} steht zum Download bereit.",
+  "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: angegebene Taktstriche: {given}; Takte in der Zeile: {bars}",
   "{name}: {reason}": "{name}: {reason}",
   "{note} =": "{note} =",
   "{part} goes wrong more than the other parts: {errors} of {notes} note. Practice it alone first.": [

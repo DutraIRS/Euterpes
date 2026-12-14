@@ -188,7 +188,8 @@ Spiele jederzeit ab (**Strg+Leertaste**). Systeme ohne Note in einer Zeile werde
 
 Die Partiturzeilen erhalten Abstand nach dem Gezeichneten: Berühren Noten, Zeichen oder Wörter
 eines Systems die des darunterliegenden Systems, wird diese Zeile mit mehr Platz neu gezeichnet.
-Der Instrumentenname steht bei jeder Zeile links und überschneidet keine Klammern; ein mehrwortiger
+Der Instrumentenname steht links bei der ersten Zeile, der Kurzname, sofern die Datei einen angibt,
+bei den späteren, und überschneidet keine Klammern; ein mehrwortiger
 Name kann in zwei Zeilen stehen, wenn die Spalte dadurch schmaler wird. Ein Wort, das ein
 Legatobogen kreuzen würde, wird aus dessen Weg verschoben, und ein Oktavzeichen über mehreren
 Stimmen eines Systems wird nur einmal gezeichnet.

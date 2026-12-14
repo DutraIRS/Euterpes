@@ -36,6 +36,8 @@ Ogg) vengono trascritte come una voce sola. Un file esportato da Euterpes restit
 <code>.mp3</code>, <code>.ogg</code>), MusicXML (<code>.musicxml</code> o <code>.xml</code>) o una copia del testo, secondo l'estensione di <code>-o</code>. Il file porta una copia
 della partitura a meno che non si indichi <code>--no-copy</code>, e ciò che il formato non può contenere di questa partitura viene
 segnalato sullo standard error (sotto <code>&quot;loses&quot;</code> con <code>--json</code>).
+Un PDF contiene tutte le partiture di un <code>\book</code>, una dopo l'altra, sul foglio e con i margini
+fissati dal <code>\paper</code> del file; gli altri formati prendono la prima.
 Le immagini sono disegnate dall'incisore del programma; con <code>--engraver lilypond</code> un <code>.pdf</code>,
 <code>.png</code> o <code>.svg</code> viene invece inciso da <a href="lilypond.html">LilyPond</a> (indica <code>--lilypond PERCORSO</code> quando
 non è nel PATH). Un'immagine di più pagine viene scritta come <code>nome-1</code>, <code>nome-2</code> e così via.</p>

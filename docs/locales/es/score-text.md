@@ -27,6 +27,13 @@ Euterpes lee la parte común de LilyPond, incluidas las diez piezas de la biblio
   `\scaleDurations`), apoyaturas y varias voces y pentagramas (`\new Staff`,
   `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
 - claves, armaduras, compases, indicaciones de tempo y repeticiones,
+- archivos junto a la partitura incluidos con `\include`, que se muestran y suenan; sus notas se
+  cambian en su propio archivo,
+- `\break` y `\pageBreak`,
+- el tamaño, el color y el estilo que pide un markup, y las órdenes de markup que un archivo define
+  para sí sin Scheme,
+- la hoja, el tamaño del pentagrama, los espacios, los números de página y el pie que fija `\paper`,
+- un `\markup` de nivel superior antes de un `\score`, impreso sobre su música,
 - dinámicas, articulaciones, calderones, trinos y demás ornamentos y marcas comunes,
 - el pedal de resonancia (`\sustainOn`, `\sustainOff`), palabras en las notas (`^"dolce"`, `-\markup`),
 - los nombres cortos que un archivo da a las marcas, leídos tal como los define: con `sn = \sustainOn`

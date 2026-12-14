@@ -18,6 +18,11 @@
 <li>النغمات النسبية والمطلقة، بأي لغة من لغات أسماء النوتات في LilyPond (ويمكن اختيارها أيضًا بـ <code>\include &quot;english.ly&quot;</code>)،</li>
 <li>الكوردات، وأقواس الربط، والأقواس الواصلة، والمجموعات النغمية (ومنها <code>\scaleDurations</code>)، والنوتات الزخرفية، وعدة أصوات ومدرجات (<code>\new Staff</code>، <code>\new PianoStaff</code>، <code>\parallelMusic</code>، <code>\change Staff</code>)،</li>
 <li>المفاتيح، والمقامات، والموازين، وعلامات السرعة، والتكرارات،</li>
+<li>الملفات المجاورة للمدونة التي يجلبها <code>\include</code>، تُعرض وتُعزف؛ وتُغيَّر نوتاتها في ملفها،</li>
+<li><code>\break</code> و<code>\pageBreak</code>،</li>
+<li>الحجم واللون والأسلوب التي يطلبها markup، وأوامر markup التي يعرّفها الملف لنفسه دون Scheme،</li>
+<li>الورقة وحجم المدرج والتباعد وأرقام الصفحات والتذييل كما يحددها <code>\paper</code>،</li>
+<li><code>\markup</code> في المستوى الأعلى قبل <code>\score</code>، يُطبع فوق موسيقاها،</li>
 <li>الديناميكية، وعلامات العزف، والفيرماتا، والتريلات، وسائر الزخارف والعلامات الشائعة،</li>
 <li>دواسة الاحتفاظ (<code>\sustainOn</code>، <code>\sustainOff</code>)، والكلمات عند النوتات (<code>^&quot;dolce&quot;</code>، <code>-\markup</code>)،</li>
 <li>الأسماء المختصرة التي يعطيها الملف نفسه للعلامات، مقروءة كما يعرّفها الملف: مع <code>sn = \sustainOn</code>

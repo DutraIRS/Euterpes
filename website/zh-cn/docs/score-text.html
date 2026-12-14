@@ -18,6 +18,11 @@
 <li>相对音高和绝对音高，可使用 LilyPond 的任何一种音名语言（也可用 <code>\include &quot;english.ly&quot;</code> 选择），</li>
 <li>和弦、延音线、圆滑线、连音（也支持 <code>\scaleDurations</code>）、倚音，以及多个声部和谱表（<code>\new Staff</code>、<code>\new PianoStaff</code>、<code>\parallelMusic</code>、<code>\change Staff</code>），</li>
 <li>谱号、调号、拍号、速度记号和反复，</li>
+<li>用 <code>\include</code> 引入的、与乐谱放在一起的文件，会显示并播放；其中的音符在各自文件里修改，</li>
+<li><code>\break</code> 和 <code>\pageBreak</code>，</li>
+<li>标记要求的大小、颜色和样式，以及文件不借助 Scheme 自行定义的标记命令，</li>
+<li><code>\paper</code> 设定的纸张、谱表大小、间距、页码和页脚，</li>
+<li><code>\score</code> 之前的顶层 <code>\markup</code>，印在其音乐上方，</li>
 <li>力度记号、奏法记号、延长记号、颤音以及其他常见装饰音和记号，</li>
 <li>延音踏板（<code>\sustainOn</code>、<code>\sustainOff</code>）、写在音符处的文字（<code>^&quot;dolce&quot;</code>、<code>-\markup</code>），</li>
 <li>文件为记号自定义的简称，按文件中的定义读取：有了 <code>sn = \sustainOn</code> 和 <code>sf = \sustainOff</code>，<code>\sf</code> 就表示松开踏板，而不是突强，</li>

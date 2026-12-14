@@ -29,7 +29,7 @@ Depuis un PDF contenant ses mots sous forme de texte, le titre, le sous-titre, l
 
 Un PDF est lu page par page, et les pages lues sont réunies : une page où homr ne trouve pas de musique, comme une page de titre, est laissée de côté, et les autres sont conservées. Les points de staccato sont conservés, sauf un point isolé à l'une ou l'autre extrémité d'une liaison de phrasé, qui est la pointe de la liaison lue à tort comme un point ; un point d'orgue sous une note reste un point d'orgue.
 
-La reconnaissance n'est jamais parfaite, surtout sur une page orchestrale complète. Chaque mesure est contrainte à son chiffrage : une durée mal lue ne gâche que sa propre mesure ; ce qui dépasse est omis et ce qui manque devient un silence. Comparez le résultat à la page, corrigez le texte (voir [Écrire de la musique](writing.md)), puis écoutez-le pour repérer les erreurs.
+La reconnaissance n'est jamais parfaite, surtout sur une page orchestrale complète. Chaque mesure est contrainte à son chiffrage : une durée mal lue ne gâche que sa propre mesure ; ce qui dépasse est omis et ce qui manque devient un silence. Quand la plupart des mesures d'une section totalisent un autre chiffrage que celui lu, c'est celui-là qui est retenu ; une page imprimée sans barres de mesure garde chaque ligne imprimée entière, sans barres ni chiffrages. Comparez le résultat à la page, corrigez le texte (voir [Écrire de la musique](writing.md)), puis écoutez-le pour repérer les erreurs.
 
 ### Enregistrements (expérimental)
 
@@ -45,7 +45,7 @@ Cliquez sur **Exporter** dans la barre d'outils, ou ouvrez *Fichier ▸ Exporter
 
 | Entrée du menu | Résultat |
 |---|---|
-| Exporter en PDF | La partition gravée par le graveur propre à Euterpes, sur le papier choisi dans Options. |
+| Exporter en PDF | La partition gravée par le graveur propre à Euterpes, sur la feuille que fixe le `\paper` du fichier, sinon sur le papier choisi dans Options. |
 | Exporter en image PNG | La même, sous forme d'image. |
 | Exporter en image JPEG | La même, sous forme d'image JPEG. |
 | Exporter en image SVG | La même, sous forme de dessin vectoriel. |
@@ -58,6 +58,9 @@ Cliquez sur **Exporter** dans la barre d'outils, ou ouvrez *Fichier ▸ Exporter
 | Sauvegarder une copie en LilyPond | Le texte tel quel. |
 
 Lorsque LilyPond est installé, *Exporter en PDF/PNG/SVG avec LilyPond* et l'aperçu avant impression sont aussi disponibles. Voir [Gravure avec LilyPond](lilypond.md).
+
+D'un fichier qui contient plusieurs partitions (`\book`), l'application affiche et exporte la
+première ; [`euterpes-cli export`](command-line.md) les imprime toutes dans un PDF.
 
 Les exports ordinaires en PDF, PNG, JPEG et SVG comprennent les annotations visibles. Les
 exports et l'aperçu LilyPond ne les comprennent pas ; Euterpes avertit avant de les omettre. Les

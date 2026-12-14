@@ -592,6 +592,7 @@
   "LilyPond": "LilyPond",
   "LilyPond could not engrave this score": "LilyPond не смог сверстать эту партитуру",
   "LilyPond could not engrave this score.": "LilyPond не смог сверстать эту партитуру.",
+  "LilyPond could not run this file: the block that defines {name} is missing": "LilyPond не смог бы выполнить этот файл: отсутствует блок, определяющий {name}",
   "LilyPond does not include these annotations. Use the regular PDF, PNG or SVG export to include them. Continue without annotations?": "LilyPond не включает эти аннотации. Чтобы включить их, используйте обычный экспорт PDF, PNG или SVG. Продолжить без аннотаций?",
   "LilyPond found: {path}": "LilyPond найден: {path}",
   "LilyPond is optional. When Euterpes finds it, the Export menu offers PDF, PNG and SVG engraved by LilyPond, and a print preview. Choose its file or folder here if it is not found by itself.": "LilyPond необязателен. Когда Euterpes находит его, меню экспорта предлагает PDF, PNG и SVG, сверстанные LilyPond, и предпросмотр печати. Если он не нашёлся сам, укажите здесь его файл или папку.",
@@ -1589,7 +1590,9 @@
   "{name} keeps your scores and settings on this computer.": "{name} хранит ваши партитуры и настройки на этом компьютере.",
   "{name} was deleted.": "{name} удалён.",
   "{name} {version} is available": "Доступно: {name} {version}",
+  "{name} needs one number for each bar line, growing from left to right": "{name} требует по одному числу на каждую тактовую черту, по возрастанию слева направо",
   "{name} {version} is ready to download.": "{name} {version} готов к загрузке.",
+  "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: задано тактовых черт: {given}; тактов в строке: {bars}",
   "{name}: {reason}": "{name}: {reason}",
   "{note} =": "{note} =",
   "{part} goes wrong more than the other parts: {errors} of {notes} note. Practice it alone first.": [

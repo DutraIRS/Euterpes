@@ -586,6 +586,7 @@
   "LilyPond": "LilyPond",
   "LilyPond could not engrave this score": "LilyPond n'a pas pu graver cette partition",
   "LilyPond could not engrave this score.": "LilyPond n'a pas pu graver cette partition.",
+  "LilyPond could not run this file: the block that defines {name} is missing": "LilyPond ne pourrait pas exécuter ce fichier : le bloc qui définit {name} manque",
   "LilyPond does not include these annotations. Use the regular PDF, PNG or SVG export to include them. Continue without annotations?": "LilyPond ne prend pas en compte ces annotations. Utilisez l'export PDF, PNG ou SVG ordinaire pour les inclure. Continuer sans annotations ?",
   "LilyPond found: {path}": "LilyPond trouvé : {path}",
   "LilyPond is optional. When Euterpes finds it, the Export menu offers PDF, PNG and SVG engraved by LilyPond, and a print preview. Choose its file or folder here if it is not found by itself.": "LilyPond est facultatif. Quand Euterpes le trouve, le menu Exporter propose des PDF, PNG et SVG gravés par LilyPond, ainsi qu'un aperçu avant impression. Choisissez ici son fichier ou son dossier s'il n'est pas trouvé automatiquement.",
@@ -1555,7 +1556,9 @@
   "{name} keeps your scores and settings on this computer.": "{name} conserve vos partitions et réglages sur cet ordinateur.",
   "{name} was deleted.": "{name} a été supprimé.",
   "{name} {version} is available": "{name} {version} est disponible",
+  "{name} needs one number for each bar line, growing from left to right": "{name} demande un nombre par barre de mesure, croissant de gauche à droite",
   "{name} {version} is ready to download.": "{name} {version} est prêt à être téléchargé.",
+  "{name}: bar lines given: {given}; bars on the line: {bars}": "{name} : barres de mesure indiquées : {given} ; mesures sur la ligne : {bars}",
   "{name}: {reason}": "{name} : {reason}",
   "{note} =": "{note} =",
   "{part} goes wrong more than the other parts: {errors} of {notes} note. Practice it alone first.": [

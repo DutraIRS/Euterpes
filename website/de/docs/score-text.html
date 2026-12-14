@@ -18,6 +18,13 @@
 <li>relative und absolute Tonhöhen, in jeder der Notennamen-Sprachen von LilyPond (auch gewählt mit <code>\include &quot;english.ly&quot;</code>),</li>
 <li>Akkorde, Haltebögen, Bögen, N-Tolen (auch <code>\scaleDurations</code>), Vorschlagsnoten sowie mehrere Stimmen und Notensysteme (<code>\new Staff</code>, <code>\new PianoStaff</code>, <code>\parallelMusic</code>, <code>\change Staff</code>),</li>
 <li>Schlüssel, Tonarten, Taktarten, Tempoangaben und Wiederholungen,</li>
+<li>Dateien neben der Partitur, mit <code>\include</code> eingebunden, angezeigt und abgespielt; ihre Noten
+werden in der eigenen Datei geändert,</li>
+<li><code>\break</code> und <code>\pageBreak</code>,</li>
+<li>Größe, Farbe und Stil, die ein Markup verlangt, und Markup-Befehle, die eine Datei sich ohne
+Scheme selbst definiert,</li>
+<li>Blatt, Notensystemgröße, Abstände, Seitenzahlen und Fußzeile, die <code>\paper</code> festlegt,</li>
+<li>ein <code>\markup</code> auf oberster Ebene vor einem <code>\score</code>, über dessen Musik gedruckt,</li>
 <li>Dynamik, Artikulationen, Fermaten, Triller und die anderen gängigen Verzierungen und Zeichen,</li>
 <li>das Haltepedal (<code>\sustainOn</code>, <code>\sustainOff</code>), Wörter an Noten (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
 <li>eigene Kurznamen einer Datei für Zeichen, gelesen so, wie die Datei sie definiert: Mit <code>sn = \sustainOn</code>

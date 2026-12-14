@@ -25,6 +25,13 @@ Euterpes liest den gängigen Teil von LilyPond, darunter die zehn Stücke der Bi
 - relative und absolute Tonhöhen, in jeder der Notennamen-Sprachen von LilyPond (auch gewählt mit `\include "english.ly"`),
 - Akkorde, Haltebögen, Bögen, N-Tolen (auch `\scaleDurations`), Vorschlagsnoten sowie mehrere Stimmen und Notensysteme (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
 - Schlüssel, Tonarten, Taktarten, Tempoangaben und Wiederholungen,
+- Dateien neben der Partitur, mit `\include` eingebunden, angezeigt und abgespielt; ihre Noten
+  werden in der eigenen Datei geändert,
+- `\break` und `\pageBreak`,
+- Größe, Farbe und Stil, die ein Markup verlangt, und Markup-Befehle, die eine Datei sich ohne
+  Scheme selbst definiert,
+- Blatt, Notensystemgröße, Abstände, Seitenzahlen und Fußzeile, die `\paper` festlegt,
+- ein `\markup` auf oberster Ebene vor einem `\score`, über dessen Musik gedruckt,
 - Dynamik, Artikulationen, Fermaten, Triller und die anderen gängigen Verzierungen und Zeichen,
 - das Haltepedal (`\sustainOn`, `\sustainOff`), Wörter an Noten (`^"dolce"`, `-\markup`),
 - eigene Kurznamen einer Datei für Zeichen, gelesen so, wie die Datei sie definiert: Mit `sn = \sustainOn`

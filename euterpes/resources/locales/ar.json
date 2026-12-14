@@ -610,6 +610,7 @@
   "LilyPond": "LilyPond",
   "LilyPond could not engrave this score": "لم يتمكن LilyPond من نقش هذه المدونة",
   "LilyPond could not engrave this score.": "لم يتمكن LilyPond من نقش هذه المدونة.",
+  "LilyPond could not run this file: the block that defines {name} is missing": "لم يكن LilyPond ليتمكن من تشغيل هذا الملف: الكتلة التي تعرّف {name} مفقودة",
   "LilyPond does not include these annotations. Use the regular PDF, PNG or SVG export to include them. Continue without annotations?": "لا يتضمن LilyPond هذه التعليقات. استخدم التصدير العادي بصيغة PDF أو PNG أو SVG لتضمينها. هل تريد المتابعة دون تعليقات؟",
   "LilyPond found: {path}": "وُجد LilyPond في: {path}",
   "LilyPond is optional. When Euterpes finds it, the Export menu offers PDF, PNG and SVG engraved by LilyPond, and a print preview. Choose its file or folder here if it is not found by itself.": "LilyPond اختياري. عندما يجده Euterpes، تضيف قائمة التصدير ملفات PDF وPNG وSVG منقوشة عبر LilyPond ومعاينة طباعة. حدّد ملفه أو مجلده هنا إن لم يُعثر عليه تلقائيًا.",
@@ -1691,7 +1692,9 @@
   "{name} keeps your scores and settings on this computer.": "يحتفظ {name} بمدوناتك وإعداداتك على هذا الحاسوب.",
   "{name} was deleted.": "حُذف {name}.",
   "{name} {version} is available": "{name} {version} متاح",
+  "{name} needs one number for each bar line, growing from left to right": "يحتاج {name} إلى عدد واحد لكل خط مازورة، متزايدًا من اليسار إلى اليمين",
   "{name} {version} is ready to download.": "{name} {version} جاهز للتنزيل.",
+  "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: خطوط المازورة المعطاة: {given}؛ المازورات في السطر: {bars}",
   "{name}: {reason}": "{name}: {reason}",
   "{note} =": "{note} =",
   "{part} goes wrong more than the other parts: {errors} of {notes} note. Practice it alone first.": [

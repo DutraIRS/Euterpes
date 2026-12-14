@@ -225,7 +225,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the sound (0 to 500 ms, set by ear with the metronome ticking). The desktop's language,
   library folder, update check, LaTeX program, microphone choice and Accessibility page are not
   here.
-- **Printed score size** is a percentage of the automatic physical staff size, separate from
+- **Printed score size** is a percentage of the staff size the file sets
+  (`set-global-staff-size`), or else of the automatic physical size, separate from
   screen zoom. A larger value may need more PDF pages; a system too tall for a sheet is reduced
   to fit. On phones the on-screen sheet is narrower than the paper chosen for PDF.
 - Instrument names follow the file, as LilyPond prints them: a staff's `instrumentName` before

@@ -37,6 +37,8 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   `.mp3`, `.ogg`), MusicXML (`.musicxml` o `.xml`) o una copia del texto, según la extensión de `-o`. El archivo lleva una copia
   de la partitura salvo que se indique `--no-copy`, y lo que el formato no puede guardar de esta partitura se
   indica en la salida de errores (en `"loses"` con `--json`).
+  Un PDF contiene todas las partituras de un `\book`, una tras otra, en la hoja y con los márgenes
+  que fija el `\paper` del archivo; los demás formatos toman la primera.
   Las imágenes las dibuja el motor de grabado propio del programa; con `--engraver lilypond`, un `.pdf`,
   `.png` o `.svg` lo compone [LilyPond](lilypond.md) (indica `--lilypond PATH` cuando
   no está en el PATH). Una imagen de varias páginas se escribe como `name-1`, `name-2`, etc.

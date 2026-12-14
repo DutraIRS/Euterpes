@@ -18,6 +18,11 @@
 <li>相対音高と絶対音高。LilyPond のどの音名言語でもかまいません（<code>\include &quot;english.ly&quot;</code> で選ぶ場合も含む）。</li>
 <li>和音、タイ、スラー、連符（<code>\scaleDurations</code> も含む）、装飾音符、複数の声部と譜表（<code>\new Staff</code>、<code>\new PianoStaff</code>、<code>\parallelMusic</code>、<code>\change Staff</code>）。</li>
 <li>音部記号、調、拍子、テンポ記号、リピート。</li>
+<li><code>\include</code> で取り込む、楽譜と同じ場所のファイル。表示して演奏します。音符の変更はそのファイル側で行います。</li>
+<li><code>\break</code> と <code>\pageBreak</code>。</li>
+<li>マークアップが指定する大きさ、色、書体と、Scheme を使わずにファイルが定義するマークアップコマンド。</li>
+<li><code>\paper</code> が指定する用紙、譜表サイズ、間隔、ページ番号、フッター。</li>
+<li><code>\score</code> の前にある最上位の <code>\markup</code>（その音楽の上に印刷します）。</li>
 <li>強弱記号、アーティキュレーション、フェルマータ、トリル、その他の一般的な装飾記号と記号。</li>
 <li>サステインペダル（<code>\sustainOn</code>、<code>\sustainOff</code>）、音符に付けた言葉（<code>^&quot;dolce&quot;</code>、<code>-\markup</code>）。</li>
 <li>ファイル独自の記号の短縮名。ファイルの定義どおりに読みます。<code>sn = \sustainOn</code> と <code>sf = \sustainOff</code> があれば、<code>\sf</code> はスフォルツァンドではなくペダルを離す意味になります。</li>

@@ -22,7 +22,7 @@ core/       The domain in pure Python, standard library only: the LilyPond subse
 <li><strong>Exact time.</strong> Written positions and lengths are <code>Fraction</code>s of a whole note. They become float seconds only at the edge.</li>
 <li><strong>Ports, not hardware.</strong> A port is added together with its first user.</li>
 </ol>
-<p>The decisions behind this are the <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">decision records</a>: the stack (ADR 1), the layers (ADR 2), the text as the single source of truth (ADR 3), the two engravers (ADR 4), the one clock (ADR 5), the score format that stays LilyPond (ADR 6), Android with Chaquopy (ADR 7), playback rendered first (ADR 8), reading and editing (ADR 9), adding to the score text (ADR 10) and one core for every platform (ADR 11).</p>
+<p>The decisions behind this are the <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">decision records</a>: the stack (ADR 1), the layers (ADR 2), the text as the single source of truth (ADR 3), the two engravers (ADR 4), the one clock (ADR 5), the score format that stays LilyPond (ADR 6), Android with Chaquopy (ADR 7), playback rendered first (ADR 8), reading and editing (ADR 9), adding to the score text (ADR 10), one core for every platform (ADR 11) and silent commands (ADR 12).</p>
 <h2 id="the-core-modules">The core modules</h2>
 <div class="table-wrap"><table>
 <thead>

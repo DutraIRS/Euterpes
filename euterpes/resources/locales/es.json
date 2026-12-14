@@ -586,6 +586,7 @@
   "LilyPond": "LilyPond",
   "LilyPond could not engrave this score": "LilyPond no pudo dibujar esta partitura",
   "LilyPond could not engrave this score.": "LilyPond no pudo dibujar esta partitura.",
+  "LilyPond could not run this file: the block that defines {name} is missing": "LilyPond no podría ejecutar este archivo: falta el bloque que define {name}",
   "LilyPond does not include these annotations. Use the regular PDF, PNG or SVG export to include them. Continue without annotations?": "LilyPond no incluye estas anotaciones. Usa la exportación normal a PDF, PNG o SVG para incluirlas. ¿Continuar sin anotaciones?",
   "LilyPond found: {path}": "LilyPond encontrado: {path}",
   "LilyPond is optional. When Euterpes finds it, the Export menu offers PDF, PNG and SVG engraved by LilyPond, and a print preview. Choose its file or folder here if it is not found by itself.": "LilyPond es opcional. Cuando Euterpes lo encuentra, el menú Exportar ofrece PDF, PNG y SVG dibujados por LilyPond, y una vista previa de impresión. Elige aquí su archivo o carpeta si no se encuentra solo.",
@@ -1555,7 +1556,9 @@
   "{name} keeps your scores and settings on this computer.": "{name} guarda tus partituras y ajustes en este ordenador.",
   "{name} was deleted.": "{name} se eliminó.",
   "{name} {version} is available": "{name} {version} está disponible",
+  "{name} needs one number for each bar line, growing from left to right": "{name} necesita un número por cada barra de compás, creciente de izquierda a derecha",
   "{name} {version} is ready to download.": "{name} {version} está listo para descargar.",
+  "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: barras de compás dadas: {given}; compases en la línea: {bars}",
   "{name}: {reason}": "{name}: {reason}",
   "{note} =": "{note} =",
   "{part} goes wrong more than the other parts: {errors} of {notes} note. Practice it alone first.": [

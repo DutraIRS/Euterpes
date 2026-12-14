@@ -25,6 +25,11 @@ Euterpes 能读取 LilyPond 的常用部分，包括曲库中的十首乐曲：
 - 相对音高和绝对音高，可使用 LilyPond 的任何一种音名语言（也可用 `\include "english.ly"` 选择），
 - 和弦、延音线、圆滑线、连音（也支持 `\scaleDurations`）、倚音，以及多个声部和谱表（`\new Staff`、`\new PianoStaff`、`\parallelMusic`、`\change Staff`），
 - 谱号、调号、拍号、速度记号和反复，
+- 用 `\include` 引入的、与乐谱放在一起的文件，会显示并播放；其中的音符在各自文件里修改，
+- `\break` 和 `\pageBreak`，
+- 标记要求的大小、颜色和样式，以及文件不借助 Scheme 自行定义的标记命令，
+- `\paper` 设定的纸张、谱表大小、间距、页码和页脚，
+- `\score` 之前的顶层 `\markup`，印在其音乐上方，
 - 力度记号、奏法记号、延长记号、颤音以及其他常见装饰音和记号，
 - 延音踏板（`\sustainOn`、`\sustainOff`）、写在音符处的文字（`^"dolce"`、`-\markup`），
 - 文件为记号自定义的简称，按文件中的定义读取：有了 `sn = \sustainOn` 和 `sf = \sustainOff`，`\sf` 就表示松开踏板，而不是突强，

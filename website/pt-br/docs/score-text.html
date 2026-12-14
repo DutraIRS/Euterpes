@@ -24,6 +24,14 @@ com <code>\include &quot;english.ly&quot;</code>);</li>
 <li>acordes, ligaduras, ligaduras de expressão, quiálteras (também <code>\scaleDurations</code>), apojaturas e várias vozes e pautas
 (<code>\new Staff</code>, <code>\new PianoStaff</code>, <code>\parallelMusic</code>, <code>\change Staff</code>);</li>
 <li>claves, tonalidades, fórmulas de compasso, indicações de andamento e repetições;</li>
+<li>arquivos ao lado da partitura incluídos com <code>\include</code>, mostrados e tocados; suas notas são
+alteradas no próprio arquivo;</li>
+<li><code>\break</code> e <code>\pageBreak</code>;</li>
+<li>o tamanho, a cor e o estilo que um markup pede, e os comandos de markup que um arquivo define
+para si sem Scheme;</li>
+<li>a folha, o tamanho da pauta, os espaçamentos, os números de página e o rodapé que o <code>\paper</code>
+define;</li>
+<li>um <code>\markup</code> de nível superior antes de um <code>\score</code>, impresso acima da sua música;</li>
 <li>dinâmicas, articulações, fermatas, trinados e outros ornamentos e sinais comuns;</li>
 <li>pedal de sustentação (<code>\sustainOn</code>, <code>\sustainOff</code>) e palavras nas notas (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>);</li>
 <li>os nomes curtos que um arquivo dá às marcas, lidos como o arquivo os define: com <code>sn = \sustainOn</code>

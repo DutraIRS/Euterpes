@@ -18,6 +18,11 @@
 <li>상대 음높이와 절대 음높이. LilyPond의 어느 음 이름 언어로 써도 됩니다(<code>\include &quot;english.ly&quot;</code>로 고른 것도 포함).</li>
 <li>화음, 붙임줄, 슬러, 잇단음표(<code>\scaleDurations</code> 포함), 꾸밈음, 여러 성부와 보표(<code>\new Staff</code>, <code>\new PianoStaff</code>, <code>\parallelMusic</code>, <code>\change Staff</code>).</li>
 <li>음자리표, 조, 박자, 빠르기 표시, 반복.</li>
+<li><code>\include</code>로 가져오는 악보 옆의 파일. 표시하고 연주하며, 음표는 그 파일에서 고칩니다.</li>
+<li><code>\break</code>와 <code>\pageBreak</code>.</li>
+<li>마크업이 요청하는 크기, 색, 글꼴 모양과, Scheme 없이 파일이 스스로 만든 마크업 명령.</li>
+<li><code>\paper</code>가 정한 용지, 보표 크기, 간격, 페이지 번호, 바닥글.</li>
+<li><code>\score</code> 앞의 최상위 <code>\markup</code>(그 음악 위에 인쇄).</li>
 <li>셈여림, 아티큘레이션, 페르마타, 트릴, 그 밖의 흔한 장식음과 기호.</li>
 <li>서스테인 페달(<code>\sustainOn</code>, <code>\sustainOff</code>), 음표에 쓴 글자(<code>^&quot;dolce&quot;</code>, <code>-\markup</code>).</li>
 <li>파일이 기호에 붙인 자체 약칭. 파일이 정의한 대로 읽습니다. <code>sn = \sustainOn</code>과 <code>sf = \sustainOff</code>가 있으면 <code>\sf</code>는 스포르찬도가 아니라 페달을 뗍니다.</li>

@@ -580,6 +580,7 @@
   "LilyPond": "LilyPond",
   "LilyPond could not engrave this score": "LilyPond はこのスコアを組版できませんでした",
   "LilyPond could not engrave this score.": "LilyPond はこのスコアを組版できませんでした。",
+  "LilyPond could not run this file: the block that defines {name} is missing": "LilyPond はこのファイルを実行できません：{name} を定義するブロックがありません",
   "LilyPond does not include these annotations. Use the regular PDF, PNG or SVG export to include them. Continue without annotations?": "LilyPond はこれらの注釈を含めません。含めるには通常の PDF・PNG・SVG エクスポートを使ってください。注釈なしで続行しますか？",
   "LilyPond found: {path}": "LilyPond が見つかりました: {path}",
   "LilyPond is optional. When Euterpes finds it, the Export menu offers PDF, PNG and SVG engraved by LilyPond, and a print preview. Choose its file or folder here if it is not found by itself.": "LilyPond は任意です。Euterpes が見つけると、エクスポートメニューに LilyPond で組版した PDF・PNG・SVG と印刷プレビューが加わります。自動で見つからない場合は、ここでそのファイルかフォルダを指定してください。",
@@ -1521,7 +1522,9 @@
   "{name} keeps your scores and settings on this computer.": "{name} はこのコンピュータにあなたのスコアと設定を保持します。",
   "{name} was deleted.": "{name} を削除しました。",
   "{name} {version} is available": "{name} {version} が利用できます",
+  "{name} needs one number for each bar line, growing from left to right": "{name} には小節線ごとに 1 つの数値が必要で、左から右へ増えていなければなりません",
   "{name} {version} is ready to download.": "{name} {version} のダウンロード準備ができました。",
+  "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: 指定された小節線の数：{given}、この段の小節数：{bars}",
   "{name}: {reason}": "{name}: {reason}",
   "{note} =": "{note} =",
   "{part} goes wrong more than the other parts: {errors} of {notes} note. Practice it alone first.": [

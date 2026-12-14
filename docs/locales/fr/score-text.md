@@ -25,6 +25,14 @@ Euterpes lit la partie courante de LilyPond, y compris les dix pièces de la bib
 - les hauteurs relatives et absolues, dans toutes les langues de noms de notes de LilyPond (aussi choisies avec `\include "english.ly"`),
 - les accords, liaisons de prolongation, liaisons de phrasé, n-olets (aussi `\scaleDurations`), notes d’agrément, et plusieurs voix et portées (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
 - les clés, tonalités, chiffrages de mesure, indications de tempo et reprises,
+- les fichiers placés à côté de la partition et inclus avec `\include`, affichés et joués ; leurs
+  notes se modifient dans leur propre fichier,
+- `\break` et `\pageBreak`,
+- la taille, la couleur et le style qu'un markup demande, et les commandes de markup qu'un fichier
+  définit pour lui-même sans Scheme,
+- la feuille, la taille de portée, les espacements, les numéros de page et le pied de page que fixe
+  `\paper`,
+- un `\markup` de premier niveau avant un `\score`, imprimé au-dessus de sa musique,
 - les nuances, articulations, points d’orgue, trilles et les autres ornements et signes courants,
 - la pédale forte (`\sustainOn`, `\sustainOff`), le texte sur les notes (`^"dolce"`, `-\markup`),
 - les noms courts qu'un fichier donne lui-même à des signes, lus comme le fichier les définit : avec `sn = \sustainOn`

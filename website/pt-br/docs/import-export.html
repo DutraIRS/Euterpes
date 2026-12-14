@@ -83,7 +83,7 @@ encontra música, como uma folha de rosto, fica de fora, e as outras são mantid
 solto em qualquer das pontas de uma ligadura de expressão, que é a ponta da ligadura lida por engano como ponto; uma fermata sob uma nota continua sendo uma fermata.</p>
 <p>O reconhecimento nunca é perfeito, principalmente em páginas orquestrais completas. Cada compasso
 fica limitado à fórmula de compasso, então um valor lido errado estraga apenas seu compasso: o que
-ultrapassa é omitido e o que falta vira pausa. Compare o resultado com a página, corrija no texto o
+ultrapassa é omitido e o que falta vira pausa. Quando a maioria dos compassos de uma seção soma outra fórmula que não a lida, essa é a adotada; uma página impressa sem barras de compasso mantém inteira cada linha impressa, sem barras nem fórmulas de compasso. Compare o resultado com a página, corrija no texto o
 que estiver errado (veja <a href="writing.html">Escrever música</a>) e toque para ouvir os erros.</p>
 <h3 id="gravacoes-experimental">Gravações (experimental)</h3>
 <p>O Euterpes ouve a gravação, como o afinador ouve o microfone, e escreve a voz ouvida: altura,
@@ -111,7 +111,7 @@ arquivo onde você escolher.</p>
 <tbody>
 <tr>
 <td>Exportar como PDF</td>
-<td>A partitura, desenhada pelo motor de notação do próprio Euterpes no papel escolhido em Opções.</td>
+<td>A partitura, desenhada pelo motor de notação do próprio Euterpes na folha definida pelo <code>\paper</code> do arquivo ou, sem isso, no papel escolhido em Opções.</td>
 </tr>
 <tr>
 <td>Exportar como imagem PNG</td>
@@ -157,6 +157,8 @@ arquivo onde você escolher.</p>
 </table></div>
 <p>Com o LilyPond instalado, também há <em>Exportar como PDF/PNG/SVG com o LilyPond</em> e visualização de
 impressão. Veja <a href="lilypond.html">Gerar a partitura com o LilyPond</a>.</p>
+<p>De um arquivo com várias partituras (<code>\book</code>), o aplicativo mostra e exporta a primeira; o
+<a href="command-line.html"><code>euterpes-cli export</code></a> imprime todas em um PDF.</p>
 <p>As exportações comuns em PDF, PNG, JPEG e SVG incluem anotações visíveis. As exportações e a
 visualização pelo LilyPond não incluem; o Euterpes avisa antes de deixar as anotações de fora.
 Outros formatos e a cópia da partitura embutida não preservam anotações. Mantenha o arquivo auxiliar

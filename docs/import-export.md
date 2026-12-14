@@ -29,7 +29,7 @@ From a PDF that holds its words as text, the title, subtitle, composer and catal
 
 A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots are kept, except a lone dot at either end of a slur, which is the tip of the slur misread as a dot; a fermata under a note stays a fermata.
 
-Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
+Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Where most bars of a section add up to another metre than the one read, that metre is taken; a page printed without bar lines keeps each printed line whole, without bar lines or time signatures. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
 
 ### Recordings (experimental)
 
@@ -45,7 +45,7 @@ Click **Export** in the toolbar, or open *File ▸ Export*. Euterpes writes the 
 
 | Menu entry | You get |
 |---|---|
-| Export as PDF | The score, engraved by Euterpes' own engraver, on the paper chosen in Options. |
+| Export as PDF | The score, engraved by Euterpes' own engraver, on the sheet the file's `\paper` sets, or else the paper chosen in Options. |
 | Export as a PNG picture | The same, as a picture. |
 | Export as a JPEG picture | The same, as a JPEG picture. |
 | Export as an SVG picture | The same, as a scalable drawing. |
@@ -58,6 +58,9 @@ Click **Export** in the toolbar, or open *File ▸ Export*. Euterpes writes the 
 | Save a copy as LilyPond | The text as it is. |
 
 When LilyPond is installed, there are also *Export as PDF/PNG/SVG with LilyPond* and a print preview. See [LilyPond engraving](lilypond.md).
+
+Of a file with several scores (`\book`), the app shows and exports the first;
+[`euterpes-cli export`](command-line.md) prints them all to a PDF.
 
 The regular PDF, PNG, JPEG and SVG exports include visible annotations. LilyPond exports and
 preview do not; Euterpes warns before leaving annotations out. Other formats and the embedded

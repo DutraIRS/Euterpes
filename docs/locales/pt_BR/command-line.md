@@ -36,7 +36,10 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 - **export** escreve uma imagem (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, áudio (`.wav`, `.flac`,
   `.mp3`, `.ogg`), MusicXML (`.musicxml` ou `.xml`) ou uma cópia do texto, conforme o sufixo de `-o`. O arquivo carrega uma
   cópia da partitura, salvo com `--no-copy`, e o que o formato não pode guardar desta partitura é
-  indicado no erro padrão (em `"loses"` com `--json`). Imagens são pintadas pelo motor de notação do
+  indicado no erro padrão (em `"loses"` com `--json`).
+  Um PDF traz todas as partituras de um `\book`, uma depois da outra, na folha e com as margens
+  definidas pelo `\paper` do arquivo; os outros formatos ficam com a primeira.
+  Imagens são pintadas pelo motor de notação do
   próprio programa; com `--engraver lilypond`, `.pdf`, `.png` ou `.svg` é gerado pelo [LilyPond](lilypond.md)
   (forneça `--lilypond PATH` quando ele não estiver no PATH). Imagens de várias páginas viram
   `name-1`, `name-2` e assim por diante.

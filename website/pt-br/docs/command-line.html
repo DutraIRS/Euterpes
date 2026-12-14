@@ -32,7 +32,10 @@ Euterpes devolve a partitura exatamente (<a href="import-export.html#uma-copia-d
 <li><strong>export</strong> escreve uma imagem (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, áudio (<code>.wav</code>, <code>.flac</code>,
 <code>.mp3</code>, <code>.ogg</code>), MusicXML (<code>.musicxml</code> ou <code>.xml</code>) ou uma cópia do texto, conforme o sufixo de <code>-o</code>. O arquivo carrega uma
 cópia da partitura, salvo com <code>--no-copy</code>, e o que o formato não pode guardar desta partitura é
-indicado no erro padrão (em <code>&quot;loses&quot;</code> com <code>--json</code>). Imagens são pintadas pelo motor de notação do
+indicado no erro padrão (em <code>&quot;loses&quot;</code> com <code>--json</code>).
+Um PDF traz todas as partituras de um <code>\book</code>, uma depois da outra, na folha e com as margens
+definidas pelo <code>\paper</code> do arquivo; os outros formatos ficam com a primeira.
+Imagens são pintadas pelo motor de notação do
 próprio programa; com <code>--engraver lilypond</code>, <code>.pdf</code>, <code>.png</code> ou <code>.svg</code> é gerado pelo <a href="lilypond.html">LilyPond</a>
 (forneça <code>--lilypond PATH</code> quando ele não estiver no PATH). Imagens de várias páginas viram
 <code>name-1</code>, <code>name-2</code> e assim por diante.</li>

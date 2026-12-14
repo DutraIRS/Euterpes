@@ -38,8 +38,8 @@ All notable changes to Euterpes are documented here. The format follows
   after `\bolditalic` are set in bold italics. The definition is kept as written; it was taken
   for a mistake ("Unexpected =") and its name was shown as words under the music.
 - `check --left-out` lists the markup commands whose effect the score does not show, each where
-  it stands: `\rotate`, `\hspace`, `\raise`, a command made in Scheme. They are kept, never run,
-  and still do not fail the check.
+  it stands: `\hspace`, `\raise`, a command made in Scheme, and `\rotate` on words outside the
+  music, which are set level. They are kept, never run, and still do not fail the check.
 - `\include` of a file beside the score is read where it stands, as LilyPond reads it: music,
   settings and markup commands kept in another file are shown, as in Mutopia's Hanon, whose
   book includes each exercise. Notes written in an included file are shown but not changed from
@@ -80,8 +80,8 @@ All notable changes to Euterpes are documented here. The format follows
 - A `\pageBreak` between two scores of a book, or at the start of a score's music, begins that
   score on a new page. One between scores was taken for a score of its own.
 - The sheet, staff size and page numbers a file asks for are kept. `paper-width`,
-  `paper-height` and `set-paper-size` in `\paper` give the sheet `euterpes-cli export` prints
-  on when no paper is chosen. `set-global-staff-size` sets the printed staff, on screen as on
+  `paper-height` and `set-paper-size` in `\paper` give the sheet a PDF is printed on, exported
+  from the window or by `euterpes-cli export`. `set-global-staff-size` sets the printed staff, on screen as on
   paper. `first-page-number` and `print-first-page-number` number the pages as the edition
   does.
 - Lines of music stand as far apart as `system-system-spacing` in `\paper` asks: from staff to
@@ -93,11 +93,12 @@ All notable changes to Euterpes are documented here. The format follows
   as its `alignment-distances` say.
 - An instrument name written larger (`instrumentName = \markup \fontsize #6 "1."`) is drawn
   that much larger, as the exercise numbers of a study book are.
-- A file's own page headers and footers are printed as it writes them. The page number stands
-  where `oddHeaderMarkup` and `evenHeaderMarkup` (or the footers) put it, on the outer side of
-  each page when they mirror each other. The lines of `oddFooterMarkup` are printed at the
-  foot of the page, those under `\if \on-first-page` on the first page only, as a footnote and
-  a plate number are.
+- A file's own page footer is printed as it writes it, and its headers and footers place the
+  page number: it stands where `oddHeaderMarkup` and `evenHeaderMarkup` (or the footers) put
+  it, on the outer side of each page when they mirror each other. The lines of
+  `oddFooterMarkup` are printed at the foot of the page, those under `\if \on-first-page` on the
+  first page only, as a footnote and a plate number are. Other words in a header are not
+  printed.
 - A line of words set with `\override #'(line-width . N) \justify-line` is spread to that
   width, after the `\hspace` before it, as a paragraph copied line by line from an edition is.
 - `\stopStaff` takes a staff's lines away from where it stands, and the bar lines after it
@@ -111,12 +112,12 @@ All notable changes to Euterpes are documented here. The format follows
   offset says on the page already begun, if it fits there. Its words never cover the music
   above them: it is set lower when they would.
 - A PDF keeps the margins the file's `\paper` sets (`top-margin`, `left-margin` and the
-  others), two-sided ones too (`two-sided`, `inner-margin`, `outer-margin`), unless a margin
-  is chosen.
+  others), two-sided ones too (`two-sided`, `inner-margin`, `outer-margin`), in place of the
+  margin chosen in Options.
 - Words written after a score and before a `\pageBreak`, as a footnote is, end that score's
   page under its music; they moved on to the next score's page.
 - The file's own footer is set at LilyPond's text size for its staff, a step smaller or
-  larger as `\fontsize`, `\smaller` and the like ask, with the indent an `\hspace` gives, and
+  larger as `\fontsize`, `\magnify`, `\smaller` and the like ask, with the indent an `\hspace` gives, and
   a `\justify-line` with a `line-width` is spread to that width. It was small and ragged.
 - `\concat` joins its words with no space between them, and `\super` raises a word, as an
   ordinal is written (`\concat { "3" \super \underline "rd" }`: 3ʳᵈ); `\underline` underlines
@@ -194,13 +195,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Large scores with braces or brackets are laid out about a tenth faster.
 - A time signature or bar lines taken off one staff in its `\with` (`\omit TimeSignature`,
   `\hide BarLine`, `\remove Bar_engraver`) are left off that staff; they were drawn.
-- Words in the file's own footer set larger or smaller with `\magnify` or `\abs-fontsize`
-  are printed at that size; both were ignored.
 - Words at a `\mark \markup` keep their alignment, turn, whiteout and placing, as words at a
-  note do, and `check --left-out` lists a `\rotate` on words outside the music, which are set
-  level.
-- Export to PDF from the window keeps the sheet and margins the file's `\paper` sets; the
-  ones chosen in Options replaced them.
+  note do.
 - Ties and slurs that share a note are drawn apart: the tie by the note heads, the slur round it
   and a longer slur round both, and one slur ends clear of where the next begins. They were drawn
   from the same point, over each other.

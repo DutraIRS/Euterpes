@@ -59,7 +59,7 @@
 <p>Ein Fenster zeigt den Fortschritt. <strong>Im Hintergrund fortsetzen</strong> verschiebt ihn in die untere Leiste, wo du abbrechen kannst und anschließend <strong>Öffnen</strong> auf dich wartet. Die offene Partitur wird nie ungefragt ersetzt. Eine Seite dauert etwa fünfzehn bis dreißig Sekunden.</p>
 <p>Enthält ein PDF seine Wörter als Text, werden auch Titel, Untertitel, Komponist und Katalognummer gelesen; gestrichelte <em>cresc.</em>- oder <em>dim.</em>-Linien, die als Tenuto gelesen wurden, werden korrigiert. Eine für Gitarre benannte Stimme erhält einen Violinschlüssel mit kleiner 8, da Gitarrenmusik eine Oktave tiefer klingt als notiert.</p>
 <p>Ein PDF wird seitenweise gelesen, und die gelesenen Seiten werden zusammengefügt: Eine Seite, auf der homr keine Musik findet, etwa ein Titelblatt, wird ausgelassen, die übrigen bleiben erhalten. Staccato-Punkte bleiben erhalten, außer einem einzelnen Punkt an einem der beiden Enden eines Legatobogens, denn er ist die als Punkt fehlgelesene Spitze des Bogens; eine Fermate unter einer Note bleibt eine Fermate.</p>
-<p>Erkennung ist nie perfekt, besonders bei vollen Orchesterseiten. Jeder Takt wird an seine Taktart angepasst: Ein falsch erkannter Wert beeinflusst nur diesen Takt; Überzähliges entfällt und Fehlendes wird Pause. Vergleiche das Ergebnis mit der Seite, berichtige den Text (siehe <a href="writing.html">Musik schreiben</a>) und höre zur Prüfung ab.</p>
+<p>Erkennung ist nie perfekt, besonders bei vollen Orchesterseiten. Jeder Takt wird an seine Taktart angepasst: Ein falsch erkannter Wert beeinflusst nur diesen Takt; Überzähliges entfällt und Fehlendes wird Pause. Ergeben die meisten Takte eines Abschnitts zusammen eine andere Taktart als die erkannte, wird diese übernommen; eine Seite, die ohne Taktstriche gedruckt ist, behält jede gedruckte Zeile ganz, ohne Taktstriche und Taktangaben. Vergleiche das Ergebnis mit der Seite, berichtige den Text (siehe <a href="writing.html">Musik schreiben</a>) und höre zur Prüfung ab.</p>
 <h3 id="aufnahmen-experimentell">Aufnahmen (experimentell)</h3>
 <p>Euterpes hört die Aufnahme wie das Stimmgerät das Mikrofon und notiert eine erkannte Stimme: Tonhöhe, Beginn und Dauer. Tempo wird aus den Positionen, Tonart aus den Noten ermittelt; die Takte sind 3/4, wenn lange/laute Noten auf jedem dritten Schlag liegen, sonst 4/4, gezählt ab der ersten Note. Ein Auftakt erfordert eine Verschiebung der Takte. Wieder angeschlagene und gehaltene Noten werden am Anschlag unterschieden. Am besten funktioniert je ein Instrument oder Sänger; Akkorde und mehrere Instrumente werden zu einer Zeile. Die ersten zwanzig Minuten werden aufgeschrieben. Die Verarbeitung findet auf diesem Computer statt, im selben Fenster wie bei einem Scan: Es zeigt, wie viel schon angehört wurde, <strong>Im Hintergrund fortsetzen</strong> verlegt sie in die untere Leiste, und <strong>Abbrechen</strong> beendet sie. MP3, FLAC und Ogg werden durch das mitgelieferte miniaudio (MIT) dekodiert.</p>
 <h3 id="ins-notenbild-aufnehmen">Ins Notenbild aufnehmen</h3>
@@ -76,7 +76,7 @@
 <tbody>
 <tr>
 <td>Als PDF exportieren</td>
-<td>Partitur im internen Notensatz auf dem Papier aus Optionen.</td>
+<td>Partitur im internen Notensatz auf dem Blatt aus dem <code>\paper</code>-Block der Datei, sonst auf dem Papier aus Optionen.</td>
 </tr>
 <tr>
 <td>Als PNG-Bild exportieren</td>
@@ -121,6 +121,8 @@
 </tbody>
 </table></div>
 <p>Bei installiertem LilyPond gibt es zusätzlich <em>Als PDF/PNG/SVG mit LilyPond exportieren</em> und eine Druckvorschau; siehe <a href="lilypond.html">Notensatz mit LilyPond</a>.</p>
+<p>Von einer Datei mit mehreren Partituren (<code>\book</code>) zeigt und exportiert die App die erste;
+<a href="command-line.html"><code>euterpes-cli export</code></a> druckt alle in eine PDF.</p>
 <p>Die normalen PDF-, PNG-, JPEG- und SVG-Exporte enthalten sichtbare Anmerkungen. LilyPond-Exporte
 und die Vorschau nicht; Euterpes warnt vor dem Auslassen von Anmerkungen. Andere Formate und die
 eingebettete Partiturkopie bewahren keine Anmerkungen. Behalte die Begleitdatei

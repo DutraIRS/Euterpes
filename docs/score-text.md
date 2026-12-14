@@ -25,6 +25,13 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
 - relative and absolute pitches, in any of LilyPond's note-name languages (also chosen with `\include "english.ly"`),
 - chords, ties, slurs, tuplets (also `\scaleDurations`), grace notes, and several voices and staves (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
 - clefs, keys, metres, tempo marks and repeats,
+- files beside the score brought in with `\include`, shown and played; their notes are changed
+  in their own file,
+- `\break` and `\pageBreak`,
+- the size, colour and style markup asks for, and markup commands a file makes for itself
+  without Scheme,
+- the sheet, staff size, spacing, page numbers and footer that `\paper` sets,
+- a top-level `\markup` before a `\score`, printed above its music,
 - dynamics, articulations, fermatas, trills and the other common ornaments and marks,
 - the sustain pedal (`\sustainOn`, `\sustainOff`), words at notes (`^"dolce"`, `-\markup`),
 - a file's own short names for marks, read as the file defines them: with `sn = \sustainOn`

@@ -18,6 +18,14 @@
 <li>altezze relative e assolute, in qualsiasi lingua dei nomi delle note di LilyPond (scelta anche con <code>\include &quot;english.ly&quot;</code>),</li>
 <li>accordi, legature di valore, legature di portamento, gruppi irregolari (anche <code>\scaleDurations</code>), appoggiature, e più voci e righi (<code>\new Staff</code>, <code>\new PianoStaff</code>, <code>\parallelMusic</code>, <code>\change Staff</code>),</li>
 <li>chiavi, tonalità, metri, indicazioni di andamento e ripetizioni,</li>
+<li>i file accanto alla partitura inclusi con <code>\include</code>, mostrati e suonati; le loro note si
+modificano nel loro file,</li>
+<li><code>\break</code> e <code>\pageBreak</code>,</li>
+<li>la dimensione, il colore e lo stile richiesti da un markup, e i comandi di markup che un file
+definisce per sé senza Scheme,</li>
+<li>il foglio, la dimensione del rigo, le spaziature, i numeri di pagina e il piè di pagina fissati
+da <code>\paper</code>,</li>
+<li>un <code>\markup</code> di primo livello prima di uno <code>\score</code>, stampato sopra la sua musica,</li>
 <li>dinamica, articolazioni, fermate, trilli e gli altri ornamenti e segni comuni,</li>
 <li>il pedale di risonanza (<code>\sustainOn</code>, <code>\sustainOff</code>), parole sulle note (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
 <li>i nomi brevi che un file dà da sé ai segni, letti come il file li definisce: con <code>sn = \sustainOn</code>

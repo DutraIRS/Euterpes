@@ -580,6 +580,7 @@
   "LilyPond": "LilyPond",
   "LilyPond could not engrave this score": "LilyPond 无法排版此乐谱",
   "LilyPond could not engrave this score.": "LilyPond 无法排版此乐谱。",
+  "LilyPond could not run this file: the block that defines {name} is missing": "LilyPond 无法运行此文件：缺少定义 {name} 的代码块",
   "LilyPond does not include these annotations. Use the regular PDF, PNG or SVG export to include them. Continue without annotations?": "LilyPond 不包含这些批注。请使用普通 PDF、PNG 或 SVG 导出以包含批注。继续导出而不包含批注吗？",
   "LilyPond found: {path}": "已找到 LilyPond：{path}",
   "LilyPond is optional. When Euterpes finds it, the Export menu offers PDF, PNG and SVG engraved by LilyPond, and a print preview. Choose its file or folder here if it is not found by itself.": "LilyPond 是可选组件。Euterpes 找到它后，导出菜单会提供由 LilyPond 排版的 PDF、PNG 和 SVG，以及打印预览。如果未自动找到，请在此选择其文件或文件夹。",
@@ -1521,7 +1522,9 @@
   "{name} keeps your scores and settings on this computer.": "{name} 会将你的乐谱和设置保存在此计算机上。",
   "{name} was deleted.": "已删除 {name}。",
   "{name} {version} is available": "{name} {version} 已可用",
+  "{name} needs one number for each bar line, growing from left to right": "{name} 需要为每条小节线给出一个数字，从左到右递增",
   "{name} {version} is ready to download.": "{name} {version} 已可下载。",
+  "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}：给出的小节线数：{given}；该行的小节数：{bars}",
   "{name}: {reason}": "{name}：{reason}",
   "{note} =": "{note} =",
   "{part} goes wrong more than the other parts: {errors} of {notes} note. Practice it alone first.": [

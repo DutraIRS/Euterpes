@@ -25,6 +25,11 @@ Euterpes는 라이브러리의 10곡을 포함해 LilyPond에서 흔히 쓰이�
 - 상대 음높이와 절대 음높이. LilyPond의 어느 음 이름 언어로 써도 됩니다(`\include "english.ly"`로 고른 것도 포함).
 - 화음, 붙임줄, 슬러, 잇단음표(`\scaleDurations` 포함), 꾸밈음, 여러 성부와 보표(`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`).
 - 음자리표, 조, 박자, 빠르기 표시, 반복.
+- `\include`로 가져오는 악보 옆의 파일. 표시하고 연주하며, 음표는 그 파일에서 고칩니다.
+- `\break`와 `\pageBreak`.
+- 마크업이 요청하는 크기, 색, 글꼴 모양과, Scheme 없이 파일이 스스로 만든 마크업 명령.
+- `\paper`가 정한 용지, 보표 크기, 간격, 페이지 번호, 바닥글.
+- `\score` 앞의 최상위 `\markup`(그 음악 위에 인쇄).
 - 셈여림, 아티큘레이션, 페르마타, 트릴, 그 밖의 흔한 장식음과 기호.
 - 서스테인 페달(`\sustainOn`, `\sustainOff`), 음표에 쓴 글자(`^"dolce"`, `-\markup`).
 - 파일이 기호에 붙인 자체 약칭. 파일이 정의한 대로 읽습니다. `sn = \sustainOn`과 `sf = \sustainOff`가 있으면 `\sf`는 스포르찬도가 아니라 페달을 뗍니다.

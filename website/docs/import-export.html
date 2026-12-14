@@ -59,7 +59,7 @@
 <p>A window shows how far the reading is. <strong>Continue in the background</strong> moves it to the bottom bar, where you can stop it, and where <strong>Open</strong> waits for you when it is done: your open score is never replaced unasked. A page takes some fifteen to thirty seconds.</p>
 <p>From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed <em>cresc.</em> or <em>dim.</em> line that was read as tenuto marks is put back. A part named for a guitar is given a treble clef with a small 8, as guitar music sounds an octave below what is written.</p>
 <p>A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots are kept, except a lone dot at either end of a slur, which is the tip of the slur misread as a dot; a fermata under a note stays a fermata.</p>
-<p>Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see <a href="writing.html">Writing music</a>), and play it to hear errors.</p>
+<p>Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Where most bars of a section add up to another metre than the one read, that metre is taken; a page printed without bar lines keeps each printed line whole, without bar lines or time signatures. Read the result against the page, fix what is wrong in the text (see <a href="writing.html">Writing music</a>), and play it to hear errors.</p>
 <h3 id="recordings-experimental">Recordings (experimental)</h3>
 <p>Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 3/4 when the long and loud notes fall every third beat, else in 4/4, counted from the first note (a piece that begins with an upbeat needs its bars moved). A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The first twenty minutes are written down. The work happens on this computer, in the same window as a scan: it shows how much has been listened to, <strong>Continue in the background</strong> moves it to the bottom bar, and <strong>Cancel</strong> stops it. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).</p>
 <h3 id="record-into-notation">Record into notation</h3>
@@ -76,7 +76,7 @@
 <tbody>
 <tr>
 <td>Export as PDF</td>
-<td>The score, engraved by Euterpes' own engraver, on the paper chosen in Options.</td>
+<td>The score, engraved by Euterpes' own engraver, on the sheet the file's <code>\paper</code> sets, or else the paper chosen in Options.</td>
 </tr>
 <tr>
 <td>Export as a PNG picture</td>
@@ -121,6 +121,8 @@
 </tbody>
 </table></div>
 <p>When LilyPond is installed, there are also <em>Export as PDF/PNG/SVG with LilyPond</em> and a print preview. See <a href="lilypond.html">LilyPond engraving</a>.</p>
+<p>Of a file with several scores (<code>\book</code>), the app shows and exports the first;
+<a href="command-line.html"><code>euterpes-cli export</code></a> prints them all to a PDF.</p>
 <p>The regular PDF, PNG, JPEG and SVG exports include visible annotations. LilyPond exports and
 preview do not; Euterpes warns before leaving annotations out. Other formats and the embedded
 score copy do not preserve annotations. Keep the score's <code>.annotations.json</code> sidecar to edit

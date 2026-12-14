@@ -192,7 +192,8 @@ Lancez la lecture (**Ctrl+Espace**) à tout moment. Les portées sans aucune not
 
 Les lignes de la partition sont espacées selon ce qui est dessiné : lorsqu'une note, une marque ou un
 mot d'une portée touche ceux de la portée du dessous, la ligne est redessinée avec assez d'espace.
-Le nom d'un instrument figure à gauche de chaque ligne, en dehors des accolades ; un nom de
+Le nom d'un instrument figure à gauche de la première ligne, et son nom court, si le fichier en
+donne un, à gauche des suivantes, en dehors des accolades ; un nom de
 plusieurs mots passe sur deux lignes lorsque cela rétrécit sa colonne. Un mot qu'une liaison de
 phrasé traverserait est écarté, et un signe d'octave portant sur plusieurs voix d'une même portée
 n'est dessiné qu'une fois.
