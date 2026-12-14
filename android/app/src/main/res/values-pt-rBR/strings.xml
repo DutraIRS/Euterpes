@@ -315,6 +315,11 @@
     <string name="untitled">Sem título</string>
     <string name="confirm_title">Salvar as mudanças em %1$s?</string>
     <string name="discard">Não salvar</string>
+    <string name="includes_title">Esta partitura inclui outros arquivos</string>
+    <string name="includes_ask">O Android deixa o Euterpes ler apenas o arquivo escolhido. Para ler %1$s, escolha a pasta onde a partitura está, ou escolha os arquivos.</string>
+    <string name="includes_again">Não encontrado ali: %1$s. Escolha a pasta que os contém, ou escolha os arquivos.</string>
+    <string name="includes_folder">Escolher pasta</string>
+    <string name="includes_files">Escolher arquivos</string>
     <string name="about_title">Sobre</string>
     <string name="sound">Som</string>
     <string name="picture_delay">Atrasar o cursor para acompanhar o som</string>

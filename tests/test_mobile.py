@@ -162,6 +162,29 @@ def test_a_score_reads_what_it_includes_from_its_own_folder(home, tmp_path):
     assert (beside, alone) == (4, 0)
 
 
+def test_a_file_opened_from_storage_reads_the_included_files_the_app_fetched(home, tmp_path):
+    from euterpes.mobile_runtime import state
+
+    picked = tmp_path / "song.ly"  # the app's copy of the one file the player chose
+    picked.write_text('\\include "parts/tune.ily"\n\\new Staff \\tune\n', encoding="utf-8")
+    fetched = tmp_path / "included"
+    (fetched / "parts").mkdir(parents=True)
+
+    first = json.loads(mobile.open_file(str(picked), str(fetched)))
+    assert first["missing"] == [["parts/tune.ily"]]
+
+    (fetched / "parts" / "tune.ily").write_text("tune = { c'4 d' }\n", encoding="utf-8")
+    again = json.loads(mobile.open_file(str(picked), str(fetched)))
+    assert again["missing"] == []
+    assert len(list(state().opened.score.events())) == 2
+
+    mobile.set_text(picked.read_text(encoding="utf-8") + "% typed\n")
+    assert len(list(state().opened.score.events())) == 2  # edits still find them
+
+    mobile.open_draft(picked.read_text(encoding="utf-8"), "", str(fetched))
+    assert len(list(state().opened.score.events())) == 2
+
+
 def test_the_measurer_sets_the_width_of_words(home):
     class Wide:
         def __init__(self) -> None:

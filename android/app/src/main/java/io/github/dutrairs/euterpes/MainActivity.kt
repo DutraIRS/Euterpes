@@ -34,6 +34,8 @@ class MainActivity : ComponentActivity() {
         state.askMicrophone = ::askMicrophone
         state.createFile = ::createFile
         state.chooseFile = ::chooseFile
+        state.chooseFolder = ::chooseFolder
+        state.chooseFiles = ::chooseFiles
         state.takePicture = ::takePicture
         state.start()
         if (savedInstanceState == null) handOver(intent) // not again when Android restores the app
@@ -100,6 +102,30 @@ class MainActivity : ComponentActivity() {
     private fun chooseFile(then: (Uri?) -> Unit) {
         opened = then
         chooser.launch(arrayOf("*/*"))
+    }
+
+    private var folder: ((Uri?) -> Unit)? = null
+    private val folders = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        folder?.invoke(uri)
+        folder = null
+    }
+
+    /** Ask for a folder to read, the picker opened where the file at [from] is, if it can. */
+    private fun chooseFolder(from: Uri, then: (Uri?) -> Unit) {
+        folder = then
+        folders.launch(from)
+    }
+
+    private var several: ((List<Uri>) -> Unit)? = null
+    private val multiple = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        several?.invoke(uris)
+        several = null
+    }
+
+    /** Ask for files to read, as many as are wanted. */
+    private fun chooseFiles(then: (List<Uri>) -> Unit) {
+        several = then
+        multiple.launch(arrayOf("*/*"))
     }
 
     private var taken: ((Boolean) -> Unit)? = null

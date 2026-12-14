@@ -133,3 +133,23 @@ def test_a_setting_given_a_list_of_numbers_is_read_whole():
 def test_a_file_of_lilyponds_own_is_kept_as_written(folder: Path):
     document = parse('\\include "articulate.ly"\n{ c\'1 }')
     assert (("what", "include"),) in [d.arguments for d in document.diagnostics]
+
+
+def test_a_file_not_there_is_named_with_the_places_it_was_looked_for(folder: Path):
+    (folder / "parts").mkdir()
+    (folder / "parts" / "all.ily").write_text('\\include "upper.ily"\n', encoding="utf-8")
+    text = '\\include "parts/all.ily"\n\\include "../style.ily"\n{ c\'1 }'
+    assert parse(text).missing_includes == (
+        ("parts/upper.ily", "upper.ily"),
+        ("../style.ily",),
+    )
+
+
+def test_lilyponds_own_files_and_other_computers_are_not_missing(folder: Path):
+    text = '\\include "articulate.ly"\n\\include "english.ly"\n\\include "//server/a.ily"\n{ c\'1 }'
+    assert parse(text).missing_includes == ()
+
+
+def test_with_no_folder_every_file_beside_the_score_is_missing():
+    include_from(None)
+    assert parse('\\include "./tune.ily"\n{ c\'1 }').missing_includes == (("tune.ily",),)

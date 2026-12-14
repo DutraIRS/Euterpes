@@ -207,11 +207,12 @@ def open_piece(key: str) -> str:
     return json.dumps({**shown, "own": True, "owner": owner, "annotations": marks})
 
 
-def open_file(path: str) -> str:
-    """Open a LilyPond file's own text, as the desktop does, from the app's copy of the file.
+def open_file(path: str, folder: str = "") -> str:
+    r"""Open a LilyPond file's own text, as the desktop does, from the app's copy of the file.
 
     A file that is not UTF-8 text is refused, never read with its letters replaced: Save writes
-    the text back over the file. The open score is then left as it was.
+    the text back over the file. The open score is then left as it was. ``folder`` is where the
+    app has put copies of the files the score ``\include``\ s, once the player let it read them.
 
     Returns JSON as :func:`open_text` does, with an ``error``, empty when it was opened.
 
@@ -224,20 +225,20 @@ def open_file(path: str) -> str:
     except UnicodeDecodeError:
         refused = ImportFailedError(N_("{name} is not UTF-8 text"), name=file.name)
         return json.dumps({"error": explained(refused)})
-    return json.dumps({"error": "", **json.loads(open_text(text))})
+    return json.dumps({"error": "", **json.loads(open_text(text, folder))})
 
 
-def open_draft(text: str, owner: str = "") -> str:
+def open_draft(text: str, owner: str = "", folder: str = "") -> str:
     """Show again a score the app was left with unsaved, from the draft it kept.
 
     ``owner`` is the library piece Save wrote to, by its path from the library's root, or ""
-    for none. Returns JSON as :func:`open_text` does, with ``owner``: that path while the
-    piece is still there, so that Save writes to it again, and "" otherwise, so that Save asks
-    for a title.
+    for none; ``folder``, for none, is where the app keeps the files the score includes.
+    Returns JSON as :func:`open_text` does, with ``owner``: that path while the piece is still
+    there, so that Save writes to it again, and "" otherwise, so that Save asks for a title.
     """
-    folder = library().root / owner
-    there = bool(owner) and folder.is_dir() and file_in(folder, "ly") is not None
-    shown = json.loads(open_text(text, str(folder) if there else ""))
+    piece = library().root / owner
+    there = bool(owner) and piece.is_dir() and file_in(piece, "ly") is not None
+    shown = json.loads(open_text(text, str(piece) if there else folder))
     state().owner = owner if there else None
     return json.dumps({**shown, "owner": owner if there else ""})
 
@@ -496,9 +497,11 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
 
 
 def open_text(text: str, folder: str = "") -> str:
-    """Read LilyPond text and make it the score shown. Returns what the screen shows of it.
+    r"""Read LilyPond text and make it the score shown. Returns what the screen shows of it.
 
     ``folder`` is the score's own, where the pictures and the files it names are looked for.
+    The JSON's ``missing`` holds, for each file an ``\include`` names that was not there, the
+    places looked for it from that folder.
     """
     include_from(Path(folder) if folder else None)
     document = parse(text)
@@ -516,6 +519,7 @@ def open_text(text: str, folder: str = "") -> str:
             "problems": problems,
             "marks": _marks(text, document.diagnostics),
             "text": text,
+            "missing": [list(places) for places in document.missing_includes],
         }
     )
 

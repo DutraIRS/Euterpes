@@ -333,6 +333,11 @@
     <string name="untitled">Untitled</string>
     <string name="confirm_title">Save the changes to %1$s?</string>
     <string name="discard">Don\'t save</string>
+    <string name="includes_title">This score includes other files</string>
+    <string name="includes_ask">Android lets Euterpes read only the file you chose. To read %1$s, choose the folder the score is in, or choose the files.</string>
+    <string name="includes_again">Not found there: %1$s. Choose the folder that holds them, or choose the files.</string>
+    <string name="includes_folder">Choose folder</string>
+    <string name="includes_files">Choose files</string>
     <string name="about_title">About</string>
     <string name="sound">Sound</string>
     <string name="picture_delay">Delay the cursor to match the sound</string>

@@ -315,6 +315,11 @@
     <string name="untitled">Ohne Titel</string>
     <string name="confirm_title">Änderungen an %1$s speichern?</string>
     <string name="discard">Nicht speichern</string>
+    <string name="includes_title">Diese Partitur bindet weitere Dateien ein</string>
+    <string name="includes_ask">Android lässt Euterpes nur die gewählte Datei lesen. Um %1$s zu lesen, wähle den Ordner der Partitur oder die Dateien selbst.</string>
+    <string name="includes_again">Dort nicht gefunden: %1$s. Wähle den Ordner, der sie enthält, oder die Dateien selbst.</string>
+    <string name="includes_folder">Ordner wählen</string>
+    <string name="includes_files">Dateien wählen</string>
     <string name="about_title">Über</string>
     <string name="sound">Klang</string>
     <string name="picture_delay">Cursor verzögern, damit er zum Klang passt</string>

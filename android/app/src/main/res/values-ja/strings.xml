@@ -332,6 +332,11 @@
     <string name="untitled">無題</string>
     <string name="confirm_title">%1$s への変更を保存しますか？</string>
     <string name="discard">保存しない</string>
+    <string name="includes_title">この楽譜は他のファイルを読み込みます</string>
+    <string name="includes_ask">Android では、Euterpes は選んだファイルしか読めません。%1$s を読むには、楽譜のあるフォルダか、ファイルそのものを選んでください。</string>
+    <string name="includes_again">そこには見つかりませんでした: %1$s。これらがあるフォルダか、ファイルそのものを選んでください。</string>
+    <string name="includes_folder">フォルダを選ぶ</string>
+    <string name="includes_files">ファイルを選ぶ</string>
     <string name="about_title">このアプリについて</string>
     <string name="sound">サウンド</string>
     <string name="picture_delay">音に合わせてカーソルを遅らせる</string>

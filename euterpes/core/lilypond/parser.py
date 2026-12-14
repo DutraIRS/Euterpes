@@ -13,6 +13,8 @@ This module reads the file and its music. It builds on the readers of values
 
 from __future__ import annotations
 
+import os
+import posixpath
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
@@ -96,7 +98,12 @@ from euterpes.core.lilypond.syntax import (
     TupletStyleNode,
     VoiceNumberNode,
 )
-from euterpes.core.lilypond.token_reader import INCLUDED_AT, ParsedFile, on_network
+from euterpes.core.lilypond.token_reader import (
+    INCLUDED_AT,
+    LILYPOND_FILES,
+    ParsedFile,
+    on_network,
+)
 from euterpes.core.lilypond.value_reader import LONG_DURATIONS, SHORTEST_VALUE, ValueReader
 from euterpes.core.model import (
     Barline,
@@ -611,6 +618,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         found = self._file_to_include(unquoted(token.text), start) if token else None
         if found is None:
             self._kept("include", start)
+            if token:
+                self._note_missing(unquoted(token.text), start)
             return
         try:
             text = found.read_text(encoding="utf-8-sig", errors="replace")
@@ -639,6 +648,24 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             except OSError:
                 continue
         return None
+
+    def _note_missing(self, name: str, at: int) -> None:
+        r"""Keep where a file an ``\include`` names was looked for, for what can fetch it.
+
+        Not one of LilyPond's own, one on another computer, or one that is there but not read
+        (written inside itself, or past the most read).
+        """
+        if not name or name in LILYPOND_FILES or on_network(name) or Path(name).is_absolute():
+            return
+        places = [posixpath.normpath(name)]
+        around = self._files_around(at)
+        if self._folder is not None:
+            if around:  # beside the file it is written in, first, as it is read
+                beside = Path(os.path.relpath(around[0].parent, self._folder.resolve()))
+                places.insert(0, posixpath.normpath(posixpath.join(beside.as_posix(), name)))
+            if any(os.path.isfile(self._folder / place) for place in places):
+                return
+        self.result.missing[name] = tuple(dict.fromkeys(places))
 
     def _files_around(self, at: int) -> list[Path]:
         r"""The files read in that ``at`` is written inside, the innermost first."""

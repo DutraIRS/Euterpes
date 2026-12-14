@@ -40,6 +40,11 @@ gerenciador de arquivos ou com <em>Importar</em>, abre como ele mesmo, com o tex
 <em>Salvar</em> grava nele, como no desktop, onde o Android deixa o Euterpes gravar; em outros casos
 (um arquivo compartilhado por outro aplicativo, por exemplo) <em>Salvar</em> o coloca na biblioteca.
 Um arquivo fora da biblioteca guarda seu texto, não suas anotações.</li>
+<li><strong>Partituras que incluem arquivos:</strong> quando um arquivo LilyPond aberto assim lê outros com
+<code>\include</code>, o Android deixa o Euterpes ler apenas o arquivo escolhido, então ele pede a pasta onde
+a partitura está, ou os próprios arquivos. Ele lê cópias deles, guardadas no armazenamento privado
+do aplicativo, lembra a pasta para a próxima vez e nunca escreve nos arquivos incluídos. <em>Salvar</em>
+na biblioteca guarda o texto da partitura, sem eles.</li>
 <li><strong>Escrever:</strong> a faixa (abas Escrever, Marcas, Partitura, Instrumentos e Exibir; Novo, Abrir,
 Salvar, Importar, Digitalizar (quando o aplicativo tem seus modelos), Gravar e Exportar à direita), o texto LilyPond colorido como no desktop e com aba deslizante (toque nela para ocultar ou mostrar o texto, arraste-a para o lado para alargá-lo ou estreitá-lo; a largura é mantida), e a
 partitura desenhada pelo próprio motor de notação do Euterpes em folhas A4 com margens de 2 cm: pinça para zoom, arraste

@@ -80,6 +80,9 @@ class ParsedFile:
     included: list[tuple[int, int, Span]] = field(default_factory=list)
     r"""The files read in by ``\include``: where their text was placed, past the end of the
     score's own (start and end), and where their ``\include`` is written."""
+    missing: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    r"""The files an ``\include`` names that were not there to read, LilyPond's own aside: by
+    the name written, the places looked for them, from the score's folder."""
 
     @property
     def printed(self) -> list[int]:
@@ -91,6 +94,31 @@ class ParsedFile:
 INCLUDED_AT = 1 << 40
 r"""Where the text of the first file read in by ``\include`` is placed: past any score's own
 text, so a note written there is never taken for one the score's text holds."""
+
+
+LILYPOND_FILES = frozenset(
+    f"{name}.ly"
+    for name in (
+        "arabic",
+        "articulate",
+        "bagpipe",
+        "event-listener",
+        "festival",
+        "gregorian",
+        "hel-arabic",
+        "lilypond-book-preamble",
+        "makam",
+        "persian",
+        "predefined-guitar-fretboards",
+        "predefined-guitar-ninth-fretboards",
+        "predefined-mandolin-fretboards",
+        "predefined-ukulele-fretboards",
+        "swing",
+        "turkish-makam",
+    )
+)
+r"""The files LilyPond brings that a score may ``\include``, its note-name languages aside: they
+are not beside the score, so none is asked for."""
 
 
 def on_network(name: str) -> bool:

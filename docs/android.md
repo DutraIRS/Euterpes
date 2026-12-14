@@ -40,6 +40,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   itself, its text unchanged, and Save writes back to it, as on the desktop, wherever Android
   lets Euterpes write; elsewhere (a file shared from another app, say) Save puts it in the
   library. A file outside the library keeps its text, not its annotations.
+- **Scores that include files:** where a LilyPond file opened this way reads others with
+  `\include`, Android lets Euterpes read only the file chosen, so it asks for the folder the
+  score is in, or for the files themselves. It reads copies of them, kept in the app's private
+  storage, remembers the folder for next time, and never writes to the included files. *Save*
+  in the library keeps the score's own text, without them.
 - **Write:** the ribbon (Write, Marks, Score, Instruments and View tabs; New, Open, Save, Import,
   Scan (when the app has its models), Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab (tap it to hide
   or show the text, drag it sideways to make the text wider or narrower; the width is kept), and the

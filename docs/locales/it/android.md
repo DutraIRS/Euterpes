@@ -40,6 +40,11 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   sul desktop, dove Android lascia scrivere Euterpes; altrove (un file condiviso da un'altra app,
   per esempio) *Salva* lo mette nella libreria. Un file fuori dalla libreria conserva il suo
   testo, non le sue annotazioni.
+- **Partiture che includono file:** quando un file LilyPond aperto così ne legge altri con
+  `\include`, Android permette a Euterpes di leggere solo il file scelto, quindi chiede la cartella
+  della partitura, o i file stessi. Ne legge delle copie, conservate nella memoria privata dell'app,
+  ricorda la cartella per la volta successiva e non scrive mai nei file inclusi. *Salva* nella
+  libreria conserva il testo della partitura, senza di essi.
 - **Scrivi:** il nastro (schede Scrivi, Segni, Partitura, Strumenti e Vista; Nuovo, Apri, Salva, Importa,
   Scansiona (quando l'app ha i suoi modelli), Registra ed Esporta alla sua destra), il testo LilyPond colorato come sul desktop con la sua linguetta (toccala per nascondere o mostrare il testo, trascinala di lato per allargarlo o restringerlo; la larghezza resta), e la
   partitura incisa dall'incisore di Euterpes su fogli A4 con margini di 2 cm: avvicina le dita per ingrandire, trascina per

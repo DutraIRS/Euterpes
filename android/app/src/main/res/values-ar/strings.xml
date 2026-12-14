@@ -319,6 +319,11 @@
     <string name="untitled">بلا عنوان</string>
     <string name="confirm_title">أتحفظ التغييرات في %1$s؟</string>
     <string name="discard">لا تحفظ</string>
+    <string name="includes_title">هذه النوتة تضمّ ملفات أخرى</string>
+    <string name="includes_ask">لا يسمح Android لبرنامج Euterpes إلا بقراءة الملف الذي اخترته. لقراءة %1$s، اختر المجلد الذي فيه النوتة، أو اختر الملفات.</string>
+    <string name="includes_again">لم يوجد هناك: %1$s. اختر المجلد الذي يحويها، أو اختر الملفات.</string>
+    <string name="includes_folder">اختيار مجلد</string>
+    <string name="includes_files">اختيار ملفات</string>
     <string name="about_title">حول</string>
     <string name="sound">الصوت</string>
     <string name="picture_delay">أخّر المؤشر ليطابق الصوت</string>

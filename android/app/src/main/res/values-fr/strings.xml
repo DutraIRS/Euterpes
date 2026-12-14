@@ -315,6 +315,11 @@
     <string name="untitled">Sans titre</string>
     <string name="confirm_title">Sauvegarder les modifications de %1$s ?</string>
     <string name="discard">Ne pas sauvegarder</string>
+    <string name="includes_title">Cette partition inclut d’autres fichiers</string>
+    <string name="includes_ask">Android ne laisse Euterpes lire que le fichier choisi. Pour lire %1$s, choisissez le dossier de la partition, ou les fichiers eux-mêmes.</string>
+    <string name="includes_again">Introuvable à cet endroit : %1$s. Choisissez le dossier qui les contient, ou les fichiers eux-mêmes.</string>
+    <string name="includes_folder">Choisir le dossier</string>
+    <string name="includes_files">Choisir les fichiers</string>
     <string name="about_title">À propos</string>
     <string name="sound">Son</string>
     <string name="picture_delay">Retarder le curseur pour qu’il corresponde au son</string>

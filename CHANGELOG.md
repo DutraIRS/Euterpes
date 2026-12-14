@@ -50,7 +50,9 @@ All notable changes to Euterpes are documented here. The format follows
   book includes each exercise. Notes written in an included file are shown but not changed from
   the score; what is wrong in one is reported at its `\include`. Files of LilyPond's own
   (`articulate.ly`) and files not found are kept as written, as before. Files are only read,
-  never run, and only on this computer.
+  never run, and only on this computer. On Android, a `.ly` opened from the phone's storage
+  reads them too: Android lets an app read only the file chosen, so the app asks for the score's
+  folder, or for the files themselves, and reads copies kept in its private storage.
 - `\break` begins a new line of music and `\pageBreak` a new page, where the score asks, as in
   LilyPond; lines still break wherever the music does not fit. One inside a bar begins the line
   with the next bar. Both were kept and ignored.

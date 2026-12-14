@@ -28,6 +28,9 @@ class Document:
     score: Score
     diagnostics: tuple[Diagnostic, ...]
     syntax: Mapping[int, NoteSyntax] = field(default_factory=dict)
+    missing_includes: tuple[tuple[str, ...], ...] = ()
+    r"""The files an ``\include`` names that were not there to read: for each, the places
+    looked for it, relative to the score's folder."""
     _events_by_id: Mapping[int, Event] = field(init=False, repr=False, compare=False)
     _events_in_id_order: tuple[Event, ...] = field(init=False, repr=False, compare=False)
     _events_by_start: Mapping[int, tuple[Event, ...]] = field(init=False, repr=False, compare=False)
@@ -178,7 +181,8 @@ def _parse(text: str, folder: Path | None) -> Document:
         if parsed.included:
             syntax, diagnostics = _own_text(text, parsed.included, score, syntax, diagnostics)
         diagnostics = sorted(diagnostics, key=lambda item: item.span.start)
-        return Document(text, tokens, score, tuple(diagnostics), syntax)
+        missing = tuple(parsed.missing.values())
+        return Document(text, tokens, score, tuple(diagnostics), syntax, missing)
 
 
 def _own_text(
