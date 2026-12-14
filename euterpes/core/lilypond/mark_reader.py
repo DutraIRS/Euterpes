@@ -110,6 +110,8 @@ class MarkCollector:
     dynamic: str = ""
     slur_starts: int = 0
     slur_ends: int = 0
+    phrase_starts: int = 0
+    phrase_ends: int = 0
     beam: BeamMark = BeamMark.AUTO
     tie: bool = False
     rest: bool = False
@@ -173,6 +175,13 @@ class MarkCollector:
         else:
             self.slur_ends += 1
 
+    def phrase(self, symbol: str) -> None:
+        r"""Read ``\(`` or ``\)``, a phrasing slur's ends."""
+        if symbol == "(":
+            self.phrase_starts += 1
+        else:
+            self.phrase_ends += 1
+
     def markup(self, read: _Markup, below: bool, neutral: bool = False) -> None:
         """Take a markup: a dynamic in it is drawn as the sign, other words stay words."""
         dynamic, found, signs = read
@@ -235,6 +244,8 @@ class MarkCollector:
             self.dynamic,
             self.slur_starts,
             self.slur_ends,
+            self.phrase_starts,
+            self.phrase_ends,
             self.beam,
             self.hairpin_start,
             self.hairpin_end,
@@ -280,7 +291,7 @@ _MARK_COMMANDS: dict[str, Callable[[MarkCollector, str], None]] = {
     **dict.fromkeys(HARMLESS_AFTER_NOTE, MarkCollector.ignored),
     "rest": MarkCollector.made_rest,
     "harmonic": MarkCollector.made_harmonic,
-    **dict.fromkeys(("(", ")"), MarkCollector.slur),
+    **dict.fromkeys(("(", ")"), MarkCollector.phrase),
     **dict.fromkeys((*PEDALS, *TRILL_SPANS, *TEXT_SPANS), MarkCollector.line_mark),
     **dict.fromkeys(ARTICULATIONS, MarkCollector.articulated),
     **dict.fromkeys(HAIRPINS, _hairpin_command),

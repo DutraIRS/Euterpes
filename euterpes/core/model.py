@@ -276,6 +276,8 @@ class Event:
             own being written (an acciaccatura or appoggiatura).
         slur_starts: How many slurs begin here.
         slur_ends: How many slurs end here.
+        phrase_starts: How many phrasing slurs (``\\(``) begin here.
+        phrase_ends: How many phrasing slurs end here.
         slur_side: The side asked for the slurs that begin here: 1 above, -1 below, 0 free.
         articulations: Names such as ``"staccato"``, ``"accent"`` and ``"fermata"``.
         dynamic: A dynamic that starts here, such as ``"p"`` or ``"mf"``. Empty if none.
@@ -302,6 +304,8 @@ class Event:
     its value has."""
     slur_starts: int = 0
     slur_ends: int = 0
+    phrase_starts: int = 0
+    phrase_ends: int = 0
     slur_voice: int = 0
     slur_side: int = 0
     """The logical voice's identity before notes move between staves."""
@@ -375,6 +379,20 @@ class Voice:
 
     number: int
     events: tuple[Event, ...]
+
+
+def slur_pairs(events: Sequence[Event]) -> Iterator[tuple[Event, Event, bool]]:
+    """Each slur of a voice as the events it runs from and to, and whether it is a phrasing one.
+
+    ``events`` are in time order. The two kinds pair apart, so one of each may cross.
+    """
+    open_slurs: tuple[list[Event], list[Event]] = ([], [])
+    for event in events:
+        counts = ((event.slur_ends, event.slur_starts), (event.phrase_ends, event.phrase_starts))
+        for phrase, (ends, starts) in enumerate(counts):
+            for _ in range(min(ends, len(open_slurs[phrase]))):
+                yield open_slurs[phrase].pop(), event, bool(phrase)
+            open_slurs[phrase].extend([event] * starts)
 
 
 def grace_slurs(events: Sequence[Event]) -> Iterator[tuple[int, int]]:

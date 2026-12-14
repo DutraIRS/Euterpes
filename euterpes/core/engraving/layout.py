@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import gc
 from bisect import bisect_right
-from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, analyse, positions_kept
+from euterpes.core.engraving.arcs import along, bulge, outside, width
 from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
 from euterpes.core.engraving.marks import BOX_LINE, BOX_PAD, TEXT_CAP
@@ -42,6 +43,7 @@ from euterpes.core.model import (
     Score,
     Staff,
     grace_slurs,
+    slur_pairs,
 )
 
 TOP_MARGIN = 1.5
@@ -398,7 +400,9 @@ def layout_score(
             break
         reach = actual
     _ties(analysis, drawn)
+    ties = {id(item) for line in drawn for item in line.items if isinstance(item, Curve)}
     _slurs(analysis, drawn)
+    _nest_arcs(analysis, drawn, ties)
     _clear_slur_marks(drawn)
     _clear_words(drawn)
     header, y = _above_music(score, options, header, margin)
@@ -1199,17 +1203,6 @@ _CURVE_MOST = 4.0
 """The furthest a curve's controls may move to clear a mark."""
 
 
-def _along(curve: Curve, steps: int = 14) -> list[tuple[float, float]]:
-    """Points along a curve, to tell whether it runs through something."""
-    (x0, y0), (x1, y1), (x2, y2), (x3, y3) = curve.start, curve.control1, curve.control2, curve.end
-    points = []
-    for step in range(steps + 1):
-        t = step / steps
-        a, b, c, d = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t**3
-        points.append((a * x0 + b * x1 + c * x2 + d * x3, a * y0 + b * y1 + c * y2 + d * y3))
-    return points
-
-
 def _clear_words(lines: list[Drawn]) -> None:
     """Move the words a slur runs through to the nearest height where it does not.
 
@@ -1220,7 +1213,7 @@ def _clear_words(lines: list[Drawn]) -> None:
         curves = [item for item in line.items if isinstance(item, Curve)]
         if not curves:
             continue
-        points = [point for curve in curves for point in _along(curve)]
+        points = [point for curve in curves for point in along(curve)]
         for index, item in enumerate(line.items):
             if isinstance(item, Text):
                 _clear_word(line, index, item, points)
@@ -1263,13 +1256,9 @@ def _clear_slur_marks(lines: list[Drawn]) -> None:
             if not isinstance(item, Curve):
                 continue
             curve = item
-            direction = (
-                -1.0
-                if (curve.control1[1] + curve.control2[1]) < (curve.start[1] + curve.end[1])
-                else 1.0
-            )
+            direction = bulge(curve)
             for step in range(int(_CURVE_MOST / _WORD_STEP) + 1):
-                points = _along(curve)
+                points = along(curve)
                 left = min(point[0] for point in points) - 0.05
                 right = max(point[0] for point in points) + 0.05
                 nearby = (
@@ -1380,12 +1369,26 @@ def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
         side_of[item.event.id] = item.event.slur_side
     for events in voices.values():
         events.sort(key=lambda event: (event.onset, event.id))
-        for start, end in _slur_ends(events, where):
-            if start in where:
+        # Paired before asking what is drawn: a hidden slur's end pairs with its own start.
+        for first, last, _phrase in slur_pairs(events):
+            start, end = first.id, last.id
+            if start in where and end in where:
                 across = staff_of[start] != staff_of[end]
                 ids, side = (start, end), side_of[start]
                 _slur(analysis, drawn, where[start], where[end], ids, across, side)
     _grace_slurs(analysis, drawn, where)
+
+
+def _nest_arcs(analysis: Analysis, drawn: list[Drawn], ties: set[int]) -> None:
+    """Keep each slur outside the ties and shorter slurs of its voice. A tie stays put."""
+    voice_of = {item.event.id: item.event.slur_voice or id(item.voice) for item in analysis.placed}
+    for line in drawn:
+        curves = [(at, item) for at, item in enumerate(line.items) if isinstance(item, Curve)]
+        inner: dict[int, list[Curve]] = {}
+        for at, curve in sorted(curves, key=lambda found: width(found[1])):
+            done = inner.setdefault(voice_of.get(curve.event_id or 0, 0), [])
+            done.append(curve if id(curve) in ties else outside(curve, done))
+            line.items[at] = done[-1]
 
 
 def _grace_slurs(
@@ -1397,19 +1400,6 @@ def _grace_slurs(
             for pair in grace_slurs(voice.events):
                 if all(end in where for end in pair):
                     _slur(analysis, drawn, where[pair[0]], where[pair[1]], pair)
-
-
-def _slur_ends(events: list[Event], drawn: Container[int]) -> Iterator[tuple[int, int]]:
-    """The event ids each slur of a voice runs from and to, when both ends are drawn."""
-    open_slurs: list[int] = []
-    for event in events:
-        for _ in range(event.slur_ends):
-            if open_slurs:
-                start = open_slurs.pop()
-                if start in drawn and event.id in drawn:
-                    yield start, event.id
-        # A hidden start is kept open too, so that its end pairs with it and not with an outer slur.
-        open_slurs.extend([event.id] * event.slur_starts)
 
 
 def _slur(

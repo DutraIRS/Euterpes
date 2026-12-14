@@ -118,7 +118,7 @@ Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-l
 | Point | point (.), dans le groupe *Note* après les valeurs : il allonge la note de la moitié de sa valeur |
 | Silences | un silence de même durée (Suppr) ; pause, demi-pause, soupir, demi-soupir, quart de soupir et huitième de soupir, qui transforment la sélection en silence de cette valeur |
 | Altérations | dièse (+), bémol (-), bécarre (=), double dièse, double bémol ; l'altération imprimée de toute façon (!), ou entre parenthèses par précaution (?). Un bécarre sur une note qui n'en a pas imprime un bécarre de rappel. |
-| Articulations | legato : une liaison de phrasé de la première note cliquée à la dernière ; staccato, staccatissimo, accent, tenuto, marcato, portato ; point d'orgue, court et long |
+| Articulations | legato : une liaison de phrasé de la première note cliquée à la dernière (sur des notes qui ont déjà une liaison, une liaison de phrase, `\(` … `\)`) ; staccato, staccatissimo, accent, tenuto, marcato, portato ; point d'orgue, court et long |
 | Ornements | trille, mordant, trille « prall », gruppetto, arpège et césure. La lecture joue les notes des ornements. Un gruppetto écrit avec des altérations est dessiné avec elles. |
 | Ligne de trille | **tr~** prend une première et une dernière note (cliquez d'abord sur la première, puis sur la dernière) : *tr* au-dessus de la première et une ligne ondulée jusqu'à la dernière. |
 | Cordes et vents | coup d'archet tiré, coup d'archet poussé, harmonique, pizzicato claqué, son bouché, corde à vide et signe de respiration |

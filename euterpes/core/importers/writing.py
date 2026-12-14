@@ -201,6 +201,8 @@ class _VoiceWriter:
         self._line: list[str] = []
         self._lines: list[str] = []
         self._cursor = Fraction(0)
+        self._slurs: list[bool] = []
+        """The slurs open here, innermost last: True for a phrasing slur."""
         self._pending = self._marks()
         self._tuplet_kind: Tuplet | None = None
         self._ottava = 0
@@ -339,11 +341,30 @@ class _VoiceWriter:
             text = "s" if event.kind is EventKind.SKIP else "r"
         if event.grace:
             command = _GRACE_COMMANDS[event.grace_slash, event.grace_slur]
-            self._line.append(f"{command} {text}{write_duration(event.duration)}{_after(event)}")
+            self._line.append(
+                f"{command} {text}{write_duration(event.duration)}{self._tail(event)}"
+            )
             self._previous = event.duration  # a grace note's duration is inherited too
             return
-        self._word(text, event.duration, _after(event))
+        self._word(text, event.duration, self._tail(event))
         self._advance(event.end, check)
+
+    def _tail(self, event: Event) -> str:
+        r"""What follows an event's duration.
+
+        LilyPond allows one slur at a time, so a slur begun inside another is written as a
+        phrasing slur, ``\(`` ... ``\)``.
+        """
+        ends = "".join(
+            "\\)" if self._slurs and self._slurs.pop() else ")"
+            for _ in range(event.slur_ends + event.phrase_ends)
+        )
+        starts = ""
+        for _ in range(event.slur_starts + event.phrase_starts):
+            phrase = False in self._slurs
+            self._slurs.append(phrase)
+            starts += "\\(" if phrase else "("
+        return _after(event, ends + starts)
 
     def _tuplet(self, events: Sequence[Event], start: int, depth: int) -> int:
         r"""Write ``\tuplet n/d { }`` around the events sharing their first ``depth`` tuplets.
@@ -511,7 +532,7 @@ def _finger(note: Note) -> str:
     return f"{'_' if note.finger_below else '-'}{note.finger}"
 
 
-def _after(event: Event) -> str:
+def _after(event: Event, slurs: str) -> str:
     """What follows a note's duration: its tremolo and tie, then its marks and words."""
     text = f":{event.tremolo}" if event.tremolo else ""
     if event.notes and (
@@ -520,7 +541,7 @@ def _after(event: Event) -> str:
         text += "~"
     if len(event.notes) == 1:  # a chord's fingerings stand by its pitches
         text += _finger(event.notes[0])
-    text += ")" * event.slur_ends + "(" * event.slur_starts
+    text += slurs
     for name in event.articulations:
         text += _ARTICULATIONS.get(name, f"\\{name}")
     if event.hairpin_end and not event.hairpin_start and not event.dynamic:

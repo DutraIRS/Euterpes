@@ -27,6 +27,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_dot,
     toggle_mark,
 )
+from euterpes.core.model import slur_pairs
 from euterpes.core.pitch import Pitch
 
 QUARTER, EIGHTH, HALF = Duration(2), Duration(3), Duration(1)
@@ -559,6 +560,39 @@ def test_a_slur_ends_on_a_chord():
     text = r"{ <c' e'>4 g'4 }"
     ids = [event.id for event in _events(text)]
     assert span_slur(parse(text), ids).apply(text) == r"{ <c' e'>4( g'4) }"
+
+
+@pytest.mark.parametrize(
+    ("text", "chosen", "expected"),
+    [
+        # Inside a slur, and over one: the new slur is a phrasing slur, LilyPond's other kind.
+        (r"{ c'4( d'4 e'4) }", (0, 1), r"{ c'4(\( d'4\) e'4) }"),
+        (r"{ c'4( d'4) e'4 }", (0, 2), r"{ c'4(\( d'4) e'4\) }"),
+        # Under a phrasing slur an ordinary one is still free.
+        (r"{ c'4\( d'4 e'4\) }", (0, 1), r"{ c'4\(( d'4) e'4\) }"),
+        # Slurs that only meet at a note stay ordinary ones, so words keep their notes.
+        (r"{ c'4( d'4) e'4 }", (1, 2), r"{ c'4( d'4)( e'4) }"),
+    ],
+)
+def test_legato_over_a_slur_writes_what_lilypond_accepts(text, chosen, expected):
+    ids = [_id(text, index) for index in chosen]
+    slurred = span_slur(parse(text), ids).apply(text)
+    assert slurred == expected
+    again = [_id(slurred, index) for index in chosen]
+    assert span_slur(parse(slurred), again).apply(slurred) == text
+
+
+def test_legato_is_refused_where_both_kinds_of_slur_already_run():
+    text = r"{ c'4(\( d'4 e'4)\) }"
+    with pytest.raises(EditError):
+        span_slur(parse(text), [_id(text, 0), _id(text, 1)])
+
+
+def test_a_phrasing_slur_pairs_apart_from_a_slur_that_crosses_it():
+    events = _events(r"{ c'4\( d'4( e'4\) f'4) }")
+    pairs = [(a.id, b.id, phrase) for a, b, phrase in slur_pairs(events)]
+    ids = [event.id for event in events]
+    assert pairs == [(ids[0], ids[2], True), (ids[1], ids[3], False)]
 
 
 def test_legato_needs_two_notes():

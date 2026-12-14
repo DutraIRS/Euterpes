@@ -123,7 +123,7 @@ Pulsa un símbolo para armarlo; luego pulsa las notas a las que vaya, o arrástr
 | Puntillo | puntillo (.), en el grupo *Nota* tras los valores: alarga la nota la mitad de su valor |
 | Silencios | un silencio de la misma duración (Supr); silencios de redonda, blanca, negra, corchea, semicorchea y fusa, que convierten la selección en el valor elegido |
 | Alteraciones | sostenido (+), bemol (-), becuadro (=), doble sostenido y doble bemol; la alteración impresa de todos modos (!), o entre paréntesis como cortesía (?). Un becuadro en una nota que no tiene alteración imprime un becuadro de recordatorio. |
-| Articulaciones | legato: una ligadura de expresión desde la primera nota que pulsas hasta la última; staccato, staccatissimo, acento, tenuto, marcato, portato; calderón, corto y largo |
+| Articulaciones | legato: una ligadura de expresión desde la primera nota que pulsas hasta la última (sobre notas que ya tienen una ligadura, una ligadura de fraseo, `\(` … `\)`); staccato, staccatissimo, acento, tenuto, marcato, portato; calderón, corto y largo |
 | Ornamentos | trino, mordente, mordente con apoyo, grupeto, arpegio y cesura. La reproducción interpreta las notas de los ornamentos. Un grupeto escrito con alteraciones se dibuja con ellas. |
 | Línea de trino | **tr~** toma una primera nota y una última (pulsa primero la primera y luego la última): *tr* sobre la primera y una línea ondulada hasta la última. |
 | Cuerdas y vientos | arco abajo, arco arriba, armónico, pizzicato Bartók, tapada, abierta y marca de respiración |

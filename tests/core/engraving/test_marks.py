@@ -663,8 +663,9 @@ def test_unsolvable_slur_collision_does_not_create_an_extreme_bow():
 
 def test_solvable_slur_collision_moves_the_curve():
     from euterpes.core.engraving import metrics
+    from euterpes.core.engraving.arcs import along
     from euterpes.core.engraving.canvas import Drawn, ink_box
-    from euterpes.core.engraving.layout import _along, _clear_slur_marks, _touches
+    from euterpes.core.engraving.layout import _clear_slur_marks, _touches
 
     curve = Curve((0, 0), (2, -1), (8, -1), (10, 0), 0.1)
     box = metrics.box("accidentalSharp")
@@ -676,4 +677,4 @@ def test_solvable_slur_collision_moves_the_curve():
     moved = line.items[0]
     assert isinstance(moved, Curve) and moved != curve
     ink = ink_box(mark)
-    assert ink is not None and not _touches(ink, 0.05, _along(moved))
+    assert ink is not None and not _touches(ink, 0.05, along(moved))

@@ -422,7 +422,8 @@ def _slurred(events: Sequence[Event]) -> set[int]:
     for index, event in enumerate(events):
         if event.grace:
             continue  # a grace note is slurred to its main note by its own rule
-        depth = max(depth + event.slur_starts - event.slur_ends, 0)
+        starts = event.slur_starts + event.phrase_starts
+        depth = max(depth + starts - event.slur_ends - event.phrase_ends, 0)
         if depth and event.kind is EventKind.NOTE:
             joined.add(index)
     return joined

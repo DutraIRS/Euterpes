@@ -98,6 +98,8 @@ class Marks:
     dynamic: str = ""
     slur_starts: int = 0
     slur_ends: int = 0
+    phrase_starts: int = 0
+    phrase_ends: int = 0
     beam: BeamMark = BeamMark.AUTO
     hairpin_start: str = ""
     hairpin_end: bool = False

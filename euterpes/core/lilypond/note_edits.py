@@ -43,7 +43,17 @@ from euterpes.core.lilypond.words import (
     pitch_text,
     tonic_of,
 )
-from euterpes.core.model import Clef, Event, EventKind, Score, Span, Staff, Tuplet, Voice
+from euterpes.core.model import (
+    Clef,
+    Event,
+    EventKind,
+    Score,
+    Span,
+    Staff,
+    Tuplet,
+    Voice,
+    slur_pairs,
+)
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.core.text import N_
 
@@ -2181,14 +2191,15 @@ def _hairpin_removals(document: Document, event: Event, ends: bool) -> list[_Edi
 
 
 def span_slur(document: Document, event_ids: Iterable[int]) -> TextEdit:
-    """One slur over the chosen notes: ``(`` on the first, ``)`` on the last.
+    r"""One slur over the chosen notes: ``(`` on the first, ``)`` on the last.
 
     Each voice gets its own. Notes of any pitch join, across barlines. Choosing the
-    notes of a slur again takes it away.
+    notes of a slur again takes it away. LilyPond allows one slur and one phrasing slur
+    at a time, so a slur that runs over another is written ``\\(`` ... ``\\)``.
 
     Raises:
-        EditError: If a voice's run holds fewer than two notes, or a note is not
-            written on its own.
+        EditError: If a voice's run holds fewer than two notes, both kinds of slur are
+            there already, or a note is not written on its own.
     """
     ids = set(event_ids)
     edits: list[_Edit] = []
@@ -2197,7 +2208,7 @@ def span_slur(document: Document, event_ids: Iterable[int]) -> TextEdit:
         for voice in staff.voices:
             events = [e for e in voice.events if e.id in ids and not e.grace]
             if events:
-                edits += _slur_edits(document, events)
+                edits += _slur_edits(document, voice.events, events)
                 chosen += events
     if not chosen:
         raise EditError(N_("Select some notes first"))
@@ -2205,35 +2216,43 @@ def span_slur(document: Document, event_ids: Iterable[int]) -> TextEdit:
     return _settle(document, edits, {e.id for e in chosen}, first.start)
 
 
-def _slur_edits(document: Document, events: list[Event]) -> list[_Edit]:
-    """What :func:`span_slur` changes in one voice's run of notes."""
+_SLUR_FORMS = (("(", ")"), (r"\(", r"\)"))
+"""How a slur and a phrasing slur are written: the start and the end of each."""
+
+
+def _slur_edits(document: Document, voice: Sequence[Event], events: list[Event]) -> list[_Edit]:
+    """What :func:`span_slur` changes in one voice's run of notes, ``events`` of ``voice``."""
     first, last = events[0], events[-1]
-    removing = (
-        first.slur_starts > 0
-        and last.slur_ends > 0
-        and not any(e.slur_starts or e.slur_ends for e in events[1:-1])
-    )
-    if removing:
-        return _slur_removals(document, first, last)
+    taken: set[bool] = set()  # the kinds of slur already running over some of these notes
+    for start, end, phrase in slur_pairs(voice):
+        if start.id == first.id and end.id == last.id:
+            return _slur_removals(document, first, last, _SLUR_FORMS[phrase])
+        if max(start.onset, first.onset) < min(end.onset, last.onset):
+            taken.add(phrase)
     if len(events) < 2:
         raise EditError(N_("Legato needs two notes"))
+    if len(taken) == len(_SLUR_FORMS):
+        raise EditError(N_("These notes already have a slur and a phrasing slur"))
+    forms = _SLUR_FORMS[False in taken]
     return [
-        (_event(document, first.id)[2].end,) * 2 + ("(",),
-        (_event(document, last.id)[2].end,) * 2 + (")",),
+        (_event(document, event.id)[2].end,) * 2 + (form,)
+        for event, form in zip((first, last), forms, strict=True)
     ]
 
 
-def _slur_removals(document: Document, first: Event, last: Event) -> list[_Edit]:
-    """Take the slur's ``(`` off the first note and its ``)`` off the last."""
+def _slur_removals(
+    document: Document, first: Event, last: Event, forms: tuple[str, str]
+) -> list[_Edit]:
+    """Take a slur's start off the first note and its end off the last."""
     edits: list[_Edit] = []
-    for event, form, from_the_end in ((first, "(", False), (last, ")", True)):
+    for event, form in zip((first, last), forms, strict=True):
         _found, syntax, span = _event(document, event.id)
         start = _duration_end(syntax)
-        region = document.text[start : span.end]
-        found = region.rfind(form) if from_the_end else region.find(form)
-        if found < 0:
+        tokens = tokenize(document.text[start : span.end])  # not a parenthesis in words
+        found = next((token for token in tokens if token.text == form), None)
+        if found is None:
             raise EditError(N_("This mark is written somewhere the staff cannot change"))
-        edits.append((start + found, start + found + 1, ""))
+        edits.append((start + found.start, start + found.end, ""))
     return edits
 
 

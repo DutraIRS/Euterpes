@@ -114,7 +114,7 @@ Klicke auf ein Symbol, um es zu aktivieren, und dann auf die Noten, zu denen es 
 | Punkt | Punkt (.), in der Gruppe *Note* nach den Notenwerten: Er verlängert die Note um die Hälfte ihres Werts |
 | Pausen | eine Pause gleicher Länge (Entf); ganze, halbe, Viertel-, Achtel-, Sechzehntel- und Zweiunddreißigstelpausen, die die Auswahl in eine Pause dieses Werts verwandeln |
 | Vorzeichen | Kreuz (+), b (-), Auflösungszeichen (=), Doppelkreuz, Doppel-b; das Vorzeichen in jedem Fall gedruckt (!) oder eingeklammert als Erinnerungsvorzeichen (?). Ein Auflösungszeichen auf einer Note ohne Vorzeichen druckt ein Erinnerungs-Auflösungszeichen. |
-| Artikulationen | Legato: ein Bogen von der ersten angeklickten Note bis zur letzten; Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermate, kurz und lang |
+| Artikulationen | Legato: ein Bogen von der ersten angeklickten Note bis zur letzten (über Noten, die schon einen Bogen haben, ein Phrasierungsbogen, `\(` … `\)`); Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermate, kurz und lang |
 | Verzierungen | Triller, Mordent, Pralltriller, Doppelschlag, Arpeggio und Zäsur. Die Wiedergabe spielt die Noten der Verzierungen. Ein mit Vorzeichen geschriebener Doppelschlag wird mit ihnen gezeichnet. |
 | Trillerlinie | **tr~** benötigt eine erste und eine letzte Note (zuerst erste, dann letzte anklicken): *tr* über der ersten und eine Wellenlinie bis zur letzten. |
 | Streicher und Bläser | Abstrich, Aufstrich, Flageolett, Bartók-Pizzicato, gestopft, offen und Atemzeichen |

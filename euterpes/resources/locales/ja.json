@@ -1275,6 +1275,7 @@
   "There is nothing to practice yet: the score has no staff.": "練習するものがまだありません: スコアに譜表がありません。",
   "These bars cannot be changed from the staff; change them in the text": "これらの小節は譜表からは変更できません。テキストで変更してください",
   "These lyrics have no music before them": "この歌詞の前に音符がありません",
+  "These notes already have a slur and a phrasing slur": "これらの音符にはすでにスラーとフレージングスラーがあります",
   "These notes already stand under an octave sign": "これらの音符はすでにオクターブ記号の下にあります",
   "Thirty-second note (6)": "三十二分音符（6）",
   "Thirty-second notes (1/32)": "三十二分音符（1/32）",

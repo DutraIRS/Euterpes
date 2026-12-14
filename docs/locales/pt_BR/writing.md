@@ -150,7 +150,7 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 | Ponto | ponto (.), no grupo *Nota* depois dos valores: aumenta a nota em metade do seu valor |
 | Pausas | pausa do mesmo valor (Del); pausas de semibreve, mínima, semínima, colcheia, semicolcheia e fusa, que transformam a seleção na pausa correspondente |
 | Acidentes | sustenido (+), bemol (-), bequadro (=), duplo sustenido, duplo bemol; acidente impresso de qualquer forma (!), ou entre parênteses como cortesia (?). Bequadro numa nota sem acidente imprime um bequadro de lembrança. |
-| Articulações | legato: uma ligadura de expressão da primeira nota clicada até a última; staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, fermata curta e fermata longa |
+| Articulações | legato: uma ligadura de expressão da primeira nota clicada até a última (sobre notas que já têm uma ligadura, uma ligadura de frase, `\(` … `\)`); staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, fermata curta e fermata longa |
 | Ornamentos | trinado, mordente, pralltriller, grupeto, arpejo e cesura. A reprodução toca as notas dos ornamentos. Um grupeto escrito com acidentes é desenhado com eles. |
 | Linha de trinado | **tr~** usa uma primeira e uma última nota (clique na primeira e depois na última): *tr* sobre a primeira e uma linha ondulada até a última. |
 | Cordas e sopros | arco para baixo, arco para cima, harmônico, pizzicato Bartók, tapado, aberto e respiração |

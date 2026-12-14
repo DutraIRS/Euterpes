@@ -105,7 +105,7 @@ Clicca un simbolo per armarlo, poi clicca le note su cui va, oppure trascinalo s
 | Punto | punto (.), nel gruppo *Nota* dopo i valori: allunga la nota della metà del suo valore |
 | Pause | una pausa della stessa durata (Canc); pause di semibreve, minima, semiminima, croma, semicroma e biscroma, che trasformano la selezione in una pausa di quel valore |
 | Alterazioni | diesis (+), bemolle (-), bequadro (=), doppio diesis, doppio bemolle; l'alterazione stampata comunque (!), o tra parentesi come cortesia (?). Il bequadro su una nota che non ne ha stampa un bequadro di promemoria. |
-| Articolazioni | legato: una legatura dalla prima nota su cui fai clic all'ultima; staccato, staccatissimo, accento, tenuto, marcato, portato; fermata, breve e lunga |
+| Articolazioni | legato: una legatura dalla prima nota su cui fai clic all'ultima (sopra note che hanno già una legatura, una legatura di frase, `\(` … `\)`); staccato, staccatissimo, accento, tenuto, marcato, portato; fermata, breve e lunga |
 | Ornamenti | trillo, mordente, trillo prall, gruppetto, arpeggio e cesura. La riproduzione suona le note degli ornamenti. Un gruppetto scritto con alterazioni viene disegnato con esse. |
 | Linea di trillo | **tr~** prende una prima nota e un'ultima (clicca la prima, poi l'ultima): *tr* sopra la prima e una linea ondulata fino all'ultima. |
 | Archi e fiati | arco in giù, arco in su, armonico, pizzicato Bartók, chiuso, aperto e segno di respiro |

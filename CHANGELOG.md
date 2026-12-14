@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Phrasing slurs (`\(` … `\)`) are paired apart from slurs, so one of each may cross, and words
+  under the music keep their notes: only a slur holds a syllable over several notes, as in
+  LilyPond. *Legato* over notes that already have a slur writes a phrasing slur; it wrote a second
+  slur, which LilyPond refuses. Scores imported with slurs inside slurs are written the same way.
+
 - Markup is drawn in the size, colour and style it asks for, at notes and in the words set under
   the music: `\fontsize`, `\magnify`, `\abs-fontsize`, `\small`, `\large`, `\huge`, `\tiny`,
   `\teeny`, `\larger` and `\smaller`; `\with-color`, with LilyPond's colour names,
@@ -158,6 +163,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Ties and slurs that share a note are drawn apart: the tie by the note heads, the slur round it
+  and a longer slur round both, and one slur ends clear of where the next begins. They were drawn
+  from the same point, over each other.
 - A setting given a list of numbers with commas, as LilyPond 2.24 writes it
   (`\set beatStructure = 4,4`), is read whole; the comma was taken for a mistake.
 - Words written at a note with `-` (`-"dolce"`, `-\markup`) stand where LilyPond prints them:

@@ -60,7 +60,11 @@ FEATURES: tuple[Feature, ...] = (
         lambda score: any(name != "title" and value for name, value in score.header),
     ),
     Feature("lyrics", N_("the lyrics"), _any_event(lambda event: bool(event.lyrics))),
-    Feature("slurs", N_("the slurs"), _any_event(lambda event: bool(event.slur_starts))),
+    Feature(
+        "slurs",
+        N_("the slurs"),
+        _any_event(lambda event: bool(event.slur_starts or event.phrase_starts)),
+    ),
     Feature(
         "dynamics",
         N_("the dynamics and hairpins"),

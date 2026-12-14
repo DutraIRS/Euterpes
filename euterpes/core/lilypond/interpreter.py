@@ -1009,6 +1009,8 @@ class _Interpreter:
             beam_right=counts.pop(True, -1),
             slur_starts=marks.slur_starts,
             slur_ends=marks.slur_ends,
+            phrase_starts=marks.phrase_starts,
+            phrase_ends=marks.phrase_ends,
             slur_voice=id(self._home_voice(where)),
             slur_side=self._home_voice(where).slur_side,
             articulations=marks.articulations,

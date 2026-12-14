@@ -116,7 +116,7 @@ Click a symbol to arm it, then click the notes it goes on, or drag it onto a not
 | Dot | dot (.), in the *Note* group after the values: it makes the note half as long again |
 | Rests | a rest of the same length (Delete); whole, half, quarter, eighth, sixteenth and thirty-second rests, which turn the selection into a rest of that value |
 | Accidentals | sharp (+), flat (-), natural (=), double sharp, double flat; the accidental printed anyway (!), or in brackets as a courtesy (?). Natural on a note that has none prints a reminder natural. |
-| Articulations | legato: a slur from the first note you click to the last; staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long |
+| Articulations | legato: a slur from the first note you click to the last (over notes that have a slur already, a phrasing slur, `\(` … `\)`); staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long |
 | Ornaments | trill, mordent, prall trill, turn, arpeggio and caesura. Playback plays the ornaments' notes. A turn written with accidentals is drawn with them. |
 | Trill line | **tr~** takes a first note and a last one (click the first, then the last): *tr* over the first and a wavy line to the last. |
 | Strings and winds | down bow, up bow, harmonic, snap pizzicato, stopped, open and breath mark |
