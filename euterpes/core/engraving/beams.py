@@ -9,19 +9,23 @@ from itertools import groupby
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed
-from euterpes.core.engraving.canvas import STEM_THICKNESS, Canvas
+from euterpes.core.engraving.beam_quanting import (
+    BeamedStem,
+    beam_positions,
+    beam_translation,
+    unbeamed_stem_end,
+)
+from euterpes.core.engraving.canvas import STEM_THICKNESS, THIN_LINE, Canvas
 from euterpes.core.engraving.notation import beam_count, flag_glyph, y_of
 from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Polygon, Text, TextStyle
 from euterpes.core.model import Event, EventKind, Staff
 
-STEM_LENGTH = 3.5
 SHORTEST_BEAMED_STEM = 2.6
-BEAM_STEP = 0.75
-"""The distance between two beams, edge to edge plus one beam."""
-STEEPEST_BEAM = 1.0
-"""The most a beam may rise or fall from its first note to its last, in staff spaces."""
-BEAMLET = 1.1
+"""The least a stem of a kneed beam reaches, head to beam."""
 BEAM_THICKNESS = metrics.default("beamThickness")
+BEAM_STEP = beam_translation(1, BEAM_THICKNESS, THIN_LINE)
+"""The distance from one beam's centre to the next, for up to three beams."""
+BEAMLET = 1.1
 SIMILE_SIZE = 1.4
 """The size of the *sim.* after the first numbered group of a passage of like tuplets."""
 
@@ -36,6 +40,10 @@ class _Stem:
     start: float
     near: float
     beams: int
+    heads: tuple[int, int]
+    """The lowest and the highest head, in staff positions."""
+    top: float
+    """The top line of its staff."""
 
 
 class BeamDrawer:
@@ -68,17 +76,15 @@ class BeamDrawer:
             self._twins.append((event, x, near))
         elif event.tremolo:
             self._trembling.append((event, x, near))
-        stem = _Stem(x, start, near, beam_count(event.duration))
+        stem = _Stem(x, start, near, beam_count(event.duration), (min(places), max(places)), top)
         if event.id in self._canvas.analysis.beamed:
             self._stems[event.id] = stem
             return
         self._single_stem(event, stem, up, top)
 
     def _single_stem(self, event: Event, stem: _Stem, up: bool, top: float) -> None:
-        """Draw an unbeamed stem and its flag."""
-        middle = y_of(0, top)
-        length = STEM_LENGTH + max(stem.beams - 1, 0) * 0.5
-        end = min(stem.near - length, middle) if up else max(stem.near + length, middle)
+        """Draw an unbeamed stem and its flag, the stem as long as LilyPond makes it."""
+        end = y_of(unbeamed_stem_end(stem.heads, up, stem.beams), top)
         self._canvas.add(Line(stem.x, stem.start, stem.x, end, STEM_THICKNESS, event.id))
         self._ends[event.id] = end
         flag = flag_glyph(event.duration, up)
@@ -98,7 +104,11 @@ class BeamDrawer:
 
     @property
     def stem_ends(self) -> Mapping[int, float]:
-        """Where each stem drawn so far ends, by its event's id: at its beam, if it has one."""
+        """Where the ink of each stem drawn so far ends, by its event's id.
+
+        At the far edge of its beam, if it has one: the stem itself stops at the beam's
+        centre, as in LilyPond.
+        """
         return self._ends
 
     # Beams ------------------------------------------------------------------------------------
@@ -150,6 +160,12 @@ class BeamDrawer:
             self._canvas.add(self._beam_polygon(x1, x2, beam_y, offset, 1.0, first.id))
 
     def _beam(self, staff: Staff, group: list[Event], stems: list[_Stem]) -> None:
+        """A beam whose stems all point one way, placed as LilyPond places it.
+
+        The beam's centre line is found by :func:`beam_positions` in the frame of the staff
+        the beam begins on, whatever staff each note stands on; the stems run to it, and the
+        inner beams hang from it towards the notes.
+        """
         ups = [self._canvas.analysis.up[event.id] for event in group]
         if len(set(ups)) > 1:
             self._kneed_beam(group, stems, ups)
@@ -157,28 +173,22 @@ class BeamDrawer:
         up = ups[0]
         sign = -1.0 if up else 1.0
         first, last = stems[0], stems[-1]
-        y1 = first.near + sign * STEM_LENGTH
-        rise = max(-STEEPEST_BEAM, min(STEEPEST_BEAM, last.near + sign * STEM_LENGTH - y1))
-        slope = rise / (last.x - first.x) if last.x > first.x else 0.0
-        shift = 0.0
-        middle = y_of(0, self._canvas.top(staff))
-        for stem in stems:
-            reach = SHORTEST_BEAMED_STEM + (stem.beams - 1) * BEAM_STEP
-            at = y1 + slope * (stem.x - first.x)
-            if up:
-                shift = min(shift, stem.near - reach - at, middle - at)
-            else:
-                shift = max(shift, stem.near + reach - at, middle - at)
-        y1 += shift
+        left = first.x - STEM_THICKNESS / 2
+        span = last.x + STEM_THICKNESS / 2 - left
+        beamed = [  # a staff lower on the page has its middle line below the beam's staff
+            BeamedStem(stem.x - left, stem.heads, stem.beams, up, first.top - stem.top)
+            for stem in stems
+        ]
+        left_y, right_y = beam_positions(beamed, span, BEAM_THICKNESS, THIN_LINE)
+        middle = y_of(0, first.top)
 
         def beam_y(x: float) -> float:
-            return y1 + slope * (x - first.x)
+            return middle - (left_y + (right_y - left_y) * (x - left) / span)
 
         for event, stem in zip(group, stems, strict=True):
-            self._canvas.add(
-                Line(stem.x, stem.start, stem.x, beam_y(stem.x), STEM_THICKNESS, event.id)
-            )
-            self._ends[event.id] = beam_y(stem.x)
+            end = beam_y(stem.x)
+            self._canvas.add(Line(stem.x, stem.start, stem.x, end, STEM_THICKNESS, event.id))
+            self._ends[event.id] = end + sign * BEAM_THICKNESS / 2
         for level in range(max(stem.beams for stem in stems)):
             self._beam_level(group, stems, level, beam_y, -sign)
 
@@ -189,9 +199,10 @@ class BeamDrawer:
         through every beam to the lowest.
         """
         levels = max(stem.beams for stem in stems)
-        depth = (levels - 1) * BEAM_STEP + BEAM_THICKNESS
+        step = beam_translation(levels, BEAM_THICKNESS, THIN_LINE)
+        depth = (levels - 1) * step + BEAM_THICKNESS
         highest = min(
-            stem.near - SHORTEST_BEAMED_STEM - (levels - 1) * BEAM_STEP
+            stem.near - SHORTEST_BEAMED_STEM - (levels - 1) * step
             for stem, up in zip(stems, ups, strict=True)
             if up
         )
@@ -203,7 +214,7 @@ class BeamDrawer:
         top = (highest + lowest) / 2  # halfway, where both kinds of stem have room
 
         def beam_y(_x: float) -> float:
-            return top
+            return top + BEAM_THICKNESS / 2  # the centre of the topmost beam
 
         for event, stem, up in zip(group, stems, ups, strict=True):
             end = top if up else top + depth
@@ -215,8 +226,13 @@ class BeamDrawer:
     def _beam_level(
         self, group: list[Event], stems: list[_Stem], level: int, beam_y: _BeamLine, inward: float
     ) -> None:
-        """The beams of one level: whole runs, and short beamlets for single notes."""
-        offset = level * BEAM_STEP * inward
+        """The beams of one level: whole runs, and short beamlets for single notes.
+
+        ``beam_y`` is the centre line of the outermost beam; each level lies one translation
+        further in, towards the notes.
+        """
+        step = beam_translation(max(stem.beams for stem in stems), BEAM_THICKNESS, THIN_LINE)
+        offset = (level * step - BEAM_THICKNESS / 2) * inward
         runs: list[list[int]] = []
         for index, stem in enumerate(stems):
             if stem.beams > level:

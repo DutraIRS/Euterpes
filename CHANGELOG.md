@@ -194,6 +194,19 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Beams run and stems end where LilyPond puts them. Each beamed stem has LilyPond's ideal
+  length (3.26, 3.5 or 3.6 spaces for one, two or three beams), less when the stems point the
+  way their notes would not; the beam is fitted through the ideal ends, its slope damped and an
+  arch of notes kept level, and set at the best of the positions LilyPond allows, straddling a
+  staff line, sitting on it or hanging from it, never between two lines inside the staff. The
+  stems stop at the beam's centre and the inner beams hang 0.81 spaces further in, not 0.75. An
+  unbeamed stem is 3.5 spaces long, 4.25 with three flags and longer still with more, and a stem
+  pointing away from the middle line while its note stands beyond it is shortened by degrees,
+  as LilyPond's are. Beams stood a fixed stem's length from the nearest head, wherever that put
+  them against the staff lines, and a lone semiquaver's stem was half a space too long.
+  LilyPond's own answers for 134 beams and 120 stems, printed by the probes in
+  `tests/fixtures/lilypond/`, are what the engraver is tested against; every system of the
+  golden display lists changed, since every stem moved.
 - A line placed by `line-break-system-details` stands where LilyPond stands it: the top of
   its ink at the `Y-offset` below the top of the page's music area, on the first page too and
   whatever the titles and words above it. The engraver put its first staff's middle line there,
