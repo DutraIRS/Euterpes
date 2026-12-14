@@ -8,6 +8,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Silent commands** ([ADR 12](docs/adr/012-silent-commands.md)): what a page needs and
+  LilyPond cannot say, a score says to Euterpes alone, in no-op functions that LilyPond runs and
+  ignores. The first, `\euterpes-bars "e1 e2 …"`, written where a line begins, says where its
+  bar lines stand, in staff spaces from the line's left end. The block that defines the commands
+  for LilyPond goes after `\version`, between `% euterpes-commands: begin` and
+  `% euterpes-commands: end`; `check` warns when a file calls a command without it, since
+  LilyPond could not run that file.
 - **To text** (Write ▸ Annotations) turns handwriting into a text block: click a word drawn with
   the pen, correct what was read, and it takes the writing's place; one Undo brings the strokes
   back. It is read on your computer by the word reader that already came for scans: Latin and

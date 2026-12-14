@@ -516,6 +516,21 @@ class SystemPlaceNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class ExtensionNode(Node):
+    r"""A call of one of Euterpes' silent commands (ADR 12): ``\euterpes-bars "12.5 30"``.
+
+    LilyPond runs the call as a no-op; what it says is for Euterpes alone.
+
+    Attributes:
+        name: The command's name: ``euterpes-bars``.
+        arguments: Its plain-string arguments, without their quotes.
+    """
+
+    name: str
+    arguments: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class BeamCountNode(Node):
     r"""``\set stemRightBeamCount = 1``: how many beams leave the next note on one side.
 

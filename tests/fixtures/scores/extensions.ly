@@ -1,6 +1,13 @@
 \version "2.24.0"
 
-% The block Euterpes owns: no-op functions with plain-string arguments (ADR 10).
+% euterpes-commands: begin
+euterpes-bars =
+#(define-void-function (edges) (string?)
+   "Euterpes' own: where the bar lines of the line beginning here stand, in staff spaces from its left end. LilyPond does nothing."
+   #t)
+% euterpes-commands: end
+
+% A score's own no-op functions with plain-string arguments: kept, not run (ADR 10).
 euterpes-note =
 #(define-void-function (text) (string?)
    "Euterpes' own note about what follows; LilyPond ignores it."
@@ -25,6 +32,7 @@ euterpes-mark =
     \new Staff = "right" {
       \clef treble
       \time 4/4
+      \euterpes-bars "24 48"
       c'4 \euterpes-note "inside music" d' e' f' |
       \euterpes-mark "around music" { g'4 a' b' c'' } |
     }

@@ -8,16 +8,18 @@ which voice a note belongs to, where repeats and bars fall.
 
 from __future__ import annotations
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import pairwise
 from typing import Any, NamedTuple
 
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, with_jump
+from euterpes.core.lilypond.extensions import BARS, numbers
 from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, TOO_DEEP
 from euterpes.core.lilypond.syntax import (
     AlternativeNode,
@@ -30,6 +32,7 @@ from euterpes.core.lilypond.syntax import (
     ClefNode,
     ContextNode,
     Diagnostic,
+    ExtensionNode,
     FingerSideNode,
     GraceNode,
     HeadStyleNode,
@@ -496,6 +499,8 @@ class _Interpreter:
         self._partials: dict[Fraction, Fraction] = {}
         self._barlines: dict[Fraction, Barline] = {}
         self._places: dict[Fraction, SystemPlace] = {}
+        self._edge_spans: dict[Fraction, Span] = {}
+        r"""Where each ``\euterpes-bars`` is written, by the position of the line it speaks of."""
         self._breaks: dict[Fraction, bool] = {}
         r"""Where ``\break`` (False) or ``\pageBreak`` (True) stands."""
         self._held: set[Fraction] = set()
@@ -688,8 +693,27 @@ class _Interpreter:
         return position
 
     def _system_place(self, node: SystemPlaceNode, _where: _Where, position: Fraction) -> Fraction:
-        self._places[position] = SystemPlace(position, node.y_offset, node.distances)
+        known = self._places.get(position)
+        edges = () if known is None else known.bar_edges
+        self._places[position] = SystemPlace(position, node.y_offset, node.distances, edges)
         return position
+
+    def _extension(self, node: ExtensionNode, _where: _Where, position: Fraction) -> Fraction:
+        """One of Euterpes' silent commands (ADR 12), at the position it is written."""
+        if node.name == BARS:
+            self._bar_edges(node, position)
+        return position
+
+    def _bar_edges(self, node: ExtensionNode, position: Fraction) -> None:
+        r"""``\euterpes-bars``: where the bar lines of the line beginning here stand."""
+        edges = numbers(node.arguments[0]) if len(node.arguments) == 1 else None
+        if not edges or edges[0] <= 0 or any(a >= b for a, b in pairwise(edges)):
+            message = N_("{name} needs one number for each bar line, growing from left to right")
+            self._report(Severity.WARNING, message, node.span, name=f"\\{node.name}")
+            return
+        known = self._places.get(position) or SystemPlace(position, None)
+        self._places[position] = replace(known, bar_edges=edges)
+        self._edge_spans[position] = node.span
 
     def _beam_count(self, node: BeamCountNode, where: _Where, position: Fraction) -> Fraction:
         self._home_voice(where).beam_counts[node.right] = node.count
@@ -1203,6 +1227,7 @@ class _Interpreter:
             self._partials,
         )
         self._check_bars(bars, length)
+        self._check_edges(bars)
         events = [event for staff in built for voice in staff.voices for event in voice.events]
         sections = with_jump(sections, straight, find_jump(events, bars, length))
         numbers = {id(staff): number for number, staff in enumerate(staves)}
@@ -1277,6 +1302,26 @@ class _Interpreter:
                 continue
             outer.append(repeat)
         return outer
+
+    def _check_edges(self, bars: tuple[Bar, ...]) -> None:
+        r"""Report a ``\euterpes-bars`` with other than one number per bar of its line.
+
+        Only a score that breaks its lines by hand has lines to count: each runs from the
+        command to the next ``\break`` or to the end. Elsewhere the engraver decides the lines,
+        and leaves a count that is not its own unused.
+        """
+        if not self._breaks:
+            return
+        starts = [bar.start for bar in bars]
+        for position, span in self._edge_spans.items():
+            given = len(self._places[position].bar_edges)
+            ahead = [at for at in self._breaks if at > position]
+            end = bisect_left(starts, min(ahead)) if ahead else len(starts)
+            count = end - bisect_left(starts, position)
+            if count != given:
+                message = N_("{name}: bar lines given: {given}; bars on the line: {bars}")
+                values = {"name": f"\\{BARS}", "given": str(given), "bars": str(count)}
+                self._report(Severity.WARNING, message, span, **values)
 
     def _check_bars(self, bars: tuple[Bar, ...], length: Fraction) -> None:
         lines = {bar.start for bar in bars} | {length}
@@ -1481,6 +1526,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     BreakNode: _Interpreter._break,
     NoBreakNode: _Interpreter._no_break,
     SystemPlaceNode: _Interpreter._system_place,
+    ExtensionNode: _Interpreter._extension,
     StaffLinesNode: _Interpreter._staff_lines,
     OttavaNode: _Interpreter._ottava,
     OttavaWordsNode: _Interpreter._ottava_words,

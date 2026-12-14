@@ -496,11 +496,14 @@ class SystemPlace:
         y_offset: How far below the top of the page its first staff's middle line stands, in
             staff spaces; None if not given.
         distances: The distances from each staff's middle line to the next one's, top down.
+        bar_edges: Where each bar line of the line begins, in staff spaces from the left end of
+            its staff lines, as ``\euterpes-bars`` gives them (ADR 12); empty if not given.
     """
 
     position: Fraction
     y_offset: float | None
     distances: tuple[float, ...] = ()
+    bar_edges: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

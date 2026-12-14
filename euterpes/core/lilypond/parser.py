@@ -19,6 +19,7 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
 
+from euterpes.core.lilypond.extensions import COMMANDS
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
 from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader
@@ -54,6 +55,7 @@ from euterpes.core.lilypond.syntax import (
     ChangeNode,
     ClefNode,
     ContextNode,
+    ExtensionNode,
     FingerSideNode,
     GraceNode,
     HeadStyleNode,
@@ -437,6 +439,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._page_next = self._page_next or music.page
                 if music.page:
                     self._close_page()
+            elif isinstance(music, ExtensionNode):  # outside the music there is no line to place
+                self._kept(music.name, start)
             elif music is not None and not isinstance(music, NoBreakNode):
                 self._offer_score(music, self._end(start))
 
@@ -1072,12 +1076,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if handler is not None:
             return handler(self)
         name = self._joined_command()
+        if name in COMMANDS:
+            return self._extension(name)
         if name in self._defined:
-            start = token.start
-            self._take_command()
-            while self._at(TokenKind.STRING):
-                self._take()  # the call's plain-string arguments (ADR 10); music reads on
-            self._kept(name, start)
+            self._skip_call(name)
             return None
         if name in self._variables:
             self._take_command()
@@ -1094,6 +1096,38 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if base == "mark":
             return self._standalone_mark()
         return self._other_command(name)
+
+    def _extension(self, name: str) -> ExtensionNode:
+        r"""A call of one of Euterpes' silent commands, ``\euterpes-bars "22 44"`` (ADR 12).
+
+        Its plain-string arguments are read; LilyPond runs it as a no-op, if the block that
+        defines it is in the file. Without the block LilyPond could not run the file at all, so
+        that is a warning, as a bar check that fails is.
+        """
+        token = self._peek()
+        assert token is not None
+        start = token.start
+        self._take_command()
+        arguments = []
+        while self._at(TokenKind.STRING):
+            arguments.append(unquoted(self._take().text))
+        span = self._end(start)
+        if name not in self._defined:
+            message = N_(
+                "LilyPond could not run this file: the block that defines {name} is missing"
+            )
+            self._report(Severity.WARNING, message, span, name=f"\\{name}")
+        return ExtensionNode(span, name, tuple(arguments))
+
+    def _skip_call(self, name: str) -> None:
+        """A call of a no-op function the file defines for itself (ADR 10): kept, not run."""
+        token = self._peek()
+        assert token is not None
+        start = token.start
+        self._take_command()
+        while self._at(TokenKind.STRING):
+            self._take()  # the call's plain-string arguments; music reads on
+        self._kept(name, start)
 
     def _joined_command(self) -> str:
         r"""The name of the command ahead, its hyphenated parts joined: ``euterpes-note``."""

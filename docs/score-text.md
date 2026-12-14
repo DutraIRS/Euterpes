@@ -59,6 +59,18 @@ LilyPond-safe ways:
 
 Both read quietly: they are not problems, and no note is lost to them.
 
+### Silent commands
+
+Where LilyPond has no spelling for what a page needs, Euterpes' own commands say it: no-op
+functions that LilyPond runs and ignores, and that Euterpes' engraver follows
+([ADR 12](adr/012-silent-commands.md)). A file that calls one defines it in a block Euterpes
+writes after `\version`, between `% euterpes-commands: begin` and `% euterpes-commands: end`.
+Without the block LilyPond could not run the file, so `check` reports a warning.
+
+| Command | Says |
+|---|---|
+| `\euterpes-bars "e1 e2 … en"` | Written where a line's first bar begins, like `line-break-system-details`: where the bar line ending each of the line's bars begins, in staff spaces from the left end of its staff lines (after the indent), one number per bar. Each bar's notes are spaced to its width, and the line ends at the last number. |
+
 ## Two engravers
 
 The staff you edit is Euterpes' own live engraver: quick, and good enough to read and edit. For the page you print, LilyPond engraves the same text better. See [LilyPond engraving](lilypond.md).

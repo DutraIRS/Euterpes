@@ -43,7 +43,7 @@ def set_staff_size(text: str, points: float | None) -> TextEdit | None:
     elif call is None:
         return None
     else:
-        at = _after_version(text, significant(tokenize(text)))
+        at = after_version(text, significant(tokenize(text)))
         new = text[:at] + call + "\n" + text[at:]
     return None if new == text else diff(text, new)
 
@@ -299,7 +299,7 @@ def _value_end(tokens: Sequence[Token], start: int, close_at: int) -> int:
     return min(index, close_at - 1)
 
 
-def _after_version(text: str, tokens: Sequence[Token]) -> int:
+def after_version(text: str, tokens: Sequence[Token]) -> int:
     r"""Where a line after ``\version`` begins, or the start of the text."""
     version = next((i for i, t in enumerate(tokens) if t.text == "\\version"), None)
     if version is None or version + 1 >= len(tokens):
@@ -312,7 +312,7 @@ def _after_header(text: str, tokens: Sequence[Token]) -> int:
     r"""Where a new top-level block goes: after ``\header``, else after ``\version``."""
     header = _top_block(tokens, "\\header")
     if header is None:
-        return _after_version(text, tokens)
+        return after_version(text, tokens)
     line_end = text.find("\n", tokens[header[1]].end)
     return len(text) if line_end < 0 else line_end + 1
 
