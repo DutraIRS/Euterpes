@@ -154,6 +154,27 @@ def _sheet(paper: str | Paper | None, score: Score) -> Paper:
     return chosen
 
 
+def _set_up(
+    score: Score,
+    paper: str | Paper | None,
+    margin_mm: float | None,
+    look: Look,
+    layout: Layout | None = None,
+) -> tuple[Paper, _Margins, float, Layout]:
+    """The sheet, margins, staff space (mm) and layout a PDF of ``score`` is printed with.
+
+    Raises:
+        OSError: If the music cannot be fitted to the sheet.
+    """
+    chosen = _sheet(paper, score)
+    margins = _Margins.of(margin_mm, score)
+    try:
+        space_mm, layout = _page_layout(score, chosen, margins, look, layout)
+    except PageLayoutError as error:
+        raise OSError(str(error)) from error
+    return chosen, margins, space_mm, layout
+
+
 def export_pdf(
     path: Path,
     score: Score,
@@ -176,13 +197,8 @@ def export_pdf(
     Raises:
         OSError: If the file cannot be written.
     """
-    chosen = _sheet(paper, score)
-    margins = _Margins.of(margin_mm, score)
     supplied_layout = layout is not None
-    try:
-        space_mm, layout = _page_layout(score, chosen, margins, look, layout)
-    except PageLayoutError as error:
-        raise OSError(str(error)) from error
+    chosen, margins, space_mm, layout = _set_up(score, paper, margin_mm, look, layout)
     writer = _writer(path, chosen, score.title)
     paper_width, paper_height_mm = chosen.size_mm()
     area = _area(chosen, margins.of_page(1))
@@ -289,12 +305,7 @@ def export_book_pdf(
     Raises:
         OSError: If the file cannot be written.
     """
-    chosen = _sheet(paper, scores[0])
-    margins = _Margins.of(margin_mm, scores[0])
-    try:
-        space_mm, first = _page_layout(scores[0], chosen, margins, look, None)
-    except PageLayoutError as error:
-        raise OSError(str(error)) from error
+    chosen, margins, space_mm, first = _set_up(scores[0], paper, margin_mm, look)
     layouts = [
         first,
         *(_layout(score, first.options_width, look, space_mm) for score in scores[1:]),

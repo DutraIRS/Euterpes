@@ -37,6 +37,7 @@ from euterpes.core.library import (
 )
 from euterpes.core.lilypond import Diagnostic, Severity, parse
 from euterpes.core.lilypond.blank import BLANK_SCORE
+from euterpes.core.lilypond.document import include_from
 from euterpes.core.midifile import write_midi
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
@@ -497,8 +498,9 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
 def open_text(text: str, folder: str = "") -> str:
     """Read LilyPond text and make it the score shown. Returns what the screen shows of it.
 
-    ``folder`` is where pictures the score names are looked for.
+    ``folder`` is the score's own, where the pictures and the files it names are looked for.
     """
+    include_from(Path(folder) if folder else None)
     document = parse(text)
     score = document.score
     opened = _Open(text, score, Timeline(score), Path(folder) if folder else None)

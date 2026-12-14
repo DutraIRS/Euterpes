@@ -11,6 +11,8 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter
 
 from euterpes import settings
+from euterpes.core.engraving.primitives import magnified
+from euterpes.core.lilypond.markup_reader import TEXT_POINTS
 from euterpes.core.model import FooterLine, Score
 
 TEXT_FAMILY = "Georgia"
@@ -27,8 +29,6 @@ _ALIGN = {
     "right": Qt.AlignmentFlag.AlignRight,
 }
 _MIDDLE_LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-TEXT_POINTS = 11.0
-"""LilyPond's text size on a 20-point staff, which the file's own footer is set in."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,7 +195,8 @@ def _footer(
     fonts = []
     for line in lines:
         font = QFont(TEXT_FAMILY)
-        points = TEXT_POINTS * dress.staff_points / 20 * 2 ** (line.size / 6)
+        # LilyPond's text size is that of a 20-point staff, and grows with the staff.
+        points = TEXT_POINTS * dress.staff_points / 20 * magnified(line.size)
         font.setPixelSize(max(round(points * scale), 6))
         fonts.append(font)
     rows = [QFontMetricsF(font).lineSpacing() for font in fonts]

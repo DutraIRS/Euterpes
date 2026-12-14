@@ -126,6 +126,20 @@ def test_engraved_pages_carry_dress_metadata_for_the_open_score(home):
     assert (blank["title"], blank["composer"], blank["margin_mm"]) == ("", "", 7)
 
 
+def test_a_score_reads_what_it_includes_from_its_own_folder(home, tmp_path):
+    from euterpes.mobile_runtime import state
+
+    (tmp_path / "tune.ily").write_text("tune = { c'4 d' e' f' }\n", encoding="utf-8")
+    text = '\\include "tune.ily"\n\\new Staff \\tune\n'
+
+    mobile.open_text(text, str(tmp_path))
+    beside = len(list(state().opened.score.events()))
+    mobile.open_text(text)  # with no folder, the include is kept and not read
+    alone = len(list(state().opened.score.events()))
+
+    assert (beside, alone) == (4, 0)
+
+
 def test_the_measurer_sets_the_width_of_words(home):
     class Wide:
         def __init__(self) -> None:

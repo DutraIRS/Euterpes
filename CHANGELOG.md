@@ -195,6 +195,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Large scores with braces or brackets are laid out about a tenth faster.
 - A time signature or bar lines taken off one staff in its `\with` (`\omit TimeSignature`,
   `\hide BarLine`, `\remove Bar_engraver`) are left off that staff; they were drawn.
+- A file saved with a byte order mark, as some Windows editors write it, is no longer reported
+  as wrong by `euterpes-cli` or on Android.
 - Words at a `\mark \markup` keep their alignment, turn, whiteout and placing, as words at a
   note do.
 - Ties and slurs that share a note are drawn apart: the tie by the note heads, the slur round it

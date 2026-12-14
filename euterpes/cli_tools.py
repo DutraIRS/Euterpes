@@ -82,7 +82,7 @@ def info(source: Path, as_json: bool) -> int:
     from euterpes.core.instruments import INSTRUMENTS, out_of_range_notes
     from euterpes.core.timing import Timeline
 
-    document = _read(source)
+    document = read_score(source)
     score = document.score
     staves = []
     for staff in score.staves:
@@ -137,7 +137,7 @@ def transpose(
     from euterpes.core.lilypond.note_edits import EditError, key_interval
     from euterpes.core.lilypond.note_edits import transpose as transpose_notes
 
-    document = _read(source)
+    document = read_score(source)
     try:
         if key is not None:
             current = (
@@ -159,7 +159,7 @@ def part(source: Path, output: Path | None, staff: str | None, as_json: bool) ->
     from euterpes.core.lilypond.editing import part_text
     from euterpes.core.parts import extract_part
 
-    document = _read(source)
+    document = read_score(source)
     score = document.score
     names = [s.instrument or s.name or f"staff {s.number + 1}" for s in score.staves]
     if staff is None:
@@ -345,7 +345,8 @@ def offscreen() -> None:
     QApplication.instance() or QApplication([APP_NAME])
 
 
-def _read(path: Path) -> Document:
+def read_score(path: Path) -> Document:
+    """The score a file holds, with what it includes."""
     text = path.read_text(encoding="utf-8")
     include_from(path.resolve().parent)  # an \include names a file beside the score
     return parse(text)

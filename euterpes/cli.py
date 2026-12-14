@@ -27,8 +27,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from euterpes import APP_NAME, __version__, cli_tools
-from euterpes.core.lilypond import Document, Severity, parse
-from euterpes.core.lilypond.document import include_from
+from euterpes.core.lilypond import Document, Severity
+from euterpes.core.lilypond.staff_head import quoted
 
 if TYPE_CHECKING:
     from euterpes.services.importing import Imported
@@ -54,12 +54,6 @@ EXPORTS = (
 
 UNKNOWN_COMMAND = r"Unknown command \{name}, read as taking no arguments"
 """The reader's note about a command it does not know, which may come from an included file."""
-
-
-def _read(path: Path) -> Document:
-    text = path.read_text(encoding="utf-8")
-    include_from(path.resolve().parent)  # an \include names a file beside the score
-    return parse(text)
 
 
 KEPT = "Kept as written but not shown: {what}"
@@ -100,7 +94,7 @@ def check(paths: Sequence[Path], as_json: bool, left_out: bool = False) -> int:
     With ``left_out`` it also lists, as notes that do not fail the check, what is kept in the
     text without being shown or played.
     """
-    report = {str(path): _problems(_read(path), left_out) for path in paths}
+    report = {str(path): _problems(cli_tools.read_score(path), left_out) for path in paths}
     if as_json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
@@ -152,7 +146,7 @@ def _with_words(text: str, words: tuple[str, ...]) -> str:
     The window sets them as text over the first line, to move or edit; a file has them as a
     ``\markup`` before the ``\score``, which LilyPond prints there too.
     """
-    lines = " ".join('"' + line.replace("\\", "\\\\").replace('"', '\\"') + '"' for line in words)
+    lines = " ".join(quoted(line) for line in words)
     block = f"\\markup \\column {{ {lines} }}\n\n"
     at = text.find("\\score")
     return text + "\n" + block if at < 0 else text[:at] + block + text[at:]
@@ -233,7 +227,7 @@ def export(
     suffix = output.suffix.lower()
     if suffix not in EXPORTS:
         return _fail(f"cannot export to {suffix or 'a file without a suffix'}", as_json)
-    document = _read(source)
+    document = cli_tools.read_score(source)
     _tell_losses(document, suffix, as_json)
     if engraver == "lilypond":
         done = _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,))
@@ -359,7 +353,7 @@ def render(
     vorbis = output.suffix.lower() == ".ogg"
     if vorbis and not ogg.available():
         return _fail(f"cannot write Ogg: {ogg.OGG_MISSING}", as_json)
-    samples = render_score(_read(source).score, synth_factory=factory)
+    samples = render_score(cli_tools.read_score(source).score, synth_factory=factory)
     try:
         if mp3:
             output.write_bytes(encoder.encode(samples, 44100))

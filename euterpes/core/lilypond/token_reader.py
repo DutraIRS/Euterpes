@@ -29,7 +29,7 @@ class ParsedFile:
     header: dict[str, str] = field(default_factory=dict)
     diagnostics: list[Diagnostic] = field(default_factory=list)
     paragraphs: list[Paragraph] = field(default_factory=list)
-    r"""The ``\markup`` blocks written outside the music, as words set under it."""
+    r"""The ``\markup`` blocks written outside the music, as words set under or over it."""
     scores: int = 0
     r"""How many scores the file holds: ``\score`` blocks and music written alone."""
     midi_only: set[int] = field(default_factory=set)

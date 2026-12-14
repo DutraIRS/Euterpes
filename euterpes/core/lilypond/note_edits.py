@@ -2509,7 +2509,7 @@ def tempo_text(word: str, per_minute: int | None, beat: Duration = CROTCHET) -> 
     r"""A tempo mark as LilyPond writes it: ``\tempo "Allegro" 4 = 120``."""
     parts = ["\\tempo"]
     if word:
-        parts.append('"' + word.replace("\\", "\\\\").replace('"', '\\"') + '"')
+        parts.append(quoted(word))
     if per_minute is not None:
         parts.append(f"{duration_text(beat)} = {per_minute}")
     return " ".join(parts)

@@ -24,6 +24,13 @@ def test_check_says_a_clean_score_has_no_problems(score, capsys):
     assert "no problems" in capsys.readouterr().out
 
 
+def test_a_byte_order_mark_is_not_part_of_the_score(tmp_path, capsys):
+    path = tmp_path / "notepad.ly"
+    path.write_text(MELODY, encoding="utf-8-sig")
+    assert cli.main(["check", str(path)]) == 0
+    assert "no problems" in capsys.readouterr().out
+
+
 def test_check_reports_problems_with_their_place_and_fails(tmp_path, capsys):
     broken = tmp_path / "broken.ly"
     broken.write_text("{ c4 x d }", encoding="utf-8")

@@ -25,9 +25,9 @@ from euterpes.core.model import Event, TempoMark, TextMark
 TEXT_LINE = 2.0
 """The distance between two lines of words, when one would run into another."""
 FINGER_GAP = 0.4
+"""Room between a stem's end, or its beam, and the fingerings past it."""
 FINGER_LEFT_GAP = 0.3
 """The room between a fingering set left of a head and the head, in staff spaces."""
-"""Room between a stem's end, or its beam, and the fingerings past it."""
 TEXT_CAP = 1.15
 """How far a capital letter of such words rises above their baseline, in staff spaces."""
 TEXT_TAIL = 0.35
@@ -204,15 +204,6 @@ def _dynamic_box(name: str) -> Box:
         max((box.right for box in boxes), default=0.0),
         max((box.bottom for box in boxes), default=0.0),
     )
-
-
-_TEMPO_STYLES = {
-    (True, False): TextStyle.BOLD,
-    (True, True): TextStyle.BOLD_ITALIC,
-    (False, False): TextStyle.REGULAR,
-    (False, True): TextStyle.ITALIC,
-}
-"""How a tempo mark's words are set, by whether they are bold and whether in italics."""
 
 
 def tempo_words(mark: TempoMark) -> str:
@@ -709,5 +700,5 @@ class MarkDrawer:
             line = canvas.free_line((staff, False), left, right)
             above = canvas.ink_top(left, right, top + 4.0) - TEMPO_GAP  # over high notes too
             y = min(top - TEMPO_RISE, above) - line * TEXT_LINE
-            style = _TEMPO_STYLES[mark.bold, mark.italic]
+            style = text_style(mark.bold, mark.italic)
             canvas.add(Text(left, y, words, TEMPO_SIZE, Anchor.LEFT, style))

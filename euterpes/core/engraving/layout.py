@@ -550,7 +550,7 @@ def _sign_reach(signs: Iterable[Primitive]) -> float:
 
 def name_size(staff: Staff) -> float:
     r"""The size a staff's full instrument name is set at, larger by its ``\fontsize``."""
-    return NAME_SIZE * 2 ** (staff.instrument_size / 6)
+    return NAME_SIZE * magnified(staff.instrument_size)
 
 
 def instrument_names(
@@ -644,7 +644,7 @@ def _named(
     braces: dict[int, int] | None = None,
     sizes: dict[int, float] | None = None,
 ) -> System:
-    """A first line with each shown staff's instrument name before it, set right.
+    """A line with each shown staff's instrument name before it, set right.
 
     A shared name for a braced pair of staves (a piano) stands in the middle of the pair.
     ``sizes`` gives a name's size by staff, where it is not the usual one.
