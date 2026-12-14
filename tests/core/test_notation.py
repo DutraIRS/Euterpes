@@ -145,12 +145,14 @@ def test_fingerings_are_read_on_notes_and_in_chords():
     assert _fingers(score) == [[1], [2], [None, 3, 5], [1, 3]]
 
 
-def test_fingerings_are_drawn_above_their_notes():
+def test_a_chords_fingerings_are_drawn_over_and_under_it():
     layout = layout_score(
         _score(r"{ <c''-1 e''-3>2 g''2 }"), LayoutOptions(width=110.0, title=False), None
     )
-    glyphs = {i.name: i.y for s in layout.systems for i in s.items if isinstance(i, Glyph)}
-    assert glyphs["fingering3"] < glyphs["fingering1"] < glyphs["noteheadHalf"]
+    items = [i for s in layout.systems for i in s.items if isinstance(i, Glyph)]
+    glyphs = {i.name: i.y for i in items}
+    heads = [i.y for i in items if i.name == "noteheadHalf"][:2]  # the chord's
+    assert glyphs["fingering3"] < min(heads) <= max(heads) < glyphs["fingering1"]
 
 
 @pytest.mark.parametrize(
