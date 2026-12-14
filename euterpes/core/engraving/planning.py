@@ -140,13 +140,30 @@ class Planner:
         plans = []
         for number, bars in enumerate(lines):
             plan = Plan(bars, self._prefix(bars[0]), self._time_starts(bars[0]))
+            edges = None if by_time else self._edges(bars)
             if by_time:
                 self._place_by_time(plan, self._room(number))
+            elif edges is not None:
+                self._place_at_edges(plan, edges, self._room(number))
             else:
                 last = number == len(lines) - 1
                 self._place_engraved(plan, self._justify(plan, last, self._room(number)))
             plans.append(plan)
         return plans
+
+    def _edges(self, bars: list[int]) -> tuple[float, ...] | None:
+        r"""Where the file puts the bar lines of a line (``\euterpes-bars``), or None.
+
+        Only a count that is the line's bars is followed: the line is then laid out as its
+        author measured it, not justified. The single line of the editing staff keeps its own
+        spacing.
+        """
+        if self._options.single_line:
+            return None
+        place = self._score.system_place(self._score.bars[bars[0]].start)
+        if place is None or len(place.bar_edges) != len(bars):
+            return None
+        return place.bar_edges
 
     # Line breaking ------------------------------------------------------------------------
 
@@ -224,6 +241,8 @@ class Planner:
         ahead = [at for at in forced if at > bar]
         end = min(ahead) if ahead else len(self._score.bars)
         line = [*current, *range(bar, end)]
+        if self._edges(line) is not None:
+            return True  # its bar lines are given: laid out whatever its natural width
         plan = Plan(line, self._prefix(line[0]), self._time_starts(line[0]))
         return self._engraved_width(plan, HAND_BREAK_SQUEEZE) <= room
 
@@ -365,13 +384,17 @@ class Planner:
         sets it, its chord in the middle: 9 spaces, the median of 33 such bars measured, or
         what its chord needs if more; less only on a line packed tighter than natural.
         """
-        bars = self._score.bars
-        if index != len(bars) - 1 or index == 0 or len(self._analysis.columns[index]) != 1:
-            return 0.0
-        if bars[index - 1].barline not in (Barline.REPEAT_END, Barline.REPEAT_END_START):
+        if not self._is_closing(index):
             return 0.0
         room = max(CLOSING_BAR - BAR_PADDING - content, 0.0)
         return room * min(max(factor, 0.0), 1.0)
+
+    def _is_closing(self, index: int) -> bool:
+        """Whether a bar is a piece's closing bar: its last, one chord after a repeat sign."""
+        bars = self._score.bars
+        if index != len(bars) - 1 or index == 0 or len(self._analysis.columns[index]) != 1:
+            return False
+        return bars[index - 1].barline in (Barline.REPEAT_END, Barline.REPEAT_END_START)
 
     def _place_engraved(self, plan: Plan, factor: float) -> None:
         x = plan.prefix
@@ -394,6 +417,37 @@ class Planner:
             x += BARLINE_WIDTHS[at_line_end(bar.barline) if index == plan.bars[-1] else bar.barline]
         plan.right = x
         plan.final_x = plan.barlines[plan.bars[-1]]
+
+    def _place_at_edges(self, plan: Plan, edges: tuple[float, ...], room: float) -> None:
+        r"""Place the columns so that each bar line begins where ``\euterpes-bars`` puts it.
+
+        The edges are in staff spaces from the left end of the line's staff lines, after the
+        indent, as the file gives them; a line that would run past its room is scaled into it.
+        Inside a bar the columns keep their natural proportions, stretched or packed to the
+        bar's width, and no tighter than a lone bar too wide for a line is packed. A closing
+        chord stands in the middle of its bar, as in the editions.
+        """
+        last = plan.bars[-1]
+        end = BARLINE_WIDTHS[at_line_end(self._score.bars[last].barline)]
+        scale = min(1.0, (room - end) / edges[-1]) if edges[-1] > 0 and room > end else 1.0
+        x = plan.prefix
+        for number, (index, given) in enumerate(zip(plan.bars, edges, strict=True)):
+            edge = given * scale
+            bar = self._score.bars[index]
+            columns = self._analysis.columns[index]
+            plan.bar_starts[index] = x
+            x += (self._changes_width(bar) if number else 0.0) + BAR_PADDING + columns[0].lead
+            factor = _factor_for(columns, edge - x)
+            for column, following in zip(columns, [*columns[1:], None], strict=True):
+                plan.centres[column.onset] = x
+                x += _gap(column, following, factor)
+            if self._is_closing(index):  # the chord in the middle of its bar
+                first = columns[0].onset
+                plan.centres[first] = max((plan.bar_starts[index] + edge) / 2, plan.centres[first])
+            plan.barlines[index] = edge
+            x = edge + BARLINE_WIDTHS[at_line_end(bar.barline) if index == last else bar.barline]
+        plan.right = plan.barlines[last] + end
+        plan.final_x = plan.barlines[last]
 
     # Constant speed ------------------------------------------------------------------------
 
@@ -553,3 +607,30 @@ def _gaps(columns: Sequence[Column], factor: float) -> float:
         _gap(column, following, factor)
         for column, following in zip(columns, [*columns[1:], None], strict=True)
     )
+
+
+def _factor_for(columns: Sequence[Column], target: float) -> float:
+    """The factor at which the columns' gaps fill ``target``: first centre to bar line.
+
+    Stretched past their natural room, or packed below their least as a lone bar too wide
+    for a line is, and no tighter than that: then the notes run over the bar line.
+    """
+    if _gaps(columns, 0.0) > target:  # not even at the least room: a share of it
+        low, high = SQUEEZE_LIMIT, 1.0
+        if _gaps(columns, -low) > target:
+            return -low
+        for _ in range(40):
+            middle = (low + high) / 2
+            if _gaps(columns, -middle) > target:
+                high = middle
+            else:
+                low = middle
+        return -low
+    low, high = 0.0, 64.0
+    for _ in range(40):
+        middle = (low + high) / 2
+        if _gaps(columns, middle) > target:
+            high = middle
+        else:
+            low = middle
+    return low
