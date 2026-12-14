@@ -19,8 +19,7 @@ from euterpes.core.engraving.beam_quanting import (
     natural_up,
     unbeamed_stem_end,
 )
-from euterpes.core.engraving.beams import BEAM_THICKNESS
-from euterpes.core.engraving.canvas import THIN_LINE
+from euterpes.core.engraving.beams import BEAM_THICKNESS, QUANT_BEAM, QUANT_LINE
 from euterpes.core.engraving.primitives import Line, Polygon
 from euterpes.core.lilypond import parse
 
@@ -123,7 +122,8 @@ def test_inner_beams_hang_one_translation_further_in():
     _middle, _stems, beams = _drawn(r"\stemUp c'16[ c' c' c' c' c' c' c']")
     tops = sorted({min(y for _x, y in beam.points) for beam in beams})
     assert len(tops) == 2
-    assert tops[1] - tops[0] == pytest.approx(beam_translation(2, BEAM_THICKNESS, THIN_LINE))
+    assert tops[1] - tops[0] == pytest.approx(beam_translation(2, QUANT_BEAM, QUANT_LINE))
+    assert tops[1] - tops[0] == pytest.approx(0.81)  # LilyPond's, with its own thicknesses
 
 
 @pytest.mark.parametrize(

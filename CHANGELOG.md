@@ -194,6 +194,15 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Beams stand on LilyPond's quants: the rules that place them count with LilyPond's beam and
+  staff-line thicknesses, 0.48 and 0.1 spaces, and only the ink takes Bravura's, 0.5 and 0.13.
+  The quant grid (a beam sitting on a line, hanging from one), the distance between beams and
+  the shortest stems allowed are all written in terms of those figures, so a beam quanted with
+  Bravura's landed a hair off LilyPond's position and, where two placements scored nearly
+  alike, on the other one: a beam across both staves of Hanon's seventh exercise stood a whole
+  space too high. Every beam moved by a hundredth of a space, so every system of the golden
+  display lists changed; a handful of beams whose placements were nearly tied moved to the
+  quant LilyPond chooses, checked against LilyPond's own score cards (`debug-beam-scoring`).
 - A line placed by `line-break-system-details` lands where LilyPond lands it when its highest
   ink is a clef, a note head or a fingering: the engraver measures a line's ink with the heights
   of LilyPond's own glyphs, which Bravura's do not share. LilyPond's treble clef reaches 1.8

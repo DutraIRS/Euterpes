@@ -15,7 +15,7 @@ from euterpes.core.engraving.beam_quanting import (
     beam_translation,
     unbeamed_stem_end,
 )
-from euterpes.core.engraving.canvas import STEM_THICKNESS, THIN_LINE, Canvas
+from euterpes.core.engraving.canvas import STEM_THICKNESS, Canvas
 from euterpes.core.engraving.notation import beam_count, flag_glyph, y_of
 from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Polygon, Text, TextStyle
 from euterpes.core.model import Event, EventKind, Staff
@@ -23,7 +23,17 @@ from euterpes.core.model import Event, EventKind, Staff
 SHORTEST_BEAMED_STEM = 2.6
 """The least a stem of a kneed beam reaches, head to beam."""
 BEAM_THICKNESS = metrics.default("beamThickness")
-BEAM_STEP = beam_translation(1, BEAM_THICKNESS, THIN_LINE)
+"""How thick a beam is drawn, in staff spaces: Bravura's."""
+QUANT_BEAM = 0.48
+QUANT_LINE = 0.1
+"""The beam and staff-line thicknesses LilyPond's beam rules count with, in staff spaces.
+
+Its quant grid (a beam sitting on a line, hanging from one) and the distance between beams
+are written in terms of them. Bravura's beams and lines are a little thicker; a beam quanted
+with them lands a hair off LilyPond's quant and, where two placements score nearly alike, a
+whole space away. So the rules keep LilyPond's figures, and only the ink takes Bravura's.
+"""
+BEAM_STEP = beam_translation(1, QUANT_BEAM, QUANT_LINE)
 """The distance from one beam's centre to the next, for up to three beams."""
 BEAMLET = 1.1
 SIMILE_SIZE = 1.4
@@ -179,7 +189,7 @@ class BeamDrawer:
             BeamedStem(stem.x - left, stem.heads, stem.beams, up, first.top - stem.top)
             for stem in stems
         ]
-        left_y, right_y = beam_positions(beamed, span, BEAM_THICKNESS, THIN_LINE)
+        left_y, right_y = beam_positions(beamed, span, QUANT_BEAM, QUANT_LINE)
         middle = y_of(0, first.top)
 
         def beam_y(x: float) -> float:
@@ -199,7 +209,7 @@ class BeamDrawer:
         through every beam to the lowest.
         """
         levels = max(stem.beams for stem in stems)
-        step = beam_translation(levels, BEAM_THICKNESS, THIN_LINE)
+        step = beam_translation(levels, QUANT_BEAM, QUANT_LINE)
         depth = (levels - 1) * step + BEAM_THICKNESS
         highest = min(
             stem.near - SHORTEST_BEAMED_STEM - (levels - 1) * step
@@ -231,7 +241,7 @@ class BeamDrawer:
         ``beam_y`` is the centre line of the outermost beam; each level lies one translation
         further in, towards the notes.
         """
-        step = beam_translation(max(stem.beams for stem in stems), BEAM_THICKNESS, THIN_LINE)
+        step = beam_translation(max(stem.beams for stem in stems), QUANT_BEAM, QUANT_LINE)
         offset = (level * step - BEAM_THICKNESS / 2) * inward
         runs: list[list[int]] = []
         for index, stem in enumerate(stems):
