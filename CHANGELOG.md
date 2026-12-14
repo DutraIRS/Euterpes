@@ -194,6 +194,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Android: on a tablet held upright, Save, Import, Scan, Record and Export were cut off at the
+  right of the Write page. Where the ribbon's tabs and these buttons do not fit in one line, the
+  buttons now stand above the tabs.
 - Beams run and stems end where LilyPond puts them. Each beamed stem has LilyPond's ideal
   length (3.26, 3.5 or 3.6 spaces for one, two or three beams), less when the stems point the
   way their notes would not; the beam is fitted through the ideal ends, its slope damped and an
