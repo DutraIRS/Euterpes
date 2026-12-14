@@ -10,7 +10,7 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, positions
 from euterpes.core.engraving.canvas import TEXT_SIZE, THIN_LINE, Canvas, text_width
 from euterpes.core.engraving.metrics import Box
-from euterpes.core.engraving.notation import has_stem, y_of
+from euterpes.core.engraving.notation import beam_count, has_stem, y_of
 from euterpes.core.engraving.primitives import (
     Anchor,
     Glyph,
@@ -24,8 +24,16 @@ from euterpes.core.model import Event, TempoMark, TextMark
 
 TEXT_LINE = 2.0
 """The distance between two lines of words, when one would run into another."""
-FINGER_GAP = 0.4
-"""Room between a stem's end, or its beam, and the fingerings past it."""
+FINGER_PAD = 0.5
+"""Room between a fingering and what it stands off: the heads' ink or the staff's edge, a beam's
+far edge, the mark or digit before it in a stack. LilyPond's ``padding`` and ``staff-padding``
+of a fingering."""
+FLAG_HOOK = {1: 0.51}
+"""How far short of a down stem's end its flag's hook stands over the digit under the note, in
+staff spaces, by the number of flags (``FLAG_HOOK_MORE`` past the table): measured in LilyPond,
+where the digit keeps ``FINGER_PAD`` from the hook. A plain stem is no support for a fingering
+there, and an up stem's flag hangs to the right of the stem, clear of the digit."""
+FLAG_HOOK_MORE = 0.47
 FINGER_LEFT_GAP = 0.3
 """The room between a fingering set left of a head and the head, in staff spaces."""
 TEXT_CAP = 1.15
@@ -241,22 +249,30 @@ class MarkDrawer:
     # At a note or a rest ----------------------------------------------------------------------
 
     def note(self, item: Placed, centre: float, up: bool) -> None:
-        """Articulations on the head side, fermata and trill above, a dynamic below the staff."""
+        """Articulations on the head side, fingerings, fermata and trill above, a dynamic below.
+
+        A fingering stands ``FINGER_PAD`` off the heads' ink, the marks on their side and the
+        staff's outer line, as in LilyPond; those on the stem's side may have a beam to clear
+        too, and are drawn once the beams are.
+        """
         event, top = item.event, self._canvas.top(item.staff)
         ys = [y_of(position, top) for position in positions(event, item.staff)]
-        reach = self._head_side(event, centre, up, ys, top)
-        over = min(min(ys), top, reach) - 1.2
-        under = max(max(ys), top + 4.0, reach) + 1.2
+        reach, edge = self._head_side(event, centre, up, ys, top)
+        half = metrics.box("noteheadBlack").height / 2
+        over = min(min(ys) - half, top - THIN_LINE / 2, edge) - FINGER_PAD
+        under = max(max(ys) + half, top + 4.0 + THIN_LINE / 2, edge) + FINGER_PAD
+        marks_over = min(min(ys), top, reach) - 1.2  # where the marks always above start
         stemmed = has_stem(event.duration)
-        if stemmed:  # those on its side go past the stem's end or beam, drawn later
+        if stemmed:  # those on its side may go past the stem's beam, drawn later
             self._stem_side.append((event, centre, up, over if up else under))
-        high = over if stemmed and up else self._fingers(event, centre, over)
-        deep = under if stemmed and not up else self._fingers_below(event, centre, under)
+        fingered = None if stemmed and up else self._fingers(event, centre, over)
+        high = marks_over if fingered is None else min(marks_over, fingered - FINGER_PAD)
+        deep = None if stemmed and not up else self._fingers_below(event, centre, under)
         high = self._above(event, centre, high)
         self._after(event, centre, top)
         low = max(max(ys) + 1.0, top + 4.0) + 3.4
-        if deep > under:  # a dynamic under the fingerings
-            low = max(low, deep + 2.4)
+        if deep is not None:  # a dynamic under the fingerings
+            low = max(low, deep + 2.65)
         self._keep(event, item.staff.number, centre, high, low)
 
     def rest(self, item: Placed, centre: float, position: float, box: Box) -> None:
@@ -309,14 +325,19 @@ class MarkDrawer:
 
     def _head_side(
         self, event: Event, centre: float, up: bool, ys: list[float], top: float
-    ) -> float:
-        """Stack the marks that go on the head side; returns the height they reach."""
+    ) -> tuple[float, float]:
+        """Stack the marks that go on the head side.
+
+        Returns the height they reach, where the last of them stands, and the far edge of
+        their ink: the outermost head's own edge when there is none.
+        """
         side = ARTICULATION_SIDES["below" if up else "above"]
         reach = max(ys) if up else min(ys)
+        towards = 1.0 if up else -1.0
+        edge = reach + towards * metrics.box("noteheadBlack").height / 2
         inside = all(name in INSIDE_STAFF for name in event.articulations if name in side)
         if not inside:  # accents and the like stand clear of the staff itself
             reach = max(reach, top + 4.0) if up else min(reach, top)
-        towards = 1.0 if up else -1.0
         last = 0.0  # the height of the previous mark on the head side
         for name in event.articulations:
             if name in side:
@@ -328,11 +349,13 @@ class MarkDrawer:
                 x = centre - glyph_box.width / 2
                 self._canvas.add(Glyph(x, reach, side[name], 1.0, event.id))
                 last = glyph_box.height
+                edge = reach + (glyph_box.bottom if up else glyph_box.top)
             elif name == "espressivo":
                 reach += towards * max(0.9, last + 0.2)
                 self._espressivo(centre, reach - towards * ESPRESSIVO_HALF, event.id)
                 last = 2 * ESPRESSIVO_HALF
-        return reach
+                edge = reach
+        return reach, edge
 
     def finger_left(self, event: Event, index: int, left: float, y: float, scale: float) -> None:
         r"""A note's fingering left of its head, level with it.
@@ -374,8 +397,13 @@ class MarkDrawer:
                     high = y + ink.top * scale - 0.2
                 self._canvas.add(Glyph(x, y, glyph, scale, event.id))
 
-    def _fingers(self, event: Event, centre: float, high: float) -> float:
-        """Stack a note's fingerings above it, the lowest note's lowest; returns their top."""
+    def _fingers(self, event: Event, centre: float, high: float) -> float | None:
+        """Stack a note's fingerings above it, the lowest note's lowest, ``FINGER_PAD`` apart.
+
+        ``high`` is where the first one's foot stands. Returns the top of their ink, or None
+        when the note has none.
+        """
+        top = None
         for note in sorted(event.notes, key=lambda note: note.pitch.diatonic):
             if note.finger is None or note.finger_below or note.finger_left:
                 continue
@@ -384,15 +412,18 @@ class MarkDrawer:
             y = high - max(ink.bottom, 0.0)
             x = centre - ink.width / 2 - ink.left
             self._canvas.add(Glyph(x, y, glyph, 1.0, event.id))
-            self._canvas.drawn.fingered[event.id] = y + ink.top
-            high = y + ink.top - 0.25
-        return high
+            top = y + ink.top
+            self._canvas.drawn.fingered[event.id] = top
+            high = top - FINGER_PAD
+        return top
 
-    def _fingers_below(self, event: Event, centre: float, low: float) -> float:
-        """Stack the fingerings set under a note, the highest note's highest; returns their foot.
+    def _fingers_below(self, event: Event, centre: float, low: float) -> float | None:
+        """Stack the fingerings set under a note, the highest note's highest, ``FINGER_PAD`` apart.
 
-        ``low`` is where the first one's top stands.
+        ``low`` is where the first one's top stands. Returns the foot of their ink, or None
+        when the note has none.
         """
+        foot = None
         for note in sorted(event.notes, key=lambda note: -note.pitch.diatonic):
             if note.finger is None or not note.finger_below or note.finger_left:
                 continue
@@ -401,8 +432,9 @@ class MarkDrawer:
             y = low - min(ink.top, 0.0)
             x = centre - ink.width / 2 - ink.left
             self._canvas.add(Glyph(x, y, glyph, 1.0, event.id))
-            low = y + ink.bottom + 0.25
-        return low
+            foot = y + ink.bottom
+            low = foot + FINGER_PAD
+        return foot
 
     def _above(self, event: Event, centre: float, high: float) -> float:
         """Stack the marks that are always above, from ``high`` up; returns where they end."""
@@ -426,18 +458,28 @@ class MarkDrawer:
     # After every note -------------------------------------------------------------------------
 
     def place_fingers(self, stem_ends: Mapping[int, float]) -> None:
-        """The fingerings on a stem's side, past its end or its beam, as LilyPond sets them.
+        """The fingerings on a stem's side, as LilyPond sets them.
 
-        Drawn once the beams are, since a note cannot know where its beam will run.
+        Past the far edge of the beam, when the note has one; else off the heads and the
+        staff, across the stem if need be: a stem alone supports no fingering in LilyPond,
+        and an up stem's flag hangs right of the stem, clear of the digit. A down stem's flag
+        curls back over the digit, which keeps clear of its hook. Drawn once the beams are,
+        since a note cannot know where its beam will run.
         """
+        beamed = self._canvas.analysis.beamed
         for event, centre, up, nearest in self._stem_side:
             end = stem_ends.get(event.id)
-            if up:
-                start = nearest if end is None else min(nearest, end - FINGER_GAP)
-                self._fingers(event, centre, start)
+            flags = beam_count(event.duration)
+            if end is not None and event.id in beamed:
+                past = end - FINGER_PAD if up else end + FINGER_PAD
+            elif end is not None and flags and not up:
+                past = end + FINGER_PAD - FLAG_HOOK.get(flags, FLAG_HOOK_MORE)
             else:
-                start = nearest if end is None else max(nearest, end + FINGER_GAP)
-                self._fingers_below(event, centre, start)
+                past = nearest
+            if up:
+                self._fingers(event, centre, min(nearest, past))
+            else:
+                self._fingers_below(event, centre, max(nearest, past))
 
     def place_dynamics(self) -> None:
         """Dynamics under each staff, once every note of the line is drawn.

@@ -194,6 +194,17 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Fingerings stand where LilyPond puts them: half a space off the heads' ink, the staff's outer
+  line or the mark before them, and half a space past the far edge of a beam. A stem alone is no
+  support, so a digit may cross it, as in LilyPond, and under a down stem's flag the digit keeps
+  half a space from the flag's hook, which curls back over it. The digits stacked on a chord
+  stand half a space apart, not a quarter. Before, a digit stood no nearer than 1.2 spaces to
+  the staff's top line or the head's centre, and 0.4 from a stem's end whether the stem had a
+  beam or not: in Hanon, whose beams run inside the staff, every fingering over a beam stood
+  about half a space (0.9 mm) too high, and the lines under them with it. LilyPond's answers
+  for the 19 cases of `tests/fixtures/lilypond/fingerings.ly` are what the engraver is tested
+  against; the golden display lists of the Chopin nocturne, the only golden piece with
+  fingerings, changed.
 - Android: on a tablet held upright, Save, Import, Scan, Record and Export were cut off at the
   right of the Write page. Where the ribbon's tabs and these buttons do not fit in one line, the
   buttons now stand above the tabs.
