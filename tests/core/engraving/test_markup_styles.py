@@ -10,7 +10,7 @@ from euterpes.core.engraving import LayoutOptions, Line, Text, layout_score
 from euterpes.core.engraving.canvas import text_width
 from euterpes.core.engraving.primitives import TextStyle, magnified, raised, underlined_runs
 from euterpes.core.engraving.svg import _letters, write_svg
-from euterpes.core.lilypond import parse
+from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.markup_reader import colour_of, font_size
 
 
@@ -75,6 +75,14 @@ def test_rotate_slants_the_words_and_keeps_them_clear_of_the_notes():
     (level, _flat), (turned, angle) = placed('"descending"'), placed(r'\rotate #-15 "descending"')
     assert angle == -15.0
     assert turned < level - 0.5  # its low end would reach the note after it: set higher
+
+
+def test_a_mark_keeps_how_its_markup_sets_it_and_level_words_are_listed():
+    (note,) = parse(r'{ \mark \markup \rotate #15 \whiteout "Trio" c\'1 }').score.events()
+    assert (note.texts[0].angle, note.texts[0].whiteout) == (15.0, True)
+    document = parse('\\markup \\rotate #15 "between"\n{ c\'1 }')
+    listed = [d.arguments for d in document.diagnostics if d.severity is Severity.INFO]
+    assert (("what", "\\rotate"),) in listed
 
 
 def test_an_underline_marks_letters_the_painters_rule_under():

@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
-from euterpes.core.lilypond.markup_reader import FONT_SIZES, FONT_STEPS, unquoted
+from euterpes.core.lilypond.markup_reader import font_size, unquoted
 from euterpes.core.model import FooterLine
 
 PAGE_NUMBER = "page:page-number-string"
@@ -64,6 +64,8 @@ class _Frame:
     r"""Whether only the first page of a ``\bookpart`` prints it."""
     column: bool = False
     r"""Whether it is a ``\column``: each word written in it straight is a line."""
+    filled: bool = False
+    r"""Whether it is a ``\fill-line``: its words stand apart across the page."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,22 +92,19 @@ class MarkupLine:
     part_first: bool = False
 
 
-_SPREAD = re.compile(r"line-width\s*\.\s*(\d+(?:\.\d+)?)\s*\)")
+SPREAD = re.compile(r"line-width\s*\.\s*(\d+(?:\.\d+)?)\s*\)")
+r"""The width ``\override #'(line-width . 108.6)`` gives a markup, tokens joined."""
 _INDENT = re.compile(r"\\hspace#?(\d+(?:\.\d+)?)")
-_FONT_SIZE = re.compile(r"\\fontsize#?(-?\d+(?:\.\d+)?)")
 
 
 def _setting(tokens: Sequence[Token]) -> tuple[float, float, float]:
     """The size, spread width and indent the commands of a line's markup ask for."""
     written = "".join(token.text for token in tokens)
-    size = sum(float(found) for found in _FONT_SIZE.findall(written))
-    for token in tokens:
-        name = token.text[1:]
-        if token.kind is TokenKind.COMMAND and name in FONT_SIZES:
-            size = FONT_SIZES[name]
-        elif token.kind is TokenKind.COMMAND and name in FONT_STEPS:
-            size += FONT_STEPS[name]
-    spread = _SPREAD.search(written) if "\\justify-line" in written else None
+    size = 0.0
+    for command, argument in zip(tokens, [*tokens[1:], None], strict=True):
+        if command.kind is TokenKind.COMMAND:
+            size = font_size(command.text[1:], argument.text if argument else "", size)
+    spread = SPREAD.search(written) if "\\justify-line" in written else None
     indent = _INDENT.search(written)
     return size, float(spread[1]) if spread else 0.0, float(indent[1]) if indent else 0.0
 
@@ -134,12 +133,14 @@ def _closed(stack: list[_Frame], lines: list[MarkupLine], tokens: Sequence[Token
     \hspace #3 \fontsize #-1 \justify-line { ... } }`` is one line, indented and smaller.
     """
     frame = stack.pop()
-    filled, words = frame.words[0] == "\1", frame.words[1:]
+    words = frame.words
     if frame.lined and any(words):
         start = next((f.start for f in stack[1:] if f.lined), frame.start)
         size, spread, indent = _setting(tokens[start : at + 1])
         lines.append(
-            MarkupLine(words, filled, frame.first_only, size, spread, indent, frame.part_first)
+            MarkupLine(
+                words, frame.filled, frame.first_only, size, spread, indent, frame.part_first
+            )
         )
     elif words:
         stack[-1].words.extend(word for word in words if word)
@@ -151,7 +152,7 @@ def markup_lines(tokens: Sequence[Token]) -> list[MarkupLine]:
     The page number stands among the words as :data:`_NUMBER`.
     """
     lines: list[MarkupLine] = []
-    stack: list[_Frame] = [_Frame(lined=True, first_only=False, words=[""])]
+    stack: list[_Frame] = [_Frame(lined=True, first_only=False)]
     pending_kind = ""
     pending_first = ""  # "page" after \on-first-page, "part" after \on-first-page-of-part
     joined = _joined(tokens)
@@ -166,7 +167,7 @@ def markup_lines(tokens: Sequence[Token]) -> list[MarkupLine]:
             frame = _Frame(lined, outer.first_only or pending_first == "page", start=at)
             frame.part_first = outer.part_first or pending_first == "part"
             frame.column = pending_kind == "\\column"
-            frame.words.append("\1" if pending_kind == "\\fill-line" else "")
+            frame.filled = pending_kind == "\\fill-line"
             stack.append(frame)
             pending_kind, pending_first = "", ""
         elif token.kind is TokenKind.CLOSE_BRACE and len(stack) > 1:
@@ -186,7 +187,7 @@ def markup_lines(tokens: Sequence[Token]) -> list[MarkupLine]:
             stack[-1].words.append(unquoted(token.text))
         elif PAGE_NUMBER in token.text:
             stack[-1].words.append(_NUMBER)
-    loose = [word for word in stack[0].words[1:] if word]  # words outside any braces
+    loose = [word for word in stack[0].words if word]  # words outside any braces
     if loose:
         lines.append(MarkupLine(loose, False, False))
     return lines

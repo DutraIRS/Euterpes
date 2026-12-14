@@ -262,6 +262,8 @@ class ContextNode(Node):
         sound: The ``midiInstrument`` its ``\with`` gives, or empty.
         short_instrument: The ``shortInstrumentName`` its ``\with`` gives, or empty.
         instrument_size: How much larger the name is set, in LilyPond's steps.
+        hidden: The signs its ``\with`` takes off its staves: ``bar_lines``,
+            ``time_signatures``.
     """
 
     kind: str
@@ -272,6 +274,7 @@ class ContextNode(Node):
     sound: str = ""
     short_instrument: str = ""
     instrument_size: float = 0.0
+    hidden: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)

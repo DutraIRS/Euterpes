@@ -60,3 +60,28 @@ def test_in_the_music_they_go_for_good_but_once_only_for_one():
     assert not parse(r"{ \omit Staff.TimeSignature c'1 }").score.time_signatures
     assert not parse(r"{ \hide Staff.BarLine c'1 }").score.bar_lines
     assert parse(r"{ \once \omit Staff.TimeSignature c'1 }").score.time_signatures
+
+
+def test_a_staff_hides_its_own_signs_only():
+    """One staff's ``\\with`` takes the time signature and bar lines off that staff alone."""
+    hidden = r"\with { \omit TimeSignature \hide BarLine }"
+    two = r"<< \new Staff " + hidden + r" { \time 3/4 c'2. d' } \new Staff { c'2. d' } >>"
+    lines, figures = _drawn(two)
+    plain_lines, plain_figures = _drawn(two.replace(hidden, ""))
+    assert figures == plain_figures // 2
+    assert lines == plain_lines - 2  # the bar line between the bars and the last one
+
+
+@pytest.mark.parametrize(
+    "setting",
+    [
+        r"\omit TimeSignature \hide BarLine",
+        r'\remove "Time_signature_engraver" \remove "Bar_engraver"',
+        r"\remove Time_signature_engraver \remove Bar_engraver",
+    ],
+)
+def test_a_lone_staff_without_signs_keeps_no_room_for_them(setting: str):
+    plain = parse(r"\new Staff { \time 3/4 c'2. d' }").score
+    bare = parse(r"\new Staff \with { " + setting + r" } { \time 3/4 c'2. d' }").score
+    assert not (bare.bar_lines or bare.time_signatures)
+    assert plain.bar_lines and plain.time_signatures

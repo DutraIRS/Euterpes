@@ -91,6 +91,23 @@ def test_headers_and_footers_are_read_from_the_paper_block():
     assert footed.page_number_place is None  # the default header's number stays
 
 
+def test_a_footer_is_sized_by_every_size_command():
+    from euterpes.core.lilypond import parse
+    from euterpes.core.lilypond.markup_reader import TEXT_POINTS
+
+    score = parse(
+        rf"""\paper {{ oddFooterMarkup = \markup \column {{
+  \line {{ \magnify #2 "doubled" }}
+  \line {{ \abs-fontsize #{TEXT_POINTS / 2:g} "halved" }}
+}} }}
+{{ c1 }}"""
+    ).score
+    assert [(line.text, round(line.size, 3)) for line in score.footer] == [
+        ("doubled", 6.0),
+        ("halved", -6.0),
+    ]
+
+
 def test_a_pdf_carries_the_words(qt, tmp_path):
     from euterpes.core.lilypond import parse
     from euterpes.ui.exporting import export_pdf

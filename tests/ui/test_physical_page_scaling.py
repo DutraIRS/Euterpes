@@ -65,6 +65,31 @@ def test_pdf_controller_uses_the_saved_print_size(qt, monkeypatch, tmp_path):
     assert passed == [150]
 
 
+@pytest.mark.parametrize(
+    ("block", "from_options"),
+    [
+        (r'\paper { top-margin = 5\mm #(set-paper-size "a5") } ', False),
+        ("", True),
+    ],
+)
+def test_pdf_controller_leaves_a_files_own_sheet_and_margins(
+    qt, monkeypatch, tmp_path, block: str, from_options: bool
+):
+    from PySide6.QtWidgets import QWidget
+
+    from euterpes.ui import export_controller
+
+    score = parse(block + "{ c'1 }").score
+    current = export_controller.Exported(score, "", (), "score")
+    passed = []
+    monkeypatch.setattr(export_controller, "export_pdf", lambda *args: passed.append(args[3:5]))
+    window = QWidget()
+    controller = export_controller.ExportController(window, lambda: current, lambda _: None, "")
+    controller._pdf(tmp_path / "score.pdf", current)
+    ((paper, margin),) = passed
+    assert (paper is not None, margin is not None) == (from_options, from_options)
+
+
 def test_larger_print_is_physical_and_shared_by_preview_pdf_and_mobile(tmp_path, qt, monkeypatch):
     monkeypatch.setattr(mobile, "_state", mobile._MobileState())
     score = _score(2, 80)

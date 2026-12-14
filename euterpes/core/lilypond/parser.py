@@ -22,7 +22,7 @@ from pathlib import Path
 from euterpes.core.lilypond.extensions import COMMANDS
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
-from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader
+from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader, text_mark
 from euterpes.core.lilypond.markup_reader import (
     PATH_COMMANDS,
     MarkupText,
@@ -32,7 +32,12 @@ from euterpes.core.lilypond.markup_reader import (
 )
 from euterpes.core.lilypond.mutopia import copyright_lines
 from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
-from euterpes.core.lilypond.page_markup import footer_lines, markup_settings, page_number_side
+from euterpes.core.lilypond.page_markup import (
+    SPREAD,
+    footer_lines,
+    markup_settings,
+    page_number_side,
+)
 from euterpes.core.lilypond.paper import (
     SYSTEM_DISTANCE,
     SYSTEM_PADDING,
@@ -244,8 +249,6 @@ SLURRED_GRACES = frozenset({"acciaccatura", "appoggiatura"})
 """The grace kinds slurred to the note after them."""
 SILENT_BLOCKS = frozenset({"layout", "midi", "paper"})
 
-_SPREAD = re.compile(r"line-width\s*\.\s*(\d+(?:\.\d+)?)\s*\)")
-r"""The width ``\override #'(line-width . 108.6)`` gives a markup, tokens joined."""
 _INDENT = re.compile(r"(?:\\line\{)?\\hspace#?(\d+(?:\.\d+)?)")
 r"""An ``\hspace`` that opens a markup, tokens joined: ``\line { \hspace #3 ...``."""
 
@@ -281,12 +284,12 @@ _BAR_NUMBERS_HIDDEN = re.compile(
 r"""``\omit BarNumber`` in a layout's ``\context { \Score }``, or the like, tokens joined."""
 _BAR_LINES_HIDDEN = re.compile(
     r"\\(?:omit|hide)(?:Score\.|Staff\.)?BarLine(?![.\w])"
-    r"|BarLine\.(?:stencil=##f|transparent=##t)|\\remove\"Bar_engraver\""
+    r"|BarLine\.(?:stencil=##f|transparent=##t)|\\remove\"?Bar_engraver\b"
 )
 r"""``\hide BarLine`` or ``\remove "Bar_engraver"`` in a layout, tokens joined."""
 _TIME_HIDDEN = re.compile(
     r"\\(?:omit|hide)(?:Score\.|Staff\.)?TimeSignature(?![.\w])"
-    r"|TimeSignature\.(?:stencil=##f|transparent=##t)|\\remove\"Time_signature_engraver\""
+    r"|TimeSignature\.(?:stencil=##f|transparent=##t)|\\remove\"?Time_signature_engraver\b"
 )
 r"""``\omit TimeSignature`` or ``\remove "Time_signature_engraver"`` in a layout, joined."""
 
@@ -312,6 +315,14 @@ class _ContextOptions:
     short_instrument: str
     instrument_size: float = 0.0
     r"""How much larger the name is set, in LilyPond's steps (``\fontsize``)."""
+    hidden: frozenset[str] = frozenset()
+    """The signs its ``\\with`` takes off its staves; see :func:`_hidden_signs`."""
+
+
+def _hidden_signs(words: str) -> frozenset[str]:
+    r"""The signs a ``\with``, its tokens joined, takes away from its staves."""
+    taken = (("bar_lines", _BAR_LINES_HIDDEN), ("time_signatures", _TIME_HIDDEN))
+    return frozenset(name for name, pattern in taken if pattern.search(words))
 
 
 def _removal(words: str) -> str:
@@ -810,6 +821,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if found is None:
             self._kept("markup", start)
             return
+        if found.angle:
+            self._kept("\\rotate", start)  # outside the music words are set level: say so
         names = {t.text for t in tokens if t.kind is TokenKind.COMMAND}
         centred = bool(names & {"\\fill", "\\center", "\\centre"})
         text = found.text
@@ -820,7 +833,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         written = "".join(token.text for token in tokens)
         side = _fill_side(written) if centred else ""
         centred = centred and not side
-        spread = _SPREAD.search(written) if "\\justify-line" in written else None
+        spread = SPREAD.search(written) if "\\justify-line" in written else None
         justified = "\\justify" in names and spread is None
         indent = _INDENT.match(written) if spread is not None else None
         self._placed.append(
@@ -1258,15 +1271,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if found is None:
                 self._kept("mark", start)
                 return None
-            mark = TextMark(
-                found.text,
-                italic=found.italic,
-                bold=found.bold,
-                boxed=found.boxed,
-                size=found.size,
-                colour=found.colour,
-            )
-            return MarkNode(self._end(start), texts=(mark,))
+            return MarkNode(self._end(start), texts=(text_mark(found.text, found),))
         token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
         if token is None:
             self._skip_argument()
@@ -1363,6 +1368,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 options.sound,
                 options.short_instrument,
                 options.instrument_size,
+                options.hidden,
             )
         if kind.text == "Lyrics":
             return self._lyrics_context(start)
@@ -1405,6 +1411,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""The context's name, and what its ``\with`` asks of it."""
         name = removal = instrument = sound = short_instrument = ""
         size = 0.0
+        hidden: frozenset[str] = frozenset()
         for _ in range(2):
             if self._accept(TokenKind.PUNCTUATION, "="):
                 token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
@@ -1415,6 +1422,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._skip_block()
                 words = "".join(t.text for t in self._tokens[start : self._index])
                 removal = _removal(words) or removal
+                hidden |= _hidden_signs(words)
                 found = INSTRUMENT_NAME.search(words)
                 instrument = unquoted(f'"{found.group(1)}"') if found else instrument
                 marked = self._name_markup("instrumentName", start)
@@ -1430,7 +1438,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 grouped = spacing(words, "staff-staff-spacing").get("basic-distance")
                 if grouped and self._offered == self._chosen:
                     self.result.staff_spacing = grouped
-        return _ContextOptions(name, removal, instrument, sound, short_instrument, size)
+        return _ContextOptions(name, removal, instrument, sound, short_instrument, size, hidden)
 
     def _name_markup(self, setting: str, start: int) -> MarkupText | None:
         r"""A name written as a markup: ``instrumentName = \markup ...``, words and size.

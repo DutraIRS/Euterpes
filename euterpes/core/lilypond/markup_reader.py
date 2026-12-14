@@ -131,7 +131,7 @@ DRAWN_MARKUP = frozenset(
     | {"normal-text", "roman", "upright", "medium", "serif"}
 )
 r"""The markup commands whose effect the score shows. Any other is kept and noted for
-``check --left-out``: ``\rotate``, ``\hspace``, ``\raise``, a command made in Scheme."""
+``check --left-out``: ``\hspace``, ``\raise``, a command made in Scheme."""
 
 GLUE = "\x02"
 r"""Marks a word that joins the one before it, as in a ``\concat``."""
@@ -507,7 +507,7 @@ class MarkupReader(TokenReader):
         return takes
 
     def _note_undrawn(self, name: str, token: Token) -> None:
-        r"""Note, once, a markup command whose effect is not drawn: ``\rotate``, ``\hspace``."""
+        r"""Note, once, a markup command whose effect is not drawn: ``\raise``, ``\hspace``."""
         if name in DRAWN_MARKUP or token.start in self._undrawn:
             return
         self._undrawn.add(token.start)

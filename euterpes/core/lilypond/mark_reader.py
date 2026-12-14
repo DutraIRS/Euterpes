@@ -102,6 +102,23 @@ _SIGN_GLYPHS = {
 r"""What ``\flat`` and ``\musicglyph #"scripts.turn"`` set in a markup, as SMuFL names."""
 
 
+def text_mark(words: str, found: MarkupText) -> TextMark:
+    """Words set as their markup asks."""
+    return TextMark(
+        words,
+        italic=found.italic,
+        bold=found.bold,
+        boxed=found.boxed,
+        size=found.size,
+        colour=found.colour,
+        shift=found.shift,
+        hangs=found.hangs,
+        whiteout=found.whiteout,
+        align=found.align,
+        angle=found.angle,
+    )
+
+
 @dataclass
 class MarkCollector:
     """The marks found after one note, as they are read."""
@@ -201,23 +218,13 @@ class MarkCollector:
         elif words or signs:
             inline = dynamic if dynamic in DYNAMICS else ""
             self.texts.append(
-                TextMark(
-                    words,
-                    below,
-                    found.italic,
-                    found.bold,
-                    found.boxed,
-                    inline,
-                    first,
-                    signs,
-                    neutral,
-                    found.size,
-                    found.colour,
-                    shift=found.shift,
-                    hangs=found.hangs,
-                    whiteout=found.whiteout,
-                    align=found.align,
-                    angle=found.angle,
+                replace(
+                    text_mark(words, found),
+                    below=below,
+                    dynamic=inline,
+                    dynamic_first=first,
+                    glyphs=signs,
+                    neutral=neutral,
                 )
             )
 

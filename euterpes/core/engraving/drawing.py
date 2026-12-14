@@ -519,7 +519,7 @@ class SystemDrawer:
         return end
 
     def _time(self, staff: Staff, x: float, position: Fraction | None = None) -> None:
-        if not self._score.time_signatures:
+        if not (self._score.time_signatures and staff.time_signatures):
             return
         time = self._score.time_at(self._start if position is None else position)
         numeric = self._score.numeric_time
@@ -606,7 +606,7 @@ class SystemDrawer:
 
     def _barline(self, x: float, kind: Barline, position: Fraction) -> None:
         cursor = x
-        stopped = self._stopped(position)
+        stopped = self._unbarred(position)
         for part in _BARLINE_PARTS[kind]:
             if part == "dots":
                 for place, top in enumerate(self._drawn.staff_tops):
@@ -621,14 +621,19 @@ class SystemDrawer:
                 )
             cursor += thickness + 0.4
 
-    def _stopped(self, position: Fraction) -> set[int]:
-        r"""The staves whose lines a ``\stopStaff`` took away before ``position``."""
-        return {
+    def _unbarred(self, position: Fraction) -> set[int]:
+        r"""The staves no bar line crosses at ``position``.
+
+        Those whose lines a ``\stopStaff`` took away before it, and those whose ``\with``
+        hides bar lines.
+        """
+        stopped = {
             staff.number
             for staff in self._shown
             for start, end in staff.unlined
             if start < position and (end is None or position <= end)
         }
+        return stopped | {staff.number for staff in self._shown if not staff.bar_lines}
 
     def _spans(self, stopped: set[int] | frozenset[int] = frozenset()) -> list[tuple[float, float]]:
         """The stretches a bar line covers: through braced or bracketed staves, else each staff.
@@ -1045,7 +1050,7 @@ def opening_signs(
         top = tops[staff.number]
         items.append(Glyph(PREFIX_START, y_of(line, top), glyph))
         items.extend(key_signature(staff.key_at(position), clef, key_x, top)[0])
-        if with_time:
+        if with_time and staff.time_signatures:
             time = score.time_at(position)
             items.extend(time_signature(time, time_x, top, score.numeric_time))
     return items

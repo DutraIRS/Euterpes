@@ -192,6 +192,15 @@ All notable changes to Euterpes are documented here. The format follows
   Beethoven's first sonata; it was played but not shown.
 - Constant-speed spacing no longer stops when a long instrument name leaves no room on the line.
 - Large scores with braces or brackets are laid out about a tenth faster.
+- A time signature or bar lines taken off one staff in its `\with` (`\omit TimeSignature`,
+  `\hide BarLine`, `\remove Bar_engraver`) are left off that staff; they were drawn.
+- Words in the file's own footer set larger or smaller with `\magnify` or `\abs-fontsize`
+  are printed at that size; both were ignored.
+- Words at a `\mark \markup` keep their alignment, turn, whiteout and placing, as words at a
+  note do, and `check --left-out` lists a `\rotate` on words outside the music, which are set
+  level.
+- Export to PDF from the window keeps the sheet and margins the file's `\paper` sets; the
+  ones chosen in Options replaced them.
 - Ties and slurs that share a note are drawn apart: the tie by the note heads, the slur round it
   and a longer slur round both, and one slur ends clear of where the next begins. They were drawn
   from the same point, over each other.

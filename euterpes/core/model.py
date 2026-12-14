@@ -561,7 +561,7 @@ class Staff:
     """Semitones from a written note to the note that sounds (``\\transposition``): -2 for a
     clarinet in B flat. Playback sounds it; the staff shows what is written."""
     sounding_changes: tuple[tuple[Fraction, int], ...] = ()
-    r"""Where ``	ransposition`` changes later in the staff (horns going from E flat to C), as
+    r"""Where ``\transposition`` changes later in the staff (horns going from E flat to C), as
     (written position, semitones from a written note to the note that sounds), in order."""
     program: int | None = None
     """The General MIDI sound the source asks for (``midiInstrument``), numbered from 0; None
@@ -573,6 +573,10 @@ class Staff:
     unlined: tuple[tuple[Fraction, Fraction | None], ...] = ()
     r"""Where it is drawn without lines (``\stopStaff`` to ``\startStaff``): from, to, or
     None for to the end."""
+    bar_lines: bool = True
+    r"""Whether bar lines cross it; its ``\with`` may hide them (``\hide BarLine``)."""
+    time_signatures: bool = True
+    r"""Whether it shows time signatures; its ``\with`` may omit them."""
 
     def __post_init__(self) -> None:
         if not self.clefs or self.clefs[0].position != 0:

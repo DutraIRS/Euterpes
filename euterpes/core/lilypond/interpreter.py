@@ -140,8 +140,10 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         accidental_style=parsed.accidental_style,
         numeric_time=parsed.numeric_time,
         bar_numbers=parsed.bar_numbers,
-        bar_lines=parsed.bar_lines,
-        time_signatures=parsed.time_signatures,
+        # Taken off every staff, a sign takes no room, as taken off the whole score.
+        bar_lines=parsed.bar_lines and (not score.staves or any(s.bar_lines for s in score.staves)),
+        time_signatures=parsed.time_signatures
+        and (not score.staves or any(s.time_signatures for s in score.staves)),
         opens_page=score.opens_page or parsed.opens_page,
         paper_mm=parsed.paper_mm,
         staff_size=parsed.staff_size,
@@ -280,6 +282,8 @@ class _Staff:
         self.instrument = ""
         self.short_instrument = ""
         self.instrument_size = 0.0
+        self.hidden: set[str] = set()
+        r"""The signs its ``\with``, or its group's, takes off it."""
         self.line_switches: dict[Fraction, bool] = {}
         r"""Where its lines stop (``\stopStaff``, False) or start again (True)."""
         self.sounding = 0
@@ -371,6 +375,8 @@ class _Staff:
             instrument=self.instrument,
             short_instrument=self.short_instrument,
             instrument_size=self.instrument_size,
+            bar_lines="bar_lines" not in self.hidden,
+            time_signatures="time_signatures" not in self.hidden,
             unlined=_unlined(self.line_switches),
             sounding=self.sounding,
             sounding_changes=tuple(sorted(self.sounding_changes.items())),
@@ -621,6 +627,7 @@ class _Interpreter:
             if node.instrument:
                 staff.instrument, staff.instrument_size = node.instrument, node.instrument_size
             staff.short_instrument = node.short_instrument or staff.short_instrument
+            staff.hidden |= node.hidden
             own = program_of(node.sound)
             staff.program = staff.program if own is None else own
             return self._walk(node.body, replace(where, staff=staff, voice=staff.default), position)
@@ -630,6 +637,7 @@ class _Interpreter:
             shared = program_of(node.sound)  # a piano's brace names the sound of both staves
             for member in members:
                 member.program = shared if member.program is None else member.program
+                member.hidden |= node.hidden
             if members:
                 kind = GroupKind.BRACE if node.kind in _BRACES else GroupKind.BRACKET
                 self._groups.append((kind, members))
