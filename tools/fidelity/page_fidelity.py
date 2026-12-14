@@ -173,6 +173,8 @@ class SystemReport:
     above_made: float | None = None
     """The same on the engraved page: a Y-offset places the top of the ink, so this moves the
     staff."""
+    space_mm: float | None = None
+    """The engraved page's staff space, to say the differences in staff spaces."""
 
     def worst(self) -> float:
         """The largest difference; infinite when a count does not match."""
@@ -425,6 +427,7 @@ def compare(
                 report,
                 above_scan=round(scan.mm(ink_above(scan_ink, scan, number)), 3),
                 above_made=round(made.mm(ink_above(made_ink, made, number)), 3),
+                space_mm=round(made.mm(two.space), 4),
             )
         reports.append(report)
     return PageReport(
@@ -608,7 +611,7 @@ def page_count(pdf: Path) -> int:
         document.close()
 
 
-def _describe(report: PageReport, tolerance: float, bars: bool) -> list[str]:
+def _describe(report: PageReport, tolerance: float, bars: bool, places: bool = False) -> list[str]:
     sizes = ""
     if report.scan_mm != report.made_mm:
         scan_mm = f"{report.scan_mm[0]}x{report.scan_mm[1]}"
@@ -637,6 +640,13 @@ def _describe(report: PageReport, tolerance: float, bars: bool) -> list[str]:
         if bars and system.edges_scan:
             edges = " ".join(f"{edge:g}" for edge in system.edges_scan)
             lines.append(f'    \\euterpes-bars "{edges}"')
+        if places and system.top is not None and system.bottom is not None and system.space_mm:
+            # What the file's numbers for this line must change by, to stand as the scan's.
+            offset = -system.top / system.space_mm
+            distance = -(system.bottom - system.top) / system.space_mm
+            lines.append(
+                f"    Y-offset {offset:+.2f} spaces, first to last staff {distance:+.2f} spaces"
+            )
     worst = report.worst()
     lines.append(f"  worst {worst:.2f} mm: {'PASS' if worst <= tolerance else 'FAIL'}")
     return lines
@@ -648,14 +658,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scan", type=Path, required=True, help="the scanned edition")
     parser.add_argument("--pages", required=True, help="its pages to compare: 8-27 or 8,10")
     parser.add_argument("--pdf", type=Path, required=True, help="the engraved PDF, in order")
+    parser.add_argument(
+        "--pdf-pages", help="its pages, one for each scan page: 1-20 or 1,3-21; else the first"
+    )
     parser.add_argument("--dpi", type=float, default=PAGE_DPI)
     parser.add_argument("--tolerance-mm", type=float, default=1.0)
     parser.add_argument("--overlays", type=Path, help="write one overlay PNG per page here")
     parser.add_argument("--bars", action="store_true", help="print the scan's bar lines")
+    parser.add_argument(
+        "--places",
+        action="store_true",
+        help="print how far each line's Y-offset and staff distance are from the scan's",
+    )
     parser.add_argument("--json", action="store_true", help="answer in JSON")
     args = parser.parse_args(argv)
     scan_numbers = pages_arg(args.pages)
-    made_numbers = list(range(1, min(len(scan_numbers), page_count(args.pdf)) + 1))
+    if args.pdf_pages:
+        made_numbers = [n for n in pages_arg(args.pdf_pages) if n <= page_count(args.pdf)]
+        made_numbers = made_numbers[: len(scan_numbers)]
+    else:
+        made_numbers = list(range(1, min(len(scan_numbers), page_count(args.pdf)) + 1))
     scans = render(args.scan, scan_numbers[: len(made_numbers)], args.dpi)
     mades = render(args.pdf, made_numbers, args.dpi)
     reports = []
@@ -681,7 +703,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(answer, indent=2))
     else:
         for report in reports:
-            print("\n".join(_describe(report, args.tolerance_mm, args.bars)))
+            print("\n".join(_describe(report, args.tolerance_mm, args.bars, args.places)))
         if len(scan_numbers) != len(made_numbers):
             print(f"{len(scan_numbers)} scan pages named, {len(made_numbers)} compared")
         print(f"worst {worst:.2f} mm over {len(reports)} pages: {'PASS' if passes else 'FAIL'}")
