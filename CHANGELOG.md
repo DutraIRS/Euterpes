@@ -122,7 +122,12 @@ All notable changes to Euterpes are documented here. The format follows
   `left-margin` and the others), two-sided ones too (`two-sided`, `inner-margin`,
   `outer-margin`), in place of the margin chosen in Options. On Android the tablet's sheets and
   the PDF export take the file's sheet and margins too; a phone keeps its narrow strip on
-  screen. A bare `indent = 0` or `left-margin = 0` is read; it was ignored.
+  screen. A bare `indent = 0` or `left-margin = 0` is read; it was ignored. A margin the file
+  leaves unset is LilyPond 2.26's own (10 mm top and bottom, 15 mm at the sides on A4), which
+  grows and shrinks with a named sheet size, and a two-sided score adds LilyPond's 5 mm
+  `binding-offset` to the inner margin. Margins set in several `\paper` blocks are all kept.
+- `#(set-default-paper-size "a5")` written at the top of a file sets the sheet, as
+  `set-paper-size` in `\paper` does; it was ignored.
 - Words written after a score and before a `\pageBreak`, as a footnote is, end that score's
   page under its music; they moved on to the next score's page.
 - The file's own footer is set at LilyPond's text size for its staff, a step smaller or

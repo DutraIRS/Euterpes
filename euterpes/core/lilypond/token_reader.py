@@ -5,7 +5,7 @@ The readers of values, markup, marks and lyrics build on it, and :mod:`.parser` 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
@@ -64,6 +64,10 @@ class ParsedFile:
     """Whether the first page is numbered; see :attr:`Score.first_page_numbered`."""
     margins_mm: tuple[float, float, float, float, bool] | None = None
     """See :attr:`Score.margins_mm`."""
+    margin_settings: Mapping[str, float] = field(default_factory=dict)
+    r"""The margins the ``\paper`` blocks have set so far, by name; see :func:`.paper.margins`."""
+    margin_scale: tuple[float, float] | None = None
+    """How ``set-paper-size`` scales LilyPond's usual margins; see :func:`.paper.margin_scale`."""
     indents_mm: tuple[float | None, float | None] = (None, None)
     """See :attr:`Score.indents_mm`."""
     part: int = 0

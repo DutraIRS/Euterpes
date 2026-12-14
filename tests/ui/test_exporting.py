@@ -128,8 +128,8 @@ def test_the_file_s_margins_are_kept_unless_others_are_chosen(tmp_path, font):
   first-page-number = 1 }
 { \repeat unfold 8 { c'1 } }"""
     score = parse(text).score
-    assert Margins.of(score, 20.0).sides(2) == (60.0, 10.0)  # a left-hand page: outer left
-    assert Margins.of(score, 20.0).sides(3) == (10.0, 60.0)
+    assert Margins.of(score, 20.0).sides(2) == (60.0, 15.0)  # a left-hand page: outer left
+    assert Margins.of(score, 20.0).sides(3) == (15.0, 60.0)
 
     def ink_left(path) -> float:
         page = pdfium.PdfDocument(str(path))[0].render(scale=1.0).to_pil().convert("L")
@@ -143,5 +143,5 @@ def test_the_file_s_margins_are_kept_unless_others_are_chosen(tmp_path, font):
 
     export_pdf(tmp_path / "own.pdf", score, font, "A4")
     export_pdf(tmp_path / "chosen.pdf", score, font, "A4", 20.0)
-    # page 1 is a right-hand page: its inner margin, 10 mm of 210, on the left
-    assert ink_left(tmp_path / "own.pdf") < 0.06 < ink_left(tmp_path / "chosen.pdf")
+    # page 1 is a right-hand page: its inner margin on the left, 10 mm and the 5 mm binding
+    assert ink_left(tmp_path / "own.pdf") < 0.08 < ink_left(tmp_path / "chosen.pdf")

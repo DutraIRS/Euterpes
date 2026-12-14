@@ -135,13 +135,14 @@ def test_the_pages_are_of_the_sheet_and_margins_the_file_sets(home):
     sheets = json.loads(mobile.engrave(210, 297, 20))  # Options' A4 gives way to the file
     space = sheets["space_mm"]
     assert (sheets["width"] * space, sheets["height"] * space) == pytest.approx((148, 210), abs=0.3)
-    assert sheets["rims_mm"][:2] == [[25, 12, 30, 8], [25, 12, 8, 30]]  # inner, then outer
+    # inner, then outer: the inner margin has LilyPond's binding offset, 4 mm on A5
+    assert sheets["rims_mm"][:2] == [[25, 12, 34, 8], [25, 12, 8, 34]]
     assert len(sheets["pages"]) > 1
     lefts = [
         min(item[1] for item in page["items"] if item[0] == "l") * space
         for page in sheets["pages"][:2]
     ]
-    assert lefts == pytest.approx([30, 8], abs=0.5)  # the staff lines begin at the margin
+    assert lefts == pytest.approx([34, 8], abs=0.5)  # the staff lines begin at the margin
 
     phone = json.loads(mobile.engrave(100, 170, 6, None, "pages", 0, False, True, "[]", True))
     assert phone["width"] * phone["space_mm"] == pytest.approx(100, abs=0.3)  # kept as it is

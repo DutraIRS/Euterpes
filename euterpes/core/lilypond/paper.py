@@ -8,6 +8,7 @@ staff (``#(set-global-staff-size 18)``), and its pages fall as the edition's onl
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 
 _UNIT_MM = {"mm": 1.0, "cm": 10.0, "in": 25.4, "pt": 25.4 / 72.27}
 """Millimetres in each unit LilyPond measures paper in (its point is a printer's point)."""
@@ -17,8 +18,8 @@ _LENGTH = rf"(?:#?\(\*\s*{_NUMBER}\s*(mm|cm|in|pt)\s*\)|{_NUMBER}\s*\\(mm|cm|in|
 r"""A length as written: ``258\mm`` or ``#(* 258 mm)``."""
 
 _SIDE = re.compile(rf"paper-(width|height)\s*=\s*{_LENGTH}")
-_NAMED = re.compile(r"set-paper-size\s+\"([\w.]+)\"(\s+'landscape)?")
-_GIVEN = re.compile(rf"set-paper-size\s+'?\(cons\s+{_LENGTH}\s+{_LENGTH}\s*\)")
+_NAMED = re.compile(r"set-(?:default-)?paper-size\s+\"([\w.]+)\"(\s+'landscape)?")
+_GIVEN = re.compile(rf"set-(?:default-)?paper-size\s+'?\(cons\s+{_LENGTH}\s+{_LENGTH}\s*\)")
 _STAFF = re.compile(rf"(?:set-global-staff-size|layout-set-staff-size)\s+{_NUMBER}")
 
 PAPER_SIZES_MM = {
@@ -82,30 +83,81 @@ def numbers_first_page(text: str) -> bool | None:
     return found[-1] == "t" if found else None
 
 
-_MARGIN = re.compile(rf"(?<!-)(top|bottom|left|right|inner|outer)-margin\s*=\s*#?{_LENGTH_OR_NONE}")
+_MARGIN = re.compile(
+    rf"(?<!-)(top-margin|bottom-margin|left-margin|right-margin|inner-margin|outer-margin"
+    rf"|binding-offset)\s*=\s*#?{_LENGTH_OR_NONE}"
+)
 _TWO_SIDED = re.compile(r"(?<!-)two-sided\s*=\s*##([tf])")
-LILYPOND_MARGINS_MM = (5.0, 6.0, 10.0, 10.0)
-"""LilyPond's top, bottom, left and right margins unless a file sets them, in mm."""
+LILYPOND_MARGINS_MM = {
+    "top-margin": 10.0,
+    "bottom-margin": 10.0,
+    "left-margin": 15.0,
+    "right-margin": 15.0,
+    "inner-margin": 15.0,
+    "outer-margin": 15.0,
+    "binding-offset": 5.0,
+}
+"""LilyPond 2.26's margins on A4, unless a file sets them, in mm; see :func:`margin_scale`."""
 
 
-def margins(text: str) -> tuple[float, float, float, float, bool] | None:
-    r"""The margins ``text`` (a ``\paper`` block) sets, in mm, or None if it sets none.
+def margin_scale(text: str) -> tuple[float, float] | None:
+    r"""How many times wider and taller than LilyPond's usual margins ``text`` makes them.
 
-    Top, bottom, left and right, and whether the sheets are two-sided: then the third and
-    fourth are the inner and outer margins (``inner-margin``, ``outer-margin``), the inner
-    one on the left of a right-hand (odd) page. Margins it does not set are LilyPond's.
+    ``set-paper-size`` and ``set-default-paper-size`` scale them with the sheet, which
+    ``paper-width`` and ``paper-height`` do not; None if ``text`` calls neither. A sheet turned
+    by the ``'landscape`` argument is measured against A4 turned too, as LilyPond does; one by
+    a name ending in ``landscape`` against A4 upright.
     """
+    scale = None
+    for match in _NAMED.finditer(text):
+        name = match[1].lower()
+        found = PAPER_SIZES_MM.get(name.removesuffix("landscape"))
+        if found is None:
+            continue
+        turned = name.endswith("landscape") or match[2] is not None
+        width, height = (found[1], found[0]) if turned else found
+        usual = PAPER_SIZES_MM["a4"]
+        usual_width, usual_height = (usual[1], usual[0]) if match[2] is not None else usual
+        scale = (width / usual_width, height / usual_height)
+    for match in _GIVEN.finditer(text):
+        width, height = _mm(match.groups()[:4]), _mm(match.groups()[4:])
+        scale = (width / PAPER_SIZES_MM["a4"][0], height / PAPER_SIZES_MM["a4"][1])
+    return scale
+
+
+def margin_settings(text: str) -> dict[str, float]:
+    r"""The margins ``text`` (a ``\paper`` block) sets, by name, in mm; and ``two-sided``."""
     found = {match[1]: _mm(match.groups()[1:]) for match in _MARGIN.finditer(text)}
     sided = _TWO_SIDED.findall(text)
-    two_sided = bool(sided) and sided[-1] == "t"
-    if not found and not two_sided:
+    if sided:
+        found["two-sided"] = float(sided[-1] == "t")
+    return found
+
+
+def margins(
+    settings: Mapping[str, float], scale: tuple[float, float] | None = None
+) -> tuple[float, float, float, float, bool] | None:
+    r"""The margins of a file that sets ``settings``, in mm, or None if it sets none.
+
+    Top, bottom, left and right, and whether the sheets are two-sided: then the third and
+    fourth are the inner and outer margins, the inner one, with the binding offset, on the left
+    of a right-hand (odd) page. Margins not set are LilyPond's, ``scale`` times as wide and
+    tall, to whole millimetres.
+    """
+    two_sided = bool(settings.get("two-sided"))
+    if not two_sided and not any(name.endswith("-margin") for name in settings):
         return None
-    top, bottom, left, right = LILYPOND_MARGINS_MM
+    wide, tall = scale or (1.0, 1.0)
+    usual = {
+        name: float(round(value * (tall if name in ("top-margin", "bottom-margin") else wide)))
+        for name, value in LILYPOND_MARGINS_MM.items()
+    }
+    given = {**usual, **settings}
     if two_sided:
-        left, right = found.get("inner", left), found.get("outer", right)
+        left, right = given["inner-margin"] + given["binding-offset"], given["outer-margin"]
     else:
-        left, right = found.get("left", left), found.get("right", right)
-    return found.get("top", top), found.get("bottom", bottom), left, right, two_sided
+        left, right = given["left-margin"], given["right-margin"]
+    return given["top-margin"], given["bottom-margin"], left, right, two_sided
 
 
 _INDENT = re.compile(rf"(?<!-)(short-indent|indent)\s*=\s*#?{_LENGTH_OR_NONE}")

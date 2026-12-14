@@ -45,6 +45,8 @@ from euterpes.core.lilypond.paper import (
     SYSTEM_PADDING,
     first_page_number,
     indents,
+    margin_scale,
+    margin_settings,
     margins,
     numbers_first_page,
     paper_size,
@@ -464,10 +466,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._assignment()
         elif token.kind is TokenKind.COMMAND and token.text[1:] in _FILE_COMMANDS:
             _FILE_COMMANDS[token.text[1:]](self)
-        elif token.kind is TokenKind.SCHEME and staff_size(token.text) is not None:
-            size = staff_size(self._take().text)
-            for reading in self._readings():
-                reading.staff_size = size
+        elif token.kind is TokenKind.SCHEME and (
+            staff_size(token.text) is not None or paper_size(token.text) is not None
+        ):
+            self._page_setting(self._take().text)
         else:
             start = token.start
             self._in_score = False
@@ -484,6 +486,15 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._kept(music.name, start)
             elif music is not None and not isinstance(music, NoBreakNode):
                 self._offer_score(music, self._end(start))
+
+    def _page_setting(self, words: str) -> None:
+        """Apply a top-level ``set-global-staff-size`` or ``set-default-paper-size``."""
+        size = staff_size(words)
+        for reading in self._readings():
+            if size is None:
+                self._sheet(reading, words)
+            else:
+                reading.staff_size = size
 
     def _close_page(self) -> None:
         r"""Give the words since the last score to it, set under its music.
@@ -777,10 +788,17 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         elif "\\RemoveEmptyStaves" in commands and not reading.remove_empty:
             reading.remove_empty = "empty"
 
+    def _sheet(self, result: ParsedFile, words: str) -> None:
+        r"""The sheet ``words`` ask for, and how it scales LilyPond's margins."""
+        result.paper_mm = paper_size(words) or result.paper_mm
+        result.margin_scale = margin_scale(words) or result.margin_scale
+        result.margins_mm = margins(result.margin_settings, result.margin_scale)
+
     def _paper(self, result: ParsedFile, words: str) -> None:
         r"""The sheet and page numbers a ``\paper`` block, its tokens joined, asks for."""
-        result.paper_mm = paper_size(words) or result.paper_mm
-        result.margins_mm = margins(words) or result.margins_mm
+        self._sheet(result, words)
+        result.margin_settings = {**result.margin_settings, **margin_settings(words)}
+        result.margins_mm = margins(result.margin_settings, result.margin_scale)
         first, later = indents(words)
         old_first, old_later = result.indents_mm
         result.indents_mm = (

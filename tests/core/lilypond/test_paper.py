@@ -6,6 +6,8 @@ from euterpes.core.engraving import LayoutOptions, Text, layout_score
 from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.paper import (
     first_page_number,
+    margin_scale,
+    margin_settings,
     margins,
     numbers_first_page,
     paper_size,
@@ -55,13 +57,49 @@ def test_a_file_s_paper_and_staff_reach_the_score():
     assert staff_space_mm(plain) == 1.75
 
 
+def _margins(text):
+    return margins(margin_settings(text), margin_scale(text))
+
+
 def test_margins_are_read_one_or_two_sided():
-    assert margins(r"top-margin = 12\mm left-margin = #(* 1 cm)") == (12.0, 6.0, 10.0, 10.0, False)
+    one_sided = _margins(r"top-margin = 12\mm left-margin = #(* 1 cm)")
+    assert one_sided == (12.0, 10.0, 10.0, 15.0, False)
     sided = r"two-sided = ##t inner-margin = 8.3\mm outer-margin = 22.94\mm bottom-margin = 6\mm"
-    assert margins(sided) == pytest.approx((5.0, 6.0, 8.3, 22.94, True))
-    assert margins("paper-width = 200\\mm") is None
+    # as LilyPond 2.26: the binding offset is added to the inner margin, 5 mm unless set
+    assert _margins(sided) == pytest.approx((10.0, 6.0, 13.3, 22.94, True))
+    assert _margins(sided + r" binding-offset = 0\mm")[2] == pytest.approx(8.3)
+    assert _margins("two-sided = ##t") == (10.0, 10.0, 20.0, 15.0, True)
+    assert _margins("paper-width = 200\\mm") is None
+    assert _margins(r"binding-offset = 3\mm") is None  # nothing without two sides
     joined = parse(r"\paper { top-margin = 12\mm two-sided = ##t inner-margin = 8\mm } { c'1 }")
-    assert joined.score.margins_mm == (12.0, 6.0, 8.0, 10.0, True)
+    assert joined.score.margins_mm == (12.0, 10.0, 13.0, 15.0, True)
+
+
+@pytest.mark.parametrize(
+    ("sheet", "usual"),
+    [
+        ('#(set-paper-size "a5")', (7.0, 7.0, 25.0, 11.0)),
+        ('#(set-paper-size "a4" \'landscape)', (10.0, 10.0, 25.0, 15.0)),
+        ('#(set-paper-size "a4landscape")', (7.0, 7.0, 25.0, 21.0)),
+        (r"paper-width = 148\mm", (10.0, 10.0, 25.0, 15.0)),  # only set-paper-size scales
+    ],
+)
+def test_lilyponds_margins_grow_and_shrink_with_a_named_sheet(sheet, usual):
+    # LilyPond 2.26's own answers for these, with left-margin = 25\mm
+    score = parse(f"\\paper {{ {sheet} left-margin = 25\\mm }} {{ c'1 }}").score
+    assert score.margins_mm == (*usual, False)
+
+
+def test_margins_set_in_several_blocks_add_up():
+    score = parse(
+        '#(set-default-paper-size "a5")\n'
+        r"\paper { left-margin = 25\mm }"
+        "\n"
+        r"\paper { top-margin = 12\mm }"
+        "\n{ c'1 }"
+    ).score
+    assert score.paper_mm == (148.0, 210.0)
+    assert score.margins_mm == (12.0, 7.0, 25.0, 11.0, False)
 
 
 def test_spacing_is_read_one_part_at_a_time_or_as_a_list():

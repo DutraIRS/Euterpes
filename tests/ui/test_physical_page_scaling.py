@@ -111,15 +111,16 @@ def test_the_page_view_shows_the_sheet_and_margins_the_file_sets(tmp_path, qt, m
 
     assert view.physical_sheet() == pytest.approx((148 / space, 210 / space), abs=0.3)
     margins = view.sheet_margins()
-    assert margins.each(lambda rim: rim * space) == Margins(25, 12, 30, 8, True)
-    assert view.layout.options_width == pytest.approx((148 - 38) / space, abs=0.3)
+    # the inner margin has LilyPond's binding offset, 4 mm on A5
+    assert margins.each(lambda rim: rim * space) == Margins(25, 12, 34, 8, True)
+    assert view.layout.options_width == pytest.approx((148 - 42) / space, abs=0.3)
     assert view.page_count > 1
     left = [
         (pane.dx - pane.sheet.left()) / view.zoom
         + (view.layout.width - view.layout.options_width) / 2
         for pane in view._panes
     ]
-    assert [left[0] * space, left[1] * space] == pytest.approx([30, 8])  # inner, then outer
+    assert [left[0] * space, left[1] * space] == pytest.approx([34, 8])  # inner, then outer
 
     paper = custom_paper(148, 210)
     pages = export_pdf(tmp_path / "a5.pdf", score, load_music_font(), paper)
