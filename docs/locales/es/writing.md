@@ -95,6 +95,8 @@ grosor (en espacios de pentagrama) y opacidad de la pluma. El grosor predetermin
 las flechas cambian el grosor en 0,1 y la opacidad en un 10 %. Cada trazo conserva sus propios
 ajustes, también en las exportaciones dibujadas.
 
+**A texto**, en el mismo grupo, lee lo que escribiste con el lápiz: elígelo y pulsa una palabra. Los trazos escritos cerca se leen con ella, y las palabras se muestran para que las corrijas; **Aceptar** las pone como bloque de texto donde estaba la escritura, **Cancelar** la deja como está, y un Deshacer devuelve los trazos. La lectura se hace en tu ordenador, con el lector de palabras que trae Euterpes. Lee letras latinas y griegas, chino y japonés; no cirílico, árabe ni coreano.
+
 **Texto en la nota** y **Emoji en la nota**, en el mismo grupo, añaden marcas sobre una
 nota, en vez de colocar bloques de anotación libremente en la página.
 

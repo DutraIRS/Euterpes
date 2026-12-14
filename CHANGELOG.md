@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **To text** (Write ▸ Annotations) turns handwriting into a text block: click a word drawn with
+  the pen, correct what was read, and it takes the writing's place; one Undo brings the strokes
+  back. It is read on your computer by the word reader that already came for scans: Latin and
+  Greek letters, Chinese and Japanese.
 - Phrasing slurs (`\(` … `\)`) are paired apart from slurs, so one of each may cross, and words
   under the music keep their notes: only a slur holds a syllable over several notes, as in
   LilyPond. *Legato* over notes that already have a slur writes a phrasing slur; it wrote a second

@@ -239,6 +239,9 @@ def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
         buttons.append(button)
         assert group.isAncestorOf(button)
         assert button.height() == symbols[0].height()
+    to_text = next(b for b, _glyph in window.ribbon.buttons if b.text() == "To text")
+    assert to_text.y() == buttons[0].y() and to_text.x() > buttons[0].x()  # beside Freehand
+    assert to_text.width() == buttons[0].width()
     text, emoji = symbols
     assert (text.symbol.command, text.text()) == ("text", "Text on note")
     assert (emoji.symbol.command, emoji.text()) == ("emoji", "Emoji on note")

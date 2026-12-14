@@ -33,7 +33,7 @@ import time
 import types
 import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import Future
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -666,9 +666,30 @@ def sweep_stale(keep: Path | None = None, now: float | None = None) -> None:
                 shutil.rmtree(folder, ignore_errors=True)
 
 
+INK_SWITCH = "--ink"
+"""As the first argument, what has the worker read handwriting instead of music."""
+
+
+def read_handwriting(models: Path, output: Path, pictures: Sequence[str]) -> int:
+    """Write to ``output`` the words of each picture, one line of writing each."""
+    reader = _words_reader(models)
+    if reader is None:
+        return NOTHING_READ
+    lines = []
+    for picture in pictures:  # as bytes: its path may hold letters the reader cannot open
+        found = reader(Path(picture).read_bytes(), use_det=False, use_cls=False, use_rec=True)
+        if found and found.txts:
+            lines.append(found.txts[0])
+    output.write_text("\n".join(lines), encoding="utf-8")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Read the pictures named on the command line. Returns the exit code."""
     arguments = sys.argv[1:] if argv is None else argv
+    if arguments[:1] == [INK_SWITCH] and len(arguments) >= 4:
+        _switch, models, output, *pictures = arguments
+        return read_handwriting(Path(models), Path(output), pictures)
     if len(arguments) < 4:
         print(__doc__, file=sys.stderr)
         return 2

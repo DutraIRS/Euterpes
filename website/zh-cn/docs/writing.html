@@ -52,6 +52,7 @@
 <h3 id="批注">批注</h3>
 <p>在<strong>写谱</strong>选项卡的<strong>批注</strong>中选择<strong>手绘</strong>并拖动以绘图，或选择<strong>文本块</strong>并点击以输入多行文字。文本块会在页面右边缘自动换行。<strong>LaTeX 块</strong>可输入 LaTeX 文字片段，包括 <code>$x^2$</code> 等数学内容；新建或编辑时需要一个 LaTeX 程序：“选项”（常规 ▸ LaTeX）中指定的程序，否则使用已安装的 <code>pdflatex</code> 或 <code>xelatex</code>。都没有时，Windows 上的 Euterpes 会提供下载一个小程序（Tectonic），仅在你同意时才下载；它首次使用时会从互联网获取文本块所需的 TeX 宏包。在这里启用工具会从阅读模式转入编辑模式，撤销可收回一个标记。选择<strong>移动批注</strong>后可拖动标记；双击文字或 LaTeX 块可编辑，选中后按 Delete 可删除。右键或按 Escape 可停止工具。</p>
 <p>选择<strong>手绘</strong>后，可启用<strong>写谱 ▸ 批注</strong>中的画笔颜色、宽度（以谱线间距为单位）和不透明度控件。默认宽度为 0.2；箭头每次将宽度改变 0.1、将不透明度改变 10%。每笔都会保留自己的设置，也会用于渲染导出。</p>
+<p>同一组中的<strong>转为文字</strong>识别您用画笔写的内容：选择它，再点击一个词。写在附近的笔画会一起识别，识别结果显示出来供您修改；<strong>确定</strong>会在原处放置文本块，<strong>取消</strong>保留手写内容，撤销一次即可恢复笔画。识别在您的电脑上完成，使用 Euterpes 自带的文字识别组件。它能识别拉丁字母、希腊字母、中文和日文，不能识别西里尔字母、阿拉伯文和韩文。</p>
 <p>同一组中的<strong>音符文字</strong>和<strong>音符表情</strong>会在音符上方添加标记，而不是在页面任意位置放置批注块。</p>
 <p>在 Android 上，使用<strong>写谱 ▸ 批注</strong>绘图或放置文本块或 LaTeX 块。选择<strong>移动批注</strong>以选中并拖动标记，并使用所选标记的编辑和删除控件。<strong>画笔</strong>对话框可设置颜色、宽度和不透明度。手机没有 LaTeX 程序，因此由它自己绘制 LaTeX 块：公式（<code>$…$</code>、<code>$$…$$</code>、<code>\[…\]</code>、<code>equation</code>、<code>align</code>、<code>gather</code>）通过手机的 WebView 以 MathML 绘制，文字使用常见的文本命令（<code>\textbf</code>、<code>\emph</code>、字号、重音符、<code>\\</code>、列表）。其他内容会被拒绝并说明是什么，以便你改正。该块保存为与桌面版同样大小的图片，因此在两边显示相同；公式的样子可能与 TeX 略有不同。</p>
 <p>批注单独保存在乐谱旁的 <code>&lt;score filename&gt;.annotations.json</code> 中；请将两个文件放在一起。它们不是 LilyPond 文本，也不参与乐谱文本的撤销。哪些导出格式会包含批注，参见<a href="import-export.html#导出">导出</a>。在桌面版上，当在离标记最近的音符之前添加或删除音乐时，标记会一直跟随该音符。</p>
@@ -82,7 +83,7 @@
 </tr>
 <tr>
 <td>奏法记号</td>
-<td>连奏：从你点击的第一个音到最后一个音画一条圆滑线；断音、特断音、重音、保持音、加重、次连断音；延长记号，以及短、长延长记号</td>
+<td>连奏：从你点击的第一个音到最后一个音画一条圆滑线（在已有圆滑线的音符上，则画乐句线 <code>\(</code> … <code>\)</code>）；断音、特断音、重音、保持音、加重、次连断音；延长记号，以及短、长延长记号</td>
 </tr>
 <tr>
 <td>装饰音</td>

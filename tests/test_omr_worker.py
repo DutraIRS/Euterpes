@@ -523,3 +523,28 @@ def test_a_pianos_two_staves_homr_reads_as_one_are_taken_apart():
         (Staff(100, 300, 1400, 340), 10.0),  # the gap between them is no part of a staff
         (Staff(100, 500, 1400, 540), 10.0),
     ]
+
+
+def test_handwriting_is_read_a_picture_a_line(monkeypatch, tmp_path):
+    words = {b"first": "slowly", b"second": "here", b"smudge": None}
+
+    def reader(picture, **how):
+        assert how["use_det"] is False  # the picture is one line: nothing to look for
+        found = words[picture]
+        return types.SimpleNamespace(txts=(found,) if found else None)
+
+    monkeypatch.setattr(omr_worker, "_words_reader", lambda _models: reader)
+    pictures = []
+    for name in words:
+        pictures.append(tmp_path / f"{name.decode()}.png")
+        pictures[-1].write_bytes(name)
+    output = tmp_path / "read.txt"
+    command = [omr_worker.INK_SWITCH, "models", str(output), *map(str, pictures)]
+    assert omr_worker.main(command) == 0
+    assert output.read_text(encoding="utf-8") == "slowly\nhere"
+
+
+def test_handwriting_without_a_reader_is_reported(monkeypatch, tmp_path):
+    monkeypatch.setattr(omr_worker, "_words_reader", lambda _models: None)
+    command = [omr_worker.INK_SWITCH, "models", str(tmp_path / "read.txt"), "line.png"]
+    assert omr_worker.main(command) == omr_worker.NOTHING_READ

@@ -68,6 +68,7 @@ premi Canc per rimuoverlo. Clic destro o Esc per disattivare lo strumento.</p>
 <p>Scegli <strong>Mano libera</strong> per abilitare i controlli del colore, dello spessore (in spazi del rigo) e dell'opacità della penna in
 <strong>Scrivi ▸ Annotazioni</strong>. Lo spessore predefinito è 0,2; le frecce cambiano lo spessore di 0,1 e l'opacità del 10%. Ogni tratto conserva le proprie
 impostazioni, anche nelle esportazioni generate.</p>
+<p><strong>In testo</strong>, nello stesso gruppo, legge ciò che hai scritto con la penna: sceglilo e clicca una parola. I tratti scritti vicino vengono letti insieme, e le parole sono mostrate perché tu le corregga; <strong>OK</strong> le mette come blocco di testo dov'era la scrittura, <strong>Annulla</strong> la lascia, e un solo Annulla riporta i tratti. La lettura avviene sul tuo computer, con il lettore di parole fornito con Euterpes. Legge lettere latine e greche, cinese e giapponese, non la scrittura cirillica, araba o coreana.</p>
 <p><strong>Testo sulla nota</strong> ed <strong>Emoji sulla nota</strong>, nello stesso gruppo, aggiungono segni sopra una nota invece di inserire liberamente blocchi nella pagina.</p>
 <p>Su Android usa <strong>Scrivi ▸ Annotazioni</strong> per disegnare o inserire un blocco di testo o LaTeX. Scegli <strong>Sposta annotazioni</strong> per selezionare e trascinare un segno; usa i controlli di modifica ed eliminazione per il segno selezionato. La finestra <strong>Penna</strong> imposta colore, larghezza e opacità. Un telefono non ha un programma LaTeX, quindi disegna da sé un blocco LaTeX: le formule (<code>$…$</code>, <code>$$…$$</code>, <code>\[…\]</code>, <code>equation</code>, <code>align</code>, <code>gather</code>) come MathML tramite la vista web del telefono, e le parole con i comandi di testo comuni (<code>\textbf</code>, <code>\emph</code>, dimensioni, accenti, <code>\\</code>, elenchi). Il resto viene rifiutato dicendo cos'era, perché tu lo corregga. Il blocco è conservato come un'immagine della stessa grandezza di quella del desktop, quindi appare uguale su entrambi; le formule possono sembrare un po' diverse da quelle di TeX.</p>
 <p>Le annotazioni vengono salvate separatamente accanto alla partitura come <code>&lt;nome del file della partitura&gt;.annotations.json</code>; conserva i due file insieme. Non sono testo LilyPond e non partecipano all'Annulla del testo della partitura. Vedi le <a href="import-export.html#esportare">esportazioni</a> per sapere quali formati le includono. Sul desktop, un segno resta con la nota a esso più vicina quando si aggiunge o si toglie musica prima di quella nota.</p>
@@ -98,7 +99,7 @@ impostazioni, anche nelle esportazioni generate.</p>
 </tr>
 <tr>
 <td>Articolazioni</td>
-<td>legato: una legatura dalla prima nota su cui fai clic all'ultima; staccato, staccatissimo, accento, tenuto, marcato, portato; fermata, breve e lunga</td>
+<td>legato: una legatura dalla prima nota su cui fai clic all'ultima (sopra note che hanno già una legatura, una legatura di frase, <code>\(</code> … <code>\)</code>); staccato, staccatissimo, accento, tenuto, marcato, portato; fermata, breve e lunga</td>
 </tr>
 <tr>
 <td>Ornamenti</td>

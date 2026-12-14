@@ -87,6 +87,8 @@ Mit **Freihand** werden in **Schreiben ▸ Anmerkungen** die Bedienelemente für
 die Stärke um 0,1 und die Deckkraft um 10 %. Jeder Strich behält seine eigenen Einstellungen,
 auch in gerenderten Exporten.
 
+**In Text** in derselben Gruppe liest, was Sie mit dem Stift geschrieben haben: wählen Sie es und klicken Sie ein Wort an. Dicht beieinander stehende Striche werden mitgelesen, und die Wörter werden zum Berichtigen angezeigt; **OK** setzt sie als Textblock an die Stelle der Handschrift, **Abbrechen** lässt sie stehen, und einmal Rückgängig bringt die Striche zurück. Gelesen wird auf Ihrem Computer, mit dem Wortleser, der zu Euterpes gehört. Er liest lateinische und griechische Buchstaben, Chinesisch und Japanisch, keine kyrillische, arabische oder koreanische Schrift.
+
 **Text an der Note** und **Emoji an der Note** in derselben Gruppe setzen Markierungen über einer Note,
 statt Anmerkungsblöcke frei auf der Seite zu platzieren.
 

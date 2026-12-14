@@ -90,6 +90,8 @@ d'opacité du stylo dans **Écrire ▸ Annotations**. L'épaisseur par défaut e
 varier l'épaisseur de 0,1 et l'opacité de 10 %. Chaque trait conserve ses propres réglages, y compris
 dans les exports rendus.
 
+**En texte**, dans le même groupe, lit ce que vous avez écrit au stylet : choisissez-le et cliquez sur un mot. Les traits écrits tout près sont lus avec lui, et les mots s'affichent pour que vous les corrigiez ; **OK** les place en bloc de texte là où était l'écriture, **Annuler** la laisse, et une annulation rend les traits. La lecture se fait sur votre ordinateur, par le lecteur de mots fourni avec Euterpes. Il lit les lettres latines et grecques, le chinois et le japonais, pas le cyrillique, l'arabe ni le coréen.
+
 **Texte sur note** et **Émoji sur note**, dans le même groupe, ajoutent des marques au-dessus d'une
 note plutôt que de placer librement des blocs d'annotation sur la page.
 

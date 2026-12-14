@@ -121,6 +121,8 @@ Escolha **À mão livre** para ativar os controles de cor, espessura (em espaço
 da caneta em **Escrever ▸ Anotações**. A espessura padrão é 0,2; as setas alteram a espessura em 0,1
 e a opacidade em 10%. Cada traço mantém suas configurações, inclusive nas exportações renderizadas.
 
+**Em texto**, no mesmo grupo, lê o que você escreveu com a caneta: escolha-o e clique numa palavra. Os traços escritos por perto são lidos junto, e as palavras aparecem para você corrigir; **OK** as põe como bloco de texto onde estava a escrita, **Cancelar** deixa a escrita, e um Desfazer traz os traços de volta. A leitura é feita no seu computador, pelo leitor de palavras que vem com o Euterpes. Ele lê letras latinas e gregas, chinês e japonês, não a escrita cirílica, árabe ou coreana.
+
 **Texto na nota** e **Emoji na nota**, no mesmo grupo, acrescentam marcas acima de uma nota, em vez
 de posicionar livremente blocos de anotação na página.
 

@@ -362,6 +362,15 @@ class WindowRibbon:
                     _("Select, move or delete annotations"),
                 ),
             ),
+            (
+                "read",
+                self._tool(
+                    "ink_text",
+                    _("To text"),
+                    lambda: window.arm_annotation("read"),
+                    _("Turn handwriting into text: click a word drawn with the pen"),
+                ),
+            ),
         ]
         symbol_height = size.height()
         for button, label in zip(
@@ -377,7 +386,9 @@ class WindowRibbon:
             button.setFixedHeight(symbol_height)
 
         buttons = [button for _mode, button in annotation_buttons] + palette.annotation_buttons
-        annotations.add_rows(buttons)
+        read = next(button for mode, button in annotation_buttons if mode == "read")
+        annotations.add_rows([button for button in buttons if button is not read])
+        annotations.add_rows([read])  # in a column of its own, beside Freehand
         width = max(button.sizeHint().width() for button in buttons)
         for button in buttons:
             button.setFixedWidth(width)

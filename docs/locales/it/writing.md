@@ -91,6 +91,8 @@ Scegli **Mano libera** per abilitare i controlli del colore, dello spessore (in 
 **Scrivi ▸ Annotazioni**. Lo spessore predefinito è 0,2; le frecce cambiano lo spessore di 0,1 e l'opacità del 10%. Ogni tratto conserva le proprie
 impostazioni, anche nelle esportazioni generate.
 
+**In testo**, nello stesso gruppo, legge ciò che hai scritto con la penna: sceglilo e clicca una parola. I tratti scritti vicino vengono letti insieme, e le parole sono mostrate perché tu le corregga; **OK** le mette come blocco di testo dov'era la scrittura, **Annulla** la lascia, e un solo Annulla riporta i tratti. La lettura avviene sul tuo computer, con il lettore di parole fornito con Euterpes. Legge lettere latine e greche, cinese e giapponese, non la scrittura cirillica, araba o coreana.
+
 **Testo sulla nota** ed **Emoji sulla nota**, nello stesso gruppo, aggiungono segni sopra una nota invece di inserire liberamente blocchi nella pagina.
 
 Su Android usa **Scrivi ▸ Annotazioni** per disegnare o inserire un blocco di testo o LaTeX. Scegli **Sposta annotazioni** per selezionare e trascinare un segno; usa i controlli di modifica ed eliminazione per il segno selezionato. La finestra **Penna** imposta colore, larghezza e opacità. Un telefono non ha un programma LaTeX, quindi disegna da sé un blocco LaTeX: le formule (`$…$`, `$$…$$`, `\[…\]`, `equation`, `align`, `gather`) come MathML tramite la vista web del telefono, e le parole con i comandi di testo comuni (`\textbf`, `\emph`, dimensioni, accenti, `\\`, elenchi). Il resto viene rifiutato dicendo cos'era, perché tu lo corregga. Il blocco è conservato come un'immagine della stessa grandezza di quella del desktop, quindi appare uguale su entrambi; le formule possono sembrare un po' diverse da quelle di TeX.

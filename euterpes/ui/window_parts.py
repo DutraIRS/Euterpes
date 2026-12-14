@@ -17,7 +17,15 @@ from PySide6.QtWidgets import QMainWindow, QScrollArea, QStackedWidget
 from euterpes.adapters.updates import Update
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.editing import TextEdit
-from euterpes.core.ports import Engraver, MidiInput, Mp3Encoder, PdfPages, Synth, VideoEncoder
+from euterpes.core.ports import (
+    Engraver,
+    HandwritingReader,
+    MidiInput,
+    Mp3Encoder,
+    PdfPages,
+    Synth,
+    VideoEncoder,
+)
 from euterpes.dsp.tone import ReferenceTone
 from euterpes.dsp.volume import MasterVolume
 from euterpes.paths import default_takes_dir
@@ -66,6 +74,7 @@ class Outside:
         engraver: LilyPond, for engraved exports.
         output_latency: Gives how late the sound card plays, in seconds.
         pdf_pages: Draws the pages of a PDF, for the library.
+        handwriting: Reads freehand writing, to turn it into text.
         takes_dir: Where recorded practice runs are kept; the usual place when None.
         track: Plays the rendered sound of a recorded run.
         video: Writes videos of recorded runs.
@@ -83,6 +92,7 @@ class Outside:
     engraver: Engraver | None = None
     output_latency: Callable[[], float] | None = None
     pdf_pages: PdfPages | None = None
+    handwriting: HandwritingReader | None = None
     takes_dir: Path | None = None
     track: TrackPlayer | None = None
     video: VideoEncoder | None = None

@@ -62,6 +62,7 @@ from euterpes.ui.exercises import (
     SightReadingPage,
 )
 from euterpes.ui.file_controller import Files, FileScreen, Writers
+from euterpes.ui.handwriting import Handwriting
 from euterpes.ui.instrument_controller import StaffActions, StaffScreen
 from euterpes.ui.latex_setup import ensure_compiler
 from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE
@@ -284,6 +285,9 @@ class MainWindow(QMainWindow):
         self._editor.before_redo = self._redo_annotation
         self._editor.document().contentsChanged.connect(self._annotation_text_changed)
         self._view.annotation_text_requested.connect(self._annotation_text_requested)
+        self.handwriting = Handwriting(
+            self, self._view, self._session, outside.handwriting, self.flash
+        )
         self._restore_options()
 
     def _exercise_pages(self, music_font: str) -> None:
