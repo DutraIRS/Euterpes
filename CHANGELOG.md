@@ -167,6 +167,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A score with `\include` no longer stops on a click on a note from the included file, on an
+  error two includes deep, or on moving or transposing several included notes: those say they are
+  not written in the text.
 - Ties and slurs that share a note are drawn apart: the tie by the note heads, the slur round it
   and a longer slur round both, and one slur ends clear of where the next begins. They were drawn
   from the same point, over each other.

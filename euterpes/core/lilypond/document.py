@@ -199,7 +199,9 @@ def _own_text(
     moved = []
     for diagnostic in diagnostics:
         span = diagnostic.span
-        for start, end, written in included:
+        # The last read first: an \include inside an included file leads back to the one
+        # that read that file, which was placed before it.
+        for start, end, written in reversed(included):
             if start <= span.start < end:
                 span = written
         moved.append(replace(diagnostic, span=span) if span != diagnostic.span else diagnostic)

@@ -1788,12 +1788,24 @@ def _moved_alike(heard: Pitch, use: PitchUse, was: Pitch, now: Pitch) -> Pitch:
 
 
 def _first_span(document: Document, event_ids: Iterable[int]) -> int:
+    r"""Where the first of these events starts in the score's own text, to put the focus on."""
+    ids = set(event_ids)
     starts = [
         event.span.start
         for event in document.score.events()
-        if event.id in set(event_ids) and event.span is not None
+        if event.id in ids and event.span is not None and document.syntax_of(event.id)
     ]
     return min(starts, default=0)
+
+
+def _check_written(document: Document, event_ids: Collection[int]) -> None:
+    r"""Refuse a selection of which nothing is written in the text, as notes of an ``\include``.
+
+    Raises:
+        EditError: If no chosen event is written here on its own.
+    """
+    if all(document.syntax_of(event_id) is None for event_id in event_ids):
+        raise EditError(N_("This note is not written in the text on its own"))
 
 
 def _shifted(steps: int) -> Change:
@@ -1827,6 +1839,7 @@ def move_many(document: Document, event_ids: Iterable[int], steps: int) -> TextE
     ids = set(event_ids)
     if not any(e.id in ids and e.kind is EventKind.NOTE for e in document.score.events()):
         raise EditError(N_("Select some notes first"))
+    _check_written(document, ids)
     changes = _changed(document, ids, _shifted(steps))
     try:
         return _repitched(document, changes, _first_span(document, ids))
@@ -1867,6 +1880,8 @@ def transpose(
     notes = any(e.id in ids and e.kind is EventKind.NOTE for e in document.score.events())
     if not notes and not (whole and _key_edits(document, interval)):
         raise EditError(N_("Select some notes first"))
+    if not whole:
+        _check_written(document, ids)
     changes = _changed(document, ids, _transposed(interval), rests=whole)
     focus = _first_span(document, ids)
     key = interval if whole else None

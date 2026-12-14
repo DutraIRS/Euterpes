@@ -208,7 +208,13 @@ class LilyPondEditor(QPlainTextEdit):
         return offset + min(max(position - units, 0), len(text) - offset)
 
     def select_span(self, start: int, end: int) -> None:
-        """Select a stretch of the text, given as offsets, and scroll to it."""
+        r"""Select a stretch of the text, given as offsets, and scroll to it.
+
+        A stretch past the end of the text, as of a note in a file read by ``\include``, is
+        nowhere here: the cursor stays where it is.
+        """
+        if end > len(self.toPlainText()):
+            return
         cursor = self.textCursor()
         cursor.setPosition(self.position(start))
         cursor.setPosition(self.position(end), QTextCursor.MoveMode.KeepAnchor)

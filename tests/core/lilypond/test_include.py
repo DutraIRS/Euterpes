@@ -9,7 +9,7 @@ import pytest
 
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.document import include_from
-from euterpes.core.lilypond.note_edits import EditError, set_text_mark
+from euterpes.core.lilypond.note_edits import EditError, move_many, set_text_mark
 
 
 @pytest.fixture
@@ -57,11 +57,31 @@ def test_notes_from_an_included_file_are_not_edited_from_the_score(folder: Path)
     assert set_text_mark(document, own.id, "dolce").apply(text).endswith("e'4^\\markup { dolce } }")
 
 
+def test_a_selection_of_included_notes_is_refused_whole(folder: Path):
+    (folder / "notes.ily").write_text("melody = { c'4 d' }\n", encoding="utf-8")
+    document = parse("\\include \"notes.ily\"\n{ \\melody e'4 f' }")
+    first, second, own, other = (event.id for event in document.score.events())
+    with pytest.raises(EditError):
+        move_many(document, [first, second], 1)
+    edit = move_many(document, [second, own, other], 1)  # the score's own notes move
+    assert edit.apply(document.text).endswith("\\melody f'4 g' }")
+    assert edit.focus is not None and edit.focus < len(document.text)
+
+
 def test_what_is_wrong_in_an_included_file_is_reported_at_its_include(folder: Path):
     (folder / "broken.ily").write_text("broken = { c'4 = }\n", encoding="utf-8")
     text = '{ c\'1 }\n\\include "broken.ily"\n'
     document = parse(text)
     errors = [d for d in document.diagnostics if d.severity is Severity.ERROR]
+    assert errors
+    assert all(text[d.span.start : d.span.end].startswith("\\include") for d in errors)
+
+
+def test_what_is_wrong_two_includes_deep_is_reported_at_the_scores_own(folder: Path):
+    (folder / "all.ily").write_text('\\include "broken.ily"\n', encoding="utf-8")
+    (folder / "broken.ily").write_text("broken = { c'4 = }\n", encoding="utf-8")
+    text = '{ c\'1 }\n\\include "all.ily"\n'
+    errors = [d for d in parse(text).diagnostics if d.severity is Severity.ERROR]
     assert errors
     assert all(text[d.span.start : d.span.end].startswith("\\include") for d in errors)
 
