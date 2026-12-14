@@ -156,3 +156,21 @@ def test_pages_are_named_as_ranges_and_lists():
         fidelity.pages_arg("0")
     with pytest.raises(ValueError):
         fidelity.pages_arg("")
+
+
+def test_the_ink_above_a_system_stops_at_a_blank_stretch_and_at_the_line_before():
+    page = _two_systems()
+    page[200 - 3 * SPACE : 200 - 3 * SPACE + 4, 300:320] = 0  # a fingering over the first
+    page[200 - 5 * SPACE : 200 - 5 * SPACE + 4, 300:320] = 0  # a tempo mark over that
+    page[200 - 12 * SPACE : 200 - 12 * SPACE + 4, 300:320] = 0  # words: 7 blank spaces away
+    first_bottom = 200 + 10 * SPACE
+    page[first_bottom + 3 * SPACE : first_bottom + 3 * SPACE + 4, 300:320] = 0  # under it
+    page[700 - 2 * SPACE : 700 - 2 * SPACE + 4, 500:520] = 0  # over the second
+    measured, ink = fidelity.measure(page, DPI)
+    assert fidelity.ink_above(ink, measured, 0) == pytest.approx(5 * SPACE, abs=1.5)
+    assert fidelity.ink_above(ink, measured, 1) == pytest.approx(2 * SPACE, abs=1.5)
+    clean, clean_ink = fidelity.measure(_two_systems(), DPI)
+    assert fidelity.ink_above(clean_ink, clean, 1) == 0.0
+    report = fidelity.compare(measured, ink, clean, clean_ink, (1, 1))
+    assert report.systems[0].above_scan == pytest.approx(5 * SPACE * 25.4 / DPI, abs=0.4)
+    assert report.systems[0].above_made == 0.0

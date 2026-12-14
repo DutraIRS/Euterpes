@@ -21,7 +21,7 @@ import argparse
 import json
 import math
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -168,6 +168,11 @@ class SystemReport:
     overlap: float
     edges_scan: tuple[float, ...] = ()
     edges_made: tuple[float, ...] = ()
+    above_scan: float | None = None
+    """How far the ink reaches above the first staff's top line on the scan, in mm."""
+    above_made: float | None = None
+    """The same on the engraved page: a Y-offset places the top of the ink, so this moves the
+    staff."""
 
     def worst(self) -> float:
         """The largest difference; infinite when a count does not match."""
@@ -414,7 +419,14 @@ def compare(
     for number in range(max(len(scan.systems), len(made.systems))):
         one = scan.systems[number] if number < len(scan.systems) else None
         two = made.systems[number] if number < len(made.systems) else None
-        reports.append(_system_report(number + 1, one, two, scan, made, scan_ink, made_ink))
+        report = _system_report(number + 1, one, two, scan, made, scan_ink, made_ink)
+        if one is not None and two is not None:
+            report = replace(
+                report,
+                above_scan=round(scan.mm(ink_above(scan_ink, scan, number)), 3),
+                above_made=round(made.mm(ink_above(made_ink, made, number)), 3),
+            )
+        reports.append(report)
     return PageReport(
         numbers[0],
         numbers[1],
@@ -464,6 +476,51 @@ def _system_report(
         edges_scan,
         edges_made,
     )
+
+
+ABOVE_REACH = 8.0
+"""How far above a system's top line its ink is looked for, in staff spaces: enough for a
+tempo mark over fingerings, short of the words above the music."""
+
+
+def ink_above(ink: np.ndarray, page: Page, number: int) -> float:
+    """How far the ink of a system reaches above its first staff's top line, in pixels.
+
+    Looked for between the system's left and right ends, up to ``ABOVE_REACH`` staff spaces
+    over the top line and never past the bottom line of the system before. Ink joined to a
+    system's staff lines is that system's; a piece of ink apart from both (a fingering, a
+    tempo mark) goes with the system whose joined ink is nearer.
+    """
+    system = page.systems[number]
+    top = int(system.top)
+    before = int(page.systems[number - 1].bottom) if number else None
+    start = max(0, int(top - ABOVE_REACH * system.space))
+    if before is not None:
+        start = max(start, before - 1)  # the bottom line of the system before, for its ink
+    left, right = int(system.left), int(system.right) + 1
+    window = ink[start : top + 3, left:right].astype(np.uint8)
+    count, labels, _stats, _centroids = cv2.connectedComponentsWithStats(window, connectivity=8)
+    own = np.zeros(count, bool)
+    own[np.unique(labels[top - start : top - start + 3])] = True
+    own[0] = False
+    others = np.zeros(count, bool)
+    if before is not None:
+        others[np.unique(labels[: before + 2 - start])] = True
+        others[0] = False
+        others &= ~own
+    loose = np.ones(count, bool)
+    loose[0] = False
+    loose &= ~own & ~others
+    if loose.any() and before is not None:
+        to_own = cv2.distanceTransform((~own[labels]).astype(np.uint8), cv2.DIST_L2, 3)
+        to_others = cv2.distanceTransform((~others[labels]).astype(np.uint8), cv2.DIST_L2, 3)
+        for label in np.flatnonzero(loose):
+            pixels = labels == label
+            own[label] = to_own[pixels].min() <= to_others[pixels].min()
+    else:
+        own |= loose
+    rows = np.flatnonzero(own[labels][: top - start].any(axis=1))
+    return float(top - start - rows[0]) if rows.size else 0.0
 
 
 def overlap(scan_ink: np.ndarray, made_ink: np.ndarray, one: System, two: System) -> float:
@@ -569,10 +626,13 @@ def _describe(report: PageReport, tolerance: float, bars: bool) -> list[str]:
             counts = f"bars {system.bars_scan} vs {system.bars_made}"
             if system.bar_deltas:
                 counts += f", max |dx| {max(abs(d) for d in system.bar_deltas):.2f} mm"
+            above = ""
+            if system.above_scan is not None and system.above_made is not None:
+                above = f"; ink above {system.above_scan:.1f} vs {system.above_made:.1f} mm"
             lines.append(
                 f"  system {system.number}: top {system.top:+.2f} bottom {system.bottom:+.2f} "
                 f"left {system.left:+.2f} right {system.right:+.2f} mm; {counts}; "
-                f"overlap {system.overlap:.2f}"
+                f"overlap {system.overlap:.2f}{above}"
             )
         if bars and system.edges_scan:
             edges = " ".join(f"{edge:g}" for edge in system.edges_scan)
