@@ -386,19 +386,17 @@ def layout_score(
             for written, given in zip(score.indents_mm, (names, short_names), strict=True)
         )
         plans = Planner(analysis, options, seconds_at, (first, later)).plans()
-        drawn = [_drawn(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
+        rough = [_rough(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
         actual = max(
-            (
-                _sign_reach(
-                    group_signs(score, dict(zip(line.staff_numbers, line.staff_tops, strict=True)))
-                )
-                for line in drawn
-            ),
-            default=0.0,
+            (_sign_reach(group_signs(score, _settled_tops(*line))) for line in rough), default=0.0
         )
         if actual <= reach + 1e-9:
             break
-        reach = actual
+        reach = actual  # a wider brace than allowed for: set the lines again
+    drawn = [
+        _drawn(analysis, plan, options, number == 0, line)
+        for number, (plan, line) in enumerate(zip(plans, rough, strict=True))
+    ]
     _ties(analysis, drawn)
     ties = {id(item) for line in drawn for item in line.items if isinstance(item, Curve)}
     _slurs(analysis, drawn)
@@ -452,19 +450,42 @@ def layout_score(
     )
 
 
-def _drawn(analysis: Analysis, plan: Plan, options: LayoutOptions, first: bool) -> Drawn:
-    """A line of music drawn, and drawn once more with room where its staves' ink met.
+def _rough(
+    analysis: Analysis, plan: Plan, options: LayoutOptions, first: bool
+) -> tuple[Drawn, dict[int, float]]:
+    """A line of music as first drawn, and how far its staves must still move apart.
 
-    The first drawing spaces the staves by an estimate of how far their notes reach. Where the
-    ink of two staves came to touch anyway, the second pushes them apart by that much, and only
-    by that much: nothing else moves, as it is drawn afresh.
+    Its staves are spaced by an estimate of how far their notes reach; they move where the ink
+    of two of them came to touch.
     """
-    first_drawing = SystemDrawer(analysis, plan, options, first)
-    drawn = first_drawing.draw()
-    needed = first_drawing.crowding() if options.measured_spacing else {}
-    if not needed:
-        return drawn
-    return SystemDrawer(analysis, plan, options, first, needed).draw()
+    drawing = SystemDrawer(analysis, plan, options, first)
+    drawn = drawing.draw()
+    return drawn, drawing.crowding() if options.measured_spacing else {}
+
+
+def _settled_tops(rough: Drawn, needed: dict[int, float]) -> dict[int, float]:
+    """Where each staff's top line stands once those that crowded have moved apart, by number."""
+    tops, below = {}, 0.0
+    for number, top in zip(rough.staff_numbers, rough.staff_tops, strict=True):
+        tops[number] = top + below
+        below += needed.get(number, 0.0)
+    return tops
+
+
+def _drawn(
+    analysis: Analysis,
+    plan: Plan,
+    options: LayoutOptions,
+    first: bool,
+    line: tuple[Drawn, dict[int, float]],
+) -> Drawn:
+    """A line of music as it prints: drawn once more where its staves' ink met.
+
+    The second drawing pushes them apart by that much, and only by that much: nothing else
+    moves, as it is drawn afresh.
+    """
+    rough, needed = line
+    return SystemDrawer(analysis, plan, options, first, needed).draw() if needed else rough
 
 
 NAME_SIZE = 1.7

@@ -8,7 +8,13 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
-from euterpes.core.engraving.analysis import Analysis, Column, clef_before, key_before
+from euterpes.core.engraving.analysis import (
+    BARLINE_WIDTHS,
+    Analysis,
+    Column,
+    clef_before,
+    key_before,
+)
 from euterpes.core.engraving.notation import CLEF_GLYPHS, key_positions
 from euterpes.core.engraving.options import LayoutOptions, Spacing
 from euterpes.core.model import Bar, Barline, Staff, TimeSignature
@@ -37,21 +43,6 @@ the median of 33 such bars in Hanon's edition, from the bar line to the next."""
 
 COLUMN_GAP = 0.4
 """At constant speed, the least free room between two neighbouring columns."""
-
-_THIN = 0.16
-_THICK = 0.5
-_SEPARATION = 0.4
-_DOTS = 0.4 + 0.16
-
-BARLINE_WIDTHS = {
-    Barline.NORMAL: _THIN,
-    Barline.DOUBLE: _THIN + _SEPARATION + _THIN,
-    Barline.FINAL: _THIN + _SEPARATION + _THICK,
-    Barline.REPEAT_START: _THICK + _SEPARATION + _THIN + _DOTS,
-    Barline.REPEAT_END: _DOTS + _THIN + _SEPARATION + _THICK,
-    Barline.REPEAT_END_START: _DOTS + _THIN + _SEPARATION + _THICK + _SEPARATION + _THIN + _DOTS,
-    Barline.INVISIBLE: 0.0,
-}
 
 _AT_LINE_END = {Barline.REPEAT_START: Barline.NORMAL, Barline.REPEAT_END_START: Barline.REPEAT_END}
 """What a repeat sign that opens a repeat is at the end of a line: its opening half goes to
@@ -431,7 +422,7 @@ class Planner:
         current: list[int] = []
         for index in bars:
             wide = self._time_width(current[0], index, speed) if current else 0.0
-            if wide > self._room(len(lines)):
+            if current and wide > self._room(len(lines)):  # no line without a bar, however narrow
                 lines.append(current)
                 current = []
             current.append(index)

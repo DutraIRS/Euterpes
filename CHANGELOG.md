@@ -180,6 +180,10 @@ All notable changes to Euterpes are documented here. The format follows
   changed the one shown.
 - A `\paper` that sets only a footer keeps the page number where the default header has it; the
   number was taken away.
+- A repeat sign inside a bar is drawn where it stands, as at the end of the exposition of
+  Beethoven's first sonata; it was played but not shown.
+- Constant-speed spacing no longer stops when a long instrument name leaves no room on the line.
+- Large scores with braces or brackets are laid out about a tenth faster.
 - Ties and slurs that share a note are drawn apart: the tie by the note heads, the slur round it
   and a longer slur round both, and one slur ends clear of where the next begins. They were drawn
   from the same point, over each other.

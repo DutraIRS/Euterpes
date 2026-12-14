@@ -30,7 +30,7 @@ from euterpes.core.engraving.notation import (
     stem_up,
     tied_over,
 )
-from euterpes.core.model import Bar, Clef, Event, EventKind, Score, Staff, Voice
+from euterpes.core.model import Bar, Barline, Clef, Event, EventKind, Score, Staff, Voice
 from euterpes.core.pitch import Key
 
 SPACING_BASE = 1.6
@@ -76,6 +76,8 @@ class Column:
     room: float
     clef: float = 0.0
     """The part of ``lead`` taken by a small clef when the clef changes here, leftmost."""
+    sign: float = 0.0
+    """The part of ``lead`` taken, after the clef, by a repeat sign inside the bar."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -393,6 +395,11 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
         if onset in leads:  # room for the small clef before the notes it applies to
             leads[onset] += CLEF_CHANGE_ROOM
             clefs[onset] = CLEF_CHANGE_ROOM
+    signs: dict[Fraction, float] = {}
+    for onset, sign in analysis.score.inner_signs:
+        if bar.start < onset < bar.end and onset in leads and analysis.score.bar_lines:
+            signs[onset] = BARLINE_WIDTHS[sign] + SIGN_GAP  # a repeat sign, then the notes
+            leads[onset] += signs[onset]
     onsets = sorted(leads) or [bar.start]
     ends = [*onsets[1:], bar.end]
     return [
@@ -402,6 +409,7 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
             tails.get(onset, 0.6),
             space(end - onset),
             clefs.get(onset, 0.0),
+            signs.get(onset, 0.0),
         )
         for onset, end in zip(onsets, ends, strict=True)
     ]
@@ -412,6 +420,25 @@ ARPEGGIO_ROOM = 0.9
 
 CLEF_CHANGE_ROOM = 2.2
 """The room a small clef takes when the clef changes inside a bar, with its gap."""
+
+SIGN_GAP = 0.6
+"""The room between a repeat sign inside a bar and the notes after it."""
+
+_THIN = 0.16
+_THICK = 0.5
+_SEPARATION = 0.4
+_DOTS = 0.4 + 0.16
+
+BARLINE_WIDTHS = {
+    Barline.NORMAL: _THIN,
+    Barline.DOUBLE: _THIN + _SEPARATION + _THIN,
+    Barline.FINAL: _THIN + _SEPARATION + _THICK,
+    Barline.REPEAT_START: _THICK + _SEPARATION + _THIN + _DOTS,
+    Barline.REPEAT_END: _DOTS + _THIN + _SEPARATION + _THICK,
+    Barline.REPEAT_END_START: _DOTS + _THIN + _SEPARATION + _THICK + _SEPARATION + _THIN + _DOTS,
+    Barline.INVISIBLE: 0.0,
+}
+"""The width each kind of bar line takes."""
 
 
 def clef_before(staff: Staff, position: Fraction) -> Clef:

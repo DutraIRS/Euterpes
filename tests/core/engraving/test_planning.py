@@ -65,6 +65,15 @@ def test_every_line_fits_its_width(piece):
         assert plan.right <= WIDTH + 1e-6
 
 
+def test_a_name_wider_than_the_line_leaves_each_bar_a_line():
+    score = parse(
+        r"""\new Staff \with { instrumentName = "A very long name for an instrument indeed" }
+        { c'4 d' e' f' | g'1 }"""
+    ).score
+    _analysis, plans = _plans(score, width=20.0)  # no room left beside the name
+    assert [plan.bars for plan in plans] == [[0], [1]]
+
+
 def test_a_dense_bar_widens_its_line_instead_of_crushing():
     score = simple_score(" ".join(["C4:1/16", "E4:1/16"] * 8) + " C4:1")
     analysis, plans = _plans(score)

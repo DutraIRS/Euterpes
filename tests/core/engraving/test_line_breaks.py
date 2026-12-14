@@ -58,6 +58,17 @@ def test_no_line_begins_at_a_no_break_however_full():
     assert _lines(both) == [[0], [1]]
 
 
+def test_a_repeat_that_begins_and_ends_inside_a_bar_is_drawn_there():
+    text = r"{ c'4 \repeat volta 2 { d' e' f' | g' a' } b' c'' }"
+    layout = layout_score(parse(text).score, LayoutOptions(width=80.0, title=False), None)
+    (line,) = layout.systems
+    dots = sorted(i.x for i in line.items if isinstance(i, Glyph) and i.name == "repeatDots")
+    heads = sorted(i.x for i in line.items if isinstance(i, Glyph) and "notehead" in i.name)
+    opening, closing = dots
+    assert heads[0] < opening < heads[1]  # after the first crotchet, before the repeated d
+    assert heads[5] < closing < heads[6]  # after the a, before the b that follows
+
+
 def test_a_repeat_sign_at_a_break_closes_one_line_and_opens_the_next():
     r"""``:|.|:`` at a break: ``:|.`` ends the line, ``.|:`` begins the next after the key."""
     text = r"""{ \key d \major c'1 \bar ".|:" d'1 \bar ":|.|:" \break e'1 \bar ":|." f'1 }"""

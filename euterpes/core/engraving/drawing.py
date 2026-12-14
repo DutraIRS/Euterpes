@@ -16,6 +16,7 @@ from itertools import groupby, pairwise, zip_longest
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import (
+    BARLINE_WIDTHS,
     GRACE_ROOM,
     LYRIC_SIZE,
     Analysis,
@@ -55,7 +56,6 @@ from euterpes.core.engraving.notation import (
 )
 from euterpes.core.engraving.options import LayoutOptions
 from euterpes.core.engraving.planning import (
-    BARLINE_WIDTHS,
     KEY_STEP,
     PREFIX_GAP,
     PREFIX_START,
@@ -354,6 +354,7 @@ class SystemDrawer:
         # What hangs over or under the notes comes after all their ink, beams included, and
         # each kind clears what was placed before it.
         self._clef_changes()
+        self._inner_signs()
         self._beaming.beams()
         self._markings.place_fingers(self._beaming.stem_ends)
         self._beaming.tuplets()
@@ -593,6 +594,15 @@ class SystemDrawer:
                     _glyph, small, line = CLEF_GLYPHS[change.clef]
                     x = self._plan.centres[change.position] - column.lead + 0.2
                     self._add(Glyph(x, y_of(line, self._top(staff)), small))
+
+    def _inner_signs(self) -> None:
+        """A repeat sign inside a bar, after any small clef and before the notes it opens."""
+        signs = dict(self._score.inner_signs)
+        for bar in self._bars:
+            for column in self._analysis.columns[bar.index]:
+                if column.sign:
+                    x = self._plan.centres[column.onset] - column.lead + column.clef
+                    self._barline(x, signs[column.onset], column.onset)
 
     def _barline(self, x: float, kind: Barline, position: Fraction) -> None:
         cursor = x
@@ -862,7 +872,7 @@ class SystemDrawer:
             if other.grace and other.onset == event.onset and other.notes
         ]
         rank = siblings.index(event)
-        start = centre - column.lead + column.clef  # after the small clef, if one is there
+        start = centre - column.lead + column.clef + column.sign  # past a clef and repeat sign
         rooms = [grace_room(self._analysis, other) for other in siblings]
 
         def x_of(index: int) -> float:  # an accidental's room stands before its head
