@@ -40,7 +40,7 @@ def _rest_spot() -> tuple[int, float, float]:
     box = next(box for box, event_id, _note in layout.targets if event_id in rests)
     x, y = (box.left + box.right) / 2, (box.top + box.bottom) / 2
     page = 0
-    return page, x + sheets.dx, y + sheets.dy(page)
+    return page, x + sheets.dx(page), y + sheets.dy(page)
 
 
 def _write_a_note() -> dict:

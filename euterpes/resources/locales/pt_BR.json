@@ -1219,7 +1219,7 @@
   "The other staff has several voices here; move it in the text": "A outra pauta tem várias vozes aqui; mova no texto",
   "The page be&fore": "A página &anterior",
   "The page before (Ctrl+Left)": "A página anterior (Ctrl+Esquerda)",
-  "The paper the score's pages and a PDF export are laid out on.": "O papel em que as páginas da partitura e o PDF exportado são dispostos.",
+  "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "O papel em que as páginas da partitura e o PDF exportado são dispostos. Um arquivo que define o próprio papel ou as próprias margens fica com eles.",
   "the PDF could not be drawn: {error}": "não foi possível desenhar o PDF: {error}",
   "the pedal marks": "as marcas de pedal",
   "The phone cannot draw \\{command} in a LaTeX block.": "O telefone não consegue desenhar \\{command} num bloco LaTeX.",

@@ -48,7 +48,13 @@ from euterpes.core.exporters import write_musicxml
 from euterpes.core.latex_page import LatexPageError, block_page
 from euterpes.core.lilypond import parse
 from euterpes.core.model import Score, Section
-from euterpes.core.page_scale import DEFAULT_SPACE_MM, fit_page_layout, staff_space_mm
+from euterpes.core.page_scale import (
+    DEFAULT_SPACE_MM,
+    Margins,
+    fit_page_layout,
+    sheet_mm,
+    staff_space_mm,
+)
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
 from euterpes.i18n import explained
@@ -113,19 +119,28 @@ def _current() -> _Open:
 
 @dataclass(frozen=True, slots=True)
 class Paper:
-    """A sheet of paper and its blank rim, in millimetres."""
+    """A sheet of paper and its blank rims, in millimetres."""
 
     width: float = 210.0
     height: float = 297.0
     margin: float = 20.0
+    own: Margins | None = None
+    """The rims the file sets, each its own; else ``margin`` on every side."""
 
-    def spaces(self, space_mm: float = STAFF_SPACE_MM) -> tuple[float, float, float]:
-        """Its width, height and margin in staff spaces."""
-        return (
-            self.width / space_mm,
-            self.height / space_mm,
-            self.margin / space_mm,
-        )
+    @property
+    def margins(self) -> Margins:
+        """The rim on each side."""
+        return self.own or Margins.even(self.margin)
+
+    def of_file(self, score: Score) -> Paper:
+        r"""The sheet and margins the file's ``\paper`` sets, in place of these."""
+        width, height = sheet_mm(score) or (self.width, self.height)
+        return Paper(width, height, self.margin, Margins.of(score, self.margin))
+
+    def spaces(self, space_mm: float = STAFF_SPACE_MM) -> tuple[float, float, Margins]:
+        """Its width, height and margins in staff spaces."""
+        rims = self.margins.each(lambda mm: mm / space_mm)
+        return self.width / space_mm, self.height / space_mm, rims
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,14 +201,19 @@ def engrave(
     constant: bool = False,
     keep: bool = True,
     annotations_json: str = "[]",
+    phone: bool = False,
 ) -> str:
-    """Engrave the score shown in one of the desktop's three views.
+    r"""Engrave the score shown in one of the desktop's three views.
 
-    ``view`` is "pages" (sheets of the paper given), "scroll" (one long strip of lines, each
+    ``view`` is "pages" (sheets of paper), "scroll" (one long strip of lines, each
     ``line`` staff spaces wide) or "follow" (one endless line, without the titles, to slide past
     a cursor that stays put). ``constant`` spaces the notes by time, so the cursor moves at one
     speed. With ``keep`` false (a file being written) the sheets shown, which taps are read
     against, stay as they were.
+
+    The pages are of the paper given unless the file sets its own (``\paper``), as they are
+    printed. With ``phone`` the paper given is the phone's narrow strip, made to read the music
+    on a small screen, and is kept.
 
     Returns JSON with the ``view``; the sheet's size in staff spaces (in scroll and follow the
     one sheet holds all the music); ``paper``, the width of the paper given, which a view fits
@@ -202,9 +222,11 @@ def engrave(
     and in follow the ``signs`` held at the left (see :func:`held_signs`). ``measurer``
     measures the score's words in the app's font.
     """
-    paper = Paper(width_mm, height_mm, margin_mm)
+    opened, paper = _current(), Paper(width_mm, height_mm, margin_mm)
+    if view == PAGES and not phone:
+        paper = paper.of_file(opened.score)
     shown, laid = _engraved(
-        _current(), paper, measurer, view, line, constant, parse_annotations(annotations_json)
+        opened, paper, measurer, view, line, constant, parse_annotations(annotations_json)
     )
     if keep:
         state().laid = laid
@@ -231,11 +253,11 @@ def _engraved(
     if view not in VIEWS:
         raise ValueError(f"no such view: {view}")
     space_mm = staff_space_mm(opened.score, state().look.page_scale)
-    width, height, margin = paper.spaces(space_mm)
+    width, height, rims = paper.spaces(space_mm)
     if view == SCROLL and line <= 0:
         line = width - 4.0
     if view != SCROLL or line <= 0:
-        line = width - 2 * margin
+        line = width - rims.left - rims.right
     key = (
         paper,
         view,
@@ -253,8 +275,8 @@ def _engraved(
     text_width = None if measurer is None else _measure_with(measurer)
 
     def layout_at(scale: float) -> Layout:
-        page_width, _height, page_margin = paper.spaces(scale)
-        layout_width = page_width - 2 * page_margin if view == PAGES else line
+        page_width, _height, page_rims = paper.spaces(scale)
+        layout_width = page_width - page_rims.left - page_rims.right if view == PAGES else line
         options = LayoutOptions(
             width=max(layout_width, 20.0),
             spacing=Spacing.CONSTANT_SPEED if constant else Spacing.ENGRAVED,
@@ -273,21 +295,28 @@ def _engraved(
         return layout_score(opened.score, options, opened.timeline.written_seconds)
 
     if view == PAGES:
-        space_mm, layout = fit_page_layout(space_mm, paper.height, paper.margin, layout_at)
-        width, height, margin = paper.spaces(space_mm)
-        line = width - 2 * margin
+        upright = paper.margins.upright
+        space_mm, layout = fit_page_layout(space_mm, paper.height, upright, layout_at)
+        width, height, rims = paper.spaces(space_mm)
+        line = width - rims.left - rims.right
     else:
         layout = layout_at(space_mm)
     left = min((system.left for system in layout.systems), default=0.0)
     if view == PAGES:
         # Instrument names hang into the margin; a phone's narrow one cannot hold them, and
         # they keep to the sheet.
-        sheets = Sheets(page_breaks(layout, height - 2 * margin), max(margin - left, 0.5), margin)
+        sheets = Sheets(
+            page_breaks(layout, height - rims.top - rims.bottom),
+            max(rims.sides(1)[0] - left, 0.5),
+            rims.top,
+            max(rims.sides(2)[0] - left, 0.5),
+            opened.score.first_page or 1,
+        )
         sheet = (width, height)
     else:
         sheets = Sheets([list(layout.systems)], max(STRIP_RIM - left, 0.5), STRIP_RIM)
         right = max([layout.width, *(system.right for system in layout.systems)])  # titles too
-        sheet = (right + sheets.dx + STRIP_RIM, layout.height + 2 * STRIP_RIM)
+        sheet = (right + sheets.dx(0) + STRIP_RIM, layout.height + 2 * STRIP_RIM)
     placed = [
         _page(layout, systems, number, sheets, opened.folder)
         for number, systems in enumerate(sheets.pages)
@@ -300,7 +329,7 @@ def _engraved(
             "paper": _r(width),
             "line": _r(line),
             "space_mm": space_mm,
-            "margin_mm": paper.margin,
+            "rims_mm": [_rims_mm(paper.margins, sheets, page) for page in range(len(placed))],
             "title": opened.score.title,
             "composer": opened.score.header_field("composer"),
             "pages": placed,
@@ -354,6 +383,12 @@ def _remembered(score: Score, key: tuple[Any, ...]) -> _Engraved | None:
     return _engraving_cache.get(key)
 
 
+def _rims_mm(margins: Margins, sheets: Sheets, page: int) -> list[float]:
+    """The top, bottom, left and right rims of a sheet, in mm, for what is drawn in them."""
+    left, right = margins.sides(sheets.first + page)
+    return [margins.top, margins.bottom, left, right]
+
+
 def _remember(score: Score, key: tuple[Any, ...], result: _Engraved) -> None:
     """Keep the last few display views, dropping the oldest when the phone switches among them."""
     if _engraving_score is not score:
@@ -380,7 +415,7 @@ def _annotation_sheets(
         dy = sheets.dy(page)
         shown = item.json()
         shown["pane"] = page
-        shown["points"] = [[_r(x + sheets.dx), _r(y + dy)] for x, y in item.points]
+        shown["points"] = [[_r(x + sheets.dx(page)), _r(y + dy)] for x, y in item.points]
         placed.append(shown)
     return placed
 
@@ -424,7 +459,7 @@ def annotation_create(
         {
             "number": number,
             "kind": kind,
-            "points": [[float(x) - sheets.dx, float(y) - sheets.dy(page)] for x, y in points],
+            "points": [[float(x) - sheets.dx(page), float(y) - sheets.dy(page)] for x, y in points],
             "text": text,
             "image": image,
             "pane": page,
@@ -473,6 +508,7 @@ def annotation_move(
     if from_page != -1 or to_page != -1:
         if not (0 <= from_page < len(sheets.pages) and 0 <= to_page < len(sheets.pages)):
             raise ValueError("the annotation's page is not displayed")
+        dx += sheets.dx(from_page) - sheets.dx(to_page)
         dy += sheets.dy(from_page) - sheets.dy(to_page)
     item = positioned(Annotation.from_json(json.loads(item_json)), layout)
     moved = replace(item, points=tuple((x + dx, y + dy) for x, y in item.points))
@@ -492,7 +528,7 @@ def held_signs(score: Score, layout: Layout, sheets: Sheets) -> list[dict[str, A
     if not layout.systems:
         return []
     system = layout.systems[0]
-    dy = sheets.dy(0)
+    dx, dy = sheets.dx(0), sheets.dy(0)
     found: list[dict[str, Any]] = []
     held: tuple[Primitive, ...] | None = None
     for bar in score.bars:
@@ -501,11 +537,11 @@ def held_signs(score: Score, layout: Layout, sheets: Sheets) -> list[dict[str, A
             continue
         held = items
         place = layout.cursor(bar.start)
-        shown = (primitive_json(item.moved(sheets.dx, dy)) for item in items)
+        shown = (primitive_json(item.moved(dx, dy)) for item in items)
         found.append(
             {
-                "from": 0.0 if not found or place is None else _r(place.x + sheets.dx),
-                "right": _r(right + sheets.dx),
+                "from": 0.0 if not found or place is None else _r(place.x + dx),
+                "right": _r(right + dx),
                 "items": [item for item in shown if item is not None],
             }
         )
@@ -523,8 +559,8 @@ def _page(
     items: list[Primitive] = list(layout.header) if number == 0 else []
     for system in systems:
         items.extend(system.items)
-    dy = sheets.dy(number)
-    found = (primitive_json(item.moved(sheets.dx, dy), folder) for item in items)
+    dx, dy = sheets.dx(number), sheets.dy(number)
+    found = (primitive_json(item.moved(dx, dy), folder) for item in items)
     return {"items": [item for item in found if item is not None]}
 
 
@@ -808,13 +844,23 @@ class Sheets:
 
     Attributes:
         pages: The lines of each sheet.
-        dx: What is added to a layout x to place it on its sheet, in staff spaces.
-        margin: The sheet's blank rim, in staff spaces.
+        right_dx: What is added to a layout x to place it on a right-hand sheet, in staff
+            spaces.
+        margin: The sheet's blank rim above, in staff spaces.
+        left_dx: The same as ``right_dx`` for a left-hand sheet, where the two differ.
+        first: The number of the first sheet, which says which are left-hand ones.
     """
 
     pages: Sequence[Sequence[System]]
-    dx: float
+    right_dx: float
     margin: float
+    left_dx: float | None = None
+    first: int = 1
+
+    def dx(self, number: int) -> float:
+        """What is added to a layout x to place it on sheet ``number``, from 0."""
+        turned = (self.first + number) % 2 == 0
+        return self.right_dx if self.left_dx is None or not turned else self.left_dx
 
     def dy(self, number: int) -> float:
         """What is added to a layout y to place it on sheet ``number``."""
@@ -849,7 +895,7 @@ def cursor_table(
                     _r(timeline.seconds_in(index, position)),
                     float(number),
                     float(system.index),
-                    _r(x + sheets.dx),
+                    _r(x + sheets.dx(number)),
                     _r(place.top + dy),
                     _r(place.bottom + dy),
                     float(bar.number if bar is not None else last_bar),

@@ -1556,7 +1556,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 val json = guarded {
                     Core.call(
                         "engrave", width, height, margin, measurer, options.view, line,
-                        options.constantSpeed, true, annotations,
+                        options.constantSpeed, true, annotations, paper,
                     )
                 }
                 if (json != null) {

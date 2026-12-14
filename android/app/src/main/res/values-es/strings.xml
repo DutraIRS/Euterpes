@@ -426,7 +426,7 @@
     <string name="custom_height">Altura personalizada</string>
     <string name="paper_sideways">Poner la página en horizontal</string>
     <string name="page_margins">Márgenes de página</string>
-    <string name="paper_hint">Una tableta muestra estas hojas, y un PDF se imprime en ellas. Un teléfono dispone la música a su propio ancho.</string>
+    <string name="paper_hint">Una tableta muestra estas hojas, y un PDF se imprime en ellas; un archivo que define su propio papel o sus propios márgenes los conserva.Un teléfono dispone la música a su propio ancho.</string>
     <string name="spacing_title">Espaciado</string>
     <string name="line_space">Espacio entre líneas de música</string>
     <string name="staff_space">Espacio entre pentagramas</string>

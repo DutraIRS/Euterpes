@@ -36,10 +36,15 @@ PAPER_SIZES_MM = {
 """The sheets of LilyPond's ``set-paper-size`` by name, in millimetres, portrait."""
 
 
+_LENGTH_OR_NONE = rf"(?:{_LENGTH}|0(?![\d.]|\\(?:mm|cm|in|pt)))"
+"""A length, or a bare ``0``, which needs no unit: ``indent = 0``."""
+
+
 def _mm(groups: tuple[str | None, ...]) -> float:
-    """A length in millimetres from the four groups of :data:`_LENGTH`."""
+    """A length in millimetres from the four groups of :data:`_LENGTH`; 0 for a bare ``0``."""
     number, unit = (groups[0], groups[1]) if groups[0] is not None else (groups[2], groups[3])
-    assert number is not None and unit is not None
+    if number is None or unit is None:
+        return 0.0
     return float(number) * _UNIT_MM[unit]
 
 
@@ -77,7 +82,7 @@ def numbers_first_page(text: str) -> bool | None:
     return found[-1] == "t" if found else None
 
 
-_MARGIN = re.compile(rf"(?<!-)(top|bottom|left|right|inner|outer)-margin\s*=\s*#?{_LENGTH}")
+_MARGIN = re.compile(rf"(?<!-)(top|bottom|left|right|inner|outer)-margin\s*=\s*#?{_LENGTH_OR_NONE}")
 _TWO_SIDED = re.compile(r"(?<!-)two-sided\s*=\s*##([tf])")
 LILYPOND_MARGINS_MM = (5.0, 6.0, 10.0, 10.0)
 """LilyPond's top, bottom, left and right margins unless a file sets them, in mm."""
@@ -103,7 +108,7 @@ def margins(text: str) -> tuple[float, float, float, float, bool] | None:
     return found.get("top", top), found.get("bottom", bottom), left, right, two_sided
 
 
-_INDENT = re.compile(rf"(?<!-)(short-indent|indent)\s*=\s*#?{_LENGTH}")
+_INDENT = re.compile(rf"(?<!-)(short-indent|indent)\s*=\s*#?{_LENGTH_OR_NONE}")
 
 
 def indents(text: str) -> tuple[float | None, float | None]:

@@ -85,9 +85,9 @@ All notable changes to Euterpes are documented here. The format follows
 - A `\pageBreak` between two scores of a book, or at the start of a score's music, begins that
   score on a new page. One between scores was taken for a score of its own.
 - The sheet, staff size and page numbers a file asks for are kept. `paper-width`,
-  `paper-height` and `set-paper-size` in `\paper` give the sheet a PDF is printed on, exported
-  from the window or by `euterpes-cli export`. `set-global-staff-size` sets the printed staff, on screen as on
-  paper. `first-page-number` and `print-first-page-number` number the pages as the edition
+  `paper-height` and `set-paper-size` in `\paper` give the sheet the page view shows and a PDF
+  is printed on, exported from the window or by `euterpes-cli export`. `set-global-staff-size`
+  sets the printed staff, on screen as on paper. `first-page-number` and `print-first-page-number` number the pages as the edition
   does.
 - Lines of music stand as far apart as `system-system-spacing` in `\paper` asks: from staff to
   staff, as LilyPond measures, unless the ink would come closer than its padding. The staves of
@@ -116,9 +116,11 @@ All notable changes to Euterpes are documented here. The format follows
   far below the page's top, and a piece whose first line is placed that way is put where its
   offset says on the page already begun, if it fits there. Its words never cover the music
   above them: it is set lower when they would.
-- A PDF keeps the margins the file's `\paper` sets (`top-margin`, `left-margin` and the
-  others), two-sided ones too (`two-sided`, `inner-margin`, `outer-margin`), in place of the
-  margin chosen in Options.
+- The page view and a PDF keep the margins the file's `\paper` sets (`top-margin`,
+  `left-margin` and the others), two-sided ones too (`two-sided`, `inner-margin`,
+  `outer-margin`), in place of the margin chosen in Options. On Android the tablet's sheets and
+  the PDF export take the file's sheet and margins too; a phone keeps its narrow strip on
+  screen. A bare `indent = 0` or `left-margin = 0` is read; it was ignored.
 - Words written after a score and before a `\pageBreak`, as a footnote is, end that score's
   page under its music; they moved on to the next score's page.
 - The file's own footer is set at LilyPond's text size for its staff, a step smaller or

@@ -229,6 +229,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   (`set-global-staff-size`), or else of the automatic physical size, separate from
   screen zoom. A larger value may need more PDF pages; a system too tall for a sheet is reduced
   to fit. On phones the on-screen sheet is narrower than the paper chosen for PDF.
+- **A file's own paper** wins: the sheet and margins its `\paper` sets are used in place of those
+  of Options, on a tablet's sheets and in the PDF.
 - Instrument names follow the file, as LilyPond prints them: a staff's `instrumentName` before
   the first line, its `shortInstrumentName` before the later ones, and nothing there when it has
   none. **Repeat full instrument names when there is no short name**, off initially, sets the full

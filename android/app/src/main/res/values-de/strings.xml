@@ -426,7 +426,7 @@
     <string name="custom_height">Benutzerdefinierte Höhe</string>
     <string name="paper_sideways">Seite quer ausrichten</string>
     <string name="page_margins">Seitenränder</string>
-    <string name="paper_hint">Ein Tablet zeigt diese Seiten, und ein PDF wird darauf gedruckt. Ein Telefon passt die Musik an seine eigene Breite an.</string>
+    <string name="paper_hint">Ein Tablet zeigt diese Seiten, und ein PDF wird darauf gedruckt; eine Datei, die ihr eigenes Papier oder eigene Ränder festlegt, behält sie.Ein Telefon passt die Musik an seine eigene Breite an.</string>
     <string name="spacing_title">Abstände</string>
     <string name="line_space">Abstand zwischen Musikzeilen</string>
     <string name="staff_space">Abstand zwischen Notensystemen</string>

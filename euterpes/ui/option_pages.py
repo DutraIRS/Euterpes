@@ -416,7 +416,10 @@ _VIEW: tuple[Row, ...] = (
                 name="paper",
                 key=settings.SCORE_PAPER,
                 label=N_("Paper"),
-                tip=N_("The paper the score's pages and a PDF export are laid out on."),
+                tip=N_(
+                    "The paper the score's pages and a PDF export are laid out on. A file that "
+                    "sets its own paper or margins keeps them."
+                ),
                 choices=_papers,
                 then=lambda dialog, _value: dialog.show_custom_paper(),
             ),

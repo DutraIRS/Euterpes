@@ -430,7 +430,7 @@
     <string name="custom_height">ارتفاع مخصص</string>
     <string name="paper_sideways">اعرض الصفحة بالعرض (أفقيًا)</string>
     <string name="page_margins">هوامش الصفحة</string>
-    <string name="paper_hint">يعرض الجهاز اللوحي هذه الصفحات، ويُطبع PDF عليها. أما الهاتف فيوزّع الموسيقى على عرض شاشته.</string>
+    <string name="paper_hint">يعرض الجهاز اللوحي هذه الصفحات، ويُطبع PDF عليها، والملف الذي يحدد ورقه أو هوامشه يحتفظ بها.أما الهاتف فيوزّع الموسيقى على عرض شاشته.</string>
     <string name="spacing_title">التباعد</string>
     <string name="line_space">المسافة بين أسطر الموسيقى</string>
     <string name="staff_space">المسافة بين المدرجات</string>

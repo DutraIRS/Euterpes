@@ -193,7 +193,8 @@ class Sheets(
     val annotations: List<AnnotationMark> = emptyList(),
     /** Millimetres per staff space, retained for physical PDF dimensions. */
     val spaceMm: Float = 1.75f,
-    val marginMm: Float = 20f,
+    /** The blank rims of each sheet, in millimetres. */
+    val rimsMm: List<Rims> = emptyList(),
     val title: String = "",
     val composer: String = "",
 ) {
@@ -423,7 +424,12 @@ class Sheets(
                 root.optDouble("line", 0.0).toFloat(), held,
                 AnnotationMark.readAll(root.optJSONArray("annotations")),
                 root.optDouble("space_mm", 1.75).toFloat(),
-                root.optDouble("margin_mm", 20.0).toFloat(),
+                root.optJSONArray("rims_mm")?.let { found ->
+                    (0 until found.length()).map { index ->
+                        val rim = found.getJSONArray(index)
+                        Rims(rim.f(0), rim.f(1), rim.f(2), rim.f(3))
+                    }
+                }.orEmpty(),
                 root.optString("title", ""), root.optString("composer", ""),
             )
         }

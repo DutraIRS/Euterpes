@@ -426,7 +426,7 @@
     <string name="custom_height">Altezza personalizzata</string>
     <string name="paper_sideways">Disponi la pagina in orizzontale</string>
     <string name="page_margins">Margini pagina</string>
-    <string name="paper_hint">Un tablet mostra questi fogli, e un PDF viene stampato su di essi. Un telefono dispone la musica alla propria larghezza.</string>
+    <string name="paper_hint">Un tablet mostra questi fogli, e un PDF viene stampato su di essi; un file che stabilisce la propria carta o i propri margini li mantiene.Un telefono dispone la musica alla propria larghezza.</string>
     <string name="spacing_title">Spaziatura</string>
     <string name="line_space">Spazio tra le righe di musica</string>
     <string name="staff_space">Spazio tra i righi</string>

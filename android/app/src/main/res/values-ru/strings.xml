@@ -428,7 +428,7 @@
     <string name="custom_height">Своя высота</string>
     <string name="paper_sideways">Развернуть страницу по горизонтали</string>
     <string name="page_margins">Поля страницы</string>
-    <string name="paper_hint">Планшет показывает эти листы, и PDF печатается на них. Телефон раскладывает музыку на всю свою ширину.</string>
+    <string name="paper_hint">Планшет показывает эти листы, и PDF печатается на них; если файл сам задаёт бумагу или поля, они сохраняются.Телефон раскладывает музыку на всю свою ширину.</string>
     <string name="spacing_title">Расстояния</string>
     <string name="line_space">Расстояние между строками музыки</string>
     <string name="staff_space">Расстояние между нотными станами</string>

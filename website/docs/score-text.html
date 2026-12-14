@@ -23,7 +23,10 @@ in their own file,</li>
 <li><code>\break</code> and <code>\pageBreak</code>,</li>
 <li>the size, colour and style markup asks for, and markup commands a file makes for itself
 without Scheme,</li>
-<li>the sheet, staff size, spacing, page numbers and footer that <code>\paper</code> sets,</li>
+<li>the sheet, staff size, spacing, page numbers and footer that <code>\paper</code> sets, and where each
+line stands (<code>line-break-system-details</code>): its <code>Y-offset</code> is measured as LilyPond measures
+it, from the top of the page's music area to the top of the line's ink, whatever the page
+holds above it, and <code>alignment-distances</code> space its staves,</li>
 <li>a top-level <code>\markup</code> before a <code>\score</code>, printed above its music,</li>
 <li>dynamics, articulations, fermatas, trills and the other common ornaments and marks,</li>
 <li>the sustain pedal (<code>\sustainOn</code>, <code>\sustainOff</code>), words at notes (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>

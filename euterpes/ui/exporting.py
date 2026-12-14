@@ -23,7 +23,7 @@ from euterpes.core.annotations import Annotation, height_on_page
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
 from euterpes.core.engraving.pages import Placed, book_pages
 from euterpes.core.model import Score
-from euterpes.core.page_scale import PageLayoutError, fit_page_layout, staff_space_mm
+from euterpes.core.page_scale import Margins, PageLayoutError, fit_page_layout, staff_space_mm
 from euterpes.ui import annotation_painter, page_dress
 from euterpes.ui.papers import FIT, Paper, by_key, custom_paper
 from euterpes.ui.papers import STAFF_SPACE_MM as STAFF_SPACE_MM
@@ -93,43 +93,22 @@ def _layout(score: Score, width: float, look: Look, space_mm: float | None = Non
     return layout_score(score, options, look.seconds_at)
 
 
-@dataclass(frozen=True, slots=True)
-class _Margins:
-    """The blank rims of a printed page, in mm.
+def _margins(margin_mm: float | None, score: Score) -> Margins:
+    """The margin chosen on every side; when none is, the file's own, else the usual."""
+    return Margins.of(score, MARGIN_MM) if margin_mm is None else Margins.even(margin_mm)
 
-    ``left`` and ``right`` are the inner and outer ones of a right-hand page when the sheets
-    are two-sided.
-    """
 
-    top: float
-    bottom: float
-    left: float
-    right: float
-    two_sided: bool = False
-
-    @classmethod
-    def of(cls, margin_mm: float | None, score: Score) -> _Margins:
-        """The margin chosen on every side; when none is, the file's own, else the usual."""
-        if margin_mm is None and score.margins_mm is not None:
-            return cls(*score.margins_mm)
-        margin = MARGIN_MM if margin_mm is None else margin_mm
-        return cls(margin, margin, margin, margin)
-
-    def of_page(self, number: int) -> QMarginsF:
-        """The margins of the page printed with ``number``.
-
-        A left-hand (even) page of a two-sided book has its inner margin on the right.
-        """
-        flipped = self.two_sided and number % 2 == 0
-        left, right = (self.right, self.left) if flipped else (self.left, self.right)
-        return QMarginsF(left, self.top, right, self.bottom)
+def _of_page(margins: Margins, number: int) -> QMarginsF:
+    """The margins of the page printed with ``number``, as Qt takes them."""
+    left, right = margins.sides(number)
+    return QMarginsF(left, margins.top, right, margins.bottom)
 
 
 def _page_layout(
-    score: Score, paper: Paper, margins: _Margins | float, look: Look, existing: Layout | None
+    score: Score, paper: Paper, margins: Margins | float, look: Look, existing: Layout | None
 ) -> tuple[float, Layout]:
-    if not isinstance(margins, _Margins):
-        margins = _Margins(margins, margins, margins, margins)
+    if not isinstance(margins, Margins):
+        margins = Margins.even(margins)
     width_mm, height_mm = paper.size_mm()
     across = width_mm - margins.left - margins.right
 
@@ -139,8 +118,7 @@ def _page_layout(
         return _layout(score, max(across / scale, 20.0), look, scale)
 
     space_mm = staff_space_mm(score, look.page_scale)
-    upright = (margins.top + margins.bottom) / 2  # the page's height less both, as one
-    return fit_page_layout(space_mm, height_mm, upright, layout_at)
+    return fit_page_layout(space_mm, height_mm, margins.upright, layout_at)
 
 
 def _sheet(paper: str | Paper | None, score: Score) -> Paper:
@@ -160,14 +138,14 @@ def _set_up(
     margin_mm: float | None,
     look: Look,
     layout: Layout | None = None,
-) -> tuple[Paper, _Margins, float, Layout]:
+) -> tuple[Paper, Margins, float, Layout]:
     """The sheet, margins, staff space (mm) and layout a PDF of ``score`` is printed with.
 
     Raises:
         OSError: If the music cannot be fitted to the sheet.
     """
     chosen = _sheet(paper, score)
-    margins = _Margins.of(margin_mm, score)
+    margins = _margins(margin_mm, score)
     try:
         space_mm, layout = _page_layout(score, chosen, margins, look, layout)
     except PageLayoutError as error:
@@ -201,7 +179,7 @@ def export_pdf(
     chosen, margins, space_mm, layout = _set_up(score, paper, margin_mm, look, layout)
     writer = _writer(path, chosen, score.title)
     paper_width, paper_height_mm = chosen.size_mm()
-    area = _area(chosen, margins.of_page(1))
+    area = _area(chosen, _of_page(margins, 1))
     zoom = space_mm / 25.4 * PDF_DPI
     width = (paper_width - margins.left - margins.right) / space_mm
     right = annotation_right if annotation_right is not None else layout.width
@@ -228,7 +206,7 @@ def export_pdf(
         top = min(0.0, extent.top()) if number == 1 else systems[0].page_top()
         painter.save()
         left = (layout.width - width) / 2 if page_layout else extent.left()
-        corner = _area(chosen, margins.of_page(dress.number_of(number - 1))).topLeft()
+        corner = _area(chosen, _of_page(margins, dress.number_of(number - 1))).topLeft()
         painter.translate(corner.x() - left * zoom, corner.y() - top * zoom)
         music.paint(painter, layout, zoom, PRINT, systems, header=number == 1)
         next_top = pages[number][0].page_top() if number < len(pages) else float("inf")
@@ -270,7 +248,7 @@ def _area(paper: Paper, margins: QMarginsF) -> QRectF:
 def _dress(
     painter: QPainter,
     paper: Paper,
-    margins: _Margins,
+    margins: Margins,
     dress: page_dress.PageDress,
     index: int,
     count: int,
@@ -280,7 +258,7 @@ def _dress(
     width, height = paper.size_mm()
     pixels = PDF_DPI / 25.4
     sheet = QRectF(0, 0, width * pixels, height * pixels)
-    area = _area(paper, margins.of_page(dress.number_of(index)))
+    area = _area(paper, _of_page(margins, dress.number_of(index)))
     rim = max(margins.top, margins.bottom, margins.left, margins.right) * pixels
     page_dress.paint(
         painter, sheet, rim, dress, index, count, PDF_DPI / 72, PRINT.ink, area, part_first
@@ -323,7 +301,7 @@ def export_book_pdf(
     for number, placed in enumerate(pages, start=1):
         if number > 1:
             writer.newPage()
-        corner = _area(chosen, margins.of_page(dress.number_of(number - 1))).topLeft()
+        corner = _area(chosen, _of_page(margins, dress.number_of(number - 1))).topLeft()
         for part in placed:
             layout = layouts[part.score]
             painter.save()

@@ -221,6 +221,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   500 ms, regolato a orecchio con il metronomo che batte). La lingua, la cartella della libreria, il controllo degli
   aggiornamenti, il programma LaTeX, la scelta del microfono e la pagina Accessibilità del desktop qui non ci sono.
 - **Dimensione della partitura stampata** è una percentuale della dimensione del rigo fissata dal file (`set-global-staff-size`), altrimenti di quella fisica automatica, separata dallo zoom dello schermo. Un valore maggiore può richiedere più pagine PDF; un sistema troppo alto per un foglio viene ridotto per entrare. Sul telefono il foglio sullo schermo è più stretto della carta scelta per il PDF.
+- **La carta del file** prevale: il foglio e i margini del suo `\paper` sostituiscono quelli delle Opzioni, sui fogli di un tablet e nel PDF.
 - I nomi degli strumenti seguono il file, come li stampa LilyPond: l'`instrumentName` di un rigo prima
   della prima riga, il suo `shortInstrumentName` prima delle successive e nulla se non ne ha.
   **Ripeti i nomi completi degli strumenti se manca il nome breve**, disattivato all'inizio, mette il nome

@@ -139,7 +139,7 @@ def staff_entry_place() -> str:
                 if middle > system.staff_tops[-1] + 12:
                     continue
                 staff = max(above) if above else system.staff_tops[0]
-                x = (box.left + box.right) / 2 + sheets.dx
+                x = (box.left + box.right) / 2 + sheets.dx(number)
                 return json.dumps([number, _r(x), _r(staff + LYRIC_TOP - 1.6 + sheets.dy(number))])
     return "[]"
 
@@ -357,7 +357,7 @@ def _ghost(system: int, x: float, y: float, name: str, sound: int | None) -> str
         for number, systems in enumerate(sheets.pages)
         if any(item.index == system for item in systems)
     )
-    shown = [page, _r(x + sheets.dx), _r(y + sheets.dy(page))]
+    shown = [page, _r(x + sheets.dx(page)), _r(y + sheets.dy(page))]
     return json.dumps({"ghost": shown, "name": name, "sound": sound}, ensure_ascii=False)
 
 
@@ -404,13 +404,11 @@ def staff_marks() -> str:
         pages = {s.index: number for number, systems in enumerate(sheets.pages) for s in systems}
         for sign in handles(layout, state().tools.score.bars, state().tools.armed == "bar one"):
             page = pages[sign.system]
-            signs.append([page, _r(sign.x + sheets.dx), _r(sign.y + sheets.dy(page))])
+            signs.append([page, _r(sign.x + sheets.dx(page)), _r(sign.y + sheets.dy(page))])
         for system, left, top, right, bottom in _chosen_bands(layout, state().tools):
             page = pages[system]
-            dy = sheets.dy(page)
-            tint.append(
-                [page, _r(left + sheets.dx), _r(top + dy), _r(right + sheets.dx), _r(bottom + dy)]
-            )
+            dx, dy = sheets.dx(page), sheets.dy(page)
+            tint.append([page, _r(left + dx), _r(top + dy), _r(right + dx), _r(bottom + dy)])
     return json.dumps({"handles": signs, "tint": tint})
 
 
@@ -450,7 +448,7 @@ def _point(
     if not 0 <= page < len(sheets.pages):
         return None
     shown = {system.index for system in sheets.pages[page]}
-    return layout, shown, x - sheets.dx, y - sheets.dy(page)
+    return layout, shown, x - sheets.dx(page), y - sheets.dy(page)
 
 
 def _near(layout: Layout, x: float, y: float) -> Hit | None:

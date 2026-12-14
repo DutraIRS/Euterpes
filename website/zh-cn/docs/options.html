@@ -27,7 +27,7 @@
 <p>主题在“外观”页面，音符的颜色（便于辨读）在“乐谱视图”页面。键盘所操作的控件始终可见：按钮、复选框、列表行和选项卡获得焦点时会显示一圈轮廓，文本框则保留下划线。</p>
 <h2 id="乐谱视图">乐谱视图</h2>
 <ul>
-<li><strong>纸张</strong>（是否横向）或<strong>自定义</strong>尺寸；<strong>页边距</strong>；<strong>行间距</strong>、<strong>谱表间距</strong>、<strong>标题与副标题间距</strong>和<strong>作曲者上方间距</strong>。页面视图和 PDF 导出均遵循这些设置。文件自行设定行间距或谱表间距时，以文件为准；PDF 导出还会采用文件 <code>\paper</code> 中设定的纸张和页边距，页面视图暂时不显示这些。</li>
+<li><strong>纸张</strong>（是否横向）或<strong>自定义</strong>尺寸；<strong>页边距</strong>；<strong>行间距</strong>、<strong>谱表间距</strong>、<strong>标题与副标题间距</strong>和<strong>作曲者上方间距</strong>。页面视图和 PDF 导出均遵循这些设置。文件自行设定行间距或谱表间距，或在 <code>\paper</code> 中设定纸张和页边距时，屏幕和 PDF 都以文件为准。</li>
 <li><strong>打印乐谱大小</strong>改变乐谱在纸上和 PDF 中的实际大小，与屏幕缩放无关。100% 为文件用 <code>set-global-staff-size</code> 设定的大小，否则为自动大小；更大的百分比可能需要更多页。对所选纸张过高的谱行会缩小以适合页面。</li>
 <li><strong>页码、页眉和页脚</strong>：页码的位置（右上、上方或下方居中、右下，或不显示）、第一页的页码以及第一页是否显示页码、第一页之后各页的<strong>页眉</strong>和每页的<strong>页脚</strong>。页眉和页脚中，<code>{title}</code>、<code>{composer}</code> 和 <code>{page}</code> 分别代表乐谱标题、作曲者和页码。文件自行设定的项目以文件为准：<code>first-page-number</code> 和 <code>print-first-page-number</code>、页眉或页脚标记放置页码的位置（如果重新定义页眉却不含页码，则不显示），以及替换此处页脚的 <code>oddFooterMarkup</code> 各行。</li>
 <li>乐器名称按 LilyPond 的印法遵循文件：谱表的 <code>instrumentName</code> 位于第一行之前，其 <code>shortInstrumentName</code>（来自 <code>\with</code> 块或开头的 <code>\set Staff.shortInstrumentName</code>）位于之后各行之前，没有时则不显示。第一行从页边距缩进文件 <code>\paper</code> 块中的 <code>indent</code>，其他行缩进 <code>short-indent</code>。文件未设定时，各行按其自身乐器名称所需缩进。<strong>没有简称时重复乐器全名</strong>，默认关闭，会在没有简称的谱表的每一行前显示全名。</li>

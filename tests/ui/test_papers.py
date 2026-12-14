@@ -197,7 +197,7 @@ def test_a_fresh_start_shows_a4_sheets_with_two_centimetre_margins(qt):
         view = window._view
         assert view.page_mode
         assert view.page_size == pytest.approx(by_key("A4").staff_spaces())
-        assert view.sheet_margin() == pytest.approx(20.0 / STAFF_SPACE_MM)
+        assert view.sheet_margins().left == pytest.approx(20.0 / STAFF_SPACE_MM)
         assert export_paper().key == "A4"
     finally:
         window._session.set_text(window._session._saved)

@@ -1,6 +1,9 @@
-"""Physical staff size for printed scores, shared by desktop and mobile."""
+"""Physical staff size and margins for printed scores, shared by desktop and mobile."""
+
+from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from math import isfinite
 
 from euterpes.core.engraving import Layout
@@ -10,10 +13,61 @@ DEFAULT_SPACE_MM = 1.75
 ORCHESTRA_SPACE_MM = 7.0 / 6.0
 POINT_MM = 25.4 / 72.27
 """A printer's point, LilyPond's unit of staff size, in millimetres."""
+SHEET_SIDES_MM = (20.0, 2000.0)
+"""The least and most a side of a sheet of one's own measure may be, in millimetres."""
+
+
+def sheet_mm(score: Score | None) -> tuple[float, float] | None:
+    r"""The sheet the file's ``\paper`` asks for, width and height, if it is one to print on."""
+    sheet = None if score is None else score.paper_mm
+    least, most = SHEET_SIDES_MM
+    return sheet if sheet and all(least <= side <= most for side in sheet) else None
 
 
 class PageLayoutError(ValueError):
     """The requested physical page cannot contain the score."""
+
+
+@dataclass(frozen=True, slots=True)
+class Margins:
+    """The blank rims of a page, in the unit they were given in.
+
+    ``left`` and ``right`` are those of a right-hand (odd) page; where the sheets are two-sided,
+    a left-hand (even) page has them the other way round.
+    """
+
+    top: float
+    bottom: float
+    left: float
+    right: float
+    two_sided: bool = False
+
+    @classmethod
+    def even(cls, rim: float) -> Margins:
+        """The same rim on every side."""
+        return cls(rim, rim, rim, rim)
+
+    @classmethod
+    def of(cls, score: Score | None, usual: float) -> Margins:
+        r"""The margins the file's ``\paper`` sets, in mm; else ``usual`` on every side."""
+        if score is not None and score.margins_mm is not None:
+            return cls(*score.margins_mm)
+        return cls.even(usual)
+
+    def each(self, change: Callable[[float], float]) -> Margins:
+        """These margins with ``change`` made to each, as from mm to staff spaces."""
+        top, bottom = change(self.top), change(self.bottom)
+        return Margins(top, bottom, change(self.left), change(self.right), self.two_sided)
+
+    def sides(self, number: int) -> tuple[float, float]:
+        """The left and right rims of the page printed with ``number``."""
+        flipped = self.two_sided and number % 2 == 0
+        return (self.right, self.left) if flipped else (self.left, self.right)
+
+    @property
+    def upright(self) -> float:
+        """The top and bottom rims as one: what :func:`fit_page_layout` takes."""
+        return (self.top + self.bottom) / 2
 
 
 def staff_space_mm(score: Score | None, percent: float = 100.0) -> float:

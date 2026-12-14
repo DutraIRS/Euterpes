@@ -426,7 +426,7 @@
     <string name="custom_height">自定义高度</string>
     <string name="paper_sideways">将页面横向排列</string>
     <string name="page_margins">页边距</string>
-    <string name="paper_hint">平板会显示这些纸张，PDF 也按其打印。手机则按自身宽度排列乐谱。</string>
+    <string name="paper_hint">平板会显示这些纸张，PDF 也按其打印；文件自行指定纸张或页边距时，以文件为准。手机则按自身宽度排列乐谱。</string>
     <string name="spacing_title">间距</string>
     <string name="line_space">行间距</string>
     <string name="staff_space">谱表间距</string>

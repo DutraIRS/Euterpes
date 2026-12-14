@@ -447,7 +447,7 @@
     <string name="page_margins">Page margins</string>
     <string name="printed_score_size">Printed score size</string>
     <string name="printed_score_size_hint">Percentage of the automatic staff size on physical pages and PDF. Larger music may need more pages; very tall systems are reduced to fit.</string>
-    <string name="paper_hint">A tablet shows these sheets, and a PDF is printed on them. A phone lays the music out to its own width.</string>
+    <string name="paper_hint">A tablet shows these sheets, and a PDF is printed on them; a file that sets its own paper or margins keeps them. A phone lays the music out to its own width.</string>
     <string name="spacing_title">Spacing</string>
     <string name="line_space">Space between lines of music</string>
     <string name="staff_space">Space between staves</string>

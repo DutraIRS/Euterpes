@@ -276,7 +276,7 @@ class ExportController(QObject):
         )
         # A sheet or margins the file sets (\paper) win over those of Options (ADR 3).
         score = current.score
-        paper = None if score.paper_mm else export_paper()
+        paper = papers.file_paper(score) or export_paper()
         margin = None if score.margins_mm else settings.get(settings.SCORE_MARGIN)
         export_pdf(
             path,

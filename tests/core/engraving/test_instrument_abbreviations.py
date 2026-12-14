@@ -125,6 +125,8 @@ def test_paper_indents_are_read_in_millimetres():
     assert indents(r"short-indent = 1\in") == (None, 25.4)
     # The parser hands the block over with its tokens joined.
     assert indents(r"{indent=10\mmshort-indent=4\mm}") == (10.0, 4.0)
+    assert indents(r"{indent=0short-indent=0\mm}") == (0.0, 0.0)  # a bare 0 needs no unit
+    assert indents("indent = 0.5") == (None, None)  # any other length does
 
 
 def test_the_files_indents_place_the_first_and_later_lines():

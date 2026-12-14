@@ -445,7 +445,7 @@
     <string name="page_margins">페이지 여백</string>
     <string name="printed_score_size">인쇄 악보 크기</string>
     <string name="printed_score_size_hint">인쇄 페이지와 PDF에서 자동 보표 크기에 대한 백분율입니다. 악보를 크게 하면 페이지가 더 필요할 수 있고, 너무 높은 단은 들어가도록 줄어듭니다.</string>
-    <string name="paper_hint">태블릿에서는 이 용지가 그대로 표시되고 PDF도 이 용지에 인쇄됩니다. 휴대전화에서는 악보가 화면 너비에 맞춰 배치됩니다.</string>
+    <string name="paper_hint">태블릿에서는 이 용지가 그대로 표시되고 PDF도 이 용지에 인쇄됩니다. 파일에서 용지나 여백을 직접 지정하면 그 설정이 유지됩니다.휴대전화에서는 악보가 화면 너비에 맞춰 배치됩니다.</string>
     <string name="spacing_title">간격</string>
     <string name="line_space">악보 줄 사이 간격</string>
     <string name="staff_space">보표 사이 간격</string>

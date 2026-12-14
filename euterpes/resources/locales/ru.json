@@ -1236,7 +1236,7 @@
   "The other staff has several voices here; move it in the text": "На другом нотном стане здесь несколько голосов; переместите ноту в тексте",
   "The page be&fore": "&Предыдущая страница",
   "The page before (Ctrl+Left)": "Предыдущая страница (Ctrl+Left)",
-  "The paper the score's pages and a PDF export are laid out on.": "Бумага, на которой размещаются страницы партитуры и экспорт в PDF.",
+  "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "Бумага, на которой размещаются страницы партитуры и экспорт в PDF. Если файл сам задаёт бумагу или поля, они сохраняются.",
   "the PDF could not be drawn: {error}": "не удалось отрисовать PDF: {error}",
   "the pedal marks": "знаки педали",
   "The phone cannot draw \\{command} in a LaTeX block.": "Телефон не может нарисовать \\{command} в блоке LaTeX.",

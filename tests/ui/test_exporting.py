@@ -9,8 +9,9 @@ pytest.importorskip("PySide6.QtWidgets")
 from PySide6.QtWidgets import QApplication
 
 from euterpes.core.lilypond import parse
+from euterpes.core.page_scale import Margins
 from euterpes.core.timing import Timeline
-from euterpes.ui.exporting import Look, _Margins, export_pdf, export_png, export_svg
+from euterpes.ui.exporting import Look, export_pdf, export_png, export_svg
 from euterpes.ui.papers import chosen_paper, custom_paper
 from euterpes.ui.score_view import load_music_font
 from tests.builders import minuet as minuet_text
@@ -127,8 +128,8 @@ def test_the_file_s_margins_are_kept_unless_others_are_chosen(tmp_path, font):
   first-page-number = 1 }
 { \repeat unfold 8 { c'1 } }"""
     score = parse(text).score
-    assert _Margins.of(None, score).of_page(2).left() == 60.0  # a left-hand page: outer left
-    assert _Margins.of(15.0, score) == _Margins(15.0, 15.0, 15.0, 15.0)
+    assert Margins.of(score, 20.0).sides(2) == (60.0, 10.0)  # a left-hand page: outer left
+    assert Margins.of(score, 20.0).sides(3) == (10.0, 60.0)
 
     def ink_left(path) -> float:
         page = pdfium.PdfDocument(str(path))[0].render(scale=1.0).to_pil().convert("L")

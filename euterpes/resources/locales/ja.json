@@ -1202,7 +1202,7 @@
   "The other staff has several voices here; move it in the text": "もう一方の譜表はここに複数の声部があります。テキストで移動してください",
   "The page be&fore": "前のページ(&F)",
   "The page before (Ctrl+Left)": "前のページ（Ctrl+Left）",
-  "The paper the score's pages and a PDF export are laid out on.": "楽譜のページと PDF エクスポートの土台となる用紙です。",
+  "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "楽譜のページと PDF エクスポートの土台となる用紙です。用紙や余白をファイル自体が指定している場合は、そちらが使われます。",
   "the PDF could not be drawn: {error}": "PDF を描画できませんでした: {error}",
   "the pedal marks": "ペダルマーク",
   "The phone cannot draw \\{command} in a LaTeX block.": "スマートフォンでは LaTeX ブロック内の \\{command} を描けません。",

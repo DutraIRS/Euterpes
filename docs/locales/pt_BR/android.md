@@ -240,6 +240,7 @@ novembro de 2026:
   com o metrônomo). Idioma, pasta da biblioteca, verificação de atualizações, programa LaTeX, escolha
   de microfone e a página Acessibilidade do desktop não estão aqui.
 - **Tamanho da partitura impressa** é uma porcentagem do tamanho de pauta que o arquivo define (`set-global-staff-size`) ou, sem isso, do tamanho físico automático, separado do zoom da tela. Um valor maior pode precisar de mais páginas de PDF; um sistema alto demais para uma folha é reduzido para caber. No telefone, a folha na tela é mais estreita que o papel escolhido para o PDF.
+- **O papel do próprio arquivo** vale mais: a folha e as margens do seu `\paper` substituem as das Opções, nas folhas do tablet e no PDF.
 - Os nomes dos instrumentos seguem o arquivo, como o LilyPond os imprime: o `instrumentName` de uma pauta antes da primeira linha, seu `shortInstrumentName` antes das seguintes e nada quando ela não tem. **Repetir o nome completo dos instrumentos quando não houver nome curto**, desligado no início, põe o nome completo antes de cada linha de uma pauta sem nome curto.
 - **Decoração das páginas**, em *Opções ▸ Visão da partitura* e na aba Partitura da página Escrever, vale para a exibição de páginas e a exportação PDF: posição do número da página ou nenhum, se a primeira página é numerada e o primeiro número. Os modelos de cabeçalho e rodapé aceitam `{title}`, `{composer}`, `{page}` e `{pages}`; o cabeçalho começa na segunda página.
 - **Jornada de Orfeu**, a aventura do desktop, oferecida uma vez no primeiro início e mantida em

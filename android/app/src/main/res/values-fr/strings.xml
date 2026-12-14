@@ -426,7 +426,7 @@
     <string name="custom_height">Hauteur personnalisée</string>
     <string name="paper_sideways">Mettre la page en paysage</string>
     <string name="page_margins">Marges de la page</string>
-    <string name="paper_hint">Une tablette affiche ces feuilles, et un PDF est imprimé dessus. Un téléphone met la musique en page à sa propre largeur.</string>
+    <string name="paper_hint">Une tablette affiche ces feuilles, et un PDF est imprimé dessus ; un fichier qui fixe son propre papier ou ses propres marges les garde.Un téléphone met la musique en page à sa propre largeur.</string>
     <string name="spacing_title">Espacement</string>
     <string name="line_space">Espace entre les lignes de musique</string>
     <string name="staff_space">Espace entre les portées</string>
