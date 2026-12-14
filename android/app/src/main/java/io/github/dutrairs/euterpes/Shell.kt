@@ -8,16 +8,21 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -226,59 +231,67 @@ private fun RailButton(
 }
 
 /** The bar along the bottom: play, stop, loop, tempo, metronome; where the music is; sound. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TransportBar(state: AppState) {
     val palette = colours
     val border = palette.border
-    Row(
+    BarLines(
         Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .background(palette.window)
             .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
             .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        ToolButton(
-            if (state.showsPause) "pause" else "play",
-            stringResource(R.string.play_pause),
-            state::playPause,
-            Modifier.questTarget(state, "play"),
-            enabled = state.ready && state.playable,
-            tint = palette.success,
-        )
-        ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
-        ToolButton(
-            "loop",
-            stringResource(R.string.loop),
-            state::toggleLoop,
-            enabled = state.ready && state.sheets != null,
-            checked = state.loop != null,
-        )
-        SoloButton(state)
-        Text(stringResource(R.string.tempo), color = palette.text, fontSize = 14.sp)
-        Box(Modifier.questTarget(state, "tempo")) {
-            Stepper(
-                "${state.tempoPercent} %",
-                { state.changeTempo(state.tempoPercent - TEMPO_STEP) },
-                { state.changeTempo(state.tempoPercent + TEMPO_STEP) },
-                stringResource(R.string.slower),
-                stringResource(R.string.faster),
-            )
+        // In three sets, so that a window too narrow for them all breaks between sets.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            BarSet {
+                ToolButton(
+                    if (state.showsPause) "pause" else "play",
+                    stringResource(R.string.play_pause),
+                    state::playPause,
+                    Modifier.questTarget(state, "play"),
+                    enabled = state.ready && state.playable,
+                    tint = palette.success,
+                )
+                ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
+                ToolButton(
+                    "loop",
+                    stringResource(R.string.loop),
+                    state::toggleLoop,
+                    enabled = state.ready && state.sheets != null,
+                    checked = state.loop != null,
+                )
+                SoloButton(state)
+            }
+            BarSet {
+                Text(stringResource(R.string.tempo), color = palette.text, fontSize = 14.sp)
+                Box(Modifier.questTarget(state, "tempo")) {
+                    Stepper(
+                        "${state.tempoPercent} %",
+                        { state.changeTempo(state.tempoPercent - TEMPO_STEP) },
+                        { state.changeTempo(state.tempoPercent + TEMPO_STEP) },
+                        stringResource(R.string.slower),
+                        stringResource(R.string.faster),
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+            }
+            BarSet {
+                ToolButton(
+                    "metronome",
+                    stringResource(R.string.metronome),
+                    { state.setMetronome(!state.metronomeOn) },
+                    Modifier.questTarget(state, "metronome"),
+                    label = stringResource(R.string.metronome),
+                    checked = state.metronomeOn,
+                    drawn = { tint -> MetronomeIcon(state, tint) }, // its stick swings while it ticks
+                )
+                CheckRow(stringResource(R.string.constant_speed), state.options.constantSpeed, state::setConstantSpeed)
+            }
         }
-        Spacer(Modifier.width(6.dp))
-        ToolButton(
-            "metronome",
-            stringResource(R.string.metronome),
-            { state.setMetronome(!state.metronomeOn) },
-            Modifier.questTarget(state, "metronome"),
-            label = stringResource(R.string.metronome),
-            checked = state.metronomeOn,
-            drawn = { tint -> MetronomeIcon(state, tint) }, // its stick swings while it ticks
-        )
-        CheckRow(stringResource(R.string.constant_speed), state.options.constantSpeed, state::setConstantSpeed)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        Box(contentAlignment = Alignment.Center) {
             val share = state.soundShare
             if (state.message.isNotEmpty() || share != null) {
                 Text(
@@ -290,14 +303,55 @@ private fun TransportBar(state: AppState) {
                 )
             }
         }
-        Where(state, 14.sp)
-        ProblemsButton(state)
-        MicButton(state)
-        ToolButton(
-            if (state.muted) "speaker_off" else "speaker",
-            stringResource(if (state.muted) R.string.sound_muted else R.string.sound_on),
-            state::toggleMute,
-        )
+        BarSet {
+            Where(state, 14.sp)
+            ProblemsButton(state)
+            MicButton(state)
+            ToolButton(
+                if (state.muted) "speaker_off" else "speaker",
+                stringResource(if (state.muted) R.string.sound_muted else R.string.sound_on),
+                state::toggleMute,
+            )
+        }
+    }
+}
+
+/** Controls of the bar that stay together. */
+@Composable
+private fun BarSet(content: @Composable RowScope.() -> Unit) = Row(
+    Modifier.heightIn(min = 48.dp),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    content = content,
+)
+
+/**
+ * The bar's three things: its controls, its message, and where the music is with the sound. In a
+ * window too narrow for one line, as a tablet's held upright, the controls break between their
+ * sets; where the rest no longer fits beside them, it goes underneath.
+ */
+@Composable
+private fun BarLines(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { (first, middle, last), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val controls = first.measure(loose)
+        val sound = last.measure(loose)
+        val width = constraints.maxWidth
+        val gap = 6.dp.roundToPx()
+        val beside = controls.width + gap + sound.width <= width
+        val start = if (beside) controls.width + gap else 0
+        val room = (width - start - gap - sound.width).coerceAtLeast(0)
+        val message = middle.measure(loose.copy(minWidth = room, maxWidth = room))
+        val tall = if (beside) maxOf(controls.height, sound.height) else controls.height + sound.height
+        val height = maxOf(tall, constraints.minHeight)
+        layout(width, height) {
+            // Where the second thing's line begins, and that line's height.
+            val top = if (beside) 0 else controls.height
+            val line = height - top
+            controls.placeRelative(0, if (beside) (height - controls.height) / 2 else 0)
+            message.placeRelative(start, top + (line - message.height) / 2)
+            sound.placeRelative(width - sound.width, top + (line - sound.height) / 2)
+        }
     }
 }
 
