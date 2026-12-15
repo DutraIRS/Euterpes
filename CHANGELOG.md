@@ -19,8 +19,10 @@ All notable changes to Euterpes are documented here. The format follows
   a third of them, since each stands alone; now they are looked for as ink, a piece standing by
   itself once the staff lines, beams and stems are taken away, the size of a digit and at a
   staff, read as a digit, and the digits of a passage, set in a row, are given to the notes of
-  their columns together, each to its own note and in order, above or below it. A bar number,
-  a page number, a triplet's 3 and a note head read as a digit are not taken for fingerings.
+  their columns together, each to its own note and in order, above or below it. The staff
+  lines are rubbed out only where nothing crosses them, so a digit standing on the staff stays
+  whole. A bar number, a page number, a triplet's 3 and a note head read as a digit, known by
+  the stem it touches, are not taken for fingerings.
   `tools/accuracy/omr_accuracy.py --corpus FOLDER` scores any folder of pieces, each
   `NAME/NAME.ly` beside `NAME.pdf`, and counts the fingerings with the other marks; set
   `EUTERPES_OMR_DUMP` to a folder and a scan's reading writes what it found on each page

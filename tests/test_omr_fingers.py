@@ -66,6 +66,20 @@ def test_a_digit_standing_on_a_staff_line_keeps_its_foot_when_the_lines_are_rubb
     assert boxes[0][3] >= 301 and boxes[1][3] >= 341, "each box reaches over its line"
 
 
+def test_a_digit_across_the_staff_lines_stays_whole_when_the_lines_are_rubbed_out():
+    page = _page(("digit", 300, 312), ("digit", 400, 326))  # over the lines, not on one
+    for y in range(300, 341, 10):
+        cv2.line(page, (100, y), (1400, y), 0, 3)
+    lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]
+    boxes = digit_boxes(page, [STAFF], 10.0, [], lines)
+    assert [x for x, _y in _centres(boxes)] == [30, 40]
+    middles = [(top + bottom) / 2 for _l, top, _r, bottom in boxes]
+    assert all(
+        abs(middle - wanted) <= 3 for middle, wanted in zip(middles, (314, 328), strict=True)
+    )
+    assert all(12 <= bottom - top <= 18 for _l, top, _r, bottom in boxes), "the digit's height"
+
+
 def test_ink_touching_a_stem_is_a_notes_head_or_flag_and_no_digit_box():
     page = _page(("digit", 300, 280), ("head", 400, 280), ("head", 500, 320), ("digit", 600, 320))
     lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]
@@ -97,10 +111,12 @@ def test_only_one_digit_from_0_to_5_read_with_confidence_is_a_digit():
     assert [line.text for line in digits(lines)] == ["3", " 1 "]
 
 
-def test_a_digit_with_a_note_head_in_it_is_the_head_read_as_a_digit():
-    notes = [(200, 320), (300, 281)]  # the second, on the empty staff, is what was read as 0
-    assert place_fingers([digit("0", 300, 280)], [STAFF], notes) == []
-    # a fingering stands close over its head: a middle just under the box is the head it is for
+def test_a_digit_with_a_notes_middle_in_it_is_still_that_notes_fingering():
+    # a fingering stands close over its head, and homr reads the note's middle a little off:
+    # inside the digit's box, or just under it
+    assert place_fingers([digit("4", 300, 280)], [STAFF], [(300, 284)]) == [
+        (digit("4", 300, 280), 0, True)
+    ]
     assert place_fingers([digit("2", 300, 280)], [STAFF], [(300, 292)]) == [
         (digit("2", 300, 280), 0, True)
     ]

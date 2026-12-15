@@ -90,15 +90,15 @@ def digit_boxes(
     is empty, and in no line of words.
 
     A fingering often touches the beam or the stem it stands at, in a scan, and one on a staff
-    is crossed by its lines: so the staff lines are rubbed out where homr traced them, as thick
-    as they are, then the long runs of ink, beams and ledger lines along the page and stems
-    and bar lines down it, are taken away, and what is left of each digit stands alone, its
-    pieces joined across the small gaps of :data:`GAP`. A digit standing on a line loses its
-    foot with the line: its box is reached down over the line again, so that the reader sees
-    the whole digit. The stems are found before the lines are rubbed out, which would cut each
-    into pieces too short to be a run; and what touched a stem is no digit: a note's head, its
-    flag or the stub of a beam, the bar of a natural or a sharp, which a reader of digits
-    takes for a 2 or a 1.
+    is crossed by its lines: so the staff lines are rubbed out where homr traced them, where
+    nothing crosses them, then the long runs of ink, beams and ledger lines along the page and
+    stems and bar lines down it, are taken away, and what is left of each digit stands alone,
+    its pieces joined across the small gaps of :data:`GAP`. A digit standing on a line may
+    lose its foot with the line: its box is reached down over the line again, so that the
+    reader sees the whole digit. The stems are found before the lines are rubbed out, which
+    would cut each into pieces too short to be a run; and what touched a stem is no digit: a
+    note's head, its flag or the stub of a beam, the bar of a natural or a sharp, which a
+    reader of digits takes for a 2 or a 1.
     """
     import cv2
 
@@ -138,18 +138,36 @@ def _touching(labels: Any, count: int, stems: Any) -> Any:
 
 
 def _rub_out(ink: Any, staff_lines: list[Polyline], space: float) -> int:
-    """Rub the staff lines out of the ink, as thick as they are and a pixel more each side.
+    """Rub the staff lines out of the ink where nothing crosses them.
 
-    Returns how thick a band was rubbed out, in pixels; 0 without lines.
+    Down each column of a line, the run of ink through it is rubbed out when it is no longer
+    than the line is thick and a pixel more each side; a longer run is something across the
+    line, a digit, a head or a stem, and stays whole. Returns the band's width in pixels; 0
+    without lines.
     """
-    import cv2
-
     if not staff_lines:
         return 0
     band = _thickness(ink, staff_lines, space) + 2
+    reach = max(int(0.6 * space), band)
+    rows, columns = ink.shape[:2]
+    offsets = numpy.arange(-reach, reach + 1)
     for line in staff_lines:
-        points = numpy.array([(round(x), round(y)) for x, y in line], numpy.int32)
-        cv2.polylines(ink, [points.reshape(-1, 1, 2)], False, 0, band)
+        xs, ys = (numpy.array(values, float) for values in zip(*line, strict=True))
+        first, last = max(int(xs.min()), 0), min(int(xs.max()), columns - 1)
+        x = numpy.arange(first, last + 1)
+        y = numpy.rint(numpy.interp(x, xs, ys)).astype(int)
+        inside = (y - reach >= 0) & (y + reach < rows)
+        x, y = x[inside], y[inside]
+        if not len(x):
+            continue
+        at = y[None, :] + offsets[:, None]
+        columns_at = numpy.broadcast_to(x[None, :], at.shape)
+        strip = ink[at, columns_at] > 0
+        up = numpy.cumprod(strip[:reach][::-1], axis=0).sum(axis=0)
+        down = numpy.cumprod(strip[reach + 1 :], axis=0).sum(axis=0)
+        short = strip[reach] & (up + down + 1 <= band)
+        erase = short[None, :] & (offsets[:, None] >= -up[None, :]) & (offsets[:, None] <= down)
+        ink[at[erase], columns_at[erase]] = 0
     return band
 
 
@@ -262,9 +280,9 @@ def place_fingers(
     row are given to the notes of their columns together, as many as can be, each to its own
     note and in order, the nearest along the line and then up or down. A digit far from every
     staff, or left of where a line's notes begin, where the bar number stands, is no
-    fingering; nor is one with a note's head in it, which is the head itself, read as a digit.
-    A fingering stands close over or under its head, closer than homr's reading of where the
-    head is: so no more than the box itself counts.
+    fingering. One with a note's middle in it, as homr reads where the note is, may well be:
+    a fingering stands close over or under its head, closer than homr's reading of where the
+    head is; a head read as a digit is kept out before, by the stem it touches.
     """
     candidates: list[_Candidate] = []
     for digit in found:
@@ -275,8 +293,6 @@ def place_fingers(
         x, y = (digit.left + digit.right) / 2, (digit.top + digit.bottom) / 2
         if distance(digit, staff) > NEAR * height or x < staff.left + MARGIN * height:
             continue
-        if any(_within(digit, note_x, note_y) for note_x, note_y in notes):
-            continue  # a note head read as a digit: no fingering stands on a head
         column = {
             index: (abs(note_x - x) + abs(note_y - y) / 4) / height
             for index, (note_x, note_y) in enumerate(notes)
@@ -341,10 +357,6 @@ def _in_order(row: list[_Candidate]) -> list[tuple[_Candidate, int]]:
             out.append((row[i - 1], notes[j - 1]))
             i, j = i - 1, j - 1
     return out[::-1]
-
-
-def _within(line: Line, x: float, y: float) -> bool:
-    return line.left <= x <= line.right and line.top <= y <= line.bottom
 
 
 def write_fingerings(
