@@ -10,6 +10,7 @@ import numpy
 import pytest
 
 from euterpes import omr_worker
+from euterpes.omr_bars import BarLine
 from euterpes.omr_wedges import Wedge
 from euterpes.omr_words import Line, Staff
 
@@ -586,6 +587,25 @@ def test_the_lines_of_a_page_begin_new_systems_and_a_later_page_a_new_page():
         ("4", [(None, None)]),
     ]
     assert [child.tag for child in score.find("part/measure")] == ["print", "note"]
+
+
+def test_the_bar_lines_found_on_the_page_end_the_measures_homr_wrote():
+    comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    score = ElementTree.fromstring(
+        "<score-partwise><part id='P1'>"
+        "<measure number='1'><note><!-- imgpos: 300, 520 --></note></measure>"
+        "<measure number='2'><note><!-- imgpos: 700, 540 --></note></measure>"
+        "<measure number='3'><note><!-- imgpos: 1100, 520 --></note></measure>"
+        "</part></score-partwise>",
+        comments,
+    )
+    lines = [[Staff(100, 500, 1400, 540), Staff(100, 620, 1400, 660)]]
+    signs = [[BarLine(500, 500, 507, 661, "||"), BarLine(900, 500, 910, 661, ":|.")]]
+    omr_worker._write_bar_lines(score, signs, lines)
+    assert [
+        (measure.get("number"), [b.findtext("bar-style") for b in measure.findall("barline")])
+        for measure in score.iter("measure")
+    ] == [("1", ["light-light"]), ("2", ["light-heavy"]), ("3", [])]
 
 
 def test_the_footnotes_of_every_page_are_kept_when_the_pages_are_joined(tmp_path):

@@ -35,13 +35,14 @@ import sys
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from euterpes.core.lilypond import Severity, parse
-from euterpes.core.model import Event, Score
+from euterpes.core.model import Barline, Event, Score
 
 SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
 
@@ -89,6 +90,7 @@ _MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
         str(note.finger) for note in event.notes if note.finger is not None
     ],
     "line": lambda event: [],  # where a new line of the page begins: counted by the bar
+    "barline": lambda event: [],  # a bar line other than a plain one: counted by the bar
 }
 MARK_KINDS = tuple(_MARKS)
 """The kinds of marks counted, in the order they are reported."""
@@ -101,17 +103,26 @@ def marks(score: Score, kind: str) -> list[Counter]:
         bar = score.bar_at(event.onset)
         if bar is not None:
             bars[bar.index].update(_MARKS[kind](event))
-    if kind == "words":  # a tempo's words, written as \tempo or as words over the note alike
-        for mark in score.tempos:
-            bar = score.bar_at(mark.position)
-            if bar is not None:
-                bars[bar.index].update(_words(mark.text))
-    if kind == "line":  # a \break at a bar's start: the bar begins a line of the page
-        for at in score.breaks:
-            bar = score.bar_at(at)
-            if bar is not None:
-                bars[bar.index]["break"] += 1
+    for at, mark in _by_the_bar(score, kind):
+        bar = score.bar_at(at)
+        if bar is not None:
+            bars[bar.index][mark] += 1
     return bars
+
+
+def _by_the_bar(score: Score, kind: str) -> list[tuple[Fraction, str]]:
+    """The marks of a kind that stand at a position of the score rather than on a note."""
+    if kind == "words":  # a tempo's words, written as \tempo or as words over the note alike
+        return [(mark.position, word) for mark in score.tempos for word in _words(mark.text)]
+    if kind == "line":  # a \break at a bar's start: the bar begins a line of the page
+        return [(at, "break") for at in score.breaks]
+    if kind == "barline":  # a repeat, double or final bar line at a bar's end
+        return [
+            (bar.start, bar.barline.value or "none")
+            for bar in score.bars
+            if bar.barline is not Barline.NORMAL
+        ]
+    return []
 
 
 _HIDDEN_BARS = re.compile(

@@ -49,6 +49,19 @@ def test_a_page_without_bar_lines_is_scored_as_one_bar():
     assert whole == (6, 6)
 
 
+def test_lines_and_bar_lines_are_counted_by_the_bar():
+    source = (
+        r"{ \time 2/4 \repeat volta 2 { c'4 d' | e' f' } \break g' a' \bar "
+        '"||"'
+        r" b' c'' \bar "
+        '"|."'
+        " }"
+    )
+    score = parse(source).score
+    assert omr_accuracy.marks(score, "line") == [{}, {}, {"break": 1}, {}]
+    assert omr_accuracy.marks(score, "barline") == [{}, {":|.": 1}, {"||": 1}, {"|.": 1}]
+
+
 def test_default_recognises_only_training_pdfs(tmp_path, monkeypatch, capsys):
     from euterpes import cli_tools
 

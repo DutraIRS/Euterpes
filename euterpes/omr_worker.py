@@ -45,6 +45,7 @@ from typing import Any, TextIO
 
 from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
+from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_fingers import digit_boxes, digits, place_fingers, write_fingerings
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
@@ -432,6 +433,7 @@ class PageFound:
         page: The page's number from 0, for the credits its footnotes are written as.
         lines: The page's lines of music, top first, each its staves, in the input picture's
             pixels: where the score's lines break.
+        barlines: The bar lines of each of those lines, with their kinds.
     """
 
     header: Header | None = None
@@ -442,6 +444,7 @@ class PageFound:
     footnotes: list[str] | None = None
     page: int = 0
     lines: list[list[Staff]] | None = None
+    barlines: list[list[BarLine]] | None = None
 
 
 Found = dict[int, PageFound]
@@ -512,6 +515,37 @@ def _hairpins(
             progress.write(f"hairpins not read: {error}\n")
 
     return find
+
+
+def _bar_lines(
+    state: dict[str, int], found: Found, progress: TextIO
+) -> Callable[[Any, list[Any], dict[str, Any]], None]:
+    """What finds a page's bar lines and their kinds into ``found``, once homr has its staves."""
+
+    def find(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
+        to_input = homr_options.get("page_to_input_image", lambda point: point)
+        try:
+            found[state["page"]].barlines = _page_bars(debug.original_image, systems, to_input)
+        except Exception as error:  # whatever goes wrong, the notes go on
+            progress.write(f"bar lines not read: {error}\n")
+
+    return find
+
+
+def _page_bars(image: Any, systems: list[Any], to_input: ToInput) -> list[list[BarLine]]:
+    """The bar lines of a page, line by line, in the input picture's pixels."""
+    measured = [_staves_of(system) for system in systems]
+    lines = [[staff for staff, _space in line] for line in measured]
+    if not any(lines):
+        return []
+    space = median(space for line in measured for _staff, space in line)
+    return [
+        [
+            BarLine(*_mapped(to_input, sign.left, sign.top, sign.right, sign.bottom), sign.kind)
+            for sign in line
+        ]
+        for line in find_bar_lines(image, lines, space)
+    ]
 
 
 def _notes_seen(
@@ -591,7 +625,29 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
     if found.lines and (len(found.lines) > 1 or found.page > 0):
         lines, number = found.lines, found.page
         changes.append(("breaks", lambda score: _write_breaks(score, lines, number)))
+    if found.lines and found.barlines and any(found.barlines):
+        staves, signs = found.lines, found.barlines
+        changes.append(("bar lines", lambda score: _write_bar_lines(score, signs, staves)))
     return changes
+
+
+def _write_bar_lines(
+    score: ElementTree.Element, signs: list[list[BarLine]], lines: list[list[Staff]]
+) -> None:
+    """Write the kind of bar line each measure ends at, as found on the page, into homr's score.
+
+    A double bar, a final bar, a repeat homr did not read; what it read, it keeps.
+    """
+    for part in score.findall("part"):
+        measures = part.findall("measure")
+        notes = [[where for _note, where in _notes_seen(measure)] for measure in measures]
+        placed = place_bar_lines(signs, lines, notes)
+        write_bar_lines(
+            [
+                (measures[index], kind, measures[index + 1] if index + 1 < len(measures) else None)
+                for index, kind in placed
+            ]
+        )
 
 
 def _write_breaks(score: ElementTree.Element, lines: list[list[Staff]], page: int) -> None:
@@ -702,6 +758,7 @@ def read(
     read_words = _word_reader(state, found, progress)
     read_between = _between_staves(state, found, progress)
     find_hairpins = _hairpins(state, found, progress)
+    find_bar_lines_on = _bar_lines(state, found, progress)
 
     def tell(share_of_page: float) -> None:
         progress.write(f"{(state['page'] + share_of_page) / pages:.3f}\n")
@@ -715,6 +772,7 @@ def read(
         tell(SEGMENTATION_SHARE)
         read_between(debug, staffs, kwargs)
         find_hairpins(debug, staffs, kwargs)
+        find_bar_lines_on(debug, staffs, kwargs)
         return find_staves(debug, staffs, *args, **kwargs)
 
     def counted_staff(*args: Any, **kwargs: Any) -> Any:

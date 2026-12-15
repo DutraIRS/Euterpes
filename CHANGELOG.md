@@ -8,6 +8,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A scan's **bar lines** are read by kind: a double bar, a final bar, a repeat's bar line with
+  its dots, each written where a bar ends at it. The strokes of ink that run a staff's height
+  with nothing hanging on them, no head, no beam, are the bar lines; strokes close together
+  are one sign, a much wider stroke is thick, dots beside the sign make it a repeat. homr
+  reads the repeats and keeps them; the double bars it mostly missed: one of five on five
+  pages of Hanon, now all five. The accuracy tool counts the bar lines with the other marks.
 - A scan's **lines and pages** are kept: each line of music after the first begins with a
   `\break` in the converted score, and each page after the first with a `\pageBreak`, so the
   score is laid out as the page was. A MusicXML file's own line and page breaks (`<print
