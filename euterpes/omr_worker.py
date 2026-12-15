@@ -81,6 +81,11 @@ WIDE = 1.3
 """How many times wider than tall a box found on a page must be to be read: a fingering digit
 or a lone dynamic, which homr reads, is not; *Ped.* (1.4 to 1.6) is."""
 
+DIGIT_MARGIN = 0.3
+"""The white read around a fingering digit, as a share of its height. Cut to its ink, a lone
+digit is read as a letter or not at all; with room about it, the recogniser reads one in
+twenty-five more of them, and none of the rest differently."""
+
 _SEEN = re.compile(r"\s*imgpos:\s*(-?[\d.]+),\s*(-?[\d.]+)\s*$")
 """The comment homr leaves in each note: where on the picture it saw it."""
 
@@ -262,10 +267,15 @@ def _read_box(
     right: float,
     bottom: float,
     corners: tuple[tuple[float, float], ...] | None = None,
+    margin: int = 2,
 ) -> list[Line]:
-    """What one box found on a page says, as a line; none where it cannot be read."""
-    x, y = max(int(left) - 2, 0), max(int(top) - 2, 0)  # a margin, within the page
-    crop = image[y : max(int(bottom) + 2, y), x : max(int(right) + 2, x)]
+    """What one box found on a page says, as a line; none where it cannot be read.
+
+    The box is read with a margin of white around it, within the page: a lone digit is read
+    more surely with room about it than cut to its ink.
+    """
+    x, y = max(int(left) - margin, 0), max(int(top) - margin, 0)
+    crop = image[y : max(int(bottom) + margin, y), x : max(int(right) + margin, x)]
     if min(crop.shape[:2]) < 4:  # the reader fails on a sliver
         return []
     read = reader(crop, use_det=False, use_cls=False, use_rec=True)
@@ -384,24 +394,21 @@ def _page_words(
     by_line = [_staves_of(system) for system in systems]
     measured = [(staff, space) for line in by_line for staff, space in line]
     read = _read_lines(reader, image)
+    fingers: list[Line] = []  # what the digit finder found is read as digits and nothing else
     if measured:
         space = median(space for _staff, space in measured)
         staves_seen = [staff for staff, _space in measured]
         boxes = digit_boxes(image, staves_seen, space, read, _staff_lines(systems))
         _dump("digit-boxes", {"space": space, "boxes": boxes})
         for box in boxes:
-            read += _read_box(reader, image, *box)
+            margin = round(DIGIT_MARGIN * (box[3] - box[1]))
+            fingers += _read_box(reader, image, *box, margin=margin)
     staves = [
         Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
         for staff, _space in measured
     ]
-    lines = [
-        Line(
-            line.text, *_mapped(to_input, line.left, line.top, line.right, line.bottom), line.score
-        )
-        for line in read
-    ]
-    _dump_lines(lines, staves)
+    lines, fingers = _to_input(to_input, read), _to_input(to_input, fingers)
+    _dump_lines(lines + fingers, staves)
     _dump_picture(image, [staff for staff, _space in measured], _staff_lines(systems))
     systems = [
         [Staff(*_mapped(to_input, s.left, s.top, s.right, s.bottom)) for s, _space in line]
@@ -411,10 +418,20 @@ def _page_words(
     return (
         (expression_words(lines, staves, first_page, heads), staves),
         (pedal_signs(lines, staves), staves),
-        (digits(lines), staves),
+        (digits(lines + fingers), staves),
         footnotes(lines, staves),
         heads,
     )
+
+
+def _to_input(to_input: ToInput, lines: list[Line]) -> list[Line]:
+    """Lines read on the page homr reads, in the input picture's pixels."""
+    return [
+        Line(
+            line.text, *_mapped(to_input, line.left, line.top, line.right, line.bottom), line.score
+        )
+        for line in lines
+    ]
 
 
 def _page_wedges(image: Any, systems: list[Any], to_input: ToInput) -> PageWedges:

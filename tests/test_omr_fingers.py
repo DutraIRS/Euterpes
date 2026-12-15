@@ -104,6 +104,17 @@ def test_a_digit_across_the_staff_lines_stays_whole_when_the_lines_are_rubbed_ou
     assert all(12 <= bottom - top <= 18 for _l, top, _r, bottom in boxes), "the digit's height"
 
 
+def test_a_staff_line_traced_a_pixel_or_two_off_its_ink_is_still_rubbed_out():
+    page = _page(("digit", 300, 312), ("digit", 400, 314), ("digit", 500, 292))
+    for y in range(300, 341, 10):
+        cv2.line(page, (100, y), (1400, y), 0, 2)
+    lines = [[(100.0, float(y - 2)), (1400.0, float(y - 2))] for y in range(300, 341, 10)]
+    boxes = digit_boxes(page, [STAFF], 10.0, [], lines)
+    assert [x for x, _y in _centres(boxes)] == [50, 30, 40]
+    assert all(12 <= bottom - top <= 20 for _l, top, _r, bottom in boxes), "the digit's height"
+    assert all(right - left <= 14 for left, _t, right, _b in boxes), "no line stuck to a digit"
+
+
 def test_ink_touching_a_stem_is_a_notes_head_or_flag_and_no_digit_box():
     page = _page(("digit", 300, 280), ("head", 400, 280), ("head", 500, 320), ("digit", 600, 320))
     lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]

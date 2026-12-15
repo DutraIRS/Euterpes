@@ -235,6 +235,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **fingerings** are read more surely: a staff line homr traced a pixel or two off
+  its ink is still rubbed out (the ink nearest the trace, within the line's thickness), so its
+  remnants no longer stick to the digits beside them and widen them past what a digit can be;
+  each digit is read with white around it, three tenths of its height, where the recogniser
+  took a lone digit cut to its ink for a letter or nothing; and what the digit finder found is
+  read as digits and nothing else, never as a word or a pedal sign. The Hanon pages read 90%
+  of their 643 fingerings (87% before) with 4 invented (8 before); the Mutopia pieces 78% of
+  119 with 29 invented (36 before).
 - A scan's **fingerings** are read with the notes' heads taken out of the ink first: a solid
   blob the size of a head, and the ring around a hollow head's white, an oval wider than
   tall. A digit standing on a head, as a 1 does, was lost with the head, and the two

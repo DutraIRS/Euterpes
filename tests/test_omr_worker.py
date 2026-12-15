@@ -331,6 +331,21 @@ def test_only_the_boxes_wide_enough_for_words_are_read():
     assert read == [(34, 104, 3)], "the words with a margin; not a digit, not a sliver off the page"
 
 
+def test_a_box_is_read_with_the_margin_asked_within_the_page():
+    read = []
+
+    def reader(image, use_det, use_cls, use_rec):
+        read.append(image.shape)
+        return types.SimpleNamespace(boxes=None, txts=("3",), scores=(0.9,))
+
+    page = numpy.zeros((1000, 1500, 3), "uint8")
+    assert omr_worker._read_box(reader, page, 100, 200, 110, 216, margin=5) == [
+        Line("3", 100, 200, 110, 216, 0.9)
+    ]
+    assert omr_worker._read_box(reader, page, 2, 3, 12, 19, margin=5)
+    assert read == [(26, 20, 3), (24, 17, 3)], "the margin all round; cut at the page's edge"
+
+
 def test_the_header_is_found_and_read_whatever_the_reader_was_last_asked():
     """The reader keeps its last call's choices: the phone reads page after page in one process."""
     asked = []

@@ -259,15 +259,19 @@ def _rub_out(ink: Any, staff_lines: list[Polyline], space: float) -> int:
 
     Down each column of a line, the run of ink through it is rubbed out when it is no longer
     than the line is thick and a pixel more each side; a longer run is something across the
-    line, a digit, a head or a stem, and stays whole. Returns the band's width in pixels; 0
-    without lines.
+    line, a digit, a head or a stem, and stays whole. The line's ink is the run nearest where
+    homr traced it, within the line's thickness: a trace is a pixel or two off here and
+    there, and the remnants of a line left behind stick to the digits beside it. Returns the
+    band's width in pixels; 0 without lines.
     """
     if not staff_lines:
         return 0
-    band = _thickness(ink, staff_lines, space) + 2
+    thickness = _thickness(ink, staff_lines, space)
+    band = thickness + 2
     reach = max(int(0.6 * space), band)
     rows, columns = ink.shape[:2]
     offsets = numpy.arange(-reach, reach + 1)
+    nearest = sorted(range(-max(thickness, 2), max(thickness, 2) + 1), key=abs)
     for line in staff_lines:
         xs, ys = (numpy.array(values, float) for values in zip(*line, strict=True))
         first, last = max(int(xs.min()), 0), min(int(xs.max()), columns - 1)
@@ -280,12 +284,35 @@ def _rub_out(ink: Any, staff_lines: list[Polyline], space: float) -> int:
         at = y[None, :] + offsets[:, None]
         columns_at = numpy.broadcast_to(x[None, :], at.shape)
         strip = ink[at, columns_at] > 0
-        up = numpy.cumprod(strip[:reach][::-1], axis=0).sum(axis=0)
-        down = numpy.cumprod(strip[reach + 1 :], axis=0).sum(axis=0)
-        short = strip[reach] & (up + down + 1 <= band)
-        erase = short[None, :] & (offsets[:, None] >= -up[None, :]) & (offsets[:, None] <= down)
+        up, down = _runs(strip)
+        inked = strip[[reach + offset for offset in nearest]]
+        row = reach + numpy.array(nearest)[inked.argmax(axis=0)]
+        found = inked.any(axis=0)
+        up, down = up[row, numpy.arange(len(x))], down[row, numpy.arange(len(x))]
+        short = found & (up + down - 1 <= band)
+        above, below = row - up + 1, row + down - 1
+        erase = (
+            short[None, :]
+            & (offsets[:, None] + reach >= above)
+            & (offsets[:, None] + reach <= below)
+        )
         ink[at[erase], columns_at[erase]] = 0
     return band
+
+
+def _runs(strip: Any) -> tuple[Any, Any]:
+    """For each pixel of a strip, the run of ink reaching it from above and from below.
+
+    The pixel itself is counted in each, so a run's length is their sum less one.
+    """
+    up, down = numpy.zeros(strip.shape, int), numpy.zeros(strip.shape, int)
+    for index in range(strip.shape[0]):
+        up[index] = (up[index - 1] + 1) * strip[index] if index else strip[index]
+    for index in range(strip.shape[0] - 1, -1, -1):
+        down[index] = (
+            (down[index + 1] + 1) * strip[index] if index < strip.shape[0] - 1 else strip[index]
+        )
+    return up, down
 
 
 def _thickness(ink: Any, staff_lines: list[Polyline], space: float) -> int:
