@@ -308,6 +308,36 @@ def test_a_tuplet_of_no_notes_is_read_as_a_plain_note():
     assert all(not event.tuplets for event in score.events())
 
 
+@pytest.mark.parametrize("brackets", [False, True])
+def test_a_tuplet_no_note_value_spans_is_a_figure_read_over_plain_notes(brackets):
+    # eight semiquavers in 2/4, the first four as a "triplet": a fingering read as its figure;
+    # an engine may open a bracket on one note after another and close none, nesting them
+    notes = "".join(
+        "<note><pitch><step>C</step><octave>4</octave></pitch>"
+        f"<duration>{2 if index < 4 else 3}</duration><type>16th</type>"
+        + (
+            "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes>"
+            "</time-modification>"
+            + ('<notations><tuplet type="start"/></notations>' if brackets and index < 2 else "")
+            if index < 4
+            else ""
+        )
+        + "</note>"
+        for index in range(8)
+    )
+    score = read_musicxml(
+        (
+            '<score-partwise><part-list/><part id="P1"><measure number="1"><attributes>'
+            "<divisions>12</divisions><time><beats>2</beats><beat-type>4</beat-type></time>"
+            f"</attributes>{notes}</measure></part></score-partwise>"
+        ).encode(),
+        fit_bars=True,
+    )
+    events = list(score.events())
+    assert len(events) == 8 and all(not event.tuplets for event in events)
+    assert {str(event.length) for event in events} == {"1/16"}
+
+
 def _page(head: str, before_the_note: str = "") -> bytes:
     return (
         "<score-partwise><part-list/>"

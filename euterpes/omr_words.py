@@ -14,7 +14,7 @@ pixels, the staves and where homr saw each note.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from xml.etree import ElementTree
 
 from euterpes.core.lilypond.mark_reader import DYNAMICS
@@ -33,6 +33,9 @@ class Line:
     right: float
     bottom: float
     score: float = 1.0
+    corners: tuple[tuple[float, float], ...] | None = field(default=None, compare=False)
+    """The four corners of the line as the reader found it, where it is not upright: a word
+    set along a beam stands in a slanted box, and its upright box covers what stands beside it."""
 
     @property
     def height(self) -> float:

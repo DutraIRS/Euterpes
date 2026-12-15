@@ -8,6 +8,16 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A scan's **fingerings** are read: the digits over and under the notes. The word reader found
+  a third of them, since each stands alone; now they are looked for as ink, a piece standing by
+  itself once the staff lines, beams and stems are taken away, the size of a digit and at a
+  staff, read as a digit, and the digits of a passage, set in a row, are given to the notes of
+  their columns together, each to its own note and in order, above or below it. A bar number,
+  a page number, a triplet's 3 and a note head read as a digit are not taken for fingerings.
+  `tools/accuracy/omr_accuracy.py --corpus FOLDER` scores any folder of pieces, each
+  `NAME/NAME.ly` beside `NAME.pdf`, and counts the fingerings with the other marks; set
+  `EUTERPES_OMR_DUMP` to a folder and a scan's reading writes what it found on each page
+  there, as JSON, to look at.
 - **Silent commands** ([ADR 12](docs/adr/012-silent-commands.md)): what a page needs and
   LilyPond cannot say, a score says to Euterpes alone, in no-op functions that LilyPond runs and
   ignores. The first, `\euterpes-bars "e1 e2 …"`, written where a line begins, says where its
@@ -194,6 +204,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A scan's bar read with a tuplet that no note value spans, four semiquavers as a triplet, is
+  read as the plain notes it prints when they fill the bar: the figure was a fingering or a bar
+  number taken for a tuplet's, and the bar as read did not add up, so the rest of it came out
+  as nested tuplets and invented rests. The notes are judged by the value they show, even
+  when the engine opened one tuplet bracket after another and closed none. On a page of
+  Hanon, seven bars of each hand did.
 - A beam across two staves, its stems and the fingerings, marks and words on its notes no
   longer count for where a line stands. LilyPond places the staves before such a beam and keeps
   it out of the line's skyline, so a `Y-offset`, a `system-system-spacing` padding and a page's

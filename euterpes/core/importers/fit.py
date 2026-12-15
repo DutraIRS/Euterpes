@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from xml.etree import ElementTree
 
+from euterpes.core.duration import Duration
 from euterpes.core.importers.notate import note_values
 from euterpes.core.model import DEFAULT_TIME, Event, TimeSignature
 
@@ -314,7 +315,9 @@ def untupled(events: Sequence[Event], start: Fraction, end: Fraction) -> list[Ev
     them and still falls short: four quavers, a triplet and a triplet of one note. A bar with
     such a tuplet, of one note or of rests only, whose notes as plain values fill it exactly
     where the bar as read does not, is what the page prints, and any rests that needed the
-    tuplets are left out. Real tuplets, whole groups, stay as they are.
+    tuplets are left out. So is a bar with a tuplet that no note value spans, four semiquavers
+    as a triplet: a fingering or a bar number read as the figure of a tuplet, over notes that
+    are plain. Real tuplets, whole groups, stay as they are.
     """
     sounding = [event for event in events if not event.grace]
     notes = [event for event in sounding if event.notes]
@@ -322,14 +325,17 @@ def untupled(events: Sequence[Event], start: Fraction, end: Fraction) -> list[Ev
     for event in sounding:
         if event.tuplets:
             groups.setdefault(event.tuplets[-1].id, []).append(event)
-    made_up = any(  # no engraver prints a tuplet of one note, or of a rest alone
-        len(group) == 1 or not any(each.notes for each in group) for group in groups.values()
+    made_up = any(  # no engraver prints a tuplet of one note, of a rest alone, or of no value
+        len(group) == 1
+        or not any(each.notes for each in group)
+        or not _a_value(sum((each.length for each in group), Fraction(0)))
+        for group in groups.values()
     )
     read = sum(event.length for event in sounding)
     if (
         not made_up
         or (len(notes) == len(sounding) and read == end - start)  # the bar adds up as read
-        or sum(event.duration.length for event in notes) != end - start
+        or sum(_printed(event).length for event in notes) != end - start
     ):
         return list(events)
     out: list[Event] = []
@@ -338,9 +344,30 @@ def untupled(events: Sequence[Event], start: Fraction, end: Fraction) -> list[Ev
         if event.grace:
             out.append(replace(event, onset=cursor, tuplets=()))
         elif event.notes:
-            out.append(replace(event, onset=cursor, length=event.duration.length, tuplets=()))
-            cursor += event.duration.length
+            printed = _printed(event)
+            out.append(
+                replace(event, onset=cursor, length=printed.length, duration=printed, tuplets=())
+            )
+            cursor += printed.length
     return out
+
+
+def _printed(event: Event) -> Duration:
+    """The value a note in a tuplet shows: its note value and dots, without a multiplier.
+
+    An engine that opens one tuplet bracket after another without closing any nests them, and
+    a note's length then differs from its written value by a factor the page knows nothing of.
+    """
+    duration = event.duration
+    if event.tuplets and duration.multiplier != 1:
+        return Duration(duration.log2, duration.dots)
+    return duration
+
+
+def _a_value(length: Fraction) -> bool:
+    """Whether a length is one plain or dotted note value, as a whole tuplet's always is."""
+    values = note_values(length)
+    return len(values) == 1 and values[0].length == length
 
 
 def fitted(events: Sequence[Event], end: Fraction) -> list[Event]:

@@ -525,6 +525,15 @@ def test_a_pianos_two_staves_homr_reads_as_one_are_taken_apart():
     ]
 
 
+def test_every_staff_line_is_traced_as_homr_gave_it():
+    system = types.SimpleNamespace(staffs=[_staff(100, 1400, 200, 300), _staff(100, 1400, 500)])
+    lines = omr_worker._staff_lines([system])
+    assert len(lines) == 15
+    assert lines[0] == [(100.0, 200.0), (1400.0, 200.0)]
+    assert lines[9] == [(100.0, 340.0), (1400.0, 340.0)]
+    assert lines[14] == [(100.0, 540.0), (1400.0, 540.0)]
+
+
 def test_handwriting_is_read_a_picture_a_line(monkeypatch, tmp_path):
     words = {b"first": "slowly", b"second": "here", b"smudge": None}
 

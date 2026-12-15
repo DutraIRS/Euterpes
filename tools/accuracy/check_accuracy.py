@@ -92,6 +92,32 @@ def test_rejects_malformed_scores_instead_of_scoring_recovery(tmp_path, monkeypa
     assert "reference: A brace is not closed" in capsys.readouterr().err
 
 
+def test_a_page_may_show_the_end_of_one_score_and_the_start_of_the_next(tmp_path, capsys):
+    root = tmp_path / "corpus"
+    (root / "scores").mkdir(parents=True)  # no scores.ly: not a piece, passed by
+    (root / "scores" / "first.ly").write_text(
+        r"{ \time 2/4 c'4 d'4 | e'4 f'4 | g'4 a'4 }", encoding="utf-8"
+    )
+    (root / "scores" / "second.ly").write_text(r"{ \time 2/4 b'4 c''4 | d''4 e''4 }", "utf-8")
+    page = root / "page"
+    page.mkdir()
+    (page / "page.truth.json").write_text(
+        json.dumps([{"ly": "../scores/first.ly", "bars": [2, 3]}, {"ly": "../scores/second.ly"}]),
+        encoding="utf-8",
+    )
+    (page / "page.read.ly").write_text(
+        r"{ \time 2/4 e'4 f'4 | g'4 a'4 | b'4 c''4 | d''4 e''4 }", encoding="utf-8"
+    )
+    assert omr_accuracy.main(root, cached=True, corpus=True) == 0
+    report = capsys.readouterr().out
+    assert "page " in report and "scores" not in report
+    assert "pitch and length recall 100.0%" in report and "unmatched read notes 0" in report
+
+    (page / "page.truth.json").write_text(json.dumps([{"bars": [1, 2]}]), encoding="utf-8")
+    assert omr_accuracy.main(root, cached=True, corpus=True) == 1
+    assert "must name its 'ly' file" in capsys.readouterr().err
+
+
 def test_rejects_corpus_not_matching_split(tmp_path, monkeypatch, capsys):
     root = _corpus(tmp_path, monkeypatch)
     (root / "unlisted").mkdir()

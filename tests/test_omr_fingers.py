@@ -1,0 +1,197 @@
+"""The fingerings of a scanned page: digits given to the notes they stand at."""
+
+from xml.etree import ElementTree
+
+import cv2
+import numpy
+
+from euterpes.omr_fingers import digit_boxes, digits, place_fingers, write_fingerings
+from euterpes.omr_words import Line, Staff
+
+STAFF = Staff(100, 300, 1400, 340)  # 10 pixels a space
+LOWER = Staff(100, 500, 1400, 540)
+
+
+def _page(*marks):
+    """A white page with a staff and, drawn black, ``(kind, x, y)`` marks the size of a digit."""
+    page = numpy.full((700, 1500), 255, "uint8")
+    for y in range(300, 341, 10):
+        cv2.line(page, (100, y), (1400, y), 0, 1)
+    for kind, x, y in marks:
+        if kind == "digit":
+            cv2.putText(page, "3", (x, y + 8), cv2.FONT_HERSHEY_SIMPLEX, 0.55, 0, 2)
+        elif kind == "broken":  # a digit whose hairline faded: its two bowls apart
+            cv2.putText(page, "3", (x, y + 8), cv2.FONT_HERSHEY_SIMPLEX, 0.55, 0, 2)
+            cv2.line(page, (x - 2, y), (x + 14, y), 255, 1)
+        elif kind == "block":  # a beam's end: solid ink
+            cv2.rectangle(page, (x, y - 8), (x + 12, y + 8), 0, -1)
+        elif kind == "stem":  # a hairline
+            cv2.line(page, (x, y - 8), (x, y + 8), 0, 2)
+        elif kind == "beam":  # touching the digit's foot
+            cv2.rectangle(page, (x - 30, y + 8), (x + 30, y + 13), 0, -1)
+        elif kind == "head":  # a note's head, its stem up from its right side
+            cv2.ellipse(page, (x, y), (6, 5), -20, 0, 360, 0, -1)
+            cv2.line(page, (x + 5, y), (x + 5, y - 35), 0, 2)
+    return page
+
+
+def _centres(boxes):
+    return [
+        ((left + right) // 20, round((top + bottom) / 2, -1)) for left, top, right, bottom in boxes
+    ]
+
+
+def test_ink_the_size_of_a_digit_near_a_staff_is_a_digit_box():
+    page = _page(("digit", 300, 280), ("digit", 400, 360), ("block", 500, 280), ("stem", 600, 280))
+    boxes = digit_boxes(page, [STAFF], 10.0, [])
+    assert _centres(boxes) == [(30, 280), (40, 360)]
+    (_l, top, _r, bottom) = boxes[0]
+    assert 9 <= bottom - top <= 22  # between 0.9 and 2.2 spaces tall
+
+
+def test_a_digit_on_the_staff_lines_or_touching_a_beam_or_broken_in_two_is_found_whole():
+    page = _page(("digit", 300, 320), ("digit", 400, 280), ("beam", 400, 280), ("broken", 500, 360))
+    boxes = digit_boxes(page, [STAFF], 10.0, [])
+    assert _centres(boxes) == [(40, 280), (30, 320), (50, 360)]
+    assert all(9 <= bottom - top <= 22 for _l, top, _r, bottom in boxes)
+
+
+def test_a_digit_standing_on_a_staff_line_keeps_its_foot_when_the_lines_are_rubbed_out():
+    page = _page(("digit", 300, 292), ("digit", 400, 332))  # feet on the top and bottom lines
+    for y in range(300, 341, 10):
+        cv2.line(page, (100, y), (1400, y), 0, 3)  # lines thicker than the first drawing
+    lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]
+    boxes = digit_boxes(page, [STAFF], 10.0, [], lines)
+    assert [x for x, _y in _centres(boxes)] == [30, 40]
+    assert boxes[0][3] >= 301 and boxes[1][3] >= 341, "each box reaches over its line"
+
+
+def test_ink_touching_a_stem_is_a_notes_head_or_flag_and_no_digit_box():
+    page = _page(("digit", 300, 280), ("head", 400, 280), ("head", 500, 320), ("digit", 600, 320))
+    lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]
+    boxes = digit_boxes(page, [STAFF], 10.0, [], lines)
+    assert [x for x, _y in _centres(boxes)] == [30, 60], "the head on the staff too"
+
+
+def test_ink_far_from_a_staff_or_in_a_line_of_words_is_no_digit_box():
+    page = _page(("digit", 400, 150), ("digit", 500, 280), ("digit", 600, 280), ("digit", 700, 280))
+    upright = Line("3rd", 480, 265, 560, 295, 0.9)
+    slanted = Line("3rd", 560, 240, 720, 300, 0.9, ((580, 240), (720, 270), (700, 300), (560, 270)))
+    assert _centres(digit_boxes(page, [STAFF], 10.0, [upright, slanted])) == [(60, 280)]
+
+
+def digit(text, x, y, score=0.95):
+    """A digit 12 pixels wide and 18 tall, centred at (x, y)."""
+    return Line(text, x - 6, y - 9, x + 6, y + 9, score)
+
+
+def test_only_one_digit_from_0_to_5_read_with_confidence_is_a_digit():
+    lines = [
+        digit("3", 200, 280),
+        digit("7", 300, 280),
+        digit("12", 400, 280),
+        digit("5", 500, 280, score=0.6),  # a stem's foot, taken for a digit
+        Line("dolce", 600, 270, 680, 290, 0.9),
+        digit(" 1 ", 700, 280),
+    ]
+    assert [line.text for line in digits(lines)] == ["3", " 1 "]
+
+
+def test_a_digit_with_a_note_head_in_it_is_the_head_read_as_a_digit():
+    notes = [(200, 320), (300, 281)]  # the second, on the empty staff, is what was read as 0
+    assert place_fingers([digit("0", 300, 280)], [STAFF], notes) == []
+    # a fingering stands close over its head: a middle just under the box is the head it is for
+    assert place_fingers([digit("2", 300, 280)], [STAFF], [(300, 292)]) == [
+        (digit("2", 300, 280), 0, True)
+    ]
+
+
+def test_a_digit_goes_to_the_note_in_its_column_nearest_it():
+    notes = [(200, 320), (250, 310), (300, 330)]
+    placed = place_fingers([digit("2", 252, 280), digit("1", 300, 370)], [STAFF], notes)
+    assert placed == [(digit("2", 252, 280), 1, True), (digit("1", 300, 370), 2, False)]
+
+
+def test_a_digit_goes_to_the_note_it_stands_over_before_a_nearer_note_beside_it():
+    notes = [(196, 320), (212, 290)]  # the second is nearer, but the digit is over the first
+    assert place_fingers([digit("3", 200, 270)], [STAFF], notes) == [
+        (digit("3", 200, 270), 0, True)
+    ]
+    chord = [(200, 320), (203, 300)]  # in one column, the digit goes to the nearest head
+    assert place_fingers([digit("3", 202, 270)], [STAFF], chord) == [
+        (digit("3", 202, 270), 1, True)
+    ]
+
+
+def test_the_digits_of_a_row_each_get_their_own_note_in_order():
+    notes = [(200, 320), (212, 310), (224, 300), (236, 290)]  # a run of close notes
+    row = [digit("1", 206, 270), digit("2", 218, 270), digit("3", 231, 270), digit("4", 241, 270)]
+    placed = place_fingers(row, [STAFF], notes)
+    assert [(line.text, index) for line, index, _above in placed] == [
+        ("1", 0),
+        ("2", 1),
+        ("3", 2),
+        ("4", 3),
+    ], "nearest alone would give the 2 and the 3 one note"
+
+
+def test_a_row_of_digits_vouches_for_one_read_with_less_confidence():
+    sure = digit("3", 200, 280)
+    assert digits([sure, digit("1", 250, 282, score=0.6)]) == [
+        sure,
+        digit("1", 250, 282, score=0.6),
+    ]
+    assert digits([sure, digit("1", 250, 320, score=0.6)]) == [sure], "not one standing lower"
+    assert digits([sure, digit("1", 1300, 282, score=0.6)]) == [sure], "nor one a line away"
+    assert digits([sure, digit("1", 250, 282, score=0.4)]) == [sure], "nor a wild guess"
+    assert digits([digit("1", 250, 282, score=0.6)]) == [], "nor one with no row to vouch"
+
+
+def test_a_digit_in_no_notes_column_is_not_a_fingering():
+    notes = [(200, 320), (300, 320)]
+    assert place_fingers([digit("3", 250, 280)], [STAFF], notes) == []  # between the notes
+
+
+def test_a_bar_number_left_of_the_first_note_is_not_a_fingering():
+    notes = [(115, 320), (200, 320)]
+    assert place_fingers([digit("5", 112, 280)], [STAFF], notes) == []
+
+
+def test_a_digit_far_from_every_staff_is_not_a_fingering():
+    notes = [(200, 320)]
+    assert place_fingers([digit("3", 200, 150)], [STAFF], notes) == []  # a page number
+
+
+def test_a_digit_over_a_beam_reaches_its_head_on_either_staff():
+    notes = [(200, 520)]  # a lower-staff note whose stem and beam rise towards the upper staff
+    placed = place_fingers([digit("1", 200, 450)], [STAFF, LOWER], notes)
+    assert placed == [(digit("1", 200, 450), 0, True)]
+
+
+def test_a_digit_too_far_from_any_note_is_dropped():
+    notes = [(200, 520)]
+    assert place_fingers([digit("1", 200, 400)], [STAFF, LOWER], notes) == []
+
+
+def _note(xml: str) -> ElementTree.Element:
+    return ElementTree.fromstring(f"<note>{xml}</note>")
+
+
+def test_fingerings_are_written_as_the_notes_technical_notation():
+    plain = _note("<pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>")
+    slurred = _note("<pitch/><notations><slur type='start'/></notations><lyric/>")
+    write_fingerings([(plain, "5", True), (slurred, "1", False)], ElementTree.Element("score"))
+    assert plain.find("notations/technical/fingering").text == "5"
+    assert plain.find("notations/technical/fingering").get("placement") == "above"
+    assert [child.tag for child in slurred] == ["pitch", "notations", "lyric"]
+    assert slurred.find("notations/slur") is not None
+    assert slurred.find("notations/technical/fingering").get("placement") == "below"
+
+
+def test_a_tuplets_figure_is_not_its_notes_fingering():
+    triplet = _note(
+        "<pitch/><time-modification><actual-notes>3</actual-notes>"
+        "<normal-notes>2</normal-notes></time-modification>"
+    )
+    write_fingerings([(triplet, "3", True), (triplet, "2", True)], ElementTree.Element("score"))
+    assert [f.text for f in triplet.iter("fingering")] == ["2"]
