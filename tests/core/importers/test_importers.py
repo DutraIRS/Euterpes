@@ -589,6 +589,31 @@ def test_footnote_credits_are_paragraphs_set_after_the_music_and_other_credits_a
     assert dict(score.header) == {"title": "Study", "subtitle": "Sub"}
 
 
+def test_a_programs_line_and_page_breaks_are_where_its_lines_and_pages_begin():
+    from euterpes.core.lilypond import parse
+
+    note = (
+        "<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration>"
+        "<type>whole</type></note>"
+    )
+    score = read_musicxml(
+        (
+            "<score-partwise><part-list/><part id='P1'>"
+            f"<measure number='1'><attributes><divisions>1</divisions></attributes>{note}</measure>"
+            f"<measure number='2'><print new-system='yes'/>{note}</measure>"
+            f"<measure number='3'><print new-page='yes'/>{note}</measure>"
+            f"<measure number='4'><print/>{note}</measure>"
+            "</part></score-partwise>"
+        ).encode()
+    )
+    assert (score.breaks, score.page_breaks) == ((Fraction(1), Fraction(2)), (Fraction(2),))
+    text = write_score(score)
+    assert text.count("\\break") == 1 and text.count("\\pageBreak") == 1
+    document = parse(text)
+    assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
+    assert (document.score.breaks, document.score.page_breaks) == (score.breaks, score.page_breaks)
+
+
 def test_the_paragraphs_are_written_before_and_after_the_score_and_read_back():
     from euterpes.core.lilypond import parse
     from euterpes.core.model import Paragraph

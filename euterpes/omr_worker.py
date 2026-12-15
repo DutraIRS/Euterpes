@@ -430,6 +430,8 @@ class PageFound:
         fingerings: The digits over and under the notes, found by the same reading.
         footnotes: The sentences printed under the music, each one text.
         page: The page's number from 0, for the credits its footnotes are written as.
+        lines: The page's lines of music, top first, each its staves, in the input picture's
+            pixels: where the score's lines break.
     """
 
     header: Header | None = None
@@ -439,6 +441,7 @@ class PageFound:
     fingerings: PageWords | None = None
     footnotes: list[str] | None = None
     page: int = 0
+    lines: list[list[Staff]] | None = None
 
 
 Found = dict[int, PageFound]
@@ -501,7 +504,10 @@ def _hairpins(
     def find(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
-            found[state["page"]].hairpins = _page_wedges(debug.original_image, systems, to_input)
+            wedges = _page_wedges(debug.original_image, systems, to_input)
+            found[state["page"]].hairpins = wedges
+            found[state["page"]].lines = wedges[1]
+            found[state["page"]].page = state["page"]
         except Exception as error:  # whatever goes wrong, the notes go on
             progress.write(f"hairpins not read: {error}\n")
 
@@ -582,7 +588,33 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
     if found.footnotes:
         under, page = found.footnotes, found.page + 1
         changes.append(("footnotes", lambda score: write_footnotes(under, score, page)))
+    if found.lines and (len(found.lines) > 1 or found.page > 0):
+        lines, number = found.lines, found.page
+        changes.append(("breaks", lambda score: _write_breaks(score, lines, number)))
     return changes
+
+
+def _write_breaks(score: ElementTree.Element, lines: list[list[Staff]], page: int) -> None:
+    """Mark where the page's lines of music begin, and the page itself, in a score homr wrote.
+
+    A measure whose first note homr saw on a lower line than the measure before begins a new
+    system (``<print new-system="yes"/>``); the first measure of every page but the first
+    begins a new page. ``lines`` are the page's, top first, each its staves.
+    """
+    tops = [min(staff.top for staff in line) for line in lines]
+    bottoms = [max(staff.bottom for staff in line) for line in lines]
+    edges = [(bottom + top) / 2 for bottom, top in zip(bottoms[:-1], tops[1:], strict=True)]
+    for part in score.findall("part"):
+        last = 0
+        for number, measure in enumerate(part.findall("measure")):
+            seen = _notes_seen(measure)
+            at = sum(1 for edge in edges if seen[0][1][1] >= edge) if seen else last
+            new_page = number == 0 and page > 0
+            if new_page or at > last:
+                mark = ElementTree.Element("print")
+                mark.set("new-page" if new_page else "new-system", "yes")
+                measure.insert(0, mark)
+            last = max(last, at)
 
 
 def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:

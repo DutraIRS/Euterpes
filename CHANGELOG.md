@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A scan's **lines and pages** are kept: each line of music after the first begins with a
+  `\break` in the converted score, and each page after the first with a `\pageBreak`, so the
+  score is laid out as the page was. A MusicXML file's own line and page breaks (`<print
+  new-system>`, `<print new-page>`) are read the same way, and written as the score's. The
+  accuracy tool counts the lines with the other marks.
 - A scan's **footnotes**, the sentences printed under its music, are read as paragraphs set
   after the music, each block one text, a word broken at a line's end made whole. They were
   words glued to the nearest notes: on five pages of Hanon, 73 of them. The page's footer, the

@@ -296,6 +296,10 @@ class _VoiceWriter:
                 for bar in self.score.bars
                 if bar.barline in _BARS and not (bar.barline in _REPEAT_SIGNS and bar.end in signs)
             ]
+            pages = set(self.score.page_breaks)
+            found += [
+                (at, 5, "\\pageBreak" if at in pages else "\\break") for at in self.score.breaks
+            ]
         return sorted(found)
 
     def _emit_marks(self, position: Fraction) -> None:

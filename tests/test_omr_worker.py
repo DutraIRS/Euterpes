@@ -559,6 +559,35 @@ def test_handwriting_without_a_reader_is_reported(monkeypatch, tmp_path):
     assert omr_worker.main(command) == omr_worker.NOTHING_READ
 
 
+def test_the_lines_of_a_page_begin_new_systems_and_a_later_page_a_new_page():
+    comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    score = ElementTree.fromstring(
+        "<score-partwise><part id='P1'>"
+        "<measure number='1'><note><!-- imgpos: 300, 520 --></note></measure>"
+        "<measure number='2'><note><!-- imgpos: 900, 540 --></note></measure>"
+        "<measure number='3'><note><!-- imgpos: 300, 1180 --></note></measure>"
+        "<measure number='4'><attributes/></measure>"  # no note seen: on the line before
+        "</part></score-partwise>",
+        comments,
+    )
+    lines = [
+        [Staff(100, 500, 1400, 540), Staff(100, 620, 1400, 660)],
+        [Staff(100, 1100, 1400, 1140), Staff(100, 1220, 1400, 1260)],
+    ]
+    omr_worker._write_breaks(score, lines, page=1)
+    marks = [
+        (measure.get("number"), [(p.get("new-system"), p.get("new-page")) for p in measure])
+        for measure in score.iter("measure")
+    ]
+    assert marks == [
+        ("1", [(None, "yes"), (None, None)]),
+        ("2", [(None, None)]),
+        ("3", [("yes", None), (None, None)]),
+        ("4", [(None, None)]),
+    ]
+    assert [child.tag for child in score.find("part/measure")] == ["print", "note"]
+
+
 def test_the_footnotes_of_every_page_are_kept_when_the_pages_are_joined(tmp_path):
     """homr's joining keeps the first page's head only: the later pages' credits come along."""
     pages = []

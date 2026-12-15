@@ -503,6 +503,8 @@ class _Reader:
         self._barlines: dict[Fraction, Barline] = {}
         self._inner: dict[Fraction, Barline] = {}
         """Repeat signs inside a bar, by position."""
+        self._breaks: dict[Fraction, bool] = {}
+        """Where a program's layout begins a new line, by position: True for a new page."""
         self._pickup: Fraction | None = None
         self._measures: list[tuple[Fraction, Fraction]] = []
         """Where each measure of the first part begins and ends, as the file wrote them."""
@@ -606,6 +608,14 @@ class _Reader:
             self._direction(part, child, position, state)
         elif child.tag == "sound" and child.get("tempo"):
             self._tempo(position, float(child.get("tempo", "0")), Fraction(1, 4), "")
+        elif child.tag == "print":
+            self._print(child, position)
+
+    def _print(self, child: ElementTree.Element, position: Fraction) -> None:
+        """A new line or page of the layout a program wrote, where it begins."""
+        if child.get("new-system") == "yes" or child.get("new-page") == "yes":
+            page = child.get("new-page") == "yes"
+            self._breaks[position] = self._breaks.get(position, False) or page
 
     def _endings(self, measure: ElementTree.Element, start: Fraction, end: Fraction) -> None:
         """Volta brackets: an ending opened at a measure's left and closed at a right."""
@@ -986,6 +996,10 @@ class _Reader:
             repeat_passes=passes,
             header=header,
             paragraphs=paragraphs,
+            breaks=tuple(sorted(at for at in self._breaks if 0 < at < length)),
+            page_breaks=tuple(
+                sorted(at for at, page in self._breaks.items() if page and 0 < at < length)
+            ),
             numeric_time=self._numeric_time,
             bar_lines=not unbarred,
             time_signatures=not unbarred,

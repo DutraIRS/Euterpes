@@ -88,6 +88,7 @@ _MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
     "fingering": lambda event: [
         str(note.finger) for note in event.notes if note.finger is not None
     ],
+    "line": lambda event: [],  # where a new line of the page begins: counted by the bar
 }
 MARK_KINDS = tuple(_MARKS)
 """The kinds of marks counted, in the order they are reported."""
@@ -105,6 +106,11 @@ def marks(score: Score, kind: str) -> list[Counter]:
             bar = score.bar_at(mark.position)
             if bar is not None:
                 bars[bar.index].update(_words(mark.text))
+    if kind == "line":  # a \break at a bar's start: the bar begins a line of the page
+        for at in score.breaks:
+            bar = score.bar_at(at)
+            if bar is not None:
+                bars[bar.index]["break"] += 1
     return bars
 
 
