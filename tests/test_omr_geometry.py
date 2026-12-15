@@ -2,7 +2,10 @@
 
 from xml.etree import ElementTree
 
-from euterpes.omr_geometry import PageLayout, write_layout
+import numpy
+import pytest
+
+from euterpes.omr_geometry import PageLayout, staff_space, write_layout
 from euterpes.omr_words import Staff
 
 SPACE = 10.0
@@ -106,3 +109,15 @@ def test_a_line_with_fewer_bar_lines_than_measures_gets_no_widths():
         "400.00",
         "900.00",
     ]
+
+
+def test_the_staff_space_is_measured_on_the_pages_own_staff_lines():
+    """A staff finder's box overstates a staff by the wander of its lines; the page does not."""
+    page = numpy.full((400, 600), 255, numpy.uint8)
+    for y in (100, 112, 124, 136, 148):  # a staff 12 pixels between its lines
+        page[y : y + 2, 50:550] = 0
+    page[90:160, 300:302] = 0  # a stem across it changes nothing
+    page[100:150, 200:260] = 0  # nor a dark patch over a tenth of its width
+    found = Staff(50, 97, 550, 153)  # the finder's box: three pixels too tall each way
+    assert staff_space(page, [found]) == pytest.approx(12.0, abs=0.01)
+    assert staff_space(page, [Staff(50, 300, 550, 340)]) is None, "no lines there"

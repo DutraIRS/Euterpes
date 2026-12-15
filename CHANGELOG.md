@@ -14,9 +14,11 @@ All notable changes to Euterpes are documented here. The format follows
   as LilyPond does, `\paper`, `set-global-staff-size`, `line-break-system-details` with a
   `Y-offset` and `alignment-distances` at each line, and `\euterpes-bars` (ADR 12) with the
   bar lines' places, so that it is engraved as the page was. LilyPond places a line by the top
-  of its ink, not of its staff, so the score is engraved once and each line's `Y-offset` is set
-  back by what the engraver draws above its staff, and the staff lands where the scan has it.
-  The same
+  of its ink, not of its staff, so the converted score is written, read back and engraved
+  once, and each line's `Y-offset` is set back by what the engraver draws above its staff:
+  the staff lands where the scan has it, within half a millimetre on the Hanon pages tried.
+  The staff size is measured on the page's own staff lines, not on the staff finder's boxes,
+  which overstate a staff by the wander of its lines (Hanon: 23.3 pt, not 24.6). The same
   layout is read from any MusicXML file's `<defaults>`, `<system-layout>`, `<staff-layout>` and
   measure widths, and the LilyPond writer writes a score's sheet, margins, indents and line
   places from any source. A page drawn from a PDF says its resolution in its PNG.

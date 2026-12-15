@@ -13,10 +13,15 @@ LilyPond writer writes them as ``\paper``, ``set-global-staff-size``,
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
+from statistics import median
+from typing import Any
 from xml.etree import ElementTree
+
+import cv2
 
 from euterpes.omr_words import Staff
 
@@ -96,6 +101,56 @@ def picture_dpi(picture: str | Path) -> float | None:
         return None
     horizontal = float(dpi[0]) if isinstance(dpi, tuple | list) else float(dpi)
     return horizontal if horizontal > 0 else None
+
+
+def staff_space(page: Any, staves: Iterable[Staff]) -> float | None:
+    """The distance between two lines of a staff, measured on the page itself, in its pixels.
+
+    A staff's lines are the rows of the page that are dark across most of its width: the five
+    of them inside each staff's box, widened by a space each way, are the lines of the staff,
+    and a space is a quarter of the way from the first to the last. The staff finder's own
+    heights overstate a staff by the wander of its lines; the median over the staves
+    is returned, None when no staff shows five lines.
+    """
+    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+    _level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    spaces = []
+    for staff in staves:
+        guess = staff.height / 4
+        top = max(0, int(staff.top - guess))
+        bottom = min(ink.shape[0], int(staff.bottom + guess) + 1)
+        left, right = max(0, int(staff.left)), min(ink.shape[1], int(staff.right) + 1)
+        if bottom <= top or right <= left:
+            continue
+        rows = (ink[top:bottom, left:right] > 0).mean(axis=1) >= LINE_ROW
+        centres = [top + (start + end - 1) / 2 for start, end in _row_runs(rows)]
+        if len(centres) >= 5:
+            # The five nearest to the staff's own height are its lines.
+            best = min(
+                (centres[i : i + 5] for i in range(len(centres) - 4)),
+                key=lambda five: abs(five[4] - five[0] - staff.height),
+            )
+            spaces.append((best[4] - best[0]) / 4)
+    return median(spaces) if spaces else None
+
+
+def _row_runs(flags: Any) -> list[tuple[int, int]]:
+    """The runs of true rows: each its first row and the row after its last."""
+    runs = []
+    start = None
+    for index, flag in enumerate(flags):
+        if flag and start is None:
+            start = index
+        elif not flag and start is not None:
+            runs.append((start, index))
+            start = None
+    if start is not None:
+        runs.append((start, len(flags)))
+    return runs
+
+
+LINE_ROW = 0.5
+"""How much of a staff's width a row must be dark across to be one of its lines."""
 
 
 def write_layout(
@@ -183,14 +238,17 @@ def _write_system(measure: ElementTree.Element, layout: PageLayout, line: int, f
             layout.tenths(distance)
         )
     else:
-        before = max(staff.bottom for staff in layout.lines[line - 1])
+        # A staff is four spaces tall from its top line, as the reader of the layout counts
+        # it; the finder's own bottoms would put each line lower than the one before by
+        # what they overstate.
+        before = max(staff.top for staff in layout.lines[line - 1]) + 4 * layout.space
         ElementTree.SubElement(system, "system-distance").text = _number(
             layout.tenths(top - before)
         )
     printed.append(system)
     for number, (above, staff) in enumerate(pairwise(staves), start=2):
         staff_layout = ElementTree.SubElement(printed, "staff-layout", number=str(number))
-        gap = staff.top - above.bottom
+        gap = staff.top - (above.top + 4 * layout.space)
         ElementTree.SubElement(staff_layout, "staff-distance").text = _number(layout.tenths(gap))
 
 

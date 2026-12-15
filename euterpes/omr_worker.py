@@ -47,7 +47,7 @@ from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_fingers import digit_boxes, digits, place_fingers, write_fingerings
-from euterpes.omr_geometry import PageLayout, picture_dpi, write_layout
+from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
@@ -419,6 +419,20 @@ def _page_wedges(image: Any, systems: list[Any], to_input: ToInput) -> PageWedge
     )
 
 
+def _page_space(image: Any, systems: list[Any], to_input: ToInput) -> float | None:
+    """The distance between two lines of a staff on the page, in the input picture's pixels.
+
+    Measured on the page's own staff lines: homr's staves overstate their height by the
+    wander of their lines, and the staff size would come out too large by it.
+    """
+    staves = [staff for system in systems for staff, _space in _staves_of(system)]
+    space = staff_space(image, staves)
+    if space is None:
+        return None
+    _left, top, _right, bottom = _mapped(to_input, 0.0, 0.0, 0.0, space)
+    return bottom - top
+
+
 @dataclass
 class PageFound:
     """What was found on a page beside homr's notes, to be written into what homr wrote.
@@ -438,6 +452,8 @@ class PageFound:
         barlines: The bar lines of each of those lines, with their kinds.
         size: The input picture's width and height, in pixels.
         dpi: The input picture's resolution, when its file says it.
+        space: The distance between two lines of a staff, measured on the page's staff lines,
+            in the input picture's pixels; None when it could not be.
     """
 
     header: Header | None = None
@@ -451,6 +467,7 @@ class PageFound:
     barlines: list[list[BarLine]] | None = None
     size: tuple[int, int] | None = None
     dpi: float | None = None
+    space: float | None = None
 
 
 Found = dict[int, PageFound]
@@ -517,6 +534,7 @@ def _hairpins(
             found[state["page"]].hairpins = wedges
             found[state["page"]].lines = wedges[1]
             found[state["page"]].page = state["page"]
+            found[state["page"]].space = _page_space(debug.original_image, systems, to_input)
         except Exception as error:  # whatever goes wrong, the notes go on
             progress.write(f"hairpins not read: {error}\n")
 
@@ -665,7 +683,7 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
     """
     assert found.lines and found.size
     lines = [line for line in found.lines if line]
-    space = median(staff.height for line in lines for staff in line) / 4
+    space = found.space or median(staff.height for line in lines for staff in line) / 4
     bars = found.barlines or []
     layout = PageLayout(
         float(found.size[0]),
@@ -759,6 +777,7 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
             score, changed = trial, True
     if changed:
         ElementTree.ElementTree(score).write(musicxml, encoding="UTF-8", xml_declaration=True)
+        _dump_copy("written", musicxml)
 
 
 class StoppedError(Exception):
