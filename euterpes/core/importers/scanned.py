@@ -49,6 +49,9 @@ DASHES = 3
 
 HEAD_SHARE = 0.3
 """The titles of a page stand in this share of its height, from the top."""
+TITLE_WIDTH = 0.8
+"""The widest a centred title is, as a share of the page's width: a line that fills the page
+from margin to margin is a line of a paragraph, an instruction to the player, not a title."""
 
 _NUMBERS = r"(?:BWV|Op\.?|Opus|KV|K\.?|Hob\.?|D\.?|RV|WoO|HWV|TWV|BuxWV|S\.|L\.)\s*[0-9IVXL]"
 _CATALOGUE = re.compile(_NUMBERS, re.IGNORECASE)
@@ -96,7 +99,8 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
     The title is the largest centred line, the subtitle the centred line under it. The
     composer is the centred line after a "by" or "von", else the line set against the right
     margin. The catalogue number is one such as ``BWV 1067`` or ``Op. 9``, on a line of its
-    own or after the composer's name.
+    own or after the composer's name. A line as wide as the page (:data:`TITLE_WIDTH`) is a
+    line of a paragraph, centred only by filling the width, and is none of these.
     """
     head = sorted(
         (
@@ -106,7 +110,11 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
         ),
         key=lambda line: line.top,
     )
-    centred = [line for line in head if abs((line.left + line.right) / 2 - 0.5) < 0.08]
+    centred = [
+        line
+        for line in head
+        if abs((line.left + line.right) / 2 - 0.5) < 0.08 and line.right - line.left < TITLE_WIDTH
+    ]
     named = [line for line in centred if sum(map(str.isalpha, line.text)) >= _LETTERS]
     if not named:
         return {}

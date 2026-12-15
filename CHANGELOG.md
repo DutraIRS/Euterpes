@@ -8,6 +8,21 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A scanned page that **ends one piece and begins the next**, as a method book's pages do, is
+  read as two scores, one after the other in the file as the book prints them. The new
+  piece's head, its number (`N. 2.`) centred over the music and the instruction under it, is
+  read from the picture and set between the scores as `\markup` blocks, the number in bold
+  and centred, the instruction justified; the second score carries the key, the time and the
+  clefs in force, keeps its footnotes, and its first line stands where the page has it. The
+  head's words were set as words at the notes of the next line (17 invented words on one
+  Hanon page, none now). In the MusicXML the recognition writes, the piece's first measure
+  opens with an `other-direction` of `euterpes-piece` and the head's words, which any other
+  program shows as words over the music. A line of a PDF's own text that fills the page from
+  margin to margin is a line of a paragraph, no longer taken for a centred title, and the
+  page's own titles go to the first score of the book. A score indented other than the file's
+  first, as a book's exercises are for their numbers, is given its `indent` and `short-indent`
+  in its own `\layout`, where LilyPond takes a score's own. The accuracy tool reads a
+  recognised file as a book and counts a score's first bar as the beginning of a line.
 - A scan's **layout** is read: the sheet's size and the staff size from the picture's
   resolution, the margins from the staves' extents, where each line of music stands and how far
   apart its staves are, and where each of its bar lines stands. The converted score sets them

@@ -10,11 +10,13 @@ declares entities is refused (:mod:`euterpes.core.importers.untrusted`).
 
 from __future__ import annotations
 
+import copy
 import io
 import re
 import zipfile
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import pairwise
 from xml.etree import ElementTree
 
 from euterpes.core import musicxml_names as xml_names
@@ -118,11 +120,203 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
     Raises:
         MusicXmlError: If it is not readable partwise MusicXML.
     """
+    return _read(_partwise(data), fit_bars)
+
+
+PIECE = "euterpes-piece"
+"""The ``other-direction`` that marks the measure a piece begins at, in a file that holds
+several one after another: the pages of a method book, read from a scan. The words of the
+same direction are the piece's head: its title (in bold) and the paragraphs of its
+instruction. Another program shows them as words over the music."""
+
+
+def read_musicxml_book(data: bytes, fit_bars: bool = False) -> tuple[Score, ...]:
+    """Read a MusicXML file into the scores it holds, one after another, as a book prints them.
+
+    A file marks where a piece begins at a measure (:data:`PIECE`); the pieces are read
+    each as a score of its own, each after the first with its head as the paragraphs before
+    it, the running key, time and clefs carried over, and its first line placed from the top
+    of the page. A file with no mark gives the one score :func:`read_musicxml` reads.
+
+    Raises:
+        MusicXmlError: If it is not readable partwise MusicXML.
+    """
+    root = _partwise(data)
+    starts = _piece_starts(root)
+    if not starts:
+        return (_read(root, fit_bars),)
+    scores = []
+    bounds: list[int | None] = [0, *starts, None]
+    for number, (start, end) in enumerate(pairwise(bounds)):
+        piece, head = _piece(root, start or 0, end, last=end is None)
+        score = _read(piece, fit_bars)
+        if number:
+            score = replace(score, header=(), paragraphs=(*head, *score.paragraphs))
+        scores.append(score)
+    return tuple(scores)
+
+
+def _partwise(data: bytes) -> ElementTree.Element:
+    """The root of a partwise score, the only kind read."""
     root = _root(data)
     if root.tag == "score-timewise":
         raise MusicXmlError(N_("timewise MusicXML is not supported; save it as partwise"))
     if root.tag != "score-partwise":
         raise MusicXmlError(N_("this is not a MusicXML score"))
+    return root
+
+
+def _piece_starts(root: ElementTree.Element) -> list[int]:
+    """The measures of the first part, by index, that a piece begins at; never the first."""
+    part = root.find("part")
+    if part is None:
+        return []
+    return [
+        index
+        for index, measure in enumerate(part.findall("measure"))
+        if index and _piece_mark(measure) is not None
+    ]
+
+
+def _piece_mark(measure: ElementTree.Element) -> ElementTree.Element | None:
+    """The direction that marks a piece's beginning at a measure, if one does."""
+    return next(
+        (
+            direction
+            for direction in measure.findall("direction")
+            if any(
+                (other.text or "").strip() == PIECE
+                for other in direction.findall("direction-type/other-direction")
+            )
+        ),
+        None,
+    )
+
+
+def _piece(
+    root: ElementTree.Element, start: int, end: int | None, last: bool
+) -> tuple[ElementTree.Element, tuple[Paragraph, ...]]:
+    """One piece of a file that holds several: its measures, from ``start`` up to ``end``.
+
+    The head of the file is kept; its credits go with the first piece, but the footnotes,
+    which stand under the music, with the last. A piece after the first takes the key, the
+    time and the clefs in force where it begins, and its first line's place from the top of
+    the page, and its head's words are returned as the paragraphs to set before it.
+    """
+    piece = copy.deepcopy(root)
+    head: tuple[Paragraph, ...] = ()
+    for credit in piece.findall("credit"):
+        footnote = credit.findtext("credit-type") == "footnote"
+        if (footnote and not last) or (not footnote and start):
+            piece.remove(credit)
+    for number, part in enumerate(piece.findall("part")):
+        measures = part.findall("measure")
+        carried = _attributes_in_force(measures[:start])
+        for index, measure in enumerate(measures):
+            if index < start or (end is not None and index >= end):
+                part.remove(measure)
+        if not start or start >= len(measures):
+            continue
+        first = measures[start]
+        if number == 0:
+            mark = _piece_mark(first)
+            if mark is not None:
+                head = _head_paragraphs(mark)
+                first.remove(mark)
+            _place_from_the_top(first, _absolute_top(measures[: start + 1]))
+        _carry_attributes(first, carried)
+    return piece, head
+
+
+def _head_paragraphs(mark: ElementTree.Element) -> tuple[Paragraph, ...]:
+    """The words of a piece's mark as the paragraphs before its music: the title in bold."""
+    return tuple(
+        Paragraph(
+            (words.text or "").strip(),
+            bold=words.get("font-weight") == "bold",
+            centred=words.get("justify") == "center",
+            justified=words.get("font-weight") != "bold",
+            before=True,
+        )
+        for words in mark.findall("direction-type/words")
+        if (words.text or "").strip()
+    )
+
+
+ATTRIBUTE_ORDER = (
+    "footnote", "level", "divisions", "key", "time", "staves", "part-symbol", "instruments",
+    "clef", "staff-details", "transpose", "directive", "measure-style",
+)  # fmt: skip
+"""The children of ``<attributes>`` in the order MusicXML has them."""
+
+
+def _attributes_in_force(
+    measures: list[ElementTree.Element],
+) -> dict[tuple[str, str], ElementTree.Element]:
+    """The attributes in force after some measures: the last of each kind, by its number."""
+    carried: dict[tuple[str, str], ElementTree.Element] = {}
+    for measure in measures:
+        for attributes in measure.findall("attributes"):
+            for child in attributes:
+                if child.tag in ATTRIBUTE_ORDER and child.tag not in ("footnote", "level"):
+                    carried[(child.tag, child.get("number", ""))] = child
+    return carried
+
+
+def _carry_attributes(
+    measure: ElementTree.Element, carried: dict[tuple[str, str], ElementTree.Element]
+) -> None:
+    """Give a measure the attributes in force that it does not set itself, in MusicXML's order."""
+    attributes = measure.find("attributes")
+    if attributes is None:
+        attributes = ElementTree.Element("attributes")
+        at = next((i for i, child in enumerate(measure) if child.tag != "print"), len(measure))
+        measure.insert(at, attributes)
+    own = {(child.tag, child.get("number", "")): child for child in attributes}
+    merged = {**{key: copy.deepcopy(child) for key, child in carried.items()}, **own}
+    for child in list(attributes):
+        attributes.remove(child)
+    for child in sorted(merged.values(), key=lambda each: ATTRIBUTE_ORDER.index(each.tag)):
+        attributes.append(child)
+
+
+def _absolute_top(measures: list[ElementTree.Element]) -> float | None:
+    """How far below the top margin the last measure's line has its first staff, in tenths.
+
+    The lines' places are chained, each from the line before (:meth:`_Reader._system_places`);
+    None when the last measure's line is not placed.
+    """
+    cursor: float | None = None
+    top: float | None = None
+    for measure in measures:
+        printed = measure.find("print")
+        layout = _system_layout(printed) if printed is not None else None
+        if layout is None:
+            continue
+        top = layout.top
+        if top is None and layout.gap is not None and cursor is not None:
+            top = cursor + layout.gap
+        if top is not None:
+            cursor = top + STAFF_TENTHS * (1 + len(layout.staff_gaps)) + sum(layout.staff_gaps)
+    return top
+
+
+def _place_from_the_top(measure: ElementTree.Element, top: float | None) -> None:
+    """Place a piece's first line from the top of the page, where it was from the line before."""
+    system = measure.find("print/system-layout")
+    if top is None or system is None:
+        return
+    for gap in system.findall("system-distance"):
+        system.remove(gap)
+    if system.find("top-system-distance") is None:
+        at = 1 if system.find("system-margins") is not None else 0
+        distance = ElementTree.Element("top-system-distance")
+        distance.text = f"{top:.2f}"
+        system.insert(at, distance)
+
+
+def _read(root: ElementTree.Element, fit_bars: bool) -> Score:
+    """A partwise score's root as a score model."""
     reader = _Reader(
         _part_names(root), grid(root.findall("part")) if fit_bars else None, _part_sounds(root)
     )

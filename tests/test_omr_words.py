@@ -5,6 +5,7 @@ from xml.etree import ElementTree
 import pytest
 
 from euterpes.omr_words import (
+    Head,
     Header,
     Line,
     Staff,
@@ -12,6 +13,7 @@ from euterpes.omr_words import (
     footnotes,
     header_of,
     merged,
+    piece_heads,
     place,
     write_footnotes,
     write_header,
@@ -335,4 +337,46 @@ def test_the_footnotes_are_written_as_credits_of_their_own_type_after_the_head()
     assert [(c.get("page"), c.findtext("credit-words")) for c in written] == [
         ("3", "(1) One."),
         ("3", "(2) Two."),
+    ]
+
+
+# Pieces beginning in the middle of a page -----------------------------------------------------
+
+NEXT_LINE = [Staff(100, 1100, 1400, 1140), Staff(100, 1220, 1400, 1260)]
+INSTRUCTION = [
+    word("(3-4) When this exercise is mastered, repeat", 200, 720),
+    word("the preceding one.", 200, 754),
+]
+NUMBER = word("N. 2.", 715, 680)  # centred on the staff, just over the instruction
+
+
+def test_a_piece_beginning_between_two_lines_has_its_number_and_instruction_as_its_head():
+    fingerings = word("1 2 1 2", 300, 680)  # in the number's row, no part of it
+    heads = piece_heads([NUMBER, fingerings, *INSTRUCTION], [SYSTEM, NEXT_LINE])
+    assert heads == [
+        Head(1, "N. 2.", ("(3-4) When this exercise is mastered, repeat the preceding one.",))
+    ]
+    assert heads[0].found == (NUMBER, *INSTRUCTION)
+
+
+def test_the_head_of_a_piece_is_no_words_at_the_notes():
+    lines = [NUMBER, *INSTRUCTION, word("dolce", 600, 1150)]
+    heads = piece_heads(lines, [SYSTEM, NEXT_LINE])
+    staves = [*SYSTEM, *NEXT_LINE]
+    assert kept(lines, staves) == ["(3-4) When this exercise is mastered, repeat", "dolce"]
+    assert [each.text for each in expression_words(lines, staves, False, heads)] == ["dolce"]
+
+
+def test_a_number_alone_begins_a_piece_and_a_word_alone_or_a_number_off_centre_does_not():
+    assert piece_heads([NUMBER], [SYSTEM, NEXT_LINE]) == [Head(1, "N. 2.", ())]
+    assert piece_heads([word("Fine.", 715, 680)], [SYSTEM, NEXT_LINE]) == []
+    assert piece_heads([word("N. 2.", 200, 680)], [SYSTEM, NEXT_LINE]) == []
+    assert piece_heads([NUMBER], [SYSTEM]) == [], "nothing begins after the last line"
+
+
+def test_an_instruction_with_no_title_over_it_is_a_head_of_paragraphs_alone():
+    between_the_staves = word("N. 2.", 715, 560)  # of the line before: not over the piece
+    heads = piece_heads([between_the_staves, *INSTRUCTION], [SYSTEM, NEXT_LINE])
+    assert heads == [
+        Head(1, "", ("(3-4) When this exercise is mastered, repeat the preceding one.",))
     ]

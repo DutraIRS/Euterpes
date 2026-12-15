@@ -30,6 +30,17 @@ def test_the_head_of_a_page_gives_title_subtitle_composer_and_catalogue_number()
     assert titles([PageLine("mf", 18.0, 0.2, 0.23, 0.25)]) == {}
 
 
+def test_a_line_filling_the_page_from_margin_to_margin_is_a_paragraph_not_a_title():
+    instruction = [
+        PageLine(
+            "(3-4) When this exercise is mastered, recommence the preceding", 9.1, 0.07, 0.92, 0.23
+        ),
+        PageLine("one, and play both together without interruption.", 9.1, 0.05, 0.92, 0.24),
+    ]
+    assert titles(instruction) == {}
+    assert titles([*HEAD, *instruction]) == titles(HEAD)
+
+
 def test_the_composer_follows_von_and_a_movement_number_is_no_title():
     german = [
         PageLine("FÜNFTE SYMPHONIE", 53, 0.32, 0.67, 0.14),

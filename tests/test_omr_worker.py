@@ -10,9 +10,10 @@ import numpy
 import pytest
 
 from euterpes import omr_worker
+from euterpes.core.importers.musicxml import PIECE
 from euterpes.omr_bars import BarLine
 from euterpes.omr_wedges import Wedge
-from euterpes.omr_words import Line, Staff
+from euterpes.omr_words import Head, Line, Staff
 
 NOTES = (
     "<note><pitch><step>C</step><octave>5</octave></pitch><staff>1</staff>"
@@ -606,6 +607,40 @@ def test_the_bar_lines_found_on_the_page_end_the_measures_homr_wrote():
         (measure.get("number"), [b.findtext("bar-style") for b in measure.findall("barline")])
         for measure in score.iter("measure")
     ] == [("1", ["light-light"]), ("2", ["light-heavy"]), ("3", [])]
+
+
+def test_a_piece_beginning_on_a_line_is_marked_at_the_lines_first_measure_with_its_head():
+    comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    score = ElementTree.fromstring(
+        "<score-partwise><part id='P1'>"
+        "<measure number='1'><note><!-- imgpos: 300, 520 --></note></measure>"
+        "<measure number='2'><note><!-- imgpos: 900, 540 --></note></measure>"
+        "<measure number='3'><print new-system='yes'/><attributes/>"
+        "<note><!-- imgpos: 300, 1180 --></note></measure>"
+        "<measure number='4'><note><!-- imgpos: 900, 1180 --></note></measure>"
+        "</part></score-partwise>",
+        comments,
+    )
+    lines = [
+        [Staff(100, 500, 1400, 540), Staff(100, 620, 1400, 660)],
+        [Staff(100, 1100, 1400, 1140), Staff(100, 1220, 1400, 1260)],
+    ]
+    omr_worker._write_heads(score, [Head(1, "N. 2.", ("Slowly.", "Then faster."))], lines)
+    measures = score.findall("part/measure")
+    assert [[child.tag for child in m] for m in measures] == [
+        ["note"],
+        ["note"],
+        ["print", "attributes", "direction", "note"],
+        ["note"],
+    ]
+    direction = measures[2].find("direction")
+    assert direction.get("placement") == "above"
+    assert direction.findtext("direction-type/other-direction") == PIECE
+    assert [(w.text, w.get("font-weight"), w.get("justify")) for w in direction.iter("words")] == [
+        ("N. 2.", "bold", "center"),
+        ("Slowly.", None, None),
+        ("Then faster.", None, None),
+    ]
 
 
 def test_the_pages_layout_is_written_from_its_lines_ink_and_bar_lines():

@@ -43,6 +43,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any, TextIO
 
+from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
@@ -51,6 +52,7 @@ from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_la
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
+    Head,
     Header,
     Line,
     Staff,
@@ -58,6 +60,7 @@ from euterpes.omr_words import (
     expression_words,
     footnotes,
     header_of,
+    piece_heads,
     place,
     write_footnotes,
     write_header,
@@ -346,12 +349,15 @@ def _page_words(
     systems: list[Any],
     to_input: ToInput,
     first_page: bool,
-) -> tuple[PageWords, PageWords, PageWords, list[str]]:
-    """The words between the staves of a page, its pedal signs, its fingerings, its footnotes.
+) -> tuple[PageWords, PageWords, PageWords, list[str], list[Head]]:
+    """The words of a page: those between the staves, its pedal signs, fingerings, footnotes.
 
-    Each but the footnotes with its staves, all in the input picture's pixels. The fingerings
-    are the digits read where ink the size of a digit stands near a staff: the finder of words
-    misses them. The footnotes are the sentences printed under the music, each one text.
+    The last item is the heads of the pieces that begin on the page. Each but the footnotes
+    and the heads comes with its staves, all in the input picture's pixels. The fingerings are
+    the digits read where ink the size of a digit stands near a staff: the finder of words
+    misses them. The footnotes are the sentences printed under the music, each one text. A
+    head is the title and instruction between two lines of music, where a piece ends and the
+    next begins.
 
     Args:
         reader: The reader of words.
@@ -379,11 +385,17 @@ def _page_words(
         for line in read
     ]
     _dump_lines(lines, staves)
+    systems = [
+        [Staff(*_mapped(to_input, s.left, s.top, s.right, s.bottom)) for s, _space in line]
+        for line in by_line
+    ]
+    heads = piece_heads(lines, systems)
     return (
-        (expression_words(lines, staves, first_page), staves),
+        (expression_words(lines, staves, first_page, heads), staves),
         (pedal_signs(lines, staves), staves),
         (digits(lines), staves),
         footnotes(lines, staves),
+        heads,
     )
 
 
@@ -446,6 +458,7 @@ class PageFound:
         pedals: The pedal's signs, found by the same reading as the words.
         fingerings: The digits over and under the notes, found by the same reading.
         footnotes: The sentences printed under the music, each one text.
+        heads: The heads of the pieces that begin between two of the page's lines of music.
         page: The page's number from 0, for the credits its footnotes are written as.
         lines: The page's lines of music, top first, each its staves, in the input picture's
             pixels: where the score's lines break.
@@ -462,6 +475,7 @@ class PageFound:
     pedals: PageWords | None = None
     fingerings: PageWords | None = None
     footnotes: list[str] | None = None
+    heads: list[Head] | None = None
     page: int = 0
     lines: list[list[Staff]] | None = None
     barlines: list[list[BarLine]] | None = None
@@ -509,12 +523,13 @@ def _between_staves(
         page = state["page"]
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
-            words, signs, fingers, under = _page_words(
+            words, signs, fingers, under, heads = _page_words(
                 _words, debug.original_image, systems, to_input, page == 0
             )
             found[page].between, found[page].pedals = words, signs
             found[page].fingerings = fingers
             found[page].footnotes = under
+            found[page].heads = heads
             found[page].page = page
         except Exception as error:  # whatever the reader raises, the notes go on
             progress.write(f"words not read: {error}\n")
@@ -646,13 +661,24 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
     if found.footnotes:
         under, page = found.footnotes, found.page + 1
         changes.append(("footnotes", lambda score: write_footnotes(under, score, page)))
-    if found.lines and (len(found.lines) > 1 or found.page > 0):
-        lines, number = found.lines, found.page
+    return changes + _page_changes(found)
+
+
+def _page_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
+    """What to write into a score of the page's lines: breaks, pieces, bar lines, layout."""
+    lines, number = found.lines, found.page
+    if not lines:
+        return []
+    changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
+    if len(lines) > 1 or number > 0:
         changes.append(("breaks", lambda score: _write_breaks(score, lines, number)))
-    if found.lines and found.barlines and any(found.barlines):
-        staves, signs = found.lines, found.barlines
-        changes.append(("bar lines", lambda score: _write_bar_lines(score, signs, staves)))
-    if found.lines and any(found.lines) and found.size:
+    if found.heads:
+        heads = found.heads
+        changes.append(("pieces", lambda score: _write_heads(score, heads, lines)))
+    if found.barlines and any(found.barlines):
+        signs = found.barlines
+        changes.append(("bar lines", lambda score: _write_bar_lines(score, signs, lines)))
+    if any(lines) and found.size:
         changes.append(("layout", lambda score: _write_layout(score, found)))
     return changes
 
@@ -747,6 +773,45 @@ def _write_breaks(score: ElementTree.Element, lines: list[list[Staff]], page: in
                 mark.set("new-page" if new_page else "new-system", "yes")
                 measure.insert(0, mark)
             last = max(last, at)
+
+
+def _write_heads(score: ElementTree.Element, heads: list[Head], lines: list[list[Staff]]) -> None:
+    """Mark where each piece that begins on the page begins, with its head, in homr's score.
+
+    The first measure of the first part whose first note homr saw on the piece's first line
+    opens with a direction the importer knows (:data:`PIECE`): the title in bold, then each
+    paragraph of the instruction. Any other program shows them as words over the music.
+    """
+    part = score.find("part")
+    if part is None:
+        return
+    measures = part.findall("measure")
+    firsts: dict[int, ElementTree.Element] = {}
+    for measure in measures:
+        seen = _notes_seen(measure)
+        if seen:
+            firsts.setdefault(_line_of(lines, seen[0][1][1]), measure)
+    for head in heads:
+        measure = firsts.get(head.line)
+        if measure is None:
+            continue
+        direction = ElementTree.Element("direction", placement="above")
+        kind = ElementTree.SubElement(direction, "direction-type")
+        ElementTree.SubElement(kind, "other-direction").text = PIECE
+        if head.title:
+            kind = ElementTree.SubElement(direction, "direction-type")
+            words = ElementTree.SubElement(kind, "words")
+            words.set("font-weight", "bold")
+            words.set("justify", "center")
+            words.text = head.title
+        for paragraph in head.paragraphs:
+            kind = ElementTree.SubElement(direction, "direction-type")
+            ElementTree.SubElement(kind, "words").text = paragraph
+        at = next(
+            (i for i, child in enumerate(measure) if child.tag not in ("print", "attributes")),
+            len(measure),
+        )
+        measure.insert(at, direction)
 
 
 def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:

@@ -42,6 +42,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from euterpes.core.lilypond import Severity, parse
+from euterpes.core.lilypond.document import book
 from euterpes.core.model import Barline, Event, Score
 
 SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
@@ -54,6 +55,32 @@ def parse_score(text: str, source: str) -> Score:
         if diagnostic.severity is Severity.ERROR:
             raise ValueError(f"{source}: {diagnostic.text()}")
     return document.score
+
+
+@dataclass(frozen=True)
+class Read:
+    """What was read: the scores of the file, one after another, as a book holds them.
+
+    A page that shows the end of one piece and the start of the next is read as two scores;
+    their bars are counted in turn, as the truth's are.
+    """
+
+    scores: tuple[Score, ...]
+
+    def bars(self, of: Callable[[Score], list[Counter]]) -> list[Counter]:
+        """The bars read, each score's in turn, as ``of`` counts them."""
+        return [bar for score in self.scores for bar in of(score)]
+
+    @property
+    def staves(self) -> int:
+        """How many staves were read: the most of any score."""
+        return max(len(score.staves) for score in self.scores)
+
+
+def parse_read(text: str) -> Read:
+    """Every score of a recognised file, rejecting an incomplete one as :func:`parse_score`."""
+    parse_score(text, "recognised score")
+    return Read(book(text))
 
 
 def notes(score: Score, with_length: bool, grace: bool = False) -> list[Counter]:
@@ -89,7 +116,7 @@ _MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
     "fingering": lambda event: [
         str(note.finger) for note in event.notes if note.finger is not None
     ],
-    "line": lambda event: [],  # where a new line of the page begins: counted by the bar
+    "line": lambda event: [],  # where a line of the page begins: counted by the bar
     "barline": lambda event: [],  # a bar line other than a plain one: counted by the bar
 }
 MARK_KINDS = tuple(_MARKS)
@@ -114,8 +141,8 @@ def _by_the_bar(score: Score, kind: str) -> list[tuple[Fraction, str]]:
     """The marks of a kind that stand at a position of the score rather than on a note."""
     if kind == "words":  # a tempo's words, written as \tempo or as words over the note alike
         return [(mark.position, word) for mark in score.tempos for word in _words(mark.text)]
-    if kind == "line":  # a \break at a bar's start: the bar begins a line of the page
-        return [(at, "break") for at in score.breaks]
+    if kind == "line":  # a bar that begins a line of the page: a score's first, or a \break
+        return [(Fraction(0), "break"), *((at, "break") for at in score.breaks if at)]
     if kind == "barline":  # a repeat, double or final bar line at a bar's end
         return [
             (bar.start, bar.barline.value or "none")
@@ -305,7 +332,7 @@ def main(
                 text = _read_afresh(importer, piece)
                 if save:  # for --cached, to score again without reading again
                     read_file.write_text(text, encoding="utf-8")
-            read = parse_score(text, "recognised score")
+            read = parse_read(text)
             if not read.staves:
                 raise ValueError("the recognised score contains no staves")
         except (OSError, ValueError, ImportFailedError) as error:
@@ -318,7 +345,7 @@ def main(
             return 1
         found_marks.append((piece.name, _marks_scored(truth, read)))
         totals = [totals[0] + pitched, totals[1] + full, totals[2] + count, totals[3] + extra]
-        staves = f"{truth.staves}/{len(read.staves)}"
+        staves = f"{truth.staves}/{read.staves}"
         shares = f"{pitched / count:>7.1%} {full / count:>8.1%}"
         print(
             f"{piece.name:32} {staves:>7} {count:>6} {shares} {extra:>6} {graced:>3}/{graces:<3}",
@@ -334,11 +361,11 @@ def main(
     return 0 if totals[2] else 1
 
 
-def _scored(truth: Truth, read: Score, of: Callable[[Score], list[Counter]]) -> tuple[int, int]:
-    return matched(as_whole(truth.bars(of), truth.whole), as_whole(of(read), truth.whole))
+def _scored(truth: Truth, read: Read, of: Callable[[Score], list[Counter]]) -> tuple[int, int]:
+    return matched(as_whole(truth.bars(of), truth.whole), as_whole(read.bars(of), truth.whole))
 
 
-def _notes_scored(truth: Truth, read: Score) -> tuple[int, int, int, int, int, int]:
+def _notes_scored(truth: Truth, read: Read) -> tuple[int, int, int, int, int, int]:
     """The notes found by pitch, by pitch and length, and written; the graces; the extra read.
 
     The graces are those found and those written; the extra notes read match none written.
@@ -346,16 +373,16 @@ def _notes_scored(truth: Truth, read: Score) -> tuple[int, int, int, int, int, i
     pitched, count = _scored(truth, read, lambda score: notes(score, False))
     full, _count = _scored(truth, read, lambda score: notes(score, True))
     graced, graces = _scored(truth, read, lambda score: notes(score, False, True))
-    found = sum(sum(bar.values()) for bar in notes(read, True))
+    found = sum(sum(bar.values()) for bar in read.bars(lambda score: notes(score, True)))
     return pitched, full, count, graced, graces, found - full
 
 
-def _marks_scored(truth: Truth, read: Score) -> dict[str, tuple[int, int, int]]:
+def _marks_scored(truth: Truth, read: Read) -> dict[str, tuple[int, int, int]]:
     """By kind, the marks found, written, and read but matching none (invented)."""
     out = {}
     for kind in MARK_KINDS:
         got, written = _scored(truth, read, lambda score, kind=kind: marks(score, kind))
-        read_count = sum(sum(bar.values()) for bar in marks(read, kind))
+        read_count = sum(sum(bar.values()) for bar in read.bars(lambda s, k=kind: marks(s, k)))
         out[kind] = (got, written, read_count - got)
     return out
 

@@ -58,7 +58,7 @@ def test_lines_and_bar_lines_are_counted_by_the_bar():
         " }"
     )
     score = parse(source).score
-    assert omr_accuracy.marks(score, "line") == [{}, {}, {"break": 1}, {}]
+    assert omr_accuracy.marks(score, "line") == [{"break": 1}, {}, {"break": 1}, {}]
     assert omr_accuracy.marks(score, "barline") == [{}, {":|.": 1}, {"||": 1}, {"|.": 1}]
 
 
@@ -103,6 +103,20 @@ def test_rejects_malformed_scores_instead_of_scoring_recovery(tmp_path, monkeypa
     (root / "training" / "training.ly").write_text(r"{ c'4 d'4", encoding="utf-8")
     assert omr_accuracy.main(root, cached=True) == 1
     assert "reference: A brace is not closed" in capsys.readouterr().err
+
+
+def test_a_read_file_holding_two_scores_counts_their_bars_in_turn():
+    read = omr_accuracy.parse_read(
+        r"\score { { \time 2/4 c'4 d'4 | e'4 f'4 } }"
+        r' \markup \fill-line { \bold "N. 2." }'
+        r" \score { { \time 2/4 g'4 a'4 } }"
+    )
+    assert len(read.scores) == 2 and read.staves == 1
+    assert [sorted(bar) for bar in read.bars(lambda s: omr_accuracy.notes(s, False))] == [
+        [(60, 0), (62, 0)],
+        [(64, 0), (65, 0)],
+        [(67, 0), (69, 0)],
+    ]
 
 
 def test_a_page_may_show_the_end_of_one_score_and_the_start_of_the_next(tmp_path, capsys):

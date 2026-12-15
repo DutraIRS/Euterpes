@@ -14,7 +14,9 @@ pixels, the staves and where homr saw each note.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
+from itertools import pairwise
 from xml.etree import ElementTree
 
 from euterpes.core.lilypond.mark_reader import DYNAMICS
@@ -337,13 +339,17 @@ def is_words(text: str) -> bool:
     )
 
 
-def expression_words(lines: list[Line], staves: list[Staff], first_page: bool) -> list[Line]:
+def expression_words(
+    lines: list[Line], staves: list[Staff], first_page: bool, heads: Sequence[Head] = ()
+) -> list[Line]:
     """The words written over, under or between the staves: ``dolce``, ``cresc.``, ``poco rit.``.
 
     Args:
         lines: Everything the reader found on the page.
         staves: The page's staves.
         first_page: Whether it is the first page, whose header :func:`header_of` reads.
+        heads: The heads of the pieces beginning on the page (:func:`piece_heads`), whose
+            lines are no words at the notes.
 
     Left out: lines the reader doubts, numbers (fingering, bar numbers), dynamics (homr reads
     them), the pedal and octave signs, what is not in the Latin alphabet (a sign the reader took
@@ -356,7 +362,7 @@ def expression_words(lines: list[Line], staves: list[Staff], first_page: bool) -
     top = min(staff.top for staff in staves)
     kept: list[Line] = []
     words = [each for each in lines if each.score >= MIN_SCORE and is_words(each.text.strip())]
-    blocks = _footnote_blocks(words, staves)
+    blocks = _footnote_blocks(words, staves) + [list(head.found) for head in heads]
     for line in merged(words):  # sorted out before they are joined: two pedal signs are no word
         text = _METRONOME.sub("", line.text.strip().rstrip(" -–—_")).strip()
         staff = _nearest_staff(line, staves)
@@ -400,8 +406,109 @@ def _footnote_blocks(words: list[Line], staves: list[Staff]) -> list[list[Line]]
         return []
     last = max(staves, key=lambda staff: staff.bottom)
     below = merged([line for line in words if line.top >= last.bottom])
+    return [
+        block
+        for block in _blocks(below, last.right - last.left)
+        if block[0].top - last.bottom <= NEAR * last.height
+    ]
+
+
+@dataclass(frozen=True, slots=True)
+class Head:
+    """The head of a piece that begins in the middle of a page: what stands over its first line.
+
+    Attributes:
+        line: Which of the page's lines of music, from 0, is the piece's first.
+        title: Its title, a short line centred over its words or over the music; empty when
+            the piece has none.
+        paragraphs: Its instruction, each block of lines run on into one text.
+        found: The lines the head is read from, as found on the page.
+    """
+
+    line: int
+    title: str
+    paragraphs: tuple[str, ...]
+    found: tuple[Line, ...] = field(default=(), compare=False)
+
+
+_NUMBERED = re.compile(r"^(n[oº°]?\.?|no\.?|nr\.?|exercise|étude|etude|study)\s*\d+\.?$", re.I)
+"""A title that is a number: ``N. 2.``, ``Nº 12``, ``Exercise 3``."""
+TITLE_GAP = 2.0
+"""How far above its paragraphs a piece's title stands at the most, in the title's height."""
+CENTRED = 0.15
+"""How far from the staff's middle, in the staff's width, a line is still centred on it."""
+
+
+def piece_heads(lines: list[Line], systems: list[list[Staff]]) -> list[Head]:
+    """The pieces that begin between two lines of music on a page, each with its head.
+
+    A method book ends one exercise and begins the next in the middle of a page: between the
+    last staff of one line and the first of the next stand the new piece's title, a short line
+    centred on the staff, and its instruction, a block of lines as wide as a footnote
+    (:data:`FOOTNOTE_WIDTH`), which the lines that follow belong to. A title alone, with no
+    instruction under it, is one when it is a number (``N. 2.``). The words at the notes of a
+    line stand near a staff and are no block.
+
+    Args:
+        lines: Everything the reader found on the page.
+        systems: The page's lines of music, top first, each its staves.
+    """
+    heads = []
+    sure = [  # a fingering in the same row is no part of a title
+        each for each in lines if each.score >= MIN_SCORE and re.search(r"[^\W\d_]", each.text)
+    ]
+    for number, (above, below) in enumerate(pairwise(systems), start=1):
+        if not above or not below:
+            continue
+        floor = max(staff.bottom for staff in above)
+        ceiling = min(staff.top for staff in below)
+        staff = min(below, key=lambda each: each.top)
+        middle = (staff.left + staff.right) / 2
+        between = merged(
+            [each for each in sure if floor <= (each.top + each.bottom) / 2 <= ceiling]
+        )
+        blocks = _blocks(
+            [each for each in between if is_words(each.text.strip())], staff.right - staff.left
+        )
+        titles = [
+            each
+            for each in between
+            if abs(each.centre - middle) < CENTRED * (staff.right - staff.left)
+            and each.right - each.left < FOOTNOTE_WIDTH * (staff.right - staff.left)
+            and not any(_in_block(each, block) for block in blocks)
+        ]
+        title = None
+        if blocks:
+            first = blocks[0][0]
+            title = max(
+                (
+                    each
+                    for each in titles
+                    if each.bottom <= first.top + 0.5 * each.height
+                    and first.top - each.bottom <= TITLE_GAP * each.height
+                ),
+                key=lambda each: each.bottom,
+                default=None,
+            )
+        elif titles:
+            title = next((each for each in titles if _NUMBERED.match(each.text.strip())), None)
+        if blocks or title is not None:
+            found = ([title] if title is not None else []) + [each for b in blocks for each in b]
+            heads.append(
+                Head(
+                    number,
+                    _TRIMMED.sub("", title.text) if title is not None else "",
+                    tuple(_run_on(block) for block in blocks),
+                    tuple(found),
+                )
+            )
+    return heads
+
+
+def _blocks(words: list[Line], staff_width: float) -> list[list[Line]]:
+    """The blocks of lines of words, top first, whose widest line is as wide as a footnote."""
     blocks: list[list[Line]] = []
-    for line in sorted(below, key=lambda each: (each.top, each.left)):
+    for line in sorted(words, key=lambda each: (each.top, each.left)):
         if blocks and _follows(line, blocks[-1]):
             blocks[-1].append(line)
         else:
@@ -409,9 +516,7 @@ def _footnote_blocks(words: list[Line], staves: list[Staff]) -> list[list[Line]]
     return [
         block
         for block in blocks
-        if block[0].top - last.bottom <= NEAR * last.height
-        and max(each.right - each.left for each in block)
-        >= FOOTNOTE_WIDTH * (last.right - last.left)
+        if max(each.right - each.left for each in block) >= FOOTNOTE_WIDTH * staff_width
     ]
 
 

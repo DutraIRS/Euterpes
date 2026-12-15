@@ -82,19 +82,41 @@ write_key = key_text
 
 def write_score(score: Score) -> str:
     """The whole score as a LilyPond file."""
+    return write_book((score,))
+
+
+def write_book(scores: Sequence[Score]) -> str:
+    r"""Several scores as one LilyPond file, printed one after another as a book is.
+
+    The file's settings, the staff size, the sheet and the header, are the first score's;
+    each score's paragraphs stand before and after its ``\score``.
+    """
+    first = scores[0]
     lines = ['\\version "2.26.0"', ""]
-    if any(place.bar_edges for place in score.system_places):
+    if any(place.bar_edges for score in scores for place in score.system_places):
         lines += [block_text([BARS]).rstrip("\n"), ""]
-    if score.staff_size is not None:
-        lines += [f"#(set-global-staff-size {score.staff_size:g})", ""]
-    paper = _paper_lines(score)
+    if first.staff_size is not None:
+        lines += [f"#(set-global-staff-size {first.staff_size:g})", ""]
+    paper = _paper_lines(first)
     if paper:
         lines += ["\\paper {", *paper, "}", ""]
-    fields = [(name, value) for name, value in score.header if value and ":" not in name]
+    fields = [(name, value) for name, value in first.header if value and ":" not in name]
     if fields:
         lines.append("\\header {")
         lines.extend(f'  {name} = "{_escape(value)}"' for name, value in fields)
         lines += ["}", ""]
+    for score in scores:
+        lines += _score_lines(score, first)
+    return "\n".join(lines)
+
+
+def _score_lines(score: Score, first: Score) -> list[str]:
+    r"""A score's ``\score`` block, with its paragraphs before and after it.
+
+    A score indented other than the file's first is given its indents in its ``\layout``,
+    where LilyPond takes a score's own.
+    """
+    lines: list[str] = []
     for paragraph in score.paragraphs:
         if paragraph.before:
             lines += [_paragraph_text(paragraph), ""]
@@ -111,14 +133,26 @@ def write_score(score: Score) -> str:
         )
         if not shown
     ]
-    layout = (
-        f"\\layout {{ \\context {{ \\Score {' '.join(hidden)} }} }}" if hidden else "\\layout { }"
-    )
+    settings = _own_indents(score, first)
+    if hidden:
+        settings.append(f"\\context {{ \\Score {' '.join(hidden)} }}")
+    layout = f"\\layout {{ {' '.join(settings)} }}" if settings else "\\layout { }"
     lines += [f"  {layout}", "  \\midi { }", "}", ""]
     for paragraph in score.paragraphs:
         if not paragraph.before:
             lines += [_paragraph_text(paragraph), ""]
-    return "\n".join(lines)
+    return lines
+
+
+def _own_indents(score: Score, first: Score) -> list[str]:
+    r"""The indents of a score that differ from the file's, which are the first score's."""
+    if score is first or score.indents_mm == first.indents_mm:
+        return []
+    return [
+        f"{name} = {mm:g}\\mm"
+        for name, mm in zip(("indent", "short-indent"), score.indents_mm, strict=True)
+        if mm is not None
+    ]
 
 
 def _paper_lines(score: Score) -> list[str]:
@@ -173,7 +207,14 @@ def _paragraph_text(paragraph: Paragraph) -> str:
     text = rows[0] if rows else ""
     if paragraph.justified:
         return "\\markup \\justify { " + " ".join(f'"{_escape(w)}"' for w in text.split()) + " }"
-    return f'\\markup {{ "{_escape(text)}" }}'
+    styled = f'"{_escape(text)}"'
+    if paragraph.bold:
+        styled = f"\\bold {styled}"
+    if paragraph.italic:
+        styled = f"\\italic {styled}"
+    if paragraph.centred:
+        return f"\\markup \\fill-line {{ {styled} }}"
+    return f"\\markup {{ {styled} }}"
 
 
 def _escape(text: str) -> str:

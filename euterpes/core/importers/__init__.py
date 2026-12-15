@@ -10,9 +10,9 @@ MusicXML first (:mod:`euterpes.core.importers.partwise`).
 from euterpes.core.importers.abc import read_abc
 from euterpes.core.importers.mei import read_mei
 from euterpes.core.importers.midi import read_midi
-from euterpes.core.importers.musicxml import read_musicxml
+from euterpes.core.importers.musicxml import read_musicxml, read_musicxml_book
 from euterpes.core.importers.tex import lilypond_fragments
-from euterpes.core.importers.writing import write_score
+from euterpes.core.importers.writing import write_book, write_score
 
 __all__ = [
     "lilypond_fragments",
@@ -20,5 +20,7 @@ __all__ = [
     "read_mei",
     "read_midi",
     "read_musicxml",
+    "read_musicxml_book",
+    "write_book",
     "write_score",
 ]
