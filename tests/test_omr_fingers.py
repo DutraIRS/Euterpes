@@ -5,7 +5,13 @@ from xml.etree import ElementTree
 import cv2
 import numpy
 
-from euterpes.omr_fingers import digit_boxes, digits, place_fingers, write_fingerings
+from euterpes.omr_fingers import (
+    digit_boxes,
+    digits,
+    place_fingers,
+    without_staff_lines,
+    write_fingerings,
+)
 from euterpes.omr_words import Line, Staff
 
 STAFF = Staff(100, 300, 1400, 340)  # 10 pixels a space
@@ -45,6 +51,8 @@ _MARKS = {
         cv2.line(page, (x + 8, y), (x + 8, y - 35), 0, 2),
     ),
     "whole": lambda page, x, y: cv2.ellipse(page, (x, y), (9, 6), -25, 0, 360, 0, 2),
+    "slur": lambda page, x, y: cv2.line(page, (x - 7, y + 8), (x + 7, y - 8), 0, 2),  # a piece
+    "italic": lambda page, x, y: cv2.line(page, (x - 2, y + 8), (x + 2, y - 8), 0, 3),  # a 1
 }
 """What a mark of each kind draws: a beam's end is a block, a beam touches a digit's foot."""
 
@@ -113,6 +121,25 @@ def test_a_staff_line_traced_a_pixel_or_two_off_its_ink_is_still_rubbed_out():
     assert [x for x, _y in _centres(boxes)] == [50, 30, 40]
     assert all(12 <= bottom - top <= 20 for _l, top, _r, bottom in boxes), "the digit's height"
     assert all(right - left <= 14 for left, _t, right, _b in boxes), "no line stuck to a digit"
+
+
+def test_a_page_without_its_staff_lines_keeps_what_crosses_them_whole():
+    page = _page(("one", 300, 315), ("head", 500, 320))
+    lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]
+    clean = without_staff_lines(page, lines, 10.0)
+    alone = numpy.full(page.shape, 255, "uint8")
+    _MARKS["one"](alone, 300, 315)
+    _MARKS["head"](alone, 500, 320)
+    assert (page[300, 200], clean[300, 200]) == (0, 255), "the line is white where it was alone"
+    assert (clean[alone == 0] == 0).all(), "the 1 across two lines and the head, whole"
+    assert (page == _page(("one", 300, 315), ("head", 500, 320))).all(), "the page, as it was"
+
+
+def test_a_thin_stroke_leaning_over_is_a_slurs_piece_and_no_digit_box():
+    page = _page(("slur", 300, 280), ("italic", 400, 280), ("one", 500, 280), ("slur", 600, 320))
+    lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]
+    boxes = digit_boxes(page, [STAFF], 10.0, [], lines)
+    assert [x for x, _y in _centres(boxes)] == [40, 50], "the italic 1 and the upright one"
 
 
 def test_ink_touching_a_stem_is_a_notes_head_or_flag_and_no_digit_box():

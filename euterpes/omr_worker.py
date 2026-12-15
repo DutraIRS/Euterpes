@@ -47,7 +47,13 @@ from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
-from euterpes.omr_fingers import digit_boxes, digits, place_fingers, write_fingerings
+from euterpes.omr_fingers import (
+    digit_boxes,
+    digits,
+    place_fingers,
+    without_staff_lines,
+    write_fingerings,
+)
 from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
@@ -398,11 +404,13 @@ def _page_words(
     if measured:
         space = median(space for _staff, space in measured)
         staves_seen = [staff for staff, _space in measured]
-        boxes = digit_boxes(image, staves_seen, space, read, _staff_lines(systems))
+        staff_lines = _staff_lines(systems)
+        boxes = digit_boxes(image, staves_seen, space, read, staff_lines)
         _dump("digit-boxes", {"space": space, "boxes": boxes})
+        clean = without_staff_lines(image, staff_lines, space)  # a digit on a line, whole
         for box in boxes:
             margin = round(DIGIT_MARGIN * (box[3] - box[1]))
-            fingers += _read_box(reader, image, *box, margin=margin)
+            fingers += _read_box(reader, clean, *box, margin=margin)
     staves = [
         Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
         for staff, _space in measured

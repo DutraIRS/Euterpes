@@ -14,6 +14,7 @@ far from any staff, a tuplet's figure on the notes of a tuplet. Those are left o
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Iterator
 from typing import Any
@@ -33,6 +34,11 @@ SOLID = 0.75
 THIN = 0.5
 """How wide, in its height, a solid piece of ink may be and still be a digit: a 1 is a solid
 stroke, a beam's end a solid block."""
+STROKE = 4.0
+"""How many times longer than wide a piece of ink is, by its moments, to be a thin stroke."""
+TILT = 25.0
+"""How far from upright, in degrees, a thin stroke may lean and still be a 1: an italic 1
+leans 10 to 18 degrees; the piece of a slur between two staff lines, 25 to 55."""
 HEAD = (0.9, 0.7)
 """How wide and how tall, in staff spaces, a solid blob of ink must be to be a note's head.
 No stroke of a digit is as thick, nor the knot of a bold 4's strokes."""
@@ -132,8 +138,7 @@ def digit_boxes(
     """
     import cv2
 
-    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
-    _level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    ink = _ink(page)
     along = cv2.getStructuringElement(cv2.MORPH_RECT, (max(int(RUN_ALONG * space), 3), 1))
     down = cv2.getStructuringElement(cv2.MORPH_RECT, (1, max(int(RUN_DOWN * space), 3)))
     blob = cv2.getStructuringElement(
@@ -157,19 +162,75 @@ def digit_boxes(
     words = [line for line in lines if any(char.isalpha() for char in line.text)]
     out: list[Box] = []
     for label, (left, top, width, height, area) in enumerate(stats[1:].tolist(), 1):
-        if at_a_stem[label]:
+        if at_a_stem[label] or _slanted(labels[top : top + height, left : left + width] == label):
             continue
         box = _over_a_line((left, top, left + width, top + height), staff_lines or [], rubbed)
-        height = box[3] - box[1]
-        if not (HEIGHT[0] * space <= height <= HEIGHT[1] * space):
-            continue
-        if not (0.2 * height <= width <= 1.2 * height):
-            continue
-        if area > SOLID * width * height and width > THIN * height:
+        if not _shaped_as_a_digit(box, width, area, space):
             continue
         if not _in_words(box, words) and any(_beside(box, staff) for staff in staves):
             out.append(box)
     return out
+
+
+def _shaped_as_a_digit(box: Box, width: int, area: int, space: float) -> bool:
+    """Whether a box of ink is between :data:`HEIGHT` tall, no wider than tall, and no block."""
+    height = box[3] - box[1]
+    if not (HEIGHT[0] * space <= height <= HEIGHT[1] * space):
+        return False
+    if not (0.2 * height <= width <= 1.2 * height):
+        return False
+    return not (area > SOLID * width * height and width > THIN * height)
+
+
+def _slanted(piece: Any) -> bool:
+    """Whether a piece of ink is a thin stroke leaning more than :data:`TILT` from upright.
+
+    The piece of a slur or a tie between two staff lines, once the lines are rubbed out, is
+    the size of a digit, and reads as a 1 with the lines gone. A 1 stands upright, or leans a
+    little in italics; a thin stroke is one :data:`STROKE` times longer than wide, by its
+    moments.
+    """
+    import cv2
+
+    moments = cv2.moments(piece.astype(numpy.uint8), True)
+    if not moments["m00"]:
+        return False
+    along, cross, down = (moments[key] / moments["m00"] for key in ("mu20", "mu11", "mu02"))
+    mean = (along + down) / 2
+    spread = math.sqrt(max(mean * mean - (along * down - cross * cross), 0.0))
+    if math.sqrt((mean + spread) / max(mean - spread, 1e-9)) < STROKE:
+        return False
+    angle = math.degrees(math.atan2(2 * cross, along - down) / 2)  # of the long axis
+    return abs(90 - abs(angle)) > TILT
+
+
+def without_staff_lines(page: Any, staff_lines: list[Polyline], space: float) -> Any:
+    """A copy of the page with its staff lines rubbed out, white, where nothing crosses them.
+
+    A digit on a staff line, read with the line through it, is a letter or a sign to the
+    recogniser: a 1 crossed by a line is a plus sign, a 5 a 6. Rubbed out as the digit finder
+    rubs them out (:func:`digit_boxes`), with a pixel of slack rather than two (a 2's base
+    along a line, two pixels thicker than the line, is the digit's own), the lines leave the
+    digit whole on white: filling the line's pixels with the paper's grey or with what
+    surrounds them reads worse than white.
+    """
+    import cv2
+
+    ink = _ink(page)
+    before = ink.copy()
+    _rub_out(ink, staff_lines, space, slack=1)
+    out = page.copy()
+    out[cv2.bitwise_and(before, cv2.bitwise_not(ink)) > 0] = 255
+    return out
+
+
+def _ink(page: Any) -> Any:
+    """The page's ink, white on black, at Otsu's threshold."""
+    import cv2
+
+    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+    _level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    return ink
 
 
 def _hollow_heads(ink: Any, space: float) -> Any:
@@ -254,7 +315,7 @@ def _touching(labels: Any, count: int, stems: Any) -> Any:
     return numpy.bincount(labels[beside], minlength=count) > 0
 
 
-def _rub_out(ink: Any, staff_lines: list[Polyline], space: float) -> int:
+def _rub_out(ink: Any, staff_lines: list[Polyline], space: float, slack: int = 2) -> int:
     """Rub the staff lines out of the ink where nothing crosses them.
 
     Down each column of a line, the run of ink through it is rubbed out when it is no longer
@@ -267,7 +328,7 @@ def _rub_out(ink: Any, staff_lines: list[Polyline], space: float) -> int:
     if not staff_lines:
         return 0
     thickness = _thickness(ink, staff_lines, space)
-    band = thickness + 2
+    band = thickness + slack
     reach = max(int(0.6 * space), band)
     rows, columns = ink.shape[:2]
     offsets = numpy.arange(-reach, reach + 1)

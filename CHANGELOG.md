@@ -235,6 +235,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **fingerings** on a staff line are read without the line: the digit's box is read
+  off a copy of the page with the staff lines rubbed out where nothing crosses them, where
+  the recogniser took a 1 with a line through it for a plus sign and a 5 for a 6. The piece
+  of a slur or a tie between two staff lines, the size of a digit once the lines are gone,
+  is no longer a 1: a thin stroke leaning more than 25 degrees from upright is no digit (an
+  italic 1 leans 10 to 18). The Hanon pages read 92% of their 643 fingerings (90% before)
+  with 2 invented (4 before); the Mutopia pieces are as they were.
 - A scan's **fingerings** are read more surely: a staff line homr traced a pixel or two off
   its ink is still rubbed out (the ink nearest the trace, within the line's thickness), so its
   remnants no longer stick to the digits beside them and widen them past what a digit can be;
