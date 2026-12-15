@@ -97,7 +97,8 @@ def _hues(image: QImage) -> set[int]:
 def test_every_effect_bursts_from_a_note_hit_and_is_big_enough_to_see(qt, view, effect):
     from euterpes.ui import theme
 
-    image = _burst(view, {effect})
+    moment = 0.1 if effect == "glow" else 0.3  # the glow is brightest as the note is hit
+    image = _burst(view, {effect}, moment=moment)
     colour = None if effect in PARTICLES else QColor(theme.score_theme().success)
     marks = _coloured(image, colour)
     assert marks > 15, f"the {effect} effect drew almost nothing ({marks} samples)"
