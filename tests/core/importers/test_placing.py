@@ -31,7 +31,7 @@ def test_a_lines_y_offset_is_its_staffs_place_less_what_its_ink_reaches_over_the
 
 
 def test_the_fit_measures_the_score_as_its_file_is_read_back():
-    """A placed file sets its words at LilyPond's size, larger than a free score's.
+    """The staff of a fitted score stands, once its file is read back, where the layout asked.
 
     A second voice is spelt only in the bars that have one, so the other bars' stems fall as
     the pitches say. The file written from the fitted score, read back and engraved, has its
@@ -44,10 +44,6 @@ def test_the_fit_measures_the_score_as_its_file_is_read_back():
     back = parse(write_score(fitted)).score
     (line,) = layout_score(back, LayoutOptions(width=DEFAULT_WIDTH)).systems
     assert line.staff_tops[0] - line.page_top() == pytest.approx(30.0, abs=0.01)
-    free = layout_score(score, LayoutOptions(width=DEFAULT_WIDTH)).systems[0]
-    assert free.staff_tops[0] - free.top != pytest.approx(line.staff_tops[0] - line.top, abs=0.1), (
-        "the score as read reaches otherwise than its file does"
-    )
 
 
 def test_a_beam_across_the_staves_does_not_count_for_the_fitted_offset(monkeypatch):

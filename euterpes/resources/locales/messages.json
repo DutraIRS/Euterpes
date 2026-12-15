@@ -506,7 +506,7 @@
    "euterpes/core/importers/abc.py:775",
    "euterpes/core/importers/mei.py:466",
    "euterpes/core/importers/midi.py:286",
-   "euterpes/core/importers/musicxml.py:938"
+   "euterpes/core/importers/musicxml.py:1319"
   ]
  },
  "A tuplet needs a fraction such as 3/2": {
@@ -644,7 +644,7 @@
  "Add to library": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:161",
+   "euterpes/ui/imports.py:159",
    "euterpes/ui/library_add_dialog.py:29"
   ]
  },
@@ -1612,7 +1612,7 @@
  "Could not import the music: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:339"
+   "euterpes/ui/imports.py:337"
   ]
  },
  "Could not make the sound: {error}": {
@@ -1630,7 +1630,7 @@
  "Could not open {name}: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:206",
+   "euterpes/ui/file_controller.py:205",
    "euterpes/ui/practice_controller.py:237"
   ]
  },
@@ -1643,7 +1643,7 @@
  "Could not save {name}: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:297"
+   "euterpes/ui/file_controller.py:296"
   ]
  },
  "Could not use this file: {reason}": {
@@ -2947,7 +2947,7 @@
  "homr found no music ({detail})": {
   "plural": null,
   "where": [
-   "euterpes/omr_worker.py:115"
+   "euterpes/omr_worker.py:143"
   ]
  },
  "homr's models are missing": {
@@ -3027,13 +3027,13 @@
   "plural": null,
   "where": [
    "euterpes/ui/import_progress.py:44",
-   "euterpes/ui/imports.py:161"
+   "euterpes/ui/imports.py:159"
   ]
  },
  "Imported {name}: save it to keep it": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:406"
+   "euterpes/ui/file_controller.py:405"
   ]
  },
  "In the lamp's circle the music grows large and clear, and the passage leads on.": {
@@ -3565,7 +3565,7 @@
  "Listening to {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:182"
+   "euterpes/ui/imports.py:180"
   ]
  },
  "Listening: click to mute the microphone": {
@@ -4262,7 +4262,7 @@
  "no recognition engine is installed": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:235"
+   "euterpes/services/importing.py:234"
   ]
  },
  "No recordings yet: tick Record this run on the Practice page, then practice.": {
@@ -4298,7 +4298,7 @@
  "not a compressed MusicXML file: {error}": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:164"
+   "euterpes/core/importers/musicxml.py:478"
   ]
  },
  "Not a duration multiplier": {
@@ -4607,7 +4607,7 @@
  "Open a score": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:192"
+   "euterpes/ui/file_controller.py:191"
   ]
  },
  "Open a score (Ctrl+O)": {
@@ -4619,7 +4619,7 @@
  "Open or stop the import of {name} first: it is in the bottom bar.": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:172"
+   "euterpes/ui/imports.py:170"
   ]
  },
  "Open Practice, choose your part and press Start practicing.": {
@@ -4685,7 +4685,7 @@
  "Open {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:305"
+   "euterpes/ui/imports.py:303"
   ]
  },
  "Open ⋮ at the top of Write and tap Save. A new score asks for its title.": {
@@ -4697,7 +4697,7 @@
  "Opened {name}: save it to keep your changes": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:228"
+   "euterpes/ui/file_controller.py:227"
   ]
  },
  "Opening the file here again will not bring these back: the copy of the score kept inside exported files is turned off in Options.": {
@@ -4969,7 +4969,7 @@
  "Piece {number}": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:356"
+   "euterpes/ui/imports.py:352"
   ]
  },
  "Pinch the score with two fingers, or use Smaller and Larger on the View tab.": {
@@ -5349,7 +5349,7 @@
  "Reading printed music and recordings is experimental: check the result.": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:246"
+   "euterpes/ui/imports.py:244"
   ]
  },
  "Reading the handwriting…": {
@@ -5361,8 +5361,8 @@
  "Reading the music on {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:232",
-   "euterpes/ui/imports.py:184"
+   "euterpes/ui/imports.py:230",
+   "euterpes/ui/imports.py:182"
   ]
  },
  "Record": {
@@ -5738,13 +5738,13 @@
  "Save the changes to {name}?": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:160"
+   "euterpes/ui/file_controller.py:159"
   ]
  },
  "Save the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:275"
+   "euterpes/ui/file_controller.py:274"
   ]
  },
  "Save the score (Ctrl+S)": {
@@ -5831,7 +5831,7 @@
  "See why": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:312"
+   "euterpes/ui/imports.py:310"
   ]
  },
  "Segno": {
@@ -6820,14 +6820,14 @@
  "the compressed file holds no score": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:185"
+   "euterpes/core/importers/musicxml.py:499"
   ]
  },
  "the compressed score is too large": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:160",
-   "euterpes/core/importers/musicxml.py:172"
+   "euterpes/core/importers/musicxml.py:474",
+   "euterpes/core/importers/musicxml.py:486"
   ]
  },
  "The Cracked Lyre": {
@@ -6902,13 +6902,13 @@
   "where": [
    "euterpes/core/importers/abc.py:147",
    "euterpes/core/importers/mei.py:88",
-   "euterpes/core/importers/musicxml.py:149"
+   "euterpes/core/importers/musicxml.py:463"
   ]
  },
  "the file keeps time with {divisions} divisions": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:654"
+   "euterpes/core/importers/musicxml.py:1030"
   ]
  },
  "the file or its folder is no longer there": {
@@ -7042,7 +7042,7 @@
  "the listening to {name} was stopped": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:193"
+   "euterpes/services/importing.py:192"
   ]
  },
  "the lyrics": {
@@ -7117,13 +7117,13 @@
  "The music has been read: add it to the library": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:306"
+   "euterpes/ui/imports.py:304"
   ]
  },
  "The music has been read: open it as a new score": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:308"
+   "euterpes/ui/imports.py:306"
   ]
  },
  "the music is nested too deeply": {
@@ -7790,7 +7790,7 @@
  "This copy of Euterpes lacks the files it reads printed music with. Install Euterpes again to import scans and pictures.": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:375"
+   "euterpes/ui/imports.py:371"
   ]
  },
  "This duration is too long to read; its multiplier is read as {count}": {
@@ -7802,7 +7802,7 @@
  "This file holds {count} piece of music. Which one?": {
   "plural": "This file holds {count} pieces of music. Which one?",
   "where": [
-   "euterpes/ui/imports.py:360"
+   "euterpes/ui/imports.py:356"
   ]
  },
  "this is not a MIDI file": {
@@ -7814,7 +7814,7 @@
  "this is not a MusicXML score": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:121"
+   "euterpes/core/importers/musicxml.py:165"
   ]
  },
  "this is not an MEI file": {
@@ -7983,7 +7983,7 @@
  "timewise MusicXML is not supported; save it as partwise": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:119"
+   "euterpes/core/importers/musicxml.py:163"
   ]
  },
  "Timing": {
@@ -8819,7 +8819,7 @@
  "{engine} could not read {name}: {reason}": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:245"
+   "euterpes/services/importing.py:249"
   ]
  },
  "{format} cannot hold everything in this score. It loses:": {
@@ -8880,14 +8880,14 @@
  "{name} could not be read": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:217",
-   "euterpes/ui/imports.py:312"
+   "euterpes/services/importing.py:216",
+   "euterpes/ui/imports.py:310"
   ]
  },
  "{name} has been changed by another program. Save over it? The changed file is first kept beside it as {copy}.": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:319"
+   "euterpes/ui/file_controller.py:318"
   ]
  },
  "{name} hit an error it does not know how to handle.": {
@@ -8899,19 +8899,19 @@
  "{name} holds no LilyPond music": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:220"
+   "euterpes/services/importing.py:219"
   ]
  },
  "{name} holds no music that can be read": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:288"
+   "euterpes/services/importing.py:292"
   ]
  },
  "{name} is a drawing: open it in the window to read it": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:164"
+   "euterpes/services/importing.py:163"
   ]
  },
  "{name} is free. Donate on Ko-fi to support it": {
@@ -8929,13 +8929,13 @@
  "{name} is not a file of music Euterpes can open or import.": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:387"
+   "euterpes/ui/file_controller.py:386"
   ]
  },
  "{name} is not a file that can be imported": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:154"
+   "euterpes/services/importing.py:153"
   ]
  },
  "{name} is not a picture that can be read": {
@@ -8948,7 +8948,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_library.py:226",
-   "euterpes/services/importing.py:286"
+   "euterpes/services/importing.py:290"
   ]
  },
  "{name} is ready, and plays from now on.": {
@@ -8960,13 +8960,13 @@
  "{name} is still being read. Stop it and quit?": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:199"
+   "euterpes/ui/imports.py:197"
   ]
  },
  "{name} is too large to import": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:156"
+   "euterpes/services/importing.py:155"
   ]
  },
  "{name} keeps a small library of pieces to try: the LilyPond source, MIDI, audio and engraved PDF of each, kept together, one folder per piece.": {
@@ -9014,7 +9014,7 @@
  "{name}: {reason}": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:197"
+   "euterpes/services/importing.py:196"
   ]
  },
  "{note} =": {
@@ -9057,7 +9057,7 @@
  "{suffix} recordings cannot be read on this computer": {
   "plural": null,
   "where": [
-   "euterpes/services/importing.py:189"
+   "euterpes/services/importing.py:188"
   ]
  },
  "{tempo} a minute": {
