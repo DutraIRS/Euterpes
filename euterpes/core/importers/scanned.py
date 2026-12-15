@@ -228,24 +228,29 @@ def _opening_prose(score: Score) -> tuple[Score, list[str]]:
     """The score without the instruction set over its first note as a block, and its lines.
 
     What a page tells the player before the music, in lines or in a sentence, is read as words
-    at the first note; it is a block of words above the music, line by line as on the page.
+    at the first note, whichever staff's and voice's that is: an engine writes a piano's lower
+    staff first; it is a block of words above the music, line by line as on the page.
     """
-    if not score.staves or not score.staves[0].voices:
+    lines: list[str] = []
+    staves = []
+    for staff in score.staves:
+        voices = []
+        for voice in staff.voices:
+            if not voice.events or voice.events[0].onset != 0:
+                voices.append(voice)
+                continue
+            first = voice.events[0]
+            block = [mark for mark in first.texts if "\n" in mark.text or _is_prose(mark.text)]
+            if not block:
+                voices.append(voice)
+                continue
+            kept = tuple(mark for mark in first.texts if mark not in block)
+            voices.append(replace(voice, events=(replace(first, texts=kept), *voice.events[1:])))
+            lines += [row.strip() for mark in block for row in mark.text.split("\n") if row.strip()]
+        staves.append(replace(staff, voices=tuple(voices)))
+    if not lines:
         return score, []
-    staff = score.staves[0]
-    voice = staff.voices[0]
-    if not voice.events:
-        return score, []
-    first = voice.events[0]
-    block = [mark for mark in first.texts if "\n" in mark.text or _is_prose(mark.text)]
-    if not block:
-        return score, []
-    kept = tuple(mark for mark in first.texts if mark not in block)
-    events = (replace(first, texts=kept), *voice.events[1:])
-    voices = (replace(voice, events=events), *staff.voices[1:])
-    staves = (replace(staff, voices=voices), *score.staves[1:])
-    lines = [line.strip() for mark in block for line in mark.text.split("\n") if line.strip()]
-    return replace(score, staves=staves), lines
+    return replace(score, staves=tuple(staves)), lines
 
 
 def _is_prose(line: str) -> bool:

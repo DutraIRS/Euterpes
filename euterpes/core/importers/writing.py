@@ -677,14 +677,18 @@ def _after(event: Event, slurs: str) -> str:
 
 
 def _text_mark(mark: TextMark) -> str:
-    """Words at a note: ``^"dolce"``, or a markup when they are styled."""
+    """Words at a note: ``^"dolce"``, or a markup when they are styled or in several lines."""
     side = "_" if mark.below else "^"
-    quoted = f'"{_escape(mark.text)}"'
+    rows = [row.strip() for row in mark.text.split("\n") if row.strip()]
     styles = [
         command
         for command, on in (("\\italic", mark.italic), ("\\bold", mark.bold), ("\\box", mark.boxed))
         if on
     ]
+    if len(rows) > 1:  # a column, spelt as the parser reads it back: no braces around it
+        column = "\\column { " + " ".join(f'"{_escape(row)}"' for row in rows) + " }"
+        return f"{side}\\markup {' '.join([*styles, column])}"
+    quoted = f'"{_escape(mark.text)}"'
     if not styles:
         return side + quoted
     return f"{side}\\markup {{ {' '.join(styles)} {quoted} }}"

@@ -241,6 +241,16 @@ def test_an_instruction_in_lines_over_the_first_note_is_a_block_of_words():
     assert [mark.text for mark in next(score.events()).texts] == ["dolce"]
 
 
+def test_an_instruction_the_engine_set_over_the_lower_staffs_first_note_is_lifted_too():
+    advice = "Special exercise for the 3rd, 4th and 5th fingers of the hand, lifted high."
+    score = parse(
+        "\\new PianoStaff << \\new Staff { c'1 } \\new Staff { c1^\"" + advice + '" } >>'
+    ).score
+    lifted = prose(score)
+    assert [(p.text, p.before) for p in lifted.paragraphs] == [(advice, True)]
+    assert not any(mark for event in lifted.events() for mark in event.texts)
+
+
 @pytest.mark.parametrize(
     ("text", "tempo"),
     [("No 2. Allegro moderato.", True), ("Moderato", True), ("dolce", False), ("a tempo", False)],

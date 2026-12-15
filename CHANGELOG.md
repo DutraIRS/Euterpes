@@ -235,6 +235,19 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **words** are read in blocks: the instruction over the first staff is every
+  paragraph set there from the page's left margin, each its lines run on into one text (a
+  word broken at a line's end made whole), where only the last line of the last was kept
+  and the first taken for a subtitle; a metronome mark with its range written `60 to 108`
+  is dropped from the words as one with a dash is; a note to
+  the player set in a few short lines one under the other, in a corner over a bar, is one
+  mark at that note in as many lines, written as a `\markup \column`; a word past the
+  end of a staff homr traced short of the page's other staves is kept; the arranger's line
+  just over the tempo word is no part of the instruction; and an instruction the engine set
+  over the lower staff's first note, as it writes a piano's lower staff first, is lifted
+  into a paragraph before the music like one over the upper's. The Hanon pages read 18 of
+  their 19 words with none invented (7, and 4 invented, before), the corner note among
+  them, and each page's preface whole.
 - A scan's **fingerings** on a staff line are read without the line: the digit's box is read
   off a copy of the page with the staff lines rubbed out where nothing crosses them, where
   the recogniser took a 1 with a line through it for a plus sign and a 5 for a 6. The piece

@@ -89,12 +89,42 @@ def test_a_tempo_word_alone_over_the_staff_is_the_instruction_not_the_title():
         ("Tempo di Marcia ( = 140)", "Tempo di Marcia"),
         ("Andante (=132)", "Andante"),
         ("Vivace d= 63–76", "Vivace"),
+        ("Allegro (M. M. d = 60 to 108.)", "Allegro"),
         ("Moderato assai.", "Moderato assai."),
     ],
 )
 def test_what_is_left_of_a_metronome_mark_is_not_part_of_the_instruction(read, kept):
     page = [line("Waltz", 650, 40, height=45), line(read, 64, 200)]
     assert header_of(page, WIDTH, STAFF).instruction == kept
+
+
+def test_a_paragraph_over_the_first_staff_is_the_whole_instruction():
+    """A method book's page: the exercise's number, then five lines of advice run on."""
+    page = [
+        line("N. 3.", 700, 40, height=30),
+        line("(2-3-4) Before beginning to practise N. 3, play through the pre-", 60, 100),
+        line("ceding exercises once or twice without stopping. When N. 3 is", 60, 134),
+        line("mastered, practise N. 4, and then N. 5.", 60, 168, width=500),
+        line("Therefore, stop only on the last note.", 84, 230, width=460),  # a new paragraph
+    ]
+    got = header_of(page, WIDTH, STAFF)
+    assert got.instruction == (
+        "(2-3-4) Before beginning to practise N. 3, play through the preceding exercises once "
+        "or twice without stopping. When N. 3 is mastered, practise N. 4, and then N. 5.\n"
+        "Therefore, stop only on the last note."
+    )
+    assert (got.title, got.subtitle) == ("", ""), "a wide line is no subtitle"
+
+
+def test_an_arrangers_line_just_over_the_tempo_word_is_no_part_of_the_instruction():
+    page = [
+        line("Cancion de Cuna", 600, 40, height=45),
+        line("Johannes Brahms (1833-1897)", 1000, 100),
+        line("Arreglo por Diego F. Guillen", 64, 160),
+        line("Slow Waltz", 64, 200),
+    ]
+    got = header_of(page, WIDTH, STAFF)
+    assert (got.arranger, got.instruction) == ("Arreglo por Diego F. Guillen", "Slow Waltz")
 
 
 def test_what_stands_below_the_first_staff_is_not_the_header():
@@ -192,6 +222,24 @@ def word(text, left, top, height=24, score=0.99):
 
 def kept(lines, staves=SYSTEM, first_page=False):
     return [each.text for each in expression_words(lines, staves, first_page)]
+
+
+def test_a_note_set_in_short_lines_one_under_the_other_is_one_mark_in_several_lines():
+    column = [
+        word("As soon as Ex.", 1300, 470),
+        word("1 is mastered,", 1300, 496),
+        word("go on to Ex. 2", 1300, 522),
+    ]
+    assert kept([*column, word("dolce", 300, 470)]) == [
+        "dolce",
+        "As soon as Ex.\n1 is mastered,\ngo on to Ex. 2",
+    ]
+
+
+def test_a_word_past_the_end_of_a_staff_traced_short_of_the_others_is_kept():
+    short = Staff(100, 500, 1200, 540)
+    assert kept([word("dolce", 1250, 470)], [short, LOWER]) == ["dolce"]
+    assert kept([word("dolce", 1450, 470)], [short, LOWER]) == []
 
 
 def test_the_words_between_and_around_the_staves_are_kept():

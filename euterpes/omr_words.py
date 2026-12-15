@@ -71,9 +71,11 @@ _ARRANGER = re.compile(r"^(arr\.?|arreglo|arranged|arrangement|bearb|transcri|se
 """A line that names who arranged the music."""
 _OPUS = re.compile(r"^(op\.?|opus|bwv|k\.?v?\.?|hwv|d\.?|sz\.?|no\.?|n\.)\s*\d", re.IGNORECASE)
 """A catalogue number: ``Op. 9 N. 2``, ``BWV 510``."""
-_METRONOME = re.compile(r"\s*\(?\s*\S?\s*=\s*\d+(\s*[–-]\s*\d+)?\s*\)?\s*$")
+_METRONOME = re.compile(
+    r"\s*\(?\s*(?:M\.\s*M\.\s*)?\S?\s*=\s*\d+(?:\s*(?:[–-]|to)\s*\d+)?\s*\.?\s*\)?\s*$"
+)
 """What is left of a metronome mark once its note, which the reader cannot read, is gone:
-``( = 140)``, ``d= 63–76``."""
+``( = 140)``, ``d= 63–76``, ``(M. M. d = 60 to 108.)``."""
 
 
 def merged(lines: list[Line]) -> list[Line]:
@@ -108,9 +110,10 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
 
     The title is the tallest line near the middle, the one nearest it if two are as tall; a page
     with none there, only a tempo word over its staff, has no title. A line right of the middle
-    under the title is the composer, the catalogue number beside it. A line left of the staff's
-    start, nearest above it, is the instruction. One centred under the title is the subtitle. A
-    line that is none of these is left out.
+    under the title is the composer, the catalogue number beside it. The block of lines from
+    the left nearest above the staff is the instruction: a tempo word, or a paragraph of
+    advice, whose lines are no title however wide. One centred under the title is the
+    subtitle. A line that is none of these is left out.
     """
     above = [
         line
@@ -118,7 +121,15 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
         if line.bottom <= staff_top + 0.2 * line.height
         and re.search(r"[^\W\d_]{2}", line.text)  # two letters in a row: not a number or a mark
     ]
-    centred = [line for line in above if abs(line.centre - width / 2) < 0.25 * width]
+    prose = [  # a short line alone may be a title at the left; a paragraph's lines are none
+        line
+        for block in _instruction_blocks(above, width, staff_top)
+        if len(block) > 1 or block[0].right - block[0].left >= 0.5 * width
+        for line in block
+    ]
+    centred = [
+        line for line in above if line not in prose and abs(line.centre - width / 2) < 0.25 * width
+    ]
     title = max(
         centred,
         key=lambda each: (round(each.height / (0.0027 * width)), -abs(each.centre - width / 2)),
@@ -137,7 +148,12 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
         ]
     columns = _two_columns(below, width)
     below = [line for line in below if line not in columns]
-    composer = opus = subtitle = instruction = arranger = ""
+    paragraphs = _instruction_blocks(below, width, staff_top)
+    below = [line for line in below if not any(line in block for block in paragraphs)]
+    instruction = "\n".join(
+        filter(None, (_METRONOME.sub("", _run_on(block)).strip() for block in paragraphs))
+    )
+    composer = opus = subtitle = arranger = ""
     for line in below:
         right_aligned = line.centre > 0.6 * width
         if _OPUS.match(line.text.strip()):
@@ -149,8 +165,6 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
             opus = opus or catalogue
         elif abs(line.centre - width / 2) < 0.12 * width and not subtitle:
             subtitle = line.text.strip()
-        elif line.left < 0.4 * width and line.bottom > staff_top - 4 * line.height:
-            instruction = _METRONOME.sub("", line.text).strip()
     if columns:
         left = [each.text.strip() for each in columns if each.centre < width / 2]
         right = [each.text.strip() for each in columns if each.centre >= width / 2]
@@ -360,22 +374,61 @@ def expression_words(
     if not staves:
         return []
     top = min(staff.top for staff in staves)
+    right = max(staff.right for staff in staves)  # a staff traced short still reaches as far
     kept: list[Line] = []
     words = [each for each in lines if each.score >= MIN_SCORE and is_words(each.text.strip())]
     blocks = _footnote_blocks(words, staves) + [list(head.found) for head in heads]
-    for line in merged(words):  # sorted out before they are joined: two pedal signs are no word
+    # Sorted out before they are joined: two pedal signs are no word.
+    for line in _columns(merged(words), staves, blocks):
         text = _METRONOME.sub("", line.text.strip().rstrip(" -–—_")).strip()
         staff = _nearest_staff(line, staves)
         if (
-            is_words(text)
+            all(is_words(row) for row in text.split("\n"))  # a column, line by line
             and staff.left < line.right
-            and line.left < staff.right
+            and line.left < right
             and distance(line, staff) <= NEAR * staff.height
             and not (first_page and line.bottom <= top)
             and not any(_in_block(line, block) for block in blocks)
         ):
             kept.append(replace(line, text=text))
     return [line for line in kept if not _in_a_row_of_lyrics(line, kept)]
+
+
+def _columns(lines: list[Line], staves: list[Staff], blocks: list[list[Line]]) -> list[Line]:
+    """The lines, with those stacked in a narrow column joined into one of several lines.
+
+    A note to the player stands in a corner over a bar in a few short lines, one under the
+    other from one left edge: ``As soon as Ex. 1 is mastered, go on to Ex. 2 without
+    stopping on this note``. It is one mark at that note, in as many lines as it was set;
+    a word at a note is a line of its own. A line of a block, a footnote or a piece's head,
+    is no part of a column.
+    """
+
+    def short(line: Line) -> bool:
+        staff = _nearest_staff(line, staves)
+        return line.right - line.left < FOOTNOTE_WIDTH * (staff.right - staff.left)
+
+    narrow = [
+        line
+        for line in lines
+        if short(line) and not any(_in_block(line, block) for block in blocks)
+    ]
+    out = [line for line in lines if line not in narrow]
+    for block in _grouped(narrow):
+        if len(block) == 1:
+            out.append(block[0])
+            continue
+        out.append(
+            Line(
+                "\n".join(each.text.strip() for each in block),
+                min(each.left for each in block),
+                min(each.top for each in block),
+                max(each.right for each in block),
+                max(each.bottom for each in block),
+                min(each.score for each in block),
+            )
+        )
+    return out
 
 
 FOOTNOTE_WIDTH = 0.4
@@ -507,17 +560,45 @@ def piece_heads(lines: list[Line], systems: list[list[Staff]]) -> list[Head]:
 
 def _blocks(words: list[Line], staff_width: float) -> list[list[Line]]:
     """The blocks of lines of words, top first, whose widest line is as wide as a footnote."""
+    return [
+        block
+        for block in _grouped(words)
+        if max(each.right - each.left for each in block) >= FOOTNOTE_WIDTH * staff_width
+    ]
+
+
+def _grouped(words: list[Line]) -> list[list[Line]]:
+    """The lines of words in blocks, top first: each line just under the last, from its edge."""
     blocks: list[list[Line]] = []
     for line in sorted(words, key=lambda each: (each.top, each.left)):
         if blocks and _follows(line, blocks[-1]):
             blocks[-1].append(line)
         else:
             blocks.append([line])
-    return [
-        block
-        for block in blocks
-        if max(each.right - each.left for each in block) >= FOOTNOTE_WIDTH * staff_width
-    ]
+    return blocks
+
+
+def _credit(text: str) -> bool:
+    """Whether a line names who arranged the music or its catalogue number: no paragraph's."""
+    return _ARRANGER.match(text.strip()) is not None or _OPUS.match(text.strip()) is not None
+
+
+def _instruction_blocks(lines: list[Line], width: float, staff_top: float) -> list[list[Line]]:
+    """The instruction over the first staff: the blocks of lines from the left above it.
+
+    A method book sets paragraphs of several lines over the music, each from its own first
+    line, from the page's left margin; a tempo word is a block of one, and may stand in from
+    it. The last block ends within four of its lines' heights of the staff, or there is none.
+    A credit, the arranger's name or a catalogue number, is no line of it, though it stands
+    just over the tempo word at the left; a subtitle set left of the middle is none either.
+    """
+    blocks = _grouped(
+        [line for line in lines if line.left < 0.4 * width and not _credit(line.text)]
+    )
+    if not blocks or blocks[-1][-1].bottom <= staff_top - 4 * blocks[-1][-1].height:
+        return []
+    margin = [block for block in blocks[:-1] if min(line.left for line in block) < 0.25 * width]
+    return [*margin, blocks[-1]]
 
 
 def _follows(line: Line, block: list[Line]) -> bool:

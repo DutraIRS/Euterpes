@@ -402,6 +402,16 @@ def test_a_caption_standing_before_the_first_note_is_the_title_not_a_mark_on_the
     assert "markup" not in write_score(score)
 
 
+def test_words_in_several_lines_at_a_note_are_written_as_a_column():
+    note = (
+        '<direction placement="above"><direction-type>'
+        "<words>As soon as Ex.\n1 is mastered,\ngo on to Ex. 2</words>"
+        "</direction-type></direction>"
+    )
+    text = write_score(read_musicxml(_page("", note)))
+    assert '^\\markup \\column { "As soon as Ex." "1 is mastered," "go on to Ex. 2" }' in text
+
+
 def test_a_tempo_before_the_first_note_stays_a_tempo():
     tempo = (
         "<direction><direction-type><words>Allegro con brio</words></direction-type>"
