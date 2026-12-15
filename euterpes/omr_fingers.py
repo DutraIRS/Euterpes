@@ -90,8 +90,10 @@ MIN_SCORE = 0.8
 it is a piece of a note, a stem or a rest, which the reader takes for a 1, a 0 or a 2."""
 VOUCHED_SCORE = 0.5
 """How sure the reader must be of a digit standing in a row with one it is sure of."""
-LEVEL = 0.4
-"""How far up or down from a digit, in digit heights, another stands level with it."""
+LEVEL = 2.0
+"""How far up or down from a digit, in digit heights, another stands in its row: the
+fingerings of a passage follow their notes, one over a high note's beam up to two heights
+above its neighbours; the other staff's row stands farther."""
 ROW = 8.0
 """How far along the line, in digit heights, the digits of one row stand from each other."""
 _DIGIT = re.compile(r"[0-5]")
@@ -472,9 +474,17 @@ def digits(lines: list[Line]) -> list[Line]:
     Those read with confidence, :data:`MIN_SCORE`, and those read with less but at least
     :data:`VOUCHED_SCORE` that stand level with one read with confidence, within
     :data:`ROW` of it: the digits of a passage are set in a row, and the row vouches for a
-    digit the reader was unsure of, a 1 with a wide foot or a 5 whose hairline faded.
+    digit the reader was unsure of, a 1 with a wide foot or a 5 whose hairline faded. A
+    digit in parentheses is no fingering: a method book's ``(1)`` at a note refers to a
+    footnote. It is read as the words it is, or as the digit with a parenthesis read beside
+    it, or over it, where the digit's box took one in.
     """
-    read = [line for line in lines if _DIGIT.fullmatch(line.text.strip()) is not None]
+    parens = [line for line in lines if "(" in line.text or ")" in line.text]
+    read = [
+        line
+        for line in lines
+        if digit_of(line.text) is not None and not any(_beside_it(line, p) for p in parens)
+    ]
     sure = [line for line in read if line.score >= MIN_SCORE]
     vouched = [
         line
@@ -482,6 +492,18 @@ def digits(lines: list[Line]) -> list[Line]:
         if VOUCHED_SCORE <= line.score < MIN_SCORE and any(_level(line, other) for other in sure)
     ]
     return sure + vouched
+
+
+def digit_of(text: str) -> str | None:
+    """The one digit from 0 to 5 a line of text is; None where it is none."""
+    return text.strip() if _DIGIT.fullmatch(text.strip()) is not None else None
+
+
+def _beside_it(line: Line, other: Line) -> bool:
+    """Whether another line stands level with a digit and within its height of it."""
+    dy = abs((line.top + line.bottom) / 2 - (other.top + other.bottom) / 2)
+    gap = max(other.left - line.right, line.left - other.right, 0.0)
+    return dy <= 0.5 * line.height and gap <= line.height
 
 
 def _level(line: Line, other: Line) -> bool:

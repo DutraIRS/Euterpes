@@ -49,6 +49,7 @@ from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_fingers import (
     digit_boxes,
+    digit_of,
     digits,
     place_fingers,
     without_staff_lines,
@@ -91,6 +92,11 @@ DIGIT_MARGIN = 0.3
 """The white read around a fingering digit, as a share of its height. Cut to its ink, a lone
 digit is read as a letter or not at all; with room about it, the recogniser reads one in
 twenty-five more of them, and none of the rest differently."""
+
+DIGIT_SCALE = 2
+"""A fingering digit is read a second time at this many times its size, and the surer reading
+is kept: the recogniser reads words larger than a fingering, and a 1 or a 5 it could not
+read at a staff space's size it reads doubled, never differently."""
 
 _SEEN = re.compile(r"\s*imgpos:\s*(-?[\d.]+),\s*(-?[\d.]+)\s*$")
 """The comment homr leaves in each note: where on the picture it saw it."""
@@ -274,16 +280,22 @@ def _read_box(
     bottom: float,
     corners: tuple[tuple[float, float], ...] | None = None,
     margin: int = 2,
+    scale: int = 1,
 ) -> list[Line]:
     """What one box found on a page says, as a line; none where it cannot be read.
 
     The box is read with a margin of white around it, within the page: a lone digit is read
-    more surely with room about it than cut to its ink.
+    more surely with room about it than cut to its ink. With ``scale``, the box is read that
+    many times its size.
     """
     x, y = max(int(left) - margin, 0), max(int(top) - margin, 0)
     crop = image[y : max(int(bottom) + margin, y), x : max(int(right) + margin, x)]
     if min(crop.shape[:2]) < 4:  # the reader fails on a sliver
         return []
+    if scale > 1:
+        import cv2
+
+        crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     read = reader(crop, use_det=False, use_cls=False, use_rec=True)
     if read is None or not read.txts:
         return []
@@ -410,7 +422,11 @@ def _page_words(
         clean = without_staff_lines(image, staff_lines, space)  # a digit on a line, whole
         for box in boxes:
             margin = round(DIGIT_MARGIN * (box[3] - box[1]))
-            fingers += _read_box(reader, clean, *box, margin=margin)
+            readings = [
+                _read_box(reader, clean, *box, margin=margin, scale=scale)
+                for scale in (1, DIGIT_SCALE)
+            ]
+            fingers += max(readings, key=_surety)
     staves = [
         Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
         for staff, _space in measured
@@ -430,6 +446,11 @@ def _page_words(
         footnotes(lines, staves),
         heads,
     )
+
+
+def _surety(reading: list[Line]) -> float:
+    """How surely a box was read as a digit: its score, or nothing where no digit was read."""
+    return max((line.score for line in reading if digit_of(line.text) is not None), default=0.0)
 
 
 def _to_input(to_input: ToInput, lines: list[Line]) -> list[Line]:

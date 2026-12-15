@@ -219,8 +219,16 @@ def test_only_one_digit_from_0_to_5_read_with_confidence_is_a_digit():
         digit("5", 500, 280, score=0.6),  # a stem's foot, taken for a digit
         Line("dolce", 600, 270, 680, 290, 0.9),
         digit(" 1 ", 700, 280),
+        digit("(1)", 800, 280),  # a footnote's mark, read as words
+        digit("1", 900, 280),  # or as the digit, with its parentheses read beside it
+        Line("(", 890, 272, 894, 290, 0.9),
+        Line(")", 907, 272, 911, 290, 0.9),
+        digit("1", 1000, 280),  # or over it, where the digit's box took one in
+        Line("(1", 990, 271, 1006, 289, 0.7),
+        digit("5", 1100, 280),  # a parenthesis a line down is another row's
+        Line(")", 1107, 300, 1111, 318, 0.9),
     ]
-    assert [line.text for line in digits(lines)] == ["3", " 1 "]
+    assert [line.text for line in digits(lines)] == ["3", " 1 ", "5"]
 
 
 def test_a_digit_with_a_notes_middle_in_it_is_still_that_notes_fingering():
@@ -269,7 +277,11 @@ def test_a_row_of_digits_vouches_for_one_read_with_less_confidence():
         sure,
         digit("1", 250, 282, score=0.6),
     ]
-    assert digits([sure, digit("1", 250, 320, score=0.6)]) == [sure], "not one standing lower"
+    assert digits([sure, digit("1", 250, 310, score=0.6)]) == [
+        sure,
+        digit("1", 250, 310, score=0.6),
+    ], "one over a higher note too"
+    assert digits([sure, digit("1", 250, 340, score=0.6)]) == [sure], "not one a staff lower"
     assert digits([sure, digit("1", 1300, 282, score=0.6)]) == [sure], "nor one a line away"
     assert digits([sure, digit("1", 250, 282, score=0.4)]) == [sure], "nor a wild guess"
     assert digits([digit("1", 250, 282, score=0.6)]) == [], "nor one with no row to vouch"

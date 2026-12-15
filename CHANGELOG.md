@@ -235,6 +235,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **fingerings** are read more of them: a digit the recogniser was unsure of is
+  vouched for by a row of sure ones up to two digit heights off (a passage's fingerings
+  follow its notes' contour), each digit is read a second time at twice its size and the
+  surer reading kept, and a digit with a parenthesis beside it, a footnote's `(1)`, is no
+  fingering: Hanon 92% of 643 → 93%, the Mazurka's 51 of 66 → 55, the Scriabin unchanged.
 - A scan's **staccatissimo wedge** is no fingering 1: a solid piece of ink widest at its top
   and tapering to a point is left to homr, where the recogniser read it as a 1 with every
   confidence (the Mazurka's invented fingerings 26 → 16). And a staccatissimo or a trill homr
