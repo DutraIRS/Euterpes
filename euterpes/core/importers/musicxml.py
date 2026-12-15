@@ -30,6 +30,7 @@ from euterpes.core.importers.fit import (
     untupled,
 )
 from euterpes.core.importers.notate import pieces
+from euterpes.core.importers.placing import fit_system_places
 from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
@@ -48,6 +49,7 @@ from euterpes.core.model import (
     Staff,
     StaffGroup,
     Syllable,
+    SystemPlace,
     TempoMark,
     TextMark,
     TimeChange,
@@ -57,6 +59,7 @@ from euterpes.core.model import (
     Volta,
     change_at,
 )
+from euterpes.core.page_scale import POINT_MM
 from euterpes.core.pitch import C_MAJOR, Key, Pitch
 from euterpes.core.repeats import from_signs, play_order, volta_label
 from euterpes.core.text import N_, MarkedError
@@ -128,7 +131,106 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
         reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
         reader.read_part(part)
-    return reader.score(header, _footnotes(root))
+    return reader.score(header, _footnotes(root), _defaults(root))
+
+
+STAFF_TENTHS = 40.0
+"""A staff's height in MusicXML's tenths of a staff space."""
+
+
+@dataclass(frozen=True, slots=True)
+class _PageDefaults:
+    """The sheet a program's layout is for, from its ``<defaults>``.
+
+    Attributes:
+        tenth_mm: A tenth of a staff space, in millimetres.
+        paper_mm: The page's width and height in millimetres, if given.
+        margins_mm: The page's margins, top, bottom, left and right in millimetres, and
+            whether the sheets are two-sided; None if not given.
+    """
+
+    tenth_mm: float
+    paper_mm: tuple[float, float] | None
+    margins_mm: tuple[float, float, float, float, bool] | None
+
+    @property
+    def staff_size(self) -> float:
+        """The staff's height in points, as ``set-global-staff-size`` takes it."""
+        return round(self.tenth_mm * STAFF_TENTHS / POINT_MM, 2)
+
+
+@dataclass(frozen=True, slots=True)
+class _SystemLayout:
+    """Where a program's layout places a line of music, from a ``<print>``, in tenths.
+
+    Attributes:
+        left: How far in from the page's left margin the line starts.
+        top: From the top margin to its first staff's top line, for a page's first line.
+        gap: From the line before's last staff's bottom line to its first staff's top line.
+        staff_gaps: From each staff's bottom line to the next staff's top line.
+    """
+
+    left: float
+    top: float | None
+    gap: float | None
+    staff_gaps: tuple[float, ...]
+
+
+def _float(text: str | None) -> float | None:
+    """A number a layout wrote, or None for none or not a number."""
+    try:
+        return None if text is None else float(text)
+    except ValueError:
+        return None
+
+
+def _defaults(root: ElementTree.Element) -> _PageDefaults | None:
+    """The sheet a file's ``<defaults>`` describes; None without a scaling."""
+    millimetres = _float(root.findtext("defaults/scaling/millimeters"))
+    tenths = _float(root.findtext("defaults/scaling/tenths"))
+    if not millimetres or not tenths or millimetres <= 0 or tenths <= 0:
+        return None
+    tenth_mm = millimetres / tenths
+    layout = root.find("defaults/page-layout")
+    paper = margins = None
+    if layout is not None:
+        width, height = (
+            _float(layout.findtext("page-width")),
+            _float(layout.findtext("page-height")),
+        )
+        if width and height:
+            paper = (round(width * tenth_mm, 2), round(height * tenth_mm, 2))
+        both = layout.find("page-margins[@type='both']")
+        odd = layout.find("page-margins[@type='odd']")
+        rim = both if both is not None else odd if odd is not None else layout.find("page-margins")
+        if rim is not None:
+            sides = [
+                _float(rim.findtext(f"{side}-margin"))
+                for side in ("top", "bottom", "left", "right")
+            ]
+            values = [round(side * tenth_mm, 2) for side in sides if side is not None]
+            if len(values) == 4:
+                two_sided = rim.get("type") in ("odd", "even")
+                margins = (values[0], values[1], values[2], values[3], two_sided)
+    return _PageDefaults(tenth_mm, paper, margins)
+
+
+def _system_layout(printed: ElementTree.Element) -> _SystemLayout | None:
+    """Where a ``<print>`` places the line beginning there; None when it says nothing."""
+    system = printed.find("system-layout")
+    gaps = []
+    for staff in printed.findall("staff-layout"):
+        distance = _float(staff.findtext("staff-distance"))
+        if distance is not None:
+            gaps.append(distance)
+    if system is None and not gaps:
+        return None
+    left = top = gap = None
+    if system is not None:
+        left = _float(system.findtext("system-margins/left-margin"))
+        top = _float(system.findtext("top-system-distance"))
+        gap = _float(system.findtext("system-distance"))
+    return _SystemLayout(left or 0.0, top, gap, tuple(gaps))
 
 
 def _footnotes(root: ElementTree.Element) -> tuple[Paragraph, ...]:
@@ -505,6 +607,10 @@ class _Reader:
         """Repeat signs inside a bar, by position."""
         self._breaks: dict[Fraction, bool] = {}
         """Where a program's layout begins a new line, by position: True for a new page."""
+        self._systems: dict[Fraction, _SystemLayout] = {}
+        """Where a program's layout places the line beginning at a position."""
+        self._widths: dict[Fraction, float] = {}
+        """The width a program's layout gives the measure beginning at a position, in tenths."""
         self._pickup: Fraction | None = None
         self._measures: list[tuple[Fraction, Fraction]] = []
         """Where each measure of the first part begins and ends, as the file wrote them."""
@@ -535,6 +641,9 @@ class _Reader:
                 self._fit(index, before, span[0], end)
             if index == 0:
                 self._measures.append((start, end))
+                width = _float(measure.get("width"))
+                if width is not None:
+                    self._widths[start] = width
             start = end
         for staff in list(state.pending_at):
             self._to_spacer(index, staff, state)
@@ -612,10 +721,55 @@ class _Reader:
             self._print(child, position)
 
     def _print(self, child: ElementTree.Element, position: Fraction) -> None:
-        """A new line or page of the layout a program wrote, where it begins."""
+        """A new line or page of the layout a program wrote, where it begins, and its place."""
         if child.get("new-system") == "yes" or child.get("new-page") == "yes":
             page = child.get("new-page") == "yes"
             self._breaks[position] = self._breaks.get(position, False) or page
+        layout = _system_layout(child)
+        if layout is not None and position not in self._systems:
+            self._systems[position] = layout
+
+    def _system_places(self) -> tuple[tuple[SystemPlace, ...], dict[Fraction, float]]:
+        """Where each line a program's layout places stands, and its first staff's top line.
+
+        The distances between a line's staves are from middle line to middle line. Its bar
+        lines are where its measures' widths put them, when every measure of the line has one.
+        Its staff's top line is so many staff spaces below the top margin, by position: the
+        ``Y-offset`` that puts it there is fitted once the score is engraved
+        (:func:`~euterpes.core.importers.placing.fit_system_places`).
+        """
+        starts = sorted(self._systems)
+        if not starts:
+            return (), {}
+        measures = sorted(self._widths)
+        places, tops = [], {}
+        cursor: float | None = None  # the line before's bottom line, in tenths from the top margin
+        for at, following in zip(starts, [*starts[1:], None], strict=True):
+            layout = self._systems[at]
+            staff_top = layout.top
+            if staff_top is None and layout.gap is not None and cursor is not None:
+                staff_top = cursor + layout.gap
+            distances = tuple(round((STAFF_TENTHS + gap) / 10, 2) for gap in layout.staff_gaps)
+            own = [m for m in measures if at <= m and (following is None or m < following)]
+            edges: tuple[float, ...] = ()
+            if own and own[0] == at and len(own) == self._measures_from(at, following):
+                total = 0.0
+                for width in (self._widths[m] for m in own):
+                    total += width
+                    edges += (round(total / 10, 2),)
+            if staff_top is not None or distances or edges:
+                places.append(SystemPlace(at, None, distances, edges))
+            if staff_top is not None:
+                tops[at] = staff_top / 10
+                staves = 1 + len(layout.staff_gaps)
+                cursor = staff_top + STAFF_TENTHS * staves + sum(layout.staff_gaps)
+        return tuple(places), tops
+
+    def _measures_from(self, at: Fraction, until: Fraction | None) -> int:
+        """How many measures of the first part begin from a position before another."""
+        return sum(
+            1 for start, _end in self._measures if at <= start and (until is None or start < until)
+        )
 
     def _endings(self, measure: ElementTree.Element, start: Fraction, end: Fraction) -> None:
         """Volta brackets: an ending opened at a measure's left and closed at a right."""
@@ -956,7 +1110,10 @@ class _Reader:
         }
 
     def score(
-        self, header: tuple[tuple[str, str], ...], paragraphs: tuple[Paragraph, ...] = ()
+        self,
+        header: tuple[tuple[str, str], ...],
+        paragraphs: tuple[Paragraph, ...] = (),
+        page: _PageDefaults | None = None,
     ) -> Score:
         times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
@@ -984,7 +1141,8 @@ class _Reader:
                 staves.append(self._staff(part, staff, len(staves)))
             if count > 1:
                 groups.append(StaffGroup(GroupKind.BRACE, tuple(numbers)))
-        return Score(
+        places, tops = self._system_places()
+        score = Score(
             staves=tuple(staves),
             groups=tuple(groups),
             times=changes,
@@ -998,12 +1156,30 @@ class _Reader:
             paragraphs=paragraphs,
             breaks=tuple(sorted(at for at in self._breaks if 0 < at < length)),
             page_breaks=tuple(
-                sorted(at for at, page in self._breaks.items() if page and 0 < at < length)
+                sorted(at for at, new in self._breaks.items() if new and 0 < at < length)
             ),
             numeric_time=self._numeric_time,
             bar_lines=not unbarred,
             time_signatures=not unbarred,
+            paper_mm=None if page is None else page.paper_mm,
+            staff_size=None if page is None else page.staff_size,
+            margins_mm=None if page is None else page.margins_mm,
+            indents_mm=self._indents(page),
+            system_places=places,
         )
+        return fit_system_places(score, tops)
+
+    def _indents(self, page: _PageDefaults | None) -> tuple[float | None, float | None]:
+        """How far in the first line and the others start, from the lines' left margins."""
+        if page is None:
+            return (None, None)
+        lefts = [layout.left for _at, layout in sorted(self._systems.items())]
+        if not lefts:
+            return (None, None)
+        first, later = lefts[0], min(lefts[1:], default=lefts[0])
+        if first == later == 0:
+            return (None, None)
+        return (round(first * page.tenth_mm, 2), round(later * page.tenth_mm, 2))
 
     def _place_spacers(self, bar_lines: list[Fraction]) -> None:
         """Spacer rests carrying the marks no note took.

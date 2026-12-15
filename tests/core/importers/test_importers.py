@@ -589,6 +589,81 @@ def test_footnote_credits_are_paragraphs_set_after_the_music_and_other_credits_a
     assert dict(score.header) == {"title": "Study", "subtitle": "Sub"}
 
 
+def test_a_programs_layout_is_the_scores_sheet_staff_size_margins_and_places_of_its_lines():
+    from euterpes.core.lilypond import parse
+
+    note = (
+        "<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration>"
+        "<type>whole</type></note>"
+    )
+    print_1 = (
+        "<print><system-layout><system-margins><left-margin>50</left-margin>"
+        "<right-margin>0</right-margin></system-margins>"
+        "<top-system-distance>400</top-system-distance></system-layout>"
+        "<staff-layout number='2'><staff-distance>80</staff-distance></staff-layout></print>"
+    )
+    print_2 = (
+        "<print new-system='yes'><system-layout><system-margins><left-margin>0</left-margin>"
+        "<right-margin>0</right-margin></system-margins>"
+        "<system-distance>440</system-distance></system-layout>"
+        "<staff-layout number='2'><staff-distance>60</staff-distance></staff-layout></print>"
+    )
+    score = read_musicxml(
+        (
+            "<score-partwise><defaults><scaling><millimeters>4</millimeters><tenths>40</tenths>"
+            "</scaling><page-layout><page-height>1600</page-height><page-width>1600</page-width>"
+            "<page-margins type='both'><left-margin>100</left-margin>"
+            "<right-margin>200</right-margin><top-margin>100</top-margin>"
+            "<bottom-margin>100</bottom-margin></page-margins></page-layout></defaults>"
+            "<part-list/><part id='P1'>"
+            f"<measure number='1' width='600'><attributes><divisions>1</divisions></attributes>"
+            f"{print_1}{note}</measure>"
+            f"<measure number='2' width='700'>{note}</measure>"
+            f"<measure number='3' width='400'>{print_2}{note}</measure>"
+            f"<measure number='4'>{note}</measure>"
+            "</part></score-partwise>"
+        ).encode()
+    )
+    assert (score.paper_mm, score.staff_size) == ((160.0, 160.0), 11.38), "4 mm is 11.38 pt"
+    assert score.margins_mm == (10.0, 10.0, 10.0, 20.0, False)
+    assert score.indents_mm == (5.0, 0.0)
+    from euterpes.core.engraving import LayoutOptions, layout_score
+    from euterpes.core.importers.placing import line_width
+
+    reaches = [
+        system.staff_tops[0] - system.top
+        for system in layout_score(score, LayoutOptions(width=line_width(score))).systems
+    ]
+    assert [(p.position, p.distances, p.bar_edges) for p in score.system_places] == [
+        (Fraction(0), (12.0,), (60.0, 130.0)),
+        (Fraction(2), (10.0,), ()),  # the last measure has no width
+    ]
+    # The staff's top line 40 spaces below the top margin; 400 + 40 + 80 + 40 = 560 to the
+    # first line's bottom and 440 further for the second: less what the line's ink reaches
+    # over the staff, as Euterpes engraves it, which is where LilyPond's Y-offset points.
+    assert [p.y_offset for p in score.system_places] == [
+        round(40 - reaches[0], 2),
+        round(100 - reaches[1], 2),
+    ]
+    assert all(0 < reach < 6 for reach in reaches)
+    text = write_score(score)
+    assert "#(set-global-staff-size 11.38)" in text
+    assert "paper-width = 160\\mm" in text and "indent = 5\\mm" in text
+    assert "short-indent = 0\\mm" in text and "left-margin = 10\\mm" in text
+    assert text.count("line-break-system-details = #'((Y-offset . ") == 2
+    assert '\\euterpes-bars "60 130"' in text and "euterpes-commands: begin" in text
+    document = parse(text)
+    assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
+    parsed = document.score
+    assert parsed.system_places == score.system_places
+    assert (parsed.paper_mm, parsed.staff_size, parsed.margins_mm, parsed.indents_mm) == (
+        score.paper_mm,
+        score.staff_size,
+        score.margins_mm,
+        score.indents_mm,
+    )
+
+
 def test_a_programs_line_and_page_breaks_are_where_its_lines_and_pages_begin():
     from euterpes.core.lilypond import parse
 

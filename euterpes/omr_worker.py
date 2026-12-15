@@ -47,6 +47,7 @@ from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_fingers import digit_boxes, digits, place_fingers, write_fingerings
+from euterpes.omr_geometry import PageLayout, picture_dpi, write_layout
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
@@ -359,7 +360,8 @@ def _page_words(
         to_input: What turns a point of the page into one of the input picture.
         first_page: Whether it is the first page, whose header is read apart.
     """
-    measured = [(staff, space) for system in systems for staff, space in _staves_of(system)]
+    by_line = [_staves_of(system) for system in systems]
+    measured = [(staff, space) for line in by_line for staff, space in line]
     read = _read_lines(reader, image)
     if measured:
         space = median(space for _staff, space in measured)
@@ -434,6 +436,8 @@ class PageFound:
         lines: The page's lines of music, top first, each its staves, in the input picture's
             pixels: where the score's lines break.
         barlines: The bar lines of each of those lines, with their kinds.
+        size: The input picture's width and height, in pixels.
+        dpi: The input picture's resolution, when its file says it.
     """
 
     header: Header | None = None
@@ -445,6 +449,8 @@ class PageFound:
     page: int = 0
     lines: list[list[Staff]] | None = None
     barlines: list[list[BarLine]] | None = None
+    size: tuple[int, int] | None = None
+    dpi: float | None = None
 
 
 Found = dict[int, PageFound]
@@ -628,7 +634,59 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
     if found.lines and found.barlines and any(found.barlines):
         staves, signs = found.lines, found.barlines
         changes.append(("bar lines", lambda score: _write_bar_lines(score, signs, staves)))
+    if found.lines and any(found.lines) and found.size:
+        changes.append(("layout", lambda score: _write_layout(score, found)))
     return changes
+
+
+def _picture_size(picture: str) -> tuple[int, int] | None:
+    """A picture file's width and height in pixels; None when it cannot be opened."""
+    try:
+        from PIL import Image
+
+        with Image.open(picture) as opened:
+            return opened.size
+    except Exception:  # the notes are still read: only the layout wants the size
+        return None
+
+
+def _line_of(lines: list[list[Staff]], y: float) -> int:
+    """Which of a page's lines of music a height falls in: the nearest, by the gaps between."""
+    tops = [min(staff.top for staff in line) for line in lines]
+    bottoms = [max(staff.bottom for staff in line) for line in lines]
+    edges = [(bottom + top) / 2 for bottom, top in zip(bottoms[:-1], tops[1:], strict=True)]
+    return sum(1 for edge in edges if y >= edge)
+
+
+def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
+    """Write the page's layout into a score homr wrote.
+
+    Its sheet, staff size and margins, and the place of each line and bar line.
+    """
+    assert found.lines and found.size
+    lines = [line for line in found.lines if line]
+    space = median(staff.height for line in lines for staff in line) / 4
+    bars = found.barlines or []
+    layout = PageLayout(
+        float(found.size[0]),
+        float(found.size[1]),
+        found.dpi,
+        space,
+        found.lines,
+        [[sign.x for sign in signs] for signs in bars],
+    )
+    measures = []
+    for part in score.findall("part"):
+        own: list[tuple[int | None, tuple[float, float]]] = []
+        for measure in part.findall("measure"):
+            seen = [where for _note, where in _notes_seen(measure)]
+            if seen:
+                line = _line_of(found.lines, seen[0][1])
+                own.append((line, (min(x for x, _y in seen), max(x for x, _y in seen))))
+            else:
+                own.append((None, (0.0, 0.0)))
+        measures.append(own)
+    write_layout(score, layout, measures, found.page == 0)
 
 
 def _write_bar_lines(
@@ -790,6 +848,7 @@ def read(
         for page, picture in enumerate(pictures):
             state["page"] = page
             _stop_if(stopped)
+            found[page].size, found[page].dpi = _picture_size(picture), picture_dpi(picture)
             try:
                 result = homr.process_image(picture, config, XmlGeneratorArguments())
             except StoppedError:

@@ -15,6 +15,7 @@ from fractions import Fraction
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.notate import pieces
+from euterpes.core.lilypond.extensions import BARS, block_text
 from euterpes.core.lilypond.names import spell
 from euterpes.core.lilypond.words import (
     CLEF_WORDS,
@@ -34,6 +35,7 @@ from euterpes.core.model import (
     Paragraph,
     Score,
     Staff,
+    SystemPlace,
     TempoMark,
     TextMark,
     Tuplet,
@@ -81,6 +83,13 @@ write_key = key_text
 def write_score(score: Score) -> str:
     """The whole score as a LilyPond file."""
     lines = ['\\version "2.26.0"', ""]
+    if any(place.bar_edges for place in score.system_places):
+        lines += [block_text([BARS]).rstrip("\n"), ""]
+    if score.staff_size is not None:
+        lines += [f"#(set-global-staff-size {score.staff_size:g})", ""]
+    paper = _paper_lines(score)
+    if paper:
+        lines += ["\\paper {", *paper, "}", ""]
     fields = [(name, value) for name, value in score.header if value and ":" not in name]
     if fields:
         lines.append("\\header {")
@@ -110,6 +119,47 @@ def write_score(score: Score) -> str:
         if not paragraph.before:
             lines += [_paragraph_text(paragraph), ""]
     return "\n".join(lines)
+
+
+def _paper_lines(score: Score) -> list[str]:
+    r"""The settings of the ``\paper`` block: the sheet, its margins, the indents it sets."""
+    settings = []
+    if score.paper_mm:
+        width, height = score.paper_mm
+        settings += [f"paper-width = {width:g}\\mm", f"paper-height = {height:g}\\mm"]
+    if score.margins_mm:
+        top, bottom, left, right, two_sided = score.margins_mm
+        settings += [f"top-margin = {top:g}\\mm", f"bottom-margin = {bottom:g}\\mm"]
+        if two_sided:
+            settings += ["two-sided = ##t", f"inner-margin = {left:g}\\mm"]
+            settings.append(f"outer-margin = {right:g}\\mm")
+        else:
+            settings += [f"left-margin = {left:g}\\mm", f"right-margin = {right:g}\\mm"]
+    first, later = score.indents_mm
+    if first is not None:
+        settings.append(f"indent = {first:g}\\mm")
+    if later is not None:
+        settings.append(f"short-indent = {later:g}\\mm")
+    return [f"  {setting}" for setting in settings]
+
+
+def _system_place(place: SystemPlace) -> list[tuple[Fraction, int, str]]:
+    r"""Where a line stands, as ``line-break-system-details`` and ``\euterpes-bars`` say it."""
+    details = []
+    if place.y_offset is not None:
+        details.append(f"(Y-offset . {place.y_offset:g})")
+    if place.distances:
+        details.append(
+            "(alignment-distances . (" + " ".join(f"{d:g}" for d in place.distances) + "))"
+        )
+    marks = []
+    if details:
+        setting = "\\once \\override Score.NonMusicalPaperColumn.line-break-system-details = #'("
+        marks.append((place.position, 6, setting + " ".join(details) + ")"))
+    if place.bar_edges:
+        edges = " ".join(f"{edge:g}" for edge in place.bar_edges)
+        marks.append((place.position, 7, f'\\{BARS} "{edges}"'))
+    return marks
 
 
 def _paragraph_text(paragraph: Paragraph) -> str:
@@ -300,6 +350,8 @@ class _VoiceWriter:
             found += [
                 (at, 5, "\\pageBreak" if at in pages else "\\break") for at in self.score.breaks
             ]
+            for place in self.score.system_places:
+                found += _system_place(place)
         return sorted(found)
 
     def _emit_marks(self, position: Fraction) -> None:

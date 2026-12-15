@@ -608,6 +608,37 @@ def test_the_bar_lines_found_on_the_page_end_the_measures_homr_wrote():
     ] == [("1", ["light-light"]), ("2", ["light-heavy"]), ("3", [])]
 
 
+def test_the_pages_layout_is_written_from_its_lines_ink_and_bar_lines():
+    comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    score = ElementTree.fromstring(
+        "<score-partwise><defaults/><part-list/><part id='P1'>"
+        "<measure number='1'><note><!-- imgpos: 300, 520 --></note></measure>"
+        "<measure number='2'><note><!-- imgpos: 900, 540 --></note></measure>"
+        "<measure number='3'><print new-system='yes'/><note><!-- imgpos: 300, 1180 --></note>"
+        "</measure></part></score-partwise>",
+        comments,
+    )
+    found = omr_worker.PageFound(
+        lines=[
+            [Staff(100, 500, 1400, 540), Staff(100, 620, 1400, 660)],
+            [Staff(100, 1100, 1400, 1140), Staff(100, 1220, 1400, 1260)],
+        ],
+        barlines=[
+            [BarLine(499, 500, 501, 661, "|"), BarLine(1399, 500, 1401, 661, "|")],
+            [BarLine(1399, 1100, 1401, 1261, "|.")],
+        ],
+        size=(1600, 1600),
+        dpi=254.0,
+    )
+    omr_worker._write_layout(score, found)
+    assert score.findtext("defaults/scaling/millimeters") == "4.00"
+    measures = score.findall("part/measure")
+    assert [m.get("width") for m in measures] == ["400.00", "900.00", "1300.00"]
+    assert measures[0].findtext("print/system-layout/top-system-distance") == "400.00"
+    assert measures[2].findtext("print/system-layout/system-distance") == "440.00"
+    assert measures[2].findtext("print/staff-layout/staff-distance") == "80.00"
+
+
 def test_the_footnotes_of_every_page_are_kept_when_the_pages_are_joined(tmp_path):
     """homr's joining keeps the first page's head only: the later pages' credits come along."""
     pages = []

@@ -324,7 +324,7 @@ def _nearest_staff(line: Line, staves: list[Staff]) -> Staff:
     return min(staves, key=lambda staff: distance(line, staff))
 
 
-def _is_words(text: str) -> bool:
+def is_words(text: str) -> bool:
     """Whether a line read is words, not a number, a dynamic, a sign or a verse."""
     return (
         re.search(r"[^\W\d_]{2}", text) is not None  # two letters in a row: not a number or a mark
@@ -355,13 +355,13 @@ def expression_words(lines: list[Line], staves: list[Staff], first_page: bool) -
         return []
     top = min(staff.top for staff in staves)
     kept: list[Line] = []
-    words = [each for each in lines if each.score >= MIN_SCORE and _is_words(each.text.strip())]
+    words = [each for each in lines if each.score >= MIN_SCORE and is_words(each.text.strip())]
     blocks = _footnote_blocks(words, staves)
     for line in merged(words):  # sorted out before they are joined: two pedal signs are no word
         text = _METRONOME.sub("", line.text.strip().rstrip(" -–—_")).strip()
         staff = _nearest_staff(line, staves)
         if (
-            _is_words(text)
+            is_words(text)
             and staff.left < line.right
             and line.left < staff.right
             and distance(line, staff) <= NEAR * staff.height
@@ -390,7 +390,7 @@ def footnotes(lines: list[Line], staves: list[Staff]) -> list[str]:
     and the plate number in the bottom margin, stands farther down and is no footnote. The
     lines of a block run on into one text, a word broken at a line's end made whole.
     """
-    words = [each for each in lines if each.score >= MIN_SCORE and _is_words(each.text.strip())]
+    words = [each for each in lines if each.score >= MIN_SCORE and is_words(each.text.strip())]
     return [_run_on(block) for block in _footnote_blocks(words, staves)]
 
 
