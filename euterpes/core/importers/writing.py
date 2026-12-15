@@ -31,6 +31,7 @@ from euterpes.core.model import (
     EventKind,
     GroupKind,
     Note,
+    Paragraph,
     Score,
     Staff,
     TempoMark,
@@ -85,6 +86,9 @@ def write_score(score: Score) -> str:
         lines.append("\\header {")
         lines.extend(f'  {name} = "{_escape(value)}"' for name, value in fields)
         lines += ["}", ""]
+    for paragraph in score.paragraphs:
+        if paragraph.before:
+            lines += [_paragraph_text(paragraph), ""]
     lines.append("\\score {")
     lines.append("  <<")
     for block in _staff_blocks(score):
@@ -102,7 +106,24 @@ def write_score(score: Score) -> str:
         f"\\layout {{ \\context {{ \\Score {' '.join(hidden)} }} }}" if hidden else "\\layout { }"
     )
     lines += [f"  {layout}", "  \\midi { }", "}", ""]
+    for paragraph in score.paragraphs:
+        if not paragraph.before:
+            lines += [_paragraph_text(paragraph), ""]
     return "\n".join(lines)
+
+
+def _paragraph_text(paragraph: Paragraph) -> str:
+    r"""A paragraph as a ``\markup`` outside the music: a column of its lines, or one text.
+
+    A justified one is written word by word, as ``\justify`` fills its lines from words.
+    """
+    rows = [row.strip() for row in paragraph.text.split("\n") if row.strip()]
+    if len(rows) > 1:
+        return "\\markup \\column { " + " ".join(f'"{_escape(row)}"' for row in rows) + " }"
+    text = rows[0] if rows else ""
+    if paragraph.justified:
+        return "\\markup \\justify { " + " ".join(f'"{_escape(w)}"' for w in text.split()) + " }"
+    return f'\\markup {{ "{_escape(text)}" }}'
 
 
 def _escape(text: str) -> str:

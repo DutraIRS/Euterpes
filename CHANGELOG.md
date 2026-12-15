@@ -8,6 +8,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A scan's **footnotes**, the sentences printed under its music, are read as paragraphs set
+  after the music, each block one text, a word broken at a line's end made whole. They were
+  words glued to the nearest notes: on five pages of Hanon, 73 of them. The page's footer, the
+  copyright and the plate number in the bottom margin, is left out as before. The paragraphs of
+  an imported score are now written into its file, before and after the `\score` as `\markup`
+  blocks, so the instruction read above a page's first staff is in the file too, for the
+  window and the command line alike; it was set as text annotations over the music instead.
 - A scan's **fingerings** are read: the digits over and under the notes. The word reader found
   a third of them, since each stands alone; now they are looked for as ink, a piece standing by
   itself once the staff lines, beams and stems are taken away, the size of a digit and at a

@@ -43,6 +43,7 @@ from euterpes.core.model import (
     GroupKind,
     KeyChange,
     Note,
+    Paragraph,
     Score,
     Staff,
     StaffGroup,
@@ -127,7 +128,24 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
         reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
         reader.read_part(part)
-    return reader.score(header)
+    return reader.score(header, _footnotes(root))
+
+
+def _footnotes(root: ElementTree.Element) -> tuple[Paragraph, ...]:
+    """The sentences printed under the music, as credits of their own type, in page order.
+
+    A scanned page's footnotes are written so (:mod:`euterpes.omr_words`); they are paragraphs
+    set after the music, justified as a footnote is.
+    """
+    return tuple(
+        Paragraph(text, justified=True)
+        for text in (
+            (credit.findtext("credit-words") or "").strip()
+            for credit in root.findall("credit")
+            if credit.findtext("credit-type") == "footnote"
+        )
+        if text
+    )
 
 
 def bars_adding_up(data: bytes) -> tuple[int, int]:
@@ -927,7 +945,9 @@ class _Reader:
             if 0 < end - start < change_at(changes, start).time.bar_length
         }
 
-    def score(self, header: tuple[tuple[str, str], ...]) -> Score:
+    def score(
+        self, header: tuple[tuple[str, str], ...], paragraphs: tuple[Paragraph, ...] = ()
+    ) -> Score:
         times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
         unbarred = self._grid is not None and self._grid.unbarred
@@ -965,6 +985,7 @@ class _Reader:
             inner_signs=inner,
             repeat_passes=passes,
             header=header,
+            paragraphs=paragraphs,
             numeric_time=self._numeric_time,
             bar_lines=not unbarred,
             time_signatures=not unbarred,

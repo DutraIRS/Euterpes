@@ -356,6 +356,7 @@ def expression_words(lines: list[Line], staves: list[Staff], first_page: bool) -
     top = min(staff.top for staff in staves)
     kept: list[Line] = []
     words = [each for each in lines if each.score >= MIN_SCORE and _is_words(each.text.strip())]
+    blocks = _footnote_blocks(words, staves)
     for line in merged(words):  # sorted out before they are joined: two pedal signs are no word
         text = _METRONOME.sub("", line.text.strip().rstrip(" -–—_")).strip()
         staff = _nearest_staff(line, staves)
@@ -365,9 +366,105 @@ def expression_words(lines: list[Line], staves: list[Staff], first_page: bool) -
             and line.left < staff.right
             and distance(line, staff) <= NEAR * staff.height
             and not (first_page and line.bottom <= top)
+            and not any(_in_block(line, block) for block in blocks)
         ):
             kept.append(replace(line, text=text))
     return [line for line in kept if not _in_a_row_of_lyrics(line, kept)]
+
+
+FOOTNOTE_WIDTH = 0.4
+"""How wide, in the staff's width, the widest line of a block under the music must be for the
+block to be a footnote: a sentence, where an expression word is a word or two."""
+LINE_GAP = 0.8
+"""How far apart, in a line's height, two lines of one block may stand."""
+BLOCK_EDGE = 2.0
+"""How far, in a line's height, a line may start from its block's left edge: an indent."""
+
+
+def footnotes(lines: list[Line], staves: list[Staff]) -> list[str]:
+    """The sentences printed under the music of a page, its footnotes, each block one text.
+
+    A footnote is a block of lines of words under the last staff, beginning within
+    :data:`NEAR` of its heights, its lines one under the other from one left edge, the widest
+    reaching over :data:`FOOTNOTE_WIDTH` of the staff's width. A page's footer, the copyright
+    and the plate number in the bottom margin, stands farther down and is no footnote. The
+    lines of a block run on into one text, a word broken at a line's end made whole.
+    """
+    words = [each for each in lines if each.score >= MIN_SCORE and _is_words(each.text.strip())]
+    return [_run_on(block) for block in _footnote_blocks(words, staves)]
+
+
+def _footnote_blocks(words: list[Line], staves: list[Staff]) -> list[list[Line]]:
+    """The blocks of lines under the last staff that are footnotes, top first."""
+    if not staves:
+        return []
+    last = max(staves, key=lambda staff: staff.bottom)
+    below = merged([line for line in words if line.top >= last.bottom])
+    blocks: list[list[Line]] = []
+    for line in sorted(below, key=lambda each: (each.top, each.left)):
+        if blocks and _follows(line, blocks[-1]):
+            blocks[-1].append(line)
+        else:
+            blocks.append([line])
+    return [
+        block
+        for block in blocks
+        if block[0].top - last.bottom <= NEAR * last.height
+        and max(each.right - each.left for each in block)
+        >= FOOTNOTE_WIDTH * (last.right - last.left)
+    ]
+
+
+def _follows(line: Line, block: list[Line]) -> bool:
+    """Whether a line is the next of a block: just under its last, from the block's edge."""
+    edge = min(each.left for each in block)
+    return (
+        line.top - block[-1].bottom < LINE_GAP * line.height
+        and abs(line.left - edge) <= BLOCK_EDGE * line.height
+    )
+
+
+def _in_block(line: Line, block: list[Line]) -> bool:
+    """Whether a line stands within a block's rows."""
+    middle = (line.top + line.bottom) / 2
+    return block[0].top <= middle <= block[-1].bottom
+
+
+def _run_on(block: list[Line]) -> str:
+    """The lines of a block as one text, a word broken at a line's end made whole."""
+    text = ""
+    for line in block:
+        piece = line.text.strip()
+        if text.endswith("-") and piece[:1].islower():
+            text = text[:-1] + piece
+        else:
+            text = f"{text} {piece}".strip()
+    return text
+
+
+def write_footnotes(texts: list[str], musicxml: ElementTree.Element, page: int = 1) -> None:
+    """Write a page's footnotes into a MusicXML score, each a credit of its own type.
+
+    They come after the credits the score has, before its parts: words to set under the music.
+    """
+    at = after_the_head(musicxml)
+    for text in texts:
+        credit = ElementTree.Element("credit", page=str(page))
+        ElementTree.SubElement(credit, "credit-type").text = "footnote"
+        ElementTree.SubElement(credit, "credit-words").text = text
+        musicxml.insert(at, credit)
+        at += 1
+
+
+HEAD_TAGS = frozenset(
+    {"work", "movement-number", "movement-title", "identification", "defaults", "credit"}
+)
+"""What a partwise score holds before its parts, in order, up to and with its credits."""
+
+
+def after_the_head(musicxml: ElementTree.Element) -> int:
+    """Where a credit goes in a partwise score: after its head and the credits it has."""
+    return max((i + 1 for i, child in enumerate(musicxml) if child.tag in HEAD_TAGS), default=0)
 
 
 def _in_a_row_of_lyrics(line: Line, lines: list[Line]) -> bool:

@@ -9,9 +9,11 @@ from euterpes.omr_words import (
     Line,
     Staff,
     expression_words,
+    footnotes,
     header_of,
     merged,
     place,
+    write_footnotes,
     write_header,
     write_words,
 )
@@ -282,3 +284,55 @@ def test_the_words_are_written_before_their_note_with_its_staff():
     assert (chord_words.get("placement"), chord_words.findtext("staff")) == ("below", "2")
     assert plain_words.findtext("direction-type/words") == "dolce"
     assert (plain_words.get("placement"), plain_words.find("staff")) == ("above", None)
+
+
+FOOTNOTE = [  # under the lower staff, which ends at 660: two lines from one edge, one indented
+    word("(1) For brevity, we shall indicate only by their figures those fin-", 130, 700),
+    word("gers which are to be specially trained in each exercise.", 100, 728),
+]
+PRINTED = "Printed in the United States of America by G. Schirmer, Inc."
+
+
+def test_the_sentences_under_the_music_are_footnotes_run_on_into_one_text():
+    assert footnotes(FOOTNOTE, SYSTEM) == [
+        "(1) For brevity, we shall indicate only by their figures those fingers "
+        "which are to be specially trained in each exercise."
+    ]
+
+
+def test_the_footnotes_are_no_words_at_the_notes_and_a_word_under_the_staff_still_is():
+    lines = [*FOOTNOTE, word("descending", 600, 680)]
+    assert kept(lines) == ["descending"]
+    assert footnotes(lines, SYSTEM) == footnotes(FOOTNOTE, SYSTEM)
+
+
+def test_the_footer_in_the_bottom_margin_is_no_footnote_and_a_centred_line_is_its_own_block():
+    assert footnotes([word(PRINTED, 300, 940)], SYSTEM) == []
+    centred = word(PRINTED, 400, 756)  # just under the footnote, but not from its edge
+    assert footnotes([*FOOTNOTE, centred], SYSTEM) == footnotes(FOOTNOTE, SYSTEM)
+
+
+def test_a_short_line_alone_under_the_music_is_no_footnote():
+    assert footnotes([word("Fine.", 700, 700)], SYSTEM) == []
+
+
+def test_the_footnotes_are_written_as_credits_of_their_own_type_after_the_head():
+    score = ElementTree.fromstring(
+        "<score-partwise><work><work-title>T</work-title></work>"
+        "<credit page='1'><credit-type>subtitle</credit-type><credit-words>S</credit-words>"
+        "</credit><part-list/><part id='P1'/></score-partwise>"
+    )
+    write_footnotes(["(1) One.", "(2) Two."], score, page=3)
+    assert [child.tag for child in score] == [
+        "work",
+        "credit",
+        "credit",
+        "credit",
+        "part-list",
+        "part",
+    ]
+    written = [c for c in score.findall("credit") if c.findtext("credit-type") == "footnote"]
+    assert [(c.get("page"), c.findtext("credit-words")) for c in written] == [
+        ("3", "(1) One."),
+        ("3", "(2) Two."),
+    ]

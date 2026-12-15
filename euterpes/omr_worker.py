@@ -52,9 +52,12 @@ from euterpes.omr_words import (
     Header,
     Line,
     Staff,
+    after_the_head,
     expression_words,
+    footnotes,
     header_of,
     place,
+    write_footnotes,
     write_header,
     write_words,
 )
@@ -341,11 +344,12 @@ def _page_words(
     systems: list[Any],
     to_input: ToInput,
     first_page: bool,
-) -> tuple[PageWords, PageWords, PageWords]:
-    """The words between the staves of a page, its pedal signs and its fingerings.
+) -> tuple[PageWords, PageWords, PageWords, list[str]]:
+    """The words between the staves of a page, its pedal signs, its fingerings, its footnotes.
 
-    Each with its staves, all in the input picture's pixels. The fingerings are the digits
-    read where ink the size of a digit stands near a staff: the finder of words misses them.
+    Each but the footnotes with its staves, all in the input picture's pixels. The fingerings
+    are the digits read where ink the size of a digit stands near a staff: the finder of words
+    misses them. The footnotes are the sentences printed under the music, each one text.
 
     Args:
         reader: The reader of words.
@@ -376,6 +380,7 @@ def _page_words(
         (expression_words(lines, staves, first_page), staves),
         (pedal_signs(lines, staves), staves),
         (digits(lines), staves),
+        footnotes(lines, staves),
     )
 
 
@@ -423,6 +428,8 @@ class PageFound:
         hairpins: The hairpins.
         pedals: The pedal's signs, found by the same reading as the words.
         fingerings: The digits over and under the notes, found by the same reading.
+        footnotes: The sentences printed under the music, each one text.
+        page: The page's number from 0, for the credits its footnotes are written as.
     """
 
     header: Header | None = None
@@ -430,6 +437,8 @@ class PageFound:
     hairpins: PageWedges | None = None
     pedals: PageWords | None = None
     fingerings: PageWords | None = None
+    footnotes: list[str] | None = None
+    page: int = 0
 
 
 Found = dict[int, PageFound]
@@ -471,11 +480,13 @@ def _between_staves(
         page = state["page"]
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
-            words, signs, fingers = _page_words(
+            words, signs, fingers, under = _page_words(
                 _words, debug.original_image, systems, to_input, page == 0
             )
             found[page].between, found[page].pedals = words, signs
             found[page].fingerings = fingers
+            found[page].footnotes = under
+            found[page].page = page
         except Exception as error:  # whatever the reader raises, the notes go on
             progress.write(f"words not read: {error}\n")
 
@@ -568,6 +579,9 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
         changes.append(("fingerings", lambda score: _write_fingerings(score, fingerings)))
     if header:
         changes.append(("words", lambda score: write_header(header, score)))
+    if found.footnotes:
+        under, page = found.footnotes, found.page + 1
+        changes.append(("footnotes", lambda score: write_footnotes(under, score, page)))
     return changes
 
 
@@ -725,12 +739,28 @@ def _patched(*patches: tuple[Any, str, Any]) -> Iterator[None]:
 
 
 def _join(written: list[str], output: Path, concat: Callable[[list[str]], Any]) -> None:
-    """Write the pages homr wrote to ``output``, one after the other, with ``concat``'s help."""
+    """Write the pages homr wrote to ``output``, one after the other, with ``concat``'s help.
+
+    ``concat`` keeps the first page's head and adds the others' measures: their credits, the
+    footnotes read under their music, are carried over here.
+    """
     if len(written) == 1:
         Path(written[0]).replace(output)
     else:
         joined, _, _ = concat(written)
+        _carry_credits(joined, written[1:])
         ElementTree.ElementTree(joined).write(output, encoding="UTF-8", xml_declaration=True)
+
+
+def _carry_credits(joined: ElementTree.Element, pages: list[str]) -> None:
+    """Add the credits of the later pages to a joined score, after its own, in page order."""
+    credits = [
+        credit for page in pages for credit in ElementTree.parse(page).getroot().findall("credit")
+    ]
+    at = after_the_head(joined)
+    for credit in credits:
+        joined.insert(at, credit)
+        at += 1
 
 
 def sweep_stale(keep: Path | None = None, now: float | None = None) -> None:

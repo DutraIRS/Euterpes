@@ -180,37 +180,42 @@ def _headed(**fields):
 
 
 def test_an_instruction_read_as_title_and_subtitle_is_one_text_of_its_own():
-    """Two lines of one sentence, which an engine called title and subtitle, are words."""
-    score, words = prose(
+    """Two lines of one sentence, which an engine called title and subtitle, are a paragraph."""
+    score = prose(
         _headed(
             title="Chopin, Prelude, Op. 28 No. 7. Do not play this beautiful piece like a",
             subtitle="machine: let the music move you and express yourself.",
             composer="F. Chopin",
         )
     )
-    assert words == (
-        "Chopin, Prelude, Op. 28 No. 7. Do not play this beautiful piece like a "
-        "machine: let the music move you and express yourself.",
-    )
+    assert [(p.text, p.before) for p in score.paragraphs] == [
+        (
+            "Chopin, Prelude, Op. 28 No. 7. Do not play this beautiful piece like a "
+            "machine: let the music move you and express yourself.",
+            True,
+        )
+    ]
     assert dict(score.header) == {"composer": "F. Chopin"}
 
 
 def test_a_title_of_a_few_words_stays_the_title():
-    score, words = prose(_headed(title="91. Edward Elgar, Pomp and Circumstance"))
-    assert words == ()
+    score = prose(_headed(title="91. Edward Elgar, Pomp and Circumstance"))
+    assert score.paragraphs == ()
     assert score.title == "91. Edward Elgar, Pomp and Circumstance"
     titled = "Nocturne in E-flat major, Op. 9 No. 2"
-    assert prose(_headed(title=titled, subtitle="for the piano"))[1] == ()
+    assert prose(_headed(title=titled, subtitle="for the piano")).paragraphs == ()
 
 
-def test_a_long_subtitle_under_a_real_title_is_words_and_the_title_stays():
-    score, words = prose(
+def test_a_long_subtitle_under_a_real_title_is_a_paragraph_and_the_title_stays():
+    score = prose(
         _headed(
             title="Etude No. 3",
             subtitle="Keep the wrist loose and let each finger fall with its own weight.",
         )
     )
-    assert words == ("Keep the wrist loose and let each finger fall with its own weight.",)
+    assert [p.text for p in score.paragraphs] == [
+        "Keep the wrist loose and let each finger fall with its own weight."
+    ]
     assert dict(score.header) == {"title": "Etude No. 3"}
 
 
@@ -220,8 +225,8 @@ def test_an_instruction_in_lines_over_the_first_note_is_a_block_of_words():
     dolce = "<direction placement='above'><direction-type><words>dolce</words>"
     dolce += "</direction-type></direction>"
     read = read_musicxml(_scanned_page(words + dolce + _f() * 4), fit_bars=True)
-    score, block = prose(tidy(read, []))
-    assert block == ("Herunterstrich.", "Down-bow.")
+    score = prose(tidy(read, []))
+    assert [(p.text, p.before) for p in score.paragraphs] == [("Herunterstrich.\nDown-bow.", True)]
     assert [mark.text for mark in next(score.events()).texts] == ["dolce"]
 
 

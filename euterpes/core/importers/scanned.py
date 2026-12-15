@@ -27,6 +27,7 @@ from euterpes.core.model import (
     Event,
     EventKind,
     KeyChange,
+    Paragraph,
     Score,
     Staff,
     TempoMark,
@@ -182,13 +183,14 @@ such as "Nocturne in E-flat major, Op. 9 No. 2" stay under it."""
 _SENTENCE_END = (".", "!", "?", ":", ";")
 
 
-def prose(score: Score) -> tuple[Score, tuple[str, ...]]:
-    """The score without the sentences an engine took for its titles, and those sentences.
+def prose(score: Score) -> Score:
+    """The score with the sentences an engine took for its titles as paragraphs before it.
 
     A page cut from a method book often opens with an instruction to the player, two lines
     long, which an engine gives as a title and a subtitle that run off the sheet. They are
-    words to set above the music as they stand on the page, as a text block. A subtitle that
-    goes on with the sentence of the title goes with it; a title of a few words stays one.
+    words to set above the music as they stand on the page, as a text block: paragraphs
+    written before the music, ahead of any the score has. A subtitle that goes on with the
+    sentence of the title goes with it; a title of a few words stays one.
     """
     header = dict(score.header)
     title, subtitle = header.get("title", ""), header.get("subtitle", "")
@@ -205,11 +207,13 @@ def prose(score: Score) -> tuple[Score, tuple[str, ...]]:
     elif _is_prose(subtitle):
         del header["subtitle"]
         found.append(subtitle)
+    paragraphs = [Paragraph(text, before=True) for text in found]
     score, lifted = _opening_prose(score)
-    found.extend(lifted)
-    if not found:
-        return score, ()
-    return replace(score, header=tuple(header.items())), tuple(found)
+    if lifted:
+        paragraphs.append(Paragraph("\n".join(lifted), before=True))
+    if not paragraphs:
+        return score
+    return replace(score, header=tuple(header.items()), paragraphs=(*paragraphs, *score.paragraphs))
 
 
 def _opening_prose(score: Score) -> tuple[Score, list[str]]:

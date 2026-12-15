@@ -557,3 +557,30 @@ def test_handwriting_without_a_reader_is_reported(monkeypatch, tmp_path):
     monkeypatch.setattr(omr_worker, "_words_reader", lambda _models: None)
     command = [omr_worker.INK_SWITCH, "models", str(tmp_path / "read.txt"), "line.png"]
     assert omr_worker.main(command) == omr_worker.NOTHING_READ
+
+
+def test_the_footnotes_of_every_page_are_kept_when_the_pages_are_joined(tmp_path):
+    """homr's joining keeps the first page's head only: the later pages' credits come along."""
+    pages = []
+    for number in (1, 2, 3):
+        page = tmp_path / f"page{number}.musicxml"
+        credit = (
+            f"<credit page='{number}'><credit-type>footnote</credit-type>"
+            f"<credit-words>({number}) Note.</credit-words></credit>"
+            if number > 1
+            else ""
+        )
+        page.write_text(
+            f"<score-partwise><work><work-title>T</work-title></work>{credit}<part-list/>"
+            "<part id='P1'/></score-partwise>",
+            encoding="utf-8",
+        )
+        pages.append(str(page))
+    out = tmp_path / "out.musicxml"
+    omr_worker._join(pages, out, lambda paths: (ElementTree.parse(paths[0]).getroot(), 0, 0))
+    joined = ElementTree.parse(out).getroot()
+    assert [child.tag for child in joined] == ["work", "credit", "credit", "part-list", "part"]
+    assert [c.findtext("credit-words") for c in joined.findall("credit")] == [
+        "(2) Note.",
+        "(3) Note.",
+    ]

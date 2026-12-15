@@ -2,6 +2,7 @@
 
 import io
 import zipfile
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -566,3 +567,49 @@ def test_lilypond_fragments_are_found_in_tex_in_order():
 
 def test_an_unclosed_inline_fragment_is_skipped():
     assert lilypond_fragments(r"\lilypond{ c d e") == []
+
+
+def test_footnote_credits_are_paragraphs_set_after_the_music_and_other_credits_are_not():
+    score = read_musicxml(
+        b"<score-partwise><work><work-title>Study</work-title></work>"
+        b"<credit page='1'><credit-type>subtitle</credit-type><credit-words>Sub"
+        b"</credit-words></credit>"
+        b"<credit page='1'><credit-type>footnote</credit-type><credit-words>(1) Lift the "
+        b"fingers high.</credit-words></credit>"
+        b"<credit page='2'><credit-type>footnote</credit-type><credit-words>(2) Slowly."
+        b"</credit-words></credit>"
+        b"<part-list/><part id='P1'><measure number='1'><attributes><divisions>1</divisions>"
+        b"</attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>4"
+        b"</duration><type>whole</type></note></measure></part></score-partwise>"
+    )
+    assert [(p.text, p.before, p.justified) for p in score.paragraphs] == [
+        ("(1) Lift the fingers high.", False, True),
+        ("(2) Slowly.", False, True),
+    ]
+    assert dict(score.header) == {"title": "Study", "subtitle": "Sub"}
+
+
+def test_the_paragraphs_are_written_before_and_after_the_score_and_read_back():
+    from euterpes.core.lilypond import parse
+    from euterpes.core.model import Paragraph
+
+    score = read_musicxml(
+        b"<score-partwise><part-list/><part id='P1'><measure number='1'><attributes>"
+        b"<divisions>1</divisions></attributes><note><pitch><step>C</step><octave>4</octave>"
+        b"</pitch><duration>4</duration><type>whole</type></note></measure></part>"
+        b"</score-partwise>"
+    )
+    paragraphs = (
+        Paragraph(
+            'Die Finger möglichst lange liegen lassen.\nSay "legato" \\ softly.', before=True
+        ),
+        Paragraph("(1) A footnote, justified under the music.", justified=True),
+    )
+    text = write_score(replace(score, paragraphs=paragraphs))
+    assert text.index("\\markup \\column") < text.index("\\score") < text.index("\\justify")
+    document = parse(text)
+    assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
+    assert [(p.text, p.before, p.justified) for p in document.score.paragraphs] == [
+        (paragraphs[0].text, True, False),
+        (paragraphs[1].text, False, True),
+    ]

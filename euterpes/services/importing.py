@@ -113,9 +113,6 @@ class Imported:
     texts: tuple[str, ...]
     name: str
     exact: bool = False
-    words: tuple[str, ...] = ()
-    """Sentences printed above the music, such as an instruction to the player: set as text
-    blocks over the score, as the page has them, not as its title."""
 
 
 def kind_of(path: Path) -> FileKind | None:
@@ -238,8 +235,7 @@ class Importer:
         try:
             found = engine.recognise(path, folder, watch)
             read = read_musicxml(found.read_bytes(), fit_bars=True)
-            score, words = prose(tidy(read, self._words(path)))
-            text = write_score(score)
+            text = write_score(prose(tidy(read, self._words(path))))
         except (RuntimeError, ValueError, ArithmeticError, OSError) as error:
             raise ImportFailedError(
                 N_("{engine} could not read {name}: {reason}"),
@@ -249,7 +245,7 @@ class Importer:
             ) from error
         finally:
             _remove(folder)
-        return Imported((text,), path.stem, words=words)
+        return Imported((text,), path.stem)
 
 
 def _remove(folder: Path) -> None:
