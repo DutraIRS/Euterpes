@@ -12,26 +12,50 @@ STAFF = Staff(100, 300, 1400, 340)  # 10 pixels a space
 LOWER = Staff(100, 500, 1400, 540)
 
 
+def _digit(page, x, y, text="3"):
+    cv2.putText(page, text, (x, y + 8), cv2.FONT_HERSHEY_SIMPLEX, 0.55, 0, 2)
+
+
+def _head(page, x, y, stem):
+    """A note's head, its stem up from its right side or down from its left."""
+    cv2.ellipse(page, (x, y), (6, 5), -20, 0, 360, 0, -1)
+    cv2.line(page, (x + 5 * stem, y), (x + 5 * stem, y - 35 * stem), 0, 2)
+
+
+_MARKS = {
+    "digit": _digit,
+    "one": lambda page, x, y: _digit(page, x, y, "1"),  # a solid stroke with a flag
+    "broken": lambda page, x, y: (  # a digit whose hairline faded: its two bowls apart
+        _digit(page, x, y),
+        cv2.line(page, (x - 2, y), (x + 14, y), 255, 1),
+    ),
+    "block": lambda page, x, y: cv2.rectangle(page, (x, y - 8), (x + 12, y + 8), 0, -1),
+    "stem": lambda page, x, y: cv2.line(page, (x, y - 8), (x, y + 8), 0, 2),  # a hairline
+    "beam": lambda page, x, y: cv2.rectangle(page, (x - 30, y + 8), (x + 30, y + 13), 0, -1),
+    "bare head": lambda page, x, y: cv2.ellipse(page, (x, y), (6, 5), -20, 0, 360, 0, -1),
+    "head": lambda page, x, y: _head(page, x, y, 1),
+    "head down": lambda page, x, y: _head(page, x, y, -1),
+    "beamed": lambda page, x, y: (  # a head, a short stem down from it to a beam
+        cv2.ellipse(page, (x, y), (6, 5), -20, 0, 360, 0, -1),
+        cv2.line(page, (x - 5, y), (x - 5, y + 18), 0, 2),
+        cv2.rectangle(page, (x - 25, y + 18), (x + 15, y + 23), 0, -1),
+    ),
+    "hollow": lambda page, x, y: (  # a half note: a hollow head, its stem up
+        cv2.ellipse(page, (x, y), (9, 6), -25, 0, 360, 0, 2),
+        cv2.line(page, (x + 8, y), (x + 8, y - 35), 0, 2),
+    ),
+    "whole": lambda page, x, y: cv2.ellipse(page, (x, y), (9, 6), -25, 0, 360, 0, 2),
+}
+"""What a mark of each kind draws: a beam's end is a block, a beam touches a digit's foot."""
+
+
 def _page(*marks):
     """A white page with a staff and, drawn black, ``(kind, x, y)`` marks the size of a digit."""
     page = numpy.full((700, 1500), 255, "uint8")
     for y in range(300, 341, 10):
         cv2.line(page, (100, y), (1400, y), 0, 1)
     for kind, x, y in marks:
-        if kind == "digit":
-            cv2.putText(page, "3", (x, y + 8), cv2.FONT_HERSHEY_SIMPLEX, 0.55, 0, 2)
-        elif kind == "broken":  # a digit whose hairline faded: its two bowls apart
-            cv2.putText(page, "3", (x, y + 8), cv2.FONT_HERSHEY_SIMPLEX, 0.55, 0, 2)
-            cv2.line(page, (x - 2, y), (x + 14, y), 255, 1)
-        elif kind == "block":  # a beam's end: solid ink
-            cv2.rectangle(page, (x, y - 8), (x + 12, y + 8), 0, -1)
-        elif kind == "stem":  # a hairline
-            cv2.line(page, (x, y - 8), (x, y + 8), 0, 2)
-        elif kind == "beam":  # touching the digit's foot
-            cv2.rectangle(page, (x - 30, y + 8), (x + 30, y + 13), 0, -1)
-        elif kind == "head":  # a note's head, its stem up from its right side
-            cv2.ellipse(page, (x, y), (6, 5), -20, 0, 360, 0, -1)
-            cv2.line(page, (x + 5, y), (x + 5, y - 35), 0, 2)
+        _MARKS[kind](page, x, y)
     return page
 
 
@@ -85,6 +109,47 @@ def test_ink_touching_a_stem_is_a_notes_head_or_flag_and_no_digit_box():
     lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]
     boxes = digit_boxes(page, [STAFF], 10.0, [], lines)
     assert [x for x, _y in _centres(boxes)] == [30, 60], "the head on the staff too"
+
+
+def test_a_digit_standing_on_a_notes_head_is_found_apart_from_the_head():
+    page = _page(
+        ("digit", 300, 270),
+        ("head down", 302, 286),  # touching the digit's foot
+        ("one", 500, 270),
+        ("head down", 502, 286),  # the 1 runs down the page with the head and its stem
+    )
+    lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]
+    boxes = digit_boxes(page, [STAFF], 10.0, [], lines)
+    assert [x for x, _y in _centres(boxes)] == [30, 50]
+    assert all(bottom <= 284 for _l, _t, _r, bottom in boxes), "the head is no part of the box"
+
+
+def test_the_piece_of_a_chords_stem_between_its_heads_is_no_one():
+    page = _page(("head", 300, 280), ("head", 300, 260), ("digit", 500, 280))  # a chord
+    cv2.line(page, (305, 280), (305, 260), 0, 2)  # the stem through both heads
+    assert [x for x, _y in _centres(digit_boxes(page, [STAFF], 10.0, []))] == [50]
+    # A chord in a third, its stem ending at its heads with no room to run on past them.
+    page = _page(("bare head", 300, 280), ("bare head", 300, 260), ("digit", 500, 280))
+    cv2.line(page, (305, 282), (305, 258), 0, 2)
+    assert [x for x, _y in _centres(digit_boxes(page, [STAFF], 10.0, []))] == [50]
+
+
+def test_the_stem_from_a_head_to_a_beam_is_no_one():
+    page = _page(("beamed", 300, 280), ("one", 500, 270), ("beamed", 502, 286), ("digit", 700, 280))
+    boxes = digit_boxes(page, [STAFF], 10.0, [])
+    assert [x for x, _y in _centres(boxes)] == [50, 70], "the 1 standing on a beamed head too"
+    assert boxes[0][3] <= 284, "the head is no part of the 1's box"
+
+
+def test_a_hollow_head_is_no_pair_of_crescents():
+    page = _page(("hollow", 300, 320), ("whole", 400, 325), ("digit", 500, 280))
+    boxes = digit_boxes(page, [STAFF], 10.0, [])
+    assert _centres(boxes) == [(50, 280)]
+
+
+def test_a_one_is_a_solid_stroke_and_a_beams_end_a_solid_block():
+    page = _page(("one", 300, 280), ("block", 500, 280))
+    assert [x for x, _y in _centres(digit_boxes(page, [STAFF], 10.0, []))] == [30]
 
 
 def test_ink_far_from_a_staff_or_in_a_line_of_words_is_no_digit_box():

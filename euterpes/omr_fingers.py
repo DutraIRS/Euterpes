@@ -30,6 +30,32 @@ HEIGHT = (0.9, 2.2)
 """How tall a digit is, in staff spaces: a fingering is set a little larger than a space."""
 SOLID = 0.75
 """The share of its box a digit's ink fills at most: a beam's end fills all of its box."""
+THIN = 0.5
+"""How wide, in its height, a solid piece of ink may be and still be a digit: a 1 is a solid
+stroke, a beam's end a solid block."""
+HEAD = (0.9, 0.7)
+"""How wide and how tall, in staff spaces, a solid blob of ink must be to be a note's head.
+No stroke of a digit is as thick, nor the knot of a bold 4's strokes."""
+HOLLOW = (0.5, 1.5)
+"""How wide, in staff spaces, the white inside a hollow head is, a half note's or a whole
+note's: wider than tall by :data:`FLAT`, whole or halved by a staff line through the head,
+and an oval, filling at most :data:`OVAL` of its box. A digit's hole, a 0's or a 4's, is
+taller than wide; the space of the staff shut in between two stems fills its box to the
+corners."""
+FLAT = 1.15
+"""How much wider than tall a hollow head's white is, at least: a letter's eye is round."""
+OVAL = 0.9
+"""The share of its box a hollow head's white fills at most."""
+RING = (0.4, 0.3)
+"""How far, in staff spaces, a hollow head's ring reaches out from its white, each way and up
+or down: thickest at the sides."""
+SLACK = 0.35
+"""How far, in staff spaces, a stem may run on past the head it joins to a beam and still end
+at it: the head's tips beyond what is solid of it. A 1 standing on the head runs on
+further, a whole digit's height."""
+LINE = 3.0
+"""How long a run of ink along the page is, in staff spaces, to be a line, a staff line or a
+beam, where a head is looked for: a digit's stroke across a thick staff line is no blob."""
 RUN_ALONG = 1.3
 """How long a run of ink along the page must be, in staff spaces, to be a line of the music
 and no part of a digit: a beam, a ledger line, a staff line homr did not trace. No digit is
@@ -85,20 +111,24 @@ def digit_boxes(
         staff_lines: The staves' lines as homr traced them, each a row of points.
 
     A digit stands by itself, between :data:`HEIGHT` spaces tall, no wider than tall and no
-    thinner than a fifth of its height (a stem is), and not a solid block (a beam's end is). It
-    stands at a staff, within :data:`NEAR` of it, over it, under it or on it where the staff
-    is empty, and in no line of words.
+    thinner than a fifth of its height (a stem is), and not a solid block (a beam's end is; a
+    1 is a solid stroke, no wider than :data:`THIN` of its height). It stands at a staff,
+    within :data:`NEAR` of it, over it, under it or on it where the staff is empty, and in no
+    line of words.
 
-    A fingering often touches the beam or the stem it stands at, in a scan, and one on a staff
-    is crossed by its lines: so the staff lines are rubbed out where homr traced them, where
-    nothing crosses them, then the long runs of ink, beams and ledger lines along the page and
-    stems and bar lines down it, are taken away, and what is left of each digit stands alone,
-    its pieces joined across the small gaps of :data:`GAP`. A digit standing on a line may
-    lose its foot with the line: its box is reached down over the line again, so that the
-    reader sees the whole digit. The stems are found before the lines are rubbed out, which
-    would cut each into pieces too short to be a run; and what touched a stem is no digit: a
-    note's head, its flag or the stub of a beam, the bar of a natural or a sharp, which a
-    reader of digits takes for a 2 or a 1.
+    A fingering often touches the beam, the stem or the head it stands at, in a scan, and one
+    on a staff is crossed by its lines: so the staff lines are rubbed out where homr traced
+    them, where nothing crosses them, then the long runs of ink along the page, beams and
+    ledger lines, the heads, solid blobs the size of :data:`HEAD` and the rings around the
+    hollows of :data:`HOLLOW`, and the runs down the page, stems and bar lines, are taken
+    away, and what is left of each digit stands alone, its pieces joined across the small
+    gaps of :data:`GAP`. A digit standing on a line may lose its foot with the line: its box
+    is reached down over the line again, so that the reader sees the whole digit. The stems
+    are found before the lines are rubbed out, which would cut each into pieces too short to
+    be a run, and only where a run goes on past the heads it crosses, through two of them, or
+    from one head to a beam, as a 1 standing on a head runs down the page with that one head
+    alone and on past it; and what touched a stem is no digit: a note's flag or the stub of a
+    beam, the bar of a natural or a sharp, which a reader of digits takes for a 2 or a 1.
     """
     import cv2
 
@@ -106,9 +136,20 @@ def digit_boxes(
     _level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     along = cv2.getStructuringElement(cv2.MORPH_RECT, (max(int(RUN_ALONG * space), 3), 1))
     down = cv2.getStructuringElement(cv2.MORPH_RECT, (1, max(int(RUN_DOWN * space), 3)))
-    stems = cv2.morphologyEx(ink, cv2.MORPH_OPEN, down)
+    blob = cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE, (max(int(HEAD[0] * space), 3), max(int(HEAD[1] * space), 3))
+    )
+    long = cv2.getStructuringElement(cv2.MORPH_RECT, (max(int(LINE * space), 3), 1))
+    long_runs = cv2.morphologyEx(ink, cv2.MORPH_OPEN, long)
+    free = cv2.bitwise_and(ink, cv2.bitwise_not(long_runs))  # a digit across a line is thin
+    heads = cv2.morphologyEx(free, cv2.MORPH_OPEN, blob) | _hollow_heads(ink, space)
+    heads = cv2.dilate(heads, numpy.ones((3, 3), numpy.uint8))  # with their blurred edges
+    downs = cv2.morphologyEx(ink, cv2.MORPH_OPEN, down)
+    headless = cv2.bitwise_and(ink, cv2.bitwise_not(heads))
     rubbed = _rub_out(ink, staff_lines or [], space)
-    runs = cv2.morphologyEx(ink, cv2.MORPH_OPEN, along) | stems
+    beams = cv2.morphologyEx(ink, cv2.MORPH_OPEN, along)  # and ledger lines, the staff's gone
+    stems = _stems(downs, headless, heads, beams, down, int(SLACK * space))
+    runs = beams | stems | heads
     gap = 2 * int(GAP * space) + 1
     joined = cv2.morphologyEx(ink & ~runs, cv2.MORPH_CLOSE, numpy.ones((gap, 3), numpy.uint8))
     _count, labels, stats, _centroids = cv2.connectedComponentsWithStats(joined, connectivity=8)
@@ -122,11 +163,87 @@ def digit_boxes(
         height = box[3] - box[1]
         if not (HEIGHT[0] * space <= height <= HEIGHT[1] * space):
             continue
-        if not (0.2 * height <= width <= 1.2 * height) or area > SOLID * width * height:
+        if not (0.2 * height <= width <= 1.2 * height):
+            continue
+        if area > SOLID * width * height and width > THIN * height:
             continue
         if not _in_words(box, words) and any(_beside(box, staff) for staff in staves):
             out.append(box)
     return out
+
+
+def _hollow_heads(ink: Any, space: float) -> Any:
+    """The rings of the hollow heads: the ink around each white the shape of a head's hollow.
+
+    A hollow is white shut in by ink, between :data:`HOLLOW` spaces wide, wider than tall by
+    :data:`FLAT` at least, and an oval, filling at most :data:`OVAL` of its box; a staff line
+    through the head halves it, each half still an oval wider than tall. The ring is the ink
+    within :data:`RING` of the hollow. Without it, the runs along the page cut the ring into
+    two crescents, each the size of a digit and read as a 2.
+    """
+    import cv2
+
+    white = (ink == 0).astype(numpy.uint8)
+    _count, labels, stats, _centroids = cv2.connectedComponentsWithStats(white, connectivity=4)
+    width, height, area = (stats[:, index].astype(float) for index in (2, 3, 4))
+    hollow = (
+        (HOLLOW[0] * space <= width)
+        & (width <= HOLLOW[1] * space)
+        & (height * FLAT <= width)
+        & (area <= OVAL * width * height)
+    )
+    hollow[0] = False
+    hollows = numpy.where(hollow[labels], 255, 0).astype(ink.dtype)
+    ring = cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE, (2 * int(RING[0] * space) + 1, 2 * int(RING[1] * space) + 1)
+    )
+    return cv2.dilate(hollows, ring) & ink
+
+
+def _stems(runs: Any, headless: Any, heads: Any, beams: Any, down: Any, slack: int) -> Any:
+    """The runs down the page that are stems.
+
+    Those that run on past the heads they cross, through two heads or more, or from one head
+    to a beam. A chord's stem runs through its heads, and the piece between two heads is kept
+    with it; a beamed note's stem joins its head to the beam and ends at the head, within
+    ``slack`` pixels; a 1 standing on a head runs down the page with that one head alone, on
+    past it by its own height, and is no stem.
+    """
+    import cv2
+
+    beyond = cv2.morphologyEx(headless, cv2.MORPH_OPEN, down)
+    count, labels = cv2.connectedComponents(runs, connectivity=8)
+    kept = numpy.bincount(labels[beyond > 0], minlength=count) > 0
+    heads_count, head_labels = cv2.connectedComponents(heads, connectivity=8)
+    both = (labels > 0) & (head_labels > 0)
+    pairs = numpy.unique(labels[both].astype(numpy.int64) * heads_count + head_labels[both])
+    crossed = numpy.bincount(pairs // heads_count, minlength=count)
+    kept |= crossed >= 2
+    kept |= (crossed == 1) & _joins_a_beam(labels, count, heads, beams, slack)
+    kept[0] = False
+    return numpy.where(kept[labels], runs, 0).astype(runs.dtype)
+
+
+def _joins_a_beam(labels: Any, count: int, heads: Any, beams: Any, slack: int) -> Any:
+    """Which runs, by label, go from a head at one end to a beam at the other and no further.
+
+    The run ends at the head's edge, within ``slack`` pixels: a 1 standing on the head would
+    run on past it.
+    """
+    rows = numpy.broadcast_to(numpy.arange(labels.shape[0])[:, None], labels.shape)
+
+    def extent(mask: Any) -> tuple[Any, Any]:
+        top, bottom = numpy.full(count, numpy.inf), numpy.full(count, -numpy.inf)
+        numpy.minimum.at(top, labels[mask], rows[mask])
+        numpy.maximum.at(bottom, labels[mask], rows[mask])
+        return top, bottom
+
+    run_top, run_bottom = extent(labels > 0)
+    head_top, head_bottom = extent((labels > 0) & (heads > 0))
+    beam_top, beam_bottom = extent((labels > 0) & (beams > 0))
+    below = (beam_bottom > head_bottom) & (run_top >= head_top - slack)
+    above = (beam_top < head_top) & (run_bottom <= head_bottom + slack)
+    return below | above
 
 
 def _touching(labels: Any, count: int, stems: Any) -> Any:

@@ -235,6 +235,18 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **fingerings** are read with the notes' heads taken out of the ink first: a solid
+  blob the size of a head, and the ring around a hollow head's white, an oval wider than
+  tall. A digit standing on a head, as a 1 does, was lost with the head, and the two
+  crescents of a half note's head, cut apart with its flat top and bottom, read as 2s. A
+  stem is a run down the page on past its heads, through two heads of a chord, or from a
+  head to a beam and no further, where a 1 standing on a head runs on past it; a 1 is a
+  solid stroke no wider than half its height, where a beam's end is a solid block. The Hanon
+  pages read 87% of their 643 fingerings (84% before); the Mutopia pieces, 36 fingerings
+  invented (53 before). With `EUTERPES_OMR_DUMP` set, a scan's reading also keeps each page
+  as the readers see it (`page-N.png`), its staves and staff lines in that picture's pixels
+  (`page-staves-N.json`) and the boxes of ink the digit reader looked at
+  (`digit-boxes-N.json`).
 - The code review notes of the 1.1.0 work are no longer part of the documentation and the
   website; they are kept in `CODE_REVIEW.md`.
 - A file of several scores is read once for all of them, so printing and exporting one is much

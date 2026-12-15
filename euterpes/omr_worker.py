@@ -333,6 +333,21 @@ def _dump_copy(kind: str, file: Path) -> None:
         shutil.copyfile(file, target)
 
 
+def _dump_picture(
+    image: Any, staves: list[Staff], staff_lines: list[list[tuple[float, float]]]
+) -> None:
+    """Keep the page as homr sees it, the picture the readers are given, the same way.
+
+    Its staves and the staff lines homr traced go with it, in the picture's own pixels.
+    """
+    target = _dump_folder("page", ".png")
+    if target is not None:
+        import cv2
+
+        cv2.imwrite(str(target), image)
+        _dump("page-staves", {"staves": [asdict(s) for s in staves], "lines": staff_lines})
+
+
 def _dump_folder(kind: str, suffix: str) -> Path | None:
     """Where the next ``kind`` of dump goes, numbered from 0, or None when nothing is kept."""
     folder = os.environ.get("EUTERPES_OMR_DUMP")
@@ -372,7 +387,9 @@ def _page_words(
     if measured:
         space = median(space for _staff, space in measured)
         staves_seen = [staff for staff, _space in measured]
-        for box in digit_boxes(image, staves_seen, space, read, _staff_lines(systems)):
+        boxes = digit_boxes(image, staves_seen, space, read, _staff_lines(systems))
+        _dump("digit-boxes", {"space": space, "boxes": boxes})
+        for box in boxes:
             read += _read_box(reader, image, *box)
     staves = [
         Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
@@ -385,6 +402,7 @@ def _page_words(
         for line in read
     ]
     _dump_lines(lines, staves)
+    _dump_picture(image, [staff for staff, _space in measured], _staff_lines(systems))
     systems = [
         [Staff(*_mapped(to_input, s.left, s.top, s.right, s.bottom)) for s, _space in line]
         for line in by_line
