@@ -64,6 +64,11 @@
     <keyword>lilypond</keyword>
   </keywords>
   <releases>
+    <release version="1.3.0" date="2026-12-15" type="stable">
+      <description>
+        <p>Scanned pages are read far more fully, with their fingerings, words, bar lines and layout, and a score's own page is set as LilyPond sets it: margins, line breaks, footers, words and beams.</p>
+      </description>
+    </release>
     <release version="1.2.4" date="2026-12-09" type="stable">
       <description>
         <p>The Microsoft Store version now shows a sharp icon on desktop shortcuts, in Explorer and on the taskbar.</p>
