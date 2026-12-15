@@ -53,6 +53,9 @@ _MARKS = {
     "whole": lambda page, x, y: cv2.ellipse(page, (x, y), (9, 6), -25, 0, 360, 0, 2),
     "slur": lambda page, x, y: cv2.line(page, (x - 7, y + 8), (x + 7, y - 8), 0, 2),  # a piece
     "italic": lambda page, x, y: cv2.line(page, (x - 2, y + 8), (x + 2, y - 8), 0, 3),  # a 1
+    "wedge": lambda page, x, y: cv2.fillPoly(  # a staccatissimo: a point down from a wide top
+        page, [numpy.array([(x - 4, y - 8), (x + 4, y - 8), (x, y + 9)])], 0
+    ),
 }
 """What a mark of each kind draws: a beam's end is a block, a beam touches a digit's foot."""
 
@@ -140,6 +143,12 @@ def test_a_thin_stroke_leaning_over_is_a_slurs_piece_and_no_digit_box():
     lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]
     boxes = digit_boxes(page, [STAFF], 10.0, [], lines)
     assert [x for x, _y in _centres(boxes)] == [40, 50], "the italic 1 and the upright one"
+
+
+def test_a_solid_piece_tapering_to_a_point_is_a_staccatissimo_and_no_digit_box():
+    page = _page(("wedge", 300, 280), ("one", 400, 280), ("wedge", 500, 320), ("italic", 600, 320))
+    boxes = digit_boxes(page, [STAFF], 10.0, [], [])
+    assert [x for x, _y in _centres(boxes)] == [40, 60], "the 1 and the italic 1"
 
 
 def test_ink_touching_a_stem_is_a_notes_head_or_flag_and_no_digit_box():
@@ -305,6 +314,19 @@ def test_fingerings_are_written_as_the_notes_technical_notation():
     assert [child.tag for child in slurred] == ["pitch", "notations", "lyric"]
     assert slurred.find("notations/slur") is not None
     assert slurred.find("notations/technical/fingering").get("placement") == "below"
+
+
+def test_a_staccatissimo_homr_read_where_a_1_stands_was_the_digit():
+    wedged = _note(
+        "<pitch/><notations><articulations><staccatissimo/><accent/></articulations>"
+        "<ornaments><trill-mark/></ornaments></notations>"
+    )
+    dotted = _note("<pitch/><notations><articulations><staccatissimo/></articulations></notations>")
+    write_fingerings([(wedged, "1", True), (dotted, "5", False)], ElementTree.Element("score"))
+    assert [a.tag for a in wedged.find("notations/articulations")] == ["accent"]
+    assert len(wedged.find("notations/ornaments")) == 0, "a bold 1 is no tr"
+    assert dotted.find("notations/articulations/staccatissimo") is not None, "a 5 is no wedge"
+    assert wedged.find("notations/technical/fingering").text == "1"
 
 
 def test_a_tuplets_figure_is_not_its_notes_fingering():

@@ -39,6 +39,11 @@ STROKE = 4.0
 TILT = 25.0
 """How far from upright, in degrees, a thin stroke may lean and still be a 1: an italic 1
 leans 10 to 18 degrees; the piece of a slur between two staff lines, 25 to 55."""
+WEDGE = (0.25, 0.45)
+"""What makes a solid piece of ink a staccatissimo's wedge and no 1: its widest row lies in
+the top quarter of its height, no row below widens, and its last rows are at most this share
+of the widest. A 1 is widest at its serifed foot, or, with the foot rubbed out with a staff
+line, at the ear a third of the way down."""
 HEAD = (0.9, 0.7)
 """How wide and how tall, in staff spaces, a solid blob of ink must be to be a note's head.
 No stroke of a digit is as thick, nor the knot of a bold 4's strokes."""
@@ -162,7 +167,8 @@ def digit_boxes(
     words = [line for line in lines if any(char.isalpha() for char in line.text)]
     out: list[Box] = []
     for label, (left, top, width, height, area) in enumerate(stats[1:].tolist(), 1):
-        if at_a_stem[label] or _slanted(labels[top : top + height, left : left + width] == label):
+        piece = labels[top : top + height, left : left + width] == label
+        if at_a_stem[label] or _slanted(piece) or _wedge(piece):
             continue
         box = _over_a_line((left, top, left + width, top + height), staff_lines or [], rubbed)
         if not _shaped_as_a_digit(box, width, area, space):
@@ -202,6 +208,24 @@ def _slanted(piece: Any) -> bool:
         return False
     angle = math.degrees(math.atan2(2 * cross, along - down) / 2)  # of the long axis
     return abs(90 - abs(angle)) > TILT
+
+
+def _wedge(piece: Any) -> bool:
+    """Whether a piece of ink tapers from a wide top to a point, as a staccatissimo's wedge.
+
+    The wedge is the size of a fingering and reads as a 1; its :data:`WEDGE` shape tells it,
+    on a piece no wider than :data:`THIN` of its height: a 2 whose foot a staff line took
+    tapers too, but is wider.
+    """
+    widths = piece.sum(axis=1)
+    rows = numpy.nonzero(widths)[0]
+    if len(rows) < 4 or piece.shape[1] > THIN * len(rows):
+        return False
+    widths = widths[rows[0] : rows[-1] + 1]
+    widest = int(widths.argmax())
+    if widest > WEDGE[0] * len(widths) or (numpy.diff(widths[widest:]) > 0).any():
+        return False
+    return bool(widths[-3:].max() <= WEDGE[1] * widths[widest])
 
 
 def without_staff_lines(page: Any, staff_lines: list[Polyline], space: float) -> Any:
@@ -569,7 +593,9 @@ def write_fingerings(
 ) -> None:
     """Write each digit as its note's fingering in a MusicXML score, above or below the note.
 
-    A digit that is its note's tuplet figure, the 3 over a triplet, is not a fingering.
+    A digit that is its note's tuplet figure, the 3 over a triplet, is not a fingering. A
+    staccatissimo or a trill homr read at a note given a 1 was the digit, a stroke at the
+    note, and goes.
     """
     del musicxml  # the notes are the score's own: nothing else to find
     for note, digit, above in placed:
@@ -580,6 +606,11 @@ def write_fingerings(
             notations = ElementTree.Element("notations")
             lyrics = [index for index, child in enumerate(note) if child.tag == "lyric"]
             note.insert(lyrics[0] if lyrics else len(note), notations)
+        if digit == "1":
+            for parent, stroke in (("articulations", "staccatissimo"), ("ornaments", "trill-mark")):
+                for group in notations.findall(parent):
+                    for taken in group.findall(stroke):
+                        group.remove(taken)
         technical = notations.find("technical")
         if technical is None:
             technical = ElementTree.SubElement(notations, "technical")

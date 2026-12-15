@@ -235,6 +235,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **staccatissimo wedge** is no fingering 1: a solid piece of ink widest at its top
+  and tapering to a point is left to homr, where the recogniser read it as a 1 with every
+  confidence (the Mazurka's invented fingerings 26 → 16). And a staccatissimo or a trill homr
+  reads at a note where a fingering 1 stands was the digit, a stroke at the note, and is no
+  longer written: on the Hanon pages, 9 of the 10 articulations invented were such.
 - A scan's **words** are read in blocks: the instruction over the first staff is every
   paragraph set there from the page's left margin, each its lines run on into one text (a
   word broken at a line's end made whole), where only the last line of the last was kept
