@@ -506,7 +506,7 @@
    "euterpes/core/importers/abc.py:775",
    "euterpes/core/importers/mei.py:466",
    "euterpes/core/importers/midi.py:286",
-   "euterpes/core/importers/musicxml.py:1319"
+   "euterpes/core/importers/musicxml.py:1325"
   ]
  },
  "A tuplet needs a fraction such as 3/2": {
@@ -1179,7 +1179,7 @@
   "where": [
    "euterpes/ui/import_progress.py:55",
    "euterpes/ui/latex_setup.py:49",
-   "euterpes/ui/replay.py:627",
+   "euterpes/ui/replay.py:629",
    "euterpes/ui/soundfont_downloads.py:99"
   ]
  },
@@ -1587,7 +1587,7 @@
  "Could not change this recording: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:435"
+   "euterpes/ui/replay.py:437"
   ]
  },
  "Could not copy this file: {reason}": {
@@ -1618,7 +1618,7 @@
  "Could not make the sound: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:543"
+   "euterpes/ui/replay.py:545"
   ]
  },
  "Could not open the keyboard: {error}": {
@@ -1637,7 +1637,7 @@
  "Could not read this recording: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:357"
+   "euterpes/ui/replay.py:359"
   ]
  },
  "Could not save {name}: {error}": {
@@ -1661,7 +1661,7 @@
    "euterpes/ui/export_controller.py:301",
    "euterpes/ui/instrument_controller.py:181",
    "euterpes/ui/lilypond_controller.py:219",
-   "euterpes/ui/replay.py:654"
+   "euterpes/ui/replay.py:656"
   ]
  },
  "Count-in before playing": {
@@ -1842,7 +1842,7 @@
  "Delete": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:254",
+   "euterpes/ui/replay.py:256",
    "euterpes/ui/sound_options.py:315",
    "euterpes/ui/soundfont_downloads.py:132"
   ]
@@ -1862,7 +1862,7 @@
  "Delete the recording": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:422"
+   "euterpes/ui/replay.py:424"
   ]
  },
  "Delete the soundfont": {
@@ -1875,7 +1875,7 @@
  "Delete this recording from this computer?": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:422"
+   "euterpes/ui/replay.py:424"
   ]
  },
  "Delete {name} ({megabytes} MB) from this computer? It can be downloaded again.": {
@@ -2143,7 +2143,7 @@
  "early": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:67"
+   "euterpes/ui/replay.py:68"
   ]
  },
  "Early by {ms} ms": {
@@ -2297,7 +2297,7 @@
  "Every note went right.": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:398"
+   "euterpes/ui/replay.py:400"
   ]
  },
  "Every voice needs music in each part of the repeat": {
@@ -2401,31 +2401,31 @@
  "Export audio": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:617"
+   "euterpes/ui/replay.py:619"
   ]
  },
  "Export audio…": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:255"
+   "euterpes/ui/replay.py:257"
   ]
  },
  "Export cancelled.": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:648"
+   "euterpes/ui/replay.py:650"
   ]
  },
  "Export video": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:624"
+   "euterpes/ui/replay.py:626"
   ]
  },
  "Export video…": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:256"
+   "euterpes/ui/replay.py:258"
   ]
  },
  "Exporting": {
@@ -2437,7 +2437,7 @@
  "Exporting MP3 needs an encoder, and none is installed here.": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:570"
+   "euterpes/ui/replay.py:572"
   ]
  },
  "Exporting MP3 needs an encoder, and none is installed here. Export as WAV instead, or reinstall Euterpes.": {
@@ -2886,7 +2886,7 @@
  "held too long": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:72"
+   "euterpes/ui/replay.py:73"
   ]
  },
  "Hide the piano": {
@@ -2947,7 +2947,7 @@
  "homr found no music ({detail})": {
   "plural": null,
   "where": [
-   "euterpes/omr_worker.py:143"
+   "euterpes/omr_worker.py:144"
   ]
  },
  "homr's models are missing": {
@@ -3095,13 +3095,13 @@
  "Install ffmpeg to export videos.": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:588"
+   "euterpes/ui/replay.py:590"
   ]
  },
  "Install ffmpeg to export videos; audio export works without it": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:375"
+   "euterpes/ui/replay.py:377"
   ]
  },
  "Instrument (soundfont)": {
@@ -3263,7 +3263,7 @@
  "late": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:68"
+   "euterpes/ui/replay.py:69"
   ]
  },
  "Late by {ms} ms": {
@@ -3701,7 +3701,7 @@
  "Making the video…": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:627"
+   "euterpes/ui/replay.py:629"
   ]
  },
  "Marcato": {
@@ -3905,7 +3905,7 @@
  "missed": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:70"
+   "euterpes/ui/replay.py:71"
   ]
  },
  "Missed a note": {
@@ -4026,13 +4026,13 @@
  "MP3 audio (*.mp3)": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:616"
+   "euterpes/ui/replay.py:618"
   ]
  },
  "MP4 video (*.mp4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:624"
+   "euterpes/ui/replay.py:626"
   ]
  },
  "ms": {
@@ -4150,7 +4150,7 @@
   "where": [
    "euterpes/ui/library_page.py:373",
    "euterpes/ui/library_page.py:379",
-   "euterpes/ui/replay.py:411"
+   "euterpes/ui/replay.py:413"
   ]
  },
  "Name this staff": {
@@ -4268,7 +4268,7 @@
  "No recordings yet: tick Record this run on the Practice page, then practice.": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:337"
+   "euterpes/ui/replay.py:339"
   ]
  },
  "No soundfont: the built-in synthesizer plays. You can add a soundfont of your own.": {
@@ -4298,7 +4298,7 @@
  "not a compressed MusicXML file: {error}": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:478"
+   "euterpes/core/importers/musicxml.py:479"
   ]
  },
  "Not a duration multiplier": {
@@ -4366,7 +4366,7 @@
  "Notes that did not go right (click one to go there)": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:284"
+   "euterpes/ui/replay.py:286"
   ]
  },
  "Notes with accidentals: {errors} of {notes} went wrong. Play the passages that have them slowly, naming each accidental.": {
@@ -4871,7 +4871,7 @@
  "Pause": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:466"
+   "euterpes/ui/replay.py:468"
   ]
  },
  "peaceful": {
@@ -5021,8 +5021,8 @@
    "euterpes/mobile_games.py:95",
    "euterpes/ui/exercises.py:723",
    "euterpes/ui/exercises.py:397",
-   "euterpes/ui/replay.py:251",
-   "euterpes/ui/replay.py:474"
+   "euterpes/ui/replay.py:253",
+   "euterpes/ui/replay.py:476"
   ]
  },
  "Play a note to start the chart": {
@@ -5178,7 +5178,7 @@
  "Practice recordings": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:229"
+   "euterpes/ui/replay.py:231"
   ]
  },
  "Prall prall trill": {
@@ -5196,7 +5196,7 @@
  "Preparing the sound…": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:535"
+   "euterpes/ui/replay.py:537"
   ]
  },
  "Press E to change the score": {
@@ -5398,7 +5398,7 @@
  "Recorded runs": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:267"
+   "euterpes/ui/replay.py:269"
   ]
  },
  "Recording": {
@@ -5507,14 +5507,14 @@
  "Rename the recording": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:411"
+   "euterpes/ui/replay.py:413"
   ]
  },
  "Rename…": {
   "plural": null,
   "where": [
    "euterpes/ui/instruments_dialog.py:98",
-   "euterpes/ui/replay.py:253"
+   "euterpes/ui/replay.py:255"
   ]
  },
  "Rendering the audio of your pieces again…": {
@@ -5777,7 +5777,7 @@
    "euterpes/ui/export_controller.py:295",
    "euterpes/ui/instrument_controller.py:186",
    "euterpes/ui/lilypond_controller.py:235",
-   "euterpes/ui/replay.py:660"
+   "euterpes/ui/replay.py:662"
   ]
  },
  "Say what a format cannot hold before exporting to it": {
@@ -6820,14 +6820,14 @@
  "the compressed file holds no score": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:499"
+   "euterpes/core/importers/musicxml.py:500"
   ]
  },
  "the compressed score is too large": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:474",
-   "euterpes/core/importers/musicxml.py:486"
+   "euterpes/core/importers/musicxml.py:475",
+   "euterpes/core/importers/musicxml.py:487"
   ]
  },
  "The Cracked Lyre": {
@@ -6902,13 +6902,13 @@
   "where": [
    "euterpes/core/importers/abc.py:147",
    "euterpes/core/importers/mei.py:88",
-   "euterpes/core/importers/musicxml.py:463"
+   "euterpes/core/importers/musicxml.py:464"
   ]
  },
  "the file keeps time with {divisions} divisions": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:1030"
+   "euterpes/core/importers/musicxml.py:1036"
   ]
  },
  "the file or its folder is no longer there": {
@@ -7360,7 +7360,7 @@
  "The score as it ran, with the sound, as an MP4 file": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:373"
+   "euterpes/ui/replay.py:375"
   ]
  },
  "The score keeps its last staff.": {
@@ -7814,7 +7814,7 @@
  "this is not a MusicXML score": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:165"
+   "euterpes/core/importers/musicxml.py:166"
   ]
  },
  "this is not an MEI file": {
@@ -7983,7 +7983,7 @@
  "timewise MusicXML is not supported; save it as partwise": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:163"
+   "euterpes/core/importers/musicxml.py:164"
   ]
  },
  "Timing": {
@@ -8041,7 +8041,7 @@
  "too short": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:71"
+   "euterpes/ui/replay.py:72"
   ]
  },
  "Took the staff out.": {
@@ -8461,7 +8461,7 @@
  "WAV audio (*.wav)": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:614"
+   "euterpes/ui/replay.py:616"
   ]
  },
  "What cannot be read is underlined in the text; rest the mouse on it to read why. The warning sign in the bottom bar jumps to it.": {
@@ -8620,13 +8620,13 @@
  "Writing {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:642"
+   "euterpes/ui/replay.py:644"
   ]
  },
  "wrong": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:69"
+   "euterpes/ui/replay.py:70"
   ]
  },
  "Year": {
@@ -9069,7 +9069,7 @@
  "{time}  {note}  {verdict}, bar {bar}": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:385"
+   "euterpes/ui/replay.py:387"
   ]
  },
  "{value} is not a note value": {
