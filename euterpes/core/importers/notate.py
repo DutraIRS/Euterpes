@@ -55,6 +55,24 @@ def _largest_within(length: Fraction) -> Duration | None:
     return None
 
 
+def silences(onset: Fraction, length: Fraction, bar_lines: Sequence[Fraction]) -> list[Piece]:
+    """:func:`pieces` for rests and spacers, which must come to exactly the length asked for.
+
+    A stretch no plain values make up, a fifth of a bar beside quintuplets, is one whole rest
+    with a multiplier.
+    """
+    found: list[Piece] = []
+    position = onset
+    end = onset + length
+    for line in [*(line for line in bar_lines if onset < line < end), end]:
+        values = pieces(position, line - position, [])
+        if sum((piece.length for piece in values), Fraction(0)) != line - position:
+            values = [Piece(position, Duration(0, 0, line - position))]
+        found += values
+        position = line
+    return found
+
+
 def pieces(onset: Fraction, length: Fraction, bar_lines: Sequence[Fraction]) -> list[Piece]:
     """Cut a length into notated pieces that never cross a bar line.
 

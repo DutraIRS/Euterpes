@@ -14,7 +14,7 @@ from fractions import Fraction
 
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
-from euterpes.core.importers.notate import pieces
+from euterpes.core.importers.notate import silences
 from euterpes.core.lilypond.extensions import BARS, block_text
 from euterpes.core.lilypond.names import spell
 from euterpes.core.lilypond.words import (
@@ -424,7 +424,7 @@ class _VoiceWriter:
             start = _plain_after(start, end, tuplet.ratio)
             end = max(_plain_before(end, start, tuplet.ratio), start)
             self._bracketed(start, tuplet)
-        for piece in pieces(self._cursor, end - self._cursor, self._bar_lines):
+        for piece in silences(self._cursor, end - self._cursor, self._bar_lines):
             until = piece.onset + piece.length
             # No rest is printed beside another voice's music: that silence is a skip.
             covered = any(onset < until and piece.onset < stop for onset, stop in self._others)
@@ -442,7 +442,7 @@ class _VoiceWriter:
             return
         word = self._gap
         self._line.append(f"\\tuplet {tuplet.numerator}/{tuplet.denominator} {{")
-        for piece in pieces(Fraction(0), gap / tuplet.ratio, []):
+        for piece in silences(Fraction(0), gap / tuplet.ratio, []):
             self._word(word, piece.duration)
         self._line.append("}")
         self._advance(position)
@@ -521,7 +521,7 @@ class _VoiceWriter:
             return
         word = self._gap
         remaining = gap / ratio
-        for piece in pieces(Fraction(0), remaining, []):
+        for piece in silences(Fraction(0), remaining, []):
             self._word(word, piece.duration)
         self._cursor = onset
 

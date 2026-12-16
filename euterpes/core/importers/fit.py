@@ -17,7 +17,7 @@ from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
 from euterpes.core.importers.notate import note_values
-from euterpes.core.model import DEFAULT_TIME, Event, TimeSignature
+from euterpes.core.model import DEFAULT_TIME, Event, TimeSignature, Tuplet
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,12 +31,15 @@ class Grid:
             of its own length, and the meters only measure them out.
         partials: The bars that are only part of a bar, how long each is by where it begins: a
             pickup, at the start or after a repeat.
+        quintuplets: Where the bars begin whose notes are five in the time of four, though the
+            page says so of none or only some.
     """
 
     spans: dict[str, tuple[Fraction, Fraction]]
     meters: dict[Fraction, TimeSignature]
     unbarred: bool = False
     partials: dict[Fraction, Fraction] = field(default_factory=dict)
+    quintuplets: frozenset[Fraction] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,12 +58,28 @@ class _Measure:
     """Whether a repeated stretch ends at its right."""
     repeats_forward: bool = False
     """Whether one begins at one of its bar lines."""
+    written: tuple[Fraction, ...] = ()
+    """How much each voice writes: its notes and rests as plain values, tuplets ignored."""
+    tupled: bool = False
+    """Whether any of its notes is in a tuplet."""
 
 
 _CLOSING_STYLES = frozenset({"light-light", "light-heavy", "heavy-light", "heavy-heavy"})
 
 _HELD_SHARE = Fraction(3, 5)
 """How many of a section's bars must add up to one other length for it to be the meter."""
+
+_FIVE_FOR_FOUR = Fraction(5, 4)
+
+_NOTE_VALUES = {
+    "whole": Fraction(1),
+    "half": Fraction(1, 2),
+    "quarter": Fraction(1, 4),
+    "eighth": Fraction(1, 8),
+    "16th": Fraction(1, 16),
+    "32nd": Fraction(1, 32),
+    "64th": Fraction(1, 64),
+}
 
 
 def grid(parts: Sequence[ElementTree.Element]) -> Grid:
@@ -90,7 +109,8 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
         declared.append(meter)
     if _unbarred(order, held, declared):
         return _by_lines(order, held)
-    chosen = _held_meters(order, held, declared)
+    fives = _quintuplet_bars(order, held, declared)
+    chosen = declared if fives else _held_meters(order, held, declared)
     spans: dict[str, tuple[Fraction, Fraction]] = {}
     meters: dict[Fraction, TimeSignature] = {}
     partials: dict[Fraction, Fraction] = {}
@@ -105,7 +125,60 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
             partials[start] = length
         spans[number] = (start, start + length)
         start += length
-    return Grid(spans, meters, partials=partials)
+    starts = frozenset(spans[number][0] for number in fives)
+    return Grid(spans, meters, partials=partials, quintuplets=starts)
+
+
+def _quintuplet_bars(
+    order: Sequence[str], held: dict[str, list[_Measure]], declared: Sequence[TimeSignature]
+) -> list[str]:
+    """The bars of quintuplets in a piece that runs in them, or none.
+
+    A piece in quintuplets prints the figure over its first groups, or over none, and an engine
+    reads plain notes, a quarter more than each bar holds, with a triplet here and there to make
+    up the figures it saw. So: most full bars have a voice that writes just five quarters of the
+    bar, and some of their notes were taken for tuplets. A piece in 5/4 has no such figures.
+    """
+    full = five = 0
+    found, figures = [], False
+    for number, meter in zip(order, declared, strict=True):
+        measures = held[number]
+        written = [value for measure in measures for value in measure.written]
+        if max(written, default=Fraction(0)) < meter.bar_length:
+            continue
+        full += 1
+        if meter.bar_length * _FIVE_FOR_FOUR in written:
+            five += 1
+            found.append(number)
+            figures = figures or any(measure.tupled for measure in measures)
+    return found if figures and five >= UNBARRED_LINES and five >= _HELD_SHARE * full else []
+
+
+def quintupled(
+    events: Sequence[Event], start: Fraction, end: Fraction, first_id: int
+) -> list[Event] | None:
+    """A voice's events of one bar of quintuplets, five in the time of four, or None.
+
+    Each half of the bar is one group, numbered from ``first_id``. None is given where the
+    notes, as plain values, are more than five quarters of the bar.
+    """
+    ordered = sorted(events, key=lambda each: (each.onset, not each.grace))
+    total = sum((_printed(each).length for each in ordered if not each.grace), Fraction(0))
+    if total > (end - start) * _FIVE_FOR_FOUR:
+        return None
+    out: list[Event] = []
+    cursor = start
+    for event in ordered:
+        if event.grace:
+            out.append(replace(event, onset=cursor, tuplets=()))
+            continue
+        printed = _printed(event)
+        half = int((cursor - start) * 2 / (end - start))
+        length = printed.length / _FIVE_FOR_FOUR
+        tuplets = (Tuplet(first_id + half, 5, 4),)
+        out.append(replace(event, onset=cursor, length=length, duration=printed, tuplets=tuplets))
+        cursor += length
+    return out
 
 
 def _bar_length(
@@ -301,6 +374,8 @@ def _measures(part: ElementTree.Element) -> list[_Measure]:
                 or measure.find("attributes/time") is not None,
                 _repeats(measure, "backward"),
                 _repeats(measure, "forward"),
+                _written(measure),
+                measure.find("note/time-modification") is not None,
             )
         )
     return found
@@ -317,6 +392,18 @@ def _closes(measure: ElementTree.Element) -> bool:
 
 def _repeats(measure: ElementTree.Element, direction: str) -> bool:
     return any(repeat.get("direction") == direction for repeat in measure.findall("barline/repeat"))
+
+
+def _written(measure: ElementTree.Element) -> tuple[Fraction, ...]:
+    voices: dict[tuple[str, str], Fraction] = {}
+    for note in measure.findall("note"):
+        value = _NOTE_VALUES.get(note.findtext("type", ""))
+        if value is None or note.find("chord") is not None or note.find("grace") is not None:
+            continue
+        key = (note.findtext("staff", ""), note.findtext("voice", ""))
+        dotted = value * (2 - Fraction(1, 2 ** len(note.findall("dot"))))
+        voices[key] = voices.get(key, Fraction(0)) + dotted
+    return tuple(voices.values())
 
 
 def _content(measure: ElementTree.Element, divisions: int) -> Fraction:

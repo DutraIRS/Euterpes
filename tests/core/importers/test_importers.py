@@ -14,7 +14,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
 from euterpes.core.importers.midi import MidiError, parse_midi
 from euterpes.core.importers.musicxml import MusicXmlError
-from euterpes.core.importers.notate import note_values, pieces
+from euterpes.core.importers.notate import note_values, pieces, silences
 from euterpes.core.importers.writing import write_duration, write_key, write_pitch
 from euterpes.core.lilypond import parse
 from euterpes.core.midifile import write_midi
@@ -834,3 +834,49 @@ def test_a_pickup_stays_one_and_an_empty_measure_at_a_repeat_sign_is_no_bar():
 
     assert [bar.length * 4 for bar in score.bars] == [1, 3, 1, 3, 3]
     assert [event.kind.value for event in score.events()] == ["note"] * 5
+
+
+def test_bars_of_five_quavers_to_four_with_a_figure_read_somewhere_are_quintuplets():
+    def measure(number, tupled):
+        def note(index):
+            figure = (
+                "<time-modification><actual-notes>3</actual-notes>"
+                "<normal-notes>2</normal-notes></time-modification>"
+                if tupled and index < 3
+                else ""
+            )
+            duration = 4 if figure else 6
+            return (
+                "<note><pitch><step>C</step><octave>4</octave></pitch>"
+                f"<duration>{duration}</duration><type>eighth</type>{figure}</note>"
+            )
+
+        notes = "".join(note(index) for index in range(10))
+        return f'<measure number="{number}">{notes}</measure>'
+
+    def read(*tupled):
+        start = (
+            "<attributes><divisions>12</divisions><time><beats>2</beats>"
+            "<beat-type>2</beat-type></time></attributes>"
+        )
+        measures = "".join(measure(n, each) for n, each in enumerate(tupled, 1))
+        measures = measures.replace('<measure number="1">', f'<measure number="1">{start}')
+        part = f'<part id="P1">{measures}</part>'
+        xml = f"<score-partwise><part-list/>{part}</score-partwise>"
+        return read_musicxml(xml.encode(), fit_bars=True)
+
+    fives = read(True, False, False)
+
+    assert [bar.length for bar in fives.bars] == [1, 1, 1]
+    assert {event.length for event in fives.events()} == {Fraction(1, 10)}
+    tuplets = [t for event in fives.events() for t in event.tuplets]
+    assert {(t.numerator, t.denominator) for t in tuplets} == {(5, 4)}
+    # with no figure read anywhere, ten quavers are a bar of 5/4
+    assert [bar.length for bar in read(False, False, False).bars] == [Fraction(5, 4)] * 3
+
+
+def test_a_mark_a_fifth_into_a_bar_is_written_with_its_spacers_coming_to_the_whole_bar():
+    spaces = silences(Fraction(0), Fraction(4, 5), [])
+    spaces += silences(Fraction(4, 5), Fraction(1, 5), [])
+
+    assert [piece.length for piece in spaces] == [Fraction(4, 5), Fraction(1, 5)]

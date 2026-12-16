@@ -28,10 +28,11 @@ from euterpes.core.importers.fit import (
     complete_bars,
     fitted,
     grid,
+    quintupled,
     shared_spans,
     untupled,
 )
-from euterpes.core.importers.notate import pieces
+from euterpes.core.importers.notate import silences
 from euterpes.core.importers.placing import fit_system_places
 from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
@@ -856,7 +857,11 @@ class _Reader:
         for key, lane in self._events.items():
             if key[0] == part:
                 first = before.get(key, 0)
-                lane[first:] = fitted(untupled(lane[first:], start, end), end)
+                fives = None
+                if self._grid and start in self._grid.quintuplets:
+                    fives = quintupled(lane[first:], start, end, self._next_tuplet)
+                    self._next_tuplet += 2
+                lane[first:] = fitted(fives or untupled(lane[first:], start, end), end)
 
     def _read_measure(
         self,
@@ -1409,7 +1414,7 @@ class _Reader:
         """Spacer rests from ``at`` to ``until``, the first carrying the marks."""
         return [
             self._spacer(piece.onset, piece.duration, marks if number == 0 else _Marks())
-            for number, piece in enumerate(pieces(at, max(until - at, Fraction(0)), bar_lines))
+            for number, piece in enumerate(silences(at, max(until - at, Fraction(0)), bar_lines))
         ]
 
     def _spacer(self, onset: Fraction, duration: Duration, marks: _Marks) -> Event:
