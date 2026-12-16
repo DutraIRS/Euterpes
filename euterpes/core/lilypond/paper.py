@@ -69,6 +69,7 @@ def paper_size(text: str) -> tuple[float, float] | None:
 
 _FIRST_NUMBER = re.compile(r"(?<!-)first-page-number\s*=\s*#?(-?\d+)")
 _NUMBERS_FIRST = re.compile(r"print-first-page-number\s*=\s*##([tf])")
+_NUMBERS_PAGES = re.compile(r"(?<!-)print-page-number\s*=\s*##([tf])")
 
 
 def first_page_number(text: str) -> int | None:
@@ -80,6 +81,12 @@ def first_page_number(text: str) -> int | None:
 def numbers_first_page(text: str) -> bool | None:
     r"""Whether ``text`` (a ``\paper`` block) has the first page numbered, or None if silent."""
     found = _NUMBERS_FIRST.findall(text)
+    return found[-1] == "t" if found else None
+
+
+def numbers_pages(text: str) -> bool | None:
+    r"""Whether ``text`` (a ``\paper`` block) has pages numbered at all, or None if silent."""
+    found = _NUMBERS_PAGES.findall(text)
     return found[-1] == "t" if found else None
 
 

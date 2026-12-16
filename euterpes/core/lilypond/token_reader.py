@@ -58,6 +58,8 @@ class ParsedFile:
     """See :attr:`Score.staff_spacing`."""
     page_number_place: str | None = None
     """See :attr:`Score.page_number_place`."""
+    pages_numbered: bool = True
+    r"""False where ``print-page-number`` is off: no page number, whatever the headers."""
     page_number_drop: float = 0.0
     footer: tuple[FooterLine, ...] = ()
     """See :attr:`Score.footer`."""

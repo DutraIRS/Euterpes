@@ -51,6 +51,7 @@ from euterpes.core.lilypond.paper import (
     margin_settings,
     margins,
     numbers_first_page,
+    numbers_pages,
     paper_size,
     spacing,
     staff_size,
@@ -847,6 +848,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         numbered = numbers_first_page(words)
         if numbered is not None:
             result.first_page_numbered = numbered
+        counted = numbers_pages(words)
+        if counted is not None:
+            result.pages_numbered = counted
         between = spacing(words, "system-system-spacing")
         if "basic-distance" in between or "padding" in between:
             basic, padding = result.system_spacing or (SYSTEM_DISTANCE, SYSTEM_PADDING)

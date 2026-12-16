@@ -208,3 +208,11 @@ def test_an_instrument_name_in_a_larger_font_is_drawn_larger():
     usual = layout_score(plain, LayoutOptions(width=80.0), None)
     small = next(i for i in usual.systems[0].items if isinstance(i, Text) and i.text == "1.")
     assert name.size == pytest.approx(2 * small.size)
+
+
+@pytest.mark.parametrize(
+    "headers", ["", "oddHeaderMarkup = \\markup \\fromproperty #'page:page-number-string"]
+)
+def test_print_page_number_off_leaves_every_page_unnumbered(headers):
+    score = parse(f"\\paper {{ print-page-number = ##f {headers} }}\n{{ c'1 }}").score
+    assert score.page_number_place == "off"
