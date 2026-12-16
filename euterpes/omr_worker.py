@@ -41,7 +41,7 @@ from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from fractions import Fraction
 from pathlib import Path
-from statistics import median
+from statistics import median, multimode
 from typing import Any, TextIO
 
 from euterpes.core.importers.musicxml import PIECE
@@ -1049,7 +1049,7 @@ def read(
         (homr, "parse_staffs", counted_staves),
         (homr, "detect_title", read_words),
         (staff_parsing, "parse_staff_image", counted_staff),
-        *_clock_patches(music_xml_generator),
+        *_clock_patches(homr, music_xml_generator),
     ):
         for page, picture in enumerate(pictures):
             state["page"] = page
@@ -1071,10 +1071,48 @@ def read(
     return bool(written)
 
 
-def _clock_patches(generator: Any) -> list[tuple[Any, str, Any]]:
-    """Put in homr's clock, where it has one, a wait that goes by the free hand."""
+def _clock_patches(homr: Any, generator: Any) -> list[tuple[Any, str, Any]]:
+    """Have homr write its bars again where its clock ran past one's end, if it has one."""
     clock = getattr(generator, "GroupClock", None)
-    return [(clock, "wait_for_voices", _wait_for_the_first_free)] if clock else []
+    if clock is None:
+        return []
+    write = homr.generate_xml
+
+    def mended_where_too_long(args: Any, staffs: Any, title: str) -> Any:
+        score = write(args, copy.deepcopy(staffs), title)  # writing marks what it is given
+        with _patched((clock, "wait_for_voices", _wait_for_the_first_free)):
+            _take_mended_bars(score, write(args, staffs, title))
+        return score
+
+    return [(homr, "generate_xml", mended_where_too_long)]
+
+
+def _take_mended_bars(score: Any, mended: Any) -> None:
+    """Put the mended writing in place of each bar that ran longer than the part's bars do.
+
+    How long they do is read off the bars themselves, the length most of the mended ones come
+    to: the time signature homr writes is its own guess, and wrong on a page that prints none.
+    """
+    for part, other in zip(score.findall("part"), mended.findall("part"), strict=True):
+        bars = list(zip(part.findall("measure"), other.findall("measure"), strict=True))
+        if not bars:
+            continue
+        usual = max(multimode(_reach(better) for _bar, better in bars))
+        for bar, better in bars:
+            if _reach(bar) > usual and _reach(better) < _reach(bar):
+                bar[:] = list(better)
+
+
+def _reach(measure: Any) -> int:
+    """How far into its bar a measure's furthest voice goes, in its divisions."""
+    at = reach = 0
+    for child in measure:
+        if child.tag not in ("note", "forward", "backup") or child.find("chord") is not None:
+            continue
+        duration = int(child.findtext("duration", "0"))
+        at += -duration if child.tag == "backup" else duration
+        reach = max(reach, at)
+    return reach
 
 
 def _wait_for_the_first_free(clock: Any, group: Any) -> Fraction:
