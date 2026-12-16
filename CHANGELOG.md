@@ -8,6 +8,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The OMR accuracy corpus is 20 training and 20 held-out Mutopia pieces (was 10 and 5), with each new piece's source folder listed in the split file.
 - A scan's italic **tuplet figures** (the 3 or 5 over a triplet or quintuplet) are no longer
   read as fingerings, nor is an open note head read as a 0.
 - A scan's **pickup** is kept as one (`\partial`), at the start and after a repeat sign, where it was
