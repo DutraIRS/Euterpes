@@ -60,6 +60,7 @@ from euterpes.omr_fingers import (
 from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
+from euterpes.omr_tremolo import Slashed, find_slashed, write_tremolos
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
     Head,
@@ -539,6 +540,7 @@ class PageFound:
         eights: For each staff of each line, whether an 8 stands under its clef.
         signs: The words read that may be octave signs, in the input picture's pixels.
         shifts: The reach of each octave sign.
+        slashed: The staff space and the stems slashed for a note repeated.
     """
 
     header: Header | None = None
@@ -557,6 +559,7 @@ class PageFound:
     eights: list[list[bool]] | None = None
     signs: list[Line] | None = None
     shifts: list[Shift] | None = None
+    slashed: tuple[float, list[Slashed]] | None = None
 
 
 Found = dict[int, PageFound]
@@ -680,6 +683,10 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
         found.shifts = find_shifts(picture, found.signs or [], lines, space)
     except Exception as error:  # whatever goes wrong, the notes go on
         progress.write(f"octave signs not read: {error}\n")
+    try:
+        found.slashed = (space, find_slashed(picture, space))
+    except Exception as error:  # whatever goes wrong, the notes go on
+        progress.write(f"tremolos not read: {error}\n")
 
 
 def _notes_seen(
@@ -751,6 +758,11 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
         changes.append(("pedal", lambda score: _write_pedals(score, pedals)))
     if fingerings and fingerings[0]:
         changes.append(("fingerings", lambda score: _write_fingerings(score, fingerings)))
+    if found.slashed and found.slashed[1]:
+        space, slashed = found.slashed
+        changes.append(
+            ("tremolos", lambda score: write_tremolos(score, slashed, space, _notes_seen))
+        )
     if header:
         changes.append(("words", lambda score: write_header(header, score)))
     if found.footnotes:

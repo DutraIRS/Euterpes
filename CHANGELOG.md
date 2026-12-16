@@ -8,6 +8,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **slashed stems** (a note or chord repeated, written as one) are now read: they were held for their whole length instead of struck again.
 - A scan's **octave signs** (`8va`, `15ma` and their dashed lines) are now read: the notes under them came out an octave off.
 - The OMR accuracy tool scores a file with several printed scores against all of them, not the first alone.
 - A scan's **treble clef with a small 8 under it** (tenor and guitar parts) is now read as such: its notes came out an octave too high.

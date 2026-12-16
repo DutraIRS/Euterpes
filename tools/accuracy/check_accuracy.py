@@ -181,3 +181,9 @@ def test_the_truth_of_a_file_with_two_scores_holds_both(tmp_path):
     (piece / "duet.ly").write_text(text, encoding="utf-8")
     truth = omr_accuracy.truth_of(piece)
     assert len(truth.bars(lambda score: omr_accuracy.notes(score, False))) == 2
+
+
+def test_a_slashed_note_counts_as_the_notes_it_is_struck_as():
+    slashed = omr_accuracy.parse_score("{ c'4.:8 }", "slashed")
+    written_out = omr_accuracy.parse_score("{ c'8 c' c' }", "written out")
+    assert omr_accuracy.notes(slashed, True) == omr_accuracy.notes(written_out, True)

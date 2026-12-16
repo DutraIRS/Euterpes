@@ -83,6 +83,14 @@ def parse_read(text: str) -> Read:
     return Read(book(text))
 
 
+def _struck(event: Event) -> tuple[int, Fraction]:
+    """How often a note is struck and how long each time: a slashed stem repeats it."""
+    if not event.tremolo or event.tremolo_pair:
+        return 1, event.length
+    times = max(1, round(event.length * event.tremolo))
+    return times, event.length / times
+
+
 def notes(score: Score, with_length: bool, grace: bool = False) -> list[Counter]:
     """What each bar holds, all staves together: how often each pitch (and length) stands."""
     bars: list[Counter] = [Counter() for _bar in score.bars]
@@ -90,8 +98,9 @@ def notes(score: Score, with_length: bool, grace: bool = False) -> list[Counter]
         bar = score.bar_at(event.onset)
         if bar is None or event.grace is not grace:
             continue
+        times, length = _struck(event)
         for note in event.notes:
-            bars[bar.index][note.pitch.midi, event.length if with_length else 0] += 1
+            bars[bar.index][note.pitch.midi, length if with_length else 0] += times
     return bars
 
 

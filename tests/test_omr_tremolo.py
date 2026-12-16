@@ -1,0 +1,44 @@
+"""Slashed stems: told from accidentals and beams, written into the recogniser's score."""
+
+import xml.etree.ElementTree as ElementTree
+
+import pytest
+
+from euterpes.omr_tremolo import Slashed, find_slashed, write_tremolos
+
+SPACE = 20
+
+
+def _slash(cv2, page, x: int, y: int) -> None:
+    cv2.line(page, (x - 13, y + 4), (x + 13, y - 4), 0, 10)
+
+
+def test_a_slash_through_a_stem_is_told_from_an_accidental() -> None:
+    cv2 = pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    page = numpy.full((300, 500), 255, numpy.uint8)
+    for x in (80, 250, 262, 400):  # a slashed stem, the two uprights of a sharp, a bare stem
+        page[60:140, x : x + 3] = 0
+    for x in (81, 251):
+        _slash(cv2, page, x, 90)
+    (found,) = find_slashed(page, SPACE)
+    assert (round(found.x), found.strokes) == (82, 1)
+
+
+def test_a_slashed_chord_is_written_as_a_tremolo() -> None:
+    score = ElementTree.fromstring(
+        "<score-partwise><part><measure>"
+        "<note><pitch><step>C</step></pitch>"
+        "<notations><ornaments><tremolo type='start'>3</tremolo></ornaments></notations></note>"
+        "<note><chord/><pitch><step>E</step></pitch></note>"
+        "<note><pitch><step>G</step></pitch></note>"
+        "</measure></part></score-partwise>"
+    )
+    first, second, third = score.iter("note")
+    seen = [(first, (100.0, 200.0)), (second, (100.0, 180.0)), (third, (300.0, 200.0))]
+    write_tremolos(score, [Slashed(108, 120, 200, 1)], SPACE, lambda _score: seen)
+    marks = [
+        [(mark.get("type"), mark.text) for mark in note.findall("notations/ornaments/tremolo")]
+        for note in (first, second, third)
+    ]
+    assert marks == [[("single", "1")], [("single", "1")], []]
