@@ -216,7 +216,7 @@ class Layout:
             return None
         system = self.systems[index]
         stops = system.stops
-        at = max(bisect_right([stop.position for stop in stops], position) - 1, 0)
+        at = max(bisect_right(stops, position, key=lambda stop: stop.position) - 1, 0)
         before = stops[at]
         after = stops[min(at + 1, len(stops) - 1)]
         span = after.position - before.position
@@ -286,7 +286,7 @@ class Layout:
         if system is None or not system.left <= x <= system.right + 2:
             return None
         stops = system.stops
-        at = max(bisect_right([stop.x for stop in stops], x) - 1, 0)
+        at = max(bisect_right(stops, x, key=lambda stop: stop.x) - 1, 0)
         before, after = stops[at], stops[min(at + 1, len(stops) - 1)]
         if after.x <= before.x or x <= before.x:
             found = before.position
@@ -342,7 +342,7 @@ class Layout:
     def _x_at(system: System, position: Fraction) -> float:
         """The x of a written position inside a line."""
         stops = system.stops
-        at = max(bisect_right([stop.position for stop in stops], position) - 1, 0)
+        at = max(bisect_right(stops, position, key=lambda stop: stop.position) - 1, 0)
         before, after = stops[at], stops[min(at + 1, len(stops) - 1)]
         span = after.position - before.position
         if span == 0:
@@ -368,6 +368,51 @@ def _collector_held() -> Iterator[None]:
     finally:
         if enabled:
             gc.enable()
+
+
+def _indents(
+    score: Score,
+    options: LayoutOptions,
+    names: tuple[list[tuple[int, str, float]], list[tuple[int, str, float]]],
+    reach: float,
+    margin: float,
+) -> tuple[float, float]:
+    """The room left of the first line and of the later ones, for braces reaching ``reach``."""
+    gap = max(NAME_GAP, reach + NAME_CLEAR)
+    first, later = (
+        _indent(score, options, written, given, (gap, reach - margin))
+        for written, given in zip(score.indents_mm, names, strict=True)
+    )
+    return first, later
+
+
+def _set_lines(
+    analysis: Analysis,
+    options: LayoutOptions,
+    seconds_at: Callable[[Fraction], float] | None,
+    names: tuple[list[tuple[int, str, float]], list[tuple[int, str, float]]],
+    margin: float,
+) -> tuple[list[Plan], list[tuple[Drawn, dict[int, float]]], float, float, float]:
+    """The lines planned and roughly drawn, with room left of them for names and braces.
+
+    Returns the plans, the lines, the indents of the first line and of the later ones, and how
+    far left of the music the names stand.
+    """
+    score = analysis.score
+    reach = _group_reach(score, options)
+    while True:
+        first, later = _indents(score, options, names, reach, margin)
+        plans = Planner(analysis, options, seconds_at, (first, later)).plans()
+        rough = [_rough(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
+        actual = max(
+            (_sign_reach(group_signs(score, _settled_tops(*line))) for line in rough), default=0.0
+        )
+        if actual <= reach + 1e-9:
+            break
+        reach = actual  # a wider brace than allowed for
+        if (first, later) == _indents(score, options, names, reach, margin):
+            break  # which moves no line in: they need not be set again
+    return plans, rough, first, later, max(NAME_GAP, reach + NAME_CLEAR)
 
 
 @_collector_held()
@@ -402,21 +447,9 @@ def layout_score(
     analysis = analyse(score)
     names = [] if options.single_line else instrument_names(score, options)
     short_names = [] if options.single_line else instrument_names(score, options, short=True)
-    reach = _group_reach(score, options)
-    while True:
-        gap = max(NAME_GAP, reach + NAME_CLEAR)
-        first, later = (
-            _indent(score, options, written, given, (gap, reach - margin))
-            for written, given in zip(score.indents_mm, (names, short_names), strict=True)
-        )
-        plans = Planner(analysis, options, seconds_at, (first, later)).plans()
-        rough = [_rough(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
-        actual = max(
-            (_sign_reach(group_signs(score, _settled_tops(*line))) for line in rough), default=0.0
-        )
-        if actual <= reach + 1e-9:
-            break
-        reach = actual  # a wider brace than allowed for: set the lines again
+    plans, rough, first, later, gap = _set_lines(
+        analysis, options, seconds_at, (names, short_names), margin
+    )
     drawn = [
         _drawn(analysis, plan, options, number == 0, line)
         for number, (plan, line) in enumerate(zip(plans, rough, strict=True))

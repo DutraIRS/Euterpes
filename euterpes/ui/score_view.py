@@ -619,6 +619,7 @@ class ScoreView(ScoreAnnotations):
             self.update()
             return
         score = self._score
+        self._pinned_bar = None  # the held signs belong to the lines as they were
         old_space = self._physical_space()
 
         def layout_at(space_mm: float) -> Layout:

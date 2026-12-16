@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
@@ -54,6 +55,27 @@ def _one_sign_per_staff(runs: list[list[Placed]]) -> list[list[Placed]]:
     return merged
 
 
+def _ends_by_staff(placed: list[Placed]) -> dict[int, list[Placed]]:
+    """The events that end a hairpin, by staff, each staff's in the order of their onsets."""
+    ending: dict[int, list[Placed]] = {}
+    for item in sorted(placed, key=lambda each: each.event.onset):
+        if item.event.hairpin_end:
+            ending.setdefault(item.staff.number, []).append(item)
+    return ending
+
+
+def _closing(item: Placed, ending: list[Placed]) -> Placed | None:
+    """Where a hairpin begun at ``item`` ends, among its staff's ends sorted by onset.
+
+    Its own voice's, the first in time; another voice's only when it has none.
+    """
+    first = bisect_right(ending, item.event.onset, key=lambda each: each.event.onset)
+    later = ending[first:]
+    return next((each for each in later if each.voice is item.voice), None) or next(
+        iter(later), None
+    )
+
+
 class SpanDrawer:
     """Draws the spans of one line of music, after its notes and their marks."""
 
@@ -65,23 +87,12 @@ class SpanDrawer:
     def hairpins(self) -> None:
         """Draw each crescendo and decrescendo of this line as two lines that spread."""
         canvas = self._canvas
+        ending = _ends_by_staff(canvas.placed())
         for item in canvas.placed():
             event = item.event
             if not event.hairpin_start:
                 continue
-            ends = [
-                other
-                for other in canvas.placed()
-                if other.staff is item.staff
-                and other.event.onset > event.onset
-                and other.event.hairpin_end
-            ]
-            # Its own voice's end, the first in time; another voice's only when it has none.
-            closing = min(
-                ends,
-                key=lambda other: (other.voice is not item.voice, other.event.onset),
-                default=None,
-            )
+            closing = _closing(item, ending.get(item.staff.number, []))
             end = closing.event if closing is not None else None
             left = canvas.plan.centres.get(event.onset)
             right = canvas.plan.centres.get(end.onset) if end is not None else None

@@ -16,6 +16,9 @@ All notable changes to Euterpes are documented here. The format follows
   over some groups or none; a gap no plain note values make up is written whole, as `s1*1/5`.
 - An upbeat written as a **cadenza** shorter than its bar (`\cadenzaOn fis4 \cadenzaOff \bar "|"`) ends
   at that bar line, and a whole bar follows, as in LilyPond; every bar line after it was drawn early.
+- Long scores in **follow mode** move smoothly (the cursor no longer lists every note each frame), its held
+  clefs follow a change of spacing, a piano score's lines are laid out once, not twice, and many hairpins
+  no longer slow layout.
 - A recorded **practice take** no longer holds your muted part or a metronome that is off, and keeps every
   pass of a loop. Playing no longer hangs when sound cannot be rendered or a loop speeds up while it is
   being rendered; a take with many mistakes opens at once.
