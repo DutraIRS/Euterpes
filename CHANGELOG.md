@@ -8,6 +8,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **treble clef with a small 8 under it** (tenor and guitar parts) is now read as such: its notes came out an octave too high.
 - A `\new Dynamics` line, between or beside the staves, is now read: its dynamics, hairpins, words and pedal marks are shown and played at the staff it stands under, where the whole line was left out before.
 - The OMR accuracy corpus is 20 training and 20 held-out Mutopia pieces (was 10 and 5), with each new piece's source folder listed in the split file.
 - A scan's italic **tuplet figures** (the 3 or 5 over a triplet or quintuplet) are no longer

@@ -1,0 +1,105 @@
+"""The small 8 under a treble clef, which the recogniser has no sign for.
+
+A tenor's or a guitar's staff prints the treble clef with an 8 below it: its notes sound, and
+are written in MusicXML and LilyPond, an octave under where they stand. homr reads a plain
+treble clef, so every note of such a staff would come out an octave high.
+"""
+
+from __future__ import annotations
+
+import xml.etree.ElementTree as ElementTree
+from pathlib import Path
+from typing import Any
+
+from euterpes.omr_words import Staff
+
+REACH = 6.0
+"""How far from a staff's left end its clef's 8 may stand, in staff spaces."""
+
+SEEN_AT = 40.0
+"""The staff space a window is enlarged to before it is made black and white, in pixels: at a
+page's own size the two holes of a small 8 blur shut."""
+
+
+def eights_below(page: Any, lines: list[list[Staff]], space: float) -> list[list[bool]]:
+    """For each staff of each line of a page, whether an 8 stands under its clef.
+
+    ``page`` is the page's picture, or its file, and ``lines`` its staves, in the same pixels.
+    An 8 is the one glyph of its size there with two holes.
+    """
+    import cv2
+    import numpy
+
+    if isinstance(page, str | Path):  # read as bytes: imread fails on names beyond ASCII
+        page = cv2.imdecode(numpy.fromfile(page, numpy.uint8), cv2.IMREAD_GRAYSCALE)
+    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+    return [[_eight_under(grey, staff, space) for staff in line] for line in lines]
+
+
+def _eight_under(grey: Any, staff: Staff, space: float) -> bool:
+    import cv2
+
+    left, top = max(int(staff.left - space), 0), int(staff.bottom + 0.5 * space)
+    window = grey[top : int(staff.bottom + 4 * space), left : int(staff.left + REACH * space)]
+    if not window.size:
+        return False
+    scale = max(SEEN_AT / space, 1.0)
+    window = cv2.resize(window, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    window = cv2.threshold(window, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    space *= scale
+    contours, tree = cv2.findContours(window, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+    if tree is None:
+        return False
+    holes = [0] * len(contours)
+    for _next, _previous, _child, parent in tree[0]:
+        if parent >= 0:
+            holes[parent] += 1
+    for contour, count, links in zip(contours, holes, tree[0], strict=True):
+        _x, _y, width, height = cv2.boundingRect(contour)
+        outer = links[3] < 0
+        if outer and count == 2 and 0.6 <= height / space <= 1.8 and 0.4 <= width / space <= 1.4:
+            return True
+    return False
+
+
+def lower_an_octave(score: ElementTree.Element, eights: list[list[bool]]) -> None:
+    """Write the treble clefs that carry an 8, and their notes an octave lower, into homr's score.
+
+    The page's staves are matched to the score's in order, top first. A staff position counts
+    when most of the page's lines show its 8; lines of differing staff counts say nothing.
+    """
+    staves = [
+        (part, str(number))
+        for part in score.findall("part")
+        for number in range(1, _staff_count(part) + 1)
+    ]
+    full = [line for line in eights if len(line) == len(staves)]
+    for index, (part, number) in enumerate(staves):
+        if full and 2 * sum(line[index] for line in full) > len(full):
+            _lower(part, number)
+
+
+def _staff_count(part: ElementTree.Element) -> int:
+    return max((int(element.text or 1) for element in part.iter("staves")), default=1)
+
+
+def _lower(part: ElementTree.Element, staff: str) -> None:
+    """Lower an octave the notes of a part's staff that stand under a treble clef."""
+    treble = False
+    for element in (child for measure in part.findall("measure") for child in measure):
+        if element.tag == "attributes":
+            for clef in element.findall("clef"):
+                if clef.get("number", "1") == staff:
+                    treble = _mark(clef)
+        elif element.tag == "note" and treble and element.findtext("staff", "1") == staff:
+            octave = element.find("pitch/octave")
+            if octave is not None and octave.text:
+                octave.text = str(int(octave.text) - 1)
+
+
+def _mark(clef: ElementTree.Element) -> bool:
+    """Give a treble clef its 8, and say whether it is one whose notes are to be lowered."""
+    if clef.findtext("sign", "G") != "G" or clef.find("clef-octave-change") is not None:
+        return False
+    ElementTree.SubElement(clef, "clef-octave-change").text = "-1"
+    return True

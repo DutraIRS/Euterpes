@@ -47,6 +47,7 @@ from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
+from euterpes.omr_clefs import eights_below, lower_an_octave
 from euterpes.omr_fingers import (
     digit_boxes,
     digit_of,
@@ -533,6 +534,7 @@ class PageFound:
         dpi: The input picture's resolution, when its file says it.
         space: The distance between two lines of a staff, measured on the page's staff lines,
             in the input picture's pixels; None when it could not be.
+        eights: For each staff of each line, whether an 8 stands under its clef.
     """
 
     header: Header | None = None
@@ -548,6 +550,7 @@ class PageFound:
     size: tuple[int, int] | None = None
     dpi: float | None = None
     space: float | None = None
+    eights: list[list[bool]] | None = None
 
 
 Found = dict[int, PageFound]
@@ -653,6 +656,22 @@ def _page_bars(image: Any, systems: list[Any], to_input: ToInput) -> list[list[B
     ]
 
 
+def _page_eights(picture: str, found: PageFound, progress: TextIO) -> list[list[bool]]:
+    """For each staff of each line of a page, whether its clef carries an 8 below.
+
+    Looked for on the page's own picture: in homr's smaller one the 8 is often too faint.
+    """
+    lines = [line for line in found.lines or [] if line]
+    if not lines or not Path(picture).is_file():
+        return []
+    space = found.space or median(staff.height for line in lines for staff in line) / 4
+    try:
+        return eights_below(picture, lines, space)
+    except Exception as error:  # whatever goes wrong, the notes go on
+        progress.write(f"clefs not read: {error}\n")
+        return []
+
+
 def _notes_seen(
     musicxml: ElementTree.Element,
 ) -> list[tuple[ElementTree.Element, tuple[float, float]]]:
@@ -732,10 +751,12 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
 
 def _page_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
     """What to write into a score of the page's lines: breaks, pieces, bar lines, layout."""
-    lines, number = found.lines, found.page
+    lines, number, eights = found.lines, found.page, found.eights
     if not lines:
         return []
     changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
+    if eights and any(map(any, eights)):
+        changes.append(("clefs", lambda score: lower_an_octave(score, eights)))
     if len(lines) > 1 or number > 0:
         changes.append(("breaks", lambda score: _write_breaks(score, lines, number)))
     if found.heads:
@@ -1006,6 +1027,7 @@ def read(
             except Exception as error:  # homr raises plain Exception; one page leaves the others
                 progress.write(f"failed {Path(picture).name}: {error}\n")
             else:
+                found[page].eights = _page_eights(picture, found[page], progress)
                 _write_found(found[page], Path(result), progress)
                 written.append(result)
             tell(1.0)
