@@ -23,6 +23,8 @@ _FILLED = 0.3
 """The least share of each corner of the sign, and of its middle, that is inked."""
 _NOTCH = 0.14
 """The least depth of the notches in its top and bottom, over its height."""
+_MIRRORED = 0.65
+"""The least share of its ink it keeps in place when mirrored, left to right or top to bottom."""
 _BEFORE = (0.3, 3.0)
 """How far right of a sign the middle of its note stands, in staff spaces."""
 _LEVEL = 0.75
@@ -74,7 +76,10 @@ def _without_lines(ink: Any, space: float) -> Any:
 
 
 def _is_cross(shape: Any) -> bool:
-    """Whether a shape fills its corners and middle, and is notched above and below."""
+    """Whether a shape fills its corners and middle, is notched above and below, and is symmetric."""
+    mirrored = (shape[:, ::-1], shape[::-1])  # a digit 2 passes the rest, but not this
+    if any((shape & other).sum() < _MIRRORED * (shape | other).sum() for other in mirrored):
+        return False
     height, width = shape.shape
     rows = [0, round(height / 3), round(2 * height / 3), height]
     columns = [0, round(width / 3), round(2 * width / 3), width]

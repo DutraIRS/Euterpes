@@ -31,6 +31,47 @@ def test_a_double_sharp_is_told_from_a_note_head_and_found_on_a_staff_line() -> 
     assert [(round(x, -1), round(y, -1)) for x, y in found] == [(100, 120), (250, 150)]
 
 
+_FINGERING_2 = (  # as scanned under the staff in Hanon's exercise 1, 24 pixels a space
+    "..........######......",
+    ".....###...#######....",
+    "....####....########..",
+    "...####......#######..",
+    "..#####.......#######.",
+    ".######.......########",
+    ".######.......########",
+    ".#######......########",
+    ".#######......########",
+    ".#######.....#########",
+    "..######.....########.",
+    ".......#....#########.",
+    ".......#...########...",
+    ".......##########.....",
+    ".......#######........",
+    "......########........",
+    ".....#########........",
+    "....##########........",
+    "...###########.......#",
+    "..#############.....##",
+    "..##############...###",
+    ".###..################",
+    "###....##############.",
+    "###.....#############.",
+    "##.......###########..",
+    "...........########...",
+    ".............####.....",
+)
+
+
+def test_a_bold_fingering_2_is_no_double_sharp() -> None:
+    """It fills the same corners and is notched alike, but leans one way."""
+    pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    page = numpy.full((200, 200), 255, numpy.uint8)
+    for y, row in enumerate(_FINGERING_2):
+        page[90 + y, 90 : 90 + len(row)] = [0 if mark == "#" else 255 for mark in row]
+    assert find_double_sharps(page, 24) == []
+
+
 def test_a_double_sharp_raises_its_note_and_the_same_note_to_the_end_of_the_bar() -> None:
     note = "<note><pitch><step>{}</step>{}<octave>5</octave></pitch><staff>1</staff></note>"
     sharp = "<alter>1</alter>"
