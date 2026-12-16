@@ -20,6 +20,8 @@ _BESIDE = 0.45
 _PAST = 1.2
 """How far from its stem nothing of a slash is left, in staff spaces."""
 _STROKES = 4
+_THINNEST = 0.36
+"""The least thickness of a slash, in staff spaces: a coarse scan's staff lines reach 0.3."""
 
 Seen = Callable[[ElementTree.Element], list[tuple[ElementTree.Element, tuple[float, float]]]]
 """The notes of a score homr wrote, each with where on the picture it saw it."""
@@ -102,7 +104,7 @@ def _runs(column: Any, space: float) -> list[tuple[int, int]]:
         if inked and start is None:
             start = row
         elif not inked and start is not None:
-            if 0.25 * space <= row - start <= 0.75 * space:
+            if _THINNEST * space <= row - start <= 0.75 * space:
                 runs.append((start, row))
             start = None
     return runs

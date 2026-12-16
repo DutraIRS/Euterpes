@@ -25,6 +25,16 @@ def test_a_slash_through_a_stem_is_told_from_an_accidental() -> None:
     assert (round(found.x), found.strokes) == (82, 1)
 
 
+def test_a_coarse_scans_thick_and_crooked_staff_line_is_no_slash() -> None:
+    pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    page = numpy.full((300, 500), 255, numpy.uint8)
+    page[60:140, 80:83] = 0
+    page[91:97, 68:80] = 0  # a line of 6 rows, 0.3 of a space, stepping up past the stem
+    page[88:94, 83:95] = 0
+    assert find_slashed(page, SPACE) == []
+
+
 def test_a_slashed_chord_is_written_as_a_tremolo() -> None:
     score = ElementTree.fromstring(
         "<score-partwise><part><measure>"
