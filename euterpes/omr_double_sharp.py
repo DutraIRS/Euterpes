@@ -76,7 +76,7 @@ def _without_lines(ink: Any, space: float) -> Any:
 
 
 def _is_cross(shape: Any) -> bool:
-    """Whether a shape fills its corners and middle, is notched above and below, and is symmetric."""
+    """Whether a shape is symmetric, fills its corners and middle, and is notched top and bottom."""
     mirrored = (shape[:, ::-1], shape[::-1])  # a digit 2 passes the rest, but not this
     if any((shape & other).sum() < _MIRRORED * (shape | other).sum() for other in mirrored):
         return False
