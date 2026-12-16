@@ -1022,6 +1022,37 @@
    ],
    "codepoint": 57508
   },
+  "noteheadDiamondHalf": {
+   "advance": 0.98,
+   "anchors": {
+    "stemDownNW": [
+     0.0,
+     0.0
+    ],
+    "stemUpSE": [
+     0.978212,
+     0.0
+    ]
+   },
+   "box": [
+    0.0,
+    -0.564,
+    0.98,
+    0.564
+   ],
+   "codepoint": 57561
+  },
+  "noteheadDiamondWhole": {
+   "advance": 1.664,
+   "anchors": {},
+   "box": [
+    0.001,
+    -0.564,
+    1.666,
+    0.564
+   ],
+   "codepoint": 57560
+  },
   "noteheadDoubleWhole": {
    "advance": 2.396,
    "anchors": {

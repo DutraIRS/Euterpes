@@ -272,14 +272,17 @@ class ExportController(QObject):
             settings.get(settings.SCORE_STAFF_SPACE),
             title_gaps(),
             page_scale=settings.get(settings.SCORE_PAGE_SCALE),
-            abbreviate_instrument_names=settings.get(settings.SCORE_ABBREVIATE_INSTRUMENTS),
+            repeat_instrument_names=settings.get(settings.SCORE_REPEAT_INSTRUMENT_NAMES),
         )
-        margin = settings.get(settings.SCORE_MARGIN)
+        # A sheet or margins the file sets (\paper) win over those of Options (ADR 3).
+        score = current.score
+        paper = papers.file_paper(score) or export_paper()
+        margin = None if score.margins_mm else settings.get(settings.SCORE_MARGIN)
         export_pdf(
             path,
-            current.score,
+            score,
             self._music_font,
-            export_paper(),
+            paper,
             margin,
             look,
             current.annotations,

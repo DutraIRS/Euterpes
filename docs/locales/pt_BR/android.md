@@ -43,6 +43,11 @@ novembro de 2026:
   *Salvar* grava nele, como no desktop, onde o Android deixa o Euterpes gravar; em outros casos
   (um arquivo compartilhado por outro aplicativo, por exemplo) *Salvar* o coloca na biblioteca.
   Um arquivo fora da biblioteca guarda seu texto, não suas anotações.
+- **Partituras que incluem arquivos:** quando um arquivo LilyPond aberto assim lê outros com
+  `\include`, o Android deixa o Euterpes ler apenas o arquivo escolhido, então ele pede a pasta onde
+  a partitura está, ou os próprios arquivos. Ele lê cópias deles, guardadas no armazenamento privado
+  do aplicativo, lembra a pasta para a próxima vez e nunca escreve nos arquivos incluídos. *Salvar*
+  na biblioteca guarda o texto da partitura, sem eles.
 - **Escrever:** a faixa (abas Escrever, Marcas, Partitura, Instrumentos e Exibir; Novo, Abrir,
   Salvar, Importar, Digitalizar (quando o aplicativo tem seus modelos), Gravar e Exportar à direita), o texto LilyPond colorido como no desktop e com aba deslizante (toque nela para ocultar ou mostrar o texto, arraste-a para o lado para alargá-lo ou estreitá-lo; a largura é mantida), e a
   partitura desenhada pelo próprio motor de notação do Euterpes em folhas A4 com margens de 2 cm: pinça para zoom, arraste
@@ -239,8 +244,9 @@ novembro de 2026:
   altura do Lá4, soundfonts e atraso da imagem em relação ao som (0 a 500 ms, ajustado de ouvido
   com o metrônomo). Idioma, pasta da biblioteca, verificação de atualizações, programa LaTeX, escolha
   de microfone e a página Acessibilidade do desktop não estão aqui.
-- **Tamanho da partitura impressa** é uma porcentagem do tamanho físico automático da pauta, separado do zoom da tela. Um valor maior pode precisar de mais páginas de PDF; um sistema alto demais para uma folha é reduzido para caber. No telefone, a folha na tela é mais estreita que o papel escolhido para o PDF.
-- **Abreviar os nomes dos instrumentos depois da primeira página**, desligado no início: usa o `shortInstrumentName` entre aspas de uma pauta, no seu bloco `\with` ou num `\set Staff.shortInstrumentName` inicial, nas páginas físicas seguintes da exibição e do PDF; os sistemas da primeira página e as pautas sem nome curto mantêm o nome completo.
+- **Tamanho da partitura impressa** é uma porcentagem do tamanho de pauta que o arquivo define (`set-global-staff-size`) ou, sem isso, do tamanho físico automático, separado do zoom da tela. Um valor maior pode precisar de mais páginas de PDF; um sistema alto demais para uma folha é reduzido para caber. No telefone, a folha na tela é mais estreita que o papel escolhido para o PDF.
+- **O papel do próprio arquivo** vale mais: a folha e as margens do seu `\paper` substituem as das Opções, nas folhas do tablet e no PDF.
+- Os nomes dos instrumentos seguem o arquivo, como o LilyPond os imprime: o `instrumentName` de uma pauta antes da primeira linha, seu `shortInstrumentName` antes das seguintes e nada quando ela não tem. **Repetir o nome completo dos instrumentos quando não houver nome curto**, desligado no início, põe o nome completo antes de cada linha de uma pauta sem nome curto.
 - **Decoração das páginas**, em *Opções ▸ Visão da partitura* e na aba Partitura da página Escrever, vale para a exibição de páginas e a exportação PDF: posição do número da página ou nenhum, se a primeira página é numerada e o primeiro número. Os modelos de cabeçalho e rodapé aceitam `{title}`, `{composer}`, `{page}` e `{pages}`; o cabeçalho começa na segunda página.
 - **Jornada de Orfeu**, a aventura do desktop, oferecida uma vez no primeiro início e mantida em
   *Opções ▸ Geral* (retomar, recomeçar). A história, a ordem dos onze capítulos e a solução de

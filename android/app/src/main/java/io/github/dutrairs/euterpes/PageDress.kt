@@ -9,17 +9,23 @@ internal val PageNumberPositions = listOf("off", "top-right", "top-center", "bot
 
 internal data class DressText(val edge: String, val side: String, val words: String)
 
-internal data class DressBand(val x: Float, val top: Float, val margin: Float)
+/** The blank rims of a sheet: above, below, left and right of the music. */
+data class Rims(val top: Float, val bottom: Float, val left: Float, val right: Float)
+
+/** Where a word of the dress stands: its anchor, and its band's top and depth. */
+internal data class DressBand(val x: Float, val top: Float, val depth: Float)
 
 internal fun dressBand(
-    item: DressText, width: Float, height: Float, margin: Float, zoom: Float,
+    item: DressText, width: Float, height: Float, rims: Rims, zoom: Float,
 ): DressBand {
     val x = when (item.side) {
-        "right" -> width - margin
-        "center" -> width / 2f
-        else -> margin
+        "right" -> width - rims.right
+        "center" -> (rims.left + width - rims.right) / 2f
+        else -> rims.left
     }
-    return DressBand(x * zoom, (if (item.edge == "top") 0f else height - margin) * zoom, margin * zoom)
+    val depth = if (item.edge == "top") rims.top else rims.bottom
+    val top = if (item.edge == "top") 0f else height - rims.bottom
+    return DressBand(x * zoom, top * zoom, depth * zoom)
 }
 
 internal fun dressLines(words: String, baseline: Float, lineHeight: Float): List<Pair<String, Float>> {
@@ -53,7 +59,7 @@ internal data class PageDress(
     }
 }
 
-/** Sheet and margin dimensions are in staff spaces; [zoom] converts them to canvas pixels. */
+/** Sheet dimensions are in staff spaces; [zoom] converts them to canvas pixels. */
 internal class PageDressPainter {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("georgia", Typeface.NORMAL)
@@ -64,16 +70,18 @@ internal class PageDressPainter {
         left: Float, top: Float, zoom: Float, ink: Int,
         pageHeight: Float = sheets.height * zoom,
     ) {
-        val margin = sheets.marginMm / sheets.spaceMm * zoom
-        if (margin <= 0f) return
+        val mm = sheets.rimsMm.getOrNull(index) ?: Rims(20f, 20f, 20f, 20f)
+        val rims = Rims(
+            mm.top / sheets.spaceMm, mm.bottom / sheets.spaceMm,
+            mm.left / sheets.spaceMm, mm.right / sheets.spaceMm,
+        )
         val width = sheets.width * zoom
         paint.color = ink
         paint.textSize = max(9f * zoom / (sheets.spaceMm * 72f / 25.4f), 6f)
         val metrics = paint.fontMetrics
         for (item in dress.texts(index, sheets.pages.size)) {
-            val band = dressBand(
-                item, sheets.width, pageHeight / zoom, sheets.marginMm / sheets.spaceMm, zoom,
-            )
+            val band = dressBand(item, sheets.width, pageHeight / zoom, rims, zoom)
+            if (band.depth <= 0f) continue
             val bandTop = top + band.top
             paint.textAlign = when (item.side) {
                 "right" -> Paint.Align.RIGHT
@@ -81,8 +89,10 @@ internal class PageDressPainter {
                 else -> Paint.Align.LEFT
             }
             canvas.save()
-            canvas.clipRect(left + margin, bandTop, left + width - margin, bandTop + margin)
-            val baseline = bandTop + margin / 2f - (metrics.ascent + metrics.descent) / 2f
+            canvas.clipRect(
+                left + rims.left * zoom, bandTop, left + width - rims.right * zoom, bandTop + band.depth,
+            )
+            val baseline = bandTop + band.depth / 2f - (metrics.ascent + metrics.descent) / 2f
             for ((line, y) in dressLines(item.words, baseline, metrics.descent - metrics.ascent + metrics.leading)) {
                 canvas.drawText(line, left + band.x, y, paint)
             }

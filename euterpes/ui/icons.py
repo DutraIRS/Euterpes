@@ -286,6 +286,17 @@ def _text_cursor(painter: QPainter, size: int) -> None:
         painter.drawLine(QPointF(6.5 * s, y * s), QPointF(13.5 * s, y * s))
 
 
+def _ink_text(painter: QPainter, size: int) -> None:
+    """A wavy stroke of the pen, and the letter T it becomes."""
+    s = size / 20
+    wave = QPainterPath(QPointF(1.5 * s, 14 * s))
+    wave.cubicTo(QPointF(3 * s, 4 * s), QPointF(6 * s, 6 * s), QPointF(5 * s, 11 * s))
+    wave.cubicTo(QPointF(4 * s, 16 * s), QPointF(8 * s, 17 * s), QPointF(9 * s, 10 * s))
+    painter.drawPath(wave)
+    painter.drawLine(QPointF(11 * s, 5 * s), QPointF(18.5 * s, 5 * s))
+    painter.drawLine(QPointF(14.75 * s, 5 * s), QPointF(14.75 * s, 16 * s))
+
+
 def _latex(painter: QPainter, size: int) -> None:
     font = QFont("Times New Roman")
     font.setPixelSize(16)
@@ -401,6 +412,7 @@ DRAWN: dict[str, Callable[[QPainter, int], None]] = {
     "lyrics": _lyrics,
     "chord": _chord,
     "text_cursor": _text_cursor,
+    "ink_text": _ink_text,
     "latex": _latex,
     "pages": _pages,
     "two_pages": _two_pages,

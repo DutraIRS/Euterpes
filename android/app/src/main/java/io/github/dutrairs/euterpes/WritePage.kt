@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -278,7 +279,27 @@ private val Tabs = listOf(
     R.string.tab_view,
 )
 
+/**
+ * The ribbon's top line, of two things: the tabs at the left and the tools at the right. Where the
+ * window is too narrow for both, as a tablet's held upright, the tools go above, and the tabs stay
+ * beside what they open.
+ */
+@Composable
+private fun TabsAndTools(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val (tabs, tools) = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val width = constraints.maxWidth
+        val beside = tabs.width + tools.width <= width
+        val height = if (beside) maxOf(tabs.height, tools.height) else tools.height + tabs.height
+        layout(width, height) {
+            tabs.placeRelative(0, if (beside) (height - tabs.height) / 2 else tools.height)
+            tools.placeRelative(width - tools.width, if (beside) (height - tools.height) / 2 else 0)
+        }
+    }
+}
+
 /** The ribbon: its tabs, the file buttons at the right, and the chosen tab's groups. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Ribbon(state: AppState) {
     val palette = colours
@@ -291,47 +312,55 @@ private fun Ribbon(state: AppState) {
                 drawLine(border, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
             },
     ) {
-        Row(
-            Modifier.fillMaxWidth().background(palette.sidebar).padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Tabs.forEachIndexed { index, label -> RibbonTab(stringResource(label), state.ribbonTab == index) { state.ribbonTab = index } }
-            Box(Modifier.weight(1f))
-            // Edit, Undo and Redo stay in sight on every tab (as the desktop will
-            // have Undo and Redo). Out of Edit, the score is only read: it pans and zooms freely.
-            ToolButton(
-                "write",
-                stringResource(R.string.edit),
-                state::toggleEditing,
-                Modifier.questTarget(state, "edit"),
-                label = stringResource(R.string.edit),
-                checked = state.editing,
-            )
-            ToolButton("undo", stringResource(R.string.undo), state::undo, label = stringResource(R.string.undo), enabled = state.canUndo)
-            ToolButton("redo", stringResource(R.string.redo), state::redo, label = stringResource(R.string.redo), enabled = state.canRedo)
-            Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
-            ToolButton("new", stringResource(R.string.new_score), state::newScore)
-            ToolButton("open", stringResource(R.string.open_score), { state.page = Page.LIBRARY })
-            ToolButton(
-                "save", stringResource(R.string.save_score), { state.saveScore() },
-                Modifier.questTarget(state, "save"), checked = state.dirty,
-            )
-            Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
-            ToolButton("import", stringResource(R.string.import_score), state::importScore, label = stringResource(R.string.import_score))
-            // Shown without the models too, so the way in is found: a tap says why it cannot read.
-            ToolButton("scan", stringResource(R.string.scan_score), state::scanScore, label = stringResource(R.string.scan))
-            ToolButton("record", stringResource(R.string.record), state::recordScore, label = stringResource(R.string.record))
-            var exports by remember { mutableStateOf(false) }
-            Box {
-                ToolButton(
-                    "export",
-                    stringResource(R.string.export),
-                    { exports = true },
-                    label = stringResource(R.string.export),
-                    checked = state.exporting != null,
-                )
-                DropdownMenu(exports, onDismissRequest = { exports = false }, containerColor = colours.surface) {
-                    ExportLines(state) { exports = false }
+        // No more than 4 dp at the sides: a tablet held upright, 800 dp wide, fits the tools in a line.
+        TabsAndTools(Modifier.fillMaxWidth().background(palette.sidebar).padding(horizontal = 4.dp)) {
+            Row {
+                Tabs.forEachIndexed { index, label -> RibbonTab(stringResource(label), state.ribbonTab == index) { state.ribbonTab = index } }
+            }
+            // In three sets, so that a window too narrow for them all breaks between sets.
+            FlowRow(horizontalArrangement = Arrangement.End) {
+                // Edit, Undo and Redo stay in sight on every tab (as the desktop will
+                // have Undo and Redo). Out of Edit, the score is only read: it pans and zooms freely.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ToolButton(
+                        "write",
+                        stringResource(R.string.edit),
+                        state::toggleEditing,
+                        Modifier.questTarget(state, "edit"),
+                        label = stringResource(R.string.edit),
+                        checked = state.editing,
+                    )
+                    ToolButton("undo", stringResource(R.string.undo), state::undo, label = stringResource(R.string.undo), enabled = state.canUndo)
+                    ToolButton("redo", stringResource(R.string.redo), state::redo, label = stringResource(R.string.redo), enabled = state.canRedo)
+                    Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ToolButton("new", stringResource(R.string.new_score), state::newScore)
+                    ToolButton("open", stringResource(R.string.open_score), { state.page = Page.LIBRARY })
+                    ToolButton(
+                        "save", stringResource(R.string.save_score), { state.saveScore() },
+                        Modifier.questTarget(state, "save"), checked = state.dirty,
+                    )
+                    Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ToolButton("import", stringResource(R.string.import_score), state::importScore, label = stringResource(R.string.import_score))
+                    // Shown without the models too, so the way in is found: a tap says why it cannot read.
+                    ToolButton("scan", stringResource(R.string.scan_score), state::scanScore, label = stringResource(R.string.scan))
+                    ToolButton("record", stringResource(R.string.record), state::recordScore, label = stringResource(R.string.record))
+                    var exports by remember { mutableStateOf(false) }
+                    Box {
+                        ToolButton(
+                            "export",
+                            stringResource(R.string.export),
+                            { exports = true },
+                            label = stringResource(R.string.export),
+                            checked = state.exporting != null,
+                        )
+                        DropdownMenu(exports, onDismissRequest = { exports = false }, containerColor = colours.surface) {
+                            ExportLines(state) { exports = false }
+                        }
+                    }
                 }
             }
         }

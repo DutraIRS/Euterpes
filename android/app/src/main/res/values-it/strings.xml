@@ -315,6 +315,11 @@
     <string name="untitled">Senza titolo</string>
     <string name="confirm_title">Salvare le modifiche a %1$s?</string>
     <string name="discard">Non salvare</string>
+    <string name="includes_title">Questa partitura include altri file</string>
+    <string name="includes_ask">Android permette a Euterpes di leggere solo il file scelto. Per leggere %1$s, scegli la cartella della partitura, oppure i file.</string>
+    <string name="includes_again">Non trovato lì: %1$s. Scegli la cartella che li contiene, oppure i file.</string>
+    <string name="includes_folder">Scegli cartella</string>
+    <string name="includes_files">Scegli file</string>
     <string name="about_title">Informazioni</string>
     <string name="sound">Suono</string>
     <string name="picture_delay">Ritarda il cursore perché coincida col suono</string>
@@ -426,7 +431,7 @@
     <string name="custom_height">Altezza personalizzata</string>
     <string name="paper_sideways">Disponi la pagina in orizzontale</string>
     <string name="page_margins">Margini pagina</string>
-    <string name="paper_hint">Un tablet mostra questi fogli, e un PDF viene stampato su di essi. Un telefono dispone la musica alla propria larghezza.</string>
+    <string name="paper_hint">Un tablet mostra questi fogli, e un PDF viene stampato su di essi; un file che stabilisce la propria carta o i propri margini li mantiene.Un telefono dispone la musica alla propria larghezza.</string>
     <string name="spacing_title">Spaziatura</string>
     <string name="line_space">Spazio tra le righe di musica</string>
     <string name="staff_space">Spazio tra i righi</string>
@@ -488,7 +493,7 @@
     <string name="page_running_header">Intestazione corrente</string>
     <string name="page_running_footer">Piè di pagina</string>
     <string name="page_templates_hint">Usa {title}, {composer}, {page} e {pages}. L’intestazione inizia dalla seconda pagina.</string>
-    <string name="abbreviate_instruments">Abbrevia i nomi degli strumenti dopo la prima pagina</string>
+    <string name="repeat_instrument_names">Ripeti i nomi completi degli strumenti se manca il nome breve</string>
     <string name="printed_score_size">Dimensione della partitura stampata</string>
     <string name="printed_score_size_hint">Percentuale della dimensione automatica del rigo sulle pagine stampate e nel PDF. Una musica più grande può richiedere più pagine; i sistemi molto alti vengono ridotti per entrare.</string>
     <string name="instruments_window">Strumenti…</string>

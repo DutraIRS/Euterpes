@@ -315,6 +315,11 @@
     <string name="untitled">Sans titre</string>
     <string name="confirm_title">Sauvegarder les modifications de %1$s ?</string>
     <string name="discard">Ne pas sauvegarder</string>
+    <string name="includes_title">Cette partition inclut d’autres fichiers</string>
+    <string name="includes_ask">Android ne laisse Euterpes lire que le fichier choisi. Pour lire %1$s, choisissez le dossier de la partition, ou les fichiers eux-mêmes.</string>
+    <string name="includes_again">Introuvable à cet endroit : %1$s. Choisissez le dossier qui les contient, ou les fichiers eux-mêmes.</string>
+    <string name="includes_folder">Choisir le dossier</string>
+    <string name="includes_files">Choisir les fichiers</string>
     <string name="about_title">À propos</string>
     <string name="sound">Son</string>
     <string name="picture_delay">Retarder le curseur pour qu’il corresponde au son</string>
@@ -426,7 +431,7 @@
     <string name="custom_height">Hauteur personnalisée</string>
     <string name="paper_sideways">Mettre la page en paysage</string>
     <string name="page_margins">Marges de la page</string>
-    <string name="paper_hint">Une tablette affiche ces feuilles, et un PDF est imprimé dessus. Un téléphone met la musique en page à sa propre largeur.</string>
+    <string name="paper_hint">Une tablette affiche ces feuilles, et un PDF est imprimé dessus ; un fichier qui fixe son propre papier ou ses propres marges les garde.Un téléphone met la musique en page à sa propre largeur.</string>
     <string name="spacing_title">Espacement</string>
     <string name="line_space">Espace entre les lignes de musique</string>
     <string name="staff_space">Espace entre les portées</string>
@@ -488,7 +493,7 @@
     <string name="page_running_header">En-tête courant</string>
     <string name="page_running_footer">Pied de page</string>
     <string name="page_templates_hint">Utilisez {title}, {composer}, {page} et {pages}. L’en-tête commence à la deuxième page.</string>
-    <string name="abbreviate_instruments">Abréger les noms des instruments après la première page</string>
+    <string name="repeat_instrument_names">Répéter le nom complet des instruments quand il n\'y a pas de nom court</string>
     <string name="printed_score_size">Taille de la partition imprimée</string>
     <string name="printed_score_size_hint">Pourcentage de la taille automatique de la portée sur les pages imprimées et dans le PDF. Une musique plus grande peut demander plus de pages ; les systèmes très hauts sont réduits pour tenir.</string>
     <string name="instruments_window">Instruments…</string>

@@ -26,7 +26,7 @@ Three rules shape the code:
 2. **Exact time.** Written positions and lengths are `Fraction`s of a whole note. They become float seconds only at the edge.
 3. **Ports, not hardware.** A port is added together with its first user.
 
-The decisions behind this are the [decision records](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): the stack (ADR 1), the layers (ADR 2), the text as the single source of truth (ADR 3), the two engravers (ADR 4), the one clock (ADR 5), the score format that stays LilyPond (ADR 6), Android with Chaquopy (ADR 7), playback rendered first (ADR 8), reading and editing (ADR 9), adding to the score text (ADR 10) and one core for every platform (ADR 11).
+The decisions behind this are the [decision records](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): the stack (ADR 1), the layers (ADR 2), the text as the single source of truth (ADR 3), the two engravers (ADR 4), the one clock (ADR 5), the score format that stays LilyPond (ADR 6), Android with Chaquopy (ADR 7), playback rendered first (ADR 8), reading and editing (ADR 9), adding to the score text (ADR 10), one core for every platform (ADR 11) and silent commands (ADR 12).
 
 ## The core modules
 

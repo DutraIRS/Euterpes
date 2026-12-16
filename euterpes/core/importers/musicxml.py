@@ -10,19 +10,29 @@ declares entities is refused (:mod:`euterpes.core.importers.untrusted`).
 
 from __future__ import annotations
 
+import copy
 import io
 import re
 import zipfile
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import pairwise
 from xml.etree import ElementTree
 
 from euterpes.core import musicxml_names as xml_names
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_for_name
-from euterpes.core.importers.fit import Grid, complete_bars, fitted, grid, shared_spans
+from euterpes.core.importers.fit import (
+    Grid,
+    complete_bars,
+    fitted,
+    grid,
+    shared_spans,
+    untupled,
+)
 from euterpes.core.importers.notate import pieces
+from euterpes.core.importers.placing import fit_system_places
 from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
@@ -36,10 +46,12 @@ from euterpes.core.model import (
     GroupKind,
     KeyChange,
     Note,
+    Paragraph,
     Score,
     Staff,
     StaffGroup,
     Syllable,
+    SystemPlace,
     TempoMark,
     TextMark,
     TimeChange,
@@ -49,6 +61,7 @@ from euterpes.core.model import (
     Volta,
     change_at,
 )
+from euterpes.core.page_scale import POINT_MM
 from euterpes.core.pitch import C_MAJOR, Key, Pitch
 from euterpes.core.repeats import from_signs, play_order, volta_label
 from euterpes.core.text import N_, MarkedError
@@ -84,6 +97,8 @@ TEMPO_SYSTEMS = frozenset({"only-top", "also-top"})
 _BAR_STYLES = {
     "light-light": Barline.DOUBLE,
     "light-heavy": Barline.FINAL,
+    "heavy-heavy": Barline.FINAL,  # a recognition engine's "bold double bar": a study's end
+    "heavy-light": Barline.DOUBLE,
     "none": Barline.INVISIBLE,
 }
 
@@ -105,11 +120,203 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
     Raises:
         MusicXmlError: If it is not readable partwise MusicXML.
     """
+    return _read(_partwise(data), fit_bars)
+
+
+PIECE = "euterpes-piece"
+"""The ``other-direction`` that marks the measure a piece begins at, in a file that holds
+several one after another: the pages of a method book, read from a scan. The words of the
+same direction are the piece's head: its title (in bold) and the paragraphs of its
+instruction. Another program shows them as words over the music."""
+
+
+def read_musicxml_book(data: bytes, fit_bars: bool = False) -> tuple[Score, ...]:
+    """Read a MusicXML file into the scores it holds, one after another, as a book prints them.
+
+    A file marks where a piece begins at a measure (:data:`PIECE`); the pieces are read
+    each as a score of its own, each after the first with its head as the paragraphs before
+    it, the running key, time and clefs carried over, and its first line placed from the top
+    of the page. A file with no mark gives the one score :func:`read_musicxml` reads.
+
+    Raises:
+        MusicXmlError: If it is not readable partwise MusicXML.
+    """
+    root = _partwise(data)
+    starts = _piece_starts(root)
+    if not starts:
+        return (_read(root, fit_bars),)
+    scores = []
+    bounds: list[int | None] = [0, *starts, None]
+    for number, (start, end) in enumerate(pairwise(bounds)):
+        piece, head = _piece(root, start or 0, end, last=end is None)
+        score = _read(piece, fit_bars)
+        if number:
+            score = replace(score, header=(), paragraphs=(*head, *score.paragraphs))
+        scores.append(score)
+    return tuple(scores)
+
+
+def _partwise(data: bytes) -> ElementTree.Element:
+    """The root of a partwise score, the only kind read."""
     root = _root(data)
     if root.tag == "score-timewise":
         raise MusicXmlError(N_("timewise MusicXML is not supported; save it as partwise"))
     if root.tag != "score-partwise":
         raise MusicXmlError(N_("this is not a MusicXML score"))
+    return root
+
+
+def _piece_starts(root: ElementTree.Element) -> list[int]:
+    """The measures of the first part, by index, that a piece begins at; never the first."""
+    part = root.find("part")
+    if part is None:
+        return []
+    return [
+        index
+        for index, measure in enumerate(part.findall("measure"))
+        if index and _piece_mark(measure) is not None
+    ]
+
+
+def _piece_mark(measure: ElementTree.Element) -> ElementTree.Element | None:
+    """The direction that marks a piece's beginning at a measure, if one does."""
+    return next(
+        (
+            direction
+            for direction in measure.findall("direction")
+            if any(
+                (other.text or "").strip() == PIECE
+                for other in direction.findall("direction-type/other-direction")
+            )
+        ),
+        None,
+    )
+
+
+def _piece(
+    root: ElementTree.Element, start: int, end: int | None, last: bool
+) -> tuple[ElementTree.Element, tuple[Paragraph, ...]]:
+    """One piece of a file that holds several: its measures, from ``start`` up to ``end``.
+
+    The head of the file is kept; its credits go with the first piece, but the footnotes,
+    which stand under the music, with the last. A piece after the first takes the key, the
+    time and the clefs in force where it begins, and its first line's place from the top of
+    the page, and its head's words are returned as the paragraphs to set before it.
+    """
+    piece = copy.deepcopy(root)
+    head: tuple[Paragraph, ...] = ()
+    for credit in piece.findall("credit"):
+        footnote = credit.findtext("credit-type") == "footnote"
+        if (footnote and not last) or (not footnote and start):
+            piece.remove(credit)
+    for number, part in enumerate(piece.findall("part")):
+        measures = part.findall("measure")
+        carried = _attributes_in_force(measures[:start])
+        for index, measure in enumerate(measures):
+            if index < start or (end is not None and index >= end):
+                part.remove(measure)
+        if not start or start >= len(measures):
+            continue
+        first = measures[start]
+        if number == 0:
+            mark = _piece_mark(first)
+            if mark is not None:
+                head = _head_paragraphs(mark)
+                first.remove(mark)
+            _place_from_the_top(first, _absolute_top(measures[: start + 1]))
+        _carry_attributes(first, carried)
+    return piece, head
+
+
+def _head_paragraphs(mark: ElementTree.Element) -> tuple[Paragraph, ...]:
+    """The words of a piece's mark as the paragraphs before its music: the title in bold."""
+    return tuple(
+        Paragraph(
+            (words.text or "").strip(),
+            bold=words.get("font-weight") == "bold",
+            centred=words.get("justify") == "center",
+            justified=words.get("font-weight") != "bold",
+            before=True,
+        )
+        for words in mark.findall("direction-type/words")
+        if (words.text or "").strip()
+    )
+
+
+ATTRIBUTE_ORDER = (
+    "footnote", "level", "divisions", "key", "time", "staves", "part-symbol", "instruments",
+    "clef", "staff-details", "transpose", "directive", "measure-style",
+)  # fmt: skip
+"""The children of ``<attributes>`` in the order MusicXML has them."""
+
+
+def _attributes_in_force(
+    measures: list[ElementTree.Element],
+) -> dict[tuple[str, str], ElementTree.Element]:
+    """The attributes in force after some measures: the last of each kind, by its number."""
+    carried: dict[tuple[str, str], ElementTree.Element] = {}
+    for measure in measures:
+        for attributes in measure.findall("attributes"):
+            for child in attributes:
+                if child.tag in ATTRIBUTE_ORDER and child.tag not in ("footnote", "level"):
+                    carried[(child.tag, child.get("number", ""))] = child
+    return carried
+
+
+def _carry_attributes(
+    measure: ElementTree.Element, carried: dict[tuple[str, str], ElementTree.Element]
+) -> None:
+    """Give a measure the attributes in force that it does not set itself, in MusicXML's order."""
+    attributes = measure.find("attributes")
+    if attributes is None:
+        attributes = ElementTree.Element("attributes")
+        at = next((i for i, child in enumerate(measure) if child.tag != "print"), len(measure))
+        measure.insert(at, attributes)
+    own = {(child.tag, child.get("number", "")): child for child in attributes}
+    merged = {**{key: copy.deepcopy(child) for key, child in carried.items()}, **own}
+    for child in list(attributes):
+        attributes.remove(child)
+    for child in sorted(merged.values(), key=lambda each: ATTRIBUTE_ORDER.index(each.tag)):
+        attributes.append(child)
+
+
+def _absolute_top(measures: list[ElementTree.Element]) -> float | None:
+    """How far below the top margin the last measure's line has its first staff, in tenths.
+
+    The lines' places are chained, each from the line before (:meth:`_Reader._system_places`);
+    None when the last measure's line is not placed.
+    """
+    cursor: float | None = None
+    top: float | None = None
+    for measure in measures:
+        printed = measure.find("print")
+        layout = _system_layout(printed) if printed is not None else None
+        if layout is None:
+            continue
+        top = layout.top
+        if top is None and layout.gap is not None and cursor is not None:
+            top = cursor + layout.gap
+        if top is not None:
+            cursor = top + STAFF_TENTHS * (1 + len(layout.staff_gaps)) + sum(layout.staff_gaps)
+    return top
+
+
+def _place_from_the_top(measure: ElementTree.Element, top: float | None) -> None:
+    """Place a piece's first line from the top of the page, where it was from the line before."""
+    system = measure.find("print/system-layout")
+    if top is None or system is None:
+        return
+    for gap in system.findall("system-distance"):
+        system.remove(gap)
+    if system.find("top-system-distance") is None:
+        at = 1 if system.find("system-margins") is not None else 0
+        distance = ElementTree.Element("top-system-distance")
+        distance.text = f"{top:.2f}"
+        system.insert(at, distance)
+
+
+def _read(root: ElementTree.Element, fit_bars: bool) -> Score:
+    """A partwise score's root as a score model."""
     reader = _Reader(
         _part_names(root), grid(root.findall("part")) if fit_bars else None, _part_sounds(root)
     )
@@ -118,7 +325,123 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
         reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
         reader.read_part(part)
-    return reader.score(header)
+    return reader.score(header, _footnotes(root), _defaults(root))
+
+
+STAFF_TENTHS = 40.0
+"""A staff's height in MusicXML's tenths of a staff space."""
+
+
+@dataclass(frozen=True, slots=True)
+class _PageDefaults:
+    """The sheet a program's layout is for, from its ``<defaults>``.
+
+    Attributes:
+        tenth_mm: A tenth of a staff space, in millimetres.
+        paper_mm: The page's width and height in millimetres, if given.
+        margins_mm: The page's margins, top, bottom, left and right in millimetres, and
+            whether the sheets are two-sided; None if not given.
+    """
+
+    tenth_mm: float
+    paper_mm: tuple[float, float] | None
+    margins_mm: tuple[float, float, float, float, bool] | None
+
+    @property
+    def staff_size(self) -> float:
+        """The staff's height in points, as ``set-global-staff-size`` takes it."""
+        return round(self.tenth_mm * STAFF_TENTHS / POINT_MM, 2)
+
+
+@dataclass(frozen=True, slots=True)
+class _SystemLayout:
+    """Where a program's layout places a line of music, from a ``<print>``, in tenths.
+
+    Attributes:
+        left: How far in from the page's left margin the line starts.
+        top: From the top margin to its first staff's top line, for a page's first line.
+        gap: From the line before's last staff's bottom line to its first staff's top line.
+        staff_gaps: From each staff's bottom line to the next staff's top line.
+    """
+
+    left: float
+    top: float | None
+    gap: float | None
+    staff_gaps: tuple[float, ...]
+
+
+def _float(text: str | None) -> float | None:
+    """A number a layout wrote, or None for none or not a number."""
+    try:
+        return None if text is None else float(text)
+    except ValueError:
+        return None
+
+
+def _defaults(root: ElementTree.Element) -> _PageDefaults | None:
+    """The sheet a file's ``<defaults>`` describes; None without a scaling."""
+    millimetres = _float(root.findtext("defaults/scaling/millimeters"))
+    tenths = _float(root.findtext("defaults/scaling/tenths"))
+    if not millimetres or not tenths or millimetres <= 0 or tenths <= 0:
+        return None
+    tenth_mm = millimetres / tenths
+    layout = root.find("defaults/page-layout")
+    paper = margins = None
+    if layout is not None:
+        width, height = (
+            _float(layout.findtext("page-width")),
+            _float(layout.findtext("page-height")),
+        )
+        if width and height:
+            paper = (round(width * tenth_mm, 2), round(height * tenth_mm, 2))
+        both = layout.find("page-margins[@type='both']")
+        odd = layout.find("page-margins[@type='odd']")
+        rim = both if both is not None else odd if odd is not None else layout.find("page-margins")
+        if rim is not None:
+            sides = [
+                _float(rim.findtext(f"{side}-margin"))
+                for side in ("top", "bottom", "left", "right")
+            ]
+            values = [round(side * tenth_mm, 2) for side in sides if side is not None]
+            if len(values) == 4:
+                two_sided = rim.get("type") in ("odd", "even")
+                margins = (values[0], values[1], values[2], values[3], two_sided)
+    return _PageDefaults(tenth_mm, paper, margins)
+
+
+def _system_layout(printed: ElementTree.Element) -> _SystemLayout | None:
+    """Where a ``<print>`` places the line beginning there; None when it says nothing."""
+    system = printed.find("system-layout")
+    gaps = []
+    for staff in printed.findall("staff-layout"):
+        distance = _float(staff.findtext("staff-distance"))
+        if distance is not None:
+            gaps.append(distance)
+    if system is None and not gaps:
+        return None
+    left = top = gap = None
+    if system is not None:
+        left = _float(system.findtext("system-margins/left-margin"))
+        top = _float(system.findtext("top-system-distance"))
+        gap = _float(system.findtext("system-distance"))
+    return _SystemLayout(left or 0.0, top, gap, tuple(gaps))
+
+
+def _footnotes(root: ElementTree.Element) -> tuple[Paragraph, ...]:
+    """The sentences printed under the music, as credits of their own type, in page order.
+
+    A scanned page's footnotes are written so (:mod:`euterpes.omr_words`); they are paragraphs
+    set after the music, justified as a footnote is.
+    """
+    return tuple(
+        Paragraph(text, justified=True)
+        for text in (
+            (credit.findtext("credit-words") or "").strip()
+            for credit in root.findall("credit")
+            if credit.findtext("credit-type") == "footnote"
+        )
+        if text
+    )
 
 
 def bars_adding_up(data: bytes) -> tuple[int, int]:
@@ -250,7 +573,7 @@ def _caption(root: ElementTree.Element) -> str:
 
     A tunebook prints its line above the first system of a piece with no other title, and
     the engine leaves it as words at the first note. A tempo carries a sound with it, and
-    stays where it is.
+    stays where it is. Words in several lines are an instruction set as a block, not a title.
     """
     part = root.find("part")
     first = part.find("measure") if part is not None else None
@@ -262,7 +585,7 @@ def _caption(root: ElementTree.Element) -> str:
             break
         if child.tag == "direction" and child.find("sound") is None:
             text = " ".join(each.text or "" for each in child.findall("direction-type/words"))
-            if len(re.findall(r"[A-Za-z]+", text)) >= 3:
+            if len(re.findall(r"[A-Za-z]+", text)) >= 3 and "\n" not in text.strip():
                 words.append(" ".join(text.split()))
                 first.remove(child)
     return " ".join(words)
@@ -371,6 +694,8 @@ class _PartState:
     tuplets: list[int] = field(default_factory=list)
     """The ids of the tuplets currently open, innermost last."""
     pending_dynamic: dict[int, str] = field(default_factory=dict)
+    dynamics_above: set[int] = field(default_factory=set)
+    """The staves whose waiting dynamic is placed over the staff."""
     pending_texts: dict[int, list[TextMark]] = field(default_factory=dict)
     """Words met in directions, waiting for the next note of their staff."""
     pending_hairpin: dict[int, str] = field(default_factory=dict)
@@ -415,8 +740,11 @@ class _PartState:
                 self.spacer_hairpin_voice.pop(staff, None)
         dashed = staff in self.dashed
         self.dashed.discard(staff)
+        above = staff in self.dynamics_above
+        self.dynamics_above.discard(staff)
         return _Marks(
             hairpin_text=dashed,
+            dynamic_above=above and staff in self.pending_dynamic,
             dynamic=self.pending_dynamic.pop(staff, ""),
             texts=tuple(self.pending_texts.pop(staff, ())),
             hairpin_start=self.pending_hairpin.pop(staff, ""),
@@ -437,6 +765,7 @@ class _Marks:
     pedal: tuple[str, ...] = ()
     hairpin_text: bool = False
     trill_span: tuple[str, ...] = ()
+    dynamic_above: bool = False
 
 
 class _Reader:
@@ -470,6 +799,12 @@ class _Reader:
         self._barlines: dict[Fraction, Barline] = {}
         self._inner: dict[Fraction, Barline] = {}
         """Repeat signs inside a bar, by position."""
+        self._breaks: dict[Fraction, bool] = {}
+        """Where a program's layout begins a new line, by position: True for a new page."""
+        self._systems: dict[Fraction, _SystemLayout] = {}
+        """Where a program's layout places the line beginning at a position."""
+        self._widths: dict[Fraction, float] = {}
+        """The width a program's layout gives the measure beginning at a position, in tenths."""
         self._pickup: Fraction | None = None
         self._measures: list[tuple[Fraction, Fraction]] = []
         """Where each measure of the first part begins and ends, as the file wrote them."""
@@ -497,9 +832,12 @@ class _Reader:
             if number == 0 and start == 0 and measure.get("implicit") == "yes" and end > start:
                 self._pickup = end - start
             if span is not None:
-                self._fit(index, before, end)
+                self._fit(index, before, span[0], end)
             if index == 0:
                 self._measures.append((start, end))
+                width = _float(measure.get("width"))
+                if width is not None:
+                    self._widths[start] = width
             start = end
         for staff in list(state.pending_at):
             self._to_spacer(index, staff, state)
@@ -507,12 +845,18 @@ class _Reader:
         self._names.append(part.get("id", ""))
         self._length = max(self._length, start)
 
-    def _fit(self, part: int, before: dict[tuple[int, int, str], int], end: Fraction) -> None:
-        """Cut what a measure just read put past its end, in each voice of the part."""
+    def _fit(
+        self, part: int, before: dict[tuple[int, int, str], int], start: Fraction, end: Fraction
+    ) -> None:
+        """Cut what a measure just read put past its end, in each voice of the part.
+
+        Tuplets an engine made up to account for a rest it misread are undone first
+        (:func:`~euterpes.core.importers.fit.untupled`).
+        """
         for key, lane in self._events.items():
             if key[0] == part:
                 first = before.get(key, 0)
-                lane[first:] = fitted(lane[first:], end)
+                lane[first:] = fitted(untupled(lane[first:], start, end), end)
 
     def _read_measure(
         self,
@@ -567,6 +911,59 @@ class _Reader:
             self._direction(part, child, position, state)
         elif child.tag == "sound" and child.get("tempo"):
             self._tempo(position, float(child.get("tempo", "0")), Fraction(1, 4), "")
+        elif child.tag == "print":
+            self._print(child, position)
+
+    def _print(self, child: ElementTree.Element, position: Fraction) -> None:
+        """A new line or page of the layout a program wrote, where it begins, and its place."""
+        if child.get("new-system") == "yes" or child.get("new-page") == "yes":
+            page = child.get("new-page") == "yes"
+            self._breaks[position] = self._breaks.get(position, False) or page
+        layout = _system_layout(child)
+        if layout is not None and position not in self._systems:
+            self._systems[position] = layout
+
+    def _system_places(self) -> tuple[tuple[SystemPlace, ...], dict[Fraction, float]]:
+        """Where each line a program's layout places stands, and its first staff's top line.
+
+        The distances between a line's staves are from middle line to middle line. Its bar
+        lines are where its measures' widths put them, when every measure of the line has one.
+        Its staff's top line is so many staff spaces below the top margin, by position: the
+        ``Y-offset`` that puts it there is fitted once the score is engraved
+        (:func:`~euterpes.core.importers.placing.fit_system_places`).
+        """
+        starts = sorted(self._systems)
+        if not starts:
+            return (), {}
+        measures = sorted(self._widths)
+        places, tops = [], {}
+        cursor: float | None = None  # the line before's bottom line, in tenths from the top margin
+        for at, following in zip(starts, [*starts[1:], None], strict=True):
+            layout = self._systems[at]
+            staff_top = layout.top
+            if staff_top is None and layout.gap is not None and cursor is not None:
+                staff_top = cursor + layout.gap
+            distances = tuple(round((STAFF_TENTHS + gap) / 10, 2) for gap in layout.staff_gaps)
+            own = [m for m in measures if at <= m and (following is None or m < following)]
+            edges: tuple[float, ...] = ()
+            if own and own[0] == at and len(own) == self._measures_from(at, following):
+                total = 0.0
+                for width in (self._widths[m] for m in own):
+                    total += width
+                    edges += (round(total / 10, 2),)
+            if staff_top is not None or distances or edges:
+                places.append(SystemPlace(at, None, distances, edges))
+            if staff_top is not None:
+                tops[at] = staff_top / 10
+                staves = 1 + len(layout.staff_gaps)
+                cursor = staff_top + STAFF_TENTHS * staves + sum(layout.staff_gaps)
+        return tuple(places), tops
+
+    def _measures_from(self, at: Fraction, until: Fraction | None) -> int:
+        """How many measures of the first part begin from a position before another."""
+        return sum(
+            1 for start, _end in self._measures if at <= start and (until is None or start < until)
+        )
 
     def _endings(self, measure: ElementTree.Element, start: Fraction, end: Fraction) -> None:
         """Volta brackets: an ending opened at a measure's left and closed at a right."""
@@ -722,6 +1119,7 @@ class _Reader:
                 articulations=_articulations(element),
                 tremolo=_tremolo(element, duration) if pitch is not None else 0,
                 dynamic=marks.dynamic,
+                dynamic_above=marks.dynamic_above,
                 texts=marks.texts,
                 slur_starts=sum(1 for slur in slurs if slur.get("type") == "start"),
                 slur_ends=sum(1 for slur in slurs if slur.get("type") == "stop"),
@@ -749,6 +1147,8 @@ class _Reader:
             tie=tie,
             finger=_finger(element),
             forced_accidental=self._grid is not None and printed and pitch.alter == 0,
+            finger_below=element.find("notations/technical/fingering[@placement='below']")
+            is not None,
         )
 
     def _tuplets(self, element: ElementTree.Element, state: _PartState) -> tuple[Tuplet, ...]:
@@ -792,6 +1192,10 @@ class _Reader:
                 name = (mark.text or "").strip() if mark.tag == "other-dynamics" else mark.tag
                 if name in DYNAMICS:
                     state.pending_dynamic[staff] = name
+                    if element.get("placement") == "above":
+                        state.dynamics_above.add(staff)
+                    else:
+                        state.dynamics_above.discard(staff)
         words = element.findall("direction-type/words")
         metronome = element.find("direction-type/metronome")
         sound = element.find("sound")
@@ -899,9 +1303,15 @@ class _Reader:
             if 0 < end - start < change_at(changes, start).time.bar_length
         }
 
-    def score(self, header: tuple[tuple[str, str], ...]) -> Score:
+    def score(
+        self,
+        header: tuple[tuple[str, str], ...],
+        paragraphs: tuple[Paragraph, ...] = (),
+        page: _PageDefaults | None = None,
+    ) -> Score:
         times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
+        unbarred = self._grid is not None and self._grid.unbarred
         changes = tuple(TimeChange(at, time) for at, time in sorted(times.items()))
         length = self._length
         if too_long(changes, length):
@@ -925,7 +1335,8 @@ class _Reader:
                 staves.append(self._staff(part, staff, len(staves)))
             if count > 1:
                 groups.append(StaffGroup(GroupKind.BRACE, tuple(numbers)))
-        return Score(
+        places, tops = self._system_places()
+        score = Score(
             staves=tuple(staves),
             groups=tuple(groups),
             times=changes,
@@ -936,8 +1347,33 @@ class _Reader:
             inner_signs=inner,
             repeat_passes=passes,
             header=header,
+            paragraphs=paragraphs,
+            breaks=tuple(sorted(at for at in self._breaks if 0 < at < length)),
+            page_breaks=tuple(
+                sorted(at for at, new in self._breaks.items() if new and 0 < at < length)
+            ),
             numeric_time=self._numeric_time,
+            bar_lines=not unbarred,
+            time_signatures=not unbarred,
+            paper_mm=None if page is None else page.paper_mm,
+            staff_size=None if page is None else page.staff_size,
+            margins_mm=None if page is None else page.margins_mm,
+            indents_mm=self._indents(page),
+            system_places=places,
         )
+        return fit_system_places(score, tops)
+
+    def _indents(self, page: _PageDefaults | None) -> tuple[float | None, float | None]:
+        """How far in the first line and the others start, from the lines' left margins."""
+        if page is None:
+            return (None, None)
+        lefts = [layout.left for _at, layout in sorted(self._systems.items())]
+        if not lefts:
+            return (None, None)
+        first, later = lefts[0], min(lefts[1:], default=lefts[0])
+        if first == later == 0:
+            return (None, None)
+        return (round(first * page.tenth_mm, 2), round(later * page.tenth_mm, 2))
 
     def _place_spacers(self, bar_lines: list[Fraction]) -> None:
         """Spacer rests carrying the marks no note took.
@@ -985,6 +1421,7 @@ class _Reader:
             length=duration.length,
             duration=duration,
             dynamic=marks.dynamic,
+            dynamic_above=marks.dynamic_above,
             texts=marks.texts,
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,

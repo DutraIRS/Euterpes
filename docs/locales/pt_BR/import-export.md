@@ -53,7 +53,7 @@ solto em qualquer das pontas de uma ligadura de expressão, que é a ponta da li
 
 O reconhecimento nunca é perfeito, principalmente em páginas orquestrais completas. Cada compasso
 fica limitado à fórmula de compasso, então um valor lido errado estraga apenas seu compasso: o que
-ultrapassa é omitido e o que falta vira pausa. Compare o resultado com a página, corrija no texto o
+ultrapassa é omitido e o que falta vira pausa. Quando a maioria dos compassos de uma seção soma outra fórmula que não a lida, essa é a adotada; uma página impressa sem barras de compasso mantém inteira cada linha impressa, sem barras nem fórmulas de compasso. Compare o resultado com a página, corrija no texto o
 que estiver errado (veja [Escrever música](writing.md)) e toque para ouvir os erros.
 
 ### Gravações (experimental)
@@ -80,7 +80,7 @@ arquivo onde você escolher.
 
 | Item do menu | Você obtém |
 |---|---|
-| Exportar como PDF | A partitura, desenhada pelo motor de notação do próprio Euterpes no papel escolhido em Opções. |
+| Exportar como PDF | A partitura, desenhada pelo motor de notação do próprio Euterpes na folha definida pelo `\paper` do arquivo ou, sem isso, no papel escolhido em Opções. |
 | Exportar como imagem PNG | A mesma coisa, em imagem. |
 | Exportar como imagem JPEG | A mesma coisa, em JPEG. |
 | Exportar como imagem SVG | A mesma coisa, em desenho escalável. |
@@ -94,6 +94,9 @@ arquivo onde você escolher.
 
 Com o LilyPond instalado, também há *Exportar como PDF/PNG/SVG com o LilyPond* e visualização de
 impressão. Veja [Gerar a partitura com o LilyPond](lilypond.md).
+
+De um arquivo com várias partituras (`\book`), o aplicativo mostra e exporta a primeira; o
+[`euterpes-cli export`](command-line.md) imprime todas em um PDF.
 
 As exportações comuns em PDF, PNG, JPEG e SVG incluem anotações visíveis. As exportações e a
 visualização pelo LilyPond não incluem; o Euterpes avisa antes de deixar as anotações de fora.

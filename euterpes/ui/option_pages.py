@@ -416,7 +416,10 @@ _VIEW: tuple[Row, ...] = (
                 name="paper",
                 key=settings.SCORE_PAPER,
                 label=N_("Paper"),
-                tip=N_("The paper the score's pages and a PDF export are laid out on."),
+                tip=N_(
+                    "The paper the score's pages and a PDF export are laid out on. A file that "
+                    "sets its own paper or margins keeps them."
+                ),
                 choices=_papers,
                 then=lambda dialog, _value: dialog.show_custom_paper(),
             ),
@@ -474,10 +477,14 @@ _VIEW: tuple[Row, ...] = (
         N_("Page numbers, header and footer"),
         (
             Switch(
-                name="abbreviate_instruments",
-                key=settings.SCORE_ABBREVIATE_INSTRUMENTS,
-                label=N_("Abbreviate instrument names after the first page"),
-                tip=N_("Use the score's short instrument names on later pages when provided."),
+                name="repeat_instrument_names",
+                key=settings.SCORE_REPEAT_INSTRUMENT_NAMES,
+                label=N_("Repeat full instrument names when there is no short name"),
+                tip=N_(
+                    "The first line shows each staff's full name and later lines its short "
+                    "name, as the file sets them. On, a staff with no short name shows its full "
+                    "name on every line."
+                ),
                 in_form=True,
                 then=_spaced,
             ),

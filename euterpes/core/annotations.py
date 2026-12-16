@@ -114,6 +114,64 @@ def write_annotations(path: Path, annotations: list[Annotation]) -> None:
     )
 
 
+_WORD_GAP = (2.0, 1.0)
+"""How far apart, across and down, two strokes of one piece of writing may be, in staff spaces."""
+
+
+def written_together(items: Sequence[Annotation], number: int) -> list[Annotation]:
+    """The freehand strokes that make one piece of writing with stroke ``number``.
+
+    Strokes on its page that are close to it, or to one already taken, as the letters and
+    words of a phrase are. ``items`` are given where they show.
+    """
+    strokes = [item for item in items if item.kind == "ink"]
+    taken = [item for item in strokes if item.number == number]
+    left = [item for item in strokes if item.number != number]
+    for near in taken:  # grows as it is read
+        close = [other for other in left if other.pane == near.pane and _close(near, other)]
+        taken.extend(close)
+        left = [other for other in left if other not in close]
+    return taken
+
+
+def written_lines(strokes: Sequence[Annotation]) -> list[list[Annotation]]:
+    """The strokes of a piece of writing line by line, from the top.
+
+    The tallest strokes say where the lines are; a dot or an accent goes to the nearest one.
+    """
+    lines: list[list[Annotation]] = []
+    for stroke in sorted(strokes, key=lambda item: _bounds(item)[1] - _bounds(item)[3]):
+        _left, top, _right, bottom = _bounds(stroke)
+        middle = (top + bottom) / 2
+        for line in lines:
+            boxes = [_bounds(item) for item in line]
+            high, low = min(box[1] for box in boxes), max(box[3] for box in boxes)
+            reach = max((low - high) / 4, 0.5)
+            if high - reach <= middle <= low + reach:
+                line.append(stroke)
+                break
+        else:
+            lines.append([stroke])
+    return sorted(lines, key=lambda line: min(_bounds(item)[1] for item in line))
+
+
+def _bounds(item: Annotation) -> tuple[float, float, float, float]:
+    """A stroke's left, top, right and bottom."""
+    xs, ys = zip(*item.points, strict=True)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _close(one: Annotation, other: Annotation) -> bool:
+    a, b = _bounds(one), _bounds(other)
+    across, down = _WORD_GAP
+    return (
+        a[0] <= b[2] + across
+        and b[0] <= a[2] + across
+        and a[1] <= b[3] + down
+        and b[1] <= a[3] + down
+    )
+
+
 def anchored(
     item: Annotation, layout: Layout, within: tuple[float, float] = (-math.inf, math.inf)
 ) -> Annotation:

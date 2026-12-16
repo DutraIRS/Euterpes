@@ -3,25 +3,41 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from itertools import groupby
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed
+from euterpes.core.engraving.beam_quanting import (
+    BeamedStem,
+    beam_positions,
+    beam_translation,
+    unbeamed_stem_end,
+)
 from euterpes.core.engraving.canvas import STEM_THICKNESS, Canvas
 from euterpes.core.engraving.notation import beam_count, flag_glyph, y_of
-from euterpes.core.engraving.primitives import Glyph, Line, Polygon
+from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Polygon, Text, TextStyle
 from euterpes.core.model import Event, EventKind, Staff
 
-STEM_LENGTH = 3.5
 SHORTEST_BEAMED_STEM = 2.6
-BEAM_STEP = 0.75
-"""The distance between two beams, edge to edge plus one beam."""
-STEEPEST_BEAM = 1.0
-"""The most a beam may rise or fall from its first note to its last, in staff spaces."""
-BEAMLET = 1.1
+"""The least a stem of a kneed beam reaches, head to beam."""
 BEAM_THICKNESS = metrics.default("beamThickness")
+"""How thick a beam is drawn, in staff spaces: Bravura's."""
+QUANT_BEAM = 0.48
+QUANT_LINE = 0.1
+"""The beam and staff-line thicknesses LilyPond's beam rules count with, in staff spaces.
+
+Its quant grid (a beam sitting on a line, hanging from one) and the distance between beams
+are written in terms of them. Bravura's beams and lines are a little thicker; a beam quanted
+with them lands a hair off LilyPond's quant and, where two placements score nearly alike, a
+whole space away. So the rules keep LilyPond's figures, and only the ink takes Bravura's.
+"""
+BEAM_STEP = beam_translation(1, QUANT_BEAM, QUANT_LINE)
+"""The distance from one beam's centre to the next, for up to three beams."""
+BEAMLET = 1.1
+SIMILE_SIZE = 1.4
+"""The size of the *sim.* after the first numbered group of a passage of like tuplets."""
 
 type _BeamLine = Callable[[float], float]
 
@@ -34,6 +50,10 @@ class _Stem:
     start: float
     near: float
     beams: int
+    heads: tuple[int, int]
+    """The lowest and the highest head, in staff positions."""
+    top: float
+    """The top line of its staff."""
 
 
 class BeamDrawer:
@@ -51,6 +71,8 @@ class BeamDrawer:
         """Stems that tremolo strokes will cross: event, x and the head nearest the stem's end."""
         self._twins: list[tuple[Event, float, float]] = []
         """The same for the notes of two-note tremolos, whose strokes go between two stems."""
+        self._scaled_starts: dict[int, int | None] = {}
+        r"""The first unmarked note of each ``\scaleDurations`` passage, by its tuplet's id."""
 
     def stem(
         self, event: Event, places: list[int], left: float, width: float, up: bool, top: float
@@ -64,17 +86,15 @@ class BeamDrawer:
             self._twins.append((event, x, near))
         elif event.tremolo:
             self._trembling.append((event, x, near))
-        stem = _Stem(x, start, near, beam_count(event.duration))
+        stem = _Stem(x, start, near, beam_count(event.duration), (min(places), max(places)), top)
         if event.id in self._canvas.analysis.beamed:
             self._stems[event.id] = stem
             return
         self._single_stem(event, stem, up, top)
 
     def _single_stem(self, event: Event, stem: _Stem, up: bool, top: float) -> None:
-        """Draw an unbeamed stem and its flag."""
-        middle = y_of(0, top)
-        length = STEM_LENGTH + max(stem.beams - 1, 0) * 0.5
-        end = min(stem.near - length, middle) if up else max(stem.near + length, middle)
+        """Draw an unbeamed stem and its flag, the stem as long as LilyPond makes it."""
+        end = y_of(unbeamed_stem_end(stem.heads, up, stem.beams), top)
         self._canvas.add(Line(stem.x, stem.start, stem.x, end, STEM_THICKNESS, event.id))
         self._ends[event.id] = end
         flag = flag_glyph(event.duration, up)
@@ -91,6 +111,15 @@ class BeamDrawer:
     def _strokes(self, event: Event, x: float, y: float) -> None:
         glyph = f"tremolo{event.duration.tremolo_strokes(event.tremolo)}"
         self._canvas.add(Glyph(x, y, glyph, event_id=event.id))
+
+    @property
+    def stem_ends(self) -> Mapping[int, float]:
+        """Where the ink of each stem drawn so far ends, by its event's id.
+
+        At the far edge of its beam, if it has one: the stem itself stops at the beam's
+        centre, as in LilyPond.
+        """
+        return self._ends
 
     # Beams ------------------------------------------------------------------------------------
 
@@ -141,43 +170,85 @@ class BeamDrawer:
             self._canvas.add(self._beam_polygon(x1, x2, beam_y, offset, 1.0, first.id))
 
     def _beam(self, staff: Staff, group: list[Event], stems: list[_Stem]) -> None:
-        up = self._canvas.analysis.up[group[0].id]
+        """A beam whose stems all point one way, placed as LilyPond places it.
+
+        The beam's centre line is found by :func:`beam_positions` in the frame of the staff
+        the beam begins on, whatever staff each note stands on; the stems run to it, and the
+        inner beams hang from it towards the notes.
+        """
+        ups = [self._canvas.analysis.up[event.id] for event in group]
+        if len({stem.top for stem in stems}) > 1:
+            self._canvas.drawn.cross_staff.update(event.id for event in group)
+        if len(set(ups)) > 1:
+            self._kneed_beam(group, stems, ups)
+            return
+        up = ups[0]
         sign = -1.0 if up else 1.0
         first, last = stems[0], stems[-1]
-        y1 = first.near + sign * STEM_LENGTH
-        rise = max(-STEEPEST_BEAM, min(STEEPEST_BEAM, last.near + sign * STEM_LENGTH - y1))
-        slope = rise / (last.x - first.x) if last.x > first.x else 0.0
-        shift = 0.0
-        middle = y_of(0, self._canvas.top(staff))
-        for stem in stems:
-            reach = SHORTEST_BEAMED_STEM + (stem.beams - 1) * BEAM_STEP
-            at = y1 + slope * (stem.x - first.x)
-            if up:
-                shift = min(shift, stem.near - reach - at, middle - at)
-            else:
-                shift = max(shift, stem.near + reach - at, middle - at)
-        y1 += shift
+        left = first.x - STEM_THICKNESS / 2
+        span = last.x + STEM_THICKNESS / 2 - left
+        beamed = [  # a staff lower on the page has its middle line below the beam's staff
+            BeamedStem(stem.x - left, stem.heads, stem.beams, up, first.top - stem.top)
+            for stem in stems
+        ]
+        left_y, right_y = beam_positions(beamed, span, QUANT_BEAM, QUANT_LINE)
+        middle = y_of(0, first.top)
 
         def beam_y(x: float) -> float:
-            return y1 + slope * (x - first.x)
+            return middle - (left_y + (right_y - left_y) * (x - left) / span)
 
         for event, stem in zip(group, stems, strict=True):
-            self._canvas.add(
-                Line(stem.x, stem.start, stem.x, beam_y(stem.x), STEM_THICKNESS, event.id)
-            )
-            self._ends[event.id] = beam_y(stem.x)
+            end = beam_y(stem.x)
+            self._canvas.add(Line(stem.x, stem.start, stem.x, end, STEM_THICKNESS, event.id))
+            self._ends[event.id] = end + sign * BEAM_THICKNESS / 2
         for level in range(max(stem.beams for stem in stems)):
             self._beam_level(group, stems, level, beam_y, -sign)
+
+    def _kneed_beam(self, group: list[Event], stems: list[_Stem], ups: list[bool]) -> None:
+        """A level beam between notes above and below it: a beam that crosses two staves.
+
+        The stems of the notes under it rise to its top, those of the notes over it come down
+        through every beam to the lowest.
+        """
+        levels = max(stem.beams for stem in stems)
+        step = beam_translation(levels, QUANT_BEAM, QUANT_LINE)
+        depth = (levels - 1) * step + BEAM_THICKNESS
+        highest = min(
+            stem.near - SHORTEST_BEAMED_STEM - (levels - 1) * step
+            for stem, up in zip(stems, ups, strict=True)
+            if up
+        )
+        lowest = max(
+            stem.near + SHORTEST_BEAMED_STEM - BEAM_THICKNESS
+            for stem, up in zip(stems, ups, strict=True)
+            if not up
+        )
+        top = (highest + lowest) / 2  # halfway, where both kinds of stem have room
+
+        def beam_y(_x: float) -> float:
+            return top + BEAM_THICKNESS / 2  # the centre of the topmost beam
+
+        for event, stem, up in zip(group, stems, ups, strict=True):
+            end = top if up else top + depth
+            self._canvas.add(Line(stem.x, stem.start, stem.x, end, STEM_THICKNESS, event.id))
+            self._ends[event.id] = end
+        for level in range(levels):
+            self._beam_level(group, stems, level, beam_y, 1.0)
 
     def _beam_level(
         self, group: list[Event], stems: list[_Stem], level: int, beam_y: _BeamLine, inward: float
     ) -> None:
-        """The beams of one level: whole runs, and short beamlets for single notes."""
-        offset = level * BEAM_STEP * inward
+        """The beams of one level: whole runs, and short beamlets for single notes.
+
+        ``beam_y`` is the centre line of the outermost beam; each level lies one translation
+        further in, towards the notes.
+        """
+        step = beam_translation(max(stem.beams for stem in stems), QUANT_BEAM, QUANT_LINE)
+        offset = (level * step - BEAM_THICKNESS / 2) * inward
         runs: list[list[int]] = []
         for index, stem in enumerate(stems):
             if stem.beams > level:
-                if runs and runs[-1][-1] == index - 1:
+                if runs and runs[-1][-1] == index - 1 and _joined(group, stems, index, level):
                     runs[-1].append(index)
                 else:
                     runs.append([index])
@@ -185,7 +256,8 @@ class BeamDrawer:
             x1 = stems[run[0]].x - STEM_THICKNESS / 2
             x2 = stems[run[-1]].x + STEM_THICKNESS / 2
             if len(run) == 1:
-                if run[0] == len(stems) - 1:
+                cut = run[0] > 0 and 0 <= group[run[0]].beam_right <= level  # nothing on the right
+                if run[0] == len(stems) - 1 or cut:
                     x1 = x2 - BEAMLET
                 else:
                     x2 = x1 + BEAMLET
@@ -239,26 +311,93 @@ class BeamDrawer:
     def _tuplet(self, members: list[Placed], depth: int) -> None:
         tuplet = members[0].event.tuplets[depth]
         assert tuplet is not None
+        if tuplet.scaled:
+            first = self._first_scaled(tuplet.id, depth)
+            for group in self._scaled_groups(members, depth):
+                if any(item.event.id == first for item in group):
+                    beamed = self._single_unbroken_beam(group)
+                    self._mark_tuplet(group, depth, str(tuplet.numerator), not beamed, "sim.")
+            return
         if not tuplet.number and not tuplet.bracket:
             return
+        bracket = tuplet.bracket and not self._single_unbroken_beam(members)
+        self._mark_tuplet(members, depth, str(tuplet.numerator) if tuplet.number else "", bracket)
+
+    def _first_scaled(self, tuplet_id: int, depth: int) -> int | None:
+        r"""The first note of a ``\scaleDurations`` passage that no marked tuplet covers.
+
+        Its group alone is numbered, with *sim.* after it, as engravers mark a passage of
+        like tuplets: the rest go the same way.
+        """
+        if tuplet_id not in self._scaled_starts:
+            first = None
+            for event in sorted(self._canvas.score.events(), key=lambda event: event.onset):
+                if (
+                    len(event.tuplets) > depth
+                    and event.tuplets[depth].id == tuplet_id
+                    and event.kind is EventKind.NOTE
+                    and not event.grace
+                    and not any(t.number for t in event.tuplets[depth + 1 :])
+                ):
+                    first = event.id
+                    break
+            self._scaled_starts[tuplet_id] = first
+        return self._scaled_starts[tuplet_id]
+
+    def _scaled_groups(self, members: list[Placed], depth: int) -> list[list[Placed]]:
+        r"""The notes of a ``\scaleDurations`` passage, group by group.
+
+        Each beam is a group, and so is each run of notes and rests between beams. A group
+        whose every note is under a marked tuplet of its own already says what it is.
+        """
+        beam_of = {
+            event.id: number
+            for number, (_staff, events) in enumerate(self._canvas.analysis.beams)
+            for event in events
+        }
+        groups: list[list[Placed]] = []
+        for item in sorted(members, key=lambda item: item.event.onset):
+            beam = beam_of.get(item.event.id)
+            if groups and beam_of.get(groups[-1][-1].event.id) == beam:
+                groups[-1].append(item)
+            else:
+                groups.append([item])
+        return [
+            group
+            for group in groups
+            if any(item.event.kind is EventKind.NOTE for item in group)
+            and not all(any(t.number for t in item.event.tuplets[depth + 1 :]) for item in group)
+        ]
+
+    def _mark_tuplet(
+        self, members: list[Placed], depth: int, digits: str, bracket: bool, words: str = ""
+    ) -> None:
+        """The numeral and, if asked, the bracket over a tuplet's notes; words after it."""
         notes = [item for item in members if item.event.kind is EventKind.NOTE]
         up = self._canvas.analysis.up[notes[0].event.id] if notes else True
         top = self._canvas.top(members[0].staff)
         ends = [self._ends.get(item.event.id) for item in members]
         known = [end for end in ends if end is not None] or [y_of(4 if up else -4, top)]
-        y = min(known) - 0.6 if up else max(known) + 0.6 + 1.5
+        if bracket or not words:
+            y = min(known) - 0.6 if up else max(known) + 0.6 + 1.5
+        else:  # over the middle of its beam, which may slant, so the words beside it fit
+            middle = (known[0] + known[-1]) / 2
+            y = middle - 0.6 if up else middle + 0.6 + 1.5
         y = min(y, top - 0.6) if up else max(y, top + 4 + 2.1)
         xs = [self._canvas.plan.centres[item.event.onset] for item in members]
-        if tuplet.number:
-            digits = str(tuplet.numerator)
+        if digits:
             width = sum(metrics.advance(f"tuplet{digit}") for digit in digits)
             x = (min(xs) + max(xs)) / 2 - width / 2
             y -= depth * 1.6 if up else -depth * 1.6
             for digit in digits:
                 self._canvas.add(Glyph(x, y, f"tuplet{digit}", event_id=members[0].event.id))
                 x += metrics.advance(f"tuplet{digit}")
+            if words:
+                style = TextStyle.ITALIC
+                owner = members[0].event.id
+                self._canvas.add(Text(x + 0.4, y, words, SIMILE_SIZE, Anchor.LEFT, style, owner))
         # A bracket over a single note, the rest of its group on another staff, says nothing.
-        if tuplet.bracket and len(members) > 1 and not self._single_unbroken_beam(members):
+        if bracket and len(members) > 1:
             self._tuplet_bracket(min(xs) - 0.6, max(xs) + 0.6, y - 0.75, up)
 
     def _single_unbroken_beam(self, members: list[Placed]) -> bool:
@@ -280,3 +419,15 @@ class BeamDrawer:
                 self._canvas.add(Line(start, y, end, y, 0.12))
         self._canvas.add(Line(left, y, left, y + hook, 0.12))
         self._canvas.add(Line(right, y, right, y + hook, 0.12))
+
+
+def _joined(group: list[Event], stems: list[_Stem], index: int, level: int) -> bool:
+    r"""Whether the beam of ``level`` runs on from the note before ``index`` to it.
+
+    It does unless ``\set stemRightBeamCount`` on the one or ``stemLeftBeamCount`` on the
+    other asks for fewer beams on that side.
+    """
+    before, here = group[index - 1], group[index]
+    right = before.beam_right if before.beam_right >= 0 else stems[index - 1].beams
+    left = here.beam_left if here.beam_left >= 0 else stems[index].beams
+    return right > level and left > level

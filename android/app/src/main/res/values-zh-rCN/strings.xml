@@ -315,6 +315,11 @@
     <string name="untitled">无标题</string>
     <string name="confirm_title">要保存对 %1$s 的更改吗？</string>
     <string name="discard">不保存</string>
+    <string name="includes_title">此乐谱包含其他文件</string>
+    <string name="includes_ask">Android 只允许 Euterpes 读取您选择的文件。要读取 %1$s，请选择乐谱所在的文件夹，或直接选择这些文件。</string>
+    <string name="includes_again">在那里没有找到：%1$s。请选择包含这些文件的文件夹，或直接选择文件。</string>
+    <string name="includes_folder">选择文件夹</string>
+    <string name="includes_files">选择文件</string>
     <string name="about_title">关于</string>
     <string name="sound">声音</string>
     <string name="picture_delay">延迟光标以匹配声音</string>
@@ -426,7 +431,7 @@
     <string name="custom_height">自定义高度</string>
     <string name="paper_sideways">将页面横向排列</string>
     <string name="page_margins">页边距</string>
-    <string name="paper_hint">平板会显示这些纸张，PDF 也按其打印。手机则按自身宽度排列乐谱。</string>
+    <string name="paper_hint">平板会显示这些纸张，PDF 也按其打印；文件自行指定纸张或页边距时，以文件为准。手机则按自身宽度排列乐谱。</string>
     <string name="spacing_title">间距</string>
     <string name="line_space">行间距</string>
     <string name="staff_space">谱表间距</string>
@@ -488,7 +493,7 @@
     <string name="page_running_header">页眉</string>
     <string name="page_running_footer">页脚</string>
     <string name="page_templates_hint">使用 {title}、{composer}、{page} 和 {pages}。页眉从第二页开始显示。</string>
-    <string name="abbreviate_instruments">第一页之后缩写乐器名称</string>
+    <string name="repeat_instrument_names">没有简称时重复乐器全名</string>
     <string name="printed_score_size">打印乐谱大小</string>
     <string name="printed_score_size_hint">打印页面和 PDF 中自动谱表大小的百分比。更大的乐谱可能需要更多页；过高的谱行会缩小以适合页面。</string>
     <string name="instruments_window">乐器…</string>

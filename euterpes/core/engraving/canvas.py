@@ -11,7 +11,7 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, Placed
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.planning import Plan
-from euterpes.core.engraving.primitives import Glyph, Line, Polygon, Primitive, Text
+from euterpes.core.engraving.primitives import UNDERLINE, Glyph, Line, Polygon, Primitive, Text
 from euterpes.core.model import Event, EventKind, Staff
 
 TEXT_SIZE = 1.6
@@ -30,7 +30,9 @@ STEM_THICKNESS = metrics.default("stemThickness")
 
 def text_width(text: str) -> float:
     """About how wide words are at :data:`TEXT_SIZE`, in staff spaces: wide signs count double."""
-    return sum(TEXT_SIZE * (1.0 if ord(char) > 0x2E7F else 0.52) for char in text)
+    return sum(
+        TEXT_SIZE * (1.0 if ord(char) > 0x2E7F else 0.52) for char in text if char != UNDERLINE
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +69,14 @@ class Drawn:
     """The top of the fingerings over an event, which a slur above it must clear."""
     word_lines: dict[int, tuple[int, ...]] = field(default_factory=dict)
     """Indices of the dashes and hooks attached to each text item's index."""
+    whiteouts: list[Box] = field(default_factory=list)
+    r"""Where words asked for ``\whiteout``: the staff lines break around these."""
+    cross_staff: set[int] = field(default_factory=set)
+    """The events whose beam crosses two staves.
+
+    LilyPond keeps the stems, beams and marks of such notes out of a line's skyline, so they
+    do not count for where the line stands on the page, and may reach past its ink.
+    """
 
 
 INK_COLUMN = 8.0

@@ -23,12 +23,20 @@ import signal
 import subprocess
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
 from euterpes.adapters.omr_pages import draw_pages
 from euterpes.core.ports import RecognitionError, Watch
 from euterpes.core.text import N_
-from euterpes.omr_worker import NOTHING_READ, found_no_music, has_models, sweep_stale
+from euterpes.omr_worker import (
+    INK_SWITCH,
+    NOTHING_READ,
+    WORD_MODELS,
+    found_no_music,
+    has_models,
+    sweep_stale,
+)
 
 log = logging.getLogger(__name__)
 
@@ -98,6 +106,41 @@ class HomrEngine:
             _log_tail(progress.with_name("homr.log"), code)
             raise found_no_music(said, f"exit code {code}")
         return output
+
+
+class InkReader:
+    """A ``HandwritingReader``: RapidOCR with the word models that come with homr's.
+
+    It runs in the worker's process, so what it loads is freed when the words are read.
+    """
+
+    def __init__(self, shipped: Path | None = None) -> None:
+        """Use the models in ``shipped / "homr"``: the folder of what comes with Euterpes."""
+        self._models = None if shipped is None else shipped / "homr"
+
+    def available(self) -> bool:
+        """Whether the reader and its models are here."""
+        folder = self._models
+        if folder is None or not all((folder / name).is_file() for name in WORD_MODELS):
+            return False
+        return getattr(sys, "frozen", False) or importlib.util.find_spec("rapidocr") is not None
+
+    def read(self, lines: Sequence[Path]) -> str:
+        """The words in the pictures, each of one line of writing, joined by line breaks.
+
+        Raises:
+            RecognitionError: If the reader is missing, fails or takes too long.
+        """
+        if self._models is None or not self.available():
+            raise RecognitionError(N_("the handwriting reader is missing"))
+        output = lines[0].with_name("read.txt")
+        command = [*worker_command(), INK_SWITCH, str(self._models), str(output)]
+        progress = lines[0].with_name("progress.txt")
+        code, _said = _run([*command, *map(str, lines)], progress, Watch(), len(lines))
+        if code != 0 or not output.is_file():
+            _log_tail(progress.with_name("homr.log"), code)
+            raise RecognitionError(N_("the handwriting could not be read"))
+        return output.read_text(encoding="utf-8").strip()
 
 
 def worker_command() -> list[str]:

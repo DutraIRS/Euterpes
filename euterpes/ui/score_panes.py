@@ -12,6 +12,8 @@ from dataclasses import dataclass, replace
 from PySide6.QtCore import QPointF, QRectF, QSize
 
 from euterpes.core.engraving import Layout, System
+from euterpes.core.engraving.pages import page_top
+from euterpes.core.page_scale import Margins
 from euterpes.ui.score_painter import page_breaks
 
 SHEET_GAP = 18.0
@@ -63,14 +65,17 @@ class Paper:
     Attributes:
         width: How wide a sheet is.
         height: How high.
-        margin: Its blank rim.
+        margins: Its blank rims.
         fixed: Whether it is real paper, rather than a sheet that fits the window.
+        first_number: The number printed on the first sheet, which says which sheets of a
+            two-sided book are left-hand ones.
     """
 
     width: float
     height: float
-    margin: float
+    margins: Margins
     fixed: bool
+    first_number: int = 1
 
 
 def scroll_pane(layout: Layout) -> Pane:
@@ -105,8 +110,9 @@ def sheet_panes(
     Returns:
         The lines of each sheet, a pane for each, and the room they need in pixels.
     """
-    height, margin = paper.height, paper.margin
-    pages = page_breaks(layout, height - 2 * margin)
+    height, margins = paper.height, paper.margins
+    room = height - margins.top - margins.bottom
+    pages = page_breaks(layout, room)
     sheet_width = paper.width * zoom
     set_width = together * sheet_width + (together - 1) * SHEET_GAP
     wide = int(set_width + 2 * SHEET_GAP) if paper.fixed else 320
@@ -121,14 +127,14 @@ def sheet_panes(
         column = index % together
         if column == 0 and index:  # a new set, below the last
             x, y = left, row_bottom + SHEET_GAP
-        top = 0.0 if index == 0 or not systems else systems[0].top - 1.0
-        bottom = systems[-1].bottom + 0.5 if systems else top + height - 2 * margin
+        top = page_top(systems, index)
+        bottom = systems[-1].bottom + 0.5 if systems else top + room
         # A line taller than the sheet's room (a big score on a small window) stretches
         # its sheet: a line is never cut, and the view scrolls over it.
         content = (systems[-1].bottom if systems else top) - top
-        sheet = QRectF(x, y, sheet_width, max(height, content + 2 * margin) * zoom)
-        dx = x + (margin - layout_left) * zoom
-        dy = sheet.top() + margin * zoom - top * zoom
+        sheet = QRectF(x, y, sheet_width, max(height, content + height - room) * zoom)
+        dx = x + (margins.sides(paper.first_number + index)[0] - layout_left) * zoom
+        dy = sheet.top() + margins.top * zoom - top * zoom
         clip = QRectF(sheet.left(), top * zoom + dy, sheet_width, (bottom - top) * zoom)
         panes.append(Pane(tuple(systems), index == 0, dx, dy, clip, sheet, top, bottom))
         row_bottom = max(row_bottom, sheet.bottom()) if column else sheet.bottom()

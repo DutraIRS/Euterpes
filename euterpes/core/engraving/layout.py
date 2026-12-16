@@ -8,15 +8,17 @@ from __future__ import annotations
 
 import gc
 from bisect import bisect_right
-from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, analyse, positions_kept
+from euterpes.core.engraving.arcs import along, bulge, outside, width
 from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
+from euterpes.core.engraving.marks import BOX_LINE, BOX_PAD, TEXT_CAP
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.options import LayoutOptions, Spacing
 from euterpes.core.engraving.planning import PREFIX_GAP, PREFIX_START, Plan, Planner
@@ -30,8 +32,19 @@ from euterpes.core.engraving.primitives import (
     Primitive,
     Text,
     TextStyle,
+    magnified,
+    text_style,
 )
-from euterpes.core.model import Event, EventKind, GroupKind, Score, grace_slurs
+from euterpes.core.model import (
+    Event,
+    EventKind,
+    GroupKind,
+    Paragraph,
+    Score,
+    Staff,
+    grace_slurs,
+    slur_pairs,
+)
 
 TOP_MARGIN = 1.5
 _ARC_GAP = 0.9
@@ -92,8 +105,41 @@ class System:
     stops: tuple[TimeStop, ...]
     items: tuple[Primitive, ...]
     staff_numbers: tuple[int, ...] = ()
-    later_page_items: tuple[Primitive, ...] | None = field(default=None, repr=False)
-    """Alternative items with abbreviated names, selected only after pagination."""
+    new_page: bool = False
+    r"""Whether it must begin a page, as ``\pageBreak`` asks."""
+    y_offset: float | None = None
+    r"""How far below the top of the page's music area the top of its ink stands, as
+    ``line-break-system-details`` sets it and LilyPond measures it, in staff spaces; None to
+    stand where it falls."""
+    skyline: tuple[float, float] | None = None
+    """The top and the bottom of what counts for where it stands, as LilyPond's skylines
+    count: everything drawn but the stems, beams and marks of a beam across two staves, which
+    may reach past them. None when the whole of its ink counts."""
+
+    def page_top(self) -> float:
+        """The layout y the top of a page it begins stands at.
+
+        Its Y-offset above its ink when it has one, else a staff space above it.
+        """
+        top = self.top if self.skyline is None else self.skyline[0]
+        if self.y_offset is not None:
+            return top - self.y_offset
+        return top - 1.0
+
+    def moved(self, dx: float, dy: float) -> System:
+        """The same line, moved."""
+        skyline = self.skyline
+        return replace(
+            self,
+            top=self.top + dy,
+            bottom=self.bottom + dy,
+            skyline=None if skyline is None else (skyline[0] + dy, skyline[1] + dy),
+            left=self.left + dx,
+            right=self.right + dx,
+            staff_tops=tuple(top + dy for top in self.staff_tops),
+            stops=tuple(TimeStop(stop.position, stop.x + dx) for stop in self.stops),
+            items=tuple(item.moved(dx, dy) for item in self.items),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,6 +187,9 @@ class Layout:
     options_width: float = 120.0
     """The ``LayoutOptions.width`` the systems were laid out at, in staff spaces."""
     header: tuple[Primitive, ...] = ()
+    words: float = 0.0
+    """Where the header, and the words written before the music, end: the layout y under
+    them, from which the music may begin."""
     targets: tuple[tuple[Box, int, int | None], ...] = field(default=(), repr=False)
     boxes: Mapping[int, Box] = field(default_factory=dict, repr=False)
     stems: tuple[tuple[Box, int], ...] = field(default=(), repr=False)
@@ -352,73 +401,68 @@ def layout_score(
         )
     analysis = analyse(score)
     names = [] if options.single_line else instrument_names(score, options)
-    short_names = (
-        instrument_names(score, options, short=True)
-        if options.abbreviate_instrument_names and not options.single_line
-        else []
-    )
-    reserved_names = [*names, *short_names]
+    short_names = [] if options.single_line else instrument_names(score, options, short=True)
     reach = _group_reach(score, options)
     while True:
         gap = max(NAME_GAP, reach + NAME_CLEAR)
-        indent = (
-            max(width for _staff, _name, width in reserved_names) + gap
-            if reserved_names
-            else max(0.0, reach - margin)
+        first, later = (
+            _indent(score, options, written, given, (gap, reach - margin))
+            for written, given in zip(score.indents_mm, (names, short_names), strict=True)
         )
-        plans = Planner(analysis, options, seconds_at, indent).plans()
-        drawn = [_drawn(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
+        plans = Planner(analysis, options, seconds_at, (first, later)).plans()
+        rough = [_rough(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
         actual = max(
-            (
-                _sign_reach(
-                    group_signs(score, dict(zip(line.staff_numbers, line.staff_tops, strict=True)))
-                )
-                for line in drawn
-            ),
-            default=0.0,
+            (_sign_reach(group_signs(score, _settled_tops(*line))) for line in rough), default=0.0
         )
         if actual <= reach + 1e-9:
             break
-        reach = actual
+        reach = actual  # a wider brace than allowed for: set the lines again
+    drawn = [
+        _drawn(analysis, plan, options, number == 0, line)
+        for number, (plan, line) in enumerate(zip(plans, rough, strict=True))
+    ]
     _ties(analysis, drawn)
+    ties = {id(item) for line in drawn for item in line.items if isinstance(item, Curve)}
     _slurs(analysis, drawn)
+    _nest_arcs(analysis, drawn, ties)
     _clear_slur_marks(drawn)
     _clear_words(drawn)
-    y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
+    header, y = _above_music(score, options, header, margin)
+    under = _extent(header)[1] if header else 0.0  # where what stands above the music ends
     systems = []
     targets: list[tuple[Box, int, int | None]] = []
     boxes: dict[int, Box] = {}
+    before: tuple[float, float, float | None, float] | None = None  # the line before, see _drop
     for number, (plan, lines) in enumerate(zip(plans, drawn, strict=True)):
         top, bottom = _extent(lines.items)
-        dy = y - top
-        dx = margin + indent
-        system = _system(number, plan, lines, analysis, (dx, dy))
-        system = _name_variants(system, score, names, short_names, dx - gap)
+        counted = _extent(_counted(lines, lines.items))
+        place = score.system_place(score.bars[plan.bars[0]].start)
+        offset = None if place is None else place.y_offset
+        spaced = _drop(score, lines, counted, before, offset)
+        dy = y - top if spaced is None else spaced
+        if lines.staff_tops:
+            before = (counted[0] + dy, lines.staff_tops[-1] + dy, offset, counted[1] + dy)
+        dx = margin + (first if number == 0 else later)
+        system = replace(_system(number, plan, lines, analysis, (dx, dy)), y_offset=offset)
+        system = _names_of_line(system, score, names if number == 0 else short_names, dx - gap)
         systems.append(system)
         targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)
         boxes.update({event_id: box.moved(dx, dy) for event_id, box in lines.boxes.items()})
         y = bottom + dy + options.system_distance
-    if systems and score.paragraphs and options.title:
+    after = [paragraph for paragraph in score.paragraphs if not paragraph.before]
+    if systems and after and options.title:
         # Words written after the music are set under its last line, and travel with it.
         last = systems[-1]
         words, foot = _paragraphs(
-            score, margin, options.width, last.bottom + PARAGRAPH_LINE, options.text_width
+            score, margin, options.width, last.bottom + PARAGRAPH_LINE, options.text_width, after
         )
-        later = (*last.later_page_items, *words) if last.later_page_items is not None else None
-        systems[-1] = replace(
-            last, items=(*last.items, *words), later_page_items=later, bottom=foot
-        )
+        systems[-1] = replace(last, items=(*last.items, *words), bottom=foot)
         y = foot + options.system_distance
     if systems and options.footer:
         last = systems[-1]
         metadata, foot = _footer(score, margin, options.width, last.bottom + PARAGRAPH_LINE)
         if metadata:
-            later = (
-                (*last.later_page_items, *metadata) if last.later_page_items is not None else None
-            )
-            systems[-1] = replace(
-                last, items=(*last.items, *metadata), later_page_items=later, bottom=foot
-            )
+            systems[-1] = replace(last, items=(*last.items, *metadata), bottom=foot)
             y = foot + options.system_distance
     return Layout(
         width=options.width + 2 * margin,
@@ -426,25 +470,52 @@ def layout_score(
         systems=tuple(systems),
         options_width=options.width,
         header=tuple(header),
+        words=under,
         targets=tuple(targets),
         boxes=boxes,
         stems=tuple(stem for system in systems for stem in _stems(system)),
     )
 
 
-def _drawn(analysis: Analysis, plan: Plan, options: LayoutOptions, first: bool) -> Drawn:
-    """A line of music drawn, and drawn once more with room where its staves' ink met.
+def _rough(
+    analysis: Analysis, plan: Plan, options: LayoutOptions, first: bool
+) -> tuple[Drawn, dict[int, float]]:
+    """A line of music as first drawn, and how far its staves must still move apart.
 
-    The first drawing spaces the staves by an estimate of how far their notes reach. Where the
-    ink of two staves came to touch anyway, the second pushes them apart by that much, and only
-    by that much: nothing else moves, as it is drawn afresh.
+    Its staves are spaced by an estimate of how far their notes reach; they move where the ink
+    of two of them came to touch, unless the file sets their distances
+    (``alignment-distances``), which hold whatever the ink does, as in LilyPond.
     """
-    first_drawing = SystemDrawer(analysis, plan, options, first)
-    drawn = first_drawing.draw()
-    needed = first_drawing.crowding() if options.measured_spacing else {}
-    if not needed:
-        return drawn
-    return SystemDrawer(analysis, plan, options, first, needed).draw()
+    drawing = SystemDrawer(analysis, plan, options, first)
+    drawn = drawing.draw()
+    place = analysis.score.system_place(analysis.score.bars[plan.bars[0]].start)
+    fixed = place is not None and bool(place.distances)
+    return drawn, drawing.crowding() if options.measured_spacing and not fixed else {}
+
+
+def _settled_tops(rough: Drawn, needed: dict[int, float]) -> dict[int, float]:
+    """Where each staff's top line stands once those that crowded have moved apart, by number."""
+    tops, below = {}, 0.0
+    for number, top in zip(rough.staff_numbers, rough.staff_tops, strict=True):
+        tops[number] = top + below
+        below += needed.get(number, 0.0)
+    return tops
+
+
+def _drawn(
+    analysis: Analysis,
+    plan: Plan,
+    options: LayoutOptions,
+    first: bool,
+    line: tuple[Drawn, dict[int, float]],
+) -> Drawn:
+    """A line of music as it prints: drawn once more where its staves' ink met.
+
+    The second drawing pushes them apart by that much, and only by that much: nothing else
+    moves, as it is drawn afresh.
+    """
+    rough, needed = line
+    return SystemDrawer(analysis, plan, options, first, needed).draw() if needed else rough
 
 
 NAME_SIZE = 1.7
@@ -507,51 +578,93 @@ def _sign_reach(signs: Iterable[Primitive]) -> float:
     return reach
 
 
+def name_size(staff: Staff) -> float:
+    r"""The size a staff's full instrument name is set at, larger by its ``\fontsize``."""
+    return NAME_SIZE * magnified(staff.instrument_size)
+
+
 def instrument_names(
     score: Score, options: LayoutOptions, *, short: bool = False
 ) -> list[tuple[int, str, float]]:
     r"""Each staff's instrument name (``instrumentName``) with its width: (staff, name, width).
 
+    With ``short``, the names of the lines after the first (``shortInstrumentName``): none where
+    the file gives none, as LilyPond prints them, unless the options repeat the full name there.
     A name set on two lines has them joined by a line break, and the width is the widest line's.
     """
     measure = options.text_width
-
-    def width(text: str) -> float:
-        if measure is not None:
-            return measure(text, NAME_SIZE)
-        return len(text) * LETTER_WIDTH * NAME_SIZE
-
     found = []
     for staff in score.staves:
-        name = (staff.short_instrument or staff.instrument) if short else staff.instrument
+        name = staff.short_instrument if short else staff.instrument
+        full = not (short and name)
+        if short and not name and options.repeat_instrument_names:
+            name = staff.instrument
+        size = name_size(staff) if full else NAME_SIZE
+
+        def width(text: str, size: float = size) -> float:
+            if measure is not None:
+                return measure(text, size)
+            return len(text) * LETTER_WIDTH * size
+
         if name:
             lines, widest = _split_name(name, width)
             found.append((staff.number, "\n".join(lines), widest))
     return found
 
 
-def _name_variants(
-    system: System,
+def _indent(
     score: Score,
+    options: LayoutOptions,
+    written_mm: float | None,
     names: list[tuple[int, str, float]],
-    short_names: list[tuple[int, str, float]],
-    right: float,
-) -> System:
-    def named(selected: list[tuple[int, str, float]]) -> System:
-        named_staves = {staff for staff, _name, _width in selected}
-        braces = {
-            group.staves[0]: group.staves[-1]
-            for group in score.groups
-            if group.kind is GroupKind.BRACE
-            and len(group.staves) >= 2
-            and group.staves[0] in named_staves
-            and not any(staff in named_staves for staff in group.staves[1:])
-        }
-        return _named(system, selected, right, braces)
+    room: tuple[float, float],
+) -> float:
+    r"""How far a line starts in from the left margin, in staff spaces.
 
-    later = named(short_names).items if short_names else None
-    result = named(names) if names else system
-    return replace(result, later_page_items=later)
+    What the file's ``indent`` or ``short-indent`` sets, as LilyPond sets it: the names stand
+    in it, reaching into the margin if it is too narrow. Else room for the line's names and
+    their gap (``room``), or for the brace's reach when it has none.
+    """
+    gap, reach = room
+    if written_mm is not None:
+        space_mm = options.space_mm
+        if space_mm is None:
+            # Imported here: page_scale imports this package.
+            from euterpes.core.page_scale import staff_space_mm
+
+            space_mm = staff_space_mm(score)
+        return written_mm / space_mm
+    if names:
+        return max(width for _staff, _name, width in names) + gap
+    return max(0.0, reach)
+
+
+def _names_of_line(
+    system: System, score: Score, names: list[tuple[int, str, float]], right: float
+) -> System:
+    """A line with its staves' names before it, as LilyPond sets them.
+
+    The full names stand before the first line and the short ones before the others; ``names``
+    holds the ones of this line.
+    """
+    if not names:
+        return system
+    full = system.index == 0
+    named_staves = {staff for staff, _name, _width in names}
+    braces = {
+        group.staves[0]: group.staves[-1]
+        for group in score.groups
+        if group.kind is GroupKind.BRACE
+        and len(group.staves) >= 2
+        and group.staves[0] in named_staves
+        and not any(staff in named_staves for staff in group.staves[1:])
+    }
+    sizes = {  # a full name, also one repeated where no short name was given, keeps its size
+        staff.number: name_size(staff)
+        for staff in score.staves
+        if full or not staff.short_instrument
+    }
+    return _named(system, names, right, braces, sizes)
 
 
 def _named(
@@ -559,10 +672,12 @@ def _named(
     names: list[tuple[int, str, float]],
     right: float,
     braces: dict[int, int] | None = None,
+    sizes: dict[int, float] | None = None,
 ) -> System:
-    """A first line with each shown staff's instrument name before it, set right.
+    """A line with each shown staff's instrument name before it, set right.
 
     A shared name for a braced pair of staves (a piano) stands in the middle of the pair.
+    ``sizes`` gives a name's size by staff, where it is not the usual one.
     """
     tops = dict(zip(system.staff_numbers, system.staff_tops, strict=False))
     words = []
@@ -574,9 +689,11 @@ def _named(
         last = (braces or {}).get(number)
         if last in tops:
             middle = (middle + tops[last] + 2.6) / 2
-        first = middle - NAME_LINE * (len(lines) - 1)
+        size = (sizes or {}).get(number, NAME_SIZE)
+        step = NAME_LINE * size / NAME_SIZE
+        first = middle - step * (len(lines) - 1) + (size - NAME_SIZE) * 0.35
         words += [
-            Text(right, first + NAME_LINE * 2 * place, line, NAME_SIZE, Anchor.RIGHT)
+            Text(right, first + step * 2 * place, line, size, Anchor.RIGHT)
             for place, line in enumerate(lines)
         ]
     return replace(system, items=(*system.items, *words))
@@ -632,6 +749,40 @@ def pinned_signs(
     return tuple(item.moved(system.left, 0.0) for item in items), right + system.left
 
 
+def _drop(
+    score: Score,
+    lines: Drawn,
+    counted: tuple[float, float],
+    last: tuple[float, float, float | None, float] | None,
+    offset: float | None,
+) -> float | None:
+    r"""How far down a line of music goes as the file places it, or None as the program does.
+
+    A Y-offset (``line-break-system-details``) is LilyPond's: the top of the line's ink stands
+    that far below the top of the page's music area, whatever else the page holds, even the
+    titles. So the first line stands at its Y-offset below the layout's 0, the top of the
+    first page; and a line whose Y-offset is lower than the line before's, on the same page,
+    stands that much below that line, ink to ink, exactly. Else, as ``system-system-spacing``
+    asks: from the line before's last staff to this one's first, unless the ink would come
+    closer than the padding to that line's ink. The ink is what LilyPond's skylines hold,
+    ``counted`` here: the line's top and bottom as drawn, without the stems, beams and marks
+    of a beam across two staves. ``last`` is the line before's counted top, last staff top,
+    Y-offset and counted bottom; None for the first line.
+    """
+    if not lines.staff_tops:
+        return None
+    top = counted[0]
+    if last is None:
+        return offset - top if offset is not None else None
+    last_top, last_staff, last_offset, last_bottom = last
+    if offset is not None and last_offset is not None and offset > last_offset:
+        return last_top + offset - last_offset - top
+    if score.system_spacing is None:
+        return None
+    basic, padding = score.system_spacing
+    return max(last_staff + basic - lines.staff_tops[0], last_bottom + padding - top)
+
+
 def _system(
     number: int, plan: Plan, lines: Drawn, analysis: Analysis, offset: tuple[float, float]
 ) -> System:
@@ -639,18 +790,25 @@ def _system(
     score, bars, (dx, dy) = analysis.score, plan.bars, offset
     items = tuple(item.moved(dx, dy) for item in lines.items)
     top, bottom = _extent(items)
+    skyline = _extent(_counted(lines, items)) if lines.cross_staff else None
+    previous = score.bars[bars[0] - 1].start if bars[0] > 0 else None
+    start = score.bars[bars[0]].start
     return System(
+        new_page=score.opens_page
+        if previous is None
+        else any(previous < at <= start for at in score.page_breaks),
         index=number,
         top=top,
         bottom=bottom,
         left=dx,
         right=plan.right + dx,
-        start=score.bars[bars[0]].start,
+        start=start,
         end=score.bars[bars[-1]].end,
         bars=tuple(bars),
         staff_tops=tuple(top_line + dy for top_line in lines.staff_tops),
         stops=tuple(TimeStop(position, x + dx) for position, x in lines.stops),
         items=items,
+        skyline=skyline,
         staff_numbers=tuple(lines.staff_numbers),
     )
 
@@ -776,6 +934,56 @@ def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primiti
     return items
 
 
+def _above_music(
+    score: Score, options: LayoutOptions, header: list[Primitive], margin: float
+) -> tuple[list[Primitive], float]:
+    """The header with the words written before the music and the piece's name under it.
+
+    Returns it and where the first line of music begins.
+    """
+    y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
+    if not options.title:
+        return header, y
+    earlier = [paragraph for paragraph in score.paragraphs if paragraph.before]
+    foot: float | None = None
+    if earlier:
+        # Words written before the music stand above it, under the titles, as LilyPond sets them.
+        top = _extent(header)[1] if header else TOP_MARGIN - PARAGRAPH_LINE
+        words, foot = _paragraphs(score, margin, options.width, top, options.text_width, earlier)
+        header = [*header, *words]
+        y = foot + 2.0
+    piece = _piece(score, header, margin, foot)
+    if piece:
+        header = [*header, *piece]
+        y = max(y, _extent(header)[1] + 2.0)
+    return header, y
+
+
+def _piece(score: Score, header: list[Primitive], left: float, foot: float | None) -> list[Text]:
+    """The piece's name at the left over the music, as LilyPond sets each score's.
+
+    It stands under the titles and the words written before the music (``foot`` is where
+    they end, None if there are none), or on the catalogue number's line when nothing
+    stands under that.
+    """
+    piece = score.header_field("piece")
+    if not piece:
+        return []
+    opus = score.header_field("opus")
+    if foot is None and opus:
+        line = next(item for item in header if isinstance(item, Text) and item.text == opus)
+        return [Text(left, line.y, piece, COMPOSER_SIZE, Anchor.LEFT)]
+    if foot is None:
+        foot = _extent(header)[1] if header else TOP_MARGIN - COMPOSER_SIZE
+    return [
+        Text(left, foot + PIECE_GAP + COMPOSER_SIZE * ASCENT, piece, COMPOSER_SIZE, Anchor.LEFT)
+    ]
+
+
+PIECE_GAP = 0.8
+"""The room above a piece's name over its music, in staff spaces."""
+
+
 def _pictured_composer(
     score: Score,
     options: LayoutOptions,
@@ -839,11 +1047,12 @@ def _field_picture(score: Score, name: str, x: float, anchor: Anchor) -> Picture
     return Picture(x, TOP_MARGIN, height, path, anchor)
 
 
-PARAGRAPH_SIZE = 1.7
-"""The size of words set under the music, in staff spaces."""
+PARAGRAPH_SIZE = 2.2
+"""The size of words set apart from the music, in staff spaces: LilyPond's 11 points to a
+staff of 20, so a line written to fill a width fills it with the gaps the edition has."""
 
-PARAGRAPH_LINE = 2.4
-"""From one line of those words to the next, in staff spaces."""
+PARAGRAPH_LINE = 3.0
+"""From one line of those words to the next, in staff spaces: LilyPond's ``baseline-skip``."""
 
 FOOTER_SIZE = 1.2
 """The size of copyright and footer lines under the music, in staff spaces."""
@@ -858,8 +1067,11 @@ def _paragraphs(
     width: float,
     top: float,
     measure: Callable[[str, float], float] | None = None,
+    paragraphs: Sequence[Paragraph] | None = None,
 ) -> tuple[list[Primitive], float]:
-    r"""The words written after the music, broken into lines of ``width``; and their foot.
+    r"""Words set apart from the music, broken into lines of ``width``; and their foot.
+
+    ``paragraphs`` are those to set, all the score's if None.
 
     A justified paragraph indents its first line and spreads every line but its last over the
     width. Paragraphs stand as far apart as ``\paper``'s ``markup-markup-spacing`` asks, so the
@@ -867,36 +1079,110 @@ def _paragraphs(
     """
     items: list[Primitive] = []
     y = top
+    size = PARAGRAPH_SIZE
     padding = MARKUP_PADDING if score.paragraph_padding is None else score.paragraph_padding
-    for number, paragraph in enumerate(score.paragraphs):
-        if number:
-            y += max(padding - MARKUP_PADDING, 0.0)  # a line's own leading already gives that
-        style = (
-            TextStyle.BOLD
-            if paragraph.bold
-            else TextStyle.ITALIC
-            if paragraph.italic
-            else TextStyle.REGULAR
+    for number, paragraph in enumerate(score.paragraphs if paragraphs is None else paragraphs):
+        scale = magnified(paragraph.size)
+        if number:  # as LilyPond stacks markups: ink to ink, the padding between
+            step = size * DESCENT + PARAGRAPH_SIZE * scale * ASCENT + padding
+            y += step - PARAGRAPH_LINE * scale  # the paragraph's first line steps by its pitch
+        lines, y = _paragraph(paragraph, left, width, y, measure)
+        items.extend(lines)
+        size = PARAGRAPH_SIZE * scale
+    return items, y + size * DESCENT
+
+
+def _paragraph(
+    paragraph: Paragraph,
+    left: float,
+    width: float,
+    y: float,
+    measure: Callable[[str, float], float] | None,
+) -> tuple[list[Primitive], float]:
+    r"""One paragraph's lines, set from ``y`` down; and the baseline the next one follows.
+
+    They are set in the paragraph's size and colour, and framed if it asks (``\box``).
+    """
+    scale = magnified(paragraph.size)
+    size = PARAGRAPH_SIZE * scale
+    style = text_style(paragraph.bold, paragraph.italic)
+    if paragraph.spread:  # \justify-line: one line, its words spread to the width it is given
+        x = left + paragraph.indent
+        spread = max(min(paragraph.spread, width - paragraph.indent), 0.0)
+        y += PARAGRAPH_LINE * scale
+        line = " ".join(paragraph.text.split())
+        words = Text(
+            x,
+            y,
+            line,
+            size,
+            style=style,
+            url=paragraph.url,
+            justify=spread,
+            colour=paragraph.colour,
         )
-        indent = PARAGRAPH_INDENT if paragraph.justified else 0.0
-        broken = _broken(paragraph.text, width, indent, measure)
-        for index, (line, first, last) in enumerate(broken):
-            y += PARAGRAPH_LINE
-            if index < len(paragraph.line_styles):
-                italic, bold = paragraph.line_styles[index]
-                style = (
-                    TextStyle.BOLD if bold else TextStyle.ITALIC if italic else TextStyle.REGULAR
-                )
-            if paragraph.centred:
-                x, anchor, spread = left + width / 2, Anchor.CENTRE, 0.0
-            else:
-                shift = indent if first else 0.0
-                x, anchor = left + shift, Anchor.LEFT
-                spread = width - shift if paragraph.justified and not last else 0.0
-            items.append(
-                Text(x, y, line, PARAGRAPH_SIZE, anchor, style, url=paragraph.url, justify=spread)
+        return [words], y
+    indent = PARAGRAPH_INDENT if paragraph.justified else 0.0
+    items: list[Text] = []
+    for index, (line, first, last) in enumerate(
+        _broken(paragraph.text, width / scale, indent / scale, measure)
+    ):
+        y += PARAGRAPH_LINE * scale
+        if index < len(paragraph.line_styles):
+            italic, bold = paragraph.line_styles[index]
+            style = text_style(bold, italic)
+        if paragraph.centred:
+            x, anchor, spread = left + width / 2, Anchor.CENTRE, 0.0
+        elif paragraph.side == "right":
+            x, anchor, spread = left + width, Anchor.RIGHT, 0.0
+        else:
+            shift = indent if first else 0.0
+            x, anchor = left + shift, Anchor.LEFT
+            spread = width - shift if paragraph.justified and not last else 0.0
+        items.append(
+            Text(
+                x,
+                y,
+                line,
+                size,
+                anchor,
+                style,
+                url=paragraph.url,
+                justify=spread,
+                colour=paragraph.colour,
             )
-    return items, y + PARAGRAPH_SIZE * DESCENT
+        )
+    if not paragraph.boxed or not items:
+        return list(items), y
+    return [*items, *_framed(items, measure)], y + BOX_PAD
+
+
+def _framed(lines: Sequence[Text], measure: Callable[[str, float], float] | None) -> list[Line]:
+    r"""A box around lines of words, as LilyPond's ``\box`` draws one round a markup."""
+    lefts, rights = [], []
+    for line in lines:
+        wide = line.justify or (
+            measure(line.text, line.size)
+            if measure
+            else text_width(line.text) * line.size / TEXT_SIZE
+        )
+        start = {Anchor.LEFT: line.x, Anchor.CENTRE: line.x - wide / 2}.get(
+            line.anchor, line.x - wide
+        )
+        lefts.append(start)
+        rights.append(start + wide)
+    west, east = min(lefts) - BOX_PAD, max(rights) + BOX_PAD
+    top = lines[0].y - lines[0].size * TEXT_CAP / TEXT_SIZE - BOX_PAD
+    bottom = lines[-1].y + lines[-1].size * DESCENT + BOX_PAD
+    return [
+        Line(x1, y1, x2, y2, BOX_LINE)
+        for x1, y1, x2, y2 in (
+            (west, top, east, top),
+            (east, top, east, bottom),
+            (east, bottom, west, bottom),
+            (west, bottom, west, top),
+        )
+    ]
 
 
 def _footer(score: Score, left: float, width: float, top: float) -> tuple[list[Text], float]:
@@ -976,17 +1262,6 @@ _CURVE_MOST = 4.0
 """The furthest a curve's controls may move to clear a mark."""
 
 
-def _along(curve: Curve, steps: int = 14) -> list[tuple[float, float]]:
-    """Points along a curve, to tell whether it runs through something."""
-    (x0, y0), (x1, y1), (x2, y2), (x3, y3) = curve.start, curve.control1, curve.control2, curve.end
-    points = []
-    for step in range(steps + 1):
-        t = step / steps
-        a, b, c, d = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t**3
-        points.append((a * x0 + b * x1 + c * x2 + d * x3, a * y0 + b * y1 + c * y2 + d * y3))
-    return points
-
-
 def _clear_words(lines: list[Drawn]) -> None:
     """Move the words a slur runs through to the nearest height where it does not.
 
@@ -997,10 +1272,26 @@ def _clear_words(lines: list[Drawn]) -> None:
         curves = [item for item in line.items if isinstance(item, Curve)]
         if not curves:
             continue
-        points = [point for curve in curves for point in _along(curve)]
+        points = [point for curve in curves for point in along(curve)]
         for index, item in enumerate(line.items):
             if isinstance(item, Text):
                 _clear_word(line, index, item, points)
+                moved = line.items[index]
+                if isinstance(moved, Text) and moved.y != item.y:
+                    _carry_tuplet_number(line, item, moved.y - item.y)
+
+
+def _carry_tuplet_number(line: Drawn, word: Text, rise: float) -> None:
+    """Move a tuplet's numeral with the *sim.* beside it, so the two stay one mark."""
+    for place, other in enumerate(line.items):
+        if (
+            isinstance(other, Glyph)
+            and other.name.startswith("tuplet")
+            and other.event_id == word.event_id
+            and other.y == word.y
+            and other.x < word.x
+        ):
+            line.items[place] = replace(other, y=other.y + rise)
 
 
 def _clear_slur_marks(lines: list[Drawn]) -> None:
@@ -1024,13 +1315,9 @@ def _clear_slur_marks(lines: list[Drawn]) -> None:
             if not isinstance(item, Curve):
                 continue
             curve = item
-            direction = (
-                -1.0
-                if (curve.control1[1] + curve.control2[1]) < (curve.start[1] + curve.end[1])
-                else 1.0
-            )
+            direction = bulge(curve)
             for step in range(int(_CURVE_MOST / _WORD_STEP) + 1):
-                points = _along(curve)
+                points = along(curve)
                 left = min(point[0] for point in points) - 0.05
                 right = max(point[0] for point in points) + 0.05
                 nearby = (
@@ -1141,12 +1428,26 @@ def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
         side_of[item.event.id] = item.event.slur_side
     for events in voices.values():
         events.sort(key=lambda event: (event.onset, event.id))
-        for start, end in _slur_ends(events, where):
-            if start in where:
+        # Paired before asking what is drawn: a hidden slur's end pairs with its own start.
+        for first, last, _phrase in slur_pairs(events):
+            start, end = first.id, last.id
+            if start in where and end in where:
                 across = staff_of[start] != staff_of[end]
                 ids, side = (start, end), side_of[start]
                 _slur(analysis, drawn, where[start], where[end], ids, across, side)
     _grace_slurs(analysis, drawn, where)
+
+
+def _nest_arcs(analysis: Analysis, drawn: list[Drawn], ties: set[int]) -> None:
+    """Keep each slur outside the ties and shorter slurs of its voice. A tie stays put."""
+    voice_of = {item.event.id: item.event.slur_voice or id(item.voice) for item in analysis.placed}
+    for line in drawn:
+        curves = [(at, item) for at, item in enumerate(line.items) if isinstance(item, Curve)]
+        inner: dict[int, list[Curve]] = {}
+        for at, curve in sorted(curves, key=lambda found: width(found[1])):
+            done = inner.setdefault(voice_of.get(curve.event_id or 0, 0), [])
+            done.append(curve if id(curve) in ties else outside(curve, done))
+            line.items[at] = done[-1]
 
 
 def _grace_slurs(
@@ -1158,19 +1459,6 @@ def _grace_slurs(
             for pair in grace_slurs(voice.events):
                 if all(end in where for end in pair):
                     _slur(analysis, drawn, where[pair[0]], where[pair[1]], pair)
-
-
-def _slur_ends(events: list[Event], drawn: Container[int]) -> Iterator[tuple[int, int]]:
-    """The event ids each slur of a voice runs from and to, when both ends are drawn."""
-    open_slurs: list[int] = []
-    for event in events:
-        for _ in range(event.slur_ends):
-            if open_slurs:
-                start = open_slurs.pop()
-                if start in drawn and event.id in drawn:
-                    yield start, event.id
-        # A hidden start is kept open too, so that its end pairs with it and not with an outer slur.
-        open_slurs.extend([event.id] * event.slur_starts)
 
 
 def _slur(
@@ -1296,6 +1584,25 @@ def _curve(left: float, right: float, y: float, below: bool, event_id: int) -> C
     )
 
 
+def _counted(lines: Drawn, items: Iterable[Primitive]) -> Iterator[Primitive]:
+    """The items of a drawn line that count for where it stands, as LilyPond counts them.
+
+    A beam that crosses two staves is placed after the staves are, so LilyPond leaves it, its
+    stems and the fingerings, marks and words on its notes out of the line's skyline: the line
+    stands as if they were not there, and they may reach past its ink. The heads keep their
+    staves' places and count.
+    """
+    for item in items:
+        if item.event_id is not None and item.event_id in lines.cross_staff:
+            if isinstance(item, Polygon | Text):
+                continue
+            if isinstance(item, Line) and item.x1 == item.x2:
+                continue
+            if isinstance(item, Glyph) and item.name.startswith(("fingering", "artic")):
+                continue
+        yield item
+
+
 def _extent(items: Iterable[Primitive]) -> tuple[float, float]:
     """The top and the bottom of what a list of primitives draws."""
     top, bottom = float("inf"), float("-inf")
@@ -1306,8 +1613,8 @@ def _extent(items: Iterable[Primitive]) -> tuple[float, float]:
 
 
 def _ys(item: Primitive) -> tuple[float, ...]:
-    if isinstance(item, Glyph):
-        box = metrics.box(item.name)
+    if isinstance(item, Glyph):  # measured as LilyPond measures it, so a Y-offset lands alike
+        box = metrics.layout_box(item.name)
         return (item.y + box.top * item.scale, item.y + box.bottom * item.scale)
     if isinstance(item, Line):
         return (item.y1, item.y2)

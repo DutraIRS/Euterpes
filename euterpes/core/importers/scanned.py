@@ -21,7 +21,18 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 
-from euterpes.core.model import Clef, Event, EventKind, KeyChange, Score, Staff, TempoMark, Voice
+from euterpes.core.model import (
+    Barline,
+    Clef,
+    Event,
+    EventKind,
+    KeyChange,
+    Paragraph,
+    Score,
+    Staff,
+    TempoMark,
+    Voice,
+)
 from euterpes.core.pitch import C_MAJOR, Key
 
 GUITARS = ("guitar", "guitare", "gitarre", "gitaar", "chitarra", "guitarra", "violão")
@@ -38,6 +49,9 @@ DASHES = 3
 
 HEAD_SHARE = 0.3
 """The titles of a page stand in this share of its height, from the top."""
+TITLE_WIDTH = 0.8
+"""The widest a centred title is, as a share of the page's width: a line that fills the page
+from margin to margin is a line of a paragraph, an instruction to the player, not a title."""
 
 _NUMBERS = r"(?:BWV|Op\.?|Opus|KV|K\.?|Hob\.?|D\.?|RV|WoO|HWV|TWV|BuxWV|S\.|L\.)\s*[0-9IVXL]"
 _CATALOGUE = re.compile(_NUMBERS, re.IGNORECASE)
@@ -85,7 +99,8 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
     The title is the largest centred line, the subtitle the centred line under it. The
     composer is the centred line after a "by" or "von", else the line set against the right
     margin. The catalogue number is one such as ``BWV 1067`` or ``Op. 9``, on a line of its
-    own or after the composer's name.
+    own or after the composer's name. A line as wide as the page (:data:`TITLE_WIDTH`) is a
+    line of a paragraph, centred only by filling the width, and is none of these.
     """
     head = sorted(
         (
@@ -95,7 +110,11 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
         ),
         key=lambda line: line.top,
     )
-    centred = [line for line in head if abs((line.left + line.right) / 2 - 0.5) < 0.08]
+    centred = [
+        line
+        for line in head
+        if abs((line.left + line.right) / 2 - 0.5) < 0.08 and line.right - line.left < TITLE_WIDTH
+    ]
     named = [line for line in centred if sum(map(str.isalpha, line.text)) >= _LETTERS]
     if not named:
         return {}
@@ -159,8 +178,9 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         header = {**found, **header}
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
+    score = _tempo_headings(score)
     tidied = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
-    staves = _opening_keys(_joined_names(tidied), [bar.start for bar in score.bars])
+    staves = _opening_keys(_joined_names(tidied), [bar.start for bar in score.bars], score)
     return replace(score, header=tuple(header.items()), staves=staves, tempos=_opening_tempo(score))
 
 
@@ -171,13 +191,14 @@ such as "Nocturne in E-flat major, Op. 9 No. 2" stay under it."""
 _SENTENCE_END = (".", "!", "?", ":", ";")
 
 
-def prose(score: Score) -> tuple[Score, tuple[str, ...]]:
-    """The score without the sentences an engine took for its titles, and those sentences.
+def prose(score: Score) -> Score:
+    """The score with the sentences an engine took for its titles as paragraphs before it.
 
     A page cut from a method book often opens with an instruction to the player, two lines
     long, which an engine gives as a title and a subtitle that run off the sheet. They are
-    words to set above the music as they stand on the page, as a text block. A subtitle that
-    goes on with the sentence of the title goes with it; a title of a few words stays one.
+    words to set above the music as they stand on the page, as a text block: paragraphs
+    written before the music, ahead of any the score has. A subtitle that goes on with the
+    sentence of the title goes with it; a title of a few words stays one.
     """
     header = dict(score.header)
     title, subtitle = header.get("title", ""), header.get("subtitle", "")
@@ -194,32 +215,81 @@ def prose(score: Score) -> tuple[Score, tuple[str, ...]]:
     elif _is_prose(subtitle):
         del header["subtitle"]
         found.append(subtitle)
-    if not found:
-        return score, ()
-    return replace(score, header=tuple(header.items())), tuple(found)
+    paragraphs = [Paragraph(text, before=True) for text in found]
+    score, lifted = _opening_prose(score)
+    if lifted:
+        paragraphs.append(Paragraph("\n".join(lifted), before=True))
+    if not paragraphs:
+        return score
+    return replace(score, header=tuple(header.items()), paragraphs=(*paragraphs, *score.paragraphs))
+
+
+def _opening_prose(score: Score) -> tuple[Score, list[str]]:
+    """The score without the instruction set over its first note as a block, and its lines.
+
+    What a page tells the player before the music, in lines or in a sentence, is read as words
+    at the first note, whichever staff's and voice's that is: an engine writes a piano's lower
+    staff first; it is a block of words above the music, line by line as on the page.
+    """
+    lines: list[str] = []
+    staves = []
+    for staff in score.staves:
+        voices = []
+        for voice in staff.voices:
+            if not voice.events or voice.events[0].onset != 0:
+                voices.append(voice)
+                continue
+            first = voice.events[0]
+            block = [mark for mark in first.texts if "\n" in mark.text or _is_prose(mark.text)]
+            if not block:
+                voices.append(voice)
+                continue
+            kept = tuple(mark for mark in first.texts if mark not in block)
+            voices.append(replace(voice, events=(replace(first, texts=kept), *voice.events[1:])))
+            lines += [row.strip() for mark in block for row in mark.text.split("\n") if row.strip()]
+        staves.append(replace(staff, voices=tuple(voices)))
+    if not lines:
+        return score, []
+    return replace(score, staves=tuple(staves)), lines
 
 
 def _is_prose(line: str) -> bool:
     return sum(1 for word in line.split() if any(map(str.isalpha, word))) >= PROSE_WORDS
 
 
-def _opening_keys(staves: tuple[Staff, ...], starts: Sequence[Fraction]) -> tuple[Staff, ...]:
+def _opening_keys(
+    staves: tuple[Staff, ...], starts: Sequence[Fraction], score: Score
+) -> tuple[Staff, ...]:
     """The staves with a key an engine missed at the start put back.
 
     An engine often misses the key signature at the head of the page and declares it only
     where it finally spots it, mid-page. One such late change on a staff whose first key is
     the plain default is the piece's key from the first bar, and the change itself nothing.
     ``starts`` are where the bars begin.
+
+    A change that comes with a new time signature, a tempo mark, or after a double or final
+    bar line is a new section or the next piece on the page, as in a book of studies, and
+    stays where it is.
     """
-    return tuple(_opening_key(staff, starts) for staff in staves)
+    sections = _section_starts(score)
+    return tuple(_opening_key(staff, starts, sections) for staff in staves)
 
 
-def _opening_key(staff: Staff, starts: Sequence[Fraction]) -> Staff:
+def _section_starts(score: Score) -> set[Fraction]:
+    """Where something begins that a key may truly change at: a new metre, tempo or section."""
+    found = {change.position for change in score.times if change.position > 0}
+    found |= {mark.position for mark in score.tempos if mark.position > 0}
+    found |= {bar.end for bar in score.bars if bar.barline is not Barline.NORMAL}
+    return found
+
+
+def _opening_key(staff: Staff, starts: Sequence[Fraction], sections: set[Fraction]) -> Staff:
     if (
         len(staff.keys) == 2
         and staff.keys[0].position == 0
         and staff.keys[0].key == C_MAJOR
         and staff.keys[1].position > 0
+        and staff.keys[1].position not in sections
     ):
         late = staff.keys[1]
         voices = tuple(_in_key(voice, late.key, late.position, starts) for voice in staff.voices)
@@ -270,6 +340,54 @@ def _unforced(voice: Voice) -> Voice:
         return replace(event, notes=notes)
 
     return replace(voice, events=tuple(map(plain, voice.events)))
+
+
+_HEADING = re.compile(
+    r"""^(?:(?:n[o°º]?|nr)\s*\.?\s*\d+\s*[.:)]?\s*)?   # the study's number: No 2.
+    (?:tempo\b|grave|largo|larghetto|lento|adagi|andant|moderat|allegr|vivac|presto
+      |maestoso|sostenuto|comodo|tranquill|con\s+moto|marcia|tempo\s+di)""",
+    re.IGNORECASE | re.VERBOSE,
+)
+"""Words over the music that set its pace, the number of a study before them or not."""
+
+
+def _tempo_headings(score: Score) -> Score:
+    r"""The score with the tempo words an engine read as words at a note made its tempo marks.
+
+    A text reader finds ``No 2. Allegro moderato.`` over a study's first bar, and it is put at
+    that bar's first note as words. It is the study's tempo and heading, printed bold as LilyPond
+    prints ``\tempo``.
+    """
+    if not score.staves:
+        return score
+    taken = {mark.position for mark in score.tempos}
+    found: list[TempoMark] = []
+    staff = score.staves[0]
+    voices = []
+    for voice in staff.voices:
+        events = []
+        for event in voice.events:
+            heading = next(
+                (
+                    mark
+                    for mark in event.texts
+                    if not mark.below
+                    and _HEADING.match(mark.text.strip())
+                    and "\n" not in mark.text
+                ),
+                None,
+            )
+            if heading is not None and event.onset not in taken:
+                taken.add(event.onset)
+                found.append(TempoMark(event.onset, Fraction(1, 4), None, heading.text.strip()))
+                event = replace(event, texts=tuple(m for m in event.texts if m is not heading))
+            events.append(event)
+        voices.append(replace(voice, events=tuple(events)))
+    if not found:
+        return score
+    tempos = tuple(sorted((*score.tempos, *found), key=lambda mark: mark.position))
+    staves = (replace(staff, voices=tuple(voices)), *score.staves[1:])
+    return replace(score, staves=staves, tempos=tempos)
 
 
 def _opening_tempo(score: Score) -> tuple[TempoMark, ...]:

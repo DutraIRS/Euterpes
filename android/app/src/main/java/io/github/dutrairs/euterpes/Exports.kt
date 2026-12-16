@@ -73,6 +73,7 @@ class SheetWriter(music: Typeface) {
         measure.typeface = when (t.style) {
             'b' -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
             'i' -> Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+            'x' -> Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
             else -> Typeface.SERIF
         }
         measure.textSize = maxOf(t.size * z, 6f)

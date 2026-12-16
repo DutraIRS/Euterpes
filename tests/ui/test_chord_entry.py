@@ -45,7 +45,7 @@ def test_a_chord_name_is_written_above_its_note(window):
     QTest.keyClick(box, Qt.Key.Key_Return)
     assert _chords(window) == [["Am7"], [], [], [], []]
     assert not box.isVisible()
-    assert r"-\markup { Am7 }" in window._session.text
+    assert r"^\markup { Am7 }" in window._session.text
 
 
 def test_a_double_click_on_a_chord_name_opens_it_for_editing(window, qt):

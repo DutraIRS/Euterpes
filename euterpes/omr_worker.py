@@ -25,6 +25,8 @@ Nothing leaves the computer.
 from __future__ import annotations
 
 import copy
+import json
+import os
 import re
 import shutil
 import sys
@@ -33,25 +35,41 @@ import time
 import types
 import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import Future
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from statistics import median
 from typing import Any, TextIO
 
+from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
+from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
+from euterpes.omr_fingers import (
+    digit_boxes,
+    digit_of,
+    digits,
+    place_fingers,
+    without_staff_lines,
+    write_fingerings,
+)
+from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
+    Head,
     Header,
     Line,
     Staff,
+    after_the_head,
     expression_words,
+    footnotes,
     header_of,
+    piece_heads,
     place,
+    write_footnotes,
     write_header,
     write_words,
 )
@@ -69,6 +87,16 @@ WORD_MODELS = (
 WIDE = 1.3
 """How many times wider than tall a box found on a page must be to be read: a fingering digit
 or a lone dynamic, which homr reads, is not; *Ped.* (1.4 to 1.6) is."""
+
+DIGIT_MARGIN = 0.3
+"""The white read around a fingering digit, as a share of its height. Cut to its ink, a lone
+digit is read as a letter or not at all; with room about it, the recogniser reads one in
+twenty-five more of them, and none of the rest differently."""
+
+DIGIT_SCALE = 2
+"""A fingering digit is read a second time at this many times its size, and the surer reading
+is kept: the recogniser reads words larger than a fingering, and a 1 or a 5 it could not
+read at a staff space's size it reads doubled, never differently."""
 
 _SEEN = re.compile(r"\s*imgpos:\s*(-?[\d.]+),\s*(-?[\d.]+)\s*$")
 """The comment homr leaves in each note: where on the picture it saw it."""
@@ -222,7 +250,8 @@ def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
     """The lines of words on a page: found first, then read only where words fit.
 
     Most of what is found on a page is fingering, dynamics and signs, no wider than tall; to
-    read only the rest takes a page a third of the time.
+    read only the rest takes a page a third of the time. The fingerings are looked for apart,
+    as ink: the finder of words passes most of them by.
     """
     found = reader(image, use_det=True, use_cls=False, use_rec=False)
     lines: list[Line] = []
@@ -233,7 +262,8 @@ def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
         if right - left <= WIDE * (bottom - top):
             narrow.append((left, top, right, bottom))
         else:
-            lines += _read_box(reader, image, left, top, right, bottom)
+            corners = tuple(zip(xs, ys, strict=True))
+            lines += _read_box(reader, image, left, top, right, bottom, corners)
     pedals = [line for line in lines if is_pedal(line)]
     for left, top, right, bottom in narrow:  # a star lets the pedal up, level with Ped.
         if in_a_pedal_row(top, bottom, pedals):
@@ -242,17 +272,34 @@ def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
 
 
 def _read_box(
-    reader: Callable[..., Any], image: Any, left: float, top: float, right: float, bottom: float
+    reader: Callable[..., Any],
+    image: Any,
+    left: float,
+    top: float,
+    right: float,
+    bottom: float,
+    corners: tuple[tuple[float, float], ...] | None = None,
+    margin: int = 2,
+    scale: int = 1,
 ) -> list[Line]:
-    """What one box found on a page says, as a line; none where it cannot be read."""
-    x, y = max(int(left) - 2, 0), max(int(top) - 2, 0)  # a margin, within the page
-    crop = image[y : max(int(bottom) + 2, y), x : max(int(right) + 2, x)]
+    """What one box found on a page says, as a line; none where it cannot be read.
+
+    The box is read with a margin of white around it, within the page: a lone digit is read
+    more surely with room about it than cut to its ink. With ``scale``, the box is read that
+    many times its size.
+    """
+    x, y = max(int(left) - margin, 0), max(int(top) - margin, 0)
+    crop = image[y : max(int(bottom) + margin, y), x : max(int(right) + margin, x)]
     if min(crop.shape[:2]) < 4:  # the reader fails on a sliver
         return []
+    if scale > 1:
+        import cv2
+
+        crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     read = reader(crop, use_det=False, use_cls=False, use_rec=True)
     if read is None or not read.txts:
         return []
-    return [Line(read.txts[0], left, top, right, bottom, float(read.scores[0]))]
+    return [Line(read.txts[0], left, top, right, bottom, float(read.scores[0]), corners)]
 
 
 def _mapped(
@@ -280,16 +327,80 @@ def _staves_of(system: Any) -> list[tuple[Staff, float]]:
     return out
 
 
+def _staff_lines(systems: Iterable[Any]) -> list[list[tuple[float, float]]]:
+    """Every staff line on a page as homr traced it: the points along it, left to right."""
+    out = []
+    for system in systems:
+        for staff in system.staffs:
+            for index in range(len(staff.grid[0].y) if staff.grid else 0):
+                out.append([(float(point.x), float(point.y[index])) for point in staff.grid])
+    return out
+
+
+def _dump_lines(lines: list[Line], staves: list[Staff]) -> None:
+    """Keep what the reader of words found on a page, to look at while developing a reader.
+
+    Written where the ``EUTERPES_OMR_DUMP`` environment variable points, one JSON file a page,
+    in the input picture's pixels. Nothing is kept without it.
+    """
+    data = {"lines": [asdict(line) for line in lines], "staves": [asdict(s) for s in staves]}
+    _dump("lines", data)
+
+
+def _dump(kind: str, data: Any) -> None:
+    """Keep a page's ``kind`` of findings as JSON where ``EUTERPES_OMR_DUMP`` points, if set."""
+    folder = _dump_folder(kind, ".json")
+    if folder is not None:
+        folder.write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+
+
+def _dump_copy(kind: str, file: Path) -> None:
+    """Keep a copy of a page's ``kind`` of file, homr's MusicXML as it wrote it, the same way."""
+    target = _dump_folder(kind, file.suffix)
+    if target is not None:
+        shutil.copyfile(file, target)
+
+
+def _dump_picture(
+    image: Any, staves: list[Staff], staff_lines: list[list[tuple[float, float]]]
+) -> None:
+    """Keep the page as homr sees it, the picture the readers are given, the same way.
+
+    Its staves and the staff lines homr traced go with it, in the picture's own pixels.
+    """
+    target = _dump_folder("page", ".png")
+    if target is not None:
+        import cv2
+
+        cv2.imwrite(str(target), image)
+        _dump("page-staves", {"staves": [asdict(s) for s in staves], "lines": staff_lines})
+
+
+def _dump_folder(kind: str, suffix: str) -> Path | None:
+    """Where the next ``kind`` of dump goes, numbered from 0, or None when nothing is kept."""
+    folder = os.environ.get("EUTERPES_OMR_DUMP")
+    if not folder:
+        return None
+    path = Path(folder)
+    path.mkdir(parents=True, exist_ok=True)
+    return path / f"{kind}-{len(list(path.glob(f'{kind}-*{suffix}')))}{suffix}"
+
+
 def _page_words(
     reader: Callable[..., Any],
     image: Any,
     systems: list[Any],
     to_input: ToInput,
     first_page: bool,
-) -> tuple[PageWords, PageWords]:
-    """The words between the staves of a page and its pedal signs, each with its staves.
+) -> tuple[PageWords, PageWords, PageWords, list[str], list[Head]]:
+    """The words of a page: those between the staves, its pedal signs, fingerings, footnotes.
 
-    All in the input picture's pixels.
+    The last item is the heads of the pieces that begin on the page. Each but the footnotes
+    and the heads comes with its staves, all in the input picture's pixels. The fingerings are
+    the digits read where ink the size of a digit stands near a staff: the finder of words
+    misses them. The footnotes are the sentences printed under the music, each one text. A
+    head is the title and instruction between two lines of music, where a piece ends and the
+    next begins.
 
     Args:
         reader: The reader of words.
@@ -298,21 +409,58 @@ def _page_words(
         to_input: What turns a point of the page into one of the input picture.
         first_page: Whether it is the first page, whose header is read apart.
     """
+    by_line = [_staves_of(system) for system in systems]
+    measured = [(staff, space) for line in by_line for staff, space in line]
+    read = _read_lines(reader, image)
+    fingers: list[Line] = []  # what the digit finder found is read as digits and nothing else
+    if measured:
+        space = median(space for _staff, space in measured)
+        staves_seen = [staff for staff, _space in measured]
+        staff_lines = _staff_lines(systems)
+        boxes = digit_boxes(image, staves_seen, space, read, staff_lines)
+        _dump("digit-boxes", {"space": space, "boxes": boxes})
+        clean = without_staff_lines(image, staff_lines, space)  # a digit on a line, whole
+        for box in boxes:
+            margin = round(DIGIT_MARGIN * (box[3] - box[1]))
+            readings = [
+                _read_box(reader, clean, *box, margin=margin, scale=scale)
+                for scale in (1, DIGIT_SCALE)
+            ]
+            fingers += max(readings, key=_surety)
     staves = [
         Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
-        for system in systems
-        for staff, _space in _staves_of(system)
+        for staff, _space in measured
     ]
-    lines = [
+    lines, fingers = _to_input(to_input, read), _to_input(to_input, fingers)
+    _dump_lines(lines + fingers, staves)
+    _dump_picture(image, [staff for staff, _space in measured], _staff_lines(systems))
+    systems = [
+        [Staff(*_mapped(to_input, s.left, s.top, s.right, s.bottom)) for s, _space in line]
+        for line in by_line
+    ]
+    heads = piece_heads(lines, systems)
+    return (
+        (expression_words(lines, staves, first_page, heads), staves),
+        (pedal_signs(lines, staves), staves),
+        (digits(lines + fingers), staves),
+        footnotes(lines, staves),
+        heads,
+    )
+
+
+def _surety(reading: list[Line]) -> float:
+    """How surely a box was read as a digit: its score, or nothing where no digit was read."""
+    return max((line.score for line in reading if digit_of(line.text) is not None), default=0.0)
+
+
+def _to_input(to_input: ToInput, lines: list[Line]) -> list[Line]:
+    """Lines read on the page homr reads, in the input picture's pixels."""
+    return [
         Line(
             line.text, *_mapped(to_input, line.left, line.top, line.right, line.bottom), line.score
         )
-        for line in _read_lines(reader, image)
+        for line in lines
     ]
-    return (expression_words(lines, staves, first_page), staves), (
-        pedal_signs(lines, staves),
-        staves,
-    )
 
 
 def _page_wedges(image: Any, systems: list[Any], to_input: ToInput) -> PageWedges:
@@ -347,6 +495,20 @@ def _page_wedges(image: Any, systems: list[Any], to_input: ToInput) -> PageWedge
     )
 
 
+def _page_space(image: Any, systems: list[Any], to_input: ToInput) -> float | None:
+    """The distance between two lines of a staff on the page, in the input picture's pixels.
+
+    Measured on the page's own staff lines: homr's staves overstate their height by the
+    wander of their lines, and the staff size would come out too large by it.
+    """
+    staves = [staff for system in systems for staff, _space in _staves_of(system)]
+    space = staff_space(image, staves)
+    if space is None:
+        return None
+    _left, top, _right, bottom = _mapped(to_input, 0.0, 0.0, 0.0, space)
+    return bottom - top
+
+
 @dataclass
 class PageFound:
     """What was found on a page beside homr's notes, to be written into what homr wrote.
@@ -358,12 +520,32 @@ class PageFound:
         between: The words between the staves.
         hairpins: The hairpins.
         pedals: The pedal's signs, found by the same reading as the words.
+        fingerings: The digits over and under the notes, found by the same reading.
+        footnotes: The sentences printed under the music, each one text.
+        heads: The heads of the pieces that begin between two of the page's lines of music.
+        page: The page's number from 0, for the credits its footnotes are written as.
+        lines: The page's lines of music, top first, each its staves, in the input picture's
+            pixels: where the score's lines break.
+        barlines: The bar lines of each of those lines, with their kinds.
+        size: The input picture's width and height, in pixels.
+        dpi: The input picture's resolution, when its file says it.
+        space: The distance between two lines of a staff, measured on the page's staff lines,
+            in the input picture's pixels; None when it could not be.
     """
 
     header: Header | None = None
     between: PageWords | None = None
     hairpins: PageWedges | None = None
     pedals: PageWords | None = None
+    fingerings: PageWords | None = None
+    footnotes: list[str] | None = None
+    heads: list[Head] | None = None
+    page: int = 0
+    lines: list[list[Staff]] | None = None
+    barlines: list[list[BarLine]] | None = None
+    size: tuple[int, int] | None = None
+    dpi: float | None = None
+    space: float | None = None
 
 
 Found = dict[int, PageFound]
@@ -405,8 +587,14 @@ def _between_staves(
         page = state["page"]
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
-            words, signs = _page_words(_words, debug.original_image, systems, to_input, page == 0)
+            words, signs, fingers, under, heads = _page_words(
+                _words, debug.original_image, systems, to_input, page == 0
+            )
             found[page].between, found[page].pedals = words, signs
+            found[page].fingerings = fingers
+            found[page].footnotes = under
+            found[page].heads = heads
+            found[page].page = page
         except Exception as error:  # whatever the reader raises, the notes go on
             progress.write(f"words not read: {error}\n")
 
@@ -421,11 +609,46 @@ def _hairpins(
     def find(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
-            found[state["page"]].hairpins = _page_wedges(debug.original_image, systems, to_input)
+            wedges = _page_wedges(debug.original_image, systems, to_input)
+            found[state["page"]].hairpins = wedges
+            found[state["page"]].lines = wedges[1]
+            found[state["page"]].page = state["page"]
+            found[state["page"]].space = _page_space(debug.original_image, systems, to_input)
         except Exception as error:  # whatever goes wrong, the notes go on
             progress.write(f"hairpins not read: {error}\n")
 
     return find
+
+
+def _bar_lines(
+    state: dict[str, int], found: Found, progress: TextIO
+) -> Callable[[Any, list[Any], dict[str, Any]], None]:
+    """What finds a page's bar lines and their kinds into ``found``, once homr has its staves."""
+
+    def find(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
+        to_input = homr_options.get("page_to_input_image", lambda point: point)
+        try:
+            found[state["page"]].barlines = _page_bars(debug.original_image, systems, to_input)
+        except Exception as error:  # whatever goes wrong, the notes go on
+            progress.write(f"bar lines not read: {error}\n")
+
+    return find
+
+
+def _page_bars(image: Any, systems: list[Any], to_input: ToInput) -> list[list[BarLine]]:
+    """The bar lines of a page, line by line, in the input picture's pixels."""
+    measured = [_staves_of(system) for system in systems]
+    lines = [[staff for staff, _space in line] for line in measured]
+    if not any(lines):
+        return []
+    space = median(space for line in measured for _staff, space in line)
+    return [
+        [
+            BarLine(*_mapped(to_input, sign.left, sign.top, sign.right, sign.bottom), sign.kind)
+            for sign in line
+        ]
+        for line in find_bar_lines(image, lines, space)
+    ]
 
 
 def _notes_seen(
@@ -468,9 +691,26 @@ def _write_pedals(score: ElementTree.Element, pedals: PageWords) -> None:
     write_pedal([(notes[i][0], kind) for i, kind in placed], score)
 
 
+def _write_fingerings(score: ElementTree.Element, fingerings: PageWords) -> None:
+    """Write the fingerings into a score, each as the fingering of the note it stands at."""
+    found, staves = fingerings
+    notes = [(note, where) for note, where in _notes_seen(score) if note.find("rest") is None]
+    placed = place_fingers(found, staves, [where for _note, where in notes])
+    _dump(
+        "fingers",
+        {
+            "found": [asdict(line) for line in found],
+            "notes": [where for _note, where in notes],
+            "placed": [(asdict(line), index, above) for line, index, above in placed],
+        },
+    )
+    write_fingerings([(notes[i][0], line.text.strip(), above) for line, i, above in placed], score)
+
+
 def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
     """What to write into a score of what was found, each named for what it adds."""
     header, between, hairpins, pedals = found.header, found.between, found.hairpins, found.pedals
+    fingerings = found.fingerings
     changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
     if between and between[0]:
         changes.append(("words", lambda score: _write_between(score, between)))
@@ -478,17 +718,174 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
         changes.append(("hairpins", lambda score: _write_hairpins(score, hairpins)))
     if pedals and pedals[0]:
         changes.append(("pedal", lambda score: _write_pedals(score, pedals)))
+    if fingerings and fingerings[0]:
+        changes.append(("fingerings", lambda score: _write_fingerings(score, fingerings)))
     if header:
         changes.append(("words", lambda score: write_header(header, score)))
+    if found.footnotes:
+        under, page = found.footnotes, found.page + 1
+        changes.append(("footnotes", lambda score: write_footnotes(under, score, page)))
+    return changes + _page_changes(found)
+
+
+def _page_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
+    """What to write into a score of the page's lines: breaks, pieces, bar lines, layout."""
+    lines, number = found.lines, found.page
+    if not lines:
+        return []
+    changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
+    if len(lines) > 1 or number > 0:
+        changes.append(("breaks", lambda score: _write_breaks(score, lines, number)))
+    if found.heads:
+        heads = found.heads
+        changes.append(("pieces", lambda score: _write_heads(score, heads, lines)))
+    if found.barlines and any(found.barlines):
+        signs = found.barlines
+        changes.append(("bar lines", lambda score: _write_bar_lines(score, signs, lines)))
+    if any(lines) and found.size:
+        changes.append(("layout", lambda score: _write_layout(score, found)))
     return changes
+
+
+def _picture_size(picture: str) -> tuple[int, int] | None:
+    """A picture file's width and height in pixels; None when it cannot be opened."""
+    try:
+        from PIL import Image
+
+        with Image.open(picture) as opened:
+            return opened.size
+    except Exception:  # the notes are still read: only the layout wants the size
+        return None
+
+
+def _line_of(lines: list[list[Staff]], y: float) -> int:
+    """Which of a page's lines of music a height falls in: the nearest, by the gaps between."""
+    tops = [min(staff.top for staff in line) for line in lines]
+    bottoms = [max(staff.bottom for staff in line) for line in lines]
+    edges = [(bottom + top) / 2 for bottom, top in zip(bottoms[:-1], tops[1:], strict=True)]
+    return sum(1 for edge in edges if y >= edge)
+
+
+def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
+    """Write the page's layout into a score homr wrote.
+
+    Its sheet, staff size and margins, and the place of each line and bar line.
+    """
+    assert found.lines and found.size
+    lines = [line for line in found.lines if line]
+    space = found.space or median(staff.height for line in lines for staff in line) / 4
+    bars = found.barlines or []
+    layout = PageLayout(
+        float(found.size[0]),
+        float(found.size[1]),
+        found.dpi,
+        space,
+        found.lines,
+        [[sign.x for sign in signs] for signs in bars],
+    )
+    measures = []
+    for part in score.findall("part"):
+        own: list[tuple[int | None, tuple[float, float]]] = []
+        for measure in part.findall("measure"):
+            seen = [where for _note, where in _notes_seen(measure)]
+            if seen:
+                line = _line_of(found.lines, seen[0][1])
+                own.append((line, (min(x for x, _y in seen), max(x for x, _y in seen))))
+            else:
+                own.append((None, (0.0, 0.0)))
+        measures.append(own)
+    write_layout(score, layout, measures, found.page == 0)
+
+
+def _write_bar_lines(
+    score: ElementTree.Element, signs: list[list[BarLine]], lines: list[list[Staff]]
+) -> None:
+    """Write the kind of bar line each measure ends at, as found on the page, into homr's score.
+
+    A double bar, a final bar, a repeat homr did not read; what it read, it keeps.
+    """
+    for part in score.findall("part"):
+        measures = part.findall("measure")
+        notes = [[where for _note, where in _notes_seen(measure)] for measure in measures]
+        placed = place_bar_lines(signs, lines, notes)
+        write_bar_lines(
+            [
+                (measures[index], kind, measures[index + 1] if index + 1 < len(measures) else None)
+                for index, kind in placed
+            ]
+        )
+
+
+def _write_breaks(score: ElementTree.Element, lines: list[list[Staff]], page: int) -> None:
+    """Mark where the page's lines of music begin, and the page itself, in a score homr wrote.
+
+    A measure whose first note homr saw on a lower line than the measure before begins a new
+    system (``<print new-system="yes"/>``); the first measure of every page but the first
+    begins a new page. ``lines`` are the page's, top first, each its staves.
+    """
+    tops = [min(staff.top for staff in line) for line in lines]
+    bottoms = [max(staff.bottom for staff in line) for line in lines]
+    edges = [(bottom + top) / 2 for bottom, top in zip(bottoms[:-1], tops[1:], strict=True)]
+    for part in score.findall("part"):
+        last = 0
+        for number, measure in enumerate(part.findall("measure")):
+            seen = _notes_seen(measure)
+            at = sum(1 for edge in edges if seen[0][1][1] >= edge) if seen else last
+            new_page = number == 0 and page > 0
+            if new_page or at > last:
+                mark = ElementTree.Element("print")
+                mark.set("new-page" if new_page else "new-system", "yes")
+                measure.insert(0, mark)
+            last = max(last, at)
+
+
+def _write_heads(score: ElementTree.Element, heads: list[Head], lines: list[list[Staff]]) -> None:
+    """Mark where each piece that begins on the page begins, with its head, in homr's score.
+
+    The first measure of the first part whose first note homr saw on the piece's first line
+    opens with a direction the importer knows (:data:`PIECE`): the title in bold, then each
+    paragraph of the instruction. Any other program shows them as words over the music.
+    """
+    part = score.find("part")
+    if part is None:
+        return
+    measures = part.findall("measure")
+    firsts: dict[int, ElementTree.Element] = {}
+    for measure in measures:
+        seen = _notes_seen(measure)
+        if seen:
+            firsts.setdefault(_line_of(lines, seen[0][1][1]), measure)
+    for head in heads:
+        measure = firsts.get(head.line)
+        if measure is None:
+            continue
+        direction = ElementTree.Element("direction", placement="above")
+        kind = ElementTree.SubElement(direction, "direction-type")
+        ElementTree.SubElement(kind, "other-direction").text = PIECE
+        if head.title:
+            kind = ElementTree.SubElement(direction, "direction-type")
+            words = ElementTree.SubElement(kind, "words")
+            words.set("font-weight", "bold")
+            words.set("justify", "center")
+            words.text = head.title
+        for paragraph in head.paragraphs:
+            kind = ElementTree.SubElement(direction, "direction-type")
+            ElementTree.SubElement(kind, "words").text = paragraph
+        at = next(
+            (i for i, child in enumerate(measure) if child.tag not in ("print", "attributes")),
+            len(measure),
+        )
+        measure.insert(at, direction)
 
 
 def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
     """Add what was found beside homr to the MusicXML file it wrote.
 
-    That is the header, the words between the staves, the hairpins and the pedal. What does not
-    fit is left out, and the file as homr wrote it where nothing does: its notes are worth more.
+    That is the header, the words between the staves, the hairpins, the pedal and the
+    fingerings. What does not fit is left out, and the file as homr wrote it where nothing does:
+    its notes are worth more.
     """
+    _dump_copy("musicxml", musicxml)
     changes = _changes(found)
     if not changes:
         return
@@ -509,6 +906,7 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
             score, changed = trial, True
     if changed:
         ElementTree.ElementTree(score).write(musicxml, encoding="UTF-8", xml_declaration=True)
+        _dump_copy("written", musicxml)
 
 
 class StoppedError(Exception):
@@ -566,6 +964,7 @@ def read(
     read_words = _word_reader(state, found, progress)
     read_between = _between_staves(state, found, progress)
     find_hairpins = _hairpins(state, found, progress)
+    find_bar_lines_on = _bar_lines(state, found, progress)
 
     def tell(share_of_page: float) -> None:
         progress.write(f"{(state['page'] + share_of_page) / pages:.3f}\n")
@@ -579,6 +978,7 @@ def read(
         tell(SEGMENTATION_SHARE)
         read_between(debug, staffs, kwargs)
         find_hairpins(debug, staffs, kwargs)
+        find_bar_lines_on(debug, staffs, kwargs)
         return find_staves(debug, staffs, *args, **kwargs)
 
     def counted_staff(*args: Any, **kwargs: Any) -> Any:
@@ -596,6 +996,7 @@ def read(
         for page, picture in enumerate(pictures):
             state["page"] = page
             _stop_if(stopped)
+            found[page].size, found[page].dpi = _picture_size(picture), picture_dpi(picture)
             try:
                 result = homr.process_image(picture, config, XmlGeneratorArguments())
             except StoppedError:
@@ -635,12 +1036,28 @@ def _patched(*patches: tuple[Any, str, Any]) -> Iterator[None]:
 
 
 def _join(written: list[str], output: Path, concat: Callable[[list[str]], Any]) -> None:
-    """Write the pages homr wrote to ``output``, one after the other, with ``concat``'s help."""
+    """Write the pages homr wrote to ``output``, one after the other, with ``concat``'s help.
+
+    ``concat`` keeps the first page's head and adds the others' measures: their credits, the
+    footnotes read under their music, are carried over here.
+    """
     if len(written) == 1:
         Path(written[0]).replace(output)
     else:
         joined, _, _ = concat(written)
+        _carry_credits(joined, written[1:])
         ElementTree.ElementTree(joined).write(output, encoding="UTF-8", xml_declaration=True)
+
+
+def _carry_credits(joined: ElementTree.Element, pages: list[str]) -> None:
+    """Add the credits of the later pages to a joined score, after its own, in page order."""
+    credits = [
+        credit for page in pages for credit in ElementTree.parse(page).getroot().findall("credit")
+    ]
+    at = after_the_head(joined)
+    for credit in credits:
+        joined.insert(at, credit)
+        at += 1
 
 
 def sweep_stale(keep: Path | None = None, now: float | None = None) -> None:
@@ -666,9 +1083,30 @@ def sweep_stale(keep: Path | None = None, now: float | None = None) -> None:
                 shutil.rmtree(folder, ignore_errors=True)
 
 
+INK_SWITCH = "--ink"
+"""As the first argument, what has the worker read handwriting instead of music."""
+
+
+def read_handwriting(models: Path, output: Path, pictures: Sequence[str]) -> int:
+    """Write to ``output`` the words of each picture, one line of writing each."""
+    reader = _words_reader(models)
+    if reader is None:
+        return NOTHING_READ
+    lines = []
+    for picture in pictures:  # as bytes: its path may hold letters the reader cannot open
+        found = reader(Path(picture).read_bytes(), use_det=False, use_cls=False, use_rec=True)
+        if found and found.txts:
+            lines.append(found.txts[0])
+    output.write_text("\n".join(lines), encoding="utf-8")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Read the pictures named on the command line. Returns the exit code."""
     arguments = sys.argv[1:] if argv is None else argv
+    if arguments[:1] == [INK_SWITCH] and len(arguments) >= 4:
+        _switch, models, output, *pictures = arguments
+        return read_handwriting(Path(models), Path(output), pictures)
     if len(arguments) < 4:
         print(__doc__, file=sys.stderr)
         return 2

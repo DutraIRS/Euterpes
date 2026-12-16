@@ -317,6 +317,11 @@
     <string name="untitled">Без названия</string>
     <string name="confirm_title">Сохранить изменения в %1$s?</string>
     <string name="discard">Не сохранять</string>
+    <string name="includes_title">Эта партитура подключает другие файлы</string>
+    <string name="includes_ask">Android позволяет Euterpes читать только выбранный файл. Чтобы прочитать %1$s, выберите папку с партитурой или сами файлы.</string>
+    <string name="includes_again">Там не найдено: %1$s. Выберите папку, где они лежат, или сами файлы.</string>
+    <string name="includes_folder">Выбрать папку</string>
+    <string name="includes_files">Выбрать файлы</string>
     <string name="about_title">О программе</string>
     <string name="sound">Звук</string>
     <string name="picture_delay">Задержать курсор, чтобы он совпадал со звуком</string>
@@ -428,7 +433,7 @@
     <string name="custom_height">Своя высота</string>
     <string name="paper_sideways">Развернуть страницу по горизонтали</string>
     <string name="page_margins">Поля страницы</string>
-    <string name="paper_hint">Планшет показывает эти листы, и PDF печатается на них. Телефон раскладывает музыку на всю свою ширину.</string>
+    <string name="paper_hint">Планшет показывает эти листы, и PDF печатается на них; если файл сам задаёт бумагу или поля, они сохраняются.Телефон раскладывает музыку на всю свою ширину.</string>
     <string name="spacing_title">Расстояния</string>
     <string name="line_space">Расстояние между строками музыки</string>
     <string name="staff_space">Расстояние между нотными станами</string>
@@ -490,7 +495,7 @@
     <string name="page_running_header">Верхний колонтитул</string>
     <string name="page_running_footer">Нижний колонтитул</string>
     <string name="page_templates_hint">Используйте {title}, {composer}, {page} и {pages}. Верхний колонтитул начинается со второй страницы.</string>
-    <string name="abbreviate_instruments">Сокращать названия инструментов после первой страницы</string>
+    <string name="repeat_instrument_names">Повторять полные названия инструментов, если нет коротких</string>
     <string name="printed_score_size">Размер печатной партитуры</string>
     <string name="printed_score_size_hint">Процент от автоматического размера нотного стана на печатных страницах и в PDF. Более крупные ноты могут занять больше страниц; слишком высокие системы уменьшаются, чтобы поместиться.</string>
     <string name="instruments_window">Инструменты…</string>

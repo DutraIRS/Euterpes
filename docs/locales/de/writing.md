@@ -87,6 +87,8 @@ Mit **Freihand** werden in **Schreiben ▸ Anmerkungen** die Bedienelemente für
 die Stärke um 0,1 und die Deckkraft um 10 %. Jeder Strich behält seine eigenen Einstellungen,
 auch in gerenderten Exporten.
 
+**In Text** in derselben Gruppe liest, was Sie mit dem Stift geschrieben haben: wählen Sie es und klicken Sie ein Wort an. Dicht beieinander stehende Striche werden mitgelesen, und die Wörter werden zum Berichtigen angezeigt; **OK** setzt sie als Textblock an die Stelle der Handschrift, **Abbrechen** lässt sie stehen, und einmal Rückgängig bringt die Striche zurück. Gelesen wird auf Ihrem Computer, mit dem Wortleser, der zu Euterpes gehört. Er liest lateinische und griechische Buchstaben, Chinesisch und Japanisch, keine kyrillische, arabische oder koreanische Schrift.
+
 **Text an der Note** und **Emoji an der Note** in derselben Gruppe setzen Markierungen über einer Note,
 statt Anmerkungsblöcke frei auf der Seite zu platzieren.
 
@@ -114,7 +116,7 @@ Klicke auf ein Symbol, um es zu aktivieren, und dann auf die Noten, zu denen es 
 | Punkt | Punkt (.), in der Gruppe *Note* nach den Notenwerten: Er verlängert die Note um die Hälfte ihres Werts |
 | Pausen | eine Pause gleicher Länge (Entf); ganze, halbe, Viertel-, Achtel-, Sechzehntel- und Zweiunddreißigstelpausen, die die Auswahl in eine Pause dieses Werts verwandeln |
 | Vorzeichen | Kreuz (+), b (-), Auflösungszeichen (=), Doppelkreuz, Doppel-b; das Vorzeichen in jedem Fall gedruckt (!) oder eingeklammert als Erinnerungsvorzeichen (?). Ein Auflösungszeichen auf einer Note ohne Vorzeichen druckt ein Erinnerungs-Auflösungszeichen. |
-| Artikulationen | Legato: ein Bogen von der ersten angeklickten Note bis zur letzten; Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermate, kurz und lang |
+| Artikulationen | Legato: ein Bogen von der ersten angeklickten Note bis zur letzten (über Noten, die schon einen Bogen haben, ein Phrasierungsbogen, `\(` … `\)`); Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermate, kurz und lang |
 | Verzierungen | Triller, Mordent, Pralltriller, Doppelschlag, Arpeggio und Zäsur. Die Wiedergabe spielt die Noten der Verzierungen. Ein mit Vorzeichen geschriebener Doppelschlag wird mit ihnen gezeichnet. |
 | Trillerlinie | **tr~** benötigt eine erste und eine letzte Note (zuerst erste, dann letzte anklicken): *tr* über der ersten und eine Wellenlinie bis zur letzten. |
 | Streicher und Bläser | Abstrich, Aufstrich, Flageolett, Bartók-Pizzicato, gestopft, offen und Atemzeichen |
@@ -186,7 +188,8 @@ Spiele jederzeit ab (**Strg+Leertaste**). Systeme ohne Note in einer Zeile werde
 
 Die Partiturzeilen erhalten Abstand nach dem Gezeichneten: Berühren Noten, Zeichen oder Wörter
 eines Systems die des darunterliegenden Systems, wird diese Zeile mit mehr Platz neu gezeichnet.
-Der Instrumentenname steht bei jeder Zeile links und überschneidet keine Klammern; ein mehrwortiger
+Der Instrumentenname steht links bei der ersten Zeile, der Kurzname, sofern die Datei einen angibt,
+bei den späteren, und überschneidet keine Klammern; ein mehrwortiger
 Name kann in zwei Zeilen stehen, wenn die Spalte dadurch schmaler wird. Ein Wort, das ein
 Legatobogen kreuzen würde, wird aus dessen Weg verschoben, und ein Oktavzeichen über mehreren
 Stimmen eines Systems wird nur einmal gezeichnet.

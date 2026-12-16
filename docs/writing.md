@@ -91,6 +91,8 @@ Choose **Freehand** to enable the pen colour, width (in staff spaces) and opacit
 **Write ▸ Annotations**. The default width is 0.2; the arrows change width by 0.1 and opacity by 10%. Each stroke keeps its own
 settings, including in rendered exports.
 
+**To text** in the same group reads what you wrote with the pen: choose it and click a word. Strokes written close together are read with it, and the words are shown for you to correct; **OK** puts them as a text block where the writing was, **Cancel** leaves the writing, and one Undo brings the strokes back. The reading is done on your computer, by the word reader that comes with Euterpes. It reads Latin and Greek letters, Chinese and Japanese, not Cyrillic, Arabic or Korean writing.
+
 **Text on note** and **Emoji on note** in the same group add marks above a note, rather than
 placing annotation blocks freely on the page.
 
@@ -116,7 +118,7 @@ Click a symbol to arm it, then click the notes it goes on, or drag it onto a not
 | Dot | dot (.), in the *Note* group after the values: it makes the note half as long again |
 | Rests | a rest of the same length (Delete); whole, half, quarter, eighth, sixteenth and thirty-second rests, which turn the selection into a rest of that value |
 | Accidentals | sharp (+), flat (-), natural (=), double sharp, double flat; the accidental printed anyway (!), or in brackets as a courtesy (?). Natural on a note that has none prints a reminder natural. |
-| Articulations | legato: a slur from the first note you click to the last; staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long |
+| Articulations | legato: a slur from the first note you click to the last (over notes that have a slur already, a phrasing slur, `\(` … `\)`); staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long |
 | Ornaments | trill, mordent, prall trill, turn, arpeggio and caesura. Playback plays the ornaments' notes. A turn written with accidentals is drawn with them. |
 | Trill line | **tr~** takes a first note and a last one (click the first, then the last): *tr* over the first and a wavy line to the last. |
 | Strings and winds | down bow, up bow, harmonic, snap pizzicato, stopped, open and breath mark |
@@ -186,7 +188,7 @@ Drag a clef or metre from the palette onto a note to put `\clef` or `\time` befo
 
 Play (**Ctrl+Space**) at any time. Staves with no note in a line are left out of that line, as the prelude by Rachmaninoff asks, and clicks still find the right staff.
 
-The score's lines are spaced from what is drawn: where the notes, marks or words of one staff touch those of the staff under it, that line is drawn again with room between them. An instrument's name stands at the left of every line, kept clear of the braces; a name of several words goes on two lines when that makes its column narrower. A word that a slur would cross is moved clear of it, and an octave sign over several voices of one staff is drawn once.
+The score's lines are spaced from what is drawn: where the notes, marks or words of one staff touch those of the staff under it, that line is drawn again with room between them. An instrument's name stands at the left of the first line, and its short name, where the file gives one, at the left of the later lines, kept clear of the braces; a name of several words goes on two lines when that makes its column narrower. A word that a slur would cross is moved clear of it, and an octave sign over several voices of one staff is drawn once.
 
 ## The pages of the score
 

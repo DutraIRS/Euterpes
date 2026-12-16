@@ -26,6 +26,8 @@ from euterpes.core.importers import (
     read_mei,
     read_midi,
     read_musicxml,
+    read_musicxml_book,
+    write_book,
     write_score,
 )
 from euterpes.core.importers.scanned import PageLine, prose, tidy
@@ -113,9 +115,6 @@ class Imported:
     texts: tuple[str, ...]
     name: str
     exact: bool = False
-    words: tuple[str, ...] = ()
-    """Sentences printed above the music, such as an instruction to the player: set as text
-    blocks over the score, as the page has them, not as its title."""
 
 
 def kind_of(path: Path) -> FileKind | None:
@@ -237,9 +236,14 @@ class Importer:
         folder = Path(tempfile.mkdtemp(prefix="euterpes-scan-"))
         try:
             found = engine.recognise(path, folder, watch)
-            read = read_musicxml(found.read_bytes(), fit_bars=True)
-            score, words = prose(tidy(read, self._words(path)))
-            text = write_score(score)
+            read = read_musicxml_book(found.read_bytes(), fit_bars=True)
+            words = self._words(path)  # the page's own titles: the first score's
+            text = write_book(
+                [
+                    prose(tidy(score, words if not number else []))
+                    for number, score in enumerate(read)
+                ]
+            )
         except (RuntimeError, ValueError, ArithmeticError, OSError) as error:
             raise ImportFailedError(
                 N_("{engine} could not read {name}: {reason}"),
@@ -249,7 +253,7 @@ class Importer:
             ) from error
         finally:
             _remove(folder)
-        return Imported((text,), path.stem, words=words)
+        return Imported((text,), path.stem)
 
 
 def _remove(folder: Path) -> None:

@@ -29,7 +29,7 @@ Da un PDF che contiene le sue parole come testo vengono letti anche titolo, sott
 
 Un PDF viene letto una pagina alla volta, e le pagine lette vengono unite: una pagina su cui homr non trova musica, come un frontespizio, viene tralasciata, e le altre vengono tenute. I punti di staccato vengono tenuti, tranne un punto isolato all'una o all'altra estremità di una legatura, che è la punta della legatura letta per errore come un punto; una fermata sotto una nota resta una fermata.
 
-Il riconoscimento non è mai perfetto, meno che mai su pagine orchestrali complete. Ogni battuta è vincolata alla sua indicazione di tempo, così un valore letto male rovina la sua battuta e nessun'altra: ciò che sborda dalla battuta viene tolto e ciò che manca diventa una pausa. Confronta il risultato con la pagina, correggi nel testo ciò che è sbagliato (vedi [Scrivere musica](writing.md)), e suonalo per sentire gli errori.
+Il riconoscimento non è mai perfetto, meno che mai su pagine orchestrali complete. Ogni battuta è vincolata alla sua indicazione di tempo, così un valore letto male rovina la sua battuta e nessun'altra: ciò che sborda dalla battuta viene tolto e ciò che manca diventa una pausa. Quando la maggior parte delle battute di una sezione somma a un metro diverso da quello letto, si prende quel metro; una pagina stampata senza stanghette conserva intera ogni riga stampata, senza stanghette né indicazioni di tempo. Confronta il risultato con la pagina, correggi nel testo ciò che è sbagliato (vedi [Scrivere musica](writing.md)), e suonalo per sentire gli errori.
 
 ### Registrazioni (sperimentale)
 
@@ -45,7 +45,7 @@ Clicca **Esporta** nella barra degli strumenti, oppure apri *File ▸ Esporta*. 
 
 | Voce di menu | Ottieni |
 |---|---|
-| Esporta come PDF | La partitura, incisa dall'incisore di Euterpes, sulla carta scelta nelle Opzioni. |
+| Esporta come PDF | La partitura, incisa dall'incisore di Euterpes, sul foglio fissato dal `\paper` del file, altrimenti sulla carta scelta nelle Opzioni. |
 | Esporta come immagine PNG | La stessa cosa, come immagine. |
 | Esporta come immagine JPEG | La stessa cosa, come immagine JPEG. |
 | Esporta come immagine SVG | La stessa cosa, come disegno scalabile. |
@@ -58,6 +58,9 @@ Clicca **Esporta** nella barra degli strumenti, oppure apri *File ▸ Esporta*. 
 | Salva una copia come LilyPond | Il testo così com'è. |
 
 Quando LilyPond è installato, ci sono anche *Esporta come PDF/PNG/SVG con LilyPond* e un'anteprima di stampa. Vedi [Incisione con LilyPond](lilypond.md).
+
+Di un file con più partiture (`\book`), l'app mostra ed esporta la prima;
+[`euterpes-cli export`](command-line.md) le stampa tutte in un PDF.
 
 Le normali esportazioni PDF, PNG, JPEG e SVG includono le annotazioni visibili. Le esportazioni e
 l'anteprima di LilyPond no; Euterpes avvisa prima di lasciare fuori le annotazioni. Gli altri formati e la copia

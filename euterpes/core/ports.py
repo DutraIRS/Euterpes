@@ -379,6 +379,22 @@ class OmrEngine(Protocol):
         ...
 
 
+class HandwritingReader(Protocol):
+    """A program on this computer that reads words written by hand from pictures of them."""
+
+    def available(self) -> bool:
+        """Whether it is here and can be run."""
+        ...
+
+    def read(self, lines: Sequence[Path]) -> str:
+        """The words in the pictures, each of one line of writing, joined by line breaks.
+
+        Raises:
+            RuntimeError: If it cannot be run: a :class:`RecognitionError`.
+        """
+        ...
+
+
 class PdfPages(Protocol):
     """Draws the pages of a PDF as pictures, to show one without a PDF reader."""
 

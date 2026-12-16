@@ -29,7 +29,7 @@ Enthält ein PDF seine Wörter als Text, werden auch Titel, Untertitel, Komponis
 
 Ein PDF wird seitenweise gelesen, und die gelesenen Seiten werden zusammengefügt: Eine Seite, auf der homr keine Musik findet, etwa ein Titelblatt, wird ausgelassen, die übrigen bleiben erhalten. Staccato-Punkte bleiben erhalten, außer einem einzelnen Punkt an einem der beiden Enden eines Legatobogens, denn er ist die als Punkt fehlgelesene Spitze des Bogens; eine Fermate unter einer Note bleibt eine Fermate.
 
-Erkennung ist nie perfekt, besonders bei vollen Orchesterseiten. Jeder Takt wird an seine Taktart angepasst: Ein falsch erkannter Wert beeinflusst nur diesen Takt; Überzähliges entfällt und Fehlendes wird Pause. Vergleiche das Ergebnis mit der Seite, berichtige den Text (siehe [Musik schreiben](writing.md)) und höre zur Prüfung ab.
+Erkennung ist nie perfekt, besonders bei vollen Orchesterseiten. Jeder Takt wird an seine Taktart angepasst: Ein falsch erkannter Wert beeinflusst nur diesen Takt; Überzähliges entfällt und Fehlendes wird Pause. Ergeben die meisten Takte eines Abschnitts zusammen eine andere Taktart als die erkannte, wird diese übernommen; eine Seite, die ohne Taktstriche gedruckt ist, behält jede gedruckte Zeile ganz, ohne Taktstriche und Taktangaben. Vergleiche das Ergebnis mit der Seite, berichtige den Text (siehe [Musik schreiben](writing.md)) und höre zur Prüfung ab.
 
 ### Aufnahmen (experimentell)
 
@@ -45,7 +45,7 @@ Klicke in der Werkzeugleiste auf **Exportieren** oder öffne *Datei ▸ Exportie
 
 | Menüpunkt | Ergebnis |
 |---|---|
-| Als PDF exportieren | Partitur im internen Notensatz auf dem Papier aus Optionen. |
+| Als PDF exportieren | Partitur im internen Notensatz auf dem Blatt aus dem `\paper`-Block der Datei, sonst auf dem Papier aus Optionen. |
 | Als PNG-Bild exportieren | Dieselbe Partitur als Bild. |
 | Als JPEG-Bild exportieren | Dieselbe Partitur als JPEG. |
 | Als SVG-Bild exportieren | Dieselbe Partitur als skalierbare Zeichnung. |
@@ -58,6 +58,9 @@ Klicke in der Werkzeugleiste auf **Exportieren** oder öffne *Datei ▸ Exportie
 | Kopie als LilyPond speichern | Text unverändert. |
 
 Bei installiertem LilyPond gibt es zusätzlich *Als PDF/PNG/SVG mit LilyPond exportieren* und eine Druckvorschau; siehe [Notensatz mit LilyPond](lilypond.md).
+
+Von einer Datei mit mehreren Partituren (`\book`) zeigt und exportiert die App die erste;
+[`euterpes-cli export`](command-line.md) druckt alle in eine PDF.
 
 Die normalen PDF-, PNG-, JPEG- und SVG-Exporte enthalten sichtbare Anmerkungen. LilyPond-Exporte
 und die Vorschau nicht; Euterpes warnt vor dem Auslassen von Anmerkungen. Andere Formate und die

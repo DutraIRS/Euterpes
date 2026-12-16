@@ -25,6 +25,16 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
 - relative and absolute pitches, in any of LilyPond's note-name languages (also chosen with `\include "english.ly"`),
 - chords, ties, slurs, tuplets (also `\scaleDurations`), grace notes, and several voices and staves (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
 - clefs, keys, metres, tempo marks and repeats,
+- files beside the score brought in with `\include`, shown and played; their notes are changed
+  in their own file,
+- `\break` and `\pageBreak`,
+- the size, colour and style markup asks for, and markup commands a file makes for itself
+  without Scheme,
+- the sheet, staff size, spacing, page numbers and footer that `\paper` sets, and where each
+  line stands (`line-break-system-details`): its `Y-offset` is measured as LilyPond measures
+  it, from the top of the page's music area to the top of the line's ink, whatever the page
+  holds above it, and `alignment-distances` space its staves,
+- a top-level `\markup` before a `\score`, printed above its music,
 - dynamics, articulations, fermatas, trills and the other common ornaments and marks,
 - the sustain pedal (`\sustainOn`, `\sustainOff`), words at notes (`^"dolce"`, `-\markup`),
 - a file's own short names for marks, read as the file defines them: with `sn = \sustainOn`
@@ -58,6 +68,18 @@ LilyPond-safe ways:
   on any LilyPond with no include, and Euterpes keeps each call and its arguments byte for byte.
 
 Both read quietly: they are not problems, and no note is lost to them.
+
+### Silent commands
+
+Where LilyPond has no spelling for what a page needs, Euterpes' own commands say it: no-op
+functions that LilyPond runs and ignores, and that Euterpes' engraver follows
+([ADR 12](adr/012-silent-commands.md)). A file that calls one defines it in a block Euterpes
+writes after `\version`, between `% euterpes-commands: begin` and `% euterpes-commands: end`.
+Without the block LilyPond could not run the file, so `check` reports a warning.
+
+| Command | Says |
+|---|---|
+| `\euterpes-bars "e1 e2 … en"` | Written where a line's first bar begins, like `line-break-system-details`: where the bar line ending each of the line's bars begins, in staff spaces from the left end of its staff lines (after the indent), one number per bar. Each bar's notes are spaced to its width, and the line ends at the last number. |
 
 ## Two engravers
 

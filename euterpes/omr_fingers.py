@@ -1,0 +1,646 @@
+"""The fingerings of a scanned page: the digits over and under its notes.
+
+The reader of words finds the lines of text on a page, but few of the digits that stand alone
+over and under the notes: on a page of Hanon it found a third of them. So the digits are
+looked for as ink, :func:`digit_boxes`: a piece of ink standing by itself once the staff
+lines, beams and stems are taken away, one to two staff spaces tall and no wider than tall,
+at a staff, is read with the reader's recogniser alone, and those that say one digit from 0
+to 5 are given to the note each stands at, then written into homr's MusicXML as that note's
+fingering, above or below it, which the LilyPond writer turns into ``-5`` or ``_5``.
+
+Not every digit is a fingering: a bar number stands left of a line's first note, a page number
+far from any staff, a tuplet's figure on the notes of a tuplet. Those are left out.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Iterator
+from typing import Any
+from xml.etree import ElementTree
+
+import numpy
+
+from euterpes.omr_words import Line, Staff, distance
+
+NEAR = 2.0
+"""How far from a staff a fingering may stand, in staff heights: over the beam of a high note,
+or between a piano's two staves."""
+HEIGHT = (0.9, 2.2)
+"""How tall a digit is, in staff spaces: a fingering is set a little larger than a space."""
+SOLID = 0.75
+"""The share of its box a digit's ink fills at most: a beam's end fills all of its box."""
+THIN = 0.5
+"""How wide, in its height, a solid piece of ink may be and still be a digit: a 1 is a solid
+stroke, a beam's end a solid block."""
+STROKE = 4.0
+"""How many times longer than wide a piece of ink is, by its moments, to be a thin stroke."""
+TILT = 25.0
+"""How far from upright, in degrees, a thin stroke may lean and still be a 1: an italic 1
+leans 10 to 18 degrees; the piece of a slur between two staff lines, 25 to 55."""
+WEDGE = (0.25, 0.45)
+"""What makes a solid piece of ink a staccatissimo's wedge and no 1: its widest row lies in
+the top quarter of its height, no row below widens, and its last rows are at most this share
+of the widest. A 1 is widest at its serifed foot, or, with the foot rubbed out with a staff
+line, at the ear a third of the way down."""
+HEAD = (0.9, 0.7)
+"""How wide and how tall, in staff spaces, a solid blob of ink must be to be a note's head.
+No stroke of a digit is as thick, nor the knot of a bold 4's strokes."""
+HOLLOW = (0.5, 1.5)
+"""How wide, in staff spaces, the white inside a hollow head is, a half note's or a whole
+note's: wider than tall by :data:`FLAT`, whole or halved by a staff line through the head,
+and an oval, filling at most :data:`OVAL` of its box. A digit's hole, a 0's or a 4's, is
+taller than wide; the space of the staff shut in between two stems fills its box to the
+corners."""
+FLAT = 1.15
+"""How much wider than tall a hollow head's white is, at least: a letter's eye is round."""
+OVAL = 0.9
+"""The share of its box a hollow head's white fills at most."""
+RING = (0.4, 0.3)
+"""How far, in staff spaces, a hollow head's ring reaches out from its white, each way and up
+or down: thickest at the sides."""
+SLACK = 0.35
+"""How far, in staff spaces, a stem may run on past the head it joins to a beam and still end
+at it: the head's tips beyond what is solid of it. A 1 standing on the head runs on
+further, a whole digit's height."""
+LINE = 3.0
+"""How long a run of ink along the page is, in staff spaces, to be a line, a staff line or a
+beam, where a head is looked for: a digit's stroke across a thick staff line is no blob."""
+RUN_ALONG = 1.3
+"""How long a run of ink along the page must be, in staff spaces, to be a line of the music
+and no part of a digit: a beam, a ledger line, a staff line homr did not trace. No digit is
+as wide."""
+RUN_DOWN = 2.5
+"""How long a run of ink down the page must be, in staff spaces, to be a stem or a bar line
+and no part of a digit. No digit is as tall, by :data:`HEIGHT`."""
+GAP = 0.12
+"""Half the height, in staff spaces, of what joins the pieces of a digit, one over the other:
+the hairline strokes of an old engraving fade in a scan and fall below its threshold, and a
+staff line rubbed out cuts a digit standing on it in two. Narrow, so that what stands beside
+a digit, a speck of a line, is not joined to it."""
+COLUMN = 0.35
+"""How far from a note's middle a digit may stand to be in its column, in staff heights."""
+REACH = 2.0
+"""How far from its note a fingering may stand, in staff heights: past a beam and a stem."""
+MARGIN = 0.5
+"""What a line's start holds before its first note, in staff heights: a clef, a bar number."""
+MIN_SCORE = 0.8
+"""How sure the reader must be of a digit, as of a word: a digit is plain, and read with less
+it is a piece of a note, a stem or a rest, which the reader takes for a 1, a 0 or a 2."""
+VOUCHED_SCORE = 0.5
+"""How sure the reader must be of a digit standing in a row with one it is sure of."""
+LEVEL = 2.0
+"""How far up or down from a digit, in digit heights, another stands in its row: the
+fingerings of a passage follow their notes, one over a high note's beam up to two heights
+above its neighbours; the other staff's row stands farther."""
+ROW = 8.0
+"""How far along the line, in digit heights, the digits of one row stand from each other."""
+_DIGIT = re.compile(r"[0-5]")
+
+
+Box = tuple[float, float, float, float]
+"""A box on a page: left, top, right, bottom, in pixels."""
+
+
+Polyline = list[tuple[float, float]]
+"""A line traced across a page: points along it, left to right, in pixels."""
+
+
+def digit_boxes(
+    page: Any,
+    staves: list[Staff],
+    space: float,
+    lines: list[Line],
+    staff_lines: list[Polyline] | None = None,
+) -> list[Box]:
+    """The boxes of ink on a page the size and shape of a fingering digit, near a staff.
+
+    Args:
+        page: The page, a picture as homr sees it.
+        staves: Its staves, in the picture's pixels.
+        space: The distance between two lines of a staff, in pixels.
+        lines: The lines of words the reader found: their letters are not digits.
+        staff_lines: The staves' lines as homr traced them, each a row of points.
+
+    A digit stands by itself, between :data:`HEIGHT` spaces tall, no wider than tall and no
+    thinner than a fifth of its height (a stem is), and not a solid block (a beam's end is; a
+    1 is a solid stroke, no wider than :data:`THIN` of its height). It stands at a staff,
+    within :data:`NEAR` of it, over it, under it or on it where the staff is empty, and in no
+    line of words.
+
+    A fingering often touches the beam, the stem or the head it stands at, in a scan, and one
+    on a staff is crossed by its lines: so the staff lines are rubbed out where homr traced
+    them, where nothing crosses them, then the long runs of ink along the page, beams and
+    ledger lines, the heads, solid blobs the size of :data:`HEAD` and the rings around the
+    hollows of :data:`HOLLOW`, and the runs down the page, stems and bar lines, are taken
+    away, and what is left of each digit stands alone, its pieces joined across the small
+    gaps of :data:`GAP`. A digit standing on a line may lose its foot with the line: its box
+    is reached down over the line again, so that the reader sees the whole digit. The stems
+    are found before the lines are rubbed out, which would cut each into pieces too short to
+    be a run, and only where a run goes on past the heads it crosses, through two of them, or
+    from one head to a beam, as a 1 standing on a head runs down the page with that one head
+    alone and on past it; and what touched a stem is no digit: a note's flag or the stub of a
+    beam, the bar of a natural or a sharp, which a reader of digits takes for a 2 or a 1.
+    """
+    import cv2
+
+    ink = _ink(page)
+    along = cv2.getStructuringElement(cv2.MORPH_RECT, (max(int(RUN_ALONG * space), 3), 1))
+    down = cv2.getStructuringElement(cv2.MORPH_RECT, (1, max(int(RUN_DOWN * space), 3)))
+    blob = cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE, (max(int(HEAD[0] * space), 3), max(int(HEAD[1] * space), 3))
+    )
+    long = cv2.getStructuringElement(cv2.MORPH_RECT, (max(int(LINE * space), 3), 1))
+    long_runs = cv2.morphologyEx(ink, cv2.MORPH_OPEN, long)
+    free = cv2.bitwise_and(ink, cv2.bitwise_not(long_runs))  # a digit across a line is thin
+    heads = cv2.morphologyEx(free, cv2.MORPH_OPEN, blob) | _hollow_heads(ink, space)
+    heads = cv2.dilate(heads, numpy.ones((3, 3), numpy.uint8))  # with their blurred edges
+    downs = cv2.morphologyEx(ink, cv2.MORPH_OPEN, down)
+    headless = cv2.bitwise_and(ink, cv2.bitwise_not(heads))
+    rubbed = _rub_out(ink, staff_lines or [], space)
+    beams = cv2.morphologyEx(ink, cv2.MORPH_OPEN, along)  # and ledger lines, the staff's gone
+    stems = _stems(downs, headless, heads, beams, down, int(SLACK * space))
+    runs = beams | stems | heads
+    gap = 2 * int(GAP * space) + 1
+    joined = cv2.morphologyEx(ink & ~runs, cv2.MORPH_CLOSE, numpy.ones((gap, 3), numpy.uint8))
+    _count, labels, stats, _centroids = cv2.connectedComponentsWithStats(joined, connectivity=8)
+    at_a_stem = _touching(labels, len(stats), stems)
+    words = [line for line in lines if any(char.isalpha() for char in line.text)]
+    out: list[Box] = []
+    for label, (left, top, width, height, area) in enumerate(stats[1:].tolist(), 1):
+        piece = labels[top : top + height, left : left + width] == label
+        if at_a_stem[label] or _slanted(piece) or _wedge(piece):
+            continue
+        box = _over_a_line((left, top, left + width, top + height), staff_lines or [], rubbed)
+        if not _shaped_as_a_digit(box, width, area, space):
+            continue
+        if not _in_words(box, words) and any(_beside(box, staff) for staff in staves):
+            out.append(box)
+    return out
+
+
+def _shaped_as_a_digit(box: Box, width: int, area: int, space: float) -> bool:
+    """Whether a box of ink is between :data:`HEIGHT` tall, no wider than tall, and no block."""
+    height = box[3] - box[1]
+    if not (HEIGHT[0] * space <= height <= HEIGHT[1] * space):
+        return False
+    if not (0.2 * height <= width <= 1.2 * height):
+        return False
+    return not (area > SOLID * width * height and width > THIN * height)
+
+
+def _slanted(piece: Any) -> bool:
+    """Whether a piece of ink is a thin stroke leaning more than :data:`TILT` from upright.
+
+    The piece of a slur or a tie between two staff lines, once the lines are rubbed out, is
+    the size of a digit, and reads as a 1 with the lines gone. A 1 stands upright, or leans a
+    little in italics; a thin stroke is one :data:`STROKE` times longer than wide, by its
+    moments.
+    """
+    import cv2
+
+    moments = cv2.moments(piece.astype(numpy.uint8), True)
+    if not moments["m00"]:
+        return False
+    along, cross, down = (moments[key] / moments["m00"] for key in ("mu20", "mu11", "mu02"))
+    mean = (along + down) / 2
+    spread = math.sqrt(max(mean * mean - (along * down - cross * cross), 0.0))
+    if math.sqrt((mean + spread) / max(mean - spread, 1e-9)) < STROKE:
+        return False
+    angle = math.degrees(math.atan2(2 * cross, along - down) / 2)  # of the long axis
+    return abs(90 - abs(angle)) > TILT
+
+
+def _wedge(piece: Any) -> bool:
+    """Whether a piece of ink tapers from a wide top to a point, as a staccatissimo's wedge.
+
+    The wedge is the size of a fingering and reads as a 1; its :data:`WEDGE` shape tells it,
+    on a piece no wider than :data:`THIN` of its height: a 2 whose foot a staff line took
+    tapers too, but is wider.
+    """
+    widths = piece.sum(axis=1)
+    rows = numpy.nonzero(widths)[0]
+    if len(rows) < 4 or piece.shape[1] > THIN * len(rows):
+        return False
+    widths = widths[rows[0] : rows[-1] + 1]
+    widest = int(widths.argmax())
+    if widest > WEDGE[0] * len(widths) or (numpy.diff(widths[widest:]) > 0).any():
+        return False
+    return bool(widths[-3:].max() <= WEDGE[1] * widths[widest])
+
+
+def without_staff_lines(page: Any, staff_lines: list[Polyline], space: float) -> Any:
+    """A copy of the page with its staff lines rubbed out, white, where nothing crosses them.
+
+    A digit on a staff line, read with the line through it, is a letter or a sign to the
+    recogniser: a 1 crossed by a line is a plus sign, a 5 a 6. Rubbed out as the digit finder
+    rubs them out (:func:`digit_boxes`), with a pixel of slack rather than two (a 2's base
+    along a line, two pixels thicker than the line, is the digit's own), the lines leave the
+    digit whole on white: filling the line's pixels with the paper's grey or with what
+    surrounds them reads worse than white.
+    """
+    import cv2
+
+    ink = _ink(page)
+    before = ink.copy()
+    _rub_out(ink, staff_lines, space, slack=1)
+    out = page.copy()
+    out[cv2.bitwise_and(before, cv2.bitwise_not(ink)) > 0] = 255
+    return out
+
+
+def _ink(page: Any) -> Any:
+    """The page's ink, white on black, at Otsu's threshold."""
+    import cv2
+
+    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+    _level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    return ink
+
+
+def _hollow_heads(ink: Any, space: float) -> Any:
+    """The rings of the hollow heads: the ink around each white the shape of a head's hollow.
+
+    A hollow is white shut in by ink, between :data:`HOLLOW` spaces wide, wider than tall by
+    :data:`FLAT` at least, and an oval, filling at most :data:`OVAL` of its box; a staff line
+    through the head halves it, each half still an oval wider than tall. The ring is the ink
+    within :data:`RING` of the hollow. Without it, the runs along the page cut the ring into
+    two crescents, each the size of a digit and read as a 2.
+    """
+    import cv2
+
+    white = (ink == 0).astype(numpy.uint8)
+    _count, labels, stats, _centroids = cv2.connectedComponentsWithStats(white, connectivity=4)
+    width, height, area = (stats[:, index].astype(float) for index in (2, 3, 4))
+    hollow = (
+        (HOLLOW[0] * space <= width)
+        & (width <= HOLLOW[1] * space)
+        & (height * FLAT <= width)
+        & (area <= OVAL * width * height)
+    )
+    hollow[0] = False
+    hollows = numpy.where(hollow[labels], 255, 0).astype(ink.dtype)
+    ring = cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE, (2 * int(RING[0] * space) + 1, 2 * int(RING[1] * space) + 1)
+    )
+    return cv2.dilate(hollows, ring) & ink
+
+
+def _stems(runs: Any, headless: Any, heads: Any, beams: Any, down: Any, slack: int) -> Any:
+    """The runs down the page that are stems.
+
+    Those that run on past the heads they cross, through two heads or more, or from one head
+    to a beam. A chord's stem runs through its heads, and the piece between two heads is kept
+    with it; a beamed note's stem joins its head to the beam and ends at the head, within
+    ``slack`` pixels; a 1 standing on a head runs down the page with that one head alone, on
+    past it by its own height, and is no stem.
+    """
+    import cv2
+
+    beyond = cv2.morphologyEx(headless, cv2.MORPH_OPEN, down)
+    count, labels = cv2.connectedComponents(runs, connectivity=8)
+    kept = numpy.bincount(labels[beyond > 0], minlength=count) > 0
+    heads_count, head_labels = cv2.connectedComponents(heads, connectivity=8)
+    both = (labels > 0) & (head_labels > 0)
+    pairs = numpy.unique(labels[both].astype(numpy.int64) * heads_count + head_labels[both])
+    crossed = numpy.bincount(pairs // heads_count, minlength=count)
+    kept |= crossed >= 2
+    kept |= (crossed == 1) & _joins_a_beam(labels, count, heads, beams, slack)
+    kept[0] = False
+    return numpy.where(kept[labels], runs, 0).astype(runs.dtype)
+
+
+def _joins_a_beam(labels: Any, count: int, heads: Any, beams: Any, slack: int) -> Any:
+    """Which runs, by label, go from a head at one end to a beam at the other and no further.
+
+    The run ends at the head's edge, within ``slack`` pixels: a 1 standing on the head would
+    run on past it.
+    """
+    rows = numpy.broadcast_to(numpy.arange(labels.shape[0])[:, None], labels.shape)
+
+    def extent(mask: Any) -> tuple[Any, Any]:
+        top, bottom = numpy.full(count, numpy.inf), numpy.full(count, -numpy.inf)
+        numpy.minimum.at(top, labels[mask], rows[mask])
+        numpy.maximum.at(bottom, labels[mask], rows[mask])
+        return top, bottom
+
+    run_top, run_bottom = extent(labels > 0)
+    head_top, head_bottom = extent((labels > 0) & (heads > 0))
+    beam_top, beam_bottom = extent((labels > 0) & (beams > 0))
+    below = (beam_bottom > head_bottom) & (run_top >= head_top - slack)
+    above = (beam_top < head_top) & (run_bottom <= head_bottom + slack)
+    return below | above
+
+
+def _touching(labels: Any, count: int, stems: Any) -> Any:
+    """Which pieces of ink, by label, touch a stem: a note's, not a digit, each."""
+    import cv2
+
+    beside = cv2.dilate(stems, numpy.ones((3, 3), numpy.uint8)) > 0
+    return numpy.bincount(labels[beside], minlength=count) > 0
+
+
+def _rub_out(ink: Any, staff_lines: list[Polyline], space: float, slack: int = 2) -> int:
+    """Rub the staff lines out of the ink where nothing crosses them.
+
+    Down each column of a line, the run of ink through it is rubbed out when it is no longer
+    than the line is thick and a pixel more each side; a longer run is something across the
+    line, a digit, a head or a stem, and stays whole. The line's ink is the run nearest where
+    homr traced it, within the line's thickness: a trace is a pixel or two off here and
+    there, and the remnants of a line left behind stick to the digits beside it. Returns the
+    band's width in pixels; 0 without lines.
+    """
+    if not staff_lines:
+        return 0
+    thickness = _thickness(ink, staff_lines, space)
+    band = thickness + slack
+    reach = max(int(0.6 * space), band)
+    rows, columns = ink.shape[:2]
+    offsets = numpy.arange(-reach, reach + 1)
+    nearest = sorted(range(-max(thickness, 2), max(thickness, 2) + 1), key=abs)
+    for line in staff_lines:
+        xs, ys = (numpy.array(values, float) for values in zip(*line, strict=True))
+        first, last = max(int(xs.min()), 0), min(int(xs.max()), columns - 1)
+        x = numpy.arange(first, last + 1)
+        y = numpy.rint(numpy.interp(x, xs, ys)).astype(int)
+        inside = (y - reach >= 0) & (y + reach < rows)
+        x, y = x[inside], y[inside]
+        if not len(x):
+            continue
+        at = y[None, :] + offsets[:, None]
+        columns_at = numpy.broadcast_to(x[None, :], at.shape)
+        strip = ink[at, columns_at] > 0
+        up, down = _runs(strip)
+        inked = strip[[reach + offset for offset in nearest]]
+        row = reach + numpy.array(nearest)[inked.argmax(axis=0)]
+        found = inked.any(axis=0)
+        up, down = up[row, numpy.arange(len(x))], down[row, numpy.arange(len(x))]
+        short = found & (up + down - 1 <= band)
+        above, below = row - up + 1, row + down - 1
+        erase = (
+            short[None, :]
+            & (offsets[:, None] + reach >= above)
+            & (offsets[:, None] + reach <= below)
+        )
+        ink[at[erase], columns_at[erase]] = 0
+    return band
+
+
+def _runs(strip: Any) -> tuple[Any, Any]:
+    """For each pixel of a strip, the run of ink reaching it from above and from below.
+
+    The pixel itself is counted in each, so a run's length is their sum less one.
+    """
+    up, down = numpy.zeros(strip.shape, int), numpy.zeros(strip.shape, int)
+    for index in range(strip.shape[0]):
+        up[index] = (up[index - 1] + 1) * strip[index] if index else strip[index]
+    for index in range(strip.shape[0] - 1, -1, -1):
+        down[index] = (
+            (down[index + 1] + 1) * strip[index] if index < strip.shape[0] - 1 else strip[index]
+        )
+    return up, down
+
+
+def _thickness(ink: Any, staff_lines: list[Polyline], space: float) -> int:
+    """How thick the staff lines are, in pixels: the usual run of ink down through one.
+
+    Measured every few pixels along each line, leaving out where something crosses it and the
+    run is long. The thickness LilyPond gives a line, a tenth of a space, where nothing can be
+    measured.
+    """
+    reach = max(int(0.5 * space), 2)
+    rows, columns = ink.shape[:2]
+    runs = []
+    for line in staff_lines:
+        xs, ys = (numpy.array(values, float) for values in zip(*line, strict=True))
+        first, last = max(int(xs.min()), 0), min(int(xs.max()), columns - 1)
+        for x in range(first, last, 4):
+            y = round(float(numpy.interp(x, xs, ys)))
+            if y < reach or y + reach >= rows or not ink[y, x]:
+                continue
+            up = 0
+            while up < reach and ink[y - up - 1, x]:
+                up += 1
+            down = 0
+            while down < reach and ink[y + down + 1, x]:
+                down += 1
+            if up + down + 1 < reach:
+                runs.append(up + down + 1)
+    return int(numpy.median(runs)) if runs else max(round(0.1 * space), 1)
+
+
+def _over_a_line(box: Box, staff_lines: list[Polyline], band: int) -> Box:
+    """A box reached over the band of a rubbed-out staff line its top or bottom touches."""
+    left, top, right, bottom = (float(value) for value in box)
+    x = (left + right) / 2
+    for line in staff_lines:
+        xs, ys = zip(*line, strict=True)
+        if not xs[0] <= x <= xs[-1]:
+            continue
+        y = float(numpy.interp(x, xs, ys))
+        if abs(top - (y + band / 2)) <= 2:
+            top = y - band / 2
+        if abs(bottom - (y - band / 2)) <= 2:
+            bottom = y + band / 2
+    return left, top, right, bottom
+
+
+def _in_words(box: Box, words: list[Line]) -> bool:
+    """Whether a box stands in a line of words: its letters are no digits."""
+    import cv2
+
+    x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    for word in words:
+        if word.corners:
+            polygon = numpy.array(word.corners, numpy.float32)
+            if cv2.pointPolygonTest(polygon, (x, y), False) >= 0:
+                return True
+        elif word.left <= x <= word.right and word.top <= y <= word.bottom:
+            return True
+    return False
+
+
+def _beside(box: Box, staff: Staff) -> bool:
+    """Whether a box stands at a staff: along it, and within reach of it or on it."""
+    x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    off = max(staff.top - y, y - staff.bottom)
+    return staff.left <= x <= staff.right and off <= NEAR * staff.height
+
+
+def digits(lines: list[Line]) -> list[Line]:
+    """The lines read as one digit from 0 to 5.
+
+    Those read with confidence, :data:`MIN_SCORE`, and those read with less but at least
+    :data:`VOUCHED_SCORE` that stand level with one read with confidence, within
+    :data:`ROW` of it: the digits of a passage are set in a row, and the row vouches for a
+    digit the reader was unsure of, a 1 with a wide foot or a 5 whose hairline faded. A
+    digit in parentheses is no fingering: a method book's ``(1)`` at a note refers to a
+    footnote. It is read as the words it is, or as the digit with a parenthesis read beside
+    it, or over it, where the digit's box took one in.
+    """
+    parens = [line for line in lines if "(" in line.text or ")" in line.text]
+    read = [
+        line
+        for line in lines
+        if digit_of(line.text) is not None and not any(_beside_it(line, p) for p in parens)
+    ]
+    sure = [line for line in read if line.score >= MIN_SCORE]
+    vouched = [
+        line
+        for line in read
+        if VOUCHED_SCORE <= line.score < MIN_SCORE and any(_level(line, other) for other in sure)
+    ]
+    return sure + vouched
+
+
+def digit_of(text: str) -> str | None:
+    """The one digit from 0 to 5 a line of text is; None where it is none."""
+    return text.strip() if _DIGIT.fullmatch(text.strip()) is not None else None
+
+
+def _beside_it(line: Line, other: Line) -> bool:
+    """Whether another line stands level with a digit and within its height of it."""
+    dy = abs((line.top + line.bottom) / 2 - (other.top + other.bottom) / 2)
+    gap = max(other.left - line.right, line.left - other.right, 0.0)
+    return dy <= 0.5 * line.height and gap <= line.height
+
+
+def _level(line: Line, other: Line) -> bool:
+    """Whether a line stands level with another, in a row of digits."""
+    height = max(line.height, other.height)
+    dy = abs((line.top + line.bottom) / 2 - (other.top + other.bottom) / 2)
+    dx = abs((line.left + line.right) / 2 - (other.left + other.right) / 2)
+    return dy <= LEVEL * height and dx <= ROW * height
+
+
+def place_fingers(
+    found: list[Line], staves: list[Staff], notes: list[tuple[float, float]]
+) -> list[tuple[Line, int, bool]]:
+    """Each digit with the note it is written at, and whether it stands above that note.
+
+    Args:
+        found: The digits, from :func:`digits`.
+        staves: The page's staves.
+        notes: Where each note or rest is, its middle, in the same pixels.
+
+    A digit stands in a note's column: within :data:`COLUMN` of the note's middle, and within
+    :data:`REACH` above or below it; a digit over a beam stands further from its head than one
+    over a bare head, and may belong to a note of the other staff of a piano. The digits of a
+    passage are set in a row, one to a note, in the order of the notes: so the digits of a
+    row are given to the notes of their columns together, as many as can be, each to its own
+    note and in order, the nearest along the line and then up or down. A digit far from every
+    staff, or left of where a line's notes begin, where the bar number stands, is no
+    fingering. One with a note's middle in it, as homr reads where the note is, may well be:
+    a fingering stands close over or under its head, closer than homr's reading of where the
+    head is; a head read as a digit is kept out before, by the stem it touches.
+    """
+    candidates: list[_Candidate] = []
+    for digit in found:
+        if not staves:
+            break
+        staff = min(staves, key=lambda staff: distance(digit, staff))
+        height = staff.height
+        x, y = (digit.left + digit.right) / 2, (digit.top + digit.bottom) / 2
+        if distance(digit, staff) > NEAR * height or x < staff.left + MARGIN * height:
+            continue
+        column = {
+            index: (abs(note_x - x) + abs(note_y - y) / 4) / height
+            for index, (note_x, note_y) in enumerate(notes)
+            if abs(note_x - x) <= COLUMN * height and abs(note_y - y) <= REACH * height
+        }
+        if column:
+            candidates.append(_Candidate(digit, x, y, column))
+    out = []
+    for row in _rows(candidates):
+        for candidate, index in _in_order(row):
+            out.append((candidate.digit, index, candidate.y < notes[index][1]))
+    return out
+
+
+class _Candidate:
+    """A digit that may be a fingering, with the notes of its column.
+
+    Each note with how far it is from the digit: along the line, and a quarter of the way up
+    or down.
+    """
+
+    def __init__(self, digit: Line, x: float, y: float, column: dict[int, float]) -> None:
+        self.digit, self.x, self.y, self.column = digit, x, y, column
+
+
+def _rows(candidates: list[_Candidate]) -> Iterator[list[_Candidate]]:
+    """The digits in rows: each level with the one before it, left to right."""
+    row: list[_Candidate] = []
+    for candidate in sorted(candidates, key=lambda candidate: candidate.x):
+        if row and not _level(row[-1].digit, candidate.digit):
+            yield row
+            row = []
+        row.append(candidate)
+    if row:
+        yield row
+
+
+def _in_order(row: list[_Candidate]) -> list[tuple[_Candidate, int]]:
+    """A row's digits each given its own note, in the order of the notes.
+
+    As many as can be, then the nearest: the best alignment of the row with its notes.
+    """
+    notes = sorted({index for candidate in row for index in candidate.column})
+    best: list[list[tuple[int, float]]] = [
+        [(0, 0.0)] * (len(notes) + 1) for _ in range(len(row) + 1)
+    ]
+    for i, candidate in enumerate(row, 1):
+        for j, index in enumerate(notes, 1):
+            best[i][j] = max(best[i - 1][j], best[i][j - 1])
+            if index in candidate.column:
+                matches, cost = best[i - 1][j - 1]
+                paired = (matches + 1, cost - candidate.column[index])
+                best[i][j] = max(best[i][j], paired)
+    out = []
+    i, j = len(row), len(notes)
+    while i and j:
+        if best[i][j] == best[i - 1][j]:
+            i -= 1
+        elif best[i][j] == best[i][j - 1]:
+            j -= 1
+        else:
+            out.append((row[i - 1], notes[j - 1]))
+            i, j = i - 1, j - 1
+    return out[::-1]
+
+
+def write_fingerings(
+    placed: list[tuple[ElementTree.Element, str, bool]], musicxml: ElementTree.Element
+) -> None:
+    """Write each digit as its note's fingering in a MusicXML score, above or below the note.
+
+    A digit that is its note's tuplet figure, the 3 over a triplet, is not a fingering. A
+    staccatissimo or a trill homr read at a note given a 1 was the digit, a stroke at the
+    note, and goes.
+    """
+    del musicxml  # the notes are the score's own: nothing else to find
+    for note, digit, above in placed:
+        if _tuplet_figure(note) == digit:
+            continue
+        notations = note.find("notations")
+        if notations is None:
+            notations = ElementTree.Element("notations")
+            lyrics = [index for index, child in enumerate(note) if child.tag == "lyric"]
+            note.insert(lyrics[0] if lyrics else len(note), notations)
+        if digit == "1":
+            for parent, stroke in (("articulations", "staccatissimo"), ("ornaments", "trill-mark")):
+                for group in notations.findall(parent):
+                    for taken in group.findall(stroke):
+                        group.remove(taken)
+        technical = notations.find("technical")
+        if technical is None:
+            technical = ElementTree.SubElement(notations, "technical")
+        fingering = ElementTree.SubElement(
+            technical, "fingering", placement="above" if above else "below"
+        )
+        fingering.text = digit
+
+
+def _tuplet_figure(note: ElementTree.Element) -> str:
+    return (note.findtext("time-modification/actual-notes") or "").strip()

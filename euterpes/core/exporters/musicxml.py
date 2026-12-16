@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from math import lcm
@@ -73,6 +73,8 @@ _FORWARD = (Barline.REPEAT_START, Barline.REPEAT_END_START)
 _MOST_SLURS = 16  # the numbers MusicXML allows
 _GRACE_SLUR = "grace-slur"
 """What names the slur of an acciaccatura or appoggiatura, which no text writes out."""
+_SLUR_ELEMENTS = (_GRACE_SLUR, "slur", "slur")
+"""The element of each kind of slur, each paired apart: a grace's, a slur, a phrasing slur."""
 type _Span = tuple[str, str, int]
 """An end of a line between notes: its element (slur, glissando), start or stop, and number."""
 
@@ -598,7 +600,7 @@ class _Part:
                 other.text = state
                 elements.append(direction)
         if event.dynamic:
-            elements.append(self._dynamic(event.dynamic, lane))
+            elements.append(self._dynamic(event.dynamic, lane, event.dynamic_above))
         elements.extend(self._words(mark, lane) for mark in event.texts)
         return elements
 
@@ -651,8 +653,8 @@ class _Part:
             _text(direction, "staff", lane.staff)
         return direction
 
-    def _dynamic(self, name: str, lane: _Lane) -> Element:
-        direction = Element("direction", placement="below")
+    def _dynamic(self, name: str, lane: _Lane, above: bool = False) -> Element:
+        direction = Element("direction", placement="above" if above else "below")
         dynamics = SubElement(SubElement(direction, "direction-type"), "dynamics")
         if name in _DYNAMICS:
             SubElement(dynamics, name)
@@ -704,7 +706,8 @@ def _fingering(notations: Element, note: Note | None) -> None:
     technical = notations.find("technical")
     if technical is None:
         technical = SubElement(notations, "technical")
-    _text(technical, "fingering", note.finger)
+    placement = {"placement": "below"} if note.finger_below else {}
+    _text(technical, "fingering", note.finger, **placement)
 
 
 def _in_voice(direction: Element, voice: str) -> None:
@@ -737,6 +740,33 @@ def _pair_spans(staves: Sequence[Staff]) -> dict[int, list[_Span]]:
     return found
 
 
+class _SlurNumbers:
+    """The numbers of the slurs open at once, as MusicXML asks each to have its own."""
+
+    def __init__(self) -> None:
+        self._open: set[int] = set()
+
+    def marks(
+        self,
+        stacks: tuple[list[int], list[int], list[int]],
+        stopping: tuple[int, int, int],
+        starting: tuple[int, int, int],
+    ) -> Iterator[_Span]:
+        """One event's slur ends, then its starts; by kind, as ``_SLUR_ELEMENTS`` has them."""
+        for element, stack, count in zip(_SLUR_ELEMENTS, stacks, stopping, strict=True):
+            for _ in range(min(count, len(stack))):
+                number = stack.pop()
+                self._open.discard(number)
+                yield element, "stop", number
+        for element, stack, count in zip(_SLUR_ELEMENTS, stacks, starting, strict=True):
+            for _ in range(count):
+                number = next((n for n in range(1, _MOST_SLURS + 1) if n not in self._open), 0)
+                if number:
+                    stack.append(number)
+                    self._open.add(number)
+                    yield element, "start", number
+
+
 def _pair_slurs(staves: Sequence[Staff]) -> dict[int, list[_Span]]:
     """The slurs that stop and start at each event, as (type, number), by event id.
 
@@ -754,24 +784,13 @@ def _pair_slurs(staves: Sequence[Staff]) -> dict[int, list[_Span]]:
     pairs = [pair for staff in staves for v in staff.voices for pair in grace_slurs(v.events)]
     starts = Counter(start for start, _end in pairs)
     ends = Counter(end for _start, end in pairs)
-    open_slurs: set[int] = set()
+    numbers = _SlurNumbers()
     for events in logical.values():
-        stack: list[int] = []
+        stacks: tuple[list[int], list[int], list[int]] = ([], [], [])
         for event in sorted(events, key=lambda item: (item.onset, not item.grace)):
-            marks = found.setdefault(event.id, [])
-            for number in range(ends[event.id] + event.slur_ends):
-                if stack:
-                    slur_number = stack.pop()
-                    open_slurs.discard(slur_number)
-                    element = _GRACE_SLUR if number < ends[event.id] else "slur"
-                    marks.append((element, "stop", slur_number))
-            for number in range(starts[event.id] + event.slur_starts):
-                free = next((n for n in range(1, _MOST_SLURS + 1) if n not in open_slurs), None)
-                if free is not None:
-                    stack.append(free)
-                    open_slurs.add(free)
-                    element = _GRACE_SLUR if number < starts[event.id] else "slur"
-                    marks.append((element, "start", free))
+            stopping = (ends[event.id], event.slur_ends, event.phrase_ends)
+            starting = (starts[event.id], event.slur_starts, event.phrase_starts)
+            found.setdefault(event.id, []).extend(numbers.marks(stacks, stopping, starting))
     return found
 
 

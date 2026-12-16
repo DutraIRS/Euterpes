@@ -1,4 +1,4 @@
-"""Android's JSON bridge uses the same physical-page names as desktop."""
+"""Android's JSON bridge names the lines as the desktop does."""
 
 import json
 
@@ -9,7 +9,7 @@ def _words(page):
     return [item[3] for item in page["items"] if item[0] == "t"]
 
 
-def test_mobile_option_controls_later_page_names(monkeypatch):
+def test_mobile_names_lines_and_takes_the_repeat_option(monkeypatch):
     monkeypatch.setattr(mobile, "_state", mobile._MobileState())
     notes = r"c'4 d' e' f' | " * 100
     mobile.open_text(
@@ -21,14 +21,11 @@ def test_mobile_option_controls_later_page_names(monkeypatch):
     )
     usual = json.loads(mobile.engrave())["pages"]
     assert len(usual) > 1
-    assert all("Fl." not in _words(page) and "Flute" in _words(page) for page in usual)
-    mobile.score_look('{"abbreviate_instrument_names": true}')
+    words = [word for page in usual for word in _words(page)]
+    assert words.count("Flute") == 1 and words.count("Oboe") == 1 and "Fl." in words
+    mobile.score_look('{"repeat_instrument_names": true}')
     shown = json.loads(mobile.engrave())["pages"]
-    assert len(shown) > 1 and _words(shown[0]).count("Flute") > 1
-    for number, page in enumerate(shown):
-        words = _words(page)
-        assert ("Flute" if number == 0 else "Fl.") in words
-        assert ("Fl." if number == 0 else "Flute") not in words
-        assert "Oboe" in words
+    words = [word for page in shown for word in _words(page)]
+    assert words.count("Flute") == 1 and words.count("Oboe") > 1 and "Fl." in words
     scroll = json.loads(mobile.engrave(view="scroll"))["pages"][0]
-    assert "Flute" in _words(scroll) and "Fl." not in _words(scroll)
+    assert "Flute" in _words(scroll)

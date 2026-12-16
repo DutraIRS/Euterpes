@@ -74,6 +74,43 @@ def box(name: str) -> Box:
     return Box(west, -north, east, -south)
 
 
+LILYPOND_HEIGHTS: dict[str, tuple[float, float]] = {
+    "gClef": (-4.799, 2.549),
+    "gClef8vb": (-4.799, 3.512),
+    "gClefChange": (-3.966, 2.039),
+    "fClef": (-1.0, 2.499),
+    "fClefChange": (-0.799, 1.999),
+    "cClef": (-1.999, 1.999),
+    "cClefChange": (-1.599, 1.599),
+    "noteheadWhole": (-0.545, 0.545),
+    "noteheadHalf": (-0.545, 0.545),
+    "noteheadBlack": (-0.545, 0.545),
+    "fingering0": (-1.122, 0.0),
+    "fingering1": (-1.135, 0.0),
+    "fingering2": (-1.122, 0.0),
+    "fingering3": (-1.122, 0.0),
+    "fingering4": (-1.124, 0.0),
+    "fingering5": (-1.124, 0.0),
+}
+"""The top and the bottom of a glyph in LilyPond's own font, Emmentaler, around its origin, in
+staff spaces, y downwards: the clefs, the heads and the fingering digits, whose heights set how
+far a line's ink reaches and differ from Bravura's. Printed by LilyPond 2.26.0 for
+``tests/fixtures/lilypond/extents.ly``; the treble clef with an 8 below keeps Bravura's foot."""
+
+
+def layout_box(name: str) -> Box:
+    """The box of a glyph as LilyPond's layout measures it: Emmentaler's height where it differs.
+
+    A line placed by its Y-offset stands where LilyPond stands it only if its ink is measured
+    as LilyPond measures it, though the glyph drawn is Bravura's; the width is Bravura's.
+    """
+    full = box(name)
+    heights = LILYPOND_HEIGHTS.get(name)
+    if heights is None:
+        return full
+    return Box(full.left, heights[0], full.right, heights[1])
+
+
 def advance(name: str) -> float:
     """How far the pen moves after a glyph."""
     return float(_data()["glyphs"][name]["advance"])

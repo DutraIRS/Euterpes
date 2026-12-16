@@ -103,7 +103,7 @@ def _going_on(before: Sequence[Event]) -> bool:
     slurs = beams = trills = words = 0
     hairpin = False
     for event in before:
-        slurs += event.slur_starts - event.slur_ends
+        slurs += event.slur_starts - event.slur_ends + event.phrase_starts - event.phrase_ends
         beams += (event.beam is BeamMark.START) - (event.beam is BeamMark.END)
         trills += event.trill_span.count("start") - event.trill_span.count("stop")
         words += sum(-1 if each == "stop" else 1 for each in event.text_span)

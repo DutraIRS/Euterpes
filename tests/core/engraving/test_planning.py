@@ -1,5 +1,6 @@
 """Constant-speed spacing (B9): dense bars widen their line instead of crushing their notes."""
 
+from fractions import Fraction
 from itertools import pairwise
 from pathlib import Path
 
@@ -64,6 +65,15 @@ def test_every_line_fits_its_width(piece):
         assert plan.right <= WIDTH + 1e-6
 
 
+def test_a_name_wider_than_the_line_leaves_each_bar_a_line():
+    score = parse(
+        r"""\new Staff \with { instrumentName = "A very long name for an instrument indeed" }
+        { c'4 d' e' f' | g'1 }"""
+    ).score
+    _analysis, plans = _plans(score, width=20.0)  # no room left beside the name
+    assert [plan.bars for plan in plans] == [[0], [1]]
+
+
 def test_a_dense_bar_widens_its_line_instead_of_crushing():
     score = simple_score(" ".join(["C4:1/16", "E4:1/16"] * 8) + " C4:1")
     analysis, plans = _plans(score)
@@ -77,6 +87,25 @@ def test_bars_go_to_a_new_line_when_their_need_does_not_fit():
     score = simple_score(" ".join(["C4:1/16"] * 16) + " " + " ".join(["D4:1/16"] * 16))
     _analysis, plans = _plans(score, width=40)
     assert [plan.bars for plan in plans] == [[0], [1]]
+
+
+def test_a_closing_chord_after_a_repeat_stands_in_the_middle_of_a_wide_bar():
+    """Hanon's edition: the last chord after the repeat, centred in a bar of about 9 spaces."""
+    text = r"""{ \repeat volta 2 { c'8 d' e' f' g' a' g' f' | e' d' c' d' e' f' e' d' | }
+      c'1 \bar "|." }"""
+
+    def plan_of(written: str) -> tuple[Plan, Fraction]:
+        score = parse(written).score
+        (plan,) = Planner(analyse(score), LayoutOptions(width=200.0), None).plans()
+        return plan, score.bars[2].start  # one line, the last: set as it is, not stretched
+
+    plan, chord = plan_of(text)
+    start, end = plan.bar_starts[2], plan.barlines[2]
+    assert end - start == pytest.approx(9.0)
+    assert plan.centres[chord] == pytest.approx((start + end) / 2)
+    other, chord = plan_of(text.replace(r"\repeat volta 2 ", ""))
+    middle = (other.bar_starts[2] + other.barlines[2]) / 2
+    assert other.centres[chord] < middle - 1.0  # no repeat before it: set as any bar is
 
 
 def test_a_lone_bar_denser_than_any_line_is_squeezed_onto_the_page():

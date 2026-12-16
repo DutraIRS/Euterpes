@@ -34,9 +34,9 @@ def _marks(score: Score) -> set:
             for event in voice.events:
                 if event.grace:
                     continue
-                mark = (
-                    event.slur_starts,
-                    event.slur_ends,
+                mark = (  # MusicXML has one kind of slur: a phrasing slur comes back as one
+                    event.slur_starts + event.phrase_starts,
+                    event.slur_ends + event.phrase_ends,
                     event.hairpin_start,
                     event.hairpin_end,
                     event.pedal,

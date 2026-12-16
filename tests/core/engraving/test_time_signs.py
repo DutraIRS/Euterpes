@@ -31,6 +31,17 @@ def test_numbers_print_when_the_score_asks_for_them():
     assert _signs(_score("2/2", NUMBERS)) == ["timeSig2", "timeSig2"]
 
 
+def test_numbers_asked_for_in_one_score_of_a_book_hold_for_that_score_only():
+    from euterpes.core.lilypond.document import book
+
+    scores = book(r"\score { \time 4/4 c1 } \score { \numericTimeSignature \time 4/4 d1 }")
+    assert [score.numeric_time for score in scores] == [False, True]
+    held = book(r"\score { c1 \layout { \numericTimeSignature } } \score { d1 }")
+    assert [score.numeric_time for score in held] == [True, False]
+    every = book(r"\layout { \numericTimeSignature } \score { c1 } \score { d1 }")
+    assert [score.numeric_time for score in every] == [True, True]
+
+
 def test_other_metres_print_as_numbers():
     assert _signs(_score("2/4")) == ["timeSig2", "timeSig4"]
 

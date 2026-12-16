@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from euterpes.core.annotations import Annotation
+from euterpes.core.annotations import Annotation, written_lines, written_together
 from euterpes.services.session import Session
 
 
@@ -97,3 +97,27 @@ def test_an_annotation_keeps_its_note_through_text_half_typed():
     session.annotations = [*session.annotations, other]
     session.set_text("{ g'4 c'4 d' e' f' }\n")
     assert _note_of(session) == 2
+
+
+def _stroke(number, left, top, right, bottom, pane=0):
+    return Annotation(number, "ink", ((left, top), (right, bottom)), pane=pane)
+
+
+def test_strokes_written_close_together_are_one_piece_of_writing():
+    letters = [_stroke(0, 0, 0, 1, 2), _stroke(1, 2, 0, 3, 2), _stroke(2, 4.5, 0, 6, 2)]
+    elsewhere = [_stroke(3, 30, 0, 31, 2), _stroke(4, 0, 12, 1, 14), _stroke(5, 0, 0, 1, 2, pane=1)]
+    label = Annotation(6, "text", ((0.0, 0.0),), "not a stroke")
+    together = written_together([*letters, *elsewhere, label], 0)
+    assert sorted(item.number for item in together) == [0, 1, 2]
+    assert written_together([label], 6) == []
+
+
+def test_writing_is_read_line_by_line_and_a_dot_stays_with_its_line():
+    strokes = [
+        _stroke(0, 0, 3.0, 1, 5.0),  # the second line
+        _stroke(1, 0, 0.0, 1, 2.0),
+        _stroke(2, 2, 0.0, 3, 2.0),
+        _stroke(3, 2, -0.5, 2.1, -0.4),  # a dot over a letter of the first
+    ]
+    lines = written_lines(strokes)
+    assert [sorted(item.number for item in line) for line in lines] == [[1, 2, 3], [0]]

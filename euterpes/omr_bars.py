@@ -1,0 +1,303 @@
+"""The bar lines of a scanned page: where each stands and what kind it is.
+
+homr finds where the bars begin and end, and reads a repeat's dots, but a double bar line, two
+thin strokes, it mostly takes for a plain one: on five pages of Hanon it found one of five.
+So the bar lines are read here as ink, :func:`find_bar_lines`: a stroke of ink down the page
+that runs the height of a staff with nothing attached to it, no head, no beam, no flag, is a
+bar line and no stem; strokes near one another are one sign; a stroke much wider than the
+others is thick; dots beside a sign make it a repeat. Each sign found at the end of one of
+homr's measures is then written into its MusicXML, :func:`write_bar_lines`, where homr wrote
+none, so that a repeat homr read is kept.
+
+The strokes also say where each bar line stands on the line, which a scan's layout wants.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+from xml.etree import ElementTree
+
+import cv2
+import numpy
+
+from euterpes.omr_words import Staff
+
+TALL = 0.9
+"""How much of a staff's height, at least, a stroke runs to be a bar line and no piece of a
+note, a flag or a sign."""
+REACH = 0.5
+"""How far, in staff spaces, a stroke's run may stop short of a staff's top or bottom line
+and still run the height of the staff: a scan's lines are not quite straight."""
+ATTACHED = 0.5
+"""Ink reaching further than this, in staff spaces, beside a stroke on one of its rows is a
+head, a flag or a beam that hangs on it: the stroke is a stem. The thin stroke of a final
+bar line touching its thick one reaches less."""
+CROSSING = 6.0
+"""Ink wider than this, in staff spaces, on a stroke's row is a staff line crossing it."""
+HUNG = 0.3
+"""How tall, in staff spaces, what hangs on a stroke is at least: a head, a beam. A staff line
+broken in the scan, or a slur crossing a bar line, is thinner."""
+TOGETHER = 1.2
+"""Strokes nearer than this, in staff spaces, make one sign: a double bar, a final bar."""
+THICK = 2.0
+"""A stroke this many times as wide as the page's usual stroke is thick."""
+DOT = 1.3
+"""How far from a sign, in staff spaces, its repeat dots stand at most."""
+DOT_SIZE = (0.25, 0.85)
+"""How wide and how tall a repeat's dot is, in staff spaces: it fills most of its space."""
+WIDEST = 1.0
+"""A stroke wider than this, in staff spaces, is no bar line: a filled shape, a dark edge."""
+
+_STYLES = {
+    "||": ("light-light", None),
+    "|.": ("light-heavy", None),
+    ":|.": ("light-heavy", "backward"),
+    ".|:": ("heavy-light", "forward"),
+}
+"""What MusicXML says for a bar line's kind, in LilyPond's spelling: its style and its repeat."""
+
+
+@dataclass(frozen=True, slots=True)
+class BarLine:
+    """A bar line found on a page, in its pixels, as LilyPond spells its kind.
+
+    ``kind`` is ``|``, ``||``, ``|.``, ``:|.``, ``.|:`` or ``:|.|:``.
+    """
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+    kind: str
+
+    @property
+    def x(self) -> float:
+        """Across the page, where the sign stands."""
+        return (self.left + self.right) / 2
+
+
+@dataclass(frozen=True, slots=True)
+class _Stroke:
+    """One stroke of ink down a page, in the pixels of the page."""
+
+    left: int
+    right: int
+    top: int
+    bottom: int
+
+    @property
+    def width(self) -> int:
+        return self.right - self.left + 1
+
+
+def find_bar_lines(page: Any, lines: list[list[Staff]], space: float) -> list[list[BarLine]]:
+    """The bar lines of a page, line by line, left to right.
+
+    Args:
+        page: The page as a grey or colour picture.
+        lines: The page's lines of music, top first, each its staves, in the picture's pixels.
+        space: The distance between two lines of a staff, in pixels.
+    """
+    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+    _level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    inked = ink > 0
+    strokes = [_strokes(inked, line, space) if line else [] for line in lines]
+    widths = sorted(stroke.width for line in strokes for stroke in line)
+    usual = widths[len(widths) // 2] if widths else 1
+    return [
+        [_sign(inked, group, line, space, THICK * usual) for group in _together(found, space)]
+        for found, line in zip(strokes, lines, strict=True)
+    ]
+
+
+def _strokes(ink: Any, line: list[Staff], space: float) -> list[_Stroke]:
+    """The strokes down the page on a line of music a staff tall, with nothing attached."""
+    top = max(0, int(min(staff.top for staff in line) - space))
+    bottom = min(ink.shape[0], int(max(staff.bottom for staff in line) + space) + 1)
+    left = max(0, int(min(staff.left for staff in line) - space))
+    right = min(ink.shape[1], int(max(staff.right for staff in line) + 2 * space) + 1)
+    region = ink[top:bottom, left:right]
+    height = max(3, int(TALL * min(staff.height for staff in line)))
+    tall = cv2.morphologyEx(
+        region.astype(numpy.uint8), cv2.MORPH_OPEN, numpy.ones((height, 1), numpy.uint8)
+    )
+    found = []
+    for first, last in _runs(tall.any(axis=0)):
+        if last - first + 1 > WIDEST * space:
+            continue
+        rows = [
+            (a, b)
+            for a, b in _runs(tall[:, first : last + 1].any(axis=1))
+            if _spans_a_staff(a + top, b + top, line, space)
+        ]
+        if not rows:
+            continue
+        stroke = _Stroke(first + left, last + left, rows[0][0] + top, rows[-1][1] + top)
+        if not _attached(ink, stroke, space):
+            found.append(stroke)
+    return found
+
+
+def _runs(flags: Any) -> list[tuple[int, int]]:
+    """The runs of true values in a row of flags, each its first and last index."""
+    padded = numpy.concatenate(([False], flags.astype(bool), [False]))
+    edges = numpy.flatnonzero(padded[1:] != padded[:-1])
+    return [(int(start), int(end) - 1) for start, end in zip(edges[::2], edges[1::2], strict=True)]
+
+
+def _spans_a_staff(top: int, bottom: int, line: list[Staff], space: float) -> bool:
+    """Whether a run of ink from ``top`` to ``bottom`` runs the height of one of the staves."""
+    reach = REACH * space
+    return any(top <= staff.top + reach and bottom >= staff.bottom - reach for staff in line)
+
+
+def _attached(ink: Any, stroke: _Stroke, space: float) -> bool:
+    """Whether something hangs on a stroke.
+
+    On some rows of it, the ink beside it reaches further than a bar line's other stroke and
+    less far than a staff line crossing it: a head, a flag, a beam.
+    """
+    rows = ink[stroke.top : stroke.bottom + 1]
+    before = ~rows[:, : stroke.left][:, ::-1]  # the columns left of the stroke, nearest first
+    after = ~rows[:, stroke.right + 1 :]
+    left = numpy.where(before.any(axis=1), before.argmax(axis=1), before.shape[1])
+    right = numpy.where(after.any(axis=1), after.argmax(axis=1), after.shape[1])
+    width = left + right + stroke.width
+    beside = numpy.maximum(left, right)
+    hung = (beside >= ATTACHED * space) & (width < CROSSING * space)
+    return any(last - first + 1 >= HUNG * space for first, last in _runs(hung))
+
+
+def _together(strokes: list[_Stroke], space: float) -> list[list[_Stroke]]:
+    """The strokes in groups that make one sign each: those nearer each other than a note."""
+    groups: list[list[_Stroke]] = []
+    for stroke in strokes:
+        if groups and stroke.left - groups[-1][-1].right <= TOGETHER * space:
+            groups[-1].append(stroke)
+        else:
+            groups.append([stroke])
+    return groups
+
+
+def _sign(
+    ink: Any, strokes: list[_Stroke], line: list[Staff], space: float, thick: float
+) -> BarLine:
+    """What a group of strokes is, with the dots beside it."""
+    left, right = strokes[0].left, strokes[-1].right
+    top, bottom = min(stroke.top for stroke in strokes), max(stroke.bottom for stroke in strokes)
+    thicks = [stroke.width >= thick for stroke in strokes]
+    staves = [staff for staff in line if _spans_a_staff(top, bottom, [staff], space)]
+    dots_left = _dots(ink, left - DOT * space, left, staves, space)
+    dots_right = _dots(ink, right + 1, right + 1 + DOT * space, staves, space)
+    if dots_left and dots_right:
+        kind = ":|.|:"
+    elif dots_left:
+        kind = ":|."
+    elif dots_right:
+        kind = ".|:"
+    elif len(strokes) == 1:
+        kind = "|." if thicks[0] else "|"
+    else:
+        kind = "|." if any(thicks) else "||"
+    return BarLine(float(left), float(top), float(right + 1), float(bottom + 1), kind)
+
+
+def _dots(ink: Any, left: float, right: float, staves: list[Staff], space: float) -> bool:
+    """Whether a repeat's two dots stand between ``left`` and ``right`` on one of the staves.
+
+    They stand in its second and third spaces, each a piece of ink of its own the size of a dot.
+    """
+    for staff in staves:
+        x0, x1 = int(left - 1.5 * space), int(right + 1.5 * space)
+        y0, y1 = int(staff.top - space), int(staff.bottom + space)
+        if x0 < 0 or y0 < 0 or x1 > ink.shape[1] or y1 > ink.shape[0]:
+            continue
+        crop = ink[y0:y1, x0:x1].astype(numpy.uint8)
+        crop[crop.mean(axis=1) >= 0.7] = 0  # the staff lines, which a dot may touch
+        _count, _labels, stats, _centroids = cv2.connectedComponentsWithStats(crop, connectivity=8)
+        middles = (staff.top + 1.5 * space - y0, staff.top + 2.5 * space - y0)
+        if all(
+            any(_is_dot(box, left - x0, right - x0, middle, space) for box in stats[1:])
+            for middle in middles
+        ):
+            return True
+    return False
+
+
+def _is_dot(box: Any, left: float, right: float, middle: float, space: float) -> bool:
+    """Whether a piece of ink is a dot between two columns, at the middle of a staff's space."""
+    x, y, width, height, area = (float(value) for value in box)
+    return (
+        DOT_SIZE[0] * space <= width <= DOT_SIZE[1] * space
+        and DOT_SIZE[0] * space <= height <= DOT_SIZE[1] * space
+        and 0.6 <= width / height <= 1.6  # round, no piece of a stem
+        and area >= 0.5 * width * height  # filled: a round dot covers four fifths of its box
+        and left <= x
+        and x + width <= right
+        and abs(y + height / 2 - middle) <= 0.4 * space
+    )
+
+
+def place_bar_lines(
+    signs: list[list[BarLine]], lines: list[list[Staff]], measures: list[list[tuple[float, float]]]
+) -> list[tuple[int, str]]:
+    """Which sign ends each measure: the one standing between its notes and the next's.
+
+    Args:
+        signs: The page's bar lines, line by line, as :func:`find_bar_lines` gives them.
+        lines: The page's lines of music, the same, each its staves.
+        measures: Where each of homr's measures' notes are, in the same pixels, in the order
+            of the measures.
+
+    Returns:
+        The measures that end at a sign other than a plain bar line, each with the sign's kind.
+    """
+    tops = [min(staff.top for staff in line) for line in lines]
+    bottoms = [max(staff.bottom for staff in line) for line in lines]
+    edges = [(bottom + top) / 2 for bottom, top in zip(bottoms[:-1], tops[1:], strict=True)]
+    at = [sum(1 for edge in edges if notes[0][1] >= edge) if notes else None for notes in measures]
+    placed = []
+    for index, notes in enumerate(measures):
+        line = at[index]
+        if line is None or not notes:
+            continue
+        space = max(staff.height for staff in lines[line]) / 4
+        start = max(x for x, _y in notes) + 0.5 * space
+        following = index + 1 < len(measures) and at[index + 1] == line and measures[index + 1]
+        if following:
+            end = min(x for x, _y in measures[index + 1]) - 0.5 * space
+        else:
+            end = max(staff.right for staff in lines[line]) + 2 * space
+        between = [sign for sign in signs[line] if start < sign.x < end]
+        if between and between[0].kind != "|":
+            placed.append((index, between[0].kind))
+    return placed
+
+
+def write_bar_lines(
+    placed: list[tuple[ElementTree.Element, str, ElementTree.Element | None]],
+) -> None:
+    """Write the kind of bar line each measure ends at into homr's MusicXML measures.
+
+    Each measure is given with the one that follows it, if one does. A measure homr gave a bar
+    line of its own, a repeat, keeps it. A repeat that begins after the bar line is written at
+    the start of the measure that follows.
+    """
+    for measure, kind, following in placed:
+        end = {":|.|:": ":|.", ".|:": "|"}.get(kind, kind)
+        if end in _STYLES and measure.find("barline[@location='right']") is None:
+            measure.append(_barline("right", *_STYLES[end]))
+        if following is None or kind not in (".|:", ":|.|:"):
+            continue
+        if following.find("barline[@location='left']") is None:
+            following.insert(0, _barline("left", *_STYLES[".|:"]))
+
+
+def _barline(location: str, style: str, repeat: str | None) -> ElementTree.Element:
+    """A MusicXML bar line of a style, with a repeat's direction if it is one."""
+    element = ElementTree.Element("barline", location=location)
+    ElementTree.SubElement(element, "bar-style").text = style
+    if repeat:
+        ElementTree.SubElement(element, "repeat", direction=repeat)
+    return element

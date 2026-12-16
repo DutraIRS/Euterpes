@@ -21,7 +21,7 @@ An exported file can carry the score text for reopening: see [A copy of the scor
 
 ### Scans and homr (experimental)
 
-Printed music is read by **homr**, a free program (AGPL) that comes with Euterpes with the models it reads with: there is nothing to install, and nothing is uploaded. It reads the notes and the marks. A text reader that comes with it too (RapidOCR, Apache 2.0, with its models, also nothing to install and nothing uploaded) reads the words over the first staff of the first page: the title, the composer, a catalogue number, a subtitle and the tempo word (*Allegretto*). On every page it also reads the words written over, under and between the staves (*dolce*, *cresc.*, *poco rit.*, *a tempo*) and sets each at the note where it begins. Euterpes also finds the hairpins, crescendo and decrescendo, and sets each from the note where it begins to the note where it ends, across a line break as well. It reads the sustain pedal too: *Ped.* where it goes down and the star where it comes up. The lyrics and the instrument names are not read from a picture. (Run from the source code, `python tools/fetch_engines.py` fetches the models.)
+Printed music is read by **homr**, a free program (AGPL) that comes with Euterpes with the models it reads with: there is nothing to install, and nothing is uploaded. It reads the notes and the marks. A text reader that comes with it too (RapidOCR, Apache 2.0, with its models, also nothing to install and nothing uploaded) reads the words over the first staff of the first page: the title, the composer, a catalogue number, a subtitle and the tempo word (*Allegretto*). On every page it also reads the words written over, under and between the staves (*dolce*, *cresc.*, *poco rit.*, *a tempo*) and sets each at the note where it begins. Euterpes also finds the hairpins, crescendo and decrescendo, and sets each from the note where it begins to the note where it ends, across a line break as well. It reads the sustain pedal too: *Ped.* where it goes down and the star where it comes up. And it reads the fingerings, the digits set over and under the notes, and gives each to its note, above or below it; a bar number or a page number is not taken for one. The sentences printed under the music, its footnotes, are set after it as text, and an instruction printed above the first staff before it: both are `\markup` blocks in the file, outside the `\score`, as LilyPond prints them. The page's footer, the copyright line and the plate number, is left out. A page of a method book that ends one exercise and begins the next is read as two scores, one after the other in the file as a book prints them, the new exercise's number and its instruction set between them as `\markup` blocks, the number in bold and centred, the instruction justified; the second score carries the key, time and clefs in force, and its first line stands where the page has it. The lines of the page are kept: each line of music after the first begins with a `\break`, and each page after the first with a `\pageBreak`, so the score is laid out as the page was. The kinds of bar line are read from the page too: a double bar, a final bar and a repeat's bar lines with their dots, each written where a bar ends at it; homr reads the repeats, and misses most double bars. The page's layout is read as well: the sheet and the staff size from the picture's resolution (a PDF's pages are drawn at 300 dpi; a picture of your own says its resolution in its file, or has none, and then only the distances on the page are kept), the margins from the staves, where each line stands (`line-break-system-details`, with the distance between the staves of a line) and where its bar lines stand (`\euterpes-bars`, see [score-text.md](score-text.md)), so that the converted score is engraved as the page was. The lyrics and the instrument names are not read from a picture. (Run from the source code, `python tools/fetch_engines.py` fetches the models.)
 
 A window shows how far the reading is. **Continue in the background** moves it to the bottom bar, where you can stop it, and where **Open** waits for you when it is done: your open score is never replaced unasked. A page takes some fifteen to thirty seconds.
 
@@ -29,7 +29,7 @@ From a PDF that holds its words as text, the title, subtitle, composer and catal
 
 A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots are kept, except a lone dot at either end of a slur, which is the tip of the slur misread as a dot; a fermata under a note stays a fermata.
 
-Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
+Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Where most bars of a section add up to another metre than the one read, that metre is taken; a page printed without bar lines keeps each printed line whole, without bar lines or time signatures. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
 
 ### Recordings (experimental)
 
@@ -45,7 +45,7 @@ Click **Export** in the toolbar, or open *File ▸ Export*. Euterpes writes the 
 
 | Menu entry | You get |
 |---|---|
-| Export as PDF | The score, engraved by Euterpes' own engraver, on the paper chosen in Options. |
+| Export as PDF | The score, engraved by Euterpes' own engraver, on the sheet the file's `\paper` sets, or else the paper chosen in Options. |
 | Export as a PNG picture | The same, as a picture. |
 | Export as a JPEG picture | The same, as a JPEG picture. |
 | Export as an SVG picture | The same, as a scalable drawing. |
@@ -58,6 +58,9 @@ Click **Export** in the toolbar, or open *File ▸ Export*. Euterpes writes the 
 | Save a copy as LilyPond | The text as it is. |
 
 When LilyPond is installed, there are also *Export as PDF/PNG/SVG with LilyPond* and a print preview. See [LilyPond engraving](lilypond.md).
+
+Of a file with several scores (`\book`), the app shows and exports the first;
+[`euterpes-cli export`](command-line.md) prints them all to a PDF.
 
 The regular PDF, PNG, JPEG and SVG exports include visible annotations. LilyPond exports and
 preview do not; Euterpes warns before leaving annotations out. Other formats and the embedded

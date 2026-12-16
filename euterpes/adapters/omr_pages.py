@@ -26,15 +26,15 @@ def draw_pages(pdf: Path, out_dir: Path, dpi: float = PAGE_DPI) -> dict[int, Pat
             bitmap = document[number].render(scale=dpi / 72.0, grayscale=True)
             rows = bitmap.to_numpy()
             path = out_dir / f"page{number}.png"
-            path.write_bytes(png(rows.tobytes(), rows.shape[1], rows.shape[0]))
+            path.write_bytes(png(rows.tobytes(), rows.shape[1], rows.shape[0], dpi))
             pictures[number] = path
         return pictures
     finally:
         document.close()
 
 
-def png(grey: bytes, width: int, height: int) -> bytes:
-    """A greyscale PNG file of these pixel rows."""
+def png(grey: bytes, width: int, height: int, dpi: float | None = None) -> bytes:
+    """A greyscale PNG file of these pixel rows, saying its resolution when one is given."""
 
     def chunk(kind: bytes, data: bytes) -> bytes:
         body = kind + data
@@ -42,9 +42,14 @@ def png(grey: bytes, width: int, height: int) -> bytes:
 
     raw = b"".join(b"\x00" + grey[row * width : (row + 1) * width] for row in range(height))
     header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+    size = b""
+    if dpi:
+        per_metre = round(dpi / 0.0254)
+        size = chunk(b"pHYs", struct.pack(">IIB", per_metre, per_metre, 1))
     return (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", header)
+        + size
         + chunk(b"IDAT", zlib.compress(raw, 6))
         + chunk(b"IEND", b"")
     )

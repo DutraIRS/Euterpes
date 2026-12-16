@@ -319,6 +319,11 @@
     <string name="untitled">بلا عنوان</string>
     <string name="confirm_title">أتحفظ التغييرات في %1$s؟</string>
     <string name="discard">لا تحفظ</string>
+    <string name="includes_title">هذه النوتة تضمّ ملفات أخرى</string>
+    <string name="includes_ask">لا يسمح Android لبرنامج Euterpes إلا بقراءة الملف الذي اخترته. لقراءة %1$s، اختر المجلد الذي فيه النوتة، أو اختر الملفات.</string>
+    <string name="includes_again">لم يوجد هناك: %1$s. اختر المجلد الذي يحويها، أو اختر الملفات.</string>
+    <string name="includes_folder">اختيار مجلد</string>
+    <string name="includes_files">اختيار ملفات</string>
     <string name="about_title">حول</string>
     <string name="sound">الصوت</string>
     <string name="picture_delay">أخّر المؤشر ليطابق الصوت</string>
@@ -430,7 +435,7 @@
     <string name="custom_height">ارتفاع مخصص</string>
     <string name="paper_sideways">اعرض الصفحة بالعرض (أفقيًا)</string>
     <string name="page_margins">هوامش الصفحة</string>
-    <string name="paper_hint">يعرض الجهاز اللوحي هذه الصفحات، ويُطبع PDF عليها. أما الهاتف فيوزّع الموسيقى على عرض شاشته.</string>
+    <string name="paper_hint">يعرض الجهاز اللوحي هذه الصفحات، ويُطبع PDF عليها، والملف الذي يحدد ورقه أو هوامشه يحتفظ بها.أما الهاتف فيوزّع الموسيقى على عرض شاشته.</string>
     <string name="spacing_title">التباعد</string>
     <string name="line_space">المسافة بين أسطر الموسيقى</string>
     <string name="staff_space">المسافة بين المدرجات</string>
@@ -492,7 +497,7 @@
     <string name="page_running_header">الترويسة</string>
     <string name="page_running_footer">التذييل</string>
     <string name="page_templates_hint">استخدم {title} و{composer} و{page} و{pages}. تبدأ الترويسة من الصفحة الثانية.</string>
-    <string name="abbreviate_instruments">اختصار أسماء الآلات بعد الصفحة الأولى</string>
+    <string name="repeat_instrument_names">تكرار الأسماء الكاملة للآلات عند غياب الاسم المختصر</string>
     <string name="printed_score_size">حجم المدونة المطبوعة</string>
     <string name="printed_score_size_hint">نسبة مئوية من حجم المدرج التلقائي على الصفحات المطبوعة وفي PDF. قد تحتاج الموسيقى الأكبر إلى صفحات أكثر؛ تُصغَّر أسطر الموسيقى العالية جدًا لتتسع.</string>
     <string name="instruments_window">الآلات…</string>

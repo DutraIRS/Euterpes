@@ -90,6 +90,8 @@ d'opacité du stylo dans **Écrire ▸ Annotations**. L'épaisseur par défaut e
 varier l'épaisseur de 0,1 et l'opacité de 10 %. Chaque trait conserve ses propres réglages, y compris
 dans les exports rendus.
 
+**En texte**, dans le même groupe, lit ce que vous avez écrit au stylet : choisissez-le et cliquez sur un mot. Les traits écrits tout près sont lus avec lui, et les mots s'affichent pour que vous les corrigiez ; **OK** les place en bloc de texte là où était l'écriture, **Annuler** la laisse, et une annulation rend les traits. La lecture se fait sur votre ordinateur, par le lecteur de mots fourni avec Euterpes. Il lit les lettres latines et grecques, le chinois et le japonais, pas le cyrillique, l'arabe ni le coréen.
+
 **Texte sur note** et **Émoji sur note**, dans le même groupe, ajoutent des marques au-dessus d'une
 note plutôt que de placer librement des blocs d'annotation sur la page.
 
@@ -118,7 +120,7 @@ Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-l
 | Point | point (.), dans le groupe *Note* après les valeurs : il allonge la note de la moitié de sa valeur |
 | Silences | un silence de même durée (Suppr) ; pause, demi-pause, soupir, demi-soupir, quart de soupir et huitième de soupir, qui transforment la sélection en silence de cette valeur |
 | Altérations | dièse (+), bémol (-), bécarre (=), double dièse, double bémol ; l'altération imprimée de toute façon (!), ou entre parenthèses par précaution (?). Un bécarre sur une note qui n'en a pas imprime un bécarre de rappel. |
-| Articulations | legato : une liaison de phrasé de la première note cliquée à la dernière ; staccato, staccatissimo, accent, tenuto, marcato, portato ; point d'orgue, court et long |
+| Articulations | legato : une liaison de phrasé de la première note cliquée à la dernière (sur des notes qui ont déjà une liaison, une liaison de phrase, `\(` … `\)`) ; staccato, staccatissimo, accent, tenuto, marcato, portato ; point d'orgue, court et long |
 | Ornements | trille, mordant, trille « prall », gruppetto, arpège et césure. La lecture joue les notes des ornements. Un gruppetto écrit avec des altérations est dessiné avec elles. |
 | Ligne de trille | **tr~** prend une première et une dernière note (cliquez d'abord sur la première, puis sur la dernière) : *tr* au-dessus de la première et une ligne ondulée jusqu'à la dernière. |
 | Cordes et vents | coup d'archet tiré, coup d'archet poussé, harmonique, pizzicato claqué, son bouché, corde à vide et signe de respiration |
@@ -190,7 +192,8 @@ Lancez la lecture (**Ctrl+Espace**) à tout moment. Les portées sans aucune not
 
 Les lignes de la partition sont espacées selon ce qui est dessiné : lorsqu'une note, une marque ou un
 mot d'une portée touche ceux de la portée du dessous, la ligne est redessinée avec assez d'espace.
-Le nom d'un instrument figure à gauche de chaque ligne, en dehors des accolades ; un nom de
+Le nom d'un instrument figure à gauche de la première ligne, et son nom court, si le fichier en
+donne un, à gauche des suivantes, en dehors des accolades ; un nom de
 plusieurs mots passe sur deux lignes lorsque cela rétrécit sa colonne. Un mot qu'une liaison de
 phrasé traverserait est écarté, et un signe d'octave portant sur plusieurs voix d'une même portée
 n'est dessiné qu'une fois.

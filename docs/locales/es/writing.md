@@ -95,6 +95,8 @@ grosor (en espacios de pentagrama) y opacidad de la pluma. El grosor predetermin
 las flechas cambian el grosor en 0,1 y la opacidad en un 10 %. Cada trazo conserva sus propios
 ajustes, también en las exportaciones dibujadas.
 
+**A texto**, en el mismo grupo, lee lo que escribiste con el lápiz: elígelo y pulsa una palabra. Los trazos escritos cerca se leen con ella, y las palabras se muestran para que las corrijas; **Aceptar** las pone como bloque de texto donde estaba la escritura, **Cancelar** la deja como está, y un Deshacer devuelve los trazos. La lectura se hace en tu ordenador, con el lector de palabras que trae Euterpes. Lee letras latinas y griegas, chino y japonés; no cirílico, árabe ni coreano.
+
 **Texto en la nota** y **Emoji en la nota**, en el mismo grupo, añaden marcas sobre una
 nota, en vez de colocar bloques de anotación libremente en la página.
 
@@ -123,7 +125,7 @@ Pulsa un símbolo para armarlo; luego pulsa las notas a las que vaya, o arrástr
 | Puntillo | puntillo (.), en el grupo *Nota* tras los valores: alarga la nota la mitad de su valor |
 | Silencios | un silencio de la misma duración (Supr); silencios de redonda, blanca, negra, corchea, semicorchea y fusa, que convierten la selección en el valor elegido |
 | Alteraciones | sostenido (+), bemol (-), becuadro (=), doble sostenido y doble bemol; la alteración impresa de todos modos (!), o entre paréntesis como cortesía (?). Un becuadro en una nota que no tiene alteración imprime un becuadro de recordatorio. |
-| Articulaciones | legato: una ligadura de expresión desde la primera nota que pulsas hasta la última; staccato, staccatissimo, acento, tenuto, marcato, portato; calderón, corto y largo |
+| Articulaciones | legato: una ligadura de expresión desde la primera nota que pulsas hasta la última (sobre notas que ya tienen una ligadura, una ligadura de fraseo, `\(` … `\)`); staccato, staccatissimo, acento, tenuto, marcato, portato; calderón, corto y largo |
 | Ornamentos | trino, mordente, mordente con apoyo, grupeto, arpegio y cesura. La reproducción interpreta las notas de los ornamentos. Un grupeto escrito con alteraciones se dibuja con ellas. |
 | Línea de trino | **tr~** toma una primera nota y una última (pulsa primero la primera y luego la última): *tr* sobre la primera y una línea ondulada hasta la última. |
 | Cuerdas y vientos | arco abajo, arco arriba, armónico, pizzicato Bartók, tapada, abierta y marca de respiración |
@@ -195,8 +197,8 @@ Reproduce (**Ctrl+Espacio**) en cualquier momento. Los pentagramas sin ninguna n
 
 Las líneas de la partitura se espacian según lo que se dibuja: si las notas, marcas o
 palabras de un pentagrama tocan las del pentagrama inferior, la línea se vuelve a dibujar
-con espacio entre ellos. El nombre de un instrumento aparece a la izquierda de cada
-línea, sin invadir las llaves; un nombre de varias palabras pasa a dos líneas cuando así
+con espacio entre ellos. El nombre de un instrumento aparece a la izquierda de la primera
+línea y su nombre corto, si el archivo lo da, a la izquierda de las siguientes, sin invadir las llaves; un nombre de varias palabras pasa a dos líneas cuando así
 su columna es más estrecha. Una palabra que cruzaría una ligadura de expresión se aparta
 de ella, y una indicación de octava sobre varias voces de un pentagrama se dibuja una
 sola vez.

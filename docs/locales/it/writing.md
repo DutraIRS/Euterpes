@@ -91,6 +91,8 @@ Scegli **Mano libera** per abilitare i controlli del colore, dello spessore (in 
 **Scrivi ▸ Annotazioni**. Lo spessore predefinito è 0,2; le frecce cambiano lo spessore di 0,1 e l'opacità del 10%. Ogni tratto conserva le proprie
 impostazioni, anche nelle esportazioni generate.
 
+**In testo**, nello stesso gruppo, legge ciò che hai scritto con la penna: sceglilo e clicca una parola. I tratti scritti vicino vengono letti insieme, e le parole sono mostrate perché tu le corregga; **OK** le mette come blocco di testo dov'era la scrittura, **Annulla** la lascia, e un solo Annulla riporta i tratti. La lettura avviene sul tuo computer, con il lettore di parole fornito con Euterpes. Legge lettere latine e greche, cinese e giapponese, non la scrittura cirillica, araba o coreana.
+
 **Testo sulla nota** ed **Emoji sulla nota**, nello stesso gruppo, aggiungono segni sopra una nota invece di inserire liberamente blocchi nella pagina.
 
 Su Android usa **Scrivi ▸ Annotazioni** per disegnare o inserire un blocco di testo o LaTeX. Scegli **Sposta annotazioni** per selezionare e trascinare un segno; usa i controlli di modifica ed eliminazione per il segno selezionato. La finestra **Penna** imposta colore, larghezza e opacità. Un telefono non ha un programma LaTeX, quindi disegna da sé un blocco LaTeX: le formule (`$…$`, `$$…$$`, `\[…\]`, `equation`, `align`, `gather`) come MathML tramite la vista web del telefono, e le parole con i comandi di testo comuni (`\textbf`, `\emph`, dimensioni, accenti, `\\`, elenchi). Il resto viene rifiutato dicendo cos'era, perché tu lo corregga. Il blocco è conservato come un'immagine della stessa grandezza di quella del desktop, quindi appare uguale su entrambi; le formule possono sembrare un po' diverse da quelle di TeX.
@@ -105,7 +107,7 @@ Clicca un simbolo per armarlo, poi clicca le note su cui va, oppure trascinalo s
 | Punto | punto (.), nel gruppo *Nota* dopo i valori: allunga la nota della metà del suo valore |
 | Pause | una pausa della stessa durata (Canc); pause di semibreve, minima, semiminima, croma, semicroma e biscroma, che trasformano la selezione in una pausa di quel valore |
 | Alterazioni | diesis (+), bemolle (-), bequadro (=), doppio diesis, doppio bemolle; l'alterazione stampata comunque (!), o tra parentesi come cortesia (?). Il bequadro su una nota che non ne ha stampa un bequadro di promemoria. |
-| Articolazioni | legato: una legatura dalla prima nota su cui fai clic all'ultima; staccato, staccatissimo, accento, tenuto, marcato, portato; fermata, breve e lunga |
+| Articolazioni | legato: una legatura dalla prima nota su cui fai clic all'ultima (sopra note che hanno già una legatura, una legatura di frase, `\(` … `\)`); staccato, staccatissimo, accento, tenuto, marcato, portato; fermata, breve e lunga |
 | Ornamenti | trillo, mordente, trillo prall, gruppetto, arpeggio e cesura. La riproduzione suona le note degli ornamenti. Un gruppetto scritto con alterazioni viene disegnato con esse. |
 | Linea di trillo | **tr~** prende una prima nota e un'ultima (clicca la prima, poi l'ultima): *tr* sopra la prima e una linea ondulata fino all'ultima. |
 | Archi e fiati | arco in giù, arco in su, armonico, pizzicato Bartók, chiuso, aperto e segno di respiro |
@@ -175,7 +177,7 @@ Trascina una chiave o un metro dalla palette su una nota per mettere `\clef` o `
 
 Riproduci (**Ctrl+Spazio**) in qualsiasi momento. I righi senza note in una riga vengono tolti da quella riga, come chiede il preludio di Rachmaninov, e i clic trovano comunque il rigo giusto.
 
-Le righe della partitura sono spaziate in base a ciò che è disegnato: dove le note, i segni o le parole di un rigo toccano quelli del rigo sotto, quella riga viene ridisegnata con spazio tra loro. Il nome di uno strumento sta a sinistra di ogni riga, lontano dalle graffe; un nome di più parole va su due righe quando questo rende la sua colonna più stretta. Una parola che una legatura di portamento attraverserebbe viene spostata fuori dalla sua strada, e un segno d'ottava su più voci di uno stesso rigo viene disegnato una volta sola.
+Le righe della partitura sono spaziate in base a ciò che è disegnato: dove le note, i segni o le parole di un rigo toccano quelli del rigo sotto, quella riga viene ridisegnata con spazio tra loro. Il nome di uno strumento sta a sinistra della prima riga, e il nome breve, se il file lo dà, a sinistra delle successive, lontano dalle graffe; un nome di più parole va su due righe quando questo rende la sua colonna più stretta. Una parola che una legatura di portamento attraverserebbe viene spostata fuori dalla sua strada, e un segno d'ottava su più voci di uno stesso rigo viene disegnato una volta sola.
 
 ## Le pagine della partitura
 

@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * @property owner the library piece Save writes to, its path from the library's root, or "".
  * @property file the address of the LilyPond file opened in place, which Save writes to, or "".
+ * @property included the folder of the copies of the files the score includes, or "".
  */
 data class Draft(
     val title: String,
@@ -26,6 +27,7 @@ data class Draft(
     val savedAnnotations: List<String>,
     val owner: String,
     val file: String,
+    val included: String = "",
 )
 
 /**
@@ -44,8 +46,9 @@ fun unsavedChanges(
     savedAnnotations: List<String>,
 ): Boolean = text != savedText || annotations != savedAnnotations
 
-/** What a draft's file begins with: "Eu", and the number of its layout. */
-private const val DRAFT_LAYOUT = 0x45750001
+/** What a draft's file begins with: "Eu", and the number of its layout; the first had no includes. */
+private const val DRAFT_LAYOUT = 0x45750002
+private const val FIRST_DRAFT_LAYOUT = 0x45750001
 
 /** A draft as the bytes of its file: each text as its length and its UTF-8. */
 fun encodeDraft(draft: Draft): ByteArray {
@@ -68,6 +71,7 @@ fun encodeDraft(draft: Draft): ByteArray {
         list(draft.savedAnnotations)
         text(draft.owner)
         text(draft.file)
+        text(draft.included)
     }
     return bytes.toByteArray()
 }
@@ -87,10 +91,13 @@ fun decodeDraft(bytes: ByteArray): Draft? = try {
         return String(encoded, Charsets.UTF_8)
     }
     fun list(): List<String> = List(count()) { text() }
-    if (input.readInt() != DRAFT_LAYOUT) {
+    val layout = input.readInt()
+    if (layout != DRAFT_LAYOUT && layout != FIRST_DRAFT_LAYOUT) {
         null
     } else {
-        Draft(text(), text(), text(), list(), list(), text(), text()).takeIf { input.available() == 0 }
+        val draft = Draft(text(), text(), text(), list(), list(), text(), text())
+        val whole = if (layout == DRAFT_LAYOUT) draft.copy(included = text()) else draft
+        whole.takeIf { input.available() == 0 }
     }
 } catch (_: IOException) {
     null

@@ -21,7 +21,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 
 ## Commands
 
-- **check** reads each score and lists what it could not understand, with line and column. With `--left-out` it also lists, as notes that do not make the check fail, the settings and commands the text keeps but the score neither shows nor plays.
+- **check** reads each score and lists what it could not understand, with line and column. With `--left-out` it also lists, as notes that do not make the check fail, the settings and commands the text keeps but the score neither shows nor plays. A call of one of Euterpes' own [silent commands](score-text.md#silent-commands) in a file without the block that defines them is a warning: LilyPond could not run that file.
   Things the reader keeps but does not draw are not problems. A command it does not know is a
   warning, unless the file `\include`s another that could define it.
 - **convert** imports a file of another kind and writes LilyPond text, to `-o` or to standard
@@ -35,6 +35,8 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   `.mp3`, `.ogg`), MusicXML (`.musicxml` or `.xml`) or a copy of the text, by the suffix of `-o`. The file carries a copy
   of the score unless `--no-copy` is given, and what the format cannot hold of this score is
   noted on standard error (under `"loses"` with `--json`).
+  A PDF holds every score of a `\book`, one after another, on the sheet and with the margins
+  the file's `\paper` sets; the other formats take the first.
   Pictures are painted by the program's own engraver; with `--engraver lilypond` a `.pdf`,
   `.png` or `.svg` is set by [LilyPond](lilypond.md) instead (give `--lilypond PATH` when it
   is not on the PATH). A picture of several pages is written as `name-1`, `name-2`, and so on.

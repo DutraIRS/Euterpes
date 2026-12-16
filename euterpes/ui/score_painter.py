@@ -38,11 +38,11 @@ from euterpes.core.engraving import (
     Primitive,
     System,
     Text,
-    TextStyle,
     codepoint,
     metrics,
 )
 from euterpes.core.engraving.pages import page_breaks as page_breaks  # the views import it here
+from euterpes.core.engraving.primitives import RAISED_LIFT, UNDERLINE, raised, underlined_runs
 from euterpes.paths import resource_path
 
 image_folders: list[Path] = []
@@ -105,7 +105,15 @@ PRINT = Colours(QColor("#ffffff"), QColor("#000000"), {})
 
 
 def _ink(item: Primitive, colours: Colours) -> QColor:
-    """The colour one primitive is painted in: a mark's, a reading aid's, or the ink."""
+    r"""The colour one primitive is painted in: a mark's, a reading aid's, or the ink.
+
+    Words the score colours (``\with-color``) keep their colour unless their note is marked;
+    black stays the ink, so it reads on a dark theme too.
+    """
+    if isinstance(item, Text) and item.colour and item.event_id not in colours.events:
+        asked = QColor(item.colour)
+        if asked.isValid() and asked.name() != "#000000":
+            return asked
     if item.event_id is None:
         return colours.ink
     colour = colours.events.get(item.event_id, colours.ink)
@@ -298,7 +306,7 @@ class ScorePainter:
         """Set a justified line: its words spread so that it fills its width exactly."""
         metrics = painter.fontMetrics()
         words = text.text.split()
-        widths = [metrics.horizontalAdvance(word) for word in words]
+        widths = [metrics.horizontalAdvance(underlined_runs(word)[0]) for word in words]
         room = text.justify * zoom - sum(widths)
         gap = max(room / (len(words) - 1), metrics.horizontalAdvance(" "))
         x = text.x * zoom
@@ -367,15 +375,15 @@ class ScorePainter:
     def _text(self, painter: QPainter, text: Text, zoom: float, colour: QColor) -> None:
         font = QFont(TEXT_FAMILY)
         font.setPixelSize(max(int(text.size * zoom), 6))
-        font.setBold(text.style is TextStyle.BOLD)
-        font.setItalic(text.style is TextStyle.ITALIC)
+        font.setBold(text.style.bold)
+        font.setItalic(text.style.italic)
         font.setUnderline(bool(text.url))  # a link reads as one
         painter.setFont(font)
         painter.setPen(colour)
         if text.justify > 0 and " " in text.text.strip():
             self._spread(painter, text, zoom)
             return
-        width = painter.fontMetrics().horizontalAdvance(text.text)
+        width = painter.fontMetrics().horizontalAdvance(underlined_runs(text.text)[0])
         x = text.x * zoom
         if text.anchor is Anchor.CENTRE:
             x -= width / 2
@@ -384,10 +392,38 @@ class ScorePainter:
         if text.url:
             _draw_link(painter, text, QPointF(x, text.y * zoom))
             return
+        if text.angle:  # turned about the middle of its letters; the page's y goes down
+            middle = QPointF(x + width / 2, text.y * zoom - painter.fontMetrics().capHeight() / 2)
+            painter.save()
+            painter.translate(middle)
+            painter.rotate(-text.angle)
+            painter.translate(-middle)
+            self._word(painter, QPointF(x, text.y * zoom), text.text)
+            painter.restore()
+            return
         self._word(painter, QPointF(x, text.y * zoom), text.text)
 
     def _word(self, painter: QPainter, at: QPointF, word: str) -> None:
-        """Write one word at its baseline, as text or as filled outlines for an SVG."""
+        r"""Write one word at its baseline, as text or as filled outlines for an SVG.
+
+        Letters marked with a combining low line (``\underline``) are underlined with a drawn
+        rule under them alone: the mark itself, after a raised letter from another font, stood
+        apart as a wide glyph of its own.
+        """
+        if UNDERLINE in word:
+            plain, runs = underlined_runs(word)
+            metrics = painter.fontMetrics()
+            y = at.y() + metrics.underlinePos()
+            for start, end in runs:
+                left = at.x() + metrics.horizontalAdvance(plain[:start])
+                right = at.x() + metrics.horizontalAdvance(plain[:end])
+                lift = metrics.xHeight() * RAISED_LIFT if raised(plain[start:end]) else 0.0
+                pen = QPen(painter.pen().color(), max(metrics.lineWidth(), 1.0))
+                painter.save()
+                painter.setPen(pen)
+                painter.drawLine(QPointF(left, y - lift), QPointF(right, y - lift))
+                painter.restore()
+            word = plain
         if not self._as_paths:
             painter.drawText(at, word)
             return

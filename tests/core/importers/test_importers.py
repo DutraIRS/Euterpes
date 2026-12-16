@@ -2,6 +2,7 @@
 
 import io
 import zipfile
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -308,6 +309,36 @@ def test_a_tuplet_of_no_notes_is_read_as_a_plain_note():
     assert all(not event.tuplets for event in score.events())
 
 
+@pytest.mark.parametrize("brackets", [False, True])
+def test_a_tuplet_no_note_value_spans_is_a_figure_read_over_plain_notes(brackets):
+    # eight semiquavers in 2/4, the first four as a "triplet": a fingering read as its figure;
+    # an engine may open a bracket on one note after another and close none, nesting them
+    notes = "".join(
+        "<note><pitch><step>C</step><octave>4</octave></pitch>"
+        f"<duration>{2 if index < 4 else 3}</duration><type>16th</type>"
+        + (
+            "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes>"
+            "</time-modification>"
+            + ('<notations><tuplet type="start"/></notations>' if brackets and index < 2 else "")
+            if index < 4
+            else ""
+        )
+        + "</note>"
+        for index in range(8)
+    )
+    score = read_musicxml(
+        (
+            '<score-partwise><part-list/><part id="P1"><measure number="1"><attributes>'
+            "<divisions>12</divisions><time><beats>2</beats><beat-type>4</beat-type></time>"
+            f"</attributes>{notes}</measure></part></score-partwise>"
+        ).encode(),
+        fit_bars=True,
+    )
+    events = list(score.events())
+    assert len(events) == 8 and all(not event.tuplets for event in events)
+    assert {str(event.length) for event in events} == {"1/16"}
+
+
 def _page(head: str, before_the_note: str = "") -> bytes:
     return (
         "<score-partwise><part-list/>"
@@ -369,6 +400,16 @@ def test_a_caption_standing_before_the_first_note_is_the_title_not_a_mark_on_the
     score = read_musicxml(_page("", caption))
     assert dict(score.header)["title"] == "91. Edward Elgar, Pomp and Circumstance"
     assert "markup" not in write_score(score)
+
+
+def test_words_in_several_lines_at_a_note_are_written_as_a_column():
+    note = (
+        '<direction placement="above"><direction-type>'
+        "<words>As soon as Ex.\n1 is mastered,\ngo on to Ex. 2</words>"
+        "</direction-type></direction>"
+    )
+    text = write_score(read_musicxml(_page("", note)))
+    assert '^\\markup \\column { "As soon as Ex." "1 is mastered," "go on to Ex. 2" }' in text
 
 
 def test_a_tempo_before_the_first_note_stays_a_tempo():
@@ -536,3 +577,230 @@ def test_lilypond_fragments_are_found_in_tex_in_order():
 
 def test_an_unclosed_inline_fragment_is_skipped():
     assert lilypond_fragments(r"\lilypond{ c d e") == []
+
+
+def test_footnote_credits_are_paragraphs_set_after_the_music_and_other_credits_are_not():
+    score = read_musicxml(
+        b"<score-partwise><work><work-title>Study</work-title></work>"
+        b"<credit page='1'><credit-type>subtitle</credit-type><credit-words>Sub"
+        b"</credit-words></credit>"
+        b"<credit page='1'><credit-type>footnote</credit-type><credit-words>(1) Lift the "
+        b"fingers high.</credit-words></credit>"
+        b"<credit page='2'><credit-type>footnote</credit-type><credit-words>(2) Slowly."
+        b"</credit-words></credit>"
+        b"<part-list/><part id='P1'><measure number='1'><attributes><divisions>1</divisions>"
+        b"</attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>4"
+        b"</duration><type>whole</type></note></measure></part></score-partwise>"
+    )
+    assert [(p.text, p.before, p.justified) for p in score.paragraphs] == [
+        ("(1) Lift the fingers high.", False, True),
+        ("(2) Slowly.", False, True),
+    ]
+    assert dict(score.header) == {"title": "Study", "subtitle": "Sub"}
+
+
+def test_a_programs_layout_is_the_scores_sheet_staff_size_margins_and_places_of_its_lines():
+    from euterpes.core.lilypond import parse
+
+    note = (
+        "<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration>"
+        "<type>whole</type></note>"
+    )
+    print_1 = (
+        "<print><system-layout><system-margins><left-margin>50</left-margin>"
+        "<right-margin>0</right-margin></system-margins>"
+        "<top-system-distance>400</top-system-distance></system-layout>"
+        "<staff-layout number='2'><staff-distance>80</staff-distance></staff-layout></print>"
+    )
+    print_2 = (
+        "<print new-system='yes'><system-layout><system-margins><left-margin>0</left-margin>"
+        "<right-margin>0</right-margin></system-margins>"
+        "<system-distance>440</system-distance></system-layout>"
+        "<staff-layout number='2'><staff-distance>60</staff-distance></staff-layout></print>"
+    )
+    score = read_musicxml(
+        (
+            "<score-partwise><defaults><scaling><millimeters>4</millimeters><tenths>40</tenths>"
+            "</scaling><page-layout><page-height>1600</page-height><page-width>1600</page-width>"
+            "<page-margins type='both'><left-margin>100</left-margin>"
+            "<right-margin>200</right-margin><top-margin>100</top-margin>"
+            "<bottom-margin>100</bottom-margin></page-margins></page-layout></defaults>"
+            "<part-list/><part id='P1'>"
+            f"<measure number='1' width='600'><attributes><divisions>1</divisions></attributes>"
+            f"{print_1}{note}</measure>"
+            f"<measure number='2' width='700'>{note}</measure>"
+            f"<measure number='3' width='400'>{print_2}{note}</measure>"
+            f"<measure number='4'>{note}</measure>"
+            "</part></score-partwise>"
+        ).encode()
+    )
+    assert (score.paper_mm, score.staff_size) == ((160.0, 160.0), 11.38), "4 mm is 11.38 pt"
+    assert score.margins_mm == (10.0, 10.0, 10.0, 20.0, False)
+    assert score.indents_mm == (5.0, 0.0)
+    from euterpes.core.engraving import LayoutOptions, layout_score
+    from euterpes.core.importers.placing import line_width
+
+    reaches = [
+        system.staff_tops[0] - system.top
+        for system in layout_score(score, LayoutOptions(width=line_width(score))).systems
+    ]
+    assert [(p.position, p.distances, p.bar_edges) for p in score.system_places] == [
+        (Fraction(0), (12.0,), (60.0, 130.0)),
+        (Fraction(2), (10.0,), ()),  # the last measure has no width
+    ]
+    # The staff's top line 40 spaces below the top margin; 400 + 40 + 80 + 40 = 560 to the
+    # first line's bottom and 440 further for the second: less what the line's ink reaches
+    # over the staff, as Euterpes engraves it, which is where LilyPond's Y-offset points.
+    assert [p.y_offset for p in score.system_places] == [
+        round(40 - reaches[0], 2),
+        round(100 - reaches[1], 2),
+    ]
+    assert all(0 < reach < 6 for reach in reaches)
+    text = write_score(score)
+    assert "#(set-global-staff-size 11.38)" in text
+    assert "paper-width = 160\\mm" in text and "indent = 5\\mm" in text
+    assert "short-indent = 0\\mm" in text and "left-margin = 10\\mm" in text
+    assert text.count("line-break-system-details = #'((Y-offset . ") == 2
+    assert '\\euterpes-bars "60 130"' in text and "euterpes-commands: begin" in text
+    document = parse(text)
+    assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
+    parsed = document.score
+    assert parsed.system_places == score.system_places
+    assert (parsed.paper_mm, parsed.staff_size, parsed.margins_mm, parsed.indents_mm) == (
+        score.paper_mm,
+        score.staff_size,
+        score.margins_mm,
+        score.indents_mm,
+    )
+
+
+def test_a_programs_line_and_page_breaks_are_where_its_lines_and_pages_begin():
+    from euterpes.core.lilypond import parse
+
+    note = (
+        "<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration>"
+        "<type>whole</type></note>"
+    )
+    score = read_musicxml(
+        (
+            "<score-partwise><part-list/><part id='P1'>"
+            f"<measure number='1'><attributes><divisions>1</divisions></attributes>{note}</measure>"
+            f"<measure number='2'><print new-system='yes'/>{note}</measure>"
+            f"<measure number='3'><print new-page='yes'/>{note}</measure>"
+            f"<measure number='4'><print/>{note}</measure>"
+            "</part></score-partwise>"
+        ).encode()
+    )
+    assert (score.breaks, score.page_breaks) == ((Fraction(1), Fraction(2)), (Fraction(2),))
+    text = write_score(score)
+    assert text.count("\\break") == 1 and text.count("\\pageBreak") == 1
+    document = parse(text)
+    assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
+    assert (document.score.breaks, document.score.page_breaks) == (score.breaks, score.page_breaks)
+
+
+def test_a_file_marking_where_a_piece_begins_is_read_and_written_as_a_book_of_scores():
+    from euterpes.core.engraving import LayoutOptions, layout_score
+    from euterpes.core.importers import read_musicxml_book, write_book
+    from euterpes.core.importers.musicxml import PIECE
+    from euterpes.core.importers.placing import line_width
+    from euterpes.core.lilypond.document import book
+    from euterpes.core.model import Paragraph
+
+    note = (
+        "<note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration>"
+        "<type>half</type></note>"
+    )
+    head = (
+        "<work><work-title>Studies</work-title></work>"
+        "<credit page='1'><credit-type>footnote</credit-type>"
+        "<credit-words>(1) Lift the fingers.</credit-words></credit>"
+    )
+    first_line = (
+        "<print><system-layout><system-margins><left-margin>0</left-margin>"
+        "<right-margin>0</right-margin></system-margins>"
+        "<top-system-distance>400</top-system-distance></system-layout>"
+        "<staff-layout number='2'><staff-distance>80</staff-distance></staff-layout></print>"
+    )
+    next_line = (  # indented 10 mm, as a book's exercise after the first is for its number
+        "<print new-system='yes'><system-layout><system-margins><left-margin>100</left-margin>"
+        "<right-margin>0</right-margin></system-margins><system-distance>440</system-distance>"
+        "</system-layout></print>"
+    )
+    mark = (
+        f"<direction placement='above'><direction-type><other-direction>{PIECE}"
+        "</other-direction></direction-type><direction-type>"
+        "<words font-weight='bold' justify='center'>N. 2.</words></direction-type>"
+        "<direction-type><words>Slowly.</words></direction-type></direction>"
+    )
+    data = (
+        f"<score-partwise>{head}<defaults><scaling><millimeters>4</millimeters>"
+        "<tenths>40</tenths></scaling></defaults><part-list/><part id='P1'>"
+        "<measure number='1'><attributes><divisions>1</divisions>"
+        "<key><fifths>-1</fifths></key><time><beats>2</beats><beat-type>4</beat-type></time>"
+        f"<clef><sign>F</sign><line>4</line></clef></attributes>{first_line}{note}</measure>"
+        f"<measure number='2'>{note}</measure>"
+        f"<measure number='3'>{next_line}{mark}{note}</measure>"
+        f"<measure number='4'>{note}</measure>"
+        "</part></score-partwise>"
+    ).encode()
+    one, two = read_musicxml_book(data)
+    assert (len(one.bars), len(two.bars)) == (2, 2)
+    assert dict(one.header) == {"title": "Studies"} and one.paragraphs == ()
+    assert two.header == ()
+    assert two.paragraphs == (
+        Paragraph("N. 2.", bold=True, centred=True, before=True),
+        Paragraph("Slowly.", justified=True, before=True),
+        Paragraph("(1) Lift the fingers.", justified=True),
+    )
+    assert (two.times[0].time, two.staves[0].keys[0].key, two.staves[0].clefs[0].clef) == (
+        one.times[0].time,
+        one.staves[0].keys[0].key,
+        one.staves[0].clefs[0].clef,
+    )
+    # The second piece's line stands where the chain of lines put it: 400 + 40 + 80 + 40 + 440
+    # tenths below the top margin, less what its ink reaches over the staff.
+    system = layout_score(two, LayoutOptions(width=line_width(two))).systems[0]
+    assert two.system_places[0].y_offset == round(100 - (system.staff_tops[0] - system.top), 2)
+    assert (one.indents_mm, two.indents_mm) == ((None, None), (10.0, 10.0))
+    text = write_book((one, two))
+    assert text.count("\\score {") == 2 and text.count("\\header {") == 1
+    assert "indent" not in text[: text.index("\\score {")]
+    assert "\\layout { indent = 10\\mm short-indent = 10\\mm }" in text[text.rindex("\\score {") :]
+    assert text.index("\\score {") < text.index('\\markup \\fill-line { \\bold "N. 2." }')
+    assert text.index('\\fill-line { \\bold "N. 2." }') < text.index('\\justify { "Slowly." }')
+    assert text.index('\\justify { "Slowly." }') < text.rindex("\\score {")
+    read_back = book(text)
+    assert [len(score.bars) for score in read_back] == [2, 2]
+    assert [(p.text, p.bold, p.centred, p.before) for p in read_back[1].paragraphs] == [
+        ("N. 2.", True, True, True),
+        ("Slowly.", False, False, True),
+        ("(1) Lift the fingers.", False, False, False),
+    ]
+    assert read_musicxml_book(data.replace(PIECE.encode(), b"other")) == (read_musicxml(data),)
+
+
+def test_the_paragraphs_are_written_before_and_after_the_score_and_read_back():
+    from euterpes.core.lilypond import parse
+    from euterpes.core.model import Paragraph
+
+    score = read_musicxml(
+        b"<score-partwise><part-list/><part id='P1'><measure number='1'><attributes>"
+        b"<divisions>1</divisions></attributes><note><pitch><step>C</step><octave>4</octave>"
+        b"</pitch><duration>4</duration><type>whole</type></note></measure></part>"
+        b"</score-partwise>"
+    )
+    paragraphs = (
+        Paragraph(
+            'Die Finger möglichst lange liegen lassen.\nSay "legato" \\ softly.', before=True
+        ),
+        Paragraph("(1) A footnote, justified under the music.", justified=True),
+    )
+    text = write_score(replace(score, paragraphs=paragraphs))
+    assert text.index("\\markup \\column") < text.index("\\score") < text.index("\\justify")
+    document = parse(text)
+    assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
+    assert [(p.text, p.before, p.justified) for p in document.score.paragraphs] == [
+        (paragraphs[0].text, True, False),
+        (paragraphs[1].text, False, True),
+    ]

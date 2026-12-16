@@ -166,6 +166,7 @@ fun AnnotationPenDialog(state: AppState, close: () -> Unit) {
 @Composable
 fun AskDialog(state: AppState) {
     ConfirmDialog(state)
+    IncludedDialog(state)
     val asked = state.asking ?: return
     val close = { state.asking = null }
     if (asked == "key other") {
@@ -430,6 +431,35 @@ private fun SaveDialog(state: AppState, close: () -> Unit) {
         },
         dismissButton = {
             TextButton(onClick = cancel) { Text(stringResource(R.string.cancel), color = palette.textSecondary) }
+        },
+    )
+}
+
+/** Asked when a score opened from storage includes files Android has not let the app read. */
+@Composable
+private fun IncludedDialog(state: AppState) {
+    val asked = state.missingIncludes ?: return
+    val palette = colours
+    val words = if (asked.again) R.string.includes_again else R.string.includes_ask
+    AlertDialog(
+        onDismissRequest = { state.answerMissing(null) },
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.includes_title), color = palette.text) },
+        text = { Text(stringResource(words, asked.names), color = palette.textSecondary) },
+        confirmButton = {
+            TextButton(onClick = { state.answerMissing(true) }) {
+                Text(stringResource(R.string.includes_folder), color = palette.accent)
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { state.answerMissing(null) }) {
+                    Text(stringResource(R.string.cancel), color = palette.textSecondary)
+                }
+                TextButton(onClick = { state.answerMissing(false) }) {
+                    Text(stringResource(R.string.includes_files), color = palette.accent)
+                }
+            }
         },
     )
 }

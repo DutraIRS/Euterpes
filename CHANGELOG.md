@@ -4,6 +4,460 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [1.3.0] - 2026-12-15
+
+### Added
+
+- A scanned page that **ends one piece and begins the next**, as a method book's pages do, is
+  read as two scores, one after the other in the file as the book prints them. The new
+  piece's head, its number (`N. 2.`) centred over the music and the instruction under it, is
+  read from the picture and set between the scores as `\markup` blocks, the number in bold
+  and centred, the instruction justified; the second score carries the key, the time and the
+  clefs in force, keeps its footnotes, and its first line stands where the page has it. The
+  head's words were set as words at the notes of the next line (17 invented words on one
+  Hanon page, none now). In the MusicXML the recognition writes, the piece's first measure
+  opens with an `other-direction` of `euterpes-piece` and the head's words, which any other
+  program shows as words over the music. A line of a PDF's own text that fills the page from
+  margin to margin is a line of a paragraph, no longer taken for a centred title, and the
+  page's own titles go to the first score of the book. A score indented other than the file's
+  first, as a book's exercises are for their numbers, is given its `indent` and `short-indent`
+  in its own `\layout`, where LilyPond takes a score's own. The accuracy tool reads a
+  recognised file as a book and counts a score's first bar as the beginning of a line.
+- A scan's **layout** is read: the sheet's size and the staff size from the picture's
+  resolution, the margins from the staves' extents, where each line of music stands and how far
+  apart its staves are, and where each of its bar lines stands. The converted score sets them
+  as LilyPond does, `\paper`, `set-global-staff-size`, `line-break-system-details` with a
+  `Y-offset` and `alignment-distances` at each line, and `\euterpes-bars` (ADR 12) with the
+  bar lines' places, so that it is engraved as the page was. LilyPond places a line by the top
+  of its ink, not of its staff, so the converted score is written, read back and engraved
+  once, and each line's `Y-offset` is set back by what the engraver draws above its staff:
+  the staff lands where the scan has it, within half a millimetre on the Hanon pages tried.
+  The staff size is measured on the page's own staff lines, not on the staff finder's boxes,
+  which overstate a staff by the wander of its lines (Hanon: 23.3 pt, not 24.6). The same
+  layout is read from any MusicXML file's `<defaults>`, `<system-layout>`, `<staff-layout>` and
+  measure widths, and the LilyPond writer writes a score's sheet, margins, indents and line
+  places from any source. A page drawn from a PDF says its resolution in its PNG.
+- A scan's **bar lines** are read by kind: a double bar, a final bar, a repeat's bar line with
+  its dots, each written where a bar ends at it. The strokes of ink that run a staff's height
+  with nothing hanging on them, no head, no beam, are the bar lines; strokes close together
+  are one sign, a much wider stroke is thick, dots beside the sign make it a repeat. homr
+  reads the repeats and keeps them; the double bars it mostly missed: one of five on five
+  pages of Hanon, now all five. The accuracy tool counts the bar lines with the other marks.
+- A scan's **lines and pages** are kept: each line of music after the first begins with a
+  `\break` in the converted score, and each page after the first with a `\pageBreak`, so the
+  score is laid out as the page was. A MusicXML file's own line and page breaks (`<print
+  new-system>`, `<print new-page>`) are read the same way, and written as the score's. The
+  accuracy tool counts the lines with the other marks.
+- A scan's **footnotes**, the sentences printed under its music, are read as paragraphs set
+  after the music, each block one text, a word broken at a line's end made whole. They were
+  words glued to the nearest notes: on five pages of Hanon, 73 of them. The page's footer, the
+  copyright and the plate number in the bottom margin, is left out as before. The paragraphs of
+  an imported score are now written into its file, before and after the `\score` as `\markup`
+  blocks, so the instruction read above a page's first staff is in the file too, for the
+  window and the command line alike; it was set as text annotations over the music instead.
+- A scan's **fingerings** are read: the digits over and under the notes. The word reader found
+  a third of them, since each stands alone; now they are looked for as ink, a piece standing by
+  itself once the staff lines, beams and stems are taken away, the size of a digit and at a
+  staff, read as a digit, and the digits of a passage, set in a row, are given to the notes of
+  their columns together, each to its own note and in order, above or below it. The staff
+  lines are rubbed out only where nothing crosses them, so a digit standing on the staff stays
+  whole. A bar number, a page number, a triplet's 3 and a note head read as a digit, known by
+  the stem it touches, are not taken for fingerings.
+  `tools/accuracy/omr_accuracy.py --corpus FOLDER` scores any folder of pieces, each
+  `NAME/NAME.ly` beside `NAME.pdf`, and counts the fingerings with the other marks; set
+  `EUTERPES_OMR_DUMP` to a folder and a scan's reading writes what it found on each page
+  there, as JSON, to look at.
+- **Silent commands** ([ADR 12](docs/adr/012-silent-commands.md)): what a page needs and
+  LilyPond cannot say, a score says to Euterpes alone, in no-op functions that LilyPond runs and
+  ignores. The first, `\euterpes-bars "e1 e2 …"`, written where a line begins, says where its
+  bar lines stand, in staff spaces from the line's left end, and the engraver puts them there:
+  each bar's notes are spaced to its width, and the line ends at the last number, so an
+  edition's layout is reproduced bar for bar. The block that defines the commands for LilyPond
+  goes after `\version`, between `% euterpes-commands: begin` and `% euterpes-commands: end`;
+  `check` warns when a file calls a command without it, since LilyPond could not run that file.
+- `tools/fidelity/page_fidelity.py` measures an engraved page against the scan it reproduces,
+  never by eye: the staves, systems and bar lines of both are found, each system's place and bar
+  lines are compared in millimetres, and the run fails past a tolerance, 1 mm by default. It
+  writes overlays to look at and prints the `\euterpes-bars` line each system of the scan asks
+  for.
+- **To text** (Write ▸ Annotations) turns handwriting into a text block: click a word drawn with
+  the pen, correct what was read, and it takes the writing's place; one Undo brings the strokes
+  back. It is read on your computer by the word reader that already came for scans: Latin and
+  Greek letters, Chinese and Japanese.
+- Phrasing slurs (`\(` … `\)`) are paired apart from slurs, so one of each may cross, and words
+  under the music keep their notes: only a slur holds a syllable over several notes, as in
+  LilyPond. *Legato* over notes that already have a slur writes a phrasing slur; it wrote a second
+  slur, which LilyPond refuses. Scores imported with slurs inside slurs are written the same way.
+
+- Markup is drawn in the size, colour and style it asks for, at notes and in the words set under
+  the music: `\fontsize`, `\magnify`, `\abs-fontsize`, `\small`, `\large`, `\huge`, `\tiny`,
+  `\teeny`, `\larger` and `\smaller`; `\with-color`, with LilyPond's colour names,
+  `rgb-color`, `x11-color` or a CSS colour; bold and italics together (`\bold \italic`), which
+  showed only the bold. `\box` frames the words under the music too, not only those at a note.
+  The Android app draws them the same way. A colour stays the ink when it is black, so it reads
+  on a dark theme. Words that change size partway (`\bold "Andante (" \tiny …`) are set in the
+  size of their first words.
+- Markup commands a score makes for itself without Scheme, as LilyPond allows
+  (`\markup bolditalic = \markup \bold \italic \etc`), are read where they are called: the words
+  after `\bolditalic` are set in bold italics. The definition is kept as written; it was taken
+  for a mistake ("Unexpected =") and its name was shown as words under the music.
+- `check --left-out` lists the markup commands whose effect the score does not show, each where
+  it stands: `\hspace`, `\raise`, a command made in Scheme, and `\rotate` on words outside the
+  music, which are set level. They are kept, never run, and still do not fail the check.
+- `\include` of a file beside the score is read where it stands, as LilyPond reads it: music,
+  settings and markup commands kept in another file are shown, as in Mutopia's Hanon, whose
+  book includes each exercise. Notes written in an included file are shown but not changed from
+  the score; what is wrong in one is reported at its `\include`. Files of LilyPond's own
+  (`articulate.ly`) and files not found are kept as written, as before. Files are only read,
+  never run, and only on this computer. On Android, a `.ly` opened from the phone's storage
+  reads them too: Android lets an app read only the file chosen, so the app asks for the score's
+  folder, or for the files themselves, and reads copies kept in its private storage.
+- `\break` begins a new line of music and `\pageBreak` a new page, where the score asks, as in
+  LilyPond; lines still break wherever the music does not fit. One inside a bar begins the line
+  with the next bar. Both were kept and ignored.
+- `\set stemRightBeamCount` and `\set stemLeftBeamCount` break the inner beams of a group where
+  they ask, for the next note only, as in Hanon's exercises: eight sixteenths under one beam,
+  their second beam parted in the middle. They were kept and the beams drawn whole.
+- A tempo mark written as markup (`\tempo \markup \normal-text "(M.M. ♩ = 60 to 108.)"`) is
+  shown, in bold unless `\normal-text` or `\medium` asks for plain letters, in italics with
+  `\italic`; it was left out.
+- A name given to a piano's staves together (`\new PianoStaff \with { instrumentName = "1." }`)
+  stands in the middle of them, as LilyPond sets it. When its staves have names of their own,
+  or for a bracketed group, it is kept and listed by `check --left-out`. A name written as markup
+  (`instrumentName = \markup \fontsize #6 "1."`) is read for its words.
+- Notes whose lengths `\scaleDurations` changes, which LilyPond prints as plain notes, are
+  marked: the passage's first group carries its tuplet number and *sim.*, as engravers mark a
+  run of like tuplets, so the page shows that the groups of Scriabin's Prelude Op. 11 No. 1
+  are fives in the time of four.
+- `\omit BarNumber`, `\hide BarNumber` and `\override BarNumber.stencil = ##f`, in a `\layout`
+  or in the music, take away the bar numbers at the start of each line.
+- Music printed without bar lines or time signatures is drawn so: `\hide BarLine`,
+  `\remove "Bar_engraver"`, `\omit TimeSignature`, `\remove "Time_signature_engraver"` and
+  their `stencil = ##f` overrides, in a `\layout` or in the music, take them away; with
+  `\once` in the music they are all still drawn.
+- A scanned page printed without bar lines, one measure a line of music, keeps each line whole,
+  written without bar lines or time signatures as the page has them. The recognition engine
+  measured every line by the first, and the notes over were lost or rests added.
+- A file of several scores, as a `\book` prints it, is printed whole to PDF by `euterpes-cli
+  export`: each score after the one before, with its piece name and the words written between
+  them. On screen, the first is shown as before.
+- A score's piece name (`piece` in its `\header`) is printed at the left above its music, after
+  the words written before it, as LilyPond places it.
+- A `\pageBreak` between two scores of a book, or at the start of a score's music, begins that
+  score on a new page. One between scores was taken for a score of its own.
+- The sheet, staff size and page numbers a file asks for are kept. `paper-width`,
+  `paper-height` and `set-paper-size` in `\paper` give the sheet the page view shows and a PDF
+  is printed on, exported from the window or by `euterpes-cli export`. `set-global-staff-size`
+  sets the printed staff, on screen as on paper. `first-page-number` and `print-first-page-number` number the pages as the edition
+  does.
+- Lines of music stand as far apart as `system-system-spacing` in `\paper` asks: from staff to
+  staff, as LilyPond measures, unless the ink would come closer than its padding. The staves of
+  a piano staff stand as `StaffGrouper.staff-staff-spacing` asks, in a `\layout` or the piano
+  staff's `\with`. A file set to fit an edition's lines to its pages fits them so.
+- A line placed by `line-break-system-details` stands where the file puts it: as far below
+  the line before as their `Y-offset`s differ, on one page, and with its staves as far apart
+  as its `alignment-distances` say.
+- An instrument name written larger (`instrumentName = \markup \fontsize #6 "1."`) is drawn
+  that much larger, as the exercise numbers of a study book are.
+- A file's own page footer is printed as it writes it, and its headers and footers place the
+  page number: it stands where `oddHeaderMarkup` and `evenHeaderMarkup` (or the footers) put
+  it, on the outer side of each page when they mirror each other. The lines of
+  `oddFooterMarkup` are printed at the foot of the page, those under `\if \on-first-page` on the
+  first page only, as a footnote and a plate number are. Other words in a header are not
+  printed.
+- A line of words set with `\override #'(line-width . N) \justify-line` is spread to that
+  width, after the `\hspace` before it, as a paragraph copied line by line from an edition is.
+- `\stopStaff` takes a staff's lines away from where it stands, and the bar lines after it
+  leave that staff out; `\startStaff` brings them back.
+- Words at a note written as a `\column` are set line under line. Words that take no room
+  (`\with-dimensions #'(0 . 0) #'(0 . 0)`) hang from the staff's top line and move nothing,
+  and a `\translate` moves words where it says: the closing words an edition prints where a
+  stopped staff was stand there. Such a markup was cut short and its words read as music.
+- A line placed with a `Y-offset` in `line-break-system-details` that opens a page stands that
+  far below the page's top, and a piece whose first line is placed that way is put where its
+  offset says on the page already begun, if it fits there. Its words never cover the music
+  above them: it is set lower when they would.
+- The page view and a PDF keep the margins the file's `\paper` sets (`top-margin`,
+  `left-margin` and the others), two-sided ones too (`two-sided`, `inner-margin`,
+  `outer-margin`), in place of the margin chosen in Options. On Android the tablet's sheets and
+  the PDF export take the file's sheet and margins too; a phone keeps its narrow strip on
+  screen. A bare `indent = 0` or `left-margin = 0` is read; it was ignored. A margin the file
+  leaves unset is LilyPond 2.26's own (10 mm top and bottom, 15 mm at the sides on A4), which
+  grows and shrinks with a named sheet size, and a two-sided score adds LilyPond's 5 mm
+  `binding-offset` to the inner margin. Margins set in several `\paper` blocks are all kept.
+- `#(set-default-paper-size "a5")` written at the top of a file sets the sheet, as
+  `set-paper-size` in `\paper` does; it was ignored.
+- Words written after a score and before a `\pageBreak`, as a footnote is, end that score's
+  page under its music; they moved on to the next score's page.
+- The file's own footer is set at LilyPond's text size for its staff, a step smaller or
+  larger as `\fontsize`, `\magnify`, `\smaller` and the like ask, with the indent an `\hspace` gives, and
+  a `\justify-line` with a `line-width` is spread to that width. It was small and ragged.
+- `\concat` joins its words with no space between them, and `\super` raises a word, as an
+  ordinal is written (`\concat { "3" \super \underline "rd" }`: 3ʳᵈ); `\underline` underlines
+  it.
+- `\noBreak` keeps the bar after it on the line, the line squeezed to hold it; a line was
+  broken there when the bars did not fit at their usual width.
+- A `\fill-line` of an empty item and words sets the words against the far side, as LilyPond
+  does: `\fill-line { "" "C. L. HANON." }` flush right. It was centred.
+- Diamond heads for `\harmonic` and `\override NoteHead.style = #'harmonic` (with `\once`
+  or until `\revert`), as keys held down unstruck are written. A whole-note grace chord has
+  whole heads and no stem, and `\set fingeringOrientations = #'(left)` sets the fingerings
+  written inside a chord to the left of its heads.
+- Grace notes show their fingerings, small, stacked over the notes (under them when written
+  with `_`); they were left out.
+- `\bookpart` is read: each part of a `\book` begins a new page, and a part's own `\paper`
+  footer is printed on that part's pages. Lines inside `\if \on-first-page-of-part` show only on
+  the first page of each part, and the separate lines of a footer's `\column` are set one under
+  another.
+- `\set Staff.ottavation = "8"` gives an octave sign its own words, which last until the next
+  `\ottava`; it was always "8va".
+- `\whiteout` in a markup breaks the staff lines around its words, as LilyPond's white
+  backing does, on any paper or theme. The lines ran through the letters.
+- A repeat sign that opens a repeat (`.|:`, `:|.|:`) and falls at a line break is split as
+  LilyPond splits it: the line ends with its closing half (`:|.`, or a plain bar line) and the
+  next line begins with `.|:`, after its clef and key. The whole sign hung at the end of the line.
+- The closing chord of a piece, alone in its bar after a repeat sign, stands in the middle of a
+  bar at least 9 spaces wide, as printed editions set it. It stood just after the repeat sign.
+- The lines of a `\center-column` or `\right-column` at a note are centred on, or set flush right
+  against, one another; they were all flush left.
+- `\rotate` turns words at a note about their middle, on the screen, in PDF and SVG files and on
+  Android, and a slanted word keeps clear of the notes its low end reaches. They printed level.
+- An underline under raised letters (`4\super \underline "th"`) is drawn as a rule under those
+  letters alone, raised with them; it stood apart, running on into the space after them.
+- `\numericTimeSignature` in one score of a file numbers that score's 4/4 and 2/2 only; it
+  numbered every score's. Written in a `\layout` it now counts too: for its own score, or for
+  every score when the `\layout` stands outside them.
+- `\once \set fingeringOrientations` holds for the next chord only, and a fingering written `^1`
+  or `_1` inside a chord keeps the side it asks for, as in LilyPond; both were set to the left.
+- A chord's fingerings written inside its `< >` with `-` are split as LilyPond sets them in a
+  voice that sets no side: the lower half under the chord, the rest over it. They all stood
+  over it.
+
+### Changed
+
+- A scan's **fingerings** are read more of them: a digit the recogniser was unsure of is
+  vouched for by a row of sure ones up to two digit heights off (a passage's fingerings
+  follow its notes' contour), each digit is read a second time at twice its size and the
+  surer reading kept, and a digit with a parenthesis beside it, a footnote's `(1)`, is no
+  fingering: Hanon 92% of 643 → 93%, the Mazurka's 51 of 66 → 55, the Scriabin unchanged.
+- A scan's **staccatissimo wedge** is no fingering 1: a solid piece of ink widest at its top
+  and tapering to a point is left to homr, where the recogniser read it as a 1 with every
+  confidence (the Mazurka's invented fingerings 26 → 16). And a staccatissimo or a trill homr
+  reads at a note where a fingering 1 stands was the digit, a stroke at the note, and is no
+  longer written: on the Hanon pages, 9 of the 10 articulations invented were such.
+- A scan's **words** are read in blocks: the instruction over the first staff is every
+  paragraph set there from the page's left margin, each its lines run on into one text (a
+  word broken at a line's end made whole), where only the last line of the last was kept
+  and the first taken for a subtitle; a metronome mark with its range written `60 to 108`
+  is dropped from the words as one with a dash is; a note to
+  the player set in a few short lines one under the other, in a corner over a bar, is one
+  mark at that note in as many lines, written as a `\markup \column`; a word past the
+  end of a staff homr traced short of the page's other staves is kept; the arranger's line
+  just over the tempo word is no part of the instruction; and an instruction the engine set
+  over the lower staff's first note, as it writes a piano's lower staff first, is lifted
+  into a paragraph before the music like one over the upper's. The Hanon pages read 18 of
+  their 19 words with none invented (7, and 4 invented, before), the corner note among
+  them, and each page's preface whole.
+- A scan's **fingerings** on a staff line are read without the line: the digit's box is read
+  off a copy of the page with the staff lines rubbed out where nothing crosses them, where
+  the recogniser took a 1 with a line through it for a plus sign and a 5 for a 6. The piece
+  of a slur or a tie between two staff lines, the size of a digit once the lines are gone,
+  is no longer a 1: a thin stroke leaning more than 25 degrees from upright is no digit (an
+  italic 1 leans 10 to 18). The Hanon pages read 92% of their 643 fingerings (90% before)
+  with 2 invented (4 before); the Mutopia pieces are as they were.
+- A scan's **fingerings** are read more surely: a staff line homr traced a pixel or two off
+  its ink is still rubbed out (the ink nearest the trace, within the line's thickness), so its
+  remnants no longer stick to the digits beside them and widen them past what a digit can be;
+  each digit is read with white around it, three tenths of its height, where the recogniser
+  took a lone digit cut to its ink for a letter or nothing; and what the digit finder found is
+  read as digits and nothing else, never as a word or a pedal sign. The Hanon pages read 90%
+  of their 643 fingerings (87% before) with 4 invented (8 before); the Mutopia pieces 78% of
+  119 with 29 invented (36 before).
+- A scan's **fingerings** are read with the notes' heads taken out of the ink first: a solid
+  blob the size of a head, and the ring around a hollow head's white, an oval wider than
+  tall. A digit standing on a head, as a 1 does, was lost with the head, and the two
+  crescents of a half note's head, cut apart with its flat top and bottom, read as 2s. A
+  stem is a run down the page on past its heads, through two heads of a chord, or from a
+  head to a beam and no further, where a 1 standing on a head runs on past it; a 1 is a
+  solid stroke no wider than half its height, where a beam's end is a solid block. The Hanon
+  pages read 87% of their 643 fingerings (84% before); the Mutopia pieces, 36 fingerings
+  invented (53 before). With `EUTERPES_OMR_DUMP` set, a scan's reading also keeps each page
+  as the readers see it (`page-N.png`), its staves and staff lines in that picture's pixels
+  (`page-staves-N.json`) and the boxes of ink the digit reader looked at
+  (`digit-boxes-N.json`).
+- The code review notes of the 1.1.0 work are no longer part of the documentation and the
+  website; they are kept in `CODE_REVIEW.md`.
+- A file of several scores is read once for all of them, so printing and exporting one is much
+  quicker: 60 scores are read in about 1 s where they took 11.
+- Words set under the music (paragraphs and taglines) are set at LilyPond's text size, a
+  little larger than before, and stacked as LilyPond stacks markups. Justified lines no longer
+  open wide gaps between their words.
+- Instrument names follow the file, as LilyPond prints them: a staff's `instrumentName` stands
+  before the first line only, its `shortInstrumentName` before the later lines, and nothing
+  stands there when it has none. The full name stood before every line. The first line starts
+  the `\paper` block's `indent` in from the margin and the others its `short-indent`; where the
+  file sets neither, each line is set in as far as its own names need. Every line was set in as
+  far as the first. The option *Abbreviate instrument names after the first
+  page* becomes *Repeat full instrument names when there is no short name*, on the desktop and
+  on Android, and is kept off or on as it was set.
+
+### Fixed
+
+- A scan's bar read with a tuplet that no note value spans, four semiquavers as a triplet, is
+  read as the plain notes it prints when they fill the bar: the figure was a fingering or a bar
+  number taken for a tuplet's, and the bar as read did not add up, so the rest of it came out
+  as nested tuplets and invented rests. The notes are judged by the value they show, even
+  when the engine opened one tuplet bracket after another and closed none. On a page of
+  Hanon, seven bars of each hand did.
+- A beam across two staves, its stems and the fingerings, marks and words on its notes no
+  longer count for where a line stands. LilyPond places the staves before such a beam and keeps
+  it out of the line's skyline, so a `Y-offset`, a `system-system-spacing` padding and a page's
+  first line are measured without it, and it may reach past the line's ink. In Hanon, whose
+  right hand begins each exercise in the lower staff with its fingerings over a crossing beam,
+  the first line of exercise 20 stood 4.7 mm too low and three other lines 1 to 2 mm off. A
+  line the file does not place keeps the program's spacing, which counts everything, so
+  nothing collides.
+- Beams stand on LilyPond's quants: the rules that place them count with LilyPond's beam and
+  staff-line thicknesses, 0.48 and 0.1 spaces, and only the ink takes Bravura's, 0.5 and 0.13.
+  The quant grid (a beam sitting on a line, hanging from one), the distance between beams and
+  the shortest stems allowed are all written in terms of those figures, so a beam quanted with
+  Bravura's landed a hair off LilyPond's position and, where two placements scored nearly
+  alike, on the other one: a beam across both staves of Hanon's seventh exercise stood a whole
+  space too high. Every beam moved by a hundredth of a space, so every system of the golden
+  display lists changed; a handful of beams whose placements were nearly tied moved to the
+  quant LilyPond chooses, checked against LilyPond's own score cards (`debug-beam-scoring`).
+- A line placed by `line-break-system-details` lands where LilyPond lands it when its highest
+  ink is a clef, a note head or a fingering: the engraver measures a line's ink with the heights
+  of LilyPond's own glyphs, which Bravura's do not share. LilyPond's treble clef reaches 1.8
+  staff spaces above the top line and Bravura's 1.4, so a line that begins with an empty treble
+  staff stood 0.4 spaces (0.7 mm) too high; its fingering digits are 1.12 spaces tall and
+  Bravura's 1.03, its heads 1.09 and 1.0. The heights are LilyPond 2.26.0's, printed for
+  `tests/fixtures/lilypond/extents.ly`. The golden display lists changed for the 24 systems
+  whose highest ink is one of those glyphs, since each moved.
+- Fingerings stand where LilyPond puts them: half a space off the heads' ink, the staff's outer
+  line or the mark before them, and half a space past the far edge of a beam. A stem alone is no
+  support, so a digit may cross it, as in LilyPond, and under a down stem's flag the digit keeps
+  half a space from the flag's ink, which curls back over it. The digits stacked on a chord
+  stand half a space apart, not a quarter. Before, a digit stood no nearer than 1.2 spaces to
+  the staff's top line or the head's centre, and 0.4 from a stem's end whether the stem had a
+  beam or not: in Hanon, whose beams run inside the staff, every fingering over a beam stood
+  about half a space (0.9 mm) too high, and the lines under them with it. LilyPond's answers
+  for the 19 cases of `tests/fixtures/lilypond/fingerings.ly` are what the engraver is tested
+  against; the golden display lists of the Chopin nocturne, the only golden piece with
+  fingerings, changed.
+- Android: on a tablet held upright, Save, Import, Scan, Record and Export were cut off at the
+  right of the Write page. Where the ribbon's tabs and these buttons do not fit in one line, the
+  buttons now stand above the tabs.
+- Android: on a tablet held upright, the bar along the bottom lost the bar and time, the
+  microphone and the speaker at its right. Its controls now break onto a second line.
+- Beams run and stems end where LilyPond puts them. Each beamed stem has LilyPond's ideal
+  length (3.26, 3.5 or 3.6 spaces for one, two or three beams), less when the stems point the
+  way their notes would not; the beam is fitted through the ideal ends, its slope damped and an
+  arch of notes kept level, and set at the best of the positions LilyPond allows, straddling a
+  staff line, sitting on it or hanging from it, never between two lines inside the staff. The
+  stems stop at the beam's centre and the inner beams hang 0.81 spaces further in, not 0.75. An
+  unbeamed stem is 3.5 spaces long, 4.25 with three flags and longer still with more, and a stem
+  pointing away from the middle line while its note stands beyond it is shortened by degrees,
+  as LilyPond's are. Beams stood a fixed stem's length from the nearest head, wherever that put
+  them against the staff lines, and a lone semiquaver's stem was half a space too long.
+  LilyPond's own answers for 134 beams and 120 stems, printed by the probes in
+  `tests/fixtures/lilypond/`, are what the engraver is tested against; every system of the
+  golden display lists changed, since every stem moved.
+- A line placed by `line-break-system-details` stands where LilyPond stands it: the top of
+  its ink at the `Y-offset` below the top of the page's music area, on the first page too and
+  whatever the titles and words above it. The engraver put its first staff's middle line there,
+  ignored the offset on the first page of a single score, and lowered a score begun under
+  another to keep its words after it: lines measured on LilyPond's output landed about four
+  staff spaces too high, or too low. Now the words of a later score follow the score before
+  and its lines keep their offsets. The staff distances a line sets (`alignment-distances`)
+  hold whatever its ink does, as in LilyPond; a hand crossing into the other staff moved
+  the staves apart.
+- A score with `\include` no longer stops on a click on a note from the included file, on an
+  error two includes deep, or on moving or transposing several included notes: those say they are
+  not written in the text.
+- `\include` never looks for a file, and `\image` never for a picture, on another computer
+  (`//server/...`). A file included twice is read both times, one saved with a byte order mark
+  gives no stray text, and one changed since it was read is read again when the score is opened.
+  Marks and words drawn on an included file's notes stay on them when the score is edited.
+- A `\score` for MIDI alone (`\midi` and no `\layout`) is left out of the printed book; it was
+  printed as a second copy of the music.
+- `\omit`, `\hide` and tempo settings written in a later score's music stay in that score; they
+  changed the one shown.
+- A `\paper` that sets only a footer keeps the page number where the default header has it; the
+  number was taken away.
+- A repeat sign inside a bar is drawn where it stands, as at the end of the exposition of
+  Beethoven's first sonata; it was played but not shown.
+- Constant-speed spacing no longer stops when a long instrument name leaves no room on the line.
+- Large scores with braces or brackets are laid out about a tenth faster.
+- A time signature or bar lines taken off one staff in its `\with` (`\omit TimeSignature`,
+  `\hide BarLine`, `\remove Bar_engraver`) are left off that staff; they were drawn.
+- A file saved with a byte order mark, as some Windows editors write it, is no longer reported
+  as wrong by `euterpes-cli` or on Android.
+- Words at a `\mark \markup` keep their alignment, turn, whiteout and placing, as words at a
+  note do.
+- Ties and slurs that share a note are drawn apart: the tie by the note heads, the slur round it
+  and a longer slur round both, and one slur ends clear of where the next begins. They were drawn
+  from the same point, over each other.
+- A setting given a list of numbers with commas, as LilyPond 2.24 writes it
+  (`\set beatStructure = 4,4`), is read whole; the comma was taken for a mistake.
+- Words written at a note with `-` (`-"dolce"`, `-\markup`) stand where LilyPond prints them:
+  below the staff, or above in an upper voice (`\voiceOne`, `\voiceThree`, the first voice of
+  `<< { } \\ { } >>`). They were always drawn above. Words typed in Euterpes, chord names and
+  rehearsal letters are now written with `^\markup`, so LilyPond prints them above the note too;
+  before, they were written with `-\markup`, which LilyPond printed below. Those written so
+  before can still be changed or taken away.
+- Words written outside the music before it (a top-level `\markup` above `\score`) stand above
+  the music, under the titles, as LilyPond prints them; they were set under the last line.
+- A fingering written with `_` (`c4_1`, `<c_1 e>`) is set under the note, and one written with
+  `-` goes under it in a lower voice (`\voiceTwo`, the second voice of `<< { } \\ { } >>`), as
+  LilyPond prints them; every fingering was set above. MusicXML keeps the side both ways.
+  Fingerings on the stem's side of a note stand past the end of the stem or its beam, as
+  LilyPond sets them; they were drawn between the heads and the beam, through the stems.
+- Words and dynamics between two staves no longer climb into the lines of the staff above when
+  the gap is full; the staves move apart to make room.
+- A dynamic written with `^` (`c4^\mf`) is set over the staff, as LilyPond prints it; it was set
+  under it. MusicXML keeps the side both ways, and taking the dynamic away takes its `^` too.
+- `\stemUp` and `\stemDown` hold for notes that `\change Staff` moves to the other staff of a
+  piano score, as LilyPond keeps them; those notes took the other staff's stem direction.
+- A beam that a voice carries from one staff to the other with `\change Staff` is drawn whole,
+  as LilyPond draws it; it was cut into a part on each staff, and a note left alone on one staff
+  was drawn with a flag. With no stem direction asked, the beam
+  lies between the staves, the upper staff's stems down to it and the lower staff's up. A
+  dynamic under such a beam steps aside rather than push the staves apart.
+- A markup of space alone, outside the music (`\markup \vspace #2`), ends there; the word after
+  it was taken into the markup, so a variable written next (`right = \relative c { … }`) was
+  lost and its music shown wrongly.
+- `\right-column` sets its words one under another, as `\column` does; they ran on in a line.
+- A scanned page that holds the end of one study and the next, in another key, keeps each in
+  its own key. The new key was taken for one the recognition engine had missed at the top of
+  the page and moved to the first bar, so the first study was read with the second's sharps.
+  The thick double bar that ends a study, as the engine writes it, is now read as a final bar.
+- A scanned study in 4/4 followed on its page by one in 2/4 keeps its whole bars. The engine
+  works a time signature out from the bars of the whole page, so the 2/4 of the longer study
+  was declared for both, and every bar of the first was cut in half, its second half lost.
+  When most bars of a section plainly add up to another meter than the one declared, that
+  meter is taken; a few misread bars do not change it.
+- A scanned page printed for two countries is read as it is set: a title given twice side by
+  side (`Etuden. | Studies.`) is one title, `Etuden. / Studies.`, not a title and a composer;
+  the instruction set in two columns, German and English, is kept whole, line by line, as words
+  above the music, where only its last line was kept and its first taken for the subtitle. A
+  composer's line with the catalogue number after it (`Franz Wohlfahrt.Op.45, Book I.`) gives
+  the composer and the opus apart.
+- A scanned bar of plain notes keeps them plain when a smudge or a pencilled figure under it
+  was taken for a rest: the recognition engine made triplets of the notes around it, one of
+  them of that rest alone, so the bar would add up, or it made them and still left the bar
+  short. A tuplet of one note or of rests only is no printed tuplet: where the notes fill the
+  bar as written, they stand so and any rest goes.
+- Tempo words read over a scanned study (`No 2. Allegro moderato.`) are its tempo mark, printed
+  bold above the staff, and a new section begins there; they were words at the note.
+- `convert` of a scanned page keeps the sentences found over the music, as a `\markup` before
+  the `\score`; the window set them as text, but the command line left them out.
+- Bars that a `\break` keeps on one line are packed closer, as LilyPond packs them, when they
+  fit at three quarters of their room; the last of them was wrapped onto a line of its own and
+  stretched across the page, as in Hanon's No. 20 and the last bar of No. 1.
+
 ## [1.2.4] - 2026-12-09
 
 ### Fixed

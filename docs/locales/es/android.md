@@ -44,6 +44,11 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   *Guardar* escribe sobre él, como en el escritorio, allí donde Android deja escribir a
   Euterpes; en otro caso (un archivo compartido desde otra aplicación, por ejemplo) *Guardar* lo
   pone en la biblioteca. Un archivo fuera de la biblioteca conserva su texto, no sus anotaciones.
+- **Partituras que incluyen archivos:** cuando un archivo LilyPond abierto así lee otros con
+  `\include`, Android solo deja que Euterpes lea el archivo elegido, así que pide la carpeta donde
+  está la partitura, o los propios archivos. Lee copias de ellos, guardadas en el almacenamiento
+  privado de la aplicación, recuerda la carpeta para la próxima vez y nunca escribe en los archivos
+  incluidos. *Guardar* en la biblioteca conserva el texto de la partitura, sin ellos.
 - **Escribir:** la cinta (pestañas Escribir, Marcas, Partitura, Instrumentos y Vista; Nuevo, Abrir,
   Guardar, Importar, Escanear (cuando la aplicación tiene sus modelos), Grabar y Exportar a su derecha), el texto LilyPond coloreado como en el escritorio con su pestaña deslizante (tócala para ocultar o mostrar el texto, arrástrala de lado para ensancharlo o estrecharlo; el ancho se conserva), y la
   partitura dibujada por el motor de grabado propio de Euterpes en hojas A4 con márgenes de 2 cm: pellizcar para ampliar, arrastrar para
@@ -255,8 +260,9 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   con el metrónomo en marcha). Aquí no están el idioma, la carpeta de la biblioteca, la
   comprobación de actualizaciones, el programa LaTeX, la elección del micrófono ni la página
   Accesibilidad del escritorio.
-- **Tamaño de la partitura impresa** es un porcentaje del tamaño físico automático del pentagrama, aparte del zoom de la pantalla. Un valor mayor puede necesitar más páginas de PDF; un sistema demasiado alto para una hoja se reduce para que quepa. En un teléfono, la hoja en pantalla es más estrecha que el papel elegido para el PDF.
-- **Abreviar los nombres de los instrumentos después de la primera página**, desactivado al principio: usa el `shortInstrumentName` entre comillas de un pentagrama en su bloque `\with`, o un `\set Staff.shortInstrumentName` inicial, en las páginas físicas siguientes de la vista y del PDF; todos los sistemas de la primera página y los pentagramas sin nombre corto conservan el nombre completo.
+- **Tamaño de la partitura impresa** es un porcentaje del tamaño de pentagrama que fija el archivo (`set-global-staff-size`) o, si no, del tamaño físico automático, aparte del zoom de la pantalla. Un valor mayor puede necesitar más páginas de PDF; un sistema demasiado alto para una hoja se reduce para que quepa. En un teléfono, la hoja en pantalla es más estrecha que el papel elegido para el PDF.
+- **El papel del propio archivo** manda: la hoja y los márgenes de su `\paper` sustituyen a los de Opciones, en las hojas de una tableta y en el PDF.
+- Los nombres de los instrumentos siguen al archivo, como los imprime LilyPond: el `instrumentName` de un pentagrama antes de la primera línea, su `shortInstrumentName` antes de las siguientes y nada cuando no lo tiene. **Repetir los nombres completos de los instrumentos cuando no hay nombre corto**, desactivado al principio, pone el nombre completo antes de cada línea de un pentagrama sin nombre corto.
 - **Decoración de página**, en *Opciones ▸ Vista de la partitura* y en la pestaña Partitura de la página Escribir, se aplica a la vista de páginas y al PDF: la posición del número de página o ninguno, si se numera la primera página y el primer número. Las plantillas de encabezado y pie aceptan `{title}`, `{composer}`, `{page}` y `{pages}`; el encabezado empieza en la segunda página.
 - **El viaje de Orfeo**, la aventura del escritorio, ofrecida una vez al primer inicio y
   guardada en *Opciones ▸ General* (reanudar, reiniciar). La historia, el orden de sus once

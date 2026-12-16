@@ -328,6 +328,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Set by the window: asks Android for a file to read, then calls back with it. */
     var chooseFile: ((then: (android.net.Uri?) -> Unit) -> Unit)? = null
 
+    /** Set by the window: asks Android to let the app read a folder, [from] the place of a file. */
+    var chooseFolder: ((from: android.net.Uri, then: (android.net.Uri?) -> Unit) -> Unit)? = null
+
+    /** Set by the window: asks Android for several files to read. */
+    var chooseFiles: ((then: (List<android.net.Uri>) -> Unit) -> Unit)? = null
+
     /** Set by the window: the camera app takes a picture into the file, then says if it did. */
     var takePicture: ((File, then: (Boolean) -> Unit) -> Unit)? = null
 
@@ -877,7 +883,131 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (title.isEmpty()) title = name.substringBeforeLast('.')
         fileInPlace = uri.takeIf { writable(it) }
         fileInPlace?.let { holdOn(it) }
+        findIncluded(uri, missingFiles(opened))
         return true
+    }
+
+    // Included files --------------------------------------------------------------------------
+
+    private val included = IncludedFiles(File(context.noBackupFilesDir, INCLUDED))
+
+    /** The folder of the copies the open score's includes are read from; "" for none. */
+    private var includedFolder by mutableStateOf("")
+
+    /** How many scores have been shown: what was asked of one is not done to the next. */
+    private var shownScores = 0
+
+    /** The question for the files the open score includes that the app may not read. */
+    var missingIncludes by mutableStateOf<MissingIncludes?>(null)
+        private set
+
+    /**
+     * Read the files [missing] from a folder the player let the app read before, where it holds
+     * the score at [source]; ask for them when some are still missing.
+     */
+    private suspend fun findIncluded(source: android.net.Uri, missing: List<List<String>>) {
+        var still = missing
+        val shown = shownScores
+        for (tree in heldFolders()) {
+            if (still.isEmpty()) return
+            val within = scoreFolderIn(tree, source) ?: continue
+            still = readFrom(tree, within, still) ?: return
+        }
+        if (still.isNotEmpty() && shown == shownScores) {
+            missingIncludes = MissingIncludes(source, still, again = false, shown = shown)
+        }
+    }
+
+    /** The score's folder within [tree], or null when the addresses do not say it is in there. */
+    private fun scoreFolderIn(tree: android.net.Uri, source: android.net.Uri): String? {
+        if (!android.provider.DocumentsContract.isDocumentUri(context, source) || source.authority != tree.authority) return null
+        return runCatching {
+            folderWithin(
+                android.provider.DocumentsContract.getTreeDocumentId(tree),
+                android.provider.DocumentsContract.getDocumentId(source),
+            )
+        }.getOrNull()
+    }
+
+    /**
+     * Copy what [tree] holds of the files missing and read the score again, as long as that finds
+     * more, since an included file may include others. What is still missing, or null when the
+     * score shown is no longer the one asked about.
+     */
+    private suspend fun readFrom(tree: android.net.Uri, within: String, missing: List<List<String>>): List<List<String>>? {
+        var still = missing
+        while (still.isNotEmpty()) {
+            val copied = withContext(Dispatchers.IO) { included.fetch(context.contentResolver, tree, within, still) }
+            if (copied == 0) break
+            still = readAgain(within) ?: return null
+        }
+        return still
+    }
+
+    /** Read the open score with the copies beside it; what it still does not find, or null. */
+    private suspend fun readAgain(within: String): List<List<String>>? {
+        val shown = shownScores
+        val text = scoreText
+        val folder = withContext(Dispatchers.IO) { included.folder(within).absolutePath }
+        val read = guarded { JSONObject(Core.call("open_text", text, folder)) } ?: return null
+        if (shown != shownScores) return null
+        includedFolder = folder
+        if (scoreText != text) return emptyList() // typed meanwhile: the next reading finds them
+        show(read)
+        read.getString("title").takeIf { it.isNotEmpty() }?.let { title = it }
+        message = if (problems > 0) context.getString(R.string.problems, problems) else ""
+        return missingFiles(read)
+    }
+
+    /** The answer to the question for the included files: a folder, the files, or neither. */
+    fun answerMissing(folder: Boolean?) {
+        val asked = missingIncludes ?: return
+        missingIncludes = null
+        when (folder) {
+            true -> chooseFolder?.invoke(asked.source) { tree -> if (tree != null) scope.launch { fromFolder(asked, tree) } }
+            false -> chooseFiles?.invoke { chosen -> if (chosen.isNotEmpty()) scope.launch { fromFiles(asked, chosen) } }
+            null -> Unit
+        }
+    }
+
+    private suspend fun fromFolder(asked: MissingIncludes, tree: android.net.Uri) {
+        if (asked.shown != shownScores) return
+        holdFolder(tree)
+        // A folder whose place beside the score Android does not tell counts as the score's own.
+        val still = readFrom(tree, scoreFolderIn(tree, asked.source) ?: "", asked.missing) ?: return
+        askAgain(asked, still)
+    }
+
+    private suspend fun fromFiles(asked: MissingIncludes, chosen: List<android.net.Uri>) {
+        if (asked.shown != shownScores) return
+        val within = included.within(includedFolder) ?: PICKED
+        val copied = withContext(Dispatchers.IO) {
+            val named = chosen.associateBy { displayName(it).substringAfterLast('/') }
+            included.take(context.contentResolver, named, within, asked.missing)
+        }
+        val still = if (copied == 0) asked.missing else readAgain(within) ?: return
+        askAgain(asked, still)
+    }
+
+    private fun askAgain(asked: MissingIncludes, still: List<List<String>>) {
+        if (still.isEmpty() || asked.shown != shownScores) return
+        missingIncludes = MissingIncludes(asked.source, still, again = true, shown = asked.shown)
+    }
+
+    /** The folders the player let the app read, the latest first. */
+    private fun heldFolders(): List<android.net.Uri> = context.contentResolver.persistedUriPermissions
+        .filter { it.isReadPermission && android.provider.DocumentsContract.isTreeUri(it.uri) }
+        .sortedByDescending { it.persistedTime }
+        .map { it.uri }
+
+    /** Keep the leave to read [tree] for the next time, the few latest folders kept. */
+    private fun holdFolder(tree: android.net.Uri) {
+        val resolver = context.contentResolver
+        val read = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+        runCatching { resolver.takePersistableUriPermission(tree, read) }
+        for (old in heldFolders().drop(HELD_FOLDERS)) {
+            runCatching { resolver.releasePersistableUriPermission(old, read) }
+        }
     }
 
     /**
@@ -890,7 +1020,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         val both = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
             android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         for (held in resolver.persistedUriPermissions) {
-            if (held.uri != uri) runCatching { resolver.releasePersistableUriPermission(held.uri, both) }
+            // Folders let be read for included files are kept: see holdFolder.
+            if (held.uri == uri || android.provider.DocumentsContract.isTreeUri(held.uri)) continue
+            runCatching { resolver.releasePersistableUriPermission(held.uri, both) }
         }
         runCatching { resolver.takePersistableUriPermission(uri, both) }
     }
@@ -1098,6 +1230,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         annotationMode = null
         selectedAnnotation = null
         annotationEntry = null
+        shownScores++
+        missingIncludes = null
+        includedFolder = left?.included.orEmpty()
+        if (left == null) included.clear() // the last score's copies
         val marks = opened.optJSONArray("annotations")
         annotationData = left?.annotations
             ?: marks?.let { (0 until it.length()).map { i -> it.getJSONObject(i).toString() } }.orEmpty()
@@ -1136,6 +1272,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** The open score as a draft, or null while it has no unsaved changes. */
     private fun draft(): Draft? = if (!dirty) null else Draft(
         title, scoreText, savedText, annotationData, savedAnnotations, owner, fileInPlace?.toString().orEmpty(),
+        includedFolder,
     )
 
     private fun writeDraft(draft: Draft?, ticket: Long) {
@@ -1176,9 +1313,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * when it could not be, and the draft then stays to be tried again.
      */
     private suspend fun restoreDraft(left: Draft): Boolean {
-        val opened = guarded { JSONObject(Core.call("open_draft", left.text, left.owner)) } ?: return false
+        val opened = guarded { JSONObject(Core.call("open_draft", left.text, left.owner, left.included)) } ?: return false
         drafts.shown()
         begin(opened, showWrite = true, left = left)
+        fileInPlace?.let { findIncluded(it, missingFiles(opened)) }
         return true
     }
 
@@ -1556,7 +1694,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 val json = guarded {
                     Core.call(
                         "engrave", width, height, margin, measurer, options.view, line,
-                        options.constantSpeed, true, annotations,
+                        options.constantSpeed, true, annotations, paper,
                     )
                 }
                 if (json != null) {
@@ -3112,6 +3250,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** The file of the unsaved score, and how long changes pause before it is written, in ms. */
         const val DRAFT = "draft"
+
+        /** The most folders the app keeps the leave to read, for the files scores include. */
+        const val HELD_FOLDERS = 8
         const val DRAFT_PAUSE = 500L
         /** How long a change of the score's look waits for the next, in milliseconds. */
         const val LOOK_PAUSE = 300L

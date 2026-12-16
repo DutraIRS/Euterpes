@@ -10,8 +10,10 @@ import numpy
 import pytest
 
 from euterpes import omr_worker
+from euterpes.core.importers.musicxml import PIECE
+from euterpes.omr_bars import BarLine
 from euterpes.omr_wedges import Wedge
-from euterpes.omr_words import Line, Staff
+from euterpes.omr_words import Head, Line, Staff
 
 NOTES = (
     "<note><pitch><step>C</step><octave>5</octave></pitch><staff>1</staff>"
@@ -329,6 +331,33 @@ def test_only_the_boxes_wide_enough_for_words_are_read():
     assert read == [(34, 104, 3)], "the words with a margin; not a digit, not a sliver off the page"
 
 
+def test_a_box_is_read_with_the_margin_asked_within_the_page():
+    read = []
+
+    def reader(image, use_det, use_cls, use_rec):
+        read.append(image.shape)
+        return types.SimpleNamespace(boxes=None, txts=("3",), scores=(0.9,))
+
+    page = numpy.zeros((1000, 1500, 3), "uint8")
+    assert omr_worker._read_box(reader, page, 100, 200, 110, 216, margin=5) == [
+        Line("3", 100, 200, 110, 216, 0.9)
+    ]
+    assert omr_worker._read_box(reader, page, 2, 3, 12, 19, margin=5)
+    assert read == [(26, 20, 3), (24, 17, 3)], "the margin all round; cut at the page's edge"
+    assert omr_worker._read_box(reader, page, 100, 200, 110, 216, margin=5, scale=2) == [
+        Line("3", 100, 200, 110, 216, 0.9)
+    ], "read doubled, the line keeps the box's place"
+    assert read[-1] == (52, 40, 3)
+
+
+def test_the_surer_of_a_boxs_readings_is_the_digit_read_with_the_higher_score():
+    sure = [Line("5", 0, 0, 10, 16, 0.9)]
+    unsure = [Line("5", 0, 0, 10, 16, 0.6)]
+    assert max([unsure, sure], key=omr_worker._surety) == sure
+    assert max([[], [Line("f", 0, 0, 10, 16, 0.99)], unsure], key=omr_worker._surety) == unsure
+    assert omr_worker._surety([]) == 0.0
+
+
 def test_the_header_is_found_and_read_whatever_the_reader_was_last_asked():
     """The reader keeps its last call's choices: the phone reads page after page in one process."""
     asked = []
@@ -522,4 +551,178 @@ def test_a_pianos_two_staves_homr_reads_as_one_are_taken_apart():
         (Staff(100, 200, 1400, 240), 10.0),
         (Staff(100, 300, 1400, 340), 10.0),  # the gap between them is no part of a staff
         (Staff(100, 500, 1400, 540), 10.0),
+    ]
+
+
+def test_every_staff_line_is_traced_as_homr_gave_it():
+    system = types.SimpleNamespace(staffs=[_staff(100, 1400, 200, 300), _staff(100, 1400, 500)])
+    lines = omr_worker._staff_lines([system])
+    assert len(lines) == 15
+    assert lines[0] == [(100.0, 200.0), (1400.0, 200.0)]
+    assert lines[9] == [(100.0, 340.0), (1400.0, 340.0)]
+    assert lines[14] == [(100.0, 540.0), (1400.0, 540.0)]
+
+
+def test_handwriting_is_read_a_picture_a_line(monkeypatch, tmp_path):
+    words = {b"first": "slowly", b"second": "here", b"smudge": None}
+
+    def reader(picture, **how):
+        assert how["use_det"] is False  # the picture is one line: nothing to look for
+        found = words[picture]
+        return types.SimpleNamespace(txts=(found,) if found else None)
+
+    monkeypatch.setattr(omr_worker, "_words_reader", lambda _models: reader)
+    pictures = []
+    for name in words:
+        pictures.append(tmp_path / f"{name.decode()}.png")
+        pictures[-1].write_bytes(name)
+    output = tmp_path / "read.txt"
+    command = [omr_worker.INK_SWITCH, "models", str(output), *map(str, pictures)]
+    assert omr_worker.main(command) == 0
+    assert output.read_text(encoding="utf-8") == "slowly\nhere"
+
+
+def test_handwriting_without_a_reader_is_reported(monkeypatch, tmp_path):
+    monkeypatch.setattr(omr_worker, "_words_reader", lambda _models: None)
+    command = [omr_worker.INK_SWITCH, "models", str(tmp_path / "read.txt"), "line.png"]
+    assert omr_worker.main(command) == omr_worker.NOTHING_READ
+
+
+def test_the_lines_of_a_page_begin_new_systems_and_a_later_page_a_new_page():
+    comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    score = ElementTree.fromstring(
+        "<score-partwise><part id='P1'>"
+        "<measure number='1'><note><!-- imgpos: 300, 520 --></note></measure>"
+        "<measure number='2'><note><!-- imgpos: 900, 540 --></note></measure>"
+        "<measure number='3'><note><!-- imgpos: 300, 1180 --></note></measure>"
+        "<measure number='4'><attributes/></measure>"  # no note seen: on the line before
+        "</part></score-partwise>",
+        comments,
+    )
+    lines = [
+        [Staff(100, 500, 1400, 540), Staff(100, 620, 1400, 660)],
+        [Staff(100, 1100, 1400, 1140), Staff(100, 1220, 1400, 1260)],
+    ]
+    omr_worker._write_breaks(score, lines, page=1)
+    marks = [
+        (measure.get("number"), [(p.get("new-system"), p.get("new-page")) for p in measure])
+        for measure in score.iter("measure")
+    ]
+    assert marks == [
+        ("1", [(None, "yes"), (None, None)]),
+        ("2", [(None, None)]),
+        ("3", [("yes", None), (None, None)]),
+        ("4", [(None, None)]),
+    ]
+    assert [child.tag for child in score.find("part/measure")] == ["print", "note"]
+
+
+def test_the_bar_lines_found_on_the_page_end_the_measures_homr_wrote():
+    comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    score = ElementTree.fromstring(
+        "<score-partwise><part id='P1'>"
+        "<measure number='1'><note><!-- imgpos: 300, 520 --></note></measure>"
+        "<measure number='2'><note><!-- imgpos: 700, 540 --></note></measure>"
+        "<measure number='3'><note><!-- imgpos: 1100, 520 --></note></measure>"
+        "</part></score-partwise>",
+        comments,
+    )
+    lines = [[Staff(100, 500, 1400, 540), Staff(100, 620, 1400, 660)]]
+    signs = [[BarLine(500, 500, 507, 661, "||"), BarLine(900, 500, 910, 661, ":|.")]]
+    omr_worker._write_bar_lines(score, signs, lines)
+    assert [
+        (measure.get("number"), [b.findtext("bar-style") for b in measure.findall("barline")])
+        for measure in score.iter("measure")
+    ] == [("1", ["light-light"]), ("2", ["light-heavy"]), ("3", [])]
+
+
+def test_a_piece_beginning_on_a_line_is_marked_at_the_lines_first_measure_with_its_head():
+    comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    score = ElementTree.fromstring(
+        "<score-partwise><part id='P1'>"
+        "<measure number='1'><note><!-- imgpos: 300, 520 --></note></measure>"
+        "<measure number='2'><note><!-- imgpos: 900, 540 --></note></measure>"
+        "<measure number='3'><print new-system='yes'/><attributes/>"
+        "<note><!-- imgpos: 300, 1180 --></note></measure>"
+        "<measure number='4'><note><!-- imgpos: 900, 1180 --></note></measure>"
+        "</part></score-partwise>",
+        comments,
+    )
+    lines = [
+        [Staff(100, 500, 1400, 540), Staff(100, 620, 1400, 660)],
+        [Staff(100, 1100, 1400, 1140), Staff(100, 1220, 1400, 1260)],
+    ]
+    omr_worker._write_heads(score, [Head(1, "N. 2.", ("Slowly.", "Then faster."))], lines)
+    measures = score.findall("part/measure")
+    assert [[child.tag for child in m] for m in measures] == [
+        ["note"],
+        ["note"],
+        ["print", "attributes", "direction", "note"],
+        ["note"],
+    ]
+    direction = measures[2].find("direction")
+    assert direction.get("placement") == "above"
+    assert direction.findtext("direction-type/other-direction") == PIECE
+    assert [(w.text, w.get("font-weight"), w.get("justify")) for w in direction.iter("words")] == [
+        ("N. 2.", "bold", "center"),
+        ("Slowly.", None, None),
+        ("Then faster.", None, None),
+    ]
+
+
+def test_the_pages_layout_is_written_from_its_lines_ink_and_bar_lines():
+    comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    score = ElementTree.fromstring(
+        "<score-partwise><defaults/><part-list/><part id='P1'>"
+        "<measure number='1'><note><!-- imgpos: 300, 520 --></note></measure>"
+        "<measure number='2'><note><!-- imgpos: 900, 540 --></note></measure>"
+        "<measure number='3'><print new-system='yes'/><note><!-- imgpos: 300, 1180 --></note>"
+        "</measure></part></score-partwise>",
+        comments,
+    )
+    found = omr_worker.PageFound(
+        lines=[
+            [Staff(100, 500, 1400, 540), Staff(100, 620, 1400, 660)],
+            [Staff(100, 1100, 1400, 1140), Staff(100, 1220, 1400, 1260)],
+        ],
+        barlines=[
+            [BarLine(499, 500, 501, 661, "|"), BarLine(1399, 500, 1401, 661, "|")],
+            [BarLine(1399, 1100, 1401, 1261, "|.")],
+        ],
+        size=(1600, 1600),
+        dpi=254.0,
+    )
+    omr_worker._write_layout(score, found)
+    assert score.findtext("defaults/scaling/millimeters") == "4.00"
+    measures = score.findall("part/measure")
+    assert [m.get("width") for m in measures] == ["400.00", "900.00", "1300.00"]
+    assert measures[0].findtext("print/system-layout/top-system-distance") == "400.00"
+    assert measures[2].findtext("print/system-layout/system-distance") == "440.00"
+    assert measures[2].findtext("print/staff-layout/staff-distance") == "80.00"
+
+
+def test_the_footnotes_of_every_page_are_kept_when_the_pages_are_joined(tmp_path):
+    """homr's joining keeps the first page's head only: the later pages' credits come along."""
+    pages = []
+    for number in (1, 2, 3):
+        page = tmp_path / f"page{number}.musicxml"
+        credit = (
+            f"<credit page='{number}'><credit-type>footnote</credit-type>"
+            f"<credit-words>({number}) Note.</credit-words></credit>"
+            if number > 1
+            else ""
+        )
+        page.write_text(
+            f"<score-partwise><work><work-title>T</work-title></work>{credit}<part-list/>"
+            "<part id='P1'/></score-partwise>",
+            encoding="utf-8",
+        )
+        pages.append(str(page))
+    out = tmp_path / "out.musicxml"
+    omr_worker._join(pages, out, lambda paths: (ElementTree.parse(paths[0]).getroot(), 0, 0))
+    joined = ElementTree.parse(out).getroot()
+    assert [child.tag for child in joined] == ["work", "credit", "credit", "part-list", "part"]
+    assert [c.findtext("credit-words") for c in joined.findall("credit")] == [
+        "(2) Note.",
+        "(3) Note.",
     ]

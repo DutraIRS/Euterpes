@@ -121,6 +121,8 @@ Escolha **À mão livre** para ativar os controles de cor, espessura (em espaço
 da caneta em **Escrever ▸ Anotações**. A espessura padrão é 0,2; as setas alteram a espessura em 0,1
 e a opacidade em 10%. Cada traço mantém suas configurações, inclusive nas exportações renderizadas.
 
+**Em texto**, no mesmo grupo, lê o que você escreveu com a caneta: escolha-o e clique numa palavra. Os traços escritos por perto são lidos junto, e as palavras aparecem para você corrigir; **OK** as põe como bloco de texto onde estava a escrita, **Cancelar** deixa a escrita, e um Desfazer traz os traços de volta. A leitura é feita no seu computador, pelo leitor de palavras que vem com o Euterpes. Ele lê letras latinas e gregas, chinês e japonês, não a escrita cirílica, árabe ou coreana.
+
 **Texto na nota** e **Emoji na nota**, no mesmo grupo, acrescentam marcas acima de uma nota, em vez
 de posicionar livremente blocos de anotação na página.
 
@@ -150,7 +152,7 @@ numa nota e digite. Tonalidade, clave ou fórmula de compasso podem ser soltas e
 | Ponto | ponto (.), no grupo *Nota* depois dos valores: aumenta a nota em metade do seu valor |
 | Pausas | pausa do mesmo valor (Del); pausas de semibreve, mínima, semínima, colcheia, semicolcheia e fusa, que transformam a seleção na pausa correspondente |
 | Acidentes | sustenido (+), bemol (-), bequadro (=), duplo sustenido, duplo bemol; acidente impresso de qualquer forma (!), ou entre parênteses como cortesia (?). Bequadro numa nota sem acidente imprime um bequadro de lembrança. |
-| Articulações | legato: uma ligadura de expressão da primeira nota clicada até a última; staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, fermata curta e fermata longa |
+| Articulações | legato: uma ligadura de expressão da primeira nota clicada até a última (sobre notas que já têm uma ligadura, uma ligadura de frase, `\(` … `\)`); staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, fermata curta e fermata longa |
 | Ornamentos | trinado, mordente, pralltriller, grupeto, arpejo e cesura. A reprodução toca as notas dos ornamentos. Um grupeto escrito com acidentes é desenhado com eles. |
 | Linha de trinado | **tr~** usa uma primeira e uma última nota (clique na primeira e depois na última): *tr* sobre a primeira e uma linha ondulada até a última. |
 | Cordas e sopros | arco para baixo, arco para cima, harmônico, pizzicato Bartók, tapado, aberto e respiração |
@@ -240,7 +242,8 @@ linha, como o prelúdio de Rachmaninoff pede, e os cliques ainda encontram a pau
 
 As linhas da partitura são espaçadas a partir do que está desenhado: quando notas, sinais ou
 palavras de uma pauta tocam os da pauta abaixo, essa linha é desenhada novamente com espaço entre
-elas. O nome de um instrumento fica à esquerda de cada linha, sem sobrepor as chaves; um nome de
+elas. O nome de um instrumento fica à esquerda da primeira linha, e seu nome curto, quando o arquivo o
+dá, à esquerda das seguintes, sem sobrepor as chaves; um nome de
 várias palavras ocupa duas linhas quando isso reduz a largura de sua coluna. Uma palavra que seria
 cruzada por uma ligadura de expressão é afastada dela, e um sinal de oitava sobre várias vozes de uma
 pauta é desenhado apenas uma vez.

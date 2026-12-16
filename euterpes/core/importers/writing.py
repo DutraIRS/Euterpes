@@ -15,6 +15,7 @@ from fractions import Fraction
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.notate import pieces
+from euterpes.core.lilypond.extensions import BARS, block_text
 from euterpes.core.lilypond.names import spell
 from euterpes.core.lilypond.words import (
     CLEF_WORDS,
@@ -31,8 +32,10 @@ from euterpes.core.model import (
     EventKind,
     GroupKind,
     Note,
+    Paragraph,
     Score,
     Staff,
+    SystemPlace,
     TempoMark,
     TextMark,
     Tuplet,
@@ -79,19 +82,139 @@ write_key = key_text
 
 def write_score(score: Score) -> str:
     """The whole score as a LilyPond file."""
+    return write_book((score,))
+
+
+def write_book(scores: Sequence[Score]) -> str:
+    r"""Several scores as one LilyPond file, printed one after another as a book is.
+
+    The file's settings, the staff size, the sheet and the header, are the first score's;
+    each score's paragraphs stand before and after its ``\score``.
+    """
+    first = scores[0]
     lines = ['\\version "2.26.0"', ""]
-    fields = [(name, value) for name, value in score.header if value and ":" not in name]
+    if any(place.bar_edges for score in scores for place in score.system_places):
+        lines += [block_text([BARS]).rstrip("\n"), ""]
+    if first.staff_size is not None:
+        lines += [f"#(set-global-staff-size {first.staff_size:g})", ""]
+    paper = _paper_lines(first)
+    if paper:
+        lines += ["\\paper {", *paper, "}", ""]
+    fields = [(name, value) for name, value in first.header if value and ":" not in name]
     if fields:
         lines.append("\\header {")
         lines.extend(f'  {name} = "{_escape(value)}"' for name, value in fields)
         lines += ["}", ""]
+    for score in scores:
+        lines += _score_lines(score, first)
+    return "\n".join(lines)
+
+
+def _score_lines(score: Score, first: Score) -> list[str]:
+    r"""A score's ``\score`` block, with its paragraphs before and after it.
+
+    A score indented other than the file's first is given its indents in its ``\layout``,
+    where LilyPond takes a score's own.
+    """
+    lines: list[str] = []
+    for paragraph in score.paragraphs:
+        if paragraph.before:
+            lines += [_paragraph_text(paragraph), ""]
     lines.append("\\score {")
     lines.append("  <<")
     for block in _staff_blocks(score):
         lines.extend("    " + line for line in block)
     lines.append("  >>")
-    lines += ["  \\layout { }", "  \\midi { }", "}", ""]
-    return "\n".join(lines)
+    hidden = [
+        setting
+        for shown, setting in (
+            (score.bar_lines, "\\hide BarLine"),
+            (score.time_signatures, "\\omit TimeSignature"),
+        )
+        if not shown
+    ]
+    settings = _own_indents(score, first)
+    if hidden:
+        settings.append(f"\\context {{ \\Score {' '.join(hidden)} }}")
+    layout = f"\\layout {{ {' '.join(settings)} }}" if settings else "\\layout { }"
+    lines += [f"  {layout}", "  \\midi { }", "}", ""]
+    for paragraph in score.paragraphs:
+        if not paragraph.before:
+            lines += [_paragraph_text(paragraph), ""]
+    return lines
+
+
+def _own_indents(score: Score, first: Score) -> list[str]:
+    r"""The indents of a score that differ from the file's, which are the first score's."""
+    if score is first or score.indents_mm == first.indents_mm:
+        return []
+    return [
+        f"{name} = {mm:g}\\mm"
+        for name, mm in zip(("indent", "short-indent"), score.indents_mm, strict=True)
+        if mm is not None
+    ]
+
+
+def _paper_lines(score: Score) -> list[str]:
+    r"""The settings of the ``\paper`` block: the sheet, its margins, the indents it sets."""
+    settings = []
+    if score.paper_mm:
+        width, height = score.paper_mm
+        settings += [f"paper-width = {width:g}\\mm", f"paper-height = {height:g}\\mm"]
+    if score.margins_mm:
+        top, bottom, left, right, two_sided = score.margins_mm
+        settings += [f"top-margin = {top:g}\\mm", f"bottom-margin = {bottom:g}\\mm"]
+        if two_sided:
+            settings += ["two-sided = ##t", f"inner-margin = {left:g}\\mm"]
+            settings.append(f"outer-margin = {right:g}\\mm")
+        else:
+            settings += [f"left-margin = {left:g}\\mm", f"right-margin = {right:g}\\mm"]
+    first, later = score.indents_mm
+    if first is not None:
+        settings.append(f"indent = {first:g}\\mm")
+    if later is not None:
+        settings.append(f"short-indent = {later:g}\\mm")
+    return [f"  {setting}" for setting in settings]
+
+
+def _system_place(place: SystemPlace) -> list[tuple[Fraction, int, str]]:
+    r"""Where a line stands, as ``line-break-system-details`` and ``\euterpes-bars`` say it."""
+    details = []
+    if place.y_offset is not None:
+        details.append(f"(Y-offset . {place.y_offset:g})")
+    if place.distances:
+        details.append(
+            "(alignment-distances . (" + " ".join(f"{d:g}" for d in place.distances) + "))"
+        )
+    marks = []
+    if details:
+        setting = "\\once \\override Score.NonMusicalPaperColumn.line-break-system-details = #'("
+        marks.append((place.position, 6, setting + " ".join(details) + ")"))
+    if place.bar_edges:
+        edges = " ".join(f"{edge:g}" for edge in place.bar_edges)
+        marks.append((place.position, 7, f'\\{BARS} "{edges}"'))
+    return marks
+
+
+def _paragraph_text(paragraph: Paragraph) -> str:
+    r"""A paragraph as a ``\markup`` outside the music: a column of its lines, or one text.
+
+    A justified one is written word by word, as ``\justify`` fills its lines from words.
+    """
+    rows = [row.strip() for row in paragraph.text.split("\n") if row.strip()]
+    if len(rows) > 1:
+        return "\\markup \\column { " + " ".join(f'"{_escape(row)}"' for row in rows) + " }"
+    text = rows[0] if rows else ""
+    if paragraph.justified:
+        return "\\markup \\justify { " + " ".join(f'"{_escape(w)}"' for w in text.split()) + " }"
+    styled = f'"{_escape(text)}"'
+    if paragraph.bold:
+        styled = f"\\bold {styled}"
+    if paragraph.italic:
+        styled = f"\\italic {styled}"
+    if paragraph.centred:
+        return f"\\markup \\fill-line {{ {styled} }}"
+    return f"\\markup {{ {styled} }}"
 
 
 def _escape(text: str) -> str:
@@ -190,6 +313,8 @@ class _VoiceWriter:
         self._line: list[str] = []
         self._lines: list[str] = []
         self._cursor = Fraction(0)
+        self._slurs: list[bool] = []
+        """The slurs open here, innermost last: True for a phrasing slur."""
         self._pending = self._marks()
         self._tuplet_kind: Tuplet | None = None
         self._ottava = 0
@@ -262,6 +387,12 @@ class _VoiceWriter:
                 for bar in self.score.bars
                 if bar.barline in _BARS and not (bar.barline in _REPEAT_SIGNS and bar.end in signs)
             ]
+            pages = set(self.score.page_breaks)
+            found += [
+                (at, 5, "\\pageBreak" if at in pages else "\\break") for at in self.score.breaks
+            ]
+            for place in self.score.system_places:
+                found += _system_place(place)
         return sorted(found)
 
     def _emit_marks(self, position: Fraction) -> None:
@@ -328,11 +459,30 @@ class _VoiceWriter:
             text = "s" if event.kind is EventKind.SKIP else "r"
         if event.grace:
             command = _GRACE_COMMANDS[event.grace_slash, event.grace_slur]
-            self._line.append(f"{command} {text}{write_duration(event.duration)}{_after(event)}")
+            self._line.append(
+                f"{command} {text}{write_duration(event.duration)}{self._tail(event)}"
+            )
             self._previous = event.duration  # a grace note's duration is inherited too
             return
-        self._word(text, event.duration, _after(event))
+        self._word(text, event.duration, self._tail(event))
         self._advance(event.end, check)
+
+    def _tail(self, event: Event) -> str:
+        r"""What follows an event's duration.
+
+        LilyPond allows one slur at a time, so a slur begun inside another is written as a
+        phrasing slur, ``\(`` ... ``\)``.
+        """
+        ends = "".join(
+            "\\)" if self._slurs and self._slurs.pop() else ")"
+            for _ in range(event.slur_ends + event.phrase_ends)
+        )
+        starts = ""
+        for _ in range(event.slur_starts + event.phrase_starts):
+            phrase = False in self._slurs
+            self._slurs.append(phrase)
+            starts += "\\(" if phrase else "("
+        return _after(event, ends + starts)
 
     def _tuplet(self, events: Sequence[Event], start: int, depth: int) -> int:
         r"""Write ``\tuplet n/d { }`` around the events sharing their first ``depth`` tuplets.
@@ -495,10 +645,12 @@ def _chord_text(notes: Sequence[Note]) -> str:
 
 
 def _finger(note: Note) -> str:
-    return f"-{note.finger}" if note.finger is not None else ""
+    if note.finger is None:
+        return ""
+    return f"{'_' if note.finger_below else '-'}{note.finger}"
 
 
-def _after(event: Event) -> str:
+def _after(event: Event, slurs: str) -> str:
     """What follows a note's duration: its tremolo and tie, then its marks and words."""
     text = f":{event.tremolo}" if event.tremolo else ""
     if event.notes and (
@@ -507,13 +659,13 @@ def _after(event: Event) -> str:
         text += "~"
     if len(event.notes) == 1:  # a chord's fingerings stand by its pitches
         text += _finger(event.notes[0])
-    text += ")" * event.slur_ends + "(" * event.slur_starts
+    text += slurs
     for name in event.articulations:
         text += _ARTICULATIONS.get(name, f"\\{name}")
     if event.hairpin_end and not event.hairpin_start and not event.dynamic:
         text += "\\!"
     if event.dynamic:
-        text += f"\\{event.dynamic}"
+        text += f"{'^' if event.dynamic_above else ''}\\{event.dynamic}"
     if event.hairpin_start:
         sign, words = ("\\<", "\\cresc") if event.hairpin_start == "cresc" else ("\\>", "\\dim")
         text += words if event.hairpin_text else sign
@@ -525,14 +677,18 @@ def _after(event: Event) -> str:
 
 
 def _text_mark(mark: TextMark) -> str:
-    """Words at a note: ``^"dolce"``, or a markup when they are styled."""
+    """Words at a note: ``^"dolce"``, or a markup when they are styled or in several lines."""
     side = "_" if mark.below else "^"
-    quoted = f'"{_escape(mark.text)}"'
+    rows = [row.strip() for row in mark.text.split("\n") if row.strip()]
     styles = [
         command
         for command, on in (("\\italic", mark.italic), ("\\bold", mark.bold), ("\\box", mark.boxed))
         if on
     ]
+    if len(rows) > 1:  # a column, spelt as the parser reads it back: no braces around it
+        column = "\\column { " + " ".join(f'"{_escape(row)}"' for row in rows) + " }"
+        return f"{side}\\markup {' '.join([*styles, column])}"
+    quoted = f'"{_escape(mark.text)}"'
     if not styles:
         return side + quoted
     return f"{side}\\markup {{ {' '.join(styles)} {quoted} }}"

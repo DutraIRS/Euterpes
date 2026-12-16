@@ -341,8 +341,8 @@ private fun ViewOptions(state: AppState) {
         Hint(R.string.paper_hint)
     }
     Section(stringResource(R.string.page_typesetting)) {
-        CheckRow(stringResource(R.string.abbreviate_instruments), options.abbreviateInstruments, {
-            options.abbreviateInstruments = it
+        CheckRow(stringResource(R.string.repeat_instrument_names), options.repeatInstrumentNames, {
+            options.repeatInstrumentNames = it
             state.lookChanged()
         })
         PageDressOptions(options)

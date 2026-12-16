@@ -9,16 +9,16 @@ from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QWidget
 
-from euterpes.core.annotations import Annotation, anchored, height_on_page, positioned
+from euterpes.core.annotations import (
+    Annotation,
+    anchored,
+    height_on_page,
+    positioned,
+    written_together,
+)
 from euterpes.core.engraving import Layout
 from euterpes.ui import annotation_painter, score_panes, theme
 from euterpes.ui.score_panes import Pane
-
-WORDS_CLEARANCE = 2.0
-"""How far above the first staff's top line imported words end, in staff spaces."""
-
-WORDS_GAP = 0.5
-"""The room between two imported text blocks, in staff spaces."""
 
 
 class ScoreAnnotations(QWidget):
@@ -27,6 +27,8 @@ class ScoreAnnotations(QWidget):
     annotations_changed = Signal(list)
     annotation_text_requested = Signal(object)
     annotation_mode_changed = Signal(object)
+    handwriting_requested = Signal(list)
+    """The strokes of the writing clicked with *To text*, where they show."""
 
     _layout: Layout | None
     _panes: tuple[Pane, ...]
@@ -51,8 +53,8 @@ class ScoreAnnotations(QWidget):
         self.update()
 
     def set_annotation_mode(self, mode: str | None) -> None:
-        """Arm freehand, text or selection mode, or disarm annotations."""
-        if mode not in (None, "ink", "text", "latex", "select"):
+        """Arm freehand, text, selection or reading mode, or disarm annotations."""
+        if mode not in (None, "ink", "text", "latex", "select", "read"):
             raise ValueError(f"unknown annotation mode: {mode!r}")
         self._annotation_mode = mode
         self._annotation_points = []
@@ -83,27 +85,6 @@ class ScoreAnnotations(QWidget):
         self.annotations_changed.emit(list(self._annotations))
         self.update()
 
-    def add_words_above_music(self, words: Sequence[str]) -> None:
-        """Set sentences found on an imported page as text blocks over the first line of music.
-
-        They stand as the page had them, from the left of the line, the first on top and the
-        last just clear of the highest note; each is an ordinary text annotation, moved,
-        edited or deleted like one the user wrote.
-        """
-        layout = self._layout
-        system = next((s for s in layout.systems if s.staff_tops), None) if layout else None
-        if system is None or not words:
-            return
-        right = self.annotation_right()
-        bottom = min(system.top, system.staff_tops[0] - WORDS_CLEARANCE)
-        for text in reversed(words):
-            probe = Annotation(0, "text", ((system.left, 0.0),), text)
-            bottom -= annotation_painter.text_height(probe, right)
-            self.add_text_annotation((system.left, bottom), text)
-            bottom -= WORDS_GAP
-        self._annotation_selected = None
-        self.update()
-
     def edit_text_annotation(self, number: int, text: str, image: str = "") -> None:
         """Replace or remove a selected text annotation."""
         if not text.strip():
@@ -115,6 +96,21 @@ class ScoreAnnotations(QWidget):
             ]
         self.annotations_changed.emit(list(self._annotations))
         self.update()
+
+    def replace_with_text(self, strokes: Sequence[Annotation], text: str) -> None:
+        """Put words where freehand strokes were: one change, so one Undo brings them back."""
+        numbers = {item.number for item in strokes}
+        points = [point for item in strokes for point in item.points]
+        corner = (min(x for x, _y in points), min(y for _x, y in points))
+        self._annotations = [item for item in self._annotations if item.number not in numbers]
+        self.add_text_annotation(corner, text, strokes[0].pane)
+
+    def _ask_to_read(self, number: int) -> None:
+        """Ask for the writing that holds stroke ``number`` to be read."""
+        shown = [self._as_shown(item) for item in self._annotations if item.points]
+        strokes = written_together(shown, number)
+        if strokes:
+            self.handwriting_requested.emit(strokes)
 
     def _paint_annotations(self, painter: QPainter, pane_number: int) -> None:
         """Paint annotations in the same pane transform as the music."""
@@ -220,6 +216,10 @@ class ScoreAnnotations(QWidget):
             self._annotation_pane = pane
         elif self._annotation_mode in ("text", "latex"):
             self.annotation_text_requested.emit((where, pane, self._annotation_mode))
+        elif self._annotation_mode == "read":
+            number = self._annotation_at(point)
+            if number is not None:
+                self._ask_to_read(number)
         else:
             number = self._annotation_at(point)
             self._annotation_selected = number

@@ -1,0 +1,123 @@
+r"""Bar lines where ``\euterpes-bars`` puts them (ADR 12): a line laid out as its edition was."""
+
+from itertools import pairwise
+
+import pytest
+
+from euterpes.core.engraving import LayoutOptions, layout_score
+from euterpes.core.engraving.analysis import BARLINE_WIDTHS, Analysis, analyse
+from euterpes.core.engraving.planning import BAR_PADDING, SQUEEZED_COLUMN, Plan, Planner
+from euterpes.core.lilypond import Document, parse
+from euterpes.core.lilypond.extensions import BARS, block_text
+from euterpes.core.model import Barline
+
+BLOCK = block_text([BARS])
+BAR = "c''4 d'' e'' f'' | "
+WIDTH = 200.0
+
+
+def _document(music: str, warned: bool = False) -> Document:
+    document = parse(f'\\version "2.24.0"\n{BLOCK}\n{{ {music} }}\n')
+    problems = [d.severity.name for d in document.diagnostics if d.severity.name != "INFO"]
+    assert problems == (["WARNING"] if warned else [])
+    return document
+
+
+def _plans(music: str, width: float = WIDTH, warned: bool = False) -> tuple[Analysis, list[Plan]]:
+    analysis = analyse(_document(music, warned).score)
+    return analysis, Planner(analysis, LayoutOptions(width=width), None).plans()
+
+
+def _lines(music: str, width: float = WIDTH) -> list[list[int]]:
+    layout = layout_score(_document(music).score, LayoutOptions(width=width, title=False), None)
+    return [list(system.bars) for system in layout.systems]
+
+
+def _collisions(analysis: Analysis, plan: Plan) -> list[str]:
+    """Neighbouring columns that touch, and bar lines over a head, along one line."""
+    found = []
+    columns = [column for index in plan.bars for column in analysis.columns[index]]
+    for one, two in pairwise(columns):
+        if plan.centres[two.onset] - plan.centres[one.onset] < one.tail + two.lead - 1e-9:
+            found.append(f"columns at {one.onset} and {two.onset}")
+    for index, following in pairwise(plan.bars):
+        last, first = analysis.columns[index][-1], analysis.columns[following][0]
+        line = plan.barlines[index]
+        end = line + BARLINE_WIDTHS[analysis.score.bars[index].barline]
+        before = line < plan.centres[last.onset] + last.tail
+        if before or end > plan.centres[first.onset] - first.lead:
+            found.append(f"bar line {index}")
+    return found
+
+
+def test_bar_lines_begin_where_the_file_puts_them():
+    analysis, plans = _plans(r'\euterpes-bars "40 90 150" ' + BAR * 3 + r"\break " + BAR * 2)
+    first, second = plans
+    assert first.bars == [0, 1, 2]
+    assert {index: round(x, 6) for index, x in first.barlines.items()} == {0: 40, 1: 90, 2: 150}
+    assert first.right == pytest.approx(150 + BARLINE_WIDTHS[Barline.NORMAL])
+    assert first.final_x == pytest.approx(150)
+    assert _collisions(analysis, first) == []
+    assert first.bar_starts[1] == pytest.approx(40 + BARLINE_WIDTHS[Barline.NORMAL])
+    # inside a bar the columns keep their proportions: equal notes, equal steps
+    centres = [first.centres[column.onset] for column in analysis.columns[1]]
+    steps = [two - one for one, two in pairwise(centres)]
+    assert steps == pytest.approx([steps[0]] * 3)
+    assert 40 < centres[0] < centres[-1] < 90
+    assert second.barlines[4] == pytest.approx(second.right - BARLINE_WIDTHS[Barline.NORMAL])
+
+
+def test_the_first_bar_begins_after_the_clef_key_and_time():
+    analysis, (plan,) = _plans(
+        r'\clef treble \key d \major \time 4/4 \euterpes-bars "40 90" ' + BAR * 2
+    )
+    assert plan.prefix > 5.0
+    assert plan.bar_starts[0] == pytest.approx(plan.prefix)
+    first = analysis.columns[0][0]
+    assert plan.centres[first.onset] == pytest.approx(plan.prefix + BAR_PADDING + first.lead)
+    assert plan.barlines == pytest.approx({0: 40.0, 1: 90.0})
+
+
+def test_a_count_that_is_not_the_lines_bars_is_left_unused():
+    unused = r'\euterpes-bars "40 90" ' + BAR * 3 + r"\break " + BAR
+    _analysis, plans = _plans(unused, warned=True)  # the reader says so, the engraver goes on
+    _analysis, control = _plans(BAR * 3 + r"\break " + BAR)
+    assert plans[0].barlines == pytest.approx(control[0].barlines)
+    assert plans[0].right == pytest.approx(WIDTH)
+
+
+def test_edges_past_the_room_are_scaled_into_it():
+    _analysis, (plan,) = _plans(r'\euterpes-bars "100 200 300" ' + BAR * 3)
+    assert plan.right == pytest.approx(WIDTH)
+    assert plan.barlines[0] / plan.barlines[2] == pytest.approx(1 / 3)
+    assert plan.barlines[1] / plan.barlines[2] == pytest.approx(2 / 3)
+
+
+def test_a_line_laid_out_by_hand_with_its_bar_lines_is_never_wrapped():
+    by_hand = r'\euterpes-bars "15 23 31 39 47 55" ' + BAR * 6 + r"\break " + BAR
+    assert len(_lines(BAR * 6 + r"\break " + BAR, width=60.0)) > 2  # too much for one line
+    assert _lines(by_hand, width=60.0) == [[0, 1, 2, 3, 4, 5], [6]]
+    analysis, plans = _plans(by_hand, width=60.0)
+    assert plans[0].barlines[5] == pytest.approx(55.0)
+    assert _collisions(analysis, plans[0]) == []
+
+
+def test_a_closing_chord_stands_in_the_middle_of_its_bar():
+    closing = "} <c'' e'' g''>1 \\bar \"|.\""
+    analysis, (plan,) = _plans(r'\euterpes-bars "40 80 100" \repeat volta 2 { ' + BAR * 2 + closing)
+    assert analysis.score.bars[1].barline is Barline.REPEAT_END
+    assert plan.barlines == pytest.approx({0: 40.0, 1: 80.0, 2: 100.0})
+    chord = analysis.columns[2][0]
+    assert plan.centres[chord.onset] == pytest.approx((plan.bar_starts[2] + 100.0) / 2)
+    assert plan.right == pytest.approx(100.0 + BARLINE_WIDTHS[Barline.FINAL])
+
+
+def test_a_bar_narrower_than_its_notes_is_packed_no_tighter_than_a_lone_bar():
+    analysis, (plan,) = _plans(r'\euterpes-bars "6 60" ' + BAR * 2)
+    assert plan.barlines[0] == pytest.approx(6.0)
+    centres = [plan.centres[column.onset] for column in analysis.columns[0]]
+    assert all(two > one for one, two in pairwise(centres))
+    assert "bar line 0" in _collisions(analysis, plan)  # the notes run over it: the file's call
+    for one, two in pairwise(analysis.columns[0]):  # packed, and no tighter than allowed
+        step = plan.centres[two.onset] - plan.centres[one.onset]
+        assert step == pytest.approx(min(one.tail + two.lead, SQUEEZED_COLUMN))

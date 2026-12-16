@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from PySide6.QtCore import QSizeF
 from PySide6.QtGui import QPageSize
 
-from euterpes.core.page_scale import DEFAULT_SPACE_MM
+from euterpes.core.model import Score
+from euterpes.core.page_scale import DEFAULT_SPACE_MM, SHEET_SIDES_MM, sheet_mm
 from euterpes.i18n import N_
 
 MM_PER_POINT = 25.4 / 72.0
@@ -83,7 +84,8 @@ def by_key(key: str) -> Paper | None:
 
 def custom_paper(width_mm: float, height_mm: float) -> Paper | None:
     """A sheet of the user's own measure in millimetres, or None outside 20–2000 mm."""
-    if not 20.0 <= width_mm <= 2000.0 or not 20.0 <= height_mm <= 2000.0:
+    least, most = SHEET_SIDES_MM
+    if not least <= width_mm <= most or not least <= height_mm <= most:
         return None
     return Paper(
         "custom",
@@ -91,6 +93,12 @@ def custom_paper(width_mm: float, height_mm: float) -> Paper | None:
         width_mm / MM_PER_POINT,
         height_mm / MM_PER_POINT,
     )
+
+
+def file_paper(score: Score | None) -> Paper | None:
+    r"""The sheet the file's ``\paper`` asks for, which wins over the one of Options."""
+    sheet = sheet_mm(score)
+    return None if sheet is None else custom_paper(*sheet)
 
 
 def chosen_paper(
@@ -120,4 +128,13 @@ def chosen_paper(
     return paper
 
 
-__all__ = ["FIT", "MM_PER_POINT", "PAPERS", "Paper", "by_key", "chosen_paper", "custom_paper"]
+__all__ = [
+    "FIT",
+    "MM_PER_POINT",
+    "PAPERS",
+    "Paper",
+    "by_key",
+    "chosen_paper",
+    "custom_paper",
+    "file_paper",
+]

@@ -61,6 +61,7 @@ from euterpes.core.instruments import unplayable_notes
 from euterpes.core.model import Score
 from euterpes.core.page_scale import (
     DEFAULT_SPACE_MM,
+    Margins,
     PageLayoutError,
     fit_page_layout,
     staff_space_mm,
@@ -70,6 +71,7 @@ from euterpes.paths import resource_path
 from euterpes.ui import (
     bar_handles,
     page_dress,
+    papers,
     score_geometry,
     score_overlays,
     score_panes,
@@ -193,6 +195,8 @@ class ScoreView(ScoreAnnotations):
         self._page_width = 0.0
         self._page_height = 0.0
         self._page_space_mm = STAFF_SPACE_MM
+        self._shown_sheet = (0.0, 0.0)
+        """The physical sheet last laid out, which the zoom that follows the window fits."""
         self._dress: page_dress.PageDress | None = None
         self._together = 1
         """How many sheets stand side by side in page mode: two make a book's spread."""
@@ -202,7 +206,7 @@ class ScoreView(ScoreAnnotations):
         self._page_scale = 100
         self._line_space = 6.0
         self._staff_space = 7.0
-        self._abbreviate_instruments = False
+        self._repeat_names = False
         self._title_gaps = (1.2, 0.6)
         self._pinned: tuple[tuple[Primitive, ...], float] = ((), 0.0)
         self._pinned_bar: int | None = None
@@ -397,7 +401,10 @@ class ScoreView(ScoreAnnotations):
         return self._follow
 
     def set_page_size(self, width: float, height: float) -> None:
-        """Choose the paper of page mode, in staff spaces; 0 fits the window."""
+        r"""Choose the paper of page mode, in staff spaces; 0 fits the window.
+
+        A score whose file sets its own (``\paper``) is shown on that one, as it is printed.
+        """
         if (width, height) == (self._page_width, self._page_height):
             return
         self._page_width, self._page_height = width, height
@@ -407,7 +414,8 @@ class ScoreView(ScoreAnnotations):
     @property
     def page_size(self) -> tuple[float, float]:
         """The paper of page mode: width and height in staff spaces, 0 for fit the window."""
-        return self._page_width, self._page_height
+        paper = papers.file_paper(self._score)
+        return (self._page_width, self._page_height) if paper is None else paper.staff_spaces()
 
     @property
     def page_count(self) -> int:
@@ -622,7 +630,8 @@ class ScoreView(ScoreAnnotations):
                 single_line=self._follow,
                 system_distance=self._line_space,
                 staff_distance=self._staff_space,
-                abbreviate_instrument_names=self._abbreviate_instruments,
+                repeat_instrument_names=self._repeat_names,
+                space_mm=space_mm,
                 title_gap=self._title_gaps[0],
                 subtitle_gap=self._title_gaps[1],
                 picture_ratio=picture_ratio,
@@ -634,8 +643,8 @@ class ScoreView(ScoreAnnotations):
             if self._page_mode and self._fixed_paper():
                 self._page_space_mm, self._layout = fit_page_layout(
                     staff_space_mm(score, self._page_scale),
-                    self._page_height * STAFF_SPACE_MM,
-                    self._margin_mm,
+                    self.page_size[1] * STAFF_SPACE_MM,
+                    Margins.of(score, self._margin_mm).upright,
                     layout_at,
                 )
             else:
@@ -652,7 +661,9 @@ class ScoreView(ScoreAnnotations):
             return
         self._layout_error = None
         self._arrange()
-        if self._physical_space() != old_space:
+        sheet = self.physical_sheet()  # a score brings its own paper with it
+        if self._physical_space() != old_space or sheet != self._shown_sheet:
+            self._shown_sheet = sheet
             self.physical_scale_changed.emit()
 
     def _room(self) -> QSize:
@@ -665,13 +676,15 @@ class ScoreView(ScoreAnnotations):
         return QSize(max(room.width() - extent, 100), max(room.height(), 100))
 
     def _fixed_paper(self) -> bool:
-        return self._page_width > 0.0 and self._page_height > 0.0
+        width, height = self.page_size
+        return width > 0.0 and height > 0.0
 
     def _sheet(self) -> tuple[float, float]:
         """The sheet of page mode, width and height in staff spaces."""
         if self._fixed_paper():
             scale = STAFF_SPACE_MM / self._physical_space()
-            return self._page_width * scale, self._page_height * scale
+            width, height = self.page_size
+            return width * scale, height * scale
         room = self._room()
         z = self._zoom
         gaps = (self._together + 1) * SHEET_GAP
@@ -680,17 +693,25 @@ class ScoreView(ScoreAnnotations):
             max((room.height() - 2 * SHEET_GAP) / z, 24.0),
         )
 
-    def sheet_margin(self) -> float:
-        """The blank rim of a sheet, in staff spaces: the page margin on real paper.
+    def sheet_margins(self) -> Margins:
+        r"""The blank rims of a sheet, in staff spaces: as the page is printed.
 
-        A sheet that fits the window keeps a narrower rim, so a small window still has room
-        for the music.
+        The file's own (``\paper``), else the page margin on every side. A sheet that fits the
+        window keeps narrower rims, so a small window still has room for the music.
         """
-        margin = self._margin_mm / self._physical_space()
+        space = self._physical_space()
+        rims = Margins.of(self._score, self._margin_mm).each(lambda mm: mm / space)
         if self._fixed_paper():
-            return margin
-        room = self._room().width() / self._zoom
-        return max(FIT_MARGIN_SPACES, min(margin, room * FIT_MARGIN_SHARE))
+            return rims
+        most = self._room().width() / self._zoom * FIT_MARGIN_SHARE
+        return rims.each(lambda rim: max(FIT_MARGIN_SPACES, min(rim, most)))
+
+    def _page_dress(self) -> page_dress.PageDress:
+        """The page numbers, header and footer of the score shown."""
+        assert self._score is not None
+        if self._dress is None:
+            self._dress = page_dress.current(self._score)
+        return self._dress
 
     def _physical_space(self) -> float:
         return self._page_space_mm if self._fixed_paper() else STAFF_SPACE_MM
@@ -706,12 +727,13 @@ class ScoreView(ScoreAnnotations):
         staff_space: float,
         title_gaps: tuple[float, float] = (1.2, 0.6),
         page_scale: int = 100,
-        abbreviate_instruments: bool = False,
+        repeat_names: bool = False,
     ) -> None:
         """Choose the page margin and the room between lines, staves and title lines.
 
         The margin is in millimetres, the rest in staff spaces; ``title_gaps`` is the room under
-        the title and the room above the composer.
+        the title and the room above the composer. ``repeat_names`` repeats a staff's full name
+        on later lines where the file gives it no short name.
         """
         spacing = (
             margin_mm,
@@ -719,7 +741,7 @@ class ScoreView(ScoreAnnotations):
             staff_space,
             title_gaps,
             page_scale,
-            abbreviate_instruments,
+            repeat_names,
         )
         if spacing != (
             self._margin_mm,
@@ -727,7 +749,7 @@ class ScoreView(ScoreAnnotations):
             self._staff_space,
             self._title_gaps,
             self._page_scale,
-            self._abbreviate_instruments,
+            self._repeat_names,
         ):
             (
                 self._margin_mm,
@@ -735,14 +757,15 @@ class ScoreView(ScoreAnnotations):
                 self._staff_space,
                 self._title_gaps,
                 self._page_scale,
-                self._abbreviate_instruments,
+                self._repeat_names,
             ) = spacing
             self._relayout()
 
     def _line_width(self) -> float:
         """The room for one line of music, in staff spaces."""
         if self._page_mode:
-            return max(self._sheet()[0] - 2 * self.sheet_margin(), 20.0)
+            margins = self.sheet_margins()
+            return max(self._sheet()[0] - margins.left - margins.right, 20.0)
         return max(self._room().width() / self._zoom - 4.0, 30.0)
 
     def _arrange(self) -> None:
@@ -766,7 +789,8 @@ class ScoreView(ScoreAnnotations):
         """Stack the sheets down the view, each with the lines that fit on it."""
         assert self._layout is not None
         width, height = self._sheet()
-        paper = Paper(width, height, self.sheet_margin(), self._fixed_paper())
+        first = self._page_dress().number_of(0)
+        paper = Paper(width, height, self.sheet_margins(), self._fixed_paper(), first)
         self._pages, self._panes, room = score_panes.sheet_panes(
             self._layout, paper, self._zoom, self.width(), self._together
         )
@@ -917,25 +941,30 @@ class ScoreView(ScoreAnnotations):
     def refresh_page_dress(self) -> None:
         """The page numbers, header or footer were changed in Options: draw them again."""
         self._dress = None
+        if self._page_mode and self._layout is not None:
+            self._arrange()  # the first number says which pages of a book are left-hand ones
         self.update()
 
     def _paint_dress(self, painter: QPainter, pane: Pane, colours: Colours) -> None:
         """The sheet's page number, header and footer, in its margins."""
         if self._score is None or pane.sheet is None:
             return
-        if self._dress is None:
-            self._dress = page_dress.current(self._score)
+        dress = self._page_dress()
         index = self._panes.index(pane)
-        points = self._zoom / (self._physical_space() / 25.4 * 72)
+        margins, z = self.sheet_margins(), self._zoom
+        left, right = margins.sides(dress.number_of(index))
+        area = pane.sheet.adjusted(left * z, margins.top * z, -right * z, -margins.bottom * z)
+        points = z / (self._physical_space() / 25.4 * 72)
         page_dress.paint(
             painter,
             pane.sheet,
-            self.sheet_margin() * self._zoom,
-            self._dress,
+            max(margins.top, margins.bottom, left, right) * z,
+            dress,
             index,
             len(self._panes),
             points,
             colours.ink,
+            area,
         )
 
     def _paint_pane(self, painter: QPainter, pane: Pane, exposed: QRectF, colours: Colours) -> None:

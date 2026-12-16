@@ -110,6 +110,21 @@ def test_a_staff_change_holds_for_the_voice_even_from_a_shortcut_in_braces():
     assert _notes(text, 1) == ["C3", "C3", "D3"]
 
 
+def test_a_stem_direction_holds_for_the_voice_across_a_staff_change():
+    text = r"""\new PianoStaff <<
+      \new Staff = "upper" { \stemDown c''4 \change Staff = "lower" c4 c4
+        \change Staff = "upper" d''4 }
+      \new Staff = "lower" { \clef bass \stemUp s2 e4 s4 }
+    >>"""
+    assert _problems(text) == []
+    stems = {
+        event.notes[0].pitch.name(): event.stem
+        for event in parse(text).score.events()
+        if event.notes
+    }
+    assert stems == {"C5": -1, "C3": -1, "D5": -1, "E3": 1}
+
+
 def test_a_skip_multiplied_by_zero_takes_no_time():
     score = parse(r"{ c'4 s1*0 d'4 }").score
     assert [e.onset for e in score.events() if e.kind is EventKind.NOTE] == [0, Fraction(1, 4)]

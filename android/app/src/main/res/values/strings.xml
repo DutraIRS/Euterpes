@@ -333,6 +333,11 @@
     <string name="untitled">Untitled</string>
     <string name="confirm_title">Save the changes to %1$s?</string>
     <string name="discard">Don\'t save</string>
+    <string name="includes_title">This score includes other files</string>
+    <string name="includes_ask">Android lets Euterpes read only the file you chose. To read %1$s, choose the folder the score is in, or choose the files.</string>
+    <string name="includes_again">Not found there: %1$s. Choose the folder that holds them, or choose the files.</string>
+    <string name="includes_folder">Choose folder</string>
+    <string name="includes_files">Choose files</string>
     <string name="about_title">About</string>
     <string name="sound">Sound</string>
     <string name="picture_delay">Delay the cursor to match the sound</string>
@@ -447,7 +452,7 @@
     <string name="page_margins">Page margins</string>
     <string name="printed_score_size">Printed score size</string>
     <string name="printed_score_size_hint">Percentage of the automatic staff size on physical pages and PDF. Larger music may need more pages; very tall systems are reduced to fit.</string>
-    <string name="paper_hint">A tablet shows these sheets, and a PDF is printed on them. A phone lays the music out to its own width.</string>
+    <string name="paper_hint">A tablet shows these sheets, and a PDF is printed on them; a file that sets its own paper or margins keeps them. A phone lays the music out to its own width.</string>
     <string name="spacing_title">Spacing</string>
     <string name="line_space">Space between lines of music</string>
     <string name="staff_space">Space between staves</string>
@@ -481,7 +486,7 @@
     <string name="quest_fold">Show only the task</string>
     <string name="quest_unfold">Show the story</string>
     <string name="page_typesetting">Page typesetting</string>
-    <string name="abbreviate_instruments">Abbreviate instrument names after the first page</string>
+    <string name="repeat_instrument_names">Repeat full instrument names when there is no short name</string>
     <string name="page_number_position">Page number position</string>
     <string name="page_numbers_off">Off</string>
     <string name="page_numbers_top_right">Top right</string>

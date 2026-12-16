@@ -189,10 +189,11 @@ def _outside(output, synth, volume, clock, tone, woodblock):  # type: ignore[no-
     from euterpes import settings
     from euterpes.adapters.lilypond import LilyPondAdapter
     from euterpes.adapters.mp3 import LameEncoder
+    from euterpes.adapters.omr import InkReader
     from euterpes.adapters.pdf_pages import PdfiumPages
     from euterpes.adapters.updates import available_update
     from euterpes.adapters.video import FfmpegEncoder
-    from euterpes.paths import local_data_dir
+    from euterpes.paths import engines_dir, local_data_dir
     from euterpes.services.progress import Progress
     from euterpes.ui.window_parts import Outside
 
@@ -211,6 +212,7 @@ def _outside(output, synth, volume, clock, tone, woodblock):  # type: ignore[no-
         engraver=LilyPondAdapter(settings.get(settings.LILYPOND_PATH)),
         output_latency=output.latency,
         pdf_pages=PdfiumPages(),
+        handwriting=InkReader(shipped=engines_dir()),
         woodblock=woodblock,
     )
 

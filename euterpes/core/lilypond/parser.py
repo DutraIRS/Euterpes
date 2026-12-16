@@ -13,34 +13,71 @@ This module reads the file and its music. It builds on the readers of values
 
 from __future__ import annotations
 
+import os
+import posixpath
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
+from pathlib import Path
 
-from euterpes.core.lilypond.lexer import Token, TokenKind
+from euterpes.core.lilypond.extensions import COMMANDS
+from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
-from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader
-from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, image_of, unquoted, url_of
+from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader, text_mark
+from euterpes.core.lilypond.markup_reader import (
+    PATH_COMMANDS,
+    MarkupText,
+    image_of,
+    unquoted,
+    url_of,
+)
 from euterpes.core.lilypond.mutopia import copyright_lines
 from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
+from euterpes.core.lilypond.page_markup import (
+    SPREAD,
+    footer_lines,
+    markup_settings,
+    page_number_side,
+)
+from euterpes.core.lilypond.paper import (
+    SYSTEM_DISTANCE,
+    SYSTEM_PADDING,
+    first_page_number,
+    indents,
+    margin_scale,
+    margin_settings,
+    margins,
+    numbers_first_page,
+    paper_size,
+    spacing,
+    staff_size,
+    system_details,
+)
 from euterpes.core.lilypond.syntax import (
     AlternativeNode,
     BarCheckNode,
     BarNode,
+    BeamCountNode,
+    BreakNode,
     CadenzaNode,
     ChangeNode,
     ClefNode,
     ContextNode,
+    ExtensionNode,
+    FingerSideNode,
     GraceNode,
+    HeadStyleNode,
     HiddenNotesNode,
     KeyNode,
     MarkNode,
     ModeNode,
+    NoBreakNode,
     Node,
     NoteNode,
     OctaveCheckNode,
     OttavaNode,
+    OttavaWordsNode,
     PartialNode,
     PitchMode,
     PitchSyntax,
@@ -52,7 +89,9 @@ from euterpes.core.lilypond.syntax import (
     SimultaneousNode,
     SlurSideNode,
     SpannerTextNode,
+    StaffLinesNode,
     StemNode,
+    SystemPlaceNode,
     TempoNode,
     TimeNode,
     TransposeNode,
@@ -61,7 +100,12 @@ from euterpes.core.lilypond.syntax import (
     TupletStyleNode,
     VoiceNumberNode,
 )
-from euterpes.core.lilypond.token_reader import ParsedFile
+from euterpes.core.lilypond.token_reader import (
+    INCLUDED_AT,
+    LILYPOND_FILES,
+    ParsedFile,
+    on_network,
+)
 from euterpes.core.lilypond.value_reader import LONG_DURATIONS, SHORTEST_VALUE, ValueReader
 from euterpes.core.model import (
     Barline,
@@ -85,16 +129,33 @@ r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined toge
 
 SHORT_INSTRUMENT_NAME = re.compile(r'shortInstrumentName=#?"((?:[^"\\]|\\.)*)"')
 r"""``shortInstrumentName = "Vln."`` in a ``\with``."""
+OTTAVATION = re.compile(r'ottavation=#?("(?:[^"\\]|\\.)*")')
+r"""``\set Staff.ottavation = "8"``: the words of the octave sign in force."""
+
+BEAM_COUNT = re.compile(r"(?:Voice\.)?stem(Left|Right)BeamCount=#?(\d)")
+r"""``\set stemRightBeamCount = 1``, as its tokens read joined together."""
 
 MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
 r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
 
 # Commands that switch a state on or off: the node each makes, and whether it is the "on".
-_SWITCHES: dict[str, tuple[type[CadenzaNode] | type[HiddenNotesNode], bool]] = {
+_SWITCH_NODES = (
+    type[CadenzaNode]
+    | type[HiddenNotesNode]
+    | type[BreakNode]
+    | type[StaffLinesNode]
+    | type[NoBreakNode]
+)
+_SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
+    "startStaff": (StaffLinesNode, True),
+    "stopStaff": (StaffLinesNode, False),
     "cadenzaOn": (CadenzaNode, True),
     "cadenzaOff": (CadenzaNode, False),
     "hideNotes": (HiddenNotesNode, True),
     "unHideNotes": (HiddenNotesNode, False),
+    "break": (BreakNode, False),
+    "pageBreak": (BreakNode, True),
+    "noBreak": (NoBreakNode, False),
 }
 _SPANNER_TEXT = re.compile(r'TextSpanner\.bound-details\.left\.text="((?:[^"\\]|\\.)*)"')
 r"""The words a line of words begins with, as the tokens of an ``\override`` read joined."""
@@ -137,7 +198,7 @@ BARLINES = {
     "": Barline.INVISIBLE,
 }
 LAYOUT_ONLY = frozenset(
-    {"break", "pageBreak", "noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
+    {"pageTurn", "noPageBreak", "noPageTurn", "breathe"}
     | {"caesura"}
     | {"tieUp"}
     | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
@@ -197,10 +258,49 @@ SLURRED_GRACES = frozenset({"acciaccatura", "appoggiatura"})
 """The grace kinds slurred to the note after them."""
 SILENT_BLOCKS = frozenset({"layout", "midi", "paper"})
 
+_INDENT = re.compile(r"(?:\\line\{)?\\hspace#?(\d+(?:\.\d+)?)")
+r"""An ``\hspace`` that opens a markup, tokens joined: ``\line { \hspace #3 ...``."""
+
+_FILL_RIGHT = re.compile(r'\\fill-line\{""(?!\})')
+_FILL_LEFT = re.compile(r'\\fill-line\{(?!"").*[^{]""\}$')
+
+
+def _fill_side(written: str) -> str:
+    r"""Where a ``\fill-line`` of two items, one of them empty, sets the other, tokens joined.
+
+    ``\fill-line { "" "words" }`` sets them flush right, as the empty item takes the left end;
+    ``\fill-line { "words" "" }`` flush left; empty for centred.
+    """
+    if _FILL_RIGHT.search(written):
+        return "right"
+    if _FILL_LEFT.search(written.rstrip()):
+        return "left"
+    return ""
+
+
+_HEADERS = ("oddHeaderMarkup", "evenHeaderMarkup")
+_FOOTERS = ("oddFooterMarkup", "evenFooterMarkup")
+
 _PARAGRAPH_PADDING = re.compile(
     r"markup-markup-spacing(?:\.padding=#?|=#?'?\(.*?\(padding\.)(?P<value>-?\d+(?:\.\d+)?)"
 )
 """``markup-markup-spacing.padding = #2`` or its padding in the alist form, tokens joined."""
+
+_BAR_NUMBERS_HIDDEN = re.compile(
+    r"\\(?:omit|hide)(?:Score\.)?BarNumber(?![.\w])"
+    r"|BarNumber\.(?:stencil=##f|transparent=##t)"
+)
+r"""``\omit BarNumber`` in a layout's ``\context { \Score }``, or the like, tokens joined."""
+_BAR_LINES_HIDDEN = re.compile(
+    r"\\(?:omit|hide)(?:Score\.|Staff\.)?BarLine(?![.\w])"
+    r"|BarLine\.(?:stencil=##f|transparent=##t)|\\remove\"?Bar_engraver\b"
+)
+r"""``\hide BarLine`` or ``\remove "Bar_engraver"`` in a layout, tokens joined."""
+_TIME_HIDDEN = re.compile(
+    r"\\(?:omit|hide)(?:Score\.|Staff\.)?TimeSignature(?![.\w])"
+    r"|TimeSignature\.(?:stencil=##f|transparent=##t)|\\remove\"?Time_signature_engraver\b"
+)
+r"""``\omit TimeSignature`` or ``\remove "Time_signature_engraver"`` in a layout, joined."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +322,16 @@ class _ContextOptions:
     instrument: str
     sound: str
     short_instrument: str
+    instrument_size: float = 0.0
+    r"""How much larger the name is set, in LilyPond's steps (``\fontsize``)."""
+    hidden: frozenset[str] = frozenset()
+    """The signs its ``\\with`` takes off its staves; see :func:`_hidden_signs`."""
+
+
+def _hidden_signs(words: str) -> frozenset[str]:
+    r"""The signs a ``\with``, its tokens joined, takes away from its staves."""
+    taken = (("bar_lines", _BAR_LINES_HIDDEN), ("time_signatures", _TIME_HIDDEN))
+    return frozenset(name for name, pattern in taken if pattern.search(words))
 
 
 def _removal(words: str) -> str:
@@ -231,19 +341,67 @@ def _removal(words: str) -> str:
     return "empty" if "\\RemoveEmptyStaves" in words else ""
 
 
-def parse_tokens(tokens: Sequence[Token]) -> ParsedFile:
-    """Parse the meaningful tokens of a file (no whitespace or comments)."""
-    parser = _Parser(tokens)
-    parser.parse_file()
-    return parser.result
+def parse_tokens(tokens: Sequence[Token], folder: Path | None = None) -> ParsedFile:
+    r"""Parse the meaningful tokens of a file (no whitespace or comments).
+
+    The first score is read, with every word outside the music.
+
+    ``folder`` is where the file is: an ``\include`` of a file there is read in its place.
+    Without one, an include is kept as written, as a file of LilyPond's own is.
+    """
+    return _Parser(tokens, folder).parse_file()[0]
+
+
+def parse_scores(tokens: Sequence[Token], folder: Path | None = None) -> list[ParsedFile]:
+    r"""Every score of a file that holds several, as a book prints them, read in one pass.
+
+    Each comes with the settings of the whole file and its own, and with the words written
+    between it and the score before (the last also with those after it). ``folder`` is as for
+    :func:`parse_tokens`. A file with no score gives one reading with no music.
+    """
+    return _Parser(tokens, folder, every=True).parse_file()
+
+
+MAX_INCLUDED = 50
+r"""How many files ``\include`` reads in for one score, those they include counted."""
+
+MAX_INCLUDED_BYTES = 4 << 20
+"""The largest file an include reads in: a score's notes, not anything that happens to be
+named."""
 
 
 class _Parser(MarkReader, LyricReader, ValueReader):
     """The reader of one file. Its state is what LilyPond keeps while reading."""
 
-    def __init__(self, tokens: Sequence[Token]) -> None:
+    def __init__(
+        self, tokens: Sequence[Token], folder: Path | None = None, every: bool = False
+    ) -> None:
         super().__init__(tokens)
-        self._score_header: dict[str, str] = {}
+        self._folder = folder
+        r"""Where the score is, which an ``\include`` is read from; None to read none."""
+        self._every = every
+        """Whether every score is read, as a book prints them, or the first alone."""
+        self._offered = 0
+        """How many scores have been read past."""
+        self._scores_read = {0: replace(self.result)}
+        """A reading for each score asked for, by its place: the settings of the whole file and
+        its own. The one at :attr:`_offered` is of the score still to come."""
+        self._score_headers: dict[int, dict[str, str]] = {}
+        self._score_papers: list[tuple[str, Sequence[Token]]] = []
+        r"""The ``\paper`` blocks written inside the score to come, in a ``\bookpart``."""
+        self._page_next = False
+        r"""Whether a ``\pageBreak`` stands since the last score, so the next begins a page."""
+        self._parts = 0
+        r"""How many ``\bookpart`` blocks have begun."""
+        self._part = 0
+        r"""Which ``\bookpart`` the reader is inside, counted from 1; 0 outside any."""
+        self._part_papers: list[tuple[str, Sequence[Token]]] = []
+        r"""The ``\paper`` blocks of the part the reader is inside: joined, and as tokens."""
+        self._placed: list[tuple[int, Paragraph]] = []
+        """The words outside the music, each with how many scores stand before it."""
+        self._included_files: dict[int, Path] = {}
+        """Each file read in, by where its text was placed: its own includes are looked for
+        beside it first, and one of the files around them is not read again."""
         self._depth = 0
         """How many braces or ``<< >>`` of music the reader is inside."""
         self._repeating = 0
@@ -255,19 +413,51 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             for match in DEFINED_FUNCTION.finditer(token.text)
         }
         """The no-op functions the file defines for itself (ADR 10): called, kept, ignored."""
+        self._in_score: bool | None = None
+        r"""None outside a score's music; inside, whether ``\numericTimeSignature`` was read
+        in it, which numbers that score's 4/4 and 2/2 only."""
 
     # The file ------------------------------------------------------------------------------
 
-    def parse_file(self) -> None:
-        """Read the whole file: settings, variables and scores."""
+    def _readings(self) -> tuple[ParsedFile, ...]:
+        """The readings a setting written here holds for.
+
+        Written in a score, that score's own, and none when it is not asked for; written outside
+        every score, the file's and every score's.
+        """
+        if self._in_score is None:
+            return (self.result, *self._scores_read.values())
+        own = self._scores_read.get(self._offered)
+        return () if own is None else (own,)
+
+    def parse_file(self) -> list[ParsedFile]:
+        """Read the whole file: settings, variables and scores. A reading of each asked for."""
         try:
             while self._peek() is not None:
                 self._top_level_item()
         except RecursionError:  # braces or commands inside one another, thousands deep
             token = self._tokens[min(self._index, len(self._tokens) - 1)]
             self._report(Severity.ERROR, TOO_DEEP, token.span)
-        self.result.header.update(self._score_header)
-        self.result.language = self._language
+        if self._every and self._offered:
+            self._scores_read.pop(self._offered, None)  # no score came after the last
+        self.result.scores = self._offered
+        printed = self.result.printed
+
+        def under(before: int) -> int:
+            """The printed score words go with: the next one, or the last for those after all."""
+            after = printed[-1] if printed else before
+            return next((index for index in printed if index >= before), after)
+
+        for index, reading in self._scores_read.items():
+            reading.header = {**self.result.header, **self._score_headers.get(index, {})}
+            reading.language = self._language
+            reading.scores = self._offered
+            reading.paragraphs = [
+                replace(paragraph, before=paragraph.before and before <= index)
+                for before, paragraph in self._placed
+                if not self._every or under(before) == index
+            ]
+        return [reading for _index, reading in sorted(self._scores_read.items())]
 
     def _top_level_item(self) -> None:
         token = self._peek()
@@ -276,17 +466,73 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._assignment()
         elif token.kind is TokenKind.COMMAND and token.text[1:] in _FILE_COMMANDS:
             _FILE_COMMANDS[token.text[1:]](self)
+        elif token.kind is TokenKind.SCHEME and (
+            staff_size(token.text) is not None or paper_size(token.text) is not None
+        ):
+            self._page_setting(self._take().text)
         else:
             start = token.start
-            music = self._music()
-            if music is not None:
+            self._in_score = False
+            try:
+                music = self._music()
+                self._number_time()
+            finally:
+                self._in_score = None
+            if isinstance(music, BreakNode):  # between scores: the next begins a line or page
+                self._page_next = self._page_next or music.page
+                if music.page:
+                    self._close_page()
+            elif isinstance(music, ExtensionNode):  # outside the music there is no line to place
+                self._kept(music.name, start)
+            elif music is not None and not isinstance(music, NoBreakNode):
                 self._offer_score(music, self._end(start))
 
+    def _page_setting(self, words: str) -> None:
+        """Apply a top-level ``set-global-staff-size`` or ``set-default-paper-size``."""
+        size = staff_size(words)
+        for reading in self._readings():
+            if size is None:
+                self._sheet(reading, words)
+            else:
+                reading.staff_size = size
+
+    def _close_page(self) -> None:
+        r"""Give the words since the last score to it, set under its music.
+
+        A ``\pageBreak`` after them ends their page: a footnote written after a score ends
+        the page that score ends on, and does not move on with the next.
+        """
+        if self._offered:
+            self._placed = [
+                (before - 1, replace(paragraph, before=False))
+                if before == self._offered
+                else (before, paragraph)
+                for before, paragraph in self._placed
+            ]
+
+    def _number_time(self) -> None:
+        r"""Number the 4/4 and 2/2 of the score whose music held ``\numericTimeSignature``."""
+        if self._in_score:
+            for reading in self._readings():
+                reading.numeric_time = True
+
     def _offer_score(self, music: Node, span: Span) -> None:
-        if self.result.music is None:
-            self.result.music = music
-        else:
+        own = self._scores_read.get(self._offered)
+        if own is not None:
+            own.music = music
+            own.opens_page = self._page_next
+            own.part = self._part
+            # Its part's settings, read before it, then those written in it.
+            for words, tokens in (*self._part_papers, *self._score_papers):
+                self._paper(own, words)
+                self._page_markups(own, tokens)
+        if self._offered and not self._every:
             self._report(Severity.INFO, N_("Only the first score is shown; this one is kept"), span)
+        self._offered += 1
+        self._page_next = False
+        self._score_papers = []
+        if self._every:
+            self._scores_read[self._offered] = replace(self.result)
 
     def _word_assigns(self) -> bool:
         """Whether the word ahead starts an assignment: ``name =``, hyphens included."""
@@ -331,6 +577,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._index = first
             self._skip_markup()
             self._variables[name] = None
+            if self._tokens[self._index - 1].text == "\\etc":  # a markup function: \name "x"
+                self._markup_commands[name] = (self._tokens[first : self._index - 1], True)
         else:
             self._variables[name] = self._music()
 
@@ -367,14 +615,95 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._variables[name] = SequentialNode(music.span, tuple(dealt))
 
     def _include(self) -> None:
-        r"""``\include``: a note-name language such as ``"english.ly"``, or a file kept as is."""
+        r"""``\include``: a note-name language, a file read in its place, or one kept as is.
+
+        A language is ``"english.ly"`` and the like; a file beside the score is read where the
+        include stands; one of LilyPond's own, or one not found, is kept as written.
+        """
         start = self._take().start
         token = self._accept(TokenKind.STRING)
         language = language_of_include(token.text.strip('"')) if token else None
         if language is not None:
             self._language = language
-        else:
+            return
+        found = self._file_to_include(unquoted(token.text), start) if token else None
+        if found is None:
             self._kept("include", start)
+            if token:
+                self._note_missing(unquoted(token.text), start)
+            return
+        try:
+            text = found.read_text(encoding="utf-8-sig", errors="replace")
+        except OSError:
+            self._kept("include", start)
+            return
+        self._place_included(text, self._end(start), found)
+
+    def _file_to_include(self, name: str, at: int) -> Path | None:
+        r"""The file an ``\include`` names, beside the file it is written in, or None.
+
+        None if there is none, it is on another computer, it is one of the files the include is
+        written inside, or too many have been read.
+        """
+        if self._folder is None or not name or len(self.result.included) >= MAX_INCLUDED:
+            return None
+        if on_network(name):
+            return None
+        around = self._files_around(at)
+        folder = around[0].parent if around else self._folder
+        for candidate in (folder / name, self._folder / name):
+            try:
+                path = candidate.resolve()
+                if path.is_file() and path.stat().st_size <= MAX_INCLUDED_BYTES:
+                    return None if path in around else path
+            except OSError:
+                continue
+        return None
+
+    def _note_missing(self, name: str, at: int) -> None:
+        r"""Keep where a file an ``\include`` names was looked for, for what can fetch it.
+
+        Not one of LilyPond's own, one on another computer, or one that is there but not read
+        (written inside itself, or past the most read).
+        """
+        if not name or name in LILYPOND_FILES or on_network(name) or Path(name).is_absolute():
+            return
+        places = [posixpath.normpath(name)]
+        around = self._files_around(at)
+        if self._folder is not None:
+            if around:  # beside the file it is written in, first, as it is read
+                beside = Path(os.path.relpath(around[0].parent, self._folder.resolve()))
+                places.insert(0, posixpath.normpath(posixpath.join(beside.as_posix(), name)))
+            if any(os.path.isfile(self._folder / place) for place in places):
+                return
+        self.result.missing[name] = tuple(dict.fromkeys(places))
+
+    def _files_around(self, at: int) -> list[Path]:
+        r"""The files read in that ``at`` is written inside, the innermost first."""
+        around = []
+        for start, end, span in reversed(self.result.included):
+            if start <= at < end:
+                around.append(self._included_files[start])
+                at = span.start
+        return around
+
+    def _place_included(self, text: str, span: Span, path: Path) -> None:
+        """Read an included file's tokens next, as LilyPond does, placed past the score's text."""
+        start = self.result.included[-1][1] + 1 if self.result.included else INCLUDED_AT
+        tokens = tuple(
+            Token(token.kind, token.text, token.start + start, token.end + start)
+            for token in significant(tokenize(text))
+        )
+        self.result.included.append((start, start + len(text) + 1, span))
+        self._included_files[start] = path
+        self._defined |= {
+            match.group(1)
+            for token in tokens
+            if token.kind is TokenKind.SCHEME
+            for match in DEFINED_FUNCTION.finditer(token.text)
+        }
+        here = self._index
+        self._tokens = (*self._tokens[:here], *tokens, *self._tokens[here:])
 
     def _header(self, into: dict[str, str] | None = None) -> None:
         self._take()
@@ -405,25 +734,108 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._index = end
             if found is not None:
                 mutopia = copyright_lines(
-                    found[0], target.get("maintainer", ""), target.get("footer", "")
+                    found.text, target.get("maintainer", ""), target.get("footer", "")
                 )
-                target[name] = mutopia or found[0]
+                target[name] = mutopia or found.text
         elif self._peek() is not None:
             self._take()
 
     def _silent_block(self) -> None:
-        self._take()
+        block = self._take().text
         start = self._index
         self._skip_block()
-        commands = {token.text for token in self._tokens[start : self._index]}
-        words = "".join(token.text for token in self._tokens[start : self._index])
+        tokens = self._tokens[start : self._index]
+        commands = {token.text for token in tokens}
+        words = "".join(token.text for token in tokens)
+        if block == "\\paper":
+            self._paper_block(words, tokens)
+        size = staff_size(words)
+        grouped = spacing(words, "staff-staff-spacing").get("basic-distance")
         padding = _PARAGRAPH_PADDING.search(words.replace(" ", ""))
-        if padding is not None:
-            self.result.paragraph_padding = float(padding["value"])
+        for reading in self._readings():
+            reading.staff_size = size or reading.staff_size
+            reading.staff_spacing = grouped or reading.staff_spacing
+            if padding is not None:
+                reading.paragraph_padding = float(padding["value"])
+            self._block_switches(reading, words, commands)
+
+    def _paper_block(self, words: str, tokens: Sequence[Token]) -> None:
+        r"""A ``\paper`` block's sheet, numbers and markups, for the scores it holds for."""
+        if not self._part:
+            readings = self._readings()
+        elif self._in_score is None:  # a part's own: for its scores only, some read already
+            self._part_papers.append((words, tokens))
+            readings = tuple(r for r in self._scores_read.values() if r.part == self._part)
+        else:  # a score's own in a part: set after the part's, when the score is offered
+            self._score_papers.append((words, tokens))
+            readings = ()
+        for reading in readings:
+            self._paper(reading, words)
+            self._page_markups(reading, tokens)
+
+    def _block_switches(self, reading: ParsedFile, words: str, commands: set[str]) -> None:
+        r"""What a ``\layout`` turns on or off: bar numbers, bar lines, signs, empty staves."""
+        if _BAR_NUMBERS_HIDDEN.search(words):
+            reading.bar_numbers = False
+        if _BAR_LINES_HIDDEN.search(words):
+            reading.bar_lines = False
+        if _TIME_HIDDEN.search(words):
+            reading.time_signatures = False
+        if "\\numericTimeSignature" in commands:  # in a \layout: its score's, or every one's
+            reading.numeric_time = True
         if "\\RemoveAllEmptyStaves" in commands:
-            self.result.remove_empty = "all"
-        elif "\\RemoveEmptyStaves" in commands and not self.result.remove_empty:
-            self.result.remove_empty = "empty"
+            reading.remove_empty = "all"
+        elif "\\RemoveEmptyStaves" in commands and not reading.remove_empty:
+            reading.remove_empty = "empty"
+
+    def _sheet(self, result: ParsedFile, words: str) -> None:
+        r"""The sheet ``words`` ask for, and how it scales LilyPond's margins."""
+        result.paper_mm = paper_size(words) or result.paper_mm
+        result.margin_scale = margin_scale(words) or result.margin_scale
+        result.margins_mm = margins(result.margin_settings, result.margin_scale)
+
+    def _paper(self, result: ParsedFile, words: str) -> None:
+        r"""The sheet and page numbers a ``\paper`` block, its tokens joined, asks for."""
+        self._sheet(result, words)
+        result.margin_settings = {**result.margin_settings, **margin_settings(words)}
+        result.margins_mm = margins(result.margin_settings, result.margin_scale)
+        first, later = indents(words)
+        old_first, old_later = result.indents_mm
+        result.indents_mm = (
+            old_first if first is None else first,
+            old_later if later is None else later,
+        )
+        found = first_page_number(words)
+        result.first_page = result.first_page if found is None else found
+        numbered = numbers_first_page(words)
+        if numbered is not None:
+            result.first_page_numbered = numbered
+        between = spacing(words, "system-system-spacing")
+        if "basic-distance" in between or "padding" in between:
+            basic, padding = result.system_spacing or (SYSTEM_DISTANCE, SYSTEM_PADDING)
+            result.system_spacing = (
+                between.get("basic-distance", basic),
+                between.get("padding", padding),
+            )
+
+    def _page_markups(self, reading: ParsedFile, tokens: Sequence[Token]) -> None:
+        r"""Where a ``\paper`` block's headers and footers put the page number; the footer."""
+        markups = markup_settings(tokens)
+        if not markups.keys() & {*_HEADERS, *_FOOTERS}:
+            return
+        # Headers of its own without a number print none; a footer alone leaves the default.
+        place = "off" if markups.keys() & set(_HEADERS) else None
+        for edge, (odd_name, even_name) in (("top", _HEADERS), ("bottom", _FOOTERS)):
+            odd = page_number_side(markups.get(odd_name, []))
+            even = page_number_side(markups.get(even_name, [])) if even_name in markups else odd
+            if odd is not None:
+                side = "outer" if (odd, even) == ("right", "left") else odd
+                place = f"{edge}-{side}"
+                break
+        reading.page_number_place = place or reading.page_number_place
+        footer = markups.get(_FOOTERS[0]) or markups.get(_FOOTERS[1])
+        if footer is not None:
+            reading.footer = footer_lines(footer)
 
     def _score(self) -> None:
         start = self._take().start
@@ -431,26 +843,59 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._report(Severity.ERROR, N_("A score needs braces"), self._end(start))
             return
         music: Node | None = None
-        while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
-            if self._at_command("header"):
-                self._header(self._score_header if self.result.music is None else {})
-            elif self._at_command(*SILENT_BLOCKS):
-                self._silent_block()
-            else:
-                found = self._music()
-                music = music or found
+        asked = self._offered in self._scores_read
+        header = self._score_headers.setdefault(self._offered, {}) if asked else {}
+        blocks: set[str] = set()
+        self._in_score = False
+        try:
+            while (token := self._peek()) is not None and not self._accept(TokenKind.CLOSE_BRACE):
+                if self._at_command("header"):
+                    self._header(header)
+                elif self._at_command(*SILENT_BLOCKS):
+                    blocks.add(token.text)
+                    self._score_block(asked)
+                else:
+                    found = self._music()
+                    music = music or found
+            self._number_time()
+        finally:
+            self._in_score = None
         if music is not None:
+            if "\\midi" in blocks and "\\layout" not in blocks:
+                self.result.midi_only.add(self._offered)  # LilyPond prints no music for it
             self._offer_score(music, self._end(start))
 
+    def _score_block(self, asked: bool) -> None:
+        r"""A ``\layout``, ``\midi`` or ``\paper`` in a score: read for a score asked for."""
+        if asked:
+            self._silent_block()
+        else:
+            self._take()
+            self._skip_block()
+
     def _book(self) -> None:
-        self._take()
+        r"""``\book`` or ``\bookpart``: the scores inside, read as at the top level.
+
+        A part begins a page, and its own ``\paper`` (a footer of its own) holds for its
+        scores only.
+        """
+        part = self._take().text == "\\bookpart"
+        if part:
+            self._parts += 1
+            self._part, self._part_papers, self._score_papers = self._parts, [], []
+            self._page_next = self._page_next or self._offered > 0
         if self._accept(TokenKind.OPEN_BRACE):
             while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
                 self._top_level_item()
+        if part:
+            self._part, self._part_papers, self._score_papers = 0, [], []
 
     def _kept_markup(self) -> None:
         r"""A ``\markup`` outside the music: words set under it, a link kept with them."""
         start = self._take().start
+        if self._at(TokenKind.WORD) and self._word_assigns():
+            self._markup_definition()
+            return
         first = self._index
         self._skip_markup()
         end = self._index
@@ -461,17 +906,61 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if found is None:
             self._kept("markup", start)
             return
+        if found.angle:
+            self._kept("\\rotate", start)  # outside the music words are set level: say so
         names = {t.text for t in tokens if t.kind is TokenKind.COMMAND}
         centred = bool(names & {"\\fill", "\\center", "\\centre"})
-        text, italic, bold, _boxed = found
+        text = found.text
         lines = self._column_lines(first, end)
         if lines:
-            text = "\n".join(line[0] for line in lines)
-        styles = tuple((line[1], line[2]) for line in lines)
-        justified = "\\justify" in names
-        self.result.paragraphs.append(
-            Paragraph(text, italic, bold, centred, url_of(tokens), justified, styles)
+            text = "\n".join(line.text for line in lines)
+        styles = tuple((line.italic, line.bold) for line in lines)
+        written = "".join(token.text for token in tokens)
+        side = _fill_side(written) if centred else ""
+        centred = centred and not side
+        spread = SPREAD.search(written) if "\\justify-line" in written else None
+        justified = "\\justify" in names and spread is None
+        indent = _INDENT.match(written) if spread is not None else None
+        self._placed.append(
+            (
+                self._offered,
+                Paragraph(
+                    text,
+                    found.italic,
+                    found.bold,
+                    centred,
+                    url_of(tokens),
+                    justified,
+                    styles,
+                    found.boxed,
+                    found.size,
+                    found.colour,
+                    before=True,  # over the music of the scores after it: see parse_file
+                    spread=float(spread[1]) if spread else 0.0,
+                    indent=float(indent[1]) if indent else 0.0,
+                    side=side,
+                ),
+            )
         )
+
+    def _markup_definition(self) -> None:
+        r"""``\markup name = \markup \bold \italic \etc``: a markup command of the file's own.
+
+        LilyPond's way to make one without Scheme. A call, ``\name "words"``, is read as the
+        commands it stands for with the words after them; the definition stays as written.
+        """
+        name = self._joined_word()
+        assert name is not None
+        self._take()  # '='
+        if not self._at_command("markup"):
+            self._unexpected()
+            return
+        self._take()
+        first = self._index
+        self._skip_markup()
+        end = self._index
+        takes = self._tokens[end - 1].text == "\\etc"
+        self._markup_commands[name] = (self._tokens[first : end - takes], takes)
 
     # Music ---------------------------------------------------------------------------------
 
@@ -577,8 +1066,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 continue
             own, tie, _rest = self._marks()  # a chord note may carry a tie or a fingering
             finger = own.fingers[0] if own.fingers else None
-            if tie or finger is not None:
-                pitch = replace(pitch, tie=tie, finger=finger)
+            if tie or finger is not None or own.harmonic:
+                side = own.finger_sides[0] if own.finger_sides else "-"
+                pitch = replace(
+                    pitch, tie=tie, finger=finger, finger_side=side, harmonic=own.harmonic
+                )
             pitches.append(pitch)
         if not self._accept(TokenKind.CLOSE_CHORD):
             self._report(Severity.ERROR, N_("A chord is not closed"), Span(start, start + 1))
@@ -682,12 +1174,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if handler is not None:
             return handler(self)
         name = self._joined_command()
+        if name in COMMANDS:
+            return self._extension(name)
         if name in self._defined:
-            start = token.start
-            self._take_command()
-            while self._at(TokenKind.STRING):
-                self._take()  # the call's plain-string arguments (ADR 10); music reads on
-            self._kept(name, start)
+            self._skip_call(name)
             return None
         if name in self._variables:
             self._take_command()
@@ -704,6 +1194,38 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if base == "mark":
             return self._standalone_mark()
         return self._other_command(name)
+
+    def _extension(self, name: str) -> ExtensionNode:
+        r"""A call of one of Euterpes' silent commands, ``\euterpes-bars "22 44"`` (ADR 12).
+
+        Its plain-string arguments are read; LilyPond runs it as a no-op, if the block that
+        defines it is in the file. Without the block LilyPond could not run the file at all, so
+        that is a warning, as a bar check that fails is.
+        """
+        token = self._peek()
+        assert token is not None
+        start = token.start
+        self._take_command()
+        arguments = []
+        while self._at(TokenKind.STRING):
+            arguments.append(unquoted(self._take().text))
+        span = self._end(start)
+        if name not in self._defined:
+            message = N_(
+                "LilyPond could not run this file: the block that defines {name} is missing"
+            )
+            self._report(Severity.WARNING, message, span, name=f"\\{name}")
+        return ExtensionNode(span, name, tuple(arguments))
+
+    def _skip_call(self, name: str) -> None:
+        """A call of a no-op function the file defines for itself (ADR 10): kept, not run."""
+        token = self._peek()
+        assert token is not None
+        start = token.start
+        self._take_command()
+        while self._at(TokenKind.STRING):
+            self._take()  # the call's plain-string arguments; music reads on
+        self._kept(name, start)
 
     def _joined_command(self) -> str:
         r"""The name of the command ahead, its hyphenated parts joined: ``euterpes-note``."""
@@ -743,8 +1265,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if switch is not None:
             node, on = switch
             return node(self._end(start), on)
-        if name == "numericTimeSignature":  # for the whole piece, wherever it stands
-            self.result.numeric_time = True
+        if name == "numericTimeSignature":  # for the whole score, wherever it stands in it
+            if self._in_score is None:
+                for reading in self._readings():  # outside any score: for every one
+                    reading.numeric_time = True
+            else:
+                self._in_score = True
             return None
         if name in LAYOUT_ONLY:
             return None
@@ -776,6 +1302,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         spanner = _SPANNER_TEXT.search(written) if name == "override" else None
         if spanner is not None:
             return SpannerTextNode(self._end(start), spanner[1])
+        if name == "override" and "line-break-system-details" in written:
+            found = system_details(written)
+            if found is not None:
+                return SystemPlaceNode(self._end(start), *found)
+        if written.removeprefix("Voice.").startswith("NoteHead.style"):
+            harmonic = name == "override" and written.endswith("#'harmonic")
+            return HeadStyleNode(self._end(start), "harmonic" if harmonic else "", once=once)
         self._kept(name, start)
         return None
 
@@ -786,14 +1319,28 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         ):
             self._take()
 
-    def _set(self) -> ShortInstrumentNameNode | None:
+    def _set(
+        self,
+    ) -> ShortInstrumentNameNode | BeamCountNode | FingerSideNode | OttavaWordsNode | None:
+        before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
+        once = getattr(next(before, None), "text", "") == "\\once"
         start = self._take().start
         argument = self._index
         self._skip_path_and_value(assigns=True, command="set")
         written = "".join(token.text for token in self._tokens[argument : self._index])
+        if written.removeprefix("Voice.").startswith("fingeringOrientations="):
+            sides = written.partition("=")[2]
+            left = "left" in sides and not ("up" in sides or "down" in sides)
+            return FingerSideNode(self._end(start), left, once)
         short = SHORT_INSTRUMENT_NAME.fullmatch(written.removeprefix("Staff."))
+        words = OTTAVATION.fullmatch(written.removeprefix("Staff."))
+        if words:
+            return OttavaWordsNode(self._end(start), unquoted(words.group(1)))
         if short:
             return ShortInstrumentNameNode(self._end(start), unquoted(f'"{short.group(1)}"'))
+        beams = BEAM_COUNT.fullmatch(written)
+        if beams:
+            return BeamCountNode(self._end(start), beams[1] == "Right", int(beams[2]))
         self._kept("set", start)
         return None
 
@@ -810,11 +1357,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if found is None:
                 self._kept("mark", start)
                 return None
-            words, italic, bold, boxed = found
-            return MarkNode(
-                self._end(start),
-                texts=(TextMark(words, italic=italic, bold=bold, boxed=boxed),),
-            )
+            return MarkNode(self._end(start), texts=(text_mark(found.text, found),))
         token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
         if token is None:
             self._skip_argument()
@@ -850,7 +1393,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         self._skip_path()
         style = "".join(token.text for token in self._tokens[start : self._index]).split(".")[-1]
         if style in REMINDER_STYLES:
-            self.result.accidental_style = style
+            for reading in self._readings():
+                reading.accidental_style = style
+
+    def _file_accidental_style(self) -> None:
+        r"""``\accidentalStyle`` outside every score: for each of them."""
+        self._take()
+        self._accidental_style()
 
     def _ottava(self) -> Node:
         r"""``\ottava #1``: how many octaves lower the notes after it are printed."""
@@ -910,6 +1459,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 options.instrument,
                 options.sound,
                 options.short_instrument,
+                options.instrument_size,
+                options.hidden,
             )
         if kind.text == "Lyrics":
             return self._lyrics_context(start)
@@ -951,6 +1502,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _context_options(self) -> _ContextOptions:
         r"""The context's name, and what its ``\with`` asks of it."""
         name = removal = instrument = sound = short_instrument = ""
+        size = 0.0
+        hidden: frozenset[str] = frozenset()
         for _ in range(2):
             if self._accept(TokenKind.PUNCTUATION, "="):
                 token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
@@ -961,13 +1514,42 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._skip_block()
                 words = "".join(t.text for t in self._tokens[start : self._index])
                 removal = _removal(words) or removal
+                hidden |= _hidden_signs(words)
                 found = INSTRUMENT_NAME.search(words)
                 instrument = unquoted(f'"{found.group(1)}"') if found else instrument
+                marked = self._name_markup("instrumentName", start)
+                if marked is not None:
+                    instrument, size = marked.text, marked.size
                 short = SHORT_INSTRUMENT_NAME.search(words)
                 short_instrument = unquoted(f'"{short.group(1)}"') if short else short_instrument
+                short_marked = self._name_markup("shortInstrumentName", start)
+                if short_marked is not None:
+                    short_instrument = short_marked.text
                 played = MIDI_INSTRUMENT.search(words)
                 sound = played.group(1) if played else sound
-        return _ContextOptions(name, removal, instrument, sound, short_instrument)
+                grouped = spacing(words, "staff-staff-spacing").get("basic-distance")
+                if grouped:
+                    for reading in self._readings():
+                        reading.staff_spacing = grouped
+        return _ContextOptions(name, removal, instrument, sound, short_instrument, size, hidden)
+
+    def _name_markup(self, setting: str, start: int) -> MarkupText | None:
+        r"""A name written as a markup: ``instrumentName = \markup ...``, words and size.
+
+        Looked for in the ``\with`` just read from ``start``; None when not written so, or
+        when the markup has no words.
+        """
+        end = self._index
+        for at in range(start, end - 2):
+            name, equals, markup = self._tokens[at : at + 3]
+            if name.text == setting and equals.text == "=" and markup.text == "\\markup":
+                self._index = at + 3
+                try:
+                    found = self._markup_words()
+                finally:
+                    self._index = end
+                return found if found is not None and found.text else None
+        return None
 
     def _repeat(self) -> Node | None:
         start = self._take().start
@@ -1126,13 +1708,16 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _tempo(self) -> Node:
         start = self._take().start
         text = ""
+        bold, italic = True, False
         if self._at(TokenKind.STRING):
             text = unquoted(self._take().text)
         elif self._at_command("markup"):
             self._take()
-            self._skip_markup()
+            found = self._markup_words()
+            if found is not None:
+                text, bold, italic = found.text, not found.plain or found.bold, found.italic
         beat, per_minute = self._metronome_mark()
-        return TempoNode(self._end(start), beat, per_minute, text)
+        return TempoNode(self._end(start), beat, per_minute, text, bold, italic)
 
     def _metronome_mark(self) -> tuple[Fraction | None, float | None]:
         """The ``4 = 120`` of a tempo mark; a range such as ``100-120`` counts as its start."""
@@ -1240,4 +1825,5 @@ _FILE_COMMANDS: dict[str, Callable[[_Parser], None]] = {
     "layout": _Parser._silent_block,
     "midi": _Parser._silent_block,
     "paper": _Parser._silent_block,
+    "accidentalStyle": _Parser._file_accidental_style,
 }

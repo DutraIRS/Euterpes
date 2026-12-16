@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from euterpes.core.importers.scanned import PageLine
 from euterpes.core.lilypond import parse
 from euterpes.core.midifile import write_midi
 from euterpes.core.playback import PlayedNote
@@ -172,8 +173,9 @@ def test_a_reader_tripping_over_a_file_gives_the_ordinary_error(tmp_path, monkey
 class FakeEngine:
     name = "Fake"
 
-    def __init__(self, installed=True, fail=False):
+    def __init__(self, installed=True, fail=False, source=None):
         self.installed, self.fail, self.folders = installed, fail, []
+        self.source = source
 
     def available(self):
         return self.installed
@@ -190,8 +192,50 @@ class FakeEngine:
                 "META-INF/container.xml",
                 '<container><rootfiles><rootfile full-path="score.xml"/></rootfiles></container>',
             )
-            archive.write(FIXTURE, "score.xml")
+            if self.source is None:
+                archive.write(FIXTURE, "score.xml")
+            else:
+                archive.writestr("score.xml", self.source)
         return target
+
+
+class FakePdfs:
+    """A PDF's text, as the page reader gives it: the lines of the page's head."""
+
+    def __init__(self, lines):
+        self.lines_found = lines
+
+    def attach(self, path, source):
+        raise AssertionError("nothing is attached when reading")
+
+    def attached(self, path):
+        return None
+
+    def lines(self, path):
+        return self.lines_found
+
+
+def test_the_pages_own_titles_go_to_the_first_score_of_a_book_and_its_heads_stay(tmp_path):
+    note = (
+        "<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration>"
+        "<type>whole</type></note>"
+    )
+    mark = (
+        "<direction placement='above'><direction-type><other-direction>euterpes-piece"
+        "</other-direction></direction-type><direction-type>"
+        "<words font-weight='bold' justify='center'>N. 2.</words></direction-type></direction>"
+    )
+    source = (
+        "<score-partwise><part-list/><part id='P1'>"
+        f"<measure number='1'><attributes><divisions>1</divisions></attributes>{note}</measure>"
+        f"<measure number='2'>{mark}{note}</measure></part></score-partwise>"
+    )
+    page = tmp_path / "page.pdf"
+    page.write_bytes(b"%PDF")
+    pdfs = FakePdfs([PageLine("Studies", 20.0, 0.4, 0.6, 0.1)])
+    text = str(Importer(FakeEngine(source=source), pdfs).read(page).texts[0])
+    assert text.count("\\score {") == 2 and text.count("Studies") == 1
+    assert text.index("\\score {") < text.index('\\fill-line { \\bold "N. 2." }')
 
 
 def test_a_scanned_page_is_read_by_the_engine_and_its_files_are_removed(tmp_path):

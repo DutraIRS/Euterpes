@@ -131,6 +131,11 @@ def _space(text: str, offset: int) -> tuple[TokenKind, int]:
     return TokenKind.SPACE, _while(text, offset, str.isspace)
 
 
+def _byte_order_mark(_text: str, offset: int) -> tuple[TokenKind, int]:
+    """The mark some editors write before a file's first line: nothing, as space is."""
+    return TokenKind.SPACE, offset + 1
+
+
 def _comment(text: str, offset: int) -> tuple[TokenKind, int]:
     if text.startswith("%{", offset):
         close = text.find("%}", offset + 2)
@@ -233,6 +238,7 @@ _SCANNERS: tuple[
     tuple[Callable[[str, int, str], bool], Callable[[str, int], tuple[TokenKind, int]]], ...
 ] = (
     (lambda _t, _o, c: c.isspace(), _space),
+    (lambda _t, o, c: o == 0 and c == "﻿", _byte_order_mark),
     (lambda _t, _o, c: c == "%", _comment),
     (lambda _t, _o, c: c == '"', _string),
     (lambda _t, _o, c: c == "\\", _command),

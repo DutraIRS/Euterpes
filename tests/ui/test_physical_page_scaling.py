@@ -8,7 +8,7 @@ pytest.importorskip("PySide6.QtWidgets")
 
 from euterpes import mobile, mobile_score, settings
 from euterpes.core.lilypond import parse
-from euterpes.core.page_scale import DEFAULT_SPACE_MM, staff_space_mm
+from euterpes.core.page_scale import DEFAULT_SPACE_MM, Margins, staff_space_mm
 from euterpes.core.timing import Timeline
 from euterpes.ui.exporting import PDF_DPI, Look, export_pdf
 from euterpes.ui.papers import custom_paper
@@ -65,6 +65,83 @@ def test_pdf_controller_uses_the_saved_print_size(qt, monkeypatch, tmp_path):
     assert passed == [150]
 
 
+@pytest.mark.parametrize(
+    ("block", "from_options"),
+    [
+        (r'\paper { top-margin = 5\mm #(set-paper-size "a5") } ', False),
+        ("", True),
+    ],
+)
+def test_pdf_controller_leaves_a_files_own_sheet_and_margins(
+    qt, monkeypatch, tmp_path, block: str, from_options: bool
+):
+    from PySide6.QtWidgets import QWidget
+
+    from euterpes.ui import export_controller
+
+    score = parse(block + "{ c'1 }").score
+    current = export_controller.Exported(score, "", (), "score")
+    passed = []
+    monkeypatch.setattr(export_controller, "export_pdf", lambda *args: passed.append(args[3:5]))
+    window = QWidget()
+    controller = export_controller.ExportController(window, lambda: current, lambda _: None, "")
+    controller._pdf(tmp_path / "score.pdf", current)
+    ((paper, margin),) = passed
+    assert (margin is not None) == from_options
+    sheet = (210, 297) if from_options else (148, 210)
+    assert paper.size_mm() == pytest.approx(sheet, abs=0.5)
+
+
+FILE_PAGE = (
+    r'\paper { #(set-paper-size "a5") two-sided = ##t inner-margin = 30\mm '
+    r"outer-margin = 8\mm top-margin = 25\mm bottom-margin = 12\mm } "
+)
+
+
+def test_the_page_view_shows_the_sheet_and_margins_the_file_sets(tmp_path, qt, monkeypatch):
+    """What Options says of the paper gives way to the file's, on screen as in a PDF."""
+    music = r"\new Staff { " + "c'4 d' e' f' | " * 120 + "}"
+    score = parse(FILE_PAGE + music).score
+    view = ScoreView(load_music_font())
+    view.set_page_size(*custom_paper(210, 297).staff_spaces())  # Options' A4, and 20 mm
+    view.set_layout_spacing(20, 6, 7)
+    view.set_page_mode(True)
+    view.set_score(score, Timeline(score).written_seconds)
+    space = staff_space_mm(score)
+
+    assert view.physical_sheet() == pytest.approx((148 / space, 210 / space), abs=0.3)
+    margins = view.sheet_margins()
+    # the inner margin has LilyPond's binding offset, 4 mm on A5
+    assert margins.each(lambda rim: rim * space) == Margins(25, 12, 34, 8, True)
+    assert view.layout.options_width == pytest.approx((148 - 42) / space, abs=0.3)
+    assert view.page_count > 1
+    left = [
+        (pane.dx - pane.sheet.left()) / view.zoom
+        + (view.layout.width - view.layout.options_width) / 2
+        for pane in view._panes
+    ]
+    assert [left[0] * space, left[1] * space] == pytest.approx([34, 8])  # inner, then outer
+
+    paper = custom_paper(148, 210)
+    pages = export_pdf(tmp_path / "a5.pdf", score, load_music_font(), paper)
+    assert pages == view.page_count
+
+
+def test_a_score_with_no_paper_of_its_own_goes_back_to_the_one_of_options(qt):
+    view = ScoreView(load_music_font())
+    view.set_page_size(*custom_paper(210, 297).staff_spaces())
+    view.set_page_mode(True)
+    shown = []
+    view.physical_scale_changed.connect(lambda: shown.append(view.physical_sheet()))
+    for block in (FILE_PAGE, ""):
+        score = parse(block + "{ c'1 }").score
+        view.set_score(score, Timeline(score).written_seconds)
+    assert [width * DEFAULT_SPACE_MM for width, _height in shown] == pytest.approx(
+        [148, 210], abs=0.5
+    )  # the zoom that follows the window is fitted again for each
+    assert view.sheet_margins().left * DEFAULT_SPACE_MM == pytest.approx(20)
+
+
 def test_larger_print_is_physical_and_shared_by_preview_pdf_and_mobile(tmp_path, qt, monkeypatch):
     monkeypatch.setattr(mobile, "_state", mobile._MobileState())
     score = _score(2, 80)
@@ -80,7 +157,7 @@ def test_larger_print_is_physical_and_shared_by_preview_pdf_and_mobile(tmp_path,
     scale = DEFAULT_SPACE_MM * 1.5
     assert view.page_count > usual_pages
     assert view.physical_sheet() == pytest.approx((210 / scale, 297 / scale))
-    assert view.sheet_margin() * scale == pytest.approx(20)
+    assert view.sheet_margins().left * scale == pytest.approx(20)
     view.set_zoom(14)
     assert view.physical_sheet() == pytest.approx((210 / scale, 297 / scale))
 
@@ -130,7 +207,7 @@ def test_pages_physical_dimensions_and_hit_coordinates_match(tmp_path, qt, monke
     view.set_score(score, timeline.written_seconds)
 
     assert view.physical_sheet() == pytest.approx((210 / space, 297 / space))
-    assert view.sheet_margin() * space == pytest.approx(13)
+    assert view.sheet_margins().left * space == pytest.approx(13)
     assert view.page_count > 1
     box = next(iter(view.layout.boxes.values()))
     x, y = (box.left + box.right) / 2, (box.top + box.bottom) / 2

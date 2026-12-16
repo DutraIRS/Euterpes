@@ -5,13 +5,17 @@ from xml.etree import ElementTree
 import pytest
 
 from euterpes.omr_words import (
+    Head,
     Header,
     Line,
     Staff,
     expression_words,
+    footnotes,
     header_of,
     merged,
+    piece_heads,
     place,
+    write_footnotes,
     write_header,
     write_words,
 )
@@ -85,12 +89,42 @@ def test_a_tempo_word_alone_over_the_staff_is_the_instruction_not_the_title():
         ("Tempo di Marcia ( = 140)", "Tempo di Marcia"),
         ("Andante (=132)", "Andante"),
         ("Vivace d= 63–76", "Vivace"),
+        ("Allegro (M. M. d = 60 to 108.)", "Allegro"),
         ("Moderato assai.", "Moderato assai."),
     ],
 )
 def test_what_is_left_of_a_metronome_mark_is_not_part_of_the_instruction(read, kept):
     page = [line("Waltz", 650, 40, height=45), line(read, 64, 200)]
     assert header_of(page, WIDTH, STAFF).instruction == kept
+
+
+def test_a_paragraph_over_the_first_staff_is_the_whole_instruction():
+    """A method book's page: the exercise's number, then five lines of advice run on."""
+    page = [
+        line("N. 3.", 700, 40, height=30),
+        line("(2-3-4) Before beginning to practise N. 3, play through the pre-", 60, 100),
+        line("ceding exercises once or twice without stopping. When N. 3 is", 60, 134),
+        line("mastered, practise N. 4, and then N. 5.", 60, 168, width=500),
+        line("Therefore, stop only on the last note.", 84, 230, width=460),  # a new paragraph
+    ]
+    got = header_of(page, WIDTH, STAFF)
+    assert got.instruction == (
+        "(2-3-4) Before beginning to practise N. 3, play through the preceding exercises once "
+        "or twice without stopping. When N. 3 is mastered, practise N. 4, and then N. 5.\n"
+        "Therefore, stop only on the last note."
+    )
+    assert (got.title, got.subtitle) == ("", ""), "a wide line is no subtitle"
+
+
+def test_an_arrangers_line_just_over_the_tempo_word_is_no_part_of_the_instruction():
+    page = [
+        line("Cancion de Cuna", 600, 40, height=45),
+        line("Johannes Brahms (1833-1897)", 1000, 100),
+        line("Arreglo por Diego F. Guillen", 64, 160),
+        line("Slow Waltz", 64, 200),
+    ]
+    got = header_of(page, WIDTH, STAFF)
+    assert (got.arranger, got.instruction) == ("Arreglo por Diego F. Guillen", "Slow Waltz")
 
 
 def test_what_stands_below_the_first_staff_is_not_the_header():
@@ -110,6 +144,33 @@ def test_a_title_the_reader_cut_in_two_is_joined():
     ]
     assert [each.text for each in merged(halves)] == ["Old French Song"]
     assert header_of(halves, WIDTH, 300).title == "Old French Song"
+
+
+def test_a_page_printed_for_two_countries():
+    """Wohlfahrt's Op. 45 as Schirmer printed it: German at the left, English at the right."""
+    page = [
+        line("Etuden.", 455, 75, height=45, width=175),
+        line(". Studies.", 885, 75, height=45, width=190),
+        line("Herunterstrich.", 525, 190, width=200),
+        line("Down-bow.", 815, 190, width=150),
+        line("Hinaufstrich.", 525, 220, width=180),
+        line("Up-bow.", 815, 220, width=110),
+        line("Die Finger möglichst lange liegen lassen.", 100, 265, width=530),
+        line("Hold the fingers down as long as possible.", 790, 265, width=520),
+        line("Franz Wohlfahrt.Op.45, Book I.", 1000, 330, width=420),
+    ]
+    got = header_of(page, WIDTH, 400)
+    assert got.title == "Etuden. / Studies."
+    assert (got.composer, got.opus) == ("Franz Wohlfahrt", "Op.45, Book I.")
+    assert got.instruction.split("\n") == [
+        "Herunterstrich.",
+        "Hinaufstrich.",
+        "Die Finger möglichst lange liegen lassen.",
+        "Down-bow.",
+        "Up-bow.",
+        "Hold the fingers down as long as possible.",
+    ]
+    assert not got.subtitle
 
 
 def _score():
@@ -161,6 +222,24 @@ def word(text, left, top, height=24, score=0.99):
 
 def kept(lines, staves=SYSTEM, first_page=False):
     return [each.text for each in expression_words(lines, staves, first_page)]
+
+
+def test_a_note_set_in_short_lines_one_under_the_other_is_one_mark_in_several_lines():
+    column = [
+        word("As soon as Ex.", 1300, 470),
+        word("1 is mastered,", 1300, 496),
+        word("go on to Ex. 2", 1300, 522),
+    ]
+    assert kept([*column, word("dolce", 300, 470)]) == [
+        "dolce",
+        "As soon as Ex.\n1 is mastered,\ngo on to Ex. 2",
+    ]
+
+
+def test_a_word_past_the_end_of_a_staff_traced_short_of_the_others_is_kept():
+    short = Staff(100, 500, 1200, 540)
+    assert kept([word("dolce", 1250, 470)], [short, LOWER]) == ["dolce"]
+    assert kept([word("dolce", 1450, 470)], [short, LOWER]) == []
 
 
 def test_the_words_between_and_around_the_staves_are_kept():
@@ -255,3 +334,97 @@ def test_the_words_are_written_before_their_note_with_its_staff():
     assert (chord_words.get("placement"), chord_words.findtext("staff")) == ("below", "2")
     assert plain_words.findtext("direction-type/words") == "dolce"
     assert (plain_words.get("placement"), plain_words.find("staff")) == ("above", None)
+
+
+FOOTNOTE = [  # under the lower staff, which ends at 660: two lines from one edge, one indented
+    word("(1) For brevity, we shall indicate only by their figures those fin-", 130, 700),
+    word("gers which are to be specially trained in each exercise.", 100, 728),
+]
+PRINTED = "Printed in the United States of America by G. Schirmer, Inc."
+
+
+def test_the_sentences_under_the_music_are_footnotes_run_on_into_one_text():
+    assert footnotes(FOOTNOTE, SYSTEM) == [
+        "(1) For brevity, we shall indicate only by their figures those fingers "
+        "which are to be specially trained in each exercise."
+    ]
+
+
+def test_the_footnotes_are_no_words_at_the_notes_and_a_word_under_the_staff_still_is():
+    lines = [*FOOTNOTE, word("descending", 600, 680)]
+    assert kept(lines) == ["descending"]
+    assert footnotes(lines, SYSTEM) == footnotes(FOOTNOTE, SYSTEM)
+
+
+def test_the_footer_in_the_bottom_margin_is_no_footnote_and_a_centred_line_is_its_own_block():
+    assert footnotes([word(PRINTED, 300, 940)], SYSTEM) == []
+    centred = word(PRINTED, 400, 756)  # just under the footnote, but not from its edge
+    assert footnotes([*FOOTNOTE, centred], SYSTEM) == footnotes(FOOTNOTE, SYSTEM)
+
+
+def test_a_short_line_alone_under_the_music_is_no_footnote():
+    assert footnotes([word("Fine.", 700, 700)], SYSTEM) == []
+
+
+def test_the_footnotes_are_written_as_credits_of_their_own_type_after_the_head():
+    score = ElementTree.fromstring(
+        "<score-partwise><work><work-title>T</work-title></work>"
+        "<credit page='1'><credit-type>subtitle</credit-type><credit-words>S</credit-words>"
+        "</credit><part-list/><part id='P1'/></score-partwise>"
+    )
+    write_footnotes(["(1) One.", "(2) Two."], score, page=3)
+    assert [child.tag for child in score] == [
+        "work",
+        "credit",
+        "credit",
+        "credit",
+        "part-list",
+        "part",
+    ]
+    written = [c for c in score.findall("credit") if c.findtext("credit-type") == "footnote"]
+    assert [(c.get("page"), c.findtext("credit-words")) for c in written] == [
+        ("3", "(1) One."),
+        ("3", "(2) Two."),
+    ]
+
+
+# Pieces beginning in the middle of a page -----------------------------------------------------
+
+NEXT_LINE = [Staff(100, 1100, 1400, 1140), Staff(100, 1220, 1400, 1260)]
+INSTRUCTION = [
+    word("(3-4) When this exercise is mastered, repeat", 200, 720),
+    word("the preceding one.", 200, 754),
+]
+NUMBER = word("N. 2.", 715, 680)  # centred on the staff, just over the instruction
+
+
+def test_a_piece_beginning_between_two_lines_has_its_number_and_instruction_as_its_head():
+    fingerings = word("1 2 1 2", 300, 680)  # in the number's row, no part of it
+    heads = piece_heads([NUMBER, fingerings, *INSTRUCTION], [SYSTEM, NEXT_LINE])
+    assert heads == [
+        Head(1, "N. 2.", ("(3-4) When this exercise is mastered, repeat the preceding one.",))
+    ]
+    assert heads[0].found == (NUMBER, *INSTRUCTION)
+
+
+def test_the_head_of_a_piece_is_no_words_at_the_notes():
+    lines = [NUMBER, *INSTRUCTION, word("dolce", 600, 1150)]
+    heads = piece_heads(lines, [SYSTEM, NEXT_LINE])
+    staves = [*SYSTEM, *NEXT_LINE]
+    assert kept(lines, staves) == ["(3-4) When this exercise is mastered, repeat", "dolce"]
+    assert [each.text for each in expression_words(lines, staves, False, heads)] == ["dolce"]
+
+
+def test_a_number_alone_begins_a_piece_and_a_word_alone_or_a_number_off_centre_does_not():
+    assert piece_heads([NUMBER], [SYSTEM, NEXT_LINE]) == [Head(1, "N. 2.", ())]
+    assert piece_heads([word("Fine.", 715, 680)], [SYSTEM, NEXT_LINE]) == []
+    assert piece_heads([word("N. 2.", 200, 680)], [SYSTEM, NEXT_LINE]) == []
+    assert piece_heads([NUMBER], [SYSTEM]) == [], "nothing begins after the last line"
+
+
+def test_an_instruction_with_no_title_over_it_is_a_head_of_paragraphs_alone():
+    between_the_staves = word("N. 2.", 715, 560)  # of the line before: not over the piece
+    heads = piece_heads([between_the_staves, *INSTRUCTION], [SYSTEM, NEXT_LINE])
+    assert heads == [
+        Head(1, "", ("(3-4) When this exercise is mastered, repeat the preceding one.",))
+    ]

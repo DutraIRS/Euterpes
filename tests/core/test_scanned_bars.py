@@ -2,9 +2,12 @@
 
 from fractions import Fraction
 
+import pytest
+
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.importers.musicxml import bars_adding_up
 from euterpes.core.lilypond import parse
+from euterpes.core.model import Barline
 
 
 def _note(step, duration, extra="", staff=""):
@@ -70,6 +73,108 @@ def test_a_time_signature_the_engine_missed_is_worked_out_from_the_bars():
     time = score.times[0].time
     assert (time.numerator, time.denominator) == (2, 4)
     assert len(score.bars) == 5
+
+
+_BOLD_END = '<barline location="right"><bar-style>heavy-heavy</bar-style></barline>'
+
+
+def test_a_meter_worked_out_for_the_whole_page_gives_way_to_the_bars():
+    """A study in 4/4 read as 2/4 because the next one, in 2/4, holds more bars."""
+    whole = _note("C", 2) * 4
+    half = _note("D", 2) * 2
+    four = [(str(n), whole) for n in (1, 2)] + [("3", whole + _BOLD_END)]
+    two = [(str(n), half) for n in range(4, 9)]
+    score = _score(four + two)
+    found = [
+        (change.position, change.time.numerator, change.time.denominator) for change in score.times
+    ]
+    assert found == [(Fraction(0), 4, 4), (Fraction(3), 2, 4)]
+    assert len(_heard(score)) == 4 * 3 + 2 * 5  # no note of a whole bar cut away
+    assert score.bars[2].barline is Barline.FINAL
+    _readable(score)
+
+
+_NEW_LINE = '<print new-system="yes"/>'
+
+
+def test_a_page_without_bar_lines_keeps_each_line_whole():
+    """One measure a line, each of its own length: the engine's meter cut every line."""
+    lines = [("1", _note("C", 2) * 6), ("2", _NEW_LINE + _note("D", 2) * 5)]
+    lines += [("3", _NEW_LINE + _note("E", 2) * 7), ("4", _NEW_LINE + _note("F", 2) * 4)]
+    score = _score(lines, time="<time><beats>6</beats><beat-type>4</beat-type></time>")
+    assert [bar.length for bar in score.bars] == [Fraction(n, 4) for n in (6, 5, 7, 4)]
+    assert len(_heard(score)) == 22
+    assert not score.bar_lines and not score.time_signatures
+    _readable(score)
+    written = write_score(score)
+    again = parse(written).score
+    assert not again.bar_lines and not again.time_signatures
+
+
+def test_one_full_bar_a_line_keeps_its_meter():
+    lines = [("1", _note("C", 2) * 4)] + [
+        (str(n), _NEW_LINE + _note("D", 2) * 4) for n in (2, 3, 4)
+    ]
+    score = _score(lines, time="<time><beats>4</beats><beat-type>4</beat-type></time>")
+    assert score.bar_lines and score.time_signatures
+
+
+def _six(step, duration, tuplet="", rest=False):
+    """A note or rest in a file of six divisions, ``tuplet`` its place in a triplet."""
+    pitch = "<rest/>" if rest else f"<pitch><step>{step}</step><octave>4</octave></pitch>"
+    modified = ""
+    if tuplet:
+        modified = "<time-modification><actual-notes>3</actual-notes>"
+        modified += "<normal-notes>2</normal-notes></time-modification>"
+        if tuplet in ("start", "stop"):
+            modified += f'<notations><tuplet type="{tuplet}"/></notations>'
+        elif tuplet == "alone":
+            modified += '<notations><tuplet type="start"/><tuplet type="stop"/></notations>'
+    kind = {2: "eighth", 3: "eighth", 4: "quarter", 6: "quarter"}[duration]
+    return (
+        f"<note>{pitch}<duration>{duration}</duration><voice>1</voice><type>{kind}</type>"
+        f"{modified}</note>"
+    )
+
+
+@pytest.mark.parametrize("misread", [True, False], ids=["rest-read", "bar-short"])
+def test_tuplets_made_up_around_a_misread_rest_are_undone(misread):
+    """The print has eight plain quavers; a pencilled 7 under them was read as a rest, or the
+    engine made its triplets and left the bar short (Wohlfahrt Op. 45 p. 3)."""
+    bar = "".join(_six(step, 3) for step in "GBED")
+    bar += _six("C", 2, "start") + _six("B", 2, "middle") + _six("A", 2, "stop")
+    bar += _six("G", 2, "alone") + (_six("", 4, "alone", rest=True) if misread else "")
+    xml = (
+        '<score-partwise><part-list><score-part id="P0"/></part-list><part id="P0">'
+        '<measure number="1"><attributes><divisions>6</divisions>'
+        f"<time><beats>4</beats><beat-type>4</beat-type></time></attributes>{bar}</measure>"
+        "</part></score-partwise>"
+    )
+    score = read_musicxml(xml.encode(), fit_bars=True)
+    heard = _heard(score)
+    assert [length for _onset, length, _steps in heard] == [Fraction(1, 8)] * 8
+    assert not any(event.tuplets for event in score.events())
+    assert not any(event.kind.name == "REST" for event in score.events())
+
+
+def test_a_whole_triplet_beside_a_rest_stays():
+    bar = _six("C", 2, "start") + _six("D", 2, "middle") + _six("E", 2, "stop")
+    bar += _six("F", 3) + _six("", 3, rest=True)
+    xml = (
+        '<score-partwise><part-list><score-part id="P0"/></part-list><part id="P0">'
+        '<measure number="1"><attributes><divisions>6</divisions>'
+        f"<time><beats>2</beats><beat-type>4</beat-type></time></attributes>{bar}</measure>"
+        "</part></score-partwise>"
+    )
+    score = read_musicxml(xml.encode(), fit_bars=True)
+    assert sum(1 for event in score.events() if event.tuplets) == 3
+
+
+def test_a_few_misread_bars_do_not_make_a_meter():
+    bars = [(str(n), _note("C", 2) * 2) for n in range(1, 5)]
+    bars += [("5", _note("C", 2) * 4), ("6", _note("C", 2) * 4)]
+    score = _score(bars)
+    assert [(c.time.numerator, c.time.denominator) for c in score.times] == [(2, 4)]
 
 
 def test_a_second_staff_the_engine_never_declared_is_kept():

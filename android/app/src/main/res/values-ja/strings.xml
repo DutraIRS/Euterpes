@@ -332,6 +332,11 @@
     <string name="untitled">無題</string>
     <string name="confirm_title">%1$s への変更を保存しますか？</string>
     <string name="discard">保存しない</string>
+    <string name="includes_title">この楽譜は他のファイルを読み込みます</string>
+    <string name="includes_ask">Android では、Euterpes は選んだファイルしか読めません。%1$s を読むには、楽譜のあるフォルダか、ファイルそのものを選んでください。</string>
+    <string name="includes_again">そこには見つかりませんでした: %1$s。これらがあるフォルダか、ファイルそのものを選んでください。</string>
+    <string name="includes_folder">フォルダを選ぶ</string>
+    <string name="includes_files">ファイルを選ぶ</string>
     <string name="about_title">このアプリについて</string>
     <string name="sound">サウンド</string>
     <string name="picture_delay">音に合わせてカーソルを遅らせる</string>
@@ -445,7 +450,7 @@
     <string name="page_margins">ページ余白</string>
     <string name="printed_score_size">印刷する楽譜のサイズ</string>
     <string name="printed_score_size_hint">紙のページと PDF での自動の譜表サイズに対する割合です。大きな楽譜ではページが増えることがあり、高すぎる段は収まるように縮小されます。</string>
-    <string name="paper_hint">タブレットではこの用紙が表示され、PDF もこの用紙に印刷されます。スマートフォンでは画面の幅に合わせて楽譜を組みます。</string>
+    <string name="paper_hint">タブレットではこの用紙が表示され、PDF もこの用紙に印刷されます。用紙や余白をファイル自体が指定している場合は、そちらが使われます。スマートフォンでは画面の幅に合わせて楽譜を組みます。</string>
     <string name="spacing_title">間隔</string>
     <string name="line_space">音楽の段の間隔</string>
     <string name="staff_space">譜の間隔</string>
@@ -479,7 +484,7 @@
     <string name="quest_fold">タスクだけを表示</string>
     <string name="quest_unfold">物語を表示</string>
     <string name="page_typesetting">ページの組版</string>
-    <string name="abbreviate_instruments">最初のページ以降は楽器名を略す</string>
+    <string name="repeat_instrument_names">短い楽器名がなければ正式な楽器名を繰り返す</string>
     <string name="page_number_position">ページ番号の位置</string>
     <string name="page_numbers_off">オフ</string>
     <string name="page_numbers_top_right">右上</string>

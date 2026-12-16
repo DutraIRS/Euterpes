@@ -37,7 +37,7 @@ Un PDF se lee página a página, y las páginas leídas se unen: una página en 
 no encuentra música, como una portada, se deja fuera, y las demás se conservan. Los puntos de staccato se conservan, salvo un punto suelto en cualquiera de los extremos de una ligadura de expresión, que es la punta de la ligadura leída por error como punto; un calderón
 debajo de una nota sigue siendo un calderón.
 
-El reconocimiento nunca es perfecto, y menos aún en páginas orquestales completas. Cada compás se ajusta a su indicación de compás, así que un valor mal leído estropea su propio compás y ningún otro: lo que sobra del compás se omite y lo que falta se completa con un silencio. Compara el resultado con la página, corrige en el texto lo que esté mal (consulta [Escribir música](writing.md)) y reprodúcelo para oír los errores.
+El reconocimiento nunca es perfecto, y menos aún en páginas orquestales completas. Cada compás se ajusta a su indicación de compás, así que un valor mal leído estropea su propio compás y ningún otro: lo que sobra del compás se omite y lo que falta se completa con un silencio. Cuando la mayoría de los compases de una sección suman un compás distinto del leído, se toma ese; una página impresa sin barras de compás conserva entera cada línea impresa, sin barras ni indicaciones de compás. Compara el resultado con la página, corrige en el texto lo que esté mal (consulta [Escribir música](writing.md)) y reprodúcelo para oír los errores.
 
 ### Grabaciones (experimentales)
 
@@ -53,7 +53,7 @@ Pulsa **Exportar** en la barra de herramientas o abre *Archivo ▸ Exportar*. Eu
 
 | Entrada de menú | Obtienes |
 |---|---|
-| Exportar como PDF | La partitura, dibujada por el motor de grabado propio de Euterpes, sobre el papel elegido en Opciones. |
+| Exportar como PDF | La partitura, dibujada por el motor de grabado propio de Euterpes, sobre la hoja que fija el `\paper` del archivo o, si no, sobre el papel elegido en Opciones. |
 | Exportar como imagen PNG | Lo mismo, como imagen. |
 | Exportar como imagen JPEG | Lo mismo, como imagen JPEG. |
 | Exportar como imagen SVG | Lo mismo, como dibujo escalable. |
@@ -66,6 +66,9 @@ Pulsa **Exportar** en la barra de herramientas o abre *Archivo ▸ Exportar*. Eu
 | Guardar una copia como LilyPond | El texto tal como está. |
 
 Cuando LilyPond está instalado, también hay *Exportar como PDF/PNG/SVG con LilyPond* y una vista previa de impresión. Consulta [Grabado LilyPond](lilypond.md).
+
+De un archivo con varias partituras (`\book`), la aplicación muestra y exporta la primera;
+[`euterpes-cli export`](command-line.md) las imprime todas en un PDF.
 
 Las exportaciones normales de PDF, PNG, JPEG y SVG incluyen las anotaciones visibles.
 Las exportaciones y la vista previa de LilyPond no lo hacen; Euterpes avisa antes de

@@ -36,6 +36,32 @@ def test_lengths_include_dots_and_tuplets():
     ) == (1, 4)
 
 
+def test_a_page_without_bar_lines_is_scored_as_one_bar():
+    source = r"\layout { \context { \Score \hide BarLine } } { \time 3/4 c'4 d' e' f' g' a' }"
+    assert omr_accuracy.hides_bar_lines(source)
+    assert not omr_accuracy.hides_bar_lines(r"{ c'4 \bar " "|." " }")
+    truth = omr_accuracy.notes(parse(source).score, True)
+    read = omr_accuracy.notes(parse(r"{ \time 6/4 c'4 d' e' f' g' a' }").score, True)
+    assert omr_accuracy.matched(truth, read) == (3, 6)  # one long bar meets only one
+    whole = omr_accuracy.matched(
+        omr_accuracy.as_whole(truth, True), omr_accuracy.as_whole(read, True)
+    )
+    assert whole == (6, 6)
+
+
+def test_lines_and_bar_lines_are_counted_by_the_bar():
+    source = (
+        r"{ \time 2/4 \repeat volta 2 { c'4 d' | e' f' } \break g' a' \bar "
+        '"||"'
+        r" b' c'' \bar "
+        '"|."'
+        " }"
+    )
+    score = parse(source).score
+    assert omr_accuracy.marks(score, "line") == [{"break": 1}, {}, {"break": 1}, {}]
+    assert omr_accuracy.marks(score, "barline") == [{}, {":|.": 1}, {"||": 1}, {"|.": 1}]
+
+
 def test_default_recognises_only_training_pdfs(tmp_path, monkeypatch, capsys):
     from euterpes import cli_tools
 
@@ -77,6 +103,46 @@ def test_rejects_malformed_scores_instead_of_scoring_recovery(tmp_path, monkeypa
     (root / "training" / "training.ly").write_text(r"{ c'4 d'4", encoding="utf-8")
     assert omr_accuracy.main(root, cached=True) == 1
     assert "reference: A brace is not closed" in capsys.readouterr().err
+
+
+def test_a_read_file_holding_two_scores_counts_their_bars_in_turn():
+    read = omr_accuracy.parse_read(
+        r"\score { { \time 2/4 c'4 d'4 | e'4 f'4 } }"
+        r' \markup \fill-line { \bold "N. 2." }'
+        r" \score { { \time 2/4 g'4 a'4 } }"
+    )
+    assert len(read.scores) == 2 and read.staves == 1
+    assert [sorted(bar) for bar in read.bars(lambda s: omr_accuracy.notes(s, False))] == [
+        [(60, 0), (62, 0)],
+        [(64, 0), (65, 0)],
+        [(67, 0), (69, 0)],
+    ]
+
+
+def test_a_page_may_show_the_end_of_one_score_and_the_start_of_the_next(tmp_path, capsys):
+    root = tmp_path / "corpus"
+    (root / "scores").mkdir(parents=True)  # no scores.ly: not a piece, passed by
+    (root / "scores" / "first.ly").write_text(
+        r"{ \time 2/4 c'4 d'4 | e'4 f'4 | g'4 a'4 }", encoding="utf-8"
+    )
+    (root / "scores" / "second.ly").write_text(r"{ \time 2/4 b'4 c''4 | d''4 e''4 }", "utf-8")
+    page = root / "page"
+    page.mkdir()
+    (page / "page.truth.json").write_text(
+        json.dumps([{"ly": "../scores/first.ly", "bars": [2, 3]}, {"ly": "../scores/second.ly"}]),
+        encoding="utf-8",
+    )
+    (page / "page.read.ly").write_text(
+        r"{ \time 2/4 e'4 f'4 | g'4 a'4 | b'4 c''4 | d''4 e''4 }", encoding="utf-8"
+    )
+    assert omr_accuracy.main(root, cached=True, corpus=True) == 0
+    report = capsys.readouterr().out
+    assert "page " in report and "scores" not in report
+    assert "pitch and length recall 100.0%" in report and "unmatched read notes 0" in report
+
+    (page / "page.truth.json").write_text(json.dumps([{"bars": [1, 2]}]), encoding="utf-8")
+    assert omr_accuracy.main(root, cached=True, corpus=True) == 1
+    assert "must name its 'ly' file" in capsys.readouterr().err
 
 
 def test_rejects_corpus_not_matching_split(tmp_path, monkeypatch, capsys):

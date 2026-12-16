@@ -219,7 +219,7 @@ class ScoreDisplay(QObject):
             settings.get(settings.SCORE_STAFF_SPACE),
             title_gaps(),
             settings.get(settings.SCORE_PAGE_SCALE),
-            settings.get(settings.SCORE_ABBREVIATE_INSTRUMENTS),
+            settings.get(settings.SCORE_REPEAT_INSTRUMENT_NAMES),
         )
 
     def set_constant_speed(self, enabled: bool) -> None:

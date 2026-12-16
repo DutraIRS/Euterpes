@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from euterpes import APP_NAME, __version__, cli_tools
-from euterpes.core.lilypond import Document, Severity, parse
+from euterpes.core.lilypond import Document, Severity
 
 if TYPE_CHECKING:
     from euterpes.services.importing import Imported
@@ -53,10 +53,6 @@ EXPORTS = (
 
 UNKNOWN_COMMAND = r"Unknown command \{name}, read as taking no arguments"
 """The reader's note about a command it does not know, which may come from an included file."""
-
-
-def _read(path: Path) -> Document:
-    return parse(path.read_text(encoding="utf-8"))
 
 
 KEPT = "Kept as written but not shown: {what}"
@@ -97,7 +93,7 @@ def check(paths: Sequence[Path], as_json: bool, left_out: bool = False) -> int:
     With ``left_out`` it also lists, as notes that do not fail the check, what is kept in the
     text without being shown or played.
     """
-    report = {str(path): _problems(_read(path), left_out) for path in paths}
+    report = {str(path): _problems(cli_tools.read_score(path), left_out) for path in paths}
     if as_json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
@@ -164,7 +160,7 @@ def _read_drawing(source: Path) -> Imported:
         page = Path(folder) / (source.stem + ".png")
         draw_svg(source, page)
         read = importer.read(page)
-    return Imported(read.texts, source.stem, words=read.words)
+    return Imported(read.texts, source.stem)
 
 
 def _engrave_with_lilypond(
@@ -216,7 +212,7 @@ def export(
     suffix = output.suffix.lower()
     if suffix not in EXPORTS:
         return _fail(f"cannot export to {suffix or 'a file without a suffix'}", as_json)
-    document = _read(source)
+    document = cli_tools.read_score(source)
     _tell_losses(document, suffix, as_json)
     if engraver == "lilypond":
         done = _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,))
@@ -342,7 +338,7 @@ def render(
     vorbis = output.suffix.lower() == ".ogg"
     if vorbis and not ogg.available():
         return _fail(f"cannot write Ogg: {ogg.OGG_MISSING}", as_json)
-    samples = render_score(_read(source).score, synth_factory=factory)
+    samples = render_score(cli_tools.read_score(source).score, synth_factory=factory)
     try:
         if mp3:
             output.write_bytes(encoder.encode(samples, 44100))
@@ -373,10 +369,22 @@ def _picture(document: Document, output: Path, suffix: str) -> None:
     cli_tools.offscreen()
     from PySide6.QtWidgets import QApplication
 
-    from euterpes.ui.exporting import export_jpg, export_pdf, export_png, export_svg
+    from euterpes.core.lilypond.document import book
+    from euterpes.ui.exporting import (
+        export_book_pdf,
+        export_jpg,
+        export_pdf,
+        export_png,
+        export_svg,
+    )
     from euterpes.ui.score_view import load_music_font
 
     _application = QApplication.instance() or QApplication([APP_NAME])
+    if suffix == ".pdf":
+        scores = book(document.text)
+        if len(scores) > 1:  # every score of the file, one after another, as LilyPond prints
+            export_book_pdf(output, scores, load_music_font())
+            return
     writer = {
         ".pdf": export_pdf,
         ".png": export_png,

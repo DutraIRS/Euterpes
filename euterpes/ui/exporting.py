@@ -9,8 +9,8 @@ score as one tall picture.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -21,10 +21,11 @@ from PySide6.QtSvg import QSvgGenerator
 from euterpes import APP_NAME
 from euterpes.core.annotations import Annotation, height_on_page
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
+from euterpes.core.engraving.pages import Placed, book_pages
 from euterpes.core.model import Score
-from euterpes.core.page_scale import PageLayoutError, fit_page_layout, staff_space_mm
+from euterpes.core.page_scale import Margins, PageLayoutError, fit_page_layout, staff_space_mm
 from euterpes.ui import annotation_painter, page_dress
-from euterpes.ui.papers import FIT, Paper, by_key
+from euterpes.ui.papers import FIT, Paper, by_key, custom_paper
 from euterpes.ui.papers import STAFF_SPACE_MM as STAFF_SPACE_MM
 from euterpes.ui.score_painter import (
     PRINT,
@@ -59,6 +60,8 @@ class Look:
         seconds_at: Seconds at each written position, to space the notes by time (the cursor
             then moves at one speed); None to space them as an engraver does.
         page_scale: Physical staff size as a percentage of the adaptive default.
+        repeat_instrument_names: Repeat a staff's full name on later lines where the file
+            gives it no short name.
     """
 
     line_space: float = LINE_SPACE
@@ -66,21 +69,22 @@ class Look:
     title_gaps: tuple[float, float] = (1.2, 0.6)
     seconds_at: Callable[[Fraction], float] | None = None
     page_scale: int = 100
-    abbreviate_instrument_names: bool = False
+    repeat_instrument_names: bool = False
 
 
 USUAL = Look()
 """The spacing used unless another is chosen."""
 
 
-def _layout(score: Score, width: float, look: Look) -> Layout:
+def _layout(score: Score, width: float, look: Look, space_mm: float | None = None) -> Layout:
     spacing = Spacing.ENGRAVED if look.seconds_at is None else Spacing.CONSTANT_SPEED
     options = LayoutOptions(
         width=width,
         spacing=spacing,
         system_distance=look.line_space,
         staff_distance=look.staff_space,
-        abbreviate_instrument_names=look.abbreviate_instrument_names,
+        repeat_instrument_names=look.repeat_instrument_names,
+        space_mm=space_mm,
         title_gap=look.title_gaps[0],
         subtitle_gap=look.title_gaps[1],
         picture_ratio=picture_ratio,
@@ -89,17 +93,64 @@ def _layout(score: Score, width: float, look: Look) -> Layout:
     return layout_score(score, options, look.seconds_at)
 
 
+def _margins(margin_mm: float | None, score: Score) -> Margins:
+    """The margin chosen on every side; when none is, the file's own, else the usual."""
+    return Margins.of(score, MARGIN_MM) if margin_mm is None else Margins.even(margin_mm)
+
+
+def _of_page(margins: Margins, number: int) -> QMarginsF:
+    """The margins of the page printed with ``number``, as Qt takes them."""
+    left, right = margins.sides(number)
+    return QMarginsF(left, margins.top, right, margins.bottom)
+
+
 def _page_layout(
-    score: Score, paper: Paper, margin_mm: float, look: Look, existing: Layout | None
+    score: Score, paper: Paper, margins: Margins | float, look: Look, existing: Layout | None
 ) -> tuple[float, Layout]:
+    if not isinstance(margins, Margins):
+        margins = Margins.even(margins)
     width_mm, height_mm = paper.size_mm()
+    across = width_mm - margins.left - margins.right
 
     def layout_at(scale: float) -> Layout:
         if existing is not None:
             return existing
-        return _layout(score, max((width_mm - 2 * margin_mm) / scale, 20.0), look)
+        return _layout(score, max(across / scale, 20.0), look, scale)
 
-    return fit_page_layout(staff_space_mm(score, look.page_scale), height_mm, margin_mm, layout_at)
+    space_mm = staff_space_mm(score, look.page_scale)
+    return fit_page_layout(space_mm, height_mm, margins.upright, layout_at)
+
+
+def _sheet(paper: str | Paper | None, score: Score) -> Paper:
+    """The paper chosen; when none is, the one the file asks for, else A4."""
+    chosen = by_key(paper) if isinstance(paper, str) else paper
+    if chosen is None and score.paper_mm is not None:
+        chosen = custom_paper(*score.paper_mm)
+    if chosen is None or chosen is FIT:
+        chosen = by_key("A4")
+    assert chosen is not None
+    return chosen
+
+
+def _set_up(
+    score: Score,
+    paper: str | Paper | None,
+    margin_mm: float | None,
+    look: Look,
+    layout: Layout | None = None,
+) -> tuple[Paper, Margins, float, Layout]:
+    """The sheet, margins, staff space (mm) and layout a PDF of ``score`` is printed with.
+
+    Raises:
+        OSError: If the music cannot be fitted to the sheet.
+    """
+    chosen = _sheet(paper, score)
+    margins = _margins(margin_mm, score)
+    try:
+        space_mm, layout = _page_layout(score, chosen, margins, look, layout)
+    except PageLayoutError as error:
+        raise OSError(str(error)) from error
+    return chosen, margins, space_mm, layout
 
 
 def export_pdf(
@@ -107,41 +158,30 @@ def export_pdf(
     score: Score,
     music_font: str,
     paper: str | Paper | None = None,
-    margin_mm: float = MARGIN_MM,
+    margin_mm: float | None = None,
     look: Look = USUAL,
     annotations: tuple[Annotation, ...] = (),
     layout: Layout | None = None,
     annotation_right: float | None = None,
 ) -> int:
-    """Write the score as a PDF of the given paper, A4 until one is chosen.
+    r"""Write the score as a PDF of the given paper, A4 until one is chosen.
 
     A paper may be named — one of the keys :mod:`euterpes.ui.papers` knows — or given as a
-    :class:`~euterpes.ui.papers.Paper` itself; ``fit`` and ``None`` print A4. The margin, in
-    millimetres, and the spacing of ``look`` are those the page view shows. Returns the number
-    of pages.
+    :class:`~euterpes.ui.papers.Paper` itself; ``fit`` prints A4, and ``None`` the sheet the
+    file asks for (``\paper``) or A4. The margin, in millimetres, and the spacing of ``look``
+    are those the page view shows; ``None`` for the file's own margins, else 20 mm. Returns
+    the number of pages.
 
     Raises:
         OSError: If the file cannot be written.
     """
-    chosen = by_key(paper) if isinstance(paper, str) else paper
-    if chosen is None or chosen is FIT:
-        chosen = by_key("A4")
-    assert chosen is not None
     supplied_layout = layout is not None
-    try:
-        space_mm, layout = _page_layout(score, chosen, margin_mm, look, layout)
-    except PageLayoutError as error:
-        raise OSError(str(error)) from error
-    writer = QPdfWriter(str(path))
-    writer.setResolution(PDF_DPI)
-    writer.setPageSize(chosen.page_size())
-    writer.setPageMargins(QMarginsF(*[margin_mm] * 4), QPageLayout.Unit.Millimeter)
-    writer.setTitle(score.title or path.stem)
-    writer.setCreator(APP_NAME)
-    area = writer.pageLayout().paintRectPixels(PDF_DPI)
+    chosen, margins, space_mm, layout = _set_up(score, paper, margin_mm, look, layout)
+    writer = _writer(path, chosen, score.title)
     paper_width, paper_height_mm = chosen.size_mm()
+    area = _area(chosen, _of_page(margins, 1))
     zoom = space_mm / 25.4 * PDF_DPI
-    width = (paper_width - 2 * margin_mm) / space_mm
+    width = (paper_width - margins.left - margins.right) / space_mm
     right = annotation_right if annotation_right is not None else layout.width
     extent = _extent(layout, annotations, right)
     page_layout = (
@@ -151,7 +191,7 @@ def export_pdf(
     )
     if (supplied_layout or annotations) and not page_layout:
         zoom = min(zoom, area.width() / extent.width())
-    page_height = (paper_height_mm - 2 * margin_mm) / space_mm
+    page_height = (paper_height_mm - margins.top - margins.bottom) / space_mm
     if zoom < space_mm / 25.4 * PDF_DPI:
         page_height = area.height() / zoom
     pages = page_breaks(layout, page_height)
@@ -163,24 +203,136 @@ def export_pdf(
     for number, systems in enumerate(pages, start=1):
         if number > 1:
             writer.newPage()
-        top = min(0.0, extent.top()) if number == 1 else systems[0].top - 1.0
+        top = min(0.0, extent.top()) if number == 1 else systems[0].page_top()
         painter.save()
         left = (layout.width - width) / 2 if page_layout else extent.left()
-        painter.translate(-left * zoom, -top * zoom)
+        corner = _area(chosen, _of_page(margins, dress.number_of(number - 1))).topLeft()
+        painter.translate(corner.x() - left * zoom, corner.y() - top * zoom)
         music.paint(painter, layout, zoom, PRINT, systems, header=number == 1)
-        next_top = pages[number][0].top - 1.0 if number < len(pages) else float("inf")
+        next_top = pages[number][0].page_top() if number < len(pages) else float("inf")
         first = float("-inf") if number == 1 else top
         for item in _marks_of_page(annotations, layout, first, next_top):
             annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
         painter.restore()
-        # The page number, header and footer stand in the margins, outside the music's area.
-        rim = margin_mm / 25.4 * PDF_DPI
-        sheet = QRectF(-rim, -rim, area.width() + 2 * rim, area.height() + 2 * rim)
-        page_dress.paint(
-            painter, sheet, rim, dress, number - 1, len(pages), PDF_DPI / 72, PRINT.ink
-        )
+        _dress(painter, chosen, margins, dress, number - 1, len(pages))
     painter.end()
     return len(pages)
+
+
+def _writer(path: Path, paper: Paper, title: str) -> QPdfWriter:
+    """A PDF writer of the paper's sheets, drawn on edge to edge.
+
+    The margins are kept by hand, as a two-sided book's differ from page to page.
+    """
+    writer = QPdfWriter(str(path))
+    writer.setResolution(PDF_DPI)
+    writer.setPageSize(paper.page_size())
+    writer.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout.Unit.Millimeter)
+    writer.setTitle(title or path.stem)
+    writer.setCreator(APP_NAME)
+    return writer
+
+
+def _area(paper: Paper, margins: QMarginsF) -> QRectF:
+    """The music's part of a sheet, in PDF pixels from its top left corner."""
+    width, height = paper.size_mm()
+    pixels = PDF_DPI / 25.4
+    return QRectF(
+        margins.left() * pixels,
+        margins.top() * pixels,
+        (width - margins.left() - margins.right()) * pixels,
+        (height - margins.top() - margins.bottom()) * pixels,
+    )
+
+
+def _dress(
+    painter: QPainter,
+    paper: Paper,
+    margins: Margins,
+    dress: page_dress.PageDress,
+    index: int,
+    count: int,
+    part_first: bool | None = None,
+) -> None:
+    """The page number, header and footer of a page, in its margins."""
+    width, height = paper.size_mm()
+    pixels = PDF_DPI / 25.4
+    sheet = QRectF(0, 0, width * pixels, height * pixels)
+    area = _area(paper, _of_page(margins, dress.number_of(index)))
+    rim = max(margins.top, margins.bottom, margins.left, margins.right) * pixels
+    page_dress.paint(
+        painter, sheet, rim, dress, index, count, PDF_DPI / 72, PRINT.ink, area, part_first
+    )
+
+
+def export_book_pdf(
+    path: Path,
+    scores: Sequence[Score],
+    music_font: str,
+    paper: str | Paper | None = None,
+    margin_mm: float | None = None,
+    look: Look = USUAL,
+) -> int:
+    r"""Write the scores of a file that holds several as one PDF, one after another.
+
+    As LilyPond prints a file of several ``\score`` blocks: the book's title over the first,
+    each score's piece over it, the words between them where they stand, a score begun on
+    the page the one before ends on when there is room. All are set at the first score's
+    staff size. Returns the number of pages.
+
+    Raises:
+        OSError: If the file cannot be written.
+    """
+    chosen, margins, space_mm, first = _set_up(scores[0], paper, margin_mm, look)
+    layouts = [
+        first,
+        *(_layout(score, first.options_width, look, space_mm) for score in scores[1:]),
+    ]
+    writer = _writer(path, chosen, scores[0].title)
+    paper_width, paper_height_mm = chosen.size_mm()
+    zoom = space_mm / 25.4 * PDF_DPI
+    width = (paper_width - margins.left - margins.right) / space_mm
+    pages = book_pages(layouts, (paper_height_mm - margins.top - margins.bottom) / space_mm)
+    dress = page_dress.current(scores[0])
+    painter = QPainter()
+    if not painter.begin(writer):
+        raise OSError(f"cannot write {path}")
+    music = ScorePainter(music_font)
+    for number, placed in enumerate(pages, start=1):
+        if number > 1:
+            writer.newPage()
+        corner = _area(chosen, _of_page(margins, dress.number_of(number - 1))).topLeft()
+        for part in placed:
+            layout = layouts[part.score]
+            painter.save()
+            painter.translate(
+                corner.x() - (layout.width - width) / 2 * zoom, corner.y() - part.top * zoom
+            )
+            music.paint(painter, layout, zoom, PRINT, part.systems, header=part.header)
+            painter.restore()
+        own, part_first = _part_dress(scores, placed, dress)
+        _dress(painter, chosen, margins, own, number - 1, len(pages), part_first)
+    painter.end()
+    return len(pages)
+
+
+def _part_dress(
+    scores: Sequence[Score], placed: Sequence[Placed], dress: page_dress.PageDress
+) -> tuple[page_dress.PageDress, bool | None]:
+    r"""The dress of a book page, and whether it opens a ``\bookpart``.
+
+    A page takes the footer lines of the score it begins with, so a part's own ``\paper``
+    footer shows on its pages; the numbering stays the book's. A page opens a part when the
+    first score of a part (after the first) starts on it.
+    """
+    if not placed:
+        return dress, None
+    s = placed[0].score
+    if scores[s].part == 0:
+        return dress, None
+    own = replace(dress, lines=page_dress.current(scores[s]).lines)
+    first = placed[0].header and (s == 0 or scores[s].part != scores[s - 1].part)
+    return own, first
 
 
 def _marks_of_page(

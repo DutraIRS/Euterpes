@@ -226,8 +226,8 @@ def practice_bars(replay: bool = False) -> str:
         if index is None:
             continue
         page, dy = _on_sheet(sheets, index)
-        x, y = box.right + sheets.dx, (box.top + box.bottom) / 2 + dy
-        rows.append([event_id, page, _r(x), _r(end + sheets.dx), _r(y)])
+        x, y = box.right + sheets.dx(page), (box.top + box.bottom) / 2 + dy
+        rows.append([event_id, page, _r(x), _r(end + sheets.dx(page)), _r(y)])
     return json.dumps(rows)
 
 
@@ -268,9 +268,10 @@ def _shadow(
         if place.system not in on:
             on[place.system] = _on_sheet(sheets, place.system)
         page, dy = on[place.system]
-        reach = None if place.end is None else _r(place.end + sheets.dx)
+        dx = sheets.dx(page)
+        reach = None if place.end is None else _r(place.end + dx)
         ledger = int(abs(place.steps) > 5)
-        rows.append([page, _r(place.x + sheets.dx), _r(place.y + dy), reach, ledger])
+        rows.append([page, _r(place.x + dx), _r(place.y + dy), reach, ledger])
     return rows
 
 

@@ -160,11 +160,30 @@ def test_words_written_at_notes_are_read_with_their_side_and_style():
     ).score
     texts = [event.texts for event in score.events()]
     assert texts[0] == (TextMark("Allegro"),)
-    assert texts[1] == (TextMark("dolce", italic=True),)
+    # Written with -, words go below, as LilyPond sets them.
+    assert texts[1] == (TextMark("dolce", below=True, italic=True, neutral=True),)
     assert texts[2] == (TextMark("cresc.", below=True, bold=True),)
-    assert texts[3] == (TextMark("🎵"),)
+    assert texts[3] == (TextMark("🎵", below=True, neutral=True),)
     assert texts[4] == ()  # a glyph alone is not words
     assert texts[5] == (TextMark("Andante (♩ = 132)"),)
+
+
+def test_words_written_with_a_dash_take_the_side_their_voice_gives():
+    score = parse(
+        r"""<< \new Staff << { c''4-"high" d''-"up"^"over" } \\ { c'4-"low" d'_"under" } >>
+        \new Staff { \voiceOne e'4-"one" \voiceTwo f'-"two" \voiceThree g'-"three" } >>"""
+    ).score
+    sides = {mark.text: mark.below for event in score.events() for mark in event.texts}
+    assert sides == {
+        "high": False,  # the first voice of << \\ >> is \voiceOne: above
+        "up": False,
+        "over": False,
+        "low": True,
+        "under": True,
+        "one": False,
+        "two": True,
+        "three": False,
+    }
 
 
 def test_words_are_drawn_above_or_below_the_staff_in_their_style():
@@ -581,6 +600,17 @@ def test_an_octave_sign_over_two_voices_of_one_staff_is_drawn_once():
     assert len(signs) == 1
 
 
+def test_an_octave_sign_says_the_words_the_file_gives_it_until_the_next_sign():
+    r"""``\set Staff.ottavation = "8"`` after ``\ottava #1``, as Hanon's edition prints it."""
+    score = parse(
+        r"""{ c''4 \ottava #1 \set Staff.ottavation = "8" d''' e''' f''' | \ottava #0 c''1 |
+        \ottava #1 g'''1 \ottava #0 }"""
+    ).score
+    layout = layout_score(score, LayoutOptions(width=100))
+    words = [i.text for s in layout.systems for i in s.items if isinstance(i, Text)]
+    assert words == ["8", "8va"]
+
+
 def test_a_hidden_slur_inside_a_shown_one_keeps_the_outer_slur_whole():
     laid = _items(r"{ c'4( \hideNotes d'4\( e'4\) \unHideNotes f'4) }")
     assert sum(isinstance(item, Curve) for item in laid) == 1
@@ -633,8 +663,9 @@ def test_unsolvable_slur_collision_does_not_create_an_extreme_bow():
 
 def test_solvable_slur_collision_moves_the_curve():
     from euterpes.core.engraving import metrics
+    from euterpes.core.engraving.arcs import along
     from euterpes.core.engraving.canvas import Drawn, ink_box
-    from euterpes.core.engraving.layout import _along, _clear_slur_marks, _touches
+    from euterpes.core.engraving.layout import _clear_slur_marks, _touches
 
     curve = Curve((0, 0), (2, -1), (8, -1), (10, 0), 0.1)
     box = metrics.box("accidentalSharp")
@@ -646,4 +677,4 @@ def test_solvable_slur_collision_moves_the_curve():
     moved = line.items[0]
     assert isinstance(moved, Curve) and moved != curve
     ink = ink_box(mark)
-    assert ink is not None and not _touches(ink, 0.05, _along(moved))
+    assert ink is not None and not _touches(ink, 0.05, along(moved))

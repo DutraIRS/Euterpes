@@ -5,13 +5,13 @@ The readers of values, markup, marks and lyrics build on it, and :mod:`.parser` 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.names import DUTCH
 from euterpes.core.lilypond.syntax import Diagnostic, Node, Severity
-from euterpes.core.model import Paragraph, Span
+from euterpes.core.model import FooterLine, Paragraph, Span
 from euterpes.core.text import N_
 
 
@@ -29,13 +29,51 @@ class ParsedFile:
     header: dict[str, str] = field(default_factory=dict)
     diagnostics: list[Diagnostic] = field(default_factory=list)
     paragraphs: list[Paragraph] = field(default_factory=list)
-    """The ``\\markup`` blocks written outside the music, as words set under it."""
+    r"""The ``\markup`` blocks written outside the music, as words set under or over it."""
+    scores: int = 0
+    r"""How many scores the file holds: ``\score`` blocks and music written alone."""
+    midi_only: set[int] = field(default_factory=set)
+    r"""Which of those are for MIDI alone (``\midi`` and no ``\layout``), counted from 0."""
     accidental_style: str = ""
     """The style with reminders asked for; see :attr:`Score.accidental_style`."""
     tempo_shown: str = "all"
     """How tempo marks print: all, words, or none; see :attr:`Score.tempo_shown`."""
     numeric_time: bool = False
     """Whether 4/4 and 2/2 print as numbers; see :attr:`Score.numeric_time`."""
+    bar_numbers: bool = True
+    """Whether lines start with their bar numbers; see :attr:`Score.bar_numbers`."""
+    bar_lines: bool = True
+    """Whether bar lines are drawn; see :attr:`Score.bar_lines`."""
+    time_signatures: bool = True
+    """Whether time signatures are drawn; see :attr:`Score.time_signatures`."""
+    paper_mm: tuple[float, float] | None = None
+    """The sheet the file asks for; see :attr:`Score.paper_mm`."""
+    staff_size: float | None = None
+    """The staff height the file sets, in points; see :attr:`Score.staff_size`."""
+    system_spacing: tuple[float, float] | None = None
+    """See :attr:`Score.system_spacing`."""
+    staff_spacing: float | None = None
+    """See :attr:`Score.staff_spacing`."""
+    page_number_place: str | None = None
+    """See :attr:`Score.page_number_place`."""
+    footer: tuple[FooterLine, ...] = ()
+    """See :attr:`Score.footer`."""
+    first_page: int | None = None
+    """The number of the first page; see :attr:`Score.first_page`."""
+    first_page_numbered: bool | None = None
+    """Whether the first page is numbered; see :attr:`Score.first_page_numbered`."""
+    margins_mm: tuple[float, float, float, float, bool] | None = None
+    """See :attr:`Score.margins_mm`."""
+    margin_settings: Mapping[str, float] = field(default_factory=dict)
+    r"""The margins the ``\paper`` blocks have set so far, by name; see :func:`.paper.margins`."""
+    margin_scale: tuple[float, float] | None = None
+    """How ``set-paper-size`` scales LilyPond's usual margins; see :func:`.paper.margin_scale`."""
+    indents_mm: tuple[float | None, float | None] = (None, None)
+    """See :attr:`Score.indents_mm`."""
+    part: int = 0
+    """See :attr:`Score.part`."""
+    opens_page: bool = False
+    r"""Whether a ``\pageBreak`` stands before the score read; see :attr:`Score.opens_page`."""
     remove_empty: str = ""
     r"""What a ``\layout`` asks of empty staves: nothing, ``empty`` (``\RemoveEmptyStaves``:
     hidden from the second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``)."""
@@ -43,6 +81,56 @@ class ParsedFile:
     r"""``\paper``'s ``markup-markup-spacing`` padding, or None when it is not set."""
     language: str = DUTCH
     r"""The language the file names its notes in, as its last ``\language`` or include says."""
+    included: list[tuple[int, int, Span]] = field(default_factory=list)
+    r"""The files read in by ``\include``: where their text was placed, past the end of the
+    score's own (start and end), and where their ``\include`` is written."""
+    missing: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    r"""The files an ``\include`` names that were not there to read, LilyPond's own aside: by
+    the name written, the places looked for them, from the score's folder."""
+
+    @property
+    def printed(self) -> list[int]:
+        """The scores LilyPond prints: all but those for MIDI alone, unless every one is."""
+        every = range(self.scores)
+        return [index for index in every if index not in self.midi_only] or list(every)
+
+
+INCLUDED_AT = 1 << 40
+r"""Where the text of the first file read in by ``\include`` is placed: past any score's own
+text, so a note written there is never taken for one the score's text holds."""
+
+
+LILYPOND_FILES = frozenset(
+    f"{name}.ly"
+    for name in (
+        "arabic",
+        "articulate",
+        "bagpipe",
+        "event-listener",
+        "festival",
+        "gregorian",
+        "hel-arabic",
+        "lilypond-book-preamble",
+        "makam",
+        "persian",
+        "predefined-guitar-fretboards",
+        "predefined-guitar-ninth-fretboards",
+        "predefined-mandolin-fretboards",
+        "predefined-ukulele-fretboards",
+        "swing",
+        "turkish-makam",
+    )
+)
+r"""The files LilyPond brings that a score may ``\include``, its note-name languages aside: they
+are not beside the score, so none is asked for."""
+
+
+def on_network(name: str) -> bool:
+    r"""Whether a file a score names is on another computer (``//server/share/...``).
+
+    Such a file is never looked for: opening it would send this computer's sign-in to that one.
+    """
+    return name.replace("\\", "/").startswith("//")
 
 
 class TokenReader:
@@ -54,6 +142,10 @@ class TokenReader:
         self._variables: dict[str, Node | None] = {}
         """What the file's assignments hold, by name; None for what is not music."""
         self.result = ParsedFile()
+
+    def _readings(self) -> tuple[ParsedFile, ...]:
+        """The readings a setting written here holds for; a parser of several scores says which."""
+        return (self.result,)
 
     # Looking and taking -------------------------------------------------------------------
 

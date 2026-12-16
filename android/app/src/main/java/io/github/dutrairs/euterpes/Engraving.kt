@@ -50,6 +50,10 @@ class TextItem(
     val style: Char,
     val justify: Float,
     val url: String = "",
+    /** The colour the score asks for, as #rrggbb or a CSS name; empty for the ink. */
+    val colour: String = "",
+    /** How far the words are turned about their middle, in degrees anticlockwise (\rotate). */
+    val angle: Float = 0f,
 ) : Primitive
 
 /** A picture a score names, top at y, set on x by its anchor. */
@@ -189,7 +193,8 @@ class Sheets(
     val annotations: List<AnnotationMark> = emptyList(),
     /** Millimetres per staff space, retained for physical PDF dimensions. */
     val spaceMm: Float = 1.75f,
-    val marginMm: Float = 20f,
+    /** The blank rims of each sheet, in millimetres. */
+    val rimsMm: List<Rims> = emptyList(),
     val title: String = "",
     val composer: String = "",
 ) {
@@ -342,6 +347,7 @@ class Sheets(
             paint.typeface = when (item.style) {
                 'b' -> android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD)
                 'i' -> android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.ITALIC)
+                'x' -> android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD_ITALIC)
                 else -> android.graphics.Typeface.SERIF
             }
             paint.textSize = item.size * LINK_SCALE
@@ -418,7 +424,12 @@ class Sheets(
                 root.optDouble("line", 0.0).toFloat(), held,
                 AnnotationMark.readAll(root.optJSONArray("annotations")),
                 root.optDouble("space_mm", 1.75).toFloat(),
-                root.optDouble("margin_mm", 20.0).toFloat(),
+                root.optJSONArray("rims_mm")?.let { found ->
+                    (0 until found.length()).map { index ->
+                        val rim = found.getJSONArray(index)
+                        Rims(rim.f(0), rim.f(1), rim.f(2), rim.f(3))
+                    }
+                }.orEmpty(),
                 root.optString("title", ""), root.optString("composer", ""),
             )
         }
@@ -439,6 +450,7 @@ class Sheets(
             "t" -> TextItem(
                 item.f(1), item.f(2), item.getString(3), item.f(4),
                 item.getString(5)[0], item.getString(6)[0], item.f(7), item.optString(8, ""),
+                item.optString(9, ""), item.optDouble(10, 0.0).toFloat(),
             )
             "i" -> PictureItem(
                 item.f(1), item.f(2), item.f(3), item.getString(4), item.getString(5)[0],

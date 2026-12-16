@@ -37,8 +37,8 @@ def test_words_are_shown_as_typed_and_can_be_changed_and_taken_away(words):
 
 
 def test_plain_words_are_written_bare_and_markup_is_left_to_work():
-    assert _marked(PLAIN, "Am7") == "{ c'4-\\markup { Am7 } d' e' f' }"
-    assert _marked(PLAIN, "\\italic dolce") == "{ c'4-\\markup { \\italic dolce } d' e' f' }"
+    assert _marked(PLAIN, "Am7") == "{ c'4^\\markup { Am7 } d' e' f' }"
+    assert _marked(PLAIN, "\\italic dolce") == "{ c'4^\\markup { \\italic dolce } d' e' f' }"
 
 
 @pytest.mark.parametrize(

@@ -43,7 +43,17 @@ from euterpes.core.lilypond.words import (
     pitch_text,
     tonic_of,
 )
-from euterpes.core.model import Clef, Event, EventKind, Score, Span, Staff, Tuplet, Voice
+from euterpes.core.model import (
+    Clef,
+    Event,
+    EventKind,
+    Score,
+    Span,
+    Staff,
+    Tuplet,
+    Voice,
+    slur_pairs,
+)
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.core.text import N_
 
@@ -229,6 +239,8 @@ def _repairs(
         span = event.span
         if span is None or event.id in touched or _touched(span.start, span.end, layers[0]):
             continue
+        if span.start >= len(old.text):
+            continue  # read in by \include: the edit cannot have moved it
         index = seen[span.start]
         seen[span.start] += 1
         twins = new.events_at_start(_forward(span.start, layers))
@@ -1571,6 +1583,9 @@ def set_dynamic(document: Document, event_id: int, dynamic: str) -> TextEdit:
         raise EditError(N_("This mark is written somewhere the staff cannot change"))
     at, form = found
     new = "" if dynamic == event.dynamic else "\\" + dynamic
+    if not new and at > 0 and document.text[start + at - 1] in "^_-":
+        at -= 1  # ^\mf goes with its sign
+        form = document.text[start + at] + form
     edit = (start + at, start + at + len(form), new)
     return _settle(document, [edit], {event_id}, span.start)
 
@@ -1773,12 +1788,24 @@ def _moved_alike(heard: Pitch, use: PitchUse, was: Pitch, now: Pitch) -> Pitch:
 
 
 def _first_span(document: Document, event_ids: Iterable[int]) -> int:
+    r"""Where the first of these events starts in the score's own text, to put the focus on."""
+    ids = set(event_ids)
     starts = [
         event.span.start
         for event in document.score.events()
-        if event.id in set(event_ids) and event.span is not None
+        if event.id in ids and event.span is not None and document.syntax_of(event.id)
     ]
     return min(starts, default=0)
+
+
+def _check_written(document: Document, event_ids: Collection[int]) -> None:
+    r"""Refuse a selection of which nothing is written in the text, as notes of an ``\include``.
+
+    Raises:
+        EditError: If no chosen event is written here on its own.
+    """
+    if all(document.syntax_of(event_id) is None for event_id in event_ids):
+        raise EditError(N_("This note is not written in the text on its own"))
 
 
 def _shifted(steps: int) -> Change:
@@ -1812,6 +1839,7 @@ def move_many(document: Document, event_ids: Iterable[int], steps: int) -> TextE
     ids = set(event_ids)
     if not any(e.id in ids and e.kind is EventKind.NOTE for e in document.score.events()):
         raise EditError(N_("Select some notes first"))
+    _check_written(document, ids)
     changes = _changed(document, ids, _shifted(steps))
     try:
         return _repitched(document, changes, _first_span(document, ids))
@@ -1852,6 +1880,8 @@ def transpose(
     notes = any(e.id in ids and e.kind is EventKind.NOTE for e in document.score.events())
     if not notes and not (whole and _key_edits(document, interval)):
         raise EditError(N_("Select some notes first"))
+    if not whole:
+        _check_written(document, ids)
     changes = _changed(document, ids, _transposed(interval), rests=whole)
     focus = _first_span(document, ids)
     key = interval if whole else None
@@ -2176,14 +2206,15 @@ def _hairpin_removals(document: Document, event: Event, ends: bool) -> list[_Edi
 
 
 def span_slur(document: Document, event_ids: Iterable[int]) -> TextEdit:
-    """One slur over the chosen notes: ``(`` on the first, ``)`` on the last.
+    r"""One slur over the chosen notes: ``(`` on the first, ``)`` on the last.
 
     Each voice gets its own. Notes of any pitch join, across barlines. Choosing the
-    notes of a slur again takes it away.
+    notes of a slur again takes it away. LilyPond allows one slur and one phrasing slur
+    at a time, so a slur that runs over another is written ``\\(`` ... ``\\)``.
 
     Raises:
-        EditError: If a voice's run holds fewer than two notes, or a note is not
-            written on its own.
+        EditError: If a voice's run holds fewer than two notes, both kinds of slur are
+            there already, or a note is not written on its own.
     """
     ids = set(event_ids)
     edits: list[_Edit] = []
@@ -2192,7 +2223,7 @@ def span_slur(document: Document, event_ids: Iterable[int]) -> TextEdit:
         for voice in staff.voices:
             events = [e for e in voice.events if e.id in ids and not e.grace]
             if events:
-                edits += _slur_edits(document, events)
+                edits += _slur_edits(document, voice.events, events)
                 chosen += events
     if not chosen:
         raise EditError(N_("Select some notes first"))
@@ -2200,35 +2231,43 @@ def span_slur(document: Document, event_ids: Iterable[int]) -> TextEdit:
     return _settle(document, edits, {e.id for e in chosen}, first.start)
 
 
-def _slur_edits(document: Document, events: list[Event]) -> list[_Edit]:
-    """What :func:`span_slur` changes in one voice's run of notes."""
+_SLUR_FORMS = (("(", ")"), (r"\(", r"\)"))
+"""How a slur and a phrasing slur are written: the start and the end of each."""
+
+
+def _slur_edits(document: Document, voice: Sequence[Event], events: list[Event]) -> list[_Edit]:
+    """What :func:`span_slur` changes in one voice's run of notes, ``events`` of ``voice``."""
     first, last = events[0], events[-1]
-    removing = (
-        first.slur_starts > 0
-        and last.slur_ends > 0
-        and not any(e.slur_starts or e.slur_ends for e in events[1:-1])
-    )
-    if removing:
-        return _slur_removals(document, first, last)
+    taken: set[bool] = set()  # the kinds of slur already running over some of these notes
+    for start, end, phrase in slur_pairs(voice):
+        if start.id == first.id and end.id == last.id:
+            return _slur_removals(document, first, last, _SLUR_FORMS[phrase])
+        if max(start.onset, first.onset) < min(end.onset, last.onset):
+            taken.add(phrase)
     if len(events) < 2:
         raise EditError(N_("Legato needs two notes"))
+    if len(taken) == len(_SLUR_FORMS):
+        raise EditError(N_("These notes already have a slur and a phrasing slur"))
+    forms = _SLUR_FORMS[False in taken]
     return [
-        (_event(document, first.id)[2].end,) * 2 + ("(",),
-        (_event(document, last.id)[2].end,) * 2 + (")",),
+        (_event(document, event.id)[2].end,) * 2 + (form,)
+        for event, form in zip((first, last), forms, strict=True)
     ]
 
 
-def _slur_removals(document: Document, first: Event, last: Event) -> list[_Edit]:
-    """Take the slur's ``(`` off the first note and its ``)`` off the last."""
+def _slur_removals(
+    document: Document, first: Event, last: Event, forms: tuple[str, str]
+) -> list[_Edit]:
+    """Take a slur's start off the first note and its end off the last."""
     edits: list[_Edit] = []
-    for event, form, from_the_end in ((first, "(", False), (last, ")", True)):
+    for event, form in zip((first, last), forms, strict=True):
         _found, syntax, span = _event(document, event.id)
         start = _duration_end(syntax)
-        region = document.text[start : span.end]
-        found = region.rfind(form) if from_the_end else region.find(form)
-        if found < 0:
+        tokens = tokenize(document.text[start : span.end])  # not a parenthesis in words
+        found = next((token for token in tokens if token.text == form), None)
+        if found is None:
             raise EditError(N_("This mark is written somewhere the staff cannot change"))
-        edits.append((start + found, start + found + 1, ""))
+        edits.append((start + found.start, start + found.end, ""))
     return edits
 
 
@@ -2322,7 +2361,10 @@ def _ottava_edits(document: Document, events: list[Event], shift: int) -> list[_
     return [(start, start, f"\\ottava #{shift} "), (end, end, r" \ottava #0")]
 
 
-_MARKUP_START = r"-\markup"
+_MARKUP_START = r"^\markup"
+_MARKUP_FORMS = (_MARKUP_START, r"-\markup")
+r"""How a text above a note is found: as written now, and as Euterpes wrote it before 1.3.0,
+which LilyPond sets below the note unless the voice puts it above."""
 _MARKUP_SIGNS = re.compile(r'[#$\\{}"%]|<<|>>')
 """What LilyPond would read in a markup as something other than words."""
 _WORD_PIECES = frozenset({TokenKind.WORD, TokenKind.PUNCTUATION, TokenKind.NUMBER})
@@ -2332,7 +2374,7 @@ _WORD_PIECES = frozenset({TokenKind.WORD, TokenKind.PUNCTUATION, TokenKind.NUMBE
 def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
     r"""Put a text annotation above a note, replace the one it has, or take it away.
 
-    The text is wrapped as ``-\markup { text }`` after the note. An empty string removes it.
+    The text is wrapped as ``^\markup { text }`` after the note. An empty string removes it.
     Emoji and unicode are passed through to LilyPond as-is.
 
     Raises:
@@ -2341,7 +2383,7 @@ def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
     _ev = _event(document, event_id)
     syntax, span = _ev[1], _ev[2]
     start = _duration_end(syntax)
-    existing = _find(document.text[start : span.end], (_MARKUP_START,))
+    existing = _find(document.text[start : span.end], _MARKUP_FORMS)
     if existing is not None:
         at = start + existing[0]
         body = _markup_body(document.text, at, span.end)
@@ -2362,7 +2404,7 @@ def toggle_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
     """
     _item, syntax, span = _event(document, event_id)
     start = _duration_end(syntax)
-    existing = _find(document.text[start : span.end], (_MARKUP_START,))
+    existing = _find(document.text[start : span.end], _MARKUP_FORMS)
     if existing is not None:
         body = _markup_body(document.text, start + existing[0], span.end)
         if body is not None:
@@ -2385,7 +2427,7 @@ def _as_markup(text: str) -> str:
 
 
 def _markup_body(text: str, at: int, end: int) -> tuple[int, int] | None:
-    r"""Where what the ``-\markup`` written at ``at`` says is: its braces, or its one word.
+    r"""Where what the ``^\markup`` written at ``at`` says is: its braces, or its one word.
 
     None if there is neither before ``end``, where the note's own text stops.
     """
@@ -2467,7 +2509,7 @@ def tempo_text(word: str, per_minute: int | None, beat: Duration = CROTCHET) -> 
     r"""A tempo mark as LilyPond writes it: ``\tempo "Allegro" 4 = 120``."""
     parts = ["\\tempo"]
     if word:
-        parts.append('"' + word.replace("\\", "\\\\").replace('"', '\\"') + '"')
+        parts.append(quoted(word))
     if per_minute is not None:
         parts.append(f"{duration_text(beat)} = {per_minute}")
     return " ".join(parts)

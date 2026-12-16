@@ -83,7 +83,7 @@ def test_lines_are_laid_out_on_the_chosen_sheet_whatever_the_zoom(qt):
     try:
         view = shown._view
         assert view.page_size == pytest.approx(by_key("A4").staff_spaces())
-        line = view.page_size[0] - 2 * view.sheet_margin()
+        line = view.page_size[0] - 2 * view.sheet_margins().left
         assert view.layout.options_width == pytest.approx(line)
         shown.display.zoom(1.3)
         qt.processEvents()
@@ -357,11 +357,11 @@ def test_the_margins_and_the_room_between_lines_follow_the_options(qt):
     shown, _clock = _window(qt, "A4")
     try:
         view = shown._view
-        assert view.sheet_margin() == pytest.approx(20.0 / 1.75)  # 20 mm unless chosen
+        assert view.sheet_margins().left == pytest.approx(20.0 / 1.75)  # 20 mm unless chosen
         settings.put(settings.SCORE_MARGIN, 30.0)
         settings.put(settings.SCORE_LINE_SPACE, 12.0)
         shown.display.spacing_changed()
-        assert view.sheet_margin() == pytest.approx(30.0 / 1.75)
+        assert view.sheet_margins().left == pytest.approx(30.0 / 1.75)
         assert view.layout.options_width == pytest.approx(view.page_size[0] - 2 * 30.0 / 1.75)
         systems = view.layout.systems
         assert systems[1].top - systems[0].bottom == pytest.approx(12.0, abs=0.01)

@@ -59,7 +59,7 @@ class PitchMode(Enum):
 
 @dataclass(frozen=True, slots=True)
 class PitchSyntax:
-    """One written pitch.
+    r"""One written pitch.
 
     Attributes:
         step: 0 to 6 for C to B.
@@ -72,6 +72,8 @@ class PitchSyntax:
         tie: A tie after this pitch inside a chord.
         check: An octave check (``='``): the octave the note must have, in marks.
         finger: A fingering after this pitch inside a chord (``-1``).
+        finger_side: How that fingering is written: ``^``, ``_`` or ``-``.
+        harmonic: A ``\harmonic`` after this pitch inside a chord: a diamond head.
     """
 
     step: int
@@ -84,6 +86,8 @@ class PitchSyntax:
     tie: bool = False
     check: int | None = None
     finger: int | None = None
+    finger_side: str = "-"
+    harmonic: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +98,8 @@ class Marks:
     dynamic: str = ""
     slur_starts: int = 0
     slur_ends: int = 0
+    phrase_starts: int = 0
+    phrase_ends: int = 0
     beam: BeamMark = BeamMark.AUTO
     hairpin_start: str = ""
     hairpin_end: bool = False
@@ -108,6 +114,13 @@ class Marks:
     """The fingerings, in text order: ``-1``."""
     text_span: tuple[str, ...] = ()
     r"""Lines of words here: ``"start"`` for ``\startTextSpan``, ``"stop"`` for its end."""
+    finger_sides: tuple[str, ...] = ()
+    """For each fingering, how it is written: ``^`` above, ``_`` below, ``-`` as the voice
+    places it."""
+    dynamic_above: bool = False
+    r"""Whether the dynamic is written with ``^`` (``^\mf``): set over the staff."""
+    harmonic: bool = False
+    r"""Whether ``\harmonic`` is written after it: diamond heads."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -248,6 +261,9 @@ class ContextNode(Node):
         instrument: The ``instrumentName`` its ``\with`` gives, or empty.
         sound: The ``midiInstrument`` its ``\with`` gives, or empty.
         short_instrument: The ``shortInstrumentName`` its ``\with`` gives, or empty.
+        instrument_size: How much larger the name is set, in LilyPond's steps.
+        hidden: The signs its ``\with`` takes off its staves: ``bar_lines``,
+            ``time_signatures``.
     """
 
     kind: str
@@ -257,6 +273,8 @@ class ContextNode(Node):
     instrument: str = ""
     sound: str = ""
     short_instrument: str = ""
+    instrument_size: float = 0.0
+    hidden: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -380,11 +398,15 @@ class TempoNode(Node):
         beat: The length of the beat it counts, or None for a word alone.
         per_minute: Beats per minute, or None for a word alone.
         text: The word, or empty.
+        bold: Whether the words print bold, as they do unless ``\normal-text`` asks otherwise.
+        italic: Whether the words print in italics (``\italic``).
     """
 
     beat: Fraction | None
     per_minute: float | None
     text: str
+    bold: bool = True
+    italic: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -443,6 +465,88 @@ class StemNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class BreakNode(Node):
+    r"""``\break`` (a new line here) or ``\pageBreak`` (a new page, so a new line too)."""
+
+    page: bool
+
+
+@dataclass(frozen=True, slots=True)
+class HeadStyleNode(Node):
+    r"""``\override NoteHead.style = #'harmonic``: the shape of the heads from here."""
+
+    style: str
+    """``harmonic`` for diamonds; empty for the usual heads (``\\revert``)."""
+    once: bool = False
+    r"""Whether it was written after ``\once``: for the next note only."""
+
+
+@dataclass(frozen=True, slots=True)
+class FingerSideNode(Node):
+    r"""``\set fingeringOrientations = #'(left)``: the side a chord's fingerings stand on."""
+
+    left: bool
+    once: bool = False
+    r"""Whether it was written after ``\once``: for the next chord only."""
+
+
+@dataclass(frozen=True, slots=True)
+class NoBreakNode(Node):
+    r"""``\noBreak``: no new line here; ``page`` would say no new page (not read yet)."""
+
+    page: bool
+
+
+@dataclass(frozen=True, slots=True)
+class StaffLinesNode(Node):
+    r"""``\startStaff`` (lines drawn from here) or ``\stopStaff`` (none from here)."""
+
+    on: bool
+
+
+@dataclass(frozen=True, slots=True)
+class SystemPlaceNode(Node):
+    r"""``\override ...line-break-system-details``: where the line beginning here stands.
+
+    Attributes:
+        y_offset: How far below the top of the page its first staff's middle line stands, in
+            staff spaces; None if not given.
+        distances: The distances from each staff's middle line to the next one's, top down.
+    """
+
+    y_offset: float | None
+    distances: tuple[float, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ExtensionNode(Node):
+    r"""A call of one of Euterpes' silent commands (ADR 12): ``\euterpes-bars "12.5 30"``.
+
+    LilyPond runs the call as a no-op; what it says is for Euterpes alone.
+
+    Attributes:
+        name: The command's name: ``euterpes-bars``.
+        arguments: Its plain-string arguments, without their quotes.
+    """
+
+    name: str
+    arguments: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class BeamCountNode(Node):
+    r"""``\set stemRightBeamCount = 1``: how many beams leave the next note on one side.
+
+    Attributes:
+        right: Whether it is the right side, towards the following note; else the left.
+        count: How many beams.
+    """
+
+    right: bool
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
 class HiddenNotesNode(Node):
     r"""``\hideNotes`` (True) or ``\unHideNotes`` (False)."""
 
@@ -454,6 +558,13 @@ class OttavaNode(Node):
     r"""``\ottava #1``: the notes after it print ``shift`` octaves lower (8va) or higher."""
 
     shift: int
+
+
+@dataclass(frozen=True, slots=True)
+class OttavaWordsNode(Node):
+    r"""``\set Staff.ottavation = "8"``: the words of the octave sign in force."""
+
+    text: str
 
 
 @dataclass(frozen=True, slots=True)

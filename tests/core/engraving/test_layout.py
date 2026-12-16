@@ -68,19 +68,21 @@ def test_every_note_head_is_found_again_with_its_pitch_and_moment(laid_out):
     assert checked > 20
 
 
-def test_every_line_carries_the_instrument_names():
-    """A named staff is named at the left of every line, as a printed score is (2026-11-27)."""
+@pytest.mark.parametrize("repeat", [False, True])
+def test_the_full_name_stands_before_the_first_line_or_every_line(repeat):
+    """As LilyPond prints it the full name names the first line only (2026-12-10); the option
+    repeats it before every line, as Euterpes did from 2026-11-27."""
     score = parse(
         r'<< \new Staff \with { instrumentName = "Piano" }'
         r" { \time 3/4 c'2. d'2. e'2. f'2. g'2. a'2. } \new Staff { \clef bass c1 } >>"
     ).score
-    layout = layout_score(score, LayoutOptions(width=45))
+    layout = layout_score(score, LayoutOptions(width=45, repeat_instrument_names=repeat))
     assert len(layout.systems) >= 2, "the piece spans more than one line"
     named = [
         sum(isinstance(item, Text) and item.text == "Piano" for item in system.items)
         for system in layout.systems
     ]
-    assert named == [1] * len(layout.systems)
+    assert named == [1] + [int(repeat)] * (len(layout.systems) - 1)
 
 
 LINE_BREAK = chr(10)

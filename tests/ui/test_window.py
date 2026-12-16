@@ -232,6 +232,20 @@ def test_clicking_a_note_selects_its_text(window):
     assert selected.selectionEnd() == first.span.end
 
 
+def test_clicking_a_note_of_an_included_file_leaves_the_text_cursor(window, tmp_path):
+    shown, _clock, _synth = window
+    (tmp_path / "notes.ily").write_text("melody = { c'4 d' }\n", encoding="utf-8")
+    (tmp_path / "main.ly").write_text('\\include "notes.ily"\n{ \\melody }\n', encoding="utf-8")
+    shown._session.open(tmp_path / "main.ly")
+    shown._editor.setPlainText(shown._session.text)
+    shown._reread_now()
+    before = shown._editor.textCursor().position()
+    second = list(shown._document.score.events())[1]
+    shown._note_clicked(second.id)  # raised OverflowError: its text is past the score's own
+    assert shown._editor.textCursor().position() == before
+    assert shown._view._selected == {second.id}
+
+
 def test_moving_the_text_cursor_highlights_the_note(window):
     shown, _clock, _synth = window
     first = next(shown._document.score.events())

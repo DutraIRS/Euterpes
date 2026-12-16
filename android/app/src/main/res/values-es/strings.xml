@@ -315,6 +315,11 @@
     <string name="untitled">Sin título</string>
     <string name="confirm_title">¿Guardar los cambios en %1$s?</string>
     <string name="discard">No guardar</string>
+    <string name="includes_title">Esta partitura incluye otros archivos</string>
+    <string name="includes_ask">Android solo deja que Euterpes lea el archivo que elegiste. Para leer %1$s, elige la carpeta donde está la partitura, o elige los archivos.</string>
+    <string name="includes_again">No se encontró ahí: %1$s. Elige la carpeta que los contiene, o elige los archivos.</string>
+    <string name="includes_folder">Elegir carpeta</string>
+    <string name="includes_files">Elegir archivos</string>
     <string name="about_title">Acerca de</string>
     <string name="sound">Sonido</string>
     <string name="picture_delay">Retrasar el cursor para que siga al sonido</string>
@@ -426,7 +431,7 @@
     <string name="custom_height">Altura personalizada</string>
     <string name="paper_sideways">Poner la página en horizontal</string>
     <string name="page_margins">Márgenes de página</string>
-    <string name="paper_hint">Una tableta muestra estas hojas, y un PDF se imprime en ellas. Un teléfono dispone la música a su propio ancho.</string>
+    <string name="paper_hint">Una tableta muestra estas hojas, y un PDF se imprime en ellas; un archivo que define su propio papel o sus propios márgenes los conserva.Un teléfono dispone la música a su propio ancho.</string>
     <string name="spacing_title">Espaciado</string>
     <string name="line_space">Espacio entre líneas de música</string>
     <string name="staff_space">Espacio entre pentagramas</string>
@@ -488,7 +493,7 @@
     <string name="page_running_header">Encabezado</string>
     <string name="page_running_footer">Pie de página</string>
     <string name="page_templates_hint">Usa {title}, {composer}, {page} y {pages}. El encabezado comienza en la segunda página.</string>
-    <string name="abbreviate_instruments">Abreviar los nombres de los instrumentos después de la primera página</string>
+    <string name="repeat_instrument_names">Repetir los nombres completos de los instrumentos cuando no hay nombre corto</string>
     <string name="printed_score_size">Tamaño de la partitura impresa</string>
     <string name="printed_score_size_hint">Porcentaje del tamaño automático del pentagrama en las páginas impresas y en el PDF. Una partitura más grande puede necesitar más páginas; los sistemas muy altos se reducen para que quepan.</string>
     <string name="instruments_window">Instrumentos…</string>

@@ -3,6 +3,8 @@
 from dataclasses import replace
 from fractions import Fraction
 
+import pytest
+
 from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.scanned import PageLine, prose, tidy, titles
 from euterpes.core.lilypond import parse
@@ -26,6 +28,17 @@ def test_the_head_of_a_page_gives_title_subtitle_composer_and_catalogue_number()
         "opus": "BWV 1067",
     }
     assert titles([PageLine("mf", 18.0, 0.2, 0.23, 0.25)]) == {}
+
+
+def test_a_line_filling_the_page_from_margin_to_margin_is_a_paragraph_not_a_title():
+    instruction = [
+        PageLine(
+            "(3-4) When this exercise is mastered, recommence the preceding", 9.1, 0.07, 0.92, 0.23
+        ),
+        PageLine("one, and play both together without interruption.", 9.1, 0.05, 0.92, 0.24),
+    ]
+    assert titles(instruction) == {}
+    assert titles([*HEAD, *instruction]) == titles(HEAD)
 
 
 def test_the_composer_follows_von_and_a_movement_number_is_no_title():
@@ -178,38 +191,84 @@ def _headed(**fields):
 
 
 def test_an_instruction_read_as_title_and_subtitle_is_one_text_of_its_own():
-    """Two lines of one sentence, which an engine called title and subtitle, are words."""
-    score, words = prose(
+    """Two lines of one sentence, which an engine called title and subtitle, are a paragraph."""
+    score = prose(
         _headed(
             title="Chopin, Prelude, Op. 28 No. 7. Do not play this beautiful piece like a",
             subtitle="machine: let the music move you and express yourself.",
             composer="F. Chopin",
         )
     )
-    assert words == (
-        "Chopin, Prelude, Op. 28 No. 7. Do not play this beautiful piece like a "
-        "machine: let the music move you and express yourself.",
-    )
+    assert [(p.text, p.before) for p in score.paragraphs] == [
+        (
+            "Chopin, Prelude, Op. 28 No. 7. Do not play this beautiful piece like a "
+            "machine: let the music move you and express yourself.",
+            True,
+        )
+    ]
     assert dict(score.header) == {"composer": "F. Chopin"}
 
 
 def test_a_title_of_a_few_words_stays_the_title():
-    score, words = prose(_headed(title="91. Edward Elgar, Pomp and Circumstance"))
-    assert words == ()
+    score = prose(_headed(title="91. Edward Elgar, Pomp and Circumstance"))
+    assert score.paragraphs == ()
     assert score.title == "91. Edward Elgar, Pomp and Circumstance"
     titled = "Nocturne in E-flat major, Op. 9 No. 2"
-    assert prose(_headed(title=titled, subtitle="for the piano"))[1] == ()
+    assert prose(_headed(title=titled, subtitle="for the piano")).paragraphs == ()
 
 
-def test_a_long_subtitle_under_a_real_title_is_words_and_the_title_stays():
-    score, words = prose(
+def test_a_long_subtitle_under_a_real_title_is_a_paragraph_and_the_title_stays():
+    score = prose(
         _headed(
             title="Etude No. 3",
             subtitle="Keep the wrist loose and let each finger fall with its own weight.",
         )
     )
-    assert words == ("Keep the wrist loose and let each finger fall with its own weight.",)
+    assert [p.text for p in score.paragraphs] == [
+        "Keep the wrist loose and let each finger fall with its own weight."
+    ]
     assert dict(score.header) == {"title": "Etude No. 3"}
+
+
+def test_an_instruction_in_lines_over_the_first_note_is_a_block_of_words():
+    words = "<direction placement='above'><direction-type><words>Herunterstrich.\nDown-bow."
+    words += "</words></direction-type></direction>"
+    dolce = "<direction placement='above'><direction-type><words>dolce</words>"
+    dolce += "</direction-type></direction>"
+    read = read_musicxml(_scanned_page(words + dolce + _f() * 4), fit_bars=True)
+    score = prose(tidy(read, []))
+    assert [(p.text, p.before) for p in score.paragraphs] == [("Herunterstrich.\nDown-bow.", True)]
+    assert [mark.text for mark in next(score.events()).texts] == ["dolce"]
+
+
+def test_an_instruction_the_engine_set_over_the_lower_staffs_first_note_is_lifted_too():
+    advice = "Special exercise for the 3rd, 4th and 5th fingers of the hand, lifted high."
+    score = parse(
+        "\\new PianoStaff << \\new Staff { c'1 } \\new Staff { c1^\"" + advice + '" } >>'
+    ).score
+    lifted = prose(score)
+    assert [(p.text, p.before) for p in lifted.paragraphs] == [(advice, True)]
+    assert not any(mark for event in lifted.events() for mark in event.texts)
+
+
+@pytest.mark.parametrize(
+    ("text", "tempo"),
+    [("No 2. Allegro moderato.", True), ("Moderato", True), ("dolce", False), ("a tempo", False)],
+)
+def test_tempo_words_over_a_study_are_its_tempo_mark(text, tempo):
+    words = f"<direction placement='above'><direction-type><words>{text}</words>"
+    words += "</direction-type></direction>"
+    read = read_musicxml(_scanned_page(_f() * 2 + words + _f() * 2), fit_bars=True)
+    score = tidy(read, [])
+    texts = [mark.text for event in score.events() for mark in event.texts]
+    if tempo:
+        assert [(mark.position, mark.text, mark.bold) for mark in score.tempos] == [
+            (Fraction(0), text, True)  # in the first bar: the piece's tempo, from its start
+        ]
+        assert texts == []
+    else:
+        assert score.tempos == ()
+        assert texts == [text]
 
 
 def test_a_real_key_change_stays_where_it_is():
@@ -223,6 +282,27 @@ def test_a_real_key_change_stays_where_it_is():
         KeyChange(Fraction(0), Key(1, "major")),
         KeyChange(Fraction(8), Key(2, "major")),
     )
+
+
+@pytest.mark.parametrize(
+    "music",
+    [
+        r"{ \time 4/4 f'1 \time 2/4 f'2 }",  # the next study, in a new metre
+        r"""{ f'1 \bar "||" f'1 }""",  # a new section after a double bar
+        r"""{ f'1 \tempo "Allegro" f'1 }""",  # a new tempo
+    ],
+)
+def test_a_key_that_comes_with_a_new_section_is_not_the_key_from_the_first_bar(music):
+    """Two studies on a page, the first in C, the second in G: the first keeps its F naturals."""
+    scanned = parse(music).score
+    late = scanned.bars[1].start
+    staff = replace(
+        scanned.staves[0],
+        keys=(KeyChange(Fraction(0), C_MAJOR), KeyChange(late, Key(1, "major"))),
+    )
+    tidied = tidy(replace(scanned, staves=(staff,)), [])
+    assert tidied.staves[0].keys == staff.keys
+    assert next(tidied.events()).notes[0].pitch.name() == "F4"
 
 
 def _marks(score):

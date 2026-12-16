@@ -68,6 +68,12 @@ import kotlin.math.min
 /** A SMuFL font's em is four staff spaces. */
 private const val EM = 4f
 
+/** The combining low line \underline puts after each letter it underlines. */
+private const val UNDERLINE = '̲'
+
+/** The raised letters \super sets words in: a rule under them goes up with them. */
+private const val RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᴬᴮᴰᴱᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾᴿᵀᵁⱽᵂ"
+
 /** How long a scroll waits for the zoom or the width to settle before laying its lines out again. */
 private const val REFLOW_PAUSE = 250L
 
@@ -326,6 +332,7 @@ internal class Painter(music: Typeface) {
     private val serif = Typeface.SERIF
     private val bold = Typeface.create(Typeface.SERIF, Typeface.BOLD)
     private val italic = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+    private val boldItalic = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
     val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif }
     private val path = Path()
     private val pictures = PictureCache()
@@ -388,29 +395,92 @@ internal class Painter(music: Typeface) {
         words.typeface = when (t.style) {
             'b' -> bold
             'i' -> italic
+            'x' -> boldItalic
             else -> serif
         }
         words.textSize = max(t.size * z, 6f)
         words.isUnderlineText = t.url.isNotEmpty() // a link reads as one, as on the desktop
+        val ink = words.color
+        words.color = scoreColour(t.colour) ?: ink // the score's \with-color; black stays the ink
+        try {
+            spreadOrSet(canvas, t, left, top, z)
+        } finally {
+            words.color = ink
+        }
+    }
+
+    private fun spreadOrSet(canvas: android.graphics.Canvas, t: TextItem, left: Float, top: Float, z: Float) {
         val baseline = top + t.y * z
         val spread = t.text.trim().split(' ').filter { it.isNotEmpty() }
         if (t.justify > 0 && spread.size > 1) {
-            val widths = spread.map { words.measureText(it) }
+            val plains = spread.map { it.replace(UNDERLINE.toString(), "") }
+            val widths = plains.map { words.measureText(it) }
             val gap = max((t.justify * z - widths.sum()) / (spread.size - 1), words.measureText(" "))
             var x = left + t.x * z
             spread.forEachIndexed { i, word ->
-                canvas.drawText(word, x, baseline, words)
+                canvas.drawText(plains[i], x, baseline, words)
+                underline(canvas, word, plains[i], x, baseline)
                 x += widths[i] + gap
             }
             return
         }
-        val width = words.measureText(t.text)
+        val plain = t.text.replace(UNDERLINE.toString(), "")
+        val width = words.measureText(plain)
         val x = left + t.x * z - when (t.anchor) {
             'c' -> width / 2
             'r' -> width
             else -> 0f
         }
-        canvas.drawText(t.text, x, baseline, words)
+        canvas.save()
+        if (t.angle != 0f) { // turned about the middle of its letters; the screen's y goes down
+            canvas.rotate(-t.angle, x + width / 2, baseline - words.textSize * 0.35f)
+        }
+        canvas.drawText(plain, x, baseline, words)
+        underline(canvas, t.text, plain, x, baseline)
+        canvas.restore()
+    }
+
+    /**
+     * A rule under the letters \underline marked with a combining low line, drawn: the mark
+     * itself, after a raised letter, stands apart from it as a glyph of its own.
+     */
+    private fun underline(canvas: android.graphics.Canvas, marked: String, plain: String, x: Float, baseline: Float) {
+        if (UNDERLINE !in marked) return
+        val under = BooleanArray(plain.length)
+        var at = -1
+        for (char in marked) {
+            if (char == UNDERLINE) {
+                if (at >= 0) under[at] = true
+            } else {
+                at++
+            }
+        }
+        val rule = android.graphics.Paint(words).apply { strokeWidth = max(words.textSize / 18f, 1f) }
+        var start = 0
+        while (start < plain.length) {
+            if (!under[start]) { start++; continue }
+            var end = start
+            while (end < plain.length && under[end]) end++
+            val run = plain.substring(start, end)
+            val lift = if (run.all { isRaised(it) }) words.textSize * 0.24f else 0f
+            val y = baseline + words.textSize * 0.1f - lift
+            val from = x + words.measureText(plain, 0, start)
+            canvas.drawLine(from, y, from + words.measureText(run), y, rule)
+            start = end
+        }
+    }
+
+    private fun isRaised(letter: Char): Boolean = letter in RAISED
+
+    /** A colour the score asks for words in, or null for none, black or a name Android lacks. */
+    private fun scoreColour(written: String): Int? {
+        if (written.isEmpty()) return null
+        val colour = try {
+            android.graphics.Color.parseColor(written)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        return if (colour == android.graphics.Color.BLACK) null else colour
     }
 
     private fun picture(canvas: android.graphics.Canvas, p: PictureItem, left: Float, top: Float, z: Float) {

@@ -120,10 +120,70 @@ def test_an_a4_sheet_holds_the_music_inside_its_margins(home):
 def test_engraved_pages_carry_dress_metadata_for_the_open_score(home):
     mobile.open_text('\\header { title = "A song" composer = "Ada" } { c\'1 }')
     sheets = json.loads(mobile.engrave(148, 210, 12))
-    assert (sheets["title"], sheets["composer"], sheets["margin_mm"]) == ("A song", "Ada", 12)
+    assert (sheets["title"], sheets["composer"], sheets["rims_mm"]) == ("A song", "Ada", [[12] * 4])
     mobile.open_text("{ c'1 }")
     blank = json.loads(mobile.engrave(148, 210, 7))
-    assert (blank["title"], blank["composer"], blank["margin_mm"]) == ("", "", 7)
+    assert (blank["title"], blank["composer"], blank["rims_mm"]) == ("", "", [[7] * 4])
+
+
+def test_the_pages_are_of_the_sheet_and_margins_the_file_sets(home):
+    paper = (
+        r'\paper { #(set-paper-size "a5") two-sided = ##t inner-margin = 30\mm '
+        r"outer-margin = 8\mm top-margin = 25\mm bottom-margin = 12\mm } "
+    )
+    mobile.open_text(paper + r"\new Staff { " + "c'4 d' e' f' | " * 120 + "}")
+    sheets = json.loads(mobile.engrave(210, 297, 20))  # Options' A4 gives way to the file
+    space = sheets["space_mm"]
+    assert (sheets["width"] * space, sheets["height"] * space) == pytest.approx((148, 210), abs=0.3)
+    # inner, then outer: the inner margin has LilyPond's binding offset, 4 mm on A5
+    assert sheets["rims_mm"][:2] == [[25, 12, 34, 8], [25, 12, 8, 34]]
+    assert len(sheets["pages"]) > 1
+    lefts = [
+        min(item[1] for item in page["items"] if item[0] == "l") * space
+        for page in sheets["pages"][:2]
+    ]
+    assert lefts == pytest.approx([34, 8], abs=0.5)  # the staff lines begin at the margin
+
+    phone = json.loads(mobile.engrave(100, 170, 6, None, "pages", 0, False, True, "[]", True))
+    assert phone["width"] * phone["space_mm"] == pytest.approx(100, abs=0.3)  # kept as it is
+    assert phone["rims_mm"][0] == [6] * 4
+
+
+def test_a_score_reads_what_it_includes_from_its_own_folder(home, tmp_path):
+    from euterpes.mobile_runtime import state
+
+    (tmp_path / "tune.ily").write_text("tune = { c'4 d' e' f' }\n", encoding="utf-8")
+    text = '\\include "tune.ily"\n\\new Staff \\tune\n'
+
+    mobile.open_text(text, str(tmp_path))
+    beside = len(list(state().opened.score.events()))
+    mobile.open_text(text)  # with no folder, the include is kept and not read
+    alone = len(list(state().opened.score.events()))
+
+    assert (beside, alone) == (4, 0)
+
+
+def test_a_file_opened_from_storage_reads_the_included_files_the_app_fetched(home, tmp_path):
+    from euterpes.mobile_runtime import state
+
+    picked = tmp_path / "song.ly"  # the app's copy of the one file the player chose
+    picked.write_text('\\include "parts/tune.ily"\n\\new Staff \\tune\n', encoding="utf-8")
+    fetched = tmp_path / "included"
+    (fetched / "parts").mkdir(parents=True)
+
+    first = json.loads(mobile.open_file(str(picked), str(fetched)))
+    assert first["missing"] == [["parts/tune.ily"]]
+
+    (fetched / "parts" / "tune.ily").write_text("tune = { c'4 d' }\n", encoding="utf-8")
+    again = json.loads(mobile.open_file(str(picked), str(fetched)))
+    assert again["missing"] == []
+    assert len(list(state().opened.score.events())) == 2
+
+    mobile.set_text(picked.read_text(encoding="utf-8") + "% typed\n")
+    assert len(list(state().opened.score.events())) == 2  # edits still find them
+
+    mobile.open_draft(picked.read_text(encoding="utf-8"), "", str(fetched))
+    assert len(list(state().opened.score.events())) == 2
 
 
 def test_the_measurer_sets_the_width_of_words(home):
@@ -201,7 +261,11 @@ def test_midi_is_written_at_the_tempo_chosen(home, tmp_path):
         ),
         (
             Text(5.0, 6.0, "Minuet", 3.0, Anchor.CENTRE, TextStyle.BOLD),
-            ["t", 5.0, 6.0, "Minuet", 3.0, "c", "b", 0.0, ""],
+            ["t", 5.0, 6.0, "Minuet", 3.0, "c", "b", 0.0, "", ""],
+        ),
+        (
+            Text(5.0, 6.0, "dolce", 3.0, Anchor.LEFT, TextStyle.BOLD_ITALIC, colour="#ff0000"),
+            ["t", 5.0, 6.0, "dolce", 3.0, "l", "x", 0.0, "", "#ff0000"],
         ),
     ],
 )
@@ -276,7 +340,7 @@ class _Staff:
         layout, sheets = mobile._state.laid
         event = list(mobile._current().score.events())[index]
         box = next(box for box, event_id, _note in layout.targets if event_id == event.id)
-        x = (box.left + box.right) / 2 + sheets.dx
+        x = (box.left + box.right) / 2 + sheets.dx(0)
         if line is None:
             return x, (box.top + box.bottom) / 2 + sheets.dy(0)
         return x, layout.systems[0].staff_tops[0] + 2 - line / 2 + sheets.dy(0)
@@ -551,7 +615,7 @@ def test_mobile_annotations_follow_reflow_and_can_be_moved(home):
     mobile.engrave(210, 297, 20)
     layout, sheets = mobile._state.laid
     box = next(iter(layout.boxes.values()))
-    x = (box.left + box.right) / 2 + sheets.dx
+    x = (box.left + box.right) / 2 + sheets.dx(0)
     y = (box.top + box.bottom) / 2 + sheets.dy(0)
     item = json.loads(mobile.annotation_create(1, "ink", 0, json.dumps([[x, y], [x + 2, y + 1]])))
     assert item["anchor"] is not None

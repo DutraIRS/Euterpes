@@ -40,6 +40,11 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   sul desktop, dove Android lascia scrivere Euterpes; altrove (un file condiviso da un'altra app,
   per esempio) *Salva* lo mette nella libreria. Un file fuori dalla libreria conserva il suo
   testo, non le sue annotazioni.
+- **Partiture che includono file:** quando un file LilyPond aperto così ne legge altri con
+  `\include`, Android permette a Euterpes di leggere solo il file scelto, quindi chiede la cartella
+  della partitura, o i file stessi. Ne legge delle copie, conservate nella memoria privata dell'app,
+  ricorda la cartella per la volta successiva e non scrive mai nei file inclusi. *Salva* nella
+  libreria conserva il testo della partitura, senza di essi.
 - **Scrivi:** il nastro (schede Scrivi, Segni, Partitura, Strumenti e Vista; Nuovo, Apri, Salva, Importa,
   Scansiona (quando l'app ha i suoi modelli), Registra ed Esporta alla sua destra), il testo LilyPond colorato come sul desktop con la sua linguetta (toccala per nascondere o mostrare il testo, trascinala di lato per allargarlo o restringerlo; la larghezza resta), e la
   partitura incisa dall'incisore di Euterpes su fogli A4 con margini di 2 cm: avvicina le dita per ingrandire, trascina per
@@ -220,11 +225,12 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   disattivazione del microfono, il conteggio, la frequenza dell'A4, i soundfont e il ritardo dell'immagine sul suono (da 0 a
   500 ms, regolato a orecchio con il metronomo che batte). La lingua, la cartella della libreria, il controllo degli
   aggiornamenti, il programma LaTeX, la scelta del microfono e la pagina Accessibilità del desktop qui non ci sono.
-- **Dimensione della partitura stampata** è una percentuale della dimensione fisica automatica del rigo, separata dallo zoom dello schermo. Un valore maggiore può richiedere più pagine PDF; un sistema troppo alto per un foglio viene ridotto per entrare. Sul telefono il foglio sullo schermo è più stretto della carta scelta per il PDF.
-- **Abbrevia i nomi degli strumenti dopo la prima pagina**, disattivato all'inizio, usa lo
-  `shortInstrumentName` tra virgolette nel blocco `\with` di un rigo o un `\set Staff.shortInstrumentName` iniziale nelle
-  pagine fisiche successive della vista e del PDF. Tutti i sistemi della prima pagina e i righi senza nome breve
-  mantengono il nome completo.
+- **Dimensione della partitura stampata** è una percentuale della dimensione del rigo fissata dal file (`set-global-staff-size`), altrimenti di quella fisica automatica, separata dallo zoom dello schermo. Un valore maggiore può richiedere più pagine PDF; un sistema troppo alto per un foglio viene ridotto per entrare. Sul telefono il foglio sullo schermo è più stretto della carta scelta per il PDF.
+- **La carta del file** prevale: il foglio e i margini del suo `\paper` sostituiscono quelli delle Opzioni, sui fogli di un tablet e nel PDF.
+- I nomi degli strumenti seguono il file, come li stampa LilyPond: l'`instrumentName` di un rigo prima
+  della prima riga, il suo `shortInstrumentName` prima delle successive e nulla se non ne ha.
+  **Ripeti i nomi completi degli strumenti se manca il nome breve**, disattivato all'inizio, mette il nome
+  completo prima di ogni riga di un rigo senza nome breve.
 - **Decorazioni di pagina**, in *Opzioni ▸ Vista della partitura* e nella scheda Partitura della pagina Scrivi, valgono per la vista a pagine e l'esportazione PDF: posizione del numero di pagina o nessuno, se numerare la prima pagina e il primo numero. I modelli di intestazione e piè di pagina accettano `{title}`, `{composer}`, `{page}` e `{pages}`; l'intestazione inizia dalla seconda pagina.
 - **Viaggio di Orfeo**, l'avventura del desktop, proposta una volta al primo avvio e conservata in
   *Opzioni ▸ Generale* (riprendi, ricomincia). La storia, l'ordine dei suoi undici capitoli e ciò che

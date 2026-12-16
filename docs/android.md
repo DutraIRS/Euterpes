@@ -40,6 +40,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   itself, its text unchanged, and Save writes back to it, as on the desktop, wherever Android
   lets Euterpes write; elsewhere (a file shared from another app, say) Save puts it in the
   library. A file outside the library keeps its text, not its annotations.
+- **Scores that include files:** where a LilyPond file opened this way reads others with
+  `\include`, Android lets Euterpes read only the file chosen, so it asks for the folder the
+  score is in, or for the files themselves. It reads copies of them, kept in the app's private
+  storage, remembers the folder for next time, and never writes to the included files. *Save*
+  in the library keeps the score's own text, without them.
 - **Write:** the ribbon (Write, Marks, Score, Instruments and View tabs; New, Open, Save, Import,
   Scan (when the app has its models), Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab (tap it to hide
   or show the text, drag it sideways to make the text wider or narrower; the width is kept), and the
@@ -225,13 +230,16 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the sound (0 to 500 ms, set by ear with the metronome ticking). The desktop's language,
   library folder, update check, LaTeX program, microphone choice and Accessibility page are not
   here.
-- **Printed score size** is a percentage of the automatic physical staff size, separate from
+- **Printed score size** is a percentage of the staff size the file sets
+  (`set-global-staff-size`), or else of the automatic physical size, separate from
   screen zoom. A larger value may need more PDF pages; a system too tall for a sheet is reduced
   to fit. On phones the on-screen sheet is narrower than the paper chosen for PDF.
-- **Abbreviate instrument names after the first page**, off initially, uses a staff's quoted
-  `shortInstrumentName` in its `\with` block or initial `\set Staff.shortInstrumentName` on later
-  physical pages of the view and PDF. All systems on the first page and staves without a short name
-  keep the full name.
+- **A file's own paper** wins: the sheet and margins its `\paper` sets are used in place of those
+  of Options, on a tablet's sheets and in the PDF.
+- Instrument names follow the file, as LilyPond prints them: a staff's `instrumentName` before
+  the first line, its `shortInstrumentName` before the later ones, and nothing there when it has
+  none. **Repeat full instrument names when there is no short name**, off initially, sets the full
+  name before every line of a staff without a short name.
 - **Page decorations**, in *Options ▸ Score view* and the Write page's Score tab, apply to the
   on-screen page view and PDF export. Choose page-number position or turn numbers off, whether to
   number the first page, and the first number. Running header and footer templates accept `{title}`,

@@ -24,6 +24,13 @@ def test_check_says_a_clean_score_has_no_problems(score, capsys):
     assert "no problems" in capsys.readouterr().out
 
 
+def test_a_byte_order_mark_is_not_part_of_the_score(tmp_path, capsys):
+    path = tmp_path / "notepad.ly"
+    path.write_text(MELODY, encoding="utf-8-sig")
+    assert cli.main(["check", str(path)]) == 0
+    assert "no problems" in capsys.readouterr().out
+
+
 def test_check_reports_problems_with_their_place_and_fails(tmp_path, capsys):
     broken = tmp_path / "broken.ly"
     broken.write_text("{ c4 x d }", encoding="utf-8")
@@ -53,6 +60,32 @@ def test_convert_turns_musicxml_into_lilypond(tmp_path, capsys):
     assert r"\score" in output.read_text(encoding="utf-8")
     assert cli.main(["convert", str(FIXTURES / "musicxml" / "minuet.musicxml")]) == 0
     assert r"\score" in capsys.readouterr().out  # to standard output without -o
+
+
+def test_a_file_of_several_scores_is_printed_whole(tmp_path):
+    import pypdfium2
+
+    source = tmp_path / "book.ly"
+    pieces = "".join(
+        f"\\score {{ \\header {{ piece = \"No. {n}\" }} {{ c'1 d'1 }} }}\n" for n in (1, 2, 3)
+    )
+    source.write_text('\\header { title = "Book" }\n' + pieces, encoding="utf-8")
+    target = tmp_path / "book.pdf"
+    assert cli.main(["export", str(source), "-o", str(target)]) == 0
+    text = pypdfium2.PdfDocument(str(target))[0].get_textpage().get_text_range()
+    joined = "".join(text.split())  # the reader of the PDF breaks lines where it likes
+    assert all(f"No.{n}" in joined for n in (1, 2, 3))
+
+
+def test_a_pdf_is_printed_on_the_sheet_the_file_asks_for(tmp_path):
+    import pypdfium2
+
+    source = tmp_path / "old.ly"
+    source.write_text(r"\paper { paper-width = 258\mm paper-height = 347\mm } { c'1 }", "utf-8")
+    target = tmp_path / "old.pdf"
+    assert cli.main(["export", str(source), "-o", str(target)]) == 0
+    width, height = pypdfium2.PdfDocument(str(target))[0].get_size()
+    assert (round(width / 72 * 25.4), round(height / 72 * 25.4)) == (258, 347)
 
 
 def test_export_writes_midi_a_picture_and_a_copy_by_suffix(score, tmp_path):
