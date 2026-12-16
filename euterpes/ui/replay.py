@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
 from euterpes import APP_NAME, settings
 from euterpes.core import take as takes
 from euterpes.core.lilypond import parse
+from euterpes.core.model import Score
 from euterpes.core.ports import Mp3Encoder, VideoEncoder
 from euterpes.core.practice import Judgement, Verdict
 from euterpes.core.timing import Timeline
@@ -102,6 +103,7 @@ class ReplayStage(QScrollArea):
         self.view = ScoreView(music_font)
         self.take: takes.Take | None = None
         self._timeline: Timeline | None = None
+        self._score: Score | None = None
         self._now = 0.0
         self.view.practice = PracticeDisplay(clock=lambda: self._now)
         self.setWidget(self.view)
@@ -111,7 +113,7 @@ class ReplayStage(QScrollArea):
         """Show a take from its start."""
         score = parse(take.score).score
         timeline = Timeline(score)
-        self.take, self._timeline = take, timeline
+        self.take, self._timeline, self._score = take, timeline, score
         self.view.practice = PracticeDisplay(clock=lambda: self._now)
         display = self.view.practice
         display.shadow = True
@@ -128,8 +130,8 @@ class ReplayStage(QScrollArea):
 
     def bar_of(self, performance: float) -> int | None:
         """The number of the bar heard at a performance time."""
-        assert self.take is not None
-        bar = parse(self.take.score).score.bar_at(self.written(performance))
+        assert self._score is not None
+        bar = self._score.bar_at(self.written(performance))
         return bar.number if bar else None
 
     def show_time(self, now: float, since: float | None = None) -> None:

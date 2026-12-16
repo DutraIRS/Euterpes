@@ -91,6 +91,9 @@ class FakeRenderer:
     def ready(self, key: str, frame: int) -> bool:
         return key in self.stems
 
+    def busy(self) -> bool:
+        return True  # what was asked for and is not there yet is still coming
+
     def stop(self) -> None:
         self.stopped += 1
 
@@ -589,7 +592,7 @@ def test_the_listener_hears_every_sound_of_the_score(tmp_path: Path):
     for _ in range(20):
         player.tick()
     assert any(event[0] == "on" for event in heard)
-    assert any(event[0] == "click" for event in heard)  # the clicks are reported too
+    assert not any(event[0] == "click" for event in heard)  # none sounds, none is told of
     player.set_metronome(True)
     heard.clear()
     clock.advance(1.0)  # playing moves on, so more sounds pass
@@ -779,3 +782,47 @@ def test_a_loop_that_speeds_up_is_scheduled_live():
     player.blocks(512)
     assert synth.of("on") and mixer.asked == []
     assert player.rate == 0.5
+
+
+def test_a_renderer_that_has_given_up_does_not_hold_playing_for_good(tmp_path):
+    class Dead(FakeRenderer):
+        def busy(self) -> bool:
+            return False
+
+    clock = FakeClock()
+    player = RenderPlayer(clock, RecordingSynth(), Stems(Dead()))
+    player.load(two_staves())
+    player.play()
+    clock.advance(1.0)
+    player.tick()
+
+    assert not player.waiting_for_sound and player.position() > 0.0
+
+
+def test_what_is_told_of_the_sounds_leaves_out_muted_staves_and_a_stopped_metronome():
+    clock, heard = FakeClock(), []
+    renderer = FakeRenderer()
+    player = RenderPlayer(clock, RecordingSynth(), Stems(renderer, in_process=True))
+    player.listen(lambda kind, at, pitch, velocity, channel: heard.append((kind, channel // 8)))
+    player.load(two_staves())
+    player.set_metronome(False)
+    player.set_muted_staves({0})
+    player.play()
+    clock.advance(1.0)
+    player.tick()
+
+    assert {(kind, staff) for kind, staff in heard if kind in ("on", "click")} == {("on", 1)}
+
+
+def test_each_pass_of_a_loop_is_told_of():
+    clock, heard = FakeClock(), []
+    player = RenderPlayer(clock, RecordingSynth(), Stems(FakeRenderer(), in_process=True))
+    player.listen(lambda kind, at, pitch, velocity, channel: heard.append(kind))
+    player.load(simple_score(TUNE, tempo=120))
+    player.set_loop(LoopRegion(Fraction(0), Fraction(1)))  # one bar, two seconds
+    player.play()
+    for _ in range(50):  # five seconds: the third pass has begun
+        clock.advance(0.1)
+        player.tick()
+
+    assert heard.count("on") >= 9

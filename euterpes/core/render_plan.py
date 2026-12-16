@@ -239,6 +239,7 @@ class CachePolicy:
 
     def touch(self, key: str) -> None:
         """Mark a stem as used now, so it is evicted last."""
+        self._load()  # the worker processes record their uses in the file too
         self._counter += 1
         self._uses[key] = self._counter
         self._save()
@@ -249,6 +250,7 @@ class CachePolicy:
             for entry in self._directory.iterdir():
                 if self._key_of(entry.name) == key:
                     discard(entry)
+        self._load()
         self._uses.pop(key, None)
         self._save()
 

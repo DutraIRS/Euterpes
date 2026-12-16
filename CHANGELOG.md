@@ -16,6 +16,9 @@ All notable changes to Euterpes are documented here. The format follows
   over some groups or none; a gap no plain note values make up is written whole, as `s1*1/5`.
 - An upbeat written as a **cadenza** shorter than its bar (`\cadenzaOn fis4 \cadenzaOff \bar "|"`) ends
   at that bar line, and a whole bar follows, as in LilyPond; every bar line after it was drawn early.
+- A recorded **practice take** no longer holds your muted part or a metronome that is off, and keeps every
+  pass of a loop. Playing no longer hangs when sound cannot be rendered or a loop speeds up while it is
+  being rendered; a take with many mistakes opens at once.
 - A **tie** is held only where playing goes straight on: a note tied into a repeat or an ending is struck
   again when a jump reaches it. Long scores with many hairpins or a `rit.` are prepared far faster.
 - Reading a scan no longer takes ordinary **triplets** for quintuplets, nor an upright 3 for a tuplet's figure.

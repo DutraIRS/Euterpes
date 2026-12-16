@@ -81,6 +81,10 @@ class _QuietStems:
         """Nothing is ever on disk."""
         return False
 
+    def busy(self) -> bool:
+        """Nothing is ever being rendered."""
+        return False
+
     def stop(self) -> None:
         """Nothing is running."""
 
@@ -192,6 +196,7 @@ class RenderPlayer(Player):
         self._heard: set[tuple[str, int]] = set()  # stems known to be ready, by second
         self._report: tuple[tuple[float, str, int, int, int], ...] = ()
         self._reported = 0
+        self._lapped = 0  # how often the loop had come round when sounds were last told
 
     # What happens ------------------------------------------------------------------------------
 
@@ -263,6 +268,7 @@ class RenderPlayer(Player):
         Call this often, from one thread.
         """
         if self._live:
+            self._wait_for_the_sound()  # lets go of a hold taken before the ramp began
             super().tick()
             return
         self._tick_pulse()
@@ -381,13 +387,15 @@ class RenderPlayer(Player):
         """Hold the playhead while what is to be heard there is still being rendered.
 
         Pressing play just after an edit then starts a moment late instead of losing
-        the first notes. A gate somebody else set, as practice does, is left alone.
+        the first notes. A gate somebody else set, as practice does, is left alone. Nothing is
+        waited for that nothing is rendering, as after a worker failed: it is heard as silence.
         """
         if self._in_process or self.state is not TransportState.PLAYING:
             return
         if not self._waiting and self._transport.gate is not None:
             return
-        ready = self._ready_at(max(self._transport.position(), 0.0))
+        coming = not self._live and not self._ready_at(max(self._transport.position(), 0.0))
+        ready = not (coming and self._renderer.busy())
         if self._waiting and ready:
             self._waiting = False
             self._transport.hold_at(None)
@@ -425,8 +433,8 @@ class RenderPlayer(Player):
             self._heard.clear()
         self._plan = fresh
         self._planned_rate = self._base_rate
-        self._wait_for_the_sound()  # at once: nothing is counted as lost meanwhile
         self._render_missing(self._frame(self._transport.position()))
+        self._wait_for_the_sound()  # at once: nothing is counted as lost meanwhile
 
     def _missing(self) -> list[StemJob]:
         """The stems of the plan that are not fully on disk, the metronome's among them."""
@@ -512,11 +520,12 @@ class RenderPlayer(Player):
             events.append((click.time, "click", 0, int(click.accent), 0))
         events.sort()
         self._report = tuple(events)
-        self._reported = bisect_left([event[0] for event in events], self._transport.position())
+        self._reset_report_at(self._transport.position())
 
     def _reset_report_at(self, position: float) -> None:
         """Move the sound cursor to where playing is now."""
         self._reported = bisect_left([event[0] for event in self._report], position)
+        self._lapped = self._transport.laps
 
     def _report_sounds(self) -> None:
         """Tell the listener of the sounds that have come to pass since the last tick."""
@@ -524,8 +533,21 @@ class RenderPlayer(Player):
             self._reported = len(self._report)
             return
         position = self._transport.position()
-        while self._reported < len(self._report) and self._report[self._reported][0] <= position:
+        loop = self._transport.loop
+        if loop is not None and self._transport.laps != self._lapped:
+            self._report_until(loop[1], position + loop[1] - loop[0])  # the pass just ended
+            self._reset_report_at(loop[0])
+        self._report_until(position, position)
+
+    def _report_until(self, until: float, position: float) -> None:
+        """Tell of the sounds up to a performance time, with playing now at ``position``."""
+        assert self._synth.listener is not None
+        while self._reported < len(self._report) and self._report[self._reported][0] <= until:
             time, kind, pitch, velocity, channel = self._report[self._reported]
+            self._reported += 1
+            if kind == "on" and self._silent(channel // 8):
+                continue  # a muted staff is not heard, so it is no part of a recording
+            if kind == "click" and not (self._metronome or (self._count_in and time < 0.0)):
+                continue
             at = self._clock.now() - (position - time) / max(self._transport.rate, 1e-9)
             self._synth.listener(kind, at, pitch, velocity, channel)
-            self._reported += 1

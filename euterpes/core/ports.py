@@ -150,6 +150,10 @@ class StemRenderer(Protocol):
         """Whether a stem can be heard at a frame: written there, or over before it."""
         ...
 
+    def busy(self) -> bool:
+        """Whether a worker process is still rendering."""
+        ...
+
     def stop(self) -> None:
         """Stop rendering in the background."""
         ...
