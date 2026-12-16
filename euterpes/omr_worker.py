@@ -39,6 +39,7 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import Future
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+from fractions import Fraction
 from pathlib import Path
 from statistics import median
 from typing import Any, TextIO
@@ -998,7 +999,7 @@ def read(
     """
     import onnxruntime
     from homr import main as homr
-    from homr import staff_parsing
+    from homr import music_xml_generator, staff_parsing
     from homr.music_xml_generator import XmlGeneratorArguments
     from homr.relieur import process_concat
 
@@ -1048,6 +1049,7 @@ def read(
         (homr, "parse_staffs", counted_staves),
         (homr, "detect_title", read_words),
         (staff_parsing, "parse_staff_image", counted_staff),
+        *_clock_patches(music_xml_generator),
     ):
         for page, picture in enumerate(pictures):
             state["page"] = page
@@ -1067,6 +1069,31 @@ def read(
     if written:
         _join(written, output, process_concat)
     return bool(written)
+
+
+def _clock_patches(generator: Any) -> list[tuple[Any, str, Any]]:
+    """Put in homr's clock, where it has one, a wait that goes by the free hand."""
+    clock = getattr(generator, "GroupClock", None)
+    return [(clock, "wait_for_voices", _wait_for_the_first_free)] if clock else []
+
+
+def _wait_for_the_first_free(clock: Any, group: Any) -> Fraction:
+    """How long homr waits before notes printed together, and move its time there.
+
+    homr waits until every layer of the group has ended its last note. A layer it has mistaken,
+    most often moving chords filed with a bar-long bass, then holds the others back past the end
+    of the bar, where they are lost. Notes printed together begin together: as soon as the first
+    of their layers is free.
+    """
+    ends = [
+        clock.voice_free[symbol.position]
+        for symbol in clock._timed(group)
+        if symbol.position in clock.voice_free
+    ]
+    gap = max(min(ends, default=Fraction(0)) - clock.time, Fraction(0))
+    clock.time += gap
+    clock.sounding = [end for end in clock.sounding if end > clock.time]
+    return gap
 
 
 _MISSING = object()
