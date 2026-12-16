@@ -1110,6 +1110,7 @@ class _Interpreter:
             or (bool(marks.dynamic) and self._home_voice(where).dynamic_side > 0),
             hairpin_above=(marks.hairpin_side or self._home_voice(where).dynamic_side) > 0,
             dynamic_shift=marks.dynamic_shift,
+            tie_shift=marks.tie_shift,
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
             texts=self._sided(marks.texts, where),

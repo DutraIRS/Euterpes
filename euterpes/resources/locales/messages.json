@@ -902,7 +902,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1402"
+   "euterpes/core/lilypond/interpreter.py:1403"
   ]
  },
  "Bar of beats": {
@@ -4440,7 +4440,7 @@
  "Octave check failed; corrected": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1257",
+   "euterpes/core/lilypond/interpreter.py:1258",
    "euterpes/core/lilypond/interpreter.py:592"
   ]
  },
@@ -7700,7 +7700,7 @@
  "There is no voice called {name} to sing these lyrics to": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1177"
+   "euterpes/core/lilypond/interpreter.py:1178"
   ]
  },
  "There is nothing copied to paste": {
@@ -7724,7 +7724,7 @@
  "These lyrics have no music before them": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1160"
+   "euterpes/core/lilypond/interpreter.py:1161"
   ]
  },
  "These notes already have a slur and a phrasing slur": {
@@ -8080,7 +8080,7 @@
  "Transposing needs more than a double accidental; not transposed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1265"
+   "euterpes/core/lilypond/interpreter.py:1266"
   ]
  },
  "Tre corde: lift the soft pedal": {
@@ -9008,7 +9008,7 @@
  "{name}: bar lines given: {given}; bars on the line: {bars}": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1394"
+   "euterpes/core/lilypond/interpreter.py:1395"
   ]
  },
  "{name}: {reason}": {
@@ -9075,7 +9075,7 @@
  "{value} is not a note value": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/mark_reader.py:403",
+   "euterpes/core/lilypond/mark_reader.py:405",
    "euterpes/core/lilypond/value_reader.py:105"
   ]
  },

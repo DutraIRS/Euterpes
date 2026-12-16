@@ -136,6 +136,8 @@ class Marks:
     """``^\\<`` or ``_\\<``: 1 for a hairpin over the staff, -1 under it, 0 free."""
     phrase_side: int = 0
     r"""``^\(`` or ``_\(``, as :attr:`slur_side` for a phrasing slur."""
+    tie_shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far a ``\laissezVibrer`` or ``\repeatTie`` is moved, right and down, in staff spaces."""
 
 
 @dataclass(frozen=True, slots=True)

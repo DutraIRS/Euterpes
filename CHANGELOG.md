@@ -16,6 +16,7 @@ All notable changes to Euterpes are documented here. The format follows
 - A hairpin that runs over a line break is drawn on both lines, and a slur's second half starts
   where the line does, not just before its last note.
 - Markups that hold only rules are no longer dropped.
+- A `\laissezVibrer` or `\repeatTie` moved with `\tweak extra-offset` stands where it is put.
 - Words around a score set smaller (`\magnifyStaff`) keep their place across the page, and a
   justified line with a bold word keeps its full width there.
 - A slur starting or ending on a staccato or tenuto note passes outside the dot or dash, as in

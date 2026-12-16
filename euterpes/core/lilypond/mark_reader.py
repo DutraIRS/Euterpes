@@ -155,6 +155,7 @@ class MarkCollector:
     dynamic_above: bool = False
     harmonic: bool = False
     dynamic_shift: tuple[float, float] = (0.0, 0.0)
+    tie_shift: tuple[float, float] = (0.0, 0.0)
 
     def made_harmonic(self, _name: str) -> None:
         r"""``\harmonic``: the note is drawn with a diamond head."""
@@ -299,6 +300,7 @@ class MarkCollector:
             self.slur_side,
             self.hairpin_side,
             self.phrase_side,
+            tie_shift=self.tie_shift,
         )
 
 
@@ -436,8 +438,11 @@ class MarkReader(MarkupReader):
     ) -> None:
         """A command after ``-``, ``^`` or ``_``: a markup, a kept text or a mark."""
         if name == "tweak" and (offset := self._offset_tweak()) is not None:
-            collected.dynamic_shift = offset
             token = self._peek()
+            if token is not None and token.text[1:] in OPEN_TIES:
+                collected.tie_shift = offset
+            else:
+                collected.dynamic_shift = offset
             if token is not None and token.kind is TokenKind.COMMAND:
                 self._directed_command(token.text[1:], collected, below, neutral)
         elif name == "markup":

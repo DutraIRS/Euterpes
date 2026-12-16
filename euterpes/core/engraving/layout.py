@@ -1826,7 +1826,8 @@ def _open_ties(drawn: list[Drawn], event: Event, found: tuple[int, Head] | None)
     before = (head.left - 0.1 - OPEN_TIE_LENGTH, head.left - 0.1)
     for name, (left, right) in (("laissez-vibrer", after), ("repeat-tie", before)):
         if name in event.articulations:
-            drawn[number].items.append(_curve(left, right, head.y, head.below, event.id))
+            arc = _curve(left, right, head.y, head.below, event.id)
+            drawn[number].items.append(arc.moved(*event.tie_shift))
 
 
 def _tie_target(events: Sequence[Event], index: int, midi: int) -> tuple[int, int] | None:

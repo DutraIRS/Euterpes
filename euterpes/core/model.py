@@ -364,6 +364,8 @@ class Event:
     """Those written with ``_``: under it."""
     dynamic_shift: tuple[float, float] = (0.0, 0.0)
     r"""How far the dynamic is moved, right and down, in staff spaces (``extra-offset``)."""
+    tie_shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far a ``\laissezVibrer`` or ``\repeatTie`` is moved, right and down, in staff spaces."""
     hairpin_start: str = ""
     """``"cresc"`` or ``"dim"`` when a hairpin begins on this event, empty otherwise."""
     hairpin_end: bool = False

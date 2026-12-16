@@ -143,3 +143,14 @@ def test_a_line_keeps_each_word_s_own_slant_and_its_underline() -> None:
     underlined = "U\u0332t\u0332"
     assert [words[text].style.italic for text in ("la", underlined, "(Ut")] == [False, False, True]
     assert underlined in spaced
+
+
+def test_a_laissez_vibrer_moved_by_extra_offset_stands_where_it_is_put() -> None:
+    def arc(tweak: str) -> Curve:
+        (system,) = _layout("{ c''1" + tweak + r"\laissezVibrer }").systems
+        (found,) = [item for item in system.items if isinstance(item, Curve)]
+        return found
+
+    level, moved = arc("-"), arc(r"-\tweak extra-offset #'(0.5 . 1.2) ")
+    assert moved.start[0] - level.start[0] == pytest.approx(0.5)
+    assert level.start[1] - moved.start[1] == pytest.approx(1.2)  # LilyPond counts upwards
