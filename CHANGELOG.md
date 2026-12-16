@@ -8,6 +8,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **octave signs** (`8va`, `15ma` and their dashed lines) are now read: the notes under them came out an octave off.
 - The OMR accuracy tool scores a file with several printed scores against all of them, not the first alone.
 - A scan's **treble clef with a small 8 under it** (tenor and guitar parts) is now read as such: its notes came out an octave too high.
 - A `\new Dynamics` line, between or beside the staves, is now read: its dynamics, hairpins, words and pedal marks are shown and played at the staff it stands under, where the whole line was left out before.

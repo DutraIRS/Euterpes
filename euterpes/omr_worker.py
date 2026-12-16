@@ -58,6 +58,7 @@ from euterpes.omr_fingers import (
     write_fingerings,
 )
 from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
+from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
@@ -394,7 +395,7 @@ def _page_words(
     systems: list[Any],
     to_input: ToInput,
     first_page: bool,
-) -> tuple[PageWords, PageWords, PageWords, list[str], list[Head]]:
+) -> tuple[PageWords, PageWords, PageWords, list[str], list[Head], list[Line]]:
     """The words of a page: those between the staves, its pedal signs, fingerings, footnotes.
 
     The last item is the heads of the pieces that begin on the page. Each but the footnotes
@@ -402,7 +403,7 @@ def _page_words(
     the digits read where ink the size of a digit stands near a staff: the finder of words
     misses them. The footnotes are the sentences printed under the music, each one text. A
     head is the title and instruction between two lines of music, where a piece ends and the
-    next begins.
+    next begins. The last item is every line read, among which the octave signs are.
 
     Args:
         reader: The reader of words.
@@ -448,6 +449,7 @@ def _page_words(
         (digits(lines + fingers), staves),
         footnotes(lines, staves),
         heads,
+        lines,
     )
 
 
@@ -535,6 +537,8 @@ class PageFound:
         space: The distance between two lines of a staff, measured on the page's staff lines,
             in the input picture's pixels; None when it could not be.
         eights: For each staff of each line, whether an 8 stands under its clef.
+        signs: The words read that may be octave signs, in the input picture's pixels.
+        shifts: The reach of each octave sign.
     """
 
     header: Header | None = None
@@ -551,6 +555,8 @@ class PageFound:
     dpi: float | None = None
     space: float | None = None
     eights: list[list[bool]] | None = None
+    signs: list[Line] | None = None
+    shifts: list[Shift] | None = None
 
 
 Found = dict[int, PageFound]
@@ -592,13 +598,14 @@ def _between_staves(
         page = state["page"]
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
-            words, signs, fingers, under, heads = _page_words(
+            words, signs, fingers, under, heads, lines = _page_words(
                 _words, debug.original_image, systems, to_input, page == 0
             )
             found[page].between, found[page].pedals = words, signs
             found[page].fingerings = fingers
             found[page].footnotes = under
             found[page].heads = heads
+            found[page].signs = lines
             found[page].page = page
         except Exception as error:  # whatever the reader raises, the notes go on
             progress.write(f"words not read: {error}\n")
@@ -656,20 +663,23 @@ def _page_bars(image: Any, systems: list[Any], to_input: ToInput) -> list[list[B
     ]
 
 
-def _page_eights(picture: str, found: PageFound, progress: TextIO) -> list[list[bool]]:
-    """For each staff of each line of a page, whether its clef carries an 8 below.
+def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
+    """Find what is looked for on a page's own picture, at its full size.
 
-    Looked for on the page's own picture: in homr's smaller one the 8 is often too faint.
+    The 8 under a clef is often too faint in homr's smaller one, as an octave line's dashes are.
     """
     lines = [line for line in found.lines or [] if line]
     if not lines or not Path(picture).is_file():
-        return []
+        return
     space = found.space or median(staff.height for line in lines for staff in line) / 4
     try:
-        return eights_below(picture, lines, space)
+        found.eights = eights_below(picture, lines, space)
     except Exception as error:  # whatever goes wrong, the notes go on
         progress.write(f"clefs not read: {error}\n")
-        return []
+    try:
+        found.shifts = find_shifts(picture, found.signs or [], lines, space)
+    except Exception as error:  # whatever goes wrong, the notes go on
+        progress.write(f"octave signs not read: {error}\n")
 
 
 def _notes_seen(
@@ -757,6 +767,9 @@ def _page_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Ele
     changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
     if eights and any(map(any, eights)):
         changes.append(("clefs", lambda score: lower_an_octave(score, eights)))
+    if found.shifts:
+        shifts = found.shifts
+        changes.append(("octave signs", lambda score: _write_shifts(score, shifts, lines)))
     if len(lines) > 1 or number > 0:
         changes.append(("breaks", lambda score: _write_breaks(score, lines, number)))
     if found.heads:
@@ -818,6 +831,14 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
                 own.append((None, (0.0, 0.0)))
         measures.append(own)
     write_layout(score, layout, measures, found.page == 0)
+
+
+def _write_shifts(
+    score: ElementTree.Element, shifts: list[Shift], lines: list[list[Staff]]
+) -> None:
+    """Move the notes under each octave sign of a page, in the score homr wrote."""
+    lines = [line for line in lines if line]
+    write_shifts(score, shifts, lines, _notes_seen, lambda y: _line_of(lines, y))
 
 
 def _write_bar_lines(
@@ -1027,7 +1048,7 @@ def read(
             except Exception as error:  # homr raises plain Exception; one page leaves the others
                 progress.write(f"failed {Path(picture).name}: {error}\n")
             else:
-                found[page].eights = _page_eights(picture, found[page], progress)
+                _read_the_picture(picture, found[page], progress)
                 _write_found(found[page], Path(result), progress)
                 written.append(result)
             tell(1.0)

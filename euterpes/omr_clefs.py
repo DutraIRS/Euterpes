@@ -21,18 +21,23 @@ SEEN_AT = 40.0
 page's own size the two holes of a small 8 blur shut."""
 
 
+def grey_picture(page: Any) -> Any:
+    """A page's picture in grey, given as one or as its file."""
+    import cv2
+    import numpy
+
+    if isinstance(page, str | Path):  # read as bytes: imread fails on names beyond ASCII
+        page = cv2.imdecode(numpy.fromfile(page, numpy.uint8), cv2.IMREAD_GRAYSCALE)
+    return page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+
+
 def eights_below(page: Any, lines: list[list[Staff]], space: float) -> list[list[bool]]:
     """For each staff of each line of a page, whether an 8 stands under its clef.
 
     ``page`` is the page's picture, or its file, and ``lines`` its staves, in the same pixels.
     An 8 is the one glyph of its size there with two holes.
     """
-    import cv2
-    import numpy
-
-    if isinstance(page, str | Path):  # read as bytes: imread fails on names beyond ASCII
-        page = cv2.imdecode(numpy.fromfile(page, numpy.uint8), cv2.IMREAD_GRAYSCALE)
-    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+    grey = grey_picture(page)
     return [[_eight_under(grey, staff, space) for staff in line] for line in lines]
 
 
@@ -68,15 +73,20 @@ def lower_an_octave(score: ElementTree.Element, eights: list[list[bool]]) -> Non
     The page's staves are matched to the score's in order, top first. A staff position counts
     when most of the page's lines show its 8; lines of differing staff counts say nothing.
     """
-    staves = [
-        (part, str(number))
-        for part in score.findall("part")
-        for number in range(1, _staff_count(part) + 1)
-    ]
+    staves = staves_of_score(score)
     full = [line for line in eights if len(line) == len(staves)]
     for index, (part, number) in enumerate(staves):
         if full and 2 * sum(line[index] for line in full) > len(full):
             _lower(part, number)
+
+
+def staves_of_score(score: ElementTree.Element) -> list[tuple[ElementTree.Element, str]]:
+    """A score's staves, top first: each its part and its number within the part."""
+    return [
+        (part, str(number))
+        for part in score.findall("part")
+        for number in range(1, _staff_count(part) + 1)
+    ]
 
 
 def _staff_count(part: ElementTree.Element) -> int:
