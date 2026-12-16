@@ -52,6 +52,7 @@ from euterpes.omr_fingers import (
     digit_of,
     digits,
     place_fingers,
+    without_look_alikes,
     without_staff_lines,
     write_fingerings,
 )
@@ -427,6 +428,7 @@ def _page_words(
                 for scale in (1, DIGIT_SCALE)
             ]
             fingers += max(readings, key=_surety)
+        fingers = without_look_alikes(fingers, clean)
     staves = [
         Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
         for staff, _space in measured

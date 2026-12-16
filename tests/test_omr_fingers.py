@@ -9,6 +9,7 @@ from euterpes.omr_fingers import (
     digit_boxes,
     digits,
     place_fingers,
+    without_look_alikes,
     without_staff_lines,
     write_fingerings,
 )
@@ -348,3 +349,30 @@ def test_a_tuplets_figure_is_not_its_notes_fingering():
     )
     write_fingerings([(triplet, "3", True), (triplet, "2", True)], ElementTree.Element("score"))
     assert [f.text for f in triplet.iter("fingering")] == ["2"]
+
+
+def _glyph(page, x, lean=0.0, size=(8, 30)):
+    """A bar of ink at ``x``, leaning ``lean`` columns a row, and the line read around it."""
+    width, height = size
+    for row in range(height):
+        left = x + round(lean * (height - 1 - row))
+        page[100 + row, left : left + width] = 0
+    return x - 2.0, 98.0, x + width + round(lean * height) + 2.0, 102.0 + height
+
+
+def test_an_italic_three_or_five_is_a_tuplets_figure_and_a_wide_nought_a_note_head():
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    upright = Line("3", *_glyph(page, 20), 0.99)
+    italic = Line("3", *_glyph(page, 80, lean=0.25), 0.99)
+    head = Line("0", *_glyph(page, 160, size=(30, 20)), 0.99)
+    nought = Line("0", *_glyph(page, 240, size=(20, 30)), 0.99)
+
+    assert without_look_alikes([upright, italic, head, nought], page) == [upright, nought]
+
+
+def test_where_fingerings_are_italic_too_an_italic_three_stays():
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    three = Line("3", *_glyph(page, 20, lean=0.25), 0.99)
+    one = Line("1", *_glyph(page, 80, lean=0.25), 0.99)
+
+    assert without_look_alikes([three, one], page) == [three, one]

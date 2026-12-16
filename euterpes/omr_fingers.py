@@ -85,6 +85,11 @@ REACH = 2.0
 """How far from its note a fingering may stand, in staff heights: past a beam and a stem."""
 MARGIN = 0.5
 """What a line's start holds before its first note, in staff heights: a clef, a bar number."""
+LEAN = 0.12
+"""How far a digit's ink leans, its columns gone along for each row gone up, before it is italic.
+
+The figure over a triplet or a quintuplet is italic where fingerings stand upright.
+"""
 MIN_SCORE = 0.8
 """How sure the reader must be of a digit, as of a word: a digit is plain, and read with less
 it is a piece of a note, a stem or a rest, which the reader takes for a 1, a 0 or a 2."""
@@ -466,6 +471,41 @@ def _beside(box: Box, staff: Staff) -> bool:
     x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
     off = max(staff.top - y, y - staff.bottom)
     return staff.left <= x <= staff.right and off <= NEAR * staff.height
+
+
+def without_look_alikes(lines: list[Line], page: Any) -> list[Line]:
+    """The lines read, less the tuplet figures and note heads taken for fingerings.
+
+    A 3 or a 5 whose ink leans is a tuplet's figure, unless a 1, 2 or 4 of the page leans
+    too: then the edition prints its fingerings in italics. A 0 whose ink is wider than it
+    is tall is a note head.
+
+    Args:
+        lines: What was read where the digit finder looked, in the page's pixels.
+        page: The page they were read on.
+    """
+    ink = _ink(page)
+    shaped = [(line, digit_of(line.text), _shape(ink, line)) for line in lines]
+    italics = any(digit in ("1", "2", "4") and lean > LEAN for _, digit, (lean, _) in shaped)
+    return [
+        line
+        for line, digit, (lean, wide) in shaped
+        if not (digit == "0" and wide) and not (digit in ("3", "5") and lean > LEAN and not italics)
+    ]
+
+
+def _shape(ink: Any, line: Line) -> tuple[float, bool]:
+    """How far the largest piece of ink in a line leans, and whether it is wider than tall."""
+    import cv2
+
+    crop = ink[int(line.top) : math.ceil(line.bottom), int(line.left) : math.ceil(line.right)]
+    if not crop.any():
+        return 0.0, False
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(crop.astype(numpy.uint8), 8)
+    largest = 1 + int(numpy.argmax(stats[1:count, cv2.CC_STAT_AREA]))
+    moments = cv2.moments((labels == largest).astype(numpy.uint8), True)
+    lean = -moments["mu11"] / moments["mu02"] if moments["mu02"] else 0.0
+    return lean, bool(stats[largest, cv2.CC_STAT_WIDTH] > stats[largest, cv2.CC_STAT_HEIGHT])
 
 
 def digits(lines: list[Line]) -> list[Line]:
