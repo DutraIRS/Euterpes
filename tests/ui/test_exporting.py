@@ -169,3 +169,26 @@ def test_a_magnified_score_keeps_the_page_s_millimetres_and_the_size_of_its_word
     (_, page_space, _), (words, score_space, _) = used[0], used[-1]
     assert score_space == pytest.approx(page_space / 2)  # its millimetres are its own
     assert words == pytest.approx(6.0)  # six steps up: twice as large on a staff half the size
+
+
+def test_a_justified_line_keeps_its_width_beside_a_magnified_score(tmp_path, font, monkeypatch):
+    r"""A ``\bold`` word makes the line boxes; its ``line-width`` is still the page's."""
+    text = r"""\version "2.24.0"
+\score { \new Staff \with { \magnifyStaff #1/2 } { c''1 } }
+\markup \line { \override #'(line-width . 40) \justify-line { "a" \bold "b" } }
+"""
+    used = []
+    real = exporting._layout
+
+    def watched(score, width, look, space_mm=None):
+        used.append(score.paragraphs)
+        return real(score, width, look, space_mm)
+
+    monkeypatch.setattr(exporting, "_layout", watched)
+    export_pdf(tmp_path / "out.pdf", parse(text).score, font)
+
+    (paragraph,) = used[-1]
+    box = paragraph.box
+    while box.kind != "spread":
+        (box,) = box.children
+    assert box.across == pytest.approx(80.0)  # half as large a staff space: twice 40

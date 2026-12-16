@@ -290,7 +290,7 @@ def _unscaled_words(score: Score, scale: float) -> Score:
 def _scaled_box(box: MarkupBox, by: float) -> MarkupBox:
     """A box with its lengths, counted in staff spaces, ``by`` times as long."""
     children = tuple(_scaled_box(child, by) for child in box.children)
-    return replace(box, amount=box.amount * by, children=children)
+    return replace(box, amount=box.amount * by, across=box.across * by, children=children)
 
 
 def export_book_pdf(
