@@ -172,3 +172,12 @@ def test_rejects_split_leakage_and_embedded_scores(tmp_path, monkeypatch, capsys
     )
     assert omr_accuracy.main(root, cached=True) == 1
     assert "distinct" in capsys.readouterr().err
+
+
+def test_the_truth_of_a_file_with_two_scores_holds_both(tmp_path):
+    piece = tmp_path / "duet"
+    piece.mkdir()
+    text = r"\score { { c'4 d' e' f' } } \score { { g'1 } }"
+    (piece / "duet.ly").write_text(text, encoding="utf-8")
+    truth = omr_accuracy.truth_of(piece)
+    assert len(truth.bars(lambda score: omr_accuracy.notes(score, False))) == 2

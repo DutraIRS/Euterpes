@@ -201,7 +201,9 @@ def truth_of(piece: Path) -> Truth:
     manifest = piece / f"{piece.name}.truth.json"
     if not manifest.exists():
         text = (piece / f"{piece.name}.ly").read_text(encoding="utf-8")
-        return Truth(((parse_score(text, "reference"), slice(None)),), hides_bar_lines(text))
+        parse_score(text, "reference")
+        printed = tuple((score, slice(None)) for score in book(text))  # as the pages show them
+        return Truth(printed, hides_bar_lines(text))
     parts, whole = [], False
     for entry in json.loads(manifest.read_text(encoding="utf-8")):
         if not isinstance(entry, dict) or "ly" not in entry:
