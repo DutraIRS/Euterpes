@@ -172,7 +172,7 @@ TOO_DEEP = N_("The music is nested too deeply to be read")
 
 STAFF_CONTEXTS = frozenset({"Staff", "RhythmicStaff", "TabStaff", "DrumStaff"})
 GROUP_CONTEXTS = frozenset({"PianoStaff", "GrandStaff", "StaffGroup", "ChoirStaff"})
-MUSIC_CONTEXTS = STAFF_CONTEXTS | GROUP_CONTEXTS | {"Voice", "Score", "CueVoice"}
+MUSIC_CONTEXTS = STAFF_CONTEXTS | GROUP_CONTEXTS | {"Voice", "Score", "CueVoice", "Dynamics"}
 
 CLEFS = {
     "treble": Clef.TREBLE,

@@ -182,6 +182,8 @@ class _Voice:
         self.slur_side = 0
         r"""The side asked for by ``\slurUp`` or ``\slurDown``; 0 when free."""
         self.hidden = False
+        self.above = False
+        r"""Its dynamics and words stand over the staff: a ``Dynamics`` line written before it."""
         r"""Whether ``\hideNotes`` is in force: the notes sound but are not drawn."""
         self.tuplet_number = True
         self.tuplet_bracket = True
@@ -497,6 +499,8 @@ class _Interpreter:
         self._diagnostics = diagnostics
         self._staves: list[_Staff] = []
         self._implicit: _Staff | None = None
+        self._asides: list[tuple[ContextNode, _Where, Fraction, _Staff | None]] = []
+        r"""The ``Dynamics`` contexts, each with the staff it is written under, if any yet."""
         self._moved: dict[_Voice, _Voice] = {}
         self._groups: list[tuple[GroupKind, list[_Staff]]] = []
         self._times: dict[Fraction, TimeSignature] = {}
@@ -529,6 +533,7 @@ class _Interpreter:
     ) -> tuple[Score, dict[int, NoteSyntax]]:
         if music is not None:
             self._walk(music, _Where(), Fraction(0))
+            self._read_asides()
         return self._assemble(header), self._syntax
 
     def _walk(self, node: Node, where: _Where, position: Fraction) -> Fraction:
@@ -620,6 +625,10 @@ class _Interpreter:
     def _context(self, node: ContextNode, where: _Where, position: Fraction) -> Fraction:
         if node.body is None:
             return position
+        if node.kind == "Dynamics":  # read once every staff it could stand at is made
+            made = self._staves if where.group is None else where.group
+            self._asides.append((node, where, position, made[-1] if made else None))
+            return position
         if node.kind in STAFF_CONTEXTS:
             staff = self._staff_named(node.name, where.group)
             staff.remove_empty = staff.remove_empty or bool(node.removal)
@@ -650,6 +659,21 @@ class _Interpreter:
             voice = staff.voice(node.name)
             return self._walk(node.body, replace(where, staff=staff, voice=voice), position)
         return self._walk(node.body, where, position)
+
+    def _read_asides(self) -> None:
+        r"""Give each ``Dynamics`` line to a voice of spacers on the staff it stands at.
+
+        That is the staff written before it, under which it stands; one written before every
+        staff of its group stands over the first.
+        """
+        for node, where, position, under in self._asides:
+            group = self._staves if where.group is None else where.group
+            staff = under or (group[0] if group else None)
+            if staff is None or node.body is None:
+                continue
+            voice = staff.voice()
+            voice.above = under is None
+            self._walk(node.body, replace(where, staff=staff, voice=voice), position)
 
     def _group_name(self, node: ContextNode, kind: GroupKind, members: list[_Staff]) -> None:
         r"""Give a piano's name (its ``\with { instrumentName }``) to its first staff.
@@ -1047,7 +1071,8 @@ class _Interpreter:
             slur_side=self._home_voice(where).slur_side,
             articulations=marks.articulations,
             dynamic=marks.dynamic,
-            dynamic_above=marks.dynamic_above,
+            dynamic_above=self._home_voice(where).above
+            or marks.dynamic_above,
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
             texts=self._sided(marks.texts, where),
@@ -1069,7 +1094,8 @@ class _Interpreter:
 
     def _sided(self, texts: tuple[TextMark, ...], where: _Where) -> tuple[TextMark, ...]:
         r"""Words written with ``-`` go above in ``\voiceOne`` and ``\voiceThree``, else below."""
-        upper = self._voice_for(where).number % 2 == 1
+        voice = self._voice_for(where)
+        upper = voice.number % 2 == 1 or voice.above
         return tuple(
             replace(text, below=not upper) if text.neutral and text.below == upper else text
             for text in texts
