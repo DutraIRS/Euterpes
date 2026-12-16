@@ -860,7 +860,8 @@ class _Reader:
                 fives = None
                 if self._grid and start in self._grid.quintuplets:
                     fives = quintupled(lane[first:], start, end, self._next_tuplet)
-                    self._next_tuplet += 2
+                    ids = [each.id for event in fives or () for each in event.tuplets]
+                    self._next_tuplet = max(ids, default=self._next_tuplet - 1) + 1
                 lane[first:] = fitted(fives or untupled(lane[first:], start, end), end)
 
     def _read_measure(

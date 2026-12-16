@@ -85,7 +85,7 @@ REACH = 2.0
 """How far from its note a fingering may stand, in staff heights: past a beam and a stem."""
 MARGIN = 0.5
 """What a line's start holds before its first note, in staff heights: a clef, a bar number."""
-LEAN = 0.12
+LEAN = 0.15
 """How far a digit's ink leans, its columns gone along for each row gone up, before it is italic.
 
 The figure over a triplet or a quintuplet is italic where fingerings stand upright.

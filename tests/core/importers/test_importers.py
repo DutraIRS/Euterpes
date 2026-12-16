@@ -880,3 +880,34 @@ def test_a_mark_a_fifth_into_a_bar_is_written_with_its_spacers_coming_to_the_who
     spaces += silences(Fraction(4, 5), Fraction(1, 5), [])
 
     assert [piece.length for piece in spaces] == [Fraction(4, 5), Fraction(1, 5)]
+
+
+def test_bars_of_a_triplet_and_two_quavers_add_up_and_are_no_quintuplets():
+    def note(duration, figure=False, staff=1):
+        triplet = "<actual-notes>3</actual-notes><normal-notes>2</normal-notes>"
+        return (
+            "<note><pitch><step>C</step><octave>4</octave></pitch>"
+            f"<duration>{duration}</duration><voice>{staff}</voice>"
+            f"<type>{'half' if duration == 24 else 'eighth'}</type>"
+            + (f"<time-modification>{triplet}</time-modification>" if figure else "")
+            + f"<staff>{staff}</staff></note>"
+        )
+
+    bar = note(4, figure=True) * 3 + note(6) * 2
+    bar += "<backup><duration>24</duration></backup>" + note(24, staff=2)
+    head = (
+        "<attributes><divisions>12</divisions><staves>2</staves>"
+        "<time><beats>2</beats><beat-type>4</beat-type></time></attributes>"
+    )
+    measures = "".join(
+        f'<measure number="{n}">{head if n == 1 else ""}{bar}</measure>' for n in range(1, 5)
+    )
+    xml = f'<score-partwise><part-list/><part id="P1">{measures}</part></score-partwise>'
+
+    score = read_musicxml(xml.encode(), fit_bars=True)
+
+    assert {event.length for event in score.events()} == {
+        Fraction(1, 12),
+        Fraction(1, 8),
+        Fraction(1, 2),
+    }

@@ -136,8 +136,9 @@ def _quintuplet_bars(
 
     A piece in quintuplets prints the figure over its first groups, or over none, and an engine
     reads plain notes, a quarter more than each bar holds, with a triplet here and there to make
-    up the figures it saw. So: most full bars have a voice that writes just five quarters of the
-    bar, and some of their notes were taken for tuplets. A piece in 5/4 has no such figures.
+    up the figures it saw. So: most full bars do not add up as read, have a voice that writes just
+    five quarters of the bar, and some of their notes were taken for tuplets. A bar of triplets
+    and quavers writes as much but adds up, and a piece in 5/4 has no figures.
     """
     full = five = 0
     found, figures = [], False
@@ -148,9 +149,10 @@ def _quintuplet_bars(
             continue
         full += 1
         if meter.bar_length * _FIVE_FOR_FOUR in written:
-            five += 1
             found.append(number)
-            figures = figures or any(measure.tupled for measure in measures)
+            if max(measure.length for measure in measures) != meter.bar_length:
+                five += 1  # only a bar that does not add up shows the piece runs in them
+                figures = figures or any(measure.tupled for measure in measures)
     return found if figures and five >= UNBARRED_LINES and five >= _HELD_SHARE * full else []
 
 
@@ -159,13 +161,15 @@ def quintupled(
 ) -> list[Event] | None:
     """A voice's events of one bar of quintuplets, five in the time of four, or None.
 
-    Each half of the bar is one group, numbered from ``first_id``. None is given where the
-    notes, as plain values, are more than five quarters of the bar.
+    A group is as long as four of the voice's shortest value, five of them as printed, and the
+    groups are numbered from ``first_id``. None is given for a voice that is no quintuplets: one
+    that, as plain values, fits its bar or is more than five quarters of it.
     """
     ordered = sorted(events, key=lambda each: (each.onset, not each.grace))
-    total = sum((_printed(each).length for each in ordered if not each.grace), Fraction(0))
-    if total > (end - start) * _FIVE_FOR_FOUR:
+    values = [_printed(each).length for each in ordered if not each.grace]
+    if not end - start < sum(values, Fraction(0)) <= (end - start) * _FIVE_FOR_FOUR:
         return None
+    group = min(values) * 4
     out: list[Event] = []
     cursor = start
     for event in ordered:
@@ -173,9 +177,8 @@ def quintupled(
             out.append(replace(event, onset=cursor, tuplets=()))
             continue
         printed = _printed(event)
-        half = int((cursor - start) * 2 / (end - start))
         length = printed.length / _FIVE_FOR_FOUR
-        tuplets = (Tuplet(first_id + half, 5, 4),)
+        tuplets = (Tuplet(first_id + int((cursor - start) / group), 5, 4),)
         out.append(replace(event, onset=cursor, length=length, duration=printed, tuplets=tuplets))
         cursor += length
     return out
