@@ -11,6 +11,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
 from dataclasses import dataclass
+from math import inf
 from typing import Any
 
 from euterpes.omr_clefs import grey_picture
@@ -80,7 +81,8 @@ def _strokes(ink: Any, x: float, reach: tuple[int, int], space: float) -> int:
         return 0
     far_left, left, right, far_right = (ink[reach[0] : reach[1], column] > 0 for column in columns)
     higher = _runs(right, space)
-    beyond = [_runs(far, space) for far in (far_left, far_right)]  # staff lines are too thin
+    # Whatever is thick there carries on, a double beam or a note head; staff lines are thin.
+    beyond = [_runs(far, space, inf) for far in (far_left, far_right)]
     count = 0
     for top, bottom in _runs(left, space):
         for other in higher:
@@ -97,14 +99,14 @@ def _overlaps(runs: list[tuple[int, int]], run: tuple[int, int]) -> bool:
     return any(top < run[1] and run[0] < bottom for top, bottom in runs)
 
 
-def _runs(column: Any, space: float) -> list[tuple[int, int]]:
-    """The stretches of ink down a column that are as thick as a slash."""
+def _runs(column: Any, space: float, thickest: float = 0.75) -> list[tuple[int, int]]:
+    """The stretches of ink down a column that are as thick as a slash, or up to ``thickest``."""
     runs, start = [], None
     for row, inked in enumerate([*column, False]):
         if inked and start is None:
             start = row
         elif not inked and start is not None:
-            if _THINNEST * space <= row - start <= 0.75 * space:
+            if _THINNEST * space <= row - start <= thickest * space:
                 runs.append((start, row))
             start = None
     return runs

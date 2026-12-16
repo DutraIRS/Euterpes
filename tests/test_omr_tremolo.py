@@ -35,6 +35,19 @@ def test_a_coarse_scans_thick_and_crooked_staff_line_is_no_slash() -> None:
     assert find_slashed(page, SPACE) == []
 
 
+def test_strokes_that_go_on_into_something_thick_are_no_slash() -> None:
+    """A double beam merged into one block beside the stem, or the next note's head."""
+    pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    page = numpy.full((300, 500), 255, numpy.uint8)
+    page[60:140, 80:83] = 0
+    page[94:103, 66:80] = 0  # beside the stem: a stroke as thick as a slash, higher on the right
+    page[89:98, 83:97] = 0
+    page[85:115, 40:66] = 0  # and on both sides it runs into far thicker ink
+    page[85:115, 97:130] = 0
+    assert find_slashed(page, SPACE) == []
+
+
 def test_a_slashed_chord_is_written_as_a_tremolo() -> None:
     score = ElementTree.fromstring(
         "<score-partwise><part><measure>"
