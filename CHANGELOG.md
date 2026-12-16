@@ -8,6 +8,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **bare 8 over a dashed line** is read as 8va, so the notes under it sound an octave up. Many old editions write it so.
 - A scan's **chords over a held bass** are no longer lost: the recogniser could file them with the bass note, start them after it and push them past the end of the bar. Only a bar that ran longer than the part's other bars is timed anew, so bars already right keep their lengths.
 - A scan's **slashed stems** (a note or chord repeated, written as one) are now read: they were held for their whole length instead of struck again.
 - A scan's **octave signs** (`8va`, `15ma` and their dashed lines) are now read: the notes under them came out an octave off.

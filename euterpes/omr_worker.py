@@ -405,7 +405,8 @@ def _page_words(
     the digits read where ink the size of a digit stands near a staff: the finder of words
     misses them. The footnotes are the sentences printed under the music, each one text. A
     head is the title and instruction between two lines of music, where a piece ends and the
-    next begins. The last item is every line read, among which the octave signs are.
+    next begins. The last item is every line and digit read, among which the octave signs are: a
+    bare 8 is no wider than a digit, and is read only as one.
 
     Args:
         reader: The reader of words.
@@ -451,7 +452,7 @@ def _page_words(
         (digits(lines + fingers), staves),
         footnotes(lines, staves),
         heads,
-        lines,
+        lines + fingers,
     )
 
 

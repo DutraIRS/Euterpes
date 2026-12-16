@@ -313,6 +313,25 @@ def test_the_words_between_the_staves_are_written_at_the_note_where_they_begin(
     ] == [("dolce", "below", "1"), ("cresc.", "below", "2")]
 
 
+def test_a_bare_8_read_as_a_digit_is_looked_at_as_an_octave_sign(homr, tmp_path, monkeypatch):
+    """It is no wider than a fingering, so the reader of words never reads it."""
+    eight = Line("8", 300, 250, 310, 270, 0.9)
+    monkeypatch.setattr(omr_worker, "_words", _reads())
+    monkeypatch.setattr(omr_worker, "_read_lines", lambda reader, image: [])
+    monkeypatch.setattr(omr_worker, "digit_boxes", lambda *args: [(300, 250, 310, 270)])
+    monkeypatch.setattr(omr_worker, "_read_box", lambda *args, **options: [eight])
+    monkeypatch.setattr(omr_worker, "without_look_alikes", lambda read, picture: read)
+    looked_at = []
+    monkeypatch.setattr(
+        omr_worker,
+        "find_shifts",
+        lambda picture, signs, lines, space: looked_at.extend(signs) or [],
+    )
+    (tmp_path / "page.png").write_bytes(b"")
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", io.StringIO())
+    assert [sign.text for sign in looked_at] == ["8"]
+
+
 def test_only_the_boxes_wide_enough_for_words_are_read():
     def box(left, top, right, bottom):
         return numpy.array([[left, top], [right, top], [right, bottom], [left, bottom]])
