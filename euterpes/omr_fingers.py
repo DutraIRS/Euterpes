@@ -501,7 +501,9 @@ def _shape(ink: Any, line: Line) -> tuple[float, bool]:
     crop = ink[int(line.top) : math.ceil(line.bottom), int(line.left) : math.ceil(line.right)]
     if not crop.any():
         return 0.0, False
-    count, labels, stats, _ = cv2.connectedComponentsWithStats(crop.astype(numpy.uint8), 8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(
+        crop.astype(numpy.uint8), connectivity=8
+    )
     largest = 1 + int(numpy.argmax(stats[1:count, cv2.CC_STAT_AREA]))
     moments = cv2.moments((labels == largest).astype(numpy.uint8), True)
     lean = -moments["mu11"] / moments["mu02"] if moments["mu02"] else 0.0

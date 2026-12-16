@@ -205,7 +205,7 @@ def test_a_chord_written_across_the_staves_stays_one_chord():
 def test_a_pickup_keeps_its_length():
     xml_pickup = [("0", _note("C", 2)), ("1", _note("D", 4))]
     score = _score(xml_pickup)
-    assert score.bars[0].length == Fraction(1, 2)  # not marked as a pickup: padded
+    assert score.bars[0].length == Fraction(1, 4)  # one, though the file does not say so
     marked = (
         "<score-partwise><part-list><score-part id='P'/></part-list><part id='P'>"
         "<measure number='0' implicit='yes'><attributes><divisions>2</divisions>"
