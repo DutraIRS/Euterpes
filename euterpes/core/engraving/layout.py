@@ -19,7 +19,13 @@ from euterpes.core.engraving.analysis import Analysis, analyse, positions_kept
 from euterpes.core.engraving.arcs import along, bulge, outside, width
 from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
-from euterpes.core.engraving.marks import BOX_LINE, BOX_PAD, TEXT_CAP
+from euterpes.core.engraving.marks import (
+    ARTICULATION_SIDES,
+    BOX_LINE,
+    BOX_PAD,
+    INSIDE_STAFF,
+    TEXT_CAP,
+)
 from euterpes.core.engraving.markup_boxes import set_box
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.options import LayoutOptions, Spacing
@@ -52,6 +58,11 @@ TOP_MARGIN = 1.5
 _ARC_GAP = 0.9
 _STEM_REACH = 3.0  # how far from its head a slur on the stem's side begins
 _STEEP_BOW = 0.35  # how much deeper a slur bows for each space between the heights of its ends
+_DOT_GAP = 0.35  # the room between a staccato dot and the end of the slur past it
+_INSIDE_SLUR = {  # by whether the slur is below: the marks by the head it goes round
+    below: frozenset(ARTICULATION_SIDES[side][name] for name in INSIDE_STAFF)
+    for below, side in ((False, "above"), (True, "below"))
+}
 """How far a slur's ends stand from the heads they join, in staff spaces."""
 LEFT_MARGIN = 1.0
 GROUP_MARGIN = 2.2
@@ -1582,6 +1593,8 @@ def _slur(
     if not below:  # a slur above its notes starts and ends above their fingerings
         start_y = _above_fingers(drawn[first_line], event_id, start_y)
         end_y = _above_fingers(drawn[last_line], last_id, end_y)
+    start_y = _past_dots(drawn[first_line], event_id, start_y, below)
+    end_y = _past_dots(drawn[last_line], last_id, end_y, below)
     if across and not side and end.y < start.y:  # rising to the other staff, it bows under
         below, start_y, end_y = True, start.y, end.y
     if first_line == last_line:
@@ -1615,6 +1628,22 @@ def _above_fingers(line: Drawn, event_id: int, y: float) -> float:
     """The height a slur above an event is measured from: its head's, or over its fingerings."""
     top = line.fingered.get(event_id)
     return y if top is None else min(y, top + _ARC_GAP - 0.3)
+
+
+def _past_dots(line: Drawn, event_id: int, y: float, below: bool) -> float:
+    """The height a slur is measured from: past the dot or dash by the head, if one is there.
+
+    LilyPond keeps staccato and tenuto inside a slur, so the arc ends clear of them.
+    """
+    side = 1.0 if below else -1.0
+    for item in line.items:
+        if not isinstance(item, Glyph) or item.event_id != event_id:
+            continue
+        if item.name not in _INSIDE_SLUR[below] or (box := ink_box(item)) is None:
+            continue
+        clear = (box[3] if below else box[2]) - side * (_ARC_GAP - _DOT_GAP)
+        y = max(y, clear) if below else min(y, clear)
+    return y
 
 
 def _arc(

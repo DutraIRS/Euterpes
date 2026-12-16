@@ -12,6 +12,9 @@ All notable changes to Euterpes are documented here. The format follows
   where the line does, not just before its last note.
 - Markups that hold only rules are no longer dropped.
 - Words around a score set smaller (`\magnifyStaff`) keep their place across the page.
+- A slur starting or ending on a staccato or tenuto note passes outside the dot or dash, as in
+  LilyPond, instead of running into it. Display-list hashes of the Chopin nocturne and the
+  Rachmaninoff prelude change for such slurs.
 - A picture sized by its height (`\image #Y`) is as wide as its file is shaped.
 - A line whose words differ in weight or slant keeps each word's own, where the whole line
   came out italic or bold.

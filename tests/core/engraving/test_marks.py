@@ -678,3 +678,16 @@ def test_solvable_slur_collision_moves_the_curve():
     assert isinstance(moved, Curve) and moved != curve
     ink = ink_box(mark)
     assert ink is not None and not _touches(ink, 0.05, along(moved))
+
+
+@pytest.mark.parametrize("music", ["{ c'4-.( d' e' f'-.) }", "{ c''4--( d'' e'' f''-.) }"])
+def test_a_slur_ends_clear_of_the_dot_or_dash_by_the_head(music):
+    """LilyPond keeps both inside the slur: the arc never ends on one."""
+    items = _items(music)
+    (arc,) = [item for item in items if isinstance(item, Curve)]
+    first, *_between, last = [
+        item for item in items if isinstance(item, Glyph) and item.name.startswith("artic")
+    ]
+    outward = 1.0 if first.name.endswith("Below") else -1.0
+    assert (arc.start[1] - first.y) * outward > 0.3
+    assert (arc.end[1] - last.y) * outward > 0.3
