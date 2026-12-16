@@ -5,6 +5,7 @@ import itertools
 import pytest
 
 from euterpes.core.engraving import Curve, Glyph, LayoutOptions, Line, layout_score
+from euterpes.core.engraving.arcs import along
 from euterpes.core.engraving.notation import y_of
 from euterpes.core.engraving.primitives import Text
 from euterpes.core.lilypond import parse
@@ -691,3 +692,39 @@ def test_a_slur_ends_clear_of_the_dot_or_dash_by_the_head(music):
     outward = 1.0 if first.name.endswith("Below") else -1.0
     assert (arc.start[1] - first.y) * outward > 0.3
     assert (arc.end[1] - last.y) * outward > 0.3
+
+
+def test_a_slur_on_the_stems_side_starts_and_ends_at_the_stem_tips():
+    items = _items(r"{ \stemDown g'4_( a' b' c'') }")
+    (arc,) = [item for item in items if isinstance(item, Curve)]
+    stems = [item for item in items if isinstance(item, Line) and item.event_id is not None]
+    first, *_between, last = [stem for stem in stems if stem.x1 == stem.x2]
+    assert 0 < arc.start[1] - max(first.y1, first.y2) < 1
+    assert 0 < arc.end[1] - max(last.y1, last.y2) < 1
+
+
+def test_the_slur_of_a_grace_note_runs_head_to_head():
+    r"""Whichever way the stems point: never down to the beam of the main note."""
+    items = _items(r"{ \appoggiatura g''16 a''8 g'' r4 r2 }")
+    (arc,) = [item for item in items if isinstance(item, Curve)]
+    heads = [item for item in items if isinstance(item, Glyph) and "notehead" in item.name]
+    assert arc.end[1] - heads[1].y < 2
+
+
+@pytest.mark.parametrize(
+    ("music", "inside"),
+    [("{ d''8-1( c'') r4 r2 }", False), ("{ g''8( a'' b'' d''-2 b'' a'' g''4) }", True)],
+)
+def test_a_fingering_leaves_a_slur_only_where_it_would_run_through_it(music, inside):
+    items = _items(music)
+    (arc,) = [item for item in items if isinstance(item, Curve)]
+    (digit,) = [i for i in items if isinstance(i, Glyph) and i.name.startswith("fingering")]
+    over = min(along(arc, 60), key=lambda point: abs(point[0] - digit.x))[1]
+    assert (digit.y > over) is inside
+
+
+def test_an_accent_at_the_end_of_a_slur_stands_beyond_it():
+    items = _items(r"{ g''8->( e'') r4 r2 }")
+    (arc,) = [item for item in items if isinstance(item, Curve)]
+    (accent,) = [i for i in items if isinstance(i, Glyph) and i.name.startswith("articAccent")]
+    assert accent.y < arc.start[1]

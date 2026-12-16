@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Slurs are shaped as LilyPond shapes them: each end follows its own note, a slur on the stems'
+  side sits on the stem tips or the beam, and a grace note's slur runs head to head. Short slurs
+  are flat, not steep hoops. Fingerings, accents and trills stay inside a slur where they fit and
+  stand beyond it where they would touch. Display-list hashes of the Mozart minuet, the Bach
+  polonaise, the Chopin nocturne and the Rachmaninoff prelude change.
 - A hairpin that runs over a line break is drawn on both lines, and a slur's second half starts
   where the line does, not just before its last note.
 - Markups that hold only rules are no longer dropped.

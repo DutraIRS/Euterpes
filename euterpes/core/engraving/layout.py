@@ -55,15 +55,22 @@ from euterpes.core.model import (
 )
 
 TOP_MARGIN = 1.5
-_ARC_GAP = 0.9
-_STEM_REACH = 3.0  # how far from its head a slur on the stem's side begins
-_STEEP_BOW = 0.35  # how much deeper a slur bows for each space between the heights of its ends
+_ARC_GAP = 0.9  # how far a slur's ends stand from the heads they join
+_STEM_GAP = 0.45  # the room between a stem's tip and the end of a slur on that side
+_STEM_ASIDE = 0.2  # how far past its first stem a slur on that side starts
+_HEAD_HALF = 0.5  # half the height of a note head
+_ARC_CLEAR = 0.35  # the room between a slur and a note it passes over
 _DOT_GAP = 0.35  # the room between a staccato dot and the end of the slur past it
+_OUTSIDE_SLUR = frozenset(
+    glyph
+    for marks in ARTICULATION_SIDES.values()
+    for name, glyph in marks.items()
+    if name not in INSIDE_STAFF
+) | {"ornamentTrill"}  # accents and the like: with fingerings, moved off a slur
 _INSIDE_SLUR = {  # by whether the slur is below: the marks by the head it goes round
     below: frozenset(ARTICULATION_SIDES[side][name] for name in INSIDE_STAFF)
     for below, side in ((False, "above"), (True, "below"))
 }
-"""How far a slur's ends stand from the heads they join, in staff spaces."""
 LEFT_MARGIN = 1.0
 GROUP_MARGIN = 2.2
 """The left margin when braces or brackets stand before the lines."""
@@ -483,6 +490,7 @@ def layout_score(
     _slurs(analysis, drawn)
     _nest_arcs(analysis, drawn, ties)
     _clear_slur_marks(drawn)
+    _move_outside(drawn)
     _clear_words(drawn)
     header, y, leaves = _above_music(score, options, header, margin)
     under = _extent(header)[1] if header else 0.0  # where what stands above the music ends
@@ -1442,6 +1450,68 @@ def _clear_slur_marks(lines: list[Drawn]) -> None:
                 )
 
 
+_DIGIT_SAMPLES = 60  # points of a curve close enough that no digit slips between two
+_DIGIT_STEP = 0.25
+_DIGIT_MOST = 6.0
+
+
+def _move_outside(lines: list[Drawn]) -> None:
+    """Move a fingering, accent or trill that a curve runs through to the far side of it.
+
+    As LilyPond does: one with room inside a slur stays there.
+    """
+    for line in lines:
+        marks = [
+            index
+            for index, item in enumerate(line.items)
+            if isinstance(item, Glyph)
+            and (item.name.startswith("fingering") or item.name in _OUTSIDE_SLUR)
+        ]
+        if not marks:
+            continue
+        for curve in [item for item in line.items if isinstance(item, Curve)]:
+            points, away = along(curve, _DIGIT_SAMPLES), bulge(curve)
+            # the nearest to its note first, so that what is stacked past it goes with it
+            for index in sorted(marks, key=lambda at: away * _height(line.items[at])):
+                if _runs_into(line.items[index], points):
+                    _move_marks(line, marks, index, points, away)
+
+
+def _height(mark: Primitive) -> float:
+    assert isinstance(mark, Glyph)
+    return mark.y
+
+
+def _runs_into(mark: Primitive, points: list[tuple[float, float]]) -> bool:
+    box = ink_box(mark)
+    return box is not None and _touches(box, 0.05, points)
+
+
+def _move_marks(
+    line: Drawn, marks: list[int], index: int, points: list[tuple[float, float]], away: float
+) -> None:
+    """Move a mark, and those of its note stacked past it, to the far side of a curve."""
+    met = line.items[index]
+    assert isinstance(met, Glyph)
+    stack = [
+        other
+        for other in marks
+        if isinstance(found := line.items[other], Glyph)
+        and found.event_id == met.event_id
+        and (found.y - met.y) * away >= 0
+    ]
+    for step in range(1, int(_DIGIT_MOST / _DIGIT_STEP) + 1):
+        shift = away * step * _DIGIT_STEP
+        box = ink_box(met.moved(0.0, shift))
+        if box is None or _touches(box, 0.1, points):
+            continue
+        near = min(points, key=lambda point: abs(point[0] - (box[0] + box[1]) / 2))
+        if ((box[2] + box[3]) / 2 - near[1]) * away > 0:
+            for other in stack:
+                line.items[other] = line.items[other].moved(0.0, shift)
+            return
+
+
 def _clear_word(line: Drawn, index: int, item: Text, points: list[tuple[float, float]]) -> None:
     box = ink_box(item)
     if box is None or not _touches(box, 0.0, points):
@@ -1539,7 +1609,19 @@ def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
             if start in where and end in where:
                 across = staff_of[start] != staff_of[end]
                 ids, side = (start, end), side_of[start][phrase]
-                _slur(analysis, drawn, where[start], where[end], ids, across, side)
+                under = events[events.index(first) + 1 : events.index(last)]
+                passed = [(each.id, *where[each.id]) for each in under if each.id in where]
+                _slur(
+                    analysis,
+                    drawn,
+                    where[start],
+                    where[end],
+                    ids,
+                    across,
+                    side,
+                    passed,
+                    first.grace,
+                )
     _grace_slurs(analysis, drawn, where)
 
 
@@ -1563,7 +1645,7 @@ def _grace_slurs(
         for voice in staff.voices:
             for pair in grace_slurs(voice.events):
                 if all(end in where for end in pair):
-                    _slur(analysis, drawn, where[pair[0]], where[pair[1]], pair)
+                    _slur(analysis, drawn, where[pair[0]], where[pair[1]], pair, grace=True)
 
 
 def _slur(
@@ -1574,11 +1656,15 @@ def _slur(
     ids: tuple[int, int],
     across: bool = False,
     side: int = 0,
+    passed: Sequence[tuple[int, int, list[Head]]] = (),
+    grace: bool = False,
 ) -> None:
     """One slur, from the heads of one event to those of another; ``ids`` are theirs.
 
-    ``across`` two staves, each end stands at its own note and the arc slants between them.
+    Each end stands at its own note, and the arc bows as far as the notes it passes over
+    (``passed``: their event, line and heads) need.
     A ``side`` asked for (1 above, -1 below) wins over the one the stems leave free.
+    A slur from a ``grace`` note runs head to head, whichever way the stems point.
     """
     (first_line, starts), (last_line, ends) = source, landing
     event_id, last_id = ids
@@ -1588,19 +1674,29 @@ def _slur(
     end = pick(ends, key=lambda head: head.y)
     centre_start, centre_end = (start.left + start.right) / 2, (end.left + end.right) / 2
     start_y, end_y = start.y, end.y
-    if side:  # asked onto the stems' side, it starts and ends clear of them
-        start_y, end_y = _clear_of_stem(start, below), _clear_of_stem(end, below)
-    if not below:  # a slur above its notes starts and ends above their fingerings
-        start_y = _above_fingers(drawn[first_line], event_id, start_y)
-        end_y = _above_fingers(drawn[last_line], last_id, end_y)
+    # On the stems' side it starts and ends at their tips, or at the beam they reach.
+    away = 1.0 if below else -1.0
+    first_stem = None if grace else _stem_tip(drawn[first_line], event_id, start, below)
+    last_stem = None if grace else _stem_tip(drawn[last_line], last_id, end, below)
+    if first_stem is not None:  # past the stem, and so past a fingering over the head
+        centre_start = first_stem[0] + _STEM_ASIDE
+        start_y = first_stem[1] - away * (_ARC_GAP - _STEM_GAP)
+    if last_stem is not None:
+        centre_end = last_stem[0]
+        end_y = last_stem[1] - away * (_ARC_GAP - _STEM_GAP)
     start_y = _past_dots(drawn[first_line], event_id, start_y, below)
     end_y = _past_dots(drawn[last_line], last_id, end_y, below)
     if across and not side and end.y < start.y:  # rising to the other staff, it bows under
         below, start_y, end_y = True, start.y, end.y
     if first_line == last_line:
-        left_y, right_y = (start_y, end_y) if across else (pick(start_y, end_y),) * 2
-        arc = _arc(centre_start, centre_end, left_y, below, event_id, right_y)
-        drawn[first_line].items.append(arc)
+        line = drawn[first_line]
+        over = [
+            _reach(line, each, pick(heads, key=lambda head: head.y), below)
+            for each, number, heads in passed
+            if number == first_line
+        ]
+        arc = _arc(centre_start, centre_end, start_y, below, event_id, end_y)
+        line.items.append(_over(arc, over, below))
         return
     for number in range(first_line, last_line + 1):  # a piece on every line it passes over
         line = drawn[number]
@@ -1618,16 +1714,57 @@ _BROKEN_REACH = 3.0
 """The least length of the piece of a slur on a line that it does not start on."""
 
 
-def _clear_of_stem(head: Head, below: bool) -> float:
-    """The height a slur on one side starts from at a head: past the stem, if it is there."""
-    towards = -1 if below else 1
-    return head.y - towards * _STEM_REACH if head.stem == towards else head.y
+def _reach(line: Drawn, event_id: int, head: Head, below: bool) -> tuple[float, float]:
+    """How far a note a slur passes over comes out on its side, as x and y."""
+    stem = _stem_tip(line, event_id, head, below)
+    if stem is not None:
+        return stem
+    y = head.y + (_HEAD_HALF if below else -_HEAD_HALF)
+    y = _past_dots(line, event_id, y, below)
+    return (head.left + head.right) / 2, y
 
 
-def _above_fingers(line: Drawn, event_id: int, y: float) -> float:
-    """The height a slur above an event is measured from: its head's, or over its fingerings."""
-    top = line.fingered.get(event_id)
-    return y if top is None else min(y, top + _ARC_GAP - 0.3)
+def _over(arc: Curve, notes: Iterable[tuple[float, float]], below: bool) -> Curve:
+    """The arc bowed further where it would otherwise run through a note it passes over."""
+    side = 1.0 if below else -1.0
+    (left, first), (_, one), (_, two), (right, last) = (
+        arc.start,
+        arc.control1,
+        arc.control2,
+        arc.end,
+    )
+    lift = 0.0
+    for x, y in notes:
+        along_it = (x - left) / (right - left) if right > left else 0.0  # thirds keep x even
+        if not 0.1 < along_it < 0.9:  # by an end, which already stands clear of its own note
+            continue
+        rest = 1.0 - along_it
+        here = rest**3 * first + 3 * rest**2 * along_it * one
+        here += 3 * rest * along_it**2 * two + along_it**3 * last
+        short = side * (y - here) + _ARC_CLEAR
+        lift = max(lift, short / (3 * rest * along_it))
+    lift = side * min(lift, _CURVE_MOST)
+    return replace(
+        arc,
+        control1=(arc.control1[0], one + lift),
+        control2=(arc.control2[0], two + lift),
+    )
+
+
+def _stem_tip(line: Drawn, event_id: int, head: Head, below: bool) -> tuple[float, float] | None:
+    """The end of the stem standing on a slur's side of a head, as x and y; None if none does."""
+    if head.stem != (-1 if below else 1):
+        return None
+    for item in line.items:
+        if (
+            isinstance(item, Line)
+            and item.event_id == event_id
+            and item.x1 == item.x2
+            and abs(item.width - _STEM_WIDTH) < 1e-9
+            and head.left - _STEM_WIDTH <= item.x1 <= head.right + _STEM_WIDTH
+        ):
+            return item.x1, (max if below else min)(item.y1, item.y2)
+    return None
 
 
 def _past_dots(line: Drawn, event_id: int, y: float, below: bool) -> float:
@@ -1662,7 +1799,6 @@ def _arc(
     base = y + side * _ARC_GAP
     last = base if end_y is None else end_y + side * _ARC_GAP
     height = min(0.7 + 0.08 * max(right - left, 0.0), 2.4)
-    height += min(_STEEP_BOW * abs(last - base), 3.0)  # a steep slur bows deeper, off the notes
     third = (right - left) / 3
     slope = (last - base) / 3
     first_lift = base + slope + side * height

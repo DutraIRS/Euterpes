@@ -68,7 +68,7 @@ class Drawn:
     begins: float = 0.0
     """Where the line's music starts, past its clef and signatures."""
     fingered: dict[int, float] = field(default_factory=dict)
-    """The top of the fingerings over an event, which a slur above it must clear."""
+    """The top of the fingerings over an event, which a tuplet number above it must clear."""
     word_lines: dict[int, tuple[int, ...]] = field(default_factory=dict)
     """Indices of the dashes and hooks attached to each text item's index."""
     whiteouts: list[Box] = field(default_factory=list)
