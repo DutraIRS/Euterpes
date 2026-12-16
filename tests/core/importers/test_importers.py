@@ -804,3 +804,33 @@ def test_the_paragraphs_are_written_before_and_after_the_score_and_read_back():
         (paragraphs[0].text, True, False),
         (paragraphs[1].text, False, True),
     ]
+
+
+def test_a_pickup_stays_one_and_an_empty_measure_at_a_repeat_sign_is_no_bar():
+    def note(beats):
+        return (
+            "<note><pitch><step>C</step><octave>4</octave></pitch>"
+            f"<duration>{beats}</duration></note>"
+        )
+
+    repeat = '<barline location="right"><repeat direction="backward"/></barline>'
+    measures = [
+        "<attributes><divisions>1</divisions><time><beats>3</beats><beat-type>4</beat-type>"
+        f"</time></attributes>{note(1)}",  # a pickup, not marked as one
+        note(3) + repeat,
+        "",  # read between the two halves of a repeat sign
+        note(1),  # the pickup of what follows
+        note(3),
+        note(3),
+    ]
+    score = read_musicxml(
+        (
+            '<score-partwise><part-list/><part id="P1">'
+            + "".join(f'<measure number="{n}">{m}</measure>' for n, m in enumerate(measures, 1))
+            + "</part></score-partwise>"
+        ).encode(),
+        fit_bars=True,
+    )
+
+    assert [bar.length * 4 for bar in score.bars] == [1, 3, 1, 3, 3]
+    assert [event.kind.value for event in score.events()] == ["note"] * 5

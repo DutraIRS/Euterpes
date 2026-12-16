@@ -10,6 +10,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 - A scan's italic **tuplet figures** (the 3 or 5 over a triplet or quintuplet) are no longer
   read as fingerings, nor is an open note head read as a 0.
+- A scan's **pickup** is kept as one (`\partial`), at the start and after a repeat sign, where it was
+  filled out with rests; the empty measure read at a repeat sign is no bar of rest.
 
 ## [1.3.0] - 2026-12-15
 

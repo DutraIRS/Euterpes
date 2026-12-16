@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from xml.etree import ElementTree
 
@@ -29,11 +29,14 @@ class Grid:
         meters: Where each time signature begins.
         unbarred: Whether the page prints no bar lines: each line of music is one measure,
             of its own length, and the meters only measure them out.
+        partials: The bars that are only part of a bar, how long each is by where it begins: a
+            pickup, at the start or after a repeat.
     """
 
     spans: dict[str, tuple[Fraction, Fraction]]
     meters: dict[Fraction, TimeSignature]
     unbarred: bool = False
+    partials: dict[Fraction, Fraction] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +51,10 @@ class _Measure:
     """Whether it ends with a double, final or repeat bar line: a section may end there."""
     opens_line: bool = False
     """Whether it begins a new line of music."""
+    repeats_back: bool = False
+    """Whether a repeated stretch ends at its right."""
+    repeats_forward: bool = False
+    """Whether one begins at one of its bar lines."""
 
 
 _CLOSING_STYLES = frozenset({"light-light", "light-heavy", "heavy-light", "heavy-heavy"})
@@ -61,7 +68,8 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
 
     A bar's meter is the one most parts declare for it, unless what the bars hold says
     otherwise (:func:`_held_meters`). A file that declares none is given the meter most of its
-    bars add up to. A first bar marked as a pickup keeps its own length.
+    bars add up to. A pickup keeps its own length, and an empty measure at a repeat sign,
+    which some engines read between its two halves, takes no time.
     """
     read = [_measures(part) for part in parts]
     longest = max(read, key=len, default=[])
@@ -85,17 +93,51 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
     chosen = _held_meters(order, held, declared)
     spans: dict[str, tuple[Fraction, Fraction]] = {}
     meters: dict[Fraction, TimeSignature] = {}
+    partials: dict[Fraction, Fraction] = {}
     start = Fraction(0)
     for index, number in enumerate(order):
         meter = chosen[index]
         if not meters or meter != list(meters.values())[-1]:
             meters[start] = meter
         length = meter.bar_length
-        if index == 0 and any(m.implicit for m in held[number]):
-            length = min(max(m.length for m in held[number]), length) or length
+        length, partial = _bar_length(order, held, index, length)
+        if partial:
+            partials[start] = length
         spans[number] = (start, start + length)
         start += length
-    return Grid(spans, meters)
+    return Grid(spans, meters, partials=partials)
+
+
+def _bar_length(
+    order: Sequence[str], held: dict[str, list[_Measure]], index: int, full: Fraction
+) -> tuple[Fraction, bool]:
+    """How long a measure lasts, and whether it is only part of a bar.
+
+    A full bar lasts what the meter says. An empty measure at a repeat sign is no bar. A first
+    measure marked as a pickup keeps its own length, as does a first measure, or one after a
+    repeat sign, in which every part holds the same, less than a bar, before a full one.
+    """
+    lengths = {m.length for m in held[order[index]]}
+    longest = max(lengths, default=Fraction(0))
+    if (
+        not longest
+        and 0 < index < len(order) - 1
+        and (
+            any(m.repeats_back for m in held[order[index - 1]])
+            or any(m.repeats_forward for m in held[order[index + 1]])
+        )
+    ):
+        return Fraction(0), False
+    if not 0 < longest < full:
+        return full, False
+    if index == 0 and any(m.implicit for m in held[order[index]]):
+        return longest, True
+    before = [number for number in order[:index] if any(m.length for m in held[number])]
+    opens = not before or any(m.repeats_back for m in held[before[-1]])
+    after = order[index + 1] if index + 1 < len(order) else None
+    if opens and len(lengths) == 1 and after and max(m.length for m in held[after]) == full:
+        return longest, True
+    return full, False
 
 
 UNBARRED_LINES = 3
@@ -257,6 +299,8 @@ def _measures(part: ElementTree.Element) -> list[_Measure]:
                     for p in measure.findall("print")
                 )
                 or measure.find("attributes/time") is not None,
+                _repeats(measure, "backward"),
+                _repeats(measure, "forward"),
             )
         )
     return found
@@ -269,6 +313,10 @@ def _closes(measure: ElementTree.Element) -> bool:
         if barline.find("repeat") is not None or barline.findtext("bar-style") in _CLOSING_STYLES:
             return True
     return False
+
+
+def _repeats(measure: ElementTree.Element, direction: str) -> bool:
+    return any(repeat.get("direction") == direction for repeat in measure.findall("barline/repeat"))
 
 
 def _content(measure: ElementTree.Element, divisions: int) -> Fraction:

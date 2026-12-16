@@ -1318,7 +1318,7 @@ class _Reader:
             raise MusicXmlError(
                 N_("a tune longer than {count} bars cannot be read"), count=MOST_BARS
             )
-        short = {} if self._grid else self._short_measures(changes)
+        short = dict(self._grid.partials) if self._grid else self._short_measures(changes)
         pickup = self._pickup or short.pop(Fraction(0), None)  # marked as one or not
         overlong = self._overlong(changes)
         bars = build_bars(changes, length, pickup, self._barlines, overlong, short)
