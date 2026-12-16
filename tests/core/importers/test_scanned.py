@@ -1,5 +1,6 @@
 """A scanned page put right: its titles read from the words, its dashed lines from tenuto."""
 
+import re
 from dataclasses import replace
 from fractions import Fraction
 
@@ -7,6 +8,7 @@ import pytest
 
 from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.scanned import PageLine, prose, tidy, titles
+from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
 from euterpes.core.model import KeyChange
 from euterpes.core.pitch import C_MAJOR, Key
@@ -336,3 +338,14 @@ def test_a_fermata_read_as_a_caesura_is_a_fermata():
     voice = replace(staff.voices[0], events=tuple(events))
     scanned = replace(scanned, staves=(replace(staff, voices=(voice,)),))
     assert _marks(tidy(scanned, [])) == [(), ("fermata",), ("fermata",)]
+
+
+def test_a_scan_is_written_with_nothing_where_its_page_had_nothing():
+    """The upper staff of a bar the page left bare, and a late entry; a printed rest stays."""
+    scanned = parse(
+        r"""\new PianoStaff << \new Staff { s1 | s4 c''2. | r2 c''2 }
+        \new Staff { c1 | c1 | c1 } >>"""
+    ).score
+    written = write_score(tidy(scanned, []))
+    assert written.count("r2") == 1 and not re.search(r"\br[14]", written)
+    assert re.search(r"\bs1\b", written) and re.search(r"\bs4 c'2\.", written)

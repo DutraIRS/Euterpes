@@ -319,8 +319,10 @@ class _VoiceWriter:
         self._tuplet_kind: Tuplet | None = None
         self._ottava = 0
         """The tuplet last met or about to be: the bracket an irregular gap is written in."""
-        self._gap = "r" if directives and not _spacers_only(voice) else "s"
-        """What fills a gap: rests in the first voice, skips in the others and among spacers."""
+        rested = directives and not _spacers_only(voice) and not score.blank_gaps
+        self._gap = "r" if rested else "s"
+        """What fills a gap: rests in the first voice, skips in the others and among spacers,
+        and everywhere in a scan."""
         self._others = [
             (event.onset, event.end)
             for other in staff.voices

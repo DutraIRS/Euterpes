@@ -72,6 +72,8 @@ All notable changes to Euterpes are documented here. The format follows
 ### Changed
 
 - A beam written by hand runs on over a rest or a grace note, as in LilyPond; the Chopin nocturne's display-list hashes change for two such beams.
+- A scan's empty staff and the gaps between its notes are left blank: no rest is printed where the
+  page shows none.
 - A scan's double beam or the next note head is no longer read as a tremolo slash.
 - A scan's fingering 2 is no longer taken for a double sharp.
 - A scan's **double sharps** are read: they were taken for a single sharp or a natural, so the

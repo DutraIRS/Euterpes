@@ -825,6 +825,9 @@ class Score:
     ``StaffGrouper.staff-staff-spacing`` sets it, in staff spaces; None for the program's own."""
     system_places: tuple[SystemPlace, ...] = ()
     """Where lines beginning at given positions stand, as the file sets them, in order."""
+    blank_gaps: bool = False
+    """Whether a silence no rest was written for is left blank when the score is written,
+    as a scan's page leaves it: a printed rest is a rest of its own."""
     page_number_place: str | None = None
     r"""Where the file's page headers or footers put the page number (``oddHeaderMarkup``):
     ``top`` or ``bottom``, a hyphen, and ``left``, ``center``, ``right`` or ``outer`` (right on

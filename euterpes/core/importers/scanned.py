@@ -164,7 +164,10 @@ def _latin(text: str) -> str:
 
 
 def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
-    """A scanned score with its titles, without invented names and misread dashes."""
+    """A scanned score with its titles, without invented names and misread dashes.
+
+    Where it has no note or rest the page shows none, so none is written there.
+    """
     header = {
         name: words
         for name, words in score.header
@@ -181,7 +184,13 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
     score = _tempo_headings(score)
     tidied = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
     staves = _opening_keys(_joined_names(tidied), [bar.start for bar in score.bars], score)
-    return replace(score, header=tuple(header.items()), staves=staves, tempos=_opening_tempo(score))
+    return replace(
+        score,
+        header=tuple(header.items()),
+        staves=staves,
+        tempos=_opening_tempo(score),
+        blank_gaps=True,
+    )
 
 
 PROSE_WORDS = 10
