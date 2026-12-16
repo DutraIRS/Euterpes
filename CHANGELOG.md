@@ -16,6 +16,8 @@ All notable changes to Euterpes are documented here. The format follows
   over some groups or none; a gap no plain note values make up is written whole, as `s1*1/5`.
 - An upbeat written as a **cadenza** shorter than its bar (`\cadenzaOn fis4 \cadenzaOff \bar "|"`) ends
   at that bar line, and a whole bar follows, as in LilyPond; every bar line after it was drawn early.
+- A **tie** is held only where playing goes straight on: a note tied into a repeat or an ending is struck
+  again when a jump reaches it. Long scores with many hairpins or a `rit.` are prepared far faster.
 - Reading a scan no longer takes ordinary **triplets** for quintuplets, nor an upright 3 for a tuplet's figure.
 
 ## [1.3.0] - 2026-12-15

@@ -8,13 +8,21 @@ tools take their expected notes from it, and the MIDI export writes it to a file
 
 from __future__ import annotations
 
-from bisect import bisect_left, bisect_right
+from bisect import bisect_left, bisect_right, insort
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import accumulate
 
-from euterpes.core.model import Event, EventKind, GroupKind, Score, Staff, Voice
+from euterpes.core.model import (
+    Event,
+    EventKind,
+    GroupKind,
+    Score,
+    Section,
+    Staff,
+    Voice,
+)
 from euterpes.core.pitch import Pitch
 from euterpes.core.timing import CAESURA_PAUSE, Timeline
 
@@ -115,6 +123,8 @@ class _Sound:
     """For the first note of a two-note tremolo, the pitch of the second that it alternates with."""
     slurred: bool = False
     """Whether a slur joins it to the note after it, which it then sounds into."""
+    tied: tuple[Event, ...] = ()
+    """The events it is tied to, in written order."""
 
 
 def performance(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
@@ -247,23 +257,23 @@ def _staff_notes(
         trilled = _under_trills(voice)
         for sound in _sounds(voice, staff, trilled):
             velocity = _softened(sound.event.onset, loudness.at(sound.event), pedals)
-            for section in timeline.sections_playing(sound.event.onset):
-                start, end = _times(sound, section, timeline)
-                if pedalled and not sound.grace_rank:
-                    written_end = sound.event.onset + sound.length
-                    held = _held_until(sound.event.onset, written_end, pedals)
+            for section, heard in _played(sound, timeline, score.play_order if score else ()):
+                start, end = _times(heard, section, timeline)
+                if pedalled and not heard.grace_rank:
+                    written_end = heard.event.onset + heard.length
+                    held = _held_until(heard.event.onset, written_end, pedals)
                     if held != written_end:
                         end = max(end, timeline.seconds_in(section, held))
-                lined = sound.event.id in trilled
-                for begin, stop, pitch in _ornamented(sound, start, end, lined):
+                lined = heard.event.id in trilled
+                for begin, stop, pitch in _ornamented(heard, start, end, lined):
                     yield PlayedNote(
                         begin,
                         stop,
-                        pitch + staff.sounding_at(sound.event.onset),
+                        pitch + staff.sounding_at(heard.event.onset),
                         velocity,
                         staff.number,
                         voice.number,
-                        sound.event.id,
+                        heard.event.id,
                         staff.program,
                     )
 
@@ -398,7 +408,8 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
         upward = sorted(note.pitch.midi for note in event.notes)
         for note_index, note in enumerate(event.notes):
             if (index, note_index) not in consumed:
-                length, last = _tied_length(events, (index, note_index), consumed)
+                length, chain = _tied_length(events, (index, note_index), consumed)
+                last = chain[-1]
                 if twin is not None:
                     other = twin.notes[min(note_index, len(twin.notes) - 1)].pitch.midi
                     yield _Sound(
@@ -413,6 +424,7 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
                     neighbours=_neighbours(staff, event, note.pitch) if decorated else (0, 0),
                     slides_to=_slide_target(events, index, note_index, following),
                     slurred=last in joined and not _repeated(next_note[last], note.pitch.midi),
+                    tied=tuple(events[later] for later in chain[1:]),
                 )
 
 
@@ -462,15 +474,42 @@ def _grace_rank(events: Sequence[Event], index: int) -> int:
     return rank
 
 
+def _played(
+    sound: _Sound, timeline: Timeline, order: Sequence[Section]
+) -> Iterator[tuple[int, _Sound]]:
+    """Each time a sound is heard: the section playing, and the sound as it is heard there.
+
+    A tie holds only where playing goes straight on. One cut by a jump stops there, and a note
+    tied to, reached by a jump instead of from the note it is tied to, is struck again.
+    """
+    if not sound.tied or not order:
+        for section in timeline.sections_playing(sound.event.onset):
+            yield section, sound
+        return
+    end = sound.event.onset + sound.length
+    for number, event in enumerate((sound.event, *sound.tied)):
+        for section in timeline.sections_playing(event.onset):
+            first, last = section, section
+            while first and order[first - 1].end == order[first].start:
+                first -= 1
+            while last + 1 < len(order) and order[last].end == order[last + 1].start:
+                last += 1
+            if number and order[first].start <= sound.event.onset:
+                continue  # still sounding from the note it is tied to
+            length = min(end, order[last].end) - event.onset
+            yield section, replace(sound, event=event, length=length)
+
+
 def _tied_length(
     events: Sequence[Event], place: tuple[int, int], consumed: set[tuple[int, int]]
-) -> tuple[Fraction, int]:
-    """The length of a note and the notes it is tied to, and the index of the last of them.
+) -> tuple[Fraction, list[int]]:
+    """The length of a note and the notes it is tied to, and the indexes of them all.
 
     Marks the tied notes as consumed.
     """
     index, note_index = place
     length = events[index].length
+    chain = [index]
     while events[index].notes[note_index].tie:
         follower = _tie_follower(events, index, note_index)
         if follower is None:
@@ -478,7 +517,8 @@ def _tied_length(
         consumed.add(follower)
         index, note_index = follower
         length += events[index].length
-    return length, index
+        chain.append(index)
+    return length, chain
 
 
 def _tie_follower(events: Sequence[Event], index: int, note_index: int) -> tuple[int, int] | None:
@@ -529,6 +569,8 @@ class _Loudness:
         sorted_marks = sorted(combined.items())
         self._positions = [position for position, _ in sorted_marks]
         self._levels = [level for _, level in sorted_marks]
+        self._ramp_starts = [ramp[0] for ramp in self._ramps]
+        self._ramp_reach = list(accumulate((ramp[1] for ramp in self._ramps), max))
 
     def at(self, event: Event) -> int:
         """The velocity of an event: its own accent, or the last dynamic at or before it."""
@@ -536,9 +578,13 @@ class _Loudness:
             return ACCENTS[event.dynamic]
         index = bisect_right(self._positions, event.onset) - 1
         level = self._levels[index] if index >= 0 else DEFAULT_VELOCITY
-        for start, end, first, last in self._ramps:
-            if start <= event.onset < end:
+        ramp = bisect_right(self._ramp_starts, event.onset) - 1  # the last begun wins
+        while ramp >= 0 and self._ramp_reach[ramp] > event.onset:
+            start, end, first, last = self._ramps[ramp]
+            if event.onset < end:
                 level = round(first + (last - first) * float((event.onset - start) / (end - start)))
+                break
+            ramp -= 1
         stress = max((STRESS.get(name, 0) for name in event.articulations), default=0)
         return min(level + stress, 127)
 
@@ -559,12 +605,15 @@ def _ramps(staff: Staff, marks: dict[Fraction, int]) -> list[tuple[Fraction, Fra
             if event.hairpin_start:
                 running = (event.onset, event.hairpin_start)
     ramps = []
+    positions = sorted(marks)
     for start, end, kind in sorted(spans):
         if end <= start:
             continue
-        before = [position for position in marks if position <= start]
-        first = marks[max(before)] if before else DEFAULT_VELOCITY
+        before = bisect_right(positions, start)
+        first = marks[positions[before - 1]] if before else DEFAULT_VELOCITY
         step = HAIRPIN_STEP if kind == "cresc" else -HAIRPIN_STEP
+        if end not in marks:
+            insort(positions, end)
         last = marks.setdefault(end, max(16, min(first + step, 127)))
         ramps.append((start, end, first, last))
     return ramps

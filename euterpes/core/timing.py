@@ -113,6 +113,9 @@ class Timeline:
         changes = _tempo_changes(score.tempos)
         passes, starts = _walk(sections, changes, _holds(score), bends(score))
         self._passes = passes
+        self._in_section: list[list[_Pass]] = [[] for _ in starts]
+        for item in passes:
+            self._in_section[item.section].append(item)
         self._pass_seconds = [item.seconds for item in passes]
         self._section_seconds = starts
         self._total = passes[-1].end_seconds if passes else Fraction(0)
@@ -211,13 +214,11 @@ class Timeline:
 
     def _exact_seconds_in(self, section: int, position: Fraction) -> Fraction:
         """:meth:`seconds_in`, as an exact fraction."""
-        stretches = [item for item in self._passes if item.section == section]
+        stretches = self._in_section[section]
         if not stretches:
             return self._section_seconds[section]
-        for stretch in stretches:
-            if position < stretch.end:
-                return stretch.at(position)
-        return stretches[-1].at(position)
+        index = bisect_right(stretches, position, key=lambda stretch: stretch.end)
+        return stretches[min(index, len(stretches) - 1)].at(position)
 
 
 class _WrittenClock:
