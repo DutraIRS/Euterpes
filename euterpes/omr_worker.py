@@ -49,6 +49,7 @@ from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_clefs import eights_below, lower_an_octave
+from euterpes.omr_double_sharp import DoubleSharp, find_double_sharps, write_double_sharps
 from euterpes.omr_fingers import (
     digit_boxes,
     digit_of,
@@ -507,12 +508,15 @@ def _page_space(image: Any, systems: list[Any], to_input: ToInput) -> float | No
     """The distance between two lines of a staff on the page, in the input picture's pixels.
 
     Measured on the page's own staff lines: homr's staves overstate their height by the
-    wander of their lines, and the staff size would come out too large by it.
+    wander of their lines, and the staff size would come out too large by it. Where a slanted
+    page has no row dark across a staff, homr's traced lines give it, point by point.
     """
-    staves = [staff for system in systems for staff, _space in _staves_of(system)]
-    space = staff_space(image, staves)
-    if space is None:
+    measured = [each for system in systems for each in _staves_of(system)]
+    if not measured:
         return None
+    space = staff_space(image, [staff for staff, _space in measured])
+    if space is None:
+        space = median(space for _staff, space in measured)
     _left, top, _right, bottom = _mapped(to_input, 0.0, 0.0, 0.0, space)
     return bottom - top
 
@@ -543,6 +547,7 @@ class PageFound:
         signs: The words read that may be octave signs, in the input picture's pixels.
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
+        doubles: The staff space and the double sharps.
     """
 
     header: Header | None = None
@@ -562,6 +567,7 @@ class PageFound:
     signs: list[Line] | None = None
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
+    doubles: tuple[float, list[DoubleSharp]] | None = None
 
 
 Found = dict[int, PageFound]
@@ -689,6 +695,10 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
         found.slashed = (space, find_slashed(picture, space))
     except Exception as error:  # whatever goes wrong, the notes go on
         progress.write(f"tremolos not read: {error}\n")
+    try:
+        found.doubles = (space, find_double_sharps(picture, space))
+    except Exception as error:  # whatever goes wrong, the notes go on
+        progress.write(f"double sharps not read: {error}\n")
 
 
 def _notes_seen(
@@ -760,6 +770,14 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
         changes.append(("pedal", lambda score: _write_pedals(score, pedals)))
     if fingerings and fingerings[0]:
         changes.append(("fingerings", lambda score: _write_fingerings(score, fingerings)))
+    if found.doubles and found.doubles[1]:
+        between_lines, signs = found.doubles
+        changes.append(
+            (
+                "double sharps",
+                lambda score: write_double_sharps(score, signs, between_lines, _notes_seen),
+            )
+        )
     if found.slashed and found.slashed[1]:
         space, slashed = found.slashed
         changes.append(

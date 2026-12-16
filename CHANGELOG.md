@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scan's **double sharps** are read: they were taken for a single sharp or a natural, so the
+  notes sounded too low.
+- A slanted scanned page takes its staff space from the staff lines the recogniser traced, so
+  its signs are not looked for at the wrong size.
 - A coarse scan's staff lines are no longer read as tremolo slashes: a slash is at least 0.36 of a staff space thick.
 - A scan's **bare 8 over a dashed line** is read as 8va, so the notes under it sound an octave up. Many old editions write it so.
 - A scan's **chords over a held bass** are no longer lost: the recogniser could file them with the bass note, start them after it and push them past the end of the bar. Only a bar that ran longer than the part's other bars is timed anew, so bars already right keep their lengths.

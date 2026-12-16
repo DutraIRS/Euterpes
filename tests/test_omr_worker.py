@@ -332,6 +332,21 @@ def test_a_bare_8_read_as_a_digit_is_looked_at_as_an_octave_sign(homr, tmp_path,
     assert [sign.text for sign in looked_at] == ["8"]
 
 
+def test_a_slanted_page_takes_its_staff_space_from_the_lines_homr_traced(monkeypatch):
+    """No row of it is dark across a staff, and the box round a slanted staff is too tall."""
+    monkeypatch.setattr(omr_worker, "staff_space", lambda image, staves: None)
+    slant = types.SimpleNamespace(
+        min_x=0,
+        max_x=1000,
+        grid=[
+            types.SimpleNamespace(x=x, y=[top + 10 * line for line in range(5)])
+            for x, top in ((0, 100), (1000, 130))
+        ],
+    )
+    system = types.SimpleNamespace(staffs=[slant])
+    assert omr_worker._page_space(None, [system], lambda point: (2 * point[0], 2 * point[1])) == 20
+
+
 def test_only_the_boxes_wide_enough_for_words_are_read():
     def box(left, top, right, bottom):
         return numpy.array([[left, top], [right, top], [right, bottom], [left, bottom]])
