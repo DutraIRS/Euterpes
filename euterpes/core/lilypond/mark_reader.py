@@ -65,8 +65,10 @@ HAIRPINS = {
     **{"cresc": ("<", True), "decresc": (">", True), "dim": (">", True)},
 }
 r"""Each hairpin command: its sign, and whether it is written as words (``\\cresc``)."""
+OPEN_TIES = {"laissezVibrer": "laissez-vibrer", "repeatTie": "repeat-tie"}
+r"""The ties with one end: ``\laissezVibrer`` leaves its note, ``\repeatTie`` reaches it."""
 HARMLESS_AFTER_NOTE = frozenset(
-    {"<", ">", "!", "[", "]", "laissezVibrer", "repeatTie"}
+    {"<", ">", "!", "[", "]"}
     | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
     | {"sostenutoOff", "unaCorda", "treCorde"}
     | {"noBeam"}
@@ -119,11 +121,19 @@ def text_mark(words: str, found: MarkupText) -> TextMark:
     )
 
 
+_PAIR = re.compile(r"\(\s*(-?\d+(?:\.\d+)?)\s*\.\s*(-?\d+(?:\.\d+)?)\s*\)")
+
+
 @dataclass
 class MarkCollector:
     """The marks found after one note, as they are read."""
 
     articulations: list[str] = field(default_factory=list)
+    forced_above: list[str] = field(default_factory=list)
+    forced_below: list[str] = field(default_factory=list)
+    slur_side: int = 0  # ^( or _( : the side of a slur that begins here
+    phrase_side: int = 0  # ^\( or _\( : the same for a phrasing slur
+    hairpin_side: int = 0  # ^\< or _\< : the side of a hairpin that begins here
     dynamic: str = ""
     slur_starts: int = 0
     slur_ends: int = 0
@@ -144,6 +154,7 @@ class MarkCollector:
     finger_sides: list[str] = field(default_factory=list)
     dynamic_above: bool = False
     harmonic: bool = False
+    dynamic_shift: tuple[float, float] = (0.0, 0.0)
 
     def made_harmonic(self, _name: str) -> None:
         r"""``\harmonic``: the note is drawn with a diamond head."""
@@ -152,6 +163,11 @@ class MarkCollector:
     def merge(self, other: MarkCollector) -> None:
         r"""Add the marks kept in a variable, such as ``tei = ^\markup { Tempo I. }``."""
         self.articulations.extend(other.articulations)
+        self.forced_above.extend(other.forced_above)
+        self.forced_below.extend(other.forced_below)
+        self.slur_side = other.slur_side or self.slur_side
+        self.phrase_side = other.phrase_side or self.phrase_side
+        self.hairpin_side = other.hairpin_side or self.hairpin_side
         self.texts.extend(other.texts)
         self.pedal.extend(other.pedal)
         self.trill_span.extend(other.trill_span)
@@ -191,6 +207,13 @@ class MarkCollector:
             self.slur_starts += 1
         else:
             self.slur_ends += 1
+
+    def slur_begins(self, token: Token, side: int) -> None:
+        r"""``^`` or ``_`` before ``token``: the side of the slur it opens, if it opens one."""
+        if token.kind is TokenKind.OPEN_PAREN:
+            self.slur_side = side
+        elif token.text == "\\(":
+            self.phrase_side = side
 
     def phrase(self, symbol: str) -> None:
         r"""Read ``\(`` or ``\)``, a phrasing slur's ends."""
@@ -233,6 +256,10 @@ class MarkCollector:
         self.dynamic = name
         self.close_hairpin()
 
+    def open_tie(self, name: str) -> None:
+        r"""``\laissezVibrer`` or ``\repeatTie``: a tie drawn on one side of its note."""
+        self.articulations.append(OPEN_TIES[name])
+
     def articulated(self, name: str) -> None:
         """Read an articulation or an ornament."""
         self.articulations.append(name)
@@ -266,6 +293,12 @@ class MarkCollector:
             tuple(self.finger_sides),
             self.dynamic_above and bool(self.dynamic),
             self.harmonic,
+            self.dynamic_shift if self.dynamic else (0.0, 0.0),
+            tuple(self.forced_above),
+            tuple(self.forced_below),
+            self.slur_side,
+            self.hairpin_side,
+            self.phrase_side,
         )
 
 
@@ -296,6 +329,7 @@ def _hairpin_command(collected: MarkCollector, name: str) -> None:
 _MARK_COMMANDS: dict[str, Callable[[MarkCollector, str], None]] = {
     # A name in two of these groups is read as the later group says.
     **dict.fromkeys(HARMLESS_AFTER_NOTE, MarkCollector.ignored),
+    **dict.fromkeys(OPEN_TIES, MarkCollector.open_tie),
     "rest": MarkCollector.made_rest,
     "harmonic": MarkCollector.made_harmonic,
     **dict.fromkeys(("(", ")"), MarkCollector.phrase),
@@ -318,6 +352,7 @@ class MarkReader(MarkupReader):
         super().__init__(tokens)
         self._mark_variables: dict[str, MarkCollector] = {}
         self._markup_variables: dict[str, _Markup] = {}
+        self._in_chord = False  # whether the marks being read are a chord note's
         self._tremolo = 8
         """The value of the last tremolo, which a ``:`` without one repeats."""
 
@@ -339,7 +374,16 @@ class MarkReader(MarkupReader):
             return True
         if token.kind is TokenKind.DIRECTION:
             self._take()
+            count = len(collected.articulations)
+            after = self._peek()
+            if after is not None and token.text in ("^", "_"):
+                collected.slur_begins(after, 1 if token.text == "^" else -1)
             self._directed_mark(collected, token.text)
+            written = collected.articulations[count:]
+            if token.text == "^":  # ^> puts it over the note, whichever way the stem goes
+                collected.forced_above.extend(written)
+            elif token.text == "_":
+                collected.forced_below.extend(written)
             return True
         if token.kind is TokenKind.COMMAND:
             return self._command_mark(token.text[1:], collected)
@@ -391,7 +435,12 @@ class MarkReader(MarkupReader):
         self, name: str, collected: MarkCollector, below: bool, neutral: bool = False
     ) -> None:
         """A command after ``-``, ``^`` or ``_``: a markup, a kept text or a mark."""
-        if name == "markup":
+        if name == "tweak" and (offset := self._offset_tweak()) is not None:
+            collected.dynamic_shift = offset
+            token = self._peek()
+            if token is not None and token.kind is TokenKind.COMMAND:
+                self._directed_command(token.text[1:], collected, below, neutral)
+        elif name == "markup":
             self._take()
             collected.markup(self._read_markup(), below, neutral)
         elif name in self._markup_variables:
@@ -399,8 +448,31 @@ class MarkReader(MarkupReader):
             collected.markup(self._markup_variables[name], below, neutral)
         elif name in self._variables:
             self._take()  # a text kept in a variable, such as  ^\pedalMark
-        elif self._command_mark(name, collected) and name in DYNAMICS:
-            collected.dynamic_above = not below  # ^\mf: over the staff
+        else:
+            before = collected.hairpin_start
+            if self._command_mark(name, collected) and name in DYNAMICS:
+                collected.dynamic_above = not below  # ^\mf: over the staff
+            if collected.hairpin_start != before and not neutral:
+                collected.hairpin_side = -1 if below else 1
+
+    def _offset_tweak(self) -> tuple[float, float] | None:
+        r"""Read ``\tweak extra-offset #'(x . y)`` as a move right and down.
+
+        None, with nothing read, for a tweak of anything else.
+        """
+        start = self._index
+        self._take()
+        first = self._index
+        self._skip_path()
+        path = "".join(token.text for token in self._tokens[first : self._index]).strip()
+        value = self._index
+        self._skip_argument()
+        written = "".join(token.text for token in self._tokens[value : self._index])
+        pair = _PAIR.search(written)
+        if path != "extra-offset" or pair is None:
+            self._index = start
+            return None
+        return float(pair[1]), -float(pair[2])  # LilyPond counts upwards
 
     def _read_markup(self) -> _Markup:
         r"""Read what follows ``\markup``: the dynamic in it, and its words."""
@@ -449,7 +521,7 @@ class MarkReader(MarkupReader):
     def _command_mark(self, name: str, collected: MarkCollector) -> bool:
         if name in self._mark_variables:
             collected.merge(self._mark_variables[name])
-        elif name == "tweak":
+        elif name == "tweak" and not self._in_chord:
             start = self._take().start
             self._skip_tweak()
             self._kept("tweak", start)

@@ -6,8 +6,61 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A hairpin that runs over a line break is drawn on both lines, and a slur's second half starts
+  where the line does, not just before its last note.
+- Markups that hold only rules are no longer dropped.
+- Words around a score set smaller (`\magnifyStaff`) keep their place across the page.
+- A picture sized by its height (`\image #Y`) is as wide as its file is shaped.
+- A line whose words differ in weight or slant keeps each word's own, where the whole line
+  came out italic or bold.
+- An `\hspace` after a word of a `\line` keeps its room, and bold words no longer run into the
+  words beside them.
+- Lines of a column in a large font step far enough apart not to overlap. Pages laid out around
+  such a column may have moved.
+- A magnified score in a book of scores has its indent and line width scaled with it, and a
+  magnified score standing alone no longer shrinks the page's own words.
+
+### Added
+
+- A **preface** set as a `\bookpart` of words alone takes pages of its own, a `\pageBreak`
+  between its markups starting the next one, and the scores after it form the next part.
+  A boxed column (`\box \column`) is framed, its `\justify-line` lines are spread over the
+  `line-width` set for them, horizontal `\draw-line` rules are drawn, and
+  `\unless \on-first-page-of-part` keeps footer text off a part's first page.
+- A **picture** in a markup under or between the music (`\image #Y #16 "file.png"`) is drawn.
+- `\omit TupletNumber` and `TupletBracket` hide them; `\tupletUp`, `\tupletDown` and their
+  `direction` overrides put them above or below.
+- `\once \stemUp` and `\once \stemDown` set the stem of the next note alone.
+- A single note draws every fingering written after it (`c4-1-3`), not only the first.
+- `\dynamicUp`, `\dynamicDown`, `^\<` and `_\<` put hairpins (and marks under `\dynamicUp`) where asked.
+- `^(` and `_(` put their slur over or under the notes.
+- An articulation written with `^` or `_` stands over or under its note whichever way the stem goes.
+- `\tweak duration-log` before a note of a chord gives it an open head, as on the held notes of a tremolo.
+- A start repeat sign written at the very beginning of a score (`\bar ".|:"`) is drawn; it was dropped when no repeat started later in the music. A score's own `\layout { indent = … short-indent = … }` sets that score's indents, and the old bar names `"|:"`, `":|"` and `":|:"` read as repeat signs.
+
+- A file's own **footer** sets the items of one `\fill-line` level with one another, in bold or
+  italic where it asks, keeps a block to every page but the first (`\unless \on-first-page`),
+  and is raised as a whole by `\raise`.
+- A file that **places its own lines of music** (`line-break-system-details` with a `Y-offset`)
+  is set as LilyPond sets it: the header hangs from the top margin, lowered as `\lower` asks,
+  the footer stands on the bottom margin, and words at notes take LilyPond's text size.
+- `\tweak extra-offset` moves a **dynamic** from where it would stand.
+- A line of words opening with `\hspace` is **indented** that much.
+- **Words side by side** are set as they are written: a `\fill-line` or `\line` of columns,
+  rules (`\draw-line`), `\hspace`, `\raise`, bow signs (`\musicglyph`) and words, such as a
+  heading in two languages with a legend of signs under each. `\fill-line { \null "…" }` sets
+  its words flush right. A lone `\vspace` moves what follows, up or down.
+- The silent command `\euterpes-space "n"`, written between scores and markups, adds `n` staff
+  spaces there, or takes them if negative, on Euterpes' page only; LilyPond's page does not move.
+- `\laissezVibrer` and `\repeatTie` are drawn, as short ties after and before their notes.
+- A score of one staff written `\with { \magnifyStaff #5/7 }` is set that much smaller than the
+  other scores of its file, as a book's bowing exercises over an étude are.
+
 ### Changed
 
+- A beam written by hand runs on over a rest or a grace note, as in LilyPond; the Chopin nocturne's display-list hashes change for two such beams.
 - A scan's **double sharps** are read: they were taken for a single sharp or a natural, so the
   notes sounded too low.
 - A slanted scanned page takes its staff space from the staff lines the recogniser traced, so

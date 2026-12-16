@@ -48,3 +48,15 @@ def test_other_metres_beam_beat_by_beat():
 
 def test_a_beam_written_by_hand_wins():
     assert _beamed("3/4", "c8[ c] c[ c c c]") == [2, 4]
+
+
+@pytest.mark.parametrize(
+    "music",
+    [
+        "c8[ r16 c16] r4 r4",
+        "c8[ \\slashedGrace d8 c c] r4 r8",
+        "c8[ r8 c8 r8] r4",  # and closed on a rest
+    ],
+)
+def test_a_beam_written_by_hand_runs_over_rests_and_grace_notes(music):
+    assert len(_beamed("3/4", music)) == 1

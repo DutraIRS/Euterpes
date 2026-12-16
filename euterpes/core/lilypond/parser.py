@@ -21,10 +21,11 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
 
-from euterpes.core.lilypond.extensions import COMMANDS
+from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
 from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader, text_mark
+from euterpes.core.lilypond.markup_boxes import markup_boxes
 from euterpes.core.lilypond.markup_reader import (
     PATH_COMMANDS,
     MarkupText,
@@ -38,6 +39,7 @@ from euterpes.core.lilypond.page_markup import (
     SPREAD,
     footer_lines,
     markup_settings,
+    page_number_drop,
     page_number_side,
 )
 from euterpes.core.lilypond.paper import (
@@ -64,6 +66,7 @@ from euterpes.core.lilypond.syntax import (
     ChangeNode,
     ClefNode,
     ContextNode,
+    DynamicSideNode,
     ExtensionNode,
     FingerSideNode,
     GraceNode,
@@ -111,6 +114,7 @@ from euterpes.core.model import (
     Barline,
     Clef,
     EventKind,
+    MarkupBox,
     Paragraph,
     Span,
     TextMark,
@@ -157,6 +161,8 @@ _SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
     "pageBreak": (BreakNode, True),
     "noBreak": (NoBreakNode, False),
 }
+_TUPLET_SIDES = {"tupletUp": 1, "tupletDown": -1, "tupletNeutral": 0}
+_TUPLET_PARTS = {"TupletNumber": "number", "TupletBracket": "bracket"}
 _SPANNER_TEXT = re.compile(r'TextSpanner\.bound-details\.left\.text="((?:[^"\\]|\\.)*)"')
 r"""The words a line of words begins with, as the tokens of an ``\override`` read joined."""
 
@@ -192,6 +198,9 @@ BARLINES = {
     "|.": Barline.FINAL,
     ".|:": Barline.REPEAT_START,
     ":|.": Barline.REPEAT_END,
+    "|:": Barline.REPEAT_START,
+    ":|": Barline.REPEAT_END,
+    ":|:": Barline.REPEAT_END_START,
     ":|.|:": Barline.REPEAT_END_START,
     ":..:": Barline.REPEAT_END_START,
     ":|.:": Barline.REPEAT_END_START,
@@ -201,8 +210,7 @@ LAYOUT_ONLY = frozenset(
     {"pageTurn", "noPageBreak", "noPageTurn", "breathe"}
     | {"caesura"}
     | {"tieUp"}
-    | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
-    | {"tupletDown", "tupletNeutral", "slurDashed"}
+    | {"tieDown", "tieNeutral", "slurDashed"}
     | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn"}
     | {"defaultTimeSignature", "fine", "segno", "coda", "default"}
     | {
@@ -242,9 +250,12 @@ SLUR_SIDES = {
     for word, side in (("Up", 1), ("Down", -1), ("Neutral", 0))
 }
 """The commands that put the slurs after them on one side; slurs and phrasing slurs alike."""
-DIRECTIONS: dict[str, tuple[type[StemNode] | type[SlurSideNode], int]] = {
+DIRECTIONS: dict[str, tuple[type[StemNode] | type[SlurSideNode] | type[DynamicSideNode], int]] = {
     **{name: (StemNode, way) for name, way in STEMS.items()},
     **{name: (SlurSideNode, way) for name, way in SLUR_SIDES.items()},
+    "dynamicUp": (DynamicSideNode, 1),
+    "dynamicDown": (DynamicSideNode, -1),
+    "dynamicNeutral": (DynamicSideNode, 0),
 }
 """The commands that say which way things point, with the node each one makes."""
 MODES = frozenset(
@@ -261,14 +272,15 @@ SILENT_BLOCKS = frozenset({"layout", "midi", "paper"})
 _INDENT = re.compile(r"(?:\\line\{)?\\hspace#?(\d+(?:\.\d+)?)")
 r"""An ``\hspace`` that opens a markup, tokens joined: ``\line { \hspace #3 ...``."""
 
-_FILL_RIGHT = re.compile(r'\\fill-line\{""(?!\})')
+_FILL_RIGHT = re.compile(r'\\fill-line\{(?:""|\\null(?![\w-]))(?!\})')
 _FILL_LEFT = re.compile(r'\\fill-line\{(?!"").*[^{]""\}$')
 
 
 def _fill_side(written: str) -> str:
     r"""Where a ``\fill-line`` of two items, one of them empty, sets the other, tokens joined.
 
-    ``\fill-line { "" "words" }`` sets them flush right, as the empty item takes the left end;
+    ``\fill-line { "" "words" }`` sets them flush right, as the empty item takes the left end
+    (``\null`` as ``""``);
     ``\fill-line { "words" "" }`` flush left; empty for centred.
     """
     if _FILL_RIGHT.search(written):
@@ -277,6 +289,9 @@ def _fill_side(written: str) -> str:
         return "left"
     return ""
 
+
+_MAGNIFY = re.compile(r"\\magnifyStaff#?(\d+(?:\.\d+)?)(?:/(\d+))?")
+_NEW_STAFF = re.compile(r"\\(?:new|context)\s*(?:Drum|Tab|Rhythmic)?Staff(?![A-Za-z])")
 
 _HEADERS = ("oddHeaderMarkup", "evenHeaderMarkup")
 _FOOTERS = ("oddFooterMarkup", "evenFooterMarkup")
@@ -391,10 +406,14 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""The ``\paper`` blocks written inside the score to come, in a ``\bookpart``."""
         self._page_next = False
         r"""Whether a ``\pageBreak`` stands since the last score, so the next begins a page."""
+        self._break_words = False
+        r"""Whether a ``\pageBreak`` stands since the last words, so the next begin a page."""
         self._parts = 0
         r"""How many ``\bookpart`` blocks have begun."""
         self._part = 0
         r"""Which ``\bookpart`` the reader is inside, counted from 1; 0 outside any."""
+        self._loose_part: int | None = 0
+        r"""The part of scores outside any ``\bookpart``; ``None`` until one follows a part."""
         self._part_papers: list[tuple[str, Sequence[Token]]] = []
         r"""The ``\paper`` blocks of the part the reader is inside: joined, and as tokens."""
         self._placed: list[tuple[int, Paragraph]] = []
@@ -482,10 +501,20 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._page_next = self._page_next or music.page
                 if music.page:
                     self._close_page()
-            elif isinstance(music, ExtensionNode):  # outside the music there is no line to place
-                self._kept(music.name, start)
+                    self._break_words = True
+            elif isinstance(music, ExtensionNode):
+                self._page_room(music, start)
             elif music is not None and not isinstance(music, NoBreakNode):
                 self._offer_score(music, self._end(start))
+
+    def _page_room(self, call: ExtensionNode, start: int) -> None:
+        r"""``\euterpes-space`` between scores; other silent commands have no line out here."""
+        given = numbers(call.arguments[0]) if call.name == SPACE and call.arguments else None
+        if given is None or len(given) != 1:
+            self._kept(call.name, start)
+            return
+        room = MarkupBox("space", amount=given[0] / 2)  # a box counts in line spaces
+        self._paragraph_here(Paragraph("", before=True, box=room))
 
     def _page_setting(self, words: str) -> None:
         """Apply a top-level ``set-global-staff-size`` or ``set-default-paper-size``."""
@@ -521,7 +550,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if own is not None:
             own.music = music
             own.opens_page = self._page_next
-            own.part = self._part
+            own.part = self._part or self._loose()
             # Its part's settings, read before it, then those written in it.
             for words, tokens in (*self._part_papers, *self._score_papers):
                 self._paper(own, words)
@@ -529,7 +558,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if self._offered and not self._every:
             self._report(Severity.INFO, N_("Only the first score is shown; this one is kept"), span)
         self._offered += 1
-        self._page_next = False
+        self._page_next = self._break_words = False
         self._score_papers = []
         if self._every:
             self._scores_read[self._offered] = replace(self.result)
@@ -749,6 +778,14 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         words = "".join(token.text for token in tokens)
         if block == "\\paper":
             self._paper_block(words, tokens)
+        elif block == "\\layout":  # a score's own indents win over the \paper's
+            first, later = indents(words)
+            for reading in self._readings():
+                old_first, old_later = reading.indents_mm
+                reading.indents_mm = (
+                    old_first if first is None else first,
+                    old_later if later is None else later,
+                )
         size = staff_size(words)
         grouped = spacing(words, "staff-staff-spacing").get("basic-distance")
         padding = _PARAGRAPH_PADDING.search(words.replace(" ", ""))
@@ -833,6 +870,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 place = f"{edge}-{side}"
                 break
         reading.page_number_place = place or reading.page_number_place
+        for name in (*_HEADERS, *_FOOTERS):
+            if drop := page_number_drop(markups.get(name, [])):
+                reading.page_number_drop = drop
+                break
         footer = markups.get(_FOOTERS[0]) or markups.get(_FOOTERS[1])
         if footer is not None:
             reading.footer = footer_lines(footer)
@@ -847,6 +888,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         header = self._score_headers.setdefault(self._offered, {}) if asked else {}
         blocks: set[str] = set()
         self._in_score = False
+        begin = self._index
         try:
             while (token := self._peek()) is not None and not self._accept(TokenKind.CLOSE_BRACE):
                 if self._at_command("header"):
@@ -858,12 +900,26 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                     found = self._music()
                     music = music or found
             self._number_time()
+            self._magnify(asked, begin)  # while _readings() is this score's alone
         finally:
             self._in_score = None
         if music is not None:
             if "\\midi" in blocks and "\\layout" not in blocks:
                 self.result.midi_only.add(self._offered)  # LilyPond prints no music for it
             self._offer_score(music, self._end(start))
+
+    def _magnify(self, asked: bool, begin: int) -> None:
+        r"""``\magnifyStaff`` in a score of one staff sets that whole score's size."""
+        if not asked:
+            return
+        written = "".join(t.text for t in self._tokens[begin : self._index])
+        found = _MAGNIFY.findall(written)
+        if len(found) != 1 or len(_NEW_STAFF.findall(written)) != 1:
+            return
+        over, under = found[0]
+        for reading in self._readings():
+            reading.page_staff_size = reading.staff_size or 20.0
+            reading.staff_size = reading.page_staff_size * float(over) / float(under or 1)
 
     def _score_block(self, asked: bool) -> None:
         r"""A ``\layout``, ``\midi`` or ``\paper`` in a score: read for a score asked for."""
@@ -884,11 +940,34 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._parts += 1
             self._part, self._part_papers, self._score_papers = self._parts, [], []
             self._page_next = self._page_next or self._offered > 0
+        offered, placed = self._offered, len(self._placed)
         if self._accept(TokenKind.OPEN_BRACE):
             while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
                 self._top_level_item()
-        if part:
+        if part and self._offered == offered and len(self._placed) > placed:
+            self._words_alone(placed)
+        if part:  # what follows outside any part is a part of its own, as LilyPond makes it
             self._part, self._part_papers, self._score_papers = 0, [], []
+            self._loose_part = None
+
+    def _loose(self) -> int:
+        r"""The number of the part that scores outside any ``\bookpart`` belong to."""
+        if self._loose_part is None:
+            self._parts += 1
+            self._loose_part = self._parts
+        return self._loose_part
+
+    def _words_alone(self, placed: int) -> None:
+        r"""A ``\bookpart`` of words only: its pages are its own, without header or footer."""
+        self._placed[placed:] = [
+            (before, replace(paragraph, bare=True)) for before, paragraph in self._placed[placed:]
+        ]
+        self._break_words = True
+
+    def _paragraph_here(self, paragraph: Paragraph) -> None:
+        """Keep words written outside the music where they stand among the scores."""
+        self._placed.append((self._offered, replace(paragraph, new_page=self._break_words)))
+        self._break_words = False
 
     def _kept_markup(self) -> None:
         r"""A ``\markup`` outside the music: words set under it, a link kept with them."""
@@ -903,6 +982,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         self._index = first
         found = self._markup_words()
         self._index = end
+        boxes = markup_boxes(tokens)
+        if found is None and boxes is not None:  # room, or rules with no words
+            self._paragraph_here(Paragraph("", before=True, box=boxes))
+            return
         if found is None:
             self._kept("markup", start)
             return
@@ -920,26 +1003,24 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         centred = centred and not side
         spread = SPREAD.search(written) if "\\justify-line" in written else None
         justified = "\\justify" in names and spread is None
-        indent = _INDENT.match(written) if spread is not None else None
-        self._placed.append(
-            (
-                self._offered,
-                Paragraph(
-                    text,
-                    found.italic,
-                    found.bold,
-                    centred,
-                    url_of(tokens),
-                    justified,
-                    styles,
-                    found.boxed,
-                    found.size,
-                    found.colour,
-                    before=True,  # over the music of the scores after it: see parse_file
-                    spread=float(spread[1]) if spread else 0.0,
-                    indent=float(indent[1]) if indent else 0.0,
-                    side=side,
-                ),
+        indent = None if centred or side or boxes else _INDENT.match(written)
+        self._paragraph_here(
+            Paragraph(
+                text,
+                found.italic,
+                found.bold,
+                centred,
+                url_of(tokens),
+                justified,
+                styles,
+                found.boxed,
+                0.0 if boxes else found.size,  # a box's words carry their own sizes
+                found.colour,
+                before=True,  # over the music of the scores after it: see parse_file
+                spread=float(spread[1]) if spread else 0.0,
+                indent=float(indent[1]) if indent else 0.0,
+                side=side,
+                box=boxes,
             )
         )
 
@@ -1059,18 +1140,27 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _chord(self) -> Node:
         start = self._take().start
         pitches: list[PitchSyntax] = []
+        head_log: int | None = None  # set by a \tweak before the note it belongs to
         while self._peek() is not None and not self._at(TokenKind.CLOSE_CHORD):
+            ahead = self._peek()
+            if ahead is not None and ahead.text == "\\tweak":
+                head_log = self._chord_tweak()
+                continue
             pitch = self._pitch()
             if pitch is None:
                 self._unexpected()
                 continue
+            self._in_chord = True  # a \tweak here belongs to the next note
             own, tie, _rest = self._marks()  # a chord note may carry a tie or a fingering
+            self._in_chord = False
             finger = own.fingers[0] if own.fingers else None
             if tie or finger is not None or own.harmonic:
                 side = own.finger_sides[0] if own.finger_sides else "-"
                 pitch = replace(
                     pitch, tie=tie, finger=finger, finger_side=side, harmonic=own.harmonic
                 )
+            if head_log is not None:
+                pitch, head_log = replace(pitch, head_log=head_log), None
             pitches.append(pitch)
         if not self._accept(TokenKind.CLOSE_CHORD):
             self._report(Severity.ERROR, N_("A chord is not closed"), Span(start, start + 1))
@@ -1088,6 +1178,21 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             language=self._language,
             duration_at=self._duration_at,
         )
+
+    def _chord_tweak(self) -> int | None:
+        r"""Read a ``\tweak`` before a chord note: the head ``duration-log`` asks for.
+
+        Any other tweak is read over and changes nothing.
+        """
+        self._take()
+        first = self._index
+        self._skip_path()
+        path = "".join(token.text for token in self._tokens[first : self._index]).strip()
+        value = self._index
+        self._skip_argument()
+        written = "".join(token.text for token in self._tokens[value : self._index])
+        number = written.strip().lstrip("#")
+        return int(number) if path.endswith("duration-log") and number.isdigit() else None
 
     def _number(self) -> Node | None:
         """A number where music is expected: a duration alone, or a stray number."""
@@ -1185,8 +1290,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if base in VOICE_NUMBERS:
             return VoiceNumberNode(self._take().span, VOICE_NUMBERS[base])
         if base in DIRECTIONS:
-            node, way = DIRECTIONS[base]
-            return node(self._take().span, way)
+            return self._direction(base)
         if base in GRACES:
             return self._grace(base in SLASHED_GRACES, base in SLURRED_GRACES)
         if base == "ottava":
@@ -1254,12 +1358,24 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._take()
             end = word.end
 
+    def _direction(self, base: str) -> Node:
+        r"""``\stemUp``, ``\slurDown`` and their like."""
+        node, way = DIRECTIONS[base]
+        if node is StemNode:
+            once = self._after_once()
+            return StemNode(self._take().span, way, once)
+        return node(self._take().span, way)
+
+    def _after_once(self) -> bool:
+        r"""Whether the command about to be taken was written after ``\once``."""
+        before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
+        return getattr(next(before, None), "text", "") == "\\once"
+
     def _other_command(self, name: str) -> Node | None:
         token = self._peek()
         assert token is not None
         start = token.start
-        before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
-        once = getattr(next(before, None), "text", "") == "\\once"
+        once = self._after_once()
         self._take_command()
         switch = _SWITCHES.get(name)
         if switch is not None:
@@ -1274,10 +1390,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return None
         if name in LAYOUT_ONLY:
             return None
-        if name in ("override", "revert"):
-            return self._override(name, start, once)
+        if name in ("override", "revert", *_TUPLET_SIDES):
+            return self._grob_setting(name, start, once)
+        argument = self._index
         if self._skip_arguments(name):
-            self._kept(name, start)
+            return self._skipped(name, argument, start, once)
         elif name == "\\":
             self._report(
                 Severity.ERROR, N_("\\\\ separates voices only inside << >>"), self._end(start)
@@ -1289,12 +1406,30 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._skip_numbers()
         return None
 
+    def _grob_setting(self, name: str, start: int, once: bool) -> Node | None:
+        r"""``\override``, ``\revert``, and ``\tupletUp`` with its like, which are overrides."""
+        if name in _TUPLET_SIDES:
+            return TupletStyleNode(self._end(start), side=_TUPLET_SIDES[name], once=once)
+        return self._override(name, start, once)
+
+    def _skipped(self, name: str, argument: int, start: int, once: bool) -> Node | None:
+        r"""A command whose arguments were passed over: kept, but for omitting a tuplet's part."""
+        written = "".join(token.text for token in self._tokens[argument : self._index]).strip()
+        part = _TUPLET_PARTS.get(written.rsplit(".", 1)[-1])
+        if name != "omit" or part is None:
+            self._kept(name, start)
+            return None
+        return TupletStyleNode(self._end(start), once=once, **{part: False})
+
     def _override(self, name: str, start: int, once: bool) -> Node | None:
         r"""``\override`` or ``\revert``: only what shows tuplets and spanner words is read."""
         argument = self._index
         self._skip_path_and_value(assigns=name == "override", command=name)
         written = "".join(token.text for token in self._tokens[argument : self._index])
         shown = not written.endswith("##f")
+        if "TupletNumber.direction" in written or "TupletBracket.direction" in written:
+            up, down = written.endswith(("#UP", "#1")), written.endswith(("#DOWN", "#-1"))
+            return TupletStyleNode(self._end(start), side=int(up) - int(down), once=once)
         if "TupletNumber.stencil" in written:
             return TupletStyleNode(self._end(start), number=shown, once=once)
         if "TupletBracket.stencil" in written:

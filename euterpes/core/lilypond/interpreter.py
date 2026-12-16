@@ -32,6 +32,7 @@ from euterpes.core.lilypond.syntax import (
     ClefNode,
     ContextNode,
     Diagnostic,
+    DynamicSideNode,
     ExtensionNode,
     FingerSideNode,
     GraceNode,
@@ -147,9 +148,11 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         opens_page=score.opens_page or parsed.opens_page,
         paper_mm=parsed.paper_mm,
         staff_size=parsed.staff_size,
+        page_staff_size=parsed.page_staff_size,
         system_spacing=parsed.system_spacing,
         staff_spacing=parsed.staff_spacing,
         page_number_place=parsed.page_number_place,
+        page_number_drop=parsed.page_number_drop,
         footer=parsed.footer,
         first_page=parsed.first_page,
         first_page_numbered=parsed.first_page_numbered,
@@ -179,6 +182,8 @@ class _Voice:
         self.number = 0
         self.stem = 0
         r"""The stem direction asked for by ``\stemUp`` or ``\stemDown``; 0 when free."""
+        self.dynamic_side = 0
+        r"""The side asked for by ``\dynamicUp`` or ``\dynamicDown``; 0 when free."""
         self.slur_side = 0
         r"""The side asked for by ``\slurUp`` or ``\slurDown``; 0 when free."""
         self.hidden = False
@@ -187,15 +192,18 @@ class _Voice:
         r"""Whether ``\hideNotes`` is in force: the notes sound but are not drawn."""
         self.tuplet_number = True
         self.tuplet_bracket = True
+        self.tuplet_side = 0
         self.spanner_text = ""
         r"""The words ``\startTextSpan`` begins a line with, as last set."""
-        self.next_tuplet: dict[str, bool] = {}
+        self.next_tuplet: dict[str, int] = {}
         r"""What ``\once`` asks of the next tuplet only."""
         self.beam_counts: dict[bool, int] = {}
         r"""The beams ``\set stemRightBeamCount`` (True) and ``stemLeftBeamCount`` (False) ask
         of the next note only."""
         self.head_style = ""
         r"""The heads' shape ``NoteHead.style`` sets: ``harmonic`` for diamonds, else usual."""
+        self.next_stem: int | None = None
+        r"""What ``\once`` asks of the next note's stem only; None for nothing."""
         self.next_head: str | None = None
         r"""What ``\once`` asks of the next note's heads only; None for nothing."""
         self.fingers_left = False
@@ -708,8 +716,18 @@ class _Interpreter:
         return position
 
     def _stem(self, node: StemNode, where: _Where, position: Fraction) -> Fraction:
-        self._home_voice(where).stem = node.direction  # it goes with the voice to another staff
+        home = self._home_voice(where)  # it goes with the voice to another staff
+        if node.once:
+            home.next_stem = node.direction
+        else:
+            home.stem = node.direction
         return position
+
+    def _stem_now(self, where: _Where) -> int:
+        r"""The stem direction of the note being made; a ``\once`` one is used up by it."""
+        home = self._home_voice(where)
+        once, home.next_stem = home.next_stem, None
+        return home.stem if once is None else once
 
     def _break(self, node: BreakNode, _where: _Where, position: Fraction) -> Fraction:
         self._breaks[position] = self._breaks.get(position, False) or node.page
@@ -787,20 +805,32 @@ class _Interpreter:
         return self._walk(node.body, inner, position) if node.body else position
 
     def _tuplet(self, node: TupletNode, where: _Where, position: Fraction) -> Fraction:
+        # What the braces begin by setting, \tupletUp and the like, shapes this tuplet too:
+        # LilyPond makes its number and bracket after reading them.
+        if isinstance(node.body, SequentialNode):
+            for item in node.body.items:
+                if not isinstance(item, TupletStyleNode):
+                    break
+                self._tuplet_style(item, where, position)
         home = self._home_voice(where)
         once, home.next_tuplet = home.next_tuplet, {}
         tuplet = Tuplet(
             self._next_tuplet,
             node.numerator,
             node.denominator,
-            not node.hidden and once.get("number", home.tuplet_number),
-            False if node.hidden else once.get("bracket", home.tuplet_bracket),
+            not node.hidden and bool(once.get("number", home.tuplet_number)),
+            False if node.hidden else bool(once.get("bracket", home.tuplet_bracket)),
             node.hidden,
+            side=once.get("side", home.tuplet_side),
         )
         self._next_tuplet += 1
         scale = where.scale * tuplet.ratio
         inner = replace(where, tuplets=(*where.tuplets, tuplet), scale=scale)
         return self._walk(node.body, inner, position) if node.body else position
+
+    def _dynamic_side(self, node: DynamicSideNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).dynamic_side = node.side
+        return position
 
     def _slur_side(self, node: SlurSideNode, where: _Where, position: Fraction) -> Fraction:
         self._home_voice(where).slur_side = node.side
@@ -828,16 +858,14 @@ class _Interpreter:
 
     def _tuplet_style(self, node: TupletStyleNode, where: _Where, position: Fraction) -> Fraction:
         home = self._home_voice(where)
-        asked = {"number": node.number, "bracket": node.bracket}
-        for name, shown in asked.items():
-            if shown is None:
+        asked = {"number": node.number, "bracket": node.bracket, "side": node.side}
+        for name, value in asked.items():
+            if value is None:
                 continue
             if node.once:
-                home.next_tuplet[name] = shown
-            elif name == "number":
-                home.tuplet_number = shown
+                home.next_tuplet[name] = value
             else:
-                home.tuplet_bracket = shown
+                setattr(home, f"tuplet_{name}", value)
         return position
 
     def _mark(self, node: MarkNode, where: _Where, position: Fraction) -> Fraction:
@@ -1014,6 +1042,9 @@ class _Interpreter:
                 _note(pitch, node, index, upper),
                 harmonic=diamond or _written_harmonic(node, index),
                 finger_left=left and _chord_finger(node, index),
+                head_log=None
+                if node.repeat or index >= len(node.pitches)
+                else node.pitches[index].head_log,
             )
             for index, pitch in enumerate(pitches)
         )
@@ -1068,11 +1099,17 @@ class _Interpreter:
             phrase_starts=marks.phrase_starts,
             phrase_ends=marks.phrase_ends,
             slur_voice=id(self._home_voice(where)),
-            slur_side=self._home_voice(where).slur_side,
+            slur_side=marks.slur_side or self._home_voice(where).slur_side,
+            phrase_side=marks.phrase_side or self._home_voice(where).slur_side,
             articulations=marks.articulations,
+            forced_above=marks.forced_above,
+            forced_below=marks.forced_below,
             dynamic=marks.dynamic,
             dynamic_above=self._home_voice(where).above
-            or marks.dynamic_above,
+            or marks.dynamic_above
+            or (bool(marks.dynamic) and self._home_voice(where).dynamic_side > 0),
+            hairpin_above=(marks.hairpin_side or self._home_voice(where).dynamic_side) > 0,
+            dynamic_shift=marks.dynamic_shift,
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
             texts=self._sided(marks.texts, where),
@@ -1086,7 +1123,7 @@ class _Interpreter:
             tremolo=_tremolo_of(node, where, marks, value),
             tremolo_pair=self._next_in_pair(where, value),
             span=node.span,
-            stem=self._home_voice(where).stem,
+            stem=self._stem_now(where),
             hidden=self._home_voice(where).hidden,
         )
         self._next_id += 1
@@ -1293,6 +1330,7 @@ class _Interpreter:
                 sorted(at for at, page in self._breaks.items() if page and 0 < at < length)
             ),
             opens_page=self._breaks.get(Fraction(0), False),
+            opens_with_repeat=self._barlines.get(Fraction(0)) is Barline.REPEAT_START,
             held=tuple(sorted(at for at in self._held - set(self._breaks) if 0 < at < length)),
             system_places=tuple(place for _at, place in sorted(self._places.items())),
         )
@@ -1494,10 +1532,16 @@ def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
     written = node.pitches[index]
     finger, side = written.finger, written.finger_side
     after = node.marks.fingers  # written after the note or chord: its pitches' in turn
+    sides = node.marks.finger_sides
+    extra: tuple[tuple[int, bool], ...] = ()
     if finger is None and index < len(after):
         finger = after[index]
-        sides = node.marks.finger_sides
         side = sides[index] if index < len(sides) else "-"
+        if not node.chord:  # one note takes every fingering written after it
+            extra = tuple(
+                (number, way == "_" or (way == "-" and not upper))
+                for number, way in zip(after[1:], sides[1:], strict=False)
+            )
     return Note(
         pitch,
         tie=node.tie or written.tie,
@@ -1506,6 +1550,7 @@ def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
         span=Span(written.name_span.start, written.marks_span.end),
         finger=finger,
         finger_below=side == "_" or (side == "-" and not upper),
+        extra_fingers=extra,
     )
 
 
@@ -1542,6 +1587,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     FingerSideNode: _Interpreter._finger_side,
     SpannerTextNode: _Interpreter._spanner_text,
     SlurSideNode: _Interpreter._slur_side,
+    DynamicSideNode: _Interpreter._dynamic_side,
     HiddenNotesNode: _Interpreter._hidden_notes,
     MarkNode: _Interpreter._mark,
     GraceNode: _Interpreter._grace,

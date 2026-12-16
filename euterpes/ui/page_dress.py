@@ -58,6 +58,11 @@ class PageDress:
     lines: tuple[FooterLine, ...] = ()
     staff_points: float = 20.0
     """The staff size the file's own footer is measured by, in points."""
+    laid_out: bool = False
+    """Whether the file places its own lines of music: its header and footer then stand at
+    its paper margins, as LilyPond sets them."""
+    drop: float = 0.0
+    """How far the header lowers the page number, in the file's staff spaces."""
 
     def number_of(self, index: int) -> int:
         """The number printed on a page, from its index (0 for the first)."""
@@ -78,11 +83,15 @@ class PageDress:
         only, as in a file of no parts.
         """
         part_first = index == 0 if part_first is None else part_first
-        return [
-            line
-            for line in self.lines
-            if (index == 0 or not line.first_only) and (part_first or not line.part_first)
-        ]
+
+        def shown(line: FooterLine) -> bool:
+            if line.first_only and index > 0:
+                return False
+            if line.part_first:  # ``\on-first-page-of-part``, or ``\unless`` of it
+                return part_first is not line.later_only
+            return index > 0 or not line.later_only
+
+        return [line for line in self.lines if shown(line)]
 
     def texts(
         self, index: int, count: int, part_first: bool | None = None
@@ -130,6 +139,8 @@ def current(score: Score) -> PageDress:
         composer=score.header_field("composer"),
         lines=score.footer,
         staff_points=score.staff_size or 20.0,
+        laid_out=any(place.y_offset is not None for place in score.system_places),
+        drop=score.page_number_drop,
     )
 
 
@@ -163,7 +174,9 @@ def paint(
     if area is not None:
         inner = QRectF(area.left(), sheet.top(), area.width(), sheet.height())
         above, below = area.top() - sheet.top(), sheet.bottom() - area.bottom()
-    _footer(painter, dress.footer_lines(index, part_first), dress, inner, sheet.bottom(), scale)
+    laid_out = dress.laid_out and area is not None
+    bottom = sheet.bottom() - below if laid_out else sheet.bottom()
+    _footer(painter, dress.footer_lines(index, part_first), dress, inner, bottom, scale)
     for edge, side, words in items:
         if edge == "footer":
             continue
@@ -172,7 +185,13 @@ def paint(
             if edge == "top"
             else QRectF(inner.left(), sheet.bottom() - below, inner.width(), below)
         )
-        painter.drawText(band, _ALIGN[side] | Qt.AlignmentFlag.AlignVCenter, words)
+        if edge == "top" and laid_out:  # the header hangs from the top margin
+            line = QFontMetricsF(font).lineSpacing()
+            top = sheet.top() + above + dress.drop * dress.staff_points / 4 * scale
+            band = QRectF(inner.left(), top, inner.width(), line)
+        flags = _ALIGN[side] | Qt.AlignmentFlag.AlignVCenter
+        # The band places the words; it must not cut them: a printer's line can be taller.
+        painter.drawText(band, flags | Qt.TextFlag.TextDontClip, words)
     painter.restore()
 
 
@@ -184,7 +203,9 @@ def _footer(
     bottom: float,
     scale: float,
 ) -> None:
-    """The file's own footer lines, one under another, the last a half line above ``bottom``.
+    """The file's own footer lines, one under another, at the bottom of a page.
+
+    The last stands a half line above ``bottom``, or on it where the file lays its pages out.
 
     Each is set at LilyPond's text size for the file's staff, a step at a time smaller or
     larger as it asks, indented and spread to its width as it asks, in its staff spaces.
@@ -198,11 +219,20 @@ def _footer(
         # LilyPond's text size is that of a 20-point staff, and grows with the staff.
         points = TEXT_POINTS * dress.staff_points / 20 * magnified(line.size)
         font.setPixelSize(max(round(points * scale), 6))
+        font.setBold("bold" in line.style)
+        font.setItalic("italic" in line.style)
         fonts.append(font)
     rows = [QFontMetricsF(font).lineSpacing() for font in fonts]
-    y = bottom - sum(rows) - rows[-1] / 2
-    for line, font, row in zip(lines, fonts, rows, strict=True):
+    tops: list[float] = []  # each line's top below the first one's
+    height = 0.0
+    for line, row in zip(lines, rows, strict=True):
+        tops.append(tops[-1] if line.beside and tops else height)
+        height = max(height, tops[-1] + row)
+    first = bottom - height - (0 if dress.laid_out else rows[-1] / 2)
+    first -= lines[0].raised * space
+    for line, font, row, top in zip(lines, fonts, rows, tops, strict=True):
         painter.setFont(font)
+        y = first + top
         left = inner.left() + line.indent * space
         if line.spread > 0 and len(words := line.text.split()) > 1:
             metrics = QFontMetricsF(font)
@@ -216,4 +246,3 @@ def _footer(
         else:
             box = QRectF(left, y, inner.right() - left, row)
             painter.drawText(box, _ALIGN[line.side] | Qt.AlignmentFlag.AlignVCenter, line.text)
-        y += row

@@ -12,6 +12,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import pairwise
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, analyse, positions_kept
@@ -19,6 +20,7 @@ from euterpes.core.engraving.arcs import along, bulge, outside, width
 from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
 from euterpes.core.engraving.marks import BOX_LINE, BOX_PAD, TEXT_CAP
+from euterpes.core.engraving.markup_boxes import set_box
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.options import LayoutOptions, Spacing
 from euterpes.core.engraving.planning import PREFIX_GAP, PREFIX_START, Plan, Planner
@@ -72,6 +74,15 @@ class TimeStop:
 
     position: Fraction
     x: float
+
+
+@dataclass(frozen=True, slots=True)
+class Leaf:
+    r"""A page of words with no music on it, set off by ``\pageBreak``."""
+
+    items: tuple[Primitive, ...]
+    bare: bool = False
+    """Whether the page carries no header or footer."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,6 +198,8 @@ class Layout:
     options_width: float = 120.0
     """The ``LayoutOptions.width`` the systems were laid out at, in staff spaces."""
     header: tuple[Primitive, ...] = ()
+    leaves: tuple[Leaf, ...] = ()
+    """The pages of words alone that stand before the music."""
     words: float = 0.0
     """Where the header, and the words written before the music, end: the layout y under
     them, from which the music may begin."""
@@ -460,7 +473,7 @@ def layout_score(
     _nest_arcs(analysis, drawn, ties)
     _clear_slur_marks(drawn)
     _clear_words(drawn)
-    header, y = _above_music(score, options, header, margin)
+    header, y, leaves = _above_music(score, options, header, margin)
     under = _extent(header)[1] if header else 0.0  # where what stands above the music ends
     systems = []
     targets: list[tuple[Box, int, int | None]] = []
@@ -487,7 +500,13 @@ def layout_score(
         # Words written after the music are set under its last line, and travel with it.
         last = systems[-1]
         words, foot = _paragraphs(
-            score, margin, options.width, last.bottom + PARAGRAPH_LINE, options.text_width, after
+            score,
+            margin,
+            options.width,
+            last.bottom + PARAGRAPH_LINE,
+            options.text_width,
+            after,
+            options.picture_ratio,
         )
         systems[-1] = replace(last, items=(*last.items, *words), bottom=foot)
         y = foot + options.system_distance
@@ -503,6 +522,7 @@ def layout_score(
         systems=tuple(systems),
         options_width=options.width,
         header=tuple(header),
+        leaves=leaves,
         words=under,
         targets=tuple(targets),
         boxes=boxes,
@@ -823,7 +843,8 @@ def _system(
     score, bars, (dx, dy) = analysis.score, plan.bars, offset
     items = tuple(item.moved(dx, dy) for item in lines.items)
     top, bottom = _extent(items)
-    skyline = _extent(_counted(lines, items)) if lines.cross_staff else None
+    apart = lines.cross_staff or lines.roomless
+    skyline = _extent(_counted(lines, items)) if apart else None
     previous = score.bars[bars[0] - 1].start if bars[0] > 0 else None
     start = score.bars[bars[0]].start
     return System(
@@ -969,27 +990,45 @@ def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primiti
 
 def _above_music(
     score: Score, options: LayoutOptions, header: list[Primitive], margin: float
-) -> tuple[list[Primitive], float]:
+) -> tuple[list[Primitive], float, tuple[Leaf, ...]]:
     """The header with the words written before the music and the piece's name under it.
 
     Returns it and where the first line of music begins.
     """
     y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
     if not options.title:
-        return header, y
+        return header, y, ()
     earlier = [paragraph for paragraph in score.paragraphs if paragraph.before]
+    pages = [0, *(at for at, each in enumerate(earlier) if at and each.new_page), len(earlier)]
+    if earlier and earlier[-1].bare:  # a part of words alone keeps its last page too
+        pages.append(len(earlier))
+    leaves = []
+    for start, stop in pairwise(pages[:-1]):  # all but the last page of words stand alone
+        words, _foot = _paragraphs(
+            score,
+            margin,
+            options.width,
+            TOP_MARGIN - PARAGRAPH_LINE,
+            options.text_width,
+            earlier[start:stop],
+            options.picture_ratio,
+        )
+        leaves.append(Leaf(tuple(words), all(each.bare for each in earlier[start:stop])))
+    earlier = earlier[pages[-2] :]
     foot: float | None = None
     if earlier:
         # Words written before the music stand above it, under the titles, as LilyPond sets them.
         top = _extent(header)[1] if header else TOP_MARGIN - PARAGRAPH_LINE
-        words, foot = _paragraphs(score, margin, options.width, top, options.text_width, earlier)
+        words, foot = _paragraphs(
+            score, margin, options.width, top, options.text_width, earlier, options.picture_ratio
+        )
         header = [*header, *words]
         y = foot + 2.0
     piece = _piece(score, header, margin, foot)
     if piece:
         header = [*header, *piece]
         y = max(y, _extent(header)[1] + 2.0)
-    return header, y
+    return header, y, tuple(leaves)
 
 
 def _piece(score: Score, header: list[Primitive], left: float, foot: float | None) -> list[Text]:
@@ -1101,6 +1140,7 @@ def _paragraphs(
     top: float,
     measure: Callable[[str, float], float] | None = None,
     paragraphs: Sequence[Paragraph] | None = None,
+    ratio: Callable[[str], float] | None = None,
 ) -> tuple[list[Primitive], float]:
     r"""Words set apart from the music, broken into lines of ``width``; and their foot.
 
@@ -1116,13 +1156,33 @@ def _paragraphs(
     padding = MARKUP_PADDING if score.paragraph_padding is None else score.paragraph_padding
     for number, paragraph in enumerate(score.paragraphs if paragraphs is None else paragraphs):
         scale = magnified(paragraph.size)
+        if paragraph.box is not None and paragraph.box.kind == "space":
+            y += paragraph.box.amount * 2.0  # \vspace alone moves what follows, up or down
+            continue
         if number:  # as LilyPond stacks markups: ink to ink, the padding between
             step = size * DESCENT + PARAGRAPH_SIZE * scale * ASCENT + padding
             y += step - PARAGRAPH_LINE * scale  # the paragraph's first line steps by its pitch
-        lines, y = _paragraph(paragraph, left, width, y, measure)
+        if paragraph.box is not None:
+            y += PARAGRAPH_LINE * scale
+            made = set_box(
+                paragraph.box,
+                PARAGRAPH_SIZE * scale,
+                PARAGRAPH_LINE * scale,
+                measure or _rough_width,
+                width,
+                ratio,
+            )
+            lines, y = made.moved(left, y), y + max(made.bottom - size * DESCENT, 0.0)
+        else:
+            lines, y = _paragraph(paragraph, left, width, y, measure)
         items.extend(lines)
         size = PARAGRAPH_SIZE * scale
     return items, y + size * DESCENT
+
+
+def _rough_width(text: str, size: float) -> float:
+    """About how wide words are, where no font measures them."""
+    return text_width(text) * size / TEXT_SIZE
 
 
 def _paragraph(
@@ -1155,7 +1215,7 @@ def _paragraph(
             colour=paragraph.colour,
         )
         return [words], y
-    indent = PARAGRAPH_INDENT if paragraph.justified else 0.0
+    indent = paragraph.indent or (PARAGRAPH_INDENT if paragraph.justified else 0.0)
     items: list[Text] = []
     for index, (line, first, last) in enumerate(
         _broken(paragraph.text, width / scale, indent / scale, measure)
@@ -1432,6 +1492,7 @@ def _ties(analysis: Analysis, drawn: list[Drawn]) -> None:
         if event.kind is not EventKind.NOTE or event.grace:
             continue
         for index, note in enumerate(event.notes):
+            _open_ties(drawn, event, where.get((event.id, index)))
             target = (
                 _tie_target(item.voice.events, item.index, note.pitch.midi) if note.tie else None
             )
@@ -1453,20 +1514,20 @@ def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
             where.setdefault(event_id, (number, []))[1].append(head)
     voices: dict[int, list[Event]] = {}
     staff_of: dict[int, int] = {}
-    side_of: dict[int, int] = {}
+    side_of: dict[int, tuple[int, int]] = {}
     for item in analysis.placed:  # grace notes too: a slur may start or end on one
         voice_id = item.event.slur_voice or id(item.voice)
         voices.setdefault(voice_id, []).append(item.event)
         staff_of[item.event.id] = item.staff.number
-        side_of[item.event.id] = item.event.slur_side
+        side_of[item.event.id] = item.event.slur_side, item.event.phrase_side
     for events in voices.values():
         events.sort(key=lambda event: (event.onset, event.id))
         # Paired before asking what is drawn: a hidden slur's end pairs with its own start.
-        for first, last, _phrase in slur_pairs(events):
+        for first, last, phrase in slur_pairs(events):
             start, end = first.id, last.id
             if start in where and end in where:
                 across = staff_of[start] != staff_of[end]
-                ids, side = (start, end), side_of[start]
+                ids, side = (start, end), side_of[start][phrase]
                 _slur(analysis, drawn, where[start], where[end], ids, across, side)
     _grace_slurs(analysis, drawn, where)
 
@@ -1528,10 +1589,20 @@ def _slur(
         arc = _arc(centre_start, centre_end, left_y, below, event_id, right_y)
         drawn[first_line].items.append(arc)
         return
-    stops = drawn[first_line].stops
-    edge = stops[-1][1] + 0.6 if stops else centre_start + 3.0
-    drawn[first_line].items.append(_arc(centre_start, edge, start_y, below, event_id))
-    drawn[last_line].items.append(_arc(centre_end - 3.0, centre_end, end_y, below, event_id))
+    for number in range(first_line, last_line + 1):  # a piece on every line it passes over
+        line = drawn[number]
+        left = centre_start if number == first_line else line.begins
+        if number == last_line:
+            left = min(left, centre_end - _BROKEN_REACH)
+            right, y = centre_end, end_y
+        else:
+            right = line.stops[-1][1] + 0.6 if line.stops else left + _BROKEN_REACH
+            y = start_y
+        line.items.append(_arc(left, right, y, below, event_id))
+
+
+_BROKEN_REACH = 3.0
+"""The least length of the piece of a slur on a line that it does not start on."""
 
 
 def _clear_of_stem(head: Head, below: bool) -> float:
@@ -1577,6 +1648,22 @@ def _arc(
     )
 
 
+OPEN_TIE_LENGTH = 1.5
+"""How far a tie with one end reaches from its head, in staff spaces."""
+
+
+def _open_ties(drawn: list[Drawn], event: Event, found: tuple[int, Head] | None) -> None:
+    r"""``\laissezVibrer`` and ``\repeatTie``: a short tie after or before a head."""
+    if found is None:
+        return
+    number, head = found
+    after = (head.right + 0.1, head.right + 0.1 + OPEN_TIE_LENGTH)
+    before = (head.left - 0.1 - OPEN_TIE_LENGTH, head.left - 0.1)
+    for name, (left, right) in (("laissez-vibrer", after), ("repeat-tie", before)):
+        if name in event.articulations:
+            drawn[number].items.append(_curve(left, right, head.y, head.below, event.id))
+
+
 def _tie_target(events: Sequence[Event], index: int, midi: int) -> tuple[int, int] | None:
     """Where a tie from a note lands: the same pitch in the next main event, if it touches."""
     current = events[index]
@@ -1620,12 +1707,16 @@ def _curve(left: float, right: float, y: float, below: bool, event_id: int) -> C
 def _counted(lines: Drawn, items: Iterable[Primitive]) -> Iterator[Primitive]:
     """The items of a drawn line that count for where it stands, as LilyPond counts them.
 
+    Words that take no room are left out, wherever they are written.
+
     A beam that crosses two staves is placed after the staves are, so LilyPond leaves it, its
     stems and the fingerings, marks and words on its notes out of the line's skyline: the line
     stands as if they were not there, and they may reach past its ink. The heads keep their
     staves' places and count.
     """
-    for item in items:
+    for index, item in enumerate(items):
+        if index in lines.roomless:
+            continue
         if item.event_id is not None and item.event_id in lines.cross_staff:
             if isinstance(item, Polygon | Text):
                 continue

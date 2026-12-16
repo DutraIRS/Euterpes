@@ -74,6 +74,8 @@ class PitchSyntax:
         finger: A fingering after this pitch inside a chord (``-1``).
         finger_side: How that fingering is written: ``^``, ``_`` or ``-``.
         harmonic: A ``\harmonic`` after this pitch inside a chord: a diamond head.
+        head_log: ``\tweak duration-log`` before this pitch inside a chord: the head of
+            another value, such as 1 for the open head of a held note.
     """
 
     step: int
@@ -88,6 +90,7 @@ class PitchSyntax:
     finger: int | None = None
     finger_side: str = "-"
     harmonic: bool = False
+    head_log: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +124,18 @@ class Marks:
     r"""Whether the dynamic is written with ``^`` (``^\mf``): set over the staff."""
     harmonic: bool = False
     r"""Whether ``\harmonic`` is written after it: diamond heads."""
+    dynamic_shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far the dynamic is moved, right and down, in staff spaces (``extra-offset``)."""
+    forced_above: tuple[str, ...] = ()
+    """Articulations written with ``^``: over the note whichever way its stem goes."""
+    forced_below: tuple[str, ...] = ()
+    """Those written with ``_``: under it."""
+    slur_side: int = 0
+    """``^(`` or ``_(``: 1 for a slur over the notes, -1 under them, 0 free."""
+    hairpin_side: int = 0
+    """``^\\<`` or ``_\\<``: 1 for a hairpin over the staff, -1 under it, 0 free."""
+    phrase_side: int = 0
+    r"""``^\(`` or ``_\(``, as :attr:`slur_side` for a phrasing slur."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +158,17 @@ class MarkNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class DynamicSideNode(Node):
+    r"""``\dynamicUp``, ``\dynamicDown``, ``\dynamicNeutral``: where dynamics stand from here.
+
+    Attributes:
+        side: 1 above the staff, -1 below it, 0 as usual.
+    """
+
+    side: int = 0
+
+
+@dataclass(frozen=True, slots=True)
 class SlurSideNode(Node):
     r"""``\slurUp``, ``\slurDown`` and their like: the side of the slurs from here on.
 
@@ -162,10 +188,12 @@ class SpannerTextNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class TupletStyleNode(Node):
-    r"""A ``TupletNumber`` or ``TupletBracket`` stencil setting."""
+    r"""A ``TupletNumber`` or ``TupletBracket`` stencil setting, or the side of both."""
 
     number: bool | None = None
     bracket: bool | None = None
+    side: int | None = None
+    """1 above, -1 below, 0 as the stems go."""
     once: bool = False
     r"""Whether it was written after ``\once``: for the next tuplet only."""
 
@@ -462,6 +490,8 @@ class StemNode(Node):
     r"""``\stemUp`` (1), ``\stemDown`` (-1) or ``\stemNeutral`` (0)."""
 
     direction: int
+    once: bool = False
+    r"""Written after ``\once``: for the next note alone."""
 
 
 @dataclass(frozen=True, slots=True)

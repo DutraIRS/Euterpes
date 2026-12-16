@@ -87,49 +87,76 @@ class SpanDrawer:
     def hairpins(self) -> None:
         """Draw each crescendo and decrescendo of this line as two lines that spread."""
         canvas = self._canvas
-        ending = _ends_by_staff(canvas.placed())
-        for item in canvas.placed():
+        ending = _ends_by_staff(canvas.analysis.placed)
+        staves = {staff.number for staff in canvas.shown}
+        for item in canvas.analysis.placed:
             event = item.event
-            if not event.hairpin_start:
+            if not event.hairpin_start or item.staff.number not in staves:
                 continue
             closing = _closing(item, ending.get(item.staff.number, []))
-            end = closing.event if closing is not None else None
-            left = canvas.plan.centres.get(event.onset)
-            right = canvas.plan.centres.get(end.onset) if end is not None else None
-            if left is None or right is None or right <= left:
+            if closing is None or event.onset >= canvas.end or closing.event.onset < canvas.start:
                 continue
-            y = canvas.top(item.staff) + 4.0 + 2.2
-            spread = HAIRPIN_HALF
-            gap = 0.7
-            if dynamic_glyphs(event.dynamic):  # it starts after its dynamic
-                left += dynamic_width(event.dynamic) - 0.2
-            if end is not None and dynamic_glyphs(end.dynamic):
-                gap = 1.2
-            right = max(right, left + gap + 1.0)
-            y = self._clearest(left, right - gap, spread, y)
-            if event.hairpin_text:
-                words = "cresc." if event.hairpin_start == "cresc" else "dim."
-                left -= 0.6
-                label = len(canvas.drawn.items)
-                canvas.add(
-                    Text(left, y + 0.5, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, event.id)
-                )
-                self._dashes(left + text_width(words) + 0.4, right - gap, y, event.id)
-                self._remember_word_line(label)
-                continue
-            for offset in (-spread, spread):
-                if event.hairpin_start == "cresc":  # a point at the left, open at the right
-                    canvas.add(Line(left, y, right - gap, y + offset, THIN_LINE, event.id))
-                else:  # open at the left, a point at the right
-                    canvas.add(Line(left, y + offset, right - gap, y, THIN_LINE, event.id))
+            self._hairpin(item, closing.event)
 
-    def _clearest(self, left: float, right: float, half: float, middle: float) -> float:
+    def _hairpin(self, item: Placed, end: Event) -> None:
+        """The part of one hairpin that stands on this line, from ``item`` to ``end``."""
+        canvas = self._canvas
+        plan, event = canvas.plan, item.event
+        opens, closes = event.onset >= canvas.start, end.onset < canvas.end
+        left = plan.centres.get(event.onset) if opens else plan.prefix
+        right = plan.centres.get(end.onset) if closes else plan.right - 0.4
+        if left is None or right is None or (opens and closes and right <= left):
+            return
+        above = event.hairpin_above
+        y = canvas.top(item.staff) + (-2.2 if above else 4.0 + 2.2)
+        spread = HAIRPIN_HALF
+        gap = 0.7 if closes else 0.0
+        if opens and dynamic_glyphs(event.dynamic):  # it starts after its dynamic
+            left += dynamic_width(event.dynamic) - 0.2
+        if closes and dynamic_glyphs(end.dynamic):
+            gap = 1.2
+        right = max(right, left + gap + 1.0)
+        y = self._clearest(left, right - gap, spread, y, -1.0 if above else 1.0)
+        if event.hairpin_text:
+            words = "cresc." if event.hairpin_start == "cresc" else "dim."
+            label = len(canvas.drawn.items)
+            if opens:
+                left -= 0.6
+                style = TextStyle.ITALIC
+                canvas.add(Text(left, y + 0.5, words, TEXT_SIZE, Anchor.LEFT, style, event.id))
+                left += text_width(words) + 0.4
+            self._dashes(left, right - gap, y, event.id)
+            if opens:
+                self._remember_word_line(label)
+            return
+        # How far apart the two lines are at each end, a share of the whole: a hairpin
+        # broken between two lines does not come to a point at the break.
+        first, last = (0.0 if opens else 1 / 3), (1.0 if closes else 2 / 3)
+        if event.hairpin_start != "cresc":  # open at the left, a point at the right
+            first, last = (1.0 if opens else 2 / 3), (0.0 if closes else 1 / 3)
+        for offset in (-spread, spread):
+            canvas.add(
+                Line(
+                    left,
+                    y + offset * first,
+                    right - gap,
+                    y + offset * last,
+                    THIN_LINE,
+                    event.id,
+                )
+            )
+
+    def _clearest(
+        self, left: float, right: float, half: float, middle: float, away: float = 1.0
+    ) -> float:
         """The height nearest ``middle`` where a hairpin crosses the least ink.
 
         Positions further from the staff are tried first; there is not always a clear one
         between two staves, and then the one crossing the fewest things is taken.
         """
-        heights = [middle + step * 0.5 for step in (0, 1, 2, -1, -2, 3, -3, 4, -4, 5, -5, 6, 7, 8)]
+        heights = [
+            middle + away * step * 0.5 for step in (0, 1, 2, -1, -2, 3, -3, 4, -4, 5, -5, 6, 7, 8)
+        ]
         found: list[tuple[int, float]] = []
         for y in heights:
             hits = self._canvas.ink_hits(left, right, y - half - 0.15, y + half + 0.15)

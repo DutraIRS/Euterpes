@@ -512,7 +512,7 @@ class SystemDrawer:
             )
         )
         first = self._bars[0].index if self._bars else 0
-        if self._score.bar_lines and opens_repeat(self._score.bars, first):
+        if self._score.bar_lines and opens_repeat(self._score, first):
             x = self._plan.prefix - BARLINE_WIDTHS[Barline.REPEAT_START]
             self._barline(x, Barline.REPEAT_START, self._start)
 
@@ -708,7 +708,9 @@ class SystemDrawer:
             x = left + other_side if aside else left
             y = y_of(position, top)
             if self._owns(item, index):
-                shape = head_of(event.duration, event.notes[index].harmonic)
+                shape = head_of(
+                    event.duration, event.notes[index].harmonic, event.notes[index].head_log
+                )
                 shift = (width - metrics.box(shape).width) / 2  # a diamond centred in its room
                 self._add(Glyph(x + shift, y, shape, event_id=event.id, note=index))
                 self._markings.finger_left(event, index, x, y, 1.0)
@@ -938,7 +940,9 @@ class SystemDrawer:
                 box = metrics.box(sign)
                 left = x - 0.12 - (box.left + box.width) * GRACE_SCALE
                 self._add(Glyph(left, y, sign, GRACE_SCALE, event.id, index))
-            shape = head_of(event.duration, event.notes[index].harmonic)
+            shape = head_of(
+                event.duration, event.notes[index].harmonic, event.notes[index].head_log
+            )
             if shape == "noteheadDiamondHalf" or not has_stem(event.duration):
                 shift = width - metrics.box(shape).width * GRACE_SCALE
                 x += shift / 2  # centred where a black head would stand

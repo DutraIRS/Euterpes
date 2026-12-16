@@ -220,7 +220,7 @@ def export(
         done = render(source, output, as_json)
     else:
         try:
-            _write(document, output, suffix)
+            _write(document, output, suffix, source.parent)
         except OSError as error:
             return _fail(f"could not write {output}: {error}", as_json)
         done = _done({"written": str(output), "loses": _losses(document, suffix)}, as_json)
@@ -232,12 +232,12 @@ def export(
     return done
 
 
-def _write(document: Document, output: Path, suffix: str) -> None:
+def _write(document: Document, output: Path, suffix: str, folder: Path) -> None:
     """Write a picture, MIDI, MusicXML or the text itself, by the output's suffix."""
     writers: dict[str, Callable[[], None]] = {
         **dict.fromkeys(
             (".pdf", ".png", ".jpg", ".jpeg", ".svg"),
-            lambda: _picture(document, output, suffix),
+            lambda: _picture(document, output, suffix, folder),
         ),
         **dict.fromkeys((".mid", ".midi"), lambda: _midi(document, output)),
         **dict.fromkeys((".musicxml", ".xml"), lambda: _musicxml(document, output)),
@@ -364,7 +364,7 @@ def _midi(document: Document, output: Path) -> None:
         )
 
 
-def _picture(document: Document, output: Path, suffix: str) -> None:
+def _picture(document: Document, output: Path, suffix: str, folder: Path) -> None:
     """Paint the score with the program's engraver, offscreen."""
     cli_tools.offscreen()
     from PySide6.QtWidgets import QApplication
@@ -377,9 +377,11 @@ def _picture(document: Document, output: Path, suffix: str) -> None:
         export_png,
         export_svg,
     )
+    from euterpes.ui.score_painter import image_folders
     from euterpes.ui.score_view import load_music_font
 
     _application = QApplication.instance() or QApplication([APP_NAME])
+    image_folders[:] = [folder]  # pictures a score names are beside it, as LilyPond looks
     if suffix == ".pdf":
         scores = book(document.text)
         if len(scores) > 1:  # every score of the file, one after another, as LilyPond prints

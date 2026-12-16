@@ -17,7 +17,7 @@ from euterpes.core.engraving.analysis import (
 )
 from euterpes.core.engraving.notation import CLEF_GLYPHS, key_positions
 from euterpes.core.engraving.options import LayoutOptions, Spacing
-from euterpes.core.model import Bar, Barline, Staff, TimeSignature
+from euterpes.core.model import Bar, Barline, Score, Staff, TimeSignature
 
 PREFIX_START = 0.8
 """Where the clef begins, from the left edge of the line."""
@@ -54,9 +54,11 @@ def at_line_end(barline: Barline) -> Barline:
     return _AT_LINE_END.get(barline, barline)
 
 
-def opens_repeat(bars: Sequence[Bar], index: int) -> bool:
+def opens_repeat(score: Score, index: int) -> bool:
     """Whether a line beginning with bar ``index`` begins with the opening half of a repeat."""
-    return index > 0 and bars[index - 1].barline in _AT_LINE_END
+    if index == 0:
+        return score.opens_with_repeat
+    return score.bars[index - 1].barline in _AT_LINE_END
 
 
 @dataclass
@@ -287,7 +289,7 @@ class Planner:
         if self._time_starts(bar_index):
             time = self._score.time_at(bar.start)
             width += time_width(time, self._score.numeric_time) + PREFIX_GAP
-        if opens_repeat(self._score.bars, bar_index):
+        if opens_repeat(self._score, bar_index):
             width += BARLINE_WIDTHS[Barline.REPEAT_START]
         return width
 

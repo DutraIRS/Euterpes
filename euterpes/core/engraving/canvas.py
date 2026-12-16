@@ -65,12 +65,17 @@ class Drawn:
     staff_tops: list[float] = field(default_factory=list)
     staff_numbers: list[int] = field(default_factory=list)
     stops: list[tuple[Fraction, float]] = field(default_factory=list)
+    begins: float = 0.0
+    """Where the line's music starts, past its clef and signatures."""
     fingered: dict[int, float] = field(default_factory=dict)
     """The top of the fingerings over an event, which a slur above it must clear."""
     word_lines: dict[int, tuple[int, ...]] = field(default_factory=dict)
     """Indices of the dashes and hooks attached to each text item's index."""
     whiteouts: list[Box] = field(default_factory=list)
     r"""Where words asked for ``\whiteout``: the staff lines break around these."""
+    roomless: set[int] = field(default_factory=set)
+    r"""The indices of the words that take no room (``\with-dimensions`` of nothing): they do
+    not count for where their line stands, as LilyPond does not count them."""
     cross_staff: set[int] = field(default_factory=set)
     """The events whose beam crosses two staves.
 
@@ -144,7 +149,9 @@ class Canvas:
         self.shown = list(shown)
         self.tops = tops
         self.drawn = Drawn(
-            staff_tops=list(tops.values()), staff_numbers=[staff.number for staff in shown]
+            staff_tops=list(tops.values()),
+            staff_numbers=[staff.number for staff in shown],
+            begins=plan.prefix,
         )
         self._inks: list[tuple[float, float, float, float]] = []
         """The bounds of the ink drawn, in the order of :attr:`drawn`'s items (those with ink)."""

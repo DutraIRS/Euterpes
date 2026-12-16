@@ -48,6 +48,10 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
   line; LilyPond does not), `\wordwrap-string` sets it ragged, `\fill-line` centers one line,
   `\center-column { ... }` centers several lines kept together, each in its own `\italic`
   or `\bold`; `\with-url` makes a link that opens with a click,
+
+- a preface: a `\bookpart` holding only markups takes pages of its own, `\pageBreak`
+  starting the next, with `\box \column` framed and `\justify-line` spread over its
+  `line-width`,
 - staves hidden while empty, also on the first line, with
   `\with { \override VerticalAxisGroup.remove-first = ##t }`.
 
@@ -80,6 +84,7 @@ Without the block LilyPond could not run the file, so `check` reports a warning.
 | Command | Says |
 |---|---|
 | `\euterpes-bars "e1 e2 … en"` | Written where a line's first bar begins, like `line-break-system-details`: where the bar line ending each of the line's bars begins, in staff spaces from the left end of its staff lines (after the indent), one number per bar. Each bar's notes are spaced to its width, and the line ends at the last number. |
+| `\euterpes-space "n"` | Written at the top level, between scores and markups: `n` staff spaces more room there on Euterpes' page, or less if negative. LilyPond's page does not move; `\vspace` moves both. |
 
 ## Two engravers
 

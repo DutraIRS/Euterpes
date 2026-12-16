@@ -1,6 +1,6 @@
 r"""A file of several ``\score`` blocks, printed one after another as LilyPond prints a book."""
 
-from euterpes.core.engraving import LayoutOptions, Text, layout_score
+from euterpes.core.engraving import Curve, Glyph, LayoutOptions, Line, Text, layout_score
 from euterpes.core.engraving.pages import book_pages
 from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.document import book
@@ -83,6 +83,25 @@ def test_settings_outside_the_scores_reach_every_one_and_those_inside_only_their
     assert [score.staff_size for score in (first, second, third)] == [24, 24, 24]
     assert first.paper_mm == second.paper_mm == third.paper_mm == (150.0, 200.0)
     assert [score.indents_mm[0] for score in (first, second, third)] == [None, None, 0.0]
+
+
+def test_a_score_layout_sets_that_scores_indents_and_old_bar_names_read():
+    text = r"""\paper { indent = 0\mm }
+\score { c'1 \layout { indent = 12.1\mm short-indent = 3\mm } }
+\score { d'1 \bar ":|" }"""
+    first, second = book(text)
+    assert first.indents_mm == (12.1, 3.0)
+    assert second.indents_mm == (0.0, None)
+
+
+def test_a_start_repeat_written_at_the_very_beginning_is_drawn():
+    (score,) = book('\\score { { \\bar ".|:" c\'1 d\'1 \\bar ":|." } }')
+    assert score.opens_with_repeat
+    drawn = layout_score(score, LayoutOptions(width=100.0), None)
+    plain = layout_score(
+        book("\\score { { c'1 d'1 \\bar \":|.\" } }")[0], LayoutOptions(width=100.0), None
+    )
+    assert len(drawn.systems[0].items) > len(plain.systems[0].items)
 
 
 def test_a_part_of_a_book_keeps_its_own_paper():
@@ -189,3 +208,113 @@ def test_a_placed_score_stands_at_its_offset_and_its_words_follow_the_one_before
         system = second.systems[0]
         assert abs(system.top - second.top - offset) < 1e-9  # its ink top, below the page top
         assert abs(-second.top - (first.systems[-1].bottom - first.top + 1.0)) < 1e-9
+
+
+def test_a_tweaked_chord_note_takes_the_head_asked_for() -> None:
+    source = r"\new Staff \relative c' { <\tweak duration-log #1 c \tweak color #red e>8 }"
+    parsed = parse(source)
+    assert not parsed.diagnostics
+    notes = parsed.score.staves[0].voices[0].events[0].notes
+    assert [note.head_log for note in notes] == [1, None]
+
+
+def test_an_accent_written_with_a_side_keeps_it_whatever_the_stem() -> None:
+    def mark_height(side: str) -> float:
+        score = parse(rf"\new Staff {{ c''8{side}> r8 r4 r2 }}").score
+        staff = score.staves[0].voices[0].events[0]
+        assert bool(staff.forced_above) == (side == "^")
+        lines = layout_score(score, LayoutOptions())
+        accents = [
+            item.y
+            for system in lines.systems
+            for item in system.items
+            if "Accent" in getattr(item, "name", "")
+        ]
+        assert len(accents) == 1
+        return accents[0]
+
+    assert mark_height("^") < mark_height("_")
+
+
+def test_a_slur_written_with_a_side_keeps_it() -> None:
+    score = parse(r"\new Staff \relative c'' { c4^( d) e_( f) g( a) }").score
+    events = score.staves[0].voices[0].events
+    assert [events[index].slur_side for index in (0, 2, 4)] == [1, -1, 0]
+
+
+def test_omitted_tuplet_number_and_tuplet_side() -> None:
+    r"""``\omit TupletNumber`` hides the numeral; ``\tupletDown`` puts it under the notes."""
+
+    def digits(source: str) -> list[float]:
+        layout = layout_score(parse(source).score, LayoutOptions())
+        return [
+            item.y
+            for system in layout.systems
+            for item in system.items
+            if isinstance(item, Glyph) and item.name == "tuplet3"
+        ]
+
+    triplet = r"\tuplet 3/2 { c'8 d' c' } r4 r2 }"
+    assert not digits(r"{ \omit TupletNumber " + triplet)
+    (above,), (below,) = digits("{ " + triplet), digits(r"{ \tupletDown " + triplet)
+    assert below > above + 4
+    assert digits(r"{ \tuplet 3/2 { \tupletDown c'8 d' c' } r4 r2 }") == [below]
+
+
+def test_once_stem_direction_lasts_one_note() -> None:
+    score = parse(r"\new Staff \relative c'' { \once \stemDown c4 c c c }").score
+    events = score.staves[0].voices[0].events
+    assert [event.stem for event in events] == [-1, 0, 0, 0]
+
+
+def test_one_note_takes_every_fingering_written_after_it() -> None:
+    score = parse(r"\new Staff \relative c'' { c4-1-3 c_2^4 c c }").score
+    notes = [event.notes[0] for event in score.staves[0].voices[0].events]
+    assert [notes[0].stacked_fingers(below) for below in (False, True)] == [(1, 3), ()]
+    assert [notes[1].stacked_fingers(below) for below in (False, True)] == [(4,), (2,)]
+    layout = layout_score(score, LayoutOptions())
+    drawn = sorted(
+        item.name
+        for system in layout.systems
+        for item in system.items
+        if isinstance(item, Glyph) and item.name.startswith("fingering")
+    )
+    assert drawn == ["fingering1", "fingering2", "fingering3", "fingering4"]
+
+
+def test_a_hairpin_and_a_slur_broken_between_lines_are_drawn_on_both() -> None:
+    hairpin = parse(r"{ c''4\< d'' e'' f'' \break g'' a''\! b''2 }").score
+    for system in layout_score(hairpin, LayoutOptions()).systems:
+        slanted = [i for i in system.items if isinstance(i, Line) and i.y1 != i.y2 and i.x1 != i.x2]
+        assert len(slanted) == 2
+    slur = parse(r"{ c''4( d'' e'' f'' \break g'' a'' b''2) }").score
+    _first, second = layout_score(slur, LayoutOptions()).systems
+    (piece,) = (item for item in second.items if isinstance(item, Curve))
+    assert piece.end[0] - piece.start[0] > 6
+
+
+def test_a_side_asked_for_a_slur_is_not_the_phrasing_slurs() -> None:
+    score = parse(r"{ c'8_\(^( g c' e') f'( e' d' c')\) }").score
+    first = score.staves[0].voices[0].events[0]
+    assert (first.slur_side, first.phrase_side) == (1, -1)
+
+
+def test_a_bookpart_of_words_alone_takes_pages_of_its_own() -> None:
+    source = r"""\bookpart { \markup "one" \pageBreak \markup "two" }
+\score { { c''1 } }"""
+    (score,) = book(source)
+    layout = layout_score(score, LayoutOptions())
+    assert [leaf.bare for leaf in layout.leaves] == [True, True]
+    pages = book_pages([layout], 200.0)
+    assert [page[0].leaf for page in pages] == [0, 1, None]
+
+
+def test_a_boxed_column_justifies_its_lines_and_is_framed() -> None:
+    source = r"""\markup \box \column { \line { \override #'(line-width . 60) \justify-line
+{ "a" "b" } } } \score { { c''1 } }"""
+    (paragraph,) = parse(source).score.paragraphs
+    assert paragraph.box is not None and paragraph.box.kind == "frame"
+    header = layout_score(parse(source).score, LayoutOptions()).header
+    a, b = sorted((i for i in header if isinstance(i, Text) and i.text in "ab"), key=lambda i: i.x)
+    assert b.x - a.x > 50
+    assert sum(isinstance(item, Line) for item in header) == 4

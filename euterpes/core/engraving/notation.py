@@ -106,8 +106,10 @@ def notehead(duration: Duration) -> str:
     )
 
 
-def head_of(duration: Duration, harmonic: bool) -> str:
+def head_of(duration: Duration, harmonic: bool, head_log: int | None = None) -> str:
     """The note head of one note: an open diamond for a harmonic, as LilyPond draws it."""
+    if not harmonic and head_log is not None:
+        return ("noteheadWhole", "noteheadHalf", "noteheadBlack")[min(max(head_log, 0), 2)]
     if not harmonic:
         return notehead(duration)
     return "noteheadDiamondWhole" if duration.log2 <= 0 else "noteheadDiamondHalf"
@@ -260,17 +262,21 @@ def beamable(event: Event) -> bool:
 def beam_groups(events: Sequence[Event], score: Score) -> list[list[Event]]:
     """The groups of notes of one voice that are joined by beams.
 
-    Beams written by hand win. Otherwise notes are beamed within one beat of the metre (a
-    crotchet in simple time, a dotted crotchet in compound time), never across a rest or a bar
-    line. As in LilyPond, plain quavers run on further in 3/4 (the whole bar) and in 4/4 (each
-    half of it), while the beats they join hold nothing else. A group of one note takes a flag
-    instead and is left out.
+    Beams written by hand win, and run on over a rest or a grace note. Otherwise notes are
+    beamed within one beat of the metre (a crotchet in simple time, a dotted crotchet in compound
+    time), never across a rest or a bar line. As in LilyPond, plain quavers run on further in 3/4
+    (the whole bar) and in 4/4 (each half of it), while the beats they join hold nothing else.
+    A group of one note takes a flag instead and is left out.
     """
     groups: list[list[Event]] = []
     current: list[Event] = []
     by_hand = False
     for index, event in enumerate(events):
         if not beamable(event):
+            a_rest = event.kind is EventKind.REST and event.beam is not BeamMark.END
+            passed = event.grace or a_rest
+            if by_hand and passed and _closes(events[index + 1 :]):
+                continue  # a beam written by hand runs on over it
             groups.append(current)
             current, by_hand = [], False
             continue
@@ -291,6 +297,12 @@ def beam_groups(events: Sequence[Event], score: Score) -> list[list[Event]]:
             current, by_hand = [], False
     groups.append(current)
     return [group for group in groups if len(group) > 1]
+
+
+def _closes(rest: Sequence[Event]) -> bool:
+    """Whether a beam written by hand is closed by what follows, before another is opened."""
+    marks = (event.beam for event in rest if not event.grace and event.beam is not BeamMark.AUTO)
+    return next(marks, None) is BeamMark.END
 
 
 _QUAVER_BEATS = {(3, 4): 3, (4, 4): 2}

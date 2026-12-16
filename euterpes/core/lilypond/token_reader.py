@@ -50,12 +50,15 @@ class ParsedFile:
     """The sheet the file asks for; see :attr:`Score.paper_mm`."""
     staff_size: float | None = None
     """The staff height the file sets, in points; see :attr:`Score.staff_size`."""
+    page_staff_size: float | None = None
+    """See :attr:`Score.page_staff_size`."""
     system_spacing: tuple[float, float] | None = None
     """See :attr:`Score.system_spacing`."""
     staff_spacing: float | None = None
     """See :attr:`Score.staff_spacing`."""
     page_number_place: str | None = None
     """See :attr:`Score.page_number_place`."""
+    page_number_drop: float = 0.0
     footer: tuple[FooterLine, ...] = ()
     """See :attr:`Score.footer`."""
     first_page: int | None = None

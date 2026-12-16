@@ -46,16 +46,21 @@ class Placed:
             first line keeps its Y-offset while its words follow the score before.
         header: Whether its header (title, piece) is printed here: on the page it begins.
         top: The layout y that stands at the top of the page's music area.
+        leaf: Which of the layout's pages of words alone this is, or None for music.
     """
 
     score: int
     systems: tuple[System, ...]
     header: bool
     top: float
+    leaf: int | None = None
 
 
 def book_pages(
-    layouts: Sequence[Layout], page_height: float, gap: float = SCORE_GAP
+    layouts: Sequence[Layout],
+    page_height: float,
+    gap: float = SCORE_GAP,
+    scales: Sequence[float] = (),
 ) -> list[list[Placed]]:
     r"""The scores of a book on pages ``page_height`` staff spaces tall, one after another.
 
@@ -73,6 +78,14 @@ def book_pages(
     for index, layout in enumerate(layouts):
         if not layout.systems:
             continue
+        if layout.leaves:  # each on a page of its own, and the music starts a fresh one
+            pages[-1:] = [pages[-1]] if pages[-1] else []
+            pages += [[Placed(index, (), False, 0.0, leaf)] for leaf in range(len(layout.leaves))]
+            pages.append([])
+            used = 0.0
+        # A score set smaller (\magnifyStaff) counts in its own staff spaces.
+        scale = scales[index] if scales else 1.0
+        room = page_height / scale
         first = layout.systems[0]
         offset = first.y_offset
         top = 0.0  # the layout y at the top of the page: the words begin there
@@ -80,24 +93,24 @@ def book_pages(
         if pages[-1]:
             # The words begin below what the page holds: the gap below the score before, or
             # just below it when the first line is placed, which goes back to its offset.
-            below = used + (PLACED_PADDING if offset is not None else gap)
+            below = used / scale + (PLACED_PADDING if offset is not None else gap)
             top = -below
             if offset is not None:
                 shift = -below
-            if first.new_page or first.bottom + shift - top > page_height:
+            if first.new_page or first.bottom + shift - top > room:
                 pages.append([])
                 top, shift = 0.0, 0.0
         systems: list[System] = []
         header = True
         for drawn in layout.systems:
             system = drawn.moved(0.0, shift) if shift else drawn
-            if systems and (system.new_page or system.bottom - top > page_height):
+            if systems and (system.new_page or system.bottom - top > room):
                 pages[-1].append(Placed(index, tuple(systems), header, top))
                 pages.append([])
                 systems, header, top = [], False, system.page_top()
             systems.append(system)
         pages[-1].append(Placed(index, tuple(systems), header, top))
-        used = systems[-1].bottom - top
+        used = (systems[-1].bottom - top) * scale
     return [page for page in pages if page]
 
 

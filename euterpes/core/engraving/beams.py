@@ -374,16 +374,28 @@ class BeamDrawer:
     ) -> None:
         """The numeral and, if asked, the bracket over a tuplet's notes; words after it."""
         notes = [item for item in members if item.event.kind is EventKind.NOTE]
-        up = self._canvas.analysis.up[notes[0].event.id] if notes else True
+        stems_up = self._canvas.analysis.up[notes[0].event.id] if notes else True
+        tuplet = members[0].event.tuplets[depth]
+        assert tuplet is not None
+        up = tuplet.side > 0 if tuplet.side else stems_up
         top = self._canvas.top(members[0].staff)
         ends = [self._ends.get(item.event.id) for item in members]
         known = [end for end in ends if end is not None] or [y_of(4 if up else -4, top)]
+        if up is not stems_up:  # across from the stems, it keeps clear of the heads
+            ids = {item.event.id for item in notes}
+            heads = [head.y for key, head in self._canvas.drawn.heads.items() if key[0] in ids]
+            if heads:
+                known = [min(heads) - 0.5 if up else max(heads) + 0.5]
         if bracket or not words:
             y = min(known) - 0.6 if up else max(known) + 0.6 + 1.5
         else:  # over the middle of its beam, which may slant, so the words beside it fit
             middle = (known[0] + known[-1]) / 2
             y = middle - 0.6 if up else middle + 0.6 + 1.5
         y = min(y, top - 0.6) if up else max(y, top + 4 + 2.1)
+        if up:  # over the fingerings already on its notes
+            fingered = self._canvas.drawn.fingered
+            over = [fingered[item.event.id] for item in notes if item.event.id in fingered]
+            y = min([y, *(edge - 0.3 for edge in over)])
         xs = [self._canvas.plan.centres[item.event.onset] for item in members]
         if digits:
             width = sum(metrics.advance(f"tuplet{digit}") for digit in digits)

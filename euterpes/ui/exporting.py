@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
+from math import log2
 from pathlib import Path
 
 from PySide6.QtCore import QMarginsF, QRect, QRectF, QSize
@@ -22,7 +23,7 @@ from euterpes import APP_NAME
 from euterpes.core.annotations import Annotation, height_on_page
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
 from euterpes.core.engraving.pages import Placed, book_pages
-from euterpes.core.model import Score
+from euterpes.core.model import MarkupBox, Score
 from euterpes.core.page_scale import Margins, PageLayoutError, fit_page_layout, staff_space_mm
 from euterpes.ui import annotation_painter, page_dress
 from euterpes.ui.papers import FIT, Paper, by_key, custom_paper
@@ -176,6 +177,9 @@ def export_pdf(
         OSError: If the file cannot be written.
     """
     supplied_layout = layout is not None
+    magnified_alone = score.page_staff_size not in (None, score.staff_size)
+    if magnified_alone and not supplied_layout and not annotations:  # words keep the page's size
+        return export_book_pdf(path, [score], music_font, paper, margin_mm, look)
     chosen, margins, space_mm, layout = _set_up(score, paper, margin_mm, look, layout)
     writer = _writer(path, chosen, score.title)
     paper_width, paper_height_mm = chosen.size_mm()
@@ -265,6 +269,30 @@ def _dress(
     )
 
 
+def _unscaled_words(score: Score, scale: float) -> Score:
+    """The score with its page's words kept at the page's size, whatever its staves are."""
+    if scale == 1.0:
+        return score
+    steps = -6.0 * log2(scale)
+    words = tuple(
+        replace(
+            item,
+            size=item.size + steps,
+            indent=item.indent / scale,
+            spread=item.spread / scale,
+            box=item.box and _scaled_box(item.box, 1 / scale),
+        )
+        for item in score.paragraphs
+    )
+    return replace(score, paragraphs=words)
+
+
+def _scaled_box(box: MarkupBox, by: float) -> MarkupBox:
+    """A box with its lengths, counted in staff spaces, ``by`` times as long."""
+    children = tuple(_scaled_box(child, by) for child in box.children)
+    return replace(box, amount=box.amount * by, children=children)
+
+
 def export_book_pdf(
     path: Path,
     scores: Sequence[Score],
@@ -283,16 +311,26 @@ def export_book_pdf(
     Raises:
         OSError: If the file cannot be written.
     """
-    chosen, margins, space_mm, first = _set_up(scores[0], paper, margin_mm, look)
+    # The page's staff space is the largest score's: smaller ones (\magnifyStaff) are scaled down.
+    size = max(score.page_staff_size or score.staff_size or 20.0 for score in scores)
+    page = replace(scores[0], staff_size=size)
+    chosen, margins, space_mm, first = _set_up(page, paper, margin_mm, look)
+    scales = [(score.staff_size or 20.0) / size for score in scores]
     layouts = [
-        first,
-        *(_layout(score, first.options_width, look, space_mm) for score in scores[1:]),
+        first
+        if index == 0 and scale == 1.0
+        # a score's own staff space: lengths the file gives in mm stay as long on the page
+        else _layout(
+            _unscaled_words(score, scale), first.options_width / scale, look, space_mm * scale
+        )
+        for index, (score, scale) in enumerate(zip(scores, scales, strict=True))
     ]
     writer = _writer(path, chosen, scores[0].title)
     paper_width, paper_height_mm = chosen.size_mm()
     zoom = space_mm / 25.4 * PDF_DPI
     width = (paper_width - margins.left - margins.right) / space_mm
-    pages = book_pages(layouts, (paper_height_mm - margins.top - margins.bottom) / space_mm)
+    height = (paper_height_mm - margins.top - margins.bottom) / space_mm
+    pages = book_pages(layouts, height, scales=scales)
     dress = page_dress.current(scores[0])
     painter = QPainter()
     if not painter.begin(writer):
@@ -303,13 +341,25 @@ def export_book_pdf(
             writer.newPage()
         corner = _area(chosen, _of_page(margins, dress.number_of(number - 1))).topLeft()
         for part in placed:
-            layout = layouts[part.score]
+            layout, scale = layouts[part.score], scales[part.score]
+            own_zoom = zoom * scale
+            header = part.header
+            if part.leaf is not None:  # a page of words: painted as a header with no music
+                layout = replace(layout, header=layout.leaves[part.leaf].items)
+                header = True
             painter.save()
             painter.translate(
-                corner.x() - (layout.width - width) / 2 * zoom, corner.y() - part.top * zoom
+                corner.x() - (layout.width - width / scale) / 2 * own_zoom,
+                corner.y() - part.top * own_zoom,
             )
-            music.paint(painter, layout, zoom, PRINT, part.systems, header=part.header)
+            music.paint(painter, layout, own_zoom, PRINT, part.systems, header=header)
             painter.restore()
+        if (
+            placed
+            and placed[0].leaf is not None
+            and layouts[placed[0].score].leaves[placed[0].leaf].bare
+        ):
+            continue
         own, part_first = _part_dress(scores, placed, dress)
         _dress(painter, chosen, margins, own, number - 1, len(pages), part_first)
     painter.end()
