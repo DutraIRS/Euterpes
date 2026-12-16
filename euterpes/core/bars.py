@@ -31,7 +31,9 @@ def build_bars(
         barlines: Barlines the composer asked for, by the position where each bar ends.
             Bars without an entry end with a normal line.
         cadenzas: Stretches of music with no bar lines of their own (``\cadenzaOn`` to
-            ``\cadenzaOff``): the bar that holds the start of one lasts to its end.
+            ``\cadenzaOff``): the bar that holds the start of one lasts to its end. One that
+            begins with its bar and ends at a bar line asked for ends that bar there, however
+            short: LilyPond counts no time in it, so a whole bar follows.
         partials: ``\partial`` written after the start of the piece, by position: how much
             of the bar there is still to come from that point.
 
@@ -49,7 +51,8 @@ def build_bars(
         end = min(start + full, length, _next_change(times, start) or length)
         for began, stopped in cadenzas:
             if start <= began < end:
-                end = min(max(end, stopped), length)
+                closed = began == start and stopped in requested
+                end = min(stopped if closed else max(end, stopped), length)
         while remaining and remaining[-1][0] < end:  # latest first, so the next is at the end
             position, left = remaining.pop()
             if position >= start and left > 0:

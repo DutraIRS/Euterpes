@@ -14,6 +14,8 @@ All notable changes to Euterpes are documented here. The format follows
   filled out with rests; the empty measure read at a repeat sign is no bar of rest.
 - A scan of a piece that runs in **quintuplets** is read as five notes to four, with the figure printed
   over some groups or none; a gap no plain note values make up is written whole, as `s1*1/5`.
+- An upbeat written as a **cadenza** shorter than its bar (`\cadenzaOn fis4 \cadenzaOff \bar "|"`) ends
+  at that bar line, and a whole bar follows, as in LilyPond; every bar line after it was drawn early.
 
 ## [1.3.0] - 2026-12-15
 
