@@ -60,7 +60,7 @@ def bars_region(bars: Sequence[Bar], first: int, last: int) -> LoopRegion | None
     """
     low, high = sorted((first, last))
     begin = next((bar for bar in bars if bar.number == low), None)
-    finish = next((bar for bar in bars if bar.number == high), None)
+    finish = next((bar for bar in reversed(bars) if bar.number == high), None)
     if begin is None or finish is None or finish.end <= begin.start:
         return None
     return LoopRegion(begin.start, finish.end)

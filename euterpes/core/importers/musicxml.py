@@ -39,6 +39,7 @@ from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
     DEFAULT_TIME,
+    Bar,
     Barline,
     Clef,
     ClefChange,
@@ -102,6 +103,8 @@ _BAR_STYLES = {
     "heavy-light": Barline.DOUBLE,
     "none": Barline.INVISIBLE,
 }
+
+_REPEAT_SIGNS = (Barline.REPEAT_START, Barline.REPEAT_END, Barline.REPEAT_END_START)
 
 
 SPACER_VOICE = "~spacers"
@@ -1309,6 +1312,19 @@ class _Reader:
             if 0 < end - start < change_at(changes, start).time.bar_length
         }
 
+    def _signs_inside(self, bars: tuple[Bar, ...]) -> tuple[tuple[Fraction, Barline], ...]:
+        """The repeat signs inside a bar.
+
+        Those read there, and those at the end of a measure that is only a part of its bar.
+        """
+        ends = {bar.end for bar in bars}
+        cut = {
+            at: sign
+            for at, sign in self._barlines.items()
+            if at not in ends and sign in _REPEAT_SIGNS
+        }
+        return tuple(sorted({**self._inner, **cut}.items()))
+
     def score(
         self,
         header: tuple[tuple[str, str], ...],
@@ -1329,7 +1345,7 @@ class _Reader:
         overlong = self._overlong(changes)
         bars = build_bars(changes, length, pickup, self._barlines, overlong, short)
         voltas = tuple(volta for _, volta in sorted(self._voltas.items()))
-        inner = tuple(sorted(self._inner.items()))
+        inner = self._signs_inside(bars)
         passes = tuple(sorted(self._passes.items()))
         self._place_spacers([bar.end for bar in bars])
         staves: list[Staff] = []

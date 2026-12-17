@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
+from euterpes.core.bars import is_continuation
 from euterpes.core.duration import Duration
 from euterpes.core.model import BeamMark, Clef, Event, EventKind, Note, Score
 from euterpes.core.pitch import Key, Pitch
@@ -332,4 +333,6 @@ def _beat_of(event: Event, score: Score) -> tuple[int, int]:
         return (-1, -1)
     unit = beat_unit(score.time_at(bar.start))
     lead = score.time_at(bar.start).bar_length - bar.length if bar.number == 0 else Fraction(0)
+    if is_continuation(score.bars, bar.index):  # beats count from where the whole bar began
+        lead = bar.start - score.bars[bar.index - 1].start
     return bar.index, int((event.onset - bar.start + lead) // unit)

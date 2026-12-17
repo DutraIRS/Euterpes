@@ -13,6 +13,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import pairwise
 from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
@@ -115,12 +116,16 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
     meters: dict[Fraction, TimeSignature] = {}
     partials: dict[Fraction, Fraction] = {}
     start = Fraction(0)
+    cut = _cut_bars(order, held, chosen)
     for index, number in enumerate(order):
         meter = chosen[index]
         if not meters or meter != list(meters.values())[-1]:
             meters[start] = meter
-        length = meter.bar_length
-        length, partial = _bar_length(order, held, index, length)
+        length, partial = (
+            (cut[number], False)
+            if number in cut
+            else _bar_length(order, held, index, meter.bar_length)
+        )
         if partial:
             partials[start] = length
         spans[number] = (start, start + length)
@@ -214,6 +219,37 @@ def _bar_length(
     if opens and len(lengths) == 1 and after and max(m.length for m in held[after]) == full:
         return longest, True
     return full, False
+
+
+def _cut_bars(
+    order: Sequence[str], held: dict[str, list[_Measure]], meters: Sequence[TimeSignature]
+) -> dict[str, Fraction]:
+    """The measures that are each only a part of a bar, and how long each is.
+
+    A repeat or a double bar line inside a bar, as at the end of a section whose next begins
+    with a pickup, is read as two measures: each as long as it holds, the two make one bar. The
+    piece's last measure stops short too, where it closes and a pickup makes up its bar.
+    """
+    sounding = []
+    for index, number in enumerate(order):
+        lengths = {m.length for m in held[number]}
+        if max(lengths, default=Fraction(0)):
+            sounding.append((index, number, max(lengths)))
+    found: dict[str, Fraction] = {}
+    pickups = {sounding[0][2]} if sounding else set()
+    for (index, first, length), (_, second, rest) in pairwise(sounding):
+        divided = any(m.closes or m.repeats_back for m in held[first]) or any(
+            m.repeats_forward for m in held[second]
+        )
+        if divided and first not in found and length + rest == meters[index].bar_length:
+            found[first], found[second] = length, rest
+            pickups.add(rest)
+    if len(sounding) > 1:
+        index, last, length = sounding[-1]
+        closes = any(m.closes or m.repeats_back for m in held[last])
+        if closes and meters[index].bar_length - length in pickups:
+            found.setdefault(last, length)
+    return found
 
 
 UNBARRED_LINES = 3

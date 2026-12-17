@@ -76,6 +76,11 @@ All notable changes to Euterpes are documented here. The format follows
   page shows none.
 - A scan's double beam or the next note head is no longer read as a tremolo slash.
 - A scan's fingering 2 is no longer taken for a double sharp.
+- A scan's bar that a repeat sign divides, where a section ends and the next begins with a pickup,
+  is one bar again, and the piece's short last bar stays short: no silent beat is added, and bar
+  numbers agree with the page.
+- A line can be broken at a repeat sign or `\bar` inside a bar (`\break`), as in LilyPond; it was
+  broken at the next bar line instead.
 - A scan's **double sharps** are read: they were taken for a single sharp or a natural, so the
   notes sounded too low.
 - A slanted scanned page takes its staff space from the staff lines the recogniser traced, so

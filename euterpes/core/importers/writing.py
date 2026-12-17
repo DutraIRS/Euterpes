@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from fractions import Fraction
 
+from euterpes.core.bars import is_continuation
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.notate import silences
@@ -570,10 +571,19 @@ def _transpositions(staff: Staff) -> list[tuple[Fraction, int, str]]:
 def _irregular_bars(score: Score) -> list[tuple[Fraction, int, str]]:
     r"""``\partial`` at each bar that is not as long as its time signature says.
 
-    The pickup has its own, and a last bar may stop short as it is.
+    The pickup has its own, and a last bar may stop short as it is. The two parts of a bar a
+    line break cut in two add up to it, and have none.
     """
     found = []
+    halves = {
+        index
+        for at in range(1, len(score.bars))
+        if is_continuation(score.bars, at)
+        for index in (at - 1, at)
+    }
     for bar in score.bars:
+        if bar.index in halves:
+            continue
         full = score.time_at(bar.start).bar_length
         pickup = bar.start == 0 and bar.number == 0
         stops_short = bar is score.bars[-1] and bar.length < full

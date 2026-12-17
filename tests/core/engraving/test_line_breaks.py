@@ -2,7 +2,9 @@ r"""Lines and pages begun where the score asks: ``\break`` and ``\pageBreak``.""
 
 from fractions import Fraction
 
-from euterpes.core.engraving import Glyph, LayoutOptions, layout_score
+import pytest
+
+from euterpes.core.engraving import Glyph, LayoutOptions, Text, layout_score
 from euterpes.core.engraving.pages import page_breaks
 from euterpes.core.lilypond import parse
 
@@ -25,6 +27,29 @@ def test_a_break_inside_a_bar_begins_the_line_with_the_next_bar():
     text = r"{ c''4 d'' \break e'' f'' | " + BARS * 2 + "}"
     assert parse(text).score.breaks == (Fraction(1, 2),)
     assert _lines(text) == [[0], [1, 2]]
+
+
+@pytest.mark.parametrize(
+    "music",
+    [
+        r"\repeat volta 2 { c''4 d'' | e'' } \break \repeat volta 2 { f'' | g'' a'' }",
+        r"c''4 d'' | e'' \bar " + '"||"' + r" \break f'' | g'' a'' |",
+    ],
+)
+def test_a_break_at_a_bar_line_inside_a_bar_breaks_there(music):
+    """As LilyPond does: the bar is on two lines, with one number, printed on neither's start."""
+    score = parse(r"{ \time 2/4 " + music + " }").score
+    assert [(bar.number, bar.length) for bar in score.bars] == [
+        (1, Fraction(1, 2)),
+        (2, Fraction(1, 4)),
+        (2, Fraction(1, 4)),
+        (3, Fraction(1, 2)),
+    ]
+    assert not score.inner_signs
+    layout = layout_score(score, LayoutOptions(width=400.0, title=False), None)
+    assert [list(system.bars) for system in layout.systems] == [[0, 1], [2, 3]]
+    words = [item for system in layout.systems for item in system.items if isinstance(item, Text)]
+    assert "2" not in [word.text for word in words]
 
 
 def test_lines_still_break_where_the_music_does_not_fit():

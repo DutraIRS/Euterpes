@@ -15,7 +15,7 @@ from fractions import Fraction
 from itertools import pairwise
 from typing import Any, NamedTuple
 
-from euterpes.core.bars import build_bars
+from euterpes.core.bars import build_bars, split_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, with_jump
@@ -1299,6 +1299,7 @@ class _Interpreter:
             self._partials,
         )
         self._check_bars(bars, length)
+        bars = split_bars(bars, self._breaks, lines)
         self._check_edges(bars)
         events = [event for staff in built for voice in staff.voices for event in voice.events]
         sections = with_jump(sections, straight, find_jump(events, bars, length))

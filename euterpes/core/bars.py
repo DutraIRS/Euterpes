@@ -5,7 +5,8 @@ The LilyPond reader and the tests both need this, so it lives apart from either.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from fractions import Fraction
 
 from euterpes.core.model import Bar, Barline, TimeChange, change_at
@@ -61,6 +62,37 @@ def build_bars(
         bars.append(Bar(len(bars), number, start, end - start, barline))
         start, number = end, number + 1
     return tuple(bars)
+
+
+def split_bars(
+    bars: tuple[Bar, ...], breaks: Iterable[Fraction], signs: Mapping[Fraction, Barline]
+) -> tuple[Bar, ...]:
+    r"""The bars, those cut in two where a line is broken at a bar line inside one.
+
+    LilyPond breaks a line at a ``\bar`` or a repeat sign in the middle of a bar. The bar is
+    then two, one ending with that sign, each on its line and both of the bar's number.
+
+    Args:
+        bars: The bars in order.
+        breaks: Where ``\break`` and ``\pageBreak`` stand.
+        signs: The bar lines and repeat signs asked for, by position.
+    """
+    cuts = sorted(at for at in breaks if at in signs)
+    split: list[Bar] = []
+    for bar in bars:
+        start = bar.start
+        for at in cuts:
+            if start < at < bar.end:
+                part = replace(bar, index=len(split), start=start, length=at - start)
+                split.append(replace(part, barline=signs[at]))
+                start = at
+        split.append(replace(bar, index=len(split), start=start, length=bar.end - start))
+    return tuple(split)
+
+
+def is_continuation(bars: Sequence[Bar], index: int) -> bool:
+    """Whether a bar is the rest of the one before it, which a line break cut in two."""
+    return index > 0 and bars[index - 1].number == bars[index].number
 
 
 def _next_change(times: Sequence[TimeChange], position: Fraction) -> Fraction | None:
