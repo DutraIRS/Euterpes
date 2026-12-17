@@ -760,3 +760,44 @@ def test_the_footnotes_of_every_page_are_kept_when_the_pages_are_joined(tmp_path
         "(2) Note.",
         "(3) Note.",
     ]
+
+
+@pytest.mark.parametrize(
+    ("read", "found", "reads"),
+    [
+        (lambda crop: ("5", 0.95), "5", 2),  # sure at once
+        (lambda crop: ("1", 0.99) if crop.shape[1] == 34 else ("?", 0.9), "1", 4),  # more white
+        (lambda crop: ("5", 0.95) if crop[0, 0] == 0 else ("h", 0.9), "5", 4),  # lines kept
+        (lambda crop: ("0", 0.95) if crop[0, 0] == 0 else ("h", 0.9), "h", 4),  # no late 0
+    ],
+)
+def test_a_box_that_gives_no_sure_digit_is_read_again(read, found, reads):
+    numpy = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    page = numpy.zeros((60, 60), numpy.uint8)  # as it is, with its staff lines
+    clean = numpy.full((60, 60), 255, numpy.uint8)
+    crops = []
+
+    def reader(crop, **_options):
+        crops.append(crop)
+        text, score = read(crop)
+        return types.SimpleNamespace(txts=[text], scores=[score])
+
+    line = omr_worker._read_digit(reader, page, clean, (20.0, 20.0, 30.0, 40.0))
+    assert [item.text for item in line] == [found]
+    assert len(crops) == reads
+
+
+def test_a_box_much_taller_than_wide_is_not_read_again():
+    """A natural or a flag: read a third and fourth time it is taken for a 4 or a 2."""
+    numpy = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    page = numpy.full((60, 60), 255, numpy.uint8)
+    crops = []
+
+    def reader(crop, **_options):
+        crops.append(crop)
+        return types.SimpleNamespace(txts=["h"], scores=[0.9])
+
+    omr_worker._read_digit(reader, page, page, (20.0, 10.0, 28.0, 40.0))
+    assert len(crops) == 2

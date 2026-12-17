@@ -51,9 +51,12 @@ from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_ba
 from euterpes.omr_clefs import eights_below, lower_an_octave
 from euterpes.omr_double_sharp import DoubleSharp, find_double_sharps, write_double_sharps
 from euterpes.omr_fingers import (
+    MIN_SCORE,
+    Box,
     digit_boxes,
     digit_of,
     digits,
+    off_rests,
     place_fingers,
     without_look_alikes,
     without_staff_lines,
@@ -62,6 +65,7 @@ from euterpes.omr_fingers import (
 from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
+from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_tremolo import Slashed, find_slashed, write_tremolos
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
@@ -75,6 +79,7 @@ from euterpes.omr_words import (
     header_of,
     piece_heads,
     place,
+    without_tempo_words,
     write_footnotes,
     write_header,
     write_words,
@@ -103,6 +108,13 @@ DIGIT_SCALE = 2
 """A fingering digit is read a second time at this many times its size, and the surer reading
 is kept: the recogniser reads words larger than a fingering, and a 1 or a 5 it could not
 read at a staff space's size it reads doubled, never differently."""
+
+DIGIT_AGAIN = 0.6
+"""The wider white, as a share of its height, read around a box that gave no sure digit: a 1
+read as a Chinese character with less room is read as the 1 it is with more."""
+
+DIGIT_WIDE = 0.45
+"""How wide a box is at least, in its height, to be looked at again: a digit is over half."""
 
 _SEEN = re.compile(r"\s*imgpos:\s*(-?[\d.]+),\s*(-?[\d.]+)\s*$")
 """The comment homr leaves in each note: where on the picture it saw it."""
@@ -398,16 +410,17 @@ def _page_words(
     systems: list[Any],
     to_input: ToInput,
     first_page: bool,
-) -> tuple[PageWords, PageWords, PageWords, list[str], list[Head], list[Line]]:
+) -> tuple[PageWords, PageWords, PageWords, list[str], list[Head], list[Line], PageWords]:
     """The words of a page: those between the staves, its pedal signs, fingerings, footnotes.
 
-    The last item is the heads of the pieces that begin on the page. Each but the footnotes
-    and the heads comes with its staves, all in the input picture's pixels. The fingerings are
+    After them come the heads of the pieces that begin on the page, every line and digit read,
+    and the metronome marks. Each but the footnotes, the heads and the lines comes with its
+    staves, all in the input picture's pixels. The fingerings are
     the digits read where ink the size of a digit stands near a staff: the finder of words
     misses them. The footnotes are the sentences printed under the music, each one text. A
     head is the title and instruction between two lines of music, where a piece ends and the
-    next begins. The last item is every line and digit read, among which the octave signs are: a
-    bare 8 is no wider than a digit, and is read only as one.
+    next begins. Among every line and digit read are the octave signs: a bare 8 is no wider
+    than a digit, and is read only as one.
 
     Args:
         reader: The reader of words.
@@ -419,6 +432,8 @@ def _page_words(
     by_line = [_staves_of(system) for system in systems]
     measured = [(staff, space) for line in by_line for staff, space in line]
     read = _read_lines(reader, image)
+    marks = spelled_marks(image, read)
+    read = outside_marks(read, marks)  # a mark is no words, and its digits no fingerings
     fingers: list[Line] = []  # what the digit finder found is read as digits and nothing else
     if measured:
         space = median(space for _staff, space in measured)
@@ -428,13 +443,8 @@ def _page_words(
         _dump("digit-boxes", {"space": space, "boxes": boxes})
         clean = without_staff_lines(image, staff_lines, space)  # a digit on a line, whole
         for box in boxes:
-            margin = round(DIGIT_MARGIN * (box[3] - box[1]))
-            readings = [
-                _read_box(reader, clean, *box, margin=margin, scale=scale)
-                for scale in (1, DIGIT_SCALE)
-            ]
-            fingers += max(readings, key=_surety)
-        fingers = without_look_alikes(fingers, clean)
+            fingers += _read_digit(reader, image, clean, box)
+        fingers = outside_marks(without_look_alikes(fingers, clean), marks)
     staves = [
         Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
         for staff, _space in measured
@@ -454,7 +464,32 @@ def _page_words(
         footnotes(lines, staves),
         heads,
         lines + fingers,
+        (_to_input(to_input, marks), staves),
     )
+
+
+def _read_digit(reader: Callable[..., Any], page: Any, clean: Any, box: Box) -> list[Line]:
+    """The surest reading of a box of ink as a digit.
+
+    The box is read on the page with its staff lines rubbed out, at two sizes. Where neither
+    gives a sure digit, it is read once more with more white around it, and once on the page
+    as it is: a 5 whose middle stroke lies along a staff line loses it with the line. A 0 read
+    only on this second look is not taken: it is what any oval piece of ink is read as. Nor is
+    a box much taller than wide looked at again, which holds a natural or a flag.
+    """
+    height = box[3] - box[1]
+    margin = round(DIGIT_MARGIN * height)
+    readings = [
+        _read_box(reader, clean, *box, margin=margin, scale=scale) for scale in (1, DIGIT_SCALE)
+    ]
+    wide_enough = box[2] - box[0] >= DIGIT_WIDE * height
+    if wide_enough and max(map(_surety, readings)) < MIN_SCORE:
+        again = [
+            _read_box(reader, clean, *box, margin=round(DIGIT_AGAIN * height)),
+            _read_box(reader, page, *box, margin=margin // 2),
+        ]
+        readings += [[line for line in r if digit_of(line.text) != "0"] for r in again]
+    return max(readings, key=_surety)
 
 
 def _surety(reading: list[Line]) -> float:
@@ -533,6 +568,7 @@ class PageFound:
         hairpins: The hairpins.
         pedals: The pedal's signs, found by the same reading as the words.
         fingerings: The digits over and under the notes, found by the same reading.
+        tempos: The metronome marks, each spelled with the note drawn in it.
         footnotes: The sentences printed under the music, each one text.
         heads: The heads of the pieces that begin between two of the page's lines of music.
         page: The page's number from 0, for the credits its footnotes are written as.
@@ -555,6 +591,7 @@ class PageFound:
     hairpins: PageWedges | None = None
     pedals: PageWords | None = None
     fingerings: PageWords | None = None
+    tempos: PageWords | None = None
     footnotes: list[str] | None = None
     heads: list[Head] | None = None
     page: int = 0
@@ -609,10 +646,11 @@ def _between_staves(
         page = state["page"]
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
-            words, signs, fingers, under, heads, lines = _page_words(
+            words, signs, fingers, under, heads, lines, tempos = _page_words(
                 _words, debug.original_image, systems, to_input, page == 0
             )
             found[page].between, found[page].pedals = words, signs
+            found[page].tempos = tempos
             found[page].fingerings = fingers
             found[page].footnotes = under
             found[page].heads = heads
@@ -744,7 +782,9 @@ def _write_pedals(score: ElementTree.Element, pedals: PageWords) -> None:
 def _write_fingerings(score: ElementTree.Element, fingerings: PageWords) -> None:
     """Write the fingerings into a score, each as the fingering of the note it stands at."""
     found, staves = fingerings
-    notes = [(note, where) for note, where in _notes_seen(score) if note.find("rest") is None]
+    seen = _notes_seen(score)
+    notes = [(note, where) for note, where in seen if note.find("rest") is None]
+    found = off_rests(found, [where for note, where in seen if note.find("rest") is not None])
     placed = place_fingers(found, staves, [where for _note, where in notes])
     _dump(
         "fingers",
@@ -754,6 +794,7 @@ def _write_fingerings(score: ElementTree.Element, fingerings: PageWords) -> None
             "placed": [(asdict(line), index, above) for line, index, above in placed],
         },
     )
+    placed.sort(key=lambda entry: entry[0].top)  # as the digits stand, the highest first
     write_fingerings([(notes[i][0], line.text.strip(), above) for line, i, above in placed], score)
 
 
@@ -764,6 +805,10 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
     changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
     if between and between[0]:
         changes.append(("words", lambda score: _write_between(score, between)))
+    if found.tempos and found.tempos[0]:
+        tempos = found.tempos  # a mark's words are written with its tempo, not in the header
+        changes.append(("tempo", lambda score: _write_between(score, tempos)))
+        header = header and without_tempo_words(header, tempos[0])
     if hairpins and hairpins[0]:
         changes.append(("hairpins", lambda score: _write_hairpins(score, hairpins)))
     if pedals and pedals[0]:

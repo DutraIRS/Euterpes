@@ -8,6 +8,7 @@ import numpy
 from euterpes.omr_fingers import (
     digit_boxes,
     digits,
+    off_rests,
     place_fingers,
     without_look_alikes,
     without_staff_lines,
@@ -376,3 +377,88 @@ def test_where_fingerings_are_italic_too_an_italic_three_stays():
     one = Line("1", *_glyph(page, 80, lean=0.25), 0.99)
 
     assert without_look_alikes([three, one], page) == [three, one]
+
+
+def test_a_piece_of_stem_read_as_a_1_is_no_fingering():
+    """A stem between a head and its beam is a thin stroke; a printed 1 is a quarter as wide."""
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    thick = Line("1", *_glyph(page, 100, size=(12, 28)), 0.9)
+    thin = Line("1", *_glyph(page, 200, size=(2, 28)), 0.97)
+    assert without_look_alikes([thick, thin], page) == [thick]
+
+
+def test_a_dash_of_a_broken_line_read_as_a_1_is_no_fingering():
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    one = Line("1", *_glyph(page, 100, size=(12, 28)), 0.9)
+    dash = Line("1", *_glyph(page, 200, size=(6, 28)), 0.97)
+    assert without_look_alikes([one, dash], page) == [one]
+
+
+def test_the_two_sides_of_a_hollow_head_are_no_fingerings():
+    """Rubbing out the staff lines parts a whole note in two, which read as a 1 and a 0."""
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    left = Line("1", *_glyph(page, 100, size=(10, 20)), 0.9)
+    right = Line("0", *_glyph(page, 118, size=(10, 20)), 0.9)
+    alone = Line("1", *_glyph(page, 300, size=(10, 20)), 0.9)
+    assert without_look_alikes([left, right, alone], page) == [alone]
+
+
+def test_a_figure_boxed_twice_is_one_fingering_and_a_wide_nought_none():
+    tight = Line("5", 100.0, 100.0, 116.0, 124.0, 0.99)
+    loose = Line("5", 86.0, 87.0, 128.0, 133.0, 0.97)
+    head = Line("0", 200.0, 100.0, 230.0, 122.0, 0.99)
+    assert digits([loose, tight, head]) == [tight]
+
+
+def test_a_rest_read_as_a_digit_is_no_fingering():
+    on_it = Line("2", 100.0, 100.0, 112.0, 120.0, 0.95)
+    over_a_note = Line("2", 200.0, 60.0, 212.0, 80.0, 0.95)
+    assert off_rests([on_it, over_a_note], [(108.0, 114.0), (206.0, 130.0)]) == [over_a_note]
+
+
+def test_the_rows_of_two_hands_keep_their_own_order():
+    """The hands' digits run along side by side; the lower hand's notes come after in the file."""
+    upper = [(200, 320), (240, 320)]
+    lower = [(200, 380), (240, 380)]
+    row = [digit("5", 200, 345), digit("1", 201, 362), digit("4", 240, 345), digit("2", 241, 362)]
+    placed = place_fingers(row, [STAFF], upper + lower)
+    assert sorted((line.text, index) for line, index, _above in placed) == [
+        ("1", 2),
+        ("2", 3),
+        ("4", 1),
+        ("5", 0),
+    ]
+
+
+def _measure(*steps: str) -> tuple[ElementTree.Element, list[ElementTree.Element]]:
+    """A score of one bar with each step as a quarter note of a voice of its own, all at once."""
+    voices = "<backup><duration>1</duration></backup>".join(
+        f"<note><pitch><step>{step[0]}</step><octave>{step[1]}</octave></pitch>"
+        "<duration>1</duration></note>"
+        for step in steps
+    )
+    score = ElementTree.fromstring(f"<score><part><measure>{voices}</measure></part></score>")
+    return score, list(score.iter("note"))
+
+
+def _fingers(notes: list[ElementTree.Element]) -> list[list[str]]:
+    return [[finger.text for finger in note.iter("fingering")] for note in notes]
+
+
+def test_the_digits_of_notes_sounding_together_stack_as_the_notes_do():
+    score, (low, high) = _measure("E3", "E4")
+    # homr read the two heads in the wrong places: the upper digit to the lower note
+    write_fingerings([(low, "5", True), (high, "1", False)], score)
+    assert _fingers([low, high]) == [["1"], ["5"]]
+
+
+def test_two_digits_given_to_one_note_are_its_and_the_other_hands():
+    score, (high, low) = _measure("A4", "A3")
+    write_fingerings([(low, "4", True), (low, "2", False)], score)
+    assert _fingers([high, low]) == [["4"], ["2"]]
+
+
+def test_two_digits_of_a_note_alone_stay_on_it():
+    score, (note,) = _measure("C4")
+    write_fingerings([(note, "4", True), (note, "5", False)], score)
+    assert _fingers([note]) == [["4", "5"]]

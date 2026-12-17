@@ -506,7 +506,7 @@
    "euterpes/core/importers/abc.py:775",
    "euterpes/core/importers/mei.py:466",
    "euterpes/core/importers/midi.py:286",
-   "euterpes/core/importers/musicxml.py:1325"
+   "euterpes/core/importers/musicxml.py:1353"
   ]
  },
  "A tuplet needs a fraction such as 3/2": {
@@ -902,7 +902,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1403"
+   "euterpes/core/lilypond/interpreter.py:1404"
   ]
  },
  "Bar of beats": {
@@ -2947,7 +2947,7 @@
  "homr found no music ({detail})": {
   "plural": null,
   "where": [
-   "euterpes/omr_worker.py:149"
+   "euterpes/omr_worker.py:161"
   ]
  },
  "homr's models are missing": {
@@ -4298,7 +4298,7 @@
  "not a compressed MusicXML file: {error}": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:479"
+   "euterpes/core/importers/musicxml.py:483"
   ]
  },
  "Not a duration multiplier": {
@@ -6820,14 +6820,14 @@
  "the compressed file holds no score": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:500"
+   "euterpes/core/importers/musicxml.py:504"
   ]
  },
  "the compressed score is too large": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:475",
-   "euterpes/core/importers/musicxml.py:487"
+   "euterpes/core/importers/musicxml.py:479",
+   "euterpes/core/importers/musicxml.py:491"
   ]
  },
  "The Cracked Lyre": {
@@ -6902,13 +6902,13 @@
   "where": [
    "euterpes/core/importers/abc.py:147",
    "euterpes/core/importers/mei.py:88",
-   "euterpes/core/importers/musicxml.py:464"
+   "euterpes/core/importers/musicxml.py:468"
   ]
  },
  "the file keeps time with {divisions} divisions": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:1036"
+   "euterpes/core/importers/musicxml.py:1050"
   ]
  },
  "the file or its folder is no longer there": {
@@ -7814,7 +7814,7 @@
  "this is not a MusicXML score": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:166"
+   "euterpes/core/importers/musicxml.py:170"
   ]
  },
  "this is not an MEI file": {
@@ -7983,7 +7983,7 @@
  "timewise MusicXML is not supported; save it as partwise": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:164"
+   "euterpes/core/importers/musicxml.py:168"
   ]
  },
  "Timing": {
@@ -9008,7 +9008,7 @@
  "{name}: bar lines given: {given}; bars on the line: {bars}": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1395"
+   "euterpes/core/lilypond/interpreter.py:1396"
   ]
  },
  "{name}: {reason}": {

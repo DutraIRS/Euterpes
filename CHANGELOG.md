@@ -76,6 +76,12 @@ All notable changes to Euterpes are documented here. The format follows
   page shows none.
 - A scan's double beam or the next note head is no longer read as a tremolo slash.
 - A scan's fingering 2 is no longer taken for a double sharp.
+- A scan's **fingerings** come out better: more of them are read, the digits of notes played
+  together go to them by pitch, and the two hands' rows no longer disturb each other. A stem, a
+  dash of a broken line, half a hollow note head, a rest, a natural and the digits of a metronome
+  mark are no longer read as fingerings, and a figure is not counted twice.
+- A scan's **metronome mark** (♩ = 120) is read, with the note drawn in it (half, quarter, eighth
+  or sixteenth, dotted or not), so the piece plays at that speed. It was left out.
 - A scan's bar that a repeat sign divides, where a section ends and the next begins with a pickup,
   is one bar again, and the piece's short last bar stays short: no silent beat is added, and bar
   numbers agree with the page.

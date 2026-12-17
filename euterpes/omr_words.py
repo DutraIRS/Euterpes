@@ -172,6 +172,16 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
     return Header(name, subtitle, composer.strip(), opus, instruction, arranger)
 
 
+def without_tempo_words(header: Header, marks: Sequence[Line]) -> Header:
+    """A header without the words that stand in a metronome mark, written with its tempo.
+
+    The header is read apart from the page's other lines, and reads ``Allegro`` there too.
+    """
+    said = {re.split(r"[(\[♩♪𝅗𝅘]", mark.text)[0].strip() for mark in marks} - {""}
+    kept = [row for row in header.instruction.split("\n") if row.strip(" ([") not in said]
+    return replace(header, instruction="\n".join(kept))
+
+
 _TRIMMED = re.compile(r"^[\s.,:;|]+|\s+$")
 """What the reader takes in from a rule beside a title: a dot, a bar, a space."""
 _COMPOSER_OPUS = re.compile(r"^(.*?)([\s.,]*\b((?:op\.?|opus)\s*\d.*))?$", re.IGNORECASE)

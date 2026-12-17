@@ -81,7 +81,7 @@ staff line rubbed out cuts a digit standing on it in two. Narrow, so that what s
 a digit, a speck of a line, is not joined to it."""
 COLUMN = 0.35
 """How far from a note's middle a digit may stand to be in its column, in staff heights."""
-REACH = 2.0
+REACH = 2.5
 """How far from its note a fingering may stand, in staff heights: past a beam and a stem."""
 MARGIN = 0.5
 """What a line's start holds before its first note, in staff heights: a clef, a bar number."""
@@ -101,6 +101,12 @@ fingerings of a passage follow their notes, one over a high note's beam up to tw
 above its neighbours; the other staff's row stands farther."""
 ROW = 8.0
 """How far along the line, in digit heights, the digits of one row stand from each other."""
+STEM = 0.17
+"""How wide the stroke of a 1 is at least, in its height: a printed 1 has a quarter to a third,
+a stem a tenth, which the reader takes for a 1 too."""
+NARROW = 0.35
+"""How wide a 1 is at least, in its height: with its flag, about half. A dash of a broken bar
+line, a fifth as wide as it is high, is read as a 1 as well."""
 _DIGIT = re.compile(r"[0-5]")
 
 
@@ -474,11 +480,14 @@ def _beside(box: Box, staff: Staff) -> bool:
 
 
 def without_look_alikes(lines: list[Line], page: Any) -> list[Line]:
-    """The lines read, less the tuplet figures and note heads taken for fingerings.
+    """The lines read, less the tuplet figures, note heads and strokes taken for fingerings.
 
     A 3 or a 5 whose ink leans is a tuplet's figure, unless a 1, 2 or 4 of the page leans
     too: then the edition prints its fingerings in italics. A 0 whose ink is wider than it
-    is tall is a note head.
+    is tall is a note head, as is a 0 or a 1 with its like close beside it: the two sides of a
+    hollow head, parted where the staff lines were rubbed out. A 1 whose stroke is thinner
+    than :data:`STEM` of its height is a piece of a stem, between a head and its beam, and one
+    narrower than :data:`NARROW` of it a dash of a broken line.
 
     Args:
         lines: What was read where the digit finder looked, in the page's pixels.
@@ -490,8 +499,49 @@ def without_look_alikes(lines: list[Line], page: Any) -> list[Line]:
     return [
         line
         for line, digit, (lean, wide) in shaped
-        if not (digit == "0" and wide) and not (digit in ("3", "5") and lean > LEAN and not italics)
+        if not (digit == "0" and wide)
+        and not (digit in ("3", "5") and lean > LEAN and not italics)
+        and not (digit in ("0", "1") and _half_a_head(ink, line))
+        and not (digit == "1" and _is_a_stroke(ink, line))
     ]
+
+
+def _is_a_stroke(ink: Any, line: Line) -> bool:
+    """Whether a line read as a 1 is a bare stroke: a piece of a stem, or a dash."""
+    return line.right - line.left < NARROW * line.height or _stroke(ink, line) < STEM
+
+
+def _half_a_head(ink: Any, line: Line) -> bool:
+    """Whether the ink in a line's box has its like beside it: as tall, as wide and close."""
+    import cv2
+
+    width, height = line.right - line.left, line.bottom - line.top
+    top, left = max(int(line.top - height / 2), 0), max(int(line.left - 1.5 * width), 0)
+    crop = ink[
+        top : math.ceil(line.bottom + height / 2), left : math.ceil(line.right + 1.5 * width)
+    ]
+    if not crop.any():
+        return False
+    _, _, stats, _ = cv2.connectedComponentsWithStats(crop.astype(numpy.uint8), connectivity=8)
+    slack = 0.15 * height
+    for x, y, wide, tall in stats[1:, :4]:
+        gap = max(left + x - line.right, line.left - (left + x + wide))
+        if (
+            0 <= gap < width
+            and abs(top + y - line.top) <= slack
+            and abs(top + y + tall - line.bottom) <= slack
+            and 0.6 * width <= wide <= 1.6 * width
+        ):
+            return True
+    return False
+
+
+def _stroke(ink: Any, line: Line) -> float:
+    """How wide the ink in a line's box usually is along a row, as a share of the box's height."""
+    crop = ink[int(line.top) : math.ceil(line.bottom), int(line.left) : math.ceil(line.right)]
+    widths = numpy.count_nonzero(crop, axis=1)
+    inked = widths[widths > 0]
+    return float(numpy.median(inked)) / len(widths) if len(inked) else 0.0
 
 
 def _shape(ink: Any, line: Line) -> tuple[float, bool]:
@@ -519,13 +569,17 @@ def digits(lines: list[Line]) -> list[Line]:
     digit the reader was unsure of, a 1 with a wide foot or a 5 whose hairline faded. A
     digit in parentheses is no fingering: a method book's ``(1)`` at a note refers to a
     footnote. It is read as the words it is, or as the digit with a parenthesis read beside
-    it, or over it, where the digit's box took one in.
+    it, or over it, where the digit's box took one in. A 0 wider than it is tall is no figure
+    but a half note's head, which the reader of words takes for one. Of two read over each
+    other one digit is printed, the surer.
     """
     parens = [line for line in lines if "(" in line.text or ")" in line.text]
     read = [
         line
         for line in lines
-        if digit_of(line.text) is not None and not any(_beside_it(line, p) for p in parens)
+        if digit_of(line.text) is not None
+        and not any(_beside_it(line, p) for p in parens)
+        and not (digit_of(line.text) == "0" and line.right - line.left > line.height)
     ]
     sure = [line for line in read if line.score >= MIN_SCORE]
     vouched = [
@@ -533,7 +587,21 @@ def digits(lines: list[Line]) -> list[Line]:
         for line in read
         if VOUCHED_SCORE <= line.score < MIN_SCORE and any(_level(line, other) for other in sure)
     ]
-    return sure + vouched
+    return _once(sure + vouched)
+
+
+def _once(lines: list[Line]) -> list[Line]:
+    """The digits, one to a place: of two read over each other, the surer.
+
+    The digit finder may box a figure twice, tight and loose, and a word be read where a box
+    stands too.
+    """
+    kept: list[Line] = []
+    for line in sorted(lines, key=lambda line: -line.score):
+        x, y = (line.left + line.right) / 2, (line.top + line.bottom) / 2
+        if not any(k.left <= x <= k.right and k.top <= y <= k.bottom for k in kept):
+            kept.append(line)
+    return [line for line in lines if any(line is k for k in kept)]
 
 
 def digit_of(text: str) -> str | None:
@@ -554,6 +622,24 @@ def _level(line: Line, other: Line) -> bool:
     dy = abs((line.top + line.bottom) / 2 - (other.top + other.bottom) / 2)
     dx = abs((line.left + line.right) / 2 - (other.left + other.right) / 2)
     return dy <= LEVEL * height and dx <= ROW * height
+
+
+def off_rests(lines: list[Line], rests: list[tuple[float, float]]) -> list[Line]:
+    """The digits that stand on no rest: a rest is read as a 2, and no finger is written on one.
+
+    Args:
+        lines: The digits, from :func:`digits`.
+        rests: Where each rest is, its middle, in the same pixels.
+    """
+    return [
+        line
+        for line in lines
+        if not any(
+            abs(x - (line.left + line.right) / 2) <= line.height / 2
+            and abs(y - (line.top + line.bottom) / 2) <= line.height / 2
+            for x, y in rests
+        )
+    ]
 
 
 def place_fingers(
@@ -611,16 +697,26 @@ class _Candidate:
         self.digit, self.x, self.y, self.column = digit, x, y, column
 
 
-def _rows(candidates: list[_Candidate]) -> Iterator[list[_Candidate]]:
-    """The digits in rows: each level with the one before it, left to right."""
-    row: list[_Candidate] = []
+def _rows(candidates: list[_Candidate]) -> list[list[_Candidate]]:
+    """The digits in rows, left to right: each goes on the row it stands most level with.
+
+    The rows of a piano's two hands run along side by side, close enough for a digit of one
+    to be level with one of the other: taken as one row, their order would be neither's. A
+    digit standing over or under a row's last, within half its width, is another row's.
+    """
+    rows: list[list[_Candidate]] = []
     for candidate in sorted(candidates, key=lambda candidate: candidate.x):
-        if row and not _level(row[-1].digit, candidate.digit):
-            yield row
-            row = []
-        row.append(candidate)
-    if row:
-        yield row
+        level = [
+            row
+            for row in rows
+            if _level(row[-1].digit, candidate.digit)
+            and candidate.x - row[-1].x > (row[-1].digit.right - row[-1].digit.left) / 2
+        ]
+        if level:
+            min(level, key=lambda row: abs(row[-1].y - candidate.y)).append(candidate)
+        else:
+            rows.append([candidate])
+    return rows
 
 
 def _in_order(row: list[_Candidate]) -> list[tuple[_Candidate, int]]:
@@ -657,12 +753,12 @@ def write_fingerings(
 ) -> None:
     """Write each digit as its note's fingering in a MusicXML score, above or below the note.
 
-    A digit that is its note's tuplet figure, the 3 over a triplet, is not a fingering. A
+    The digits come as they stand on the page, the highest first. A digit that is its note's
+    tuplet figure, the 3 over a triplet, is not a fingering. A
     staccatissimo or a trill homr read at a note given a 1 was the digit, a stroke at the
     note, and goes.
     """
-    del musicxml  # the notes are the score's own: nothing else to find
-    for note, digit, above in placed:
+    for note, digit, above in _stacked(placed, musicxml):
         if _tuplet_figure(note) == digit:
             continue
         notations = note.find("notations")
@@ -682,6 +778,63 @@ def write_fingerings(
             technical, "fingering", placement="above" if above else "below"
         )
         fingering.text = digit
+
+
+def _stacked(
+    placed: list[tuple[ElementTree.Element, str, bool]], musicxml: ElementTree.Element
+) -> list[tuple[ElementTree.Element, str, bool]]:
+    """The digits of notes sounding together, stacked as the notes are: the higher, the higher.
+
+    Where homr reads a note to be is not sure enough to tell the two notes of a column apart,
+    one hand over the other, but their pitches are: the digits of the notes of one moment go to
+    them in the order of the pitches. Two digits given to one note, one over it and one under,
+    are its note's and another's sounding with it that has none.
+    """
+    moment_of: dict[ElementTree.Element, tuple[int, int]] = {}
+    sounding: dict[object, list[ElementTree.Element]] = {}
+    for part in musicxml.iter("part"):
+        for number, measure in enumerate(part.findall("measure")):
+            for note, onset in _onsets(measure):
+                moment_of[note] = (number, onset)
+                sounding.setdefault((number, onset), []).append(note)
+    together: dict[object, list[tuple[ElementTree.Element, str, bool]]] = {}
+    for entry in placed:
+        together.setdefault(moment_of.get(entry[0], entry[0]), []).append(entry)
+    out = []
+    for moment, entries in together.items():
+        notes = list(dict.fromkeys(note for note, _digit, _above in entries))
+        spare = [note for note in sounding.get(moment, []) if note not in notes]
+        while len(notes) < len(entries) and spare:
+            notes.append(spare.pop(0))
+        if len(notes) == len(entries):
+            notes.sort(key=_pitch_height, reverse=True)
+            entries = [
+                (note, digit, above) for note, (_, digit, above) in zip(notes, entries, strict=True)
+            ]
+        out += entries
+    return out
+
+
+def _onsets(measure: ElementTree.Element) -> Iterator[tuple[ElementTree.Element, int]]:
+    """Each pitched note of a measure but a grace, with when it begins, in divisions."""
+    now = begun = 0
+    for child in measure:
+        length = int(child.findtext("duration") or 0)
+        if child.tag == "backup":
+            now -= length
+        elif child.tag == "forward":
+            now += length
+        elif child.tag == "note" and child.find("grace") is None:
+            if child.find("chord") is None:
+                begun, now = now, now + length
+            if child.find("pitch") is not None:
+                yield child, begun
+
+
+def _pitch_height(note: ElementTree.Element) -> int:
+    """How high a note stands, in steps of the scale."""
+    step = "CDEFGAB".index(note.findtext("pitch/step") or "C")
+    return 7 * int(note.findtext("pitch/octave") or 0) + step
 
 
 def _tuplet_figure(note: ElementTree.Element) -> str:
