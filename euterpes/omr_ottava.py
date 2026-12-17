@@ -62,7 +62,7 @@ def find_shifts(
         where = _staff_of(sign, lines, below)
         if where is None:
             continue
-        right, dashes = _reach(grey, sign, space)
+        right, dashes = dashed_reach(grey, sign, space)
         if not letters and dashes < DASHES:
             continue
         octaves = (2 if figure == "15" else 1) * (-1 if below else 1)
@@ -83,7 +83,7 @@ def _staff_of(sign: Line, lines: list[list[Staff]], below: bool) -> tuple[int, i
     return min(over)[1:] if over else None
 
 
-def _reach(grey: Any, sign: Line, space: float) -> tuple[float, int]:
+def dashed_reach(grey: Any, sign: Line, space: float) -> tuple[float, int]:
     """Where the dashed line after a sign ends, and how many dashes it has."""
     import cv2
 

@@ -47,7 +47,7 @@ def find_double_sharps(page: Any, space: float) -> list[DoubleSharp]:
     import cv2
 
     ink = cv2.threshold(grey_picture(page), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
-    clear = _without_lines(ink, space)
+    clear = without_lines(ink, space)
     count, labels, stats, _centres = cv2.connectedComponentsWithStats(clear)
     found = []
     for number in range(1, count):
@@ -61,7 +61,7 @@ def find_double_sharps(page: Any, space: float) -> list[DoubleSharp]:
     return found
 
 
-def _without_lines(ink: Any, space: float) -> Any:
+def without_lines(ink: Any, space: float) -> Any:
     """The ink without its staff and ledger lines: long, and thin from top to bottom."""
     import cv2
     import numpy

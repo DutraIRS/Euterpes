@@ -8,6 +8,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A scan's **beams** are kept where the page beams otherwise than the metre would: four eighths
+  under one beam stay four.
+- A scan's **breath marks** are read.
+- The dashed line after a scan's `cresc.` or `dim.` is read, and written as `\cresc` or `\dim`.
+- A scan's line over the title is kept as the dedication, and a first page that shows no page
+  number is written without one.
 - A block of words alone in a `\fill-line` stands in the middle of the page again, as in the
   translated verse under the Epitaph of Seikilos: it had slid to the left margin.
 - Slurs are shaped as LilyPond shapes them: each end follows its own note, a slur on the stems'

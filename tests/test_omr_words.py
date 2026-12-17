@@ -13,10 +13,12 @@ from euterpes.omr_words import (
     footnotes,
     header_of,
     merged,
+    numbered,
     piece_heads,
     place,
     write_footnotes,
     write_header,
+    write_unnumbered,
     write_words,
 )
 
@@ -428,3 +430,41 @@ def test_an_instruction_with_no_title_over_it_is_a_head_of_paragraphs_alone():
     assert heads == [
         Head(1, "", ("(3-4) When this exercise is mastered, repeat the preceding one.",))
     ]
+
+
+def test_a_centred_line_over_the_title_is_the_dedication():
+    page = [line("flutetunes.com", 670, 20), line("Badinerie", 650, 70, height=45)]
+
+    header = header_of(page, WIDTH, STAFF)
+    score = ElementTree.fromstring("<score-partwise><part-list/></score-partwise>")
+    write_header(header, score)
+
+    assert (header.title, header.dedication) == ("Badinerie", "flutetunes.com")
+    credit = score.find("credit")
+    assert (credit.findtext("credit-type"), credit.findtext("credit-words")) == (
+        "dedication",
+        "flutetunes.com",
+    )
+
+
+@pytest.mark.parametrize(
+    ("page", "found"),
+    [
+        ([], False),
+        ([line("- 12 -", 700, 1950)], True),
+        ([line("12", 60, 30)], True),
+        ([line("12", 700, 1000)], False),
+        ([line("Op. 12", 700, 30)], False),
+    ],
+)
+def test_a_number_at_the_head_or_the_foot_numbers_the_page(page, found):
+    assert numbered(page, 2000) is found
+
+
+def test_a_first_page_without_a_number_is_marked_so():
+    score = ElementTree.fromstring("<score-partwise><part-list/></score-partwise>")
+
+    write_unnumbered(score)
+
+    field = score.find("identification/miscellaneous/miscellaneous-field")
+    assert field.get("name") == "euterpes-unnumbered"

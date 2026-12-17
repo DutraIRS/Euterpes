@@ -21,6 +21,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 
+from euterpes.core.importers.beaming import own_beams
 from euterpes.core.model import (
     Barline,
     Clef,
@@ -61,10 +62,15 @@ _AFTER_NAME = re.compile(rf",\s*(?={_NUMBERS})", re.IGNORECASE)
 _BY = frozenset({"by", "von", "de", "di", "da", "par"})
 """A line holding only this word stands between a title and its composer."""
 
+MARGIN = 0.08
+"""How much of a page's height, at its head and at its foot, a page number stands in."""
+
+_PAGE_NUMBER = re.compile(r"^[-–—\[( ]*\d{1,4}[-–—\]) .]*$")
+
 _LETTERS = 4
 """The fewest letters of a title: a movement's number, such as III., or a ppp is not one."""
 
-_REPLACED = ("title", "subtitle", "composer", "poet", "opus")
+_REPLACED = ("dedication", "title", "subtitle", "composer", "poet", "opus")
 """What the words of a page say better than an engine's guess, where they name a title."""
 
 # Cyrillic letters that look like Latin ones, which text recognition mixes up.
@@ -96,7 +102,8 @@ class PageLine:
 def titles(lines: Sequence[PageLine]) -> dict[str, str]:
     """The header fields the head of a first page holds, as far as they can be told apart.
 
-    The title is the largest centred line, the subtitle the centred line under it. The
+    The title is the largest centred line, the subtitle the centred line under it, and a
+    centred line over it is what LilyPond calls the dedication. The
     composer is the centred line after a "by" or "von", else the line set against the right
     margin. The catalogue number is one such as ``BWV 1067`` or ``Op. 9``, on a line of its
     own or after the composer's name. A line as wide as the page (:data:`TITLE_WIDTH`) is a
@@ -120,6 +127,9 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
         return {}
     title = max(named, key=lambda line: line.size)
     found = {"title": title.text}
+    over = [line for line in named if line.top < title.top and line.text.lower() not in _BY]
+    if over:
+        found["dedication"] = over[-1].text
     by = [index for index, line in enumerate(centred) if line.text.lower() in _BY]
     author = centred[by[0] + 1] if by and by[0] + 1 < len(centred) else None
     under = [
@@ -182,14 +192,25 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
     score = _tempo_headings(score)
+    if lines and not _is_numbered(lines):
+        score = replace(score, first_page_numbered=False)
     tidied = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
     staves = _opening_keys(_joined_names(tidied), [bar.start for bar in score.bars], score)
-    return replace(
+    tidied_score = replace(
         score,
         header=tuple(header.items()),
         staves=staves,
         tempos=_opening_tempo(score),
         blank_gaps=True,
+    )
+    return own_beams(tidied_score)
+
+
+def _is_numbered(lines: Sequence[PageLine]) -> bool:
+    """Whether the first page carries a number at its head or its foot."""
+    return any(
+        _PAGE_NUMBER.match(line.text.strip()) and (line.top < MARGIN or 1 - MARGIN < line.top < 1)
+        for line in lines
     )
 
 

@@ -48,8 +48,16 @@ from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
-from euterpes.omr_clefs import eights_below, lower_an_octave
-from euterpes.omr_double_sharp import DoubleSharp, find_double_sharps, write_double_sharps
+from euterpes.omr_beams import write_beams
+from euterpes.omr_breaths import find_breaths, write_breaths
+from euterpes.omr_clefs import eights_below, grey_picture, lower_an_octave
+from euterpes.omr_double_sharp import (
+    DoubleSharp,
+    find_double_sharps,
+    without_lines,
+    write_double_sharps,
+)
+from euterpes.omr_extenders import find_extenders, write_extenders
 from euterpes.omr_fingers import (
     MIN_SCORE,
     Box,
@@ -77,11 +85,13 @@ from euterpes.omr_words import (
     expression_words,
     footnotes,
     header_of,
+    numbered,
     piece_heads,
     place,
     without_tempo_words,
     write_footnotes,
     write_header,
+    write_unnumbered,
     write_words,
 )
 
@@ -584,6 +594,9 @@ class PageFound:
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
         doubles: The staff space and the double sharps.
+        breaths: The breath marks, with the page's staves.
+        extenders: Each ``cresc.`` or ``dim.`` with a dashed line, with the page's staves.
+        beams: The staff space and the page's picture, where its beams are followed.
     """
 
     header: Header | None = None
@@ -605,6 +618,9 @@ class PageFound:
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
     doubles: tuple[float, list[DoubleSharp]] | None = None
+    breaths: tuple[list[tuple[float, float, int]], list[Staff]] | None = None
+    extenders: tuple[list[tuple[Line, float]], list[Staff]] | None = None
+    beams: tuple[float, str] | None = None
 
 
 Found = dict[int, PageFound]
@@ -721,22 +737,45 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
     if not lines or not Path(picture).is_file():
         return
     space = found.space or median(staff.height for line in lines for staff in line) / 4
-    try:
-        found.eights = eights_below(picture, lines, space)
-    except Exception as error:  # whatever goes wrong, the notes go on
-        progress.write(f"clefs not read: {error}\n")
-    try:
-        found.shifts = find_shifts(picture, found.signs or [], lines, space)
-    except Exception as error:  # whatever goes wrong, the notes go on
-        progress.write(f"octave signs not read: {error}\n")
-    try:
-        found.slashed = (space, find_slashed(picture, space))
-    except Exception as error:  # whatever goes wrong, the notes go on
-        progress.write(f"tremolos not read: {error}\n")
-    try:
-        found.doubles = (space, find_double_sharps(picture, space))
-    except Exception as error:  # whatever goes wrong, the notes go on
-        progress.write(f"double sharps not read: {error}\n")
+    staves = [staff for line in lines for staff in line]
+    words = found.signs or []
+    readers: tuple[tuple[str, str, Callable[[], Any]], ...] = (
+        ("clefs", "eights", lambda: eights_below(picture, lines, space)),
+        ("octave signs", "shifts", lambda: find_shifts(picture, words, lines, space)),
+        ("tremolos", "slashed", lambda: (space, find_slashed(picture, space))),
+        ("double sharps", "doubles", lambda: (space, find_double_sharps(picture, space))),
+        ("breath marks", "breaths", lambda: (_breaths(picture, staves, words, space), staves)),
+        (
+            "dashed lines",
+            "extenders",
+            lambda: (find_extenders(grey_picture(picture), words, space), staves),
+        ),
+        ("beams", "beams", lambda: (space, picture)),
+    )
+    for what, field_name, reader in readers:
+        try:
+            setattr(found, field_name, reader())
+        except Exception as error:  # whatever goes wrong, the notes go on
+            progress.write(f"{what} not read: {error}\n")
+
+
+def _breaths(
+    picture: str, staves: list[Staff], words: list[Line], space: float
+) -> list[tuple[float, float, int]]:
+    """The breath marks of a page's own picture."""
+    import cv2
+
+    ink = cv2.threshold(grey_picture(picture), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    worded = [word for word in words if len(word.text.strip()) > 2]  # a lone comma is the mark
+    return find_breaths(without_lines(ink, space) > 0, staves, worded)
+
+
+def _write_beams(score: ElementTree.Element, picture: str, space: float) -> None:
+    """Write the beams of a page's own picture into a score."""
+    import cv2
+
+    ink = cv2.threshold(grey_picture(picture), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    write_beams(score, ink > 0, _notes_seen(score), space)
 
 
 def _notes_seen(
@@ -828,12 +867,39 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
         changes.append(
             ("tremolos", lambda score: write_tremolos(score, slashed, space, _notes_seen))
         )
+    changes += _picture_changes(found)
     if header:
         changes.append(("words", lambda score: write_header(header, score)))
     if found.footnotes:
         under, page = found.footnotes, found.page + 1
         changes.append(("footnotes", lambda score: write_footnotes(under, score, page)))
     return changes + _page_changes(found)
+
+
+def _picture_changes(
+    found: PageFound,
+) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
+    """What to write into a score of the marks read off the page's own picture."""
+    changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
+    if found.breaths and found.breaths[0]:
+        marks, staves = found.breaths
+        changes.append(
+            ("breath marks", lambda score: write_breaths(score, marks, staves, _notes_seen(score)))
+        )
+    if found.extenders and found.extenders[0]:
+        extenders, under = found.extenders
+        changes.append(
+            (
+                "dashed lines",
+                lambda score: write_extenders(score, extenders, under, _notes_seen(score)),
+            )
+        )
+    if found.beams:
+        space, picture = found.beams
+        changes.append(("beams", lambda score: _write_beams(score, picture, space)))
+    if found.page == 0 and found.signs and found.size and not numbered(found.signs, found.size[1]):
+        changes.append(("page number", write_unnumbered))
+    return changes
 
 
 def _page_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:

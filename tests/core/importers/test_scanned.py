@@ -24,6 +24,7 @@ HEAD = [
 
 def test_the_head_of_a_page_gives_title_subtitle_composer_and_catalogue_number():
     assert titles(HEAD) == {
+        "dedication": "flutetunes.com",
         "title": "Badinerie",
         "subtitle": "from Orchestral Suite No. 2 in B minor",
         "composer": "Johann Sebastian Bach (1685–1750)",
@@ -349,3 +350,74 @@ def test_a_scan_is_written_with_nothing_where_its_page_had_nothing():
     written = write_score(tidy(scanned, []))
     assert written.count("r2") == 1 and not re.search(r"\br[14]", written)
     assert re.search(r"\bs1\b", written) and re.search(r"\bs4 c'2\.", written)
+
+
+def _eighths(beams: str) -> bytes:
+    """A bar of 2/4 in eighths, beamed as ``beams`` says: ``[ ]`` a beam's ends."""
+    words = {"[": "begin", "]": "end", "-": "continue"}
+    notes = "".join(
+        "<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration>"
+        "<type>eighth</type>"
+        + (f'<beam number="1">{words[mark]}</beam>' if mark in words else "")
+        + "</note>"
+        for mark in beams
+    )
+    return (
+        '<score-partwise><part-list><score-part id="P1"/></part-list><part id="P1">'
+        '<measure number="1"><attributes><divisions>2</divisions><time><beats>2</beats>'
+        f"<beat-type>4</beat-type></time></attributes>{notes}</measure></part></score-partwise>"
+    ).encode()
+
+
+@pytest.mark.parametrize(
+    ("page", "written"),
+    [
+        ("[--]", "c'8[ c' c' c']"),  # four under one beam, which the metre would beam in twos
+        ("[][]", "c'8 c' c' c'"),  # as the metre beams them: nothing to write
+        ("[]..", "c'8 c' c' c'"),
+        (".[-]", "c'8 c'[ c' c']"),
+    ],
+)
+def test_a_scans_beams_are_written_where_they_are_not_the_metres_own(page, written):
+    score = tidy(read_musicxml(_eighths(page), fit_bars=True), [])
+    text = write_score(score)
+    assert written in " ".join(text.split())
+    assert parse(text).diagnostics == ()
+
+
+@pytest.mark.parametrize(
+    ("lines", "numbered"),
+    [
+        (HEAD, False),
+        ([*HEAD, PageLine("- 12 -", 9.0, 0.48, 0.52, 0.96)], True),
+        ([*HEAD, PageLine("12", 9.0, 0.05, 0.08, 0.04)], True),
+        ([*HEAD, PageLine("12", 9.0, 0.5, 0.52, 0.5)], False),
+    ],
+)
+def test_a_first_page_without_a_number_is_written_without_one(lines, numbered):
+    scanned = read_musicxml(_eighths(""), fit_bars=True)
+
+    written = write_score(tidy(scanned, lines))
+
+    assert ("print-first-page-number = ##f" in written) is not numbered
+
+
+def test_a_credit_over_the_title_is_the_dedication():
+    credit = (
+        "<credit><credit-type>dedication</credit-type>"
+        "<credit-words>flutetunes.com</credit-words></credit>"
+    )
+    scanned = read_musicxml(_eighths("").replace(b"<part-list>", credit.encode() + b"<part-list>"))
+
+    assert dict(scanned.header)["dedication"] == "flutetunes.com"
+
+
+def test_a_score_marked_unnumbered_has_no_number_on_its_first_page():
+    field = (
+        '<identification><miscellaneous><miscellaneous-field name="euterpes-unnumbered">yes'
+        "</miscellaneous-field></miscellaneous></identification>"
+    )
+    scanned = read_musicxml(_eighths("").replace(b"<part-list>", field.encode() + b"<part-list>"))
+
+    assert scanned.first_page_numbered is False
+    assert scanned.header == ()

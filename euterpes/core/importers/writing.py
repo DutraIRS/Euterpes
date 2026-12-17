@@ -29,6 +29,7 @@ from euterpes.core.lilypond.words import (
 from euterpes.core.lyrics import line_text, singable
 from euterpes.core.model import (
     Barline,
+    BeamMark,
     Event,
     EventKind,
     GroupKind,
@@ -162,6 +163,8 @@ def _paper_lines(score: Score) -> list[str]:
     if score.paper_mm:
         width, height = score.paper_mm
         settings += [f"paper-width = {width:g}\\mm", f"paper-height = {height:g}\\mm"]
+    if score.first_page_numbered is False:
+        settings.append("print-first-page-number = ##f")
     if score.margins_mm:
         top, bottom, left, right, two_sided = score.margins_mm
         settings += [f"top-margin = {top:g}\\mm", f"bottom-margin = {bottom:g}\\mm"]
@@ -662,6 +665,9 @@ def _finger(note: Note) -> str:
     return f"{'_' if note.finger_below else '-'}{note.finger}"
 
 
+_BEAMS = {BeamMark.START: "[", BeamMark.END: "]"}
+
+
 def _after(event: Event, slurs: str) -> str:
     """What follows a note's duration: its tremolo and tie, then its marks and words."""
     text = f":{event.tremolo}" if event.tremolo else ""
@@ -671,7 +677,7 @@ def _after(event: Event, slurs: str) -> str:
         text += "~"
     if len(event.notes) == 1:  # a chord's fingerings stand by its pitches
         text += _finger(event.notes[0])
-    text += slurs
+    text += slurs + _BEAMS.get(event.beam, "")
     for name in event.articulations:
         text += _ARTICULATIONS.get(name, f"\\{name}")
     if event.hairpin_end and not event.hairpin_start and not event.dynamic:

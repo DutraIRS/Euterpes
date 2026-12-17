@@ -19,6 +19,7 @@ from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from xml.etree import ElementTree
 
+from euterpes.core.importers.musicxml import UNNUMBERED
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 
 MIN_SCORE = 0.8
@@ -60,10 +61,20 @@ class Header:
     opus: str = ""
     instruction: str = ""
     arranger: str = ""
+    dedication: str = ""
+    """A line over the title, where LilyPond prints a dedication."""
 
     def __bool__(self) -> bool:
         return any(
-            (self.title, self.subtitle, self.composer, self.opus, self.instruction, self.arranger)
+            (
+                self.dedication,
+                self.title,
+                self.subtitle,
+                self.composer,
+                self.opus,
+                self.instruction,
+                self.arranger,
+            )
         )
 
 
@@ -135,10 +146,18 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
         key=lambda each: (round(each.height / (0.0027 * width)), -abs(each.centre - width / 2)),
         default=None,
     )
+    dedication = ""
     if title is None:
         below = above
         name = ""
     else:
+        over = [
+            line.text.strip()
+            for line in centred
+            if line.bottom <= title.top + 0.2 * line.height
+            and abs(line.centre - width / 2) < 0.12 * width
+        ]
+        dedication = over[-1] if over else ""
         translations = _beside(title, above)
         name = " / ".join(_TRIMMED.sub("", each.text) for each in [title, *translations])
         below = [
@@ -169,7 +188,7 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
         left = [each.text.strip() for each in columns if each.centre < width / 2]
         right = [each.text.strip() for each in columns if each.centre >= width / 2]
         instruction = "\n".join(filter(None, (*left, *right, instruction)))
-    return Header(name, subtitle, composer.strip(), opus, instruction, arranger)
+    return Header(name, subtitle, composer.strip(), opus, instruction, arranger, dedication)
 
 
 def without_tempo_words(header: Header, marks: Sequence[Line]) -> Header:
@@ -249,17 +268,49 @@ def write_header(header: Header, musicxml: ElementTree.Element) -> None:
         _title(musicxml, header.title)
     if header.composer or header.opus or header.arranger:
         _identification(musicxml, header)
-    if header.subtitle and musicxml.find("credit") is None:
-        credit = ElementTree.Element("credit", page="1")
-        ElementTree.SubElement(credit, "credit-type").text = "subtitle"
-        ElementTree.SubElement(credit, "credit-words").text = header.subtitle
-        index = max(
-            (i + 1 for i, child in enumerate(musicxml) if child.tag in ("work", "identification")),
-            default=0,
-        )
-        musicxml.insert(index, credit)
+    if musicxml.find("credit") is None:
+        for kind, text in (("subtitle", header.subtitle), ("dedication", header.dedication)):
+            if text:
+                _typed_credit(musicxml, kind, text)
     if header.instruction:
         _words_before_the_first_note(musicxml, header.instruction)
+
+
+def _typed_credit(musicxml: ElementTree.Element, kind: str, text: str) -> None:
+    credit = ElementTree.Element("credit", page="1")
+    ElementTree.SubElement(credit, "credit-type").text = kind
+    ElementTree.SubElement(credit, "credit-words").text = text
+    index = max(
+        (i + 1 for i, child in enumerate(musicxml) if child.tag in ("work", "identification")),
+        default=0,
+    )
+    musicxml.insert(index, credit)
+
+
+MARGIN = 0.08
+"""How much of a page's height, at its head and at its foot, a page number stands in."""
+_PAGE_NUMBER = re.compile(r"^[-–—\[( ]*\d{1,4}[-–—\]) .]*$")
+
+
+def numbered(lines: list[Line], height: float) -> bool:
+    """Whether a page carries a number at its head or its foot."""
+    return any(
+        _PAGE_NUMBER.match(line.text.strip())
+        and not MARGIN <= (line.top + line.bottom) / 2 / height <= 1 - MARGIN
+        for line in lines
+    )
+
+
+def write_unnumbered(musicxml: ElementTree.Element) -> None:
+    """Say in a MusicXML score that its first page carries no number."""
+    identification = musicxml.find("identification")
+    if identification is None:
+        identification = ElementTree.Element("identification")
+        musicxml.insert(1 if musicxml.find("work") is not None else 0, identification)
+    miscellaneous = identification.find("miscellaneous")
+    if miscellaneous is None:
+        miscellaneous = ElementTree.SubElement(identification, "miscellaneous")
+    ElementTree.SubElement(miscellaneous, "miscellaneous-field", name=UNNUMBERED).text = "yes"
 
 
 def _title(musicxml: ElementTree.Element, text: str) -> None:

@@ -41,6 +41,7 @@ from euterpes.core.model import (
     DEFAULT_TIME,
     Bar,
     Barline,
+    BeamMark,
     Clef,
     ClefChange,
     Event,
@@ -132,6 +133,9 @@ PIECE = "euterpes-piece"
 several one after another: the pages of a method book, read from a scan. The words of the
 same direction are the piece's head: its title (in bold) and the paragraphs of its
 instruction. Another program shows them as words over the music."""
+
+UNNUMBERED = "euterpes-unnumbered"
+"""The miscellaneous field that says a scanned first page carries no page number."""
 
 
 def read_musicxml_book(data: bytes, fit_bars: bool = False) -> tuple[Score, ...]:
@@ -329,7 +333,11 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> Score:
         reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
         reader.read_part(part)
-    return reader.score(header, _footnotes(root), _defaults(root))
+    score = reader.score(header, _footnotes(root), _defaults(root))
+    fields = root.iterfind("identification/miscellaneous/miscellaneous-field")
+    if any(entry.get("name") == UNNUMBERED for entry in fields):
+        return replace(score, first_page_numbered=False)
+    return score
 
 
 STAFF_TENTHS = 40.0
@@ -524,7 +532,7 @@ def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
         found["title"] = lines[0]
         if len(lines) > 1:
             found.setdefault("subtitle", lines[1])
-    _typed_subtitle(root, found)
+    _typed_credits(root, found)
     if not found["title"]:
         found["title"] = _caption(root)
     for creator in root.findall("identification/creator"):
@@ -536,9 +544,9 @@ def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
         found["copyright"] = rights
     for entry in root.findall("identification/miscellaneous/miscellaneous-field"):
         name = entry.get("name", "")
-        if name and _FIELD_NAME.fullmatch(name):
+        if name and name != UNNUMBERED and _FIELD_NAME.fullmatch(name):
             found.setdefault(name, entry.text or "")
-    first = ("title", "subtitle", "composer", "poet", "arranger")
+    first = ("dedication", "title", "subtitle", "composer", "poet", "arranger")
     order = [*first, *(name for name in found if name not in first)]
     return tuple((name, found[name].strip()) for name in order if found.get(name, "").strip())
 
@@ -556,11 +564,15 @@ def _credit_lines(root: ElementTree.Element) -> list[str]:
     ]
 
 
-def _typed_subtitle(root: ElementTree.Element, found: dict[str, str]) -> None:
-    """The subtitle a program wrote as a credit of its own type, where the block left none."""
+def _typed_credits(root: ElementTree.Element, found: dict[str, str]) -> None:
+    """The subtitle and the dedication a program wrote as credits of their own types.
+
+    The subtitle stands where the block left none.
+    """
     for credit in root.findall("credit"):
-        if credit.findtext("credit-type") == "subtitle":
-            found.setdefault("subtitle", (credit.findtext("credit-words") or "").strip())
+        kind = credit.findtext("credit-type")
+        if kind in ("subtitle", "dedication"):
+            found.setdefault(kind, (credit.findtext("credit-words") or "").strip())
 
 
 def _from_the_top(credit: ElementTree.Element) -> float:
@@ -666,6 +678,12 @@ def _notation_lines(element: ElementTree.Element, staff: int, state: _PartState)
 def _staves_used(part: ElementTree.Element) -> int:
     """The staves a part's notes are on: an engine may write on a second one it never declares."""
     return max((_staff_of(note) for note in part.iter("note")), default=1)
+
+
+def _beam(element: ElementTree.Element) -> BeamMark:
+    """Where a scanned page's beam begins or ends, as its reader wrote it."""
+    written = element.findtext("beam[@number='1']")
+    return {"begin": BeamMark.START, "end": BeamMark.END}.get(written or "", BeamMark.AUTO)
 
 
 def _staff_of(element: ElementTree.Element) -> int:
@@ -1125,6 +1143,7 @@ class _Reader:
                 grace=grace,
                 grace_slash=grace_mark is not None and grace_mark.get("slash") == "yes",
                 grace_slur=grace and any(s.get("type") == "start" for s in implied),
+                beam=BeamMark.AUTO if self._grid is None else _beam(element),
                 articulations=_articulations(element),
                 tremolo=_tremolo(element, duration) if pitch is not None else 0,
                 dynamic=marks.dynamic,
