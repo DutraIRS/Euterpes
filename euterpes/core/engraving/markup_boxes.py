@@ -80,8 +80,11 @@ def set_box(
         return _across(parts, WORD_GAP, sum(p.width for p in parts) + WORD_GAP * (len(parts) - 1))
     if box.kind == "fill":
         total = width if width is not None else sum(p.width for p in parts)
-        gap = max(total - sum(p.width for p in parts), 0.0) / max(len(parts) - 1, 1)
-        return _across(parts, gap, total)
+        room = max(total - sum(p.width for p in parts), 0.0)
+        if len(parts) == 1:  # one item alone stands in the middle
+            (only,) = parts
+            return Set(tuple(only.moved(room / 2, 0.0)), total, only.bottom, only.rise)
+        return _across(parts, room / (len(parts) - 1), total)
     if box.kind == "spread":  # \justify-line: the words stand apart to fill its width
         words = sum(p.width for p in parts)
         total = box.across or width or words + WORD_GAP * (len(parts) - 1)

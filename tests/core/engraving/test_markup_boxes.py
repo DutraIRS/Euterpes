@@ -3,6 +3,7 @@ r"""A page's words set side by side, the room between its blocks, and ties with 
 import pytest
 
 from euterpes.core.engraving import LayoutOptions, Text, layout_score
+from euterpes.core.engraving.canvas import TEXT_SIZE, text_width
 from euterpes.core.engraving.markup_boxes import WORD_GAP, set_box
 from euterpes.core.engraving.primitives import Curve, Line
 from euterpes.core.lilypond import parse
@@ -51,6 +52,17 @@ def test_hspace_and_raise_place_words_in_a_line():
 def test_a_null_first_item_sets_the_other_flush_right():
     layout = _layout('\\markup \\fill-line { \\null "Anon." }\n' + MUSIC)
     assert _words(layout)["Anon."].x > 50.0
+
+
+def test_a_block_alone_in_a_fill_line_stands_in_the_middle_of_the_page():
+    source = '\\markup \\fill-line { \\center-column { "A longer first line" "Short" } }\n'
+    words = _words(_layout(source + MUSIC))
+    middle = _words(_layout('\\markup \\fill-line { "Short" }\n' + MUSIC))["Short"].x
+    short = words["Short"]
+    wide = text_width("Short") * short.size / TEXT_SIZE
+
+    assert words["A longer first line"].x > 30.0
+    assert short.x + wide / 2 == pytest.approx(middle, abs=0.5)
 
 
 def test_the_silent_space_moves_the_music_up_or_down():

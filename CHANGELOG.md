@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A block of words alone in a `\fill-line` stands in the middle of the page again, as in the
+  translated verse under the Epitaph of Seikilos: it had slid to the left margin.
 - Slurs are shaped as LilyPond shapes them: each end follows its own note, a slur on the stems'
   side sits on the stem tips or the beam, and a grace note's slur runs head to head. Short slurs
   are flat, not steep hoops. Fingerings, accents and trills stay inside a slur where they fit and
