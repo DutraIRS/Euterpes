@@ -90,26 +90,13 @@ def test_the_voice_an_engine_guesses_for_a_lone_staff_leaves_no_name_and_no_soun
     assert tidy(named, []).staves[0].program == 53  # a name read from the page keeps its sound
 
 
-def test_tenuto_marks_in_a_row_become_the_dashed_crescendo_the_page_names():
-    scanned = parse(
-        r'\new Staff \with { instrumentName = "Voice" } '
-        r"{ c'8 d'-- e' f'-- g'-- a' b'4\f c''-- }"
-    ).score
-    tidied = tidy(scanned, [*HEAD, PageLine("cresc.", 10.0, 0.2, 0.3, 0.5)])
-    staff = tidied.staves[0]
-    events = staff.voices[0].events
-    assert staff.instrument == ""
-    assert [e.articulations for e in events[:7]] == [()] * 7
-    assert events[0].hairpin_start == "cresc" and events[0].hairpin_text
-    assert events[6].hairpin_end
-    assert events[7].articulations == ("tenuto",), "a lone tenuto is one"
-    assert dict(tidied.header)["title"] == "Badinerie"
-
-
-def test_without_a_dashed_line_named_the_tenuto_marks_stay():
+def test_tenuto_marks_in_a_row_stay_whatever_the_page_names():
     scanned = parse("{ c'8-- d'-- e'-- f'-- }").score
-    events = tidy(scanned, HEAD).staves[0].voices[0].events
+    events = (
+        tidy(scanned, [*HEAD, PageLine("cresc.", 10.0, 0.2, 0.3, 0.5)]).staves[0].voices[0].events
+    )
     assert all(e.articulations == ("tenuto",) for e in events)
+    assert not any(e.hairpin_start for e in events)
 
 
 def test_a_guitar_part_sounds_an_octave_below_its_treble_clef():

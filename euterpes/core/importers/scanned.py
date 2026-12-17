@@ -1,10 +1,9 @@
 r"""Putting right what a recognition engine gets wrong in a scanned page.
 
-An engine reads the music's symbols, not always the page. Two things it leaves out or invents
+An engine reads the music's symbols, not always the page. What it leaves out or invents
 can be put right from the words a PDF holds as text:
 
 - the titles at the head of the page: title, subtitle, composer and catalogue number;
-- a dashed line after ``cresc.`` or ``dim.``, whose dashes are read as tenuto marks;
 - staccato dots, which an engine also finds in the ends of slurs: a lone dot where a slur
   begins or ends is dropped;
 - a fermata under the note, which an engine reads as a caesura.
@@ -41,12 +40,6 @@ GUITARS = ("guitar", "guitare", "gitarre", "gitaar", "chitarra", "guitarra", "vi
 
 UNNAMED = frozenset({"Voice"})
 """The names an engine gives a part it knows nothing about."""
-
-DASH_GAP = 4
-"""The most notes between two tenuto marks read from one dashed line."""
-
-DASHES = 3
-"""The fewest tenuto marks, close together, taken for a dashed line."""
 
 HEAD_SHARE = 0.3
 """The titles of a page stand in this share of its height, from the top."""
@@ -189,12 +182,10 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         if "composer" not in found and "composer" in engine:
             found["composer"] = engine["composer"]
         header = {**found, **header}
-    written = " ".join(line.text for line in lines).lower()
-    kinds = [kind for kind in ("cresc", "dim") if kind in written]
     score = _tempo_headings(score)
     if lines and not _is_numbered(lines):
         score = replace(score, first_page_numbered=False)
-    tidied = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
+    tidied = tuple(_tidy_staff(staff) for staff in score.staves)
     staves = _opening_keys(_joined_names(tidied), [bar.start for bar in score.bars], score)
     tidied_score = replace(
         score,
@@ -454,12 +445,8 @@ def _joined_names(staves: tuple[Staff, ...]) -> tuple[Staff, ...]:
     return tuple(joined)
 
 
-def _tidy_staff(staff: Staff, kinds: Sequence[str]) -> Staff:
-    voices = staff.voices
-    if kinds:  # the page has dashed lines: tenuto marks in a row are their dashes
-        only = kinds[0] if len(kinds) == 1 else ""
-        voices = tuple(_without_dashes(voice, only) for voice in voices)
-    voices = tuple(_without_stray_marks(voice) for voice in voices)
+def _tidy_staff(staff: Staff) -> Staff:
+    voices = tuple(_without_stray_marks(voice) for voice in staff.voices)
     guessed = staff.instrument in UNNAMED  # the name and the sound guessed from the layout
     name = "" if guessed else staff.instrument
     name = re.sub(r" 11(?=\.?$)", " II", name)  # a Roman two read as figures
@@ -522,47 +509,3 @@ def _an_octave_down(staff: Staff) -> Staff:
     )
     clefs = tuple(replace(change, clef=Clef.TREBLE_8VB) for change in staff.clefs)
     return replace(staff, voices=voices, clefs=clefs)
-
-
-def _without_dashes(voice: Voice, kind: str) -> Voice:
-    """A voice without the tenuto marks that were a dashed line.
-
-    With ``kind`` (``cresc`` or ``dim``) the line is put back as the hairpin written in words,
-    from the note before its first dash to the note of its last, or the dynamic that ends it.
-    """
-    events = list(voice.events)
-    notes = [index for index, event in enumerate(events) if event.kind is EventKind.NOTE]
-    clusters: list[list[int]] = []
-    for place, index in enumerate(notes):
-        if "tenuto" not in events[index].articulations:
-            continue
-        near = bool(clusters) and place - clusters[-1][-1] <= DASH_GAP
-        # A dynamic ends a dashed line: dashes after it are another's.
-        if near and not any(events[notes[p]].dynamic for p in range(clusters[-1][-1] + 1, place)):
-            clusters[-1].append(place)
-        else:
-            clusters.append([place])
-    for cluster in clusters:
-        if len(cluster) < DASHES:
-            continue
-        for place in cluster:
-            events[notes[place]] = _plain(events[notes[place]])
-        if kind:
-            _dashed(events, notes, cluster, kind)
-    return replace(voice, events=tuple(events))
-
-
-def _plain(event: Event) -> Event:
-    return replace(event, articulations=tuple(a for a in event.articulations if a != "tenuto"))
-
-
-def _dashed(events: list[Event], notes: list[int], cluster: list[int], kind: str) -> None:
-    """Write the hairpin in words over a cluster of dashes, where no other hairpin runs."""
-    first = max(cluster[0] - 1, 0)
-    after = range(cluster[-1], min(cluster[-1] + DASH_GAP + 1, len(notes)))
-    last = next((p for p in after if events[notes[p]].dynamic), cluster[-1])
-    inside = [events[notes[p]] for p in range(first, last + 1)]
-    if any(event.hairpin_start or event.hairpin_end for event in inside):
-        return
-    events[notes[first]] = replace(events[notes[first]], hairpin_start=kind, hairpin_text=True)
-    events[notes[last]] = replace(events[notes[last]], hairpin_end=True)

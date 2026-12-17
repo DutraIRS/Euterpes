@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A scan's **tenuto marks** stay: a run of them was taken for the dashes of a `cresc.` line,
+  wherever the page's text said `cresc.` or `dim.`, and dropped. Only the tenuto marks under a
+  dashed line the page shows are taken for its dashes now.
 - A scan's **beams** are kept where the page beams otherwise than the metre would: four eighths
   under one beam stay four.
 - A scan's **breath marks** are read.

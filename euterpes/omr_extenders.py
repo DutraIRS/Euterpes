@@ -1,7 +1,8 @@
 r"""The dashed line after ``cresc.`` or ``dim.``: how far a change of loudness is meant to run.
 
 The recogniser reads the word and passes the dashes by. Where the page draws them, the word and
-its line are written in MusicXML as a dashed wedge, which Euterpes writes as ``\cresc``.
+its line are written in MusicXML as a dashed wedge, which Euterpes writes as ``\cresc``. The
+recogniser reads each dash of the line as a tenuto mark of the note by it: those go.
 """
 
 from __future__ import annotations
@@ -48,7 +49,8 @@ def write_extenders(
 
     The wedge stops on the first note past the line, on the same line of music and staff, or on
     the last one under it. A line that runs off the end of its staff goes on: the next dynamic
-    ends it, where the score has one.
+    ends it, where the score has one. The tenuto marks read from the line's dashes are taken
+    away: those of the notes along the line, near it.
 
     Args:
         musicxml: The score the recogniser wrote for the page, its words written.
@@ -70,6 +72,7 @@ def write_extenders(
         if kind is None:
             continue
         kind.remove(words)
+        _without_dashes(seen, word, right, space)
         wedge = "crescendo" if word.text.strip().lower().startswith("cresc") else "diminuendo"
         ElementTree.SubElement(kind, "wedge", type=wedge, attrib={"line-type": "dashed"})
         along = sorted(
@@ -88,6 +91,21 @@ def write_extenders(
         if along and not runs_on:
             last = next((note for x, note in along if x > right - space / 2), along[-1][1])
             _stop_before(musicxml, last, number)
+
+
+def _without_dashes(
+    seen: list[tuple[ElementTree.Element, tuple[float, float]]],
+    word: Line,
+    right: float,
+    space: float,
+) -> None:
+    """Take the tenuto marks of the notes along a dashed line, which are its dashes read."""
+    middle = (word.top + word.bottom) / 2
+    for note, (x, y) in seen:
+        if word.right - space <= x <= right + space and abs(y - middle) <= NEAR * space:
+            for articulations in note.findall("notations/articulations"):
+                for tenuto in articulations.findall("tenuto"):
+                    articulations.remove(tenuto)
 
 
 def _away(staff: Staff, word: Line) -> float:

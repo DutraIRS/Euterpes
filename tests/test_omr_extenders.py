@@ -62,3 +62,28 @@ def test_a_line_running_off_its_staff_goes_on_to_the_next_dynamic():
     write_extenders(score, [(WORD, 590.0)], [STAFF], seen)
 
     assert [wedge.get("type") for wedge in score.iter("wedge")] == ["crescendo"]
+
+
+def test_the_tenuto_marks_that_were_a_lines_dashes_go_and_those_elsewhere_stay():
+    tenuto = "<notations><articulations><tenuto/></articulations></notations>"
+    score = ElementTree.fromstring(
+        "<score-partwise><part><measure>"
+        "<direction><direction-type><words>cresc.</words></direction-type></direction>"
+        "<note id='first'><pitch/></note>"
+        f"<note id='under'><pitch/>{tenuto}</note>"
+        f"<note id='past'><pitch/>{tenuto}</note>"
+        f"<note id='far'><pitch/>{tenuto}</note>"
+        "</measure></part></score-partwise>"
+    )
+    notes = score.findall(".//note")
+    seen = [
+        (notes[0], (110.0, 130.0)),  # where the word is written
+        (notes[1], (200.0, 130.0)),  # under the line
+        (notes[2], (500.0, 130.0)),  # past it
+        (notes[3], (200.0, 900.0)),  # under it on another line of music
+    ]
+
+    write_extenders(score, [(WORD, 308.0)], [STAFF], seen)
+
+    kept = [n.get("id") for n in notes if n.find("notations/articulations/tenuto") is not None]
+    assert kept == ["past", "far"]
