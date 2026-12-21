@@ -6,6 +6,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The reader's **accuracy tool** lists what was missed and invented bar by bar (`--misses`), keeps
+  reads and their seconds in a folder (`--reads`), writes every number as JSON (`--json`), counts
+  bars wholly right, precision and edits per hundred bars, counts slurs, ties, tuplets, clefs, keys,
+  times, lyrics, octave signs and beams, and counts notes right in place in their bar.
+
 ### Fixed
 
 - A scan's **tenuto marks** stay: a run of them was taken for the dashes of a `cresc.` line,

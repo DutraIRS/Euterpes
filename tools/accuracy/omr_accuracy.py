@@ -4,6 +4,9 @@ Give a folder with one sub-folder per piece, holding ``NAME.ly`` (the truth) and
 ``NAME-a4.pdf``. By default the current importer reads each PDF again without overwriting
 the corpus. ``--cached`` instead scores the existing ``NAME.read.ly`` files.
 
+``--reads FOLDER`` keeps the reads in a folder of their own, so the corpus is left as it is and
+the reads of two versions can be compared. ``--json FILE`` writes every number to a file.
+
 The fixed Mutopia split is in ``tools/accuracy/omr_mutopia_split.json``. Development uses the
 training set by default; run ``--split test`` only for held-out evaluation. ``--corpus`` scores
 any other folder of pieces the same way, each ``NAME/NAME.ly`` with ``NAME.pdf``: a library's
@@ -15,15 +18,27 @@ folder, and the first and last of its bars shown, all of them when left out.
 A note is correct when its bar, as read, holds a note of the same pitch and exact duration
 (including dots and tuplets), whatever the staff, voice or place in the bar. The bars of the
 two are first lined up so that a bar missed or read twice costs only itself. The percentages
-are recall, not precision: unmatched read notes, including wrong durations, are counted
-separately. Grace notes are counted apart, by pitch and bar only: how long a grace note is
-written is cosmetic. A piece whose source prints no bar lines (``\hide BarLine``) shows no
+are recall; precision (of what was read, how much is written) stands beside them. A second
+table counts by the bar: how many bars are right in their notes, how many in everything, and
+how many things would have to be added, removed or changed in every hundred bars (a note of
+the wrong length is one change). Grace notes are counted apart, by pitch and bar only: how
+long a grace note is
+written is cosmetic. A stricter count stands beside them: a note is right in place when its
+bar holds a note of the same pitch and length that begins at the same time in the bar.
+A piece whose source prints no bar lines (``\hide BarLine``) shows no
 bars on its page to read, so its notes are counted over the whole piece instead.
 
 Marks are counted the same way, by bar and by kind: articulations, dynamics, hairpins (a
 crescendo or diminuendo begun, as a wedge or as words), the words written at the notes (each
 word by its first three letters, so ``rit.`` and ``ritard.`` agree), pedal changes and
-fingerings (each by its digit). Marks read that match nothing written are counted as extra.
+fingerings (each by its digit). Also counted: slurs begun, ties (by the tied note's pitch),
+tuplets (by their ratio), clefs, key signatures (by their sharps or flats) and time signatures
+wherever they stand, lyrics (each syllable), octave signs begun, and beams (each by how many
+notes it joins). Marks read that match nothing written are counted as extra.
+
+``--misses`` lists what the reading missed or invented: bar by bar when one piece is scored,
+otherwise as tables of the commonest. ``--misses KIND`` keeps to one kind: ``note`` or a kind
+of mark.
 """
 
 from __future__ import annotations
@@ -32,8 +47,9 @@ import argparse
 import json
 import re
 import sys
+import time
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
@@ -41,6 +57,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from euterpes.core.engraving.notation import beam_groups
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.document import book
 from euterpes.core.model import Barline, Event, Score
@@ -83,6 +100,11 @@ def parse_read(text: str) -> Read:
     return Read(book(text))
 
 
+def read_path(piece: Path, reads: Path | None) -> Path:
+    """Where a piece's saved reading is: in ``reads`` when given, else beside the piece."""
+    return (reads or piece) / f"{piece.name}.read.ly"
+
+
 def _struck(event: Event) -> tuple[int, Fraction]:
     """How often a note is struck and how long each time: a slashed stem repeats it."""
     if not event.tremolo or event.tremolo_pair:
@@ -91,8 +113,14 @@ def _struck(event: Event) -> tuple[int, Fraction]:
     return times, event.length / times
 
 
-def notes(score: Score, with_length: bool, grace: bool = False) -> list[Counter]:
-    """What each bar holds, all staves together: how often each pitch (and length) stands."""
+def notes(
+    score: Score, with_length: bool, grace: bool = False, placed: bool = False
+) -> list[Counter]:
+    """What each bar holds, all staves together: how often each pitch (and length) stands.
+
+    With ``placed`` each note is also keyed by the time it begins in its bar (a struck note
+    at each of its strokes), and its length counts whatever ``with_length`` says.
+    """
     bars: list[Counter] = [Counter() for _bar in score.bars]
     for event in score.events():
         bar = score.bar_at(event.onset)
@@ -100,7 +128,12 @@ def notes(score: Score, with_length: bool, grace: bool = False) -> list[Counter]
             continue
         times, length = _struck(event)
         for note in event.notes:
-            bars[bar.index][note.pitch.midi, length if with_length else 0] += times
+            if placed:
+                for stroke in range(times):
+                    at = event.onset - bar.start + stroke * length
+                    bars[bar.index][note.pitch.midi, length, at] += 1
+            else:
+                bars[bar.index][note.pitch.midi, length if with_length else 0] += times
     return bars
 
 
@@ -125,8 +158,19 @@ _MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
     "fingering": lambda event: [
         str(note.finger) for note in event.notes if note.finger is not None
     ],
+    "slur": lambda event: ["slur"] * (event.slur_starts + event.phrase_starts),
+    "tie": lambda event: [str(note.pitch.midi) for note in event.notes if note.tie],
+    "lyric": lambda event: [
+        syllable.text.strip().lower() for syllable in event.lyrics if syllable.text.strip()
+    ],
     "line": lambda event: [],  # where a line of the page begins: counted by the bar
     "barline": lambda event: [],  # a bar line other than a plain one: counted by the bar
+    "tuplet": lambda event: [],  # a tuplet bracket: counted by the bar
+    "clef": lambda event: [],  # a clef, the first one too: counted by the bar
+    "key": lambda event: [],  # a key signature: counted by the bar
+    "time": lambda event: [],  # a time signature: counted by the bar
+    "ottava": lambda event: [],  # where an octave sign begins: counted by the bar
+    "beam": lambda event: [],  # a beam: counted by the bar
 }
 MARK_KINDS = tuple(_MARKS)
 """The kinds of marks counted, in the order they are reported."""
@@ -146,19 +190,105 @@ def marks(score: Score, kind: str) -> list[Counter]:
     return bars
 
 
+def _tempo_words(score: Score) -> list[tuple[Fraction, str]]:
+    r"""A tempo's words, written as ``\tempo`` or as words over the note alike."""
+    return [(mark.position, word) for mark in score.tempos for word in _words(mark.text)]
+
+
+def _lines(score: Score) -> list[tuple[Fraction, str]]:
+    r"""A bar that begins a line of the page: a score's first, or a ``\break``."""
+    return [(Fraction(0), "break"), *((at, "break") for at in score.breaks if at)]
+
+
+def _bar_lines(score: Score) -> list[tuple[Fraction, str]]:
+    """A repeat, double or final bar line at a bar's end."""
+    return [
+        (bar.start, bar.barline.value or "none")
+        for bar in score.bars
+        if bar.barline is not Barline.NORMAL
+    ]
+
+
+def _tuplets(score: Score) -> list[tuple[Fraction, str]]:
+    """Each tuplet bracket once, by its ratio, at the first event that carries it."""
+    found: list[tuple[Fraction, str]] = []
+    seen: set[int] = set()
+    for event in score.events():
+        for tuplet in event.tuplets:
+            if tuplet.id not in seen:
+                seen.add(tuplet.id)
+                found.append((event.onset, f"{tuplet.numerator}:{tuplet.denominator}"))
+    return found
+
+
+def _clefs(score: Score) -> list[tuple[Fraction, str]]:
+    """Every clef of every staff, the first one too, at the position it takes effect."""
+    return [
+        (change.position, change.clef.value) for staff in score.staves for change in staff.clefs
+    ]
+
+
+def _keys(score: Score) -> list[tuple[Fraction, str]]:
+    """Each key signature once, by its sharps or flats: a key printed on two staves is one."""
+    seen: set[tuple[Fraction, int]] = set()
+    found: list[tuple[Fraction, str]] = []
+    for staff in score.staves:
+        for change in staff.keys:
+            pair = (change.position, change.key.fifths)
+            if pair not in seen:
+                seen.add(pair)
+                found.append((change.position, str(change.key.fifths)))
+    return found
+
+
+def _times(score: Score) -> list[tuple[Fraction, str]]:
+    """Every time signature of the score, by its numbers, wherever it stands."""
+    return [
+        (change.position, f"{change.time.numerator}/{change.time.denominator}")
+        for change in score.times
+    ]
+
+
+def _octave_signs(score: Score) -> list[tuple[Fraction, str]]:
+    """Where an octave sign begins: the voice's octave differs from the one before it."""
+    found: list[tuple[Fraction, str]] = []
+    for staff in score.staves:
+        for voice in staff.voices:
+            before = 0
+            for event in voice.events:
+                if event.ottava and event.ottava != before:
+                    found.append((event.onset, str(event.ottava)))
+                before = event.ottava
+    return found
+
+
+def _beams(score: Score) -> list[tuple[Fraction, str]]:
+    """Each beam of every voice, by how many notes it joins, where its first note stands."""
+    return [
+        (group[0].onset, str(len(group)))
+        for staff in score.staves
+        for voice in staff.voices
+        for group in beam_groups(voice.events, score)
+    ]
+
+
+_BY_THE_BAR: dict[str, Callable[[Score], list[tuple[Fraction, str]]]] = {
+    "words": _tempo_words,
+    "line": _lines,
+    "barline": _bar_lines,
+    "tuplet": _tuplets,
+    "clef": _clefs,
+    "key": _keys,
+    "time": _times,
+    "ottava": _octave_signs,
+    "beam": _beams,
+}
+
+
 def _by_the_bar(score: Score, kind: str) -> list[tuple[Fraction, str]]:
     """The marks of a kind that stand at a position of the score rather than on a note."""
-    if kind == "words":  # a tempo's words, written as \tempo or as words over the note alike
-        return [(mark.position, word) for mark in score.tempos for word in _words(mark.text)]
-    if kind == "line":  # a bar that begins a line of the page: a score's first, or a \break
-        return [(Fraction(0), "break"), *((at, "break") for at in score.breaks if at)]
-    if kind == "barline":  # a repeat, double or final bar line at a bar's end
-        return [
-            (bar.start, bar.barline.value or "none")
-            for bar in score.bars
-            if bar.barline is not Barline.NORMAL
-        ]
-    return []
+    found = _BY_THE_BAR.get(kind)
+    return found(score) if found else []
 
 
 _HIDDEN_BARS = re.compile(
@@ -238,6 +368,161 @@ def matched(truth: list[Counter], read: list[Counter]) -> tuple[int, int]:
     return best[-1], sum(sum(bar.values()) for bar in truth)
 
 
+def lined_up(truth: list[Counter], read: list[Counter]) -> dict[int, int]:
+    """Which read bar each true bar is paired with when the bars are best lined up.
+
+    The pairing is the one :func:`matched` counts: a true bar missed, or a bar read twice,
+    is paired with nothing. Keys and values count bars from 0.
+    """
+    table = [[0] * (len(read) + 1)]
+    for expected in truth:
+        best, row = table[-1], [0]
+        for index, got in enumerate(read):
+            paired = best[index] + sum((expected & got).values())
+            row.append(max(paired, best[index + 1], row[index]))
+        table.append(row)
+    pairs, true_index, read_index = {}, len(truth), len(read)
+    while true_index and read_index:
+        if table[true_index][read_index] == table[true_index - 1][read_index - 1] + sum(
+            (truth[true_index - 1] & read[read_index - 1]).values()
+        ):
+            pairs[true_index - 1] = read_index - 1
+            true_index, read_index = true_index - 1, read_index - 1
+        elif table[true_index][read_index] == table[true_index - 1][read_index]:
+            true_index -= 1
+        else:
+            read_index -= 1
+    return pairs
+
+
+MISS_KINDS = ("note", "place", *MARK_KINDS)
+"""What :func:`misses` can list: notes by pitch and length, then each kind of mark."""
+
+
+@dataclass(frozen=True)
+class Miss:
+    """One thing a reading lacks or adds, in one bar.
+
+    Attributes:
+        piece: The piece's name.
+        kind: One of :data:`MISS_KINDS`.
+        bar: The true bar, counted from 1; 0 for a read bar paired with no true bar.
+        what: ``missed`` (written, not read) or ``invented`` (read, not written).
+        mark: What it is: a mark's name, or for a note its MIDI pitch and length as ``60:1/4``.
+        count: How many times.
+    """
+
+    piece: str
+    kind: str
+    bar: int
+    what: str
+    mark: str
+    count: int
+
+
+def misses(truth: Truth, read: Read, piece: str, kinds: Sequence[str] = MISS_KINDS) -> list[Miss]:
+    """Everything of these kinds that the reading missed or invented, bar by bar."""
+    true_notes = as_whole(truth.bars(lambda score: notes(score, False)), truth.whole)
+    read_notes = as_whole(read.bars(lambda score: notes(score, False)), truth.whole)
+    pairs = lined_up(true_notes, read_notes)
+    found: list[Miss] = []
+    for kind in kinds:
+        if kind in ("note", "place"):
+            placed = kind == "place"
+            want_bars = as_whole(
+                truth.bars(lambda score, placed=placed: notes(score, True, placed=placed)),
+                truth.whole,
+            )
+            got_bars = as_whole(
+                read.bars(lambda score, placed=placed: notes(score, True, placed=placed)),
+                truth.whole,
+            )
+        else:
+            want_bars = as_whole(truth.bars(lambda score, k=kind: marks(score, k)), truth.whole)
+            got_bars = as_whole(read.bars(lambda score, k=kind: marks(score, k)), truth.whole)
+        for index, want in enumerate(want_bars):
+            got = got_bars[pairs[index]] if index in pairs else Counter()
+            for mark, count in sorted((want - got).items(), key=lambda item: _label(item[0])):
+                found.append(Miss(piece, kind, index + 1, "missed", _label(mark), count))
+            for mark, count in sorted((got - want).items(), key=lambda item: _label(item[0])):
+                found.append(Miss(piece, kind, index + 1, "invented", _label(mark), count))
+        used = set(pairs.values())
+        for read_index, got in enumerate(got_bars):
+            if read_index in used:
+                continue
+            for mark, count in sorted(got.items(), key=lambda item: _label(item[0])):
+                found.append(Miss(piece, kind, 0, "invented", _label(mark), count))
+    return found
+
+
+def _label(mark: object) -> str:
+    """A mark or a note as text: a note's MIDI pitch and length as ``60:1/4``."""
+    if isinstance(mark, tuple):
+        return ":".join(str(part) for part in mark)
+    return str(mark)
+
+
+@dataclass(frozen=True)
+class BarScore:
+    """How much correcting a reading needs, counted by the bar.
+
+    Attributes:
+        bars: How many bars the truth has.
+        right_notes: Bars whose notes, with their lengths, are all read and none invented.
+        right: Bars right in their notes and in every kind of mark.
+        edits: Things to add, remove or change to make the reading the truth.
+    """
+
+    bars: int
+    right_notes: int
+    right: int
+    edits: int
+
+
+def _edits(
+    truth: Truth, read: Read, of: Callable[[Score], list[Counter]], pairs: dict[int, int]
+) -> tuple[list[int], int]:
+    """For each true bar the edits of one kind, and the edits of read bars with no pair."""
+    want_bars = as_whole(truth.bars(of), truth.whole)
+    got_bars = as_whole(read.bars(of), truth.whole)
+    per_bar = []
+    for index, want in enumerate(want_bars):
+        got = got_bars[pairs[index]] if index in pairs else Counter()
+        missed = sum((want - got).values())
+        invented = sum((got - want).values())
+        per_bar.append(max(missed, invented))
+    used = set(pairs.values())
+    unpaired = sum(sum(got.values()) for index, got in enumerate(got_bars) if index not in used)
+    return per_bar, unpaired
+
+
+def bars_scored(truth: Truth, read: Read) -> BarScore:
+    """The reading's bars against the truth's, lined up as :func:`lined_up` pairs them."""
+    pairs = lined_up(
+        as_whole(truth.bars(lambda score: notes(score, False)), truth.whole),
+        as_whole(read.bars(lambda score: notes(score, False)), truth.whole),
+    )
+    note_edits, extra_edits = _edits(truth, read, lambda score: notes(score, True), pairs)
+    kind_edits = [
+        _edits(truth, read, lambda score, kind=kind: marks(score, kind), pairs)
+        for kind in MARK_KINDS
+    ]
+    bars = len(note_edits)
+    paired = set(pairs)
+    right_notes = sum(1 for index in range(bars) if index in paired and note_edits[index] == 0)
+    right = sum(
+        1
+        for index in range(bars)
+        if index in paired
+        and note_edits[index] == 0
+        and all(per_bar[index] == 0 for per_bar, _unpaired in kind_edits)
+    )
+    edits = sum(note_edits) + extra_edits
+    for per_bar, unpaired in kind_edits:
+        edits += sum(per_bar) + unpaired
+    return BarScore(bars, right_notes, right, edits)
+
+
 def pieces(folder: Path, split: str, selected: list[str] | None = None) -> list[Path]:
     """Return the requested pieces from the fixed, disjoint Mutopia split."""
     data = json.loads(SPLIT_FILE.read_text(encoding="utf-8"))
@@ -301,6 +586,100 @@ def _read_afresh(importer: Any, piece: Path) -> str:
     return str(imported.texts[0])
 
 
+@dataclass(frozen=True)
+class _Scored:
+    """One piece scored: what the tables and the JSON file say of it."""
+
+    name: str
+    truth: Truth
+    read: Read
+    seconds: float | None
+    notes: tuple[int, int, int, int, int, int, int]  # what _notes_scored returns
+    marks: dict[str, tuple[int, int, int]]  # what _marks_scored returns
+    bars: BarScore
+
+
+def _score_piece(
+    piece: Path, importer: Any, cached: bool, save: bool, reads: Path | None
+) -> _Scored:
+    """Read or load one piece, parse it, and score it against its truth.
+
+    Raises ``ValueError`` where ``main`` prints an error and returns 1.
+    """
+    read_file = read_path(piece, reads)
+    seconds: float | None = None
+    truth = truth_of(piece)
+    if cached:
+        text = read_file.read_text(encoding="utf-8")
+        seconds_file = read_file.parent / f"{piece.name}.seconds.txt"
+        if seconds_file.exists():
+            seconds = float(seconds_file.read_text(encoding="utf-8").strip())
+    else:
+        assert importer is not None
+        started = time.perf_counter()
+        text = _read_afresh(importer, piece)
+        seconds = time.perf_counter() - started
+        if save:  # for --cached, to score again without reading again
+            read_file.write_text(text, encoding="utf-8")
+            seconds_file = read_file.parent / f"{piece.name}.seconds.txt"
+            seconds_file.write_text(f"{seconds:.1f}\n", encoding="utf-8")
+    read = parse_read(text)
+    if not read.staves:
+        raise ValueError("the recognised score contains no staves")
+    scored_notes = _notes_scored(truth, read)
+    if not scored_notes[2]:
+        raise ValueError("reference contains no measured notes")
+    return _Scored(
+        piece.name,
+        truth,
+        read,
+        seconds,
+        scored_notes,
+        _marks_scored(truth, read),
+        bars_scored(truth, read),
+    )
+
+
+def _piece_line(scored: _Scored) -> str:
+    """The piece's line of the notes table: staves, the shares, the graces, and the seconds."""
+    pitched, full, count, graced, graces, extra, placed = scored.notes
+    staves = f"{scored.truth.staves}/{scored.read.staves}"
+    shares = f"{pitched / count:>7.1%} {full / count:>8.1%} {placed / count:>8.1%}"
+    read_notes = full + extra
+    precision = f"{full / read_notes:>8.1%}" if read_notes else f"{'-':>8}"
+    seconds = f"{scored.seconds:>8.1f}" if scored.seconds is not None else f"{'-':>8}"
+    return (
+        f"{scored.name:32} {staves:>7} {count:>6} {shares} {precision} {extra:>6} "
+        f"{graced:>3}/{graces:<3} {seconds}"
+    )
+
+
+def _as_json(scored: _Scored) -> dict[str, Any]:
+    """One piece's numbers for the JSON file."""
+    pitched, full, count, graced, graces, extra, placed = scored.notes
+    return {
+        "name": scored.name,
+        "staves": [scored.truth.staves, scored.read.staves],
+        "notes": count,
+        "pitch": pitched,
+        "length": full,
+        "placed": placed,
+        "extra": extra,
+        "grace": [graced, graces],
+        "seconds": scored.seconds,
+        "marks": {
+            kind: [found, written, invented]
+            for kind, (found, written, invented) in scored.marks.items()
+        },
+        "bars": {
+            "bars": scored.bars.bars,
+            "right_notes": scored.bars.right_notes,
+            "right": scored.bars.right,
+            "edits": scored.bars.edits,
+        },
+    }
+
+
 def main(
     folder: Path,
     split: str = "train",
@@ -308,6 +687,9 @@ def main(
     selected: list[str] | None = None,
     save: bool = False,
     corpus: bool = False,
+    misses_of: str | None = None,
+    reads: Path | None = None,
+    as_json: Path | None = None,
 ) -> int:
     """Measure recognition on a split, returning nonzero if any input cannot be scored.
 
@@ -318,57 +700,64 @@ def main(
     from euterpes import cli_tools
     from euterpes.services.importing import ImportFailedError
 
+    if misses_of not in (None, "all", *MISS_KINDS):
+        print(f"accuracy: unknown kind for --misses: {misses_of}", file=sys.stderr)
+        return 1
     try:
         chosen = _chosen(folder, split, selected, corpus)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"accuracy: {error}", file=sys.stderr)
         return 1
+    save = save or reads is not None
+    if save and reads is not None:
+        reads.mkdir(parents=True, exist_ok=True)
     importer = None if cached else cli_tools.importer()
-    totals = [0, 0, 0, 0]
+    totals = [0, 0, 0, 0, 0]
+    scored_pieces: list[_Scored] = []
     found_marks: list[tuple[str, dict[str, tuple[int, int, int]]]] = []
+    found_misses: list[Miss] = []
     source = "saved reads" if cached else "current PDF importer"
     print(f"{f'corpus: {folder}' if corpus else f'split: {split}'}; source: {source}", flush=True)
     print(
         f"{'piece':32} {'staves':>7} {'notes':>6} {'pitch':>7} "
-        f"{'+length':>8} {'extra':>6} {'grace':>7}"
+        f"{'+length':>8} {'+place':>8} {'precis.':>8} {'extra':>6} {'grace':>7} {'seconds':>8}"
     )
     for piece in chosen:
-        read_file = piece / f"{piece.name}.read.ly"
         try:
-            truth = truth_of(piece)
-            if cached:
-                text = read_file.read_text(encoding="utf-8")
-            else:
-                assert importer is not None
-                text = _read_afresh(importer, piece)
-                if save:  # for --cached, to score again without reading again
-                    read_file.write_text(text, encoding="utf-8")
-            read = parse_read(text)
-            if not read.staves:
-                raise ValueError("the recognised score contains no staves")
+            scored = _score_piece(piece, importer, cached, save, reads)
         except (OSError, ValueError, ImportFailedError) as error:
             print(f"accuracy: {piece.name}: {error}", file=sys.stderr)
             return 1
-
-        pitched, full, count, graced, graces, extra = _notes_scored(truth, read)
-        if not count:
-            print(f"accuracy: {piece.name}: reference contains no measured notes", file=sys.stderr)
-            return 1
-        found_marks.append((piece.name, _marks_scored(truth, read)))
-        totals = [totals[0] + pitched, totals[1] + full, totals[2] + count, totals[3] + extra]
-        staves = f"{truth.staves}/{read.staves}"
-        shares = f"{pitched / count:>7.1%} {full / count:>8.1%}"
-        print(
-            f"{piece.name:32} {staves:>7} {count:>6} {shares} {extra:>6} {graced:>3}/{graces:<3}",
-            flush=True,
-        )
+        scored_pieces.append(scored)
+        totals = [
+            totals[0] + scored.notes[0],
+            totals[1] + scored.notes[1],
+            totals[2] + scored.notes[2],
+            totals[3] + scored.notes[5],
+            totals[4] + scored.notes[6],
+        ]
+        found_marks.append((scored.name, scored.marks))
+        if misses_of is not None:
+            found_misses.extend(misses(scored.truth, scored.read, scored.name, _kinds(misses_of)))
+        print(_piece_line(scored), flush=True)
     if totals[2]:
+        read_notes = totals[1] + totals[3]
+        precision = f", note precision {totals[1] / read_notes:.1%}" if read_notes else ""
         print(
             f"all: pitch recall {totals[0] / totals[2]:.1%}, "
             f"pitch and length recall {totals[1] / totals[2]:.1%}, "
+            f"in place {totals[4] / totals[2]:.1%}, "
             f"unmatched read notes {totals[3]}"
+            f"{precision}"
         )
+        _print_seconds(scored_pieces)
         _print_marks(found_marks)
+        _print_bars(scored_pieces)
+        if misses_of is not None:
+            print()
+            _print_misses(found_misses, bar_by_bar=len(chosen) == 1)
+    if as_json is not None:
+        _write_json(as_json, source, folder, split, corpus, scored_pieces, totals)
     return 0 if totals[2] else 1
 
 
@@ -376,16 +765,18 @@ def _scored(truth: Truth, read: Read, of: Callable[[Score], list[Counter]]) -> t
     return matched(as_whole(truth.bars(of), truth.whole), as_whole(read.bars(of), truth.whole))
 
 
-def _notes_scored(truth: Truth, read: Read) -> tuple[int, int, int, int, int, int]:
+def _notes_scored(truth: Truth, read: Read) -> tuple[int, int, int, int, int, int, int]:
     """The notes found by pitch, by pitch and length, and written; the graces; the extra read.
 
     The graces are those found and those written; the extra notes read match none written.
+    The last number is the notes found in place: pitch, length and time in the bar.
     """
     pitched, count = _scored(truth, read, lambda score: notes(score, False))
     full, _count = _scored(truth, read, lambda score: notes(score, True))
     graced, graces = _scored(truth, read, lambda score: notes(score, False, True))
     found = sum(sum(bar.values()) for bar in read.bars(lambda score: notes(score, True)))
-    return pitched, full, count, graced, graces, found - full
+    placed, _count = _scored(truth, read, lambda score: notes(score, True, placed=True))
+    return pitched, full, count, graced, graces, found - full, placed
 
 
 def _marks_scored(truth: Truth, read: Read) -> dict[str, tuple[int, int, int]]:
@@ -405,23 +796,50 @@ def _chosen(folder: Path, split: str, selected: list[str] | None, corpus: bool) 
     return pieces(folder, split, selected)
 
 
+def _kinds(misses_of: str) -> Sequence[str]:
+    """The kinds ``--misses`` asks for: every kind, or the one named."""
+    return MISS_KINDS if misses_of == "all" else (misses_of,)
+
+
+def _print_seconds(scored_pieces: list[_Scored]) -> None:
+    """The time the fresh readings took, after the ``all:`` line; nothing when none was timed."""
+    timed = [scored for scored in scored_pieces if scored.seconds is not None]
+    if not timed:
+        return
+    slowest = max(timed, key=lambda scored: scored.seconds)
+    total = sum(scored.seconds for scored in timed)
+    print(f"seconds: {total:.0f} in all, {slowest.seconds:.0f} for the slowest ({slowest.name})")
+
+
 def _print_marks(found_marks: list[tuple[str, dict[str, tuple[int, int, int]]]]) -> None:
     """The marks found against those written, by piece and by kind, with the extra ones read.
 
-    An extra mark matches nothing written: a fingering invented on a note is one.
+    An extra mark matches nothing written: a fingering invented on a note is one. With the
+    many kinds, the table is printed in blocks of eight: each begins again with its title.
     """
-    print(
-        f"\nmarks found / written (+extra)\n{'piece':32}" + "".join(f"{k:>16}" for k in MARK_KINDS)
-    )
+    for start in range(0, len(MARK_KINDS), 8):
+        print()
+        _print_marks_block(found_marks, MARK_KINDS[start : start + 8])
+
+
+def _print_marks_block(
+    found_marks: list[tuple[str, dict[str, tuple[int, int, int]]]], kinds: Sequence[str]
+) -> None:
+    """One block of the marks table: title, a row a piece, then the all row and precision."""
+    print(f"marks found / written (+extra)\n{'piece':32}" + "".join(f"{k:>16}" for k in kinds))
     for name, by_kind in found_marks:
-        print(f"{name:32}" + "".join(f"{f'{f}/{n}+{e}':>16}" for f, n, e in by_kind.values()))
+        cells = []
+        for kind in kinds:
+            found, written, extra = by_kind[kind]
+            cells.append(f"{f'{found}/{written}+{extra}':>16}")
+        print(f"{name:32}{''.join(cells)}")
     sums = {
         kind: (
             sum(row[kind][0] for _, row in found_marks),
             sum(row[kind][1] for _, row in found_marks),
             sum(row[kind][2] for _, row in found_marks),
         )
-        for kind in MARK_KINDS
+        for kind in kinds
     }
     print(
         f"{'all':32}"
@@ -429,6 +847,92 @@ def _print_marks(found_marks: list[tuple[str, dict[str, tuple[int, int, int]]]])
             f"{f'{f / n:.0%} of {n}+{e}' if n else f'-+{e}':>16}" for f, n, e in sums.values()
         )
     )
+    print(
+        f"{'precision':32}"
+        + "".join(f"{f'{f / (f + e):.0%}' if f + e else '-':>16}" for f, _n, e in sums.values())
+    )
+
+
+def _print_bars(scored_pieces: list[_Scored]) -> None:
+    """The bars table: how many bars are wholly right, and the edits every hundred bars need."""
+    print(
+        f"\nbars\n{'piece':32} {'bars':>7} {'notes right':>12} {'all right':>11} {'edits/100':>10}"
+    )
+    bars = right_notes = right = edits = 0
+    for scored in scored_pieces:
+        print(_bars_line(scored.name, scored.bars))
+        bars += scored.bars.bars
+        right_notes += scored.bars.right_notes
+        right += scored.bars.right
+        edits += scored.bars.edits
+    print(_bars_line("all", BarScore(bars, right_notes, right, edits)))
+
+
+def _bars_line(name: str, counted: BarScore) -> str:
+    """One row of the bars table: the shares of right bars and the edits per hundred."""
+    return (
+        f"{name:32} {counted.bars:>7} {counted.right_notes / counted.bars:>12.1%} "
+        f"{counted.right / counted.bars:>11.1%} {100 * counted.edits / counted.bars:>10.1f}"
+    )
+
+
+def _print_misses(found: list[Miss], bar_by_bar: bool) -> None:
+    """The misses: one line each when ``bar_by_bar``, else tables of the commonest."""
+    if bar_by_bar:
+        for miss in found:
+            print(f"bar {miss.bar} {miss.kind} {miss.what} {miss.mark} x{miss.count}")
+        return
+    order = {kind: index for index, kind in enumerate(MISS_KINDS)}
+    missed: Counter = Counter()
+    invented: Counter = Counter()
+    by_piece: Counter = Counter()
+    for miss in found:
+        table = missed if miss.what == "missed" else invented
+        table[miss.kind, miss.mark] += miss.count
+        by_piece[miss.kind, miss.piece, miss.what] += miss.count
+    for title, table in (("MISSED", missed), ("INVENTED", invented), ("BY PIECE", by_piece)):
+        print(title)
+        for key, total in sorted(table.items(), key=lambda item: (order[item[0][0]], -item[1])):
+            if total >= 3:
+                print("  " + " ".join(key), total)
+
+
+def _write_json(
+    as_json: Path,
+    source: str,
+    folder: Path,
+    split: str,
+    corpus: bool,
+    scored_pieces: list[_Scored],
+    totals: list[int],
+) -> None:
+    """Every number of the run, as JSON: the pieces in order, then the totals."""
+    document = {
+        "source": source,
+        "corpus": str(folder) if corpus else None,
+        "split": None if corpus else split,
+        "pieces": [_as_json(scored) for scored in scored_pieces],
+        "all": {
+            "notes": totals[2],
+            "pitch": totals[0],
+            "length": totals[1],
+            "placed": totals[4],
+            "extra": totals[3],
+            "bars": _bars_sums(scored_pieces),
+        },
+    }
+    as_json.parent.mkdir(parents=True, exist_ok=True)
+    as_json.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _bars_sums(scored_pieces: list[_Scored]) -> dict[str, int]:
+    """The bars measures summed over the pieces, for the JSON file's ``all``."""
+    return {
+        "bars": sum(scored.bars.bars for scored in scored_pieces),
+        "right_notes": sum(scored.bars.right_notes for scored in scored_pieces),
+        "right": sum(scored.bars.right for scored in scored_pieces),
+        "edits": sum(scored.bars.edits for scored in scored_pieces),
+    }
 
 
 if __name__ == "__main__":
@@ -449,5 +953,33 @@ if __name__ == "__main__":
         action="store_true",
         help="the folder holds any pieces, each NAME/NAME.ly with NAME.pdf, not the Mutopia split",
     )
+    parser.add_argument(
+        "--misses",
+        nargs="?",
+        const="all",
+        metavar="KIND",
+        help="also list what was missed or invented: every kind, or one (note, articulation, ...)",
+    )
+    parser.add_argument(
+        "--reads",
+        type=Path,
+        metavar="FOLDER",
+        help="keep each read in this folder (and with --cached, score the reads kept there)",
+    )
+    parser.add_argument(
+        "--json", type=Path, metavar="FILE", help="also write the results to this file"
+    )
     args = parser.parse_args()
-    sys.exit(main(args.folder, args.split, args.cached, args.piece, args.save, args.corpus))
+    sys.exit(
+        main(
+            args.folder,
+            args.split,
+            args.cached,
+            args.piece,
+            args.save,
+            args.corpus,
+            args.misses,
+            args.reads,
+            args.json,
+        )
+    )
