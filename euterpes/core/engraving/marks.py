@@ -789,10 +789,11 @@ class MarkDrawer:
         """A mark's words on one line, from ``left`` on ``baseline``."""
         scale = self._word_scale(mark)
         style = text_style(mark.bold, mark.italic)
+        right_by, down_by = mark.shift  # extra-offset, \translate
         self._canvas.add(
             Text(
-                left,
-                baseline,
+                left + right_by,
+                baseline + down_by,
                 mark.text,
                 TEXT_SIZE * scale,
                 Anchor.LEFT,
@@ -852,4 +853,5 @@ class MarkDrawer:
             above = canvas.ink_top(left, right, top + 4.0) - TEMPO_GAP  # over high notes too
             y = min(top - TEMPO_RISE, above) - line * TEXT_LINE
             style = text_style(mark.bold, mark.italic)
-            canvas.add(Text(left, y, words, TEMPO_SIZE, Anchor.LEFT, style))
+            right_by, down_by = mark.shift
+            canvas.add(Text(left + right_by, y + down_by, words, TEMPO_SIZE, Anchor.LEFT, style))

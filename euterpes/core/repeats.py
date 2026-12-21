@@ -14,8 +14,10 @@ from fractions import Fraction
 
 from euterpes.core.model import Bar, Barline, Section, Volta
 
-_CLOSING = frozenset({Barline.REPEAT_END, Barline.REPEAT_END_START})
-_OPENING = frozenset({Barline.REPEAT_START, Barline.REPEAT_END_START})
+_CLOSING = frozenset({Barline.REPEAT_END, Barline.REPEAT_END_START, Barline.REPEAT_END_START_THICK})
+_OPENING = frozenset(
+    {Barline.REPEAT_START, Barline.REPEAT_END_START, Barline.REPEAT_END_START_THICK}
+)
 
 
 @dataclass(frozen=True, slots=True)

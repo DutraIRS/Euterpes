@@ -31,6 +31,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 
 from euterpes import settings
 from euterpes.core.engraving import Layout
+from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.played import PlayedPlaces, bar_end, nearest_staff, spell_midi
 from euterpes.core.model import Event, EventKind, Score, Staff
 from euterpes.core.practice import Judgement, Verdict
@@ -58,7 +59,13 @@ BREATH_SECONDS = 0.9
 
 BREATH_GROWTH = 0.25
 BAR_HEIGHT = 0.5
-"""The thickness of a duration bar, in staff spaces."""
+"""The thickness of the played-note bar, in staff spaces."""
+
+STAFF_REACH = 12.0
+"""How far above or below a note, in staff spaces, a later note is still on its staff."""
+
+CORNER = 0.22
+"""The rounding of a written duration bar's corners, as a share of its thickness."""
 
 RING = 0.85
 """Half the width of the ring drawn around a played note, in staff spaces."""
@@ -68,6 +75,46 @@ BURST_SECONDS = 0.7
 
 _BURSTING = frozenset({Verdict.CORRECT, Verdict.EARLY, Verdict.LATE})
 """The verdicts whose notes burst; the others do not burst, their colour says it."""
+
+
+def _meeting(
+    layout: Layout,
+    columns: Mapping[int, float],
+    events: Mapping[int, Event],
+    box: Box,
+    event: Event,
+    ends: float,
+) -> float:
+    """Where a written duration bar ends: on the left edge of the bar that follows it.
+
+    The bar stops exactly where the next note's bar begins, so the two share one border with
+    no gap and no overlap. With no note following nearby (a rest, the end of a line), the end
+    the layout gives stands.
+    """
+    middle = (box.top + box.bottom) / 2
+    lefts = [
+        columns[other_id]
+        for other, other_id, note in layout.targets
+        if note is not None
+        and columns[other_id] > columns[event.id]
+        and abs((other.top + other.bottom) / 2 - middle) < STAFF_REACH
+        and (follower := events.get(other_id)) is not None
+        and follower.onset == event.end
+    ]
+    return min(lefts) if lefts else ends
+
+
+def _columns(layout: Layout) -> dict[int, float]:
+    """The left edge of each chord's column: its leftmost head, a displaced one included.
+
+    A chord is struck at once, so all its bars begin on one line, whichever side of the stem
+    a head had to stand.
+    """
+    columns: dict[int, float] = {}
+    for box, event_id, note in layout.targets:
+        if note is not None:
+            columns[event_id] = min(box.left, columns.get(event_id, box.left))
+    return columns
 
 
 def chosen_effects() -> set[str]:
@@ -254,6 +301,7 @@ class PracticeDisplay:
     ) -> None:
         current = theme.score_theme()
         painter.setPen(Qt.PenStyle.NoPen)
+        columns = _columns(layout)
         for box, event_id, note in layout.targets:
             event = self._events.get(event_id)
             if note is None or event is None or box.bottom * zoom < top or box.top * zoom > bottom:
@@ -261,22 +309,28 @@ class PracticeDisplay:
             ends = bar_end(layout, event)
             if ends is None or ends - box.right < 0.4:
                 continue
+            ends = _meeting(layout, columns, self._events, box, event, ends)
             verdict = marks.get(event_id)
             colour = (
                 verdicts.verdict_colour(current, verdict)
                 if verdict
                 else QColor(current.q("accent"))
             )
-            colour.setAlpha(120)
-            painter.setBrush(colour)
             middle = (box.top + box.bottom) / 2
+            height = (box.bottom - box.top) * zoom
+            start = columns[event_id]
             rect = QRectF(
-                box.right * zoom,
-                (middle - BAR_HEIGHT / 2) * zoom,
-                (ends - box.right) * zoom,
-                BAR_HEIGHT * zoom,
+                start * zoom,
+                middle * zoom - height / 2,
+                (ends - start) * zoom,
+                height,
             )
-            painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
+            radius = min(height * CORNER, rect.width() / 2)
+            fill = QColor(colour)
+            fill.setAlpha(55)
+            painter.setPen(QPen(colour, max(zoom * 0.12, 1.5)))
+            painter.setBrush(fill)
+            painter.drawRoundedRect(rect, radius, radius)
 
     def _paint_shadow(
         self, painter: QPainter, layout: Layout, zoom: float, cursor: Fraction | None

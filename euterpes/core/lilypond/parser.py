@@ -17,14 +17,14 @@ import os
 import posixpath
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
 
 from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
-from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader, text_mark
+from euterpes.core.lilypond.mark_reader import DYNAMICS, MarkCollector, MarkReader, text_mark
 from euterpes.core.lilypond.markup_boxes import markup_boxes
 from euterpes.core.lilypond.markup_reader import (
     PATH_COMMANDS,
@@ -47,6 +47,7 @@ from euterpes.core.lilypond.paper import (
     SYSTEM_PADDING,
     first_page_number,
     indents,
+    line_width,
     margin_scale,
     margin_settings,
     margins,
@@ -69,18 +70,20 @@ from euterpes.core.lilypond.syntax import (
     ContextNode,
     DynamicSideNode,
     ExtensionNode,
-    ForceClefNode,
     FingerSideNode,
+    ForceClefNode,
     GraceNode,
     HeadStyleNode,
     HiddenNotesNode,
     KeyNode,
     MarkNode,
+    Marks,
     ModeNode,
     NoBreakNode,
     Node,
     NoteNode,
     OctaveCheckNode,
+    OffsetNode,
     OttavaNode,
     OttavaWordsNode,
     PartialNode,
@@ -125,10 +128,15 @@ from euterpes.core.model import (
 )
 from euterpes.core.text import N_
 
-DEFINED_FUNCTION = re.compile(r"\(define-(?:void|music)-function\s+([A-Za-z][\w-]*)")
+DEFINED_FUNCTION = re.compile(r"\(define-(?:void|music|scheme)-function\s+([A-Za-z][\w-]*)")
 r"""The old spelling of a function definition, its name inside: ``#(define-void-function f ...``."""
 
-FUNCTION_BODY = re.compile(r"\(define-(?:void|music)-function\b")
+MEASURE_POSITION = re.compile(
+    r"(?:Score\.)?Timing\.measurePosition=#\(ly:make-moment\s+(-?)(\d+)(?:\s+|/)(\d+)\)"
+)
+r"""``\set Timing.measurePosition = #(ly:make-moment -1 4)``: sign, and the moment's two numbers."""
+
+FUNCTION_BODY = re.compile(r"\(define-(?:void|music|scheme)-function\b")
 r"""Whether a Scheme value defines a no-op function: ``name = #(define-void-function ...``."""
 
 INSTRUMENT_NAME = re.compile(r'instrumentName=#?"((?:[^"\\]|\\.)*)"')
@@ -194,6 +202,11 @@ CLEFS = {
     "tenor": Clef.TENOR,
     "treble_8": Clef.TREBLE_8VB,
     "G_8": Clef.TREBLE_8VB,
+    "tenorG": Clef.TREBLE_8VB,
+    "G2": Clef.TREBLE,
+    "F4": Clef.BASS,
+    "C3": Clef.ALTO,
+    "C4": Clef.TENOR,
 }
 BARLINES = {
     "|": Barline.NORMAL,
@@ -205,7 +218,7 @@ BARLINES = {
     ":|": Barline.REPEAT_END,
     ":|:": Barline.REPEAT_END_START,
     ":|.|:": Barline.REPEAT_END_START,
-    ":..:": Barline.REPEAT_END_START,
+    ":..:": Barline.REPEAT_END_START_THICK,
     ":|.:": Barline.REPEAT_END_START,
     "": Barline.INVISIBLE,
 }
@@ -225,6 +238,9 @@ NOT_FOLLOWED = frozenset(
     | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn"}
     | {"mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn"}
     | {"crescTextCresc", "dimTextDim", "crescHairpin", "dimHairpin"}
+    | {"setTextCresc", "setTextDecresc", "setHairpinCresc", "setHairpinDecresc"}
+    | {"setTextDim", "setHairpinDim", "dimTextDecresc"}
+    | {"textSpannerUp", "textSpannerDown", "textSpannerNeutral"}
     | {"teeny", "tiny", "small", "normalsize", "large", "huge"}
     | {"textLengthOn", "textLengthOff", "showStaffSwitch", "hideStaffSwitch", "markLengthOn"}
 )
@@ -299,6 +315,20 @@ _NEW_STAFF = re.compile(r"\\(?:new|context)\s*(?:Drum|Tab|Rhythmic)?Staff(?![A-Z
 _HEADERS = ("oddHeaderMarkup", "evenHeaderMarkup")
 _FOOTERS = ("oddFooterMarkup", "evenFooterMarkup")
 
+_EXTRA_OFFSET = re.compile(
+    r"(?:\w+\.)*?(\w+)\.extra-offset(?:=#?'?\(\s*(-?[\d.]+)\s*\.\s*(-?[\d.]+)\s*\))?"
+)
+r"""``Score.MetronomeMark.extra-offset=#'(6 . 4)`` or its ``\revert``: the object, x and y."""
+def _one_way(sides: str) -> str:
+    """``up`` or ``down`` for ``fingeringOrientations`` that name only that one; else empty."""
+    if "up" in sides and "down" not in sides:
+        return "up"
+    return "down" if "down" in sides and "up" not in sides else ""
+
+
+_MOVABLE = frozenset({"MetronomeMark", "Fingering", "DynamicTextSpanner"})
+"""The objects whose ``\\override`` of ``extra-offset`` is read. Not yet ``TextScript`` and
+``DynamicText``: the library's golden pieces set those and would draw differently."""
 _PARAGRAPH_PADDING = re.compile(
     r"markup-markup-spacing(?:\.padding=#?|=#?'?\(.*?\(padding\.)(?P<value>-?\d+(?:\.\d+)?)"
 )
@@ -428,6 +458,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         """How many braces or ``<< >>`` of music the reader is inside."""
         self._repeating = 0
         r"""How many ``\repeat`` bodies the reader is inside."""
+        self._unfolding = 0
+        r"""How many ``\unfoldRepeats`` the reader is inside: their repeats are written out."""
         self._defined = {
             match.group(1)
             for token in self._tokens
@@ -752,7 +784,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return
         value = self._accept(TokenKind.STRING)
         if value is not None:
-            target[name] = unquoted(value.text)
+            target[name] = unquoted(value.text) + self._joined_strings(target)
         elif self._at_command("markup"):
             self._take()
             start = self._index
@@ -772,6 +804,17 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         elif self._peek() is not None:
             self._take()
 
+    def _joined_strings(self, target: dict[str, str]) -> str:
+        r"""The rest of ``"words" + \footer + "more"``: strings joined, a field by its value."""
+        joined = ""
+        while self._accept(TokenKind.PUNCTUATION, "+"):
+            part = self._accept(TokenKind.STRING)
+            if part is not None:
+                joined += unquoted(part.text)
+            elif self._at(TokenKind.COMMAND):
+                joined += target.get(self._take().text[1:], "")
+        return joined
+
     def _silent_block(self) -> None:
         block = self._take().text
         start = self._index
@@ -783,7 +826,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._paper_block(words, tokens)
         elif block == "\\layout":  # a score's own indents win over the \paper's
             first, later = indents(words)
+            wide = line_width(words)
             for reading in self._readings():
+                if wide is not None:
+                    reading.line_width_mm = wide
+                    self._set_margins(reading)
                 old_first, old_later = reading.indents_mm
                 reading.indents_mm = (
                     old_first if first is None else first,
@@ -832,13 +879,24 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""The sheet ``words`` ask for, and how it scales LilyPond's margins."""
         result.paper_mm = paper_size(words) or result.paper_mm
         result.margin_scale = margin_scale(words) or result.margin_scale
-        result.margins_mm = margins(result.margin_settings, result.margin_scale)
+        self._set_margins(result)
+
+    @staticmethod
+    def _set_margins(result: ParsedFile) -> None:
+        """The margins the settings read so far leave, the line's width among them."""
+        result.margins_mm = margins(
+            result.margin_settings,
+            result.margin_scale,
+            result.line_width_mm,
+            (result.paper_mm or (210.0, 297.0))[0],
+        )
 
     def _paper(self, result: ParsedFile, words: str) -> None:
         r"""The sheet and page numbers a ``\paper`` block, its tokens joined, asks for."""
         self._sheet(result, words)
         result.margin_settings = {**result.margin_settings, **margin_settings(words)}
-        result.margins_mm = margins(result.margin_settings, result.margin_scale)
+        result.line_width_mm = line_width(words) or result.line_width_mm
+        self._set_margins(result)
         first, later = indents(words)
         old_first, old_later = result.indents_mm
         result.indents_mm = (
@@ -1093,9 +1151,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _simultaneous(self) -> Node:
         start = self._take().start
+        return self._simultaneous_groups(start, TokenKind.CLOSE_SIMULTANEOUS)
+
+    def _simultaneous_groups(self, start: int, closer: TokenKind) -> Node:
+        r"""The voices of ``<< >>`` or ``\simultaneous { }`` up to ``closer``, split at ``\\``."""
         groups: list[list[Node]] = [[]]
         self._depth += 1
-        while self._peek() is not None and not self._at(TokenKind.CLOSE_SIMULTANEOUS):
+        while self._peek() is not None and not self._at(closer):
             if self._at_command("\\"):
                 self._take()
                 groups.append([])
@@ -1104,9 +1166,21 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if item is not None:
                 groups[-1].append(item)
         self._depth -= 1
-        if not self._accept(TokenKind.CLOSE_SIMULTANEOUS):
-            self._report(Severity.ERROR, N_("A << is not closed"), Span(start, start + 2))
+        if not self._accept(closer):
+            if closer is TokenKind.CLOSE_BRACE:
+                self._report(Severity.ERROR, N_("A brace is not closed"), Span(start, start + 1))
+            else:
+                self._report(Severity.ERROR, N_("A << is not closed"), Span(start, start + 2))
         return SimultaneousNode(self._end(start), tuple(tuple(group) for group in groups))
+
+    def _simultaneous_command(self) -> Node:
+        r"""``\simultaneous { ... }``: the same as ``<< ... >>``."""
+        start = self._take().start
+        if not self._at(TokenKind.OPEN_BRACE):
+            self._report(Severity.ERROR, N_("A brace is not closed"), self._end(start))
+            return SimultaneousNode(self._end(start), ((),))
+        self._take()
+        return self._simultaneous_groups(start, TokenKind.CLOSE_BRACE)
 
     def _bar_check(self) -> Node:
         return BarCheckNode(self._take().span)
@@ -1143,10 +1217,29 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             duration_at=self._duration_at,
         )
 
-    def _chord(self) -> Node:
+    def _empty_chord(self, start: int) -> Node | None:
+        r"""``<>\f``: a chord of no notes and no length, which carries its marks to the next note.
+
+        Marks of nothing at all are kept but not shown; so are those left with no note after.
+        """
+        marks, _tie, _rest = self._marks()
+        ahead = self._peek()
+        if marks == Marks() or ahead is None:
+            return None
+        if ahead.kind not in (TokenKind.WORD, TokenKind.OPEN_CHORD):
+            self._kept("<>", start)
+            return None
+        following = self._music()
+        if isinstance(following, NoteNode | RestNode):
+            return replace(following, marks=_merged_marks(marks, following.marks))
+        self._kept("<>", start)
+        return following
+
+    def _chord(self) -> Node | None:
         start = self._take().start
         pitches: list[PitchSyntax] = []
         head_log: int | None = None  # set by a \tweak before the note it belongs to
+        moved: list[tuple[str, float, float]] = []  # the moves of the notes' own \tweak
         while self._peek() is not None and not self._at(TokenKind.CLOSE_CHORD):
             ahead = self._peek()
             if ahead is not None and ahead.text == "\\tweak":
@@ -1159,19 +1252,29 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._in_chord = True  # a \tweak here belongs to the next note
             own, tie, _rest = self._marks()  # a chord note may carry a tie or a fingering
             self._in_chord = False
+            moved.extend(own.offsets)
             finger = own.fingers[0] if own.fingers else None
             if tie or finger is not None or own.harmonic:
                 side = own.finger_sides[0] if own.finger_sides else "-"
                 pitch = replace(
-                    pitch, tie=tie, finger=finger, finger_side=side, harmonic=own.harmonic
+                    pitch,
+                    tie=tie,
+                    finger=finger,
+                    finger_side=side,
+                    harmonic=own.harmonic,
+                    tie_side=own.tie_side,
                 )
             if head_log is not None:
                 pitch, head_log = replace(pitch, head_log=head_log), None
             pitches.append(pitch)
         if not self._accept(TokenKind.CLOSE_CHORD):
             self._report(Severity.ERROR, N_("A chord is not closed"), Span(start, start + 1))
+        if not pitches and not self._at(TokenKind.NUMBER):
+            return self._empty_chord(start)
         duration, written = self._duration_or_inherited()
         marks, tie, _rest = self._marks()
+        if moved:
+            marks = replace(marks, offsets=(*moved, *marks.offsets))
         span = self._end(start)
         return NoteNode(
             span,
@@ -1301,7 +1404,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return self._grace(base in SLASHED_GRACES, base in SLURRED_GRACES)
         if base == "ottava":
             return self._ottava()
-        if base == "mark":
+        if base == "mark" or base in DYNAMICS:
             return self._standalone_mark()
         return self._other_command(name)
 
@@ -1461,6 +1564,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if written.removeprefix("Voice.").startswith("NoteHead.style"):
             harmonic = name == "override" and written.endswith("#'harmonic")
             return HeadStyleNode(self._end(start), "harmonic" if harmonic else "", once=once)
+        moved = _EXTRA_OFFSET.fullmatch(written)
+        if moved is not None and moved[1] in _MOVABLE:
+            across, rise = (float(moved[2]), float(moved[3])) if moved[2] else (0.0, 0.0)
+            return OffsetNode(self._end(start), moved[1], across, 0.0 - rise, once)
         path = written.removeprefix("Voice.").removeprefix("Staff.")
         if path.startswith("TimeSignature.style"):
             return TimeStyleNode(self._end(start), "numbered" in written)
@@ -1476,7 +1583,15 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _set(
         self,
-    ) -> ShortInstrumentNameNode | BeamCountNode | FingerSideNode | ForceClefNode | OttavaWordsNode | None:
+    ) -> (
+        ShortInstrumentNameNode
+        | BeamCountNode
+        | FingerSideNode
+        | ForceClefNode
+        | OttavaWordsNode
+        | PartialNode
+        | None
+    ):
         before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
         once = getattr(next(before, None), "text", "") == "\\once"
         start = self._take().start
@@ -1489,8 +1604,15 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if path.startswith("fingeringOrientations="):
             sides = written.partition("=")[2]
             plain = "up" not in sides and "down" not in sides
-            side = ("left" if "left" in sides else "right") if plain else ""
+            side = ("left" if "left" in sides else "right") if plain else _one_way(sides)
             return FingerSideNode(self._end(start), side, once)
+        placed = MEASURE_POSITION.fullmatch(written)
+        if placed is not None:
+            sign, numerator, denominator = placed.groups()
+            length = Fraction(int(numerator), int(denominator or 1))
+            if length == 0 and sign == "-":  # a position of nothing: the bar starts here
+                return None
+            return PartialNode(self._end(start), length, elapsed=sign != "-")
         short = SHORT_INSTRUMENT_NAME.fullmatch(written.removeprefix("Staff."))
         words = OTTAVATION.fullmatch(written.removeprefix("Staff."))
         if words:
@@ -1504,7 +1626,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         return None
 
     def _standalone_mark(self) -> MarkNode | None:
-        r"""Read ``\mark`` as a fermata glyph or words at the current position."""
+        r"""Read ``\mark`` as a fermata glyph or words at the current position.
+
+        A dynamic here, parted from its note by an override, goes to the note before it.
+        """
+        token = self._peek()
+        if token is not None and token.text[1:] in DYNAMICS:
+            return MarkNode(self._take().span, dynamic=token.text[1:])
         start = self._take().start
         if self._at_command("markup"):
             self._take()
@@ -1549,8 +1677,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         The others, such as ``forget`` around a single note, change nothing here.
         """
         start = self._index
-        self._skip_path()
-        style = "".join(token.text for token in self._tokens[start : self._index]).split(".")[-1]
+        quoted = self._accept(TokenKind.STRING)  # \accidentalStyle "modern-cautionary"
+        if quoted is None:
+            self._skip_path()
+        written = "".join(token.text for token in self._tokens[start : self._index])
+        style = unquoted(written).split(".")[-1]
         if style in REMINDER_STYLES:
             for reading in self._readings():
                 reading.accidental_style = style
@@ -1599,6 +1730,33 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _body(self) -> Node | None:
         """The music a command applies to, or None at the end of the file."""
         return self._music() if self._peek() is not None else None
+
+    def _partcombine(self) -> Node | None:
+        r"""``\partcombine one two``: drawn as the two parts in two voices of one staff.
+
+        LilyPond also merges the notes the parts share and sets ``a2`` and ``Solo`` words;
+        that is not done here, which is said.
+        """
+        start = self._take().start
+        first = self._body()
+        second = self._body() if first is not None else None
+        self._kept("\\partcombine", start)
+        parts = tuple((part,) for part in (first, second) if part is not None)
+        return SimultaneousNode(self._end(start), parts) if parts else None
+
+    def _parallel_music_here(self) -> Node | None:
+        r"""``\parallelMusic`` written inside music: it defines the variables, and is no music."""
+        self._parallel_music()
+        return None
+
+    def _unfold_repeats(self) -> Node | None:
+        r"""``\unfoldRepeats music``: the repeats in it are written out, not marked."""
+        self._take()
+        self._unfolding += 1
+        try:
+            return self._body()
+        finally:
+            self._unfolding -= 1
 
     def _context(self) -> Node | None:
         start = self._take().start
@@ -1722,6 +1880,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._take()
             alternatives = self._endings()
         written = kind.text.strip('"') if kind else "volta"
+        if written == "volta" and self._unfolding:
+            written = "unfold"
         if written == "percent":
             self._report(Severity.INFO, N_("This repeat is shown written out"), self._end(start))
         times = max(int(count.text), 1) if count else 2
@@ -1875,6 +2035,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             found = self._markup_words()
             if found is not None:
                 text, bold, italic = found.text, not found.plain or found.bold, found.italic
+        elif self._at(TokenKind.WORD):
+            text = self._take().text  # \tempo Adagio: LilyPond reads a bare word as a string
         beat, per_minute = self._metronome_mark()
         return TempoNode(self._end(start), beat, per_minute, text, bold, italic)
 
@@ -1920,6 +2082,20 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         )
 
 
+def _merged_marks(first: Marks, second: Marks) -> Marks:
+    """The marks of an empty chord and of the note after it, as the one note has them."""
+    empty = Marks()
+    changes: dict[str, object] = {}
+    for field in fields(Marks):
+        before, after = getattr(first, field.name), getattr(second, field.name)
+        joins = getattr(empty, field.name) == () and isinstance(after, tuple)
+        if joins or type(before) is int:  # slur and phrase counts add; a bool is not one
+            changes[field.name] = before + after
+        else:
+            changes[field.name] = after if after != getattr(empty, field.name) else before
+    return Marks(**changes)  # type: ignore[arg-type]
+
+
 _SKIPPERS: dict[str, Callable[[_Parser], None]] = {
     "markup": _Parser._skip_markup,
     "tweak": _Parser._skip_tweak,
@@ -1946,6 +2122,10 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "new": _Parser._context,
     "context": _Parser._context,
     "repeat": _Parser._repeat,
+    "unfoldRepeats": _Parser._unfold_repeats,
+    "partcombine": _Parser._partcombine,
+    "parallelMusic": _Parser._parallel_music_here,
+    "simultaneous": _Parser._simultaneous_command,
     "alternative": _Parser._alternative,
     "volta": _Parser._volta,
     "tuplet": _Parser._tuplet,

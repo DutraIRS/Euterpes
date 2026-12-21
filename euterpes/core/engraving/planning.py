@@ -32,6 +32,13 @@ KEY_STEP = 1.0
 BAR_PADDING = 1.0
 """The room between a bar line and the first note head after it."""
 
+LINE_START_PADDING = 0.755
+"""The room between the signs that open a line and its first note head, in the engraved
+spacing: as LilyPond leaves it (``tools/fidelity/spacing_curve.py``)."""
+
+BAR_AFTER_PADDING = 0.31
+"""The room between a bar line and the first note head after it, in the engraved spacing."""
+
 BARLINE_GAP = 0.9
 """The least room between the last note of a bar and its bar line."""
 
@@ -45,7 +52,11 @@ the median of 33 such bars in Hanon's edition, from the bar line to the next."""
 COLUMN_GAP = 0.4
 """At constant speed, the least free room between two neighbouring columns."""
 
-_AT_LINE_END = {Barline.REPEAT_START: Barline.NORMAL, Barline.REPEAT_END_START: Barline.REPEAT_END}
+_AT_LINE_END = {
+    Barline.REPEAT_START: Barline.NORMAL,
+    Barline.REPEAT_END_START: Barline.REPEAT_END,
+    Barline.REPEAT_END_START_THICK: Barline.REPEAT_END,
+}
 """What a repeat sign that opens a repeat is at the end of a line: its opening half goes to
 the start of the next, after the clef and key, as LilyPond splits ``.|:`` and ``:|.|:``."""
 
@@ -210,7 +221,7 @@ class Planner:
         for bar in (self._score.bars[index] for index in left):
             first = not current
             width = self._bar_width(bar, first=first)
-            start = self._prefix(bar.index) + BAR_PADDING if first else 0.0
+            start = self._prefix(bar.index) + LINE_START_PADDING if first else 0.0
             room = self._room(len(lines))
             full = used + width > room and not self._joins_pickup(current, bar, room)
             if full and current and self._laid_out(current, bar.index, forced, room):
@@ -221,7 +232,7 @@ class Planner:
                 lines.append(current)
                 current, used = [], 0.0
                 width = self._bar_width(bar, first=True)
-                start = self._prefix(bar.index) + BAR_PADDING
+                start = self._prefix(bar.index) + LINE_START_PADDING
             current.append(bar.index)
             used += start + width
         if current:
@@ -267,7 +278,7 @@ class Planner:
         """The natural width of a bar: what it needs at its natural spacing."""
         columns = self._analysis.columns[bar.index]
         changes = 0.0 if first else self._changes_width(bar)
-        lead = changes + (0.0 if first else BAR_PADDING) + columns[0].lead
+        lead = changes + (0.0 if first else BAR_AFTER_PADDING) + columns[0].lead
         return lead + _gaps(columns, 1.0) + BARLINE_WIDTHS[bar.barline]
 
     # Widths of the signs at the start of a line or a bar ------------------------------------
@@ -382,12 +393,12 @@ class Planner:
         return low
 
     def _engraved_width(self, plan: Plan, factor: float) -> float:
-        width = plan.prefix + BAR_PADDING
+        width = plan.prefix + LINE_START_PADDING
         for number, index in enumerate(plan.bars):
             bar = self._score.bars[index]
             columns = self._analysis.columns[index]
             if number:
-                width += self._changes_width(bar) + BAR_PADDING
+                width += self._changes_width(bar) + BAR_AFTER_PADDING
             barline = at_line_end(bar.barline) if index == plan.bars[-1] else bar.barline
             content = columns[0].lead + _gaps(columns, factor)
             width += content + self._closing_room(index, content, factor) + BARLINE_WIDTHS[barline]
@@ -402,7 +413,7 @@ class Planner:
         """
         if not self._is_closing(index):
             return 0.0
-        room = max(CLOSING_BAR - BAR_PADDING - content, 0.0)
+        room = max(CLOSING_BAR - BAR_AFTER_PADDING - content, 0.0)
         return room * min(max(factor, 0.0), 1.0)
 
     def _is_closing(self, index: int) -> bool:
@@ -410,7 +421,7 @@ class Planner:
         bars = self._score.bars
         if index != len(bars) - 1 or index == 0 or len(self._analysis.columns[index]) != 1:
             return False
-        return bars[index - 1].barline in (Barline.REPEAT_END, Barline.REPEAT_END_START)
+        return at_line_end(bars[index - 1].barline) is Barline.REPEAT_END
 
     def _place_engraved(self, plan: Plan, factor: float) -> None:
         x = plan.prefix
@@ -418,7 +429,8 @@ class Planner:
             bar = self._score.bars[index]
             columns = self._analysis.columns[index]
             plan.bar_starts[index] = x
-            x += (self._changes_width(bar) if number else 0.0) + BAR_PADDING + columns[0].lead
+            x += (self._changes_width(bar) + BAR_AFTER_PADDING if number else LINE_START_PADDING)
+            x += columns[0].lead
             for column, following in zip(columns, [*columns[1:], None], strict=True):
                 plan.centres[column.onset] = x
                 x += _gap(column, following, factor)

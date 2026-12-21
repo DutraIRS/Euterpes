@@ -50,6 +50,7 @@ from euterpes.core.lilypond.syntax import (
     NoteNode,
     NoteSyntax,
     OctaveCheckNode,
+    OffsetNode,
     OttavaNode,
     OttavaWordsNode,
     PartialNode,
@@ -160,6 +161,7 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         first_page_numbered=parsed.first_page_numbered,
         margins_mm=parsed.margins_mm,
         indents_mm=parsed.indents_mm,
+        line_width_mm=parsed.line_width_mm,
         part=parsed.part,
     )
     if parsed.remove_empty:
@@ -213,6 +215,10 @@ class _Voice:
         ``right``; empty when none is (they split over and under)."""
         self.next_fingers_beside: str | None = None
         r"""What ``\once \set fingeringOrientations`` asks of the next chord only."""
+        self.offsets: dict[str, tuple[float, float]] = {}
+        r"""How far ``\override X.extra-offset`` moves each kind of mark, right and down."""
+        self.next_offsets: dict[str, tuple[float, float]] = {}
+        r"""What ``\once \override X.extra-offset`` moves on the next event only."""
         self._lanes: dict[int, list[list[Event]]] = {}
 
     def add(self, event: Event) -> int:
@@ -326,6 +332,7 @@ class _Staff:
         found = self._named.get(name) if name else None
         if found is None:
             found = _Voice(name)
+            found.fingers_beside = self.default.fingers_beside  # a \set on the staff holds here
             self.voices.append(found)
             if name:
                 self._named[name] = found
@@ -359,6 +366,7 @@ class _Staff:
         position: Fraction,
         articulations: tuple[str, ...] = (),
         texts: tuple[TextMark, ...] = (),
+        dynamic: str = "",
     ) -> bool:
         """Add a mark to the final note ending by a position."""
         candidates = [
@@ -378,6 +386,7 @@ class _Staff:
             event,
             articulations=event.articulations + articulations,
             texts=event.texts + texts,
+            dynamic=dynamic or event.dynamic,
         )
         return True
 
@@ -526,6 +535,8 @@ class _Interpreter:
         self._groups: list[tuple[GroupKind, list[_Staff]]] = []
         self._times: dict[Fraction, TimeSignature] = {}
         self._tempos: list[TempoMark] = []
+        self._tempo_shift = (0.0, 0.0)
+        self._next_tempo_shift: tuple[float, float] | None = None
         self._pickup: Fraction | None = None
         self._partials: dict[Fraction, Fraction] = {}
         self._barlines: dict[Fraction, Barline] = {}
@@ -890,6 +901,8 @@ class _Interpreter:
         staff = self._staff_for(where)
         if node.articulations:  # a sign over the last note's end, such as a closing fermata
             staff.mark_last(position, articulations=node.articulations)
+        if node.dynamic:
+            staff.mark_last(position, dynamic=node.dynamic)
         if node.texts:  # words stand where they are written: over what comes next
             staff.waiting.append((position, node.texts))
         return position
@@ -1002,15 +1015,43 @@ class _Interpreter:
 
     def _tempo(self, node: TempoNode, where: _Where, position: Fraction) -> Fraction:
         beat = node.beat or Fraction(1, 4)
-        mark = TempoMark(position, beat, node.per_minute, node.text, node.bold, node.italic)
+        shift, self._next_tempo_shift = self._next_tempo_shift or self._tempo_shift, None
+        mark = TempoMark(position, beat, node.per_minute, node.text, node.bold, node.italic, shift)
         self._tempos.append(mark)
         return position
 
+    def _offset(self, node: OffsetNode, where: _Where, position: Fraction) -> Fraction:
+        r"""``\override X.extra-offset``: the next mark of that kind, or all from here, moves."""
+        move = (node.right, node.down)
+        if node.grob == "MetronomeMark":
+            if node.once:
+                self._next_tempo_shift = move
+            else:
+                self._tempo_shift = move
+            return position
+        home = self._home_voice(where)
+        (home.next_offsets if node.once else home.offsets)[node.grob] = move
+        return position
+
+    def _offsets_of(self, where: _Where, marks: Marks) -> dict[str, tuple[float, float]]:
+        r"""What moves an event's marks: the voice's overrides (a ``\once`` is used up), tweaks."""
+        home = self._home_voice(where)
+        once, home.next_offsets = home.next_offsets, {}
+        found = {**home.offsets, **once}
+        for kind, right, down in marks.offsets:
+            found[kind] = (right, down)
+        return found
+
     def _partial(self, node: PartialNode, where: _Where, position: Fraction) -> Fraction:
+        length = node.length
+        if node.elapsed:  # a measure position: the bar's rest is what is still to come
+            written = [at for at in self._times if at <= position]
+            bar = self._times[max(written)].bar_length if written else Fraction(1)
+            length = bar - length
         if position == 0:
-            self._pickup = node.length
+            self._pickup = length
         else:  # later on it says how much of the bar is still to come
-            self._partials[position] = node.length
+            self._partials[position] = length
         return position
 
     def _bar(self, node: BarNode, where: _Where, position: Fraction) -> Fraction:
@@ -1075,7 +1116,12 @@ class _Interpreter:
             )
             for index, pitch in enumerate(pitches)
         )
-        if number == 0 and not left:
+        if left in ("up", "down"):  # every digit of the chord on that side
+            notes = tuple(
+                replace(note, finger_below=left == "down") if _chord_finger(node, index) else note
+                for index, note in enumerate(notes)
+            )
+        elif number == 0 and not left:
             notes = _fingers_split(node, notes)
         event = self._event(node, where, position, _Value(kind, length, shape, notes))
         self._add(event, where, self._syntax_of(node, where, reference, (uses, copies)))
@@ -1106,6 +1152,7 @@ class _Interpreter:
         self, node: NoteNode | RestNode, where: _Where, position: Fraction, value: _Value
     ) -> Event:
         marks = node.marks
+        placed = self._offsets_of(where, marks)
         counts = self._home_voice(where).beam_counts if value.kind is EventKind.NOTE else {}
         event = Event(
             id=self._next_id,
@@ -1136,11 +1183,12 @@ class _Interpreter:
             or marks.dynamic_above
             or (bool(marks.dynamic) and self._home_voice(where).dynamic_side > 0),
             hairpin_above=(marks.hairpin_side or self._home_voice(where).dynamic_side) > 0,
-            dynamic_shift=marks.dynamic_shift,
+            dynamic_shift=placed.get("DynamicText", marks.dynamic_shift),
             tie_shift=marks.tie_shift,
+            offsets=tuple((kind, *move) for kind, move in placed.items()),
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
-            texts=self._sided(marks.texts, where),
+            texts=self._sided(_moved(marks.texts, placed, marks), where),
             pedal=marks.pedal,
             trill_span=marks.trill_span,
             text_span=tuple(
@@ -1346,7 +1394,7 @@ class _Interpreter:
             bars=bars,
             play_order=sections,
             voltas=voltas,
-            inner_signs=_unwritten_signs(signs, bars),
+            inner_signs=_unwritten_signs(signs, self._barlines, bars),
             repeat_passes=tuple(
                 (repeat.body_end, repeat.passes)
                 for repeat in self._outer_repeats()
@@ -1367,7 +1415,11 @@ class _Interpreter:
     def _time_changes(self) -> tuple[TimeChange, ...]:
         changes = dict(self._times)
         changes.setdefault(Fraction(0), DEFAULT_TIME)
-        return tuple(TimeChange(at, time) for at, time in sorted(changes.items()))
+        kept: list[TimeChange] = []
+        for at, time in sorted(changes.items()):
+            if not kept or kept[-1].time != time:  # LilyPond prints a repeated one once
+                kept.append(TimeChange(at, time))
+        return tuple(kept)
 
     def _repeat_structure(
         self, length: Fraction
@@ -1554,6 +1606,24 @@ def _fingers_split(node: NoteNode, notes: tuple[Note, ...]) -> tuple[Note, ...]:
     )
 
 
+def _moved(
+    texts: tuple[TextMark, ...], placed: dict[str, tuple[float, float]], marks: Marks
+) -> tuple[TextMark, ...]:
+    r"""The words moved by an ``\override TextScript.extra-offset`` of the voice (tweaks are in)."""
+    own = any(kind == "TextScript" for kind, _right, _down in marks.offsets)
+    right, down = placed.get("TextScript", (0.0, 0.0))
+    if own or not (right or down):
+        return texts
+    return tuple(
+        replace(text, shift=(text.shift[0] + right, text.shift[1] + down)) for text in texts
+    )
+
+
+def _tie_up(side: str) -> bool | None:
+    """Which side a tie was written to go to: over (True), under (False), or left free."""
+    return {"^": True, "_": False}.get(side)
+
+
 def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
     """One pitch of a note or chord; ``upper`` is whether its voice sets fingers above."""
     if node.repeat:
@@ -1574,6 +1644,7 @@ def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
     return Note(
         pitch,
         tie=node.tie or written.tie,
+        tie_up=_tie_up(written.tie_side if written.tie else node.marks.tie_side),
         forced_accidental=written.forced,
         cautionary=written.cautionary,
         span=Span(written.name_span.start, written.marks_span.end),
@@ -1584,14 +1655,20 @@ def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
 
 
 def _unwritten_signs(
-    signs: dict[Fraction, Barline], bars: tuple[Bar, ...]
+    signs: dict[Fraction, Barline], asked: dict[Fraction, Barline], bars: tuple[Bar, ...]
 ) -> tuple[tuple[Fraction, Barline], ...]:
-    r"""The repeat signs that no bar line shows.
+    r"""The signs (repeat signs and ``\bar`` lines) that no bar line shows.
 
-    Those that fall where no bar ends, and those a ``\bar`` is drawn in place of.
+    Those that fall where no bar ends, in the middle of a measure or of a cadenza, and those a
+    ``\bar`` is drawn in place of. A line asked to be invisible shows nothing and is left out.
     """
     lines = {bar.end: bar.barline for bar in bars}
-    return tuple((at, sign) for at, sign in sorted(signs.items()) if lines.get(at) is not sign)
+    inside = {at: sign for at, sign in asked.items() if at not in lines}
+    return tuple(
+        (at, sign)
+        for at, sign in sorted({**signs, **inside}.items())
+        if lines.get(at) is not sign and sign is not Barline.INVISIBLE
+    )
 
 
 def _combined(old: Barline | None, new: Barline) -> Barline:
@@ -1621,6 +1698,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     DynamicSideNode: _Interpreter._dynamic_side,
     HiddenNotesNode: _Interpreter._hidden_notes,
     MarkNode: _Interpreter._mark,
+    OffsetNode: _Interpreter._offset,
     GraceNode: _Interpreter._grace,
     TimeNode: _Interpreter._time,
     KeyNode: _Interpreter._key,

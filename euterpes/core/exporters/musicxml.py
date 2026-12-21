@@ -67,9 +67,10 @@ _BAR_STYLES = {
     Barline.INVISIBLE: "none",
     Barline.REPEAT_END: "light-heavy",
     Barline.REPEAT_END_START: "light-heavy",
+    Barline.REPEAT_END_START_THICK: "light-heavy",
 }
-_BACKWARD = (Barline.REPEAT_END, Barline.REPEAT_END_START)
-_FORWARD = (Barline.REPEAT_START, Barline.REPEAT_END_START)
+_BACKWARD = (Barline.REPEAT_END, Barline.REPEAT_END_START, Barline.REPEAT_END_START_THICK)
+_FORWARD = (Barline.REPEAT_START, Barline.REPEAT_END_START, Barline.REPEAT_END_START_THICK)
 _MOST_SLURS = 16  # the numbers MusicXML allows
 _GRACE_SLUR = "grace-slur"
 """What names the slur of an acciaccatura or appoggiatura, which no text writes out."""
@@ -968,7 +969,8 @@ def _left_barline(measure: Element, spec: _Measure) -> None:
 
 
 def _right_barline(measure: Element, spec: _Measure) -> None:
-    style = _BAR_STYLES[Barline.REPEAT_END] if spec.closes else _BAR_STYLES.get(spec.right)
+    closing = "heavy-heavy" if spec.right is Barline.REPEAT_END_START_THICK else "light-heavy"
+    style = closing if spec.closes else _BAR_STYLES.get(spec.right)
     if not (style or spec.ending_stop):
         return
     barline = SubElement(measure, "barline", location="right")

@@ -20,6 +20,7 @@ from euterpes.core.engraving.analysis import (
     BARLINE_WIDTHS,
     GRACE_ROOM,
     LYRIC_SIZE,
+    SIGN_GAP,
     Analysis,
     Placed,
     clef_before,
@@ -621,7 +622,7 @@ class SystemDrawer:
         for bar in self._bars:
             for column in self._analysis.columns[bar.index]:
                 if column.sign:
-                    x = self._plan.centres[column.onset] - column.lead + column.clef
+                    x = self._plan.centres[column.onset] - column.lead + column.clef + SIGN_GAP
                     self._barline(x, signs[column.onset], column.onset)
 
     def _barline(self, x: float, kind: Barline, position: Fraction) -> None:
@@ -1221,5 +1222,6 @@ _BARLINE_PARTS = {
     Barline.REPEAT_START: ("thick", "thin", "dots"),
     Barline.REPEAT_END: ("dots", "thin", "thick"),
     Barline.REPEAT_END_START: ("dots", "thin", "thick", "thin", "dots"),
+    Barline.REPEAT_END_START_THICK: ("dots", "thick", "thick", "dots"),
     Barline.INVISIBLE: (),
 }

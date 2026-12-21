@@ -375,11 +375,13 @@ def test_a_tremolo_is_read_with_its_value_or_the_one_before_it():
 
 
 @pytest.mark.parametrize(
-    ("note", "glyph"),
-    [("c''4:32", "tremolo3"), ("c''8:32", "tremolo2"), ("c''1:16", "tremolo2")],
+    ("note", "strokes"),
+    [("c''4:32", 3), ("c''8:32", 2), ("c''1:16", 2)],
 )
-def test_the_strokes_drawn_count_the_beams_the_note_already_has(note, glyph):
-    assert glyph in _glyphs(f"{{ {note} }}")
+def test_the_strokes_drawn_count_the_beams_the_note_already_has(note, strokes):
+    layout = layout_score(_score(f"{{ {note} }}"), LayoutOptions(width=110.0, title=False), None)
+    drawn = [i for s in layout.systems for i in s.items if isinstance(i, Polygon)]
+    assert len(drawn) == strokes
 
 
 def test_a_tremolo_repeats_the_note_in_its_value():

@@ -91,6 +91,7 @@ class PitchSyntax:
     finger_side: str = "-"
     harmonic: bool = False
     head_log: int | None = None
+    tie_side: str = "-"
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +139,11 @@ class Marks:
     r"""``^\(`` or ``_\(``, as :attr:`slur_side` for a phrasing slur."""
     tie_shift: tuple[float, float] = (0.0, 0.0)
     r"""How far a ``\laissezVibrer`` or ``\repeatTie`` is moved, right and down, in staff spaces."""
+    offsets: tuple[tuple[str, float, float], ...] = ()
+    r"""What ``\tweak`` moves, kind by kind: the LilyPond object (``Fingering``,
+    ``DynamicTextSpanner``), right and down in staff spaces (``extra-offset``)."""
+    tie_side: str = "-"
+    """How the tie is written: ``^`` over the notes, ``_`` under them, ``-`` as they place it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +163,8 @@ class MarkNode(Node):
 
     articulations: tuple[str, ...] = ()
     texts: tuple[TextMark, ...] = ()
+    dynamic: str = ""
+    """A dynamic written apart from its note: it goes to the last note before it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -441,9 +449,16 @@ class TempoNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class PartialNode(Node):
-    r"""``\partial 4``: the pickup bar."""
+    r"""``\partial 4``: the pickup bar; also ``\set Timing.measurePosition``.
+
+    Attributes:
+        length: The pickup, or with ``elapsed`` how much of the bar has gone by already.
+        elapsed: Whether ``length`` is the part of the bar past (a positive measure position),
+            so that the part still to come is the bar's length less it.
+    """
 
     length: Fraction
+    elapsed: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -531,11 +546,28 @@ class HeadStyleNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class OffsetNode(Node):
+    r"""``\override Fingering.extra-offset = #'(x . y)``: a kind of mark moved from here on.
+
+    ``\revert`` of it is the same with no move.
+    """
+
+    grob: str
+    """The LilyPond object, without its context: ``MetronomeMark``, ``Fingering``."""
+    right: float = 0.0
+    down: float = 0.0
+    """The move in staff spaces; LilyPond counts y upwards, these go down the page."""
+    once: bool = False
+    r"""Whether it was written after ``\once``: for the next object only."""
+
+
+@dataclass(frozen=True, slots=True)
 class FingerSideNode(Node):
     r"""``\set fingeringOrientations = #'(left)``: the side a chord's fingerings stand on."""
 
     side: str
-    """``left`` or ``right``; empty when no one side is set (the fingers split over and under)."""
+    """``left``, ``right``, ``up`` or ``down``; empty when no one side is set (the fingers split
+    over and under)."""
     once: bool = False
     r"""Whether it was written after ``\once``: for the next chord only."""
 

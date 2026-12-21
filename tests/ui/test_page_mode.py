@@ -26,8 +26,8 @@ from tests.fakes import FakeClock, RecordingSynth
 
 LONG = (
     '\\version "2.26.0"\n\\score {\n  \\new PianoStaff <<\n'
-    "    \\new Staff \\relative c'' { \\time 4/4 " + "c4 d e f | g f e d | " * 12 + "}\n"
-    "    \\new Staff \\fixed c { \\clef bass \\time 4/4 " + "c2 g | e2 g | " * 12 + "}\n"
+    "    \\new Staff \\relative c'' { \\time 4/4 " + "c4 d e f | g f e d | " * 20 + "}\n"
+    "    \\new Staff \\fixed c { \\clef bass \\time 4/4 " + "c2 g | e2 g | " * 20 + "}\n"
     "  >>\n}\n"
 )
 

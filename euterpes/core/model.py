@@ -52,6 +52,8 @@ class Barline(Enum):
     REPEAT_START = ".|:"
     REPEAT_END = ":|."
     REPEAT_END_START = ":|.|:"
+    REPEAT_END_START_THICK = ":..:"
+    """The same repeat of both sides, its two thick lines side by side with no thin one."""
     INVISIBLE = ""
 
 
@@ -118,6 +120,9 @@ class Note:
     harmonic: bool = False
     finger_left: bool = False
     finger_right: bool = False
+    tie_up: bool | None = None
+    """Which side its tie is drawn on when the composer chose: ``^~`` over, ``_~`` under;
+    None where the engraver decides."""
     extra_fingers: tuple[tuple[int, bool], ...] = ()
     """A single note's further fingerings, as ``-1-3`` writes: the number, and whether under."""
 
@@ -371,6 +376,9 @@ class Event:
     r"""How far the dynamic is moved, right and down, in staff spaces (``extra-offset``)."""
     tie_shift: tuple[float, float] = (0.0, 0.0)
     r"""How far a ``\laissezVibrer`` or ``\repeatTie`` is moved, right and down, in staff spaces."""
+    offsets: tuple[tuple[str, float, float], ...] = ()
+    r"""How far each kind of mark of the event is moved, as ``extra-offset`` asks: the
+    LilyPond object (``Fingering``, ``DynamicTextSpanner``), right and down in staff spaces."""
     hairpin_start: str = ""
     """``"cresc"`` or ``"dim"`` when a hairpin begins on this event, empty otherwise."""
     hairpin_end: bool = False
@@ -416,6 +424,13 @@ class Event:
     def end(self) -> Fraction:
         """The written position where the event stops."""
         return self.onset + self.length
+
+    def offset(self, grob: str) -> tuple[float, float]:
+        """How far ``extra-offset`` moves a kind of mark of the event: right and down, in spaces."""
+        for kind, right, down in reversed(self.offsets):
+            if kind == grob:
+                return right, down
+        return 0.0, 0.0
 
     @property
     def tuplet_ratio(self) -> Fraction:
@@ -601,6 +616,8 @@ class TempoMark:
     text: str = ""
     bold: bool = True
     italic: bool = False
+    shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far the mark is moved, right and down, in staff spaces (``extra-offset``)."""
 
 
 DEFAULT_TIME = TimeSignature(4, 4)
@@ -862,6 +879,9 @@ class Score:
     indents_mm: tuple[float | None, float | None] = (None, None)
     r"""How far the first line of music and the others start in from the left margin, in mm
     (``indent``, ``short-indent``); None for one the file does not set: room for the names."""
+    line_width_mm: float | None = None
+    r"""The ``line-width`` of the file's ``\paper`` or ``\layout`` in mm; None for the sheet's
+    width less its margins. ``margins_mm`` already holds the right margin it leaves."""
     part: int = 0
     r"""Which ``\bookpart`` of the file holds the score, counted from 1; 0 for none."""
     opens_page: bool = False

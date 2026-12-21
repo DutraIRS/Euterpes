@@ -383,6 +383,8 @@ class MarkupReader(TokenReader):
                     return
                 if name in self._markup_commands and not self._markup_commands[name][1]:
                     return  # one of the file's own that takes nothing: it is the whole markup
+                if name in self._variables and name not in MARKUP_ARGUMENTS:
+                    return  # a variable that holds words is the whole markup
                 continue
             if token.kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
                 self._skip_block()

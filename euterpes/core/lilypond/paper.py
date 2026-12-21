@@ -14,8 +14,9 @@ _UNIT_MM = {"mm": 1.0, "cm": 10.0, "in": 25.4, "pt": 25.4 / 72.27}
 """Millimetres in each unit LilyPond measures paper in (its point is a printer's point)."""
 
 _NUMBER = r"(\d+(?:\.\d+)?)"
-_LENGTH = rf"(?:#?\(\*\s*{_NUMBER}\s*(mm|cm|in|pt)\s*\)|{_NUMBER}\s*\\(mm|cm|in|pt))"
-r"""A length as written: ``258\mm`` or ``#(* 258 mm)``."""
+_SIGNED = r"(-?\d+(?:\.\d+)?)"
+_LENGTH = rf"(?:#?\(\*\s*{_SIGNED}\s*(mm|cm|in|pt)\s*\)|{_SIGNED}\s*\\(mm|cm|in|pt))"
+r"""A length as written: ``258\mm`` or ``#(* 258 mm)``; an indent may be negative."""
 
 _SIDE = re.compile(rf"paper-(width|height)\s*=\s*{_LENGTH}")
 _NAMED = re.compile(r"set-(?:default-)?paper-size\s+\"([\w.]+)\"(\s+'landscape)?")
@@ -142,17 +143,25 @@ def margin_settings(text: str) -> dict[str, float]:
 
 
 def margins(
-    settings: Mapping[str, float], scale: tuple[float, float] | None = None
+    settings: Mapping[str, float],
+    scale: tuple[float, float] | None = None,
+    line_width_mm: float | None = None,
+    paper_width_mm: float = PAPER_SIZES_MM["a4"][0],
 ) -> tuple[float, float, float, float, bool] | None:
     r"""The margins of a file that sets ``settings``, in mm, or None if it sets none.
 
     Top, bottom, left and right, and whether the sheets are two-sided: then the third and
     fourth are the inner and outer margins, the inner one, with the binding offset, on the left
     of a right-hand (odd) page. Margins not set are LilyPond's, ``scale`` times as wide and
-    tall, to whole millimetres.
+    tall, to whole millimetres. A ``line_width_mm`` the file sets leaves the sheet's right
+    margin whatever is left of ``paper_width_mm`` after the left margin and the line.
     """
     two_sided = bool(settings.get("two-sided"))
-    if not two_sided and not any(name.endswith("-margin") for name in settings):
+    if (
+        not two_sided
+        and line_width_mm is None
+        and not any(name.endswith("-margin") for name in settings)
+    ):
         return None
     wide, tall = scale or (1.0, 1.0)
     usual = {
@@ -164,7 +173,12 @@ def margins(
         left, right = given["inner-margin"] + given["binding-offset"], given["outer-margin"]
     else:
         left, right = given["left-margin"], given["right-margin"]
-    return given["top-margin"], given["bottom-margin"], left, right, two_sided
+    if line_width_mm is not None:
+        right = paper_width_mm - left - line_width_mm
+    # A margin below zero (Wohlfahrt sets a bottom one of -2 mm) lets the music run off the sheet
+    # in LilyPond; here the sheet's edge is as far as it goes.
+    top, bottom = max(0.0, given["top-margin"]), max(0.0, given["bottom-margin"])
+    return top, bottom, max(0.0, left), max(0.0, right), two_sided
 
 
 _INDENT = re.compile(rf"(?<!-)(short-indent|indent)\s*=\s*#?{_LENGTH_OR_NONE}")
@@ -178,6 +192,15 @@ def indents(text: str) -> tuple[float | None, float | None]:
     """
     found = {match[1]: _mm(match.groups()[1:]) for match in _INDENT.finditer(text)}
     return found.get("indent"), found.get("short-indent")
+
+
+_LINE_WIDTH = re.compile(rf"(?<!-)line-width\s*=\s*#?{_LENGTH}")
+
+
+def line_width(text: str) -> float | None:
+    r"""The ``line-width`` ``text`` (a ``\paper`` or ``\layout`` block) sets, in mm, or None."""
+    found = [_mm(match.groups()) for match in _LINE_WIDTH.finditer(text)]
+    return found[-1] if found and found[-1] > 0 else None
 
 
 SYSTEM_DISTANCE = 12.0

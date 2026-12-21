@@ -491,6 +491,7 @@ def layout_score(
     _nest_arcs(analysis, drawn, ties)
     _clear_slur_marks(drawn)
     _move_outside(drawn)
+    _move_tweaked(analysis, drawn)
     _clear_words(drawn)
     header, y, leaves = _above_music(score, options, header, margin)
     under = _extent(header)[1] if header else 0.0  # where what stands above the music ends
@@ -1426,28 +1427,85 @@ def _clear_slur_marks(lines: list[Drawn]) -> None:
         for index, item in enumerate(line.items):
             if not isinstance(item, Curve):
                 continue
-            curve = item
-            direction = bulge(curve)
-            for step in range(int(_CURVE_MOST / _WORD_STEP) + 1):
-                points = along(curve)
-                left = min(point[0] for point in points) - 0.05
-                right = max(point[0] for point in points) + 0.05
-                nearby = (
-                    box
-                    for place in range(int(left // tile), int(right // tile) + 1)
-                    for box in marked.get(place, ())
-                    if box[1] + 0.05 > left and box[0] - 0.05 < right
-                )
-                if not any(_touches(box, 0.05, points) for box in nearby):
-                    line.items[index] = curve
+            # As it is; and if that cannot clear a mark hanging by one of its ends, diving
+            # steeper there, as LilyPond's slur does under an accidental near its start.
+            for shape, samples in ((item, _COARSE_SAMPLES), (_dived(item), _CLEAR_SAMPLES)):
+                cleared = _pushed_clear(shape, marked, tile, samples)
+                if cleared is not None:
+                    line.items[index] = cleared
                     break
-                if step == int(_CURVE_MOST / _WORD_STEP):
-                    break
-                curve = replace(
-                    curve,
-                    control1=(curve.control1[0], curve.control1[1] + direction * _WORD_STEP),
-                    control2=(curve.control2[0], curve.control2[1] + direction * _WORD_STEP),
-                )
+
+
+def _pushed_clear(
+    curve: Curve,
+    marked: dict[int, list[tuple[float, float, float, float]]],
+    tile: float,
+    samples: int,
+) -> Curve | None:
+    """``curve`` bowed out by the least amount that keeps it off every box of ``marked``.
+
+    None if no bow within the limit clears them. ``marked`` holds the boxes by the ``tile``
+    columns of x they stand in; the curve is tested at ``samples`` points.
+    """
+    direction = bulge(curve)
+    for _ in range(int(_CURVE_MOST / _WORD_STEP) + 1):
+        points = along(curve, samples)
+        left = min(point[0] for point in points) - 0.05
+        right = max(point[0] for point in points) + 0.05
+        nearby = (
+            box
+            for place in range(int(left // tile), int(right // tile) + 1)
+            for box in marked.get(place, ())
+            if box[1] + 0.05 > left and box[0] - 0.05 < right
+        )
+        if not any(_touches(box, 0.05, points) for box in nearby):
+            return curve
+        curve = replace(
+            curve,
+            control1=(curve.control1[0], curve.control1[1] + direction * _WORD_STEP),
+            control2=(curve.control2[0], curve.control2[1] + direction * _WORD_STEP),
+        )
+    return None
+
+
+def _dived(curve: Curve) -> Curve:
+    """``curve`` with its controls drawn in toward its ends, so that it leaves them steeper."""
+    span = curve.end[0] - curve.start[0]
+    return replace(
+        curve,
+        control1=(curve.start[0] + span * _DIVE, curve.control1[1]),
+        control2=(curve.end[0] - span * _DIVE, curve.control2[1]),
+    )
+
+
+_COARSE_SAMPLES = 14
+"""Points of a slur tested against the marks near it, as a slur is first bowed out."""
+
+_CLEAR_SAMPLES = 60
+"""Points tested on a slur that dives: enough that no mark slips between two."""
+
+_DIVE = 0.08
+"""How far along a slur its controls stand when it must leave its ends steeply."""
+
+
+def _move_tweaked(analysis: Analysis, lines: list[Drawn]) -> None:
+    r"""Move the fingerings of events that ``\tweak extra-offset`` or an override moves."""
+    moved = {
+        item.event.id: item.event.offset("Fingering")
+        for item in analysis.placed
+        if item.event.offset("Fingering") != (0.0, 0.0)
+    }
+    if not moved:
+        return
+    for line in lines:
+        line.items[:] = [
+            item.moved(*moved[item.event_id])
+            if isinstance(item, Glyph)
+            and item.event_id in moved
+            and item.name.startswith("fingering")
+            else item
+            for item in line.items
+        ]
 
 
 _DIGIT_SAMPLES = 60  # points of a curve close enough that no digit slips between two
@@ -1580,7 +1638,8 @@ def _ties(analysis: Analysis, drawn: list[Drawn]) -> None:
             source = where.get((event.id, index))
             landing = where.get(target) if target else None
             if source and landing:
-                _tie(drawn, source, landing, event.id)
+                below = source[1].below if note.tie_up is None else not note.tie_up
+                _tie(drawn, source, landing, event.id, below)
 
 
 def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
@@ -1843,20 +1902,22 @@ def _tie_target(events: Sequence[Event], index: int, midi: int) -> tuple[int, in
 
 
 def _tie(
-    drawn: list[Drawn], source: tuple[int, Head], landing: tuple[int, Head], event_id: int
+    drawn: list[Drawn],
+    source: tuple[int, Head],
+    landing: tuple[int, Head],
+    event_id: int,
+    below: bool,
 ) -> None:
     (first_line, start), (last_line, end) = source, landing
     if first_line == last_line:
         drawn[first_line].items.append(
-            _curve(start.right + 0.1, end.left - 0.1, start.y, start.below, event_id)
+            _curve(start.right + 0.1, end.left - 0.1, start.y, below, event_id)
         )
         return
     stops = drawn[first_line].stops
     edge = stops[-1][1] + 0.6 if stops else start.right + 2.0
-    drawn[first_line].items.append(_curve(start.right + 0.1, edge, start.y, start.below, event_id))
-    drawn[last_line].items.append(
-        _curve(end.left - 2.2, end.left - 0.1, end.y, start.below, event_id)
-    )
+    drawn[first_line].items.append(_curve(start.right + 0.1, edge, start.y, below, event_id))
+    drawn[last_line].items.append(_curve(end.left - 2.2, end.left - 0.1, end.y, below, event_id))
 
 
 def _curve(left: float, right: float, y: float, below: bool, event_id: int) -> Curve:

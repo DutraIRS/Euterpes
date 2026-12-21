@@ -56,6 +56,7 @@ _BARS = {
     Barline.REPEAT_START: ".|:",
     Barline.REPEAT_END: ":|.",
     Barline.REPEAT_END_START: ":|.|:",
+    Barline.REPEAT_END_START_THICK: ":..:",
     Barline.INVISIBLE: "",
 }
 _ARTICULATIONS = {
@@ -553,7 +554,14 @@ _GRACE_COMMANDS = {
 }
 """The command for a grace note, by whether it is slashed and whether it is slurred."""
 
-_REPEAT_SIGNS = frozenset({Barline.REPEAT_START, Barline.REPEAT_END, Barline.REPEAT_END_START})
+_REPEAT_SIGNS = frozenset(
+    {
+        Barline.REPEAT_START,
+        Barline.REPEAT_END,
+        Barline.REPEAT_END_START,
+        Barline.REPEAT_END_START_THICK,
+    }
+)
 
 
 def _transpositions(staff: Staff) -> list[tuple[Fraction, int, str]]:

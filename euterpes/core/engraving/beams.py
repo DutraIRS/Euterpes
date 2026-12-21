@@ -36,6 +36,14 @@ whole space away. So the rules keep LilyPond's figures, and only the ink takes B
 BEAM_STEP = beam_translation(1, QUANT_BEAM, QUANT_LINE)
 """The distance from one beam's centre to the next, for up to three beams."""
 BEAMLET = 1.1
+UNBEAMED_STROKE_WIDTH = 1.5
+"""The length of a tremolo stroke on an unbeamed stem, in staff spaces: LilyPond's."""
+UNBEAMED_STROKE_SLOPE = 0.264
+"""How steeply those strokes rise: LilyPond's fixed slant, measured on its output."""
+BEAMED_STROKE_WIDTH = 1.0
+"""The length of a tremolo stroke under a beam, which it runs parallel to."""
+STROKE_PADDING = 0.2
+"""The space between a beam and the first tremolo stroke hanging from it."""
 SIMILE_SIZE = 1.4
 """The size of the *sim.* after the first numbered group of a passage of like tuplets."""
 
@@ -67,6 +75,9 @@ class BeamDrawer:
         self._canvas = canvas
         self._stems: dict[int, _Stem] = {}
         self._ends: dict[int, float] = {}
+        self._beamed_at: dict[int, tuple[float, float]] = {}
+        """For each stem under a beam: the slope of the beam (y down) and the edge of its
+        innermost beam on that stem, where tremolo strokes hang from."""
         self._trembling: list[tuple[Event, float, float]] = []
         """Stems that tremolo strokes will cross: event, x and the head nearest the stem's end."""
         self._twins: list[tuple[Event, float, float]] = []
@@ -108,9 +119,35 @@ class BeamDrawer:
         """The strokes of a trembled note that has no stem: above its highest head."""
         self._strokes(event, centre, highest - 1.5)
 
-    def _strokes(self, event: Event, x: float, y: float) -> None:
-        glyph = f"tremolo{event.duration.tremolo_strokes(event.tremolo)}"
-        self._canvas.add(Glyph(x, y, glyph, event_id=event.id))
+    def _strokes(self, event: Event, x: float, y: float, near: float | None = None) -> None:
+        """The strokes of a trembled note, as thick as a beam, centred on ``x``.
+
+        Under a beam they run parallel to it and hang just inside it, toward the head at
+        ``near``; alone they are about as long as a notehead is wide again and slant up by
+        a fixed amount, as LilyPond draws them (``y`` is then the middle of the group).
+        """
+        strokes = event.duration.tremolo_strokes(event.tremolo)
+        step = beam_translation(strokes, QUANT_BEAM, QUANT_LINE)
+        beamed = self._beamed_at.get(event.id)
+        if beamed is None:
+            slope, width = -UNBEAMED_STROKE_SLOPE, UNBEAMED_STROKE_WIDTH
+            first = y - (strokes - 1) * step / 2
+            inward = 1.0
+        else:
+            slope, width = beamed[0], BEAMED_STROKE_WIDTH
+            inward = 1.0 if near is None or near > beamed[1] else -1.0
+            first = beamed[1] + inward * (STROKE_PADDING + BEAM_THICKNESS / 2)
+        for stroke in range(strokes):
+            middle = first + inward * stroke * step
+            left, right = middle - slope * width / 2, middle + slope * width / 2
+            half = BEAM_THICKNESS / 2
+            points = (
+                (x - width / 2, left - half),
+                (x + width / 2, right - half),
+                (x + width / 2, right + half),
+                (x - width / 2, left + half),
+            )
+            self._canvas.add(Polygon(points, event.id))
 
     @property
     def stem_ends(self) -> Mapping[int, float]:
@@ -145,7 +182,7 @@ class BeamDrawer:
                 else:
                     self._beam(staff, visible, present)
         for event, x, near in self._trembling:
-            self._strokes(event, x, (near + self._ends.get(event.id, near)) / 2)
+            self._strokes(event, x, (near + self._ends.get(event.id, near)) / 2, near)
         for (first, x1, near1), (second, x2, near2) in zip(
             self._twins, self._twins[1:], strict=False
         ):
@@ -197,11 +234,15 @@ class BeamDrawer:
         def beam_y(x: float) -> float:
             return middle - (left_y + (right_y - left_y) * (x - left) / span)
 
+        levels = max(stem.beams for stem in stems)
+        depth = (levels - 1) * beam_translation(levels, QUANT_BEAM, QUANT_LINE) + BEAM_THICKNESS
+        slope = (beam_y(last.x) - beam_y(first.x)) / (last.x - first.x) if last.x > first.x else 0.0
         for event, stem in zip(group, stems, strict=True):
             end = beam_y(stem.x)
             self._canvas.add(Line(stem.x, stem.start, stem.x, end, STEM_THICKNESS, event.id))
             self._ends[event.id] = end + sign * BEAM_THICKNESS / 2
-        for level in range(max(stem.beams for stem in stems)):
+            self._beamed_at[event.id] = (slope, self._ends[event.id] - sign * depth)
+        for level in range(levels):
             self._beam_level(group, stems, level, beam_y, -sign)
 
     def _kneed_beam(self, group: list[Event], stems: list[_Stem], ups: list[bool]) -> None:

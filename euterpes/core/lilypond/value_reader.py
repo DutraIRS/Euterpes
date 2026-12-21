@@ -49,22 +49,30 @@ class ValueReader(TokenReader):
             return None
         self._take()
         before = self._index
-        marks = self._octave_marks()
+        marks = self._octave_marks(loose=True)
         marks_end = self._tokens[self._index - 1].end if self._index > before else token.end
         marks_span = Span(token.end, marks_end)
-        forced = self._attached(TokenKind.PUNCTUATION, "!") is not None
-        cautionary = self._attached(TokenKind.PUNCTUATION, "?") is not None
+        forced = self._spaced(TokenKind.PUNCTUATION, "!") is not None
+        cautionary = self._spaced(TokenKind.PUNCTUATION, "?") is not None
         check = self._octave_marks() if self._attached(TokenKind.PUNCTUATION, "=") else None
         return PitchSyntax(
             name[0], name[1], marks, token.span, marks_span, forced, cautionary, check=check
         )
 
-    def _octave_marks(self) -> int:
+    def _spaced(self, kind: TokenKind, text: str, loose: bool = True) -> Token | None:
+        """The next token if it is the one asked for, touching the one before it or not.
+
+        LilyPond ignores the space or the comment between a note name and its octave marks:
+        ``c ' f`` and ``cis%{ %}''`` are notes.
+        """
+        return self._accept(kind, text) if loose else self._attached(kind, text)
+
+    def _octave_marks(self, loose: bool = False) -> int:
         count = 0
         while True:
-            if self._attached(TokenKind.PUNCTUATION, "'"):
+            if self._spaced(TokenKind.PUNCTUATION, "'", loose):
                 count += 1
-            elif self._attached(TokenKind.PUNCTUATION, ","):
+            elif self._spaced(TokenKind.PUNCTUATION, ",", loose):
                 count -= 1
             else:
                 return count

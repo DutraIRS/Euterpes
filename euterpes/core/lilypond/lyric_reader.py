@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, MarkupReader, unquoted
-from euterpes.core.lilypond.syntax import LyricsNode, LyricToken, Node, Severity
+from euterpes.core.lilypond.syntax import (
+    LyricsNode,
+    LyricToken,
+    Node,
+    Severity,
+    SimultaneousNode,
+)
 from euterpes.core.model import Span
 from euterpes.core.text import N_
 
@@ -58,10 +65,28 @@ class LyricReader(MarkupReader):
         start = self._take().start
         target = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
         voice = unquoted(target.text) if target is not None else ""
+        self._skip_lyrics_header()
         if self._at_command("lyricmode", "lyrics"):
             self._take()
+        verses = self._variables.get(self._peek_name())
+        if isinstance(verses, SimultaneousNode):  # a variable of several lines of lyrics
+            self._take()
+            lines = [item for group in verses.groups for item in group]
+            sung = tuple(
+                (replace(item, voice=voice),) for item in lines if isinstance(item, LyricsNode)
+            )
+            return SimultaneousNode(self._end(start), sung)
         tokens, body = self._lyric_block()
         return LyricsNode(self._end(start), voice, tokens, body)
+
+    def _peek_name(self) -> str:
+        r"""The name of the command ahead, or an empty one when it is not a command."""
+        token = self._peek()
+        return token.text[1:] if token is not None and token.kind is TokenKind.COMMAND else ""
+
+    def _simultaneous(self) -> Node:
+        r"""The ``<< >>`` ahead; the parser, which reads music, supplies it."""
+        raise NotImplementedError
 
     def _lyrics_context(self, start: int) -> Node | None:
         r"""``\new Lyrics``: its ``\lyricsto``, or syllables for the music before it."""
@@ -69,8 +94,34 @@ class LyricReader(MarkupReader):
             return self._lyricsto()
         if self._at_command("lyricmode", "lyrics"):
             self._take()
+        elif self._declares_only():
+            return None
+        elif self._at(TokenKind.OPEN_SIMULTANEOUS):
+            return self._simultaneous()  # \context Lyrics << \context Lyrics = "v1" \verse >>
         tokens, body = self._lyric_block()
         return LyricsNode(self._end(start), "", tokens, body)
+
+    def _declares_only(self) -> bool:
+        r"""True when a Lyrics context is named but holds nothing: the next context follows it.
+
+        ``\context Lyrics = verse`` on a line of its own only declares the context, to be
+        filled by a later ``\lyricsto``; it is not lyrics with the braces left out.
+        """
+        token = self._peek()
+        return token is None or self._at_command("new", "context")
+
+    def _skip_lyrics_header(self) -> None:
+        r"""The old ``\lyricsto mel \new Lyrics \words``: step over ``\new Lyrics = name``."""
+        following = self._peek(1)
+        if (
+            self._at_command("new", "context")
+            and following is not None
+            and following.text == "Lyrics"
+        ):
+            self._take()
+            self._take()
+            if self._accept(TokenKind.PUNCTUATION, "="):
+                self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
 
     def _lyric_block(self) -> tuple[tuple[LyricToken, ...], Span]:
         """The syllables of a lyrics block in braces, or of a variable that holds lyrics."""

@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.markup_reader import MarkupReader, MarkupText, unquoted
+from euterpes.core.lilypond.names import LANGUAGES, note_name
 from euterpes.core.lilypond.syntax import Marks, Severity
 from euterpes.core.model import BeamMark, TextMark
 from euterpes.core.text import N_
@@ -121,6 +122,7 @@ def text_mark(words: str, found: MarkupText) -> TextMark:
     )
 
 
+_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 _PAIR = re.compile(r"\(\s*(-?\d+(?:\.\d+)?)\s*\.\s*(-?\d+(?:\.\d+)?)\s*\)")
 
 
@@ -141,6 +143,7 @@ class MarkCollector:
     phrase_ends: int = 0
     beam: BeamMark = BeamMark.AUTO
     tie: bool = False
+    tie_side: str = "-"  # ^~ or _~ : the side of a tie that begins here
     rest: bool = False
     hairpin_start: str = ""
     hairpin_end: bool = False
@@ -156,6 +159,8 @@ class MarkCollector:
     harmonic: bool = False
     dynamic_shift: tuple[float, float] = (0.0, 0.0)
     tie_shift: tuple[float, float] = (0.0, 0.0)
+    offsets: list[tuple[str, float, float]] = field(default_factory=list)
+    """Moves ``\\tweak`` asks of kinds of mark: the kind (a LilyPond object), right, down."""
 
     def made_harmonic(self, _name: str) -> None:
         r"""``\harmonic``: the note is drawn with a diamond head."""
@@ -272,6 +277,17 @@ class MarkCollector:
     def ignored(self, _name: str) -> None:
         """A mark that changes nothing here."""
 
+    def _moved_texts(self) -> tuple[TextMark, ...]:
+        r"""The words, each moved as the ``\tweak`` of ``TextScript`` before them asked."""
+        right = sum(x for kind, x, _y in self.offsets if kind == "TextScript")
+        down = sum(y for kind, _x, y in self.offsets if kind == "TextScript")
+        if not right and not down:
+            return tuple(self.texts)
+        return tuple(
+            replace(text, shift=(text.shift[0] + right, text.shift[1] + down))
+            for text in self.texts
+        )
+
     def marks(self) -> Marks:
         """What was collected, as the note keeps it."""
         return Marks(
@@ -284,7 +300,7 @@ class MarkCollector:
             self.beam,
             self.hairpin_start,
             self.hairpin_end,
-            tuple(self.texts),
+            self._moved_texts(),
             tuple(self.pedal),
             tuple(self.trill_span),
             self.hairpin_text,
@@ -301,6 +317,8 @@ class MarkCollector:
             self.hairpin_side,
             self.phrase_side,
             tie_shift=self.tie_shift,
+            offsets=tuple(self.offsets),
+            tie_side=self.tie_side,
         )
 
 
@@ -342,9 +360,28 @@ _MARK_COMMANDS: dict[str, Callable[[MarkCollector, str], None]] = {
 }
 """What each command written after a note adds to its marks."""
 
+_HAND_FINGER_ALIAS = re.compile(r"\(define\s+([A-Za-z][\w-]*)\s+rightHandFinger\s*\)")
+r"""A Scheme definition that gives the right-hand finger command a shorter name."""
+
 _MARKS_ALONE = frozenset((*PEDALS, *TRILL_SPANS, *TEXT_SPANS, *ARTICULATIONS, *HAIRPINS, *DYNAMICS))
 r"""The commands that are a mark and nothing else: a variable made of them, as ``sf =
 \sustainOff``, holds marks, not music."""
+
+
+_SCHEME_FUNCTION = re.compile(r"\(define-scheme-function\s*\([^)]*\)\s*\(([^)]*)\)")
+r"""A Scheme function the file defines, with the predicates of its arguments inside."""
+
+
+def _function_signatures(tokens: Sequence[Token]) -> dict[str, tuple[str, ...]]:
+    r"""The argument predicates of each ``name = #(define-scheme-function ...)`` of the file."""
+    found: dict[str, tuple[str, ...]] = {}
+    for index, token in enumerate(tokens):
+        if token.kind is not TokenKind.SCHEME or index < 2 or tokens[index - 1].text != "=":
+            continue
+        match = _SCHEME_FUNCTION.search(token.text)
+        if match is not None:
+            found[tokens[index - 2].text] = tuple(match[1].split())
+    return found
 
 
 class MarkReader(MarkupReader):
@@ -355,6 +392,19 @@ class MarkReader(MarkupReader):
         self._mark_variables: dict[str, MarkCollector] = {}
         self._markup_variables: dict[str, _Markup] = {}
         self._in_chord = False  # whether the marks being read are a chord note's
+        self._hand_fingers = {"rightHandFinger"} | {
+            found[1]
+            for token in self._tokens
+            if token.kind is TokenKind.SCHEME
+            for found in _HAND_FINGER_ALIAS.finditer(token.text)
+        }
+        r"""The names that mean ``\rightHandFinger``: ``#(define RH rightHandFinger)``."""
+        self._defined: set[str] = set()
+        """The no-op functions the file defines for itself; the parser fills it in."""
+        self._signatures = _function_signatures(self._tokens)
+        """What each function the file defines takes, by name: ``("number-pair?", "string?")``."""
+        self._noted: set[str] = set()
+        """The kinds of mark kept but not shown that were reported already, once each."""
         self._tremolo = 8
         """The value of the last tremolo, which a ``:`` without one repeats."""
 
@@ -380,6 +430,8 @@ class MarkReader(MarkupReader):
             after = self._peek()
             if after is not None and token.text in ("^", "_"):
                 collected.slur_begins(after, 1 if token.text == "^" else -1)
+                if after.kind is TokenKind.TIE:
+                    collected.tie_side = token.text
             self._directed_mark(collected, token.text)
             written = collected.articulations[count:]
             if token.text == "^":  # ^> puts it over the note, whichever way the stem goes
@@ -425,6 +477,12 @@ class MarkReader(MarkupReader):
             words = unquoted(token.text)
             if words.strip():
                 collected.texts.append(TextMark(words, below, neutral=neutral))
+        elif token.kind is TokenKind.WORD and self._is_bare_text(token):
+            self._take()
+            if token.text in self._markup_variables:
+                collected.markup(self._markup_variables[token.text], below, neutral)
+            else:
+                collected.texts.append(TextMark(token.text, below, neutral=neutral))
         elif token.kind is TokenKind.NUMBER:
             finger = int(self._take().text)
             if finger <= _FINGERS:  # larger numbers are printed by LilyPond, not shown here
@@ -433,14 +491,29 @@ class MarkReader(MarkupReader):
         elif token.kind is TokenKind.COMMAND:
             self._directed_command(token.text[1:], collected, below, neutral)
 
+    def _is_bare_text(self, token: Token) -> bool:
+        """Whether a word after ``^``, ``_`` or ``-`` is text, as in ``d4^dolce``.
+
+        LilyPond reads such a word as a string, or as the markup it names. A word that is a
+        note name in any language, or a rest, stays what it was: the next note.
+        """
+        if token.text in self._markup_variables:
+            return True
+        if token.text in ("r", "R", "s", "q") or not token.text.isalpha():
+            return False
+        return not any(note_name(token.text, language) for language in LANGUAGES)
+
     def _directed_command(
         self, name: str, collected: MarkCollector, below: bool, neutral: bool = False
     ) -> None:
         """A command after ``-``, ``^`` or ``_``: a markup, a kept text or a mark."""
         if name == "tweak" and (offset := self._offset_tweak()) is not None:
             token = self._peek()
+            kind = self._tweaked_kind()
             if token is not None and token.text[1:] in OPEN_TIES:
                 collected.tie_shift = offset
+            elif kind:
+                collected.offsets.append((kind, *offset))
             else:
                 collected.dynamic_shift = offset
             if token is not None and token.kind is TokenKind.COMMAND:
@@ -451,19 +524,53 @@ class MarkReader(MarkupReader):
         elif name in self._markup_variables:
             self._take()
             collected.markup(self._markup_variables[name], below, neutral)
-        elif name in self._variables:
-            self._take()  # a text kept in a variable, such as  ^\pedalMark
-        else:
+        elif not self._own_command(name, collected):
             before = collected.hairpin_start
             if self._command_mark(name, collected) and name in DYNAMICS:
                 collected.dynamic_above = not below  # ^\mf: over the staff
             if collected.hairpin_start != before and not neutral:
                 collected.hairpin_side = -1 if below else 1
 
+    def _own_command(self, name: str, collected: MarkCollector) -> bool:
+        r"""Take a function or a text variable the file defines, written after a direction."""
+        if name in self._defined:
+            start = self._take().start  # a function of the file's own: ^\mn "words"
+            self._take_arguments(name, collected)
+            self._kept(name, start)
+        elif name in self._variables:
+            self._take()  # a text kept in a variable, such as  ^\pedalMark
+        else:
+            return False
+        return True
+
+    def _tweaked_kind(self) -> str:
+        r"""The LilyPond object the ``\tweak`` just read is for, from what it stands before.
+
+        A fingering digit, words, or a hairpin written as words; empty for a dynamic, a tie
+        or anything else, whose moves have fields of their own.
+        """
+        index = self._index
+        while index < len(self._tokens) and (
+            self._tokens[index].kind in (TokenKind.SPACE, TokenKind.DIRECTION)
+        ):
+            index += 1
+        if index >= len(self._tokens):
+            return ""
+        token = self._tokens[index]
+        name = token.text[1:]
+        if token.kind is TokenKind.NUMBER:
+            return "Fingering"
+        if token.kind is TokenKind.STRING or name == "markup" or name in self._markup_variables:
+            return "TextScript"
+        if token.kind is TokenKind.COMMAND and name in HAIRPINS and HAIRPINS[name][1]:
+            return "DynamicTextSpanner"
+        return ""
+
     def _offset_tweak(self) -> tuple[float, float] | None:
         r"""Read ``\tweak extra-offset #'(x . y)`` as a move right and down.
 
-        None, with nothing read, for a tweak of anything else.
+        ``X-offset`` and ``Y-offset`` with one number move along one way. None, with nothing
+        read, for a tweak of anything else.
         """
         start = self._index
         self._take()
@@ -474,10 +581,14 @@ class MarkReader(MarkupReader):
         self._skip_argument()
         written = "".join(token.text for token in self._tokens[value : self._index])
         pair = _PAIR.search(written)
+        single = _NUMBER.search(written)
+        if path in ("X-offset", "Y-offset") and single is not None:
+            moved = float(single[0])
+            return (moved, 0.0) if path == "X-offset" else (0.0, 0.0 - moved)
         if path != "extra-offset" or pair is None:
             self._index = start
             return None
-        return float(pair[1]), -float(pair[2])  # LilyPond counts upwards
+        return float(pair[1]), 0.0 - float(pair[2])  # LilyPond counts upwards
 
     def _read_markup(self) -> _Markup:
         r"""Read what follows ``\markup``: the dynamic in it, and its words."""
@@ -520,8 +631,41 @@ class MarkReader(MarkupReader):
         r"""Whether a token is a mark written as a command: ``\sustainOff``, ``\p``, ``\accent``."""
         name = token.text[1:]
         return token.kind is TokenKind.COMMAND and (
-            name in _MARKS_ALONE or name in self._mark_variables
+            name in _MARKS_ALONE or name in self._mark_variables or name in self._hand_fingers
         )
+
+    def _take_arguments(self, name: str, collected: MarkCollector) -> None:
+        r"""The arguments of a call of a function of the file's own, as its signature says.
+
+        A signature not known, or a word as its first argument, takes the plain strings that
+        follow. An argument that is music stands for a mark: the ``\4`` of ``-\strXY #'(0 . 1) \4``.
+        """
+        signature = self._signatures.get(name)
+        if signature is None:
+            while self._at(TokenKind.STRING):
+                self._take()
+            return
+        for predicate in signature:
+            if self._accept(TokenKind.STRING) or self._accept(TokenKind.SCHEME):
+                continue
+            if predicate.startswith(("ly:music", "string-or-music", "post-event")):
+                self._mark(collected)
+
+    def _unshown_fingering(self, name: str) -> None:
+        r"""A string number (``c\3``) or a right-hand finger (``\rightHandFinger #1``): taken.
+
+        Neither is drawn yet, so the first of each kind in a file is reported as kept.
+        """
+        start = self._take().start
+        if name in self._hand_fingers:
+            if self._at(TokenKind.SCHEME) or self._at(TokenKind.NUMBER):
+                self._take()
+            name = "rightHandFinger"
+        else:
+            name = "string number"
+        if name not in self._noted:
+            self._noted.add(name)
+            self._kept(name, start)
 
     def _command_mark(self, name: str, collected: MarkCollector) -> bool:
         if name in self._mark_variables:
@@ -530,6 +674,9 @@ class MarkReader(MarkupReader):
             start = self._take().start
             self._skip_tweak()
             self._kept("tweak", start)
+            return True
+        elif name.isdigit() or name in self._hand_fingers:
+            self._unshown_fingering(name)
             return True
         elif name in _MARK_COMMANDS:
             _MARK_COMMANDS[name](collected, name)

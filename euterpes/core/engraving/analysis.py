@@ -33,11 +33,33 @@ from euterpes.core.engraving.notation import (
 from euterpes.core.model import Bar, Barline, Clef, ClefChange, Event, EventKind, Score, Staff, Voice
 from euterpes.core.pitch import Key
 
-SPACING_BASE = 1.6
-"""The room after a semiquaver, in staff spaces."""
+SPRING_SPACE = 2.0
+"""The spring of a column whose time to the next is the piece's common shortest note, in
+increments (LilyPond's ``shortest-duration-space``)."""
 
-SPACING_STEP = 1.2
-"""The extra room for each doubling of the time to the next note."""
+SPRING_INCREMENT = 1.2
+"""The room a doubling of the time to the next column adds, in staff spaces."""
+
+SPRING_OFFSET = 0.104
+"""What LilyPond's measured steps stand beyond its springs, in staff spaces."""
+
+NATURAL_FLOOR = (
+    (Fraction(1, 16), 1.804),
+    (Fraction(1, 12), 1.838),
+    (Fraction(1, 8), 2.104),
+    (Fraction(1, 6), 2.371),
+    (Fraction(3, 16), 2.604),
+    (Fraction(1, 4), 3.002),
+    (Fraction(3, 8), 3.704),
+    (Fraction(1, 2), 4.276),
+    (Fraction(3, 4), 4.977),
+    (Fraction(1), 6.06),
+)
+"""The least room after a note of each length (LilyPond's rod), in staff spaces, however short
+the piece's common shortest note; between the lengths it grows in a straight line.
+
+SPRING_*, NATURAL_FLOOR and the rule of :func:`space` are fitted to LilyPond 2.26 by
+``tools/fidelity/spacing_curve.py``; the numbers are in ``tests/fixtures/spacing/lilypond.json``."""
 
 SMALLEST_ROOM = 1.2
 GRACE_ROOM = 1.3
@@ -110,6 +132,8 @@ class Analysis:
     (``\change Staff``): their stems and beam join the staves rather than crowd them."""
     columns: list[list[Column]] = field(default_factory=list)
     """The columns of each bar, by bar index."""
+    shortest: Fraction = Fraction(1, 8)
+    """The piece's common shortest note: what the spacing of every column is measured from."""
     placed: list[Placed] = field(default_factory=list)
     """Every event, with its staff and voice."""
     _by_bar: tuple[int, dict[int, list[Placed]]] | None = field(default=None, repr=False)
@@ -188,6 +212,7 @@ def analyse(score: Score) -> Analysis:
     for staff in score.staves:
         _stems(analysis, staff)
     _all_accidentals(analysis)
+    analysis.shortest = common_shortest(analysis)
     analysis.columns = [_columns(analysis, bar) for bar in score.bars]
     return analysis
 
@@ -225,11 +250,49 @@ def positions(event: Event, staff: Staff) -> list[int]:
     return places
 
 
-def space(time: Fraction) -> float:
-    """The room the time between two columns asks for, in staff spaces."""
+def _floor(time: Fraction) -> float:
+    """The least room after a note of this length: NATURAL_FLOOR, in a straight line between."""
+    table = NATURAL_FLOOR
+    if time <= table[0][0]:
+        return table[0][1]
+    above = bisect_right(table, time, key=lambda row: row[0])
+    above = min(above, len(table) - 1)  # longer than the longest: its slope goes on
+    (low, near), (high, far) = table[above - 1], table[above]
+    return near + (far - near) * float((time - low) / (high - low))
+
+
+def space(time: Fraction, shortest: Fraction = Fraction(1, 8)) -> float:
+    """The room the time between two columns asks for, in staff spaces.
+
+    As LilyPond sets it: a spring that grows by one increment for each doubling of the time
+    over the piece's common ``shortest`` note, kept to a floor that depends on the time alone.
+    """
     if time <= 0:
         return SMALLEST_ROOM
-    return max(SPACING_BASE + SPACING_STEP * math.log2(float(time) * 16), SMALLEST_ROOM)
+    ratio = float(time / shortest)
+    if ratio >= 1:
+        spring = (SPRING_SPACE + math.log2(ratio)) * SPRING_INCREMENT
+    else:  # a note shorter than the common shortest is squeezed, never below one increment
+        spring = (SPRING_SPACE - 1 + ratio) * SPRING_INCREMENT
+    return max(spring + SPRING_OFFSET, _floor(time), SMALLEST_ROOM)
+
+
+def common_shortest(analysis: Analysis) -> Fraction:
+    """The shortest note that most bars hold, as LilyPond finds it for its spacing.
+
+    Each bar has a shortest note; the one that is the shortest of the most bars is the
+    piece's, the shorter of two that tie. Grace notes do not count.
+    """
+    counts: dict[Fraction, int] = {}
+    for bar in analysis.score.bars:
+        lengths = [
+            item.event.length
+            for item in analysis.events_in(bar)
+            if not item.event.grace and item.event.length > 0
+        ]
+        if lengths:
+            counts[min(lengths)] = counts.get(min(lengths), 0) + 1
+    return min(counts, key=lambda length: (-counts[length], length)) if counts else Fraction(1, 8)
 
 
 def _all_accidentals(analysis: Analysis) -> None:
@@ -400,7 +463,7 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     signs: dict[Fraction, float] = {}
     for onset, sign in analysis.score.inner_signs:
         if bar.start < onset < bar.end and onset in leads and analysis.score.bar_lines:
-            signs[onset] = BARLINE_WIDTHS[sign] + SIGN_GAP  # a repeat sign, then the notes
+            signs[onset] = BARLINE_WIDTHS[sign] + 2 * SIGN_GAP  # room before and after the sign
             leads[onset] += signs[onset]
     onsets = sorted(leads) or [bar.start]
     ends = [*onsets[1:], bar.end]
@@ -409,7 +472,7 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
             onset,
             leads.get(onset, 0.6),
             tails.get(onset, 0.6),
-            space(end - onset),
+            space(end - onset, analysis.shortest),
             clefs.get(onset, 0.0),
             signs.get(onset, 0.0),
         )
@@ -438,6 +501,7 @@ BARLINE_WIDTHS = {
     Barline.REPEAT_START: _THICK + _SEPARATION + _THIN + _DOTS,
     Barline.REPEAT_END: _DOTS + _THIN + _SEPARATION + _THICK,
     Barline.REPEAT_END_START: _DOTS + _THIN + _SEPARATION + _THICK + _SEPARATION + _THIN + _DOTS,
+    Barline.REPEAT_END_START_THICK: _DOTS + _THICK + _SEPARATION + _THICK + _DOTS,
     Barline.INVISIBLE: 0.0,
 }
 """The width each kind of bar line takes."""

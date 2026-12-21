@@ -13,7 +13,7 @@ from fractions import Fraction
 
 from euterpes.core.bars import is_continuation
 from euterpes.core.duration import Duration
-from euterpes.core.model import BeamMark, Clef, Event, EventKind, Note, Score
+from euterpes.core.model import BeamMark, Clef, Event, EventKind, Note, Score, TimeSignature
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.timing import beat_unit
 
@@ -331,8 +331,26 @@ def _beat_of(event: Event, score: Score) -> tuple[int, int]:
     bar = score.bar_at(event.onset)
     if bar is None:
         return (-1, -1)
-    unit = beat_unit(score.time_at(bar.start))
-    lead = score.time_at(bar.start).bar_length - bar.length if bar.number == 0 else Fraction(0)
+    time = score.time_at(bar.start)
+    lead = time.bar_length - bar.length if bar.number == 0 else Fraction(0)
     if is_continuation(score.bars, bar.index):  # beats count from where the whole bar began
         lead = bar.start - score.bars[bar.index - 1].start
-    return bar.index, int((event.onset - bar.start + lead) // unit)
+    return bar.index, _beam_beat(time, event.onset - bar.start + lead)
+
+
+_EIGHTH_BEATS = {2: (2,), 3: (3,), 4: (2, 2), 5: (3, 2)}
+"""How LilyPond's default ``beatStructure`` groups the quavers of an n/8 metre, by n: 3/8 is
+one group of three, 5/8 a group of three and one of two."""
+
+
+def _beam_beat(time: TimeSignature, offset: Fraction) -> int:
+    """The beat of a metre that ``offset`` (whole notes from the start of its bar) falls in."""
+    shape = _EIGHTH_BEATS.get(time.numerator) if time.denominator == 8 else None
+    if shape is None:
+        return int(offset // beat_unit(time))
+    edge = 0
+    for number, size in enumerate(shape):
+        edge += size
+        if offset * 8 < edge:
+            return number
+    return len(shape) - 1

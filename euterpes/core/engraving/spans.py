@@ -120,12 +120,14 @@ class SpanDrawer:
         if event.hairpin_text:
             words = "cresc." if event.hairpin_start == "cresc" else "dim."
             label = len(canvas.drawn.items)
+            right_by, down_by = event.offset("DynamicTextSpanner")
             if opens:
                 left -= 0.6
                 style = TextStyle.ITALIC
-                canvas.add(Text(left, y + 0.5, words, TEXT_SIZE, Anchor.LEFT, style, event.id))
+                at = (left + right_by, y + 0.5 + down_by)
+                canvas.add(Text(*at, words, TEXT_SIZE, Anchor.LEFT, style, event.id))
                 left += text_width(words) + 0.4
-            self._dashes(left, right - gap, y, event.id)
+            self._dashes(left + right_by, right - gap + right_by, y + down_by, event.id)
             if opens:
                 self._remember_word_line(label)
             return

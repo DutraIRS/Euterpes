@@ -75,6 +75,8 @@ class ParsedFile:
     """How ``set-paper-size`` scales LilyPond's usual margins; see :func:`.paper.margin_scale`."""
     indents_mm: tuple[float | None, float | None] = (None, None)
     """See :attr:`Score.indents_mm`."""
+    line_width_mm: float | None = None
+    """See :attr:`Score.line_width_mm`."""
     part: int = 0
     """See :attr:`Score.part`."""
     opens_page: bool = False

@@ -105,7 +105,12 @@ _BAR_STYLES = {
     "none": Barline.INVISIBLE,
 }
 
-_REPEAT_SIGNS = (Barline.REPEAT_START, Barline.REPEAT_END, Barline.REPEAT_END_START)
+_REPEAT_SIGNS = (
+    Barline.REPEAT_START,
+    Barline.REPEAT_END,
+    Barline.REPEAT_END_START,
+    Barline.REPEAT_END_START_THICK,
+)
 
 
 SPACER_VOICE = "~spacers"
@@ -821,6 +826,8 @@ class _Reader:
         self._barlines: dict[Fraction, Barline] = {}
         self._inner: dict[Fraction, Barline] = {}
         """Repeat signs inside a bar, by position."""
+        self._thick_ends: set[Fraction] = set()
+        """Where a repeat ends with two thick lines (``heavy-heavy``), by position."""
         self._breaks: dict[Fraction, bool] = {}
         """Where a program's layout begins a new line, by position: True for a new page."""
         self._systems: dict[Fraction, _SystemLayout] = {}
@@ -1268,7 +1275,12 @@ class _Reader:
             and start > 0
         ):
             closing = self._barlines.get(start) in (Barline.REPEAT_END, Barline.REPEAT_END_START)
-            self._barlines[start] = Barline.REPEAT_END_START if closing else Barline.REPEAT_START
+            both = (
+                Barline.REPEAT_END_START_THICK
+                if start in self._thick_ends
+                else Barline.REPEAT_END_START
+            )
+            self._barlines[start] = both if closing else Barline.REPEAT_START
 
     def _inner_sign(self, element: ElementTree.Element, position: Fraction) -> None:
         """A repeat sign inside a bar."""
@@ -1298,6 +1310,8 @@ class _Reader:
             repeat = barline.find("repeat")
             if repeat is not None and repeat.get("direction") == "backward":
                 self._count_passes(repeat, end)
+                if barline.findtext("bar-style") == "heavy-heavy":
+                    self._thick_ends.add(end)
                 return {end: Barline.REPEAT_END}
             style = _BAR_STYLES.get(barline.findtext("bar-style") or "")
             if style is not None:

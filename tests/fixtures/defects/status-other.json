@@ -1,0 +1,13 @@
+[
+  {"id": "F009", "status": "not-engraver", "how": "record names a note read wrong from a scan", "expected": "-", "seen": "-"},
+  {"id": "F031", "status": "not-engraver", "how": "record is about the OMR reader's result on a page", "expected": "-", "seen": "-"},
+  {"id": "F051", "status": "not-engraver", "how": "listed by the task as not the engraver's; the note 'pdf cannot hold the text as you wrote it' is printed by every export I ran, a message of the export, not a drawing fault", "expected": "-", "seen": "-"},
+  {"id": "F082", "status": "not-engraver", "how": "record is about LilyPond's own compile of a calibrated file", "expected": "-", "seen": "-"},
+  {"id": "F161", "status": "fixed", "how": "three \\score blocks, two with \\time 3/4 and one with \\omit Staff.TimeSignature; compared with LilyPond", "expected": "LilyPond prints the time signature at the start of every score, and \\omit hides it.", "seen": "Same: the first two scores show 3/4, the third shows none. This is LilyPond's own behavior."},
+  {"id": "F162", "status": "not-engraver", "how": "record is about the OMR reader on scanned pages", "expected": "-", "seen": "-"},
+  {"id": "F169", "status": "fixed", "how": "cis' c'' cis'' c' and further cases (other bars, two voices, chords) compared with LilyPond's picture", "expected": "No natural on c'' after cis' (another octave); a natural on c' after cis' in the same bar.", "seen": "Same as LilyPond in every case tried. The page of the record (p.86) was not available."},
+  {"id": "F314", "status": "not-engraver", "how": "record is a failure of the OMR worker, a half-saved edit", "expected": "-", "seen": "-"},
+  {"id": "F315", "status": "not-engraver", "how": "record names a note read wrong from a scan", "expected": "-", "seen": "-"},
+  {"id": "F316", "status": "not-engraver", "how": "record names a note missed from a scan", "expected": "-", "seen": "-"},
+  {"id": "F317", "status": "not-engraver", "how": "record names notes missed or read wrong from a scan", "expected": "-", "seen": "-"}
+]

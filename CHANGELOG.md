@@ -48,6 +48,56 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Reading a scan: a leaning 3 over the middle of three equal short notes in a short measure
+  (a pickup) makes them a triplet; two repeated notes that each bear a staccato dot or accent
+  are under a slur, not tied (Wohlfahrt study 40: 45 of 125 slurs read, now 123); a page number
+  or tempo mark on the row of a title or composer is no longer joined to it, so the head of a
+  Hanon page reads its title, subtitle and composer; a title the PDF's text layer cut short is
+  completed by the engine's reading.
+- Reading a PDF's notes: a head takes one dot of a column, not two (a dotted chord was read
+  double dotted); a bar whose voices stop short or number three or four is dealt into voices by
+  where the page aligns its chords, with the unprinted rests put back; a pickup of two voices is
+  as long as each voice; a repeated beamed figure is a tuplet when its twin is numbered; two
+  voices on a unison (shared or doubled head) are two notes; the accidental of a note tied out of
+  a bar reaches the note it ties to; an 8va sign over a line's first notes is no clef octave; the
+  alternate 4 of the fingering font and dynamics next to each other (ff then sfz) are read.
+- The practice duration bars are outlined rounded rectangles one note head thick, from the head's
+  left edge to a clear end, with a small gap before the next note's bar.
+- Notes stand as far apart as LilyPond 2.26 sets them: the room after a note is a spring from the
+  piece's common shortest note, with a floor for each length, fitted to measured distances
+  (`tools/fidelity/spacing_curve.py`), and a bar line takes LilyPond's room; so lines hold the
+  bars LilyPond's hold. Constant-speed spacing is unchanged.
+- The parser reads 28 more of the library's real Mutopia pieces without error: lyrics in
+  `\context Lyrics` forms with no braces (bare declarations, `\lyricsto mel \new Lyrics \words`,
+  a variable of several verses); a bare word after `^`, `_` or `-` as text (`d4^dolce`) or as
+  the markup it names; `\tempo Adagio`; a space or comment between a note and its octave marks
+  or `?`; `\accidentalStyle "modern-cautionary"`; names with `_` (`guitar_staff`); header
+  values joined with `+`; a variable that holds words as a whole markup.
+- `\unfoldRepeats`, `\simultaneous { }`, `\parallelMusic` inside braces and `\partcombine`
+  (its two parts as two voices, said not to be merged) are read instead of dropped as unknown;
+  `\textSpannerUp`, `\setTextCresc` and their like are kept and reported like the other style
+  commands; clefs `G2`, `F4`, `C3`, `C4` and `tenorG` are known.
+- `\set Timing.measurePosition` is a pickup (negative) or a start part-way into the bar
+  (positive), so `andre-sonatine` and `arioso` have no bar-check failures; an empty chord
+  `<>\f` takes no time and gives its marks to the next note.
+- Guitar fingering is read: string numbers (`c-3\5(`), `\rightHandFinger` and its aliases, and
+  functions the file defines for fingering (`-\strXY #'(0 . 1) \4`). None is drawn yet; the
+  first of each kind in a file is reported as kept.
+- `\bar ":..:"` is drawn as LilyPond draws it: dots, two thick lines, dots.
+- A `\bar` in the middle of a measure, or inside a `\cadenzaOn` stretch, is drawn at its
+  position instead of being dropped.
+- A `\time` that repeats the signature already in force is not printed again.
+- Eighths and sixteenths are beamed as LilyPond beams them in 3/8, 5/8 (3 + 2), 2/8 and 4/8.
+- Tremolo strokes are drawn as thick as a beam; under a beam they run parallel to it.
+- `_~` and `^~` after a note of a chord make that note's tie go under or over, as written.
+- A slur that would run through an accidental by its start now dives under it.
+- A negative `indent` or `short-indent` is read, so a line may start left of the margin as
+  LilyPond sets it; `line-width` of `\paper` or `\layout` is read and sets the line's width.
+- `extra-offset` moves what it is set on: a tempo mark (`\override MetronomeMark`), a
+  fingering, the words of a dynamic spanner and words in a markup (`\tweak`); `X-offset` and
+  `Y-offset` of a `\tweak` move a dynamic.
+- A dynamic written apart from its note (after a `\once \override`) goes to the note before
+  it, and is no longer reported as an unknown command.
 - A PDF's dot goes to the head right beside it, not to one hidden behind another chord's head, and a voice may carry on past the end of the other voice's last chord. Two voices that share a column of dots keep one dot each.
 - Reading a PDF's signs: a voice that stops short of its bar, because its rests are not printed,
   is read with those rests put back (hidden) where the other voice shows they fall; dots are given
