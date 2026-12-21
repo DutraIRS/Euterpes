@@ -16,7 +16,7 @@ from euterpes.core.model import Clef
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.reading import names
 from euterpes.core.reading.notes import Found, Head
-from euterpes.core.reading.page import Glyph, Page
+from euterpes.core.reading.page import Box, Glyph, Page
 from euterpes.core.reading.staves import Staff, System, nearest
 
 _MIDDLES = {"G": (Clef.TREBLE, 34), "F": (Clef.BASS, 22)}
@@ -151,20 +151,33 @@ def _clef(sign: str, glyph: Glyph, staff: Staff) -> tuple[Clef, int] | None:
     return None
 
 
+def _eights(page: Page, own: dict[int, int], clef_glyph: Glyph) -> list[tuple[float, Box]]:
+    """The small 8s that may stand at a clef: a music sign, or italic digits of a text font."""
+    small = 0.9 * clef_glyph.size + 0.1
+    marks = [
+        (page.glyphs[gi].x, page.glyphs[gi].box)
+        for gi in own
+        if names.digit(page.glyphs[gi].name) == 8 and page.glyphs[gi].size < small
+    ]
+    marks.extend(
+        (word.box.left, word.box)
+        for word in page.words
+        if word.text == "8" and word.italic and word.size < small
+    )
+    return marks
+
+
 def _octave(
     page: Page, system: System, own: dict[int, int], clef_glyph: Glyph, clef: Clef, middle: int
 ) -> tuple[Clef, int]:
     space = system.space
-    for gi in own:
-        mark = page.glyphs[gi]
-        if names.digit(mark.name) != 8 or not mark.size < 0.9 * clef_glyph.size + 0.1:
+    box = clef_glyph.box
+    for x, mark in _eights(page, own, clef_glyph):
+        if not box.left - space <= x <= box.right:
             continue
-        if not clef_glyph.box.left - space <= mark.x <= clef_glyph.box.right:
-            continue
-        box = clef_glyph.box
-        if box.bottom - 0.5 * space <= mark.box.top <= box.bottom + 2 * space:
+        if box.bottom - 0.5 * space <= mark.top <= box.bottom + 2 * space:
             return (Clef.TREBLE_8VB if clef is Clef.TREBLE else clef), middle - 7
-        if box.top - 3 * space <= mark.box.bottom <= box.top + 0.5 * space:
+        if box.top - 3 * space <= mark.bottom <= box.top + 0.5 * space:
             return clef, middle + 7
     return clef, middle
 

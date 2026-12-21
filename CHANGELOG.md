@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A PDF's **ties, slurs, tuplets and grace notes** are read from its signs too: curves
+  are joined to the notes they join, a tuplet's number (or a beamed three, five or seven that
+  alone fills the bar) shortens its notes, and small notes become grace notes. Note heads far
+  from the staff without a ledger line (the note of a tempo mark) are no longer taken for
+  notes, and an octave clef's small 8 is found when it is set in a text font.
 - A **PDF made by a notation program is imported from its own signs**, in about a second a page
   where reading it as a picture took minutes: bars, voices, pitches, clefs, keys, times and
   repeats come straight from the file, and no recognition engine is needed. Scans, and files

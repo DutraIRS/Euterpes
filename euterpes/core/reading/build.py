@@ -7,17 +7,19 @@ voices that fill it, given their pitches, and written through the program's own 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
+from euterpes.core.duration import Duration
 from euterpes.core.importers import partwise
 from euterpes.core.model import Clef
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.reading import names
+from euterpes.core.reading.curves import Joins, read_joins
 from euterpes.core.reading.notes import Chord, Found
 from euterpes.core.reading.notes import read_chords as _read_chords
-from euterpes.core.reading.page import Page
-from euterpes.core.reading.rhythm import short_bar, voices
+from euterpes.core.reading.page import Page, Word
+from euterpes.core.reading.rhythm import RATIOS, numbered, short_bar, unnumbered, voices
 from euterpes.core.reading.signatures import (
     Running,
     Signs,
@@ -25,7 +27,7 @@ from euterpes.core.reading.signatures import (
     read_signs,
     regions,
 )
-from euterpes.core.reading.staves import Boundary, System, find_systems
+from euterpes.core.reading.staves import Boundary, System, find_systems, nearest
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +84,8 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
     system = systems[index]
     found = _read_chords(page, systems, index)
     signs = read_signs(page, systems, index, found)
+    joins = read_joins(page, systems, index, found)
+    numbers = _tuplet_words(page, systems, index, found.usual)
     spans = regions(system, found)
     if not spans:
         return
@@ -95,11 +99,38 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
         first = min(chord.x for chord in found.chords if left <= chord.x < right)
         if number == 0:
             left = system.left - 12 * system.space
-        bar = _read_region(state, page, system, found, signs, applied, (left, right, first))
+        extras = _Extras(joins, numbers)
+        bar = _read_region(
+            state, page, system, (found, signs, extras), applied, (left, right, first)
+        )
         if first_bar:
             first_bar = False
             bar.repeat_start = bar.repeat_start or _opens_with_repeat(system, found, first)
         state.part.bars.append(bar)
+
+
+@dataclass(frozen=True, slots=True)
+class _Extras:
+    """What a system's curves and tuplet numbers add to its chords."""
+
+    joins: Joins
+    numbers: dict[int, list[Word]]
+
+
+def _tuplet_words(
+    page: Page, systems: list[System], index: int, usual: float
+) -> dict[int, list[Word]]:
+    """The tuplet numbers of a system, by staff: italic digits set small."""
+    found: dict[int, list[Word]] = {}
+    for word in page.words:
+        if not (word.text.isdigit() and word.italic and int(word.text) in RATIOS):
+            continue
+        if word.size > 0.6 * usual:
+            continue
+        place = nearest(systems, word.box.middle_x, word.box.middle_y)
+        if place is not None and place[0] == index:
+            found.setdefault(place[1], []).append(word)
+    return found
 
 
 def _opens_with_repeat(system: System, found: Found, first: float) -> bool:
@@ -112,15 +143,39 @@ def _opens_with_repeat(system: System, found: Found, first: float) -> bool:
     return False
 
 
+def _counted(
+    by_staff: list[list[tuple[int, Chord]]],
+    numbers: dict[int, list[Word]],
+    system: System,
+    span: tuple[float, float, Fraction],
+) -> list[list[tuple[int, Chord]]]:
+    """Each staff's notes of a bar without graces, those under a tuplet's number given a ratio.
+
+    A staff whose notes already fill the bar as they stand keeps them: a small italic digit
+    there is a fingering.
+    """
+    left, right, measure = span
+    plain: list[list[tuple[int, Chord]]] = []
+    for staff_index, entries in enumerate(by_staff):
+        mine = [entry for entry in entries if not entry[1].small]
+        chords = [c for _, c in mine]
+        words = [word for word in numbers.get(staff_index, []) if left <= word.box.middle_x < right]
+        middle_y = system.staves[staff_index].lines[2]
+        if words and voices(chords, measure, middle_y) is None:
+            chords = numbered(chords, words, system.space)
+        plain.append([(n, c) for (n, _), c in zip(mine, chords, strict=True)])
+    return plain
+
+
 def _read_region(
     state: _State,
     page: Page,
     system: System,
-    found: Found,
-    signs: Signs,
+    read: tuple[Found, Signs, _Extras],
     applied: dict[int, int],
     region: tuple[float, float, float],
 ) -> partwise.Bar:
+    found, signs, extras = read
     left, right, first = region
     running = state.running
     for key in signs.keys:
@@ -137,22 +192,28 @@ def _read_region(
         bar.time = running.time
         state.told_time = running.time
     measure = Fraction(running.time[0], running.time[1])
-    by_staff: list[list[Chord]] = []
-    pitches: dict[int, tuple[Pitch, ...]] = {}
+    by_staff: list[list[tuple[int, Chord]]] = []
+    pitches: dict[int, tuple[tuple[Pitch, int], ...]] = {}
     for staff_index in range(len(system.staves)):
-        chords = sorted(
-            (c for c in found.chords if c.staff == staff_index and left <= c.x < right),
-            key=lambda chord: chord.x,
+        entries = sorted(
+            (
+                (n, c)
+                for n, c in enumerate(found.chords)
+                if c.staff == staff_index and left <= c.x < right
+            ),
+            key=lambda entry: entry[1].x,
         )
-        _pitch_staff(state, system, signs, applied, staff_index, chords, pitches, bar)
-        by_staff.append(chords)
-    plain = [[c for c in chords if not c.small] for chords in by_staff]
-    short = short_bar(plain, measure)
+        _pitch_staff(state, system, signs, applied, staff_index, entries, pitches, bar)
+        by_staff.append(entries)
+    plain = _counted(by_staff, extras.numbers, system, (left, right, measure))
+    short = short_bar([[c for _, c in entries] for entries in plain], measure)
     length = short if short is not None else measure
     if short is not None and not state.part.bars:
         bar.pickup = True
-    for staff_index, chords in enumerate(plain):
-        _write_staff(state, page, system, bar, staff_index, chords, pitches, length)
+    for staff_index, entries in enumerate(plain):
+        graces = [entry for entry in by_staff[staff_index] if entry[1].small]
+        staff = _Staff(staff_index, entries, graces)
+        _write_staff(state, (page, system, bar), staff, (pitches, extras.joins), length)
     _bar_line(state, system, found, bar, right)
     return bar
 
@@ -163,15 +224,15 @@ def _pitch_staff(
     signs: Signs,
     applied: dict[int, int],
     staff_index: int,
-    chords: list[Chord],
-    pitches: dict[int, tuple[Pitch, ...]],
+    entries: list[tuple[int, Chord]],
+    pitches: dict[int, tuple[tuple[Pitch, int], ...]],
     bar: partwise.Bar,
 ) -> None:
     running = state.running
     clefs = [clef for clef in signs.clefs if clef.staff == staff_index]
     memory: dict[int, int] = {}
     staff = system.staves[staff_index]
-    for position, chord in enumerate(chords):
+    for position, (number, chord) in enumerate(entries):
         while applied[staff_index] < len(clefs) and clefs[applied[staff_index]].x < chord.x:
             clef = clefs[applied[staff_index]]
             running.middles[staff_index] = clef.middle
@@ -183,36 +244,104 @@ def _pitch_staff(
                 bar.clefs[staff_index + 1] = current
                 state.told_clefs[staff_index] = current
         middle = running.middles.get(staff_index, 34)
-        found = [pitch_of(head, staff, middle, running.fifths, memory) for head in chord.heads]
-        pitches[id(chord)] = tuple(sorted(found, key=lambda pitch: pitch.midi))
+        found = [
+            (pitch_of(head, staff, middle, running.fifths, memory), place)
+            for place, head in enumerate(chord.heads)
+        ]
+        pitches[number] = tuple(sorted(found, key=lambda pair: pair[0].midi))
+
+
+@dataclass(frozen=True, slots=True)
+class _Staff:
+    """One staff's chords of a bar, each with its place in the system's list."""
+
+    index: int
+    plain: list[tuple[int, Chord]]
+    graces: list[tuple[int, Chord]]
+
+
+def _sounding(
+    chord: Chord,
+    number: int,
+    made: tuple[dict[int, tuple[tuple[Pitch, int], ...]], Joins],
+    staff: int,
+) -> partwise.Sounding:
+    pitches, joins = made
+    pairs = pitches.get(number, ())
+    ties = tuple((number, place) in joins.ties for _, place in pairs)
+    return partwise.Sounding(
+        length=chord.length,
+        pitches=tuple(pitch for pitch, _ in pairs),
+        ties=ties if any(ties) else (),
+        tuplet=chord.ratio,
+        tuplet_start=chord.opens,
+        tuplet_stop=chord.closes,
+        slur_starts=dict(joins.slur_starts).get(number, 0),
+        slur_stops=dict(joins.slur_stops).get(number, 0),
+        staff=staff + 1,
+    )
+
+
+def _grace(
+    chord: Chord,
+    number: int,
+    made: tuple[dict[int, tuple[tuple[Pitch, int], ...]], Joins],
+    staff: int,
+) -> partwise.Sounding:
+    return replace(
+        _sounding(chord, number, made, staff),
+        length=Fraction(0),
+        shown=Duration(chord.value, chord.dots),
+        tuplet=None,
+        tuplet_start=False,
+        tuplet_stop=False,
+        grace=True,
+        grace_slash=chord.slashed,
+    )
 
 
 def _write_staff(
     state: _State,
-    page: Page,
-    system: System,
-    bar: partwise.Bar,
-    staff_index: int,
-    chords: list[Chord],
-    pitches: dict[int, tuple[Pitch, ...]],
+    where: tuple[Page, System, partwise.Bar],
+    staff: _Staff,
+    made: tuple[dict[int, tuple[tuple[Pitch, int], ...]], Joins],
     length: Fraction,
 ) -> None:
-    middle_y = system.staves[staff_index].lines[2]
+    page, system, bar = where
+    entries = staff.plain
+    chords = [c for _, c in entries]
+    middle_y = system.staves[staff.index].lines[2]
     sorted_voices = voices(chords, length, middle_y)
     if sorted_voices is None:
-        state.unsolved.append(Unsolved(len(state.part.bars) + 1, staff_index, page.number))
+        second = unnumbered(chords, length, middle_y)
+        if second is not None:
+            entries = [(n, c) for (n, _), c in zip(entries, second, strict=True)]
+            chords = second
+            sorted_voices = voices(chords, length, middle_y)
+    if sorted_voices is None:
+        state.unsolved.append(Unsolved(len(state.part.bars) + 1, staff.index, page.number))
         sorted_voices = [chords]
-    for number, group in enumerate(sorted_voices):
+    number_of = {id(chord): n for n, chord in entries}
+    before: dict[int, list[tuple[int, Chord]]] = {}
+    after: list[tuple[int, Chord]] = []
+    for grace in staff.graces:
+        later = [c for c in chords if c.x > grace[1].x]
+        if later:
+            first = min(later, key=lambda c: c.x)
+            before.setdefault(id(first), []).append(grace)
+        elif chords:
+            after.append(grace)
+    last = max(chords, key=lambda c: c.x) if chords else None
+    for place, group in enumerate(sorted_voices):
         whole = len(group) == 1 and group[0].rest is not None and group[0].value == 0
-        bar.voices[str(2 * staff_index + number + 1)] = [
-            partwise.Sounding(
-                length=length if whole else chord.length,
-                pitches=pitches.get(id(chord), ()),
-                whole_bar=whole,
-                staff=staff_index + 1,
-            )
-            for chord in group
-        ]
+        sounds: list[partwise.Sounding] = []
+        for chord in group:
+            sounds.extend(_grace(c, n, made, staff.index) for n, c in before.get(id(chord), []))
+            sound = _sounding(chord, number_of[id(chord)], made, staff.index)
+            sounds.append(replace(sound, length=length, whole_bar=True) if whole else sound)
+            if chord is last:
+                sounds.extend(_grace(c, n, made, staff.index) for n, c in after)
+        bar.voices[str(2 * staff.index + place + 1)] = sounds
 
 
 def _boundary_at(system: System, edge: float) -> Boundary | None:

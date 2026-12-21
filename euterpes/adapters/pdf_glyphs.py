@@ -67,10 +67,16 @@ _DIGITS_AND_LETTERS = frozenset(
 _Boxes = dict[str, tuple[float, float, float, float]]
 
 
-def _is_music(names: set[str]) -> bool:
+_TEXT_FACES = ("ital", "roma", "bold", "obli")
+"""Parts of a text face's name. A text font that holds only digits (a subset of one page's
+bar numbers) has the glyph names of LilyPond's font of digits; its name tells them apart."""
+
+
+def _is_music(names: set[str], font_name: str) -> bool:
     if any(name.startswith(_MUSIC_PREFIXES) for name in names):
         return True
-    return bool(names) and names <= _DIGITS_AND_LETTERS
+    only_digits = bool(names) and names <= _DIGITS_AND_LETTERS
+    return only_digits and not any(part in font_name.lower() for part in _TEXT_FACES)
 
 
 class FontBoxes:
@@ -80,7 +86,7 @@ class FontBoxes:
         self._by_data: dict[str, tuple[_Boxes, bool]] = {}
         self._by_handle: dict[int, tuple[_Boxes, bool]] = {}
 
-    def of(self, font: Any) -> tuple[_Boxes, bool]:
+    def of(self, font: Any, name: str = "") -> tuple[_Boxes, bool]:
         """A font's glyphs, each name with its box for a size of 1, and whether it is music."""
         handle = ctypes.cast(font, ctypes.c_void_p).value or 0
         if handle in self._by_handle:
@@ -88,7 +94,7 @@ class FontBoxes:
         blob = _font_data(font)
         key = hashlib.sha1(blob).hexdigest()
         if key not in self._by_data:
-            self._by_data[key] = _read_font(blob)
+            self._by_data[key] = _read_font(blob, name)
         self._by_handle[handle] = self._by_data[key]
         return self._by_data[key]
 
@@ -103,7 +109,7 @@ def _font_data(font: Any) -> bytes:
     return bytes(data)
 
 
-def _read_font(blob: bytes) -> tuple[_Boxes, bool]:
+def _read_font(blob: bytes, font_name: str) -> tuple[_Boxes, bool]:
     if not blob:
         return {}, False
     try:
@@ -121,7 +127,7 @@ def _read_font(blob: bytes) -> tuple[_Boxes, bool]:
         names = set(top.charset) - {".notdef"}
     except Exception:
         return {}, False
-    return boxes, _is_music(names)
+    return boxes, _is_music(names, font_name)
 
 
 def read_pages(pdf: Path) -> list[Page]:
@@ -151,7 +157,7 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
         if char is None:
             letters.append(None)
             continue
-        boxes, is_music = fonts.of(char.font_handle)
+        boxes, is_music = fonts.of(char.font_handle, char.font)
         if is_music:
             glyph = _glyph(char, boxes)
             if glyph is not None:

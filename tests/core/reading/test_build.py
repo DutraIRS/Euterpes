@@ -93,3 +93,46 @@ def test_two_pages_follow_one_another():
 def test_a_page_holds_music_when_it_has_note_heads():
     assert holds_music(_page("glyphs"))
     assert not holds_music(Page(0, 210, 297))
+
+
+def _joins_scores():
+    data, unsolved = read_score([_page("joins")])
+    return unsolved, read_musicxml(data), _truth("joins")
+
+
+def test_the_joins_fixture_reads_as_its_source():
+    unsolved, read, truth = _joins_scores()
+    assert unsolved == ()
+    assert _bars(read) == _bars(truth)
+
+
+def test_its_notes_begin_when_the_source_says():
+    _, read, truth = _joins_scores()
+
+    def onsets(score):
+        return sorted(
+            (event.onset, note.pitch.midi)
+            for event in score.events()
+            if not event.grace
+            for note in event.notes
+        )
+
+    assert onsets(read) == onsets(truth)
+
+
+def test_ties_slurs_tuplets_and_grace_notes_are_as_in_the_source():
+    _, read, truth = _joins_scores()
+
+    def counts(score):
+        events = list(score.events())
+        return (
+            sum(1 for event in events for note in event.notes if note.tie),
+            sum(event.slur_starts for event in events),
+            sum(event.slur_ends for event in events),
+            sum(1 for event in events if event.tuplets),
+            sum(1 for event in events if event.grace),
+            sum(1 for event in events if event.grace_slash),
+        )
+
+    assert counts(read) == counts(truth)
+    assert counts(read)[:3] == (3, 1, 1)

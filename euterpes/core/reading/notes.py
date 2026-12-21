@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 
 from euterpes.core.reading import names
@@ -54,6 +54,11 @@ class Chord:
         dots: How many dots lengthen it.
         stem: 1 when its stem goes up, -1 down, 0 when it has none.
         small: Whether it is set small: a grace note or a cue.
+        group: Which beamed group it is in: chords joined by a beam share a number; -1 without.
+        slashed: Whether a stroke crosses its flag: an acciaccatura.
+        ratio: The tuplet it sits in, as (notes, in the time of); None when it is in none.
+        opens: Whether it is the first of its tuplet.
+        closes: Whether it is the last of its tuplet.
     """
 
     x: float
@@ -64,12 +69,24 @@ class Chord:
     dots: int
     stem: int
     small: bool = False
+    group: int = -1
+    slashed: bool = False
+    ratio: tuple[int, int] | None = None
+    opens: bool = False
+    closes: bool = False
 
     @property
-    def length(self) -> Fraction:
+    def written(self) -> Fraction:
         """How long it lasts as written, a whole note being 1: its value with its dots."""
         base = Fraction(1, 2**self.value) if self.value >= 0 else Fraction(2)
         return base * (2 - Fraction(1, 2**self.dots))
+
+    @property
+    def length(self) -> Fraction:
+        """How long it lasts: as written, shortened by the tuplet it sits in."""
+        if self.ratio is None:
+            return self.written
+        return self.written * Fraction(self.ratio[1], self.ratio[0])
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,11 +97,13 @@ class Found:
         chords: The chords and rests, from the left.
         loose: The accidentals no note takes: key signatures.
         repeat_dots: The dots that belong to repeat signs.
+        usual: The size of the note heads most often seen, in points.
     """
 
     chords: tuple[Chord, ...]
     loose: tuple[Glyph, ...]
     repeat_dots: tuple[Glyph, ...]
+    usual: float = 20.0
 
 
 @dataclass
@@ -115,27 +134,57 @@ class _Work:
         return self.glyph(glyph_index).size <= 0.8 * self.usual
 
 
+def _on_the_staff(page: Page, staff: Staff, glyph: Glyph) -> bool:
+    """Whether a head can be a note: far from the staff it needs a ledger line.
+
+    A head with none, such as the note of a metronome mark, is not a note.
+    """
+    position = staff.position(glyph.y)
+    if abs(position) < 5.5:
+        return True
+    space = staff.space
+    first = staff.lines[0] - space if position > 0 else staff.lines[4] + space
+    for stroke in page.strokes:
+        box = stroke.box
+        if (
+            box.height < 0.5 * space
+            and 1.2 * space <= box.width <= 3.2 * space
+            and abs(box.middle_y - first) <= 0.35 * space
+            and box.left <= glyph.x <= box.right
+        ):
+            return True
+    return False
+
+
 def read_chords(page: Page, systems: Sequence[System], index: int) -> Found:
     """The chords of one system of a page."""
     system = systems[index]
     staff_of = _own_glyphs(page, systems, index)
-    heads = [gi for gi in staff_of if names.head(page.glyphs[gi].name) is not None]
+    heads = [
+        gi
+        for gi in staff_of
+        if names.head(page.glyphs[gi].name) is not None
+        and _on_the_staff(page, systems[index].staves[staff_of[gi]], page.glyphs[gi])
+    ]
     sizes = Counter(round(page.glyphs[gi].size, 1) for gi in heads)
     usual = sizes.most_common(1)[0][0] if sizes else 20.0
     work = _Work(page, system, system.space, staff_of, usual)
     chords: list[_Draft] = []
     taken: set[int] = set()
-    chords.extend(_stemmed(work, heads, taken))
+    stemmed = _stemmed(work, heads, taken)
+    groups = _groups(stemmed)
+    chords.extend(stemmed)
     chords.extend(_stemless(work, [gi for gi in heads if gi not in taken]))
     chords.extend(_rests(work))
     repeat = _dots(work, chords)
     loose = _accidentals(work, chords, heads)
-    made = [_chord(work, draft) for draft in chords]
+    made = [_chord(work, draft, groups.get(id(draft), -1)) for draft in chords]
     made.sort(key=lambda chord: (chord.x, chord.staff))
     return Found(
         tuple(made),
         tuple(sorted(loose, key=lambda glyph: glyph.box.left)),
         tuple(sorted(repeat, key=lambda glyph: glyph.box.left)),
+        usual,
     )
 
 
@@ -147,6 +196,9 @@ class _Draft:
     stem: int
     dots: dict[int, int]
     alter: dict[int, int]
+    beams: set[int] = field(default_factory=set)
+    slashed: bool = False
+    left: float = 0.0
 
 
 def _own_glyphs(page: Page, systems: Sequence[System], index: int) -> dict[int, int]:
@@ -199,10 +251,49 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
         mean_y = sum(work.glyph(gi).y for gi in mine) / len(mine)
         direction = 1 if (stem.top + stem.bottom) / 2 < mean_y else -1
         value = max(names.head(work.glyph(gi).name) or 0 for gi in mine)
+        crossing = _crossing(work, stem, beams)
         if value == 2:
-            value = 2 + _beam_count(work, stem, beams)
-        drafts.append(_Draft(mine, None, value, direction, {}, {}))
+            value = 2 + _beam_count(work, stem, len(crossing))
+        small = work.small(mine[0])
+        drafts.append(
+            _Draft(
+                mine,
+                None,
+                value,
+                direction,
+                {},
+                {},
+                crossing,
+                small and _slashed(work, stem),
+                min(work.glyph(gi).box.left for gi in mine),
+            )
+        )
     return drafts
+
+
+def _groups(drafts: list[_Draft]) -> dict[int, int]:
+    """Number the beamed groups from the left: chords whose stems share a beam are one group."""
+    parents = list(range(len(drafts)))
+
+    def root(index: int) -> int:
+        while parents[index] != index:
+            parents[index] = parents[parents[index]]
+            index = parents[index]
+        return index
+
+    owner: dict[int, int] = {}
+    for index, draft in enumerate(drafts):
+        for beam in draft.beams:
+            if beam in owner:
+                parents[root(index)] = root(owner[beam])
+            else:
+                owner[beam] = index
+    members: dict[int, list[int]] = {}
+    for index, draft in enumerate(drafts):
+        if draft.beams:
+            members.setdefault(root(index), []).append(index)
+    leftmost = sorted(members.values(), key=lambda found: min(drafts[i].left for i in found))
+    return {id(drafts[i]): number for number, found in enumerate(leftmost) for i in found}
 
 
 def _on_stem(work: _Work, gi: int, stem: Upright) -> bool:
@@ -213,22 +304,42 @@ def _on_stem(work: _Work, gi: int, stem: Upright) -> bool:
     return across and down
 
 
-def _beam_count(work: _Work, stem: Upright, beams: list[_Beam]) -> int:
-    count = 0
-    for beam in beams:
+def _crossing(work: _Work, stem: Upright, beams: list[_Beam]) -> set[int]:
+    """Which beams cross a stem, by their number in the list."""
+    found: set[int] = set()
+    for number, beam in enumerate(beams):
         if not beam.left - 0.15 <= stem.x <= beam.right + 0.15:
             continue
         t = min(1.0, max(0.0, (stem.x - beam.left) / (beam.right - beam.left)))
         middle = beam.left_y * (1 - t) + beam.right_y * t
         if stem.top - 0.3 * work.space <= middle <= stem.bottom + 0.3 * work.space:
-            count += 1
+            found.add(number)
+    return found
+
+
+def _on_the_stem(work: _Work, glyph: Glyph, stem: Upright) -> bool:
+    return (
+        abs(glyph.x - stem.x) < 0.4 * work.space
+        and stem.top - work.space <= glyph.y <= stem.bottom + work.space
+    )
+
+
+def _beam_count(work: _Work, stem: Upright, beamed: int) -> int:
+    """How many beams or flags a stem carries: the larger of the two counts."""
+    count = beamed
     for glyph in work.page.glyphs:
         flag = names.flag(glyph.name)
-        if flag is None or abs(glyph.x - stem.x) >= 0.4 * work.space:
-            continue
-        if stem.top - work.space <= glyph.y <= stem.bottom + work.space:
+        if flag is not None and _on_the_stem(work, glyph, stem):
             count = max(count, flag[0] - 2)
     return count
+
+
+def _slashed(work: _Work, stem: Upright) -> bool:
+    """Whether a stroke crosses this stem's flag: an acciaccatura."""
+    return any(
+        names.grace_stroke(glyph.name) and _on_the_stem(work, glyph, stem)
+        for glyph in work.page.glyphs
+    )
 
 
 def _stemless(work: _Work, heads: list[int]) -> list[_Draft]:
@@ -343,7 +454,7 @@ def _accidentals(work: _Work, drafts: list[_Draft], heads: list[int]) -> list[Gl
     return loose
 
 
-def _chord(work: _Work, draft: _Draft) -> Chord:
+def _chord(work: _Work, draft: _Draft, group: int = -1) -> Chord:
     if draft.rest is not None:
         glyph = work.glyph(draft.rest)
         return Chord(
@@ -378,4 +489,6 @@ def _chord(work: _Work, draft: _Draft) -> Chord:
         dots,
         draft.stem,
         work.small(draft.heads[0]),
+        group,
+        draft.slashed,
     )

@@ -3,18 +3,18 @@
 from fractions import Fraction
 
 from euterpes.core.reading.notes import Chord, Head
-from euterpes.core.reading.page import Box, Glyph
-from euterpes.core.reading.rhythm import short_bar, voices
+from euterpes.core.reading.page import Box, Glyph, Word
+from euterpes.core.reading.rhythm import numbered, short_bar, unnumbered, voices
 
 MIDDLE = 40.0
 
 
-def _chord(x, value, stem=1, dots=0, rest=False, y=45.0):
+def _chord(x, value, stem=1, dots=0, rest=False, y=45.0, group=-1):
     box = Box(x, y - 0.9, x + 2.3, y + 0.9)
     glyph = Glyph("rests.2" if rest else "noteheads.s2", box, x, y, 20.0, "Emmentaler-20")
     if rest:
         return Chord(x, 0, (), glyph, value, dots, 0)
-    return Chord(x, 0, (Head(glyph, 0),), None, value, dots, stem)
+    return Chord(x, 0, (Head(glyph, 0),), None, value, dots, stem, group=group)
 
 
 def test_chords_that_fill_the_bar_are_one_voice():
@@ -68,3 +68,49 @@ def test_a_bar_shorter_on_every_staff_is_a_short_bar():
     assert short_bar([quarter, quarter], Fraction(1)) == Fraction(1, 4)
     assert short_bar([quarter, [_chord(10, 1)]], Fraction(1)) is None
     assert short_bar([quarter, []], Fraction(1)) == Fraction(1, 4)
+
+
+def _three(at):
+    return Word("3", Box(at - 1, 30, at + 1, 33), 8.7, "CenturySchL-Ital", False, True)
+
+
+def _total(chords):
+    return sum((chord.length for chord in chords), Fraction(0))
+
+
+def test_a_number_makes_its_three_notes_a_triplet():
+    chords = [_chord(10, 2), _chord(30, 3), _chord(35, 3), _chord(40, 3)]
+    made = numbered(chords, [_three(36)], 1.75)
+    assert [chord.ratio for chord in made] == [None, (3, 2), (3, 2), (3, 2)]
+    assert [chord.opens for chord in made] == [False, True, False, False]
+    assert [chord.closes for chord in made] == [False, False, False, True]
+    assert _total(made) == Fraction(1, 2)
+
+
+def test_a_number_over_a_quarter_and_an_eighth_is_a_triplet_too():
+    made = numbered([_chord(30, 2), _chord(38, 3)], [_three(35.15)], 1.75)
+    assert [chord.ratio for chord in made] == [(3, 2), (3, 2)]
+    assert _total(made) == Fraction(1, 4)
+
+
+def test_a_number_with_no_fitting_run_changes_nothing():
+    made = numbered([_chord(10, 2), _chord(20, 2)], [_three(11)], 1.75)
+    assert all(chord.ratio is None for chord in made)
+
+
+def test_beamed_threes_without_a_number_are_triplets_when_only_that_fills_the_bar():
+    chords = [_chord(10 + 5 * n, 3, group=n // 3) for n in range(6)]
+    found = unnumbered(chords, Fraction(1, 2), MIDDLE)
+    assert found is not None and all(chord.ratio == (3, 2) for chord in found)
+    assert len(voices(found, Fraction(1, 2), MIDDLE) or []) == 1
+
+
+def test_beamed_threes_that_already_fill_the_bar_stay_plain():
+    chords = [_chord(10 + 5 * n, 3, group=n // 3) for n in range(6)]
+    assert unnumbered(chords, Fraction(3, 4), MIDDLE) is None
+
+
+def test_five_under_a_beam_are_a_quintuplet():
+    chords = [_chord(10 + 5 * n, 3, group=n // 5) for n in range(10)]
+    found = unnumbered(chords, Fraction(1), MIDDLE)
+    assert found is not None and all(chord.ratio == (5, 4) for chord in found)

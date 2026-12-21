@@ -3,7 +3,7 @@
 from fractions import Fraction
 from pathlib import Path
 
-from euterpes.core.reading.notes import read_chords
+from euterpes.core.reading.notes import Chord, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, from_json
 from euterpes.core.reading.staves import find_systems
 
@@ -152,3 +152,31 @@ def test_an_accidental_far_before_a_note_is_loose():
     found = _made([_head(60.0, 45.25), _sign("accidentals.sharp", 54.1, 56.0, 45.25)])
     assert found.chords[0].heads[0].alter is None
     assert len(found.loose) == 1
+
+
+def test_chords_under_one_beam_share_a_group():
+    found = _found("piano")
+    upper = [chord for chord in found.chords if chord.staff == 0]
+    lower = [chord for chord in found.chords if chord.staff == 1]
+    eighths = [chord for chord in upper if chord.value == 3 and chord.group >= 0]
+    sixteenths = [chord for chord in upper if chord.value == 4]
+    assert len(eighths) == 2 and len({chord.group for chord in eighths}) == 1
+    assert len(sixteenths) == 4 and len({chord.group for chord in sixteenths}) == 1
+    assert eighths[0].group != sixteenths[0].group
+    assert all(chord.group == -1 for chord in upper if chord.value == 2)
+    beamed = [chord for chord in lower if chord.group >= 0]
+    assert len(beamed) == 4 and len({chord.group for chord in beamed}) == 1
+
+
+def test_a_stroke_through_the_flag_marks_an_acciaccatura():
+    small = [chord for chord in _found("joins").chords if chord.small]
+    assert len(small) == 3
+    assert [chord.slashed for chord in small] == [True, False, False]
+
+
+def test_a_ratio_shortens_a_chord():
+    box = Box(10, 44, 12.3, 46)
+    head = Glyph("noteheads.s2", box, 10, 45, 20.0, "Emmentaler-20")
+    chord = Chord(10, 0, (Head(head, 0),), None, 3, 0, 1, ratio=(3, 2))
+    assert chord.length == Fraction(1, 12)
+    assert chord.written == Fraction(1, 8)
