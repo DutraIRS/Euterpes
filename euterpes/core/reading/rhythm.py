@@ -35,8 +35,13 @@ def _height(chord: Chord) -> float:
     return chord.heads[0].glyph.y
 
 
-def voices(chords: Sequence[Chord], measure: Fraction, middle_y: float) -> list[list[Chord]] | None:
+def voices(
+    chords: Sequence[Chord], measure: Fraction, middle_y: float, loose: bool = False
+) -> list[list[Chord]] | None:
     """A staff's chords of one bar as voices, each in order and each filling the bar.
+
+    With ``loose``, a voice may stop short of the bar, as one does when its rests are not
+    printed, if another voice fills the bar.
 
     None when no way of sorting them fills the bar: the caller writes them as one voice in the
     order they stand, and records the bar as unsolved.
@@ -63,6 +68,9 @@ def voices(chords: Sequence[Chord], measure: Fraction, middle_y: float) -> list[
     two.sort(key=lambda chord: chord.x)
     found = [group for group in (one, two) if group]
     if found and all(_total(group) == measure for group in found):
+        return found
+    sums = [_total(group) for group in found]
+    if loose and measure in sums and all(total <= measure for total in sums):
         return found
     return None
 

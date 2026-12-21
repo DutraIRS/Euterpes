@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import pairwise
 
 from euterpes.core.duration import Duration
 from euterpes.core.importers import partwise
@@ -483,6 +484,24 @@ def _grace(
     )
 
 
+def _sorted(
+    entries: list[tuple[int, Chord]], length: Fraction, middle_y: float, space: float
+) -> tuple[list[list[Chord]] | None, list[tuple[int, Chord]], dict[int, list[Fraction]]]:
+    """A bar's chords as voices: as they stand, with unprinted rests, or as tuplets unmarked."""
+    chords = [c for _, c in entries]
+    gaps: dict[int, list[Fraction]] = {}
+    found = voices(chords, length, middle_y)
+    if found is None:
+        found = _loose(chords, length, middle_y, space, gaps)
+    if found is not None:
+        return found, entries, gaps
+    second = unnumbered(chords, length, middle_y)
+    if second is None:
+        return None, entries, gaps
+    entries = [(n, c) for (n, _), c in zip(entries, second, strict=True)]
+    return voices(second, length, middle_y), entries, gaps
+
+
 def _write_staff(
     state: _State,
     where: tuple[Page, System, partwise.Bar],
@@ -494,13 +513,8 @@ def _write_staff(
     entries = staff.plain
     chords = [c for _, c in entries]
     middle_y = system.staves[staff.index].lines[2]
-    sorted_voices = voices(chords, length, middle_y)
-    if sorted_voices is None:
-        second = unnumbered(chords, length, middle_y)
-        if second is not None:
-            entries = [(n, c) for (n, _), c in zip(entries, second, strict=True)]
-            chords = second
-            sorted_voices = voices(chords, length, middle_y)
+    sorted_voices, entries, gaps = _sorted(entries, length, middle_y, system.space)
+    chords = [c for _, c in entries]
     if sorted_voices is None:
         state.unsolved.append(Unsolved(len(state.part.bars) + 1, staff.index, page.number))
         sorted_voices = [chords]
@@ -524,7 +538,115 @@ def _write_staff(
             sounds.append(replace(sound, length=length, whole_bar=True) if whole else sound)
             if chord is last:
                 sounds.extend(_grace(c, n, made, staff.index) for n, c in after)
+        if place in gaps:
+            sounds = _with_hidden_rests(group, sounds, gaps[place])
         bar.voices[str(2 * staff.index + place + 1)] = sounds
+
+
+def _loose(
+    chords: Sequence[Chord],
+    length: Fraction,
+    middle_y: float,
+    space: float,
+    gaps: dict[int, list[Fraction]],
+) -> list[list[Chord]] | None:
+    """Voices of which a short one is made whole by unprinted rests; None when that is not so."""
+    found = voices(chords, length, middle_y, loose=True)
+    if found is None:
+        return None
+    reference = next((group for group in found if _total(group) == length), None)
+    if reference is None:
+        return None
+    plans: dict[int, list[Fraction]] = {}
+    for place, group in enumerate(found):
+        if _total(group) == length:
+            continue
+        plan = _gaps(group, reference, length, space)
+        if plan is None:
+            return None
+        plans[place] = plan
+    gaps.update(plans)
+    return found
+
+
+def _total(group: Sequence[Chord]) -> Fraction:
+    return sum((chord.length for chord in group), Fraction(0))
+
+
+def _pieces(length: Fraction) -> list[Fraction]:
+    """A length as the fewest plain or dotted note lengths that add up to it."""
+    found: list[Fraction] = []
+    options = sorted(
+        {Fraction(1, 2**k) * (2 - Fraction(1, 2**d)) for k in range(6) for d in range(3)},
+        reverse=True,
+    )
+    while length > 0:
+        fit = next((o for o in options if o <= length), None)
+        if fit is None:
+            break
+        found.append(fit)
+        length -= fit
+    return found
+
+
+def _onset(x: float, reference: Sequence[Chord], space: float) -> Fraction:
+    """When a chord at ``x`` begins, by the chords of a voice that fills the bar."""
+    spots: list[tuple[float, Fraction]] = []
+    now = Fraction(0)
+    for chord in reference:
+        spots.append((chord.x, now))
+        now += chord.length
+    spots.append((float("inf"), now))
+    for (left, begin), (right, end) in pairwise(spots):
+        if abs(x - left) <= 0.5 * space:
+            return begin
+        if left < x < right and right != float("inf"):
+            share = Fraction((x - left) / (right - left)).limit_denominator(64)
+            return begin + (end - begin) * share
+    return spots[-2][1] if len(spots) > 1 else Fraction(0)
+
+
+def _gaps(
+    group: Sequence[Chord], reference: Sequence[Chord], length: Fraction, space: float
+) -> list[Fraction] | None:
+    """The unprinted time before each chord of a short voice, and after its last.
+
+    None when the chords do not follow one another by the time the other voice gives them.
+    """
+    found: list[Fraction] = []
+    now = Fraction(0)
+    for chord in group:
+        due = Fraction(round(_onset(chord.x, reference, space) * 32), 32)
+        if due < now:
+            return None
+        found.append(due - now)
+        now = due + chord.length
+    if now > length:
+        return None
+    found.append(length - now)
+    return found
+
+
+def _with_hidden_rests(
+    group: Sequence[Chord], sounds: list[partwise.Sounding], gaps: Sequence[Fraction]
+) -> list[partwise.Sounding]:
+    """A voice that stops short of the bar, with its unprinted rests put back where they fall."""
+    made: list[partwise.Sounding] = []
+    notes = iter(sounds)
+    for gap in gaps[: len(group)]:
+        made.extend(_hidden(gap))
+        while True:
+            sound = next(notes)
+            made.append(sound)
+            if not sound.grace:
+                break
+    made.extend(notes)
+    made.extend(_hidden(gaps[-1]))
+    return made
+
+
+def _hidden(length: Fraction) -> list[partwise.Sounding]:
+    return [partwise.Sounding(length=piece, hidden=True) for piece in _pieces(length)]
 
 
 def _boundary_at(system: System, edge: float) -> Boundary | None:

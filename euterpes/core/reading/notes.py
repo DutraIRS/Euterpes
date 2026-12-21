@@ -418,7 +418,7 @@ def _dots(work: _Work, drafts: list[_Draft]) -> list[Glyph]:
     targets = [(gi, draft) for draft in drafts for gi in (draft.heads or [draft.rest or 0])]
     claimed: set[tuple[int, int]] = set()
     dots = [gi for gi in work.staff_of if names.is_dot(work.glyph(gi).name)]
-    for gi in sorted(dots, key=lambda each: _nearest_drop(work, each, targets)):
+    for gi in sorted(dots, key=lambda each: _constraint(work, each, targets)):
         dot = work.glyph(gi)
         if _is_repeat_dot(work, gi, thick):
             repeat.append(dot)
@@ -441,15 +441,15 @@ def _dots(work: _Work, drafts: list[_Draft]) -> list[Glyph]:
     return repeat
 
 
-def _nearest_drop(work: _Work, gi: int, targets: list[tuple[int, _Draft]]) -> float:
-    """How far a dot stands from the head it fits best, so that the best fits are given first."""
+def _constraint(work: _Work, gi: int, targets: list[tuple[int, _Draft]]) -> tuple[int, float]:
+    """How few heads a dot may follow, then how far it is from the best: tightest fits first."""
     dot = work.glyph(gi)
     drops = [
         abs(dot.box.middle_y - work.glyph(target).box.middle_y)
         for target, draft in targets
         if _dot_gap(work, dot, work.glyph(target), draft.rest == target) is not None
     ]
-    return min(drops, default=0.0)
+    return len(drops), min(drops, default=0.0)
 
 
 def _is_repeat_dot(work: _Work, gi: int, thick: list[Boundary]) -> bool:

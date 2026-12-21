@@ -48,6 +48,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Reading a PDF's signs: a voice that stops short of its bar, because its rests are not printed,
+  is read with those rests put back (hidden) where the other voice shows they fall; dots are given
+  to the heads they follow, tightest fit first. Training pieces: notes right with their length
+  91.7% to 93.1%, in place 61.4% to 70.1%.
 - Reading a PDF's signs: strokes slanted across a stem are read as a note trembled on its own
   (not as beams), so repeated-chord tremolos keep their pitches and lengths. Training pieces, notes
   right with their length: 88.8% to 91.7% (Schubert 64.5% to 96.9%).

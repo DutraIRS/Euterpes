@@ -114,3 +114,16 @@ def test_five_under_a_beam_are_a_quintuplet():
     chords = [_chord(10 + 5 * n, 3, group=n // 5) for n in range(10)]
     found = unnumbered(chords, Fraction(1), MIDDLE)
     assert found is not None and all(chord.ratio == (5, 4) for chord in found)
+
+
+def test_a_voice_that_stops_short_is_kept_only_when_asked_and_another_fills_the_bar():
+    up = [_chord(10, 1, 1), _chord(30, 1, 1)]
+    down = [_chord(10, 3, -1)]
+    assert voices([*up, *down], Fraction(1), MIDDLE) is None
+    found = voices([*up, *down], Fraction(1), MIDDLE, loose=True)
+    assert found is not None and sorted(len(group) for group in found) == [1, 2]
+
+
+def test_no_voice_filling_the_bar_leaves_it_unsolved_even_when_loose():
+    short = [_chord(10, 2, 1), _chord(20, 2, 1)]
+    assert voices(short, Fraction(1), MIDDLE, loose=True) is None
