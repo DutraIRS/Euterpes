@@ -125,6 +125,7 @@ max-complexity = 10
 "tools/accuracy/check_clean_notes.py" = ["D", "N802", "N806"]
 "tools/census/check_constructs.py" = ["D", "N802", "N806"]
 "tools/fidelity/check_fidelity.py" = ["D", "N802", "N806"]
+"tools/fidelity/check_page_quality.py" = ["D", "N802", "N806"]
 "packaging/*.spec" = ["D", "F821", "N"]
 # The Android app's stand-ins for OpenCV and ONNX Runtime: their own names and arguments,
 # documented by theirs.

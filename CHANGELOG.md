@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A page quality tool (`tools/fidelity/page_quality.py`) counts, for the default layout of a
+  score, the things whose ink collides, the ink off the paper and the lines of music.
 - An index of the 342 engraver faults the library's makers recorded (`tests/fixtures/defects/`),
   grouped, with duplicates marked, as the list to turn into small test files.
 - A census tool (`tools/census/constructs.py`) counts every command, override and setting
