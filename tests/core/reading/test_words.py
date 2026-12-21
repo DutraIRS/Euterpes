@@ -1,0 +1,132 @@
+"""Words read from a page: the header, tempo, words at notes and lyrics."""
+
+from fractions import Fraction
+from pathlib import Path
+
+from euterpes.core.reading.notes import read_chords
+from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
+from euterpes.core.reading.staves import find_systems
+from euterpes.core.reading.words import phrases, read_header, read_words
+
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "pdf"
+
+
+def _song():
+    page = from_json((FIXTURES / "song.page.json").read_text(encoding="utf-8"))
+    systems = find_systems(page)
+    found = read_chords(page, systems, 0)
+    return page, systems, found, read_words(page, systems, 0, found, ())
+
+
+def _word(text, left, bottom, size=10.0, font="C059-Roman", bold=False, italic=False, width=None):
+    width = width if width is not None else 0.6 * len(text) * size * 25.4 / 72 / 1.6
+    top = bottom - size * 25.4 / 72 * 0.7
+    return Word(text, Box(left, top, left + width, bottom), size, font, bold, italic)
+
+
+def _whole(x, y):
+    box = Box(x, y - 0.95, x + 2.3, y + 0.95)
+    return Glyph("noteheads.s0", box, x, y, 20.0, "Emmentaler-20")
+
+
+def _line(x1, y1, x2, y2, width=0.18):
+    return Stroke("ML", ((x1, y1), (x2, y2)), width=width)
+
+
+def _made(glyphs, words, taken=()):
+    lines = [_line(20, 40 + n * 1.75, 180, 40 + n * 1.75) for n in range(5)]
+    page = Page(0, 210, 297, tuple(glyphs), tuple(words), strokes=tuple(lines))
+    systems = find_systems(page)
+    found = read_chords(page, systems, 0)
+    return page, systems, found, read_words(page, systems, 0, found, taken)
+
+
+def test_words_side_by_side_are_one_phrase():
+    size = 15.65
+    mm = size * 25.4 / 72
+    first = _word("Prelude,", 10, 20, size, width=mm * 3)
+    second = _word("Op.", first.box.right + 1, 20, size, width=mm)
+    third = _word("11", second.box.right + 1, 20, size, width=mm)
+    apart = _word("No.", third.box.right + 8, 20, size, width=mm)
+    other = _word("x", apart.box.right + 0.1, 20, size, font="C059-Bold", width=mm)
+    made = phrases([first, second, third, apart, other])
+    assert [p.text for p in made] == ["Prelude, Op. 11", "No.", "x"]
+
+
+def test_the_header_gives_title_and_composer():
+    page, systems, _found, _words = _song()
+    assert read_header(page, systems) == {"title": "Song", "composer": "Nobody"}
+
+
+def test_a_bold_word_over_the_staff_is_the_tempo_with_its_metronome_mark():
+    _, _, _, words = _song()
+    (tempo,) = words.tempos
+    assert tempo.words == "Andante"
+    assert tempo.beat == Fraction(1, 4) and tempo.per_minute == 72
+
+
+def test_the_metronome_marks_note_is_no_music():
+    _, _, found, words = _song()
+    kept = [c for n, c in enumerate(found.chords) if n not in words.metronome_chords]
+    assert len(kept) == 9 and not any(c.small for c in kept)
+
+
+def test_italic_words_go_to_their_notes():
+    _, _, _, words = _song()
+    assert words.at_notes == ((2, "dolce", False, "italic"), (8, "cresc.", True, "italic"))
+
+
+def test_lyrics_are_syllables_with_their_hyphens_and_extender():
+    _, _, _, words = _song()
+    got = [(s.text, s.syllabic, s.extender) for s in words.syllables]
+    assert got == [
+        ("Sing", "single", False),
+        ("a", "single", False),
+        ("mer", "begin", False),
+        ("ry", "end", False),
+        ("tune", "single", True),
+        ("to", "begin", False),
+        ("geth", "middle", False),
+        ("er", "end", False),
+    ]
+    assert {s.verse for s in words.syllables} == {1}
+    assert [s.chord for s in words.syllables] == [0, 1, 2, 3, 4, 6, 7, 8]
+
+
+def test_upright_digits_left_of_a_line_are_a_bar_number():
+    five = _word("5", 12, 38, 7.8)
+    _, _, _, words = _made([_whole(50, 45.25)], [five])
+    assert words.at_notes == ()
+
+
+def test_two_words_under_a_staff_are_no_lyrics():
+    chords = [_whole(50, 45.25), _whole(70, 45.25)]
+    spoken = [_word("one", 49, 53), _word("two", 69, 53)]
+    _, _, _, words = _made(chords, spoken)
+    assert words.syllables == ()
+    assert [(text, below) for _n, text, below, _s in words.at_notes] == [
+        ("one", True),
+        ("two", True),
+    ]
+
+
+def test_a_word_left_of_the_staves_is_left_out():
+    piano = _word("Piano", 8, 45, width=9.0)
+    _, _, _, words = _made([_whole(50, 45.25)], [piano])
+    assert words.at_notes == () and words.syllables == ()
+
+
+def test_a_metronome_mark_alone_is_a_tempo_without_words():
+    head = Glyph("noteheads.s2", Box(40, 31, 42.0, 32.7), 40, 31.85, 14.0, "Emmentaler-14")
+    equals = _word("=", 44, 32.6, width=1.8)
+    number = _word("132", 47, 33.4, width=4.5)
+    _, _, found, words = _made([_whole(50, 45.25), head], [equals, number])
+    (tempo,) = words.tempos
+    assert tempo.words == "" and tempo.per_minute == 132
+    assert not found.chords[0].small
+
+
+def test_words_already_taken_are_left_out():
+    spoken = _word("dolce", 49, 38, italic=True)
+    _, _, _, words = _made([_whole(50, 45.25)], [spoken], taken=[spoken])
+    assert words.at_notes == ()

@@ -166,3 +166,45 @@ def test_its_marks_are_those_of_the_source():
         )
 
     assert marks(read) == marks(truth)
+
+
+def _song_scores():
+    data, unsolved = read_score([_page("song")])
+    return unsolved, read_musicxml(data), _truth("song")
+
+
+def test_the_song_reads_as_its_source():
+    unsolved, read, truth = _song_scores()
+    assert unsolved == ()
+    assert _bars(read) == _bars(truth)
+
+
+def test_its_title_composer_and_tempo_are_read():
+    _, read, truth = _song_scores()
+    for score in (read, truth):
+        header = dict(score.header)
+        assert header["title"] == "Song" and header["composer"] == "Nobody"
+    assert [(t.text, t.beat, t.per_minute) for t in read.tempos] == [
+        (t.text, t.beat, t.per_minute) for t in truth.tempos
+    ]
+    assert read.tempos[0].text == "Andante" and read.tempos[0].per_minute == 72
+
+
+def test_its_lyrics_are_those_of_the_source():
+    _, read, truth = _song_scores()
+
+    def lyrics(score):
+        return sorted(
+            (event.onset, syllable.text) for event in score.events() for syllable in event.lyrics
+        )
+
+    assert lyrics(read) == lyrics(truth)
+
+
+def test_its_words_at_notes_are_read():
+    _, read, truth = _song_scores()
+
+    def texts(score):
+        return sorted((event.onset, mark.text) for event in score.events() for mark in event.texts)
+
+    assert texts(read) == texts(truth) and len(texts(read)) == 2

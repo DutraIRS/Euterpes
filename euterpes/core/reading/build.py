@@ -29,6 +29,7 @@ from euterpes.core.reading.signatures import (
     regions,
 )
 from euterpes.core.reading.staves import Boundary, System, find_systems, nearest
+from euterpes.core.reading.words import SystemWords, read_header, read_words
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +65,8 @@ class _State:
     open_octaves: dict[int, int] = field(default_factory=dict)
     written_octave: dict[int, int] = field(default_factory=dict)
     repeat_next: bool = False
+    header: dict[str, str] = field(default_factory=dict)
+    hyphened: dict[tuple[int, int], bool] = field(default_factory=dict)
 
 
 def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
@@ -76,11 +79,13 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
     state = _State()
     for page in pages:
         systems = find_systems(page)
+        if systems and not state.header:
+            state.header = read_header(page, systems)
         for index in range(len(systems)):
             _read_system(state, page, systems, index)
     if not state.part.bars:
         raise ValueError("no music was found on these pages")
-    return partwise.to_musicxml([state.part], {}), tuple(state.unsolved)
+    return partwise.to_musicxml([state.part], state.header), tuple(state.unsolved)
 
 
 def _read_system(state: _State, page: Page, systems: list[System], index: int) -> None:
@@ -89,7 +94,10 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
     signs = read_signs(page, systems, index, found)
     joins = read_joins(page, systems, index, found)
     numbers = _tuplet_words(page, systems, index, found.usual)
-    extras = _extras(state, joins, numbers, read_marks(page, systems, index, found), found)
+    marks = read_marks(page, systems, index, found)
+    taken = {w for staff in numbers.values() for w in staff} | set(marks.taken)
+    words = read_words(page, systems, index, found, taken)
+    extras = _extras(state, (joins, numbers, marks, words), found)
     spans = regions(system, found)
     if not spans:
         return
@@ -106,6 +114,7 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
         bar = _read_region(
             state, page, system, (found, signs, extras), applied, (left, right, first)
         )
+        _tempo_of(bar, extras.words, spans, number)
         if first_bar:
             first_bar = False
             bar.repeat_start = bar.repeat_start or _opens_with_repeat(system, found, first)
@@ -120,12 +129,40 @@ class _Extras:
     numbers: dict[int, list[Word]]
     marks: Marks
     shifts: dict[int, int]
+    words: SystemWords
+    lyrics: dict[int, tuple[tuple[int, str, str, bool], ...]]
+
+
+def _lyrics_of(
+    state: _State, words: SystemWords, found: Found
+) -> dict[int, tuple[tuple[int, str, str, bool], ...]]:
+    """The syllables of a system by chord, a hyphen left open by the line before closing here."""
+    by_verse: dict[tuple[int, int], list[tuple[int, str, str, bool]]] = {}
+    for syllable in words.syllables:
+        key = (found.chords[syllable.chord].staff, syllable.verse)
+        by_verse.setdefault(key, []).append(
+            (syllable.chord, syllable.text, syllable.syllabic, syllable.extender)
+        )
+    made: dict[int, list[tuple[int, str, str, bool]]] = {}
+    for key, entries in by_verse.items():
+        entries.sort()
+        chord, text, syllabic, extender = entries[0]
+        if state.hyphened.get(key):
+            syllabic = {"single": "end", "begin": "middle"}.get(syllabic, syllabic)
+            entries[0] = (chord, text, syllabic, extender)
+        state.hyphened[key] = entries[-1][2] in ("begin", "middle")
+        for chord, text, syllabic, extender in entries:
+            made.setdefault(chord, []).append((key[1], text, syllabic, extender))
+    return {chord: tuple(sorted(items)) for chord, items in made.items()}
 
 
 def _extras(
-    state: _State, joins: Joins, numbers: dict[int, list[Word]], marks: Marks, found: Found
+    state: _State,
+    read: tuple[Joins, dict[int, list[Word]], Marks, SystemWords],
+    found: Found,
 ) -> _Extras:
-    """The joins and marks of a system, with the octaves its chords are drawn away from."""
+    """The joins, marks and words of a system, with the octaves its chords are drawn away from."""
+    joins, numbers, marks, words = read
     shifts: dict[int, int] = {}
     for number, chord in enumerate(found.chords):
         for sign in marks.octaves:
@@ -139,7 +176,7 @@ def _extras(
         for sign in marks.octaves
         if sign.open
     }
-    return _Extras(joins, numbers, marks, shifts)
+    return _Extras(joins, numbers, marks, shifts, words, _lyrics_of(state, words, found))
 
 
 def _tuplet_words(
@@ -224,7 +261,9 @@ def _read_region(
             (
                 (n, c)
                 for n, c in enumerate(found.chords)
-                if c.staff == staff_index and left <= c.x < right
+                if c.staff == staff_index
+                and left <= c.x < right
+                and n not in extras.words.metronome_chords
             ),
             key=lambda entry: entry[1].x,
         )
@@ -244,6 +283,20 @@ def _read_region(
     _write_octaves(state, bar)
     _bar_line(state, system, found, bar, right)
     return bar
+
+
+def _tempo_of(
+    bar: partwise.Bar, words: SystemWords, spans: list[tuple[float, float]], number: int
+) -> None:
+    """Give the bar the tempo marks that stand in its region (the first holds those before it)."""
+    for tempo in words.tempos:
+        mine = number == 0 and tempo.x < spans[0][1]
+        mine = mine or spans[number][0] <= tempo.x < spans[number][1]
+        mine = mine or (number == len(spans) - 1 and tempo.x >= spans[-1][1])
+        if mine and bar.tempo is None:
+            bar.tempo = partwise.Tempo(
+                tempo.beat or Fraction(1, 4), float(tempo.per_minute), tempo.words
+            )
 
 
 def _write_octaves(state: _State, bar: partwise.Bar) -> None:
@@ -335,6 +388,13 @@ def _sounding(
         hairpin=next((kind for n, kind in marks.hairpins if n == number), ""),
         pedal=next((kind for n, kind in marks.pedals if n == number), ""),
         fingers=given if any(given) else (),
+        words=tuple(
+            (text, below) for n, text, below, _style in extras.words.at_notes if n == number
+        ),
+        word_styles=tuple(
+            style for n, _text, _below, style in extras.words.at_notes if n == number
+        ),
+        lyrics=extras.lyrics.get(number, ()),
         octave=extras.shifts.get(number, 0),
         staff=staff + 1,
     )

@@ -65,6 +65,8 @@ class Sounding:
         hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note.
         lyrics: The syllables sung on it: (verse from 1, text, syllabic, extender).
         hidden: For a rest: it takes its time but is not printed (a voice that enters later).
+        word_styles: For each of ``words``, how it is set: ``italic``, ``bold``,
+            ``bold italic`` or empty.
         fingers: For each pitch, its finger and whether it is set below the notes; None for none.
         pedal: ``start``, ``stop`` or ``change``: the sustain pedal at the note.
         octave: The octave sign from this note on: 1 for 8va, 2 for 15ma, -1 and -2 for those
@@ -91,6 +93,7 @@ class Sounding:
     staff: int = 1
     lyrics: tuple[tuple[int, str, str, bool], ...] = ()
     hidden: bool = False
+    word_styles: tuple[str, ...] = ()
     fingers: tuple[tuple[int, bool] | None, ...] = ()
     pedal: str = ""
     octave: int | None = None
@@ -165,10 +168,11 @@ def _header(root: ElementTree.Element, header: dict[str, str]) -> None:
     for name, kind in CREATORS.items():
         if header.get(name):
             ElementTree.SubElement(identification, "creator", type=kind).text = header[name]
-    if header.get("subtitle"):
-        credit = ElementTree.SubElement(root, "credit", page="1")
-        ElementTree.SubElement(credit, "credit-type").text = "subtitle"
-        ElementTree.SubElement(credit, "credit-words").text = header["subtitle"]
+    for kind in ("subtitle", "dedication"):
+        if header.get(kind):
+            credit = ElementTree.SubElement(root, "credit", page="1")
+            ElementTree.SubElement(credit, "credit-type").text = kind
+            ElementTree.SubElement(credit, "credit-words").text = header[kind]
 
 
 def _divisions(part: Part) -> int:
@@ -302,9 +306,14 @@ def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> Non
         marks.append(("below", pedal))
     if note.octave is not None:
         marks.append(("above", _octave_shift(note.octave)))
-    for text, below in note.words:
+    for number, (text, below) in enumerate(note.words):
         words = ElementTree.Element("words")
         words.text = text
+        style = note.word_styles[number] if number < len(note.word_styles) else ""
+        if "italic" in style:
+            words.set("font-style", "italic")
+        if "bold" in style:
+            words.set("font-weight", "bold")
         marks.append(("below" if below else "above", words))
     for placement, mark in marks:
         direction = ElementTree.SubElement(measure, "direction", placement=placement)

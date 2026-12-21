@@ -55,3 +55,22 @@ def test_an_octave_sign_is_written_and_read_back():
     events = [event for event in score.events() if event.notes]
     assert [event.ottava for event in events] == [0, 1, 0]
     assert events[1].notes[0].pitch.midi == 72
+
+
+def test_an_italic_word_is_written_italic():
+    score = _one_bar(
+        partwise.Sounding(
+            Fraction(1),
+            (Pitch(0, 0, 4),),
+            words=(("dolce", False),),
+            word_styles=("italic",),
+        )
+    )
+    event = next(event for event in score.events() if event.notes)
+    assert event.texts[0].italic
+
+
+def test_a_dedication_is_written_as_a_credit():
+    bar = partwise.Bar(voices={"1": [partwise.Sounding(Fraction(1), (Pitch(0, 0, 4),))]})
+    data = partwise.to_musicxml([partwise.Part(bars=[bar])], {"dedication": "To X"})
+    assert b"<credit-type>dedication</credit-type>" in data

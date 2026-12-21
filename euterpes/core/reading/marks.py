@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from euterpes.core.importers.partwise import MARKS
 from euterpes.core.reading import names
 from euterpes.core.reading.notes import Chord, Found
-from euterpes.core.reading.page import Box, Page, Stroke
+from euterpes.core.reading.page import Box, Page, Stroke, Word
 from euterpes.core.reading.staves import System, nearest
 
 DYNAMICS = frozenset(
@@ -80,6 +80,7 @@ class Marks:
         fingers: (chord, index of the head in the chord, the finger, whether it is set below).
         pedals: (chord, ``start``, ``stop`` or ``change``).
         octaves: The octave signs.
+        taken: The words of the page that are octave signs, and so no words.
     """
 
     scripts: tuple[tuple[int, str], ...]
@@ -88,6 +89,7 @@ class Marks:
     fingers: tuple[tuple[int, int, int, bool], ...]
     pedals: tuple[tuple[int, str], ...]
     octaves: tuple[OctaveSign, ...]
+    taken: tuple[Word, ...] = ()
 
 
 def _middle(chord: Chord) -> float:
@@ -139,6 +141,7 @@ def read_marks(page: Page, systems: Sequence[System], index: int, found: Found) 
         tuple(_fingers(mine)),
         tuple(_pedals(mine)),
         tuple(_octaves(mine, system)),
+        _octave_sources(mine),
     )
 
 
@@ -412,6 +415,27 @@ def _pedals(mine: _Mine) -> list[tuple[int, str]]:
     return sorted(
         (n, "change" if len(kinds) == 2 else next(iter(kinds))) for n, kinds in found.items()
     )
+
+
+def _octave_sources(mine: _Mine) -> tuple[Word, ...]:
+    """The page words an octave sign is written with: their text and a dashed line after them."""
+    lines = _dashed_levels(mine)
+    space = mine.space
+    found = []
+    for word in mine.page.words:
+        if (
+            word.text.lower() not in _OCTAVE_WORDS
+            or mine.place(word.box.middle_x, word.box.middle_y) is None
+        ):
+            continue
+        box = word.box
+        if any(
+            box.right - space <= left <= box.right + 3 * space
+            and box.top - space <= y <= box.bottom + space
+            for left, _right, y in lines
+        ):
+            found.append(word)
+    return tuple(found)
 
 
 @dataclass(frozen=True, slots=True)

@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A PDF's **title, composer, tempo with its metronome mark, words at notes and lyrics** are
+  read from its text: lyrics keep their hyphens and extenders, and bar numbers, page numbers
+  and footers are left out.
 - A PDF's **articulations, dynamics, hairpins, fingerings, pedal signs and octave signs**
   are read from its signs: each is given to the note it stands at, and notes under an 8va or
   15ma sound where they should.
