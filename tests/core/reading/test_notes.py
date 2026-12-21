@@ -137,6 +137,13 @@ def test_a_dot_by_a_final_bar_line_is_a_repeat_dot():
     assert all(chord.dots == 0 for chord in found.chords)
 
 
+def test_a_dot_goes_to_the_head_next_to_it_not_to_one_behind_that_head():
+    heads = [_head(50.0, 44.375), _head(53.4, 44.0)]
+    dot = _sign("dots.dot", 56.4, 57.0, 44.375)
+    found = _made([*heads, dot], [_stem(52.21, 37.5, 44.375), _stem(53.4, 44.0, 51.0)])
+    assert [chord.dots for chord in sorted(found.chords, key=lambda c: c.x)] == [0, 1]
+
+
 def test_accidentals_in_two_columns_both_reach_their_chord():
     heads = [_head(60.0, 45.25, "noteheads.s0"), _head(60.0, 43.5, "noteheads.s0")]
     accidentals = [

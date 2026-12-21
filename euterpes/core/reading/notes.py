@@ -427,7 +427,7 @@ def _dots(work: _Work, drafts: list[_Draft]) -> list[Glyph]:
         best: tuple[tuple[bool, int, float], int, _Draft] | None = None
         for target, draft in targets:
             gap = _dot_gap(work, dot, work.glyph(target), draft.rest == target)
-            if gap is None:
+            if gap is None or _blocked(work, dot, target, draft, targets):
                 continue
             fit = round(
                 abs(dot.box.middle_y - work.glyph(target).box.middle_y) / (0.3 * work.space)
@@ -441,6 +441,24 @@ def _dots(work: _Work, drafts: list[_Draft]) -> list[Glyph]:
     return repeat
 
 
+def _blocked(
+    work: _Work, dot: Glyph, target: int, draft: _Draft, targets: list[tuple[int, _Draft]]
+) -> bool:
+    """Whether a head of another chord stands between the head and the dot, level with the dot.
+
+    A dot is engraved right after its head, so a head in the way owns it instead. The heads of
+    one chord are not in the way: its dots share a column after the chord.
+    """
+    head = work.glyph(target)
+    return any(
+        other_draft is not draft
+        and head.box.left < work.glyph(other).box.left
+        and work.glyph(other).box.right <= dot.box.left + 0.1
+        and abs(dot.box.middle_y - work.glyph(other).box.middle_y) <= 0.6 * work.space
+        for other, other_draft in targets
+    )
+
+
 def _constraint(work: _Work, gi: int, targets: list[tuple[int, _Draft]]) -> tuple[int, float]:
     """How few heads a dot may follow, then how far it is from the best: tightest fits first."""
     dot = work.glyph(gi)
@@ -448,6 +466,7 @@ def _constraint(work: _Work, gi: int, targets: list[tuple[int, _Draft]]) -> tupl
         abs(dot.box.middle_y - work.glyph(target).box.middle_y)
         for target, draft in targets
         if _dot_gap(work, dot, work.glyph(target), draft.rest == target) is not None
+        and not _blocked(work, dot, target, draft, targets)
     ]
     return len(drops), min(drops, default=0.0)
 

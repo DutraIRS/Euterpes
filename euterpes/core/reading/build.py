@@ -611,14 +611,13 @@ def _gaps(
 ) -> list[Fraction] | None:
     """The unprinted time before each chord of a short voice, and after its last.
 
-    None when the chords do not follow one another by the time the other voice gives them.
+    None when the chords do not fit in the bar by the time the other voice gives them.
     """
     found: list[Fraction] = []
     now = Fraction(0)
     for chord in group:
         due = Fraction(round(_onset(chord.x, reference, space) * 32), 32)
-        if due < now:
-            return None
+        due = max(due, now)  # a voice's next chord cannot begin before the last one ends
         found.append(due - now)
         now = due + chord.length
     if now > length:
