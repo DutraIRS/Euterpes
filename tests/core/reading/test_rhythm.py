@@ -4,7 +4,7 @@ from fractions import Fraction
 
 from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.page import Box, Glyph, Word
-from euterpes.core.reading.rhythm import numbered, short_bar, unnumbered, voices
+from euterpes.core.reading.rhythm import dealt, numbered, short_bar, unnumbered, voices
 
 MIDDLE = 40.0
 
@@ -127,3 +127,36 @@ def test_a_voice_that_stops_short_is_kept_only_when_asked_and_another_fills_the_
 def test_no_voice_filling_the_bar_leaves_it_unsolved_even_when_loose():
     short = [_chord(10, 2, 1), _chord(20, 2, 1)]
     assert voices(short, Fraction(1), MIDDLE, loose=True) is None
+
+
+def test_voices_that_all_stop_short_make_one_line_when_together_they_fill_the_bar():
+    up = [_chord(10, 2, 1), _chord(30, 2, 1)]
+    down = [_chord(10, 2, -1), _chord(50, 2, -1)]
+    assert voices([*up, *down], Fraction(3, 4), MIDDLE, loose=True) is None
+    found = voices([*up, *down], Fraction(3, 4), MIDDLE, loose=True, space=2.0)
+    assert found is not None and len(found) == 2
+
+
+def test_three_voices_on_one_staff_are_dealt_by_the_times_the_columns_give():
+    top = [_chord(10, 2, 1, y=30.0), _chord(30, 2, 1, y=30.0)]
+    middle = [_chord(10, 3, 1, y=40.0), _chord(20, 3, 1, y=40.0), _chord(30, 2, 1, y=40.0)]
+    bottom = [_chord(10, 1, -1, y=50.0)]
+    gaps: dict[int, list[Fraction]] = {}
+    found = dealt([*top, *middle, *bottom], Fraction(1, 2), 2.0, gaps)
+    assert found is not None
+    assert [len(group) for group in found] == [2, 3, 1]
+
+
+def test_a_voice_dealt_short_gets_its_closing_rest_as_a_gap():
+    one = [_chord(10, 2, 1), _chord(30, 2, 1)]
+    two = [_chord(10, 2, -1)]
+    gaps: dict[int, list[Fraction]] = {}
+    found = dealt([*one, *two], Fraction(1, 2), 2.0, gaps)
+    assert found is not None
+    assert gaps == {1: [Fraction(0), Fraction(1, 4)]}
+
+
+def test_a_pickup_of_two_voices_is_as_long_as_each_voice():
+    upper = [_chord(10, 3, 1), _chord(20, 3, 1)]
+    lower = [_chord(10, 2, -1)]
+    assert short_bar([[*upper, *lower]], Fraction(1), 2.0) == Fraction(1, 4)

@@ -135,3 +135,7 @@ def test_is_brace():
 def test_the_empty_name_is_nothing():
     assert names.head("") is None and names.rest("") is None and names.script("") is None
     assert not names.is_dot("") and not names.is_brace("")
+
+
+def test_the_alternate_four_of_the_fingering_font_is_a_four():
+    assert names.digit("fattened.four.alt") == 4

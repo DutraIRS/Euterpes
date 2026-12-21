@@ -251,8 +251,17 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
     stems = _stems(work)
     crossings = [_crossing(work, stem, beams) for stem in stems]
     shared = Counter(number for found in crossings for number in found)
+    owners: dict[int, Upright] = {}
     for stem, crossing in zip(stems, crossings, strict=True):
-        mine = [gi for gi in heads if gi not in taken and _on_stem(work, gi, stem)]
+        mine = _one_of_each_place(
+            work, [gi for gi in heads if gi not in taken and _on_stem(work, gi, stem)]
+        )
+        if mine:
+            owners.update({gi: stem for gi in mine})
+        else:
+            mine = _shared_heads(work, heads, stem, owners)
+            for gi in mine:
+                del owners[gi]  # a head is shared by two stems at most
         if not mine:
             continue
         taken.update(mine)
@@ -283,6 +292,58 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
             )
         )
     return drafts
+
+
+def _one_of_each_place(work: _Work, heads: list[int]) -> list[int]:
+    """The heads, each place once.
+
+    An engraver draws a unison of two voices as two heads on one spot; each voice's stem takes
+    one of them.
+    """
+    seen: set[tuple[int, int]] = set()
+    found = []
+    for gi in heads:
+        glyph = work.glyph(gi)
+        place = (round(glyph.box.left * 10), round(glyph.y * 10))
+        if place not in seen:
+            seen.add(place)
+            found.append(gi)
+    return found
+
+
+def _shared_heads(
+    work: _Work, heads: list[int], stem: Upright, owners: dict[int, Upright]
+) -> list[int]:
+    """The heads of another voice's stem that this stem, on the other side of them, also bears.
+
+    Two voices on a unison share one head: the stem going up stands at its right edge, the stem
+    going down at its left.
+    """
+    found = []
+    for gi in heads:
+        owner = owners.get(gi)
+        if owner is None or not _on_stem(work, gi, stem):
+            continue
+        y = work.glyph(gi).y
+        up_here = (stem.top + stem.bottom) / 2 < y
+        up_there = (owner.top + owner.bottom) / 2 < y
+        box = work.glyph(gi).box
+        side = 0.25 * work.space
+        right_here = abs(stem.x - box.right) < side
+        right_there = abs(owner.x - box.right) < side
+        if right_here != up_here or right_there != up_there:
+            continue  # an up stem stands at a head's right edge, a down stem at its left
+        reach = 0.6 * work.space
+        ends_here = abs((stem.bottom if up_here else stem.top) - y) <= reach
+        ends_there = abs((owner.bottom if up_there else owner.top) - y) <= reach
+        if (
+            up_here != up_there
+            and ends_here
+            and ends_there
+            and abs(owner.x - stem.x) > 0.3 * work.space
+        ):
+            found.append(gi)
+    return found
 
 
 def _groups(drafts: list[_Draft]) -> dict[int, int]:
@@ -428,6 +489,8 @@ def _dots(work: _Work, drafts: list[_Draft]) -> list[Glyph]:
         for target, draft in targets:
             gap = _dot_gap(work, dot, work.glyph(target), draft.rest == target)
             if gap is None or _blocked(work, dot, target, draft, targets):
+                continue
+            if (target, column) in claimed:
                 continue
             fit = round(
                 abs(dot.box.middle_y - work.glyph(target).box.middle_y) / (0.3 * work.space)

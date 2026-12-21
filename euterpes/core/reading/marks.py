@@ -213,9 +213,11 @@ def _dynamic_groups(mine: _Mine) -> list[tuple[float, float, float, str]]:
     for number, glyph in enumerate(letters):
         if groups:
             before = letters[groups[-1][-1]]
+            spelled = "".join(letters[n].name for n in groups[-1]) + glyph.name
             joined = (
                 abs(glyph.y - before.y) <= 0.3 * space
                 and glyph.box.left - before.box.right <= 0.5 * space
+                and any(word.startswith(spelled) for word in DYNAMICS)
             )
             if joined:
                 groups[-1].append(number)

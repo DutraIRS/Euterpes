@@ -21,7 +21,16 @@ from euterpes.core.reading.marks import Marks, read_marks
 from euterpes.core.reading.notes import Chord, Found
 from euterpes.core.reading.notes import read_chords as _read_chords
 from euterpes.core.reading.page import Page, Word
-from euterpes.core.reading.rhythm import RATIOS, numbered, short_bar, unnumbered, voices
+from euterpes.core.reading.rhythm import (
+    RATIOS,
+    dealt,
+    numbered,
+    repeated,
+    short_bar,
+    timeline,
+    unnumbered,
+    voices,
+)
 from euterpes.core.reading.signatures import (
     Running,
     Signs,
@@ -71,6 +80,7 @@ class _State:
     sheet: partwise.Sheet | None = None
     last_page: int | None = None
     last_bottom: float = 0.0
+    carried: dict[int, dict[int, int]] = field(default_factory=dict)
 
 
 def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
@@ -269,6 +279,16 @@ def _opens_with_repeat(system: System, found: Found, first: float) -> bool:
     return False
 
 
+def _can_be_sorted(
+    chords: Sequence[Chord], measure: Fraction, middle_y: float, space: float
+) -> bool:
+    """Whether a staff's chords of a bar can be sorted into voices by any of the readings."""
+    return (
+        voices(chords, measure, middle_y, loose=True, space=space) is not None
+        or dealt(chords, measure, space, {}) is not None
+    )
+
+
 def _counted(
     by_staff: list[list[tuple[int, Chord]]],
     numbers: dict[int, list[Word]],
@@ -288,7 +308,19 @@ def _counted(
         words = [word for word in numbers.get(staff_index, []) if left <= word.box.middle_x < right]
         middle_y = system.staves[staff_index].lines[2]
         if words and voices(chords, measure, middle_y) is None:
-            chords = numbered(chords, words, system.space)
+            trial = numbered(chords, words, system.space)
+            if voices(trial, measure, middle_y) is None:
+                longer = numbered(chords, words, system.space, several=True)
+                if voices(longer, measure, middle_y) is not None:
+                    trial = longer
+            if voices(trial, measure, middle_y) is None:
+                trial = repeated(trial, measure, middle_y, system.space)
+            # A digit that is a fingering makes tuplets that leave the bar unsolved, when the
+            # notes as they stand could be dealt into voices.
+            if _can_be_sorted(trial, measure, middle_y, system.space) or not _can_be_sorted(
+                chords, measure, middle_y, system.space
+            ):
+                chords = trial
         plain.append([(n, c) for (n, _), c in zip(mine, chords, strict=True)])
     return plain
 
@@ -335,8 +367,9 @@ def _read_region(
             state, (system, signs, extras.shifts), applied, staff_index, entries, pitches, bar
         )
         by_staff.append(entries)
+    state.carried = _tied_alterations(by_staff, pitches, extras.joins.ties)
     plain = _counted(by_staff, extras.numbers, system, (left, right, measure))
-    short = short_bar([[c for _, c in entries] for entries in plain], measure)
+    short = short_bar([[c for _, c in entries] for entries in plain], measure, system.space)
     length = short if short is not None else measure
     if short is not None and not state.part.bars:
         bar.pickup = True
@@ -390,6 +423,7 @@ def _pitch_staff(
     running = state.running
     clefs = [clef for clef in signs.clefs if clef.staff == staff_index]
     memory: dict[int, int] = {}
+    carried = state.carried.get(staff_index, {})
     staff = system.staves[staff_index]
     for position, (number, chord) in enumerate(entries):
         while applied[staff_index] < len(clefs) and clefs[applied[staff_index]].x < chord.x:
@@ -403,6 +437,11 @@ def _pitch_staff(
                 bar.clefs[staff_index + 1] = current
                 state.told_clefs[staff_index] = current
         middle = running.middles.get(staff_index, 34)
+        if carried and chord.x <= entries[0][1].x + 1.5 * system.space:
+            for head in chord.heads:
+                line = middle + head.position
+                if head.alter is None and line in carried:
+                    memory[line] = carried[line]
         found = [
             (
                 _raised(pitch_of(head, staff, middle, running.fifths, memory), shifts.get(number)),
@@ -411,6 +450,29 @@ def _pitch_staff(
             for place, head in enumerate(chord.heads)
         ]
         pitches[number] = tuple(sorted(found, key=lambda pair: pair[0].midi))
+
+
+def _tied_alterations(
+    by_staff: list[list[tuple[int, Chord]]],
+    pitches: dict[int, tuple[tuple[Pitch, int], ...]],
+    ties: frozenset[tuple[int, int]],
+) -> dict[int, dict[int, int]]:
+    """For each staff, the alterations of the notes tied out of the bar, by staff line.
+
+    The note a tie ends at carries the accidental of the first: the next bar prints none.
+    """
+    found: dict[int, dict[int, int]] = {}
+    for staff_index, entries in enumerate(by_staff):
+        carried: dict[int, int] = {}
+        last = max((chord.x for _, chord in entries), default=0.0)
+        for number, chord in entries:
+            if chord.x < last - 4.0:  # a tie out of the bar starts at one of its last chords
+                continue
+            for pitch, place in pitches.get(number, ()):
+                if (number, place) in ties and pitch.alter != 0:
+                    carried[pitch.octave * 7 + pitch.step] = pitch.alter
+        found[staff_index] = carried
+    return found
 
 
 def _raised(pitch: Pitch, octaves: int | None) -> Pitch:
@@ -493,13 +555,18 @@ def _sorted(
     found = voices(chords, length, middle_y)
     if found is None:
         found = _loose(chords, length, middle_y, space, gaps)
+    if found is None:
+        found = dealt(chords, length, space, gaps)
     if found is not None:
         return found, entries, gaps
     second = unnumbered(chords, length, middle_y)
     if second is None:
         return None, entries, gaps
     entries = [(n, c) for (n, _), c in zip(entries, second, strict=True)]
-    return voices(second, length, middle_y), entries, gaps
+    found = voices(second, length, middle_y)
+    if found is None:
+        found = _loose([c for _, c in entries], length, middle_y, space, gaps)
+    return found, entries, gaps
 
 
 def _write_staff(
@@ -540,7 +607,8 @@ def _write_staff(
                 sounds.extend(_grace(c, n, made, staff.index) for n, c in after)
         if place in gaps:
             sounds = _with_hidden_rests(group, sounds, gaps[place])
-        bar.voices[str(2 * staff.index + place + 1)] = sounds
+        name = 2 * staff.index + place + 1 if place < 2 else 100 + 4 * staff.index + place
+        bar.voices[str(name)] = sounds
 
 
 def _loose(
@@ -551,10 +619,12 @@ def _loose(
     gaps: dict[int, list[Fraction]],
 ) -> list[list[Chord]] | None:
     """Voices of which a short one is made whole by unprinted rests; None when that is not so."""
-    found = voices(chords, length, middle_y, loose=True)
+    found = voices(chords, length, middle_y, loose=True, space=space)
     if found is None:
         return None
     reference = next((group for group in found if _total(group) == length), None)
+    if reference is None:
+        reference = timeline(found, space, length)
     if reference is None:
         return None
     plans: dict[int, list[Fraction]] = {}

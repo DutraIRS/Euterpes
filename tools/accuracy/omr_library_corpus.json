@@ -1,0 +1,774 @@
+{
+ "description": "Future second corpus of real scans: reviewed Kallimacheia transcriptions (.ly) with the scan each was transcribed from. Paths are relative to 'root' and read only. scan_pages are the printed page numbers of the edition as recorded in metadata.json, not PDF page indices (Internet Archive and IMSLP PDFs carry front matter); scan_pdf is null where no local scan file is known.",
+ "root": "C:/Users/quiia/Desktop/Kallimacheia",
+ "pieces": [
+  {
+   "id": "hanon-the-virtuoso-pianist-part-1",
+   "ly": "library/h/hanon-charles-louis/methods/the-virtuoso-pianist/01/hanon-the-virtuoso-pianist-part-1.ly",
+   "scan_pdf": "sources/hanon/scan/hanonvirtuosopia00hano.pdf",
+   "scan_pages": "2-21",
+   "scan_url": "https://archive.org/details/hanonvirtuosopia00hano",
+   "scan_sha256": "9814ba57f6bbdba4a5ec391d80bad8f199ae6cec0873f2347383f44289192800",
+   "instruments": [
+    "piano"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "hanon-the-virtuoso-pianist-part-2",
+   "ly": "library/h/hanon-charles-louis/methods/the-virtuoso-pianist/02/hanon-the-virtuoso-pianist-part-2.ly",
+   "scan_pdf": "sources/hanon/scan/hanonvirtuosopia00hano.pdf",
+   "scan_pages": "22-71",
+   "scan_url": "https://archive.org/details/hanonvirtuosopia00hano",
+   "scan_sha256": "9814ba57f6bbdba4a5ec391d80bad8f199ae6cec0873f2347383f44289192800",
+   "instruments": [
+    "piano"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "hanon-the-virtuoso-pianist-part-3",
+   "ly": "library/h/hanon-charles-louis/methods/the-virtuoso-pianist/03/hanon-the-virtuoso-pianist-part-3.ly",
+   "scan_pdf": "sources/hanon/scan/hanonvirtuosopia00hano.pdf",
+   "scan_pages": "72-115",
+   "scan_url": "https://archive.org/details/hanonvirtuosopia00hano",
+   "scan_sha256": "9814ba57f6bbdba4a5ec391d80bad8f199ae6cec0873f2347383f44289192800",
+   "instruments": [
+    "piano"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "taffanel-gaubert-methode-complete-de-flute-part-1",
+   "ly": "library/t/taffanel-paul/methods/methode-complete-de-flute/01/taffanel-gaubert-methode-complete-de-flute-part-1.ly",
+   "scan_pdf": "sources/taffanel-gaubert/scan/Taffanel-Gaubert Flute Method.pdf",
+   "scan_pages": "front matter (PDF pages 1-23, printed V-XI and 1-3) and 4-48",
+   "scan_url": "https://imslp.org/wiki/Complete_Flute_Method_(Taffanel,_Paul)",
+   "scan_sha256": "8deaf7700457340cb6320ce80b3502a235d5c9e694fe3213a5ee4c8b825a7c6d",
+   "instruments": [
+    "flute"
+   ],
+   "period": null
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-01",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/01/wohlfahrt-sixty-studies-for-violin-01.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "3",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-02",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/02/wohlfahrt-sixty-studies-for-violin-02.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "4",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-03",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/03/wohlfahrt-sixty-studies-for-violin-03.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "4",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-04",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/04/wohlfahrt-sixty-studies-for-violin-04.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "5",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-05",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/05/wohlfahrt-sixty-studies-for-violin-05.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "5",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-06",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/06/wohlfahrt-sixty-studies-for-violin-06.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "6",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-07",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/07/wohlfahrt-sixty-studies-for-violin-07.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "6-7",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-08",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/08/wohlfahrt-sixty-studies-for-violin-08.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "7",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-09",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/09/wohlfahrt-sixty-studies-for-violin-09.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "7",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-10",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/10/wohlfahrt-sixty-studies-for-violin-10.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "8",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-11",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/11/wohlfahrt-sixty-studies-for-violin-11.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "8",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-12",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/12/wohlfahrt-sixty-studies-for-violin-12.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "9",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-13",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/13/wohlfahrt-sixty-studies-for-violin-13.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "10",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-14",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/14/wohlfahrt-sixty-studies-for-violin-14.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "10-11",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-15",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/15/wohlfahrt-sixty-studies-for-violin-15.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "11",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-16",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/16/wohlfahrt-sixty-studies-for-violin-16.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "12",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-17",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/17/wohlfahrt-sixty-studies-for-violin-17.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "12-13",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-18",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/18/wohlfahrt-sixty-studies-for-violin-18.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "13",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-19",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/19/wohlfahrt-sixty-studies-for-violin-19.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "14",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-20",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/20/wohlfahrt-sixty-studies-for-violin-20.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "15",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-21",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/21/wohlfahrt-sixty-studies-for-violin-21.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "16",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-22",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/22/wohlfahrt-sixty-studies-for-violin-22.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "17",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-23",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/23/wohlfahrt-sixty-studies-for-violin-23.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "18",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-24",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/24/wohlfahrt-sixty-studies-for-violin-24.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "19",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-25",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/25/wohlfahrt-sixty-studies-for-violin-25.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "19",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-26",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/26/wohlfahrt-sixty-studies-for-violin-26.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "20",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-27",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/27/wohlfahrt-sixty-studies-for-violin-27.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "20-21",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-28",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/28/wohlfahrt-sixty-studies-for-violin-28.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "21",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-29",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/29/wohlfahrt-sixty-studies-for-violin-29.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "22",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-30",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/30/wohlfahrt-sixty-studies-for-violin-30.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-1/PMLP46562-Wohlfahrt_Op_45_Bk_1.pdf",
+   "scan_pages": "23",
+   "scan_url": "https://imslp.org/wiki/60_Studies_for_the_Violin,_Op.45_(Wohlfahrt,_Franz)",
+   "scan_sha256": "2c060b0ce6f5abb9e27b2ac0e220ed4e140beaf26df858add28468f226578a39",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-31",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/31/wohlfahrt-sixty-studies-for-violin-31.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "2",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-32",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/32/wohlfahrt-sixty-studies-for-violin-32.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "3",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-33",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/33/wohlfahrt-sixty-studies-for-violin-33.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "4",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-34",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/34/wohlfahrt-sixty-studies-for-violin-34.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "5",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-35",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/35/wohlfahrt-sixty-studies-for-violin-35.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "6",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-36",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/36/wohlfahrt-sixty-studies-for-violin-36.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "7",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-37",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/37/wohlfahrt-sixty-studies-for-violin-37.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "7",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-38",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/38/wohlfahrt-sixty-studies-for-violin-38.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "8",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-39",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/39/wohlfahrt-sixty-studies-for-violin-39.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "9",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-40",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/40/wohlfahrt-sixty-studies-for-violin-40.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "10",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-41",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/41/wohlfahrt-sixty-studies-for-violin-41.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "11",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-42",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/42/wohlfahrt-sixty-studies-for-violin-42.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "12",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-43",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/43/wohlfahrt-sixty-studies-for-violin-43.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "12-13",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-44",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/44/wohlfahrt-sixty-studies-for-violin-44.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "14-15",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-45",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/45/wohlfahrt-sixty-studies-for-violin-45.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "15",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-46",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/46/wohlfahrt-sixty-studies-for-violin-46.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "16",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-47",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/47/wohlfahrt-sixty-studies-for-violin-47.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "17",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-48",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/48/wohlfahrt-sixty-studies-for-violin-48.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "18",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-49",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/49/wohlfahrt-sixty-studies-for-violin-49.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "18-19",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-50",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/50/wohlfahrt-sixty-studies-for-violin-50.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "20",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-51",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/51/wohlfahrt-sixty-studies-for-violin-51.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "21",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-52",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/52/wohlfahrt-sixty-studies-for-violin-52.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "22",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-53",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/53/wohlfahrt-sixty-studies-for-violin-53.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "22",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-54",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/54/wohlfahrt-sixty-studies-for-violin-54.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "23",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-55",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/55/wohlfahrt-sixty-studies-for-violin-55.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "24",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-56",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/56/wohlfahrt-sixty-studies-for-violin-56.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "25",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-57",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/57/wohlfahrt-sixty-studies-for-violin-57.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "26",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-58",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/58/wohlfahrt-sixty-studies-for-violin-58.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "26",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-59",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/59/wohlfahrt-sixty-studies-for-violin-59.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "27",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  },
+  {
+   "id": "wohlfahrt-sixty-studies-for-violin-60",
+   "ly": "library/w/wohlfahrt-franz/etudes/sixty-studies-for-violin/60/wohlfahrt-sixty-studies-for-violin-60.ly",
+   "scan_pdf": "sources/wohlfahrt/scan-book-2/sixtystudiesforv02wohl.pdf",
+   "scan_pages": "28-29",
+   "scan_url": "https://archive.org/details/sixtystudiesforv02wohl",
+   "scan_sha256": "cff836e2d7440a1fd6421a40d9da885fee929eacf28c70793e9da9e0f4bc8b8b",
+   "instruments": [
+    "violin"
+   ],
+   "period": "romantic"
+  }
+ ]
+}

@@ -226,3 +226,10 @@ def test_strokes_across_a_stem_are_a_tremble_not_a_beam():
         (2, 0, 0),
         (2, 0, 0),
     ]
+
+
+def test_a_head_takes_only_one_dot_of_a_column():
+    heads = [_head(50.0, 43.5), _head(50.0, 45.25)]
+    dots = [_sign("dots.dot", 56.2, 56.8, 43.5), _sign("dots.dot", 56.2, 56.8, 45.25)]
+    found = _made([*heads, *dots], [_stem(52.21, 37.0, 45.25)])
+    assert [chord.dots for chord in found.chords] == [1]

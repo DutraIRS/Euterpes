@@ -536,14 +536,14 @@ def pieces(folder: Path, split: str, selected: list[str] | None = None) -> list[
         or len(set(train + test)) != len(train) + len(test)
     ):
         raise ValueError("the split must contain distinct nonempty piece names")
-    expected = set(train + test)
+    expected = set(train + test + data.get("train2", []) + data.get("test2", []))
     actual = {path.name for path in folder.iterdir() if path.is_dir()}
     if expected != actual:
         raise ValueError(
             f"corpus does not match the split: missing {sorted(expected - actual)}, "
             f"unlisted {sorted(actual - expected)}"
         )
-    names = train + test if split == "all" else data[split]
+    names = train + test if split == "all" else data[split]  # "all" is the original 40 pieces
     if selected:
         unknown = set(selected) - set(names)
         if unknown:
@@ -810,6 +810,9 @@ def _marks_scored(truth: Truth, read: Read) -> dict[str, tuple[int, int, int]]:
 
 def _chosen(folder: Path, split: str, selected: list[str] | None, corpus: bool) -> list[Path]:
     """The pieces to score: a corpus folder's, or the split's."""
+    if split == "synthetic":
+        names = json.loads(SPLIT_FILE.with_name("omr_synthetic_split.json").read_text("utf-8"))
+        return [folder / name for name in names["synthetic"] if not selected or name in selected]
     if corpus:
         return corpus_pieces(folder, selected)
     return pieces(folder, split, selected)
@@ -963,7 +966,9 @@ if __name__ == "__main__":
         default=Path(__file__).resolve().parents[2] / "scratch" / "mutopia" / "p",
         help="folder containing the Mutopia pieces (default: scratch/mutopia/p)",
     )
-    parser.add_argument("--split", choices=("train", "test", "all"), default="train")
+    parser.add_argument(
+        "--split", choices=("train", "test", "train2", "test2", "all", "synthetic"), default="train"
+    )
     parser.add_argument("--cached", action="store_true", help="score saved .read.ly files instead")
     parser.add_argument("--piece", action="append", help="limit to a piece in the selected split")
     parser.add_argument("--save", action="store_true", help="keep each read as NAME.read.ly")

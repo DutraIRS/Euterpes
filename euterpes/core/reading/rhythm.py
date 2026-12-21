@@ -36,12 +36,17 @@ def _height(chord: Chord) -> float:
 
 
 def voices(
-    chords: Sequence[Chord], measure: Fraction, middle_y: float, loose: bool = False
+    chords: Sequence[Chord],
+    measure: Fraction,
+    middle_y: float,
+    loose: bool = False,
+    space: float = 0.0,
 ) -> list[list[Chord]] | None:
     """A staff's chords of one bar as voices, each in order and each filling the bar.
 
     With ``loose``, a voice may stop short of the bar, as one does when its rests are not
-    printed, if another voice fills the bar.
+    printed, if another voice fills the bar, or if together they do (see ``timeline``, which
+    needs the staff space).
 
     None when no way of sorting them fills the bar: the caller writes them as one voice in the
     order they stand, and records the bar as unsolved.
@@ -70,22 +75,61 @@ def voices(
     if found and all(_total(group) == measure for group in found):
         return found
     sums = [_total(group) for group in found]
-    if loose and measure in sums and all(total <= measure for total in sums):
+    together = space > 0 and len(found) == 2 and timeline(found, space, measure)
+    if loose and all(total <= measure for total in sums) and (measure in sums or together):
         return found
     return None
 
 
-def short_bar(by_staff: Sequence[Sequence[Chord]], measure: Fraction) -> Fraction | None:
+def timeline(
+    found: Sequence[Sequence[Chord]], space: float, measure: Fraction
+) -> list[Chord] | None:
+    """The chords of voices that each stop short, as one line that fills the bar.
+
+    Chords of different voices that share a column are one moment of that line (the longer one
+    stands for it). None when the line does not fill the bar: some time is then sounded by no
+    voice at all.
+    """
+    line: list[Chord] = []
+    for chord in sorted((c for group in found for c in group), key=lambda each: each.x):
+        if line and abs(chord.x - line[-1].x) <= 0.5 * space:
+            if chord.length > line[-1].length:
+                line[-1] = chord
+        else:
+            line.append(chord)
+    return line if _total(line) == measure else None
+
+
+def _lengths(chords: Sequence[Chord], space: float) -> set[Fraction]:
+    """How long a bar these chords may fill: all in one voice, or dealt into two to four."""
+    total = _total(chords)
+    found = {total}
+    if space > 0:
+        ordered = sorted(chords, key=lambda chord: chord.x)
+        columns = _columns(ordered, space)
+        if len(set(columns)) < len(columns):
+            found = set()  # two chords at one moment cannot be in one voice
+        for count in range(2, _MOST_VOICES + 1):
+            if _fits(ordered, total / count, columns, count, False):
+                found.add(total / count)
+    return found
+
+
+def short_bar(
+    by_staff: Sequence[Sequence[Chord]], measure: Fraction, space: float = 0.0
+) -> Fraction | None:
     """The length of a bar shorter than its measure, when every staff holding notes agrees.
 
-    A pickup, or the bar a repeat cuts. None when the bar is not such a bar.
+    A pickup, or the bar a repeat cuts. A staff's notes may be several voices: it agrees to
+    the length each voice has (see ``dealt``), given the staff ``space``. None when the bar is
+    not such a bar.
     """
-    sums = {_total(chords) for chords in by_staff if chords}
-    if len(sums) == 1:
-        (only,) = sums
-        if only < measure:
-            return only
-    return None
+    options = [_lengths(chords, space) for chords in by_staff if chords]
+    if not options:
+        return None
+    common = set.intersection(*options)
+    short = [length for length in common if length < measure]
+    return max(short) if short else None
 
 
 def _middle(chord: Chord) -> float:
@@ -103,9 +147,15 @@ def _is_power_of_two(value: Fraction) -> bool:
 
 
 def _best_run(
-    line: list[int], chords: Sequence[Chord], anchor: int, number: int, at: float, space: float
+    line: list[int],
+    chords: Sequence[Chord],
+    anchor: int,
+    number: int,
+    at: float,
+    space: float,
+    several: bool,
 ) -> tuple[int, int] | None:
-    best: tuple[float, int, int, int] | None = None
+    best: tuple[int, int, float, int, int, int] | None = None
     place = line.index(anchor)
     for i in range(place + 1):
         for j in range(place + 1, len(line) + 1):
@@ -119,10 +169,11 @@ def _best_run(
             gap = abs(middle - at)
             if gap > 2 * space:
                 continue
-            key = (gap, j - i, i, j)
+            lone = int(several and j - i < 2)  # a lone note is hardly a tuplet
+            key = (int(several and gap / space), lone, gap, j - i, i, j)
             if best is None or key < best:
                 best = key
-    return None if best is None else (best[2], best[3])
+    return None if best is None else (best[4], best[5])
 
 
 def _give(chords: list[Chord], members: Sequence[int], ratio: tuple[int, int]) -> None:
@@ -131,8 +182,13 @@ def _give(chords: list[Chord], members: Sequence[int], ratio: tuple[int, int]) -
         chords[k] = replace(chords[k], ratio=ratio, opens=place == 0, closes=place == last)
 
 
-def numbered(chords: Sequence[Chord], numbers: Sequence[Word], space: float) -> list[Chord]:
-    """A staff's chords of one bar, those under a tuplet's number given its ratio."""
+def numbered(
+    chords: Sequence[Chord], numbers: Sequence[Word], space: float, several: bool = False
+) -> list[Chord]:
+    """A staff's chords of one bar, those under a tuplet's number given its ratio.
+
+    With ``several``, a run of two or more chords is preferred to a lone note near the number.
+    """
     made = list(chords)
     for word in numbers:
         if not made:
@@ -144,7 +200,7 @@ def numbered(chords: Sequence[Chord], numbers: Sequence[Word], space: float) -> 
         stem = made[anchor].stem
         line = [k for k, chord in enumerate(made) if chord.stem in (stem, 0)]
         line.sort(key=lambda k: made[k].x)
-        found = _best_run(line, made, anchor, number, at, space)
+        found = _best_run(line, made, anchor, number, at, space, several)
         if found is not None:
             _give(made, line[found[0] : found[1]], ratio)
     return made
@@ -180,3 +236,173 @@ def unnumbered(chords: Sequence[Chord], measure: Fraction, middle_y: float) -> l
         if changed and voices(trial, measure, middle_y) is not None:
             return trial
     return None
+
+
+def repeated(
+    chords: Sequence[Chord], measure: Fraction, middle_y: float, space: float
+) -> list[Chord]:
+    """The chords, a beamed group as long as a numbered tuplet of the bar read as one too.
+
+    A figure repeated in a bar is numbered once. Only when that makes the bar fill (through
+    unprinted rests if need be); otherwise the chords as they were.
+    """
+    sizes = {chord.ratio[0] for chord in chords if chord.ratio is not None}
+    trial = list(chords)
+    for members in _grouped(chords).values():
+        if len(members) in sizes:
+            _give(trial, members, RATIOS[len(members)])
+    if trial != list(chords) and voices(trial, measure, middle_y, True, space) is not None:
+        return trial
+    return list(chords)
+
+
+_MOST_VOICES = 4
+_MOST_SOLUTIONS = 300
+
+
+def _columns(ordered: Sequence[Chord], space: float) -> list[int]:
+    """Which column each chord stands in: chords within 3/4 of a space are one moment."""
+    found: list[int] = []
+    for k, chord in enumerate(ordered):
+        if k and chord.x - ordered[k - 1].x <= 0.75 * space:
+            found.append(found[-1])
+        else:
+            found.append(found[-1] + 1 if found else 0)
+    return found
+
+
+class _Dealing:
+    """A search for the ways to deal a bar's chords out to voices (see ``_fits``)."""
+
+    def __init__(
+        self,
+        ordered: Sequence[Chord],
+        measure: Fraction,
+        columns: list[int],
+        count: int,
+        short: bool,
+    ) -> None:
+        self.ordered = ordered
+        self.measure = measure
+        self.columns = columns
+        self.short = short
+        self.now = [Fraction(0)] * count
+        self.chosen: list[int] = []
+        self.when: dict[int, Fraction] = {}
+        self.found: list[list[int]] = []
+
+    def _may_take(self, k: int, voice: int) -> bool:
+        """Whether the voice can take chord ``k`` at the time its column begins."""
+        column = self.columns[k]
+        begin = self.now[voice]
+        if begin + self.ordered[k].length > self.measure:
+            return False
+        if column in self.when:
+            if begin != self.when[column]:
+                return False
+        elif self.when and begin <= max(self.when.values()):
+            return False
+        return not any(self.columns[j] == column and self.chosen[j] == voice for j in range(k))
+
+    def _done(self) -> bool:
+        return all(time == self.measure or (self.short and time > 0) for time in self.now)
+
+    def step(self, k: int) -> None:
+        """Deal chord ``k`` and the ones after it to every voice that can take them."""
+        if len(self.found) >= _MOST_SOLUTIONS:
+            return
+        if k == len(self.ordered):
+            if self._done():
+                self.found.append(list(self.chosen))
+            return
+        column = self.columns[k]
+        for voice in range(len(self.now)):
+            if not self._may_take(k, voice):
+                continue
+            first = column not in self.when
+            if first:
+                self.when[column] = self.now[voice]
+            self.now[voice] += self.ordered[k].length
+            self.chosen.append(voice)
+            self.step(k + 1)
+            self.chosen.pop()
+            self.now[voice] -= self.ordered[k].length
+            if first:
+                del self.when[column]
+
+
+def _fits(
+    ordered: Sequence[Chord], measure: Fraction, columns: list[int], count: int, short: bool
+) -> list[list[int]]:
+    """Every way to deal the chords out to ``count`` voices that each fill the bar exactly.
+
+    With ``short``, a voice may stop before the bar's end (its last rests unprinted), so long as
+    it has a chord.
+
+    Chords in one column begin together, and a later column begins later: the times the voices
+    reach must agree with the page, which is what tells the voices apart.
+    """
+    dealing = _Dealing(ordered, measure, columns, count, short)
+    dealing.step(0)
+    return dealing.found
+
+
+def _disagreement(ordered: Sequence[Chord], dealt: list[int], count: int) -> tuple[int, int]:
+    """How badly a way of dealing the voices fits the stems: wrong ways, then mixed voices."""
+    heights = [
+        [_height(chord) for k, chord in enumerate(ordered) if dealt[k] == v] for v in range(count)
+    ]
+    order = sorted(range(count), key=lambda v: sum(heights[v]) / max(len(heights[v]), 1))
+    wrong = mixed = 0
+    for rank, voice in enumerate(order):
+        stems = {ordered[k].stem for k in range(len(ordered)) if dealt[k] == voice} - {0}
+        mixed += len(stems) > 1
+        top, bottom = rank == 0, rank == count - 1
+        wrong += sum(
+            1
+            for k in range(len(ordered))
+            if dealt[k] == voice
+            and ((ordered[k].stem == -1 and top) or (ordered[k].stem == 1 and bottom))
+        )
+    return wrong, mixed
+
+
+def dealt(
+    chords: Sequence[Chord], measure: Fraction, space: float, gaps: dict[int, list[Fraction]]
+) -> list[list[Chord]] | None:
+    """The chords of a bar dealt into two to four voices that each fill it, as the page aligns.
+
+    Each voice's chords begin when the chords above and below them in the same column begin.
+    Of the ways that do, the one that fits the stems best is taken, voices listed from the top.
+    If none does, the fewest voices that do when each may stop short (the unprinted rests that
+    end such a voice are put in ``gaps``, by voice, as ``_gaps`` of the builder does). None when
+    no way fills the bar. For bars of three or more voices on one staff, which ``voices``
+    cannot sort by stems alone.
+    """
+    ordered = sorted(chords, key=lambda chord: chord.x)
+    total = sum((chord.length for chord in ordered), Fraction(0))
+    if not ordered:
+        return None
+    columns = _columns(ordered, space)
+    fewest = max(2, -(-total // measure))
+    ways: list[list[int]] = []
+    count = fewest
+    for short in (False, True):
+        for count in range(fewest, _MOST_VOICES + 1):
+            if not short and total != count * measure:
+                continue
+            ways = _fits(ordered, measure, columns, count, short)
+            if ways:
+                break
+        if ways:
+            break
+    if not ways:
+        return None
+    best = min(ways, key=lambda way: _disagreement(ordered, way, count))
+    groups = [[chord for k, chord in enumerate(ordered) if best[k] == v] for v in range(count)]
+    groups.sort(key=lambda group: sum(_height(c) for c in group) / len(group))
+    for place, group in enumerate(groups):
+        end = sum((chord.length for chord in group), Fraction(0))
+        if end < measure:
+            gaps[place] = [Fraction(0)] * len(group) + [measure - end]
+    return groups

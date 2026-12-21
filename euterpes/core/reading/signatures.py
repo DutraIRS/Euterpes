@@ -175,11 +175,29 @@ def _octave(
     for x, mark in _eights(page, own, clef_glyph):
         if not box.left - space <= x <= box.right:
             continue
+        if _starts_dashes(page, mark, space):
+            continue  # an 8va sign over the first notes, not an 8 on the clef
         if box.bottom - 0.5 * space <= mark.top <= box.bottom + 2 * space:
             return (Clef.TREBLE_8VB if clef is Clef.TREBLE else clef), middle - 7
         if box.top - 3 * space <= mark.bottom <= box.top + 0.5 * space:
             return clef, middle + 7
     return clef, middle
+
+
+def _starts_dashes(page: Page, mark: Box, space: float) -> bool:
+    """Whether a level dashed line begins right after a mark, as an octave sign's does."""
+    for stroke in page.strokes:
+        if stroke.shape != "line" or not stroke.dashed:
+            continue
+        (x0, y0), (x1, y1) = stroke.corners[:2]
+        if abs(y1 - y0) > 0.05 or abs(x1 - x0) < space:
+            continue
+        if (
+            mark.right - space <= min(x0, x1) <= mark.right + 3 * space
+            and mark.top - space <= y0 <= mark.bottom + space
+        ):
+            return True
+    return False
 
 
 def _edges(
