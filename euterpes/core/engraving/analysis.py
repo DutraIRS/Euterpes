@@ -30,7 +30,7 @@ from euterpes.core.engraving.notation import (
     stem_up,
     tied_over,
 )
-from euterpes.core.model import Bar, Barline, Clef, Event, EventKind, Score, Staff, Voice
+from euterpes.core.model import Bar, Barline, Clef, ClefChange, Event, EventKind, Score, Staff, Voice
 from euterpes.core.pitch import Key
 
 SPACING_BASE = 1.6
@@ -447,6 +447,13 @@ def clef_before(staff: Staff, position: Fraction) -> Clef:
     """The clef in force just before a position: what a bar line at that position closes."""
     earlier = bisect_left(staff.clefs, position, key=lambda change: change.position)
     return staff.clefs[earlier - 1].clef if earlier else staff.clef_at(position)
+
+
+def clef_change_at(staff: Staff, position: Fraction) -> ClefChange | None:
+    """The clef change written at exactly this position, if one is."""
+    found = bisect_left(staff.clefs, position, key=lambda change: change.position)
+    change = staff.clefs[found] if found < len(staff.clefs) else None
+    return change if change is not None and change.position == position else None
 
 
 def key_before(staff: Staff, position: Fraction) -> Key:

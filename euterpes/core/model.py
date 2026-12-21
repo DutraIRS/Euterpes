@@ -102,6 +102,8 @@ class Note:
             held down unstruck, a string touched for a harmonic.
         finger_left: Whether that finger stands left of the head, as LilyPond's
             ``fingeringOrientations = #'(left)`` sets it.
+        finger_right: Whether that finger stands right of the head, as LilyPond's
+            ``fingeringOrientations = #'(right)`` sets it.
         head_log: The value whose head it is drawn with, where that is not the event's
             own (``\tweak duration-log``): 0 a whole-note head, 1 a half-note head.
     """
@@ -115,13 +117,16 @@ class Note:
     finger_below: bool = False
     harmonic: bool = False
     finger_left: bool = False
+    finger_right: bool = False
     extra_fingers: tuple[tuple[int, bool], ...] = ()
     """A single note's further fingerings, as ``-1-3`` writes: the number, and whether under."""
 
     def stacked_fingers(self, below: bool) -> tuple[int, ...]:
         """The fingerings stacked on one side of the note, the nearest first."""
         first = (
-            () if self.finger is None or self.finger_left else ((self.finger, self.finger_below),)
+            ()
+            if self.finger is None or self.finger_left or self.finger_right
+            else ((self.finger, self.finger_below),)
         )
         return tuple(number for number, under in (*first, *self.extra_fingers) if under is below)
 
@@ -496,10 +501,15 @@ class TimeSignature:
 
 @dataclass(frozen=True, slots=True)
 class ClefChange:
-    """A clef that takes effect at a written position."""
+    r"""A clef that takes effect at a written position.
+
+    forced: Whether it prints here even where it changes nothing (``\set Staff.forceClef``),
+        as LilyPond prints the clef a study's next row starts with.
+    """
 
     position: Fraction
     clef: Clef
+    forced: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -643,6 +653,10 @@ class Staff:
     r"""Whether bar lines cross it; its ``\with`` may hide them (``\hide BarLine``)."""
     time_signatures: bool = True
     r"""Whether it shows time signatures; its ``\with`` may omit them."""
+    numeric_time: bool | None = None
+    r"""Whether its 4/4 and 2/2 print as numbers, its own ``\numericTimeSignature`` or
+    ``TimeSignature.style`` having asked; None to print as the score asks
+    (:attr:`Score.numeric_time`)."""
 
     def __post_init__(self) -> None:
         if not self.clefs or self.clefs[0].position != 0:

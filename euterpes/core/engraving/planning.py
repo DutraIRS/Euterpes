@@ -13,6 +13,7 @@ from euterpes.core.engraving.analysis import (
     Analysis,
     Column,
     clef_before,
+    clef_change_at,
     key_before,
 )
 from euterpes.core.engraving.notation import CLEF_GLYPHS, key_positions
@@ -91,7 +92,10 @@ def change_widths(staves: Sequence[Staff], position: Fraction) -> tuple[float, f
     clef = key = 0.0
     for staff in staves:
         now = staff.clef_at(position)
-        if now != clef_before(staff, position):
+        change = clef_change_at(staff, position)
+        if change is not None and change.forced:
+            clef = max(clef, metrics.advance(CLEF_GLYPHS[now][0]))
+        elif now != clef_before(staff, position):
             clef = max(clef, metrics.advance(CLEF_GLYPHS[now][1]))
         old_key = key_before(staff, position)
         if staff.key_at(position) != old_key:
@@ -288,10 +292,20 @@ class Planner:
         width = PREFIX_START + clef + PREFIX_GAP + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
         if self._time_starts(bar_index):
             time = self._score.time_at(bar.start)
-            width += time_width(time, self._score.numeric_time) + PREFIX_GAP
+            width += self._time_room(time) + PREFIX_GAP
         if opens_repeat(self._score, bar_index):
             width += BARLINE_WIDTHS[Barline.REPEAT_START]
         return width
+
+    def _time_room(self, time: TimeSignature) -> float:
+        """The room a time signature takes where staves print it differently: the widest."""
+        if not self._score.staves:
+            return time_width(time, self._score.numeric_time)
+
+        def asks(staff: Staff) -> bool:
+            return self._score.numeric_time if staff.numeric_time is None else staff.numeric_time
+
+        return max(time_width(time, asks(staff)) for staff in self._score.staves)
 
     def _time_starts(self, bar_index: int) -> bool:
         if not self._score.time_signatures:
@@ -309,7 +323,7 @@ class Planner:
         width = 0.0
         if bar.start in self._time_changes and bar.index > 0 and self._score.time_signatures:
             time = self._score.time_at(bar.start)
-            width += time_width(time, self._score.numeric_time) + PREFIX_GAP
+            width += self._time_room(time) + PREFIX_GAP
         clef, key = change_widths(self._score.staves, bar.start)
         width += sum(part + PREFIX_GAP for part in (clef, key) if part)
         return width

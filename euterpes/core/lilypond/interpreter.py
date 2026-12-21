@@ -35,6 +35,7 @@ from euterpes.core.lilypond.syntax import (
     DynamicSideNode,
     ExtensionNode,
     FingerSideNode,
+    ForceClefNode,
     GraceNode,
     HeadStyleNode,
     HiddenNotesNode,
@@ -68,6 +69,7 @@ from euterpes.core.lilypond.syntax import (
     SystemPlaceNode,
     TempoNode,
     TimeNode,
+    TimeStyleNode,
     TransposeNode,
     TranspositionNode,
     TupletNode,
@@ -206,9 +208,10 @@ class _Voice:
         r"""What ``\once`` asks of the next note's stem only; None for nothing."""
         self.next_head: str | None = None
         r"""What ``\once`` asks of the next note's heads only; None for nothing."""
-        self.fingers_left = False
-        r"""Whether ``fingeringOrientations`` sets a chord's fingerings to its left."""
-        self.next_fingers_left: bool | None = None
+        self.fingers_beside = ""
+        r"""The side ``fingeringOrientations`` sets a chord's fingerings on: ``left`` or
+        ``right``; empty when none is (they split over and under)."""
+        self.next_fingers_beside: str | None = None
         r"""What ``\once \set fingeringOrientations`` asks of the next chord only."""
         self._lanes: dict[int, list[list[Event]]] = {}
 
@@ -294,6 +297,13 @@ class _Staff:
         self.instrument_size = 0.0
         self.hidden: set[str] = set()
         r"""The signs its ``\with``, or its group's, takes off it."""
+        self.numeric_time: bool | None = None
+        r"""Whether its 4/4 and 2/2 print as numbers, its own ``\numericTimeSignature`` or
+        ``TimeSignature.style`` having asked; None to print as the score asks."""
+        self.force_clef = False
+        r"""Whether ``\set Staff.forceClef`` asks the next clef to print, however it changes."""
+        self.forced_clefs: set[Fraction] = set()
+        r"""The positions of the clefs ``\set Staff.forceClef`` asked to print."""
         self.line_switches: dict[Fraction, bool] = {}
         r"""Where its lines stop (``\stopStaff``, False) or start again (True)."""
         self.sounding = 0
@@ -387,6 +397,7 @@ class _Staff:
             instrument_size=self.instrument_size,
             bar_lines="bar_lines" not in self.hidden,
             time_signatures="time_signatures" not in self.hidden,
+            numeric_time=self.numeric_time,
             unlined=_unlined(self.line_switches),
             sounding=self.sounding,
             sounding_changes=tuple(sorted(self.sounding_changes.items())),
@@ -394,7 +405,9 @@ class _Staff:
             voices=tuple(
                 self._displaced(voice) for context in self.voices for voice in context.build()
             ),
-            clefs=tuple(ClefChange(at, clef) for at, clef in sorted(clefs.items())),
+            clefs=tuple(
+                ClefChange(at, clef, at in self.forced_clefs) for at, clef in sorted(clefs.items())
+            ),
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
         )
 
@@ -851,9 +864,14 @@ class _Interpreter:
     def _finger_side(self, node: FingerSideNode, where: _Where, position: Fraction) -> Fraction:
         home = self._home_voice(where)
         if node.once:
-            home.next_fingers_left = node.left
+            home.next_fingers_beside = node.side
         else:
-            home.fingers_left = node.left
+            home.fingers_beside = node.side
+        return position
+
+    def _time_style(self, node: TimeStyleNode, where: _Where, position: Fraction) -> Fraction:
+        r"""``\numericTimeSignature`` and its like: this staff's 4/4 and 2/2, from here on."""
+        self._staff_for(where).numeric_time = node.numeric
         return position
 
     def _tuplet_style(self, node: TupletStyleNode, where: _Where, position: Fraction) -> Fraction:
@@ -971,7 +989,15 @@ class _Interpreter:
         return position
 
     def _clef(self, node: ClefNode, where: _Where, position: Fraction) -> Fraction:
-        self._staff_for(where).clefs[position] = node.clef
+        staff = self._staff_for(where)
+        staff.clefs[position] = node.clef
+        if staff.force_clef:  # print this clef even where it changes nothing, as LilyPond does
+            staff.forced_clefs.add(position)
+            staff.force_clef = False
+        return position
+
+    def _force_clef(self, node: ForceClefNode, where: _Where, position: Fraction) -> Fraction:
+        self._staff_for(where).force_clef = node.on
         return position
 
     def _tempo(self, node: TempoNode, where: _Where, position: Fraction) -> Fraction:
@@ -1034,14 +1060,15 @@ class _Interpreter:
         home = self._home_voice(where)
         style = home.head_style if home.next_head is None else home.next_head
         home.next_head = None
-        left = home.fingers_left if home.next_fingers_left is None else home.next_fingers_left
-        home.next_fingers_left = None
+        left = home.fingers_beside if home.next_fingers_beside is None else home.next_fingers_beside
+        home.next_fingers_beside = None
         diamond = style == "harmonic" or node.marks.harmonic
         notes = tuple(
             replace(
                 _note(pitch, node, index, upper),
                 harmonic=diamond or _written_harmonic(node, index),
-                finger_left=left and _chord_finger(node, index),
+                finger_left=left == "left" and _chord_finger(node, index),
+                finger_right=left == "right" and _chord_finger(node, index),
                 head_log=None
                 if node.repeat or index >= len(node.pitches)
                 else node.pitches[index].head_log,
@@ -1587,6 +1614,8 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     TupletStyleNode: _Interpreter._tuplet_style,
     HeadStyleNode: _Interpreter._head_style,
     FingerSideNode: _Interpreter._finger_side,
+    TimeStyleNode: _Interpreter._time_style,
+    ForceClefNode: _Interpreter._force_clef,
     SpannerTextNode: _Interpreter._spanner_text,
     SlurSideNode: _Interpreter._slur_side,
     DynamicSideNode: _Interpreter._dynamic_side,

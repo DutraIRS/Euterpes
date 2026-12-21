@@ -69,6 +69,7 @@ from euterpes.core.lilypond.syntax import (
     ContextNode,
     DynamicSideNode,
     ExtensionNode,
+    ForceClefNode,
     FingerSideNode,
     GraceNode,
     HeadStyleNode,
@@ -98,6 +99,7 @@ from euterpes.core.lilypond.syntax import (
     SystemPlaceNode,
     TempoNode,
     TimeNode,
+    TimeStyleNode,
     TransposeNode,
     TranspositionNode,
     TupletNode,
@@ -1385,13 +1387,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if switch is not None:
             node, on = switch
             return node(self._end(start), on)
-        if name == "numericTimeSignature":  # for the whole score, wherever it stands in it
-            if self._in_score is None:
-                for reading in self._readings():  # outside any score: for every one
-                    reading.numeric_time = True
-            else:
-                self._in_score = True
-            return None
+        if name in ("numericTimeSignature", "defaultTimeSignature"):
+            return self._time_style_command(name, start)
         if name in LAYOUT_ONLY:
             if name in NOT_FOLLOWED:
                 self._kept(name, start)
@@ -1411,6 +1408,20 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if name in NUMBER_TAKERS:
                 self._skip_numbers()
         return None
+
+    def _time_style_command(self, name: str, start: int) -> TimeStyleNode | None:
+        r"""``\numericTimeSignature`` and ``\defaultTimeSignature``: this staff's 4/4 and 2/2.
+
+        Outside any score, ``\numericTimeSignature`` asks it of every score there is.
+        """
+        if name == "defaultTimeSignature":
+            return TimeStyleNode(self._end(start), False)
+        if self._in_score is None:
+            for reading in self._readings():
+                reading.numeric_time = True
+            return None
+        self._in_score = True
+        return TimeStyleNode(self._end(start), True)
 
     def _grob_setting(self, name: str, start: int, once: bool) -> Node | None:
         r"""``\override``, ``\revert``, and ``\tupletUp`` with its like, which are overrides."""
@@ -1450,6 +1461,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if written.removeprefix("Voice.").startswith("NoteHead.style"):
             harmonic = name == "override" and written.endswith("#'harmonic")
             return HeadStyleNode(self._end(start), "harmonic" if harmonic else "", once=once)
+        path = written.removeprefix("Voice.").removeprefix("Staff.")
+        if path.startswith("TimeSignature.style"):
+            return TimeStyleNode(self._end(start), "numbered" in written)
         self._kept(name, start)
         return None
 
@@ -1462,17 +1476,21 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _set(
         self,
-    ) -> ShortInstrumentNameNode | BeamCountNode | FingerSideNode | OttavaWordsNode | None:
+    ) -> ShortInstrumentNameNode | BeamCountNode | FingerSideNode | ForceClefNode | OttavaWordsNode | None:
         before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
         once = getattr(next(before, None), "text", "") == "\\once"
         start = self._take().start
         argument = self._index
         self._skip_path_and_value(assigns=True, command="set")
         written = "".join(token.text for token in self._tokens[argument : self._index])
-        if written.removeprefix("Voice.").startswith("fingeringOrientations="):
+        path = written.removeprefix("Staff.").removeprefix("Voice.")
+        if path.startswith("forceClef"):
+            return ForceClefNode(self._end(start), "##t" in written)
+        if path.startswith("fingeringOrientations="):
             sides = written.partition("=")[2]
-            left = "left" in sides and not ("up" in sides or "down" in sides)
-            return FingerSideNode(self._end(start), left, once)
+            plain = "up" not in sides and "down" not in sides
+            side = ("left" if "left" in sides else "right") if plain else ""
+            return FingerSideNode(self._end(start), side, once)
         short = SHORT_INSTRUMENT_NAME.fullmatch(written.removeprefix("Staff."))
         words = OTTAVATION.fullmatch(written.removeprefix("Staff."))
         if words:

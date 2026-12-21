@@ -42,6 +42,45 @@ def test_numbers_asked_for_in_one_score_of_a_book_hold_for_that_score_only():
     assert [score.numeric_time for score in every] == [True, True]
 
 
+def test_a_staff_s_own_choice_holds_for_it_alone():
+    r"""As LilyPond: ``\numericTimeSignature`` in one staff and ``TimeSignature.style = #'C``
+    in the other, each staff's 4/4 prints as its own asks."""
+    score = parse(
+        r"<< \new Staff { \time 4/4 \numericTimeSignature c'1 }"
+        r" \new Staff { \time 4/4 \override Staff.TimeSignature.style = #'C c'1 } >>"
+    ).score
+    laid = layout_score(score, LayoutOptions(width=90))
+    items = [
+        i for i in laid.systems[0].items if isinstance(i, Glyph) and i.name.startswith("timeSig")
+    ]
+    tops = laid.systems[0].staff_tops
+    by_staff: dict[int, list[str]] = {number: [] for number in range(len(tops))}
+    for item in items:
+        number = min(range(len(tops)), key=lambda each: abs(tops[each] + 2 - item.y))
+        by_staff[number].append(item.name)
+    assert by_staff[0] == ["timeSig4", "timeSig4"]
+    assert by_staff[1] == ["timeSigCommon"]
+
+
+def test_the_style_override_prints_c_and_the_numbered_style_numbers():
+    assert _signs(_score("4/4", r"\override Staff.TimeSignature.style = #'C ")) == ["timeSigCommon"]
+    assert _signs(_score("4/4", r"\override Staff.TimeSignature.style = #'numbered ")) == [
+        "timeSig4",
+        "timeSig4",
+    ]
+
+
+def test_the_override_and_the_default_overrule_the_score_s_own():
+    assert _signs(_score("4/4", r"\numericTimeSignature \defaultTimeSignature ")) == [
+        "timeSigCommon"
+    ]
+    assert _signs(
+        _score("4/4", r"\numericTimeSignature \override Staff.TimeSignature.style = #'C ")
+    ) == ["timeSigCommon"]
+    back = r"\override Staff.TimeSignature.style = #'C \revert Staff.TimeSignature.style "
+    assert _signs(_score("4/4", back)) == ["timeSigCommon"]
+
+
 def test_other_metres_print_as_numbers():
     assert _signs(_score("2/4")) == ["timeSig2", "timeSig4"]
 

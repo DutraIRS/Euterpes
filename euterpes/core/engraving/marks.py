@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
@@ -370,8 +370,9 @@ class MarkDrawer:
     def finger_left(self, event: Event, index: int, left: float, y: float, scale: float) -> None:
         r"""A note's fingering left of its head, level with it.
 
-        As ``fingeringOrientations = #'(left)`` sets it. ``left`` is the head's left edge,
-        ``y`` its middle.
+        As ``fingeringOrientations = #'(left)`` sets it. ``left`` is the ink the finger stands
+        before — the accidental's when the note shows one, else the head's left edge — and
+        ``y`` the head's middle.
         """
         note = event.notes[index]
         if note.finger is None or not note.finger_left:
@@ -380,6 +381,66 @@ class MarkDrawer:
         ink = metrics.box(glyph)
         x = left - FINGER_LEFT_GAP - ink.right * scale
         self._canvas.add(Glyph(x, y - (ink.top + ink.bottom) / 2 * scale, glyph, scale, event.id))
+
+    def fingers_left(
+        self, entries: Sequence[tuple[Event, int, float, float]], clear: float, scale: float
+    ) -> None:
+        r"""A chord's fingerings set to its left, as ``fingeringOrientations = #'(left)`` does.
+
+        ``entries`` are (event, note index, the head's left edge, the head's middle); ``clear``
+        is the left edge of the ink they stand before — the moment's accidental ink where it
+        shows one, else the head's own edge. The digits share one left ink edge,
+        ``FINGER_LEFT_GAP`` before it, each level with its own head, as LilyPond sets them.
+        """
+        asked = []
+        for event, index, _left, y in entries:
+            note = event.notes[index]
+            if note.finger is None or not note.finger_left:
+                continue
+            asked.append((note.finger, event.id, y, metrics.box(f"fingering{note.finger}")))
+        if not asked:
+            return
+        x = clear - FINGER_LEFT_GAP - max(ink.width for _n, _i, _y, ink in asked) * scale
+        for number, event_id, y, ink in asked:
+            self._canvas.add(
+                Glyph(
+                    x - ink.left * scale,
+                    y - (ink.top + ink.bottom) / 2 * scale,
+                    f"fingering{number}",
+                    scale,
+                    event_id,
+                )
+            )
+
+    def fingers_right(
+        self, entries: Sequence[tuple[Event, int, float, float]], clear: float, scale: float
+    ) -> None:
+        r"""A chord's fingerings set to its right, as ``fingeringOrientations = #'(right)`` does.
+
+        ``entries`` are (event, note index, the head's right edge, the head's middle); ``clear``
+        is the right edge of the ink they stand after — the dots' where the chord has them, else
+        the head's own edge. The digits share one left ink edge, ``FINGER_LEFT_GAP`` past it,
+        each level with its own head, as LilyPond sets them.
+        """
+        asked = []
+        for event, index, _right, y in entries:
+            note = event.notes[index]
+            if note.finger is None or not note.finger_right:
+                continue
+            asked.append((note.finger, event.id, y, metrics.box(f"fingering{note.finger}")))
+        if not asked:
+            return
+        x = clear + FINGER_LEFT_GAP
+        for number, event_id, y, ink in asked:
+            self._canvas.add(
+                Glyph(
+                    x - ink.left * scale,
+                    y - (ink.top + ink.bottom) / 2 * scale,
+                    f"fingering{number}",
+                    scale,
+                    event_id,
+                )
+            )
 
     def grace_fingers(
         self, event: Event, centre: float, high: float, low: float, scale: float

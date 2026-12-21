@@ -39,6 +39,19 @@ def _top(glyph: Glyph, middle: float) -> float:
     return middle - (glyph.y + metrics.box(glyph.name).top * glyph.scale)
 
 
+def _ink_left(glyph: Glyph) -> float:
+    return glyph.x + metrics.box(glyph.name).left * glyph.scale
+
+
+def _ink_right(glyph: Glyph) -> float:
+    return glyph.x + metrics.box(glyph.name).right * glyph.scale
+
+
+def _centre_y(glyph: Glyph) -> float:
+    box = metrics.box(glyph.name)
+    return glyph.y + (box.top + box.bottom) / 2 * glyph.scale
+
+
 @pytest.mark.parametrize(
     ("music", "edge", "expected"),
     [
@@ -119,3 +132,49 @@ def test_a_fingering_keeps_half_a_space_from_the_staccato_before_it():
     (dot,) = [i for i in items if isinstance(i, Glyph) and i.name == "articStaccatoBelow"]
     (digit,) = _digits(items)
     assert _top(digit, middle) == pytest.approx(_bottom(dot, middle) - 0.5, abs=0.01)
+
+
+def test_fingers_left_of_a_chord_stand_clear_of_its_accidentals():
+    """As LilyPond 2.26's probe: the column keeps 0.3 from the sharps' ink, each digit level
+    with its own head, and the chord's digits share one left ink edge."""
+    _middle, items = _drawn(r"\set fingeringOrientations = #'(left) <cis''-1 cis'''-4>4")
+    digits = sorted(_digits(items), key=_ink_left)
+    sharps = [g for g in items if isinstance(g, Glyph) and g.name == "accidentalSharp"]
+    heads = sorted(
+        (g for g in items if isinstance(g, Glyph) and g.name == "noteheadBlack"), key=_centre_y
+    )
+    assert [d.name for d in digits] == ["fingering1", "fingering4"]
+    assert len(sharps) == len(heads) == 2
+    leftmost = min(_ink_left(sharp) for sharp in sharps)
+    assert max(_ink_right(d) for d in digits) == pytest.approx(leftmost - 0.3, abs=0.02)
+    assert _ink_left(digits[0]) == pytest.approx(_ink_left(digits[1]), abs=0.01)
+    for digit, head in zip(sorted(digits, key=_centre_y), heads, strict=True):
+        assert _centre_y(digit) == pytest.approx(_centre_y(head), abs=0.02)
+
+
+def test_fingers_set_right_of_a_chord_stand_past_its_heads():
+    """As LilyPond 2.26's probe: one column 0.3 past the heads' ink, each digit level with its
+    own note — not one over the chord and one under it."""
+    _middle, items = _drawn(r"\set fingeringOrientations = #'(right) <bes-1 bes'-4>4")
+    digits = sorted(_digits(items), key=_centre_y)  # y grows down: the higher note first
+    heads = sorted(
+        (g for g in items if isinstance(g, Glyph) and g.name == "noteheadBlack"), key=_centre_y
+    )
+    assert [d.name for d in digits] == ["fingering4", "fingering1"]
+    assert len(heads) == 2
+    for digit, head in zip(digits, heads, strict=True):
+        assert _ink_left(digit) == pytest.approx(_ink_right(head) + 0.3, abs=0.02)
+        assert _centre_y(digit) == pytest.approx(_centre_y(head), abs=0.02)
+    assert _ink_left(digits[0]) == pytest.approx(_ink_left(digits[1]), abs=0.01)
+
+
+def test_fingers_set_right_of_a_chord_keep_clear_of_a_sharp_on_its_left():
+    """A sharp before the heads does not move the digits past them."""
+    _middle, items = _drawn(r"\set fingeringOrientations = #'(right) <cis''-1 cis'''-4>4")
+    digits = sorted(_digits(items), key=_centre_y)
+    heads = sorted(
+        (g for g in items if isinstance(g, Glyph) and g.name == "noteheadBlack"), key=_centre_y
+    )
+    assert len(digits) == len(heads) == 2
+    for digit, head in zip(digits, heads, strict=True):
+        assert _ink_left(digit) == pytest.approx(_ink_right(head) + 0.3, abs=0.02)

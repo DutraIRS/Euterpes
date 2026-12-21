@@ -504,6 +504,23 @@ class BreakNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class TimeStyleNode(Node):
+    r"""Whether this staff's 4/4 and 2/2 print as numbers, not as C and ¢.
+
+    As ``\numericTimeSignature``, ``\defaultTimeSignature`` or ``TimeSignature.style`` asks.
+    """
+
+    numeric: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ForceClefNode(Node):
+    r"""``\set Staff.forceClef = ##t``: the next clef prints even where it changes nothing."""
+
+    on: bool
+
+
+@dataclass(frozen=True, slots=True)
 class HeadStyleNode(Node):
     r"""``\override NoteHead.style = #'harmonic``: the shape of the heads from here."""
 
@@ -517,7 +534,8 @@ class HeadStyleNode(Node):
 class FingerSideNode(Node):
     r"""``\set fingeringOrientations = #'(left)``: the side a chord's fingerings stand on."""
 
-    left: bool
+    side: str
+    """``left`` or ``right``; empty when no one side is set (the fingers split over and under)."""
     once: bool = False
     r"""Whether it was written after ``\once``: for the next chord only."""
 

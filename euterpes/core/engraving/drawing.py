@@ -23,6 +23,7 @@ from euterpes.core.engraving.analysis import (
     Analysis,
     Placed,
     clef_before,
+    clef_change_at,
     grace_room,
     key_before,
     lyric_width,
@@ -218,6 +219,16 @@ class SystemDrawer:
         self._head_boxes: dict[int, list[Box]] = {}
         self._accidental_room: dict[tuple[int, Fraction], tuple[float, list[list[int]]]] = {}
         """Where each staff's accidentals start at a moment, and the places in each column."""
+        self._accidental_ink: dict[tuple[int, Fraction], float] = {}
+        """The left edge of the accidental ink at a moment, for the fingers set to its left."""
+        self._fingers_left: list[tuple[Placed, int, float, float]] = []
+        """The fingers still to draw left of their heads: the item, the note, the head's left
+        edge, its middle. Drawn once the moment's accidentals stand, which they clear."""
+        self._fingers_right: list[tuple[Placed, int, float, float]] = []
+        """The fingers still to draw right of their heads: the item, the note, the head's right
+        edge, its middle. Drawn once the dots stand, which they clear."""
+        self._dot_columns: dict[tuple[int, Fraction], float] = {}
+        """Where each staff's dots start at a moment: the right edge of its heads."""
         self._dotted: list[tuple[Placed, list[int], float]] = []
         """The dots still to be placed: the event, its positions, the right of its heads."""
         """The note heads drawn so far, by the stretch of the line they stand in."""
@@ -356,6 +367,7 @@ class SystemDrawer:
         for item in self._canvas.placed():
             self._event(item)
         self._place_dots()
+        self._place_fingers_beside()
         # What hangs over or under the notes comes after all their ink, beams included, and
         # each kind clears what was placed before it.
         self._clef_changes()
@@ -527,7 +539,7 @@ class SystemDrawer:
         if not (self._score.time_signatures and staff.time_signatures):
             return
         time = self._score.time_at(self._start if position is None else position)
-        numeric = self._score.numeric_time
+        numeric = self._score.numeric_time if staff.numeric_time is None else staff.numeric_time
         self._drawn.items.extend(time_signature(time, x, self._top(staff), numeric))
 
     def _bar_start(self, index: int) -> None:
@@ -536,9 +548,12 @@ class SystemDrawer:
         x = self._plan.bar_starts[index] + 0.4
         clef_width, key_width = change_widths(self._shown, bar.start)
         for staff in self._shown:
-            if staff.clef_at(bar.start) != clef_before(staff, bar.start):
-                _glyph, small, line = CLEF_GLYPHS[staff.clef_at(bar.start)]
-                self._add(Glyph(x, y_of(line, self._top(staff)), small))
+            forced = clef_change_at(staff, bar.start)
+            forced = forced.forced if forced is not None else False
+            now = staff.clef_at(bar.start)
+            if forced or now != clef_before(staff, bar.start):
+                _glyph, small, line = CLEF_GLYPHS[now]
+                self._add(Glyph(x, y_of(line, self._top(staff)), _glyph if forced else small))
         if clef_width:
             x += clef_width + PREFIX_GAP
         for staff in self._shown:
@@ -715,7 +730,8 @@ class SystemDrawer:
                 )
                 shift = (width - metrics.box(shape).width) / 2  # a diamond centred in its room
                 self._add(Glyph(x + shift, y, shape, event_id=event.id, note=index))
-                self._markings.finger_left(event, index, x, y, 1.0)
+                self._fingers_left.append((item, index, x, y))
+                self._fingers_right.append((item, index, x + width, y))
                 box = metrics.box(head).moved(x, y)
                 self._head_boxes.setdefault(int(x // _STRETCH), []).append(box)
                 for ledger in ledger_positions(position):
@@ -841,11 +857,15 @@ class SystemDrawer:
                 Glyph(right - metrics.box(glyph).width, y, glyph, event_id=event.id, note=index)
             )
             left = right - metrics.box(glyph).width
+            ink = left + metrics.box(glyph).left
             if cautionary:
                 self._add(Glyph(right, y, "accidentalParensRight", event_id=event.id))
                 left -= metrics.box("accidentalParensLeft").width
                 self._add(Glyph(left, y, "accidentalParensLeft", event_id=event.id))
+                ink = min(ink, left + metrics.box("accidentalParensLeft").left)
             reached = min(reached, left)
+            best = self._accidental_ink.get(moment)
+            self._accidental_ink[moment] = min(best, ink) if best is not None else ink
         return reached
 
     def _place_dots(self) -> None:
@@ -854,6 +874,7 @@ class SystemDrawer:
         for item, _places, right in self._dotted:
             key = (item.staff.number, item.event.onset)
             columns[key] = max(right, columns.get(key, right))
+        self._dot_columns = columns  # where the fingers set right of a chord must stand past
         for item, places, _right in self._dotted:
             event = item.event
             lower = item.voice.number != 0 and not self._analysis.up[event.id]
@@ -868,6 +889,39 @@ class SystemDrawer:
             y = y_of(position + off_line if position % 2 == 0 else position, top)
             for dot in range(event.duration.dots):
                 self._add(Glyph(right + 0.3 + dot * 0.5, y, "augmentationDot", event_id=event.id))
+
+    def _place_fingers_beside(self) -> None:
+        """The fingers set beside their heads, once every accidental and dot of the line stands.
+
+        One set to the left stands before the moment's accidental ink, as LilyPond's skyline
+        puts it; one set to the right stands past the heads, past their dots. A chord's digits
+        share one ink edge, as LilyPond's column of them does.
+        """
+        left: dict[tuple[int, Fraction], list[tuple[Placed, int, float, float]]] = {}
+        for entry in self._fingers_left:
+            left.setdefault((entry[0].staff.number, entry[0].event.onset), []).append(entry)
+        for (staff, onset), entries in left.items():
+            head = min(x for _item, _index, x, _y in entries)
+            clear = min(head, self._accidental_ink.get((staff, onset), head))
+            self._markings.fingers_left(
+                [(item.event, index, x, y) for item, index, x, y in entries], clear, 1.0
+            )
+        right: dict[int, list[tuple[Placed, int, float, float]]] = {}
+        for entry in self._fingers_right:
+            right.setdefault(entry[0].event.id, []).append(entry)
+        for entries in right.values():
+            item = entries[0][0]
+            edge = max(x for _it, _index, x, _y in entries)
+            column = self._dot_columns.get((item.staff.number, item.event.onset))
+            if column is not None and item.event.duration.dots:
+                count = item.event.duration.dots
+                edge = max(
+                    edge,
+                    column + 0.3 + (count - 1) * 0.5 + metrics.box("augmentationDot").right,
+                )
+            self._markings.fingers_right(
+                [(item2.event, index, x, y) for item2, index, x, y in entries], edge, 1.0
+            )
 
     # Grace notes ------------------------------------------------------------------------------
 
@@ -936,12 +990,14 @@ class SystemDrawer:
         for index, position in enumerate(positions(event, item.staff)):
             y = y_of(position, top)
             x = x_centre - width / 2
+            before = x
             alter = self._analysis.shown.get((event.id, index))
             if alter is not None:
                 sign = ACCIDENTAL_GLYPHS[alter]
                 box = metrics.box(sign)
                 left = x - 0.12 - (box.left + box.width) * GRACE_SCALE
                 self._add(Glyph(left, y, sign, GRACE_SCALE, event.id, index))
+                before = left + box.left * GRACE_SCALE
             shape = head_of(
                 event.duration, event.notes[index].harmonic, event.notes[index].head_log
             )
@@ -951,7 +1007,7 @@ class SystemDrawer:
             else:
                 shape = "noteheadBlack"  # a grace note is black whatever its value
             self._add(Glyph(x, y, shape, GRACE_SCALE, event.id, index))
-            self._markings.finger_left(event, index, x, y, GRACE_SCALE)
+            self._markings.finger_left(event, index, before, y, GRACE_SCALE)
             self._canvas.record(event, Box(x, y - 0.35, x + width, y + 0.35), index)
             self._drawn.heads[(event.id, index)] = Head(x, x + width, y, True)
 
@@ -1062,7 +1118,8 @@ def opening_signs(
         items.extend(key_signature(staff.key_at(position), clef, key_x, top)[0])
         if with_time and staff.time_signatures:
             time = score.time_at(position)
-            items.extend(time_signature(time, time_x, top, score.numeric_time))
+            numeric = score.numeric_time if staff.numeric_time is None else staff.numeric_time
+            items.extend(time_signature(time, time_x, top, numeric))
     return items
 
 
