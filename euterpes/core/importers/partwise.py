@@ -64,6 +64,7 @@ class Sounding:
         words: Words at the note, each with whether they stand below the staff.
         hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note.
         lyrics: The syllables sung on it: (verse from 1, text, syllabic, extender).
+        hidden: For a rest: it takes its time but is not printed (a voice that enters later).
     """
 
     length: Fraction
@@ -84,6 +85,7 @@ class Sounding:
     whole_bar: bool = False
     staff: int = 1
     lyrics: tuple[tuple[int, str, str, bool], ...] = ()
+    hidden: bool = False
 
 
 @dataclass
@@ -335,6 +337,8 @@ def _head(
         rest = ElementTree.SubElement(element, "rest")
         if note.whole_bar:
             rest.set("measure", "yes")
+        if note.hidden:
+            element.set("print-object", "no")
         return element
     written = ElementTree.SubElement(element, "pitch")
     ElementTree.SubElement(written, "step").text = _STEPS[pitch.step]

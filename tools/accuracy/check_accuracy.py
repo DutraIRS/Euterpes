@@ -496,3 +496,25 @@ def test_places_can_be_listed_as_misses():
     assert [item.what for item in found].count("missed") == 2
     assert [item.what for item in found].count("invented") == 2
     assert found[0] == omr_accuracy.Miss("piece", "place", 1, "missed", "60:1/4:0", 1)
+
+
+def test_pictures_asks_for_an_importer_without_signs(tmp_path, monkeypatch):
+    from euterpes import cli_tools
+
+    root = _corpus(tmp_path, monkeypatch)
+    asked = []
+
+    class Engine:
+        def read(self, path):
+            return Imported((r"{ c'4 d'4 }",), path.stem)
+
+    def importer(**kwargs):
+        asked.append(kwargs)
+        return Engine()
+
+    monkeypatch.setattr(cli_tools, "importer", importer)
+    assert omr_accuracy.main(root, "train", pictures=True) == 0
+    assert asked == [{"signs": False}]
+    asked.clear()
+    assert omr_accuracy.main(root, "train") == 0
+    assert asked in ([{}], [{"signs": True}])

@@ -19,6 +19,7 @@ from euterpes.core.frames import PitchFrame
 from euterpes.core.importers.scanned import PageLine
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
+from euterpes.core.reading.page import Page
 from euterpes.core.render_plan import StemJob
 from euterpes.core.text import MarkedError
 
@@ -409,6 +410,20 @@ class PdfPages(Protocol):
 
         Raises:
             OSError: If the file cannot be read as a PDF.
+        """
+        ...
+
+
+class PageSymbols(Protocol):
+    """Reads the signs a PDF's pages hold as their own text and paths."""
+
+    def pages(self, path: Path) -> list[Page]:
+        """Every page of a PDF as a page of symbols.
+
+        Raises:
+            OSError: If the file cannot be read.
+            RuntimeError: If it is not a PDF PDFium can open.
+            ValueError: If its pages cannot be read.
         """
         ...
 

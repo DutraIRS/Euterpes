@@ -1,0 +1,95 @@
+"""A page of symbols written out as a score."""
+
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from euterpes.core.importers import read_musicxml
+from euterpes.core.lilypond import parse
+from euterpes.core.model import Barline
+from euterpes.core.reading.build import holds_music, read_score
+from euterpes.core.reading.page import Page, from_json
+
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "pdf"
+
+
+def _page(name: str) -> Page:
+    return from_json((FIXTURES / f"{name}.page.json").read_text(encoding="utf-8"))
+
+
+def _truth(name: str):
+    return parse((FIXTURES / f"{name}.ly").read_text(encoding="utf-8")).score
+
+
+def _bars(score):
+    """Per bar, how often each (MIDI pitch, length) stands, grace notes left out."""
+    bars = [Counter() for _ in score.bars]
+    for event in score.events():
+        bar = score.bar_at(event.onset)
+        if bar is not None and not event.grace:
+            for note in event.notes:
+                bars[bar.index][note.pitch.midi, event.length] += 1
+    return bars
+
+
+def test_the_fixture_reads_as_its_source():
+    data, unsolved = read_score([_page("glyphs")])
+    assert unsolved == ()
+    assert _bars(read_musicxml(data)) == _bars(_truth("glyphs"))
+
+
+def test_the_piano_fixture_reads_as_its_source():
+    data, unsolved = read_score([_page("piano")])
+    assert unsolved == ()
+    assert _bars(read_musicxml(data)) == _bars(_truth("piano"))
+
+
+def test_the_piano_fixture_keeps_its_two_voices_in_time():
+    score = read_musicxml(read_score([_page("piano")])[0])
+    second = score.bars[1].start
+    here = sorted(
+        (note.pitch.midi, event.length)
+        for event in score.events()
+        if event.onset == second
+        for note in event.notes
+    )
+    assert [midi for midi, _ in here] == [48, 64, 72]
+    assert dict(here)[72] == pytest.approx(0.75)
+
+
+def test_key_time_and_clefs_are_written():
+    score = read_musicxml(read_score([_page("piano")])[0])
+    assert len(score.staves) == 2
+    assert score.times[0].time.numerator == 3
+    assert score.staves[0].keys[0].key.fifths == -1
+    assert score.staves[1].clefs[0].clef.value == "bass"
+
+
+def test_the_final_bar_line_is_written():
+    score = read_musicxml(read_score([_page("glyphs")])[0])
+    assert score.bars[-1].barline is Barline.FINAL
+
+
+def test_a_page_without_staves_is_skipped_and_no_music_at_all_is_refused():
+    data, _unsolved = read_score([Page(0, 210, 297), _page("glyphs")])
+    assert len(read_musicxml(data).bars) == 4
+    with pytest.raises(ValueError):
+        read_score([Page(0, 210, 297)])
+
+
+def test_systems_of_different_staves_are_refused():
+    with pytest.raises(ValueError):
+        read_score([_page("glyphs"), _page("piano")])
+
+
+def test_two_pages_follow_one_another():
+    data, _unsolved = read_score([_page("glyphs"), _page("glyphs")])
+    score = read_musicxml(data)
+    assert len(score.bars) == 8
+    assert len(score.staves[0].keys) == 1
+
+
+def test_a_page_holds_music_when_it_has_note_heads():
+    assert holds_music(_page("glyphs"))
+    assert not holds_music(Page(0, 210, 297))

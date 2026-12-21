@@ -32,7 +32,8 @@ from euterpes.core.importers import (
 )
 from euterpes.core.importers.scanned import PageLine, prose, tidy
 from euterpes.core.lilypond import parse
-from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener, Watch
+from euterpes.core.ports import OmrEngine, PageSymbols, PdfAttachments, SoundFileListener, Watch
+from euterpes.core.reading import build
 from euterpes.core.recording import MAX_SECONDS
 from euterpes.core.text import N_, MarkedError
 from euterpes.core.transcription import transcribe
@@ -130,10 +131,12 @@ class Importer:
         engine: OmrEngine | None = None,
         pdfs: PdfAttachments | None = None,
         listener: SoundFileListener | None = None,
+        symbols: PageSymbols | None = None,
     ) -> None:
         self._engine = engine
         self._pdfs = pdfs
         self._listener = listener
+        self._symbols = symbols
 
     @property
     def engine(self) -> OmrEngine | None:
@@ -228,7 +231,36 @@ class Importer:
         except OSError:
             return []  # the engine has read the music: its words are a help, not a need
 
+    def _from_signs(self, path: Path) -> Imported | None:
+        """A PDF's music read from the signs the file itself holds.
+
+        None when it holds none (a scan) or they cannot be read as music: the recognition
+        engine then reads its pages.
+        """
+        if self._symbols is None or path.suffix.lower() != ".pdf":
+            return None
+        try:
+            pages = self._symbols.pages(path)
+        except (OSError, RuntimeError, ValueError):
+            return None
+        if not any(build.holds_music(page) for page in pages):
+            return None
+        if any(page.pictures > 0 and not build.holds_music(page) for page in pages):
+            return None
+        try:
+            data, unsolved = build.read_score(pages)
+            text = write_book(list(read_musicxml_book(data)))
+        except (ValueError, ArithmeticError, RuntimeError) as error:
+            log.info("could not read %s from its own signs: %s", path.name, error)
+            return None
+        if unsolved:
+            log.info("%s: %d bars read without their voices sorted", path.name, len(unsolved))
+        return Imported((text,), path.stem)
+
     def _scan(self, path: Path, watch: Watch | None) -> Imported:
+        from_signs = self._from_signs(path)
+        if from_signs is not None:
+            return from_signs
         engine = self._engine
         if engine is None or not engine.available():
             raise NoEngineError(N_("no recognition engine is installed"))

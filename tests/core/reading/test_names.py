@@ -61,6 +61,9 @@ def test_accidental():
     assert names.accidental("accidentals.doublesharp") == 2
     assert names.accidental("accidentals.flatflat") == -2
     assert names.accidental("accidentals.leftparen") is None
+    assert names.accidental("accidentals.2") == 1
+    assert names.accidental("accidentals.M2") == -1
+    assert names.accidental("accidentals.0") == 0
     assert names.accidental("accidentals.sharp.slashslash.stem") is None
 
 

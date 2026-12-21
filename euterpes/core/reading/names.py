@@ -20,6 +20,10 @@ _ACCIDENTALS = {
     "accidentals.natural": 0,
     "accidentals.doublesharp": 2,
     "accidentals.flatflat": -2,
+    # LilyPond 2.8 to 2.10 named them by number: natural, sharp, flat (seen in the corpus).
+    "accidentals.0": 0,
+    "accidentals.2": 1,
+    "accidentals.M2": -1,
 }
 _DIGITS = {
     name: number

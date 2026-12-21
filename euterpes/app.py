@@ -112,6 +112,7 @@ def _devices(clock):  # type: ignore[no-untyped-def]
     from euterpes.adapters.audio import PortAudioInput
     from euterpes.adapters.midi import MidoInput
     from euterpes.adapters.omr import HomrEngine
+    from euterpes.adapters.pdf_glyphs import PdfiumSymbols
     from euterpes.adapters.pdf_pages import PdfiumAttachments
     from euterpes.adapters.sound_files import SoundFiles
     from euterpes.dsp.pitch import YinTracker
@@ -122,7 +123,7 @@ def _devices(clock):  # type: ignore[no-untyped-def]
     microphone = PortAudioInput()
     listener = Listener(microphone, YinTracker(microphone.sample_rate), clock)
     engine = HomrEngine(shipped=engines_dir())
-    importer = Importer(engine, PdfiumAttachments(), SoundFiles())
+    importer = Importer(engine, PdfiumAttachments(), SoundFiles(), PdfiumSymbols())
     return listener, MidoInput(), importer
 
 

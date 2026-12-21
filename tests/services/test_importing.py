@@ -263,3 +263,70 @@ def test_an_engine_failure_is_reported(tmp_path):
     page.write_bytes(b"\x89PNG")
     with pytest.raises(ImportFailedError, match=r"Fake could not read page\.png: smudged"):
         Importer(FakeEngine(fail=True)).read(page)
+
+
+PAGES = Path(__file__).resolve().parents[1] / "fixtures" / "pdf"
+
+
+class FakeSymbols:
+    """The signs of a PDF's pages: those of fixture pages, or what the test says."""
+
+    def __init__(self, *names, error=None, pages=None):
+        from euterpes.core.reading.page import from_json
+
+        self.error = error
+        self.shown = (
+            pages
+            if pages is not None
+            else [
+                from_json((PAGES / f"{name}.page.json").read_text(encoding="utf-8"))
+                for name in names
+            ]
+        )
+
+    def pages(self, path):
+        if self.error is not None:
+            raise self.error
+        return self.shown
+
+
+def _pdf(tmp_path):
+    page = tmp_path / "x.pdf"
+    page.write_bytes(b"%PDF")
+    return page
+
+
+def test_a_pdf_that_holds_its_signs_is_read_from_them_without_an_engine(tmp_path):
+    imported = Importer(symbols=FakeSymbols("glyphs")).read(_pdf(tmp_path))
+    score = parse(imported.texts[0]).score
+    assert len(score.bars) == 4
+    assert sum(len(event.notes) for event in score.events()) == 7
+
+
+def test_a_scanned_pdf_goes_to_the_engine(tmp_path):
+    from euterpes.core.reading.page import Page
+
+    engine = FakeEngine()
+    scan = FakeSymbols(pages=[Page(0, 210, 297, pictures=1)])
+    Importer(engine, symbols=scan).read(_pdf(tmp_path))
+    assert engine.folders
+
+
+def test_signs_that_cannot_be_read_fall_back_to_the_engine(tmp_path):
+    engine = FakeEngine()
+    Importer(engine, symbols=FakeSymbols("glyphs", "piano")).read(_pdf(tmp_path))
+    assert engine.folders
+
+
+def test_a_symbols_reader_that_fails_falls_back_to_the_engine(tmp_path):
+    engine = FakeEngine()
+    Importer(engine, symbols=FakeSymbols(error=RuntimeError("broken"))).read(_pdf(tmp_path))
+    assert engine.folders
+
+
+def test_a_picture_file_never_asks_for_signs(tmp_path):
+    picture = tmp_path / "x.png"
+    picture.write_bytes(b"\x89PNG")
+    engine = FakeEngine()
+    Importer(engine, symbols=FakeSymbols(error=AssertionError("asked"))).read(picture)
+    assert engine.folders

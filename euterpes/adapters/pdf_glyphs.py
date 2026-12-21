@@ -441,3 +441,11 @@ def _twin(
                 ):
                     return index
     return None
+
+
+class PdfiumSymbols:
+    """The signs of a PDF's pages, read with PDFium."""
+
+    def pages(self, path: Path) -> list[Page]:
+        """Every page of a PDF as a page of symbols."""
+        return read_pages(path)

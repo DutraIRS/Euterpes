@@ -320,15 +320,21 @@ def _library_setting() -> str:
     return str(settings.get(settings.LIBRARY_PATH) or "")
 
 
-def importer() -> Importer:
-    """An importer with every engine of this computer: recognition, PDF copies, recordings."""
+def importer(signs: bool = True) -> Importer:
+    """An importer with every engine of this computer: recognition, PDF copies, recordings.
+
+    With ``signs`` a PDF that holds its music as signs of a font is read from them; without, a
+    PDF is always read as a picture, as a scan must be.
+    """
     from euterpes.adapters.omr import HomrEngine
+    from euterpes.adapters.pdf_glyphs import PdfiumSymbols
     from euterpes.adapters.pdf_pages import PdfiumAttachments
     from euterpes.adapters.sound_files import SoundFiles
     from euterpes.paths import engines_dir
 
     engine = HomrEngine(shipped=engines_dir())
-    return Importer(engine, PdfiumAttachments(), SoundFiles())
+    symbols = PdfiumSymbols() if signs else None
+    return Importer(engine, PdfiumAttachments(), SoundFiles(), symbols)
 
 
 def offscreen() -> None:

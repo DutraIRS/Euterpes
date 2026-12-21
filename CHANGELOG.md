@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A **PDF made by a notation program is imported from its own signs**, in about a second a page
+  where reading it as a picture took minutes: bars, voices, pitches, clefs, keys, times and
+  repeats come straight from the file, and no recognition engine is needed. Scans, and files
+  whose signs cannot be read as music, go to the engine as before. On the 20 benchmark pieces
+  the notes read right come to 92% by pitch (LilyPond 2.8 to 2.26 files alike).
 - A PDF's **own symbols are read**: the music characters of its embedded fonts (named by fitting
   each character's box to its font's glyphs), its words with their faces, and its lines, boxes
   and curves, into a page of symbols. First step of reading born-digital PDFs without a picture.

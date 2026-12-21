@@ -6,6 +6,8 @@ the corpus. ``--cached`` instead scores the existing ``NAME.read.ly`` files.
 
 ``--reads FOLDER`` keeps the reads in a folder of their own, so the corpus is left as it is and
 the reads of two versions can be compared. ``--json FILE`` writes every number to a file.
+A PDF that holds its music as signs of a font is read from those signs; ``--pictures`` reads
+every PDF as a picture instead, as a scan must be read.
 
 The fixed Mutopia split is in ``tools/accuracy/omr_mutopia_split.json``. Development uses the
 training set by default; run ``--split test`` only for held-out evaluation. ``--corpus`` scores
@@ -680,6 +682,22 @@ def _as_json(scored: _Scored) -> dict[str, Any]:
     }
 
 
+def _source(cached: bool, pictures: bool) -> str:
+    """What the reads come from, for the first line of the output."""
+    if cached:
+        return "saved reads"
+    return (
+        "current PDF importer (pictures)"
+        if pictures
+        else "current PDF importer (signs of the file)"
+    )
+
+
+def _importer(cli_tools: Any, pictures: bool) -> Any:
+    """The importer to read afresh: of the signs of a PDF too, or of pictures only."""
+    return cli_tools.importer(signs=False) if pictures else cli_tools.importer()
+
+
 def main(
     folder: Path,
     split: str = "train",
@@ -690,6 +708,7 @@ def main(
     misses_of: str | None = None,
     reads: Path | None = None,
     as_json: Path | None = None,
+    pictures: bool = False,
 ) -> int:
     """Measure recognition on a split, returning nonzero if any input cannot be scored.
 
@@ -711,12 +730,12 @@ def main(
     save = save or reads is not None
     if save and reads is not None:
         reads.mkdir(parents=True, exist_ok=True)
-    importer = None if cached else cli_tools.importer()
+    importer = None if cached else _importer(cli_tools, pictures)
     totals = [0, 0, 0, 0, 0]
     scored_pieces: list[_Scored] = []
     found_marks: list[tuple[str, dict[str, tuple[int, int, int]]]] = []
     found_misses: list[Miss] = []
-    source = "saved reads" if cached else "current PDF importer"
+    source = _source(cached, pictures)
     print(f"{f'corpus: {folder}' if corpus else f'split: {split}'}; source: {source}", flush=True)
     print(
         f"{'piece':32} {'staves':>7} {'notes':>6} {'pitch':>7} "
@@ -969,6 +988,11 @@ if __name__ == "__main__":
     parser.add_argument(
         "--json", type=Path, metavar="FILE", help="also write the results to this file"
     )
+    parser.add_argument(
+        "--pictures",
+        action="store_true",
+        help="read every PDF as a picture, as a scan must be read",
+    )
     args = parser.parse_args()
     sys.exit(
         main(
@@ -981,5 +1005,6 @@ if __name__ == "__main__":
             args.misses,
             args.reads,
             args.json,
+            args.pictures,
         )
     )

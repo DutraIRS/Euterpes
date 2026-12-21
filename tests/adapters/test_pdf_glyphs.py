@@ -184,3 +184,10 @@ def test_the_piano_page_has_its_bar_lines_in_three_pieces():
 def test_the_saved_pages_are_the_pages_read(name):
     saved = from_json((FIXTURES / f"{name}.page.json").read_text(encoding="utf-8"))
     assert saved == from_json(to_json(read_pages(FIXTURES / f"{name}.pdf")[0]))
+
+
+def test_the_port_reads_pages():
+    from euterpes.adapters.pdf_glyphs import PdfiumSymbols
+
+    pages = PdfiumSymbols().pages(FIXTURES / "glyphs.pdf")
+    assert len(pages) == 1 and len(pages[0].glyphs) == 15
