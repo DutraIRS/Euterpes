@@ -69,6 +69,7 @@ from euterpes.omr_fingers import (
     without_look_alikes,
     without_staff_lines,
     write_fingerings,
+    write_triplets,
 )
 from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
@@ -511,7 +512,10 @@ def _to_input(to_input: ToInput, lines: list[Line]) -> list[Line]:
     """Lines read on the page homr reads, in the input picture's pixels."""
     return [
         Line(
-            line.text, *_mapped(to_input, line.left, line.top, line.right, line.bottom), line.score
+            line.text,
+            *_mapped(to_input, line.left, line.top, line.right, line.bottom),
+            line.score,
+            leaning=line.leaning,
         )
         for line in lines
     ]
@@ -833,6 +837,7 @@ def _write_fingerings(score: ElementTree.Element, fingerings: PageWords) -> None
             "placed": [(asdict(line), index, above) for line, index, above in placed],
         },
     )
+    write_triplets([notes[i][0] for line, i, _above in placed if line.leaning], score)
     placed.sort(key=lambda entry: entry[0].top)  # as the digits stand, the highest first
     write_fingerings([(notes[i][0], line.text.strip(), above) for line, i, above in placed], score)
 

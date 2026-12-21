@@ -148,6 +148,20 @@ def test_a_title_the_reader_cut_in_two_is_joined():
     assert header_of(halves, WIDTH, 300).title == "Old French Song"
 
 
+def test_a_page_number_at_the_left_of_the_title_row_is_not_joined_to_the_title():
+    row = [line("Old French Song", 547, 122, width=300, height=55), line("2", 100, 130, height=40)]
+    assert sorted(each.text for each in merged(row)) == ["2", "Old French Song"]
+
+
+def test_a_tempo_mark_under_the_composer_at_the_left_is_not_joined_to_the_composer():
+    page = [
+        line("Old French Song", 547, 40, width=300, height=55),
+        line("C.L.HANON.", 1250, 200, width=200),
+        line("(M.M. = 60)", 150, 212, width=200),
+    ]
+    assert header_of(page, WIDTH, STAFF).composer == "C.L.HANON."
+
+
 def test_a_page_printed_for_two_countries():
     """Wohlfahrt's Op. 45 as Schirmer printed it: German at the left, English at the right."""
     page = [

@@ -140,6 +140,8 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
         author = next(
             (x for x in right if x.top > title.top and not _CATALOGUE.match(x.text)), None
         )
+    if author is not None and author.text[:1].islower():
+        author = None  # a name starts with a capital: this is the rest of a word cut off a line
     if author is not None:
         name, *number = _AFTER_NAME.split(author.text, maxsplit=1)
         found["composer"] = name
@@ -181,6 +183,8 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         engine = {name: header.pop(name) for name in _REPLACED if name in header}
         if "composer" not in found and "composer" in engine:
             found["composer"] = engine["composer"]
+        if _cut_short(found.get("title", ""), engine.get("title", "")):
+            found["title"] = engine["title"]
         header = {**found, **header}
     score = _tempo_headings(score)
     if lines and not _is_numbered(lines):
@@ -195,6 +199,13 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         blank_gaps=True,
     )
     return own_beams(tidied_score)
+
+
+def _cut_short(title: str, whole: str) -> bool:
+    """Whether a title is the beginning of the engine's longer one: a text layer cut a line."""
+    plain = re.compile(r"[\W_]+")
+    short, long = plain.sub("", title).lower(), plain.sub("", whole).lower()
+    return len(short) < len(long) and long.startswith(short) and bool(short)
 
 
 def _is_numbered(lines: Sequence[PageLine]) -> bool:
@@ -445,8 +456,45 @@ def _joined_names(staves: tuple[Staff, ...]) -> tuple[Staff, ...]:
     return tuple(joined)
 
 
+_ON_BOTH = frozenset({"staccato", "staccatissimo", "tenuto", "accent", "marcato"})
+"""The marks that stand on each of two notes under a slur, and never on the second of a tie."""
+
+
+def _slurred_where_marked(voice: Voice) -> Voice:
+    """A voice whose ties between two notes that both bear a mark are the slurs they are.
+
+    A tie joins two notes into one sound, so the second of them is not struck and bears no
+    staccato dot or accent of its own. Two notes of one pitch that each bear one are two notes
+    under a slur, and an engine that reads a curve over repeated notes as a tie has mistaken it.
+    """
+    events = list(voice.events)
+    for place in range(len(events) - 1):
+        first, second = events[place], events[place + 1]
+        if _is_a_marked_tie(first, second):
+            events[place] = replace(
+                first,
+                notes=tuple(replace(note, tie=False) for note in first.notes),
+                slur_starts=first.slur_starts + 1,
+            )
+            events[place + 1] = replace(second, slur_ends=second.slur_ends + 1)
+    return replace(voice, events=tuple(events))
+
+
+def _is_a_marked_tie(first: Event, second: Event) -> bool:
+    """Whether two neighbouring events are of the same pitches, tied, and each marked."""
+    return (
+        first.kind is EventKind.NOTE
+        and second.kind is EventKind.NOTE
+        and bool(first.notes)
+        and all(note.tie for note in first.notes)
+        and [note.pitch for note in first.notes] == [note.pitch for note in second.notes]
+        and bool(_ON_BOTH.intersection(first.articulations))
+        and bool(_ON_BOTH.intersection(second.articulations))
+    )
+
+
 def _tidy_staff(staff: Staff) -> Staff:
-    voices = tuple(_without_stray_marks(voice) for voice in staff.voices)
+    voices = tuple(_without_stray_marks(_slurred_where_marked(voice)) for voice in staff.voices)
     guessed = staff.instrument in UNNAMED  # the name and the sound guessed from the layout
     name = "" if guessed else staff.instrument
     name = re.sub(r" 11(?=\.?$)", " II", name)  # a Roman two read as figures

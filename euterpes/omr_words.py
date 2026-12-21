@@ -39,6 +39,8 @@ class Line:
     corners: tuple[tuple[float, float], ...] | None = field(default=None, compare=False)
     """The four corners of the line as the reader found it, where it is not upright: a word
     set along a beam stands in a slanted box, and its upright box covers what stands beside it."""
+    leaning: bool = field(default=False, compare=False)
+    """Whether the digit's ink leans, as an italic figure does: a triplet's 3 may be this one."""
 
     @property
     def height(self) -> float:
@@ -96,9 +98,12 @@ def merged(lines: list[Line]) -> list[Line]:
         for index, before in enumerate(out):
             overlap = min(before.bottom, line.bottom) - max(before.top, line.top)
             smaller = min(before.height, line.height)
-            if overlap > 0.5 * smaller and line.left - before.right < 0.8 * smaller:
+            # The rows are sorted by height, so a line may stand left or right of the one before.
+            gap = max(line.left - before.right, before.left - line.right)
+            if overlap > 0.5 * smaller and gap < 0.8 * smaller:
+                first, second = (before, line) if before.left <= line.left else (line, before)
                 out[index] = Line(
-                    f"{before.text} {line.text}",
+                    f"{first.text} {second.text}",
                     min(before.left, line.left),
                     min(before.top, line.top),
                     max(before.right, line.right),

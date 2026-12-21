@@ -80,6 +80,22 @@ def test_the_words_of_the_page_replace_what_the_engine_guessed():
     assert tidy(second, []).staves[0].instrument == "Violino II."
 
 
+def test_the_rest_of_a_word_cut_off_a_line_is_no_composer():
+    cut = [
+        PageLine("The Virtuoso -Pi", 24.7, 0.35, 0.68, 0.069),
+        PageLine("anist.", 24.7, 0.68, 0.9, 0.072),
+    ]
+    assert "composer" not in titles(cut)
+
+
+def test_a_title_the_text_layer_cut_short_is_completed_by_the_engines_reading():
+    scanned = parse(r'\header { title = "The Virtuoso-Pianist." composer = "C.L.HANON." } { c1 }')
+    cut = [PageLine("The Virtuoso -Pi", 24.7, 0.35, 0.68, 0.069)]
+    header = dict(tidy(scanned.score, cut).header)
+    assert header["title"] == "The Virtuoso-Pianist."
+    assert header["composer"] == "C.L.HANON."
+
+
 def test_the_voice_an_engine_guesses_for_a_lone_staff_leaves_no_name_and_no_sound():
     # homr names any single staff "Voice" with Voice Oohs: a guess from the layout alone
     scanned = parse(r'\new Staff \with { instrumentName = "Voice" } { c1 }').score
@@ -97,6 +113,28 @@ def test_tenuto_marks_in_a_row_stay_whatever_the_page_names():
     )
     assert all(e.articulations == ("tenuto",) for e in events)
     assert not any(e.hairpin_start for e in events)
+
+
+def _tidied_events(text):
+    return tidy(parse(text).score, HEAD).staves[0].voices[0].events
+
+
+def test_a_tie_between_two_dotted_notes_of_one_pitch_is_a_slur():
+    first, second, other = _tidied_events("{ b'8-.~ b'-. g'-. }")
+    assert not first.notes[0].tie
+    assert (first.slur_starts, second.slur_ends) == (1, 1)
+    assert other.slur_ends == 0
+
+
+def test_a_tie_where_the_second_note_has_no_mark_stays_a_tie():
+    first, second = _tidied_events("{ b'4-.~ b' }")
+    assert first.notes[0].tie
+    assert (first.slur_starts, second.slur_ends) == (0, 0)
+
+
+def test_a_curve_between_two_dotted_notes_of_different_pitch_is_unchanged():
+    first, second = _tidied_events("{ b'8-.( a'-.) }")
+    assert (first.slur_starts, second.slur_ends) == (1, 1)
 
 
 def test_a_guitar_part_sounds_an_octave_below_its_treble_clef():

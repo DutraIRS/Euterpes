@@ -17,6 +17,8 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterator
+from dataclasses import replace
+from fractions import Fraction
 from typing import Any
 from xml.etree import ElementTree
 
@@ -497,7 +499,7 @@ def without_look_alikes(lines: list[Line], page: Any) -> list[Line]:
     shaped = [(line, digit_of(line.text), _shape(ink, line)) for line in lines]
     italics = any(digit in ("1", "2", "4") and lean > LEAN for _, digit, (lean, _) in shaped)
     return [
-        line
+        replace(line, leaning=True) if digit == "3" and lean > LEAN else line
         for line, digit, (lean, wide) in shaped
         if not (digit == "0" and wide)
         and not (digit in ("3", "5") and lean > LEAN and not italics)
@@ -746,6 +748,87 @@ def _in_order(row: list[_Candidate]) -> list[tuple[_Candidate, int]]:
             out.append((row[i - 1], notes[j - 1]))
             i, j = i - 1, j - 1
     return out[::-1]
+
+
+def write_triplets(figures: list[ElementTree.Element], musicxml: ElementTree.Element) -> None:
+    """Make a triplet of the three equal notes each leaning 3 stands over, in a short measure.
+
+    Homr reads a triplet as plain notes where the bar gives it no reason to do otherwise: it
+    makes tuplets only to fill a bar, and a pickup or a last bar that is short is filled as it
+    stands. There the printed figure is the only sign. A figure over the middle one of three
+    consecutive notes of one value, none of them yet in a tuplet and the measure shorter than
+    the meter's bar, makes them three in the time of two.
+
+    Args:
+        figures: The note each leaning 3 was placed at, its column.
+        musicxml: homr's score, changed in place.
+    """
+    wanted = {id(note) for note in figures}
+    for part in musicxml.iter("part"):
+        bar, divisions = Fraction(0), 0
+        for measure in part.findall("measure"):
+            time = measure.find("attributes/time")
+            division = measure.find("attributes/divisions")
+            if division is not None:
+                divisions = int(division.text or 0)
+            if time is not None:
+                beats, unit = time.findtext("beats") or "", time.findtext("beat-type") or ""
+                bar = Fraction(int(beats), int(unit)) if beats.isdigit() and unit.isdigit() else 0
+            if bar and divisions:
+                _tripled_in(measure, wanted, bar * 4 * divisions)
+
+
+def _tripled_in(measure: ElementTree.Element, wanted: set[int], bar: Fraction) -> None:
+    """Make triplets, in a measure shorter than a bar of ``bar`` divisions, at the figures."""
+    notes = [
+        note
+        for note in measure.findall("note")
+        if note.find("chord") is None and note.find("grace") is None
+    ]
+    if sum(int(note.findtext("duration") or 0) for note in notes) >= bar:
+        return
+    for index in range(1, len(notes) - 1):
+        group = notes[index - 1 : index + 2]
+        if id(notes[index]) in wanted and _a_plain_run(group):
+            _tuplet_of(group)
+
+
+def _a_plain_run(group: list[ElementTree.Element]) -> bool:
+    """Whether notes are of one value that a third of it divides, each in no tuplet yet."""
+    first = group[0]
+    return (
+        first.findtext("type") in ("eighth", "16th", "32nd")
+        and int(first.findtext("duration") or 0) % 3 == 0
+        and all(
+            note.findtext("type") == first.findtext("type")
+            and note.findtext("duration") == first.findtext("duration")
+            and note.find("time-modification") is None
+            and note.find("dot") is None
+            and note.find("rest") is None
+            for note in group
+        )
+    )
+
+
+def _tuplet_of(group: list[ElementTree.Element]) -> None:
+    """Write three notes as a triplet: a third shorter, the bracket from the first to the last."""
+    for place, note in enumerate(group):
+        duration = note.find("duration")
+        assert duration is not None and duration.text is not None
+        duration.text = str(int(duration.text) * 2 // 3)
+        modification = ElementTree.Element("time-modification")
+        ElementTree.SubElement(modification, "actual-notes").text = "3"
+        ElementTree.SubElement(modification, "normal-notes").text = "2"
+        shown = note.find("type")
+        assert shown is not None
+        note.insert(list(note).index(shown) + 1, modification)
+        if place in (0, 2):
+            notations = note.find("notations")
+            if notations is None:
+                notations = ElementTree.SubElement(note, "notations")
+            ElementTree.SubElement(
+                notations, "tuplet", type="start" if place == 0 else "stop", number="1"
+            )
 
 
 def write_fingerings(
