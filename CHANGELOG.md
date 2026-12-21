@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A **scoreboard** (`tools/accuracy/scoreboard.py`) reads every benchmark corpus, clean
+  and damaged, and prints one table with one row each, to be saved with each change to the
+  reader.
 - The accuracy tools can **turn the benchmark's clean PDFs into scans of known damage**
   (`tools/accuracy/scan_damage.py`: tilt, blur, noise, speckles, at a chosen resolution and
   seed), so the reader is measured on tilted and blurred pages whose right answer is known.
