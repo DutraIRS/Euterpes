@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A census tool (`tools/census/constructs.py`) counts every command, override and setting
+  in the corpora's LilyPond files and what the parser says of each, to guide engraver work.
 - The accuracy tools can score the **share of clean notes** (`tools/accuracy/clean_notes.py`):
   the notes read with pitch, rhythm, slurs, ties, articulations, fingering and dynamic all
   right, the number the music library quotes.
