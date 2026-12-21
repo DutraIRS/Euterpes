@@ -459,6 +459,7 @@ def _sounding(
         ),
         lyrics=extras.lyrics.get(number, ()),
         octave=extras.shifts.get(number, 0),
+        strokes=chord.strokes,
         staff=staff + 1,
     )
 

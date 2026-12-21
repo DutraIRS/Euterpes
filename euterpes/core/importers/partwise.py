@@ -97,6 +97,7 @@ class Sounding:
     fingers: tuple[tuple[int, bool] | None, ...] = ()
     pedal: str = ""
     octave: int | None = None
+    strokes: int = 0
 
 
 @dataclass
@@ -506,7 +507,14 @@ def _look(
 def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: bool) -> None:
     """Ties, and on the first note of a chord its slurs, tuplet brackets and marks."""
     wanted = tied or (
-        first and (note.slur_starts or note.slur_stops or note.tuplet_start or note.tuplet_stop)
+        first
+        and (
+            note.slur_starts
+            or note.slur_stops
+            or note.tuplet_start
+            or note.tuplet_stop
+            or note.strokes
+        )
     )
     marks = [MARKS[mark] for mark in note.marks if mark in MARKS] if first else []
     if not (wanted or marks):
@@ -524,6 +532,11 @@ def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: 
         ElementTree.SubElement(notations, "tuplet", type="start")
     if note.tuplet_stop:
         ElementTree.SubElement(notations, "tuplet", type="stop")
+    _marked(notations, marks, note.strokes)
+
+
+def _marked(notations: ElementTree.Element, marks: list[str], strokes: int) -> None:
+    """Write the marks of a note, and the strokes of a tremble across its stem."""
     for path in marks:
         holder = notations
         *groups, name = path.split("/")
@@ -531,6 +544,11 @@ def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: 
             found = holder.find(group)
             holder = found if found is not None else ElementTree.SubElement(holder, group)
         ElementTree.SubElement(holder, name)
+    if strokes:
+        ornaments = notations.find("ornaments")
+        if ornaments is None:
+            ornaments = ElementTree.SubElement(notations, "ornaments")
+        ElementTree.SubElement(ornaments, "tremolo", type="single").text = str(strokes)
 
 
 def _lyrics(element: ElementTree.Element, note: Sounding) -> None:

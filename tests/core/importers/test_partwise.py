@@ -118,3 +118,11 @@ def test_without_a_sheet_no_layout_is_written():
     bars = _whole_bars(2, {1: {"new_line": True, "width": 30}})
     data = partwise.to_musicxml([partwise.Part(bars=bars)], {})
     assert b"<print" not in data and b"<defaults" not in data and b"width=" not in data
+
+
+def test_a_note_trembled_on_its_own_is_written_with_its_strokes():
+    bar = partwise.Bar(
+        voices={"1": [partwise.Sounding(Fraction(3, 4), (Pitch.parse("C4"),), strokes=1)]}
+    )
+    data = partwise.to_musicxml([partwise.Part(bars=[bar])], {})
+    assert b'<tremolo type="single">1</tremolo>' in data

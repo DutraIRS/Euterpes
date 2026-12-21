@@ -59,6 +59,7 @@ class Chord:
         ratio: The tuplet it sits in, as (notes, in the time of); None when it is in none.
         opens: Whether it is the first of its tuplet.
         closes: Whether it is the last of its tuplet.
+        strokes: How many strokes slant across its stem: a note trembled on its own.
     """
 
     x: float
@@ -74,6 +75,7 @@ class Chord:
     ratio: tuple[int, int] | None = None
     opens: bool = False
     closes: bool = False
+    strokes: int = 0
 
     @property
     def written(self) -> Fraction:
@@ -199,6 +201,7 @@ class _Draft:
     beams: set[int] = field(default_factory=set)
     slashed: bool = False
     left: float = 0.0
+    strokes: int = 0
 
 
 def _own_glyphs(page: Page, systems: Sequence[System], index: int) -> dict[int, int]:
@@ -245,7 +248,10 @@ def _beams(work: _Work) -> list[_Beam]:
 def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
     beams = _beams(work)
     drafts: list[_Draft] = []
-    for stem in _stems(work):
+    stems = _stems(work)
+    crossings = [_crossing(work, stem, beams) for stem in stems]
+    shared = Counter(number for found in crossings for number in found)
+    for stem, crossing in zip(stems, crossings, strict=True):
         mine = [gi for gi in heads if gi not in taken and _on_stem(work, gi, stem)]
         if not mine:
             continue
@@ -253,7 +259,12 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
         mean_y = sum(work.glyph(gi).y for gi in mine) / len(mine)
         direction = 1 if (stem.top + stem.bottom) / 2 < mean_y else -1
         value = max(names.head(work.glyph(gi).name) or 0 for gi in mine)
-        crossing = _crossing(work, stem, beams)
+        trembled = {
+            number
+            for number in crossing
+            if shared[number] == 1 and _centred(work, stem, beams[number])
+        }
+        crossing = crossing - trembled
         if value == 2:
             value = 2 + _beam_count(work, stem, _levels(work, stem, beams, crossing))
         small = work.small(mine[0])
@@ -268,6 +279,7 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
                 crossing,
                 small and _slashed(work, stem),
                 min(work.glyph(gi).box.left for gi in mine),
+                _levels(work, stem, beams, trembled),
             )
         )
     return drafts
@@ -317,6 +329,11 @@ def _crossing(work: _Work, stem: Upright, beams: list[_Beam]) -> set[int]:
         if stem.top - 0.3 * work.space <= middle <= stem.bottom + 0.3 * work.space:
             found.add(number)
     return found
+
+
+def _centred(work: _Work, stem: Upright, beam: _Beam) -> bool:
+    """Whether a shape reaches out on both sides of a stem, as a stroke of a tremolo does."""
+    return beam.left < stem.x - 0.3 * work.space and beam.right > stem.x + 0.3 * work.space
 
 
 def _levels(work: _Work, stem: Upright, beams: list[_Beam], crossing: set[int]) -> int:
@@ -533,4 +550,5 @@ def _chord(work: _Work, draft: _Draft, group: int = -1) -> Chord:
         work.small(draft.heads[0]),
         group,
         draft.slashed,
+        strokes=draft.strokes,
     )

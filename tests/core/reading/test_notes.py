@@ -185,7 +185,7 @@ def test_a_ratio_shortens_a_chord():
 def test_a_wide_chord_has_one_dot_per_head_not_two_on_one_head():
     chords = _found("dotted").chords
     assert [(c.value, c.dots) for c in chords[:4]] == [(2, 1), (3, 0), (3, 0), (3, 0)]
-    assert [(c.value, c.dots) for c in chords[4:]] == [(2, 1), (3, 0), (3, 0), (3, 0)]
+    assert [(c.value, c.dots) for c in chords[4:8]] == [(2, 1), (3, 0), (3, 0), (3, 0)]
 
 
 def test_one_beam_drawn_in_pieces_counts_once_on_a_stem():
@@ -202,3 +202,13 @@ def test_one_beam_drawn_in_pieces_counts_once_on_a_stem():
     ]
     assert module._levels(work, stem, beams, {0, 1}) == 1
     assert module._levels(work, stem, beams, {0, 1, 2}) == 2
+
+
+def test_strokes_across_a_stem_are_a_tremble_not_a_beam():
+    chords = _found("dotted").chords
+    assert [(c.value, c.dots, c.strokes) for c in chords[8:]] == [
+        (1, 1, 1),
+        (2, 0, 2),
+        (2, 0, 0),
+        (2, 0, 0),
+    ]

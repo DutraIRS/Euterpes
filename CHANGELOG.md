@@ -48,6 +48,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Reading a PDF's signs: strokes slanted across a stem are read as a note trembled on its own
+  (not as beams), so repeated-chord tremolos keep their pitches and lengths. Training pieces, notes
+  right with their length: 88.8% to 91.7% (Schubert 64.5% to 96.9%).
 - Reading a PDF's signs: a beam drawn in pieces counts once, a ledger line drawn as a filled
   shape is not taken for a beam, and a wide dotted chord gets one dot per head. Notes right with
   their length on the training pieces: 84.0% to 88.8% (waltz 46% to 93%, KV331 71% to 99.6%).
