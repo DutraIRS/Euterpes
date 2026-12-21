@@ -120,6 +120,7 @@ max-complexity = 10
 # A test is documented by its name and its module docstring.
 "tests/**" = ["D", "N802", "N806"]
 "tools/accuracy/check_accuracy.py" = ["D", "N802", "N806"]
+"tools/accuracy/check_scan_damage.py" = ["D", "N802", "N806"]
 "tools/fidelity/check_fidelity.py" = ["D", "N802", "N806"]
 "packaging/*.spec" = ["D", "F821", "N"]
 # The Android app's stand-ins for OpenCV and ONNX Runtime: their own names and arguments,
