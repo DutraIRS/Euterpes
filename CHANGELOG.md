@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- The accuracy tools can score the **share of clean notes** (`tools/accuracy/clean_notes.py`):
+  the notes read with pitch, rhythm, slurs, ties, articulations, fingering and dynamic all
+  right, the number the music library quotes.
 - A **scoreboard** (`tools/accuracy/scoreboard.py`) reads every benchmark corpus, clean
   and damaged, and prints one table with one row each, to be saved with each change to the
   reader.
