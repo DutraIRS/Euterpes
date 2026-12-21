@@ -48,6 +48,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Reading a PDF's signs: a beam drawn in pieces counts once, a ledger line drawn as a filled
+  shape is not taken for a beam, and a wide dotted chord gets one dot per head. Notes right with
+  their length on the training pieces: 84.0% to 88.8% (waltz 46% to 93%, KV331 71% to 99.6%).
 - `check --left-out` now lists the commands the parser drops without a word, such as
   `\slurDashed`, `\tieUp` and `\small`, so its list of what is kept but not shown is whole.
 - The reader's **accuracy tool** lists what was missed and invented bar by bar (`--misses`), keeps

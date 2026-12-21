@@ -236,6 +236,8 @@ def _beams(work: _Work) -> list[_Beam]:
         left, right = min(xs), max(xs)
         left_ys = [y for x, y in corners if x - left <= 0.05]
         right_ys = [y for x, y in corners if right - x <= 0.05]
+        if max(left_ys) - min(left_ys) < 0.3 * work.space:
+            continue  # as thin as a ledger line, which some engravers draw as a filled shape
         found.append(_Beam(left, right, sum(left_ys) / len(left_ys), sum(right_ys) / len(right_ys)))
     return found
 
@@ -253,7 +255,7 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
         value = max(names.head(work.glyph(gi).name) or 0 for gi in mine)
         crossing = _crossing(work, stem, beams)
         if value == 2:
-            value = 2 + _beam_count(work, stem, len(crossing))
+            value = 2 + _beam_count(work, stem, _levels(work, stem, beams, crossing))
         small = work.small(mine[0])
         drafts.append(
             _Draft(
@@ -317,6 +319,27 @@ def _crossing(work: _Work, stem: Upright, beams: list[_Beam]) -> set[int]:
     return found
 
 
+def _levels(work: _Work, stem: Upright, beams: list[_Beam], crossing: set[int]) -> int:
+    """How many beams stand one above another on a stem.
+
+    An engraver may draw one beam as several shapes, one for each stretch between two stems,
+    so shapes that cross the stem at the same height count once.
+    """
+    heights = []
+    for number in crossing:
+        beam = beams[number]
+        t = min(1.0, max(0.0, (stem.x - beam.left) / (beam.right - beam.left)))
+        heights.append(beam.left_y * (1 - t) + beam.right_y * t)
+    heights.sort()
+    levels = 0
+    last: float | None = None
+    for height in heights:
+        if last is None or height - last > 0.45 * work.space:
+            levels += 1
+        last = height
+    return levels
+
+
 def _on_the_stem(work: _Work, glyph: Glyph, stem: Upright) -> bool:
     return (
         abs(glyph.x - stem.x) < 0.4 * work.space
@@ -376,21 +399,40 @@ def _dots(work: _Work, drafts: list[_Draft]) -> list[Glyph]:
     repeat: list[Glyph] = []
     thick = [boundary for boundary in work.system.boundaries if boundary.thick]
     targets = [(gi, draft) for draft in drafts for gi in (draft.heads or [draft.rest or 0])]
-    for gi in work.staff_of:
+    claimed: set[tuple[int, int]] = set()
+    dots = [gi for gi in work.staff_of if names.is_dot(work.glyph(gi).name)]
+    for gi in sorted(dots, key=lambda each: _nearest_drop(work, each, targets)):
         dot = work.glyph(gi)
-        if not names.is_dot(dot.name):
-            continue
         if _is_repeat_dot(work, gi, thick):
             repeat.append(dot)
             continue
-        best: tuple[float, int, _Draft] | None = None
+        column = round(dot.box.left / (0.5 * work.space))
+        best: tuple[tuple[bool, int, float], int, _Draft] | None = None
         for target, draft in targets:
             gap = _dot_gap(work, dot, work.glyph(target), draft.rest == target)
-            if gap is not None and (best is None or gap < best[0]):
-                best = (gap, target, draft)
+            if gap is None:
+                continue
+            fit = round(
+                abs(dot.box.middle_y - work.glyph(target).box.middle_y) / (0.3 * work.space)
+            )
+            rank = ((target, column) in claimed, fit, gap)
+            if best is None or rank < best[0]:
+                best = (rank, target, draft)
         if best is not None:
+            claimed.add((best[1], column))
             best[2].dots[best[1]] = best[2].dots.get(best[1], 0) + 1
     return repeat
+
+
+def _nearest_drop(work: _Work, gi: int, targets: list[tuple[int, _Draft]]) -> float:
+    """How far a dot stands from the head it fits best, so that the best fits are given first."""
+    dot = work.glyph(gi)
+    drops = [
+        abs(dot.box.middle_y - work.glyph(target).box.middle_y)
+        for target, draft in targets
+        if _dot_gap(work, dot, work.glyph(target), draft.rest == target) is not None
+    ]
+    return min(drops, default=0.0)
 
 
 def _is_repeat_dot(work: _Work, gi: int, thick: list[Boundary]) -> bool:

@@ -180,3 +180,25 @@ def test_a_ratio_shortens_a_chord():
     chord = Chord(10, 0, (Head(head, 0),), None, 3, 0, 1, ratio=(3, 2))
     assert chord.length == Fraction(1, 12)
     assert chord.written == Fraction(1, 8)
+
+
+def test_a_wide_chord_has_one_dot_per_head_not_two_on_one_head():
+    chords = _found("dotted").chords
+    assert [(c.value, c.dots) for c in chords[:4]] == [(2, 1), (3, 0), (3, 0), (3, 0)]
+    assert [(c.value, c.dots) for c in chords[4:]] == [(2, 1), (3, 0), (3, 0), (3, 0)]
+
+
+def test_one_beam_drawn_in_pieces_counts_once_on_a_stem():
+    from types import SimpleNamespace
+
+    from euterpes.core.reading import notes as module
+
+    work = SimpleNamespace(space=1.75)
+    stem = SimpleNamespace(x=10.0)
+    beams = [
+        module._Beam(5.0, 10.0, 20.0, 20.1),
+        module._Beam(10.0, 15.0, 20.1, 20.2),
+        module._Beam(5.0, 10.0, 20.9, 21.0),
+    ]
+    assert module._levels(work, stem, beams, {0, 1}) == 1
+    assert module._levels(work, stem, beams, {0, 1, 2}) == 2
