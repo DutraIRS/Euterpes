@@ -447,14 +447,26 @@ def _blocked(
     """Whether a head of another chord stands between the head and the dot, level with the dot.
 
     A dot is engraved right after its head, so a head in the way owns it instead. The heads of
-    one chord are not in the way: its dots share a column after the chord.
+    one chord are not in the way: its dots share a column after the chord. Nor is a head that
+    has a dot of its own in the dot's column: two voices set their dots in one column.
     """
     head = work.glyph(target)
+    mates = [
+        work.glyph(gi)
+        for gi in work.staff_of
+        if names.is_dot(work.glyph(gi).name)
+        and abs(work.glyph(gi).box.left - dot.box.left) < 0.3 * work.space
+        and work.glyph(gi) is not dot
+    ]
     return any(
         other_draft is not draft
         and head.box.left < work.glyph(other).box.left
         and work.glyph(other).box.right <= dot.box.left + 0.1
         and abs(dot.box.middle_y - work.glyph(other).box.middle_y) <= 0.6 * work.space
+        and not any(
+            abs(mate.box.middle_y - work.glyph(other).box.middle_y) <= 0.6 * work.space
+            for mate in mates
+        )
         for other, other_draft in targets
     )
 

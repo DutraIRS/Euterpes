@@ -48,7 +48,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
-- A PDF's dot goes to the head right beside it, not to one hidden behind another chord's head, and a voice may carry on past the end of the other voice's last chord.
+- A PDF's dot goes to the head right beside it, not to one hidden behind another chord's head, and a voice may carry on past the end of the other voice's last chord. Two voices that share a column of dots keep one dot each.
 - Reading a PDF's signs: a voice that stops short of its bar, because its rests are not printed,
   is read with those rests put back (hidden) where the other voice shows they fall; dots are given
   to the heads they follow, tightest fit first. Training pieces: notes right with their length

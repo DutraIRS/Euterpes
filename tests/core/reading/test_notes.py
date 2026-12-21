@@ -144,6 +144,13 @@ def test_a_dot_goes_to_the_head_next_to_it_not_to_one_behind_that_head():
     assert [chord.dots for chord in sorted(found.chords, key=lambda c: c.x)] == [0, 1]
 
 
+def test_two_voices_with_dots_in_one_column_have_a_dot_each():
+    heads = [_head(50.0, 43.5), _head(53.0, 44.375)]
+    dots = [_sign("dots.dot", 56.2, 56.8, 43.4), _sign("dots.dot", 56.2, 56.8, 44.375)]
+    found = _made([*heads, *dots], [_stem(52.21, 37.0, 43.5), _stem(53.0, 44.375, 51.0)])
+    assert [chord.dots for chord in sorted(found.chords, key=lambda c: c.x)] == [1, 1]
+
+
 def test_accidentals_in_two_columns_both_reach_their_chord():
     heads = [_head(60.0, 45.25, "noteheads.s0"), _head(60.0, 43.5, "noteheads.s0")]
     accidentals = [
