@@ -16,6 +16,7 @@ from euterpes.core.model import Clef
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.reading import names
 from euterpes.core.reading.curves import Joins, read_joins
+from euterpes.core.reading.marks import Marks, read_marks
 from euterpes.core.reading.notes import Chord, Found
 from euterpes.core.reading.notes import read_chords as _read_chords
 from euterpes.core.reading.page import Page, Word
@@ -60,6 +61,8 @@ class _State:
     told_key: int | None = None
     told_time: tuple[int, int, str] | None = None
     told_clefs: dict[int, Clef] = field(default_factory=dict)
+    open_octaves: dict[int, int] = field(default_factory=dict)
+    written_octave: dict[int, int] = field(default_factory=dict)
     repeat_next: bool = False
 
 
@@ -86,6 +89,7 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
     signs = read_signs(page, systems, index, found)
     joins = read_joins(page, systems, index, found)
     numbers = _tuplet_words(page, systems, index, found.usual)
+    extras = _extras(state, joins, numbers, read_marks(page, systems, index, found), found)
     spans = regions(system, found)
     if not spans:
         return
@@ -99,7 +103,6 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
         first = min(chord.x for chord in found.chords if left <= chord.x < right)
         if number == 0:
             left = system.left - 12 * system.space
-        extras = _Extras(joins, numbers)
         bar = _read_region(
             state, page, system, (found, signs, extras), applied, (left, right, first)
         )
@@ -115,6 +118,28 @@ class _Extras:
 
     joins: Joins
     numbers: dict[int, list[Word]]
+    marks: Marks
+    shifts: dict[int, int]
+
+
+def _extras(
+    state: _State, joins: Joins, numbers: dict[int, list[Word]], marks: Marks, found: Found
+) -> _Extras:
+    """The joins and marks of a system, with the octaves its chords are drawn away from."""
+    shifts: dict[int, int] = {}
+    for number, chord in enumerate(found.chords):
+        for sign in marks.octaves:
+            if sign.staff == chord.staff and sign.left <= chord.x <= sign.right:
+                count = sign.octaves or state.open_octaves.get(chord.staff, 0)
+                if count:
+                    shifts[number] = count
+                break
+    state.open_octaves = {
+        sign.staff: sign.octaves or state.open_octaves.get(sign.staff, 0)
+        for sign in marks.octaves
+        if sign.open
+    }
+    return _Extras(joins, numbers, marks, shifts)
 
 
 def _tuplet_words(
@@ -203,7 +228,9 @@ def _read_region(
             ),
             key=lambda entry: entry[1].x,
         )
-        _pitch_staff(state, system, signs, applied, staff_index, entries, pitches, bar)
+        _pitch_staff(
+            state, (system, signs, extras.shifts), applied, staff_index, entries, pitches, bar
+        )
         by_staff.append(entries)
     plain = _counted(by_staff, extras.numbers, system, (left, right, measure))
     short = short_bar([[c for _, c in entries] for entries in plain], measure)
@@ -213,21 +240,36 @@ def _read_region(
     for staff_index, entries in enumerate(plain):
         graces = [entry for entry in by_staff[staff_index] if entry[1].small]
         staff = _Staff(staff_index, entries, graces)
-        _write_staff(state, (page, system, bar), staff, (pitches, extras.joins), length)
+        _write_staff(state, (page, system, bar), staff, (pitches, extras), length)
+    _write_octaves(state, bar)
     _bar_line(state, system, found, bar, right)
     return bar
 
 
+def _write_octaves(state: _State, bar: partwise.Bar) -> None:
+    """Write an octave sign where the one wanted differs from the one running on its staff."""
+    for voice in bar.voices.values():
+        for place, sound in enumerate(voice):
+            if sound.grace:
+                continue
+            wanted = sound.octave or 0
+            staff = sound.staff - 1
+            if wanted == state.written_octave.get(staff, 0):
+                voice[place] = replace(sound, octave=None)
+            else:
+                state.written_octave[staff] = wanted
+
+
 def _pitch_staff(
     state: _State,
-    system: System,
-    signs: Signs,
+    where: tuple[System, Signs, dict[int, int]],
     applied: dict[int, int],
     staff_index: int,
     entries: list[tuple[int, Chord]],
     pitches: dict[int, tuple[tuple[Pitch, int], ...]],
     bar: partwise.Bar,
 ) -> None:
+    system, signs, shifts = where
     running = state.running
     clefs = [clef for clef in signs.clefs if clef.staff == staff_index]
     memory: dict[int, int] = {}
@@ -245,10 +287,17 @@ def _pitch_staff(
                 state.told_clefs[staff_index] = current
         middle = running.middles.get(staff_index, 34)
         found = [
-            (pitch_of(head, staff, middle, running.fifths, memory), place)
+            (
+                _raised(pitch_of(head, staff, middle, running.fifths, memory), shifts.get(number)),
+                place,
+            )
             for place, head in enumerate(chord.heads)
         ]
         pitches[number] = tuple(sorted(found, key=lambda pair: pair[0].midi))
+
+
+def _raised(pitch: Pitch, octaves: int | None) -> Pitch:
+    return pitch if not octaves else Pitch(pitch.step, pitch.alter, pitch.octave + octaves)
 
 
 @dataclass(frozen=True, slots=True)
@@ -263,12 +312,15 @@ class _Staff:
 def _sounding(
     chord: Chord,
     number: int,
-    made: tuple[dict[int, tuple[tuple[Pitch, int], ...]], Joins],
+    made: tuple[dict[int, tuple[tuple[Pitch, int], ...]], _Extras],
     staff: int,
 ) -> partwise.Sounding:
-    pitches, joins = made
+    pitches, extras = made
+    joins, marks = extras.joins, extras.marks
     pairs = pitches.get(number, ())
     ties = tuple((number, place) in joins.ties for _, place in pairs)
+    fingers = {(n, h): (finger, below) for n, h, finger, below in marks.fingers}
+    given = tuple(fingers.get((number, place)) for _, place in pairs)
     return partwise.Sounding(
         length=chord.length,
         pitches=tuple(pitch for pitch, _ in pairs),
@@ -278,6 +330,12 @@ def _sounding(
         tuplet_stop=chord.closes,
         slur_starts=dict(joins.slur_starts).get(number, 0),
         slur_stops=dict(joins.slur_stops).get(number, 0),
+        marks=tuple(sorted(name for n, name in marks.scripts if n == number)),
+        dynamic=next((text for n, text in marks.dynamics if n == number), ""),
+        hairpin=next((kind for n, kind in marks.hairpins if n == number), ""),
+        pedal=next((kind for n, kind in marks.pedals if n == number), ""),
+        fingers=given if any(given) else (),
+        octave=extras.shifts.get(number, 0),
         staff=staff + 1,
     )
 
@@ -285,7 +343,7 @@ def _sounding(
 def _grace(
     chord: Chord,
     number: int,
-    made: tuple[dict[int, tuple[tuple[Pitch, int], ...]], Joins],
+    made: tuple[dict[int, tuple[tuple[Pitch, int], ...]], _Extras],
     staff: int,
 ) -> partwise.Sounding:
     return replace(
@@ -297,6 +355,7 @@ def _grace(
         tuplet_stop=False,
         grace=True,
         grace_slash=chord.slashed,
+        octave=None,
     )
 
 
@@ -304,7 +363,7 @@ def _write_staff(
     state: _State,
     where: tuple[Page, System, partwise.Bar],
     staff: _Staff,
-    made: tuple[dict[int, tuple[tuple[Pitch, int], ...]], Joins],
+    made: tuple[dict[int, tuple[tuple[Pitch, int], ...]], _Extras],
     length: Fraction,
 ) -> None:
     page, system, bar = where

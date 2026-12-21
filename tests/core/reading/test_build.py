@@ -136,3 +136,33 @@ def test_ties_slurs_tuplets_and_grace_notes_are_as_in_the_source():
 
     assert counts(read) == counts(truth)
     assert counts(read)[:3] == (3, 1, 1)
+
+
+def _marks_scores():
+    data, unsolved = read_score([_page("marks")])
+    return unsolved, read_musicxml(data), _truth("marks")
+
+
+def test_the_marks_fixture_reads_as_its_source():
+    unsolved, read, truth = _marks_scores()
+    assert unsolved == ()
+    assert _bars(read) == _bars(truth)
+
+
+def test_its_marks_are_those_of_the_source():
+    _, read, truth = _marks_scores()
+
+    def marks(score):
+        events = list(score.events())
+        return (
+            sorted((e.onset, tuple(e.articulations)) for e in events if e.articulations),
+            sorted((e.onset, e.dynamic) for e in events if e.dynamic),
+            sorted((e.onset, e.hairpin_start) for e in events if e.hairpin_start),
+            sorted(
+                (e.onset, e.ottava) for v in score.staves[0].voices for e in v.events if e.notes
+            ),
+            sorted((e.onset, n.pitch.midi, n.finger) for e in events for n in e.notes if n.finger),
+            sorted((e.onset, e.pedal) for e in events if e.pedal),
+        )
+
+    assert marks(read) == marks(truth)

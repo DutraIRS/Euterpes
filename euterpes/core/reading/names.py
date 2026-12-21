@@ -101,7 +101,7 @@ def clef(name: str) -> tuple[str, bool] | None:
 
 def digit(name: str) -> int | None:
     """The digit a glyph shows; None when it is no digit."""
-    return _DIGITS.get(name)
+    return _DIGITS.get(name.removeprefix("fattened."))
 
 
 def time_sign(name: str) -> tuple[int, int, str] | None:

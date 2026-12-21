@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A PDF's **articulations, dynamics, hairpins, fingerings, pedal signs and octave signs**
+  are read from its signs: each is given to the note it stands at, and notes under an 8va or
+  15ma sound where they should.
 - A PDF's **ties, slurs, tuplets and grace notes** are read from its signs too: curves
   are joined to the notes they join, a tuplet's number (or a beamed three, five or seven that
   alone fills the bar) shortens its notes, and small notes become grace notes. Note heads far

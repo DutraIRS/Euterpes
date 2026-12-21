@@ -36,6 +36,7 @@ _MUSIC_PREFIXES = (
     "dots.",
     "timesig.",
     "pedal.",
+    "fattened.",
     "brace",
 )
 _DIGITS_AND_LETTERS = frozenset(

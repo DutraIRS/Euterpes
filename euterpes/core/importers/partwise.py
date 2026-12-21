@@ -65,6 +65,11 @@ class Sounding:
         hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note.
         lyrics: The syllables sung on it: (verse from 1, text, syllabic, extender).
         hidden: For a rest: it takes its time but is not printed (a voice that enters later).
+        fingers: For each pitch, its finger and whether it is set below the notes; None for none.
+        pedal: ``start``, ``stop`` or ``change``: the sustain pedal at the note.
+        octave: The octave sign from this note on: 1 for 8va, 2 for 15ma, -1 and -2 for those
+            below, 0 where one ends; None where nothing changes. The pitches are the ones that
+            sound.
     """
 
     length: Fraction
@@ -86,6 +91,9 @@ class Sounding:
     staff: int = 1
     lyrics: tuple[tuple[int, str, str, bool], ...] = ()
     hidden: bool = False
+    fingers: tuple[tuple[int, bool] | None, ...] = ()
+    pedal: str = ""
+    octave: int | None = None
 
 
 @dataclass
@@ -289,6 +297,11 @@ def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> Non
         marks.append(("below", dynamics))
     if note.hairpin:
         marks.append(("below", ElementTree.Element("wedge", type=note.hairpin)))
+    if note.pedal:
+        pedal = ElementTree.Element("pedal", type=note.pedal, line="no", sign="yes")
+        marks.append(("below", pedal))
+    if note.octave is not None:
+        marks.append(("above", _octave_shift(note.octave)))
     for text, below in note.words:
         words = ElementTree.Element("words")
         words.text = text
@@ -298,6 +311,26 @@ def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> Non
         ElementTree.SubElement(direction, "direction-type").append(mark)
         ElementTree.SubElement(direction, "voice").text = voice
         ElementTree.SubElement(direction, "staff").text = str(note.staff)
+
+
+def _octave_shift(octave: int) -> ElementTree.Element:
+    """An octave sign: ``down`` where the notes are drawn lower than they sound."""
+    if octave == 0:
+        return ElementTree.Element("octave-shift", type="stop")
+    size = "15" if abs(octave) == 2 else "8"
+    return ElementTree.Element("octave-shift", type="down" if octave > 0 else "up", size=size)
+
+
+def _finger(element: ElementTree.Element, finger: tuple[int, bool]) -> None:
+    notations = element.find("notations")
+    if notations is None:
+        notations = ElementTree.SubElement(element, "notations")
+    technical = notations.find("technical")
+    if technical is None:
+        technical = ElementTree.SubElement(notations, "technical")
+    number, below = finger
+    mark = ElementTree.SubElement(technical, "fingering", placement="below" if below else "above")
+    mark.text = str(number)
 
 
 def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: int) -> None:
@@ -318,6 +351,8 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
         _look(element, shown, note.tuplet)
         ElementTree.SubElement(element, "staff").text = str(note.staff)
         _notations(element, note, tied, first=index == 0)
+        if index < len(note.fingers) and note.fingers[index] is not None:
+            _finger(element, note.fingers[index])  # type: ignore[arg-type]
         if index == 0:
             _lyrics(element, note)
 
