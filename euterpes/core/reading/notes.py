@@ -1,0 +1,381 @@
+"""Notes and rests: the signs of a system joined into chords.
+
+A chord is the note heads on one stem (or a lone head, or a rest) with its written value, its
+dots and each head's accidental. Pitch and time come later: here a head only knows its staff
+and its height on it.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass
+from fractions import Fraction
+
+from euterpes.core.reading import names
+from euterpes.core.reading.page import Glyph, Page
+from euterpes.core.reading.staves import (
+    Boundary,
+    Staff,
+    System,
+    Upright,
+    nearest,
+    thin_uprights,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Head:
+    """One note head of a chord.
+
+    Attributes:
+        glyph: The head's sign on the page.
+        position: Its height on its staff: 0 on the middle line, 1 for each half space upward.
+        alter: What an accidental before it asks (1 a sharp, -1 a flat, 0 a natural, 2, -2);
+            None when it has none.
+    """
+
+    glyph: Glyph
+    position: int
+    alter: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Chord:
+    """The heads on one stem, or a lone head, or a rest, with its written value.
+
+    Attributes:
+        x: Where it stands: the left edge of its leftmost head, or of the rest.
+        staff: Which staff of its system it is on, from 0.
+        heads: Its heads, the lowest first; none for a rest.
+        rest: The rest's sign; None for notes.
+        value: Its note value: 0 a whole note, 1 a half, 2 a quarter, 3 an eighth, and so on;
+            -1 a double whole note.
+        dots: How many dots lengthen it.
+        stem: 1 when its stem goes up, -1 down, 0 when it has none.
+        small: Whether it is set small: a grace note or a cue.
+    """
+
+    x: float
+    staff: int
+    heads: tuple[Head, ...]
+    rest: Glyph | None
+    value: int
+    dots: int
+    stem: int
+    small: bool = False
+
+    @property
+    def length(self) -> Fraction:
+        """How long it lasts as written, a whole note being 1: its value with its dots."""
+        base = Fraction(1, 2**self.value) if self.value >= 0 else Fraction(2)
+        return base * (2 - Fraction(1, 2**self.dots))
+
+
+@dataclass(frozen=True, slots=True)
+class Found:
+    """What a system's signs make.
+
+    Attributes:
+        chords: The chords and rests, from the left.
+        loose: The accidentals no note takes: key signatures.
+        repeat_dots: The dots that belong to repeat signs.
+    """
+
+    chords: tuple[Chord, ...]
+    loose: tuple[Glyph, ...]
+    repeat_dots: tuple[Glyph, ...]
+
+
+@dataclass
+class _Beam:
+    left: float
+    right: float
+    left_y: float
+    right_y: float
+
+
+@dataclass
+class _Work:
+    """What the rules share while one system is read."""
+
+    page: Page
+    system: System
+    space: float
+    staff_of: dict[int, int]  # a glyph's index on the page -> its staff, for this system's glyphs
+    usual: float
+
+    def staff(self, glyph_index: int) -> Staff:
+        return self.system.staves[self.staff_of[glyph_index]]
+
+    def glyph(self, glyph_index: int) -> Glyph:
+        return self.page.glyphs[glyph_index]
+
+    def small(self, glyph_index: int) -> bool:
+        return self.glyph(glyph_index).size <= 0.8 * self.usual
+
+
+def read_chords(page: Page, systems: Sequence[System], index: int) -> Found:
+    """The chords of one system of a page."""
+    system = systems[index]
+    staff_of = _own_glyphs(page, systems, index)
+    heads = [gi for gi in staff_of if names.head(page.glyphs[gi].name) is not None]
+    sizes = Counter(round(page.glyphs[gi].size, 1) for gi in heads)
+    usual = sizes.most_common(1)[0][0] if sizes else 20.0
+    work = _Work(page, system, system.space, staff_of, usual)
+    chords: list[_Draft] = []
+    taken: set[int] = set()
+    chords.extend(_stemmed(work, heads, taken))
+    chords.extend(_stemless(work, [gi for gi in heads if gi not in taken]))
+    chords.extend(_rests(work))
+    repeat = _dots(work, chords)
+    loose = _accidentals(work, chords, heads)
+    made = [_chord(work, draft) for draft in chords]
+    made.sort(key=lambda chord: (chord.x, chord.staff))
+    return Found(
+        tuple(made),
+        tuple(sorted(loose, key=lambda glyph: glyph.box.left)),
+        tuple(sorted(repeat, key=lambda glyph: glyph.box.left)),
+    )
+
+
+@dataclass
+class _Draft:
+    heads: list[int]
+    rest: int | None
+    value: int
+    stem: int
+    dots: dict[int, int]
+    alter: dict[int, int]
+
+
+def _own_glyphs(page: Page, systems: Sequence[System], index: int) -> dict[int, int]:
+    """The glyphs of this system, by their index on the page, each with its staff."""
+    found: dict[int, int] = {}
+    for gi, glyph in enumerate(page.glyphs):
+        y = glyph.y if names.head(glyph.name) is not None else glyph.box.middle_y
+        place = nearest(systems, glyph.box.left, y)
+        if place is not None and place[0] == index:
+            found[gi] = place[1]
+    return found
+
+
+def _stems(work: _Work) -> list[Upright]:
+    candidates = [
+        stem
+        for stem in thin_uprights(work.page, work.space)
+        if stem.width < 0.3 * work.space and stem.bottom - stem.top > 1.2 * work.space
+    ]
+    return sorted(candidates, key=lambda stem: (stem.x, stem.top))
+
+
+def _beams(work: _Work) -> list[_Beam]:
+    found: list[_Beam] = []
+    for stroke in work.page.strokes:
+        corners = stroke.corners
+        if stroke.shape != "polygon" or not stroke.filled or len(corners) != 4:
+            continue
+        xs = [point[0] for point in corners]
+        if max(xs) - min(xs) <= 0.5 * work.space:
+            continue
+        upright = sum(1 for n in range(4) if abs(corners[n][0] - corners[(n + 1) % 4][0]) <= 0.02)
+        if upright < 2:
+            continue
+        left, right = min(xs), max(xs)
+        left_ys = [y for x, y in corners if x - left <= 0.05]
+        right_ys = [y for x, y in corners if right - x <= 0.05]
+        found.append(_Beam(left, right, sum(left_ys) / len(left_ys), sum(right_ys) / len(right_ys)))
+    return found
+
+
+def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
+    beams = _beams(work)
+    drafts: list[_Draft] = []
+    for stem in _stems(work):
+        mine = [gi for gi in heads if gi not in taken and _on_stem(work, gi, stem)]
+        if not mine:
+            continue
+        taken.update(mine)
+        mean_y = sum(work.glyph(gi).y for gi in mine) / len(mine)
+        direction = 1 if (stem.top + stem.bottom) / 2 < mean_y else -1
+        value = max(names.head(work.glyph(gi).name) or 0 for gi in mine)
+        if value == 2:
+            value = 2 + _beam_count(work, stem, beams)
+        drafts.append(_Draft(mine, None, value, direction, {}, {}))
+    return drafts
+
+
+def _on_stem(work: _Work, gi: int, stem: Upright) -> bool:
+    box = work.glyph(gi).box
+    across = min(abs(stem.x - box.left), abs(stem.x - box.right)) < 0.25 * work.space
+    y = work.glyph(gi).y
+    down = stem.top - 0.7 * work.space <= y <= stem.bottom + 0.7 * work.space
+    return across and down
+
+
+def _beam_count(work: _Work, stem: Upright, beams: list[_Beam]) -> int:
+    count = 0
+    for beam in beams:
+        if not beam.left - 0.15 <= stem.x <= beam.right + 0.15:
+            continue
+        t = min(1.0, max(0.0, (stem.x - beam.left) / (beam.right - beam.left)))
+        middle = beam.left_y * (1 - t) + beam.right_y * t
+        if stem.top - 0.3 * work.space <= middle <= stem.bottom + 0.3 * work.space:
+            count += 1
+    for glyph in work.page.glyphs:
+        flag = names.flag(glyph.name)
+        if flag is None or abs(glyph.x - stem.x) >= 0.4 * work.space:
+            continue
+        if stem.top - work.space <= glyph.y <= stem.bottom + work.space:
+            count = max(count, flag[0] - 2)
+    return count
+
+
+def _stemless(work: _Work, heads: list[int]) -> list[_Draft]:
+    drafts: list[_Draft] = []
+    last_x = 0.0
+    last_staff = -1
+    for gi in sorted(heads, key=lambda each: (work.staff_of[each], work.glyph(each).box.left)):
+        glyph = work.glyph(gi)
+        near = (
+            drafts
+            and work.staff_of[gi] == last_staff
+            and abs(glyph.box.left - last_x) < 1.3 * glyph.box.width
+        )
+        if near:
+            drafts[-1].heads.append(gi)
+            continue
+        drafts.append(_Draft([gi], None, names.head(glyph.name) or 0, 0, {}, {}))
+        last_x = glyph.box.left
+        last_staff = work.staff_of[gi]
+    return drafts
+
+
+def _rests(work: _Work) -> list[_Draft]:
+    found: list[_Draft] = []
+    for gi in work.staff_of:
+        value = names.rest(work.glyph(gi).name)
+        if value is not None:
+            found.append(_Draft([], gi, value, 0, {}, {}))
+    return found
+
+
+def _dots(work: _Work, drafts: list[_Draft]) -> list[Glyph]:
+    """Give each dot to the head or rest it follows; the dots of repeat signs are returned."""
+    repeat: list[Glyph] = []
+    thick = [boundary for boundary in work.system.boundaries if boundary.thick]
+    targets = [(gi, draft) for draft in drafts for gi in (draft.heads or [draft.rest or 0])]
+    for gi in work.staff_of:
+        dot = work.glyph(gi)
+        if not names.is_dot(dot.name):
+            continue
+        if _is_repeat_dot(work, gi, thick):
+            repeat.append(dot)
+            continue
+        best: tuple[float, int, _Draft] | None = None
+        for target, draft in targets:
+            gap = _dot_gap(work, dot, work.glyph(target), draft.rest == target)
+            if gap is not None and (best is None or gap < best[0]):
+                best = (gap, target, draft)
+        if best is not None:
+            best[2].dots[best[1]] = best[2].dots.get(best[1], 0) + 1
+    return repeat
+
+
+def _is_repeat_dot(work: _Work, gi: int, thick: list[Boundary]) -> bool:
+    dot = work.glyph(gi)
+    near = any(
+        boundary.left - 1.5 * work.space <= dot.box.middle_x <= boundary.right + 1.5 * work.space
+        for boundary in thick
+    )
+    return near and round(work.staff(gi).position(dot.box.middle_y)) in (1, -1)
+
+
+def _dot_gap(work: _Work, dot: Glyph, target: Glyph, is_rest: bool) -> float | None:
+    gap = dot.box.left - target.box.right
+    if not -0.1 <= gap <= 2.4 * work.space:
+        return None
+    if is_rest:
+        low, high = target.box.top - 0.5 * work.space, target.box.bottom + 0.5 * work.space
+        return gap if low <= dot.box.middle_y <= high else None
+    if abs(dot.box.middle_y - target.box.middle_y) <= 0.6 * work.space:
+        return gap
+    return None
+
+
+def _accidentals(work: _Work, drafts: list[_Draft], heads: list[int]) -> list[Glyph]:
+    """Give each accidental to the head it stands before; those no head takes are loose."""
+    loose: list[Glyph] = []
+    chord_of = {gi: draft for draft in drafts for gi in draft.heads}
+    given: dict[int, list[Glyph]] = {}
+    own = sorted(
+        (gi for gi in work.staff_of if names.accidental(work.glyph(gi).name) is not None),
+        key=lambda each: work.glyph(each).box.left,
+        reverse=True,
+    )
+    for gi in own:
+        glyph = work.glyph(gi)
+        candidates = [
+            head
+            for head in heads
+            if work.staff_of[head] == work.staff_of[gi]
+            and abs(work.glyph(head).y - glyph.y) <= 0.3 * work.space
+            and -0.3 * work.space <= work.glyph(head).box.left - glyph.box.right <= 6 * work.space
+        ]
+        if not candidates:
+            loose.append(glyph)
+            continue
+        head = min(candidates, key=lambda each: work.glyph(each).box.left)
+        draft = chord_of[head]
+        chord_x = min(work.glyph(each).box.left for each in draft.heads)
+        used = sum(
+            other.box.width
+            for other in given.get(id(draft), [])
+            if other.box.left >= glyph.box.right - 0.1
+        )
+        free = chord_x - glyph.box.right - used
+        value = names.accidental(glyph.name)
+        if free <= 1.3 * work.space and head not in draft.alter and value is not None:
+            draft.alter[head] = value
+            given.setdefault(id(draft), []).append(glyph)
+        else:
+            loose.append(glyph)
+    return loose
+
+
+def _chord(work: _Work, draft: _Draft) -> Chord:
+    if draft.rest is not None:
+        glyph = work.glyph(draft.rest)
+        return Chord(
+            glyph.box.left,
+            work.staff_of[draft.rest],
+            (),
+            glyph,
+            draft.value,
+            draft.dots.get(draft.rest, 0),
+            0,
+            work.small(draft.rest),
+        )
+    staff = work.staff(draft.heads[0])
+    heads = sorted(
+        (
+            Head(
+                work.glyph(gi),
+                round(staff.position(work.glyph(gi).y)),
+                draft.alter.get(gi),
+            )
+            for gi in draft.heads
+        ),
+        key=lambda head: head.position,
+    )
+    dots = max((draft.dots.get(gi, 0) for gi in draft.heads), default=0)
+    return Chord(
+        min(work.glyph(gi).box.left for gi in draft.heads),
+        work.staff_of[draft.heads[0]],
+        tuple(heads),
+        None,
+        draft.value,
+        dots,
+        draft.stem,
+        work.small(draft.heads[0]),
+    )

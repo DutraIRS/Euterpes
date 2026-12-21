@@ -1,0 +1,296 @@
+"""Staves, systems and bar lines: the frame a page of music is read in.
+
+This is geometry on a page's strokes alone. A staff is five level lines at one distance; a
+system is the staves that sound together; a bar line is a thin upright that runs from the top
+line of a staff to the bottom line of the same or a lower one.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from euterpes.core.reading import names
+from euterpes.core.reading.page import Page
+
+
+@dataclass(frozen=True, slots=True)
+class Staff:
+    """Five lines across the page.
+
+    Attributes:
+        lines: Where the five lines stand, down the page, the top line first.
+        left: Where the lines begin.
+        right: Where they end.
+    """
+
+    lines: tuple[float, float, float, float, float]
+    left: float
+    right: float
+
+    @property
+    def space(self) -> float:
+        """The distance between two lines."""
+        return (self.lines[4] - self.lines[0]) / 4
+
+    @property
+    def top(self) -> float:
+        """The top line's place."""
+        return self.lines[0]
+
+    @property
+    def bottom(self) -> float:
+        """The bottom line's place."""
+        return self.lines[4]
+
+    def position(self, y: float) -> float:
+        """Where a height stands on the staff: 0 on the middle line, 1 for each half space up."""
+        return (self.lines[2] - y) / (self.space / 2)
+
+    def distance(self, y: float) -> float:
+        """How far a height is from the staff: 0 between its outer lines."""
+        return max(self.top - y, y - self.bottom, 0.0)
+
+
+@dataclass(frozen=True, slots=True)
+class Upright:
+    """A thin upright stroke, or several that touch end to end: a stem or a bar line.
+
+    Attributes:
+        x: Where it stands.
+        top: Its upper end.
+        bottom: Its lower end.
+        width: How thick it is, its pen included.
+    """
+
+    x: float
+    top: float
+    bottom: float
+    width: float
+
+
+@dataclass(frozen=True, slots=True)
+class Boundary:
+    """The bar lines that stand together at one place.
+
+    One line, or the two or three of a double bar, a final bar or a repeat sign.
+
+    Attributes:
+        left: The first line's place.
+        right: The last line's place.
+        thick: Whether one of the lines is a thick one.
+        count: How many lines.
+    """
+
+    left: float
+    right: float
+    thick: bool
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
+class System:
+    """The staves that are read together, and where their bar lines stand.
+
+    Attributes:
+        staves: The staves, the top one first.
+        boundaries: The bar lines, from the left. The line that only opens the system at its
+            left edge is not among them.
+    """
+
+    staves: tuple[Staff, ...]
+    boundaries: tuple[Boundary, ...]
+
+    @property
+    def left(self) -> float:
+        """Where the leftmost staff begins."""
+        return min(staff.left for staff in self.staves)
+
+    @property
+    def right(self) -> float:
+        """Where the rightmost staff ends."""
+        return max(staff.right for staff in self.staves)
+
+    @property
+    def space(self) -> float:
+        """The first staff's distance between two lines."""
+        return self.staves[0].space
+
+
+def find_staves(page: Page) -> list[Staff]:
+    """The staves of a page, the top one first."""
+    groups: dict[tuple[int, int], list[tuple[float, float, float]]] = {}
+    for stroke in page.strokes:
+        if stroke.shape != "line":
+            continue
+        (x0, y0), (x1, y1) = stroke.corners
+        if abs(y0 - y1) >= 0.05 or abs(x0 - x1) <= 10.0:
+            continue
+        left, right = min(x0, x1), max(x0, x1)
+        groups.setdefault((round(left), round(right)), []).append(((y0 + y1) / 2, left, right))
+    staves: list[Staff] = []
+    for lines in groups.values():
+        lines.sort()
+        index = 0
+        while index + 4 < len(lines):
+            five = lines[index : index + 5]
+            gaps = [five[n + 1][0] - five[n][0] for n in range(4)]
+            if max(gaps) < 4.0 and max(gaps) - min(gaps) < 0.08 * max(gaps):
+                ys = tuple(line[0] for line in five)
+                staves.append(Staff(ys, five[0][1], five[0][2]))  # type: ignore[arg-type]
+                index += 5
+            else:
+                index += 1
+    return sorted(staves, key=lambda staff: staff.top)
+
+
+def thin_uprights(page: Page, space: float) -> list[Upright]:
+    """Every thin upright stroke of a page, each on its own: lines and narrow boxes."""
+    found: list[Upright] = []
+    for stroke in page.strokes:
+        if stroke.shape in ("curve", "other"):
+            continue
+        corners = stroke.corners
+        xs = [point[0] for point in corners]
+        ys = [point[1] for point in corners]
+        wide = max(xs) - min(xs) + stroke.width
+        tall = max(ys) - min(ys)
+        line = stroke.shape == "line" and max(xs) - min(xs) < 0.05
+        box = (
+            stroke.shape == "polygon"
+            and len(corners) == 4
+            and wide <= 0.75 * space
+            and tall >= 3 * wide
+        )
+        if line or box:
+            found.append(Upright((min(xs) + max(xs)) / 2, min(ys), max(ys), wide))
+    return found
+
+
+def chained(uprights: Sequence[Upright]) -> list[Upright]:
+    """Uprights at one place that touch end to end, made one."""
+    groups: dict[float, list[Upright]] = {}
+    for upright in uprights:
+        groups.setdefault(round(upright.x, 1), []).append(upright)
+    made: list[Upright] = []
+    for group in groups.values():
+        group.sort(key=lambda each: each.top)
+        current = group[0]
+        for following in group[1:]:
+            if following.top <= current.bottom + 0.3:
+                current = Upright(
+                    current.x,
+                    current.top,
+                    max(current.bottom, following.bottom),
+                    max(current.width, following.width),
+                )
+            else:
+                made.append(current)
+                current = following
+        made.append(current)
+    return sorted(made, key=lambda each: (each.x, each.top))
+
+
+def _reaches(staff: Staff, x: float) -> bool:
+    return staff.left - 0.5 <= x <= staff.right + 0.5
+
+
+def _covered(upright: Upright, staves: Sequence[Staff]) -> range | None:
+    """The staves a bar line covers, from the one whose top it meets to the one whose bottom."""
+    for upper_index, upper in enumerate(staves):
+        if abs(upright.top - upper.top) > 0.2 or not _reaches(upper, upright.x):
+            continue
+        for lower_index in range(upper_index, len(staves)):
+            lower = staves[lower_index]
+            if abs(upright.bottom - lower.bottom) <= 0.2 and _reaches(lower, upright.x):
+                return range(upper_index, lower_index + 1)
+    return None
+
+
+def _root(parents: list[int], index: int) -> int:
+    while parents[index] != index:
+        parents[index] = parents[parents[index]]
+        index = parents[index]
+    return index
+
+
+def _join(parents: list[int], first: int, second: int) -> None:
+    parents[_root(parents, second)] = _root(parents, first)
+
+
+def find_systems(page: Page) -> list[System]:
+    """The systems of a page, the top one first."""
+    staves = find_staves(page)
+    if not staves:
+        return []
+    space = staves[0].space
+    lines = chained(thin_uprights(page, space))
+    parents = list(range(len(staves)))
+    covers: list[tuple[Upright, range]] = []
+    for upright in lines:
+        covered = _covered(upright, staves)
+        if covered is None:
+            continue
+        covers.append((upright, covered))
+        reached = [index for index in covered if _reaches(staves[index], upright.x)]
+        for index in reached[1:]:
+            _join(parents, reached[0], index)
+    _join_by_braces(page, staves, parents)
+    members: dict[int, list[int]] = {}
+    for index in range(len(staves)):
+        members.setdefault(_root(parents, index), []).append(index)
+    systems = [_system(staves, sorted(indexes), covers, space) for indexes in members.values()]
+    return sorted(systems, key=lambda system: system.staves[0].top)
+
+
+def _join_by_braces(page: Page, staves: Sequence[Staff], parents: list[int]) -> None:
+    for glyph in page.glyphs:
+        if not names.is_brace(glyph.name):
+            continue
+        reached = [
+            index
+            for index, staff in enumerate(staves)
+            if glyph.box.top <= staff.lines[2] <= glyph.box.bottom
+            and 0 <= staff.left - glyph.box.right <= 4.0
+        ]
+        for index in reached[1:]:
+            _join(parents, reached[0], index)
+
+
+def _system(
+    staves: Sequence[Staff], indexes: list[int], covers: list[tuple[Upright, range]], space: float
+) -> System:
+    own = {index for index in indexes}
+    found: dict[float, float] = {}
+    for upright, covered in covers:
+        if covered[0] in own:
+            found.setdefault(round(upright.x, 2), upright.width)
+    placed = [(x, found[x]) for x in sorted(found)]
+    boundaries: list[Boundary] = []
+    for x, width in placed:
+        thick = width > 0.4 * space
+        if boundaries and x - boundaries[-1].right < 1.5 * space:
+            before = boundaries[-1]
+            boundaries[-1] = Boundary(before.left, x, before.thick or thick, before.count + 1)
+        else:
+            boundaries.append(Boundary(x, x, thick, 1))
+    mine = tuple(staves[index] for index in indexes)
+    left = min(staff.left for staff in mine)
+    kept = tuple(boundary for boundary in boundaries if boundary.left > left + 1.0 * space)
+    return System(mine, kept)
+
+
+def nearest(systems: Sequence[System], x: float, y: float) -> tuple[int, int] | None:
+    """Which system and which of its staves a point belongs to.
+
+    The staff nearest in height among those that reach the point across; None when none does.
+    """
+    best: tuple[float, float, int, int] | None = None
+    for system_index, system in enumerate(systems):
+        for staff_index, staff in enumerate(system.staves):
+            if not staff.left - 12 * staff.space <= x <= staff.right + 2 * staff.space:
+                continue
+            key = (staff.distance(y), staff.top, system_index, staff_index)
+            if best is None or key < best:
+                best = key
+    return None if best is None else (best[2], best[3])
