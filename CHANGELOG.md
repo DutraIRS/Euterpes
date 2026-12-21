@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- An index of the 342 engraver faults the library's makers recorded (`tests/fixtures/defects/`),
+  grouped, with duplicates marked, as the list to turn into small test files.
 - A census tool (`tools/census/constructs.py`) counts every command, override and setting
   in the corpora's LilyPond files and what the parser says of each, to guide engraver work.
 - The accuracy tools can score the **share of clean notes** (`tools/accuracy/clean_notes.py`):
