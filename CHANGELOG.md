@@ -48,6 +48,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- `check --left-out` now lists the commands the parser drops without a word, such as
+  `\slurDashed`, `\tieUp` and `\small`, so its list of what is kept but not shown is whole.
 - The reader's **accuracy tool** lists what was missed and invented bar by bar (`--misses`), keeps
   reads and their seconds in a folder (`--reads`), writes every number as JSON (`--json`), counts
   bars wholly right, precision and edits per hundred bars, counts slurs, ties, tuplets, clefs, keys,

@@ -207,27 +207,27 @@ BARLINES = {
     ":|.:": Barline.REPEAT_END_START,
     "": Barline.INVISIBLE,
 }
-LAYOUT_ONLY = frozenset(
-    {"pageTurn", "noPageBreak", "noPageTurn", "breathe"}
-    | {"caesura"}
-    | {"tieUp"}
-    | {"tieDown", "tieNeutral", "slurDashed"}
-    | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn"}
-    | {"defaultTimeSignature", "fine", "segno", "coda", "default"}
-    | {
-        "pointAndClickOff",
-        "pointAndClickOn",
-        "compressMMRests",
-        "compressEmptyMeasures",
-        "compressFullBarRests",
-    }
+NOTHING_TO_SHOW = frozenset(
+    {"pointAndClickOff", "pointAndClickOn", "default", "once", "temporary", "undo"}
+    | {"major", "minor", "newSpacingSection", "noPageBreak", "noPageTurn", "pageTurn"}
+    # Read as marks after a note (mark_reader.py); only a stray one on its own is dropped here.
+    | {"breathe", "caesura", "arpeggio", "segno", "coda", "sustainOn", "sustainOff"}
+    # Read before this set is consulted (_other_command).
+    | {"defaultTimeSignature"}
+)
+"""Commands that ask for nothing a reader of the page could miss: no note is made."""
+NOT_FOLLOWED = frozenset(
+    {"tieUp", "tieDown", "tieNeutral", "slurDashed", "slurDotted", "slurSolid"}
+    | {"autoBeamOff", "autoBeamOn", "fine", "voiceNeutralStyle"}
+    | {"compressMMRests", "compressEmptyMeasures", "compressFullBarRests"}
     | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn"}
-    | {"mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn", "once"}
-    | {"temporary", "undo", "major", "minor", "sustainOn", "sustainOff", "arpeggio"}
-    | {"crescTextCresc", "dimTextDim", "crescHairpin", "dimHairpin", "newSpacingSection"}
-    | {"teeny", "tiny", "small", "normalsize", "large", "huge", "voiceNeutralStyle"}
+    | {"mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn"}
+    | {"crescTextCresc", "dimTextDim", "crescHairpin", "dimHairpin"}
+    | {"teeny", "tiny", "small", "normalsize", "large", "huge"}
     | {"textLengthOn", "textLengthOff", "showStaffSwitch", "hideStaffSwitch", "markLengthOn"}
 )
+"""Commands whose wish is not yet followed: each is noted as kept but not shown."""
+LAYOUT_ONLY = NOTHING_TO_SHOW | NOT_FOLLOWED
 KEPT_BLOCKS = frozenset(
     {"lyricmode", "lyrics", "addlyrics", "chordmode", "chords", "drummode", "drums"}
     | {"figuremode", "figures", "notemode", "markuplist"}
@@ -1393,6 +1393,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._in_score = True
             return None
         if name in LAYOUT_ONLY:
+            if name in NOT_FOLLOWED:
+                self._kept(name, start)
             return None
         if name in ("override", "revert", *_TUPLET_SIDES):
             return self._grob_setting(name, start, once)
