@@ -77,14 +77,7 @@ _BURSTING = frozenset({Verdict.CORRECT, Verdict.EARLY, Verdict.LATE})
 """The verdicts whose notes burst; the others do not burst, their colour says it."""
 
 
-def _meeting(
-    layout: Layout,
-    columns: Mapping[int, float],
-    events: Mapping[int, Event],
-    box: Box,
-    event: Event,
-    ends: float,
-) -> float:
+def _meeting(columns: _Columns, box: Box, event: Event, ends: float) -> float:
     """Where a written duration bar ends: on the left edge of the bar that follows it.
 
     The bar stops exactly where the next note's bar begins, so the two share one border with
@@ -93,28 +86,28 @@ def _meeting(
     """
     middle = (box.top + box.bottom) / 2
     lefts = [
-        columns[other_id]
-        for other, other_id, note in layout.targets
-        if note is not None
-        and columns[other_id] > columns[event.id]
-        and abs((other.top + other.bottom) / 2 - middle) < STAFF_REACH
-        and (follower := events.get(other_id)) is not None
-        and follower.onset == event.end
+        left
+        for left, other_middle in columns.starts.get(event.end, ())
+        if left > columns.left[event.id] and abs(other_middle - middle) < STAFF_REACH
     ]
     return min(lefts) if lefts else ends
 
 
-def _columns(layout: Layout) -> dict[int, float]:
-    """The left edge of each chord's column: its leftmost head, a displaced one included.
+class _Columns:
+    """Where each chord's bars begin, and which chords begin at each moment, for one paint."""
 
-    A chord is struck at once, so all its bars begin on one line, whichever side of the stem
-    a head had to stand.
-    """
-    columns: dict[int, float] = {}
-    for box, event_id, note in layout.targets:
-        if note is not None:
-            columns[event_id] = min(box.left, columns.get(event_id, box.left))
-    return columns
+    def __init__(self, layout: Layout, events: Mapping[int, Event]) -> None:
+        self.left: dict[int, float] = {}
+        middles: dict[int, float] = {}
+        for box, event_id, note in layout.targets:
+            if note is not None:
+                self.left[event_id] = min(box.left, self.left.get(event_id, box.left))
+                middles[event_id] = (box.top + box.bottom) / 2
+        self.starts: dict[Fraction, list[tuple[float, float]]] = {}
+        for event_id, left in self.left.items():
+            event = events.get(event_id)
+            if event is not None:
+                self.starts.setdefault(event.onset, []).append((left, middles[event_id]))
 
 
 def chosen_effects() -> set[str]:
@@ -301,7 +294,7 @@ class PracticeDisplay:
     ) -> None:
         current = theme.score_theme()
         painter.setPen(Qt.PenStyle.NoPen)
-        columns = _columns(layout)
+        columns = _Columns(layout, self._events)
         for box, event_id, note in layout.targets:
             event = self._events.get(event_id)
             if note is None or event is None or box.bottom * zoom < top or box.top * zoom > bottom:
@@ -309,7 +302,7 @@ class PracticeDisplay:
             ends = bar_end(layout, event)
             if ends is None or ends - box.right < 0.4:
                 continue
-            ends = _meeting(layout, columns, self._events, box, event, ends)
+            ends = _meeting(columns, box, event, ends)
             verdict = marks.get(event_id)
             colour = (
                 verdicts.verdict_colour(current, verdict)
@@ -318,7 +311,7 @@ class PracticeDisplay:
             )
             middle = (box.top + box.bottom) / 2
             height = (box.bottom - box.top) * zoom
-            start = columns[event_id]
+            start = columns.left[event_id]
             rect = QRectF(
                 start * zoom,
                 middle * zoom - height / 2,
