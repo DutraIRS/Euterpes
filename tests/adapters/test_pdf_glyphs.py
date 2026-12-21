@@ -1,0 +1,186 @@
+"""Reading the symbols of a PDF made by LilyPond: glyphs, words and strokes."""
+
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import pytest
+
+from euterpes.adapters.pdf_glyphs import read_pages
+from euterpes.core.reading.page import from_json, to_json
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pdf"
+
+
+def _names(name: str) -> Counter:
+    return Counter(glyph.name for glyph in read_pages(FIXTURES / f"{name}.pdf")[0].glyphs)
+
+
+def test_every_music_character_of_the_fixture_is_named():
+    page = read_pages(FIXTURES / "glyphs.pdf")[0]
+    assert Counter(glyph.name for glyph in page.glyphs) == Counter(
+        {
+            "noteheads.s2": 6,
+            "accidentals.sharp": 2,
+            "noteheads.s1": 1,
+            "rests.2": 1,
+            "clefs.G": 1,
+            "two": 1,
+            "four": 1,
+            "scripts.staccato": 1,
+            "f": 1,
+        }
+    )
+    assert all(glyph.sure == 1.0 for glyph in page.glyphs)
+
+
+def test_the_page_is_measured_in_millimetres_from_the_top():
+    page = read_pages(FIXTURES / "glyphs.pdf")[0]
+    assert page.width == pytest.approx(210.0, abs=0.1)
+    assert page.height == pytest.approx(297.0, abs=0.1)
+    clef = next(glyph for glyph in page.glyphs if glyph.name == "clefs.G")
+    assert clef.y == pytest.approx(37.767, abs=0.02)
+    assert clef.x == pytest.approx(31.406, abs=0.02)
+    assert clef.box.top < clef.box.bottom
+
+
+def test_note_heads_stand_at_their_heights():
+    page = read_pages(FIXTURES / "glyphs.pdf")[0]
+    heads = sorted((g for g in page.glyphs if g.name == "noteheads.s2"), key=lambda g: g.x)
+    assert [g.y for g in heads] == pytest.approx(
+        [37.767, 36.888, 36.010, 35.131, 34.252, 37.767], abs=0.02
+    )
+    for head in heads:
+        assert head.x == pytest.approx(head.box.left, abs=0.02)
+
+
+def test_words_are_read_with_their_face():
+    page = read_pages(FIXTURES / "glyphs.pdf")[0]
+    assert [word.text for word in page.words] == ["Fixture", "Nobody"] or sorted(
+        word.text for word in page.words
+    ) == ["Fixture", "Nobody"]
+    fixture = next(word for word in page.words if word.text == "Fixture")
+    nobody = next(word for word in page.words if word.text == "Nobody")
+    assert fixture.bold and not nobody.bold
+    assert not fixture.italic and not nobody.italic
+    assert fixture.size == pytest.approx(17.39, abs=0.05)
+    assert fixture.box.left > 90 and fixture.box.right < 120
+
+
+def test_a_page_without_pictures_says_so():
+    assert read_pages(FIXTURES / "glyphs.pdf")[0].pictures == 0
+
+
+def test_the_piano_fixture_is_named_too():
+    page = read_pages(FIXTURES / "piano.pdf")[0]
+    names = Counter(glyph.name for glyph in page.glyphs)
+    for name, count in {
+        "noteheads.s2": 27,
+        "noteheads.s1": 4,
+        "dots.dot": 4,
+        "rests.2": 2,
+        "rests.0": 1,
+        "accidentals.flat": 2,
+        "accidentals.sharp": 1,
+        "flags.d3": 1,
+        "clefs.G": 1,
+        "clefs.F": 1,
+        "three": 2,
+        "four": 2,
+    }.items():
+        assert names[name] == count, name
+    assert sum(1 for name in names if name.startswith("brace")) == 1
+    assert "" not in names
+    assert sorted(word.text for word in page.words) == ["Piano", "fixture"]
+
+
+def test_a_file_that_is_no_pdf_is_refused(tmp_path):
+    bad = tmp_path / "x.pdf"
+    bad.write_bytes(b"not a pdf")
+    with pytest.raises((OSError, RuntimeError, ValueError)):
+        read_pages(bad)
+
+
+def test_the_fixture_has_its_strokes_once_each():
+    page = read_pages(FIXTURES / "glyphs.pdf")[0]
+    assert Counter(stroke.shape for stroke in page.strokes) == Counter(
+        {"line": 10, "polygon": 8, "curve": 1}
+    )
+
+
+def _lines(page, upright):
+    found = []
+    for stroke in page.strokes:
+        if stroke.shape != "line":
+            continue
+        (x0, y0), (x1, y1) = stroke.corners
+        if upright and abs(x0 - x1) <= 0.01:
+            found.append(stroke)
+        if not upright and abs(y0 - y1) <= 0.01:
+            found.append(stroke)
+    return found
+
+
+def test_the_staff_lines_are_where_lilypond_drew_them():
+    page = read_pages(FIXTURES / "glyphs.pdf")[0]
+    staff = sorted(
+        (s for s in _lines(page, False) if abs(s.points[0][0] - s.points[1][0]) > 50),
+        key=lambda s: s.points[0][1],
+    )
+    assert len(staff) == 5
+    assert [s.points[0][1] for s in staff] == pytest.approx(
+        [32.495, 34.252, 36.009, 37.767, 39.524], abs=0.01
+    )
+    for line in staff:
+        assert sorted(p[0] for p in line.points) == pytest.approx([30.088, 99.383], abs=0.01)
+        assert line.width == pytest.approx(0.176, abs=0.005)
+
+
+def test_the_bar_lines_are_upright_lines_with_their_pens():
+    page = read_pages(FIXTURES / "glyphs.pdf")[0]
+    bars = sorted(_lines(page, True), key=lambda s: s.points[0][0])
+    assert len(bars) == 5
+    assert [s.points[0][0] for s in bars] == pytest.approx(
+        [60.285, 74.420, 85.525, 97.723, 98.944], abs=0.01
+    )
+    assert [s.width for s in bars] == pytest.approx([0.334] * 4 + [1.054], abs=0.005)
+    for bar in bars:
+        assert sorted(p[1] for p in bar.points) == pytest.approx([32.495, 39.524], abs=0.01)
+
+
+def test_stems_and_beams_are_filled_shapes_with_an_outline():
+    page = read_pages(FIXTURES / "glyphs.pdf")[0]
+    polygons = [s for s in page.strokes if s.shape == "polygon"]
+    for stroke in polygons:
+        assert stroke.filled and stroke.codes == "MLLLL"
+        assert stroke.width == pytest.approx(0.141, abs=0.005)
+    assert sum(1 for s in polygons if s.box.width < 0.5 and s.box.height > 4) == 7
+    assert sum(1 for s in polygons if s.box.width > 3) == 1
+
+
+def test_the_slur_is_one_curve():
+    page = read_pages(FIXTURES / "glyphs.pdf")[0]
+    curve = next(s for s in page.strokes if s.shape == "curve")
+    assert curve.codes == "MCCCLCCC" and curve.filled
+    assert curve.points[0] == pytest.approx((70.425, 32.152), abs=0.01)
+
+
+def test_the_piano_page_has_its_bar_lines_in_three_pieces():
+    page = read_pages(FIXTURES / "piano.pdf")[0]
+    upright = _lines(page, True)
+    assert len(upright) == 18
+    groups = defaultdict(list)
+    for stroke in upright:
+        groups[round(stroke.points[0][0], 1)].append(stroke)
+    assert sorted(len(g) for g in groups.values()) == [3] * 6
+    assert sorted(g[0].points[0][0] for g in groups.values()) == pytest.approx(
+        [69.875, 91.355, 120.552, 146.401, 164.971, 166.193], abs=0.01
+    )
+    level = _lines(page, False)
+    assert sum(1 for s in level if abs(s.points[0][0] - s.points[1][0]) > 50) == 10
+    assert sum(1 for s in level if abs(s.points[0][0] - s.points[1][0]) < 5) == 1
+
+
+@pytest.mark.parametrize("name", ["glyphs", "piano"])
+def test_the_saved_pages_are_the_pages_read(name):
+    saved = from_json((FIXTURES / f"{name}.page.json").read_text(encoding="utf-8"))
+    assert saved == from_json(to_json(read_pages(FIXTURES / f"{name}.pdf")[0]))

@@ -6,6 +6,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A PDF's **own symbols are read**: the music characters of its embedded fonts (named by fitting
+  each character's box to its font's glyphs), its words with their faces, and its lines, boxes
+  and curves, into a page of symbols. First step of reading born-digital PDFs without a picture.
+
 ### Changed
 
 - The reader's **accuracy tool** lists what was missed and invented bar by bar (`--misses`), keeps

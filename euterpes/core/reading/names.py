@@ -1,0 +1,137 @@
+"""What the names of a music font's glyphs mean: which is a note head, a rest, a flag, a clef.
+
+These are the names LilyPond's fonts give their glyphs. A reader of a page asks here and never
+reads a name itself.
+"""
+
+from __future__ import annotations
+
+import re
+
+_HEAD = re.compile(r"noteheads\.[sud](M?\d)[A-Za-z]*")
+_REST = re.compile(r"rests\.(M?\d)[a-z]*")
+_FLAG = re.compile(r"flags\.([ud])([3-7])")
+_CLEF = re.compile(r"clefs\.([GFC])(_change)?")
+_BRACE = re.compile(r"brace\d+")
+
+_ACCIDENTALS = {
+    "accidentals.sharp": 1,
+    "accidentals.flat": -1,
+    "accidentals.natural": 0,
+    "accidentals.doublesharp": 2,
+    "accidentals.flatflat": -2,
+}
+_DIGITS = {
+    name: number
+    for number, name in enumerate(
+        ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+    )
+}
+_TIME_SIGNS = {"timesig.C44": (4, 4, "common"), "timesig.C22": (2, 2, "cut")}
+_DYNAMIC_LETTERS = frozenset("fmprsz")
+_SCRIPTS = {
+    "staccato": "staccato",
+    "staccatissimo": "staccatissimo",
+    "sforzato": "accent",
+    "tenuto": "tenuto",
+    "marcato": "marcato",
+    "portato": "portato",
+    "rcomma": "breathe",
+    "trill": "trill",
+    "mordent": "mordent",
+    "prall": "prall",
+    "turn": "turn",
+    "reverseturn": "reverseturn",
+    "upbow": "upbow",
+    "downbow": "downbow",
+    "flageolet": "flageolet",
+    "open": "open",
+    "fermata": "fermata",
+}
+
+
+def head(name: str) -> int | None:
+    """The note value a head shows by its shape: 0 whole, 1 half, 2 quarter or shorter."""
+    found = _HEAD.fullmatch(name)
+    if found is None:
+        return None
+    return {"0": 0, "1": 1, "2": 2, "M1": -1}.get(found.group(1))
+
+
+def rest(name: str) -> int | None:
+    """The value of a rest: 0 whole, 1 half, 2 quarter and so on to 7; -1 a double whole rest."""
+    found = _REST.fullmatch(name)
+    if found is None:
+        return None
+    group = found.group(1)
+    if group == "M1":
+        return -1
+    return int(group) if group.isdigit() and int(group) <= 7 else None
+
+
+def flag(name: str) -> tuple[int, int] | None:
+    """A flag's note value (3 an eighth, 4 a sixteenth, ...) and its stem: 1 up, -1 down."""
+    found = _FLAG.fullmatch(name)
+    if found is None:
+        return None
+    return int(found.group(2)), 1 if found.group(1) == "u" else -1
+
+
+def grace_stroke(name: str) -> bool:
+    """Whether the glyph is the stroke through a grace note's flag."""
+    return name in ("flags.ugrace", "flags.dgrace")
+
+
+def accidental(name: str) -> int | None:
+    """How many half steps an accidental moves its note: 1 a sharp, -1 a flat, 0 a natural, ±2."""
+    return _ACCIDENTALS.get(name)
+
+
+def clef(name: str) -> tuple[str, bool] | None:
+    """A clef's sign (G, F or C) and whether it is the small clef of a change within a line."""
+    found = _CLEF.fullmatch(name)
+    if found is None:
+        return None
+    return found.group(1), found.group(2) is not None
+
+
+def digit(name: str) -> int | None:
+    """The digit a glyph shows; None when it is no digit."""
+    return _DIGITS.get(name)
+
+
+def time_sign(name: str) -> tuple[int, int, str] | None:
+    """The meter a single time sign stands for: common time or cut time."""
+    return _TIME_SIGNS.get(name)
+
+
+def dynamic_letter(name: str) -> str | None:
+    """The letter of a dynamic mark a glyph shows: f, m, p, r, s or z."""
+    return name if name in _DYNAMIC_LETTERS and len(name) == 1 else None
+
+
+def script(name: str) -> str | None:
+    """The articulation or ornament a glyph shows, by the name the program gives it."""
+    if not name.startswith("scripts."):
+        return None
+    tail = name[len("scripts.") :]
+    if tail in _SCRIPTS:
+        return _SCRIPTS[tail]
+    if tail[:1] in ("u", "d") and tail[1:] in _SCRIPTS:
+        return _SCRIPTS[tail[1:]]
+    return None
+
+
+def is_dot(name: str) -> bool:
+    """Whether the glyph is a dot: an augmentation dot or a repeat sign's dot."""
+    return name == "dots.dot"
+
+
+def pedal(name: str) -> str | None:
+    """What a pedal sign asks: ``start`` for "Ped.", ``stop`` for the star."""
+    return {"pedal.Ped": "start", "pedal.*": "stop"}.get(name)
+
+
+def is_brace(name: str) -> bool:
+    """Whether the glyph is a brace joining the staves of a system."""
+    return _BRACE.fullmatch(name) is not None

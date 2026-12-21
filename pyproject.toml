@@ -31,6 +31,7 @@ dependencies = [
     "soundfile>=0.13",
     "miniaudio>=1.60",
     "pypdfium2>=4.30",
+    "fonttools>=4.50",
     "homr[cpu]==0.7.1",
     "rapidocr==3.10.0",
 ]

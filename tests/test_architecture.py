@@ -39,6 +39,7 @@ RULES: dict[str, tuple[set[str], set[str]]] = {
             "lameenc",
             "miniaudio",
             "pypdfium2",
+            "fontTools",
             "soundfile",
         },
     ),
