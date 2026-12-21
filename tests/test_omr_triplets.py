@@ -51,3 +51,33 @@ def test_a_figure_over_notes_of_different_values_makes_no_triplet():
     notes = score.findall(".//note")
     write_triplets([notes[1]], score)
     assert all(note.find("time-modification") is None for note in notes)
+
+
+def test_the_notes_of_a_chord_in_a_triplet_take_its_length_too():
+    chord = _eighth("E").replace("<note>", "<note><chord/>")
+    score = _score(_eighth("G") + _eighth("A") + chord + _eighth("B"))
+    notes = score.findall(".//note")
+    write_triplets([notes[1]], score)
+    assert [note.findtext("duration") for note in notes] == ["4"] * 4
+    assert [note.findtext("time-modification/actual-notes") for note in notes] == ["3"] * 4
+    assert notes[2].find("notations/tuplet") is None
+
+
+def test_the_triplets_bracket_stands_before_the_lyric_and_takes_a_free_number():
+    lyric = "<lyric number='1'><text>la</text></lyric>"
+    first = _eighth("G").replace("<notations/>", "<notations><tuplet type='stop' number='1'/>")
+    first = first.replace("</note>", f"</notations>{lyric}</note>")
+    score = _score(first + _eighth("A") + _eighth("B"))
+    notes = score.findall(".//note")
+    write_triplets([notes[1]], score)
+    assert [child.tag for child in notes[0]][-2:] == ["notations", "lyric"]
+    assert [tuplet.get("number") for tuplet in notes[0].iter("tuplet")] == ["1", "2"]
+    assert notes[2].find("notations/tuplet").get("number") == "2"
+
+
+def test_a_note_without_a_readable_length_leaves_the_run_as_it_is():
+    score = _score(_eighth("G") + _eighth("A") + _eighth("B"))
+    notes = score.findall(".//note")
+    notes[0].find("duration").text = "6.0"
+    write_triplets([notes[1]], score)
+    assert all(note.find("time-modification") is None for note in notes)

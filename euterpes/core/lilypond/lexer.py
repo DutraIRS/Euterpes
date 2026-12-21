@@ -158,21 +158,27 @@ def _string_end(text: str, offset: int) -> int:
     return len(text)
 
 
-def _name_end(text: str, offset: int) -> int:
+def _ascii_letter(char: str) -> bool:
+    """Whether a character is a letter of the alphabet LilyPond names are written in."""
+    return char.isascii() and char.isalpha()
+
+
+def _name_end(text: str, offset: int, letter: Callable[[str], bool] = str.isalpha) -> int:
     """The end of the letters at ``offset``, with the underscores between letters.
 
     LilyPond names may hold ``_`` when a letter follows it: ``guitar_staff``. An underscore
-    before a digit, a quote or a backslash stays a mark of its own: ``c4_"words"``.
+    before a digit, a quote or a backslash stays a mark of its own: ``c4_"words"``. Words take
+    any letter (lyrics are in any language); a command's name takes ASCII letters only.
     """
-    end = _while(text, offset, str.isalpha)
-    while text.startswith("_", end) and text[end + 1 : end + 2].isalpha():
-        end = _while(text, end + 1, str.isalpha)
+    end = _while(text, offset, letter)
+    while text.startswith("_", end) and text[end + 1 : end + 2] and letter(text[end + 1]):
+        end = _while(text, end + 1, letter)
     return end
 
 
 def _command(text: str, offset: int) -> tuple[TokenKind, int]:
-    if offset + 1 < len(text) and text[offset + 1].isalpha():
-        return TokenKind.COMMAND, _name_end(text, offset + 1)
+    if offset + 1 < len(text) and _ascii_letter(text[offset + 1]):
+        return TokenKind.COMMAND, _name_end(text, offset + 1, _ascii_letter)
     if offset + 1 < len(text) and text[offset + 1].isdigit():
         return TokenKind.COMMAND, _while(text, offset + 1, str.isdigit)  # a string number: \3
     if offset + 1 < len(text) and text[offset + 1] in _COMMAND_SYMBOLS:

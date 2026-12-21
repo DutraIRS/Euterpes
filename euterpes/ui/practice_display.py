@@ -84,7 +84,7 @@ def _meeting(columns: _Columns, box: Box, event: Event, ends: float) -> float:
     no gap and no overlap. With no note following nearby (a rest, the end of a line), the end
     the layout gives stands.
     """
-    middle = (box.top + box.bottom) / 2
+    middle = box.middle
     lefts = [
         left
         for left, other_middle in columns.starts.get(event.end, ())
@@ -102,7 +102,7 @@ class _Columns:
         for box, event_id, note in layout.targets:
             if note is not None:
                 self.left[event_id] = min(box.left, self.left.get(event_id, box.left))
-                middles[event_id] = (box.top + box.bottom) / 2
+                middles[event_id] = box.middle
         self.starts: dict[Fraction, list[tuple[float, float]]] = {}
         for event_id, left in self.left.items():
             event = events.get(event_id)
@@ -309,7 +309,7 @@ class PracticeDisplay:
                 if verdict
                 else QColor(current.q("accent"))
             )
-            middle = (box.top + box.bottom) / 2
+            middle = box.middle
             height = (box.bottom - box.top) * zoom
             start = columns.left[event_id]
             rect = QRectF(

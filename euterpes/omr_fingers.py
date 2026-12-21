@@ -780,17 +780,23 @@ def write_triplets(figures: list[ElementTree.Element], musicxml: ElementTree.Ele
 
 def _tripled_in(measure: ElementTree.Element, wanted: set[int], bar: Fraction) -> None:
     """Make triplets, in a measure shorter than a bar of ``bar`` divisions, at the figures."""
-    notes = [
-        note
-        for note in measure.findall("note")
-        if note.find("chord") is None and note.find("grace") is None
-    ]
-    if sum(int(note.findtext("duration") or 0) for note in notes) >= bar:
+    chords: list[list[ElementTree.Element]] = []
+    for note in measure.findall("note"):
+        if note.find("grace") is not None:
+            continue
+        if note.find("chord") is not None and chords:
+            chords[-1].append(note)  # sounds with the note before: it has that one's length
+        else:
+            chords.append([note])
+    lengths = [chord[0].findtext("duration") or "0" for chord in chords]
+    if not all(length.isdigit() for length in lengths) or sum(map(int, lengths)) >= bar:
         return
-    for index in range(1, len(notes) - 1):
-        group = notes[index - 1 : index + 2]
-        if id(notes[index]) in wanted and _a_plain_run(group):
-            _tuplet_of(group)
+    for index in range(1, len(chords) - 1):
+        group = chords[index - 1 : index + 2]
+        if any(id(note) in wanted for note in group[1]) and _a_plain_run(
+            [chord[0] for chord in group]
+        ):
+            _tuplet_of(measure, group)
 
 
 def _a_plain_run(group: list[ElementTree.Element]) -> bool:
@@ -798,6 +804,7 @@ def _a_plain_run(group: list[ElementTree.Element]) -> bool:
     first = group[0]
     return (
         first.findtext("type") in ("eighth", "16th", "32nd")
+        and (first.findtext("duration") or "").isdigit()
         and int(first.findtext("duration") or 0) % 3 == 0
         and all(
             note.findtext("type") == first.findtext("type")
@@ -810,25 +817,47 @@ def _a_plain_run(group: list[ElementTree.Element]) -> bool:
     )
 
 
-def _tuplet_of(group: list[ElementTree.Element]) -> None:
-    """Write three notes as a triplet: a third shorter, the bracket from the first to the last."""
-    for place, note in enumerate(group):
+def _notations_of(note: ElementTree.Element) -> ElementTree.Element:
+    """The note's ``notations``, made if it has none, where MusicXML puts it: before the lyric."""
+    notations = note.find("notations")
+    if notations is None:
+        notations = ElementTree.Element("notations")
+        later = [i for i, child in enumerate(note) if child.tag in ("lyric", "play", "listen")]
+        note.insert(later[0] if later else len(note), notations)
+    return notations
+
+
+def _tuplet_of(measure: ElementTree.Element, group: list[list[ElementTree.Element]]) -> None:
+    """Write three chords as a triplet: a third shorter, the bracket from the first to the last.
+
+    Every note of a chord takes the new length. Chords whose lengths or types cannot be read
+    are left as they are.
+    """
+    members = [note for chord in group for note in chord]
+    lengths = [note.findtext("duration") or "" for note in members]
+    if not all(length.isdigit() for length in lengths) or any(
+        note.find("type") is None for note in members
+    ):
+        return
+    taken = {tuplet.get("number") for tuplet in measure.iter("tuplet")}
+    number = next(str(each) for each in range(1, 7) if str(each) not in taken)
+    for note, length in zip(members, lengths, strict=True):
         duration = note.find("duration")
-        assert duration is not None and duration.text is not None
-        duration.text = str(int(duration.text) * 2 // 3)
+        shown = note.find("type")
+        if duration is None or shown is None:  # read above
+            continue
+        duration.text = str(int(length) * 2 // 3)
         modification = ElementTree.Element("time-modification")
         ElementTree.SubElement(modification, "actual-notes").text = "3"
         ElementTree.SubElement(modification, "normal-notes").text = "2"
-        shown = note.find("type")
-        assert shown is not None
         note.insert(list(note).index(shown) + 1, modification)
-        if place in (0, 2):
-            notations = note.find("notations")
-            if notations is None:
-                notations = ElementTree.SubElement(note, "notations")
-            ElementTree.SubElement(
-                notations, "tuplet", type="start" if place == 0 else "stop", number="1"
-            )
+    for place in (0, 2):
+        ElementTree.SubElement(
+            _notations_of(group[place][0]),
+            "tuplet",
+            type="start" if place == 0 else "stop",
+            number=number,
+        )
 
 
 def write_fingerings(
@@ -844,11 +873,7 @@ def write_fingerings(
     for note, digit, above in _stacked(placed, musicxml):
         if _tuplet_figure(note) == digit:
             continue
-        notations = note.find("notations")
-        if notations is None:
-            notations = ElementTree.Element("notations")
-            lyrics = [index for index, child in enumerate(note) if child.tag == "lyric"]
-            note.insert(lyrics[0] if lyrics else len(note), notations)
+        notations = _notations_of(note)
         if digit == "1":
             for parent, stroke in (("articulations", "staccatissimo"), ("ornaments", "trill-mark")):
                 for group in notations.findall(parent):

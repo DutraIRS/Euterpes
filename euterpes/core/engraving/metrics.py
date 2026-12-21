@@ -38,6 +38,11 @@ class Box:
         """How tall the box is."""
         return self.bottom - self.top
 
+    @property
+    def middle(self) -> float:
+        """Where the box is half way down."""
+        return (self.top + self.bottom) / 2
+
     def moved(self, dx: float, dy: float) -> Box:
         """The same box, moved."""
         return Box(self.left + dx, self.top + dy, self.right + dx, self.bottom + dy)

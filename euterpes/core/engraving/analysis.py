@@ -30,8 +30,21 @@ from euterpes.core.engraving.notation import (
     stem_up,
     tied_over,
 )
-from euterpes.core.model import Bar, Barline, Clef, ClefChange, Event, EventKind, Score, Staff, Voice
+from euterpes.core.model import (
+    Bar,
+    Barline,
+    Clef,
+    ClefChange,
+    Event,
+    EventKind,
+    Score,
+    Staff,
+    Voice,
+)
 from euterpes.core.pitch import Key
+
+DEFAULT_SHORTEST = Fraction(1, 8)
+"""The common shortest note taken for a piece that has none to measure (an eighth)."""
 
 SPRING_SPACE = 2.0
 """The spring of a column whose time to the next is the piece's common shortest note, in
@@ -132,7 +145,7 @@ class Analysis:
     (``\change Staff``): their stems and beam join the staves rather than crowd them."""
     columns: list[list[Column]] = field(default_factory=list)
     """The columns of each bar, by bar index."""
-    shortest: Fraction = Fraction(1, 8)
+    shortest: Fraction = DEFAULT_SHORTEST
     """The piece's common shortest note: what the spacing of every column is measured from."""
     placed: list[Placed] = field(default_factory=list)
     """Every event, with its staff and voice."""
@@ -258,10 +271,12 @@ def _floor(time: Fraction) -> float:
     above = bisect_right(table, time, key=lambda row: row[0])
     above = min(above, len(table) - 1)  # longer than the longest: its slope goes on
     (low, near), (high, far) = table[above - 1], table[above]
+    if high <= low:  # a table whose keys do not rise has no slope: take the longer's room
+        return far
     return near + (far - near) * float((time - low) / (high - low))
 
 
-def space(time: Fraction, shortest: Fraction = Fraction(1, 8)) -> float:
+def space(time: Fraction, shortest: Fraction = DEFAULT_SHORTEST) -> float:
     """The room the time between two columns asks for, in staff spaces.
 
     As LilyPond sets it: a spring that grows by one increment for each doubling of the time
@@ -292,7 +307,7 @@ def common_shortest(analysis: Analysis) -> Fraction:
         ]
         if lengths:
             counts[min(lengths)] = counts.get(min(lengths), 0) + 1
-    return min(counts, key=lambda length: (-counts[length], length)) if counts else Fraction(1, 8)
+    return min(counts, key=lambda length: (-counts[length], length)) if counts else DEFAULT_SHORTEST
 
 
 def _all_accidentals(analysis: Analysis) -> None:

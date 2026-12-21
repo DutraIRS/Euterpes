@@ -549,8 +549,8 @@ class SystemDrawer:
         x = self._plan.bar_starts[index] + 0.4
         clef_width, key_width = change_widths(self._shown, bar.start)
         for staff in self._shown:
-            forced = clef_change_at(staff, bar.start)
-            forced = forced.forced if forced is not None else False
+            change = clef_change_at(staff, bar.start)
+            forced = change.forced if change is not None else False
             now = staff.clef_at(bar.start)
             if forced or now != clef_before(staff, bar.start):
                 _glyph, small, line = CLEF_GLYPHS[now]

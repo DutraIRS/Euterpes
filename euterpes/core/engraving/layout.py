@@ -271,7 +271,7 @@ class Layout:
                 and box.top - HIT_TOLERANCE <= y <= box.bottom + HIT_TOLERANCE
             ):
                 continue
-            distance = (x - (box.left + box.right) / 2) ** 2 + (y - (box.top + box.bottom) / 2) ** 2
+            distance = (x - (box.left + box.right) / 2) ** 2 + (y - box.middle) ** 2
             if best is None or distance < best[0]:
                 best = (distance, Hit(event_id, note))
         if best is not None:
@@ -280,9 +280,7 @@ class Layout:
         if stem is None:
             return None
         heads = [
-            (abs((box.top + box.bottom) / 2 - y), note)
-            for box, event_id, note in self.targets
-            if event_id == stem
+            (abs(box.middle - y), note) for box, event_id, note in self.targets if event_id == stem
         ]
         return Hit(stem, min(heads)[1] if heads else None)
 

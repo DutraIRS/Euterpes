@@ -122,13 +122,23 @@ def _held_until(layout: Layout, end: Fraction | None, system: int) -> float | No
     return None if place is None else place.x
 
 
+LINE_END_GAP = 0.8
+"""How far, in staff spaces, a bar that runs to its line's end stops short of the last stop."""
+COLUMN_GAP = 0.5
+"""How far, in staff spaces, a bar stops short of the column where the next note begins."""
+
+
 def bar_end(layout: Layout, event: Event) -> float | None:
-    """Where a note ends on its line: before the next column, or the line's end."""
+    """Where a note ends on its line: before the next column, or the line's end.
+
+    The end stands :data:`LINE_END_GAP` short of the line's last stop, or :data:`COLUMN_GAP`
+    short of the column the note ends at.
+    """
     index = layout.system_of(event.onset)
     if index is None:
         return None
     system = layout.systems[index]
     if event.end >= system.end:
-        return system.stops[-1].x - 0.8
+        return system.stops[-1].x - LINE_END_GAP
     place = layout.cursor(event.end)
-    return None if place is None else place.x - 0.5
+    return None if place is None else place.x - COLUMN_GAP
