@@ -1388,14 +1388,22 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if handler is not None:
             return handler(self)
         name = self._joined_command()
+        if name in COMMANDS or name in self._defined or name in self._variables:
+            return self._named_command(name)
+        return self._based_command(base, name)
+
+    def _named_command(self, name: str) -> Node | None:
+        """A call of an extension command, of a no-op function the file defines, or a variable."""
         if name in COMMANDS:
             return self._extension(name)
         if name in self._defined:
             self._skip_call(name)
             return None
-        if name in self._variables:
-            self._take_command()
-            return self._variables[name]
+        self._take_command()
+        return self._variables[name]
+
+    def _based_command(self, base: str, name: str) -> Node | None:
+        """A command known by its first word: a voice number, a direction, a grace, a mark."""
         if base in VOICE_NUMBERS:
             return VoiceNumberNode(self._take().span, VOICE_NUMBERS[base])
         if base in DIRECTIONS:
@@ -1546,6 +1554,15 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         argument = self._index
         self._skip_path_and_value(assigns=name == "override", command=name)
         written = "".join(token.text for token in self._tokens[argument : self._index])
+        node = self._tuplet_override(written, start, once)
+        if node is None:
+            node = self._override_of(name, written, start, once)
+        if node is None:
+            self._kept(name, start)
+        return node
+
+    def _tuplet_override(self, written: str, start: int, once: bool) -> Node | None:
+        """What an override says of the tuplet number and bracket: their side, their showing."""
         shown = not written.endswith("##f")
         if "TupletNumber.direction" in written or "TupletBracket.direction" in written:
             up, down = written.endswith(("#UP", "#1")), written.endswith(("#DOWN", "#-1"))
@@ -1554,6 +1571,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return TupletStyleNode(self._end(start), number=shown, once=once)
         if "TupletBracket.stencil" in written:
             return TupletStyleNode(self._end(start), bracket=shown, once=once)
+        return None
+
+    def _override_of(self, name: str, written: str, start: int, once: bool) -> Node | None:
+        """What an override says of spanner words, system places, heads, offsets and the clock."""
         spanner = _SPANNER_TEXT.search(written) if name == "override" else None
         if spanner is not None:
             return SpannerTextNode(self._end(start), spanner[1])
@@ -1571,7 +1592,6 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         path = written.removeprefix("Voice.").removeprefix("Staff.")
         if path.startswith("TimeSignature.style"):
             return TimeStyleNode(self._end(start), "numbered" in written)
-        self._kept(name, start)
         return None
 
     def _skip_numbers(self) -> None:

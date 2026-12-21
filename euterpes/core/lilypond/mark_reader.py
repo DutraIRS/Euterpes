@@ -472,24 +472,35 @@ class MarkReader(MarkupReader):
         if token.text in SHORTHANDS:
             self._take()
             collected.articulations.append(SHORTHANDS[token.text])
-        elif token.kind is TokenKind.STRING:
+        elif token.kind in (TokenKind.STRING, TokenKind.WORD):
+            self._directed_words(token, collected, below, neutral)
+        elif token.kind is TokenKind.NUMBER:
+            self._directed_finger(collected, side)
+        elif token.kind is TokenKind.COMMAND:
+            self._directed_command(token.text[1:], collected, below, neutral)
+
+    def _directed_words(
+        self, token: Token, collected: MarkCollector, below: bool, neutral: bool
+    ) -> None:
+        """A string, or a bare word that is text, after a direction: words over or under."""
+        if token.kind is TokenKind.STRING:
             self._take()
             words = unquoted(token.text)
             if words.strip():
                 collected.texts.append(TextMark(words, below, neutral=neutral))
-        elif token.kind is TokenKind.WORD and self._is_bare_text(token):
+        elif self._is_bare_text(token):
             self._take()
             if token.text in self._markup_variables:
                 collected.markup(self._markup_variables[token.text], below, neutral)
             else:
                 collected.texts.append(TextMark(token.text, below, neutral=neutral))
-        elif token.kind is TokenKind.NUMBER:
-            finger = int(self._take().text)
-            if finger <= _FINGERS:  # larger numbers are printed by LilyPond, not shown here
-                collected.fingers.append(finger)
-                collected.finger_sides.append(side)
-        elif token.kind is TokenKind.COMMAND:
-            self._directed_command(token.text[1:], collected, below, neutral)
+
+    def _directed_finger(self, collected: MarkCollector, side: str) -> None:
+        """A number after a direction: a fingering."""
+        finger = int(self._take().text)
+        if finger <= _FINGERS:  # larger numbers are printed by LilyPond, not shown here
+            collected.fingers.append(finger)
+            collected.finger_sides.append(side)
 
     def _is_bare_text(self, token: Token) -> bool:
         """Whether a word after ``^``, ``_`` or ``-`` is text, as in ``d4^dolce``.
@@ -508,16 +519,7 @@ class MarkReader(MarkupReader):
     ) -> None:
         """A command after ``-``, ``^`` or ``_``: a markup, a kept text or a mark."""
         if name == "tweak" and (offset := self._offset_tweak()) is not None:
-            token = self._peek()
-            kind = self._tweaked_kind()
-            if token is not None and token.text[1:] in OPEN_TIES:
-                collected.tie_shift = offset
-            elif kind:
-                collected.offsets.append((kind, *offset))
-            else:
-                collected.dynamic_shift = offset
-            if token is not None and token.kind is TokenKind.COMMAND:
-                self._directed_command(token.text[1:], collected, below, neutral)
+            self._directed_tweak(offset, collected, below, neutral)
         elif name == "markup":
             self._take()
             collected.markup(self._read_markup(), below, neutral)
@@ -525,11 +527,32 @@ class MarkReader(MarkupReader):
             self._take()
             collected.markup(self._markup_variables[name], below, neutral)
         elif not self._own_command(name, collected):
-            before = collected.hairpin_start
-            if self._command_mark(name, collected) and name in DYNAMICS:
-                collected.dynamic_above = not below  # ^\mf: over the staff
-            if collected.hairpin_start != before and not neutral:
-                collected.hairpin_side = -1 if below else 1
+            self._directed_mark_command(name, collected, below, neutral)
+
+    def _directed_tweak(
+        self, offset: tuple[float, float], collected: MarkCollector, below: bool, neutral: bool
+    ) -> None:
+        r"""A ``\tweak`` after a direction: the move it makes, then the command it stands before."""
+        token = self._peek()
+        kind = self._tweaked_kind()
+        if token is not None and token.text[1:] in OPEN_TIES:
+            collected.tie_shift = offset
+        elif kind:
+            collected.offsets.append((kind, *offset))
+        else:
+            collected.dynamic_shift = offset
+        if token is not None and token.kind is TokenKind.COMMAND:
+            self._directed_command(token.text[1:], collected, below, neutral)
+
+    def _directed_mark_command(
+        self, name: str, collected: MarkCollector, below: bool, neutral: bool
+    ) -> None:
+        r"""A dynamic, a hairpin or another mark after a direction, on the side it names."""
+        before = collected.hairpin_start
+        if self._command_mark(name, collected) and name in DYNAMICS:
+            collected.dynamic_above = not below  # ^\mf: over the staff
+        if collected.hairpin_start != before and not neutral:
+            collected.hairpin_side = -1 if below else 1
 
     def _own_command(self, name: str, collected: MarkCollector) -> bool:
         r"""Take a function or a text variable the file defines, written after a direction."""

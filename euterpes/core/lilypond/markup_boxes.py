@@ -125,30 +125,42 @@ def _command(
         kind = _COLUMNS.get(name) or _ROWS[name]
         skip = style.amount if name in _COLUMNS else 0.0
         return MarkupBox(kind, children=children, amount=skip), at, style
-    if name == "\\justify-line":
-        children, at = _children(tokens, at, style)
-        return MarkupBox("spread", children=children, across=style.across), at, style
-    if name == "\\box":
-        inner, at = _item(tokens, at, style)
-        return MarkupBox("frame", children=(inner,) if inner else ()), at, style
+    if name in ("\\justify-line", "\\box"):
+        return _boxed(name, tokens, at, style)
     if name in _ARGUMENT:
         return _with_argument(name, tokens, at, style)
     if name == "\\null":
         return MarkupBox("null"), at, style
+    if name in ("\\underline", "\\super"):
+        inner, at = _item(tokens, at, style)
+        return (None if inner is None else _marked(inner, name)), at, style
+    return None, at, _restyled(name, style)
+
+
+def _boxed(
+    name: str, tokens: Sequence[Token], at: int, style: MarkupBox
+) -> tuple[MarkupBox | None, int, MarkupBox]:
+    """As :func:`_command`, for the justified line and the frame."""
+    if name == "\\justify-line":
+        children, at = _children(tokens, at, style)
+        return MarkupBox("spread", children=children, across=style.across), at, style
+    inner, at = _item(tokens, at, style)
+    return MarkupBox("frame", children=(inner,) if inner else ()), at, style
+
+
+def _restyled(name: str, style: MarkupBox) -> MarkupBox:
+    """The style a command leaves for what follows it: bold, italic, plain or a font size."""
     if name == "\\bold":
-        return None, at, replace(style, bold=True)
+        return replace(style, bold=True)
     if name == "\\italic":
-        return None, at, replace(style, italic=True)
+        return replace(style, italic=True)
     if name in _PLAIN:
         bold, italic = (
             kept and word not in _PLAIN[name]
             for word, kept in (("bold", style.bold), ("italic", style.italic))
         )
-        return None, at, replace(style, bold=bold, italic=italic)
-    if name in ("\\underline", "\\super"):
-        inner, at = _item(tokens, at, style)
-        return (None if inner is None else _marked(inner, name)), at, style
-    return None, at, replace(style, size=font_size(name[1:], "", style.size))
+        return replace(style, bold=bold, italic=italic)
+    return replace(style, size=font_size(name[1:], "", style.size))
 
 
 def _marked(box: MarkupBox, name: str) -> MarkupBox:

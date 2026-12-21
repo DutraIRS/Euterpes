@@ -201,6 +201,13 @@ class _Problem:
         self.shortest = [self._stem_info(stem, shorten)[1] + stem.staff_offset for stem in stems]
         self.chord_start = [(stem.heads[1] if self.up else stem.heads[0]) / 2.0 for stem in stems]
         self.unquanted: tuple[float, float] = (0.0, 0.0)
+        self._slope_penalty = IDEAL_SLOPE_FACTOR * (10.0 if self.xstaff else 1.0)
+        self._gap_cache: dict[tuple[float, int], float] = {}
+        self._stem_terms = tuple(
+            (stem.x, ideal, shortest)
+            for stem, ideal, shortest in zip(stems, self.ideal, self.shortest, strict=True)
+        )
+        self._stem_count = len(stems)
         self.musical_dy = 0.0
         self._least_squares_positions()
         self._slope_damping()
@@ -324,10 +331,28 @@ class _Problem:
         best: tuple[float, float] | None = None
         best_score = _INF
         for config, start in self._configurations():
-            score = start + self._score(config)
+            score = self._score_below(config, start, best_score)
             if score < best_score:
                 best, best_score = config, score
         return best if best is not None else self.unquanted
+
+    def _score_below(self, config: tuple[float, float], start: float, bound: float) -> float:
+        """``start`` plus the score of ``config``, or infinity once it cannot beat ``bound``.
+
+        Every term is a penalty, never negative, so the partial sums only grow: the cheap terms
+        are added first and the dearer ones skipped when the candidate has already lost. The
+        terms are added in the order the full score would, so a winner's value is unchanged.
+        """
+        score = self._score_slopes(config)
+        if start + score >= bound:
+            return _INF
+        lengths = self._score_stem_lengths(config)
+        if start + (score + lengths) >= bound:
+            return _INF
+        forbidden = self._score_forbidden_quants(config)
+        return start + (
+            ((score + forbidden) + lengths) + self._score_horizontal_inter_quants(config)
+        )
 
     def _configurations(self) -> list[tuple[tuple[float, float], float]]:
         sit = (self.thickness - self.line) / 2.0
@@ -338,18 +363,20 @@ class _Problem:
             grid_shift = (self.max_beams - 4) * (1.0 - self.translation)
         starts = (int(self.unquanted[0]), int(self.unquanted[1]))
         ranges = (self._quant_range(0), self._quant_range(-1))
-        found = []
-        for qi in quants:
-            for qj in quants:
-                ys = []
-                for d, q in enumerate((qi, qj)):
-                    corr = 0.0
-                    if grid_shift and (self.unquanted[d] + q) * self.dir > 2.5:
-                        corr = grid_shift * self.dir
-                    ys.append(starts[d] + q - corr)
-                if all(lo <= y <= hi for y, (lo, hi) in zip(ys, ranges, strict=True)):
-                    found.append(((ys[0], ys[1]), (abs(qi) + abs(qj)) / 1000.0))
-        return found
+        ends = []
+        for d, (lo, hi) in enumerate(ranges):
+            valid = []
+            for q in quants:
+                corr = 0.0
+                if grid_shift and (self.unquanted[d] + q) * self.dir > 2.5:
+                    corr = grid_shift * self.dir
+                y = starts[d] + q - corr
+                if lo <= y <= hi:
+                    valid.append((q, y))
+            ends.append(valid)
+        return [
+            ((y0, y1), (abs(q0) + abs(q1)) / 1000.0) for q0, y0 in ends[0] for q1, y1 in ends[1]
+        ]
 
     def _quant_range(self, index: int) -> tuple[float, float]:
         """The side of an edge stem's heads a beam may stand on, leaving them room."""
@@ -359,48 +386,40 @@ class _Problem:
             return (stem.heads[1] / 2.0 + widen + stem.staff_offset, _INF)
         return (-_INF, stem.heads[0] / 2.0 - widen + stem.staff_offset)
 
-    def _score(self, config: tuple[float, float]) -> float:
-        return (
-            self._score_slope_ideal(config)
-            + self._score_slope_direction(config)
-            + self._score_slope_musical(config)
-            + self._score_forbidden_quants(config)
-            + self._score_stem_lengths(config)
-            + self._score_horizontal_inter_quants(config)
-        )
-
-    def _score_slope_ideal(self, config: tuple[float, float]) -> float:
+    def _score_slopes(self, config: tuple[float, float]) -> float:
+        """The cost of the slope: lost against the ideal, turned wrong, steeper than the notes."""
         dy = config[1] - config[0]
         damped_dy = self.unquanted[1] - self.unquanted[0]
-        penalty = IDEAL_SLOPE_FACTOR * (10.0 if self.xstaff else 1.0)
-        return _shrink_extra_weight(abs(damped_dy) - abs(dy), 1.5) * penalty
+        lost = abs(damped_dy) - abs(dy)
+        score = abs(lost) * (1.5 if lost < 0 else 1.0) * self._slope_penalty
+        if _sign(damped_dy) != _sign(dy):
+            score += self._wrong_way(dy, damped_dy)
+        return score + MUSICAL_DIRECTION_FACTOR * max(0.0, abs(dy) - abs(self.musical_dy))
 
-    def _score_slope_direction(self, config: tuple[float, float]) -> float:
-        dy = config[1] - config[0]
-        damped_dy = self.unquanted[1] - self.unquanted[0]
-        if _sign(damped_dy) == _sign(dy):
-            return 0.0
-        if dy == 0.0:
-            if self.span and abs(damped_dy / self.span) > ROUND_TO_ZERO_SLOPE:
-                return DAMPING_DIRECTION_PENALTY
+    def _wrong_way(self, dy: float, damped_dy: float) -> float:
+        if dy == 0.0 and not (self.span and abs(damped_dy / self.span) > ROUND_TO_ZERO_SLOPE):
             return HINT_DIRECTION_PENALTY
         return DAMPING_DIRECTION_PENALTY
-
-    def _score_slope_musical(self, config: tuple[float, float]) -> float:
-        dy = config[1] - config[0]
-        return MUSICAL_DIRECTION_FACTOR * max(0.0, abs(dy) - abs(self.musical_dy))
 
     def _score_forbidden_quants(self, config: tuple[float, float]) -> float:
         """Staff lines in the gap below a beam, and inner beams set where lines show through."""
         extra = SECONDARY_BEAM_DEMERIT / max(self.edge_beams)
         demerit = 0.0
         for y, count in zip(config, self.edge_beams, strict=True):
-            demerit += self._score_line_gaps(y, count, extra)
+            demerit += self._line_gaps(y, count, extra)
         if max(self.edge_beams) >= 2:
             dy = config[1] - config[0]
             for y, count in zip(config, self.edge_beams, strict=True):
                 demerit += self._score_inner_beams(y, count, dy, extra)
         return demerit
+
+    def _line_gaps(self, y: float, count: int, extra: float) -> float:
+        """``_score_line_gaps``, remembered: the same few heights recur across candidates."""
+        key = (y, count)
+        found = self._gap_cache.get(key)
+        if found is None:
+            found = self._gap_cache[key] = self._score_line_gaps(y, count, extra)
+        return found
 
     def _score_line_gaps(self, y: float, count: int, extra: float) -> float:
         """A staff line in the gap between one beam and the next, at this end of the beam."""
@@ -442,16 +461,21 @@ class _Problem:
 
     def _score_stem_lengths(self, config: tuple[float, float]) -> float:
         score = 0.0
-        for stem, ideal, shortest in zip(self.stems, self.ideal, self.shortest, strict=True):
-            if self.span:
-                weight = stem.x / self.span
-                beam_y = config[1] * weight + config[0] * (1.0 - weight)
+        left, right = config
+        direction = self.dir
+        span = self.span
+        for x, ideal, shortest in self._stem_terms:
+            if span:
+                weight = x / span
+                beam_y = right * weight + left * (1.0 - weight)
             else:
-                beam_y = (config[0] + config[1]) / 2.0
-            score += STEM_LENGTH_LIMIT_PENALTY * max(0.0, self.dir * (shortest - beam_y))
-            ideal_diff = self.dir * (beam_y - ideal)
-            score += STEM_LENGTH_DEMERIT_FACTOR * _shrink_extra_weight(ideal_diff, 1.5)
-        return score / len(self.stems)
+                beam_y = (left + right) / 2.0
+            score += STEM_LENGTH_LIMIT_PENALTY * max(0.0, direction * (shortest - beam_y))
+            ideal_diff = direction * (beam_y - ideal)
+            score += STEM_LENGTH_DEMERIT_FACTOR * (
+                abs(ideal_diff) * (1.5 if ideal_diff < 0 else 1.0)
+            )
+        return score / self._stem_count
 
     def _score_horizontal_inter_quants(self, config: tuple[float, float]) -> float:
         """A level beam between two lines inside the staff: the gaps either side too thin."""
