@@ -109,6 +109,40 @@ class Tempo:
 
 
 @dataclass
+class Sheet:
+    """The sheet a file was set on. Millimetres.
+
+    Attributes:
+        width: The page's width.
+        height: The page's height.
+        space: The distance between two lines of a staff.
+        margins: The margins: top, bottom, left, right.
+    """
+
+    width: float
+    height: float
+    space: float
+    margins: tuple[float, float, float, float]
+
+
+@dataclass
+class LinePlace:
+    """Where a line of the page stands. Millimetres.
+
+    Attributes:
+        left: From the left margin to the left end of its staves (the indent).
+        top: From the top margin to the top line of its first staff: for a page's first line.
+        gap: From the bottom line of the line before to its top line: for a page's other lines.
+        staff_gaps: From each staff's bottom line to the top line of the staff under it.
+    """
+
+    left: float = 0.0
+    top: float | None = None
+    gap: float | None = None
+    staff_gaps: tuple[float, ...] = ()
+
+
+@dataclass
 class Bar:
     """One measure of a part.
 
@@ -119,6 +153,11 @@ class Bar:
         ending: The numbers of a volta ending that begins here, such as ``1`` or ``1,2``.
         ending_stop: Whether the ending running ends with this bar.
         style: How its right bar line is drawn: ``light-light`` or ``light-heavy``, or plain.
+        new_line: Whether a line of the page begins with this bar.
+        new_page: Whether a page begins with this bar.
+        place: Where the line that begins with this bar stands.
+        width: From the bar line before it (for a line's first bar: from the staves' left end)
+            to its own bar line, in millimetres.
     """
 
     voices: dict[str, list[Sounding]] = field(default_factory=dict)
@@ -134,6 +173,10 @@ class Bar:
     ending: str = ""
     ending_stop: bool = False
     style: str = ""
+    new_line: bool = False
+    new_page: bool = False
+    place: LinePlace | None = None
+    width: float | None = None
 
 
 @dataclass
@@ -145,21 +188,44 @@ class Part:
     bars: list[Bar] = field(default_factory=list)
 
 
-def to_musicxml(parts: list[Part], header: dict[str, str]) -> bytes:
-    """The parts as a partwise MusicXML file, with the header's title, composer and the rest."""
+def to_musicxml(parts: list[Part], header: dict[str, str], sheet: Sheet | None = None) -> bytes:
+    """The parts as a partwise MusicXML file, with the header's title, composer and the rest.
+
+    With a ``sheet`` the layout is written too: the page, the lines and pages the bars begin,
+    where each line stands and how wide each bar is.
+    """
     root = ElementTree.Element("score-partwise", version="4.0")
-    _header(root, header)
+    _header(root, header, sheet)
     part_list = ElementTree.SubElement(root, "part-list")
     for number, part in enumerate(parts, 1):
         entry = ElementTree.SubElement(part_list, "score-part", id=f"P{number}")
         ElementTree.SubElement(entry, "part-name").text = part.name
     for number, part in enumerate(parts, 1):
-        _write_part(ElementTree.SubElement(root, "part", id=f"P{number}"), part)
+        _write_part(ElementTree.SubElement(root, "part", id=f"P{number}"), part, sheet)
     written: bytes = ElementTree.tostring(root, encoding="utf-8")
     return written
 
 
-def _header(root: ElementTree.Element, header: dict[str, str]) -> None:
+def _tenths(sheet: Sheet, millimetres: float) -> str:
+    return f"{millimetres / sheet.space * 10:.2f}"
+
+
+def _defaults(root: ElementTree.Element, sheet: Sheet) -> None:
+    """The scaling, the page and its margins, in tenths of a staff space."""
+    defaults = ElementTree.SubElement(root, "defaults")
+    scaling = ElementTree.SubElement(defaults, "scaling")
+    ElementTree.SubElement(scaling, "millimeters").text = f"{4 * sheet.space:.4f}"
+    ElementTree.SubElement(scaling, "tenths").text = "40"
+    layout = ElementTree.SubElement(defaults, "page-layout")
+    ElementTree.SubElement(layout, "page-height").text = _tenths(sheet, sheet.height)
+    ElementTree.SubElement(layout, "page-width").text = _tenths(sheet, sheet.width)
+    margins = ElementTree.SubElement(layout, "page-margins", type="both")
+    top, bottom, left, right = sheet.margins
+    for name, value in (("left", left), ("right", right), ("top", top), ("bottom", bottom)):
+        ElementTree.SubElement(margins, f"{name}-margin").text = _tenths(sheet, value)
+
+
+def _header(root: ElementTree.Element, header: dict[str, str], sheet: Sheet | None) -> None:
     """The title, the subtitle (as a credit of its own type) and who wrote the music."""
     if header.get("title"):
         work = ElementTree.SubElement(root, "work")
@@ -168,6 +234,8 @@ def _header(root: ElementTree.Element, header: dict[str, str]) -> None:
     for name, kind in CREATORS.items():
         if header.get(name):
             ElementTree.SubElement(identification, "creator", type=kind).text = header[name]
+    if sheet is not None:
+        _defaults(root, sheet)
     for kind in ("subtitle", "dedication"):
         if header.get(kind):
             credit = ElementTree.SubElement(root, "credit", page="1")
@@ -185,12 +253,41 @@ def _divisions(part: Part) -> int:
     return found
 
 
-def _write_part(element: ElementTree.Element, part: Part) -> None:
+def _print(measure: ElementTree.Element, bar: Bar, sheet: Sheet, first: bool) -> None:
+    """A ``print`` element: where a new line or page begins, and where its line stands."""
+    if not (bar.new_line or bar.new_page or bar.place is not None):
+        return
+    printed = ElementTree.SubElement(measure, "print")
+    if bar.new_page and not first:
+        printed.set("new-page", "yes")
+    elif (bar.new_line or bar.new_page) and not first:
+        printed.set("new-system", "yes")
+    place = bar.place
+    if place is None:
+        return
+    system = ElementTree.SubElement(printed, "system-layout")
+    margins = ElementTree.SubElement(system, "system-margins")
+    ElementTree.SubElement(margins, "left-margin").text = _tenths(sheet, place.left)
+    ElementTree.SubElement(margins, "right-margin").text = "0.00"
+    if place.top is not None:
+        ElementTree.SubElement(system, "top-system-distance").text = _tenths(sheet, place.top)
+    if place.gap is not None:
+        ElementTree.SubElement(system, "system-distance").text = _tenths(sheet, place.gap)
+    for number, gap in enumerate(place.staff_gaps, 2):
+        staff = ElementTree.SubElement(printed, "staff-layout", number=str(number))
+        ElementTree.SubElement(staff, "staff-distance").text = _tenths(sheet, gap)
+
+
+def _write_part(element: ElementTree.Element, part: Part, sheet: Sheet | None = None) -> None:
     divisions = _divisions(part)
     for number, bar in enumerate(part.bars, 1):
         measure = ElementTree.SubElement(element, "measure", number=str(number))
         if bar.pickup and number == 1:
             measure.set("implicit", "yes")
+        if sheet is not None:
+            if bar.width is not None:
+                measure.set("width", _tenths(sheet, bar.width))
+            _print(measure, bar, sheet, first=number == 1)
         _left_barline(measure, bar)
         _attributes(measure, bar, part, divisions if number == 1 else None)
         if bar.tempo is not None:
@@ -445,4 +542,4 @@ def _lyrics(element: ElementTree.Element, note: Sounding) -> None:
             ElementTree.SubElement(lyric, "extend")
 
 
-__all__ = ["MARKS", "Bar", "Part", "Sounding", "Tempo", "to_musicxml"]
+__all__ = ["MARKS", "Bar", "LinePlace", "Part", "Sheet", "Sounding", "Tempo", "to_musicxml"]

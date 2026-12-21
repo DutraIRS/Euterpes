@@ -74,3 +74,47 @@ def test_a_dedication_is_written_as_a_credit():
     bar = partwise.Bar(voices={"1": [partwise.Sounding(Fraction(1), (Pitch(0, 0, 4),))]})
     data = partwise.to_musicxml([partwise.Part(bars=[bar])], {"dedication": "To X"})
     assert b"<credit-type>dedication</credit-type>" in data
+
+
+def _whole_bars(count, each=None):
+    bars = []
+    for number in range(count):
+        extra = (each or {}).get(number, {})
+        note = partwise.Sounding(Fraction(1), (Pitch(0, 0, 4),))
+        bars.append(partwise.Bar(voices={"1": [note]}, **extra))
+    return bars
+
+
+def test_a_sheet_is_written_and_read_back():
+    sheet = partwise.Sheet(148, 210, 1.5875, (8, 10, 12, 12))
+    data = partwise.to_musicxml([partwise.Part(bars=_whole_bars(1))], {}, sheet)
+    score = read_musicxml(data)
+    assert score.paper_mm == (148.0, 210.0) or all(
+        abs(a - b) < 0.05 for a, b in zip(score.paper_mm, (148.0, 210.0), strict=True)
+    )
+    assert abs(score.staff_size - 18) < 0.1
+    assert all(
+        abs(a - b) < 0.05 for a, b in zip(score.margins_mm[:4], (8, 10, 12, 12), strict=True)
+    )
+
+
+def test_a_new_line_and_a_new_page_are_written_and_read_back():
+    sheet = partwise.Sheet(148, 210, 1.5875, (8, 10, 12, 12))
+    bars = _whole_bars(3, {1: {"new_line": True}, 2: {"new_page": True}})
+    score = read_musicxml(partwise.to_musicxml([partwise.Part(bars=bars)], {}, sheet))
+    assert sorted(score.breaks) == [Fraction(1), Fraction(2)]
+    assert sorted(score.page_breaks) == [Fraction(2)]
+
+
+def test_bar_widths_become_the_lines_bar_edges():
+    sheet = partwise.Sheet(148, 210, 2.0, (8, 10, 12, 12))
+    place = partwise.LinePlace(left=0, top=20)
+    bars = _whole_bars(2, {0: {"width": 40, "place": place}, 1: {"width": 30}})
+    score = read_musicxml(partwise.to_musicxml([partwise.Part(bars=bars)], {}, sheet))
+    assert score.system_places[0].bar_edges == (20.0, 35.0)
+
+
+def test_without_a_sheet_no_layout_is_written():
+    bars = _whole_bars(2, {1: {"new_line": True, "width": 30}})
+    data = partwise.to_musicxml([partwise.Part(bars=bars)], {})
+    assert b"<print" not in data and b"<defaults" not in data and b"width=" not in data

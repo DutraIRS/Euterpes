@@ -208,3 +208,44 @@ def test_its_words_at_notes_are_read():
         return sorted((event.onset, mark.text) for event in score.events() for mark in event.texts)
 
     assert texts(read) == texts(truth) and len(texts(read)) == 2
+
+
+def _pages_scores():
+    data, unsolved = read_score([_page("pages.1"), _page("pages.2")])
+    return unsolved, read_musicxml(data), _truth("pages")
+
+
+def test_the_two_pages_read_as_their_source():
+    unsolved, read, truth = _pages_scores()
+    assert unsolved == () and len(read.bars) == 7
+    assert _bars(read) == _bars(truth)
+
+
+def test_lines_and_pages_begin_where_the_source_breaks_them():
+    _, read, truth = _pages_scores()
+    assert tuple(read.breaks) == tuple(truth.breaks)
+    assert tuple(read.page_breaks) == tuple(truth.page_breaks)
+    assert len(read.breaks) == 2 and len(read.page_breaks) == 1
+
+
+def test_the_sheet_is_the_sources():
+    _, read, _ = _pages_scores()
+    assert read.paper_mm == pytest.approx((148.0, 210.0), abs=0.2)
+    assert read.staff_size == pytest.approx(18, abs=0.3)
+    assert read.margins_mm[2] == pytest.approx(12, abs=0.3)
+    assert read.margins_mm[3] == pytest.approx(12, abs=0.3)
+
+
+def test_the_first_line_is_indented():
+    _, read, _ = _pages_scores()
+    assert read.indents_mm[0] == pytest.approx(10, abs=0.3)
+
+
+def test_every_line_knows_where_its_bar_lines_stand():
+    _, read, _ = _pages_scores()
+    places = read.system_places
+    assert [len(place.bar_edges) for place in places] == [2, 3, 2]
+    space = read.staff_size * 25.4 / 72 / 4
+    widths = [113.8, 123.8, 123.8]
+    for place, width in zip(places, widths, strict=True):
+        assert place.bar_edges[-1] * space == pytest.approx(width, abs=1.0)

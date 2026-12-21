@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A PDF imported from its own signs **keeps its page**: the sheet and staff size, the
+  margins, where each line and page begins, how far each line is indented and from the top, and
+  where each bar line stood.
 - A PDF's **title, composer, tempo with its metronome mark, words at notes and lyrics** are
   read from its text: lyrics keep their hyphens and extenders, and bar numbers, page numbers
   and footers are left out.

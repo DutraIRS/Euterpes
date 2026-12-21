@@ -67,6 +67,9 @@ class _State:
     repeat_next: bool = False
     header: dict[str, str] = field(default_factory=dict)
     hyphened: dict[tuple[int, int], bool] = field(default_factory=dict)
+    sheet: partwise.Sheet | None = None
+    last_page: int | None = None
+    last_bottom: float = 0.0
 
 
 def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
@@ -77,15 +80,70 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
             not all have the same number of staves.
     """
     state = _State()
-    for page in pages:
-        systems = find_systems(page)
+    laid = [(page, find_systems(page)) for page in pages]
+    state.sheet = _sheet([(page, systems) for page, systems in laid if systems])
+    for page, systems in laid:
         if systems and not state.header:
             state.header = read_header(page, systems)
         for index in range(len(systems)):
             _read_system(state, page, systems, index)
     if not state.part.bars:
         raise ValueError("no music was found on these pages")
-    return partwise.to_musicxml([state.part], state.header), tuple(state.unsolved)
+    return partwise.to_musicxml([state.part], state.header, state.sheet), tuple(state.unsolved)
+
+
+def _sheet(laid: list[tuple[Page, list[System]]]) -> partwise.Sheet | None:
+    """The sheet the pages were set on: its size, staff size and margins, from what is drawn."""
+    if not laid:
+        return None
+    first, systems = laid[0]
+    tops: list[float] = []
+    bottoms: list[float] = []
+    for page, _ in laid:
+        boxes = [g.box for g in page.glyphs] + [w.box for w in page.words]
+        boxes += [stroke.box for stroke in page.strokes]
+        tops += [box.top for box in boxes]
+        bottoms += [box.bottom for box in boxes]
+    every = [system for _, found in laid for system in found]
+    left = min(system.left for system in every)
+    right = first.width - max(system.right for system in every)
+    top = min(min(tops), 15.0) if tops else 15.0
+    bottom = min(15.0, max(5.0, first.height - max(bottoms))) if bottoms else 15.0
+    return partwise.Sheet(first.width, first.height, systems[0].space, (top, bottom, left, right))
+
+
+def _begin_line(state: _State, page: Page, system: System, bar: partwise.Bar) -> None:
+    """Mark the first bar of a system as the start of a line, and of a page, with its place."""
+    sheet = state.sheet
+    if sheet is None:
+        return
+    fresh = state.last_page != page.number
+    bar.new_line = bool(state.part.bars)
+    bar.new_page = fresh and state.last_page is not None
+    top_line = system.staves[0].lines[0]
+    gaps = tuple(
+        later.lines[0] - earlier.lines[4]
+        for earlier, later in zip(system.staves, system.staves[1:], strict=False)
+    )
+    if fresh:
+        bar.place = partwise.LinePlace(
+            system.left - sheet.margins[2], top_line - sheet.margins[0], None, gaps
+        )
+    else:
+        bar.place = partwise.LinePlace(
+            system.left - sheet.margins[2], None, top_line - state.last_bottom, gaps
+        )
+    state.last_page = page.number
+    state.last_bottom = system.staves[-1].lines[4]
+
+
+def _widths(system: System, spans: list[tuple[float, float]], bars: list[partwise.Bar]) -> None:
+    """Each bar's width: from the bar line before it (or the staves' left end) to its own."""
+    before = system.left
+    for (_left, right), bar in zip(spans, bars, strict=True):
+        edge = system.right if right > system.right else right
+        bar.width = edge - before
+        before = edge
 
 
 def _read_system(state: _State, page: Page, systems: list[System], index: int) -> None:
@@ -107,6 +165,7 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
         raise ValueError("the systems of this file do not have the same staves")
     applied = dict.fromkeys(range(len(system.staves)), 0)
     first_bar = True
+    made: list[partwise.Bar] = []
     for number, (left, right) in enumerate(spans):
         first = min(chord.x for chord in found.chords if left <= chord.x < right)
         if number == 0:
@@ -118,7 +177,11 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
         if first_bar:
             first_bar = False
             bar.repeat_start = bar.repeat_start or _opens_with_repeat(system, found, first)
+            _begin_line(state, page, system, bar)
+        made.append(bar)
         state.part.bars.append(bar)
+    if state.sheet is not None:
+        _widths(system, spans, made)
 
 
 @dataclass(frozen=True, slots=True)
