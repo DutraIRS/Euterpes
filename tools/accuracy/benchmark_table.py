@@ -1,0 +1,308 @@
+"""The accuracy table: four corpora by notes and marks, each cell ``before -> now``.
+
+Rows are the Mutopia ``train`` and ``train2`` splits, the ``synthetic`` split and the
+Kallimacheia scans. Columns are the notes (pitch, pitch and length, in place, precision) and
+every kind of mark. A cell is the share of what the truth writes that the read finds; ``-``
+where the truth writes nothing. The last line counts the cells at 100 %.
+
+    python tools/accuracy/benchmark_table.py --now                  # the current tree
+    python tools/accuracy/benchmark_table.py --now --baseline SHA   # and the tree at SHA
+    python tools/accuracy/benchmark_table.py --now --json OUT       # save the numbers
+    python tools/accuracy/benchmark_table.py --load OUT             # print saved numbers
+
+Each piece is read in a process of its own (a piece the reader cannot read aborts only
+itself), several at once (``--workers``). Before and after are compared only on the pieces
+both can read. The baseline tree is ``git archive SHA euterpes tools`` in a temporary folder,
+with the current ``tools`` copied over it so the split files exist; it is deleted afterwards.
+
+Scans take about a minute a page, so the Kallimacheia row is read from a file
+(``--kallimacheia FILE``) that the Kallimacheia benchmark writes::
+
+    {"before": {"pitch": [found, written], "articulation": [found, written], ...},
+     "now":    {"pitch": [found, written], ...}}
+
+Columns are those of ``COLUMNS`` (``precision`` is [pitch-and-length found, found + invented]);
+a column left out is shown as ``-``, ``before`` may be left out, and with no file the row is
+``n/a``. The held-out splits ``test`` and ``test2`` are measured only with ``--held-out``,
+once.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+REPO = Path(__file__).resolve().parents[2]
+TOOLS = Path(__file__).resolve().parent
+MUTOPIA = Path("scratch/mutopia/p")
+SYNTHETIC = Path("scratch/synthetic")
+UNREADABLE = {"syn-dense-guitar", "syn-fingerings-left-right", "syn-page-break"}
+NOTES = ["pitch", "length", "placed", "precision"]
+MARKS = [
+    "articulation", "dynamic", "hairpin", "words", "pedal", "fingering", "slur", "tie",
+    "lyric", "barline", "tuplet", "ottava", "beam", "clef", "key", "time",
+]  # fmt: skip
+COLUMNS = NOTES + MARKS
+HEADS = {"length": "pitch+length", "placed": "in place"}
+SCANS = "Kallimacheia"
+HELD_OUT = ["test", "test2"]
+Counts = dict[str, tuple[int, int]]
+Pieces = dict[str, Counts]  # piece name -> column -> (found, written)
+
+
+def counts(piece: dict[str, Any]) -> Counts:
+    """One piece's found and written counts per column, from ``omr_accuracy --json``."""
+    notes, length = piece["notes"], piece["length"]
+    found: Counts = {
+        "pitch": (piece["pitch"], notes),
+        "length": (length, notes),
+        "placed": (piece["placed"], notes),
+        "precision": (length, length + piece["extra"]),
+    }
+    for kind, (hit, written, _extra) in piece["marks"].items():
+        if kind in MARKS:
+            found[kind] = (hit, written)
+    return found
+
+
+def total(pieces: Pieces, names: set[str] | None = None) -> Counts:
+    """The counts of the pieces (all of them, or ``names``) summed per column."""
+    summed: dict[str, list[int]] = {}
+    for name, found in pieces.items():
+        if names is not None and name not in names:
+            continue
+        for column, (hit, written) in found.items():
+            cell = summed.setdefault(column, [0, 0])
+            cell[0] += hit
+            cell[1] += written
+    return {column: (hit, written) for column, (hit, written) in summed.items()}
+
+
+def percent(cell: tuple[int, int] | None) -> str:
+    """A cell's share as ``12.3``, or ``-`` where nothing is written."""
+    return f"{100 * cell[0] / cell[1]:.1f}" if cell and cell[1] else "-"
+
+
+def is_full(cell: tuple[int, int] | None) -> bool:
+    """Whether everything that is written is found."""
+    return bool(cell and cell[1] and cell[0] == cell[1])
+
+
+def cell_text(before: tuple[int, int] | None, now: tuple[int, int] | None) -> str:
+    """``before -> now``, or ``now`` alone when there is no before."""
+    shown = percent(now)
+    return shown if before is None else f"{percent(before)} -> {shown}"
+
+
+def row_cells(before: Counts | None, now: Counts | None) -> list[str]:
+    """The texts of one row, a corpus, over ``COLUMNS``; ``n/a`` where there is no now."""
+    if now is None:
+        return ["n/a"] * len(COLUMNS)
+    return [
+        cell_text(before.get(column, (0, 0)) if before is not None else None, now.get(column))
+        for column in COLUMNS
+    ]
+
+
+def markdown(rows: list[tuple[str, int, Counts | None, Counts | None]]) -> str:
+    """The table, one line a corpus ``(name, pieces, before, now)``, and the 100 % count."""
+    heads = ["corpus", "pieces", *(HEADS.get(column, column) for column in COLUMNS)]
+    lines = ["| " + " | ".join(heads) + " |", "|" + "---|" * len(heads)]
+    full = possible = 0
+    for name, pieces, before, now in rows:
+        lines.append("| " + " | ".join([name, str(pieces), *row_cells(before, now)]) + " |")
+        cells = [now.get(column) for column in COLUMNS] if now is not None else []
+        full += sum(is_full(cell) for cell in cells)
+        possible += sum(bool(cell and cell[1]) for cell in cells)
+    lines += ["", f"Cells at 100 %: {full} of {possible}"]
+    return "\n".join(lines)
+
+
+def corpora(held_out: bool) -> dict[str, tuple[Path, str, list[str]]]:
+    """Each measured corpus: folder, ``--split`` and pieces (never test unless asked)."""
+    split = json.loads((TOOLS / "omr_mutopia_split.json").read_text(encoding="utf-8"))
+    syn = json.loads((TOOLS / "omr_synthetic_split.json").read_text(encoding="utf-8"))
+    chosen = {
+        "train": (MUTOPIA, "train", list(split["train"])),
+        "train2": (MUTOPIA, "train2", list(split["train2"])),
+        "synthetic": (
+            SYNTHETIC,
+            "synthetic",
+            [name for name in syn["synthetic"] if name not in UNREADABLE],
+        ),
+    }
+    if held_out:
+        print("WARNING: the held-out splits count once; do not tune on them.", file=sys.stderr)
+        for name in HELD_OUT:
+            chosen[name] = (MUTOPIA, name, list(split[name]))
+    return chosen
+
+
+def command(tree: Path, folder: Path, split: str, piece: str, out: Path) -> tuple[list[str], Any]:
+    """The command and environment that read one piece with the code of ``tree``.
+
+    The script puts its own repo root on ``sys.path``, so it must be the tree's own copy.
+    """
+    script = tree / "tools" / "accuracy" / "omr_accuracy.py"
+    args = [sys.executable, str(script), str(REPO / folder), "--split", split]
+    args += ["--piece", piece, "--json", str(out)]
+    env = dict(os.environ, PYTHONPATH=str(tree), PYTHONIOENCODING="utf-8")
+    env["QT_QPA_PLATFORM"] = "offscreen"
+    return args, env
+
+
+def read_piece(job: tuple[Path, Path, str, str]) -> tuple[str, Counts | None]:
+    """Read one piece with a tree's code; ``None`` when it cannot be read."""
+    tree, folder, split, piece = job
+    with tempfile.TemporaryDirectory(prefix="acc-") as scratch:
+        out = Path(scratch) / "r.json"
+        args, env = command(tree, folder, split, piece, out)
+        try:
+            subprocess.run(args, cwd=tree, env=env, capture_output=True, timeout=900, check=False)
+            data = json.loads(out.read_text(encoding="utf-8"))["pieces"][0]
+        except (OSError, ValueError, KeyError, IndexError, subprocess.TimeoutExpired):
+            return piece, None
+    return (piece, counts(data)) if data["notes"] else (piece, None)
+
+
+Chosen = dict[str, tuple[Path, str, list[str]]]
+
+
+def measure(tree: Path, chosen: Chosen, workers: int) -> dict[str, Pieces]:
+    """Every corpus of ``chosen`` read with the code of ``tree``: corpus -> piece -> counts."""
+    jobs = [
+        (tree, folder, split, piece) for folder, split, names in chosen.values() for piece in names
+    ]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        done = list(pool.map(read_piece, jobs))
+    result: dict[str, Pieces] = {name: {} for name in chosen}
+    for (_tree, _folder, split, _piece), (piece, found) in zip(jobs, done, strict=True):
+        name = next(key for key, value in chosen.items() if value[1] == split)
+        if found is not None:
+            result[name][piece] = found
+    return result
+
+
+def baseline_tree(sha: str, target: Path) -> None:
+    """Build the tree at ``sha`` in ``target``, the current ``tools`` copied over its own."""
+    git = subprocess.Popen(
+        ["git", "archive", sha, "euterpes", "tools"], cwd=REPO, stdout=subprocess.PIPE
+    )
+    with tarfile.open(fileobj=git.stdout, mode="r|") as archive:
+        archive.extractall(target)
+    if git.wait() != 0:
+        raise ValueError(f"git archive {sha} failed")
+    ignore = shutil.ignore_patterns("__pycache__")
+    shutil.copytree(REPO / "tools", target / "tools", ignore=ignore, dirs_exist_ok=True)
+    link_engines(target)
+
+
+def link_engines(target: Path) -> None:
+    """Give the baseline tree the engines folder of the repository (a junction, else a copy)."""
+    engines = REPO / "engines"
+    if not engines.is_dir():
+        return
+    junction = ["cmd", "/c", "mklink", "/J", str(target / "engines"), str(engines)]
+    made = os.name == "nt" and subprocess.run(junction, capture_output=True, check=False)
+    if not made or made.returncode != 0:
+        shutil.copytree(engines, target / "engines")
+
+
+def remove_tree(target: Path) -> None:
+    """Delete the temporary tree, unlinking the engines junction before it."""
+    engines = target / "engines"
+    if engines.is_junction():
+        os.rmdir(engines)
+    shutil.rmtree(target, ignore_errors=True)
+
+
+def read_scans(file: Path | None) -> tuple[Counts | None, Counts | None]:
+    """The before and now counts of the Kallimacheia scans, ``None`` where the file lacks them."""
+    if file is None or not file.is_file():
+        return None, None
+    data = json.loads(file.read_text(encoding="utf-8"))
+
+    def side(key: str) -> Counts | None:
+        part = data.get(key)
+        if not isinstance(part, dict):
+            return None
+        return {column: (int(v[0]), int(v[1])) for column, v in part.items() if column in COLUMNS}
+
+    return side("before"), side("now")
+
+
+def rows_of(
+    now: dict[str, Pieces], before: dict[str, Pieces] | None, scans: Path | None
+) -> list[tuple[str, int, Counts | None, Counts | None]]:
+    """The table's rows; before and now are summed over the pieces both can read."""
+    rows: list[tuple[str, int, Counts | None, Counts | None]] = []
+    for name, pieces in now.items():
+        names = set(pieces) & set(before[name]) if before is not None else set(pieces)
+        rows.append(
+            (name, len(names), total(before[name], names) if before else None, total(pieces, names))
+        )
+    scan_before, scan_now = read_scans(scans)
+    rows.append((SCANS, 0, scan_before, scan_now))
+    return rows
+
+
+def run(args: argparse.Namespace) -> int:
+    """Measure or load the numbers, print the table, save them with ``--json``."""
+    scans = args.kallimacheia
+    if args.load:
+        saved = json.loads(args.load.read_text(encoding="utf-8"))
+        now, before = saved["now"], saved.get("baseline")
+    else:
+        chosen = {k: v for k, v in corpora(args.held_out).items() if k in args.only}
+        before = None
+        now = measure(REPO, chosen, args.workers)
+        if args.baseline:
+            target = Path(tempfile.mkdtemp(prefix="acc-base-"))
+            try:
+                baseline_tree(args.baseline, target)
+                before = measure(target, chosen, args.workers)
+            finally:
+                remove_tree(target)
+    if args.json:
+        args.json.write_text(json.dumps({"now": now, "baseline": before}), encoding="utf-8")
+    print(markdown(rows_of(now, before, scans)))
+    return 0
+
+
+def parser() -> argparse.ArgumentParser:
+    """The command line."""
+    cli = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawTextHelpFormatter
+    )
+    cli.add_argument("--now", action="store_true", help="measure the current tree")
+    cli.add_argument("--baseline", metavar="SHA", help="also measure the tree at this commit")
+    cli.add_argument("--json", type=Path, metavar="OUT", help="save the numbers")
+    cli.add_argument(
+        "--load", type=Path, metavar="FILE", help="print saved numbers, measure nothing"
+    )
+    cli.add_argument("--kallimacheia", type=Path, metavar="FILE", help="the scans' numbers")
+    cli.add_argument(
+        "--only",
+        nargs="+",
+        default=["train", "train2", "synthetic", "test", "test2"],
+        help="the corpora to measure (default: all)",
+    )
+    cli.add_argument("--workers", type=int, default=max(1, min(4, (os.cpu_count() or 2) // 2)))
+    cli.add_argument("--held-out", action="store_true", help="also test and test2, once only")
+    return cli
+
+
+if __name__ == "__main__":
+    options = parser().parse_args()
+    if not (options.now or options.load):
+        parser().error("give --now or --load")
+    sys.exit(run(options))
