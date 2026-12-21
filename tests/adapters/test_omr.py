@@ -22,6 +22,12 @@ def own_temp(monkeypatch, tmp_path):
     return folder
 
 
+@pytest.fixture(autouse=True)
+def one_worker(monkeypatch):
+    """One worker, whatever the computer: these tests replace that one."""
+    monkeypatch.setenv("EUTERPES_OMR_WORKERS", "1")
+
+
 @pytest.fixture
 def shipped(tmp_path):
     """A folder of what comes with Euterpes, homr's three models in it."""

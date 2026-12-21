@@ -25,13 +25,18 @@ import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import BinaryIO
 
 from euterpes.adapters.omr_pages import draw_pages
+from euterpes.adapters.omr_parallel import merged, threads_each, worker_count
 from euterpes.core.ports import RecognitionError, Watch
 from euterpes.core.text import N_
 from euterpes.omr_worker import (
     INK_SWITCH,
+    JOIN_SWITCH,
     NOTHING_READ,
+    PART_SWITCH,
+    THREADS_VARIABLE,
     WORD_MODELS,
     found_no_music,
     has_models,
@@ -97,8 +102,12 @@ class HomrEngine:
             shutil.copyfile(page, pictures[0])  # homr writes beside the picture: not beside yours
         output = out_dir / "read.musicxml"
         progress = out_dir / "progress.txt"
-        command = [*worker_command(), str(models), str(progress), str(output)]
-        code, said = _run([*command, *map(str, pictures)], progress, watch, len(pictures))
+        workers = worker_count(len(pictures))
+        if workers > 1:
+            code, said = _run_shared(models, output, pictures, workers, watch)
+        else:
+            command = [*worker_command(), str(models), str(progress), str(output)]
+            code, said = _run([*command, *map(str, pictures)], progress, watch, len(pictures))
         for line in said:  # what was left unread on a page that was read, before it is deleted
             if any(line.startswith(what) for what in NOTED):
                 log.info("homr: %s", line)
@@ -169,18 +178,7 @@ def _run(command: list[str], progress: Path, watch: Watch, pages: int) -> tuple[
         raise RecognitionError(N_("the reading was stopped"))
     log_file = progress.with_name("homr.log")
     with log_file.open("wb") as output:
-        try:
-            process = subprocess.Popen(
-                command,
-                stdin=subprocess.DEVNULL,
-                stdout=output,
-                stderr=subprocess.STDOUT,
-                env=None if getattr(sys, "frozen", False) else _environment(),
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                start_new_session=sys.platform != "win32",  # so it can be ended with its child
-            )
-        except OSError as error:
-            raise RecognitionError(N_("homr did not start: {error}"), error=str(error)) from error
+        process = _start(command, output)
         began = time.monotonic()
         while process.poll() is None:
             time.sleep(0.2)
@@ -192,6 +190,94 @@ def _run(command: list[str], progress: Path, watch: Watch, pages: int) -> tuple[
                 _end(process)
                 raise RecognitionError(N_("homr did not finish: it took too long"))
     return process.returncode, _heard(progress, watch)
+
+
+def _start(
+    command: list[str], output: BinaryIO, extra: dict[str, str] | None = None
+) -> subprocess.Popen[bytes]:
+    """Start a worker, its printing going to ``output``, with ``extra`` added to its environment.
+
+    Raises:
+        RuntimeError: If it cannot be started.
+    """
+    environment = None if getattr(sys, "frozen", False) else _environment()
+    if extra:
+        environment = {**(environment or os.environ), **extra}
+    try:
+        return subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            env=environment,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            start_new_session=sys.platform != "win32",  # so it can be ended with its child
+        )
+    except OSError as error:
+        raise RecognitionError(N_("homr did not start: {error}"), error=str(error)) from error
+
+
+def _run_shared(
+    models: Path, output: Path, pictures: list[Path], workers: int, watch: Watch
+) -> tuple[int, list[str]]:
+    """Read the pages with several workers at once, then join what they wrote.
+
+    Each worker takes the next page no other has, and tells its progress in a file of its own;
+    the pages are joined, in their order, as one worker joins them. A worker that fails leaves
+    the pages of the others. Returns the exit code of the join and the lines the workers said.
+
+    Raises:
+        RuntimeError: If one cannot be started, they take too long, or were asked to stop.
+    """
+    if watch.stopped.is_set():
+        raise RecognitionError(N_("the reading was stopped"))
+    folder = output.parent
+    claims = folder / "claims"
+    claims.mkdir(exist_ok=True)
+    command = [*worker_command(), PART_SWITCH, str(models)]
+    names = [str(picture) for picture in pictures]
+    threads = {THREADS_VARIABLE: str(threads_each(workers))}
+    progresses = [folder / f"progress{number}.txt" for number in range(workers)]
+    logs = [progress.with_name(f"homr{number}.log") for number, progress in enumerate(progresses)]
+    processes: list[subprocess.Popen[bytes]] = []
+    with contextlib.ExitStack() as files:
+        try:
+            for progress, log_file in zip(progresses, logs, strict=True):
+                output_file = files.enter_context(log_file.open("wb"))
+                processes.append(
+                    _start([*command, str(progress), str(claims), *names], output_file, threads)
+                )
+            _wait_for_all(processes, progresses, watch, len(pictures))
+        except BaseException:
+            for process in processes:
+                _end(process)
+            raise
+    for process, log_file in zip(processes, logs, strict=True):
+        if process.returncode != 0:
+            _log_tail(log_file, process.returncode)
+    said, _share = merged(progresses, len(pictures))
+    joining = folder / "join.txt"
+    join = [*worker_command(), JOIN_SWITCH, str(models), str(output), *names]
+    code, _joined = _run(join, joining, Watch(), 1)
+    return code, said
+
+
+def _wait_for_all(
+    processes: list[subprocess.Popen[bytes]], progresses: list[Path], watch: Watch, pages: int
+) -> None:
+    """Wait for every worker to end, passing on how far they are together to ``watch``.
+
+    Raises:
+        RuntimeError: If they were asked to stop, or take too long.
+    """
+    began = time.monotonic()
+    while any(process.poll() is None for process in processes):
+        time.sleep(0.2)
+        watch.reached(min(merged(progresses, pages)[1], 0.99))
+        if watch.stopped.is_set():
+            raise RecognitionError(N_("the reading was stopped"))
+        if time.monotonic() - began > TIMEOUT_SECONDS * pages:
+            raise RecognitionError(N_("homr did not finish: it took too long"))
 
 
 def _log_tail(log_file: Path, code: int) -> None:
@@ -219,7 +305,7 @@ def _heard(progress: Path, watch: Watch) -> list[str]:
     return lines
 
 
-def _end(process: subprocess.Popen) -> None:
+def _end(process: subprocess.Popen[bytes]) -> None:
     """End the worker and anything it started."""
     if sys.platform == "win32":
         subprocess.run(

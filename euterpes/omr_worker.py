@@ -1132,11 +1132,43 @@ def read(
     Raises:
         StoppedError: If ``stopped`` said so.
     """
+    written = read_pages(pictures, range(len(pictures)), progress, stopped)
+    if written:
+        from homr.relieur import process_concat
+
+        _join(written, output, process_concat)
+    return bool(written)
+
+
+def read_pages(
+    pictures: list[str],
+    which: Iterable[int],
+    progress: TextIO,
+    stopped: Callable[[], bool] | None = None,
+    by_page: bool = False,
+) -> list[str]:
+    """Read the pictures numbered in ``which``, one after the other, each as the page it is.
+
+    A page is its picture's place in ``pictures``, whichever of them this reads: the first
+    carries the header, and later ones begin a new page. Returns the MusicXML files homr wrote,
+    in the order read. Several readers can share a score's pages: each takes the numbers it is
+    handed (:func:`take_pages`) and :func:`join_pages` joins what they wrote.
+
+    Args:
+        pictures: Every page of the score, one picture each.
+        which: The numbers of the pages to read, from 0.
+        progress: Where the share done and why a page could not be read are written.
+        stopped: As in :func:`read`.
+        by_page: Whether the share is written as ``page NUMBER SHARE``, for the program that
+            joins the lines of several readers, rather than as the share of all the pages.
+
+    Raises:
+        StoppedError: If ``stopped`` said so.
+    """
     import onnxruntime
     from homr import main as homr
     from homr import music_xml_generator, staff_parsing
     from homr.music_xml_generator import XmlGeneratorArguments
-    from homr.relieur import process_concat
 
     onnxruntime.set_default_logger_severity(3)
     config = homr.ProcessingConfig(
@@ -1151,7 +1183,7 @@ def read(
         title_detection=_words is not None,
     )
     pages = len(pictures)
-    state = {"page": 0, "staff": 0, "staves": 1}
+    state = {"page": 0, "staff": 0, "staves": 1, "done": 0}
     found: Found = defaultdict(PageFound)
     read_words = _word_reader(state, found, progress)
     read_between = _between_staves(state, found, progress)
@@ -1159,7 +1191,10 @@ def read(
     find_bar_lines_on = _bar_lines(state, found, progress)
 
     def tell(share_of_page: float) -> None:
-        progress.write(f"{(state['page'] + share_of_page) / pages:.3f}\n")
+        if by_page:
+            progress.write(f"page {state['page']} {share_of_page:.3f}\n")
+        else:
+            progress.write(f"{(state['done'] + share_of_page) / pages:.3f}\n")
         progress.flush()
         _stop_if(stopped)
 
@@ -1186,7 +1221,8 @@ def read(
         (staff_parsing, "parse_staff_image", counted_staff),
         *_clock_patches(homr, music_xml_generator),
     ):
-        for page, picture in enumerate(pictures):
+        for page in which:
+            picture = pictures[page]
             state["page"] = page
             _stop_if(stopped)
             found[page].size, found[page].dpi = _picture_size(picture), picture_dpi(picture)
@@ -1197,13 +1233,16 @@ def read(
             except Exception as error:  # homr raises plain Exception; one page leaves the others
                 progress.write(f"failed {Path(picture).name}: {error}\n")
             else:
-                _read_the_picture(picture, found[page], progress)
-                _write_found(found[page], Path(result), progress)
+                try:
+                    _read_the_picture(picture, found[page], progress)
+                    _write_found(found[page], Path(result), progress)
+                except BaseException:
+                    Path(result).unlink(missing_ok=True)  # homr's bare page is not this page
+                    raise
                 written.append(result)
             tell(1.0)
-    if written:
-        _join(written, output, process_concat)
-    return bool(written)
+            state["done"] += 1
+    return written
 
 
 def _clock_patches(homr: Any, generator: Any) -> list[tuple[Any, str, Any]]:
@@ -1358,12 +1397,88 @@ def read_handwriting(models: Path, output: Path, pictures: Sequence[str]) -> int
     return 0
 
 
+PART_SWITCH = "--part"
+"""As the first argument, what has the worker read the pages it takes of a score's, only."""
+
+JOIN_SWITCH = "--join"
+"""As the first argument, what has the worker join the pages the others read."""
+
+THREADS_VARIABLE = "EUTERPES_OMR_THREADS"
+"""How many threads each model may use in a worker that shares the computer with others."""
+
+
+def take_pages(count: int, claims: Path) -> Iterator[int]:
+    """The numbers of the pages this reader takes, each one that no other reader has taken.
+
+    A page is taken by making a file of its number in ``claims``, which only one reader can do:
+    readers that finish early take more, and none waits for another's slow page.
+    """
+    for page in range(count):
+        try:
+            os.close(os.open(claims / str(page), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        except FileExistsError:
+            continue
+        yield page
+
+
+def picture_result(picture: str) -> Path:
+    """Where homr writes what it read of a picture."""
+    return Path(picture).with_suffix(".musicxml")
+
+
+def join_pages(pictures: Sequence[str], output: Path) -> bool:
+    """Join what was read of the pictures, those of them that were, in the pictures' order."""
+    from homr.relieur import process_concat
+
+    results = [picture_result(picture) for picture in pictures]
+    written = [str(result) for result in results if result.is_file()]
+    if written:
+        _join(written, output, process_concat)
+    return bool(written)
+
+
+def limit_threads(count: int) -> None:
+    """Have every model session made from now on use ``count`` threads, unless it asks for more.
+
+    onnxruntime gives each session as many threads as the computer has cores; readers that
+    run side by side then crowd each other.
+    """
+    import onnxruntime
+
+    made = onnxruntime.InferenceSession.__init__
+
+    def limited(self: Any, path: Any, sess_options: Any = None, *args: Any, **kwargs: Any) -> None:
+        options = sess_options or onnxruntime.SessionOptions()
+        if not options.intra_op_num_threads:
+            options.intra_op_num_threads = count
+        made(self, path, options, *args, **kwargs)
+
+    onnxruntime.InferenceSession.__init__ = limited  # type: ignore[method-assign]
+
+
+def read_part(models: Path, progress: TextIO, claims: Path, pictures: list[str]) -> int:
+    """Read the pages of a score that no other reader has taken; each is left beside its picture."""
+    point_homr_at(models)
+    threads = int(os.environ.get(THREADS_VARIABLE) or 0)
+    if threads > 0:
+        limit_threads(threads)
+    read_pages(pictures, take_pages(len(pictures), claims), progress, by_page=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Read the pictures named on the command line. Returns the exit code."""
     arguments = sys.argv[1:] if argv is None else argv
     if arguments[:1] == [INK_SWITCH] and len(arguments) >= 4:
         _switch, models, output, *pictures = arguments
         return read_handwriting(Path(models), Path(output), pictures)
+    if arguments[:1] == [PART_SWITCH] and len(arguments) >= 5:
+        _switch, models, progress, claims, *pictures = arguments
+        with open(progress, "a", encoding="utf-8") as told:
+            return read_part(Path(models), told, Path(claims), pictures)
+    if arguments[:1] == [JOIN_SWITCH] and len(arguments) >= 4:
+        _switch, _models, output, *pictures = arguments
+        return 0 if join_pages(pictures, Path(output)) else NOTHING_READ
     if len(arguments) < 4:
         print(__doc__, file=sys.stderr)
         return 2
