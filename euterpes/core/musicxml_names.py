@@ -20,6 +20,9 @@ NOTE_TYPES = {
 }
 """A note value's ``type``, by the power of two of its length (``Duration.log2``)."""
 
+BEAMS_MARKED = "euterpes-beams"
+"""The miscellaneous field that says a page reader wrote every beam it saw, begin and end."""
+
 CREATORS = {"composer": "composer", "poet": "lyricist", "arranger": "arranger"}
 """The header fields kept as MusicXML creators, by the creator type they become."""
 

@@ -4,7 +4,15 @@ from fractions import Fraction
 
 from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.page import Box, Glyph, Word
-from euterpes.core.reading.rhythm import dealt, numbered, short_bar, unnumbered, voices
+from euterpes.core.reading.rhythm import (
+    UNNUMBERED,
+    borrowed,
+    dealt,
+    numbered,
+    short_bar,
+    unnumbered,
+    voices,
+)
 
 MIDDLE = 40.0
 
@@ -105,15 +113,49 @@ def test_beamed_threes_without_a_number_are_triplets_when_only_that_fills_the_ba
     assert len(voices(found, Fraction(1, 2), MIDDLE) or []) == 1
 
 
+def test_another_staffs_number_makes_the_beamed_three_under_it_a_triplet():
+    """A figure through several staves is numbered once: a beamed three under it is a triplet."""
+    chords = [_chord(10 + 5 * n, 3, group=n // 3) for n in range(6)]
+    made = borrowed(chords, [_three(15)])
+    assert [chord.ratio for chord in made] == [(3, 2)] * 3 + [None] * 3
+    assert borrowed(chords, [_three(80)]) == chords
+
+
+def test_a_number_of_another_size_does_not_make_a_beamed_three_a_tuplet():
+    chords = [_chord(10 + 5 * n, 3, group=n // 3) for n in range(6)]
+    assert borrowed(chords, [Word("5", Box(14, 30, 16, 33), 8.7, "f", False, True)]) == chords
+
+
 def test_beamed_threes_that_already_fill_the_bar_stay_plain():
     chords = [_chord(10 + 5 * n, 3, group=n // 3) for n in range(6)]
     assert unnumbered(chords, Fraction(3, 4), MIDDLE) is None
+
+
+def test_a_rest_and_two_beamed_notes_of_one_value_are_a_triplet_when_only_that_fills_the_bar():
+    """A tuplet may open with a rest, which no beam joins to the notes after it."""
+    chords = [
+        _chord(10, 3, rest=True),
+        _chord(15, 3, group=0),
+        _chord(20, 3, group=0),
+        _chord(30, 2),
+    ]
+    found = unnumbered(chords, Fraction(1, 2), MIDDLE)
+    assert found is not None
+    assert [chord.ratio for chord in found] == [(3, 2)] * 3 + [None]
+    assert unnumbered(chords, Fraction(5, 8), MIDDLE) is None
 
 
 def test_five_under_a_beam_are_a_quintuplet():
     chords = [_chord(10 + 5 * n, 3, group=n // 5) for n in range(10)]
     found = unnumbered(chords, Fraction(1), MIDDLE)
     assert found is not None and all(chord.ratio == (5, 4) for chord in found)
+
+
+def test_fives_and_sevens_go_unmarked_only_where_the_piece_numbers_such_a_tuplet():
+    """A run of thirty-seconds may fill a bar as sevens; only a printed 7 says it is one."""
+    chords = [_chord(10 + 5 * n, 3, group=n // 7) for n in range(14)]
+    assert unnumbered(chords, Fraction(1), MIDDLE, UNNUMBERED) is None
+    assert unnumbered(chords, Fraction(1), MIDDLE, UNNUMBERED | {7}) is not None
 
 
 def test_a_voice_that_stops_short_is_kept_only_when_asked_and_another_fills_the_bar():

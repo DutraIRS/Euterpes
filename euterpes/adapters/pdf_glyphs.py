@@ -250,6 +250,16 @@ def _character(textpage: Any, index: int, height_pt: float) -> _Letter | None:
     return char
 
 
+def _clearly_best(errors: list[tuple[float, str]]) -> bool:
+    """Whether the best fit, a little over the tolerance, is far better than any other.
+
+    A small size of the font (a grace note's) is a few tenths of a point off its design box, but
+    no other glyph of the font comes near.
+    """
+    best = errors[0][0]
+    return best <= 3 * FIT and (len(errors) < 2 or errors[1][0] > 10 * best)
+
+
 def _glyph(char: _Letter, boxes: _Boxes) -> Glyph | None:
     left, right, bottom, top = char.pt_box
     if right - left < 0.01 and top - bottom < 0.01:
@@ -266,7 +276,7 @@ def _glyph(char: _Letter, boxes: _Boxes) -> Glyph | None:
         )
         errors.append((error, name))
     errors.sort()
-    if not errors or errors[0][0] > FIT:
+    if not errors or (errors[0][0] > FIT and not _clearly_best(errors)):
         return Glyph("", char.box, char.origin_x, char.origin_y, size, char.font, 0.0)
     best_error, best = errors[0]
     near = any(name != best and error - best_error <= 0.05 for error, name in errors[1:])

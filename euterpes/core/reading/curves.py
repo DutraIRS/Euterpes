@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from euterpes.core.reading.notes import Chord, Found
-from euterpes.core.reading.page import Page
+from euterpes.core.reading.page import Box, Page
 from euterpes.core.reading.staves import System, nearest
 
 _CURVE_CODES = ("MCCCLCCC", "MCCCCCC")
@@ -111,6 +111,8 @@ def _tie(
     number, head_number = start
     chord = dict(on_staff)[number]
     position = chord.heads[head_number].position
+    if _centred(arc.left[0], chord.heads[head_number].glyph.box, space):
+        return None  # starts in the middle of its head: a slur between two like notes
     for _, other in on_staff:
         if other.x <= chord.x:
             continue
@@ -128,6 +130,11 @@ def _tie(
     if arc.right[0] > last_x + space:
         return number, head_number
     return None
+
+
+def _centred(x: float, head: Box, space: float) -> bool:
+    """Whether ``x`` is at the middle of a head: where a slur's end is set, a tie's is not."""
+    return abs(x - (head.left + head.right) / 2) <= 0.08 * space
 
 
 def _chord_at(on_staff: list[tuple[int, Chord]], space: float, x: float, y: float) -> int | None:

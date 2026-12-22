@@ -636,6 +636,13 @@ class HiddenNotesNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class AutoBeamNode(Node):
+    r"""``\autoBeamOn`` (True) or ``\autoBeamOff`` (False)."""
+
+    on: bool
+
+
+@dataclass(frozen=True, slots=True)
 class OttavaNode(Node):
     r"""``\ottava #1``: the notes after it print ``shift`` octaves lower (8va) or higher."""
 

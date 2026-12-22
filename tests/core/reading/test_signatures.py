@@ -162,6 +162,14 @@ def test_naturals_cancel_and_count_for_nothing():
     assert [k.fifths for k in signs.keys] == [0, -3]
 
 
+def test_a_small_flat_after_a_bar_line_is_a_grace_notes_and_no_key():
+    """A key signature is as large as the notes; a small accidental is a grace note's."""
+    loose = [_glyph("accidentals.flat", 104.0, 45.25, size=14.0)]
+    bar = _line(100.0, 40.0, 100.0, 47.0, 0.33)
+    _p, _s, _f, signs = _signs_of(loose, [bar], loose, [_note(60.0), _note(130.0)])
+    assert [k.fifths for k in signs.keys] == [0]
+
+
 def test_a_line_without_accidentals_says_no_sharps_or_flats():
     _p, systems, _f, signs = _signs_of([], chords=[_note(60.0)])
     assert signs.keys == (KeySign(systems[0].left, 0),)

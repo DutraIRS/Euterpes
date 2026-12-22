@@ -76,11 +76,12 @@ class Marks:
     Attributes:
         scripts: (chord, a name of ``partwise.MARKS``).
         dynamics: (chord, the dynamic).
-        hairpins: (chord, ``crescendo``, ``diminuendo`` or ``stop``).
+        hairpins: (chord, ``crescendo``, ``diminuendo`` or ``stop``); ``crescendo text`` and
+            ``diminuendo text`` for one set as words and dashes.
         fingers: (chord, index of the head in the chord, the finger, whether it is set below).
         pedals: (chord, ``start``, ``stop`` or ``change``).
         octaves: The octave signs.
-        taken: The words of the page that are octave signs, and so no words.
+        taken: The words of the page that are octave signs or hairpins, and so no words.
     """
 
     scripts: tuple[tuple[int, str], ...]
@@ -134,14 +135,19 @@ def read_marks(page: Page, systems: Sequence[System], index: int, found: Found) 
     """The marks of one system."""
     system = systems[index]
     mine = _Mine(page, systems, index, found)
+    worded, hairpin_words = _text_hairpins(mine)
+    hairpins = dict(_hairpins(mine))
+    for chord, kind in worded:
+        if kind != "stop" or chord not in hairpins:
+            hairpins[chord] = kind
     return Marks(
         tuple(_scripts(mine)),
         tuple(_dynamics(mine)),
-        tuple(_hairpins(mine)),
+        tuple(sorted(hairpins.items())),
         tuple(_fingers(mine)),
         tuple(_pedals(mine)),
         tuple(_octaves(mine, system)),
-        _octave_sources(mine),
+        (*_octave_sources(mine), *hairpin_words),
     )
 
 
@@ -186,14 +192,62 @@ def _scripts(mine: _Mine) -> list[tuple[int, str]]:
             if before:
                 found.add((before[-1], name))
             continue
+        # A head shoved aside by a second or an accidental stands off the sign's middle.
+        for reach in (1.2, 1.6):
+            near = [
+                (_gap(c, glyph.box.middle_y), n)
+                for n, c in on_staff
+                if abs(_middle(c) - glyph.box.middle_x) <= reach * mine.space
+            ]
+            if near:
+                found.add((min(near)[1], name))
+                break
+    found.update((chord, "arpeggio") for chord in _arpeggios(mine))
+    return sorted(found)
+
+
+def _arpeggios(mine: _Mine) -> set[int]:
+    """The chords an arpeggio's wavy line stands before.
+
+    The line is a stack of one sign above another, with an arrow at one end; a stack is one
+    arpeggio, and it belongs to the chord just right of it whose heads it runs along.
+    """
+    space = mine.space
+    pieces = sorted(
+        (
+            g.box
+            for g in mine.page.glyphs
+            if g.name == "scripts.arpeggio" or g.name.startswith("scripts.arpeggio.arrow")
+        ),
+        key=lambda b: (round(b.middle_x), b.top),
+    )
+    stacks: list[list[Box]] = []
+    for box in pieces:
+        for stack in stacks:
+            last = stack[-1]
+            beside = abs(box.middle_x - last.middle_x) <= 0.5 * space
+            if beside and box.top <= last.bottom + 0.5 * space:
+                stack.append(box)
+                break
+        else:
+            stacks.append([box])
+    found: set[int] = set()
+    for stack in stacks:
+        top, bottom = min(b.top for b in stack), max(b.bottom for b in stack)
+        right = max(b.right for b in stack)
+        if mine.place(stack[0].middle_x, (top + bottom) / 2) is None:
+            continue
         near = [
-            (_gap(c, glyph.box.middle_y), n)
-            for n, c in on_staff
-            if abs(_middle(c) - glyph.box.middle_x) <= 1.2 * mine.space
+            (chord.x - right, n)
+            for n, chord in enumerate(mine.found.chords)
+            if chord.rest is None
+            and not chord.small
+            and -0.5 * space <= chord.x - right <= 4 * space
+            and any(top - space <= head.glyph.y <= bottom + space for head in chord.heads)
         ]
         if near:
-            found.add((min(near)[1], name))
-    return sorted(found)
+            found.add(min(near)[1])
+    return found
 
 
 def _dynamic_groups(mine: _Mine) -> list[tuple[float, float, float, str]]:
@@ -211,18 +265,19 @@ def _dynamic_groups(mine: _Mine) -> list[tuple[float, float, float, str]]:
     space = mine.space
     groups: list[list[int]] = []
     for number, glyph in enumerate(letters):
-        if groups:
-            before = letters[groups[-1][-1]]
-            spelled = "".join(letters[n].name for n in groups[-1]) + glyph.name
-            joined = (
+        # Letters of staves one above the other interleave by their left edges: look back.
+        for group in reversed(groups):
+            before = letters[group[-1]]
+            spelled = "".join(letters[n].name for n in group) + glyph.name
+            if (
                 abs(glyph.y - before.y) <= 0.3 * space
                 and glyph.box.left - before.box.right <= 0.5 * space
                 and any(word.startswith(spelled) for word in DYNAMICS)
-            )
-            if joined:
-                groups[-1].append(number)
-                continue
-        groups.append([number])
+            ):
+                group.append(number)
+                break
+        else:
+            groups.append([number])
     found: list[tuple[float, float, float, str]] = []
     for group in groups:
         members = [letters[n] for n in group]
@@ -312,6 +367,62 @@ def _hairpins(mine: _Mine) -> list[tuple[int, str]]:
             used.update((i, j))
             _add_hairpin(mine, found, point, end_a)
     return sorted(found.items())
+
+
+_TEXT_HAIRPINS = {
+    "cresc": "crescendo text",
+    "crescendo": "crescendo text",
+    "dim": "diminuendo text",
+    "dimin": "diminuendo text",
+    "diminuendo": "diminuendo text",
+    "decresc": "diminuendo text",
+    "decrescendo": "diminuendo text",
+}
+"""The words that open a crescendo or decrescendo set as words and a dashed line."""
+
+
+def _text_hairpins(mine: _Mine) -> tuple[list[tuple[int, str]], list[Word]]:
+    """The hairpins set as ``cresc.`` or ``dim.`` with dashes after it, and those words.
+
+    The dashes tell it from the same word standing alone, which is a remark and no hairpin; the
+    dashes end over the note where the hairpin stops.
+    """
+    lines = _dashed_levels(mine)
+    space = mine.space
+    chords = mine.found.chords
+    found: list[tuple[int, str]] = []
+    words: list[Word] = []
+    for word in mine.page.words:
+        kind = _TEXT_HAIRPINS.get(word.text.lower().rstrip("."))
+        staff = mine.place(word.box.middle_x, word.box.middle_y) if kind else None
+        if kind is None or staff is None:
+            continue
+        box = word.box
+        line = next(
+            (
+                end
+                for left, end, y in lines
+                if box.right - 0.5 * space <= left <= box.right + 3 * space
+                and abs(y - box.middle_y) <= space
+            ),
+            None,
+        )
+        start = _chord_at(mine.found, staff, box.left, 4 * space)
+        if line is None or start is None:
+            continue
+        found.append((start, kind))
+        words.append(word)
+        stop = next(
+            (
+                n
+                for n, chord in enumerate(chords)
+                if chord.staff == staff and not chord.small and _middle(chord) >= line - 0.5 * space
+            ),
+            None,
+        )
+        if stop is not None and stop != start:
+            found.append((stop, "stop"))
+    return found, words
 
 
 def _add_hairpin(

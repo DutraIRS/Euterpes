@@ -8,8 +8,9 @@ import pytest
 from euterpes.core.importers import read_musicxml
 from euterpes.core.lilypond import parse
 from euterpes.core.model import Barline
-from euterpes.core.reading.build import holds_music, read_score
-from euterpes.core.reading.page import Page, from_json
+from euterpes.core.reading.build import _offsets, holds_music, read_score
+from euterpes.core.reading.page import Box, Glyph, Page, from_json
+from euterpes.core.reading.staves import Staff, System
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "pdf"
 
@@ -81,6 +82,37 @@ def test_a_page_without_staves_is_skipped_and_no_music_at_all_is_refused():
 def test_systems_of_different_staves_are_refused():
     with pytest.raises(ValueError):
         read_score([_page("glyphs"), _page("piano")])
+
+
+def _clefs_page(signs, top=40.0):
+    """A page whose staves, one under another, open with the clefs ``signs`` (G, F or C)."""
+    staves, glyphs = [], []
+    for number, sign in enumerate(signs):
+        line = top + 20.0 * number
+        staves.append(Staff(tuple(line + 1.75 * n for n in range(5)), 20.0, 180.0))
+        box = Box(21.0, line, 25.0, line + 7.0)
+        glyphs.append(Glyph(f"clefs.{sign}", box, 21.0, line + 3.5, 20.0, "Emmentaler-20"))
+    return Page(0, 210, 297, tuple(glyphs)), System(tuple(staves), ())
+
+
+def test_a_system_of_the_staves_that_play_is_a_window_of_the_widest_systems_staves():
+    """A song's piano alone, while the voice rests, is its last two staves, by their clefs."""
+    full = _clefs_page("GGF")
+    piano = _clefs_page("GF")
+    assert _offsets([piano, full, full]) == [1, 0, 0]
+    organ = _clefs_page("GFF")
+    assert _offsets([organ, _clefs_page("GF"), organ]) == [0, 0, 0]
+
+
+def test_fewer_staves_are_refused_unless_the_clefs_name_one_window_and_the_full_system_follows():
+    full = _clefs_page("GGG")
+    with pytest.raises(ValueError):  # three clefs alike: no window is the one
+        _offsets([_clefs_page("GG"), full])
+    assert _offsets([_clefs_page("GGF"), _clefs_page("GF")]) == [0, 1]  # the last system
+    with pytest.raises(ValueError):  # a part printed after the score
+        _offsets([_clefs_page("GGF"), _clefs_page("GF"), _clefs_page("GF")])
+    with pytest.raises(ValueError):  # a lone staff is no window
+        _offsets([_clefs_page("G"), _clefs_page("GGF")])
 
 
 def test_two_pages_follow_one_another():

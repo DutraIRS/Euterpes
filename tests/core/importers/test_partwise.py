@@ -126,3 +126,42 @@ def test_a_note_trembled_on_its_own_is_written_with_its_strokes():
     )
     data = partwise.to_musicxml([partwise.Part(bars=[bar])], {})
     assert b'<tremolo type="single">1</tremolo>' in data
+
+
+def test_a_beam_is_written_and_read_back_as_the_page_reader_saw_it():
+    eighth = Fraction(1, 8)
+    pitch = (Pitch(0, 0, 4),)
+    score = _one_bar(
+        partwise.Sounding(eighth, pitch, beam="begin"),
+        partwise.Sounding(eighth, pitch, beam="end"),
+        partwise.Sounding(eighth, pitch),
+    )
+    marks = [event.beam.name for event in score.events() if event.notes]
+    assert marks == ["START", "END", "AUTO"]
+
+
+def test_a_hairpin_set_as_words_is_written_dashed_and_read_back_as_words():
+    quarter = Fraction(1, 4)
+    score = _one_bar(
+        partwise.Sounding(quarter, (Pitch(0, 0, 4),), hairpin="crescendo text"),
+        partwise.Sounding(quarter, (Pitch(0, 0, 4),), hairpin="stop"),
+        partwise.Sounding(quarter, (Pitch(0, 0, 4),), hairpin="diminuendo"),
+        partwise.Sounding(quarter, (Pitch(0, 0, 4),), hairpin="stop"),
+    )
+    events = [event for event in score.events() if event.notes]
+    assert [(e.hairpin_start, e.hairpin_text) for e in events] == [
+        ("cresc", True),
+        ("", False),
+        ("dim", False),
+        ("", False),
+    ]
+
+
+def test_a_mark_with_no_element_of_its_own_is_written_as_an_other_ornament_and_read_back():
+    score = _one_bar(
+        partwise.Sounding(
+            Fraction(1), (Pitch(0, 0, 4),), marks=("prallmordent", "arpeggio", "longfermata")
+        )
+    )
+    event = next(event for event in score.events() if event.notes)
+    assert set(event.articulations) == {"prallmordent", "arpeggio", "longfermata"}

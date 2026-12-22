@@ -261,9 +261,10 @@ def beamable(event: Event) -> bool:
 
 
 def beam_groups(events: Sequence[Event], score: Score) -> list[list[Event]]:
-    """The groups of notes of one voice that are joined by beams.
+    r"""The groups of notes of one voice that are joined by beams.
 
-    Beams written by hand win, and run on over a rest or a grace note. Otherwise notes are
+    Beams written by hand win, and run on over a rest or a grace note. Under ``\autoBeamOff``
+    they are the only beams. Otherwise notes are
     beamed within one beat of the metre (a crotchet in simple time, a dotted crotchet in compound
     time), never across a rest or a bar line. As in LilyPond, plain quavers run on further in 3/4
     (the whole bar) and in 4/4 (each half of it), while the beats they join hold nothing else.
@@ -280,6 +281,10 @@ def beam_groups(events: Sequence[Event], score: Score) -> list[list[Event]]:
                 continue  # a beam written by hand runs on over it
             groups.append(current)
             current, by_hand = [], False
+            continue
+        if event.beam is BeamMark.OFF and not by_hand:
+            groups.append(current)  # \autoBeamOff: a note is beamed only by hand
+            current = []
             continue
         if event.beam is BeamMark.START:
             groups.append(current)
@@ -302,7 +307,8 @@ def beam_groups(events: Sequence[Event], score: Score) -> list[list[Event]]:
 
 def _closes(rest: Sequence[Event]) -> bool:
     """Whether a beam written by hand is closed by what follows, before another is opened."""
-    marks = (event.beam for event in rest if not event.grace and event.beam is not BeamMark.AUTO)
+    hand = (BeamMark.START, BeamMark.END)
+    marks = (event.beam for event in rest if not event.grace and event.beam in hand)
     return next(marks, None) is BeamMark.END
 
 

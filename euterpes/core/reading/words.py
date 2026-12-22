@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import statistics
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -124,7 +125,49 @@ def _is_nothing(page: Page, systems: Sequence[System], word: Word) -> bool:
         if box.bottom < 12 or box.top > page.height - 12:
             return True
     last = systems[-1]
-    return box.top > last.staves[-1].bottom + 14 * last.space
+    below = box.top > last.staves[-1].bottom + 14 * last.space
+    return below or _in_running_head(page, systems, word)
+
+
+def _in_running_head(page: Page, systems: Sequence[System], word: Word) -> bool:
+    """Whether the word is in a page's running head, on the line of its page number.
+
+    The page number is set far over the first system, where a bar number never is.
+    """
+    first = systems[0]
+    space = first.space
+    for number in page.words:
+        box = number.box
+        if (
+            number.text.isdigit()
+            and box.right <= first.left + 2 * space
+            and box.bottom < first.staves[0].top - 4 * space
+            and abs(box.middle_y - word.box.middle_y) <= 0.5 * space
+        ):
+            return True
+    return False
+
+
+_FOOTER_WORDS = frozenset(
+    {"mutopia", "mutopiaproject", "lilypond", "creative", "commons", "domain", "copyright"}
+    | {"typeset", "license", "licence", "©"}
+)
+"""What a sheet's footer says: where it is printed, who typeset it and under which licence."""
+
+
+def _footer_top(page: Page, systems: Sequence[System]) -> float:
+    """Where the footer of a page begins; infinity when it has none.
+
+    It begins at the first line under the last system that credits the typesetter or gives the
+    licence, and takes every line below it.
+    """
+    below = systems[-1].staves[-1].bottom
+    tops = [
+        w.box.top
+        for w in page.words
+        if w.box.top > below and w.text.lower().strip(".,:;") in _FOOTER_WORDS
+    ]
+    return min(tops) - 0.5 if tops else float("inf")
 
 
 def _tempo_band(system: System) -> tuple[float, float]:
@@ -162,14 +205,13 @@ def read_header(page: Page, systems: Sequence[System]) -> dict[str, str]:
     return {key: phrase.text for key, phrase in _header_phrases(page, systems).items()}
 
 
-def _header_phrases(page: Page, systems: Sequence[System]) -> dict[str, Phrase]:
-    if not systems:
-        return {}
+def _header_candidates(page: Page, systems: Sequence[System]) -> list[Phrase]:
+    """The phrases over the first system that are neither a tempo nor a metronome mark."""
     system = systems[0]
     top = system.staves[0].top
     rows = [p.box.middle_y for p in _tempo_phrases(page, systems, 0)]
     rows += [w.box.middle_y for w in page.words if w.text.lstrip("(").startswith("=")]
-    candidates = phrases(
+    return phrases(
         [
             w
             for w in page.words
@@ -178,6 +220,53 @@ def _header_phrases(page: Page, systems: Sequence[System]) -> dict[str, Phrase]:
             and not any(abs(w.box.middle_y - y) <= 1.5 * system.space for y in rows)
         ]
     )
+
+
+def _header_extras(page: Page, systems: Sequence[System]) -> list[Phrase]:
+    """The title block's lines that name no field.
+
+    An opus number set under the composer, the instrument under the title, the rest of a line
+    whose other font made it two phrases.
+
+    A line of the title block is flush with the right edge, centred, or shares its row with
+    one that is; a tempo stands at the left, over its notes.
+    """
+    named = _header_phrases(page, systems) if systems else {}
+    if "title" not in named:
+        return []
+    system = systems[0]
+    middle = (system.left + system.right) / 2
+    claimed = list(named.values())
+    candidates = [p for p in _header_candidates(page, systems) if p not in claimed]
+    block = claimed + [
+        p
+        for p in candidates
+        if p.box.right >= system.right - 3 or abs(p.box.middle_x - middle) <= 10
+    ]
+    return [
+        p
+        for p in candidates
+        if any(abs(p.box.middle_y - q.box.middle_y) <= 1.5 * system.space for q in block)
+    ]
+
+
+def _header_block(page: Page, systems: Sequence[System], index: int) -> list[Phrase]:
+    """The title block's phrases over a system.
+
+    Only the first system of a page has any, and only the first page of a score has lines that
+    name no field.
+    """
+    if index != 0:
+        return []
+    block = list(_header_phrases(page, systems).values())
+    return block + _header_extras(page, systems) if page.number == 0 else block
+
+
+def _header_phrases(page: Page, systems: Sequence[System]) -> dict[str, Phrase]:
+    if not systems:
+        return {}
+    system = systems[0]
+    candidates = _header_candidates(page, systems)
     if not candidates:
         return {}
     middle = (system.left + system.right) / 2
@@ -250,11 +339,13 @@ def read_words(
     """The words of one system; ``taken`` are words already read as something else."""
     system = systems[index]
     space = system.space
-    header = list(_header_phrases(page, systems).values()) if index == 0 else []
+    header = _header_block(page, systems, index)
+    footer = _footer_top(page, systems)
     mine = [
         w
         for w in page.words
         if w not in taken
+        and w.box.top < footer
         and not _is_nothing(page, systems, w)
         and _of_system(systems, index, w)
         and not any(_within(w.box, p.box) for p in header)
@@ -519,7 +610,23 @@ def _rows(system: System, found: Found, words: list[Word]) -> list[_Row]:
             current.append(word)
         if current:
             rows.append(_Row(number, current))
-    return [row for row in rows if _is_lyrics(row, found, space)]
+    rows = [row for row in rows if _is_lyrics(row, found, space)]
+    return _in_the_lyrics_size(rows)
+
+
+def _in_the_lyrics_size(rows: list[_Row]) -> list[_Row]:
+    """The rows not set smaller than the lyrics: smaller text beneath them is a credit or footer.
+
+    Lyrics are set in one size. The size is the largest of the size of the row nearest each
+    staff, since the first line under a staff is its first verse.
+    """
+    size: dict[int, float] = {}
+    for row in rows:
+        size.setdefault(row.staff, statistics.median(w.size for w in row.words))
+    if not size:
+        return rows
+    lyrics = max(size.values())
+    return [r for r in rows if statistics.median(w.size for w in r.words) >= 0.85 * lyrics]
 
 
 def _is_lyrics(row: _Row, found: Found, space: float) -> bool:

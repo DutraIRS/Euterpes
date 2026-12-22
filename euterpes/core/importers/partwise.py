@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
 from euterpes.core.model import Clef
-from euterpes.core.musicxml_names import CREATORS, NOTE_TYPES
+from euterpes.core.musicxml_names import BEAMS_MARKED, CREATORS, NOTE_TYPES
 from euterpes.core.pitch import Key, Pitch
 
 _STEPS = "CDEFGAB"
@@ -46,8 +46,29 @@ MARKS = {
     "open": "technical/open-string",
     "fermata": "fermata",
     "arpeggio": "arpeggiate",
+    **{
+        name: f"ornaments/other-ornament={name}"
+        for name in (
+            "prallprall",
+            "prallmordent",
+            "upprall",
+            "downprall",
+            "upmordent",
+            "downmordent",
+            "pralldown",
+            "prallup",
+            "shortfermata",
+            "longfermata",
+            "verylongfermata",
+            "stopped",
+            "segno",
+            "coda",
+            "espressivo",
+        )
+    },
 }
-"""Where MusicXML writes each mark, by the name the program gives it."""
+"""Where MusicXML writes each mark, by the name the program gives it. A mark with no element of
+its own is an ``other-ornament`` whose text is its name, after the ``=``."""
 
 
 @dataclass
@@ -62,7 +83,8 @@ class Sounding:
         tuplet: The tuplet it sits in, as (notes, in the time of), or None.
         marks: Names of :data:`MARKS`.
         words: Words at the note, each with whether they stand below the staff.
-        hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note.
+        hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note; a hairpin set
+            as words and dashes (``cresc.``) is ``crescendo text`` or ``diminuendo text``.
         lyrics: The syllables sung on it: (verse from 1, text, syllabic, extender).
         hidden: For a rest: it takes its time but is not printed (a voice that enters later).
         word_styles: For each of ``words``, how it is set: ``italic``, ``bold``,
@@ -98,6 +120,7 @@ class Sounding:
     pedal: str = ""
     octave: int | None = None
     strokes: int = 0
+    beam: str = ""
 
 
 @dataclass
@@ -196,7 +219,9 @@ def to_musicxml(parts: list[Part], header: dict[str, str], sheet: Sheet | None =
     where each line stands and how wide each bar is.
     """
     root = ElementTree.Element("score-partwise", version="4.0")
-    _header(root, header, sheet)
+    notes = (n for part in parts for bar in part.bars for v in bar.voices.values() for n in v)
+    beamed = any(note.beam for note in notes)
+    _header(root, header, sheet, beamed)
     part_list = ElementTree.SubElement(root, "part-list")
     for number, part in enumerate(parts, 1):
         entry = ElementTree.SubElement(part_list, "score-part", id=f"P{number}")
@@ -226,7 +251,9 @@ def _defaults(root: ElementTree.Element, sheet: Sheet) -> None:
         ElementTree.SubElement(margins, f"{name}-margin").text = _tenths(sheet, value)
 
 
-def _header(root: ElementTree.Element, header: dict[str, str], sheet: Sheet | None) -> None:
+def _header(
+    root: ElementTree.Element, header: dict[str, str], sheet: Sheet | None, beamed: bool = False
+) -> None:
     """The title, the subtitle (as a credit of its own type) and who wrote the music."""
     if header.get("title"):
         work = ElementTree.SubElement(root, "work")
@@ -235,6 +262,9 @@ def _header(root: ElementTree.Element, header: dict[str, str], sheet: Sheet | No
     for name, kind in CREATORS.items():
         if header.get(name):
             ElementTree.SubElement(identification, "creator", type=kind).text = header[name]
+    if beamed:
+        fields = ElementTree.SubElement(identification, "miscellaneous")
+        ElementTree.SubElement(fields, "miscellaneous-field", name=BEAMS_MARKED).text = "yes"
     if sheet is not None:
         _defaults(root, sheet)
     for kind in ("subtitle", "dedication"):
@@ -398,7 +428,11 @@ def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> Non
         ElementTree.SubElement(dynamics, note.dynamic)
         marks.append(("below", dynamics))
     if note.hairpin:
-        marks.append(("below", ElementTree.Element("wedge", type=note.hairpin)))
+        kind, _, as_words = note.hairpin.partition(" ")
+        wedge = ElementTree.Element("wedge", type=kind)
+        if as_words:
+            wedge.set("line-type", "dashed")
+        marks.append(("below", wedge))
     if note.pedal:
         pedal = ElementTree.Element("pedal", type=note.pedal, line="no", sign="yes")
         marks.append(("below", pedal))
@@ -457,6 +491,8 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
         ElementTree.SubElement(element, "voice").text = voice
         _look(element, shown, note.tuplet)
         ElementTree.SubElement(element, "staff").text = str(note.staff)
+        if index == 0 and note.beam:
+            ElementTree.SubElement(element, "beam", number="1").text = note.beam
         _notations(element, note, tied, first=index == 0)
         if index < len(note.fingers) and note.fingers[index] is not None:
             _finger(element, note.fingers[index])  # type: ignore[arg-type]
@@ -543,7 +579,8 @@ def _marked(notations: ElementTree.Element, marks: list[str], strokes: int) -> N
         for group in groups:
             found = holder.find(group)
             holder = found if found is not None else ElementTree.SubElement(holder, group)
-        ElementTree.SubElement(holder, name)
+        name, _, text = name.partition("=")
+        ElementTree.SubElement(holder, name).text = text or None
     if strokes:
         ornaments = notations.find("ornaments")
         if ornaments is None:

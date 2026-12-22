@@ -191,3 +191,28 @@ def test_the_port_reads_pages():
 
     pages = PdfiumSymbols().pages(FIXTURES / "glyphs.pdf")
     assert len(pages) == 1 and len(pages[0].glyphs) == 15
+
+
+def _letter(width_pt):
+    from types import SimpleNamespace
+
+    from euterpes.core.reading.page import Box
+
+    return SimpleNamespace(
+        pt_box=(100.0, 100.0 + width_pt, 50.0, 54.2),
+        pt_origin=(100.0, 50.0),
+        size=14.0,
+        box=Box(0.0, 0.0, 1.0, 1.0),
+        origin_x=0.0,
+        origin_y=0.0,
+        font="Emmentaler-14",
+    )
+
+
+def test_a_small_size_a_little_off_its_design_box_is_named_when_no_other_glyph_comes_near():
+    from euterpes.adapters.pdf_glyphs import _glyph
+
+    boxes = {"noteheads.s2": (0.0, 0.0, 0.3, 0.3), "flags.u4": (0.0, 0.0, 2.0, 2.0)}
+    assert _glyph(_letter(4.9), boxes).name == "noteheads.s2"
+    boxes["noteheads.s1"] = (0.0, 0.0, 0.3, 0.3)
+    assert _glyph(_letter(4.9), boxes).name == ""

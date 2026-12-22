@@ -62,6 +62,8 @@ class BeamMark(Enum):
 
     AUTO = "auto"
     """No mark: the engraver beams by the metre."""
+    OFF = "off"
+    """No mark, under ``\\autoBeamOff``: the engraver does not beam it by the metre."""
     START = "start"
     END = "end"
 

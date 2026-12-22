@@ -30,6 +30,7 @@ from euterpes.core.importers import (
     write_book,
     write_score,
 )
+from euterpes.core.importers.beaming import own_beams
 from euterpes.core.importers.scanned import PageLine, prose, tidy
 from euterpes.core.lilypond import parse
 from euterpes.core.ports import OmrEngine, PageSymbols, PdfAttachments, SoundFileListener, Watch
@@ -249,7 +250,7 @@ class Importer:
             return None
         try:
             data, unsolved = build.read_score(pages)
-            text = write_book(list(read_musicxml_book(data)))
+            text = write_book([own_beams(score) for score in read_musicxml_book(data)])
         except (ValueError, ArithmeticError, RuntimeError) as error:
             log.info("could not read %s from its own signs: %s", path.name, error)
             return None

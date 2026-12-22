@@ -206,6 +206,25 @@ def numbered(
     return made
 
 
+def borrowed(chords: Sequence[Chord], numbers: Sequence[Word]) -> list[Chord]:
+    """The chords, beamed groups under another staff's tuplet number read as that tuplet.
+
+    A figure that runs through several staves is numbered once, on one of them (cross-staff
+    beams, a bass that doubles a hand's triplets). A beamed group of as many equal notes as the
+    number says, whose beam reaches under the number, takes the ratio of the number.
+    """
+    made = list(chords)
+    groups = _grouped(chords)
+    for word in numbers:
+        at = word.box.middle_x
+        for members in groups.values():
+            left = min(chords[k].x for k in members)
+            right = max(_right(chords[k]) for k in members)
+            if len(members) == int(word.text) and left <= at <= right:
+                _give(made, members, RATIOS[len(members)])
+    return made
+
+
 def _grouped(chords: Sequence[Chord]) -> dict[int, list[int]]:
     groups: dict[int, list[int]] = {}
     for k, chord in enumerate(chords):
@@ -218,13 +237,64 @@ def _grouped(chords: Sequence[Chord]) -> dict[int, list[int]]:
     }
 
 
-def unnumbered(chords: Sequence[Chord], measure: Fraction, middle_y: float) -> list[Chord] | None:
+def _with_rests(chords: Sequence[Chord]) -> dict[int, list[int]]:
+    """The beamed pairs, each with the rest of its value that stands by it.
+
+    A triplet may open or close with a rest, which no beam joins to the notes: a rest, then two
+    beamed notes of the same value, is a triplet. The rest before the pair is taken, else the
+    one after it. (A rest by four beamed notes is no quintuplet: a number would say so.)
+    """
+    groups: dict[int, list[int]] = {}
+    for k, chord in enumerate(chords):
+        if chord.group >= 0 and chord.ratio is None and chord.dots == 0:
+            groups.setdefault(chord.group, []).append(k)
+    found: dict[int, list[int]] = {}
+    for group, members in groups.items():
+        first = chords[members[0]]
+        if len(members) != 2 or len({chords[k].value for k in members}) != 1:
+            continue
+        line = sorted(
+            (k for k, chord in enumerate(chords) if chord.stem in (first.stem, 0)),
+            key=lambda k: chords[k].x,
+        )
+        near = sorted(members, key=lambda k: chords[k].x)
+        before, after = line.index(near[0]) - 1, line.index(near[-1]) + 1
+        if before >= 0 and _is_rest_like(chords[line[before]], first):
+            found[group] = [line[before], *members]
+        elif after < len(line) and _is_rest_like(chords[line[after]], first):
+            found[group] = [*members, line[after]]
+    return found
+
+
+def _is_rest_like(chord: Chord, note: Chord) -> bool:
+    """Whether the chord is an undotted rest of the note's value, in no tuplet yet."""
+    return (
+        chord.rest is not None
+        and chord.value == note.value
+        and chord.dots == 0
+        and chord.ratio is None
+    )
+
+
+UNNUMBERED = frozenset({3, 6})
+"""The tuplets that go without a number: triplets and sextuplets of a repeated figure. Others
+(five, seven) are read so only when the piece numbers one of that size somewhere."""
+
+
+def unnumbered(
+    chords: Sequence[Chord],
+    measure: Fraction,
+    middle_y: float,
+    sizes: frozenset[int] = frozenset({3, 5, 6, 7}),
+) -> list[Chord] | None:
     """The chords, beamed groups of three, five, six or seven read as tuplets.
 
-    Only when that, and nothing less, makes the bar fill; None when no such reading does.
+    Only when that, and nothing less, makes the bar fill; None when no such reading does. Only
+    groups of the given ``sizes`` count. A pair of beamed notes with a rest beside it counts as
+    a triplet.
     """
-    groups = _grouped(chords)
-    tries = [None, 3, 6, 5, 7]
+    groups = {group: found for group, found in _grouped(chords).items() if len(found) in sizes}
+    tries = [None, *(size for size in (3, 6, 5, 7) if size in sizes)]
     for only in tries:
         trial = list(chords)
         changed = False
@@ -234,6 +304,13 @@ def unnumbered(chords: Sequence[Chord], measure: Fraction, middle_y: float) -> l
             _give(trial, members, RATIOS[len(members)])
             changed = True
         if changed and voices(trial, measure, middle_y) is not None:
+            return trial
+    padded = _with_rests(chords)
+    if padded:
+        trial = list(chords)
+        for members in [*groups.values(), *padded.values()]:
+            _give(trial, members, RATIOS[len(members)])
+        if voices(trial, measure, middle_y) is not None:
             return trial
     return None
 
@@ -367,6 +444,25 @@ def _disagreement(ordered: Sequence[Chord], dealt: list[int], count: int) -> tup
     return wrong, mixed
 
 
+def _first_ways(
+    ordered: Sequence[Chord], sizes: tuple[Fraction, Fraction], columns: list[int]
+) -> tuple[list[list[int]], int] | None:
+    """The ways to deal the chords into the fewest voices that fit, and that many voices.
+
+    First voices that each fill the bar exactly, then, if none fit, voices that may stop short.
+    """
+    total, measure = sizes
+    fewest = max(2, -(-total // measure))
+    for short in (False, True):
+        for count in range(fewest, _MOST_VOICES + 1):
+            if not short and total != count * measure:
+                continue
+            ways = _fits(ordered, measure, columns, count, short)
+            if ways:
+                return ways, count
+    return None
+
+
 def dealt(
     chords: Sequence[Chord], measure: Fraction, space: float, gaps: dict[int, list[Fraction]]
 ) -> list[list[Chord]] | None:
@@ -384,20 +480,10 @@ def dealt(
     if not ordered:
         return None
     columns = _columns(ordered, space)
-    fewest = max(2, -(-total // measure))
-    ways: list[list[int]] = []
-    count = fewest
-    for short in (False, True):
-        for count in range(fewest, _MOST_VOICES + 1):
-            if not short and total != count * measure:
-                continue
-            ways = _fits(ordered, measure, columns, count, short)
-            if ways:
-                break
-        if ways:
-            break
-    if not ways:
+    found = _first_ways(ordered, (total, measure), columns)
+    if found is None:
         return None
+    ways, count = found
     best = min(ways, key=lambda way: _disagreement(ordered, way, count))
     groups = [[chord for k, chord in enumerate(ordered) if best[k] == v] for v in range(count)]
     groups.sort(key=lambda group: sum(_height(c) for c in group) / len(group))

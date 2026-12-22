@@ -334,6 +334,8 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> Score:
         _part_names(root), grid(root.findall("part")) if fit_bars else None, _part_sounds(root)
     )
     header = _header(root)  # first: a caption it takes leaves the measure before it is read
+    fields = root.iterfind("identification/miscellaneous/miscellaneous-field")
+    reader.beams_marked = any(entry.get("name") == xml_names.BEAMS_MARKED for entry in fields)
     if not fit_bars:
         reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
@@ -808,6 +810,8 @@ class _Reader:
         self._sounds = sounds or {}
         """The General MIDI sound each part asks for, by its id."""
         self._grid = held
+        self.beams_marked = False
+        """Whether the file says its beams were written as seen, even with no grid."""
         """The bars every part is held to, or None when each bar is as long as it reads."""
         self.spans: list[tuple[Fraction, Fraction]] = []
         """Where each measure, as written, begins and ends in every part (without a grid)."""
@@ -1150,7 +1154,7 @@ class _Reader:
                 grace=grace,
                 grace_slash=grace_mark is not None and grace_mark.get("slash") == "yes",
                 grace_slur=grace and any(s.get("type") == "start" for s in implied),
-                beam=BeamMark.AUTO if self._grid is None else _beam(element),
+                beam=_beam(element) if self._grid or self.beams_marked else BeamMark.AUTO,
                 articulations=_articulations(element),
                 tremolo=_tremolo(element, duration) if pitch is not None else 0,
                 dynamic=marks.dynamic,

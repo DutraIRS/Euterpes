@@ -28,6 +28,17 @@ def test_addlyrics_sings_on_the_music_before_it_and_a_slur_holds_one_syllable():
     ]
 
 
+def test_notes_in_a_beam_written_by_hand_hold_one_syllable():
+    sung = _sung(r"\relative c' { c8[ d] e4 f8 g } \addlyrics { Twin kle star }")
+    assert [(name, [s[0] for s in lyrics]) for name, lyrics in sung] == [
+        ("C4", ["Twin"]),
+        ("D4", []),  # under the hand-written beam: the syllable before goes on
+        ("E4", ["kle"]),
+        ("F4", ["star"]),  # an automatic beam is no melisma
+        ("G4", []),
+    ]
+
+
 def test_rests_tied_notes_and_skips_take_no_syllable():
     sung = _sung(r"{ c'4 r d'~ d' e' f' } \addlyrics { one two _ four }")
     assert [words for _name, words in sung] == [

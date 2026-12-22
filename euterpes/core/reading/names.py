@@ -51,6 +51,26 @@ _SCRIPTS = {
     "flageolet": "flageolet",
     "open": "open",
     "fermata": "fermata",
+    "shortfermata": "shortfermata",
+    "longfermata": "longfermata",
+    "verylongfermata": "verylongfermata",
+    "stopped": "stopped",
+    "segno": "segno",
+    "coda": "coda",
+    "espr": "espressivo",
+    **{
+        name: name
+        for name in (
+            "prallprall",
+            "prallmordent",
+            "upprall",
+            "downprall",
+            "upmordent",
+            "downmordent",
+            "pralldown",
+            "prallup",
+        )
+    },
 }
 
 

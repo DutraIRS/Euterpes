@@ -38,3 +38,17 @@ def test_a_run_of_equal_notes_is_beamed_in_the_groups_lilypond_makes(metre, kind
     score = parse(f"{{ \\time {metre} \\repeat unfold {count} {{ c''{kind} }} }}").score
     groups = beam_groups(list(score.events()), score)
     assert [len(group) for group in groups] == sizes
+
+
+def _sizes(text):
+    score = parse(text).score
+    voice = score.staves[0].voices[0]
+    return [len(group) for group in beam_groups(voice.events, score)]
+
+
+def test_autobeamoff_leaves_only_the_beams_written_by_hand_until_autobeamon():
+    assert _sizes(r"{ \time 2/4 c'8 d' e' f' }") == [2, 2]
+    assert _sizes(r"{ \time 2/4 \autoBeamOff c'8 d' e'[ f'] g' a' }") == [2]
+    assert _sizes(r"{ \time 2/4 \autoBeamOff c'8 d' \autoBeamOn e' f' }") == [2]
+    # a beam written by hand takes the notes inside it, whatever they are marked
+    assert _sizes(r"{ \time 4/4 \autoBeamOff c'8[ d' e' f'] }") == [4]

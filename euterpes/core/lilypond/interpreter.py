@@ -23,6 +23,7 @@ from euterpes.core.lilypond.extensions import BARS, numbers
 from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, TOO_DEEP
 from euterpes.core.lilypond.syntax import (
     AlternativeNode,
+    AutoBeamNode,
     BarCheckNode,
     BarNode,
     BeamCountNode,
@@ -83,6 +84,7 @@ from euterpes.core.model import (
     DEFAULT_TIME,
     Bar,
     Barline,
+    BeamMark,
     Clef,
     ClefChange,
     Event,
@@ -191,6 +193,8 @@ class _Voice:
         self.slur_side = 0
         r"""The side asked for by ``\slurUp`` or ``\slurDown``; 0 when free."""
         self.hidden = False
+        self.beam_off = False
+        r"""Whether ``\autoBeamOff`` is in force: notes are beamed only by hand."""
         self.above = False
         r"""Its dynamics and words stand over the staff: a ``Dynamics`` line written before it."""
         r"""Whether ``\hideNotes`` is in force: the notes sound but are not drawn."""
@@ -793,6 +797,10 @@ class _Interpreter:
         self._home_voice(where).beam_counts[node.right] = node.count
         return position
 
+    def _auto_beam(self, node: AutoBeamNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).beam_off = not node.on
+        return position
+
     def _hidden_notes(self, node: HiddenNotesNode, where: _Where, position: Fraction) -> Fraction:
         self._home_voice(where).hidden = node.hidden
         return position
@@ -1165,7 +1173,9 @@ class _Interpreter:
             grace=where.grace,
             grace_slash=where.grace_slash,
             grace_slur=where.grace_slur,
-            beam=marks.beam,
+            beam=BeamMark.OFF
+            if marks.beam is BeamMark.AUTO and self._home_voice(where).beam_off
+            else marks.beam,
             beam_left=counts.pop(False, -1),
             beam_right=counts.pop(True, -1),
             slur_starts=marks.slur_starts,
@@ -1696,6 +1706,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     SpannerTextNode: _Interpreter._spanner_text,
     SlurSideNode: _Interpreter._slur_side,
     DynamicSideNode: _Interpreter._dynamic_side,
+    AutoBeamNode: _Interpreter._auto_beam,
     HiddenNotesNode: _Interpreter._hidden_notes,
     MarkNode: _Interpreter._mark,
     OffsetNode: _Interpreter._offset,

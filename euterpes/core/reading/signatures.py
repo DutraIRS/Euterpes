@@ -220,10 +220,13 @@ def _keys(
     own: dict[int, int],
     spans: list[tuple[float, float]],
 ) -> list[KeySign]:
+    usual = _usual(found)
     top_loose = [
         glyph
         for glyph in found.loose
-        if any(page.glyphs[gi] is glyph and staff == 0 for gi, staff in own.items())
+        # A key signature is set as large as the notes: a small flat is a grace note's own.
+        if glyph.size > 0.8 * usual
+        and any(page.glyphs[gi] is glyph and staff == 0 for gi, staff in own.items())
     ]
     keys: list[KeySign] = []
     for number, (left, _right, first) in enumerate(_edges(system, spans, found)):

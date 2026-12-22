@@ -324,6 +324,8 @@ class _VoiceWriter:
         self._tuplet_kind: Tuplet | None = None
         self._ottava = 0
         """The tuplet last met or about to be: the bracket an irregular gap is written in."""
+        self._beam_off = False
+        """Whether ``\\autoBeamOff`` has been written and not ``\\autoBeamOn`` after it."""
         rested = directives and not _spacers_only(voice) and not score.blank_gaps
         self._gap = "r" if rested else "s"
         """What fills a gap: rests in the first voice, skips in the others and among spacers,
@@ -343,6 +345,9 @@ class _VoiceWriter:
         if self.score.bars and self.score.bars[0].number == 0 and self.global_marks:
             self._line.append(f"\\partial {write_duration(as_duration(self.score.bars[0].length))}")
         events = list(self.voice.events)
+        if any(event.beam is BeamMark.OFF for event in events):
+            self._line.append("\\autoBeamOff")  # before a beam written by hand opens the voice
+            self._beam_off = True
         index = 0
         while index < len(events):
             event = events[index]
@@ -455,6 +460,11 @@ class _VoiceWriter:
         self._advance(position)
 
     def _write_event(self, event: Event, check: bool = True) -> None:
+        off = event.beam is BeamMark.OFF
+        stated = event.beam in (BeamMark.OFF, BeamMark.AUTO)
+        if not event.grace and stated and off != self._beam_off:
+            self._line.append("\\autoBeamOff" if off else "\\autoBeamOn")
+            self._beam_off = off
         if event.ottava != self._ottava:
             self._line.append(f"\\ottava #{event.ottava}")
             self._ottava = event.ottava

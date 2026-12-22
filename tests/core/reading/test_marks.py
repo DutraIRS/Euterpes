@@ -119,3 +119,41 @@ def test_a_hairpin_with_no_note_under_its_start_is_dropped():
     lines = [_line(100, 52, 130, 53.2), _line(100, 52, 130, 50.8)]
     _, marks = _made([_whole(50, 45.25)], lines)
     assert marks.hairpins == ()
+
+
+def test_cresc_with_dashes_is_a_hairpin_set_as_words_and_ends_at_the_note_the_dashes_reach():
+    word = Word("cresc.", Box(48, 30, 58, 33), 9.0, "CenturySchL-Ital", False, True)
+    notes = [_whole(50, 45.25), _whole(80, 45.25), _whole(110, 45.25)]
+    _, marks = _made(notes, [_line(59, 31.5, 100, 31.5, dashed=True)], words=[word])
+    assert marks.hairpins == ((0, "crescendo text"), (2, "stop"))
+    assert marks.taken == (word,)
+
+
+def test_cresc_with_no_dashes_is_words_and_no_hairpin():
+    word = Word("cresc.", Box(48, 30, 58, 33), 9.0, "CenturySchL-Ital", False, True)
+    _, marks = _made([_whole(50, 45.25), _whole(80, 45.25)], words=[word])
+    assert marks.hairpins == () and marks.taken == ()
+
+
+def test_the_letters_of_two_dynamics_one_over_the_other_are_two_dynamics():
+    # Sorted by their left edges the letters of the two interleave: s, s, f, f.
+    letters = [_sign("s", 50, 52), _sign("s", 50, 33), _sign("f", 50.6, 52), _sign("f", 50.6, 33)]
+    _, marks = _made([_whole(50, 45.25), *letters])
+    assert sorted(text for _chord, text in marks.dynamics) == ["sf", "sf"]
+
+
+def test_a_sign_a_little_off_its_head_still_goes_to_it_and_one_far_off_does_not():
+    # A head shoved aside by a second or an accidental stands off the sign's middle.
+    near = _sign("scripts.sforzato", 52.85, 52, width=1.5)  # middle 1.4 spaces from the head's
+    far = _sign("scripts.staccato", 58.0, 52, width=1.5)
+    _, marks = _made([_whole(50, 45.25), near, far])
+    assert marks.scripts == ((0, "accent"),)
+
+
+def test_a_stack_of_wavy_signs_before_a_chord_is_one_arpeggio_of_that_chord():
+    # The line is one sign above another, an arrow at one end; the chord stands just right of it.
+    heads = [_whole(50, 45.25), _whole(50, 43.5), _whole(50, 41.75), _whole(80, 45.25)]
+    stack = [_sign("scripts.arpeggio", 47, y, width=1.4) for y in (42, 44, 46)]
+    arrow = _sign("scripts.arpeggio.arrow.M1", 47, 48, width=1.4)
+    _, marks = _made([*heads, *stack, arrow])
+    assert marks.scripts == ((0, "arpeggio"),)

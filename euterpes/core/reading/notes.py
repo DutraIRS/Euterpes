@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 
 from euterpes.core.reading import names
-from euterpes.core.reading.page import Glyph, Page
+from euterpes.core.reading.page import Box, Glyph, Page
 from euterpes.core.reading.staves import (
     Boundary,
     Staff,
@@ -253,8 +253,12 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
     shared = Counter(number for found in crossings for number in found)
     owners: dict[int, Upright] = {}
     for stem, crossing in zip(stems, crossings, strict=True):
-        mine = _one_of_each_place(
-            work, [gi for gi in heads if gi not in taken and _on_stem(work, gi, stem)]
+        mine = _one_size(
+            work,
+            stem,
+            _one_of_each_place(
+                work, [gi for gi in heads if gi not in taken and _on_stem(work, gi, stem)]
+            ),
         )
         if mine:
             owners.update({gi: stem for gi in mine})
@@ -292,6 +296,25 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
             )
         )
     return drafts
+
+
+def _one_size(work: _Work, stem: Upright, heads: list[int]) -> list[int]:
+    """The heads, those of the size that stands closest to the stem when sizes are mixed.
+
+    A grace note's stem stands beside the head of the note it leads to: the small heads are its
+    own, the large head beside them belongs to the stem on its other side.
+    """
+    sizes = {round(work.glyph(gi).size) for gi in heads}
+    if len(sizes) < 2 or max(sizes) < 1.15 * min(sizes):
+        return heads
+
+    def edge(gi: int) -> float:
+        box = work.glyph(gi).box
+        return min(abs(stem.x - box.left), abs(stem.x - box.right))
+
+    near = min(heads, key=edge)
+    size = round(work.glyph(near).size)
+    return [gi for gi in heads if round(work.glyph(gi).size) == size]
 
 
 def _one_of_each_place(work: _Work, heads: list[int]) -> list[int]:
@@ -501,7 +524,39 @@ def _dots(work: _Work, drafts: list[_Draft]) -> list[Glyph]:
         if best is not None:
             claimed.add((best[1], column))
             best[2].dots[best[1]] = best[2].dots.get(best[1], 0) + 1
+    _share_unison_dots(work, targets)
     return repeat
+
+
+def _touching(one: Box, other: Box, reach: float) -> bool:
+    """Whether two boxes stand side by side with no more than ``reach`` between them."""
+    return max(other.left - one.right, one.left - other.right) <= reach
+
+
+def _share_unison_dots(work: _Work, targets: list[tuple[int, _Draft]]) -> None:
+    """Give a head the dots of the head beside it on the same line, when both are beamed alike.
+
+    Two voices in step under beams, sounding one pitch at one value, are drawn as two heads side
+    by side on one line; their dots coincide, so one dot is printed for the two heads. (Heads of
+    unbeamed voices may be a half note and a dotted one, and a dot belongs to one of them.)
+    """
+    for target, draft in targets:
+        if draft.rest is not None or draft.dots.get(target, 0):
+            continue
+        head = work.glyph(target)
+        for other, owner in targets:
+            beside = work.glyph(other)
+            if (
+                owner is not draft
+                and owner.dots.get(other, 0)
+                and owner.value == draft.value
+                and owner.beams
+                and draft.beams
+                and abs(beside.box.middle_y - head.box.middle_y) < 0.2 * work.space
+                and _touching(head.box, beside.box, 0.3 * work.space)
+            ):
+                draft.dots[target] = owner.dots[other]
+                break
 
 
 def _blocked(
@@ -570,6 +625,7 @@ def _dot_gap(work: _Work, dot: Glyph, target: Glyph, is_rest: bool) -> float | N
 def _accidentals(work: _Work, drafts: list[_Draft], heads: list[int]) -> list[Glyph]:
     """Give each accidental to the head it stands before; those no head takes are loose."""
     loose: list[Glyph] = []
+    taken: list[tuple[Glyph, _Draft, int]] = []
     chord_of = {gi: draft for draft in drafts for gi in draft.heads}
     given: dict[int, list[Glyph]] = {}
     own = sorted(
@@ -602,9 +658,52 @@ def _accidentals(work: _Work, drafts: list[_Draft], heads: list[int]) -> list[Gl
         if free <= 1.3 * work.space and head not in draft.alter and value is not None:
             draft.alter[head] = value
             given.setdefault(id(draft), []).append(glyph)
+            taken.append((glyph, draft, head))
         else:
             loose.append(glyph)
-    return loose
+    return loose + _key_ends(work, taken, loose)
+
+
+def _key_ends(
+    work: _Work,
+    taken: list[tuple[Glyph, _Draft, int]],
+    loose: list[Glyph],
+) -> list[Glyph]:
+    """Free the last accidental of a key signature that a note on its line had taken.
+
+    A key signature is a row of accidentals set side by side, touching. When three or more
+    loose ones of one kind touch each other and the accidental after them, it ends that
+    row: it is the key's, not the note's, even when the note after it stands on its line.
+    """
+    freed: list[Glyph] = []
+    for glyph, draft, head in taken:
+        if _row_length(work, glyph, loose) >= _KEY_ROW:
+            del draft.alter[head]
+            freed.append(glyph)
+    return freed
+
+
+_KEY_ROW = 3
+
+
+def _row_length(work: _Work, glyph: Glyph, loose: list[Glyph]) -> int:
+    """How many loose accidentals of `glyph`'s kind touch one another in a row ending at it."""
+    reach = 0.35 * work.space
+    length = 0
+    end = glyph
+    while True:
+        before = [
+            other
+            for other in loose
+            if other.name == glyph.name
+            and -reach <= end.box.left - other.box.right <= reach
+            and abs(other.y - end.y) <= 3 * work.space
+        ]
+        if not before:
+            return length
+        end = max(before, key=lambda each: each.box.right)
+        length += 1
+        loose = [other for other in loose if other is not end]
 
 
 def _chord(work: _Work, draft: _Draft, group: int = -1) -> Chord:

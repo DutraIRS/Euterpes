@@ -23,6 +23,8 @@ from euterpes.core.reading.notes import read_chords as _read_chords
 from euterpes.core.reading.page import Page, Word
 from euterpes.core.reading.rhythm import (
     RATIOS,
+    UNNUMBERED,
+    borrowed,
     dealt,
     numbered,
     repeated,
@@ -81,6 +83,8 @@ class _State:
     last_page: int | None = None
     last_bottom: float = 0.0
     carried: dict[int, dict[int, int]] = field(default_factory=dict)
+    offset: int = 0  # the part's staff that the system being read begins with
+    numbered: set[int] = field(default_factory=set)  # the sizes of the tuplets numbered so far
 
 
 def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
@@ -88,19 +92,70 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
 
     Raises:
         ValueError: If the pages hold no music that can be read: no staves, or systems that do
-            not all have the same number of staves.
+            not all have the same number of staves (see ``_offsets`` for the one exception).
     """
     state = _State()
     laid = [(page, find_systems(page)) for page in pages]
     state.sheet = _sheet([(page, systems) for page, systems in laid if systems])
+    every = [(page, system) for page, systems in laid for system in systems]
+    offsets = iter(_offsets(every))
+    state.part.staves = max((len(system.staves) for _, system in every), default=0)
     for page, systems in laid:
         if systems and not state.header:
             state.header = read_header(page, systems)
         for index in range(len(systems)):
+            state.offset = next(offsets)
             _read_system(state, page, systems, index)
     if not state.part.bars:
         raise ValueError("no music was found on these pages")
     return partwise.to_musicxml([state.part], state.header, state.sheet), tuple(state.unsolved)
+
+
+def _offsets(every: list[tuple[Page, System]]) -> list[int]:
+    """For each system, the part's staff its first staff is.
+
+    A system with fewer staves than the widest is one that prints only the staves that play,
+    as a song's piano alone while the voice rests, or an organ's manuals without the pedal. Its
+    staves are those of a window of the widest system's, the one whose clefs they have. That
+    holds only for a system of two staves or more that has the widest one after it (or ends the
+    piece), and whose clefs fit one window and no other: otherwise, as for a part printed
+    after the score, the pages are refused.
+    """
+    widest = max((len(system.staves) for _, system in every), default=0)
+    full = next((i for i, (_, system) in enumerate(every) if len(system.staves) == widest), 0)
+    opening = [_opening_clefs(page, system) for page, system in every]
+    offsets: list[int] = []
+    for number, (_page, system) in enumerate(every):
+        count = len(system.staves)
+        if count == widest:
+            offsets.append(0)
+            continue
+        later = any(len(other.staves) == widest for _, other in every[number + 1 :])
+        windows = [
+            start
+            for start in range(widest - count + 1)
+            if opening[number] == opening[full][start : start + count]
+        ]
+        if count < 2 or not (later or number == len(every) - 1) or len(windows) != 1:
+            raise ValueError("the systems of this file do not have the same staves")
+        offsets.append(windows[0])
+    return offsets
+
+
+def _opening_clefs(page: Page, system: System) -> list[str]:
+    """The sign (G, F or C) of the clef that opens each staff of a system; empty for none."""
+    opening: list[str] = []
+    for staff in system.staves:
+        clefs = sorted(
+            (glyph.box.left, sign[0])
+            for glyph in page.glyphs
+            if (sign := names.clef(glyph.name)) is not None
+            and not sign[1]
+            and staff.left - staff.space <= glyph.box.left <= staff.left + 15 * staff.space
+            and staff.distance(glyph.box.middle_y) == 0.0
+        )
+        opening.append(clefs[0][1] if clefs else "")
+    return opening
 
 
 def _sheet(laid: list[tuple[Page, list[System]]]) -> partwise.Sheet | None:
@@ -163,6 +218,7 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
     signs = read_signs(page, systems, index, found)
     joins = read_joins(page, systems, index, found)
     numbers = _tuplet_words(page, systems, index, found.usual)
+    state.numbered.update(int(word.text) for words in numbers.values() for word in words)
     marks = read_marks(page, systems, index, found)
     taken = {w for staff in numbers.values() for w in staff} | set(marks.taken)
     words = read_words(page, systems, index, found, taken)
@@ -170,10 +226,6 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
     spans = regions(system, found)
     if not spans:
         return
-    if state.part.staves == 0:
-        state.part.staves = len(system.staves)
-    elif state.part.staves != len(system.staves):
-        raise ValueError("the systems of this file do not have the same staves")
     applied = dict.fromkeys(range(len(system.staves)), 0)
     first_bar = True
     made: list[partwise.Bar] = []
@@ -213,7 +265,7 @@ def _lyrics_of(
     """The syllables of a system by chord, a hyphen left open by the line before closing here."""
     by_verse: dict[tuple[int, int], list[tuple[int, str, str, bool]]] = {}
     for syllable in words.syllables:
-        key = (found.chords[syllable.chord].staff, syllable.verse)
+        key = (found.chords[syllable.chord].staff + state.offset, syllable.verse)
         by_verse.setdefault(key, []).append(
             (syllable.chord, syllable.text, syllable.syllabic, syllable.extender)
         )
@@ -241,12 +293,13 @@ def _extras(
     for number, chord in enumerate(found.chords):
         for sign in marks.octaves:
             if sign.staff == chord.staff and sign.left <= chord.x <= sign.right:
-                count = sign.octaves or state.open_octaves.get(chord.staff, 0)
+                count = sign.octaves or state.open_octaves.get(chord.staff + state.offset, 0)
                 if count:
                     shifts[number] = count
                 break
     state.open_octaves = {
-        sign.staff: sign.octaves or state.open_octaves.get(sign.staff, 0)
+        sign.staff + state.offset: sign.octaves
+        or state.open_octaves.get(sign.staff + state.offset, 0)
         for sign in marks.octaves
         if sign.open
     }
@@ -289,6 +342,31 @@ def _can_be_sorted(
     )
 
 
+def _lent(
+    chords: list[Chord],
+    numbers: dict[int, list[Word]],
+    staff_index: int,
+    span: tuple[System, float, float, Fraction],
+) -> list[Chord]:
+    """A staff's chords, its beamed threes under another staff's tuplet number made triplets.
+
+    Kept only when that lets the bar be sorted into voices.
+    """
+    system, left, right, measure = span
+    others = [
+        word
+        for other, found in numbers.items()
+        if other != staff_index
+        for word in found
+        if left <= word.box.middle_x < right
+    ]
+    trial = borrowed(chords, others)
+    middle_y = system.staves[staff_index].lines[2]
+    if trial != chords and _can_be_sorted(trial, measure, middle_y, system.space):
+        return trial
+    return chords
+
+
 def _counted(
     by_staff: list[list[tuple[int, Chord]]],
     numbers: dict[int, list[Word]],
@@ -307,6 +385,8 @@ def _counted(
         chords = [c for _, c in mine]
         words = [word for word in numbers.get(staff_index, []) if left <= word.box.middle_x < right]
         middle_y = system.staves[staff_index].lines[2]
+        if not words and voices(chords, measure, middle_y) is None:
+            chords = _lent(chords, numbers, staff_index, (system, left, right, measure))
         if words and voices(chords, measure, middle_y) is None:
             trial = numbered(chords, words, system.space)
             if voices(trial, measure, middle_y) is None:
@@ -325,16 +405,9 @@ def _counted(
     return plain
 
 
-def _read_region(
-    state: _State,
-    page: Page,
-    system: System,
-    read: tuple[Found, Signs, _Extras],
-    applied: dict[int, int],
-    region: tuple[float, float, float],
-) -> partwise.Bar:
-    found, signs, extras = read
-    left, right, first = region
+def _signed_bar(state: _State, signs: Signs, region: tuple[float, float]) -> partwise.Bar:
+    """A new bar, with the key and the time that begin in ``region`` where they have changed."""
+    left, first = region
     running = state.running
     for key in signs.keys:
         if left <= key.x < first:
@@ -349,6 +422,21 @@ def _read_region(
     if state.told_time != running.time:
         bar.time = running.time
         state.told_time = running.time
+    return bar
+
+
+def _read_region(
+    state: _State,
+    page: Page,
+    system: System,
+    read: tuple[Found, Signs, _Extras],
+    applied: dict[int, int],
+    region: tuple[float, float, float],
+) -> partwise.Bar:
+    found, signs, extras = read
+    left, right, first = region
+    running = state.running
+    bar = _signed_bar(state, signs, (left, first))
     measure = Fraction(running.time[0], running.time[1])
     by_staff: list[list[tuple[int, Chord]]] = []
     pitches: dict[int, tuple[tuple[Pitch, int], ...]] = {}
@@ -367,7 +455,10 @@ def _read_region(
             state, (system, signs, extras.shifts), applied, staff_index, entries, pitches, bar
         )
         by_staff.append(entries)
-    state.carried = _tied_alterations(by_staff, pitches, extras.joins.ties)
+    state.carried = {
+        staff + state.offset: lines
+        for staff, lines in _tied_alterations(by_staff, pitches, extras.joins.ties).items()
+    }
     plain = _counted(by_staff, extras.numbers, system, (left, right, measure))
     short = short_bar([[c for _, c in entries] for entries in plain], measure, system.space)
     length = short if short is not None else measure
@@ -423,20 +514,21 @@ def _pitch_staff(
     running = state.running
     clefs = [clef for clef in signs.clefs if clef.staff == staff_index]
     memory: dict[int, int] = {}
-    carried = state.carried.get(staff_index, {})
+    slot = staff_index + state.offset
+    carried = state.carried.get(slot, {})
     staff = system.staves[staff_index]
     for position, (number, chord) in enumerate(entries):
         while applied[staff_index] < len(clefs) and clefs[applied[staff_index]].x < chord.x:
             clef = clefs[applied[staff_index]]
-            running.middles[staff_index] = clef.middle
-            running.clefs[staff_index] = clef.clef
+            running.middles[slot] = clef.middle
+            running.clefs[slot] = clef.clef
             applied[staff_index] += 1
         if position == 0:
-            current = running.clefs.get(staff_index, Clef.TREBLE)
-            if state.told_clefs.get(staff_index) != current:
-                bar.clefs[staff_index + 1] = current
-                state.told_clefs[staff_index] = current
-        middle = running.middles.get(staff_index, 34)
+            current = running.clefs.get(slot, Clef.TREBLE)
+            if state.told_clefs.get(slot) != current:
+                bar.clefs[slot + 1] = current
+                state.told_clefs[slot] = current
+        middle = running.middles.get(slot, 34)
         if carried and chord.x <= entries[0][1].x + 1.5 * system.space:
             for head in chord.heads:
                 line = middle + head.position
@@ -547,9 +639,16 @@ def _grace(
 
 
 def _sorted(
-    entries: list[tuple[int, Chord]], length: Fraction, middle_y: float, space: float
+    entries: list[tuple[int, Chord]],
+    length: Fraction,
+    middle_y: float,
+    space: float,
+    sizes: frozenset[int],
 ) -> tuple[list[list[Chord]] | None, list[tuple[int, Chord]], dict[int, list[Fraction]]]:
-    """A bar's chords as voices: as they stand, with unprinted rests, or as tuplets unmarked."""
+    """A bar's chords as voices: as they stand, with unprinted rests, or as tuplets unmarked.
+
+    Only tuplets of ``sizes`` go unmarked.
+    """
     chords = [c for _, c in entries]
     gaps: dict[int, list[Fraction]] = {}
     found = voices(chords, length, middle_y)
@@ -559,7 +658,7 @@ def _sorted(
         found = dealt(chords, length, space, gaps)
     if found is not None:
         return found, entries, gaps
-    second = unnumbered(chords, length, middle_y)
+    second = unnumbered(chords, length, middle_y, sizes)
     if second is None:
         return None, entries, gaps
     entries = [(n, c) for (n, _), c in zip(entries, second, strict=True)]
@@ -577,13 +676,17 @@ def _write_staff(
     length: Fraction,
 ) -> None:
     page, system, bar = where
+    slot = staff.index + state.offset
     entries = staff.plain
     chords = [c for _, c in entries]
     middle_y = system.staves[staff.index].lines[2]
-    sorted_voices, entries, gaps = _sorted(entries, length, middle_y, system.space)
+    sizes = UNNUMBERED | state.numbered
+    sorted_voices, entries, gaps = _sorted(entries, length, middle_y, system.space, sizes)
     chords = [c for _, c in entries]
     if sorted_voices is None:
-        state.unsolved.append(Unsolved(len(state.part.bars) + 1, staff.index, page.number))
+        state.unsolved.append(
+            Unsolved(len(state.part.bars) + 1, staff.index + state.offset, page.number)
+        )
         sorted_voices = [chords]
     number_of = {id(chord): n for n, chord in entries}
     before: dict[int, list[tuple[int, Chord]]] = {}
@@ -599,16 +702,31 @@ def _write_staff(
     for place, group in enumerate(sorted_voices):
         whole = len(group) == 1 and group[0].rest is not None and group[0].value == 0
         sounds: list[partwise.Sounding] = []
+        beams = _beam_marks(group)
         for chord in group:
-            sounds.extend(_grace(c, n, made, staff.index) for n, c in before.get(id(chord), []))
-            sound = _sounding(chord, number_of[id(chord)], made, staff.index)
+            sounds.extend(_grace(c, n, made, slot) for n, c in before.get(id(chord), []))
+            sound = _sounding(chord, number_of[id(chord)], made, slot)
+            sound = replace(sound, beam=beams.get(id(chord), ""))
             sounds.append(replace(sound, length=length, whole_bar=True) if whole else sound)
             if chord is last:
-                sounds.extend(_grace(c, n, made, staff.index) for n, c in after)
+                sounds.extend(_grace(c, n, made, slot) for n, c in after)
         if place in gaps:
             sounds = _with_hidden_rests(group, sounds, gaps[place])
-        name = 2 * staff.index + place + 1 if place < 2 else 100 + 4 * staff.index + place
+        name = 2 * slot + place + 1 if place < 2 else 100 + 4 * slot + place
         bar.voices[str(name)] = sounds
+
+
+def _beam_marks(voice: Sequence[Chord]) -> dict[int, str]:
+    """``begin`` and ``end`` for the first and last chord of each beam of a voice in a bar."""
+    marks: dict[int, str] = {}
+    for index, chord in enumerate(voice):
+        before = voice[index - 1].group if index else -1
+        after = voice[index + 1].group if index + 1 < len(voice) else -1
+        if chord.group >= 0 and chord.group != before and chord.group == after:
+            marks[id(chord)] = "begin"
+        elif chord.group >= 0 and chord.group == before and chord.group != after:
+            marks[id(chord)] = "end"
+    return marks
 
 
 def _loose(

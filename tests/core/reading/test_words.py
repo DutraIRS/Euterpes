@@ -110,6 +110,14 @@ def test_two_words_under_a_staff_are_no_lyrics():
     ]
 
 
+def test_a_row_of_smaller_text_under_the_lyrics_is_a_footer_and_no_second_verse():
+    chords = [_whole(50, 45.25), _whole(70, 45.25), _whole(90, 45.25)]
+    verse = [_word("la", 49, 53), _word("la", 69, 53), _word("la", 89, 53)]
+    credit = [_word("Typeset", 49, 58, 7.0), _word("using", 69, 58, 7.0), _word("it", 89, 58, 7.0)]
+    _, _, _, words = _made(chords, verse + credit)
+    assert [(s.text, s.verse) for s in words.syllables] == [("la", 1)] * 3
+
+
 def test_a_word_left_of_the_staves_is_left_out():
     piano = _word("Piano", 8, 45, width=9.0)
     _, _, _, words = _made([_whole(50, 45.25)], [piano])
@@ -130,3 +138,32 @@ def test_words_already_taken_are_left_out():
     spoken = _word("dolce", 49, 38, italic=True)
     _, _, _, words = _made([_whole(50, 45.25)], [spoken], taken=[spoken])
     assert words.at_notes == ()
+
+
+def test_the_footer_with_the_licence_is_no_words_at_notes():
+    # The line that credits the typesetter or names the licence, and all below it, is the page's
+    # footer, however near the last system it stands.
+    dolce = _word("dolce", 49, 52, italic=True)
+    footer = [_word("Public", 49, 60, 9.0), _word("Domain", 59, 60, 9.0), _word("by", 49, 64, 7.0)]
+    _, _, _, words = _made([_whole(50, 45.25)], [dolce, *footer])
+    assert [text for _n, text, _below, _style in words.at_notes] == ["dolce"]
+
+
+def test_a_line_of_the_title_block_flush_right_names_no_words_at_notes():
+    # The opus number set under the composer is part of the title block, not a word at a note.
+    title = _word("Song", 90, 15, 17.0, font="C059-Bold", bold=True, width=20)
+    composer = _word("Nobody", 160, 22, 11.0, width=20)
+    opus = _word("Op. 5", 162, 27, 11.0, width=18)
+    tempo = _word("dolce", 150, 37, 11.0, italic=True)
+    _, _, _, words = _made([_whole(150, 45.25), _whole(170, 45.25)], [title, composer, opus, tempo])
+    assert [text for _n, text, _below, _style in words.at_notes] == ["dolce"]
+
+
+def test_the_running_head_beside_a_page_number_is_no_words_at_notes():
+    # A page after the first has its page number far over the staves and, on its line, the title
+    # again; a bar number close over the staff has no such line.
+    page_number = _word("2", 12, 30)
+    head = _word("Franz", 49, 30, italic=True)
+    dolce = _word("dolce", 49, 38, italic=True)
+    _, _, _, words = _made([_whole(50, 45.25)], [page_number, head, dolce])
+    assert [text for _n, text, _below, _style in words.at_notes] == ["dolce"]

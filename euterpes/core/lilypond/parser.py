@@ -60,6 +60,7 @@ from euterpes.core.lilypond.paper import (
 )
 from euterpes.core.lilypond.syntax import (
     AlternativeNode,
+    AutoBeamNode,
     BarCheckNode,
     BarNode,
     BeamCountNode,
@@ -156,6 +157,7 @@ r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined toge
 # Commands that switch a state on or off: the node each makes, and whether it is the "on".
 _SWITCH_NODES = (
     type[CadenzaNode]
+    | type[AutoBeamNode]
     | type[HiddenNotesNode]
     | type[BreakNode]
     | type[StaffLinesNode]
@@ -166,6 +168,8 @@ _SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
     "stopStaff": (StaffLinesNode, False),
     "cadenzaOn": (CadenzaNode, True),
     "cadenzaOff": (CadenzaNode, False),
+    "autoBeamOn": (AutoBeamNode, True),
+    "autoBeamOff": (AutoBeamNode, False),
     "hideNotes": (HiddenNotesNode, True),
     "unHideNotes": (HiddenNotesNode, False),
     "break": (BreakNode, False),
@@ -233,7 +237,7 @@ NOTHING_TO_SHOW = frozenset(
 """Commands that ask for nothing a reader of the page could miss: no note is made."""
 NOT_FOLLOWED = frozenset(
     {"tieUp", "tieDown", "tieNeutral", "slurDashed", "slurDotted", "slurSolid"}
-    | {"autoBeamOff", "autoBeamOn", "fine", "voiceNeutralStyle"}
+    | {"fine", "voiceNeutralStyle"}
     | {"compressMMRests", "compressEmptyMeasures", "compressFullBarRests"}
     | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn"}
     | {"mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn"}

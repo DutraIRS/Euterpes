@@ -151,6 +151,33 @@ def test_two_voices_with_dots_in_one_column_have_a_dot_each():
     assert [chord.dots for chord in sorted(found.chords, key=lambda c: c.x)] == [1, 1]
 
 
+def _beam(left, right, y):
+    corners = ((left, y), (right, y), (right, y + 0.7), (left, y + 0.7))
+    return Stroke("MLLLL", (*corners, corners[0]), filled=True)
+
+
+def test_two_beamed_voices_on_one_pitch_side_by_side_share_one_dot():
+    """Beamed heads of equal value on one line, side by side, are printed with a single dot."""
+    heads = [_head(50.0, 44.375), _head(52.3, 44.375)]
+    dot = _sign("dots.dot", 56.4, 57.0, 44.375)
+    extra = [
+        _stem(50.0, 44.375, 51.0),
+        _stem(54.5, 37.0, 44.375),
+        _beam(50.0, 54.0, 50.4),
+        _beam(54.5, 58.5, 37.0),
+    ]
+    found = _made([*heads, dot], extra)
+    assert [chord.dots for chord in sorted(found.chords, key=lambda c: c.x)] == [1, 1]
+
+
+def test_unbeamed_voices_on_one_pitch_keep_the_dot_to_one_head():
+    """A half note and a dotted one on one pitch: the dot is the dotted note's alone."""
+    heads = [_head(50.0, 44.375), _head(52.3, 44.375)]
+    dot = _sign("dots.dot", 56.4, 57.0, 44.375)
+    found = _made([*heads, dot], [_stem(50.0, 44.375, 51.0), _stem(54.5, 37.0, 44.375)])
+    assert sorted(chord.dots for chord in found.chords) == [0, 1]
+
+
 def test_accidentals_in_two_columns_both_reach_their_chord():
     heads = [_head(60.0, 45.25, "noteheads.s0"), _head(60.0, 43.5, "noteheads.s0")]
     accidentals = [
@@ -166,6 +193,18 @@ def test_an_accidental_far_before_a_note_is_loose():
     found = _made([_head(60.0, 45.25), _sign("accidentals.sharp", 54.1, 56.0, 45.25)])
     assert found.chords[0].heads[0].alter is None
     assert len(found.loose) == 1
+
+
+def test_the_last_flat_of_a_key_signature_is_not_the_first_notes_when_it_is_on_its_line():
+    # A key signature is a row of touching accidentals: the last one stays the key's even
+    # when the first note after it stands on the same line.
+    flats = [
+        _sign("accidentals.flat", 22.0 + 1.9 * n, 23.9 + 1.9 * n, y)
+        for n, y in enumerate((45.25, 43.5, 46.0, 43.5))
+    ]
+    found = _made([*flats, _head(31.5, 43.5)])
+    assert found.chords[0].heads[0].alter is None
+    assert len(found.loose) == 4
 
 
 def test_chords_under_one_beam_share_a_group():

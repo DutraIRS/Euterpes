@@ -92,3 +92,12 @@ def test_a_slur_from_the_line_before_only_stops():
     _, joins = _joined([_whole(40, 45.25), _whole(60, 43.5)], [_arc(34, 44, 61, 43, 1.5)])
     assert joins.slur_starts == ()
     assert joins.slur_stops == ((1, 1),)
+
+
+def test_a_level_curve_from_the_middle_of_two_like_heads_is_a_slur_not_a_tie():
+    # A tie leaves a head at its edge; a slur between two like notes starts at the head's middle.
+    heads = [_whole(50, 45.25), _whole(60, 45.25)]
+    found, joins = _joined(heads, [_arc(51.15, 44.4, 61.15, 44.4, 1)])
+    assert len(found.chords) == 2
+    assert joins.ties == frozenset()
+    assert joins.slur_starts == ((0, 1),) and joins.slur_stops == ((1, 1),)

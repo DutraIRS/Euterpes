@@ -6,6 +6,7 @@ from fractions import Fraction
 
 import pytest
 
+from euterpes.core.engraving.notation import beam_groups
 from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.scanned import PageLine, prose, tidy, titles
 from euterpes.core.importers.writing import write_score
@@ -446,3 +447,12 @@ def test_a_score_marked_unnumbered_has_no_number_on_its_first_page():
 
     assert scanned.first_page_numbered is False
     assert scanned.header == ()
+
+
+def test_a_scan_that_shows_no_beam_where_the_metre_beams_is_written_under_autobeamoff():
+    text = write_score(tidy(read_musicxml(_eighths("...."), fit_bars=True), []))
+    assert r"\autoBeamOff" in text
+    score = parse(text).score
+    assert beam_groups(score.staves[0].voices[0].events, score) == []
+    shown = write_score(tidy(read_musicxml(_eighths("[][]"), fit_bars=True), []))
+    assert r"\autoBeamOff" not in shown

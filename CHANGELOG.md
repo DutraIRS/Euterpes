@@ -17,6 +17,9 @@ All notable changes to Euterpes are documented here. The format follows
 - The accuracy tools can score the **share of clean notes** (`tools/accuracy/clean_notes.py`):
   the notes read with pitch, rhythm, slurs, ties, articulations, fingering and dynamic all
   right, the number the music library quotes.
+- An **accuracy table** (`tools/accuracy/benchmark_table.py`) prints four corpora (Mutopia train
+  and train2, synthetic, Kallimacheia) by notes and every kind of mark, each cell the share
+  before and now, with the count of cells at 100 %.
 - A **scoreboard** (`tools/accuracy/scoreboard.py`) reads every benchmark corpus, clean
   and damaged, and prints one table with one row each, to be saved with each change to the
   reader.
@@ -48,6 +51,26 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Reading a PDF's notes: tuplets under another staff's number, a beamed pair beside a rest, shared dots of two beamed voices, grace notes, key signatures that end on the first note's line, and systems that hide empty staves are read (53 practice PDFs: right length 89.6 % to 91.1 %, right place 85.0 % to 85.2 %, extra notes 3571 to 3006; the other corpora are unchanged).
+- **Ink to text** (formerly *To text*) is a bordered button in the freehand pen's settings, under
+  the colour, and shows only while the pen is armed. One click reads everything written since the
+  pen was armed, with no stroke to pick.
+- **Ink to text** reads spread-out writing better: when the gaps between letters are wide, they
+  are closed before the line is read and the spaces between words are kept (on drawn test lines
+  with spread letters, 67 % of characters right became 77–82 %; ordinary writing is untouched).
+- Reading a PDF's lyrics and beams: notes inside a beam written by hand hold one syllable, as in
+  LilyPond; text set smaller than the lyrics under them is a footer, not a verse; `\autoBeamOff` is
+  honoured (parser, beam groups, engraver) and written when a page shows fewer of the metre's beams
+  than it hides; the reader now writes the beams it sees (lyrics found: train 274 to 290 of 330,
+  train2 264 to 410 of 1295, invented 503 to 102; beams found: train 998 to 1114 of 1345).
+- Reading a PDF's marks: a curve that starts at the middle of a head is a slur between like
+  notes, not a tie (97 invented ties, 93 slurs missed fewer); `cresc.` and `dim.` with dashes
+  after them are a hairpin set as words, no longer words (27 hairpins missed, 40 words invented
+  fewer); the page footer (typesetter and licence lines), the title block's opus and instrument
+  lines and a later page's running head are no words at notes; `sf` over another staff's letters
+  is one dynamic; a sign a little off a shoved head still reaches it; arpeggios, the
+  `prallmordent`/`prallprall`/`downprall`/`prallup`/`upprall`/`downmordent` ornaments, long and
+  short fermatas, stopped notes, segno, coda and espressivo are read.
 - Reading a scan: a leaning 3 over the middle of three equal short notes in a short measure
   (a pickup) makes them a triplet; two repeated notes that each bear a staccato dot or accent
   are under a slur, not tied (Wohlfahrt study 40: 45 of 125 slurs read, now 123); a page number
