@@ -91,7 +91,7 @@ def find_stem(ink: Any, head: tuple[int, int, int, int], space: float) -> Stem |
     best: tuple[int, Stem] | None = None
     first, last = left - round(0.2 * space), right + round(0.2 * space)
     for column in range(max(first, 0), min(last, ink.shape[1])):
-        run = _run_through(ink[:, column], int(highest - near / 2), math.ceil(lowest + near / 2))
+        run = run_through(ink[:, column], int(highest - near / 2), math.ceil(lowest + near / 2))
         if run is None:
             continue
         top, bottom = run
@@ -114,13 +114,13 @@ def beamed(ink: Any, first: Stem, second: Stem, space: float) -> bool:
         tip = first.tip + (second.tip - first.tip) * share
         inward = space if first.up else -space  # from the beam's outer edge towards the heads
         top, bottom = sorted((tip - 0.25 * inward, tip + 0.6 * inward))
-        run = _run_through(column, int(top), math.ceil(bottom))
+        run = run_through(column, int(top), math.ceil(bottom))
         if run is None or run[1] - run[0] < BEAM * space:
             return False
     return True
 
 
-def _run_through(column: Any, top: int, bottom: int) -> tuple[int, int] | None:
+def run_through(column: Any, top: int, bottom: int) -> tuple[int, int] | None:
     """The longest run of ink of a column that passes through the rows from top to bottom."""
     import numpy
 
@@ -229,7 +229,7 @@ def _joined_to(ink: Any, x: float, after: Stem, before: int, space: float) -> St
     first = max(round(x - BESIDE * space), before + round(space / 2), 0)
     last = min(round(x + BESIDE * space), after.x - round(space / 2))
     for column in sorted(range(first, last), key=lambda column: abs(column - x)):
-        run = _run_through(ink[:, column], int(after.tip - space), math.ceil(after.tip + space))
+        run = run_through(ink[:, column], int(after.tip - space), math.ceil(after.tip + space))
         if run is None or run[1] - run[0] < STEM * space:
             continue
         stem = Stem(column, run[0] if after.up else run[1], after.up)

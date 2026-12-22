@@ -876,6 +876,55 @@ def test_bars_of_five_quavers_to_four_with_a_figure_read_somewhere_are_quintuple
     assert [bar.length for bar in read(False, False, False).bars] == [Fraction(5, 4)] * 3
 
 
+def test_the_marks_and_slurs_on_any_note_of_a_chord_are_the_chords():
+    def note(step, marks="", chord=False):
+        return (
+            f"<note>{'<chord/>' if chord else ''}<pitch><step>{step}</step><octave>4</octave>"
+            f"</pitch><duration>1</duration><notations>{marks}</notations></note>"
+        )
+
+    def marked(*names, slur=""):
+        slurs = f'<slur type="{slur}" number="1"/>' if slur else ""
+        return slurs + f"<articulations>{''.join(f'<{name}/>' for name in names)}</articulations>"
+
+    music = (
+        note("C", marked("staccato"))
+        + note("E", marked("accent", "staccato", slur="start"), chord=True)
+        + note("D", '<slur type="stop" number="1"/>')
+        + note("F", '<slur type="stop" number="1"/>', chord=True)
+    )
+    part = f'<part id="P1"><measure number="1">{music}</measure></part>'
+    xml = f"<score-partwise><part-list/>{part}</score-partwise>"
+    first, second = (e for e in read_musicxml(xml.encode()).events() if e.kind.value == "note")
+
+    assert sorted(first.articulations) == ["accent", "staccato"]
+    assert (first.slur_starts, first.slur_ends) == (1, 0)
+    assert (second.slur_starts, second.slur_ends) == (0, 1), "one slur, on two notes of the chord"
+
+
+def test_two_slurs_that_start_on_one_chord_and_end_on_different_ones_are_two():
+    def note(step, *slurs, chord=False):
+        marks = "".join(f'<slur type="{kind}" number="{number}"/>' for kind, number in slurs)
+        return (
+            f"<note>{'<chord/>' if chord else ''}<pitch><step>{step}</step><octave>4</octave>"
+            f"</pitch><duration>1</duration><notations>{marks}</notations></note>"
+        )
+
+    music = (
+        note("C", ("start", 1))
+        + note("E", ("start", 1), ("start", 2), chord=True)
+        + note("D", ("stop", 1))
+        + note("F", ("stop", 1), chord=True)
+        + note("E")
+        + note("G", ("stop", 2), chord=True)
+    )
+    part = f'<part id="P1"><measure number="1">{music}</measure></part>'
+    score = read_musicxml(f"<score-partwise><part-list/>{part}</score-partwise>".encode())
+    ends = [(e.slur_starts, e.slur_ends) for e in score.events() if e.kind.value == "note"]
+
+    assert ends == [(2, 0), (0, 1), (0, 1)]
+
+
 def test_a_voice_with_gaps_in_a_bar_of_quintuplets_keeps_the_notes_at_its_end():
     """Two voices share the lower staff: neither fills the bar, and both end past it as read."""
     triplet = "<actual-notes>3</actual-notes><normal-notes>2</normal-notes>"

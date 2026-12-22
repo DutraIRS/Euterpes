@@ -16,7 +16,8 @@ from statistics import median
 from typing import Any
 from xml.etree import ElementTree
 
-from euterpes.omr_words import Staff, onsets, write_direction
+from euterpes.omr_beams import run_through
+from euterpes.omr_words import Staff, notations_of, onsets, write_direction
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
 SHORTEST = 2.0
@@ -30,11 +31,19 @@ OVERLAP = 0.7
 """How much of the shorter of a hairpin's two lines runs beside the other, at least."""
 CLOSED = 0.45
 """How far apart a hairpin's lines are where they meet, at most."""
+ACCENT = 2.7
+"""How long an accent is at most: old prints draw it over two spaces long."""
+ACCENT_OPEN = 1.3
+"""How far an accent opens at most: a hairpin as short as an accent opens wider."""
+CENTRED = 0.8
+"""How far from the middle of its note, across, an accent's stands at most."""
 OPEN = (0.5, 2.6)
 """How far apart a hairpin's lines are at its open end, at least and at most."""
 MIRRORED = 0.45
 """How nearly a hairpin's lines mirror each other: by how much their slopes may differ in
 size, as a share of the steeper one's."""
+THIN = 0.4
+"""How thick a hairpin's lines are at most: a slur leaving a beam makes a wedge with its edge."""
 CUT = 1.5
 """How wide a gap a line may have and still be one: where a barline or a stem crosses it."""
 ALONG = 0.15
@@ -95,7 +104,24 @@ def find_wedges(page: Any, staves: list[Staff], space: float) -> list[Wedge]:
     grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
     found = cv2.createLineSegmentDetector().detect(grey)[0]
     lines = [] if found is None else [tuple(map(float, line)) for line in found.reshape(-1, 4)]
-    return wedges_among(lines, staves, space)
+    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1] > 0
+    return [each for each in wedges_among(lines, staves, space) if _thin(each, ink, space)]
+
+
+def _thin(wedge: Wedge, ink: Any, space: float) -> bool:
+    """Whether both lines of a wedge are thin along most of their length."""
+    for edge in (wedge.top, wedge.bottom):
+        thick = []
+        for part in range(1, 10):
+            open_to = part / 10 if wedge.crescendo else 1 - part / 10  # 0 where the lines meet
+            row = wedge.middle + (edge - wedge.middle) * open_to
+            column = ink[:, round(wedge.left + (wedge.right - wedge.left) * part / 10)]
+            run = run_through(column, int(row - 0.3 * space), math.ceil(row + 0.3 * space))
+            if run is not None:
+                thick.append(run[1] - run[0])
+        if thick and median(thick) > THIN * space:
+            return False
+    return True
 
 
 def wedges_among(lines: list[tuple[float, ...]], staves: list[Staff], space: float) -> list[Wedge]:
@@ -249,6 +275,55 @@ def _merged(found: list[Wedge], space: float) -> list[Wedge]:
         else:
             out.append(wedge)
     return out
+
+
+def accents_among(
+    wedges: list[Wedge], notes: list[tuple[float, float]], space: float
+) -> dict[int, int]:
+    """The wedges that are accents, by their numbers, each with the note it stands over or under.
+
+    An accent is drawn as a diminuendo is, only short, narrow and centred on its note.
+
+    Args:
+        wedges: The wedges, from :func:`find_wedges`.
+        notes: Where each note is, its middle, in the same pixels.
+        space: The staff space.
+    """
+    accents = {}
+    for number, wedge in enumerate(wedges):
+        if wedge.crescendo or wedge.right - wedge.left > ACCENT * space:
+            continue
+        if wedge.bottom - wedge.top > ACCENT_OPEN * space:
+            continue
+        middle = (wedge.left + wedge.right) / 2
+        near = [
+            (abs(y - wedge.middle), index)
+            for index, (x, y) in enumerate(notes)
+            if abs(x - middle) <= CENTRED * space
+        ]
+        if near:
+            accents[number] = min(near)[1]
+    return accents
+
+
+def write_accents(notes: list[ElementTree.Element], musicxml: ElementTree.Element) -> None:
+    """Write an accent on each note of a score, or on its chord's first, that has none."""
+    chords: dict[ElementTree.Element, list[ElementTree.Element]] = {}
+    for measure in musicxml.iter("measure"):
+        chord: list[ElementTree.Element] = []
+        for note in measure.findall("note"):
+            chord = [*chord, note] if note.find("chord") is not None else [note]
+            chords.update((each, chord) for each in chord)
+    for note in notes:
+        chord = chords.get(note, [note])
+        kinds = ("accent", "strong-accent")
+        if any(n.find(f"notations/articulations/{k}") is not None for n in chord for k in kinds):
+            continue
+        notations = notations_of(chord[0])
+        articulations = notations.find("articulations")
+        if articulations is None:
+            articulations = ElementTree.SubElement(notations, "articulations")
+        ElementTree.SubElement(articulations, "accent")
 
 
 def place_wedges(

@@ -88,7 +88,14 @@ from euterpes.omr_tremolo import (
     write_tremolos,
 )
 from euterpes.omr_trills import without_digits_as_trills
-from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
+from euterpes.omr_wedges import (
+    Wedge,
+    accents_among,
+    find_wedges,
+    place_wedges,
+    write_accents,
+    write_wedges,
+)
 from euterpes.omr_words import (
     Head,
     Header,
@@ -817,9 +824,17 @@ def _write_between(score: ElementTree.Element, between: PageWords) -> None:
 
 
 def _write_hairpins(score: ElementTree.Element, hairpins: PageWedges) -> None:
-    """Write the hairpins into a score, each from the note it begins at to the one it ends at."""
+    """Write the hairpins into a score, each from the note it begins at to the one it ends at.
+
+    Those that are accents, too long for homr to know, are written as accents.
+    """
     wedges, systems = hairpins
     notes = _notes_seen(score)
+    heads = [(note, where) for note, where in notes if note.find("rest") is None]
+    space = median(staff.height for system in systems for staff in system) / 4
+    accents = accents_among(wedges, [where for _note, where in heads], space)
+    write_accents([heads[index][0] for index in accents.values()], score)
+    wedges = [wedge for number, wedge in enumerate(wedges) if number not in accents]
     placed = place_wedges(wedges, systems, [where for _note, where in notes])
     write_wedges(
         [(notes[start][0], notes[end][0], up, above) for start, end, up, above in placed], score

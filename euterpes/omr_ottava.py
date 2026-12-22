@@ -2,15 +2,19 @@
 
 The notes under one sound, and are written in MusicXML and LilyPond, an octave from where they
 stand. homr reads where they stand, so they would all come out an octave off. The word reader
-reads the sign; how far its line reaches is followed here, dash by dash.
+reads the sign; how far its line reaches is followed here, dash by dash. An ``8`` alone it often
+misses: old prints draw a row of dots after it, and such a row is looked for on the page itself.
 """
 
 from __future__ import annotations
 
+import math
 import re
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import pairwise
+from statistics import median
 from typing import Any
 
 from euterpes.omr_clefs import grey_picture, staves_of_score
@@ -20,6 +24,11 @@ _SIGN = re.compile(r"^\(?(8|15)\s*(va|vb|ma|mb|ba)?\)?\s*[-–—_.]*$", re.IGNO
 _BELOW = frozenset({"vb", "mb", "ba"})
 DASHES = 3
 """The fewest dashes that make a line of a bare ``8``, which is else a number like any other."""
+
+DOTS = 10
+"""The fewest dots that make a line where no word reader read its sign."""
+EVEN = 0.7
+"""The least share of a line's dots that stand as far from the last as most do."""
 
 Seen = Callable[[ElementTree.Element], list[tuple[ElementTree.Element, tuple[float, float]]]]
 """The notes of a measure homr wrote, each with where on the picture it saw it."""
@@ -51,11 +60,11 @@ def find_shifts(
 
     ``page`` is the page's picture or its file; signs and staves are in its pixels.
     """
-    matched = [(sign, found) for sign in signs if (found := _SIGN.match(sign.text.strip()))]
-    if not matched or not lines:
+    if not lines:
         return []
+    matched = [(sign, found) for sign in signs if (found := _SIGN.match(sign.text.strip()))]
     grey = grey_picture(page)
-    shifts = []
+    shifts: list[Shift] = []
     for sign, found in matched:
         figure, letters = found[1], (found[2] or "").lower()
         below = letters in _BELOW
@@ -67,7 +76,122 @@ def find_shifts(
             continue
         octaves = (2 if figure == "15" else 1) * (-1 if below else 1)
         shifts.append(Shift(*where, sign.left, right, octaves))
+    for sign, right, hook in dotted_eights(grey, space):
+        middle = (sign.top + sign.bottom) / 2
+        staves = [staff for line in lines for staff in line]
+        over = min((s.top - middle for s in staves if s.top > middle), default=math.inf)
+        under = min((middle - s.bottom for s in staves if s.bottom < middle), default=math.inf)
+        # Between two staves it is mostly over the lower one, whose notes stand high.
+        below = hook < 0 if hook else under < over / 4
+        where = _staff_of(sign, lines, below)
+        if where is not None and not any(
+            (each.line, each.staff) == where and each.left <= right and sign.left <= each.right
+            for each in shifts
+        ):
+            shifts.append(Shift(*where, sign.left, right, -1 if below else 1))
     return shifts
+
+
+def dotted_eights(grey: Any, space: float) -> list[tuple[Line, float, int]]:
+    """Each figure 8 on a page that a row of dots or dashes begins at, and where the row ends.
+
+    With them goes the way the hook at the row's end points, to the notes: 1 for down, -1 for up,
+    0 where none is seen.
+
+    It is known by its two holes. Ink often fills one: with one left it is an 8 only where it
+    stands alone, not as the last letter of a word a dotted line draws on.
+    """
+    import cv2
+    import numpy
+
+    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    _count, labels, stats, _centres = cv2.connectedComponentsWithStats(ink)
+    x, y, wide, tall = (stats[1:, column] for column in range(4))
+    dots = numpy.flatnonzero((tall <= 0.35 * space) & (wide >= 0.08 * space) & (wide <= 3 * space))
+    figures = numpy.flatnonzero(
+        (tall >= 1.1 * space)
+        & (tall <= 2.6 * space)
+        & (wide >= 0.7 * space)
+        & (wide <= 2.4 * space)
+    )
+    letters = numpy.flatnonzero(
+        (tall >= 0.6 * space) & (tall <= 3 * space) & (wide >= 0.2 * space) & (wide <= 3 * space)
+    )
+    found = []
+    for left, right, row in _rows(
+        [(x[n], y[n] + tall[n] / 2, x[n] + wide[n]) for n in dots], space
+    ):
+        for n in figures:
+            gap = left - (x[n] + wide[n])
+            if not (-0.3 * space <= gap <= 1.5 * space and y[n] <= row <= y[n] + tall[n]):
+                continue
+            shape = labels[y[n] : y[n] + tall[n], x[n] : x[n] + wide[n]] == n + 1
+            holes = _holes(shape, 0.02 * space**2)
+            alone = not any(
+                x[n] - x[m] > 0 and x[n] - (x[m] + wide[m]) <= 0.8 * space
+                for m in letters
+                if m != n and y[m] < y[n] + tall[n] and y[n] < y[m] + tall[m]
+            )
+            if holes == 2 or (holes == 1 and alone):
+                box = (float(x[n]), float(y[n]), float(x[n] + wide[n]), float(y[n] + tall[n]))
+                hook = _hook(stats[1:], right, row, space)
+                found.append((Line("8", *box, 1.0), float(right), hook))
+                break
+    return found
+
+
+def _hook(shapes: Any, right: float, row: float, space: float) -> int:
+    """Which way a row of dots turns at its end: 1 down, -1 up, 0 where it does not."""
+    x, y, wide, tall = (shapes[:, column] for column in range(4))
+    beside = (abs(x + wide / 2 - right) <= 0.35 * space) & (wide <= 0.35 * space)
+    ways = []
+    for way in (1, -1):
+        off = way * (y + tall / 2 - row)
+        ways.append(int(tall[beside & (off > 0.15 * space) & (off <= 1.6 * space)].sum()))
+    down, up = ways
+    if max(ways) < 0.3 * space or min(ways) > max(ways) / 2:
+        return 0
+    return 1 if down > up else -1
+
+
+def _rows(dots: list[tuple[float, float, float]], space: float) -> list[tuple[float, float, float]]:
+    """The rows of evenly spaced dots, each its left end, its right end and its height there.
+
+    Each dot is its left, its middle down the page and its right.
+    """
+    rows: list[list[tuple[float, float, float]]] = []
+    going: list[list[tuple[float, float, float]]] = []
+    for dot in sorted(dots):
+        going = [row for row in going if dot[0] - row[-1][2] <= 1.2 * space]
+        near = [
+            (abs(dot[1] - row[-1][1]), at)
+            for at, row in enumerate(going)
+            if dot[0] >= row[-1][2] and abs(dot[1] - row[-1][1]) <= 0.15 * space
+        ]
+        if near:
+            going[min(near)[1]].append(dot)
+        else:
+            rows.append([dot])
+            going.append(rows[-1])
+    even = []
+    for row in rows:
+        if len(row) < DOTS:
+            continue
+        steps = [after[0] - before[0] for before, after in pairwise(row)]
+        usual = median(steps)
+        if sum(abs(step - usual) <= 0.3 * usual for step in steps) >= EVEN * len(steps):
+            even.append((row[0][0], row[-1][2], row[0][1]))
+    return even
+
+
+def _holes(shape: Any, least: float) -> int:
+    """How many holes a shape has, none counted that is smaller than ``least``."""
+    import cv2
+    import numpy
+
+    around = numpy.pad(~shape, 1, constant_values=True).astype(numpy.uint8)
+    _count, _labels, stats, _centres = cv2.connectedComponentsWithStats(around, connectivity=4)
+    return sum(1 for area in stats[2:, cv2.CC_STAT_AREA] if area >= least)
 
 
 def _staff_of(sign: Line, lines: list[list[Staff]], below: bool) -> tuple[int, int] | None:

@@ -23,7 +23,7 @@ from xml.etree import ElementTree
 
 import numpy
 
-from euterpes.omr_words import Line, Staff, distance, onsets
+from euterpes.omr_words import Line, Staff, distance, notations_of, onsets
 
 NEAR = 2.0
 """How far from a staff a fingering may stand, in staff heights: over the beam of a high note,
@@ -817,16 +817,6 @@ def _a_plain_run(group: list[ElementTree.Element]) -> bool:
     )
 
 
-def _notations_of(note: ElementTree.Element) -> ElementTree.Element:
-    """The note's ``notations``, made if it has none, where MusicXML puts it: before the lyric."""
-    notations = note.find("notations")
-    if notations is None:
-        notations = ElementTree.Element("notations")
-        later = [i for i, child in enumerate(note) if child.tag in ("lyric", "play", "listen")]
-        note.insert(later[0] if later else len(note), notations)
-    return notations
-
-
 def _tuplet_of(measure: ElementTree.Element, group: list[list[ElementTree.Element]]) -> None:
     """Write three chords as a triplet: a third shorter, the bracket from the first to the last.
 
@@ -853,7 +843,7 @@ def _tuplet_of(measure: ElementTree.Element, group: list[list[ElementTree.Elemen
         note.insert(list(note).index(shown) + 1, modification)
     for place in (0, 2):
         ElementTree.SubElement(
-            _notations_of(group[place][0]),
+            notations_of(group[place][0]),
             "tuplet",
             type="start" if place == 0 else "stop",
             number=number,
@@ -875,7 +865,7 @@ def write_fingerings(
     for note, digit, above in _stacked(placed, musicxml):
         if _tuplet_figure(note) == digit and note not in at_an_edge:
             continue
-        notations = _notations_of(note)
+        notations = notations_of(note)
         if digit == "1":
             for parent, stroke in (("articulations", "staccatissimo"), ("ornaments", "trill-mark")):
                 for group in notations.findall(parent):

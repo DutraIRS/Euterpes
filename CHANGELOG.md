@@ -51,6 +51,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **accents that old prints draw long are accents, not hairpins**; a mark or slur written on
+  any note of a chord is kept; and an *8* with a row of dots is an octave line even where its figure
+  was not read as text. On the library's Hanon pages, pitch goes from 92 % to 97 %.
 - PDFs made by a music program: **words, lyrics, fingerings, articulations, hairpins, dynamics and
   pedals go to the notes they were printed at**. In the 148 benchmark pieces all of them are now
   found with none invented, but for 3 syllables of 1,649. Glissandos, the sostenuto pedal,

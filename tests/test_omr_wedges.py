@@ -7,7 +7,15 @@ import numpy
 import pytest
 
 from euterpes.core.importers.musicxml import read_musicxml
-from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, wedges_among, write_wedges
+from euterpes.omr_wedges import (
+    Wedge,
+    accents_among,
+    find_wedges,
+    place_wedges,
+    wedges_among,
+    write_accents,
+    write_wedges,
+)
 from euterpes.omr_words import Staff
 
 SPACE = 10.0
@@ -256,3 +264,36 @@ def test_a_hairpin_begins_and_ends_in_one_voice(start, end, written):
     children = list(score.find("part/measure"))
     after = [children[children.index(each) + 1] for each in score.iter("direction")]
     assert after == [notes[name] for name in written]
+
+
+def test_a_short_diminuendo_centred_on_a_note_is_an_accent():
+    notes = [(300.0, 520.0), (420.0, 525.0), (311.0, 700.0)]
+    wedges = [
+        Wedge(289, 560, 311, 571, False),  # over two spaces long, under the first note
+        Wedge(340, 560, 362, 571, False),  # as short, between two notes
+        Wedge(409, 560, 431, 571, True),  # it opens: no accent does
+        Wedge(400, 560, 440, 571, False),  # four spaces long
+        Wedge(407, 560, 433, 575, False),  # as short as an accent, but open as a hairpin is
+    ]
+    assert accents_among(wedges, notes, SPACE) == {0: 0}
+
+
+def test_an_accent_is_written_once_on_its_chord():
+    score = _measure(("C", "1", False), ("D", "1", False), ("E", "1", True), ("F", "1", False))
+    _first, chord, upper, last = score.findall("part/measure/note")
+    write_accents([upper, chord, last], score)
+    write_accents([last], score)
+    accented = [len(note.findall("notations/articulations/accent")) for note in score.iter("note")]
+    assert accented == [0, 1, 0, 1]
+
+
+@pytest.mark.parametrize(("thick", "found"), [(2, 1), (9, 0)])
+def test_a_slur_that_leaves_a_beam_makes_no_hairpin_with_its_edge(thick, found):
+    space = 20.0
+    page = numpy.full((400, 900), 255, numpy.uint8)
+    for line in range(5):
+        cv2.line(page, (50, 100 + 20 * line), (850, 100 + 20 * line), 0, 2)
+    cv2.line(page, (300, 240), (420, 255), 0, 2, cv2.LINE_AA)
+    below = numpy.array([(300, 270), (420, 256), (420, 256 + thick), (300, 270 + thick)])
+    cv2.fillPoly(page, [below], 0, cv2.LINE_AA)
+    assert len(find_wedges(page, [Staff(50, 100, 850, 180)], space)) == found

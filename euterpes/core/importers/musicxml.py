@@ -14,6 +14,7 @@ import copy
 import io
 import re
 import zipfile
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import pairwise
@@ -745,6 +746,8 @@ class _PartState:
     LilyPond pairs a hairpin's start and end within one voice."""
     pending_trill: dict[int, list[str]] = field(default_factory=dict)
     ottava: dict[int, int] = field(default_factory=dict)
+    slurred: set[tuple[str, str]] = field(default_factory=set)
+    """The slurs that start and stop at the chord being read, each by its type and number."""
 
     def waiting(self, staff: int) -> bool:
         """Whether marks wait for a note of the staff."""
@@ -1152,13 +1155,22 @@ class _Reader:
             if pitch is not None:
                 # The chord of the note before, also where it is written on the other staff.
                 chord = self._events[(part, *previous)]
-                added = self._note_of(pitch, tie, element)
+                before = chord[-1]
+                # A mark or a slur is the whole chord's, whichever of its notes it is written on.
+                more = (m for m in _articulations(element) if m not in before.articulations)
+                # The same slur on two of them is one, and each has a number of its own.
+                new = _slur_ends(slurs) - state.slurred
+                state.slurred |= new
                 chord[-1] = replace(
-                    chord[-1],
-                    notes=(*chord[-1].notes, added),
-                    texts=(*chord[-1].texts, *_finger_changes(element)),
+                    before,
+                    notes=(*before.notes, self._note_of(pitch, tie, element)),
+                    articulations=(*before.articulations, *more),
+                    texts=(*before.texts, *_finger_changes(element)),
+                    slur_starts=before.slur_starts + sum(1 for kind, _ in new if kind == "start"),
+                    slur_ends=before.slur_ends + sum(1 for kind, _ in new if kind == "stop"),
                 )
             return position, previous
+        state.slurred = _slur_ends(slurs)
         lane = self._events.setdefault((part, staff, voice), [])
         onset = position
         tuplets = self._tuplets(element, state)
@@ -1710,6 +1722,11 @@ def _tremolo_pair(element: ElementTree.Element, trembled: int) -> int:
     mark = element.find("notations/ornaments/tremolo")
     kind = mark.get("type", "single") if mark is not None else "single"
     return {"start": 1, "stop": 2}.get(kind, 0) if trembled else 0
+
+
+def _slur_ends(slurs: Iterable[ElementTree.Element]) -> set[tuple[str, str]]:
+    """The slurs that start and stop at a note, each by its type and its number, else 1."""
+    return {(slur.get("type", ""), slur.get("number") or "1") for slur in slurs}
 
 
 def _articulations(element: ElementTree.Element) -> tuple[str, ...]:

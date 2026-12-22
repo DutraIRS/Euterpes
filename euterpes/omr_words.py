@@ -791,6 +791,16 @@ def place(
     return out
 
 
+def notations_of(note: ElementTree.Element) -> ElementTree.Element:
+    """The note's ``notations``, made if it has none, where MusicXML puts it: before the lyric."""
+    notations = note.find("notations")
+    if notations is None:
+        notations = ElementTree.Element("notations")
+        later = [i for i, child in enumerate(note) if child.tag in ("lyric", "play", "listen")]
+        note.insert(later[0] if later else len(note), notations)
+    return notations
+
+
 def onsets(measure: ElementTree.Element) -> Iterator[tuple[ElementTree.Element, int]]:
     """Each note or rest of a measure but a grace, with when it begins, in divisions."""
     now = begun = 0
