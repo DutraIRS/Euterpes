@@ -1,5 +1,6 @@
 """Ties and slurs joined to the notes they join."""
 
+from dataclasses import replace
 from pathlib import Path
 
 from euterpes.core.reading.curves import arcs, read_joins
@@ -116,3 +117,12 @@ def test_a_slur_that_crosses_to_the_other_staff_ends_at_the_note_played_there():
     ended = [staves[number] for number, _ in joins.slur_stops]
     assert begun == [1, 1, 1]  # at the bass notes, not at the held treble note above them
     assert ended == [0, 0, 0]
+
+
+def test_a_tie_passes_over_the_other_voices_note_drawn_beside_its_own():
+    """A unison of two values is two heads side by side: the second is no note in between."""
+    heads = [replace(_whole(x, 43.5), name="noteheads.s1") for x in (50, 52.31, 80)]
+    stems = [_line(52.2, 37, 52.2, 43.3), _line(52.4, 43.7, 52.4, 50), _line(82.2, 37, 82.2, 43.3)]
+    _, joins = _joined(heads, [*stems, _arc(53.5, 42.0, 80.5, 42.0, 2.0)])
+    assert joins.ties == {(0, 0)}
+    assert joins.slur_starts == ()

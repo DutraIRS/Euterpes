@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 
 from euterpes.core.reading import names
 from euterpes.core.reading.page import Page
@@ -22,11 +23,13 @@ class Staff:
         lines: Where the five lines stand, down the page, the top line first.
         left: Where the lines begin.
         right: Where they end.
+        rhythm: Whether only the middle line is drawn, as for a drum: its notes have no pitch.
     """
 
     lines: tuple[float, float, float, float, float]
     left: float
     right: float
+    rhythm: bool = False
 
     @property
     def space(self) -> float:
@@ -119,6 +122,57 @@ class System:
 
 def find_staves(page: Page) -> list[Staff]:
     """The staves of a page, the top one first."""
+    staves: list[Staff] = []
+    lone: list[tuple[float, float, float]] = []
+    for lines in _level_lines(page):
+        index = 0
+        while index < len(lines):
+            five = lines[index : index + 5]
+            if _is_staff(five):
+                ys = tuple(line[0] for line in five)
+                staves.append(Staff(ys, five[0][1], five[0][2]))  # type: ignore[arg-type]
+                index += 5
+            else:
+                lone.append(lines[index])
+                index += 1
+    staves += _rhythm_staves(page, lone, staves)
+    return sorted(staves, key=lambda staff: staff.top)
+
+
+def _is_staff(lines: Sequence[tuple[float, float, float]]) -> bool:
+    """Whether the lines are five at one distance."""
+    gaps = [after[0] - before[0] for before, after in pairwise(lines)]
+    return len(gaps) == 4 and max(gaps) < 4.0 and max(gaps) - min(gaps) < 0.08 * max(gaps)
+
+
+def _rhythm_staves(
+    page: Page, lone: Sequence[tuple[float, float, float]], staves: Sequence[Staff]
+) -> list[Staff]:
+    """The staves of one line: a line as long as the page's staves, with bar lines of its own.
+
+    The bar lines of a drum's line reach as far above and below it as those of a full staff do
+    from its middle line, so the staff is held as a full one of which one line is drawn.
+    """
+    if not staves or not lone:
+        return []
+    half = 2 * staves[0].space
+    ends = {(round(staff.left, 1), round(staff.right, 1)) for staff in staves}
+    bars = chained(thin_uprights(page, staves[0].space))
+    return [
+        Staff((y - half, y - half / 2, y, y + half / 2, y + half), left, right, rhythm=True)
+        for y, left, right in lone
+        if (round(left, 1), round(right, 1)) in ends
+        and any(
+            left < bar.x <= right + 0.5
+            and abs(bar.top - y + half) <= 0.2
+            and abs(bar.bottom - y - half) <= 0.2
+            for bar in bars
+        )
+    ]
+
+
+def _level_lines(page: Page) -> list[list[tuple[float, float, float]]]:
+    """The long level lines of a page as (height, left, right), those of one extent together."""
     groups: dict[tuple[int, int], list[tuple[float, float, float]]] = {}
     for stroke in page.strokes:
         if stroke.shape != "line":
@@ -128,20 +182,7 @@ def find_staves(page: Page) -> list[Staff]:
             continue
         left, right = min(x0, x1), max(x0, x1)
         groups.setdefault((round(left), round(right)), []).append(((y0 + y1) / 2, left, right))
-    staves: list[Staff] = []
-    for lines in groups.values():
-        lines.sort()
-        index = 0
-        while index + 4 < len(lines):
-            five = lines[index : index + 5]
-            gaps = [five[n + 1][0] - five[n][0] for n in range(4)]
-            if max(gaps) < 4.0 and max(gaps) - min(gaps) < 0.08 * max(gaps):
-                ys = tuple(line[0] for line in five)
-                staves.append(Staff(ys, five[0][1], five[0][2]))  # type: ignore[arg-type]
-                index += 5
-            else:
-                index += 1
-    return sorted(staves, key=lambda staff: staff.top)
+    return [sorted(lines) for lines in groups.values()]
 
 
 def thin_uprights(page: Page, space: float) -> list[Upright]:

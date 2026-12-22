@@ -644,7 +644,9 @@ def _wedge_stop(mine: _Mine, wedge: _Wedge, start: int) -> int | None:
     if stop is None:
         staff = mine.found.chords[start].staff
         stop = _chord_at(mine.found, staff, wedge.right, 4 * mine.space)
-    return _next_chord(mine, start) if stop is None or stop == start else stop
+    if stop is None or stop == start:
+        stop = _next_chord(mine, start)
+    return None if stop is None else _of_the_same_voice(mine.found, start, stop)
 
 
 def _next_chord(mine: _Mine, number: int) -> int | None:
@@ -712,6 +714,18 @@ def _text_hairpins(mine: _Mine) -> tuple[list[tuple[int, str]], list[Word]]:
         if stop is not None and stop != start:
             found.append((stop, "stop"))
     return found, words
+
+
+def _of_the_same_voice(found: Found, start: int, stop: int) -> int:
+    """The chord a hairpin ends at: of two in one place, the one with its first note's stem."""
+    end = found.chords[stop]
+    beside = [
+        number
+        for number, chord in enumerate(found.chords)
+        if chord.staff == end.staff and chord.x == end.x and not chord.small
+    ]
+    side = found.chords[start].stem
+    return next((n for n in beside if found.chords[n].stem == side), stop)
 
 
 def _dynamic_after(mine: _Mine, x: float, y: float) -> int | None:

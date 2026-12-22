@@ -51,6 +51,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Notes are beamed as LilyPond beams them**: over rests, by the beats a score sets
+  (`beatStructure`, `beamExceptions`), and never past `\noBeam`.
+- PDFs made by a music program keep their **beams as printed**, also across two staves, over a bar
+  line and over the end of a line; and two voices on one staff are read far better: shared heads,
+  notes side by side, and small notes played in time. Staves of one line are read.
+- The accuracy table beams the true scores by the rules of the LilyPond version that made each page.
 - Scans: **accents that old prints draw long are accents, not hairpins**; a mark or slur written on
   any note of a chord is kept; and an *8* with a row of dots is an octave line even where its figure
   was not read as text. On the library's Hanon pages, pitch goes from 92 % to 97 %.

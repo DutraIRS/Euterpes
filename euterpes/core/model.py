@@ -318,6 +318,30 @@ class TextMark:
 
 
 @dataclass(frozen=True, slots=True)
+class BeatSettings:
+    r"""What ``\set`` changes of the metre's beams; None for what stays as the metre has it.
+
+    Attributes:
+        beat: The length the beats are counted in (``beatBase``, once ``baseMoment``).
+        structure: How many of them each beat of the bar holds (``beatStructure``).
+        exceptions: For beams with notes no longer than a length, how many notes of that length
+            each beam holds instead (``beamExceptions``), the shortest first.
+    """
+
+    beat: Fraction | None = None
+    structure: tuple[int, ...] | None = None
+    exceptions: tuple[tuple[Fraction, tuple[int, ...]], ...] | None = None
+
+    def then(self, later: BeatSettings) -> BeatSettings:
+        """These with what was set later in their place."""
+        return BeatSettings(
+            self.beat if later.beat is None else later.beat,
+            self.structure if later.structure is None else later.structure,
+            self.exceptions if later.exceptions is None else later.exceptions,
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Event:
     r"""Something that happens in a voice at one moment: a note, a chord or a rest.
 
@@ -358,6 +382,8 @@ class Event:
     grace_slash: bool = False
     grace_slur: bool = False
     beam: BeamMark = BeamMark.AUTO
+    beats: BeatSettings | None = None
+    r"""The beats its voice or staff was given (``\set beatStructure``); None for the metre's."""
     beam_left: int = -1
     r"""How many beams reach this note from the left (``\set stemLeftBeamCount``); -1 for
     as many as its value has."""
@@ -685,6 +711,8 @@ class Staff:
     r"""Whether bar lines cross it; its ``\with`` may hide them (``\hide BarLine``)."""
     time_signatures: bool = True
     r"""Whether it shows time signatures; its ``\with`` may omit them."""
+    rhythm: bool = False
+    r"""Whether it is a staff of one line whose notes have no pitch (``RhythmicStaff``)."""
     numeric_time: bool | None = None
     r"""Whether its 4/4 and 2/2 print as numbers, its own ``\numericTimeSignature`` or
     ``TimeSignature.style`` having asked; None to print as the score asks
@@ -729,7 +757,7 @@ class StaffGroup:
 
 @dataclass(frozen=True, slots=True)
 class Bar:
-    """One bar of the score.
+    r"""One bar of the score.
 
     Attributes:
         index: Its place in the score, from 0.
@@ -737,6 +765,8 @@ class Bar:
         start: The written position where it begins.
         length: Its length in whole notes. Pickup and final bars may be short.
         barline: The line at its end.
+        lead: How much of the bar has gone by where it begins: more than nothing after a
+            ``\partial`` written later than the start of the piece.
     """
 
     index: int
@@ -744,6 +774,7 @@ class Bar:
     start: Fraction
     length: Fraction
     barline: Barline = Barline.NORMAL
+    lead: Fraction = Fraction(0)
 
     @property
     def end(self) -> Fraction:
@@ -841,6 +872,15 @@ class Score:
     time_signatures: bool = True
     r"""Whether time signatures are drawn; ``\omit TimeSignature`` or ``\remove
     "Time_signature_engraver"`` takes them away."""
+    lines_at: frozenset[Fraction] = frozenset()
+    r"""Where a bar line or a repeat sign was asked for, those that print nothing (``\bar ""``)
+    included: the metre's beams end there, even in the middle of a bar."""
+    untimed: tuple[tuple[Fraction, Fraction], ...] = ()
+    r"""The stretches between ``\cadenzaOn`` and ``\cadenzaOff``, in order: no time of the bar
+    passes there."""
+    beats: tuple[tuple[Fraction, BeatSettings], ...] = ()
+    r"""The beats set for the whole score (``\set Timing.beatStructure``), by where each begins:
+    a time signature puts the metre's own back."""
     opens_with_repeat: bool = False
     r"""Whether a start repeat sign (``\bar ".|:"``) is written at the very beginning."""
     repeat_passes: tuple[tuple[Fraction, int], ...] = ()

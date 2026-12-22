@@ -134,3 +134,14 @@ def test_an_invented_mark_keeps_its_cell_under_100():
     assert found["slur"] == (2, 2) and found["slur read"] == (2, 3)
     text = table.markdown([("train", 1, None, found)])
     assert "Cells at 100 %, with nothing invented: 5 of 6" in text
+
+
+def test_pieces_whose_beams_cannot_be_told_are_named_with_the_reason():
+    """They are left out of the beam cell in the open, with how many beams that takes away."""
+    piece = {"notes": 1, "length": 1, "pitch": 1, "placed": 1, "extra": 0}
+    untold = table.counts({**piece, "marks": {"beam": [0, 0, 0]}, "beams_untold": {"why": 7}})
+    told = table.counts({**piece, "marks": {"beam": [2, 2, 0]}, "beams_untold": {}})
+    now = {"train": {"a": untold, "b": told}}
+    assert table.total(now["train"])["beam"] == (2, 2)
+    out = table.under_the_table({}, now)
+    assert "left out, as their rule is not known: 1\n  train/a: 7 beams, why" in out

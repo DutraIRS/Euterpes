@@ -30,6 +30,7 @@ from euterpes.core.lilypond.syntax import (
     BarCheckNode,
     BarNode,
     BeamCountNode,
+    BeatsNode,
     BreakNode,
     CadenzaNode,
     ChangeNode,
@@ -92,6 +93,7 @@ from euterpes.core.model import (
     Bar,
     Barline,
     BeamMark,
+    BeatSettings,
     Clef,
     ClefChange,
     Event,
@@ -212,6 +214,8 @@ class _Voice:
         r"""Whether a dashed line follows a hairpin's words."""
         self.next_hairpin: dict[str, HairpinStyleNode] = {}
         r"""What ``\once`` asks of the next ``cresc`` or ``dim`` only, or (empty) of either."""
+        self.beats: BeatSettings | None = None
+        r"""The beats ``\set beatStructure`` and its like gave this voice."""
         self.above = False
         r"""Its dynamics and words stand over the staff: a ``Dynamics`` line written before it."""
         r"""Whether ``\hideNotes`` is in force: the notes sound but are not drawn."""
@@ -356,6 +360,8 @@ class _Staff:
         self.instrument_size = 0.0
         self.hidden: set[str] = set()
         r"""The signs its ``\with``, or its group's, takes off it."""
+        self.rhythm = False
+        r"""Whether it is a ``RhythmicStaff``: one line, notes without pitch."""
         self.numeric_time: bool | None = None
         r"""Whether its 4/4 and 2/2 print as numbers, its own ``\numericTimeSignature`` or
         ``TimeSignature.style`` having asked; None to print as the score asks."""
@@ -370,6 +376,8 @@ class _Staff:
         self.program: int | None = None
         self.clefs: dict[Fraction, Clef] = {}
         self.keys: dict[Fraction, Key] = {}
+        self.beats: dict[Fraction, BeatSettings] = {}
+        r"""The beats ``\set Staff.beatStructure`` and its like gave the staff, by where."""
         self.ottavas: dict[Fraction, int] = {}
         r"""The octaves ``\ottava`` prints the notes lower (1 is 8va), by where it is asked."""
         self.ottava_words: dict[Fraction, str] = {}
@@ -461,6 +469,7 @@ class _Staff:
             short_instrument=self.short_instrument,
             instrument_size=self.instrument_size,
             bar_lines="bar_lines" not in self.hidden,
+            rhythm=self.rhythm,
             time_signatures="time_signatures" not in self.hidden,
             numeric_time=self.numeric_time,
             unlined=_unlined(self.line_switches),
@@ -468,13 +477,28 @@ class _Staff:
             sounding_changes=tuple(sorted(self.sounding_changes.items())),
             program=self.program,
             voices=tuple(
-                self._displaced(voice) for context in self.voices for voice in context.build()
+                self._beaten(self._displaced(voice))
+                for context in self.voices
+                for voice in context.build()
             ),
             clefs=tuple(
                 ClefChange(at, clef, at in self.forced_clefs) for at, clef in sorted(clefs.items())
             ),
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
         )
+
+    def _beaten(self, voice: Voice) -> Voice:
+        r"""A voice with each note under the beats ``\set Staff.beatStructure`` gave the staff."""
+        if not self.beats:
+            return voice
+        settings = _beats_within(tuple(self.beats.items()))
+        places = [at for at, _beats in settings]
+        events = []
+        for event in voice.events:
+            found = bisect_right(places, event.onset)
+            beats = settings[found - 1][1] if found else BeatSettings()
+            events.append(replace(event, beats=beats.then(event.beats or BeatSettings())))
+        return replace(voice, events=tuple(events))
 
     def _displaced(self, voice: Voice) -> Voice:
         r"""A voice with each note under the ``\ottava`` in force on the staff where it starts."""
@@ -493,6 +517,18 @@ class _Staff:
                     words = self.ottava_words[said[-1]]
             events.append(replace(event, ottava=shift, ottava_text=words))
         return replace(voice, events=tuple(events))
+
+
+def _beats_within(
+    settings: Sequence[tuple[Fraction, BeatSettings | None]],
+) -> tuple[tuple[Fraction, BeatSettings], ...]:
+    """What is set of the beats from each place on, given each change; None undoes them all."""
+    held: dict[Fraction, BeatSettings] = {}
+    now = BeatSettings()
+    for at, change in sorted(settings, key=lambda each: each[0]):
+        now = BeatSettings() if change is None else now.then(change)
+        held[at] = now
+    return tuple(held.items())
 
 
 # These three are tuples because new ones are made for every note read.
@@ -578,6 +614,10 @@ class _Where:
     """Among chord names: what is written as notes is not drawn on the staff."""
     pair: int = 0
     """Inside a two-note tremolo: how many times its two notes repeat."""
+    struck: int = 0
+    """Inside a tremolo of one note: how many times it is struck."""
+    settled: bool = False
+    """Whether the music has gone into a voice, so that a new one beside it is only a visit."""
 
 
 class _Interpreter:
@@ -590,9 +630,14 @@ class _Interpreter:
         self._asides: list[tuple[ContextNode, _Where, Fraction, _Staff | None]] = []
         r"""The ``Dynamics`` and ``ChordNames`` contexts, each with the staff it is written
         under, if any yet."""
+        self._opened: _Voice | None = None
+        """The voice the music just read opened, for what follows it in the same braces."""
         self._moved: dict[_Voice, _Voice] = {}
+        self._parts_away: dict[tuple[_Voice, _Staff], _Voice] = {}
         self._groups: list[tuple[GroupKind, list[_Staff]]] = []
         self._times: dict[Fraction, TimeSignature] = {}
+        self._beats: list[tuple[Fraction, BeatSettings | None]] = []
+        r"""The beats set for the whole score, in text order; None where a ``\time`` undoes them."""
         self._tempos: list[TempoMark] = []
         self._marked: set[Fraction] = set()
         r"""Where a ``\\mark`` is printed already."""
@@ -660,8 +705,23 @@ class _Interpreter:
         return self._moved.get(home, home)
 
     def _sequential(self, node: SequentialNode, where: _Where, position: Fraction) -> Fraction:
+        r"""Music in a row. If it opens with ``\new Voice``, what follows goes on in that voice.
+
+        So LilyPond reads ``{ \new Voice \voiceOne \soprano }``, where the voice has only the
+        setting for its music.
+        """
+        opened: _Voice | None = None
         for item in node.items:
+            began, self._opened = position, None
             position = self._walk(item, where, position)
+            if where.settled:
+                continue
+            if self._opened is not None:
+                opened = self._opened
+                where = replace(where, voice=opened, settled=True)
+            elif position != began:
+                where = replace(where, settled=True)
+        self._opened = opened
         return position
 
     def _short_instrument_name(
@@ -696,8 +756,25 @@ class _Interpreter:
         if staff is self._staff_for(where):
             self._moved.pop(home, None)
         else:
-            self._moved[home] = staff.voice(home.name, home.number)
+            self._moved[home] = self._away(home, staff)
         return position
+
+    def _away(self, home: _Voice, staff: _Staff) -> _Voice:
+        """The part of a voice that is written on a staff it was moved to.
+
+        It takes no name there: a voice of that staff's own by the same name is another one.
+        """
+        if (home, staff) not in self._parts_away:
+            self._parts_away[home, staff] = staff.voice(number=home.number)
+        return self._parts_away[home, staff]
+
+    def _staff_now(self, where: _Where) -> _Staff:
+        r"""The staff the music stands on: its own, or the one ``\change Staff`` moved it to."""
+        away = self._moved.get(self._home_voice(where))
+        for (_home, staff), voice in self._parts_away.items():
+            if voice is away:
+                return staff
+        return self._staff_for(where)
 
     def _simultaneous(self, node: SimultaneousNode, where: _Where, position: Fraction) -> Fraction:
         ends = [position]
@@ -712,11 +789,14 @@ class _Interpreter:
                 if beside and isinstance(item, SequentialNode):
                     home = self._last_voice
             self._last_voice = home or self._last_voice
+            self._opened = None
             return max(ends)
         staff = self._staff_for(where)
         for index, group in enumerate(node.groups):
             inner = replace(where, staff=staff, voice=staff.voice(str(index + 1), index + 1))
+            inner = replace(inner, settled=True)
             ends += [self._walk(item, inner, position) for item in group]
+        self._opened = None
         return max(ends)
 
     def _context(self, node: ContextNode, where: _Where, position: Fraction) -> Fraction:
@@ -734,9 +814,13 @@ class _Interpreter:
                 staff.instrument, staff.instrument_size = node.instrument, node.instrument_size
             staff.short_instrument = node.short_instrument or staff.short_instrument
             staff.hidden |= node.hidden
+            staff.rhythm = staff.rhythm or node.kind == "RhythmicStaff"
             own = program_of(node.sound)
             staff.program = staff.program if own is None else own
-            return self._walk(node.body, replace(where, staff=staff, voice=staff.default), position)
+            inside = replace(where, staff=staff, voice=staff.default, settled=False)
+            position = self._walk(node.body, inside, position)
+            self._opened = None
+            return position
         if node.kind in GROUP_CONTEXTS:
             members: list[_Staff] = []
             end = self._walk(node.body, replace(where, group=members), position)
@@ -754,7 +838,10 @@ class _Interpreter:
         if node.kind in ("Voice", "CueVoice"):
             staff = self._staff_for(where)
             voice = staff.voice(node.name)
-            return self._walk(node.body, replace(where, staff=staff, voice=voice), position)
+            inside = replace(where, staff=staff, voice=voice, settled=True)
+            position = self._walk(node.body, inside, position)
+            self._opened = voice
+            return position
         return self._walk(node.body, where, position)
 
     def _read_asides(self) -> None:
@@ -887,18 +974,29 @@ class _Interpreter:
         self._home_voice(where).beam_off = not node.on
         return position
 
+    def _set_beats(self, node: BeatsNode, where: _Where, position: Fraction) -> Fraction:
+        if node.context == "Voice":
+            voice = self._home_voice(where)
+            voice.beats = (voice.beats or BeatSettings()).then(node.settings)
+        elif node.context == "Staff":
+            beats = self._staff_for(where).beats
+            beats[position] = beats.get(position, BeatSettings()).then(node.settings)
+        else:
+            self._beats.append((position, node.settings))
+        return position
+
     def _hidden_notes(self, node: HiddenNotesNode, where: _Where, position: Fraction) -> Fraction:
         self._home_voice(where).hidden = node.hidden
         return position
 
     def _ottava(self, node: OttavaNode, where: _Where, position: Fraction) -> Fraction:
-        staff = self._staff_for(where)
+        staff = self._staff_now(where)
         staff.ottavas[position] = node.shift
         staff.ottava_words.pop(position, None)  # \ottava sets its own words
         return position
 
     def _ottava_words(self, node: OttavaWordsNode, where: _Where, position: Fraction) -> Fraction:
-        self._staff_for(where).ottava_words[position] = node.text
+        self._staff_now(where).ottava_words[position] = node.text
         return position
 
     # Pitch modes and transformations ------------------------------------------------------
@@ -950,9 +1048,7 @@ class _Interpreter:
         self._home_voice(where).dynamic_side = node.side
         return position
 
-    def _hairpin_style(
-        self, node: HairpinStyleNode, where: _Where, position: Fraction
-    ) -> Fraction:
+    def _hairpin_style(self, node: HairpinStyleNode, where: _Where, position: Fraction) -> Fraction:
         voice = self._home_voice(where)
         if node.once:
             asked = voice.next_hairpin.get(node.sign, node)
@@ -1135,6 +1231,8 @@ class _Interpreter:
         if node.kind == "tremolo" and _two_notes(node) is not None and not where.grace:
             self._pair_place = 0
             return self._walk(node.body, replace(where, pair=node.count), position)  # type: ignore[arg-type]
+        if node.kind == "tremolo" and _one_note(node) and not where.grace:
+            return self._walk(node.body, replace(where, struck=node.count), position)  # type: ignore[arg-type]
         layout = Repeat(
             position, position, tuple((position, position) for _ in node.alternatives), node.count
         )
@@ -1163,6 +1261,9 @@ class _Interpreter:
 
     def _time(self, node: TimeNode, where: _Where, position: Fraction) -> Fraction:
         self._times[position] = node.time
+        self._beats.append((position, None))
+        if node.beats is not None:
+            self._beats.append((position, node.beats))
         return position
 
     def _key(self, node: KeyNode, where: _Where, position: Fraction) -> Fraction:
@@ -1270,9 +1371,10 @@ class _Interpreter:
             self._memory = self._memory._replace(chord=heard)
         length = Fraction(0) if where.grace else node.duration.length * where.scale
         shape = node.duration
-        if where.pair:  # the two notes of a tremolo each last as long as all its repeats of one
-            length *= where.pair
-            shape = Duration.from_length(node.duration.length * where.pair) or shape
+        if where.pair or where.struck:  # a note of a tremolo lasts as long as all its repeats
+            times = where.pair or where.struck
+            length *= times
+            shape = Duration.from_length(node.duration.length * times) or shape
         kind = EventKind.NOTE if pitches and not node.rest else EventKind.REST
         if kind is EventKind.NOTE:
             self._memory = self._memory._replace(note=heard)
@@ -1349,6 +1451,7 @@ class _Interpreter:
             beam=BeamMark.OFF
             if marks.beam is BeamMark.AUTO and self._home_voice(where).beam_off
             else marks.beam,
+            beats=self._home_voice(where).beats,
             beam_left=counts.pop(False, -1),
             beam_right=counts.pop(True, -1),
             slur_starts=marks.slur_starts,
@@ -1610,6 +1713,9 @@ class _Interpreter:
                 sorted(at for at, page in self._breaks.items() if page and 0 < at < length)
             ),
             opens_page=self._breaks.get(Fraction(0), False),
+            lines_at=frozenset(lines),
+            untimed=_untimed(self._cadenzas, length),
+            beats=_beats_within(self._beats) if any(given for _at, given in self._beats) else (),
             opens_with_repeat=self._barlines.get(Fraction(0)) is Barline.REPEAT_START,
             held=tuple(sorted(at for at in self._held - set(self._breaks) if 0 < at < length)),
             system_places=tuple(place for _at, place in sorted(self._places.items())),
@@ -1724,6 +1830,21 @@ def _absolute(written: PitchSyntax) -> Pitch:
     return Pitch(written.step, written.alter, ABSOLUTE_OCTAVE + written.marks)
 
 
+def _untimed(
+    marks: dict[Fraction, bool], length: Fraction
+) -> tuple[tuple[Fraction, Fraction], ...]:
+    r"""The stretches from each ``\cadenzaOn`` to the ``\cadenzaOff`` after it, or to the end."""
+    spans: list[tuple[Fraction, Fraction]] = []
+    began: Fraction | None = None
+    for position in sorted(marks):
+        if marks[position]:
+            began = position if began is None else began
+        elif began is not None:
+            spans.append((began, position))
+            began = None
+    return (*spans, (began, length)) if began is not None else tuple(spans)
+
+
 def _cadenza_spans(
     marks: dict[Fraction, bool],
     length: Fraction,
@@ -1770,11 +1891,26 @@ def _two_notes(node: RepeatNode) -> tuple[NoteNode, NoteNode] | None:
     return first, second
 
 
+def _one_note(node: RepeatNode) -> bool:
+    r"""Whether a tremolo repeat strikes one note again: it is drawn as that note, with strokes.
+
+    ``\repeat tremolo 6 c8`` prints a dotted minim with one stroke. The note must be plain and
+    shorter than a crotchet, and all its repeats must last as long as one note can be written.
+    """
+    body = node.body
+    items = body.items if isinstance(body, SequentialNode) else (body,)
+    note = items[0] if len(items) == 1 else None
+    if not isinstance(note, NoteNode) or note.rest or note.repeat:
+        return False
+    plain = note.duration.dots == 0 and note.duration.log2 >= 3
+    return plain and Duration.from_length(note.duration.length * node.count) is not None
+
+
 def _tremolo_of(node: NoteNode | RestNode, where: _Where, marks: Marks, value: _Value) -> int:
     """The note value a note is trembled in: its own mark, or that of the tremolo it is in."""
     if value.kind is not EventKind.NOTE:
         return 0
-    return 1 << node.duration.log2 if where.pair else marks.tremolo
+    return 1 << node.duration.log2 if where.pair or where.struck else marks.tremolo
 
 
 def _written_harmonic(node: NoteNode, index: int) -> bool:
@@ -1922,6 +2058,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     DynamicSideNode: _Interpreter._dynamic_side,
     HairpinStyleNode: _Interpreter._hairpin_style,
     AutoBeamNode: _Interpreter._auto_beam,
+    BeatsNode: _Interpreter._set_beats,
     HiddenNotesNode: _Interpreter._hidden_notes,
     MarkNode: _Interpreter._mark,
     OffsetNode: _Interpreter._offset,

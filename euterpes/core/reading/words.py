@@ -8,6 +8,7 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
+from itertools import pairwise
 
 from euterpes.core.jumps import is_jump
 from euterpes.core.reading import names
@@ -919,9 +920,20 @@ def _in_the_lyrics_size(rows: list[_Row]) -> list[_Row]:
 def _is_lyrics(row: _Row, found: Found, space: float) -> bool:
     """Whether words under a staff are sung: three or more, and most of them set at its notes.
 
-    A remark for the player (``a poco dim.``) stands where it falls.
+    A remark for the player (``a poco dim.``) stands where it falls. In a passage of quick notes
+    that is at notes too, but its words are set as a sentence.
     """
-    return len(row.words) >= 3 and _set_at_notes(row, found, space)
+    if len(row.words) < 3 or _is_a_sentence(row):
+        return False
+    return _set_at_notes(row, found, space)
+
+
+def _is_a_sentence(row: _Row) -> bool:
+    """Whether one even space stands between the words of a row, as in a line of text."""
+    pairs = list(pairwise(sorted(row.words, key=lambda word: word.box.left)))
+    gaps = [after.box.left - word.box.right for word, after in pairs]
+    even = max(gaps) - min(gaps) < 0.1 * row.words[0].size * _POINT_MM
+    return even and all(_continues(word, after) for word, after in pairs)
 
 
 def _level(stroke: Stroke) -> tuple[float, float, float] | None:

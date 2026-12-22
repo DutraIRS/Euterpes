@@ -250,7 +250,7 @@ class Importer:
             return None
         try:
             data, unsolved = build.read_score(pages)
-            text = write_book([own_beams(score) for score in read_musicxml_book(data)])
+            text = write_book([own_beams(score, sure=True) for score in read_musicxml_book(data)])
         except (ValueError, ArithmeticError, RuntimeError) as error:
             log.info("could not read %s from its own signs: %s", path.name, error)
             return None

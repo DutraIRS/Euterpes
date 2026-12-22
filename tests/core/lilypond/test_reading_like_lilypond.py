@@ -1,11 +1,15 @@
 r"""Reading music the way LilyPond does. Every expected pitch here is what LilyPond 2.26 plays."""
 
+from fractions import Fraction
+
 import pytest
 
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
+from euterpes.core.playback import performance
+from euterpes.core.timing import Timeline
 
 
 def _midi(text):
@@ -21,7 +25,6 @@ def _problems(text):
     [
         (r"\relative c' { \repeat unfold 3 { g'4 b d f } c4 }", [67, 71, 74, 77] * 3 + [72]),
         (r"\relative c' { \repeat percent 3 { g'4 b g e } c4 }", [67, 71, 67, 64] * 3 + [60]),
-        (r"\relative c' { \repeat tremolo 8 c'32 c4 }", [72] * 9),
         (
             r"\relative c' { \repeat unfold 3 { g'4 } \alternative { { c1 } { e1 } } c4 }",
             [67, 72, 67, 72, 67, 76, 72],
@@ -35,10 +38,18 @@ def _problems(text):
             [67, 71, 74, 71, 74, 77] * 2 + [72],
         ),
     ],
-    ids=["unfold", "percent", "tremolo", "endings", "chord repeats", "nested"],
+    ids=["unfold", "percent", "endings", "chord repeats", "nested"],
 )
 def test_a_repeat_written_out_in_relative_mode_sounds_the_same_each_time(text, pitches):
     assert _midi(text) == pitches
+
+
+def test_a_tremolo_of_one_note_is_one_head_that_sounds_again_and_again():
+    score = parse(r"\relative c' { \repeat tremolo 8 c'32 c4 }").score
+    assert [note.pitch.midi for event in score.events() for note in event.notes] == [72, 72]
+    first = next(score.events())
+    assert (first.length, first.duration.log2, first.tremolo) == (Fraction(1, 4), 2, 32)
+    assert [note.pitch for note in performance(score, Timeline(score))] == [72] * 9
 
 
 @pytest.mark.parametrize(

@@ -299,9 +299,7 @@ class MarkCollector:
                 self.fingers.append(int(row))
                 self.finger_sides.append("-" if neutral else "_" if below else "^")
             else:
-                self.texts.append(
-                    TextMark(row, below, neutral=neutral, fingering=True, size=size)
-                )
+                self.texts.append(TextMark(row, below, neutral=neutral, fingering=True, size=size))
 
     def louder(self, name: str) -> None:
         """Read a dynamic, which ends a hairpin begun on the same note."""
@@ -381,6 +379,12 @@ def _set_beam(mark: BeamMark) -> Callable[[MarkCollector], None]:
     return apply
 
 
+def _no_beam(collected: MarkCollector, _name: str) -> None:
+    r"""``\noBeam``: the note takes a flag, whatever the metre beams, unless a ``[`` is there."""
+    if collected.beam is BeamMark.AUTO:
+        collected.beam = BeamMark.OFF
+
+
 _SIMPLE_MARKS: dict[TokenKind, Callable[[MarkCollector], None]] = {
     TokenKind.TIE: _set_tie,
     TokenKind.OPEN_PAREN: lambda collected: collected.slur("("),
@@ -401,6 +405,7 @@ _MARK_COMMANDS: dict[str, Callable[[MarkCollector, str], None]] = {
     **dict.fromkeys(HARMLESS_AFTER_NOTE, MarkCollector.ignored),
     **dict.fromkeys(("melisma", "melismaEnd"), MarkCollector.held),
     **dict.fromkeys(OPEN_TIES, MarkCollector.open_tie),
+    "noBeam": _no_beam,
     "rest": MarkCollector.made_rest,
     "harmonic": MarkCollector.made_harmonic,
     **dict.fromkeys(("(", ")"), MarkCollector.phrase),

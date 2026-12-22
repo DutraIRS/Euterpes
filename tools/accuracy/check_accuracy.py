@@ -433,8 +433,22 @@ def test_an_octave_sign_is_counted_where_it_begins():
     assert _in_all(r"{ c'4 \ottava #1 d''4 e''4 \ottava #0 f'4 }", "ottava") == Counter({"1": 1})
 
 
+def test_an_octave_sign_over_two_voices_is_counted_once():
+    voices = r"<< { d''4 e''4 } \\ { c''4 s4 } >>"
+    source = rf"{{ \ottava #1 {voices} \ottava #0 f'2 }}"
+    assert _in_all(source, "ottava") == Counter({"1": 1})
+
+
 def test_beams_are_counted_by_the_notes_they_join():
     assert _in_all(r"{ c'8 d'8 e'8 f'8 g'4 a'4 }", "beam") == Counter({"4": 1})
+
+
+def test_a_beam_over_two_staves_is_counted_once():
+    source = (
+        r"""<< \new Staff = "up" { c''8[ d'' \change Staff = "down" e' f'] c'2 }"""
+        r""" \new Staff = "down" { \clef bass s1 } >>"""
+    )
+    assert _in_all(source, "beam") == Counter({"4": 1})
 
 
 def test_the_marks_table_is_printed_in_blocks(tmp_path, monkeypatch, capsys):
@@ -529,6 +543,12 @@ def test_the_slur_of_a_grace_note_command_is_counted_as_one_written():
     assert sum(omr_accuracy.marks(command, "slur")[0].values()) == 2
     assert sum(omr_accuracy.marks(written, "slur")[0].values()) == 2
     assert sum(omr_accuracy.marks(plain, "slur")[0].values()) == 0
+
+
+def test_the_slur_of_a_grace_note_ends_on_a_note_of_another_voice():
+    """LilyPond draws it to the note that begins there, whichever branch writes that note."""
+    source = r"{ e''2 \appoggiatura { g''16 a''16 } << { s2 } { a''2 } >> }"
+    assert sum(omr_accuracy.marks(parse(source).score, "slur")[0].values()) == 1
 
 
 def test_only_the_tuplets_that_print_a_figure_or_a_bracket_are_counted():

@@ -9,15 +9,16 @@ are written too, so what an importer reads is all kept.
 
 from __future__ import annotations
 
-import itertools
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
+from itertools import groupby, pairwise
 
 from euterpes.core.bars import is_continuation
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
+from euterpes.core.importers.crossing import gathered
 from euterpes.core.importers.notate import silences
 from euterpes.core.lilypond.extensions import BARS, block_text
 from euterpes.core.lilypond.mark_reader import DYNAMICS
@@ -127,9 +128,10 @@ def _score_lines(score: Score, first: Score) -> list[str]:
     for paragraph in score.paragraphs:
         if paragraph.before:
             lines += [_paragraph_text(paragraph), ""]
+    score, guests = gathered(score)
     lines.append("\\score {")
     lines.append("  <<")
-    for block in _staff_blocks(score):
+    for block in _staff_blocks(score, guests):
         lines.extend("    " + line for line in block)
     lines.append("  >>")
     hidden = [
@@ -230,7 +232,7 @@ def _escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def _staff_blocks(score: Score) -> Iterator[list[str]]:
+def _staff_blocks(score: Score, guests: Mapping[int, int]) -> Iterator[list[str]]:
     """The text of every staff, groups wrapped in a piano staff or a staff group."""
     grouped = {staff: group for group in score.groups for staff in group.staves}
     done: set[int] = set()
@@ -240,20 +242,26 @@ def _staff_blocks(score: Score) -> Iterator[list[str]]:
         group = grouped.get(staff.number)
         if group is None:
             done.add(staff.number)
-            yield _staff_text(score, staff)
+            yield _staff_text(score, staff, guests)
             continue
         kind = "PianoStaff" if group.kind is GroupKind.BRACE else "StaffGroup"
         block = [f"\\new {kind} <<"]
         for number in group.staves:
             done.add(number)
-            block.extend("  " + line for line in _staff_text(score, score.staves[number]))
+            block.extend("  " + line for line in _staff_text(score, score.staves[number], guests))
         block.append(">>")
         yield block
 
 
-def _staff_text(score: Score, staff: Staff) -> list[str]:
+def _staff_name(score: Score, staff: int, guests: Mapping[int, int]) -> str:
+    r"""A staff's name; one that ``\change Staff`` has to call is given one."""
+    return score.staves[staff].name or (f"staff{staff + 1}" if guests else "")
+
+
+def _staff_text(score: Score, staff: Staff, guests: Mapping[int, int]) -> list[str]:
     voices = [voice for voice in staff.voices if voice.events] or [Voice(0, ())]
-    name = f' = "{_escape(staff.name)}"' if staff.name else ""
+    name = _staff_name(score, staff.number, guests)
+    name = f' = "{_escape(name)}"' if name else ""
     settings = []
     if staff.instrument:
         settings.append(f'instrumentName = "{_escape(staff.instrument)}"')
@@ -262,19 +270,18 @@ def _staff_text(score: Score, staff: Staff) -> list[str]:
     if settings:
         name += f" \\with {{ {' '.join(settings)} }}"
     first = staff.number == 0
+    kind = "RhythmicStaff" if staff.rhythm else "Staff"
     lyrics = _lyric_lines(voices[0])
     if len(voices) == 1:
-        body = _VoiceWriter(score, staff, voices[0], directives=True, global_marks=first).lines()
+        body = _VoiceWriter(score, staff, voices[0], True, first, guests).lines()
         sung = [f"\\addlyrics {{ {line} }}" for line in lyrics]
-        return [f"\\new Staff{name} \\fixed c' {{", *("  " + line for line in body), "}", *sung]
-    lines = [f"\\new Staff{name} \\fixed c' <<"]
+        return [f"\\new {kind}{name} \\fixed c' {{", *("  " + line for line in body), "}", *sung]
+    lines = [f"\\new {kind}{name} \\fixed c' <<"]
     voice_name = f"staff{staff.number + 1}voice1"
     played = [voice for voice in voices if not _spacers_only(voice)]
     for index, voice in enumerate(voices):
         number = voice.number or index + 1
-        writer = _VoiceWriter(
-            score, staff, voice, directives=index == 0, global_marks=first and index == 0
-        )
+        writer = _VoiceWriter(score, staff, voice, index == 0, first and index == 0, guests)
         command = ""  # one voice beside spacers keeps its stems as they fall
         if len(played) > 1 and not _spacers_only(voice):
             command = " " + _VOICE_COMMANDS[min(number, 4) - 1]
@@ -337,13 +344,22 @@ class _VoiceWriter:
     """Writes one voice, bar by bar, with the staff's changes and the score's marks in place."""
 
     def __init__(
-        self, score: Score, staff: Staff, voice: Voice, directives: bool, global_marks: bool
+        self,
+        score: Score,
+        staff: Staff,
+        voice: Voice,
+        directives: bool,
+        global_marks: bool,
+        guests: Mapping[int, int],
     ) -> None:
         self.score = score
         self.staff = staff
         self.voice = voice
         self.directives = directives
         self.global_marks = global_marks
+        self.guests = guests
+        """The staff each note is set on that is not its voice's own, by the note's id."""
+        self._stands = staff.number
         self._bar_lines = [bar.end for bar in self.score.bars]
         self._bar_ends = frozenset(self._bar_lines)  # asked after every word of a long piece
         self._previous: Duration | None = None
@@ -354,12 +370,14 @@ class _VoiceWriter:
         """The slurs open here, innermost last: True for a phrasing slur."""
         self._pending = self._marks()
         self._tuplet_kind: Tuplet | None = None
-        self._ottava = 0
         """The tuplet last met or about to be: the bracket an irregular gap is written in."""
+        self._ottava: dict[int, int] = {}
+        """The octave sign the voice last set on each staff it stood on: the sign is the staff's."""
         self._beam_off = False
         """Whether ``\\autoBeamOff`` has been written and not ``\\autoBeamOn`` after it."""
         self._singing: frozenset[int] = frozenset()
         """The first notes of the beams by hand that have a syllable under each note."""
+        self._flagged = _flagged_alone(voice.events)
         rested = directives and not _spacers_only(voice) and not score.blank_gaps
         self._gap = "r" if rested else "s"
         """What fills a gap: rests in the first voice, skips in the others and among spacers,
@@ -379,7 +397,7 @@ class _VoiceWriter:
         if self.score.bars and self.score.bars[0].number == 0 and self.global_marks:
             self._line.append(f"\\partial {write_duration(as_duration(self.score.bars[0].length))}")
         events = _with_whole_pairs(self.voice.events, self._bar_ends)
-        if any(event.beam is BeamMark.OFF for event in events):
+        if any(e.beam is BeamMark.OFF and e.id not in self._flagged for e in events):
             self._line.append("\\autoBeamOff")  # before a beam written by hand opens the voice
             self._beam_off = True
         self._singing = _beams_held(events)[1]
@@ -397,7 +415,8 @@ class _VoiceWriter:
             index += 1
         self._emit_marks(self.score.length)  # those after the last note, each where it stands
         self._fill(self.score.length)
-        if self._ottava:
+        for staff in [staff for staff, octaves in self._ottava.items() if octaves]:
+            self._stand_on(staff)
             self._line.append(r"\ottava #0")
         if self._line:
             self._lines.append(" ".join(self._line))
@@ -446,6 +465,7 @@ class _VoiceWriter:
         while self._pending and self._pending[0][0] <= position:
             at, _order, text = self._pending.pop(0)
             self._fill(at)  # a mark stands after the silence before it
+            self._stand_on(self.staff.number)
             self._line.append(text)
 
     def _flush_marks(self, position: Fraction) -> None:
@@ -455,7 +475,15 @@ class _VoiceWriter:
         there, before the note, and not after the group; no silence is filled first.
         """
         while self._pending and self._pending[0][0] <= position:
+            self._stand_on(self.staff.number)
             self._line.append(self._pending.pop(0)[2])
+
+    def _stand_on(self, staff: int) -> None:
+        """Move the voice to a staff, if it stands on another."""
+        if staff != self._stands:
+            name = _escape(_staff_name(self.score, staff, self.guests))
+            self._line.append(f'\\change Staff = "{name}"')
+            self._stands = staff
 
     def _fill(self, position: Fraction) -> None:
         """Rests (in the first voice) or skips (in others) up to a position.
@@ -495,17 +523,18 @@ class _VoiceWriter:
         self._advance(position)
 
     def _write_event(self, event: Event, check: bool = True) -> None:
+        self._stand_on(self.guests.get(event.id, self.staff.number))
         off = event.beam is BeamMark.OFF
-        stated = event.beam in (BeamMark.OFF, BeamMark.AUTO)
+        stated = event.beam in (BeamMark.OFF, BeamMark.AUTO) and event.id not in self._flagged
         if not event.grace and stated and off != self._beam_off:
             self._line.append("\\autoBeamOff" if off else "\\autoBeamOn")
             self._beam_off = off
         if self._beam_off and event.id in self._singing:
             self._line.append("\\autoBeamOn")
             self._beam_off = False
-        if event.ottava != self._ottava:
+        if event.ottava != self._ottava.get(self._stands, 0):
             self._line.append(f"\\ottava #{event.ottava}")
-            self._ottava = event.ottava
+            self._ottava[self._stands] = event.ottava
         if event.kind is EventKind.NOTE:
             text = _chord_text(event.notes)
         elif event.kind is EventKind.MEASURE_REST:
@@ -551,7 +580,8 @@ class _VoiceWriter:
             phrase = False in self._slurs
             self._slurs.append(phrase)
             starts += "\\(" if phrase else "("
-        return _after(event, ends + starts)
+        flag = r"\noBeam" if event.id in self._flagged else ""
+        return _after(event, ends + starts) + flag
 
     def _tuplet(self, events: Sequence[Event], start: int, depth: int) -> int:
         r"""Write ``\tuplet n/d { }`` around the events sharing their first ``depth`` tuplets.
@@ -617,7 +647,7 @@ def _with_whole_pairs(events: Sequence[Event], bar_ends: frozenset[Fraction]) ->
     """
     whole = list(events)
     halves = {index for index, event in enumerate(events) if event.tremolo_pair}
-    for index, (first, second) in enumerate(itertools.pairwise(events)):
+    for index, (first, second) in enumerate(pairwise(events)):
         if index in halves and _are_a_pair(first, second) and first.end not in bar_ends:
             halves -= {index, index + 1}
     for index in halves:
@@ -780,6 +810,27 @@ def _more_fingers(notes: Sequence[Note]) -> str:
     return "".join(
         f"{'_' if below else '-'}{finger}" for note in notes for finger, below in note.extra_fingers
     )
+
+
+_FEW_FLAGS = 8
+"""The most notes in a row that are each written with ``\\noBeam``."""
+
+
+def _flagged_alone(events: Sequence[Event]) -> frozenset[int]:
+    r"""The notes to write with ``\noBeam``: a few with flags, among others beamed by the metre.
+
+    A longer stretch of them, or a voice that beams nothing by the metre, is written between
+    ``\autoBeamOff`` and ``\autoBeamOn``.
+    """
+    notes = [event for event in events if not event.grace]
+    if all(event.beam is not BeamMark.AUTO for event in notes if event.kind is EventKind.NOTE):
+        return frozenset()
+    found: set[int] = set()
+    for off, run in groupby(notes, key=lambda event: event.beam is BeamMark.OFF):
+        stretch = [event.id for event in run]
+        if off and len(stretch) <= _FEW_FLAGS:
+            found.update(stretch)
+    return frozenset(found)
 
 
 _BEAMS = {BeamMark.START: "[", BeamMark.END: "]"}

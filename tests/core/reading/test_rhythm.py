@@ -9,10 +9,13 @@ from euterpes.core.reading.page import Box, Glyph, Word
 from euterpes.core.reading.rhythm import (
     UNNUMBERED,
     borrowed,
+    by_stems,
     dealt,
+    interlocked,
     numbered,
     short_bar,
     unnumbered,
+    voice_stems,
     voices,
 )
 
@@ -242,3 +245,45 @@ def test_a_two_note_tremolo_sounds_for_half_of_what_each_note_shows():
     chord = _chord(10, 1)
     assert chord.length == Fraction(1, 2)
     assert replace(chord, pair=1).length == Fraction(1, 4)
+
+
+def test_a_note_inside_a_beam_that_passes_it_by_is_another_voices():
+    """The two voices take turns and sound like one line, but a beam skips no note of its own."""
+    outer = [_chord(10, 3, 1, group=0), _chord(30, 3, 1, group=0)]
+    inner = [_chord(20, 3, -1, group=1), _chord(25, 3, -1, group=1)]
+    line = sorted([*outer, *inner], key=lambda chord: chord.x)
+    assert interlocked(line) == [outer, inner]
+    assert interlocked([*outer, _chord(40, 2)]) is None
+
+
+def test_the_notes_of_one_beam_are_one_voice_whichever_way_their_stems_go():
+    beam = [_chord(10, 3, 1, group=0), _chord(20, 3, -1, group=0), _chord(30, 3, -1, group=0)]
+    above = [_chord(10, 2, -1), _chord(30, 2, -1)]
+    assert voice_stems([*beam, *above]) == [1, 1, 1, -1, -1]
+    assert voice_stems(beam) == [-1, -1, -1]
+
+
+def test_two_stems_in_one_place_are_two_voices_though_their_sum_fills_the_bar():
+    pairs = [_chord(10, 3, 1), _chord(10, 3, -1), _chord(20, 3, 1), _chord(20, 3, -1)]
+    assert voices(pairs, Fraction(1, 2), MIDDLE) is None
+    found = voices(pairs, Fraction(1, 4), MIDDLE)
+    assert found is not None
+    assert [[chord.stem for chord in voice] for voice in found] == [[1, 1], [-1, -1]]
+
+
+def test_a_bar_that_does_not_add_up_is_split_by_its_stems_and_its_beams():
+    beam = [_chord(10, 3, 1, group=0), _chord(20, 3, 1, group=0), _chord(30, 3, 1, group=0)]
+    held = [_chord(13, 2, 1)]  # a third voice, moved aside for want of room
+    low = [_chord(10, 1, -1)]
+    line = sorted([*beam, *held, *low], key=lambda chord: chord.x)
+    assert by_stems(line, 1.75) == [held, beam, low]
+    assert by_stems([*beam, *held], 1.75) is None
+
+
+def test_a_beam_is_dealt_to_one_voice():
+    """Two voices of equal notes could swap at each column; their beams say which is which."""
+    upper = [_chord(10, 3, 1, y=30.0, group=0), _chord(20, 3, 1, y=48.0, group=0)]
+    lower = [_chord(10, 3, 1, y=50.0, group=1), _chord(20, 3, 1, y=32.0, group=1)]
+    found = dealt([*upper, *lower], Fraction(1, 4), 2.0, {})
+    assert found is not None
+    assert [{chord.group for chord in voice} for voice in found] in ([{0}, {1}], [{1}, {0}])

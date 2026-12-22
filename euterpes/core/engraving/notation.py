@@ -6,16 +6,14 @@ space above it, -2 the line below it. Lines are at even positions.
 
 from __future__ import annotations
 
-import itertools
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from fractions import Fraction
+from itertools import groupby
 
-from euterpes.core.bars import is_continuation
 from euterpes.core.duration import Duration
-from euterpes.core.model import BeamMark, Clef, Event, EventKind, Note, Score, TimeSignature
+from euterpes.core.engraving.metre_beams import by_the_metre
+from euterpes.core.model import BeamMark, Clef, Event, EventKind, Note, Score
 from euterpes.core.pitch import Key, Pitch
-from euterpes.core.timing import beat_unit
 
 STAFF_LINES = 5
 TOP_LINE = 4
@@ -256,53 +254,104 @@ class Reminders:
 
 
 def beamable(event: Event) -> bool:
-    """Whether an event can be under a beam: a main note shorter than a crotchet."""
-    return event.kind is EventKind.NOTE and not event.grace and event.duration.log2 >= 3
+    """Whether an event can be under a beam: a main note shorter than a crotchet.
+
+    The two notes of a tremolo are joined by strokes of their own instead.
+    """
+    if event.kind is not EventKind.NOTE or event.grace or event.tremolo_pair:
+        return False
+    return event.duration.log2 >= 3
 
 
-def beam_groups(events: Sequence[Event], score: Score) -> list[list[Event]]:
+Metre = Callable[[Sequence[Event], Score], list[list[Event]]]
+"""How notes that follow one another, with no beam written by hand, are parted into beams."""
+
+
+def beam_groups(
+    events: Sequence[Event], score: Score, metre: Metre = by_the_metre
+) -> list[list[Event]]:
     r"""The groups of notes of one voice that are joined by beams.
 
-    Beams written by hand win, and run on over a rest or a grace note. Under ``\autoBeamOff``
-    they are the only beams. Otherwise notes are
-    beamed within one beat of the metre (a crotchet in simple time, a dotted crotchet in compound
-    time), never across a rest or a bar line. As in LilyPond, plain quavers run on further in 3/4
-    (the whole bar) and in 4/4 (each half of it), while the beats they join hold nothing else.
-    A group of one note takes a flag instead and is left out.
+    Beams written by hand win, and run on over a rest, a skip or a grace note. Under
+    ``\autoBeamOff`` they are the only beams. Otherwise notes are beamed as LilyPond beams them in
+    the metre (:func:`by_the_metre`), never across a rest or a bar line. A group of one note takes
+    a flag instead and is left out.
     """
     groups: list[list[Event]] = []
-    current: list[Event] = []
-    by_hand = False
+    run: list[Event] = []
+    hand: list[Event] | None = None
     for index, event in enumerate(events):
-        if not beamable(event):
-            a_rest = event.kind is EventKind.REST and event.beam is not BeamMark.END
-            passed = event.grace or a_rest
-            if by_hand and passed and _closes(events[index + 1 :]):
+        if beamable(event) and event.beam is BeamMark.START:
+            groups += [*metre(run, score), hand or []]
+            run, hand = [], [event]
+        elif hand is not None:
+            if beamable(event):
+                hand.append(event)
+            elif _passes(event) and _closes(events[index + 1 :]):
                 continue  # a beam written by hand runs on over it
-            groups.append(current)
-            current, by_hand = [], False
-            continue
-        if event.beam is BeamMark.OFF and not by_hand:
-            groups.append(current)  # \autoBeamOff: a note is beamed only by hand
-            current = []
-            continue
-        if event.beam is BeamMark.START:
-            groups.append(current)
-            current, by_hand = [], True
-        elif (
-            current
-            and not by_hand
-            and _beat_of(current[-1], score) != _beat_of(event, score)
-            and not _quavers_run_on(current, events[index:], score)
-        ):
-            groups.append(current)
-            current = []
-        current.append(event)
-        if event.beam is BeamMark.END:
-            groups.append(current)
-            current, by_hand = [], False
-    groups.append(current)
+            if not beamable(event) or event.beam is BeamMark.END:
+                groups.append(hand)
+                hand = None
+        elif beamable(event):
+            run.append(event)
+        elif not (event.grace and _single(events, index)):
+            groups += metre(run, score)
+            run = []
+    groups += [*metre(run, score), hand or []]
     return [group for group in groups if len(group) > 1]
+
+
+def score_beams(score: Score, metre: Metre = by_the_metre) -> list[list[Event]]:
+    r"""Every beam of the metre or by hand in a score, each voice followed across the staves.
+
+    A voice that ``\change Staff`` moves is held in parts, one on each staff; its beams join
+    notes of both.
+    """
+    lanes: dict[int, list[tuple[int, Event]]] = {}
+    for staff in score.staves:
+        for voice in staff.voices:
+            for event in voice.events:
+                lanes.setdefault(event.slur_voice or id(voice), []).append((staff.number, event))
+    beams: list[list[Event]] = []
+    joined: set[int] = set()
+    for lane in lanes.values():
+        beams += (crossing := _crossing(lane, score, metre))
+        joined.update(event.id for beam in crossing for event in beam)
+    for staff in score.staves:
+        for voice in staff.voices:
+            for apart, run in groupby(voice.events, key=lambda event: event.id in joined):
+                beams += [] if apart else beam_groups(list(run), score, metre)
+    return beams
+
+
+def _crossing(lane: list[tuple[int, Event]], score: Score, metre: Metre) -> list[list[Event]]:
+    """The beams of one voice that join notes of two staves."""
+    where = {event.id: staff for staff, event in lane if event.kind is not EventKind.SKIP}
+    if len(set(where.values())) < 2:
+        return []
+    events = [event for _staff, event in lane if event.id in where]
+    events.sort(key=lambda event: (event.onset, not event.grace))
+    moments = [(event.onset, event.grace) for event in events if not event.grace]
+    if len(set(moments)) < len(moments):
+        return []  # notes at once on both staves: not one voice moving between them
+    beams = beam_groups(events, score, metre)
+    return [beam for beam in beams if len({where[event.id] for event in beam}) > 1]
+
+
+def _passes(event: Event) -> bool:
+    """Whether a beam written by hand may run on over an event that it does not join."""
+    if event.kind is EventKind.REST:
+        return event.beam is not BeamMark.END
+    return event.grace or event.kind is EventKind.SKIP
+
+
+def _single(events: Sequence[Event], index: int) -> bool:
+    """Whether a grace note stands alone and takes a flag: the metre's beam then runs on over it.
+
+    A beam of grace notes ends the beam before it, and so does a grace note without a flag.
+    """
+    beside = events[max(0, index - 1) : index + 2]
+    return events[index].duration.log2 >= 3 and sum(event.grace for event in beside) == 1
 
 
 def _closes(rest: Sequence[Event]) -> bool:
@@ -310,53 +359,3 @@ def _closes(rest: Sequence[Event]) -> bool:
     hand = (BeamMark.START, BeamMark.END)
     marks = (event.beam for event in rest if not event.grace and event.beam in hand)
     return next(marks, None) is BeamMark.END
-
-
-_QUAVER_BEATS = {(3, 4): 3, (4, 4): 2}
-"""The metres in which plain quavers are beamed over several beats, and over how many."""
-
-
-def _quavers_run_on(group: Sequence[Event], rest: Sequence[Event], score: Score) -> bool:
-    """Whether a beam of plain quavers goes on into the beat that ``rest`` begins."""
-    bar, beat = _beat_of(rest[0], score)
-    before = _beat_of(group[-1], score)
-    if bar < 0 or before[0] != bar:
-        return False
-    time = score.time_at(score.bars[bar].start)
-    beats = _QUAVER_BEATS.get((time.numerator, time.denominator), 1)
-    if before[1] // beats != beat // beats:
-        return False
-    following = itertools.takewhile(
-        lambda event: beamable(event) and _beat_of(event, score) == (bar, beat), rest
-    )
-    return all(event.duration.log2 == 3 and not event.tuplets for event in (*group, *following))
-
-
-def _beat_of(event: Event, score: Score) -> tuple[int, int]:
-    """The bar and the beat within it where an event starts."""
-    bar = score.bar_at(event.onset)
-    if bar is None:
-        return (-1, -1)
-    time = score.time_at(bar.start)
-    lead = time.bar_length - bar.length if bar.number == 0 else Fraction(0)
-    if is_continuation(score.bars, bar.index):  # beats count from where the whole bar began
-        lead = bar.start - score.bars[bar.index - 1].start
-    return bar.index, _beam_beat(time, event.onset - bar.start + lead)
-
-
-_EIGHTH_BEATS = {2: (2,), 3: (3,), 4: (2, 2), 5: (3, 2)}
-"""How LilyPond's default ``beatStructure`` groups the quavers of an n/8 metre, by n: 3/8 is
-one group of three, 5/8 a group of three and one of two."""
-
-
-def _beam_beat(time: TimeSignature, offset: Fraction) -> int:
-    """The beat of a metre that ``offset`` (whole notes from the start of its bar) falls in."""
-    shape = _EIGHTH_BEATS.get(time.numerator) if time.denominator == 8 else None
-    if shape is None:
-        return int(offset // beat_unit(time))
-    edge = 0
-    for number, size in enumerate(shape):
-        edge += size
-        if offset * 8 < edge:
-            return number
-    return len(shape) - 1

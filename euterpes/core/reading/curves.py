@@ -114,8 +114,10 @@ def _tie(
     position = chord.heads[head_number].position
     if _centred(arc.left[0], chord.heads[head_number].glyph.box, space):
         return None  # starts in the middle of its head: a slur between two like notes
+    # a unison of two voices may be two heads side by side: the second is no later note
+    after = chord.heads[head_number].glyph.box.right + 0.1 * space
     for _, other in on_staff:
-        if other.x <= chord.x:
+        if other.x <= after:
             continue
         for head in other.heads:
             if head.position != position:
@@ -125,7 +127,7 @@ def _tie(
                 between = [
                     c
                     for _n, c in on_staff
-                    if chord.x < c.x < other.x and any(h.position == position for h in c.heads)
+                    if after < c.x < other.x and any(h.position == position for h in c.heads)
                 ]
                 return (number, head_number) if not between else None
     if arc.right[0] > last_x + space:

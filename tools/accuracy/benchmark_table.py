@@ -56,6 +56,8 @@ MARKS = [
 COLUMNS = NOTES + MARKS
 READ = " read"
 """After a mark's name: its count over what was read, so that an invented mark lowers it."""
+UNTOLD = "beams untold: "
+"""Before the reason a piece's beams are not counted: the entry holds how many there are."""
 HEADS = {"length": "pitch+length", "placed": "in place"}
 SCANS = "Kallimacheia"
 HELD_OUT = ["test", "test2"]
@@ -76,6 +78,8 @@ def counts(piece: dict[str, Any]) -> Counts:
         if kind in MARKS:
             found[kind] = (hit, written)
             found[kind + READ] = (hit, hit + extra)
+    for reason, beams in piece.get("beams_untold", {}).items():
+        found[UNTOLD + reason] = (0, beams)
     return found
 
 
@@ -158,7 +162,21 @@ CEILINGS = (
 """What the table cannot reach, each with its reason, printed under it."""
 
 
-def under_the_table(routes: dict[str, dict[str, Route]] | None) -> str:
+def beams_left_out(now: dict[str, Pieces]) -> list[str]:
+    """The pieces whose beams are not counted, each with the reason and how many they are."""
+    out = [
+        f"  {corpus}/{piece}: {beams} beams, {column.removeprefix(UNTOLD)}"
+        for corpus, pieces in now.items()
+        for piece, found in pieces.items()
+        for column, (_, beams) in found.items()
+        if column.startswith(UNTOLD)
+    ]
+    return ["", f"pieces whose beams are left out, as their rule is not known: {len(out)}", *out]
+
+
+def under_the_table(
+    routes: dict[str, dict[str, Route]] | None, now: dict[str, Pieces] | None = None
+) -> str:
     """The lines under the table: born-digital pieces read as pictures, and the ceilings.
 
     A PDF made by LilyPond holds its music as signs; one read as a picture is a fault of the
@@ -176,6 +194,7 @@ def under_the_table(routes: dict[str, dict[str, Route]] | None) -> str:
             if route == "picture"
         ]
         lines += [f"born-digital pieces read as pictures: {len(pictures)}", *pictures]
+    lines += beams_left_out(now or {})
     lines += ["", "Ceilings:", *(f"  {text}" for text in CEILINGS)]
     return "\n".join(lines)
 
@@ -371,7 +390,7 @@ def run(args: argparse.Namespace) -> int:
         kept = {"now": now, "baseline": before, "routes": routes}
         args.json.write_text(json.dumps(kept), encoding="utf-8")
     print(markdown(rows_of(now, before, scans)))
-    print(under_the_table(routes))
+    print(under_the_table(routes, now))
     return 0
 
 

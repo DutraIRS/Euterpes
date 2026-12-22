@@ -153,6 +153,9 @@ class Sounding:
     """1 for the first and 2 for the second of two notes joined by tremolo beams (``strokes``
     of them), each of which lasts as long as ``length`` says; 0 for neither."""
     beam: str = ""
+    """``begin`` or ``end`` on the first and the last note of a beam."""
+    group: int = -1
+    """The beam it is on, by its number in its line of music; -1 for none."""
 
 
 @dataclass
@@ -226,6 +229,8 @@ class Bar:
     clefs: dict[int, Clef] = field(default_factory=dict)
     transposes: dict[int, int] = field(default_factory=dict)
     """For a staff, semitones from a written note to the note that sounds from here on."""
+    rhythms: set[int] = field(default_factory=set)
+    """The staves of one line, whose notes have no pitch, by staff from 1."""
     tempo: Tempo | None = None
     pickup: bool = False
     repeat_start: bool = False
@@ -423,6 +428,7 @@ def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: i
         bar.staff_keys or None,
         bar.time,
         bar.clefs or None,
+        bar.rhythms or None,
         bar.transposes or None,
         bar.staves or None,
     )
@@ -451,7 +457,17 @@ def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: i
         ElementTree.SubElement(element, "line").text = line
         if clef is Clef.TREBLE_8VB:
             ElementTree.SubElement(element, "clef-octave-change").text = "-1"
+    _staff_lines(attributes, bar, part)
     _transposes(attributes, bar, part)
+
+
+def _staff_lines(attributes: ElementTree.Element, bar: Bar, part: Part) -> None:
+    """Which staves are drawn with one line."""
+    for staff in sorted(bar.rhythms):
+        details = ElementTree.SubElement(attributes, "staff-details")
+        if part.staves > 1:
+            details.set("number", str(staff))
+        ElementTree.SubElement(details, "staff-lines").text = "1"
 
 
 def _transposes(attributes: ElementTree.Element, bar: Bar, part: Part) -> None:

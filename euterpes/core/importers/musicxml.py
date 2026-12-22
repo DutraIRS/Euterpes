@@ -23,6 +23,7 @@ from xml.etree import ElementTree
 from euterpes.core import musicxml_names as xml_names
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
+from euterpes.core.engraving.notation import beamable
 from euterpes.core.general_midi import program_for_name
 from euterpes.core.importers.fit import (
     Grid,
@@ -741,6 +742,8 @@ class _PartState:
     """The staves whose waiting hairpin is dashed: ``cresc.`` and a line."""
     spacer_hairpins: set[int] = field(default_factory=set)
     """The staves whose running hairpin began on a spacer rest: it ends on one too."""
+    wedges: dict[int, str] = field(default_factory=dict)
+    """On a page read by the program: the voice each staff's open hairpin began in."""
     spacer_hairpin_voice: dict[int, str] = field(default_factory=dict)
     """The voice a staff's running spacer hairpin began in; its end goes there too, since
     LilyPond pairs a hairpin's start and end within one voice."""
@@ -748,6 +751,19 @@ class _PartState:
     ottava: dict[int, int] = field(default_factory=dict)
     slurred: set[tuple[str, str]] = field(default_factory=set)
     """The slurs that start and stop at the chord being read, each by its type and number."""
+
+    def wedge_voice(self, element: ElementTree.Element, staff: int, voice: str) -> str:
+        """The voice a hairpin's mark is for: its end is for the voice it began in.
+
+        A page shows where a hairpin ends, not which of the voices there it belongs to.
+        """
+        wedge = element.find("direction-type/wedge")
+        if wedge is None:
+            return voice
+        if wedge.get("type") == "stop":
+            return self.wedges.pop(staff, voice)
+        self.wedges[staff] = voice
+        return voice
 
     def waiting(self, staff: int) -> bool:
         """Whether marks wait for a note of the staff."""
@@ -826,6 +842,8 @@ class _Reader:
         """How often each repeat that ends at a position is played, when more than twice."""
         self._events: dict[tuple[int, int, str], list[Event]] = {}
         self._clefs: dict[tuple[int, int], dict[Fraction, Clef]] = {}
+        self._rhythms: set[tuple[int, int]] = set()
+        """The staves of one line, by part and staff."""
         self._keys: dict[tuple[int, int], dict[Fraction, Key]] = {}
         self._sounding: dict[tuple[int, int], dict[Fraction, int]] = {}
         """Per staff, semitones from a written note to the note that sounds, by position."""
@@ -1116,6 +1134,11 @@ class _Reader:
             found = _clef(clef)
             if found is not None:
                 self._clefs.setdefault((part, int(clef.get("number", "1"))), {})[position] = found
+        self._rhythms |= {
+            (part, int(details.get("number", "1")))
+            for details in element.findall("staff-details")
+            if details.findtext("staff-lines") == "1"
+        }
         self._transposes(part, element, position, state.staves)
 
     def _transposes(
@@ -1270,8 +1293,11 @@ class _Reader:
         self._direction_marks(element, staff, position, state)
         if state.waiting(staff):
             state.pending_at.setdefault(staff, position)
-            if element.findtext("voice"):
-                state.pending_voice.setdefault(staff, element.findtext("voice") or "")
+            voice = element.findtext("voice") or ""
+            if voice and self.grace_slurs:
+                voice = state.wedge_voice(element, staff, voice)
+            if voice:
+                state.pending_voice.setdefault(staff, voice)
 
     def _direction_marks(
         self, element: ElementTree.Element, staff: int, position: Fraction, state: _PartState
@@ -1369,7 +1395,8 @@ class _Reader:
         """The measures with notes that start after their time signature's length is used up.
 
         Such a measure is a cadenza, with no bar lines of its own; one that only has a note
-        crossing its end is a measure stretched by it, and is cut by the time signature.
+        crossing its end is a measure stretched by it, and is cut by the time signature. In a
+        page read by the program every measure is one the page shows, and is kept as it is.
         """
         onsets = sorted(
             event.onset for lane in self._events.values() for event in lane if self._grid is None
@@ -1377,7 +1404,8 @@ class _Reader:
         found = []
         for start, end in self._measures:
             full = start + change_at(changes, start).time.bar_length
-            if end > full and any(full <= onset < end for onset in onsets):
+            late = self.grace_slurs or any(full <= onset < end for onset in onsets)
+            if end > full and self._grid is None and late:
                 found.append((start, end))
         return found
 
@@ -1428,6 +1456,7 @@ class _Reader:
         inner = self._signs_inside(bars)
         passes = tuple(sorted(self._passes.items()))
         self._place_spacers([bar.end for bar in bars])
+        self._join_across()
         staves: list[Staff] = []
         groups: list[StaffGroup] = []
         for part, count in enumerate(self._staff_counts):
@@ -1488,6 +1517,8 @@ class _Reader:
             apart: list[tuple[Fraction, _Marks]] = []
             for at, taken, voice in sorted(marks, key=lambda item: item[0]):
                 lane = self._events.get((part, staff, voice), [])
+                if voice and taken == _Marks(hairpin_end=True) and _end_on_a_rest(lane, at):
+                    continue
                 until = _gap_end(lane, at) if voice else None
                 later = [
                     other
@@ -1531,6 +1562,26 @@ class _Reader:
             pedal=marks.pedal,
         )
 
+    def _join_across(self) -> None:
+        """Mark the notes of each beam that joins two staves as one voice (``slur_voice``)."""
+        voices: dict[tuple[int, str], list[tuple[int, int, str]]] = {}
+        for key in self._events:
+            voices.setdefault((key[0], key[2]), []).append(key)
+        beams = 0
+        for keys in voices.values():
+            if len(keys) < 2:
+                continue
+            notes = [(event, key) for key in keys for event in self._events[key]]
+            notes = [(event, key) for event, key in notes if beamable(event)]
+            notes.sort(key=lambda each: (each[0].onset, each[0].id))
+            for beam in _beams_across(notes):
+                beams += 1
+                for lane in (self._events[key] for key in keys):
+                    lane[:] = [
+                        replace(event, slur_voice=beams) if event.id in beam else event
+                        for event in lane
+                    ]
+
     def _staff(self, part: int, staff: int, number: int) -> Staff:
         lanes = sorted(
             (voice, events)
@@ -1563,7 +1614,33 @@ class _Reader:
             program=self._sounds.get(self._names[part]),
             name="" if printed else name,
             instrument=name if printed else "",
+            rhythm=(part, staff) in self._rhythms,
         )
+
+
+def _beams_across(notes: list[tuple[Event, tuple[int, int, str]]]) -> list[set[int]]:
+    """The beams written over the notes of a voice that join more than one of its lanes."""
+    found: list[set[int]] = []
+    beam: list[tuple[Event, tuple[int, int, str]]] = []
+    for event, lane in notes:
+        if event.beam is BeamMark.START:
+            beam = [(event, lane)]
+        elif beam:
+            beam.append((event, lane))
+        if event.beam is BeamMark.END:
+            if len({lane for _event, lane in beam}) > 1:
+                found.append({event.id for event, _lane in beam})
+            beam = []
+    return found
+
+
+def _end_on_a_rest(lane: list[Event], at: Fraction) -> bool:
+    """End a hairpin on the rest that begins at ``at``; whether the lane has such a rest."""
+    for place, event in enumerate(lane):
+        if event.onset == at and event.kind is EventKind.REST:
+            lane[place] = replace(event, hairpin_end=True)
+            return True
+    return False
 
 
 def _gap_end(lane: list[Event], at: Fraction) -> Fraction | None:

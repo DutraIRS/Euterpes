@@ -143,3 +143,20 @@ def test_a_point_belongs_to_the_nearest_staff():
 
 def test_a_page_without_staves_has_no_systems():
     assert find_systems(Page(0, 210, 297)) == []
+
+
+def _drum_line(bar_top, bar_bottom):
+    strokes = [*_staff_lines(40.0), _line(20.0, 60.0, 180.0, 60.0), _bar(20.0, 40.0, 63.5)]
+    strokes += [_bar(100, 40.0, 47.0), _bar(100, bar_top, bar_bottom)]
+    return Page(0, 210, 297, strokes=tuple(strokes))
+
+
+def test_a_line_with_bar_lines_of_its_own_is_a_staff_of_one_line():
+    system = find_systems(_drum_line(56.5, 63.5))[0]
+    assert [staff.rhythm for staff in system.staves] == [False, True]
+    drum = system.staves[1]
+    assert (drum.lines[2], drum.space) == (60.0, 1.75)
+
+
+def test_a_line_no_bar_line_stands_on_is_no_staff():
+    assert len(find_staves(_drum_line(50.0, 57.0))) == 1

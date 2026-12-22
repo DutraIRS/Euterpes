@@ -21,6 +21,7 @@ from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
 
+from euterpes.core.lilypond.beat_settings import beats_of, structure_of
 from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
@@ -64,6 +65,7 @@ from euterpes.core.lilypond.syntax import (
     BarCheckNode,
     BarNode,
     BeamCountNode,
+    BeatsNode,
     BreakNode,
     CadenzaNode,
     ChangeNode,
@@ -155,6 +157,9 @@ r"""``\set Staff.ottavation = "8"``: the words of the octave sign in force."""
 BEAM_COUNT = re.compile(r"(?:Voice\.)?stem(Left|Right)BeamCount=#?(\d)")
 r"""``\set stemRightBeamCount = 1``, as its tokens read joined together."""
 
+AUTO_BEAMING = re.compile(r"(?:Voice\.|Staff\.)?autoBeaming=##([tf])")
+r"""``\set autoBeaming = ##f``: what ``\autoBeamOff`` is short for."""
+
 MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
 r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
 
@@ -229,9 +234,7 @@ TOO_DEEP = N_("The music is nested too deeply to be read")
 STAFF_CONTEXTS = frozenset({"Staff", "RhythmicStaff", "TabStaff", "DrumStaff"})
 GROUP_CONTEXTS = frozenset({"PianoStaff", "GrandStaff", "StaffGroup", "ChoirStaff"})
 MUSIC_CONTEXTS = (
-    STAFF_CONTEXTS
-    | GROUP_CONTEXTS
-    | {"Voice", "Score", "CueVoice", "Dynamics", "ChordNames"}
+    STAFF_CONTEXTS | GROUP_CONTEXTS | {"Voice", "Score", "CueVoice", "Dynamics", "ChordNames"}
 )
 
 CLEFS = {
@@ -371,6 +374,8 @@ _EXTRA_OFFSET = re.compile(
     r"(?:\w+\.)*?(\w+)\.extra-offset(?:=#?'?\(\s*(-?[\d.]+)\s*\.\s*(-?[\d.]+)\s*\))?"
 )
 r"""``Score.MetronomeMark.extra-offset=#'(6 . 4)`` or its ``\revert``: the object, x and y."""
+
+
 def _one_way(sides: str) -> str:
     """``up`` or ``down`` for ``fingeringOrientations`` that name only that one; else empty."""
     if "up" in sides and "down" not in sides:
@@ -1728,9 +1733,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return None
         part = "number" if old[2] == "number" or old[1] == "Number" else "bracket"
         hides = old[2] == "transparent"
-        return TupletStyleNode(
-            self._end(start), once=once, **{part: (old[3] == "f") == hides}
-        )
+        return TupletStyleNode(self._end(start), once=once, **{part: (old[3] == "f") == hides})
 
     def _override_of(self, name: str, written: str, start: int, once: bool) -> Node | None:
         """What an override says of spanner words, system places, heads, offsets and the clock."""
@@ -1775,6 +1778,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         | HairpinStyleNode
         | ShortInstrumentNameNode
         | BeamCountNode
+        | BeatsNode
         | FingerSideNode
         | ForceClefNode
         | OttavaWordsNode
@@ -1786,12 +1790,14 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         start = self._take().start
         argument = self._index
         self._skip_path_and_value(assigns=True, command="set")
-        written = "".join(token.text for token in self._tokens[argument : self._index])
+        value = self._index
+        if self._tokens[value - 1].text == "\\beamExceptions":
+            self._skip_block()  # beams written out as notes, which are no music of the score
+        written = "".join(token.text for token in self._tokens[argument:value])
+        written += " ".join(token.text for token in self._tokens[value : self._index])
         path = written.removeprefix("Staff.").removeprefix("Voice.")
         if path.startswith("forceClef"):
             return ForceClefNode(self._end(start), "##t" in written)
-        if path in ("autoBeaming=##f", "autoBeaming=##t"):
-            return AutoBeamNode(self._end(start), path.endswith("##t"))
         hairpin = _HAIRPIN_SETTING.fullmatch(path)
         if hairpin is not None:
             return self._hairpin_setting(hairpin, start, once)
@@ -1813,11 +1819,23 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return OttavaWordsNode(self._end(start), unquoted(words.group(1)))
         if short:
             return ShortInstrumentNameNode(self._end(start), unquoted(f'"{short.group(1)}"'))
+        beams = self._beam_setting(start, written)
+        if beams is None:
+            self._kept("set", start)
+        return beams
+
+    def _beam_setting(
+        self, start: int, written: str
+    ) -> AutoBeamNode | BeamCountNode | BeatsNode | None:
+        r"""What a ``\set`` says of beams: whether, how many, or at which beats."""
+        beaming = AUTO_BEAMING.fullmatch(written)
+        if beaming:
+            return AutoBeamNode(self._end(start), beaming[1] == "t")
         beams = BEAM_COUNT.fullmatch(written)
         if beams:
             return BeamCountNode(self._end(start), beams[1] == "Right", int(beams[2]))
-        self._kept("set", start)
-        return None
+        beats = beats_of(written)
+        return BeatsNode(self._end(start), beats[1], beats[0]) if beats else None
 
     def _value_since(self, start: int) -> str:
         r"""What the setting that begins at ``start`` gives its property, words apart as written."""
@@ -2189,17 +2207,20 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _time(self) -> Node | None:
         start = self._take().start
-        self._accept(TokenKind.SCHEME)  # a beat structure written as Scheme: #'(2 3)
+        scheme = self._accept(TokenKind.SCHEME)  # a beat structure written as Scheme: #'(2 3)
+        listed = scheme.text if scheme else ""
         while self._at(TokenKind.NUMBER) and (following := self._peek(1)) and following.text == ",":
-            self._take()
+            listed += self._take().text + ","
             self._take()  # a beat structure such as 2,2,3 before 7/8
+        if listed.endswith(",") and (last := self._accept(TokenKind.NUMBER)):
+            listed += last.text
         fraction = self._fraction()
         if fraction is None or 0 in fraction:
             self._report(
                 Severity.ERROR, N_("\\time needs a fraction such as 3/4"), self._end(start)
             )
             return None
-        return TimeNode(self._end(start), TimeSignature(*fraction))
+        return TimeNode(self._end(start), TimeSignature(*fraction), structure_of(listed))
 
     def _transposition(self) -> Node | None:
         start = self._take().start

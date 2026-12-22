@@ -167,3 +167,15 @@ def test_the_running_head_beside_a_page_number_is_no_words_at_notes():
     dolce = _word("dolce", 49, 38, italic=True)
     _, _, _, words = _made([_whole(50, 45.25)], [page_number, head, dolce])
     assert [text for _n, text, _below, _style in words.at_notes] == ["dolce"]
+
+
+def test_a_row_set_as_a_sentence_under_quick_notes_is_a_direction_not_lyrics():
+    heads = [_whole(50 + 4 * n, 43.5) for n in range(12)]
+    even = (("molto", 50.0), ("agitato", 59.2), ("subito", 68.4))
+    sentence = [_word(text, left, 58.0, width=8.0) for text, left in even]
+    _, _, _, words = _made(heads, sentence)
+    assert words.syllables == ()
+    assert [text for _n, text, _below, _style in words.at_notes] == ["molto agitato subito"]
+    at_notes = (("La", 50.0), ("belle", 59.2), ("rose", 70.0))
+    sung = [_word(text, left, 58.0, width=8.0) for text, left in at_notes]
+    assert len(_made(heads, sung)[3].syllables) == 3

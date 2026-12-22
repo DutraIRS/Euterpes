@@ -54,12 +54,14 @@ def build_bars(
             if start <= began < end:
                 closed = began == start and stopped in requested
                 end = min(stopped if closed else max(end, stopped), length)
+        lead = Fraction(0)
         while remaining and remaining[-1][0] < end:  # latest first, so the next is at the end
             position, left = remaining.pop()
             if position >= start and left > 0:
                 end = min(position + left, length)
+                lead = full - left if position == start and bars else lead
         barline = requested.get(end, Barline.NORMAL)
-        bars.append(Bar(len(bars), number, start, end - start, barline))
+        bars.append(Bar(len(bars), number, start, end - start, barline, max(lead, Fraction(0))))
         start, number = end, number + 1
     return tuple(bars)
 

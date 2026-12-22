@@ -13,7 +13,16 @@ from enum import Enum
 from fractions import Fraction
 
 from euterpes.core.duration import Duration
-from euterpes.core.model import Barline, BeamMark, Clef, EventKind, Span, TextMark, TimeSignature
+from euterpes.core.model import (
+    Barline,
+    BeamMark,
+    BeatSettings,
+    Clef,
+    EventKind,
+    Span,
+    TextMark,
+    TimeSignature,
+)
 from euterpes.core.pitch import Interval, Pitch
 
 
@@ -465,9 +474,10 @@ class GraceNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class TimeNode(Node):
-    r"""``\time 3/4``."""
+    r"""``\time 3/4``, with its beats if it gives them (``\time 3,3,2 8/8``)."""
 
     time: TimeSignature
+    beats: BeatSettings | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -707,6 +717,19 @@ class AutoBeamNode(Node):
     r"""``\autoBeamOn`` or ``\set autoBeaming = ##t`` (True), or its opposite (False)."""
 
     on: bool
+
+
+@dataclass(frozen=True, slots=True)
+class BeatsNode(Node):
+    r"""``\set Timing.beatStructure = 1,3,1,3``: the beats that the metre's beams follow.
+
+    Attributes:
+        settings: What is set.
+        context: The context named, ``Voice`` when none is.
+    """
+
+    settings: BeatSettings
+    context: str
 
 
 @dataclass(frozen=True, slots=True)

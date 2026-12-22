@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import replace
 from fractions import Fraction
-from itertools import groupby
+from itertools import groupby, pairwise
 
 from euterpes.core.importers.partwise import Unprinted
 from euterpes.core.reading.notes import Chord
@@ -38,6 +38,31 @@ def _height(chord: Chord) -> float:
     return chord.heads[0].glyph.y
 
 
+def voice_stems(ordered: Sequence[Chord]) -> list[int]:
+    """The way each chord's stem goes, one way for all the notes of a beam.
+
+    A beam's notes are one voice's, though a beam between high and low notes has stems both
+    ways. That voice is on the side its notes' neighbours leave: against the stem of a chord
+    that stands in the same place as one of them. With no such chord, most of its stems tell.
+    """
+    beams: dict[int, list[int]] = {}
+    for k, chord in enumerate(ordered):
+        if chord.group >= 0 and chord.heads:
+            beams.setdefault(chord.group, []).append(k)
+    sides = [chord.stem for chord in ordered]
+    for group, members in beams.items():
+        if len({sides[k] for k in members}) < 2:
+            continue
+        places = {round(ordered[k].x, 1) for k in members}
+        beside = sum(
+            chord.stem for chord in ordered if chord.group != group and round(chord.x, 1) in places
+        )
+        way = -beside or sum(sides[k] for k in members) or sides[members[0]]
+        for k in members:
+            sides[k] = 1 if way > 0 else -1
+    return sides
+
+
 def voices(
     chords: Sequence[Chord],
     measure: Fraction,
@@ -57,12 +82,13 @@ def voices(
     if not chords:
         return []
     ordered = sorted(chords, key=lambda chord: chord.x)
-    if _total(ordered) == measure:
+    if _total(ordered) == measure and not _stems_both_ways(ordered, space):
         return [ordered]
     if len(ordered) == 1 and ordered[0].rest is not None and ordered[0].value == 0:
         return [ordered]
-    one = [chord for chord in ordered if chord.stem == 1]
-    two = [chord for chord in ordered if chord.stem == -1]
+    sides = voice_stems(ordered)
+    one = [chord for chord, side in zip(ordered, sides, strict=True) if side == 1]
+    two = [chord for chord, side in zip(ordered, sides, strict=True) if side == -1]
     for chord in ordered:
         if chord.stem != 0:
             continue
@@ -82,6 +108,62 @@ def voices(
     if loose and all(total <= measure for total in sums) and (measure in sums or together):
         return found
     return None
+
+
+def _stems_both_ways(line: Sequence[Chord], space: float) -> bool:
+    """Whether two notes stand in one place with a stem each, one up and one down."""
+    notes = sorted((chord.x, chord.stem) for chord in line if chord.heads and chord.stem)
+    return any(
+        x - before <= max(0.5 * space, 0.1) and way * side < 0
+        for (before, side), (x, way) in pairwise(notes)
+    )
+
+
+def by_stems(line: Sequence[Chord], space: float) -> list[list[Chord]] | None:
+    """The voices of a bar that does not add up, told by the stems alone, from the top.
+
+    Two notes in one place with a stem each are two voices' notes. A rest goes to the voice
+    that has had less until there. Two voices with stems one way are told apart by their beams
+    (see ``interlocked``). None when no two notes stand in one place.
+    """
+    if not _stems_both_ways(line, space):
+        return None
+    sides = voice_stems(line)
+    upper: list[Chord] = []
+    lower: list[Chord] = []
+    for chord, side in zip(line, sides, strict=True):
+        above = side > 0 or (side == 0 and _total(upper) <= _total(lower))
+        (upper if above else lower).append(chord)
+    return [voice for part in (upper, lower) for voice in interlocked(part) or [part]]
+
+
+def interlocked(line: Sequence[Chord]) -> list[list[Chord]] | None:
+    """The two voices of a line of chords where a note stands inside a beam that passes it by.
+
+    One voice cannot play a note between two notes of a beam and leave it out of the beam: the
+    note is another voice's, though the two take turns and together sound like one line. The
+    voices are listed from the top; None when no beam has such a note inside it.
+    """
+    spans: dict[int, tuple[float, float]] = {}
+    for chord in line:
+        if chord.group >= 0:
+            left, right = spans.get(chord.group, (chord.x, chord.x))
+            spans[chord.group] = (min(left, chord.x), max(right, chord.x))
+    apart: set[int] = set()
+    beams: set[int] = set()
+    for group, (left, right) in spans.items():
+        if group in beams:
+            continue
+        for k, chord in enumerate(line):
+            if chord.heads and chord.group != group and left < chord.x < right:
+                apart.add(k)
+                beams |= {chord.group} - {-1}
+    apart |= {k for k, chord in enumerate(line) if chord.group in beams}
+    if not apart:
+        return None
+    inner = [chord for k, chord in enumerate(line) if k in apart]
+    outer = [chord for k, chord in enumerate(line) if k not in apart]
+    return [inner, outer] if sum(chord.stem for chord in inner) > 0 else [outer, inner]
 
 
 def timeline(
@@ -391,7 +473,10 @@ def _whole_bar(
     """
     first = chords[0] if chords else None
     if first is None or any(
-        chord.value != first.value or chord.dots or chord.ratio or chord.rest is not None
+        chord.value != first.value
+        or chord.dots
+        or chord.ratio
+        or chord.rest is not None
         or chord.group < 0
         for chord in chords
     ):
@@ -461,6 +546,8 @@ class _Dealing:
         self.now = [Fraction(0)] * count
         self.chosen: list[int] = []
         self.when: dict[int, Fraction] = {}
+        self.beamed: dict[int, int] = {}
+        """The voice each beam met so far has been dealt to."""
         self.found: list[list[int]] = []
 
     def _may_take(self, k: int, voice: int) -> bool:
@@ -469,6 +556,8 @@ class _Dealing:
         begin = self.now[voice]
         if begin + self.ordered[k].length > self.measure:
             return False
+        if self.beamed.get(self.ordered[k].group, voice) != voice:
+            return False  # a beam joins the notes of one voice
         if column in self.when:
             if begin != self.when[column]:
                 return False
@@ -494,6 +583,10 @@ class _Dealing:
             first = column not in self.when
             if first:
                 self.when[column] = self.now[voice]
+            group = self.ordered[k].group
+            opens = group >= 0 and group not in self.beamed
+            if opens:
+                self.beamed[group] = voice
             self.now[voice] += self.ordered[k].length
             self.chosen.append(voice)
             self.step(k + 1)
@@ -501,6 +594,8 @@ class _Dealing:
             self.now[voice] -= self.ordered[k].length
             if first:
                 del self.when[column]
+            if opens:
+                del self.beamed[group]
 
 
 def _fits(

@@ -65,11 +65,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from euterpes.core.engraving.notation import beam_groups
+from euterpes.core.engraving.notation import beam_groups, score_beams
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.document import book
-from euterpes.core.model import Barline, Event, Score, grace_slurs
+from euterpes.core.model import Barline, Event, EventKind, Score, grace_slurs
 from euterpes.core.reading import build
+from tools.accuracy.page_beams import as_engraved
 
 SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
 
@@ -330,12 +331,25 @@ def _grace_slurs(score: Score) -> list[tuple[Fraction, str]]:
 
     No slur is written for it: the command draws it. It is counted like a written one, so that
     a reading which writes the command and one which writes the slur are both right.
+
+    Where the voice goes on beside others (``\appoggiatura a16 << { c2 } { s2 } >>``), its slur
+    ends on their note: a skip stands for the staff's note that begins with it.
     """
     found: list[tuple[Fraction, str]] = []
     for staff in score.staves:
+        notes = {
+            event.onset: event
+            for voice in staff.voices
+            for event in voice.events
+            if event.kind is EventKind.NOTE and not event.grace
+        }
         for voice in staff.voices:
             onsets = {event.id: event.onset for event in voice.events}
-            found += [(onsets[start], "slur") for start, _end in grace_slurs(voice.events)]
+            line = [
+                notes.get(event.onset, event) if event.kind is EventKind.SKIP else event
+                for event in voice.events
+            ]
+            found += [(onsets[start], "slur") for start, _end in grace_slurs(line)]
     return found
 
 
@@ -368,26 +382,29 @@ def _times(score: Score) -> list[tuple[Fraction, str]]:
 
 
 def _octave_signs(score: Score) -> list[tuple[Fraction, str]]:
-    """Where an octave sign begins: the voice's octave differs from the one before it."""
+    """Where an octave sign begins: the staff's octave differs from the one before it.
+
+    A sign is the staff's and is printed once, however many voices play under it.
+    """
     found: list[tuple[Fraction, str]] = []
     for staff in score.staves:
-        for voice in staff.voices:
-            before = 0
-            for event in voice.events:
-                if event.ottava and event.ottava != before:
-                    found.append((event.onset, str(event.ottava)))
-                before = event.ottava
+        shown = {
+            event.onset: event.ottava
+            for voice in staff.voices
+            for event in voice.events
+            if event.kind is not EventKind.SKIP
+        }
+        before = 0
+        for onset, octaves in sorted(shown.items()):
+            if octaves and octaves != before:
+                found.append((onset, str(octaves)))
+            before = octaves
     return found
 
 
 def _beams(score: Score) -> list[tuple[Fraction, str]]:
     """Each beam of every voice, by how many notes it joins, where its first note stands."""
-    return [
-        (group[0].onset, str(len(group)))
-        for staff in score.staves
-        for voice in staff.voices
-        for group in beam_groups(voice.events, score)
-    ]
+    return [(beam[0].onset, str(len(beam))) for beam in score_beams(score)]
 
 
 _BY_THE_BAR: dict[str, Callable[[Score], list[tuple[Fraction, str]]]] = {
@@ -438,10 +455,16 @@ class Truth:
     parts: tuple[tuple[Score, slice], ...]
     whole: bool
     """Whether the pages print no bar lines, so that their notes are counted as one bar."""
+    beams_untold: str = ""
+    """Why the page's beams cannot be told, so that they are not counted; empty when they can."""
 
     def bars(self, of: Callable[[Score], list[Counter]]) -> list[Counter]:
         """The bars of the truth, each score's shown bars in turn, as ``of`` counts them."""
         return [bar for score, bars in self.parts for bar in of(score)[bars]]
+
+    def tells(self, kind: str) -> bool:
+        """Whether marks of a kind can be counted: beams cannot where their rule is unknown."""
+        return kind != "beam" or not self.beams_untold
 
     def one_bar(self, read: Read) -> bool:
         """Whether to count the piece as one bar: it prints no bar lines and the read has none.
@@ -478,8 +501,11 @@ def truth_of(piece: Path) -> Truth:
     if not manifest.exists():
         text = (piece / f"{piece.name}.ly").read_text(encoding="utf-8")
         parse_score(text, "reference")
-        printed = tuple((score, slice(None)) for score in book(text))  # as the pages show them
-        return Truth(printed, hides_bar_lines(text))
+        pdf = piece / f"{piece.name}-a4.pdf"
+        engraved = pdf.read_bytes() if pdf.exists() else b""
+        scores, untold = as_engraved(book(text), engraved, text)  # as the pages show them
+        printed = tuple((score, slice(None)) for score in scores)
+        return Truth(printed, hides_bar_lines(text), untold)
     parts, whole = [], False
     for entry in json.loads(manifest.read_text(encoding="utf-8")):
         if not isinstance(entry, dict) or "ly" not in entry:
@@ -563,7 +589,7 @@ def misses(truth: Truth, read: Read, piece: str, kinds: Sequence[str] = MISS_KIN
     read_notes = as_whole(read.bars(lambda score: notes(score, False)), truth.one_bar(read))
     pairs = lined_up(true_notes, read_notes)
     found: list[Miss] = []
-    for kind in kinds:
+    for kind in filter(truth.tells, kinds):
         if kind in ("note", "place"):
             placed = kind == "place"
             want_bars = as_whole(
@@ -643,7 +669,7 @@ def bars_scored(truth: Truth, read: Read) -> BarScore:
     note_edits, extra_edits = _edits(truth, read, lambda score: notes(score, True), pairs)
     kind_edits = [
         _edits(truth, read, lambda score, kind=kind: marks(score, kind), pairs)
-        for kind in MARK_KINDS
+        for kind in filter(truth.tells, MARK_KINDS)
     ]
     bars = len(note_edits)
     paired = set(pairs)
@@ -881,6 +907,17 @@ def _piece_line(scored: _Scored) -> str:
     )
 
 
+def _untold(truth: Truth) -> dict[str, int]:
+    """Why a piece's beams are left out, and about how many: as many as today's rule draws."""
+    if not truth.beams_untold:
+        return {}
+    return {truth.beams_untold: sum(bar.total() for bar in truth.bars(_beams_by_bar))}
+
+
+def _beams_by_bar(score: Score) -> list[Counter]:
+    return marks(score, "beam")
+
+
 def _as_json(scored: _Scored) -> dict[str, Any]:
     """One piece's numbers for the JSON file."""
     pitched, full, count, graced, graces, extra, placed = scored.notes
@@ -900,6 +937,7 @@ def _as_json(scored: _Scored) -> dict[str, Any]:
             kind: [found, written, invented]
             for kind, (found, written, invented) in scored.marks.items()
         },
+        "beams_untold": _untold(scored.truth),
         "bars": {
             "bars": scored.bars.bars,
             "right_notes": scored.bars.right_notes,
@@ -1060,7 +1098,7 @@ def _marks_scored(truth: Truth, read: Read) -> dict[str, tuple[int, int, int]]:
     for kind in MARK_KINDS:
         got, written = _scored(truth, read, lambda score, kind=kind: marks(score, kind))
         read_count = sum(sum(bar.values()) for bar in read.bars(lambda s, k=kind: marks(s, k)))
-        out[kind] = (got, written, read_count - got)
+        out[kind] = (got, written, read_count - got) if truth.tells(kind) else (0, 0, 0)
     return out
 
 

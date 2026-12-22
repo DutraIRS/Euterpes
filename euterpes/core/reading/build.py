@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
-from itertools import pairwise
+from itertools import pairwise, product
 
 from euterpes.core.duration import Duration
 from euterpes.core.importers import partwise
@@ -26,7 +26,9 @@ from euterpes.core.reading.rhythm import (
     RATIOS,
     UNNUMBERED,
     borrowed,
+    by_stems,
     dealt,
+    interlocked,
     numbered,
     repeated,
     short_bar,
@@ -83,6 +85,10 @@ class _State:
     told_time: tuple[int, int, str] | None = None
     printed_time: bool = False  # whether any time signature has been printed so far
     told_clefs: dict[int, Clef] = field(default_factory=dict)
+    rhythms: set[int] = field(default_factory=set)
+    """The staves already said to have one line."""
+    cut_beams: dict[str, _Notes] = field(default_factory=dict)
+    """The notes of each beam that the end of the last line cut, by the voice they are in."""
     open_octaves: dict[int, int] = field(default_factory=dict)
     written_octave: dict[int, int] = field(default_factory=dict)
     repeat_next: bool = False
@@ -257,6 +263,7 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
             _begin_line(state, page, system, bar)
         made.append(bar)
         state.part.bars.append(bar)
+    _mark_beams(state, made, found)
     if state.sheet is not None:
         _widths(system, spans, made)
 
@@ -328,12 +335,23 @@ def _tuplet_words(
     for word in page.words:
         if not (word.text.isdigit() and word.italic and int(word.text) in RATIOS):
             continue
-        if word.size > 0.6 * usual:
+        if word.size > 0.6 * usual or _in_a_text(word, page.words):
             continue
         place = nearest(systems, word.box.middle_x, word.box.middle_y)
         if place is not None and place[0] == index:
             found.setdefault(place[1], []).append(word)
     return found
+
+
+def _in_a_text(word: Word, words: Sequence[Word]) -> bool:
+    """Whether letters follow a number on its line, as in "2 Ped.": it counts no notes then."""
+    box, gap = word.box, word.box.height
+    return any(
+        other.text[:1].isalpha()
+        and 0 <= other.box.left - box.right < gap
+        and other.box.top < box.middle_y < other.box.bottom
+        for other in words
+    )
 
 
 def _opens_with_repeat(system: System, found: Found, first: float) -> bool:
@@ -417,6 +435,62 @@ def _counted(
                 chords = trial
         plain.append([(n, c) for (n, _), c in zip(mine, chords, strict=True)])
     return plain
+
+
+def _at_home(
+    by_staff: list[list[tuple[int, Chord]]],
+    extras: _Extras,
+    system: System,
+    span: tuple[float, float, Fraction],
+) -> list[list[tuple[int, Chord]]]:
+    """Each staff's notes of a bar, those of a beam that joins two staves all on one of them.
+
+    Such a beam is one voice's. It is counted with the staff where that lets the most staves of
+    the bar be sorted into voices; when both do, where its first note stands.
+    """
+    staves: dict[int, list[int]] = {}
+    for _, chord in sorted((e for each in by_staff for e in each), key=lambda e: e[1].x):
+        if chord.group >= 0 and not chord.small and chord.staff not in staves.get(chord.group, ()):
+            staves.setdefault(chord.group, []).append(chord.staff)
+    across = {group: found for group, found in staves.items() if len(found) > 1}
+    if not across:
+        return by_staff
+    if len(across) <= _FEW_BEAMS:
+        homes = [dict(zip(across, each, strict=True)) for each in product(*across.values())]
+    else:
+        homes = [{g: found[n] for g, found in across.items()} for n in (0, 1)]
+    ways = [_gathered(by_staff, home) for home in homes]
+
+    def solved(way: list[list[tuple[int, Chord]]]) -> int:
+        """How many staves' notes can be sorted into voices this way."""
+        plain = _counted(way, extras.numbers, system, span)
+        return sum(
+            not entries
+            or _can_be_sorted([c for _, c in entries], span[2], staff.lines[2], system.space)
+            for entries, staff in zip(plain, system.staves, strict=True)
+        )
+
+    return max(ways, key=solved)
+
+
+_FEW_BEAMS = 4
+"""Up to this many beams across staves in a bar, each is tried on either staff by itself."""
+
+
+def _gathered(
+    by_staff: list[list[tuple[int, Chord]]], homes: dict[int, int]
+) -> list[list[tuple[int, Chord]]]:
+    """Each staff's notes, those of the beams in ``homes`` on the staff given there."""
+    found: list[list[tuple[int, Chord]]] = [[] for _ in by_staff]
+    stems = {
+        c.group: c.stem for entries in by_staff for _, c in entries if homes.get(c.group) == c.staff
+    }
+    for n, chord in (entry for entries in by_staff for entry in entries):
+        home = chord.staff if chord.small else homes.get(chord.group, chord.staff)
+        if home != chord.staff:  # the voice's side is that of its notes at home
+            chord = replace(chord, stem=stems[chord.group])
+        found[home].append((n, chord))
+    return [sorted(entries, key=lambda entry: entry[1].x) for entries in found]
 
 
 def _signed_bar(
@@ -544,7 +618,8 @@ def _read_region(
         staff + state.offset: lines
         for staff, lines in _tied_alterations(by_staff, pitches, extras.joins.ties).items()
     }
-    plain = _counted(by_staff, extras.numbers, system, (left, right, measure))
+    span = (left, right, measure)
+    plain = _counted(_at_home(by_staff, extras, system, span), extras.numbers, system, span)
     short = short_bar([[c for _, c in entries] for entries in plain], measure, system.space)
     length = short if short is not None else measure
     if short is not None and not state.part.bars:
@@ -602,6 +677,9 @@ def _pitch_staff(
     slot = staff_index + state.offset
     carried = state.carried.get(slot, {})
     staff = system.staves[staff_index]
+    if staff.rhythm:
+        _pitchless(state, slot, entries, pitches, bar)
+        return
     for position, (number, chord) in enumerate(entries):
         while applied[staff_index] < len(clefs) and clefs[applied[staff_index]].x < chord.x:
             clef = clefs[applied[staff_index]]
@@ -630,6 +708,21 @@ def _pitch_staff(
             for place, head in enumerate(chord.heads)
         ]
         pitches[number] = tuple(sorted(found, key=lambda pair: pair[0].midi))
+
+
+def _pitchless(
+    state: _State,
+    slot: int,
+    entries: list[tuple[int, Chord]],
+    pitches: dict[int, tuple[tuple[Pitch, int], ...]],
+    bar: partwise.Bar,
+) -> None:
+    """The notes of a staff of one line: middle C, as LilyPond's manual writes such a staff."""
+    if slot not in state.rhythms:
+        state.rhythms.add(slot)
+        bar.rhythms.add(slot + 1)
+    for number, chord in entries:
+        pitches[number] = tuple((Pitch(0, 0, 4), place) for place in range(len(chord.heads)))
 
 
 def _tied_alterations(
@@ -706,6 +799,7 @@ def _sounding(
         strokes=chord.strokes,
         tremolo_pair=chord.pair,
         staff=staff + 1,
+        group=chord.group,
     )
 
 
@@ -725,6 +819,7 @@ def _grace(
         grace=True,
         grace_slash=chord.slashed,
         octave=None,
+        group=-1,
     )
 
 
@@ -746,6 +841,8 @@ def _sorted(
         found = _loose(chords, length, middle_y, space, gaps)
     if found is None:
         found = dealt(chords, length, space, gaps)
+    if found is not None and len(found) == 1:
+        found = _parted(found[0], length, space, gaps)
     if found is not None:
         return found, entries, gaps
     second = unnumbered(chords, length, middle_y, sizes, space)
@@ -758,6 +855,18 @@ def _sorted(
     if found is None:
         found = dealt(second, length, space, gaps)
     return found, entries, gaps
+
+
+def _parted(
+    line: list[Chord], length: Fraction, space: float, gaps: dict[int, list[Fraction]]
+) -> list[list[Chord]]:
+    """A line that fills the bar, as the two voices that take turns in it if there are two."""
+    found = interlocked(line)
+    plans = [_gaps(group, line, length, space) for group in found or []]
+    if found is None or any(plan is None for plan in plans):
+        return [line]
+    gaps.update({place: plan for place, plan in enumerate(plans) if plan})
+    return found
 
 
 def _write_staff(
@@ -779,7 +888,8 @@ def _write_staff(
         state.unsolved.append(
             Unsolved(len(state.part.bars) + 1, staff.index + state.offset, page.number)
         )
-        sorted_voices = [chords]
+        sorted_voices = by_stems(chords, system.space) or interlocked(chords) or [chords]
+        gaps = _in_columns(sorted_voices, system.space)
     number_of = {id(chord): n for n, chord in entries}
     before: dict[int, list[tuple[int, Chord]]] = {}
     after: list[tuple[int, Chord]] = []
@@ -794,11 +904,9 @@ def _write_staff(
     for place, group in enumerate(sorted_voices):
         whole = len(group) == 1 and group[0].rest is not None and group[0].value == 0
         sounds: list[partwise.Sounding] = []
-        beams = _beam_marks(group)
         for chord in group:
             sounds.extend(_grace(c, n, made, slot) for n, c in before.get(id(chord), []))
-            sound = _sounding(chord, number_of[id(chord)], made, slot)
-            sound = replace(sound, beam=beams.get(id(chord), ""))
+            sound = _sounding(chord, number_of[id(chord)], made, chord.staff + state.offset)
             sounds.append(replace(sound, length=length, whole_bar=True) if whole else sound)
             if chord is last:
                 sounds.extend(_grace(c, n, made, slot) for n, c in after)
@@ -808,17 +916,72 @@ def _write_staff(
         bar.voices[str(name)] = sounds
 
 
-def _beam_marks(voice: Sequence[Chord]) -> dict[int, str]:
-    """``begin`` and ``end`` for the first and last chord of each beam of a voice in a bar."""
-    marks: dict[int, str] = {}
-    for index, chord in enumerate(voice):
-        before = voice[index - 1].group if index else -1
-        after = voice[index + 1].group if index + 1 < len(voice) else -1
-        if chord.group >= 0 and chord.group != before and chord.group == after:
-            marks[id(chord)] = "begin"
-        elif chord.group >= 0 and chord.group == before and chord.group != after:
-            marks[id(chord)] = "end"
-    return marks
+_Notes = list[tuple[list[partwise.Sounding], int]]
+"""Notes, each as the bar's voice that holds it and its place there."""
+
+
+def _beamed(bars: Sequence[partwise.Bar]) -> dict[tuple[str, int], _Notes]:
+    """The notes of each beam of a system, by the voice and the number of the beam."""
+    joined: dict[tuple[str, int], _Notes] = {}
+    for bar in bars:
+        for name, sounds in bar.voices.items():
+            for place, sound in enumerate(sounds):
+                if sound.group >= 0:
+                    joined.setdefault((name, sound.group), []).append((sounds, place))
+    return joined
+
+
+def _hold_voices(state: _State, bars: Sequence[partwise.Bar], found: Found) -> None:
+    """Keep a beam that runs on over a bar line in the voice it began in.
+
+    The voices of a bar are numbered from the top, so a note above a beam's second part gives
+    that part another number than its first: the two then change numbers in that bar.
+    """
+    open_beams = {name: found.from_before for name in state.cut_beams}
+    for bar in bars:
+        for name, groups in open_beams.items():
+            goes_on = [
+                other
+                for other, sounds in bar.voices.items()
+                if _slot(other) == _slot(name) and any(sound.group in groups for sound in sounds)
+            ]
+            if goes_on and name not in goes_on:
+                moved = bar.voices.pop(goes_on[0])
+                if name in bar.voices:
+                    bar.voices[goes_on[0]] = bar.voices[name]
+                bar.voices[name] = moved
+        open_beams = {
+            name: frozenset(sound.group for sound in sounds if sound.group >= 0)
+            for name, sounds in bar.voices.items()
+        }
+
+
+def _slot(name: str) -> int:
+    """The staff of the part that a voice of a bar is on, by the number it was given."""
+    number = int(name)
+    return (number - 1) // 2 if number < 100 else (number - 100) // 4
+
+
+def _mark_beams(state: _State, bars: Sequence[partwise.Bar], found: Found) -> None:
+    """Mark the first and the last note of each beam of a system's voices.
+
+    A beam may run on over a rest, a bar line or the end of a line of music, so its notes need
+    not follow one another.
+    """
+    _hold_voices(state, bars, found)
+    joined = _beamed(bars)
+    for (name, group), notes in joined.items():
+        if group in found.from_before:
+            notes[:0] = state.cut_beams.pop(name, [])
+    state.cut_beams = {
+        name: notes for (name, group), notes in joined.items() if group in found.to_next
+    }
+    for notes in joined.values():
+        for sounds, place in notes:
+            sounds[place] = replace(sounds[place], beam="")
+        if len(notes) > 1:
+            for (sounds, place), mark in ((notes[0], "begin"), (notes[-1], "end")):
+                sounds[place] = replace(sounds[place], beam=mark)
 
 
 def _loose(
@@ -884,6 +1047,54 @@ def _onset(x: float, reference: Sequence[Chord], space: float) -> Fraction:
             share = Fraction((x - left) / (right - left)).limit_denominator(64)
             return begin + (end - begin) * share
     return spots[-2][1] if len(spots) > 1 else Fraction(0)
+
+
+def _under_way(voice: Sequence[Chord]) -> list[Chord]:
+    """The notes and rests of a voice that come after the first note of a beam, up to its last."""
+    spans: dict[int, tuple[int, int]] = {}
+    for place, chord in enumerate(voice):
+        if chord.group >= 0:
+            spans[chord.group] = (spans.get(chord.group, (place, place))[0], place)
+    return [chord for first, last in spans.values() for chord in voice[first + 1 : last + 1]]
+
+
+def _in_columns(voices: Sequence[Sequence[Chord]], space: float) -> dict[int, list[Fraction]]:
+    """The unprinted time before each chord of voices that do not add up, and after the last.
+
+    Notes of two voices in one place begin together, when the later of the two is due. A note
+    whose own voice has had nothing since the place before it follows the shortest note there.
+    The notes of a beam follow one another with nothing between, whatever stands beside them.
+    """
+    placed = sorted(
+        ((chord.x, number, chord) for number, voice in enumerate(voices) for chord in voice),
+        key=lambda each: each[:2],
+    )
+    now = [Fraction(0)] * len(voices)
+    gaps: list[list[Fraction]] = [[] for _voice in voices]
+    bound = {id(chord) for voice in voices for chord in _under_way(voice)}
+    last = Fraction(-1)
+    while placed:
+        edge = placed[0][0] + 0.5 * space
+        column = [each for each in placed if each[0] <= edge]
+        placed = placed[len(column) :]
+        due = max(now[number] for _x, number, _chord in column)
+        inside = [now[number] for _x, number, chord in column if id(chord) in bound]
+        if inside:
+            due = max(inside)
+        elif due <= last:
+            due = min((end for end in now if end > last), default=due)
+        last = due
+        for _x, number, chord in column:
+            gap = max(due - now[number], Fraction(0))
+            if 32 % gap.denominator:
+                gap = Fraction(0)  # a wait of part of a tuplet: no rest says so
+            gaps[number].append(gap)
+            now[number] += gap + chord.length
+    return {
+        number: [*before, Fraction(int((max(now) - now[number]) * 32), 32)]
+        for number, before in enumerate(gaps)
+        if any(before) or now[number] < max(now)
+    }
 
 
 def _gaps(
