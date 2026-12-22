@@ -15,6 +15,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import count, pairwise
+from typing import NamedTuple
 
 from euterpes.core.reading.notes import Chord
 
@@ -73,9 +74,11 @@ class Timed:
     cost: float
 
 
-@dataclass(frozen=True, slots=True)
-class _State:
-    """A reading of a bar's chords up to one of them, its times counted in ticks."""
+class _State(NamedTuple):
+    """A reading of a bar's chords up to one of them, its times counted in ticks.
+
+    Tens of thousands are made for a dense bar: a tuple is made in a fraction of the time.
+    """
 
     placed: tuple[int, ...]
     column: tuple[int, ...] = ()  # the chords that begin at the time reached
@@ -103,6 +106,8 @@ class _Clock:
     """The chords whose beam goes on to a later one."""
     runs: list[list[int]] = field(default_factory=list)
     """How long each chord lasts with the rest of its beam, and with the next few of its line."""
+    stops: list[float] = field(default_factory=list)
+    """What it costs that each chord's voice stops at its end."""
 
     def __post_init__(self) -> None:
         last: dict[int, int] = {}
@@ -114,6 +119,7 @@ class _Clock:
                 self.more.add(last[chord.group])
             last[chord.group] = k
         self.runs = [self._runs(k) for k in range(len(self.chords))]
+        self.stops = [STOPS if chord.rest is None else STOPS * 0.6 for chord in self.chords]
 
     def end(self, state: _State, k: int) -> int:
         return state.placed[k] + self.lengths[k]
@@ -132,14 +138,16 @@ class _Clock:
         if width <= _DISPLACED * self.space:
             aside = any(self.chords[c].staff == chord.staff for c in state.column)
             found += self._begun(state, k, state.now, 0.0 if aside else 0.5)
-        ends = sorted({self.end(state, c) for c in state.running})
-        done = self.settled(state) + self._touching(state, k)
-        for time in ends[:4]:
-            cost, moved = self._moved(state, time, width)
-            found += self._begun(moved, k, time, done + cost)
-        for time in sorted(self._led_to(state, k) - set(ends)):
-            cost, moved = self._moved(state, time, width)
-            found += self._begun(moved, k, time, done + cost + _UNLED)
+        ends = {self.end(state, c) for c in state.running}
+        led_to = self._led_to(state, k) - ends
+        latest = self.limit - self.lengths[k]
+        times = [(time, 0.0) for time in sorted(ends)[:4]] + [(t, _UNLED) for t in sorted(led_to)]
+        if any(time <= latest for time, _ in times):
+            done = self.settled(state) + self._touching(state, k)
+            for time, unled in times:
+                if time <= latest:
+                    cost, moved = self._moved(state, time, width)
+                    found += self._begun(moved, k, time, done + cost + unled)
         return found
 
     def _touching(self, state: _State, k: int) -> float:
@@ -223,17 +231,20 @@ class _Clock:
 
     def _moved(self, state: _State, time: int, width: float) -> tuple[float, _State]:
         """The state with the time moved on, and what is lost on the way."""
-        ends = [(k, self.end(state, k)) for k in state.running]
-        cost = sum((self._stop(k) for k, end in ends if end < time), 0.0)
+        cost = 0.0
+        ended, running = [], []
+        for k in state.running:
+            end = self.end(state, k)
+            if end > time:
+                running.append(k)
+            elif end == time:
+                ended.append(k)
+            else:
+                cost += self.stops[k]
         step = (width, time - state.now)
         if state.step is not None and _backward(state.step, step):
             cost += _BACKWARD
-        ended = tuple(k for k, end in ends if end == time)
-        running = tuple(k for k, end in ends if end > time)
-        return cost, _State(state.placed, (), ended, running, step)
-
-    def _stop(self, k: int) -> float:
-        return STOPS if self.chords[k].rest is None else STOPS * 0.6
+        return cost, _State(state.placed, (), tuple(ended), tuple(running), step)
 
     def settled(self, state: _State) -> float:
         """What the breaks of the voices cost where the column stands.
@@ -257,7 +268,7 @@ class _Clock:
                 starts.discard(later)
                 total += cost
         for k in ends:
-            total += _SHARED_REST if self._at_a_rest(k, state.column) else self._stop(k)
+            total += _SHARED_REST if self._at_a_rest(k, state.column) else self.stops[k]
         entering = 0
         for k in starts:
             if self._at_a_rest(k, state.ended):
@@ -309,7 +320,7 @@ class _Clock:
         ends = [self.end(state, k) for k in state.running]
         last = max(ends, default=self.limit)
         cost = self.settled(state)
-        cost += sum(self._stop(k) for k in state.running if self.end(state, k) < last)
+        cost += sum(self.stops[k] for k in state.running if self.end(state, k) < last)
         return cost + (self.early if last < self.limit else 0.0), last
 
 
@@ -327,7 +338,8 @@ def _side_by_side(one: Chord, other: Chord) -> bool:
 
 def _backward(one: tuple[float, int], two: tuple[float, int]) -> bool:
     """Whether the longer in time of two columns side by side, or one as long, is far narrower."""
-    long, short = sorted((one, two), key=lambda step: (-step[1], step[0]))
+    one_is_long = one[1] > two[1] or (one[1] == two[1] and one[0] <= two[0])
+    long, short = (one, two) if one_is_long else (two, one)
     return short[0] > _UNLIKE * long[0]
 
 

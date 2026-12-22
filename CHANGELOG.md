@@ -62,6 +62,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A dense bar is timed about a quarter sooner, with the same answer.
 - Scans are read **with about a third less work for the processor**, and a dense page sooner: the
   staves of a page, its words and its digits are read side by side, and a model that waits for its
   next step leaves the processors to the others. What is read stays the same to the letter.
