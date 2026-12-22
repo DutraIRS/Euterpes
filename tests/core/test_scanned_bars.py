@@ -62,6 +62,28 @@ def test_a_bar_with_too_much_keeps_its_notes_and_spoils_no_other():
     _readable(score)
 
 
+def _turn(*steps):
+    """The small notes that close a trill, as an engine writes them after it."""
+    return "".join(
+        f"<note><grace/><pitch><step>{step}</step><octave>4</octave></pitch>"
+        "<voice>1</voice><type>16th</type></note>"
+        for step in steps
+    )
+
+
+def test_the_turn_after_a_trill_is_kept_at_the_end_of_its_bar():
+    score = _score([("1", _note("C", 4) + _turn("B", "C")), ("2", _note("D", 4) + _turn("C", "D"))])
+    assert _heard(score) == [
+        (Fraction(0), Fraction(1, 2), [0]),
+        (Fraction(1, 2), Fraction(0), [6]),
+        (Fraction(1, 2), Fraction(0), [0]),
+        (Fraction(1, 2), Fraction(1, 2), [1]),
+        (Fraction(1), Fraction(0), [0]),  # after the last note of all, too
+        (Fraction(1), Fraction(0), [1]),
+    ]
+    _readable(score)
+
+
 def test_a_bar_one_part_lacks_stays_empty_there():
     full = [("1", _note("C", 4)), ("2", _note("D", 4)), ("3", _note("E", 4))]
     score = _score(full, [("1", _note("F", 4)), ("3", _note("G", 4))])

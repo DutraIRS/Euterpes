@@ -605,7 +605,8 @@ def fitted(events: Sequence[Event], end: Fraction) -> list[Event]:
     """A voice's events of one bar, none overlapping the next or running past ``end``.
 
     A note that would is cut to the longest plain value that fits. One that starts too late,
-    and any tuplet that does not fit whole, is left out.
+    and any tuplet that does not fit whole, is left out. Grace notes at the bar's very end, as
+    the turn after a trill, take no time and stay.
     """
     ordered = sorted(events, key=lambda event: (event.onset, not event.grace))
     spoilt = {
@@ -616,7 +617,8 @@ def fitted(events: Sequence[Event], end: Fraction) -> list[Event]:
     kept = [
         event
         for event in ordered
-        if event.onset < end and not (event.tuplets and event.tuplets[0].id in spoilt)
+        if (event.onset < end or (event.grace and event.onset == end))
+        and not (event.tuplets and event.tuplets[0].id in spoilt)
     ]
     sounding = [index for index, event in enumerate(kept) if not event.grace]
     result: list[Event | None] = list(kept)
