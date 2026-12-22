@@ -62,6 +62,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans are read **with about a third less work for the processor**, and a dense page sooner: the
+  staves of a page, its words and its digits are read side by side, and a model that waits for its
+  next step leaves the processors to the others. What is read stays the same to the letter.
 - The accuracy table says why a piece could not be read, not only that it was not.
 - Scans are read **from any folder on Windows**: with an accent or another script in the user's
   name (`José`, `Иван`), the recognition could not open its own pictures and every scan failed.

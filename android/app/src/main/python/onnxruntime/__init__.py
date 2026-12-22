@@ -172,6 +172,9 @@ class InferenceSession:
 
     def __init__(self, path: str, sess_options: Any = None, providers: Any = None, **_: Any):
         options = _OrtSession.SessionOptions()
+        # A thread that waits sleeps, as on the desktop (euterpes/omr_staves.py): staves are read
+        # side by side, and a phone's battery is spared.
+        options.addConfigEntry("session.intra_op.allow_spinning", "0")
         self._session = _env().createSession(str(path), options)
         self._input_names = [str(name) for name in self._session.getInputInfo().keySet().toArray()]
         self._output_names = [

@@ -41,6 +41,7 @@ from concurrent.futures import Future
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from fractions import Fraction
+from functools import partial
 from itertools import accumulate
 from pathlib import Path
 from statistics import median, multimode
@@ -114,6 +115,7 @@ from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_peda
 from euterpes.omr_picture import grey_picture, ink_of, picture_of
 from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
+from euterpes.omr_staves import SideBySide, share_processors, shared, side_by_side
 from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_threes import Beams, with_triplets_beamed
 from euterpes.omr_ties import pairs_among, tied, write_ties
@@ -156,6 +158,10 @@ from euterpes.omr_words import (
     write_unnumbered,
     write_words,
 )
+
+PIECES_AT_ONCE = 2
+"""How many pieces of a page homr tells note heads, stems and staves apart in at once: 8 of its own
+accord, which takes twice the memory and no less time."""
 
 SEGMENTATION_SHARE = 0.4
 """The share of a page's time spent finding its staves, before they are read one by one."""
@@ -356,22 +362,20 @@ def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
     ]
 
 
-def _read_wide(
-    reader: Callable[..., Any], image: Any
-) -> tuple[list[Line], list[tuple[float, float, float, float]]]:
+def _read_wide(reader: Callable[..., Any], image: Any) -> tuple[list[Line], list[Box]]:
     """What is read in the boxes found on a page that words fit, and the other boxes, unread."""
     found = reader(image, use_det=True, use_cls=False, use_rec=False)
-    lines: list[Line] = []
-    narrow: list[tuple[float, float, float, float]] = []
+    wide: list[tuple[Box, tuple[tuple[float, float], ...]]] = []
+    narrow: list[Box] = []
     for box in found.boxes if found is not None and found.boxes is not None else ():
         xs, ys = [float(point[0]) for point in box], [float(point[1]) for point in box]
         left, top, right, bottom = min(xs), min(ys), max(xs), max(ys)
         if right - left <= WIDE * (bottom - top):
             narrow.append((left, top, right, bottom))
         else:
-            corners = tuple(zip(xs, ys, strict=True))
-            lines += _read_box(reader, image, left, top, right, bottom, corners)
-    return lines, narrow
+            wide.append(((left, top, right, bottom), tuple(zip(xs, ys, strict=True))))
+    read = side_by_side(lambda each: _read_box(reader, image, *each[0], each[1]), wide)
+    return [line for lines in read for line in lines], narrow
 
 
 def _read_box(
@@ -559,8 +563,8 @@ def _page_words(
         boxes = digit_boxes(image, staves_seen, space, read, staff_lines)
         _dump("digit-boxes", {"space": space, "boxes": boxes})
         clean = without_staff_lines(image, staff_lines, space)  # a digit on a line, whole
-        for box in boxes:
-            fingers += _read_digit(reader, image, clean, box)
+        for digit in side_by_side(partial(_read_digit, reader, image, clean), boxes):
+            fingers += digit
         fingers = outside_marks(without_look_alikes(fingers, clean), marks)
     staves = [
         Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
@@ -1422,6 +1426,7 @@ def printed_on(picture: Path, number: int = 0) -> PrintedPage:
             (homr, "parse_staffs", look),
             (homr, "detect_title", lambda *_args: untitled),
             *_opening_patches(),
+            *_segmenting_patches(homr),
             *_detecting_patches(staff_detection),
             *_comparing_patches(bounding_boxes),
         ),
@@ -1488,7 +1493,13 @@ def read_pages(
         StoppedError: If ``stopped`` said so.
     """
     import onnxruntime
-    from homr import bounding_boxes, music_xml_generator, staff_detection, staff_parsing
+    from homr import (
+        bounding_boxes,
+        music_xml_generator,
+        staff_detection,
+        staff_parsing,
+        staff_parsing_tromr,
+    )
     from homr import main as homr
     from homr.music_xml_generator import XmlGeneratorArguments
 
@@ -1510,7 +1521,12 @@ def read_pages(
         progress.flush()
         _stop_if(stopped)
 
-    find_staves, read_staff = homr.parse_staffs, staff_parsing.parse_staff_image
+    def a_staff_done() -> None:
+        state["staff"] += 1
+        tell(SEGMENTATION_SHARE + (1 - SEGMENTATION_SHARE) * state["staff"] / state["staves"])
+
+    parse_staffs = homr.parse_staffs
+    read_staff = SideBySide(staff_parsing.parse_staff_image, a_staff_done)
 
     def counted_staves(debug: Any, staffs: list, *args: Any, **kwargs: Any) -> Any:
         state["staff"], state["staves"] = 0, max(sum(len(row.staffs) for row in staffs), 1)
@@ -1521,19 +1537,15 @@ def read_pages(
         find_hairpins(debug, staffs, kwargs)
         find_bar_lines_on(debug, staffs, kwargs)
         with _patched(*_cropping_patches(staff_parsing, staffs)):
-            return find_staves(debug, staffs, *args, **kwargs)
-
-    def counted_staff(*args: Any, **kwargs: Any) -> Any:
-        result = read_staff(*args, **kwargs)
-        state["staff"] += 1
-        tell(SEGMENTATION_SHARE + (1 - SEGMENTATION_SHARE) * state["staff"] / state["staves"])
-        return result
+            return read_staff.all_of(parse_staffs, debug, staffs, *args, **kwargs)
 
     written: list[str] = []
     with _patched(
         (homr, "parse_staffs", counted_staves),
         (homr, "detect_title", read_words),
-        (staff_parsing, "parse_staff_image", counted_staff),
+        (staff_parsing, "parse_staff_image", read_staff),
+        (staff_parsing_tromr, "Staff2Score", shared(staff_parsing_tromr.Staff2Score)),
+        *_segmenting_patches(homr),
         *_opening_patches(),
         *_detecting_patches(staff_detection),
         *_comparing_patches(bounding_boxes),
@@ -1570,6 +1582,12 @@ def _without_preface(debug: Any, first: list[Any], progress: TextIO) -> None:
             without_preface(grey_picture(debug.original_image), system)
     except Exception as error:  # whatever goes wrong, the staves are read whole
         progress.write(f"preface not looked for: {error}\n")
+
+
+def _segmenting_patches(homr: Any) -> list[tuple[Any, str, Any]]:
+    """Have homr look at fewer pieces of a page at once: as fast on a processor, in less memory."""
+    extract = getattr(homr, "extract", None)
+    return [(homr, "extract", partial(extract, batch_size=PIECES_AT_ONCE))] if extract else []
 
 
 def _detecting_patches(detection: Any) -> list[tuple[Any, str, Any]]:
@@ -1911,9 +1929,6 @@ PART_SWITCH = "--part"
 JOIN_SWITCH = "--join"
 """As the first argument, what has the worker join the pages the others read."""
 
-THREADS_VARIABLE = "EUTERPES_OMR_THREADS"
-"""How many threads each model may use in a worker that shares the computer with others."""
-
 
 def take_pages(count: int, claims: Path) -> Iterator[int]:
     """The numbers of the pages this reader takes, each one that no other reader has taken.
@@ -1943,31 +1958,10 @@ def join_pages(pictures: Sequence[str], output: Path) -> bool:
     return bool(written)
 
 
-def limit_threads(count: int) -> None:
-    """Have every model session made from now on use ``count`` threads, unless it asks for more.
-
-    onnxruntime gives each session as many threads as the computer has cores; readers that
-    run side by side then crowd each other.
-    """
-    import onnxruntime
-
-    made = onnxruntime.InferenceSession.__init__
-
-    def limited(self: Any, path: Any, sess_options: Any = None, *args: Any, **kwargs: Any) -> None:
-        options = sess_options or onnxruntime.SessionOptions()
-        if not options.intra_op_num_threads:
-            options.intra_op_num_threads = count
-        made(self, path, options, *args, **kwargs)
-
-    onnxruntime.InferenceSession.__init__ = limited  # type: ignore[method-assign]
-
-
 def read_part(models: Path, progress: TextIO, claims: Path, pictures: list[str]) -> int:
     """Read the pages of a score that no other reader has taken; each is left beside its picture."""
+    share_processors()
     point_homr_at(models)
-    threads = int(os.environ.get(THREADS_VARIABLE) or 0)
-    if threads > 0:
-        limit_threads(threads)
     read_pages(pictures, take_pages(len(pictures), claims), progress, by_page=True)
     return 0
 
@@ -1989,6 +1983,7 @@ def main(argv: list[str] | None = None) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     models, progress, output, *pictures = arguments
+    share_processors()
     point_homr_at(Path(models))
     with open(progress, "a", encoding="utf-8") as told:
         return 0 if read(pictures, Path(output), told) else NOTHING_READ

@@ -175,18 +175,24 @@ def beamed(ink: Any, first: Stem, second: Stem, space: float) -> bool:
 
 
 def run_through(column: Any, top: int, bottom: int) -> tuple[int, int] | None:
-    """The longest run of ink of a column that passes through the rows from top to bottom."""
-    import numpy
+    """The longest run of ink of a column that passes through the rows from top to bottom.
 
-    inked = numpy.flatnonzero(column)
-    if not len(inked):
-        return None
-    breaks = numpy.flatnonzero(inked[1:] - inked[:-1] > 1)
-    starts = inked[numpy.append(0, breaks + 1)]
-    ends = inked[numpy.append(breaks, len(inked) - 1)] + 1
-    lengths = (ends - starts) * ((starts <= bottom) & (ends > top))
-    longest = lengths.argmax()
-    return (int(starts[longest]), int(ends[longest])) if lengths[longest] else None
+    The column's pixels are a byte each, 0 where it is blank: a page asks for tens of thousands of
+    columns, and searching bytes is many times faster than counting in arrays as short.
+    """
+    pixels = column.tobytes()
+    best: tuple[int, int] | None = None
+    row, last = max(top, 0), min(bottom, len(pixels) - 1)
+    while row <= last:
+        if not pixels[row]:
+            row += 1
+            continue
+        start, end = pixels.rfind(0, 0, row) + 1, pixels.find(0, row)
+        end = len(pixels) if end < 0 else end
+        if best is None or end - start > best[1] - best[0]:
+            best = start, end
+        row = end + 1
+    return best
 
 
 def beamed_together(
