@@ -21,6 +21,25 @@ def test_an_eight_under_a_staff_is_told_from_other_digits() -> None:
     assert eights_below(page, [[staff] for staff in staves], SPACE) == [[True], [False], [False]]
 
 
+def test_an_eight_that_the_tail_of_the_clef_touches_is_found() -> None:
+    cv2 = pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    page = numpy.full((300, 400), 255, numpy.uint8)
+    staff = Staff(50, 40, 380, 120)
+    cv2.putText(page, "8", (70, 160), cv2.FONT_HERSHEY_SIMPLEX, 0.8, 0, 2)
+    cv2.ellipse(page, (74, 125), (18, 18), 0, 0, 180, 0, 3)  # as wide as no 8 is
+    assert eights_below(page, [[staff]], SPACE) == [[True]]
+
+
+def test_two_letters_with_a_hole_each_are_no_eight() -> None:
+    cv2 = pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    page = numpy.full((300, 400), 255, numpy.uint8)
+    for x in (70, 82):
+        cv2.circle(page, (x, 150), 6, 0, 2)
+    assert eights_below(page, [[Staff(50, 40, 380, 120)]], SPACE) == [[False]]
+
+
 def test_the_treble_staff_with_an_eight_sounds_an_octave_lower() -> None:
     score = ElementTree.fromstring(
         "<score-partwise><part><measure>"

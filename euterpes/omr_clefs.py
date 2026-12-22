@@ -55,16 +55,29 @@ def _eight_under(grey: Any, staff: Staff, space: float) -> bool:
     contours, tree = cv2.findContours(window, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
     if tree is None:
         return False
-    holes = [0] * len(contours)
-    for _next, _previous, _child, parent in tree[0]:
+    holes: dict[int, list[tuple[int, int, int, int]]] = {}
+    for contour, (_next, _previous, _child, parent) in zip(contours, tree[0], strict=True):
         if parent >= 0:
-            holes[parent] += 1
-    for contour, count, links in zip(contours, holes, tree[0], strict=True):
-        _x, _y, width, height = cv2.boundingRect(contour)
-        outer = links[3] < 0
-        if outer and count == 2 and 0.6 <= height / space <= 1.8 and 0.4 <= width / space <= 1.4:
-            return True
-    return False
+            x, y, width, height = cv2.boundingRect(contour)
+            holes.setdefault(parent, []).append((x, y, width, height))
+    return any(
+        _of_an_eight(sorted(each, key=lambda hole: hole[1]), space) for each in holes.values()
+    )
+
+
+def _of_an_eight(holes: list[tuple[int, int, int, int]], space: float) -> bool:
+    """Whether the holes in a piece of ink are an 8's: two, the one right over the other.
+
+    Only the holes are measured: the tail of the clef may hang on the 8.
+    """
+    if len(holes) != 2:
+        return False
+    (_left, top, width, height), (_under, low, broad, tall) = holes
+    return (
+        low >= top + height
+        and 0.45 <= (low + tall - top) / space <= 1.5
+        and max(width, broad) / space <= 1.0
+    )
 
 
 def lower_an_octave(score: ElementTree.Element, eights: list[list[bool]]) -> None:
