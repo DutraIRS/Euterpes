@@ -6,9 +6,13 @@ import pytest
 
 from euterpes.omr_tremolo import (
     Slashed,
+    Trembled,
+    beamed_halves,
     find_slashed,
+    half_as_long,
     without_half_tremolos,
     without_slashes_as_beams,
+    write_trembled,
     write_tremolos,
 )
 
@@ -179,3 +183,123 @@ def test_one_slash_alone_under_a_beam_is_a_worn_double_beam() -> None:
     page[60:73, 80:223] = 0
     cv2.line(page, (70, 88), (92, 88), 0, 9)
     assert find_slashed(page, SPACE) == []
+
+
+class _Half:
+    """A symbol as homr reads it, as far as the length of a note goes."""
+
+    def __init__(self, rhythm: str, where: tuple[float, float], position: str = "upper") -> None:
+        self.rhythm = rhythm
+        self.image_coordinates = where
+        self.position = position
+        self._duration = None
+
+
+def _halves(numpy, beams: int, apart: int = 100):
+    """Two white heads at (60, 150) and beside it, with stems up and the beams that join them."""
+    ink = numpy.zeros((220, 400), bool)
+    heads = {}
+    for x in (60, 60 + apart):
+        ink[142:158, x - 12 : x + 12] = True
+        ink[146:154, x - 7 : x + 7] = False
+        ink[70:150, x + 10 : x + 12] = True
+        heads[(float(x), 150.0)] = (x - 12, 142, x + 12, 158)
+    for beam in range(beams):
+        ink[70 + 15 * beam : 80 + 15 * beam, 70 : 72 + apart] = True
+    return ink, heads
+
+
+@pytest.mark.parametrize("beams", [1, 2, 3])
+def test_two_half_notes_under_beams_are_one_tremolo(beams: int) -> None:
+    pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    ink, white = _halves(numpy, beams)
+    notes = [_Half("note_2.", where) for where in white]
+    (pair,) = beamed_halves([[note] for note in notes], white, ink, SPACE)
+    assert (pair.first, pair.second, pair.strokes) == ((notes[0],), (notes[1],), beams)
+    assert [each.rhythm for each in half_as_long(notes, [pair])] == ["note_4.", "note_4."]
+
+
+@pytest.mark.parametrize(
+    ("beams", "rhythms"),
+    [
+        (0, ("note_2", "note_2")),
+        (2, ("note_2", "note_4")),
+        (2, ("note_2", "note_2.")),
+        (2, ("note_8", "note_8")),  # a coarse scan's black heads can look white
+    ],
+)
+def test_half_notes_that_no_beam_joins_are_two_notes(beams, rhythms) -> None:
+    pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    ink, white = _halves(numpy, beams)
+    notes = [_Half(rhythm, where) for rhythm, where in zip(rhythms, white, strict=True)]
+    assert beamed_halves([[note] for note in notes], white, ink, SPACE) == []
+
+
+def test_a_tremolo_can_hang_from_its_heads() -> None:
+    pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    ink, white = _halves(numpy, 3)
+    heads = {(x, 69.0): (a, 220 - d, c, 220 - b) for (x, _), (a, b, c, d) in white.items()}
+    notes = [_Half("note_2", where) for where in heads]
+    (pair,) = beamed_halves([[note] for note in notes], heads, ink[::-1], SPACE)
+    assert pair.strokes == 3
+
+
+def test_black_heads_under_beams_are_no_tremolo_whatever_homr_calls_them() -> None:
+    pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    ink, places = _halves(numpy, 1)
+    chords = [[_Half("note_2", where)] for where in places]
+    assert beamed_halves(chords, {}, ink, SPACE) == []
+
+
+def test_what_stands_between_two_stems_and_joins_neither_is_no_beam() -> None:
+    pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    ink, white = _halves(numpy, 0)
+    ink[70:80, 112:130] = True  # a dash, or a letter
+    notes = [_Half("note_2", where) for where in white]
+    assert beamed_halves([[note] for note in notes], white, ink, SPACE) == []
+
+
+def test_a_note_of_the_other_staff_does_not_part_a_tremolo() -> None:
+    pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    ink, white = _halves(numpy, 2)
+    first, second = (_Half("note_2", where) for where in white)
+    between = _Half("note_8", (100.0, 200.0), "lower")
+    (pair,) = beamed_halves([[first], [between], [second]], white, ink, SPACE)
+    assert (pair.first, pair.second) == ((first,), (second,))
+
+
+def test_a_third_half_note_begins_another_tremolo() -> None:
+    pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    ink, white = _halves(numpy, 2)
+    more, others = _halves(numpy, 2)
+    ink = numpy.hstack([ink, more])
+    white |= {(x + 400, y): (a + 400, b, c + 400, d) for (x, y), (a, b, c, d) in others.items()}
+    ink[70:80, 170:472] = True  # a worn page: the beams of the two run into one
+    ink[85:95, 170:472] = True
+    notes = [_Half("note_2", where) for where in white]
+    pairs = beamed_halves([[note] for note in notes], white, ink, SPACE)
+    assert [(pair.first, pair.second) for pair in pairs] == [
+        ((notes[0],), (notes[1],)),
+        ((notes[2],), (notes[3],)),
+    ]
+
+
+def test_a_tremolo_between_two_notes_begins_at_one_and_ends_at_the_other() -> None:
+    score = ElementTree.fromstring("<score>" + "<note/>" * 3 + "</score>")
+    places = [(60.0, 150.0), (161.0, 150.0), (260.0, 150.0)]  # homr writes whole pixels
+    first, second = (_Half("note_4", where) for where in ((60.5, 150.0), (160.6, 149.8)))
+    seen = list(zip(score, places, strict=True))
+    write_trembled(score, [Trembled((first,), (second,), 2)], lambda _score: seen)
+    marks = [note.find("notations/ornaments/tremolo") for note in score]
+    assert [(mark.get("type"), mark.text) if mark is not None else None for mark in marks] == [
+        ("start", "2"),
+        ("stop", "2"),
+        None,
+    ]

@@ -1,10 +1,13 @@
-"""The slashes through a stem, a note repeated, which the recogniser does not read.
+"""Tremolos, which the recogniser does not read: a stem slashed, or two half notes under beams.
 
 A slashed dotted quarter is three eighths; homr reads the dotted quarter alone, so it would be
 held where it is to be struck again and again. A slash is a short thick stroke that stands out
 on both sides of a stem: a note head or a flag stands out on one side, a beam goes on to the next
 stem, and a staff or ledger line is thin. It is higher on the right, but under a beam it runs as
 the beam does, down with one that falls.
+
+Two half notes that beams join are struck by turns for as long as one of them says: read as two
+half notes, they last twice as long as they should.
 """
 
 from __future__ import annotations
@@ -12,15 +15,20 @@ from __future__ import annotations
 import copy
 import re
 import xml.etree.ElementTree as ElementTree
-from collections.abc import Callable, Sequence
+from collections import defaultdict
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from math import inf
 from typing import Any
 
+from euterpes.omr_beams import Head, Stem, beamed, find_stem
 from euterpes.omr_clefs import grey_picture
+
+Place = tuple[float, float]
 
 _NOTE = re.compile(r"note_(\d+)(\.*)")
 """A note in homr's words: ``note_16`` is a semiquaver, ``note_24`` one of a triplet."""
+_HALF = re.compile(r"note_2\.*")
 _BESIDE = 0.45
 """Where a slash is looked for, in staff spaces either side of its stem."""
 _PAST = 1.2
@@ -61,6 +69,21 @@ class Slashed:
     bottom: float
     strokes: int
     beams: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class Trembled:
+    """A tremolo between two notes, or two chords.
+
+    Attributes:
+        first: homr's symbols of the note it begins with.
+        second: Those of the other.
+        strokes: How many beams join the two.
+    """
+
+    first: tuple[Any, ...]
+    second: tuple[Any, ...]
+    strokes: int
 
 
 def find_slashed(page: Any, space: float) -> list[Slashed]:
@@ -247,6 +270,88 @@ def without_slashes_as_beams(
     return mended
 
 
+def beamed_halves(
+    chords: Sequence[Sequence[Any]], white: Mapping[Place, Head], ink: Any, space: float
+) -> list[Trembled]:
+    """The tremolos between two half notes of a part: no beam joins white heads for anything else.
+
+    Args:
+        chords: The part's symbols, those that begin together in one list.
+        white: The page's white heads, each by its middle, where a note that has it was seen.
+        ink: The page's picture, True where it is inked.
+        space: The staff space.
+    """
+    found = []
+    before: dict[str, tuple[Sequence[Any], Stem | None]] = {}
+    for chord in chords:
+        staves: dict[str, list[Any]] = defaultdict(list)
+        for symbol in chord:
+            if symbol.rhythm.startswith(("note", "rest")):
+                staves[symbol.position].append(symbol)
+        for staff, notes in staves.items():
+            stem = _stem_of_halves(notes, white, ink, space)
+            first, begun = before.get(staff, ((), None))
+            if stem and begun and first[0].rhythm == notes[0].rhythm:
+                strokes = _beams_between(ink, begun, stem, space)
+                if strokes and beamed(ink, begun, stem, space):
+                    found.append(Trembled(tuple(first), tuple(notes), strokes))
+                    stem = None  # the next begins another
+            before[staff] = notes, stem
+    return found
+
+
+def _stem_of_halves(
+    notes: Sequence[Any], white: Mapping[Place, Head], ink: Any, space: float
+) -> Stem | None:
+    """The stem of a half note or of a chord of them, None for what else is there."""
+    if not all(_HALF.fullmatch(note.rhythm) and note.image_coordinates in white for note in notes):
+        return None
+    return find_stem(ink, white[notes[0].image_coordinates], space)
+
+
+def _beams_between(ink: Any, first: Stem, second: Stem, space: float) -> int:
+    """How many beams join two stems, midway between them."""
+    tip = round((first.tip + second.tip) / 2)
+    near, far = round(tip - space / 2), round(tip + 3 * space)
+    if not first.up:
+        near, far = round(tip - 3 * space), round(tip + space / 2)
+    column = ink[max(near, 0) : max(far, 0), (first.x + second.x) // 2]
+    return len(_runs(column, space, _THICKEST_UNDER_A_BEAM))
+
+
+def half_as_long(voice: Sequence[Any], trembled: Sequence[Trembled]) -> list[Any]:
+    """The symbols of a part, the two notes of a tremolo each half as long as it is drawn.
+
+    Both are drawn as long as they last together.
+    """
+    halves = {id(note) for pair in trembled for note in (*pair.first, *pair.second)}
+    return [
+        _of_value(symbol, symbol.rhythm.replace("note_2", "note_4", 1))
+        if id(symbol) in halves
+        else symbol
+        for symbol in voice
+    ]
+
+
+def write_trembled(score: ElementTree.Element, trembled: Sequence[Trembled], seen: Seen) -> None:
+    """Write each tremolo between two notes, as MusicXML has it: one begins it, one ends it."""
+    kinds = {
+        _rounded(note.image_coordinates): (kind, pair.strokes)
+        for pair in trembled
+        for kind, notes in (("start", pair.first), ("stop", pair.second))
+        for note in notes
+    }
+    for note, where in seen(score):
+        if _rounded(where) in kinds:
+            kind, strokes = kinds[_rounded(where)]
+            _mark(note, strokes, kind)
+
+
+def _rounded(place: Place) -> tuple[int, int]:
+    """A place as homr writes it into the score: to the pixel."""
+    return round(place[0]), round(place[1])
+
+
 def _goes_on(first: Any, symbol: Any) -> bool:
     """Whether a symbol is one more of a run of notes of one value."""
     return bool(symbol.rhythm == first.rhythm and _NOTE.fullmatch(symbol.rhythm))
@@ -356,8 +461,8 @@ def _chords(score: ElementTree.Element) -> dict[int, list[ElementTree.Element]]:
     return groups
 
 
-def _mark(note: ElementTree.Element, strokes: int) -> None:
-    """Give a note its slashes, in place of the two-note tremolo homr may have guessed."""
+def _mark(note: ElementTree.Element, strokes: int, kind: str = "single") -> None:
+    """Give a note its strokes, in place of the two-note tremolo homr may have guessed."""
     if note.find("grace") is not None:  # an acciaccatura's one slash is no repeat
         return
     for ornaments in note.findall("notations/ornaments"):
@@ -367,4 +472,4 @@ def _mark(note: ElementTree.Element, strokes: int) -> None:
     if notations is None:
         notations = ElementTree.SubElement(note, "notations")
     ornaments = ElementTree.SubElement(notations, "ornaments")
-    ElementTree.SubElement(ornaments, "tremolo", type="single").text = str(strokes)
+    ElementTree.SubElement(ornaments, "tremolo", type=kind).text = str(strokes)

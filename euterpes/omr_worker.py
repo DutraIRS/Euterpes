@@ -108,9 +108,13 @@ from euterpes.omr_threes import Beams, with_triplets_beamed
 from euterpes.omr_ties import pairs_among, tied, write_ties
 from euterpes.omr_tremolo import (
     Slashed,
+    Trembled,
+    beamed_halves,
     find_slashed,
+    half_as_long,
     without_half_tremolos,
     without_slashes_as_beams,
+    write_trembled,
     write_tremolos,
 )
 from euterpes.omr_trills import without_digits_as_trills
@@ -693,6 +697,7 @@ class PageFound:
         signs: The words read that may be octave signs, in the input picture's pixels.
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
+        trembled: The tremolos between two notes.
         doubles: The staff space and the double sharps.
         breaths: The breath marks, with the page's staves.
         extenders: Each ``cresc.`` or ``dim.`` with a dashed line, with the page's staves.
@@ -719,6 +724,7 @@ class PageFound:
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
     doubles: tuple[float, list[DoubleSharp]] | None = None
+    trembled: list[Trembled] | None = None
     breaths: tuple[list[tuple[float, float, int]], list[Staff]] | None = None
     extenders: tuple[list[tuple[Line, float]], list[Staff]] | None = None
     beams: tuple[float, str] | None = None
@@ -1291,6 +1297,9 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
         return
     if any(mark.get("type") in ("start", "stop") for mark in score.iter("tremolo")):
         changes.append(("tremolo pairs", without_half_tremolos))
+    if found.trembled:
+        pairs = found.trembled
+        changes.append(("tremolos", lambda score: write_trembled(score, pairs, _notes_seen)))
     if not found.beams and score.find(".//staccato") is not None:  # no picture to look at
         changes.append(("ends of slurs", lambda score: _write_staccatos(score, "", [], 0.0)))
     changed = False
@@ -1571,7 +1580,9 @@ def _mending(
             if not page.space or not page.lines:
                 return [without_made_up_triplets(voice, _chords(voice)) for voice in staffs]
             digits = page.fingerings[0] if page.fingerings else []
-            return _as_printed(staffs, pictures[state["page"]], page.lines, page.space, digits)
+            page.trembled = []
+            picture = pictures[state["page"]]
+            return _as_printed(staffs, picture, page.lines, page.space, digits, page.trembled)
         except Exception as error:  # whatever goes wrong, the notes go on
             progress.write(f"lengths not mended: {error}\n")
             return staffs
@@ -1580,11 +1591,17 @@ def _mending(
 
 
 def _as_printed(
-    staffs: Any, picture: str, lines: list[list[Staff]], space: float, digits: list[Line]
+    staffs: Any,
+    picture: str,
+    lines: list[list[Staff]],
+    space: float,
+    digits: list[Line],
+    trembled: list[Trembled],
 ) -> Any:
     """The symbols, each note seen at its own head and as long as its beams on the page say.
 
-    What was made of a digit over a note, one of ``digits``, is taken off it.
+    What was made of a digit over a note, one of ``digits``, is taken off it. The tremolos
+    between two notes are added to ``trembled``.
     """
     import cv2
 
@@ -1613,7 +1630,9 @@ def _as_printed(
         voice = from_the_clef(voice)
         voice = as_high_as_written(voice, [staff for line in lines for staff in line], space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
-        voice = with_bars_between(voice, reach, between)
+        pairs = beamed_halves(_chords(voice), {centre(each): each for each in white}, ink, space)
+        voice = with_bars_between(half_as_long(voice, pairs), reach, between)
+        trembled += pairs
         voice = without_digits_as_trills(voice, digits, reach, ink, space)
         voice = without_slashes_as_beams(voice, slashed, space)
         voice = without_made_up_metres(voice, space)

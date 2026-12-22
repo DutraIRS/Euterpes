@@ -136,7 +136,7 @@ def test_quintuplets_under_a_printed_metre_stay(tmp_path: Path, place: tuple[flo
     picture = str(tmp_path / "page.png")
     cv2.imwrite(picture, _figures(2, 2))
     voice = _voice(_symbol("timeSignature/2", *place), "note_10", 10)
-    (mended,) = omr_worker._as_printed([voice], picture, [[STAFF]], float(SPACE), [])
+    (mended,) = omr_worker._as_printed([voice], picture, [[STAFF]], float(SPACE), [], [])
     assert [each.rhythm for each in mended] == [each.rhythm for each in voice]
 
 
@@ -163,5 +163,5 @@ def test_a_page_whose_every_semiquaver_is_read_as_a_triplets_is_told_by_its_metr
     picture = str(tmp_path / "page.png")
     cv2.imwrite(picture, _figures(beats, 4))
     voice = _voice(_sign(4), "note_24", 12)
-    (mended,) = omr_worker._as_printed([voice], picture, [[STAFF]], float(SPACE), [])
+    (mended,) = omr_worker._as_printed([voice], picture, [[STAFF]], float(SPACE), [], [])
     assert {each.rhythm for each in mended if each.rhythm.startswith("note")} == {rhythm}

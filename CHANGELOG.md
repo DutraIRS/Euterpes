@@ -11,6 +11,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Scans: **what is printed on a page can be asked for without its notes being read**
   (`omr_worker.printed_on`): each word with its place, size and whether it is bold, and the five
   lines of each staff, in millimetres, as a PDF's own page has them.
+- Scans: **a tremolo between two half notes is read** by the beams that join them, and lasts as long
+  as one of them: read as two half notes, its bar came out twice as long as it is.
 - Scans: **the words that are sung are read**: each syllable goes to its own note, in as many verses
   as are printed, with its hyphens, the lines it is held by, and two words on one note joined.
 - A page quality tool (`tools/fidelity/page_quality.py`) counts, for the default layout of a
