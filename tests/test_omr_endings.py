@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from types import SimpleNamespace
 from typing import Any
 from xml.etree import ElementTree
@@ -209,6 +210,16 @@ def test_the_endings_found_are_written_over_their_bars_and_homrs_own_are_not() -
     assert _voltas() == []
     # A bar of the line of music above stands as far along it.
     assert _voltas(Ending(1, 180, 600, "1.", True)) == [(5, 5, "1.")]
+
+
+def test_a_part_short_of_a_bar_does_not_say_where_the_endings_are() -> None:
+    score = _score()
+    short = copy.deepcopy(score.find("part"))
+    assert short is not None
+    short.remove(short.findall("measure")[0])
+    score.insert(1, short)
+    write_endings(score, [Ending(0, 700, 1000, "1.", True)], LINES, _places)
+    assert [len(list(part.iter("ending"))) for part in score.findall("part")] == [0, 2]
 
 
 def test_an_ending_cut_by_the_end_of_a_line_of_music_is_written_as_one() -> None:

@@ -133,6 +133,23 @@ def test_the_bars_are_numbered_on_and_each_part_goes_on_with_its_own():
     assert _said(joined, 0) == _said(joined, 1)
 
 
+def test_a_part_short_of_a_bar_is_with_the_others_again_on_the_next_page():
+    short = _page(_first(), _bar(2), _bar(3), parts=2)
+    part = short.findall("part")[0]
+    part.remove(part.findall("measure")[2])
+    joined = joined_pages([short, _page(_first(), _bar(2), parts=2), _page(_first(), parts=2)])
+    numbers = [
+        [bar.get("number") for bar in part.findall("measure")] for part in joined.findall("part")
+    ]
+    assert numbers == [["1", "2", "4", "5", "6"], ["1", "2", "3", "4", "5", "6"]]
+    (score,) = read_musicxml_book(ElementTree.tostring(joined), fit_bars=True)
+    sounding = [
+        {int(event.onset) for event in staff.voices[0].events if event.notes}
+        for staff in score.staves
+    ]
+    assert sounding == [{0, 1, 3, 4, 5}, {0, 1, 2, 3, 4, 5}]  # each bar is a semibreve long
+
+
 @pytest.mark.parametrize("missing", ["key", "time", "clefs"])
 def test_a_page_of_which_something_was_not_read_is_joined_all_the_same(missing):
     empty = [] if missing == "clefs" else None

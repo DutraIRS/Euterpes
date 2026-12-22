@@ -227,25 +227,41 @@ def doubtful_bars(score: Score) -> tuple[int, ...]:
 
     One that holds more than its time signature says (:func:`overfull_bars`), and one where a
     staff has a moment with neither a note nor a rest: printed music fills every moment of a
-    staff, so something there was not read, or was read with another length.
+    staff, so something there was not read, or was read with another length. So was a bar with
+    nothing in it between two that have something; a staff left out of a whole line has more.
     """
     over = set(overfull_bars(score))
+    unread = {at for staff in score.staves for at in _unread(staff, score.bars)}
     return tuple(
         bar.number
         for count, bar in enumerate(score.bars, start=1)
-        if count in over or any(_has_a_hole(staff, bar) for staff in score.staves)
+        if count in over | unread or any(_has_a_hole(staff, bar) for staff in score.staves)
     )
 
 
-def _has_a_hole(staff: Staff, bar: Bar) -> bool:
-    """Whether a staff with music in a bar says nothing for a part of it."""
-    events = [
+def _unread(staff: Staff, bars: Sequence[Bar]) -> list[int]:
+    """The bars where a staff has nothing, between two where it has, counted from 1."""
+    held = [bool(_said(staff, bar)) for bar in bars]
+    around = zip(held, held[1:], held[2:], strict=False)
+    return [
+        at for at, (before, here, after) in enumerate(around, 2) if before and after and not here
+    ]
+
+
+def _said(staff: Staff, bar: Bar) -> list[Event]:
+    """The notes and rests a staff has in a bar, those held into it too."""
+    return [
         event
         for voice in staff.voices
         for event in voice.events
         if event.kind is not EventKind.SKIP and event.length
         if bar.start < event.onset + event.length and event.onset < bar.end
     ]
+
+
+def _has_a_hole(staff: Staff, bar: Bar) -> bool:
+    """Whether a staff with music in a bar says nothing for a part of it."""
+    events = _said(staff, bar)
     filled = bar.start
     for event in sorted(events, key=lambda each: each.onset):
         if event.onset > filled:

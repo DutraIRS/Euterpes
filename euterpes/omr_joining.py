@@ -5,6 +5,9 @@ one of them is what already goes on from the page before, it is left out, or it 
 again; where it is not, it must stay. homr's own joining compares every page with the end of the
 first: a page that goes back to what the first had, after one that had another, loses it, and all
 its notes come out twice as long, or in another key or clef.
+
+A page begins at one bar in all its parts. Where a bar of one was not read, that part has one less
+than the others, and numbered on from its own last bar it would be ahead of them from there on.
 """
 
 from __future__ import annotations
@@ -28,17 +31,23 @@ def joined_pages(pages: Sequence[ElementTree.Element]) -> ElementTree.Element:
     score, *later = pages
     parts = score.findall("part")
     now = [_in_force(part) for part in parts]
+    bars = _most_bars(score)
     for page in later:
         for part, begun, own in zip(parts, now, page.findall("part"), strict=False):
-            before = len(part.findall("measure"))
             measures = own.findall("measure")
             if measures:
                 _leave_out(measures[0], begun)
-            for number, measure in enumerate(measures, before + 1):
+            for number, measure in enumerate(measures, bars + 1):
                 measure.set("number", str(number))
                 part.append(measure)
             begun.update(_in_force(own))
+        bars += _most_bars(page)
     return score
+
+
+def _most_bars(page: ElementTree.Element) -> int:
+    """How many bars a page has: as many as the part of it that has most."""
+    return max((len(part.findall("measure")) for part in page.findall("part")), default=0)
 
 
 def _in_force(part: ElementTree.Element) -> InForce:

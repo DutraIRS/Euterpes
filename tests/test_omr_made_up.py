@@ -9,7 +9,11 @@ from typing import Any
 
 import pytest
 
-from euterpes.omr_made_up import with_bars_ended_once, without_made_up_triplets
+from euterpes.omr_made_up import (
+    with_bars_ended_once,
+    with_chords_of_one_length,
+    without_made_up_triplets,
+)
 
 
 class _Symbol:
@@ -188,3 +192,30 @@ def test_a_bar_line_read_as_two_signs_in_one_part_leaves_the_parts_in_step() -> 
 
     plain = "clef_G2 note_4 barline note_4 repeatEnd note_4 barline"
     assert bars(plain.replace("repeatEnd", "repeatEnd barline")) == bars(plain)
+
+
+@pytest.mark.parametrize(
+    ("read", "meant"),
+    [
+        (["note_6. upper", "note_4. upper"], ["note_6.", "note_6."]),
+        (["note_4 upper", "note_6 upper", "note_6 upper"], ["note_6", "note_6", "note_6"]),
+        (["note_6. upper", "note_4. upper2"], ["note_6.", "note_4."]),
+        (["note_6. upper", "note_4. lower"], ["note_6.", "note_4."]),
+        (["note_6 upper", "note_2 upper"], ["note_6", "note_2"]),
+        (["note_4 upper", "note_6G upper"], ["note_4", "note_6G"]),
+        (["note_4 upper", "note_4 upper"], ["note_4", "note_4"]),
+    ],
+    ids=["dotted", "of three", "two voices", "two staves", "unlike", "a grace note", "plain"],
+)
+def test_the_notes_of_one_chord_printed_alike_have_one_length(read, meant) -> None:
+    vocabulary = pytest.importorskip("homr.transformer.vocabulary")
+    chord = []
+    for each in read:
+        rhythm, staff = each.split()
+        chord.append(vocabulary.EncodedSymbol(rhythm, "C5", position=staff))
+        chord[-1].get_duration()  # homr keeps it, and writes the note by it
+    found = with_chords_of_one_length(chord, [chord])
+    assert [note.rhythm for note in found] == meant
+    lengths = [vocabulary.EncodedSymbol(rhythm).get_duration().fraction for rhythm in meant]
+    assert [note.get_duration().fraction for note in found] == lengths
+    assert [note.rhythm for note in chord] == [each.split()[0] for each in read]

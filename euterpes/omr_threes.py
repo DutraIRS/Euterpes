@@ -11,14 +11,22 @@ note makes up their beat. So the bar has the last word: it must come out whole.
 
 from __future__ import annotations
 
-import copy
 from collections import Counter
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
-from euterpes.omr_made_up import AROUND, FEWEST, Beams, Chord, bars_of, counting_beats, length_of
+from euterpes.omr_made_up import (
+    AROUND,
+    FEWEST,
+    Beams,
+    Chord,
+    bars_of,
+    counting_beats,
+    length_of,
+    of_rhythm,
+)
 
 BEAT = Fraction(1, 4)
 GROUPS = 3
@@ -148,7 +156,4 @@ def _is_short(note: Any) -> bool:
 
 
 def _in_a_triplet(note: Any) -> Any:
-    changed = copy.copy(note)
-    changed.rhythm = f"note_{int(note.rhythm.removeprefix('note_')) * 3 // 2}"
-    changed._duration = None  # homr keeps what it worked out from the rhythm
-    return changed
+    return of_rhythm(note, f"note_{int(note.rhythm.removeprefix('note_')) * 3 // 2}")

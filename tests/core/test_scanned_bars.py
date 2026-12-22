@@ -280,7 +280,16 @@ def test_a_bar_with_a_silent_moment_is_worth_a_look():
     """A page fills every moment of a staff: with nothing there, something was not read."""
     bars = r"c'4 d' | c'4 s | s4 d' | s2 | << { e'4 s } \\ { s c' } >> |"
     piece = parse(rf"\new Staff {{ \time 2/4 {bars} }}").score
-    assert doubtful_bars(piece) == (2, 3)
+    assert doubtful_bars(piece) == (2, 3, 4)
+
+
+def test_a_bar_of_which_one_staff_was_not_read_is_worth_a_look():
+    """A bar's rest is printed too. A staff left out of a line, or not begun yet, is no such bar."""
+    upper = r"\new Staff { \time 2/4 " + "c'2 | " * 7 + "}"
+    lower = r"\new Staff { \time 2/4 s2 | c2 | s2 | c2 | s2 | s2 | c2 | }"
+    assert doubtful_bars(parse(f"<< {upper} {lower} >>").score) == (3,)
+    held = r"\new Staff { \time 2/4 c'2~ | c'2 | R2 | c'2 | }"
+    assert doubtful_bars(parse(held).score) == ()
 
 
 def test_an_overfull_bar_is_worth_a_look_too():

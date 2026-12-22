@@ -289,6 +289,14 @@ All notable changes to Euterpes are documented here. The format follows
   `\textSpannerUp`, `\setTextCresc` and their like are kept and reported like the other style
   commands; clefs `G2`, `F4`, `C3`, `C4` and `tenorG` are known.
 - `\set Timing.measurePosition` is a pickup (negative) or a start part-way into the bar
+- Scans: **a bar not read in one part no longer sets that part a bar early on all the pages after
+  it**: every page begins at the same bar in all parts, a repeat's endings are placed by the parts
+  read whole, and the bar left empty is listed as one to check.
+- **Any mix of repeat signs and endings is written as a file that opens again**: an ending with
+  nothing before it to repeat, or a repeat begun inside another's ending, as a part misread on a
+  scan can have, made an `\alternative` without its `\repeat`.
+- Scans: **the notes of one chord have one length** where they are printed alike: of some the
+  recognition took one note for a triplet's and the other not.
 - Scans: a page that begins without a time signature goes on in the metre of the page before, and no
   longer in one worked out from its bars: 6/8 came out as 3/4 from the second page on.
 - Scans: a time signature that is plain to read on the page is the metre, though its bars were read

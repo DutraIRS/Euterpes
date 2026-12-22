@@ -92,7 +92,12 @@ from euterpes.omr_lyrics import (
     verses,
     write_lyrics,
 )
-from euterpes.omr_made_up import bars_of, with_bars_ended_once, without_made_up_triplets
+from euterpes.omr_made_up import (
+    bars_of,
+    with_bars_ended_once,
+    with_chords_of_one_length,
+    without_made_up_triplets,
+)
 from euterpes.omr_metre import (
     lengths_as_drawn,
     lengths_printed,
@@ -1671,6 +1676,7 @@ def _as_printed(
         chords, metres = _chords(voice), metres_seen(voice, grey, lines, space)
         beams, drawn = _beams_over(chords, heads, ink, space), lengths_as_drawn(chords, metres)
         voice = without_made_up_triplets(voice, chords, beams, drawn)
+        voice = with_chords_of_one_length(voice, _chords(voice))
         beams = _beams_over(_chords(voice), heads, ink, space)
         voice = with_triplets_beamed(voice, _chords(voice), beams)
         mended.append(with_units_as_printed(voice, _chords(voice), metres))

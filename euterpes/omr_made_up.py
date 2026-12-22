@@ -126,6 +126,35 @@ def without_made_up_triplets(
     return [plain.get(id(symbol), symbol) for symbol in voice]
 
 
+def of_rhythm(symbol: Any, rhythm: str) -> Any:
+    """A symbol of homr's with another rhythm; its own stays as it is."""
+    changed = copy.copy(symbol)
+    changed.rhythm = rhythm
+    changed._duration = None  # homr keeps what it worked out from the rhythm
+    return changed
+
+
+def with_chords_of_one_length(voice: Sequence[Any], chords: Sequence[Chord]) -> list[Any]:
+    """A page's symbols of one part, no chord of one voice partly in a triplet.
+
+    homr may say of a chord's upper note that it is a triplet's and of its lower one, printed
+    alike, that it is not. The bar is timed by the shorter of the two: both have its length.
+    """
+    same: dict[int, Any] = {}
+    for chord in chords:
+        for staff in ("upper", "lower"):  # homr's upper2 and lower2 are a staff's second voice
+            notes = [
+                each for each in chord if each.rhythm.startswith("note") and each.position == staff
+            ]
+            drawn = {each.remove_tuplet().rhythm for each in notes}
+            tripled = [each.rhythm for each in notes if each.rhythm not in drawn]
+            if len(drawn) == 1 and tripled:
+                for note in notes:
+                    if note.rhythm in drawn:
+                        same[id(note)] = of_rhythm(note, tripled[0])
+    return [same.get(id(symbol), symbol) for symbol in voice]
+
+
 def _speaks_as_drawn(
     bar: Sequence[Chord], read: Fraction, drawn: Fraction, beats: bool, beams: Beams
 ) -> bool:

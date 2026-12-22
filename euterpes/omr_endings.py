@@ -12,6 +12,7 @@ homr wrote, :func:`write_endings`.
 
 from __future__ import annotations
 
+import itertools
 import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
@@ -295,16 +296,19 @@ def write_endings(
 ) -> None:
     """Put the endings of a page in the place of those homr wrote.
 
+    A part of which a bar was not read has them where they are not: the parts with most bars tell.
+
     Args:
         score: What homr wrote of the page.
         endings: Those found on it, from the top and the left.
         lines: Its lines of music, each its staves, in the same pixels.
         places: Where the notes and rests of a measure were seen.
     """
-    for part in score.findall("part"):
-        measures = part.findall("measure")
-        for measure in measures:
-            _without_endings(measure)
+    parts = [part.findall("measure") for part in score.findall("part")]
+    for measure in itertools.chain(*parts):
+        _without_endings(measure)
+    most = max(map(len, parts), default=0)
+    for measures in (each for each in parts if len(each) == most):
         at = [_middle(places(measure), lines) for measure in measures]
         spans: list[tuple[Ending, list[int]]] = []
         for ending in endings:

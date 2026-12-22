@@ -12,7 +12,6 @@ half notes, they last twice as long as they should.
 
 from __future__ import annotations
 
-import copy
 import re
 import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
@@ -23,6 +22,7 @@ from typing import Any
 
 from euterpes.omr_beams import Head, Stem, beamed, find_stem
 from euterpes.omr_clefs import grey_picture
+from euterpes.omr_made_up import of_rhythm
 
 Place = tuple[float, float]
 
@@ -265,7 +265,7 @@ def without_slashes_as_beams(
         if 2 * len(changed) > end - start:  # most of a run of even notes: the rest were not seen
             for index in range(start, end):
                 if mended[index] is voice[index]:
-                    mended[index] = _of_value(voice[index], changed[0].rhythm)
+                    mended[index] = of_rhythm(voice[index], changed[0].rhythm)
         start = end
     return mended
 
@@ -326,7 +326,7 @@ def half_as_long(voice: Sequence[Any], trembled: Sequence[Trembled]) -> list[Any
     """
     halves = {id(note) for pair in trembled for note in (*pair.first, *pair.second)}
     return [
-        _of_value(symbol, symbol.rhythm.replace("note_2", "note_4", 1))
+        of_rhythm(symbol, symbol.rhythm.replace("note_2", "note_4", 1))
         if id(symbol) in halves
         else symbol
         for symbol in voice
@@ -357,13 +357,6 @@ def _goes_on(first: Any, symbol: Any) -> bool:
     return bool(symbol.rhythm == first.rhythm and _NOTE.fullmatch(symbol.rhythm))
 
 
-def _of_value(symbol: Any, rhythm: str) -> Any:
-    changed = copy.copy(symbol)
-    changed.rhythm = rhythm
-    changed._duration = None  # homr keeps what it worked out from the rhythm
-    return changed
-
-
 def _as_beamed(symbol: Any, slashed: Sequence[Slashed], space: float) -> Any:
     written = _NOTE.fullmatch(symbol.rhythm)
     if written is None or symbol.image_coordinates is None:
@@ -374,7 +367,7 @@ def _as_beamed(symbol: Any, slashed: Sequence[Slashed], space: float) -> Any:
         return symbol
     if int(plain[1]) != 2 ** (2 + stem.beams + stem.strokes):  # they were not counted as beams
         return symbol
-    return _of_value(symbol, f"note_{int(written[1]) // 2**stem.strokes}{written[2]}")
+    return of_rhythm(symbol, f"note_{int(written[1]) // 2**stem.strokes}{written[2]}")
 
 
 def _nearest(
