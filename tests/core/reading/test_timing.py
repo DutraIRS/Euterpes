@@ -8,6 +8,7 @@ from euterpes.core.reading.figures import (
     UNNUMBERED,
     Figure,
     Group,
+    figures_of,
     on_their_staves,
     over_bar_lines,
     readings,
@@ -15,7 +16,7 @@ from euterpes.core.reading.figures import (
 from euterpes.core.reading.grid import CUT_BAR, STOPS, agree, timed
 from euterpes.core.reading.lanes import Placed, deal, in_tuplets, pieces, written
 from euterpes.core.reading.notes import Chord, Head
-from euterpes.core.reading.page import Box, Glyph
+from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 from euterpes.core.reading.timing import SURE, timed_bar
 
 SPACE = 1.75
@@ -26,6 +27,10 @@ def _note(x, value, stem=UP, *, staff=0, dots=0, beam=-1, position=0):
     y = 40.0 + 20 * staff - position * SPACE / 2
     glyph = Glyph("noteheads.s2", Box(x, y - 0.9, x + 2.3, y + 0.9), x, y, 20.0, "Emmentaler-20")
     return Chord(x, staff, (Head(glyph, position),), None, value, dots, stem, group=beam)
+
+
+def _line(x1, y1, x2, y2):
+    return Stroke("ML", ((x1, y1), (x2, y2)), width=0.18)
 
 
 def _rest(x, value, *, staff=0, dots=0):
@@ -220,6 +225,20 @@ def test_a_figure_under_a_beam_is_for_the_staff_of_the_beam():
     upper = [_note(x, 3, DOWN, beam=0) for x in (10, 16, 22)]
     figure = Figure(3, 17.1, 53, 1)
     assert on_their_staves([*upper, _note(10, 1, staff=1)], [figure], 2, SPACE)[0].staff == 0
+
+
+def test_a_bracket_is_for_the_notes_its_hooks_turn_to():
+    """Between two staves it may stand nearer the wrong one, whose notes may add up to it too."""
+    upper = [_note(x, 2, DOWN) for x in (10, 16, 22)]
+    lower = [_note(x, 2, staff=1) for x in (10, 16, 22)]
+    ends = (_line(10, 52, 14, 52), _line(18, 52, 23, 52))
+    word = Word("3", Box(15, 51, 17, 53), 8.0, "C059-Italic", italic=True)
+    for hook, points, staff in ((50.9, -1, 0), (53.1, 1, 1)):
+        hooks = (_line(10, 52, 10, hook), _line(23, 52, 23, hook))
+        page = Page(0, 210, 297, strokes=(*ends, *hooks))
+        figure = figures_of(page, {1: [word]}, SPACE)[0]
+        assert (figure.bracket, figure.points) == ((10, 23), points)
+        assert on_their_staves([*upper, *lower], [figure], 2, SPACE)[0].staff == staff
 
 
 def test_a_tuplet_over_a_bar_line_goes_on_with_its_figure_unprinted():

@@ -189,6 +189,19 @@ def test_accidentals_in_two_columns_both_reach_their_chord():
     assert found.loose == ()
 
 
+def test_a_natural_right_before_a_sharp_is_half_of_its_sign():
+    """It takes back a double sharp; two voices on the line do not share the halves out."""
+    heads = [_head(60.0, 45.25), _head(63.0, 45.25)]
+    stems = [_stem(62.2, 39.0, 45.0), _stem(63.0, 45.5, 51.5)]
+    signs = [
+        _sign("accidentals.natural", 56.5, 57.6, 45.25),
+        _sign("accidentals.sharp", 57.8, 59.7, 45.25),
+    ]
+    found = _made([*heads, *signs], stems)
+    assert sorted(head.alter for chord in found.chords for head in chord.heads if head.alter)
+    assert not any(head.alter == 0 for chord in found.chords for head in chord.heads)
+
+
 def test_an_accidental_far_before_a_note_is_loose():
     found = _made([_head(60.0, 45.25), _sign("accidentals.sharp", 54.1, 56.0, 45.25)])
     assert found.chords[0].heads[0].alter is None

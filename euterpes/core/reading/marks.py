@@ -1114,9 +1114,7 @@ def _octaves(mine: _Mine, system: System) -> list[OctaveSign]:
         )
         reaches = right >= system.right - 2 * space
         signs.append(
-            OctaveSign(
-                staff, box.left - 0.5 * space, right + 0.5 * space, octaves, reaches and not hooked
-            )
+            OctaveSign(staff, box.left - 0.5 * space, right, octaves, reaches and not hooked)
         )
     signs.extend(_continuations(mine, system, lines, claimed))
     return sorted(signs, key=lambda s: (s.staff, s.left))
@@ -1152,5 +1150,5 @@ def _continuations(
             for x, a, b in uprights
         )
         reaches = right >= system.right - 2 * space
-        found.append(OctaveSign(staff, system.left, right + 0.5 * space, 0, reaches and not hooked))
+        found.append(OctaveSign(staff, system.left, right, 0, reaches and not hooked))
     return found

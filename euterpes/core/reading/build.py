@@ -32,6 +32,7 @@ from euterpes.core.reading.metre import common_length, cuts
 from euterpes.core.reading.notes import Chord, Found
 from euterpes.core.reading.notes import read_chords as _read_chords
 from euterpes.core.reading.page import Page, Word
+from euterpes.core.reading.prefatory import without_prefaces
 from euterpes.core.reading.signatures import (
     ClefSign,
     Running,
@@ -163,6 +164,7 @@ def _shown_metre(state: _State) -> tuple[int, int, str] | None:
 
 def _read_pages(pages: Sequence[Page], state: _State) -> _State:
     """Read the pages into the state's part, and return the state at their end."""
+    pages = [without_prefaces(page) for page in pages]
     laid = [(page, find_systems(page)) for page in pages]
     state.sheet = _sheet([(page, systems) for page, systems in laid if systems])
     state.sung = lyric_fonts(laid)

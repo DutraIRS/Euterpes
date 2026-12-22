@@ -339,3 +339,47 @@ def _two_lines(path, first, second):
 def test_a_hyphen_at_the_end_of_a_line_is_a_hyphen(tmp_path):
     (page,) = read_pages(_two_lines(tmp_path / "lines.pdf", "hal-", "lelujah"))
     assert [word.text for word in page.words] == ["hal-", "lelujah"]
+
+
+def _character(letter, left, right, font="C059-Roman", size=10.0, low=0.0, high=5.0):
+    """A character on a line of text, its left and right edges in points."""
+    from types import SimpleNamespace
+
+    from euterpes.adapters.pdf_glyphs import MM
+    from euterpes.core.reading.page import Box
+
+    return SimpleNamespace(
+        letter=letter,
+        font=font,
+        size=size,
+        origin_y=50.0,
+        pt_origin=(left, 500.0),
+        pt_box=(left, right, 500.0 + low, 500.0 + high),
+        box=Box(left * MM, 48.0, right * MM, 50.0),
+    )
+
+
+def _texts(*characters):
+    from euterpes.adapters.pdf_glyphs import _words
+
+    return [(word.text, word.font) for word in _words(list(characters))]
+
+
+def test_a_letter_borrowed_from_another_font_is_part_of_its_word():
+    """LilyPond takes a sign its font lacks from another, as the tie under two sung vowels."""
+    tie = _character("\u203f", 9, 17, "FreeSerif", low=-2.0, high=0.0)
+    word = [_character("o", 5, 10), tie, _character("e", 16, 21)]
+    assert _texts(*word) == [("o\u203fe", "C059-Roman")]
+    italic = _character("p", 28, 33, "C059-Italic")
+    assert _texts(*word, italic) == [("o\u203fe", "C059-Roman"), ("p", "C059-Italic")]
+
+
+def test_a_narrow_character_with_no_letter_high_over_the_line_is_an_apostrophe():
+    unnamed = {"font": "", "size": 1.0}
+    high = _character("\0", 11, 12, low=4.5, high=7.1, **unnamed)
+    assert _texts(_character("m", 5, 10), high, _character("e", 13, 18)) == [("m'e", "C059-Roman")]
+    low = _character("\0", 11, 12, low=-1.0, high=1.5, **unnamed)
+    assert _texts(_character("m", 5, 10), low, _character("e", 13, 18)) == [
+        ("m", "C059-Roman"),
+        ("e", "C059-Roman"),
+    ]

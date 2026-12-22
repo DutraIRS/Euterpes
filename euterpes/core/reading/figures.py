@@ -56,6 +56,8 @@ _FINGERS = 5
 _MOVED_DOT = 0.1
 _UNBEAMED = 0.3
 _JOINED = 0.3
+_HOOK = 2.0
+"""How long the hook at a bracket's end is at most, in staff spaces."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +70,8 @@ class Figure:
         y: Its middle, down.
         staff: The staff it is nearest to.
         bracket: Where the bracket it stands in begins and ends, across; None without one.
+        points: Which way the hooks at the bracket's ends turn, to its notes: 1 down the page,
+            -1 up, 0 without hooks.
     """
 
     number: int
@@ -75,6 +79,7 @@ class Figure:
     y: float
     staff: int
     bracket: tuple[float, float] | None = None
+    points: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,21 +118,38 @@ class Reading:
 
 def figures_of(page: Page, words: dict[int, list[Word]], space: float) -> list[Figure]:
     """The tuplet figures of a system, each with the bracket it stands in."""
-    return [
-        Figure(
-            int(word.text),
-            word.box.middle_x,
-            word.box.middle_y,
-            staff,
-            _bracket(page, word, space),
-        )
-        for staff, found in words.items()
-        for word in found
-    ]
+    made = []
+    for staff, found in words.items():
+        for word in found:
+            left, right = _bracket(page, word, space)
+            across = (left[0], right[0]) if left is not None and right is not None else None
+            points = _hooks(page, (left, right), space) if left and right else 0
+            made.append(
+                Figure(int(word.text), word.box.middle_x, word.box.middle_y, staff, across, points)
+            )
+    return made
 
 
-def _bracket(page: Page, word: Word, space: float) -> tuple[float, float] | None:
-    """Where the bracket broken by a figure begins and ends: a thin line on each side of it."""
+def _hooks(page: Page, ends: Sequence[tuple[float, float]], space: float) -> int:
+    """Which way the short uprights at a bracket's ends turn: 1 down the page, -1 up, 0 none."""
+    turns = 0
+    for stroke in page.strokes:
+        corners = stroke.corners
+        if len(corners) != 2 or abs(corners[0][0] - corners[1][0]) > 0.1 * space:
+            continue
+        for x, y in ends:
+            here, there = sorted((each[1] for each in corners), key=lambda end: abs(end - y))
+            near = abs(corners[0][0] - x) <= 0.1 * space and abs(here - y) <= 0.1 * space
+            if near and abs(there - here) <= _HOOK * space:
+                turns += 1 if there > here else -1
+    return (turns > 0) - (turns < 0)
+
+
+_End = tuple[float, float]
+
+
+def _bracket(page: Page, word: Word, space: float) -> tuple[_End | None, _End | None]:
+    """The ends of the bracket broken by a figure: a thin line on each side of it."""
     left = right = None
     for stroke in page.strokes:
         box = stroke.box
@@ -137,10 +159,10 @@ def _bracket(page: Page, word: Word, space: float) -> tuple[float, float] | None
             continue
         ends = sorted(stroke.corners)
         if abs(ends[1][0] - word.box.left) < space and abs(ends[1][1] - word.box.middle_y) < space:
-            left = ends[0][0]
+            left = ends[0]
         if abs(ends[0][0] - word.box.right) < space and abs(ends[0][1] - word.box.middle_y) < space:
-            right = ends[1][0]
-    return (left, right) if left is not None and right is not None else None
+            right = ends[1]
+    return left, right
 
 
 def on_their_staves(
@@ -149,12 +171,14 @@ def on_their_staves(
     """The figures, each with the staff of the notes its bracket spans or its beam joins.
 
     A figure under a staff's beam may stand nearer to the staff below, whose notes it cannot be
-    for: they do not add up to it.
+    for: they do not add up to it. A bracket's hooks turn to its notes.
     """
     found = []
     every = range(len(chords))
     for figure in figures:
         near = sorted(range(staves), key=lambda staff: abs(staff - figure.staff))
+        if figure.points:
+            near.sort(key=lambda staff: not _turned_to(chords, figure, staff, space))
         ways: Iterable[tuple[int, list[int]]] = (
             (
                 (staff, members)
@@ -167,6 +191,19 @@ def on_their_staves(
         staff = next((s for s, each in ways if _makes(chords, each, figure.number)), figure.staff)
         found.append(replace(figure, staff=staff))
     return found
+
+
+def _turned_to(chords: Sequence[Chord], figure: Figure, staff: int, space: float) -> bool:
+    """Whether a staff's notes within a bracket stand on the side its hooks turn to."""
+    assert figure.bracket is not None
+    left, right = figure.bracket
+    heights = [
+        _height(chord)
+        for chord in chords
+        if chord.staff == staff and left <= _right(chord) and chord.x <= right + 0.2 * space
+    ]
+    middle = sum(heights) / len(heights) if heights else figure.y
+    return (middle - figure.y) * figure.points > 0
 
 
 def _spanned(
@@ -426,6 +463,8 @@ def _bracketed(
         if not some:
             continue
         above = figure.y < sum(_height(chords[k]) for k in some) / len(some)
+        if figure.points:
+            above = figure.points > 0
         for stem in (1, -1) if above else (-1, 1):
             side = [k for k in some if chords[k].stem == stem]
             both = [k for k in some if chords[k].stem in (stem, 0)]

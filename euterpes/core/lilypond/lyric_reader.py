@@ -91,8 +91,22 @@ class LyricReader(MarkupReader):
     def _lyricmode(self) -> Node | None:
         r"""``\lyricmode { ... }``: syllables kept, most often in a variable for ``\lyricsto``."""
         start = self._take().start
+        if self._wraps_lyricsto():
+            return self._wrapped_lyricsto()
         tokens, body = self._lyric_block()
         return LyricsNode(self._end(start), "", tokens, body, _is_timed(tokens))
+
+    def _wraps_lyricsto(self) -> bool:
+        r"""Whether braces are ahead that hold a ``\lyricsto``, which says whose notes are sung."""
+        inner = self._peek(1)
+        return self._at(TokenKind.OPEN_BRACE) and inner is not None and inner.text == "\\lyricsto"
+
+    def _wrapped_lyricsto(self) -> Node | None:
+        r"""``{ \lyricsto "name" \words }``, as ``\lyricmode`` may hold it."""
+        self._take()
+        node = self._lyricsto()
+        self._accept(TokenKind.CLOSE_BRACE)
+        return node
 
     def _lyricsto(self) -> Node | None:
         r"""``\lyricsto "name" { ... }``: syllables for the notes of the voice of that name."""
@@ -132,6 +146,8 @@ class LyricReader(MarkupReader):
             return None
         elif self._at(TokenKind.OPEN_SIMULTANEOUS):
             return self._simultaneous()  # \context Lyrics << \context Lyrics = "v1" \verse >>
+        if self._wraps_lyricsto():
+            return self._wrapped_lyricsto()
         tokens, body = self._lyric_block()
         return LyricsNode(self._end(start), "", tokens, body, _is_timed(tokens))
 

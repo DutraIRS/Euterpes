@@ -257,3 +257,14 @@ def test_find_singable_note_resolves_slurred_tied_and_rest_events():
     # Rest resolves to closest preceding singable note
     _notes, target = find_singable_note(doc, rest.id)
     assert target == e4.id
+
+
+def test_a_lyricsto_inside_lyricmode_names_the_voice_and_is_no_syllable():
+    r"""``\context Lyrics \lyricmode { \lyricsto "tune" \verse }``: old files write it so."""
+    music = r"""verse = \lyricmode { one two }
+      << \new Voice = "tune" { c'4 d' } \context Lyrics = "x" %s >>"""
+    for lyrics in (
+        r'\lyricmode { \lyricsto "tune" \verse }',
+        r'\lyricmode { \lyricsto "tune" { one two } }',
+    ):
+        assert _by_note(music % lyrics) == [("C4", "one"), ("D4", "two")]

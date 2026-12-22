@@ -2,7 +2,8 @@
 
 This is geometry on a page's strokes alone. A staff is five level lines at one distance; a
 system is the staves that sound together; a bar line is a thin upright that runs from the top
-line of a staff to the bottom line of the same or a lower one.
+line of a staff to the bottom line of the same or a lower one. In editions of old music it may
+stand between the staves alone, from the bottom line of one to the top line of the next.
 """
 
 from __future__ import annotations
@@ -265,6 +266,19 @@ def _covered(upright: Upright, staves: Sequence[Staff]) -> range | None:
     return None
 
 
+def _between(upright: Upright, staves: Sequence[Staff]) -> range | None:
+    """The two staves a bar line stands between, touching the one's last line, the other's first."""
+    for index, (upper, lower) in enumerate(pairwise(staves)):
+        if (
+            abs(upright.top - upper.bottom) <= 0.2
+            and abs(upright.bottom - lower.top) <= 0.2
+            and _reaches(upper, upright.x)
+            and _reaches(lower, upright.x)
+        ):
+            return range(index, index + 2)
+    return None
+
+
 def _root(parents: list[int], index: int) -> int:
     while parents[index] != index:
         parents[index] = parents[parents[index]]
@@ -286,7 +300,7 @@ def find_systems(page: Page) -> list[System]:
     parents = list(range(len(staves)))
     covers: list[tuple[Upright, range]] = []
     for upright in lines:
-        covered = _covered(upright, staves)
+        covered = _covered(upright, staves) or _between(upright, staves)
         if covered is None:
             continue
         covers.append((upright, covered))

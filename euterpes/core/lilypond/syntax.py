@@ -741,6 +741,17 @@ class HiddenNotesNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class HiddenRestsNode(Node):
+    r"""``\hide Rest`` or ``\omit Rest``: rests take their time and are not drawn."""
+
+    hidden: bool
+    once: bool = False
+    r"""Whether it was written after ``\once``: for the next rest only."""
+    whole_bars: bool = False
+    """Whether it is said of the rests of whole bars (``MultiMeasureRest``), not of the others."""
+
+
+@dataclass(frozen=True, slots=True)
 class AutoBeamNode(Node):
     r"""``\autoBeamOn`` or ``\set autoBeaming = ##t`` (True), or its opposite (False)."""
 

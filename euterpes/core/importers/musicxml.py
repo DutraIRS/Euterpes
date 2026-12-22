@@ -1226,7 +1226,9 @@ class _Reader:
         trembled = _tremolo(element, duration) if pitch is not None else 0
         kind = EventKind.NOTE if pitch is not None else EventKind.REST
         rest = element.find("rest")
-        if rest is not None and rest.get("measure") == "yes":
+        if rest is not None and element.get("print-object") == "no":
+            kind = EventKind.SKIP  # the time passes, and the page shows nothing
+        elif rest is not None and rest.get("measure") == "yes":
             kind = EventKind.MEASURE_REST
         marks = self._marks_at(part, staff, voice, onset, state)
         lane.append(
@@ -1550,6 +1552,7 @@ class _Reader:
                 sorted(at for at, new in self._breaks.items() if new and 0 < at < length)
             ),
             numeric_time=self._numeric_time,
+            blank_gaps=True,
             bar_lines=not unbarred,
             time_signatures=not unbarred,
             paper_mm=None if page is None else page.paper_mm,

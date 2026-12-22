@@ -1031,6 +1031,9 @@ def _accidentals(work: _Work, drafts: list[_Draft], heads: list[int]) -> list[Gl
     )
     for gi in own:
         glyph = work.glyph(gi)
+        if _led_by(glyph, [work.glyph(other) for other in own], work.space):
+            loose.append(glyph)
+            continue
         candidates = [
             head
             for head in heads
@@ -1060,6 +1063,19 @@ def _accidentals(work: _Work, drafts: list[_Draft], heads: list[int]) -> list[Gl
     ends = _key_ends(work, taken, loose)
     _share_alterations(work, drafts)
     return loose + ends
+
+
+def _led_by(glyph: Glyph, others: Sequence[Glyph], space: float) -> bool:
+    """Whether a natural stands right before a sharp or a flat, of which it is the first half.
+
+    The two together take one of a double sharp's or a double flat's two away: one sign.
+    """
+    return names.accidental(glyph.name) == 0 and any(
+        names.accidental(other.name) in (1, -1)
+        and abs(other.y - glyph.y) <= 0.1 * space
+        and abs(other.box.left - glyph.box.right) <= 0.5 * space
+        for other in others
+    )
 
 
 def _uncovered(left: float, right: float, signs: Sequence[Glyph]) -> float:

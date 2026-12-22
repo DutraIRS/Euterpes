@@ -12,6 +12,7 @@ _HEAD = re.compile(r"noteheads\.[sud](M?\d)[A-Za-z]*")
 _REST = re.compile(r"rests\.(M?\d)[a-z]*")
 _FLAG = re.compile(r"flags\.([ud])([3-7])")
 _CLEF = re.compile(r"clefs\.([GFC])(_change)?")
+_OLD_CLEF = re.compile(r"clefs\.(?:mensural|neomensural|petrucci|vaticana|medicaea|hufnagel)\..*")
 _BRACE = re.compile(r"brace\d+")
 
 _ACCIDENTALS = {
@@ -124,6 +125,11 @@ def clef(name: str) -> tuple[str, bool] | None:
     if found is None:
         return None
     return found.group(1), found.group(2) is not None
+
+
+def is_old_clef(name: str) -> bool:
+    """Whether the glyph is a clef of mensural or chant notation, as an old source has it."""
+    return _OLD_CLEF.fullmatch(name) is not None
 
 
 def digit(name: str) -> int | None:

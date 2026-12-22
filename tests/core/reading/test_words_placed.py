@@ -203,3 +203,24 @@ def test_a_row_of_remarks_that_falls_under_the_notes_is_no_lyrics_of_a_piece():
 def test_a_row_of_chord_names_under_the_notes_is_no_lyrics():
     page = _page([_whole(50), _whole(60), _whole(70)], [_at("Am", 50), _at("Dm", 60), _at("G", 70)])
     assert lyric_fonts([(page, find_systems(page))]) == frozenset()
+
+
+def test_syllables_of_two_words_sung_on_one_note_do_not_keep_a_row_from_being_lyrics():
+    """Each of the two stands beside the note, and only both together at it."""
+    glyphs = [_whole(50), _whole(70), _whole(90)]
+    row = []
+    for middle in (51.15, 71.15, 91.15):
+        row += [
+            _word("se", middle - 4.7, 53, width=4),
+            _word("un", middle + 0.7, 53, width=4),
+        ]
+    page = _page(glyphs, row)
+    fonts = lyric_fonts([(page, find_systems(page))])
+    assert fonts == {("C059-Roman", 11.0)}
+    systems = find_systems(page)
+    sung = read_words(page, systems, 0, read_chords(page, systems, 0), (), sung=fonts)
+    assert [syllable.text for syllable in sung.syllables] == ["se un", "se un", "se un"]
+    assert sung.at_notes == ()
+    alone = _page(glyphs, row[:2])
+    said = read_words(alone, systems, 0, read_chords(alone, systems, 0), (), sung=fonts)
+    assert said.syllables == () and _said(said) == [(0, "se un")]

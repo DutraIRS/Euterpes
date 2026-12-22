@@ -906,9 +906,16 @@ def _sung_fonts(
 
 
 def _set_at_notes(row: _Row, found: Found, space: float) -> bool:
-    """Whether most words are set as syllables are: centred on a note, or flush with its left."""
-    at_notes = sum(_least_off(found, row.staff, word) <= 0.25 * space for word in row.words)
-    return 2 * at_notes > len(row.words)
+    """Whether most words are set as syllables are: centred on a note, or flush with its left.
+
+    Two words sung on one note are one syllable, which other syllables beside it bear out: a
+    remark of two words alone (``dolce express.``) may stand at a note too.
+    """
+    words, _hyphens = _whole_syllables(row, found, (), space)
+    if len(words) == 1:
+        words = row.words
+    at_notes = sum(_least_off(found, row.staff, word) <= 0.25 * space for word in words)
+    return 2 * at_notes > len(words)
 
 
 def _in_the_lyrics_size(rows: list[_Row]) -> list[_Row]:

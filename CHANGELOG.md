@@ -51,6 +51,20 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs of old music: **bar lines printed only between the staves** are read, and the short staves
+  with the old clefs before the first system (incipits) and the range of each voice before its clef
+  are no longer read as music.
+- PDFs: the bracket of a tuplet between two staves **belongs to the notes its hooks turn to**, a
+  natural right before a sharp is half of one sign, and an octave sign ends where its line does.
+- PDFs: **two words sung on one note** (`se‿un`) and words with an apostrophe from another font are
+  one syllable, and their line is read as lyrics. A silence for which the page prints no rest is
+  written as one that shows nothing.
+- LilyPond: `\hide Rest`, `\omit MultiMeasureRest` and their long forms hide rests,
+  `\RemoveEmptyStaffContext` hides empty staves as in old files, and `\lyricmode { \lyricsto "tune"
+  ... }` sings to that voice instead of showing its name as a syllable.
+- The accuracy table has a column for rests and two new rows, `train3` (20 Mutopia pieces drawn at
+  random) and `synthetic2`: music composed at random by `tools/accuracy/make_synthetic.py`, which
+  makes new pieces from each new seed.
 - PDFs made by a music program: **notes are timed by the columns they stand in, across all the
   staves**, so voices with unprinted rests, late entries and three voices on a staff keep their place.
   A piece printed with no bar lines and no time signature is read in the metre its lines tell; a

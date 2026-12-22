@@ -160,3 +160,13 @@ def test_a_line_with_bar_lines_of_its_own_is_a_staff_of_one_line():
 
 def test_a_line_no_bar_line_stands_on_is_no_staff():
     assert len(find_staves(_drum_line(50.0, 57.0))) == 1
+
+
+def test_a_bar_line_may_stand_between_the_staves_alone():
+    """As editions of old music draw it: from the last line of a staff to the next one's first."""
+    strokes = [*_staff_lines(40.0), *_staff_lines(60.0), *_staff_lines(80.0)]
+    strokes += [_bar(20, 40.0, 87.0), _bar(100, 47.0, 60.0), _bar(100, 67.0, 80.0)]
+    strokes.append(_bar(130, 48.5, 58.5))  # touches neither staff
+    systems = find_systems(Page(0, 210, 297, strokes=tuple(strokes)))
+    assert [len(system.staves) for system in systems] == [3]
+    assert [boundary.left for boundary in systems[0].boundaries] == [100]

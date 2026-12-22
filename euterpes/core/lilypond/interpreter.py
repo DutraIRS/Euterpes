@@ -48,6 +48,7 @@ from euterpes.core.lilypond.syntax import (
     HairpinStyleNode,
     HeadStyleNode,
     HiddenNotesNode,
+    HiddenRestsNode,
     KeyNode,
     LyricsNode,
     LyricToken,
@@ -211,6 +212,9 @@ class _Voice:
         self.phrase_open = False
         """Whether a slur, and a phrasing slur, has begun and not ended yet."""
         self.hidden = False
+        self.hidden_rests: set[EventKind] = set()
+        """The kinds of rests that are out of sight, and that of the next one alone."""
+        self.next_rest_hidden: EventKind | None = None
         self.beam_off = False
         r"""Whether ``\autoBeamOff`` is in force: notes are beamed only by hand."""
         self.beam_holds = False
@@ -1050,6 +1054,23 @@ class _Interpreter:
         self._home_voice(where).hidden = node.hidden
         return position
 
+    def _hidden_rests(self, node: HiddenRestsNode, where: _Where, position: Fraction) -> Fraction:
+        voice = self._home_voice(where)
+        kind = EventKind.MEASURE_REST if node.whole_bars else EventKind.REST
+        if node.once:
+            voice.next_rest_hidden = kind if node.hidden else None
+        elif node.hidden:
+            voice.hidden_rests.add(kind)
+        else:
+            voice.hidden_rests.discard(kind)
+        return position
+
+    def _is_hidden(self, where: _Where, kind: EventKind) -> bool:
+        r"""Whether an event about to be read is out of sight; a ``\once`` lasts to this moment."""
+        voice = self._home_voice(where)
+        once, voice.next_rest_hidden = voice.next_rest_hidden, None
+        return voice.hidden or kind is once or kind in voice.hidden_rests
+
     def _ottava(self, node: OttavaNode, where: _Where, position: Fraction) -> Fraction:
         staff = self._staff_now(where)
         staff.ottavas[position] = node.shift
@@ -1594,7 +1615,7 @@ class _Interpreter:
             tremolo_pair=self._next_in_pair(where, value),
             span=node.span,
             stem=self._stem_now(where),
-            hidden=self._home_voice(where).hidden,
+            hidden=self._is_hidden(where, value.kind),
         )
         self._next_id += 1
         return self._with_finger_words(event, where)
@@ -2162,6 +2183,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     AutoBeamNode: _Interpreter._auto_beam,
     BeatsNode: _Interpreter._set_beats,
     HiddenNotesNode: _Interpreter._hidden_notes,
+    HiddenRestsNode: _Interpreter._hidden_rests,
     MarkNode: _Interpreter._mark,
     OffsetNode: _Interpreter._offset,
     GraceNode: _Interpreter._grace,

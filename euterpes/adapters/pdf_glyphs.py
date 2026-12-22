@@ -14,6 +14,7 @@ import ctypes
 import hashlib
 import io
 import math
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -206,7 +207,8 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
         else:
             if char.letter == "\x02":  # what PDFium calls a hyphen at the end of a line
                 char.letter = "-"
-            letters.append(char if not (char.letter.isspace() or ord(char.letter) < 32) else None)
+            blank = char.letter.isspace() or "\0" < char.letter < " "
+            letters.append(None if blank else char)
     pictures = 0
     objects = list(page.get_objects(max_depth=1))
     for item in objects:
@@ -409,10 +411,15 @@ def _glyph(char: _Letter, boxes: _Boxes, encoding: Encoding | None = None) -> Gl
     )
 
 
+_BORROWED = 0.2
+"""How far from its neighbour a letter of another font stands in one word at most, in its size."""
+
+
 def _words(letters: list[_Letter | None]) -> list[Word]:
     words: list[Word] = []
     run: list[_Letter] = []
-    for char in letters:
+    for letter in letters:
+        char = letter and _named(letter, run[-1] if run else None)
         if char is None:
             _close(run, words)
             run = []
@@ -425,19 +432,42 @@ def _words(letters: list[_Letter | None]) -> list[Word]:
     return words
 
 
+def _named(char: _Letter, before: _Letter | None) -> _Letter | None:
+    """A character the file gives no letter for: an apostrophe by its shape, or None.
+
+    It is narrow and stands high over the line. Its font may be one of pictures, with no size:
+    it is measured by the letter before it.
+    """
+    if char.letter != "\0":
+        return char
+    if before is None:
+        return None
+    left, right, bottom, top = char.pt_box
+    size, over = before.size, bottom - char.pt_origin[1]
+    if right - left > 0.2 * size or not over >= 0.35 * size >= top - bottom:
+        return None
+    char.letter, char.size = "'", size
+    return char
+
+
 def _continues(before: _Letter, char: _Letter) -> bool:
-    if before.font != char.font or abs(before.size - char.size) > 0.01:
-        return False
-    if abs(before.origin_y - char.origin_y) > 0.1:
+    """Whether a letter goes on with the word of the one before it.
+
+    A letter the word's font lacks (an apostrophe, the tie under two vowels sung as one) is
+    borrowed from another font, and stands right at its neighbours.
+    """
+    if abs(before.size - char.size) > 0.01 or abs(before.origin_y - char.origin_y) > 0.1:
         return False
     size_mm = char.size * MM
-    return -1.0 * size_mm <= char.box.left - before.box.right <= 0.3 * size_mm
+    apart = char.box.left - before.box.right
+    most = 0.3 if before.font == char.font else _BORROWED
+    return -1.0 * size_mm <= apart <= most * size_mm
 
 
 def _close(run: list[_Letter], words: list[Word]) -> None:
     if not run:
         return
-    font = run[0].font
+    font = Counter(char.font for char in run).most_common(1)[0][0]
     lower = font.lower()
     box = Box(
         min(char.box.left for char in run),

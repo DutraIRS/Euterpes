@@ -82,6 +82,7 @@ from euterpes.core.lilypond.syntax import (
     HairpinStyleNode,
     HeadStyleNode,
     HiddenNotesNode,
+    HiddenRestsNode,
     KeyNode,
     MarkNode,
     Marks,
@@ -149,6 +150,12 @@ TUPLET_SPAN = re.compile(
     r"(?:\w+\.)?tupletSpannerDuration=#\(ly:make-moment\s+(\d+)(?:\s+|/)(\d+)\)"
 )
 r"""``\set tupletSpannerDuration = #(ly:make-moment 1 4)``: the moment's two numbers."""
+_RESTS = re.compile(r"(?:Voice\.|Staff\.)?(MultiMeasure)?Rest")
+r"""The rests that ``\hide`` and ``\omit`` take out of sight."""
+_RESTS_SHOWN = re.compile(
+    _RESTS.pattern + r"(?:\.|#')(?:(transparent=##[tf]|stencil=##f)|transparent|stencil)"
+)
+r"""``Rest.transparent = ##t`` as overridden, or ``Rest.transparent`` as reverted."""
 SHOWN_TIME = re.compile(
     r"(?:Score\.|Timing\.)*timeSignatureFraction=#'\(([1-9]\d*)\s*\.\s*([1-9]\d*)\)"
 )
@@ -460,6 +467,10 @@ def _hidden_signs(words: str) -> frozenset[str]:
     r"""The signs a ``\with``, its tokens joined, takes away from its staves."""
     taken = (("bar_lines", _BAR_LINES_HIDDEN), ("time_signatures", _TIME_HIDDEN))
     return frozenset(name for name, pattern in taken if pattern.search(words))
+
+
+_HIDES_EMPTY = frozenset({"\\RemoveEmptyStaves", "\\RemoveEmptyStaffContext"})
+r"""What hides empty staves: the second is its name in LilyPond before 2.13."""
 
 
 def _removal(words: str) -> str:
@@ -969,8 +980,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             reading.numeric_time = True
         if "\\RemoveAllEmptyStaves" in commands:
             reading.remove_empty = "all"
-        elif "\\RemoveEmptyStaves" in commands and not reading.remove_empty:
-            reading.remove_empty = "empty"
+        elif _HIDES_EMPTY & commands and not reading.remove_empty:
+            first = "remove-first=##t" in words.replace(" ", "")
+            reading.remove_empty = "all" if first else "empty"
 
     def _sheet(self, result: ParsedFile, words: str) -> None:
         r"""The sheet ``words`` ask for, and how it scales LilyPond's margins."""
@@ -1721,6 +1733,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _skipped(self, name: str, argument: int, start: int, once: bool) -> Node | None:
         r"""A command whose arguments were passed over: kept, but for omitting a tuplet's part."""
         written = "".join(token.text for token in self._tokens[argument : self._index]).strip()
+        rests = _RESTS.fullmatch(written)
+        if name in ("hide", "omit") and rests is not None:
+            return HiddenRestsNode(self._end(start), True, once, whole_bars=bool(rests[1]))
         part = _TUPLET_PARTS.get(written.rsplit(".", 1)[-1])
         if name != "omit" or part is None:
             self._kept(name, start)
@@ -1758,6 +1773,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _override_of(self, name: str, written: str, start: int, once: bool) -> Node | None:
         """What an override says of spanner words, system places, heads, offsets and the clock."""
+        rests = _RESTS_SHOWN.fullmatch(written)
+        if rests is not None and (name == "revert") == (rests[2] is None):
+            hides = rests[2] in ("transparent=##t", "stencil=##f")
+            return HiddenRestsNode(self._end(start), hides, once, whole_bars=bool(rests[1]))
         spanner = _SPANNER_TEXT.search(written) if name == "override" else None
         if spanner is not None:
             words = _words_of(self._value_since(start))

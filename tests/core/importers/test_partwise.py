@@ -313,3 +313,20 @@ def test_a_clef_that_changes_under_a_held_note_is_written_by_the_other_voice():
         (Fraction(0), Clef.TREBLE),
         (Fraction(1, 2), Clef.BASS),
     ]
+
+
+def test_a_hidden_rest_is_a_skip_and_a_printed_one_a_rest():
+    """The page shows nothing there, whatever the voice, so nothing is to be printed."""
+    note = partwise.Sounding(Fraction(1, 4), (Pitch(0, 0, 4),))
+    hidden = partwise.Sounding(Fraction(1, 4), hidden=True, words=(("wait", False),))
+    text = _lilypond(note, hidden, partwise.Sounding(Fraction(1, 2)))
+    assert 'c4 s^"wait" r2' in text
+
+
+def test_a_silence_with_nothing_written_is_left_blank():
+    whole = partwise.Sounding(Fraction(1), (Pitch(0, 0, 4),))
+    bars = [partwise.Bar(voices={"1": [whole]}, time=(4, 4, "")), partwise.Bar(voices={"1": []})]
+    bars.append(partwise.Bar(voices={"1": [whole]}))
+    data = partwise.to_musicxml([partwise.Part(bars=bars)], {})
+    text = write_score(read_musicxml(data))
+    assert "c1 |" in text and " s |" in text and " r" not in text
