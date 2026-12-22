@@ -202,3 +202,53 @@ def test_a_note_seen_far_from_where_its_pitch_is_stays_where_it_was_seen():
 def test_a_rest_and_a_note_before_any_clef_stay_where_they_were_seen():
     voice = [_Symbol("note_8", (200, 150), "G4", "upper"), _Symbol("rest_8", (300, 150), "_")]
     assert as_high_as_written(voice, [UPPER, LOWER], SPACE) == voice
+
+
+def test_a_note_seen_far_from_its_pitch_is_on_the_staff_of_the_notes_beside_it():
+    """homr is surer of the pitch: seen anywhere, a low note of the left hand is one."""
+    voice = _hand("clef_F4", "lower", ("F3", 200, 362), ("D2", 300, 300), ("G2", 400, 418))
+    placed = as_high_as_written(voice, [UPPER, LOWER], SPACE)
+    assert [each.image_coordinates for each in placed[1:]] == [(200, 360), (300, 450), (400, 420)]
+
+
+def test_the_notes_of_another_line_do_not_say_which_staff_a_note_is_on():
+    voice = _hand("clef_F4", "lower", ("F3", 200, 362))
+    voice += [_Symbol("newline"), *_hand("clef_F4", "lower", ("D2", 300, 290))]
+    assert as_high_as_written(voice, [UPPER, LOWER], SPACE)[-1].image_coordinates == (300, 290)
+
+
+def _hands(*notes: tuple[str, str, tuple[float, float]]) -> list[tuple[float, float] | None]:
+    """Where notes are seen at last that homr has begin one by one, each with its hand."""
+    heads = [_head(x, 100) for x in (100, 160, 220, 280)] + [_head(x, 300) for x in (100, 190, 280)]
+    voice = [_Symbol(rhythm, place, position=hand) for hand, rhythm, place in notes]
+    chords = [[symbol] for symbol in voice]
+    placed = at_their_heads(voice, chords, [(60, 420)], heads, SPACE)
+    return [each.image_coordinates for each in placed]
+
+
+def test_a_note_out_of_step_with_the_other_hand_takes_the_head_left_in_its_own():
+    """homr has the lower note before the upper two, where the page has it between them."""
+    seen = _hands(
+        ("upper", "note_8", (100, 100)),
+        ("lower", "note_4", (100, 300)),
+        ("lower", "note_4", (150, 300)),
+        ("upper", "note_8", (200, 100)),
+        ("upper", "note_8", (225, 100)),
+        ("upper", "note_8", (280, 100)),
+        ("lower", "note_4", (280, 300)),
+    )
+    assert seen == [
+        (100, 100),
+        (100, 300),
+        (190, 300),
+        (160, 100),
+        (220, 100),
+        (280, 100),
+        (280, 300),
+    ]
+
+
+def test_a_note_takes_no_head_beyond_its_own_voice_or_at_another_height():
+    before = ("upper", "note_8", (160, 100))
+    assert _hands(before, ("upper", "note_8", (170, 180)))[1] == (170, 180)
+    assert _hands(("lower", "note_4", (190, 300)), ("lower", "note_4", (194, 300)))[0] != (280, 300)

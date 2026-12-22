@@ -14,8 +14,9 @@ from __future__ import annotations
 
 import copy
 import itertools
+import math
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from euterpes.omr_beams import Head
@@ -36,6 +37,10 @@ SURE = 2.2
 OFF = 1.6
 """How far up or down a note's head may be from where homr saw it, in staff spaces."""
 
+AWAY = 8.0
+"""How far along the line, in staff spaces, a head is looked for between those of a voice."""
+LEVEL = 0.6
+"""How far up or down it may then be from where the note's pitch is written, in staff spaces."""
 ASTRAY = 2.5
 """How far up or down from where its pitch puts it homr may have seen a note, in staff spaces."""
 _STEPS = "CDEFGAB"
@@ -58,25 +63,58 @@ def as_high_as_written(voice: Sequence[Any], staves: Sequence[Staff], space: flo
         space: The staff space.
     """
     clefs: dict[str, int] = {}
-    out = []
+    out: list[Any] = []
+    unsure: dict[str, list[tuple[int, int]]] = {}  # each with how far its step is from mid staff
+    last: dict[str, Staff] = {}
     for symbol in voice:
         hand, clef = symbol.position.rstrip("0123456789"), _CLEF.match(symbol.rhythm)
         if clef:
             clefs[hand] = _CLEF_NOTE[clef[1]] - 2 * (int(clef[2]) - 1)
+        elif symbol.rhythm == "newline":
+            _on_the_staff_of(last, unsure, out, space)
+            last.clear()
         step = _step(symbol.pitch)
         if symbol.image_coordinates and step is not None and hand in clefs:
+            down = 4 - step + clefs[hand]
             x, y = symbol.image_coordinates
             heights = [
-                (staff.top + staff.bottom) / 2 + (4 - step + clefs[hand]) * size / 2
-                for staff in staves
-                if (size := min(space, staff.height / 4)) and staff.left <= x <= staff.right
+                (_height(staff, down, space), at)
+                for at, staff in enumerate(staves)
+                if staff.left <= x <= staff.right
             ]
-            height = min(heights, key=lambda each: abs(each - y), default=y)
+            height, on = min(heights, key=lambda each: abs(each[0] - y), default=(math.inf, 0))
             if abs(height - y) <= ASTRAY * space:
-                symbol = copy.copy(symbol)
-                symbol.image_coordinates = (x, height)
+                symbol = _seen_at(symbol, height)
+                last[hand] = staves[on]
+                _on_the_staff_of({hand: staves[on]}, unsure, out, space)
+            else:
+                unsure.setdefault(hand, []).append((len(out), down))
         out.append(symbol)
+    _on_the_staff_of(last, unsure, out, space)
     return out
+
+
+def _on_the_staff_of(
+    hands: Mapping[str, Staff],
+    unsure: dict[str, list[tuple[int, int]]],
+    voice: list[Any],
+    space: float,
+) -> None:
+    """Put the notes homr saw far from any place of their pitch on the staff of those beside."""
+    for hand, staff in hands.items():
+        for at, down in unsure.pop(hand, ()):
+            voice[at] = _seen_at(voice[at], _height(staff, down, space))
+
+
+def _height(staff: Staff, down: int, space: float) -> float:
+    """Where the page has a note so many steps under the middle of a staff."""
+    return (staff.top + staff.bottom) / 2 + down * min(space, staff.height / 4) / 2
+
+
+def _seen_at(symbol: Any, height: float) -> Any:
+    symbol = copy.copy(symbol)
+    symbol.image_coordinates = (symbol.image_coordinates[0], height)
+    return symbol
 
 
 def _step(pitch: str) -> int | None:
@@ -135,12 +173,92 @@ def at_their_heads(
                 beside = found.get(run[0] - 1), found.get(run[-1] + 1)
                 between = _between_columns([places[at] for at in run], beside, near_white, space)
                 found.update(zip(run, between, strict=True))
+        _in_their_voices(own, found, (near, near_white), space)
         for at, notes in enumerate(own):
             for note, head in zip(notes, found[at], strict=True):
                 if head is not None:
                     moved[id(note)] = copy.copy(note)
                     moved[id(note)].image_coordinates = centre(head)
     return [moved.get(id(symbol), symbol) for symbol in voice]
+
+
+def _in_their_voices(
+    columns: Sequence[Sequence[Any]],
+    found: dict[int, list[Head | None]],
+    printed: tuple[Sequence[Head], Sequence[Head]],
+    space: float,
+) -> None:
+    """Give the notes that found no head those left over between their own voice's others.
+
+    Where homr has the wrong notes begin together, as it does about a tuplet it misread, the
+    columns of the two do not meet. In one voice the order is still right.
+
+    Args:
+        columns: The notes of a line of music, those that begin together in one sequence.
+        found: The head of each note so far, by the place of its column; added to.
+        printed: The filled heads and the white ones.
+        space: The staff space.
+    """
+    taken = {head for heads in found.values() for head in heads if head}
+    free = [[head for head in each if head not in taken] for each in printed]
+    voices: dict[str, dict[int, list[int]]] = {}
+    for at, notes in enumerate(columns):
+        for place, note in enumerate(notes):
+            voices.setdefault(note.position, {}).setdefault(at, []).append(place)
+    for own in voices.values():
+        known = {at: [found[at][place] for place in places] for at, places in own.items()}
+        edge = -math.inf
+        for missed, group in itertools.groupby(own, key=lambda at: not any(known[at])):
+            run = list(group)
+            if not missed:
+                edge = max(_middle(head) for head in known[run[-1]] if head)
+                continue
+            after = (_middle(h) for at in own if at > run[-1] for h in known[at] if h)
+            notes = [[columns[at][place] for place in own[at]] for at in run]
+            for at, heads in zip(
+                run, _left_over(notes, free, (edge, next(after, math.inf)), space), strict=False
+            ):
+                for place, head in zip(own[at], heads, strict=True):
+                    found[at][place] = head
+                free = [[head for head in each if head not in heads] for each in free]
+
+
+def _left_over(
+    columns: Sequence[Sequence[Any]],
+    free: Sequence[Sequence[Head]],
+    between: tuple[float, float],
+    space: float,
+) -> list[list[Head]]:
+    """The heads of a voice's columns in a row, each as high as its notes and further along.
+
+    All of them or none: where one is not to be found, the others may be another voice's.
+    """
+    ways: list[tuple[float, float, list[list[Head]]]] = [(0.0, between[0], [])]
+    for notes in columns:
+        x = sum(note.image_coordinates[0] for note in notes) / len(notes)
+        chosen = []
+        for column in _columns(free[_is_white(notes[0])], space):
+            along = _middle(column[0])
+            heads = [_level(note, column, space) for note in notes]
+            if along >= between[1] or abs(along - x) > AWAY * space or None in heads:
+                continue
+            before = min((way for way in ways if way[1] < along), default=None, key=_first)
+            if before is not None:
+                every = [*before[2], [head for head in heads if head]]
+                chosen.append((before[0] + abs(along - x), along, every))
+        ways = chosen
+    return min(ways, key=_first)[2] if ways else []
+
+
+def _first(way: tuple[float, float, list[list[Head]]]) -> float:
+    return way[0]
+
+
+def _level(note: Any, column: Sequence[Head], space: float) -> Head | None:
+    """The head of a column that stands where a note's pitch is written, if any."""
+    y = note.image_coordinates[1]
+    head = min(column, key=lambda each: abs(centre(each)[1] - y))
+    return head if abs(centre(head)[1] - y) <= LEVEL * space else None
 
 
 def _is_white(note: Any) -> bool:
