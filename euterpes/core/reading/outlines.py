@@ -7,7 +7,8 @@ an engraver fills it, from both sides: the mark nearest to the ink of either lin
 and counts as its ink for the marks still left. Some marks tell their side themselves and go
 first: a pedal sign is always under its notes, and a bracket's hooks turn to them. Others have a
 side where they are looked for: dynamics and hairpins stand under their notes and a tempo's bold
-words over them, unless they are far nearer to the other line.
+words over them, unless they are far nearer to the other line. A line of verse is of the music
+whose notes its syllables stand at: in a choir, the words of the highest voice may be over it.
 """
 
 from collections.abc import Iterator, Sequence
@@ -17,7 +18,7 @@ from itertools import combinations, pairwise
 from euterpes.core.reading import names
 from euterpes.core.reading.notes import staff_by_ledgers
 from euterpes.core.reading.page import Box, Page, Stroke
-from euterpes.core.reading.staves import System, nearest, thin_uprights
+from euterpes.core.reading.staves import Staff, System, nearest, thin_uprights
 
 _STEM = 12.0
 """How long a stem is at most, in staff spaces."""
@@ -31,6 +32,14 @@ _FAR_NEARER = 2.0
 """How many times nearer to the other line a mark is that stands on its unusual side."""
 _HOOK = 1.5
 """How long the hook at a bracket's end is at most, in staff spaces."""
+_EDGE = 3.0
+"""How far, in staff spaces, the middle of a heading is at most from the start of its line."""
+_AT_NOTE = 0.25
+"""How far, in staff spaces, the middle of a syllable is at most from that of its note."""
+_VERSE = 3
+"""How many words a line of verse has at least."""
+_SET = 0.8
+"""What share of them is at its notes: among many notes, some words are at one by chance."""
 _PIECES = 8
 """How many pieces a curve is taken in: its bounds are far from most of it."""
 
@@ -47,6 +56,8 @@ class _Mark:
     curve: bool = False
     font: tuple[str, float] | None = None
     """The font of a word and its size."""
+    words: list[Box] = field(default_factory=list)
+    """The words among its signs."""
     side: int | None = None
     """Where the mark tells by itself: 0 for the line over it, 1 for the one under it."""
     usual: int | None = None
@@ -61,17 +72,23 @@ class Outlines:
     def __init__(self, page: Page, systems: Sequence[System]) -> None:
         self._systems = systems
         self._owners: dict[_Key, int] = {}
-        self._inks: list[list[Box]] = _notes(page, systems) if systems else []
+        heads = _heads(page, systems)
+        self._inks: list[list[Box]] = _notes(page, systems, heads) if systems else []
         order = sorted(range(len(systems)), key=lambda n: systems[n].staves[0].top)
         if len(order) < 2:
             return
         inks = [list(notes) for notes in self._inks]
-        marks = list(_marks(page, systems[0].space))
+        space = systems[0].space
+        marks = list(_marks(page, space))
         for above, below in pairwise(order):
             top, bottom = systems[above].staves[-1].bottom, systems[below].staves[0].top
             if top < bottom:
                 here = [mark for mark in marks if _between(mark, top, bottom)]
-                self._share((above, below), (inks[above], inks[below]), here)
+                lines = _joined(here, space)
+                for line in lines:
+                    if line.side is None:
+                        line.side = _sung(line.words, (heads[above][-1], heads[below][0]), space)
+                self._share((above, below), (inks[above], inks[below]), lines)
 
     def owner(self, box: Box) -> int | None:
         """The system a sign, a word or a line with these bounds is of.
@@ -91,11 +108,13 @@ class Outlines:
         """Give the marks between two systems to one of them each, the nearest first."""
         staves = self._systems[pair[0]].staves[-1], self._systems[pair[1]].staves[0]
         aside = _ASIDE * staves[0].space
-        for mark in marks:
+        left = list(marks)
+        for mark in left:
+            if mark.side is None and mark.text:
+                mark.side = _at_the_edge(mark.boxes, *staves)
             for side, staff in enumerate(staves):
                 lines = Box(staff.left, staff.top, staff.right, staff.bottom)
                 mark.far[side] = _apart(mark.boxes, [lines, *inks[side]], aside)
-        left = _joined(marks, staves[0].space)
         while left:
             mark = min(left, key=lambda each: (each.side is None, min(each.far)))
             left.remove(mark)
@@ -103,6 +122,23 @@ class Outlines:
             self._owners.update(dict.fromkeys(mark.keys, pair[side]))
             for other in left:
                 other.far[side] = min(other.far[side], _apart(other.boxes, mark.boxes, aside))
+
+
+def _at_the_edge(boxes: Sequence[Box], above: Staff, below: Staff) -> int | None:
+    """The line that words at the left edge of the music are of, where no note is over them.
+
+    The last row of an instrument's name stands beside an indented line, nearer to it than to the
+    next. A heading is centred on the start of the line under it.
+    """
+    left, right = min(box.left for box in boxes), max(box.right for box in boxes)
+    aside = _ASIDE * below.space
+    if left >= below.left - aside:
+        return None
+    top, bottom = min(box.top for box in boxes), max(box.bottom for box in boxes)
+    beside = right <= above.left and below.left < above.left - aside
+    if beside and top - above.bottom < below.top - bottom:
+        return 0
+    return 1 if abs((left + right) / 2 - below.left) <= _EDGE * below.space else None
 
 
 def _nearer(mark: _Mark) -> int:
@@ -137,7 +173,36 @@ def _apart(boxes: Sequence[Box], inks: Sequence[Box], aside: float) -> float:
     )
 
 
-def _notes(page: Page, systems: Sequence[System]) -> list[list[Box]]:
+def _heads(page: Page, systems: Sequence[System]) -> list[list[list[Box]]]:
+    """The heads of each staff of each system."""
+    found: list[list[list[Box]]] = [[[] for _ in system.staves] for system in systems]
+    for glyph in page.glyphs:
+        if names.head(glyph.name) is not None:
+            place = staff_by_ledgers(page, systems, glyph)
+            if place is not None:
+                found[place[0]][place[1]].append(glyph.box)
+    return found
+
+
+def _sung(words: Sequence[Box], heads: Sequence[Sequence[Box]], space: float) -> int | None:
+    """The staff whose notes a line's words are set at, when they are at those of one alone."""
+    if len(words) < _VERSE:
+        return None
+    set_at = [
+        sum(
+            any(abs(word.middle_x - head.middle_x) <= _AT_NOTE * space for head in those)
+            for word in words
+        )
+        for those in heads
+    ]
+    side = 0 if set_at[0] > set_at[1] else 1
+    sung = set_at[side] >= _SET * len(words) and 2 * set_at[1 - side] <= len(words)
+    return side if sung else None
+
+
+def _notes(
+    page: Page, systems: Sequence[System], heads: Sequence[Sequence[Sequence[Box]]]
+) -> list[list[Box]]:
     """The heads of each system, with the stems and the beams they are on."""
     space = systems[0].space
     near = 0.2 * space
@@ -151,17 +216,13 @@ def _notes(page: Page, systems: Sequence[System]) -> list[list[Box]]:
         for stroke in page.strokes
         if stroke.shape == "polygon" and stroke.filled and stroke.box.width > 0.5 * space
     ]
-    found: list[list[Box]] = [[] for _ in systems]
-    for glyph in page.glyphs:
-        if names.head(glyph.name) is not None:
-            place = staff_by_ledgers(page, systems, glyph)
-            if place is not None:
-                found[place[0]].append(glyph.box)
-    for inks in found:
-        heads = list(inks)
-        own = [stem for stem in stems if any(_beside(stem, head, near) for head in heads)]
+    found = []
+    for staves in heads:
+        inks = [head for those in staves for head in those]
+        own = [stem for stem in stems if any(_beside(stem, head, near) for head in inks)]
         inks += own
         inks += [beam for beam in beams if any(_meets(stem, beam, near) for stem in own)]
+        found.append(inks)
     return found
 
 
@@ -226,7 +287,7 @@ def _joined(marks: list[_Mark], space: float) -> list[_Mark]:
         whole = made.setdefault(root(number), _Mark([], [], mark.text, mark.curve))
         whole.boxes += mark.boxes
         whole.keys += mark.keys
-        whole.far = [min(pair) for pair in zip(whole.far, mark.far, strict=True)]
+        whole.words += mark.boxes if mark.font is not None else []
         whole.side = mark.side if whole.side is None else whole.side
         whole.usual = mark.usual if whole.usual is None else whole.usual
     for whole in made.values():

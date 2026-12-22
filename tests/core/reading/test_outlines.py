@@ -102,3 +102,31 @@ def test_the_words_of_one_row_are_of_one_line_of_music():
     glyphs, ledgers = _low_note(50)
     words = [_word("sun", 50, 60), _word("light", 90, 60), _word("morn", 140, 60)]
     assert _owners(words, glyphs, ledgers) == [0, 0, 0]
+
+
+def test_a_heading_that_begins_left_of_the_staff_is_of_the_line_below():
+    """Nearer to the staff above; one that begins inside the staff is that one's."""
+    assert _owners([_word("Trio", 12, 54)]) == [1]
+    assert _owners([_word("Trio", 50, 54)]) == [0]
+
+
+def test_the_name_beside_an_indented_line_is_of_that_line():
+    """Its last row, under the height of the staff; a heading near the next line is of that one."""
+    lines = [
+        _line(left, top + n * SPACE, 180, top + n * SPACE)
+        for left, top in ((40, 40), (20, 70))
+        for n in range(5)
+    ]
+    name, heading = _word("di marcia", 16, 50), _word("Trio", 16, 66)
+    page = Page(0, 210, 297, (), (name, heading), tuple(lines))
+    outlines = Outlines(page, find_systems(page))
+    assert [outlines.owner(word.box) for word in (name, heading)] == [0, 1]
+
+
+def test_a_line_of_verse_is_of_the_music_whose_notes_its_syllables_stand_at():
+    """Under the upper staff, near it: its words are over the notes of the lower one."""
+    upper = [_head(x, 45.25) for x in (40, 80, 120, 160)]
+    lower = [_head(x, 75.25) for x in (50, 90, 130)]
+    words = [_word("la", x + 1.15 - 2.0, 52) for x in (50, 90, 130)]
+    assert _owners(words, [*upper, *lower]) == [1, 1, 1]
+    assert _owners(words[:2], [*upper, *lower]) == [0, 0]  # two words are no line of verse

@@ -239,3 +239,49 @@ def test_two_words_at_notes_under_a_staff_that_never_sings_are_a_remark():
     words = read_words(page, systems, 0, found, (), sung=fonts, unsung={1, 2})
     assert [s.text for s in words.syllables] == ["One", "two", "three"]
     assert [text for _, text in _said(words)] == ["dol:", "express:"]
+
+
+def test_a_figure_at_the_start_of_any_line_is_a_bar_number():
+    """Over the edge of the staff; one over a note is not."""
+    glyphs = [_whole(x, y) for y in (45.25, 85.25) for x in (30, 60)]
+    number = _word("5", 19, 77, 8.0)
+    assert _said(_read(glyphs, [number], 1, tops=(40, 80))) == []
+    assert _said(_read(glyphs, [_word("5", 60, 77, 8.0)], 1, tops=(40, 80))) == [(1, "5")]
+
+
+def test_a_tempo_at_the_top_of_a_later_page_is_no_title():
+    """Bold, over the first line, and it begins right at a note."""
+    tempo = _word("Allegro", 50, 36, bold=True, font="C059-Bold")
+    assert "Allegro" in str(_read([_whole(50), _whole(90)], [tempo], number=1))
+
+
+def test_the_words_of_the_highest_voice_of_a_choir_may_be_over_its_staff():
+    over = [_word(text, x - 0.85, 36, width=4) for text, x in (("One", 50), ("two", 60), ("O", 70))]
+    page = _page([_whole(x) for x in (50, 60, 70)], over)
+    systems = find_systems(page)
+    found = read_chords(page, systems, 0)
+    sung = read_words(page, systems, 0, found, (), sung={("C059-Roman", 11.0)}).syllables
+    assert [(s.chord, s.text) for s in sung] == [(0, "One"), (1, "two"), (2, "O")]
+
+
+def test_words_between_two_staves_are_sung_by_the_one_whose_notes_they_are_at():
+    """The tenor's, over his staff and under the soprano's words."""
+    glyphs = [_whole(x) for x in (50, 90)] + [_whole(x, 75.25) for x in (50, 60, 70, 90)]
+    rows = [_at("Ah", 50), _at("men", 90)]
+    rows += [
+        _word(text, x - 0.85, 58, width=4)
+        for text, x in (("One", 50), ("two", 60), ("three", 70), ("four", 90))
+    ]
+    page = _page(glyphs, rows, tops=(40, 70), strokes=[_line(20, 40, 20, 77)])
+    systems = find_systems(page)
+    found = read_chords(page, systems, 0)
+    fonts = {("C059-Roman", 11.0)}
+    sung = read_words(page, systems, 0, found, (), sung=fonts).syllables
+    assert [(found.chords[s.chord].staff, s.text) for s in sung] == [
+        (0, "Ah"),
+        (0, "men"),
+        (1, "One"),
+        (1, "two"),
+        (1, "three"),
+        (1, "four"),
+    ]

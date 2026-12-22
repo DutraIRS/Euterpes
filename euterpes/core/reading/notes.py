@@ -240,7 +240,11 @@ def read_chords(page: Page, systems: Sequence[System], index: int) -> Found:
     chords.extend(_rests(work))
     repeat = _dots(work, chords)
     loose = _accidentals(work, chords, heads)
-    made = [_chord(work, draft, groups.get(id(draft), -1)) for draft in chords]
+    made = [
+        _chord(work, part, group)
+        for draft in chords
+        for part, group in _by_staff(work, draft, groups.get(id(draft), -1))
+    ]
     made.sort(key=lambda chord: (chord.x, chord.staff))
     return Found(
         tuple(made),
@@ -521,7 +525,8 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
             and _beside(work, gi, stem) <= near[gi] + 0.1 * work.space
             and (gi not in sided or (gi, stem) in on_side)
         ]
-        by_it.sort(key=lambda gi: wanted[gi])  # of a unison, the head no other stem can take
+        order = {gi: (wanted[gi], _anothers(work, gi, stem, borne, beams_of)) for gi in by_it}
+        by_it.sort(key=order.__getitem__)  # of a unison, the head no other stem can take
         mine = _one_size(work, stem, _one_of_each_place(work, by_it, stem))
         if mine:
             owners.update({gi: stem for gi in mine})
@@ -595,6 +600,24 @@ def _hollow_unisons(drafts: list[_Draft], split: list[tuple[_Draft, int]]) -> li
             drafts[place].heads.extend(hollow.heads)
             gone.add(id(hollow))
     return [draft for draft in drafts if id(draft) not in gone]
+
+
+def _anothers(
+    work: _Work,
+    gi: int,
+    stem: Upright,
+    borne: dict[Upright, list[int]],
+    beams_of: dict[Upright, set[int]],
+) -> bool:
+    """Whether a head that two stems touch looks like the other's, by the beams on them.
+
+    Of a half note and the first note of a beam on one spot, the hollow head is on the stem with
+    no beam and the filled one on that of the beam.
+    """
+    hollow = names.head(work.glyph(gi).name) == 1
+    if beams_of[stem]:
+        return hollow
+    return not hollow and any(gi in found and beams_of[other] for other, found in borne.items())
 
 
 def _with_stems(work: _Work, heads: list[int]) -> list[int]:
@@ -1409,6 +1432,25 @@ def _row_length(work: _Work, glyph: Glyph, loose: list[Glyph]) -> int:
         end = max(before, key=lambda each: each.box.right)
         length += 1
         loose = [other for other in loose if other is not end]
+
+
+def _by_staff(work: _Work, draft: _Draft, group: int) -> list[tuple[_Draft, int]]:
+    """The chord of a stem that crosses the staves of a system as a chord on each of them.
+
+    Its heads are read by the lines of the staff each is on. The beam is that of the chord at the
+    end of the stem; the others are played with it.
+    """
+    staves = {work.staff_of[gi] for gi in draft.heads}
+    if len(staves) < 2:
+        return [(draft, group)]
+    end = min(staves) if draft.stem > 0 else max(staves)
+    dots = max((draft.dots.get(gi, 0) for gi in draft.heads), default=0)
+    parts = []
+    for staff in sorted(staves):
+        heads = [gi for gi in draft.heads if work.staff_of[gi] == staff]
+        part = replace(draft, heads=heads, dots=dict.fromkeys(heads, dots))
+        parts.append((part, group if staff == end else -1))
+    return parts
 
 
 def _chord(work: _Work, draft: _Draft, group: int = -1) -> Chord:

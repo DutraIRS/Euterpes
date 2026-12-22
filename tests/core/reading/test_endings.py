@@ -67,3 +67,12 @@ def test_a_line_that_leads_to_a_number_is_half_a_tuplets_bracket():
     lines = _bracket(61.0, 90.0, closed=False)
     assert _read(lines, [_word("1", 62.0, 32.8), figure]) == []
     assert len(_read(lines, [_word("1", 62.0, 32.8)])) == 1
+
+
+def test_a_bracket_pushed_high_goes_on_when_the_next_ending_begins_where_it_ends():
+    """High notes under it: it stands nearer to the line of music above."""
+    first = [_line(27.0, 14.0, 60.0, 14.0), _line(60.0, 14.0, 60.0, 17.5)]
+    second = [_line(60.4, 14.0, 99.0, 14.0), _line(60.4, 14.0, 60.4, 17.5)]
+    assert _read(first) == []
+    found = _read([*first, *second], [_word("2.", 61.9, 14.8)])
+    assert [ending.numbers for ending in found] == ["", "2"]

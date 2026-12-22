@@ -50,6 +50,7 @@ _TIMES = {
 
 _OTHER_TIME = 0.2
 _NO_FIGURE = 0.6
+_UNSEEN = 1.0
 _FINGERING = 0.6
 _NO_TUPLET = 2.0
 _FINGERS = 5
@@ -699,17 +700,23 @@ def _unfigured(
                 seen.append(part)
                 yield _NO_FIGURE, part
     if measure.numerator % 3 == 0 and measure <= _LONGEST_BAR:
-        yield from _duplets(chords, taken)
+        shown_so_far = bool(sizes & {2, 4})
+        yield from _duplets(chords, taken, 0.0 if shown_so_far else _UNSEEN)
     yield from _throughout(chords, taken, sizes, measure)
 
 
-def _duplets(chords: Sequence[Chord], taken: set[int]) -> Iterator[tuple[float, list[Group]]]:
-    """Beams of two or of four in the time of three or of six, where the beats are dotted."""
+def _duplets(
+    chords: Sequence[Chord], taken: set[int], unseen: float
+) -> Iterator[tuple[float, list[Group]]]:
+    """Beams of two or of four in the time of three or of six, where the beats are dotted.
+
+    ``unseen`` is what it costs besides that the piece has numbered none so far.
+    """
     runs = _alike(chords, taken)
     for count in (2, 4):
         some = [Group(run, (2, 3), False) for run in runs if len(run) == count]
         if some:
-            yield _NO_FIGURE + 0.1, some
+            yield _NO_FIGURE + 0.1 + unseen, some
 
 
 def _joined(

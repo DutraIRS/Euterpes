@@ -104,3 +104,10 @@ def test_a_slur_that_must_leave_its_bar_begins_where_it_is_seen_to_begin():
     slurs.add_line([(2, 3)], 5)
     slurs.write(bars)
     assert _marked(bars) == ([3], [5])
+
+
+def test_a_slur_on_notes_that_a_sign_repeats_is_on_each_of_them():
+    slurs, bars = Slurs(), _bars({"1": [1, 2, 1, 2]})
+    slurs.add_line([(0, 1)], 2)
+    slurs.write(bars)
+    assert _marked(bars) == ([1, 1], [2, 2])

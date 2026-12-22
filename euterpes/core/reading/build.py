@@ -16,7 +16,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.importers import partwise
 from euterpes.core.model import Clef
 from euterpes.core.pitch import Key, Pitch
-from euterpes.core.reading import arranging, names
+from euterpes.core.reading import again, arranging, names
 from euterpes.core.reading.curves import Joins, read_joins
 from euterpes.core.reading.endings import Ending
 from euterpes.core.reading.figures import (
@@ -184,6 +184,7 @@ def _read_pages(pages: Sequence[Page], state: _State) -> _State:
     """Read the pages into the state's part, and return the state at their end."""
     pages = [without_prefaces(page) for page in pages]
     laid = [(page, find_systems(page)) for page in pages]
+    laid = [(again.with_named_dots(page, systems), systems) for page, systems in laid]
     state.sheet = _sheet([(page, systems) for page, systems in laid if systems])
     state.sung = lyric_fonts(laid)
     state.unsung = unsung_staves(laid, state.sung)
@@ -319,9 +320,10 @@ def _read_system(
 ) -> None:
     system = systems[index]
     found = _read_chords(page, systems, index)
+    found = replace(found, chords=(*found.chords, *again.bars_kept(page, system, found.chords)))
     signs = read_signs(page, systems, index, found)
     joins = read_joins(page, systems, index, found, state.next_page)
-    numbers = _tuplet_words(page, systems, index, found.usual)
+    numbers = _tuplet_words(page, systems, index, found.usual, outlines)
     state.numbered.update(int(word.text) for words in numbers.values() for word in words)
     marks = read_marks(page, systems, index, found, state.hairpins, state.sung, outlines)
     state.hairpins = marks.unfinished
@@ -340,6 +342,10 @@ def _read_system(
         spans = regions(system, found)
     spans = _by_metre(state, system, (found, signs, extras), spans)
     spans = _with_empty_bars(system, signs, spans)
+    bars = list(zip(spans, _measures(state, signs, spans), strict=True))
+    figures = {figure.number for figure in extras.figures}
+    kept = again.parts_kept(page, system, found.chords, bars, figures)
+    found = replace(found, chords=(*found.chords, *kept))
     waiting = {
         staff: [clef for clef in signs.clefs if clef.staff == staff]
         for staff in range(len(system.staves))
@@ -497,16 +503,26 @@ def _extras(
 
 
 def _tuplet_words(
-    page: Page, systems: list[System], index: int, usual: float
+    page: Page, systems: list[System], index: int, usual: float, outlines: Outlines
 ) -> dict[int, list[Word]]:
-    """The tuplet numbers of a system, by staff: italic digits set small."""
+    """The tuplet numbers of a system, by staff: italic digits set small.
+
+    One between two systems with nothing to lead to its notes, as over a fingering that stands
+    over them, is of the one whose ink it is nearest to.
+    """
     found: dict[int, list[Word]] = {}
     for word in page.words:
         if not (word.text.isdigit() and word.italic and int(word.text) in RATIOS):
             continue
         if word.size > 0.6 * usual or _in_a_text(word, page.words):
             continue
-        place = nearest(systems, word.box.middle_x, _height_told(page, word, systems[index].space))
+        x, y = word.box.middle_x, word.box.middle_y
+        told = _height_told(page, word, systems[index].space)
+        place = nearest(systems, x, told)
+        owner = outlines.owner(word.box)
+        if told == y and place is not None and owner is not None and owner != place[0]:
+            staves = systems[owner].staves
+            place = owner, 0 if y < staves[0].top else len(staves) - 1
         if place is not None and place[0] == index:
             found.setdefault(place[1], []).append(word)
     return found
@@ -712,6 +728,18 @@ def _timed(
     )
 
 
+def _measures(state: _State, signs: Signs, spans: Sequence[tuple[float, float]]) -> list[Fraction]:
+    """How long the time signatures say each bar of a line of music is."""
+    beats, value = state.running.time[:2]
+    found = []
+    for left, right in spans:
+        for sign in signs.times:
+            if left <= sign.x < right:
+                beats, value = sign.numerator, sign.denominator
+        found.append(Fraction(beats, value))
+    return found
+
+
 def _with_missing_lines(
     state: _State,
     system: System,
@@ -721,20 +749,16 @@ def _with_missing_lines(
     """A line whose bar lines stand between its staves, with those that notes ring on over."""
     found, signs, extras = read
     lines = list(system.boundaries)
-    beats, value = state.running.time[:2]
     slots = range(state.offset, state.offset + len(system.staves))
     held = [
         state.ringing[slot].left.length if slot in state.ringing else Fraction(0) for slot in slots
     ]
-    for left, right in spans:
-        for sign in signs.times:
-            if left <= sign.x < right:
-                beats, value = sign.numerator, sign.denominator
+    for (left, right), measure in zip(spans, _measures(state, signs, spans), strict=True):
         staves = [
             _full_size(_entries(found, extras, staff, (left, right)))
             for staff in range(len(system.staves))
         ]
-        missing, held = missing_lines(staves, held, Fraction(beats, value), system.space)
+        missing, held = missing_lines(staves, held, measure, system.space)
         lines += [Boundary(x, x, False, 1, 0, True) for x in missing]
     return replace(system, boundaries=tuple(sorted(lines, key=lambda line: line.left)))
 
@@ -843,9 +867,26 @@ def _read_region(
         _write_staff(state, (page, system, bar), staff, (pitches, extras), length)
     if over is not None:
         _ring_on(state, bar, over)
+    _bars_again(state, bar, by_staff, extras.before)
     _write_octaves(state, bar)
     _bar_line(state, system, found, bar, right)
     return bar
+
+
+def _bars_again(
+    state: _State, bar: partwise.Bar, by_staff: Sequence[Entries], before: int
+) -> None:
+    """Give the staves whose bar is a sign for the music of one or two bars before that music."""
+    for slot, entries in enumerate(by_staff, state.offset):
+        for number, chord in entries:
+            back = again.bars_back(chord)
+            if not 0 < back <= len(state.part.bars):
+                continue
+            for name in [name for name in bar.voices if _slot(name) == slot]:
+                del bar.voices[name]
+            for name, sounds in state.part.bars[-back].voices.items():
+                if _slot(name) == slot:
+                    bar.voices[name] = again.copies(sounds, before + number + 1)
 
 
 def _tempo_of(
@@ -1145,6 +1186,8 @@ def _write_staff(
                 sounds.extend(_grace(c, n, made, slot) for n, c in after)
         if not whole:  # the rest of a whole bar is as long as the bar, and leaves no gap
             sounds = _with_hidden_rests(sounds, lane.gaps)
+        signs = {made[1].before + n + 1 for n, chord in lane.entries if again.is_part(chord)}
+        sounds = again.said_again(sounds, signs)
         name = 2 * slot + place + 1 if place < 2 else 100 + 4 * slot + place
         bar.voices[str(name)] = sounds
 

@@ -51,6 +51,22 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Signs that repeat the music before them** are read in PDFs: slashes for a beat, and the signs
+  for one bar and for two become the notes that are played, with their slurs.
+- **Lyrics of every voice** on a staff are kept when a PDF or a MusicXML file is imported, not only
+  the upper voice's: each line of words is written for the voice that sings it, and one that passes
+  from voice to voice stays one line. A slur of one voice holds no syllable of the other's.
+  In a choir, words that stand over a staff are sung by it when its notes are the ones they are at.
+- PDFs: a chord whose stem crosses the staves has its notes on each staff; ties that stand aside
+  for another voice's notes; endings pushed high over the staff; headings that begin left of a
+  line, and tempos at the top of a later page; bar numbers at the start of every line; a tuplet's
+  figure over a fingering; the short line of a syllable held over one more note.
+  A half note and the first note of a beam on one spot each keep their own head; a voice that falls
+  silent with no rest printed is no longer stretched into a duplet the piece never numbers; notes
+  printed partly over one another begin together; an instrument's name in several rows beside the
+  first line is not taken for words of the next.
+- LilyPond: a mark that a file makes for itself with `make-span-event` is read, and the marks
+  written after it on the same note are no longer lost.
 - PDFs made by **LilyPond before 2.4** (set by TeX) are read from their own signs and no longer as
   a scan: the old names of the signs are known, staff lines drawn as thin boxes are lines, and the
   numbers of their time signatures are read.

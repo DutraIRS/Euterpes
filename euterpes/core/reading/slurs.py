@@ -66,13 +66,12 @@ class Slurs:
         """
         notes = _Notes(bars)
         for start, stop in self._whole(notes):
-            first, last = notes.by_chord.get(start), notes.by_chord.get(stop)
-            if first is None or last is None:
-                continue
-            ends = (first, last) if first.voice == last.voice else notes.in_one_voice(first, last)
-            if ends is not None:
-                ends[0].sound.slur_starts += 1
-                ends[1].sound.slur_stops += 1
+            for first, last in notes.played(start, stop):
+                one = first.voice == last.voice
+                ends = (first, last) if one else notes.in_one_voice(first, last)
+                if ends is not None:
+                    ends[0].sound.slur_starts += 1
+                    ends[1].sound.slur_stops += 1
 
     def _whole(self, notes: _Notes) -> Iterator[tuple[int, int]]:
         """The slurs, the two halves of one that a line's end cuts put together.
@@ -105,6 +104,7 @@ class _Notes:
 
     def __init__(self, bars: Sequence[Bar]) -> None:
         self.by_chord: dict[int, _Place] = {}
+        self._again: dict[int, list[_Place]] = {}
         self._voices: dict[str, list[_Place]] = {}
         self._lines = [number for number, bar in enumerate(bars) if bar.new_line]
         begins = Fraction(0)
@@ -116,11 +116,17 @@ class _Notes:
                     place = _Place(number, name, now, index, sound)
                     now += sound.length
                     if sound.chord:
-                        self.by_chord[sound.chord] = place
+                        self.by_chord.setdefault(sound.chord, place)
+                        self._again.setdefault(sound.chord, []).append(place)
                     if sound.pitches:
                         self._voices.setdefault(name, []).append(place)
                 ends = max(ends, now)
             begins = ends
+
+    def played(self, start: int, stop: int) -> list[tuple[_Place, _Place]]:
+        """The notes a slur is between, each time they are played: a sign may repeat them."""
+        first, last = self._again.get(start, []), self._again.get(stop, [])
+        return list(zip(first, last, strict=False))
 
     def apart(self, start: int, stop: int) -> tuple[bool, bool, int]:
         """How little a note begun before looks like the start of a slur that ends at a note."""

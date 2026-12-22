@@ -48,7 +48,9 @@ def read_endings(page: Page, systems: Sequence[System], index: int, first: float
     """The endings over a system, from the left; a first one with no number goes on.
 
     ``first`` is where the system's first note stands: a bracket begins over a bar line, or
-    before that note. (Half the bracket of a tuplet looks like it, and begins at a note.)
+    before that note. (Half the bracket of a tuplet looks like it, and begins at a note.) High
+    notes may push one that goes on nearer to the line of music above: it is then known by the
+    next ending, which begins where it ends.
     """
     system = systems[index]
     space, top = system.space, system.staves[0].top
@@ -62,6 +64,8 @@ def read_endings(page: Page, systems: Sequence[System], index: int, first: float
         if abs(x0 - x1) <= 0.05 and abs(y0 - y1) >= _HOOK * space
     ]
     found = []
+    high: list[tuple[float, Ending]] = []
+    heights: list[tuple[float, float]] = []
     for (x0, y0), (x1, y1) in _segments(page):
         left, right = sorted((x0, x1))
         if abs(y0 - y1) > 0.05 or right - left < _LEAST * space or not over < y0 < top:
@@ -79,9 +83,18 @@ def read_endings(page: Page, systems: Sequence[System], index: int, first: float
         numbers, ink, box = _number(page, left, y0, space) if opened else ("", (), None)
         if _meets_figure(page, right, y0, space):
             continue
-        goes_on = not opened and left < first and y0 > (over + top) / 2
-        if numbers or goes_on:
-            found.append(Ending(numbers, left, right, closed, ink, box))
+        ending = Ending(numbers, left, right, closed, ink, box)
+        if numbers:
+            heights.append((left, y0))
+        if numbers or (not opened and left < first and y0 > (over + top) / 2):
+            found.append(ending)
+        elif not opened and left < first:
+            high.append((y0, ending))
+    found += [
+        ending
+        for y, ending in high
+        if any(0 <= x - ending.right <= space and abs(y - y0) <= 0.05 for x, y0 in heights)
+    ]
     found.sort(key=lambda ending: ending.left)
     return [ending for n, ending in enumerate(found) if ending.numbers or n == 0]
 

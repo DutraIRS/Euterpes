@@ -268,3 +268,12 @@ def test_a_lyricsto_inside_lyricmode_names_the_voice_and_is_no_syllable():
         r'\lyricmode { \lyricsto "tune" { one two } }',
     ):
         assert _by_note(music % lyrics) == [("C4", "one"), ("D4", "two")]
+
+
+def test_marks_made_in_scheme_are_marks_of_a_note():
+    """An old file's own ``startTextSpan``: what comes after it on the note is read too."""
+    made = "on = #(make-span-event 'TextSpanEvent START)\n" + (
+        "off = #(make-span-event 'TextSpanEvent STOP)\n"
+    )
+    music = r"\relative c' { c4 \on \melisma d \off e \melismaEnd f } \addlyrics { Ah men }"
+    assert _by_note(made + music) == [("C4", "Ah"), ("D4",), ("E4",), ("F4", "men")]

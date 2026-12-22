@@ -209,3 +209,24 @@ def test_a_rest_midway_between_two_lines_of_music_is_on_the_one_it_is_set_by():
         found = _read([*heads, rest], staves=(40.0, 69.375), systems=2)
         has_it = [any(chord.rest is not None for chord in lines.chords) for lines in found]
         assert has_it == [line == 0, line == 1]
+
+
+def test_a_stem_across_the_staves_is_a_chord_on_each_of_them():
+    """One stem from the head in the lower staff to the beam over the upper: the beam is of both."""
+    heads = [_head(x, y) for x in (50, 60) for y in (43.5, 73.5)]
+    stems = [_stem(x + 2.2, 32, 73.4) for x in (50, 60)]
+    (found,) = _read(heads, [*stems, _beam(52.1, 62.3, 32)], staves=(40.0, 70.0))
+    assert sorted((chord.staff, chord.value, len(chord.heads)) for chord in found.chords) == [
+        (0, 3, 1),
+        (0, 3, 1),
+        (1, 3, 1),
+        (1, 3, 1),
+    ]
+
+
+def test_of_a_half_note_and_a_beams_first_on_one_spot_each_has_its_own_head():
+    """The filled head is drawn on the hollow one; the stem down has no beam."""
+    heads = [_head(50, 45.25), _head(50, 45.25, 1), _head(60, 43.5)]
+    stems = [_stem(52.2, 36, 45.1), _stem(62.2, 36, 43.3), _stem(50.1, 45.4, 52)]
+    (found,) = _read(heads, [*stems, _beam(52.1, 62.3, 36)])
+    assert sorted((chord.value, chord.stem) for chord in found.chords) == [(1, -1), (3, 1), (3, 1)]

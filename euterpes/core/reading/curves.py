@@ -223,10 +223,16 @@ def _goes_on(
     tie: tuple[int, int],
     arc: Arc,
 ) -> tuple[int, int] | None:
-    """The head a tie over the end of a line begins at; None when the next line has no end of it."""
+    """The head a tie over the end of a line begins at; None when the next line has no end of it.
+
+    With no line after it, only a curve that begins right at its head is a tie.
+    """
     chord = chords[tie[0]]
-    where = chord.staff, chord.heads[tie[1]].position, arc.left[0]
-    return tie if following is None or _tied_on(line, following, where) else None
+    head = chord.heads[tie[1]]
+    if following is None:
+        space = line[1][line[2]].space
+        return tie if abs(head.glyph.y - arc.left[1]) < 1.1 * space else None
+    return tie if _tied_on(line, following, (chord.staff, head.position, arc.left[0])) else None
 
 
 def _clef_by(line: _Line, number: int, x: float) -> str:
@@ -273,7 +279,7 @@ def _tied_on(line: _Line, after: _Line, where: tuple[int, int, float]) -> bool:
                 for place, head in firsts.items()
                 if _ends_before(arc, head.box, space)
             }
-            close = min(1.4 * space, min(gaps.values(), default=0) + 0.3 * space)
+            close = min(_ASIDE * space, min(gaps.values(), default=0) + 0.3 * space)
             reached.update(place for place, gap in gaps.items() if gap <= close)
     if position in reached or position in firsts or not reached:
         return position in reached
@@ -305,7 +311,7 @@ def _tie_starts(arc: Arc, chords: Sequence[Chord], space: float) -> list[tuple[i
             box = head.glyph.box
             if not box.right - 0.9 * space <= arc.left[0] <= box.right + 1.5 * space:
                 continue
-            if abs(head.glyph.y - arc.left[1]) <= 1.4 * space:
+            if abs(head.glyph.y - arc.left[1]) <= _ASIDE * space:
                 gap = _from_head(arc, head.glyph, arc.left[1], space)
                 found.append((gap, abs(arc.left[0] - box.right), number, head_number))
     return [(number, head_number) for *_, number, head_number in sorted(found)]
@@ -319,16 +325,52 @@ def _from_head(arc: Arc, head: Glyph, end: float, space: float) -> float:
     return abs(head.y - end) + (0 if (head.y > end) == arc.up else 0.3 * space)
 
 
+_NEAR = 1.4
+"""How far in height, in staff spaces, a tie's ends are from its heads with nothing in the way."""
+_ASIDE = 2.4
+"""How far they are at most where the notes or accidentals of another voice push the tie aside."""
+_AT_HEAD = 1.0
+"""How far across from its head, in staff spaces, a tie pushed aside in height begins at most."""
+
+
 def _tie(
     arc: Arc, chords: Sequence[Chord], space: float, last_x: float, tied: Set[tuple[int, int]]
 ) -> tuple[tuple[int, int] | None, tuple[int, int] | None]:
     """The head a level curve ties to a like one after it, or over the line's end, and that one.
 
-    ``tied`` are the heads that have a tie already: a head has one, and a second level curve from
-    it is another head's of the chord, or a slur. A tie joins a note to the next of its voice:
-    two heads with notes of theirs between them are tied only when no others may be.
+    Its heads are near it in height. When none there will do, it may have been pushed aside, and
+    then it still begins right after its head: a level slur may begin a note further on.
     """
     beginnings = [each for each in _tie_starts(arc, chords, space) if each not in tied]
+    near = [
+        (number, head)
+        for number, head in beginnings
+        if abs(chords[number].heads[head].glyph.y - arc.left[1]) <= _NEAR * space
+    ]
+    found = _tie_from(near, arc, chords, space, last_x)
+    if found[0] is None:
+        aside = [
+            (number, head)
+            for number, head in beginnings
+            if arc.left[0] - chords[number].heads[head].glyph.box.right <= _AT_HEAD * space
+        ]
+        found = _tie_from(aside, arc, chords, space, last_x)
+    return found
+
+
+def _tie_from(
+    beginnings: Sequence[tuple[int, int]],
+    arc: Arc,
+    chords: Sequence[Chord],
+    space: float,
+    last_x: float,
+) -> tuple[tuple[int, int] | None, tuple[int, int] | None]:
+    """The first of some heads that a level curve can tie to another, and that other.
+
+    The heads have no tie yet: a head has one, and a second level curve from it is another head's
+    of the chord, or a slur. A tie joins a note to the next of its voice: two heads with notes of
+    theirs between them are tied only when no others may be.
+    """
     others: list[tuple[tuple[int, int], tuple[int, int]]] = []
     for number, head_number in beginnings:
         chord, head = chords[number], chords[number].heads[head_number]
@@ -353,7 +395,6 @@ def _tie(
         (number, head_number)
         for number, head_number in beginnings
         if arc.left[0] >= _middle(chords[number].heads[head_number].glyph.box) + 0.08 * space
-        and abs(chords[number].heads[head_number].glyph.y - arc.left[1]) < 1.1 * space
     ]
     return (clear[0] if clear and arc.right[0] > last_x + space else None), None
 

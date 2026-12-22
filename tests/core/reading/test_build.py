@@ -29,6 +29,7 @@ from euterpes.core.reading.endings import Ending
 from euterpes.core.reading.lanes import Gap, Lane
 from euterpes.core.reading.marks import Marks
 from euterpes.core.reading.notes import Chord, Head
+from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.signatures import ClefSign
 from euterpes.core.reading.staves import Staff, System
@@ -367,10 +368,10 @@ def test_a_tuplet_number_half_way_to_another_system_is_for_the_beam_it_stands_at
     beam = Stroke("MLLL", ((20, 62), (32, 62), (32, 63), (20, 63)), filled=True)
     number = Word("3", Box(25, 57, 27, 60), 8.0, "Serif", False, True)  # nearer the upper staff
     alone = Page(0, 210, 297, words=(number,))
-    assert build._tuplet_words(alone, systems, 0, 20.0) == {0: [number]}
+    assert build._tuplet_words(alone, systems, 0, 20.0, Outlines(alone, systems)) == {0: [number]}
     page = replace(alone, strokes=(beam,))
-    assert build._tuplet_words(page, systems, 0, 20.0) == {}
-    assert build._tuplet_words(page, systems, 1, 20.0) == {0: [number]}
+    assert build._tuplet_words(page, systems, 0, 20.0, Outlines(page, systems)) == {}
+    assert build._tuplet_words(page, systems, 1, 20.0, Outlines(page, systems)) == {0: [number]}
 
 
 def test_a_bracket_number_near_another_system_is_for_the_notes_its_hooks_turn_to():
@@ -384,8 +385,9 @@ def test_a_bracket_number_near_another_system_is_for_the_notes_its_hooks_turn_to
         ends = (((20, 55.5), (20, hook)), ((32, 55.5), (32, hook)))
         strokes = tuple(Stroke("ML", line) for line in (*bracket, *ends))
         page = Page(0, 210, 297, words=(number,), strokes=strokes)
-        assert build._tuplet_words(page, systems, system, 20.0) == {0: [number]}
-        assert build._tuplet_words(page, systems, 1 - system, 20.0) == {}
+        outlines = Outlines(page, systems)
+        found = [build._tuplet_words(page, systems, n, 20.0, outlines) for n in (0, 1)]
+        assert found[system] == {0: [number]} and found[1 - system] == {}
 
 
 def test_the_rest_of_a_bar_longer_than_a_whole_note_fills_it_and_no_more():
@@ -550,5 +552,34 @@ def test_a_word_in_another_font_beside_a_tuplet_number_does_not_undo_it():
         (Word("Ped.", Box(38, 36, 46, 38.5), 7.8, "Serif-Italic", False, True), 0),
     ):
         page = Page(0, 210, 297, words=(number, word))
-        found = build._tuplet_words(page, [System((staff,), ())], 0, 20.0)
+        systems = [System((staff,), ())]
+        found = build._tuplet_words(page, systems, 0, 20.0, Outlines(page, systems))
         assert sum(map(len, found.values())) == count
+
+
+@pytest.mark.parametrize("name", ["again", "hymn"])
+def test_the_fixtures_of_repeat_signs_and_of_shared_staves_read_as_their_sources(name):
+    """Beats and bars said again by a sign; chords whose stem crosses the staves; two voices."""
+    data, unsolved = read_score([_page(name)])
+    assert unsolved == ()
+    assert _bars(read_musicxml(data)) == _bars(_truth(name))
+
+
+def _sung(score):
+    return [(e.onset, s.verse, s.text) for e in score.events() for s in e.lyrics]
+
+
+def test_the_lyrics_of_the_lower_voice_are_read_and_written_for_it():
+    """The slur of the upper voice holds no syllable of the lower one's."""
+    score = read_musicxml(read_score([_page("hymn")])[0])
+    assert _sung(score) == _sung(_truth("hymn"))
+    written = write_score(score)
+    assert written.count('\\lyricsto "staff1voice2"') == 2
+    assert _sung(parse(written).score) == _sung(score)
+
+
+def test_a_slur_over_a_repeated_beat_is_on_every_time_it_is_played():
+    score = read_musicxml(read_score([_page("again")])[0])
+    begun = [e.onset for e in score.events() if e.slur_starts]
+    assert begun == [e.onset for e in _truth("again").events() if e.slur_starts]
+    assert len(begun) == 2

@@ -49,6 +49,8 @@ CUT_BAR = 1.25
 _BACKWARD = 0.5
 _TOUCHING = 0.3
 """What it costs that a chord touching the one before it begins later."""
+_OVERLAPPING = 1.0
+"""The same for a chord that would stand on the head of the one before it."""
 _APART = 0.2
 """Spaces: two notes nearer than this touch."""
 _UNLIKE = 2.7
@@ -128,7 +130,7 @@ class _Clock:
             aside = any(self.chords[c].staff == chord.staff for c in state.column)
             found += self._begun(state, k, state.now, 0.0 if aside else 0.5)
         ends = sorted({self.end(state, c) for c in state.running})
-        touching = _TOUCHING if self._touches(state, k) else 0.0
+        touching = self._touching(state, k)
         for time in ends[:4]:
             cost, moved = self._moved(state, time, width)
             found += self._begun(moved, k, time, cost + touching)
@@ -137,17 +139,24 @@ class _Clock:
             found += self._begun(moved, k, time, cost + touching + _UNLED)
         return found
 
-    def _touches(self, state: _State, k: int) -> bool:
-        """Whether a chord touches one of the column before it on its staff.
+    def _touching(self, state: _State, k: int) -> float:
+        """What it costs that a chord follows the column before it, when it touches one of it.
 
-        Notes that follow one another stand apart; those that touch are moved aside.
+        Notes that follow one another stand apart; those that touch are moved aside, all the more
+        where one is partly over the other. Notes of two voices far apart in height may be so.
         """
         chord = self.chords[k]
-        return any(
-            chord.x - self.chords[c].x < _width(self.chords[c]) + _APART * self.space
+        apart = {
+            c: chord.x - self.chords[c].x - _width(self.chords[c])
             for c in state.column
             if self.chords[c].staff == chord.staff
-        )
+        }
+        if any(
+            gap < -_APART * self.space and _side_by_side(self.chords[c], chord)
+            for c, gap in apart.items()
+        ):
+            return _OVERLAPPING
+        return _TOUCHING if min(apart.values(), default=math.inf) < _APART * self.space else 0.0
 
     def _led_to(self, state: _State, k: int) -> set[int]:
         """When a voice that no note leads to may enter: so that it ends as another note ends.
@@ -311,6 +320,11 @@ def _place(chord: Chord) -> float:
 def _width(chord: Chord) -> float:
     glyph = chord.rest if chord.rest is not None else chord.heads[0].glyph
     return glyph.box.width
+
+
+def _side_by_side(one: Chord, other: Chord) -> bool:
+    """Whether some heads of two chords are at one height, or one right over the other."""
+    return any(abs(a.position - b.position) <= 2 for a in one.heads for b in other.heads)
 
 
 def _backward(one: tuple[float, int], two: tuple[float, int]) -> bool:

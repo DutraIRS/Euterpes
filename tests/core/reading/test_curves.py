@@ -360,3 +360,21 @@ def test_the_other_half_of_a_tie_stands_at_another_height_only_in_another_clef()
     notes = [_whole(40, 42.625)]
     assert _over_the_edge(["clefs.G", "clefs.C"], notes, other).ties == {(0, 0)}
     assert _over_the_edge(["clefs.G", "clefs.G"], notes, other).ties == frozenset()
+
+
+def test_a_tie_may_stand_aside_for_the_notes_of_another_voice():
+    """Two spaces from its heads: a tie, unless heads stand nearer to it."""
+    heads = [_whole(40, 45.25), _whole(60, 45.25)]
+    _found, joins = _joined(heads, [_arc(42.5, 41.9, 59.8, 41.9, 1)])
+    assert joins.slurs == ()
+    assert joins.ties == {(0, 0)}
+
+
+def test_a_level_slur_that_begins_a_note_after_a_like_one_is_no_tie():
+    """F, a slur over three notes, F: two spaces over the first F, over one off it across."""
+    places = ((40, 45.25), (43.5, 43.5), (50, 42.6), (56.5, 43.5), (60, 45.25))
+    _found, joins = _joined(
+        [_whole(x, y) for x, y in places], [_arc(44.33, 41.66, 57.97, 41.66, 1)]
+    )
+    assert joins.ties == frozenset()
+    assert joins.slurs == ((1, 3),)

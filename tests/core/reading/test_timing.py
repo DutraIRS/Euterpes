@@ -653,3 +653,24 @@ def test_a_bracket_may_begin_at_the_stem_of_its_first_note():
 def test_a_two_note_tremolo_sounds_for_half_of_what_each_note_shows():
     assert _note(10, 1).length == Fraction(1, 2)
     assert replace(_note(10, 1), pair=1).length == Fraction(1, 4)
+
+
+def test_two_beamed_notes_of_a_voice_that_enters_late_are_no_duplet():
+    """Nothing is printed for the silence before them; the piece has numbered no duplet so far."""
+    lower = [_note(x, 3, DOWN, beam=beam) for x, beam in ((30.3, 0), (34.8, 0), (39.2, -1))]
+    upper = [_note(27.8, 2, dots=1), _note(39.2, 3), _rest(43.9, 3), _note(47.7, 3)]
+    chords = [*lower, *upper]
+    for sizes, second in ((UNNUMBERED, Fraction(1, 4)), (UNNUMBERED | {2}, Fraction(3, 16))):
+        assert _onsets(_bar(chords, Fraction(3, 4), sizes=sizes))[1] == second
+
+
+def test_a_note_that_overlaps_the_one_before_it_is_in_its_column():
+    """Two voices, stems the same way: a held note, and six eighths beginning half a head aside.
+
+    They would be printed over it: notes far apart in height may be so, at different times.
+    """
+    places = (169.2, 173.5, 178.3, 183.0, 187.8, 192.5)
+    eighths = [_note(x, 3, position=-2, beam=n // 3) for n, x in enumerate(places)]
+    held = [_note(168.1, 2), _note(168.1, 2, DOWN, dots=1, position=-12)]
+    found = _onsets(_bar([*eighths, *held], Fraction(3, 4)))
+    assert [found[n] for n in range(6)] == [Fraction(n, 8) for n in range(6)]

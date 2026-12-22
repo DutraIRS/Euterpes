@@ -43,6 +43,7 @@ from euterpes.core.model import (
     Paragraph,
     Score,
     Staff,
+    Syllable,
     SystemPlace,
     TempoMark,
     TextMark,
@@ -274,13 +275,12 @@ def _staff_text(score: Score, staff: Staff, guests: Mapping[int, int]) -> list[s
         name += f" \\with {{ {' '.join(settings)} }}"
     first = staff.number == 0
     kind = "RhythmicStaff" if staff.rhythm else "Staff"
-    lyrics = _lyric_lines(voices[0])
     if len(voices) == 1:
         body = _VoiceWriter(score, staff, voices[0], True, first, guests).lines()
-        added = [f"\\addlyrics {{ {line} }}" for line in lyrics]
+        added = [f"\\addlyrics {{ {line} }}" for line in _lyric_lines(voices[0])]
         return [f"\\new {kind}{name} \\fixed c' {{", *("  " + line for line in body), "}", *added]
     lines = [f"\\new {kind}{name} \\fixed c' <<"]
-    voice_name = f"staff{staff.number + 1}voice1"
+    lyrics = _lyrics_of_voices(staff.number + 1, voices)
     played = [voice for voice in voices if not _spacers_only(voice)]
     for index, voice in enumerate(voices):
         number = voice.number or index + 1
@@ -288,13 +288,13 @@ def _staff_text(score: Score, staff: Staff, guests: Mapping[int, int]) -> list[s
         command = ""  # one voice beside spacers keeps its stems as they fall
         if len(played) > 1 and not _spacers_only(voice):
             command = " " + _VOICE_COMMANDS[min(number, 4) - 1]
-        named = f' = "{voice_name}"' if index == 0 and lyrics else ""
+        voice_name = f"staff{staff.number + 1}voice{index + 1}"
+        named = f' = "{voice_name}"' if any(f'"{voice_name}"' in line for line in lyrics) else ""
         lines.append(f"  \\new Voice{named} {{{command}")
         lines.extend("    " + line for line in writer.lines())
         lines.append("  }")
     lines.append(">>")
-    lines.extend(f'\\new Lyrics \\lyricsto "{voice_name}" {{ {line} }}' for line in lyrics)
-    return lines
+    return lines + lyrics
 
 
 _VOICE_COMMANDS = ("\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour")
@@ -336,11 +336,52 @@ def _beams_held(events: Sequence[Event]) -> tuple[list[Event], frozenset[int]]:
 def _lyric_lines(voice: Voice) -> list[str]:
     """Each verse sung on a voice, written out on the notes that take a syllable."""
     notes = singable(_beams_held(voice.events)[0])
-    verses = sorted({syllable.verse for event in notes for syllable in event.lyrics})
-    return [
-        line_text([next((s for s in event.lyrics if s.verse == verse), None) for event in notes])
-        for verse in verses
-    ]
+    return [_verse_line(notes, verse) for _number, verse in sorted(_verses(voice).items())]
+
+
+def _verses(voice: Voice) -> dict[int, dict[Fraction, Syllable]]:
+    """The syllables sung on a voice: verse by verse, each at its time."""
+    verses: dict[int, dict[Fraction, Syllable]] = {}
+    for event in voice.events:
+        for syllable in event.lyrics:
+            verses.setdefault(syllable.verse, {})[event.onset] = syllable
+    return verses
+
+
+def _verse_line(notes: Sequence[Event], verse: Mapping[Fraction, Syllable]) -> str:
+    return line_text([verse.get(note.onset) for note in notes])
+
+
+def _lyrics_of_voices(staff: int, voices: Sequence[Voice]) -> list[str]:
+    r"""The lines of lyrics under a staff of several voices, each following the voice that sings it.
+
+    A verse that passes from one voice to another is one line on the page. It is written for the
+    voice that has a note at every syllable; when none has, its parts share a ``Lyrics`` context,
+    where a note without a syllable is a ``\skip`` (a ``_`` there leaves LilyPond no room for the
+    syllable of the other voice). Voices that sing their own words at one time have a line each.
+    """
+    notes = [singable(_beams_held(voice.events)[0]) for voice in voices]
+    sung = [_verses(voice) for voice in voices]
+    lines: list[str] = []
+    for verse in sorted({verse for each in sung for verse in each}):
+        parts = {index: each[verse] for index, each in enumerate(sung) if verse in each}
+        whole = {time: syllable for part in parts.values() for time, syllable in part.items()}
+        shared = len(parts) > 1 and len(whole) == sum(map(len, parts.values()))
+        if shared:
+            for index in parts:
+                if whole.keys() <= {note.onset for note in notes[index]}:
+                    parts, shared = {index: whole}, False
+                    break
+        made = "\\new Lyrics"
+        for index, part in parts.items():
+            text = _verse_line(notes[index], part)
+            named = ""
+            if shared:
+                text = re.sub(r"(?<!\S)_(?!\S)", r"\\skip 1", text)
+                named = f' = "staff{staff}verse{verse + 1}"'
+            lines.append(f'{made}{named} \\lyricsto "staff{staff}voice{index + 1}" {{ {text} }}')
+            made = "\\context Lyrics" if shared else made
+    return lines
 
 
 class _VoiceWriter:

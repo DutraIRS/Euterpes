@@ -168,6 +168,19 @@ r"""``\set Score.timeSignatureFraction = #'(4 . 4)``: the numbers a time signatu
 FUNCTION_BODY = re.compile(r"\(define-(?:void|music|scheme)-function\b")
 r"""Whether a Scheme value defines a no-op function: ``name = #(define-void-function ...``."""
 
+_SPAN_EVENT = re.compile(r"^#\s*\(\s*make-span-event\s+'(\w+)Event\s+(START|STOP)\s*\)$")
+r"""A mark made in Scheme, as LilyPond makes its own: ``startTextSpan = #(make-span-event ...``."""
+
+_SPAN_COMMANDS = {
+    ("TextSpan", "START"): "startTextSpan",
+    ("TextSpan", "STOP"): "stopTextSpan",
+    ("TrillSpan", "START"): "startTrillSpan",
+    ("TrillSpan", "STOP"): "stopTrillSpan",
+    ("Sustain", "START"): "sustainOn",
+    ("Sustain", "STOP"): "sustainOff",
+}
+"""The command whose mark each of them is; the others are after a note and show nothing."""
+
 INSTRUMENT_NAME = re.compile(r'instrumentName=#?"((?:[^"\\]|\\.)*)"')
 r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined together."""
 
@@ -731,11 +744,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if token is None:
             self._report(Severity.ERROR, N_("{name} is given no value"), start.span, name=name)
             return
-        if token.kind is TokenKind.DIRECTION or self._is_mark_command(token):
-            collected = MarkCollector()  # marks to put after notes: sf = \sustainOff
-            while self._peek() is not None and self._mark(collected):
-                pass
-            self._mark_variables[name] = collected
+        event = _SPAN_EVENT.match(token.text)
+        if event or token.kind is TokenKind.DIRECTION or self._is_mark_command(token):
+            self._mark_variables[name] = self._marks_kept(event)
         elif token.kind in (TokenKind.STRING, TokenKind.SCHEME, TokenKind.NUMBER):
             self._take()
             if token.kind is TokenKind.STRING:
@@ -754,6 +765,18 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._markup_commands[name] = (self._tokens[first : self._index - 1], True)
         else:
             self._variables[name] = self._music()
+
+    def _marks_kept(self, event: re.Match[str] | None) -> MarkCollector:
+        r"""Marks a variable keeps to put after notes: ``sf = \sustainOff``, or made in Scheme."""
+        collected = MarkCollector()
+        if event is not None:
+            self._take()
+            if (event[1], event[2]) in _SPAN_COMMANDS:
+                collected.line_mark(_SPAN_COMMANDS[event[1], event[2]])
+            return collected
+        while self._peek() is not None and self._mark(collected):
+            pass
+        return collected
 
     def _version(self) -> None:
         self._take()
