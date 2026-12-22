@@ -277,6 +277,10 @@ All notable changes to Euterpes are documented here. The format follows
   `\textSpannerUp`, `\setTextCresc` and their like are kept and reported like the other style
   commands; clefs `G2`, `F4`, `C3`, `C4` and `tenorG` are known.
 - `\set Timing.measurePosition` is a pickup (negative) or a start part-way into the bar
+- A scan's **ties** are read from the page: each note of a tied chord has its own, a tie under a
+  longer slur no longer ends the slur, and a note tied over a bar line keeps its sharp or flat. A
+  note with a dot over it is struck, so what was read as a tie to it is the slur of a repeated
+  note.
 - A scan's **octave signs** give no staccatos: a dot of their dotted line that stood right over or
   under a note was taken for one. The dots of a line stand closer together than two notes ever do.
   (positive), so `andre-sonatine` and `arioso` have no bar-check failures; an empty chord

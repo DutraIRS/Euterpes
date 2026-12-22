@@ -375,38 +375,43 @@ def _rub_out(ink: Any, staff_lines: list[Polyline], space: float, slack: int = 2
     """
     if not staff_lines:
         return 0
-    thickness = _thickness(ink, staff_lines, space)
+    thickness = line_thickness(ink, staff_lines, space)
     band = thickness + slack
-    reach = max(int(0.6 * space), band)
-    rows, columns = ink.shape[:2]
-    offsets = numpy.arange(-reach, reach + 1)
-    nearest = sorted(range(-max(thickness, 2), max(thickness, 2) + 1), key=abs)
+    rows = numpy.arange(ink.shape[0])[:, None]
     for line in staff_lines:
-        xs, ys = (numpy.array(values, float) for values in zip(*line, strict=True))
-        first, last = max(int(xs.min()), 0), min(int(xs.max()), columns - 1)
-        x = numpy.arange(first, last + 1)
-        y = numpy.rint(numpy.interp(x, xs, ys)).astype(int)
-        inside = (y - reach >= 0) & (y + reach < rows)
-        x, y = x[inside], y[inside]
-        if not len(x):
-            continue
-        at = y[None, :] + offsets[:, None]
-        columns_at = numpy.broadcast_to(x[None, :], at.shape)
-        strip = ink[at, columns_at] > 0
-        up, down = _runs(strip)
-        inked = strip[[reach + offset for offset in nearest]]
-        row = reach + numpy.array(nearest)[inked.argmax(axis=0)]
-        found = inked.any(axis=0)
-        up, down = up[row, numpy.arange(len(x))], down[row, numpy.arange(len(x))]
-        short = found & (up + down - 1 <= band)
-        above, below = row - up + 1, row + down - 1
-        erase = (
-            short[None, :]
-            & (offsets[:, None] + reach >= above)
-            & (offsets[:, None] + reach <= below)
-        )
-        ink[at[erase], columns_at[erase]] = 0
+        x, above, below = along_line(ink, line, max(thickness, 2), space)
+        short = below - above < band
+        x, above, below = x[short], above[short], below[short]
+        if len(x):
+            top, bottom = above.min(), below.max() + 1
+            at = rows[top:bottom]
+            ink[top:bottom, x] *= (at < above) | (at > below)
     return band
+
+
+def along_line(ink: Any, line: Polyline, off: int, space: float) -> tuple[Any, Any, Any]:
+    """The ink of a staff line: the columns it is seen in, and the first and last row in each.
+
+    It is the run of ink nearest to where homr traced the line, ``off`` pixels from there at most.
+    Where something crosses the line, the run is longer than the line is thick.
+    """
+    rows, columns = ink.shape[:2]
+    reach = max(int(0.6 * space), off + 2)
+    offsets = numpy.arange(-reach, reach + 1)
+    nearest = sorted(range(-off, off + 1), key=abs)
+    xs, ys = (numpy.array(values, float) for values in zip(*line, strict=True))
+    x = numpy.arange(max(int(xs.min()), 0), min(int(xs.max()), columns - 1) + 1)
+    y = numpy.rint(numpy.interp(x, xs, ys)).astype(int)
+    inside = (y - reach >= 0) & (y + reach < rows)
+    x, y = x[inside], y[inside]
+    strip = ink[y[None, :] + offsets[:, None], x[None, :]] > 0
+    inked = strip[[reach + offset for offset in nearest]]
+    found = inked.any(axis=0)
+    x, y, strip, inked = x[found], y[found], strip[:, found], inked[:, found]
+    up, down = _runs(strip)
+    row = reach + numpy.array(nearest)[inked.argmax(axis=0)]
+    at = row, numpy.arange(len(x))
+    return x, y - reach + row - up[at] + 1, y - reach + row + down[at] - 1
 
 
 def _runs(strip: Any) -> tuple[Any, Any]:
@@ -424,7 +429,7 @@ def _runs(strip: Any) -> tuple[Any, Any]:
     return up, down
 
 
-def _thickness(ink: Any, staff_lines: list[Polyline], space: float) -> int:
+def line_thickness(ink: Any, staff_lines: list[Polyline], space: float) -> int:
     """How thick the staff lines are, in pixels: the usual run of ink down through one.
 
     Measured every few pixels along each line, leaving out where something crosses it and the

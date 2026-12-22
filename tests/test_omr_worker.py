@@ -155,6 +155,17 @@ def test_one_page_is_written_where_asked_with_its_progress(homr, tmp_path):
     assert shares == [0.4, 0.7, 1.0, 1.0], "staves found, each of two staves read, the page"
 
 
+def test_the_staff_lines_are_kept_as_traced_in_the_pixels_of_the_picture(
+    homr, tmp_path, monkeypatch
+):
+    kept = []
+    monkeypatch.setattr(omr_worker, "_write_found", lambda found, *_rest: kept.append(found))
+    omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", io.StringIO())
+    traced = kept[0].traced
+    assert [line[0][1] for line in traced] == [*range(520, 601, 20), *range(760, 841, 20)]
+    assert (traced[0][0][0], traced[0][-1][0]) == (200, 2800)
+
+
 def test_the_pages_read_are_joined_and_a_page_that_fails_is_left_out(homr, tmp_path):
     pages = [str(tmp_path / name) for name in ("one.png", "bad.png", "three.png")]
     told = io.StringIO()

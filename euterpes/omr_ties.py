@@ -1,0 +1,461 @@
+"""The ties of a scanned page, found on the page itself.
+
+homr reads a tie as it reads a slur, a curve that begins at one note and ends at another. Of a
+chord whose notes are all tied it has one tie, and one under a longer slur it takes for the end of
+that slur. A tie is the easier curve to find, though: it is a flat arch from right beside one head
+to right beside the next of the same height, bent away from the middle of the chord.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from heapq import heappop, heappush
+from itertools import count, pairwise
+from typing import Any
+from xml.etree import ElementTree
+
+from euterpes.core.pitch import Key
+from euterpes.omr_fingers import Polyline, along_line
+from euterpes.omr_words import notations_of
+
+Place = tuple[float, float]
+
+# Lengths are in staff spaces: the distance between two lines of a staff.
+ENDS = (0.0, 2.0)
+"""How far from the middle of its note's head an end of a tie is, along the line."""
+OVER = (0.0, 1.25)
+"""How far over or under the middle of the heads its ends are: level with it inside a chord."""
+AWAY = 1.5
+"""How far over or under a note a curve is no likelier to be its tie than another note's."""
+BEND = (0.15, 1.3)
+"""How far its middle is bent away from its ends."""
+BLOB = 0.6
+"""How thick ink is that is a head or a beam, whose edges are no curve."""
+MIDWAY = (0.25, 0.75)
+"""In which part of the arch the place midway between the two notes is."""
+SHORTEST = 0.8
+"""How wide a tie is at least."""
+THIN = 0.4
+"""How thick its line is at most."""
+SEEN = 0.88
+"""How much of the arch is found in ink, where a staff line does not cover it."""
+FREE = 0.5
+"""How much of an arch's ink no other note's tie has at least."""
+SAMPLES = 32
+"""At how many places along it an arch is looked at."""
+CLEAR = 0.5
+"""How much of the arch is clear of the staff lines at least."""
+OFF = 0.3
+"""How far a staff line is at most from where homr traced it."""
+MOST = 90
+"""Over how many in a hundred of its columns a staff line is no thicker than a line is."""
+BEYOND = (0.4, 5.0)
+"""How far over the top notes of two chords, or under the lowest, a slur over both is."""
+UNBROKEN = 0.9
+"""Over how much of the way it is seen."""
+FLAT = 0.35
+"""How much higher one of two heads of one pitch may be printed than the other."""
+FARTHEST = 18.0
+"""How far apart two tied notes are at most."""
+
+
+@dataclass(frozen=True)
+class Pair:
+    """Two notes of one pitch, one after the other: where they are, and their chords."""
+
+    left: Place
+    right: Place
+    top: float
+    """How high the topmost note of their two chords is."""
+    bottom: float
+    """How high the lowest is."""
+
+
+@dataclass(frozen=True)
+class Tie:
+    """A tie seen between two notes."""
+
+    alone: bool
+    """Whether no other curve goes from the one to the other, on the other side of the chords."""
+
+
+def tied(
+    grey: Any, pairs: Sequence[Pair], traced: Sequence[Polyline], space: float
+) -> list[Tie | None]:
+    """The tie printed between each two notes, or None where there is none.
+
+    Args:
+        grey: The page's picture, in grey.
+        pairs: The notes that may be tied, in the same pixels.
+        traced: The staff lines as homr traced them.
+        space: The staff space.
+    """
+    ink, thin, lines = _curves(grey, traced, space)
+    ties: list[Tie | None] = [None for _pair in pairs]
+    left = ink.copy(), thin.copy()  # what no tie has
+    order = count()
+    queue: list[tuple[float, int, int, _Arch]] = []
+
+    def look(at: int) -> None:
+        for arch in _arches(pairs[at], *left, lines, space):
+            heappush(queue, (-arch.likely, next(order), at, arch))
+
+    for at in range(len(pairs)):
+        look(at)
+    # One curve is one tie: of the note it is the likeliest for. The others look at what is left.
+    while queue:
+        _likely, _order, at, arch = heappop(queue)
+        if ties[at]:
+            continue
+        if left[1][arch.ys, arch.xs].sum() < FREE * thin[arch.ys, arch.xs].sum():
+            look(at)
+            continue
+        ties[at] = Tie(not _crossed(pairs[at], -arch.way, thin, space))
+        for each in left:
+            _take(arch, each, round(THIN * space / 2))
+    return ties
+
+
+@dataclass(frozen=True)
+class _Arch:
+    """An arch that has a curve's ink: which way it is bent, how likely it is a tie, and where."""
+
+    way: int
+    likely: float
+    xs: Any
+    ys: Any
+
+
+def _take(arch: _Arch, ink: Any, near: int) -> None:
+    """Take an arch's own out of the ink."""
+    for (x, y), (x1, y1) in pairwise(zip(arch.xs.tolist(), arch.ys.tolist(), strict=True)):
+        top, bottom = min(y, y1), max(y, y1)
+        ink[max(top - near, 0) : bottom + near + 1, x : x1 + 1] = False
+
+
+def _crossed(pair: Pair, way: int, thin: Any, space: float) -> bool:
+    """Whether a curve goes over two chords, or under them."""
+    near, far = (round(way * each * space) for each in BEYOND)
+    left, right = round(pair.left[0] + space / 2), round(pair.right[0] - space / 2)
+    if right <= left:
+        return False
+    y = round(pair.bottom if way > 0 else pair.top)
+    top, bottom = sorted((max(y + near, 0), max(y + far, 0)))
+    return bool(thin[top:bottom, left:right].any(0).mean() >= UNBROKEN)
+
+
+def _curves(grey: Any, traced: Sequence[Polyline], space: float) -> tuple[Any, Any, Any]:
+    """Where the page has ink no thicker than a curve's line, and where a staff line or a head.
+
+    The ink comes twice: as it is, and a little thicker for the arches to be looked for in.
+    """
+    import cv2
+    import numpy
+
+    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    level = _staff_lines(ink, traced, space)
+    near = numpy.ones((3, 1), "uint8")
+    tall = numpy.ones((max(3, round(THIN * space)), 1), "uint8")
+    thick = cv2.morphologyEx(ink, cv2.MORPH_OPEN, tall)
+    thin = (ink > 0) & (thick == 0) & (level == 0)
+    round_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (round(BLOB * space),) * 2)
+    blobs = cv2.dilate(cv2.morphologyEx(ink, cv2.MORPH_OPEN, round_), numpy.ones((7, 7), "uint8"))
+    return (
+        thin,
+        cv2.dilate(thin.astype("uint8"), near) > 0,
+        (cv2.dilate(level, near) > 0) | (blobs > 0),
+    )
+
+
+def _staff_lines(ink: Any, traced: Sequence[Polyline], space: float) -> Any:
+    """Where the staff lines are, also where a head, a stem or a curve is over one."""
+    import numpy
+
+    lines = numpy.zeros_like(ink)
+    for line in traced:
+        x, above, below = along_line(ink, line, round(OFF * space), space)
+        high = below - above + 1
+        thin = high <= THIN * space
+        if not thin.any():
+            continue
+        alone = high <= numpy.percentile(high[thin], MOST) + 1
+        first, last = (numpy.interp(x, x[alone], ends[alone]) for ends in (above, below))
+        top, bottom = max(int(first.min()) - 1, 0), int(last.max()) + 2
+        rows = numpy.arange(top, min(bottom, len(ink)))[:, None]
+        lines[top:bottom, x] |= ((rows >= first - 1) & (rows <= last + 1)).astype("uint8") * 255
+    return lines
+
+
+def _arches(pair: Pair, ink: Any, thin: Any, lines: Any, space: float) -> list[_Arch]:
+    """The arch from one note to the other that has the most of its ink, bent down and bent up."""
+    import numpy
+
+    (x0, y0), (x1, y1) = pair.left, pair.right
+    if not _may_have(pair, thin, space):
+        return []
+    ends = numpy.arange(ENDS[0], ENDS[1] + 0.01, 0.2) * space
+    left, right = (each.ravel()[:, None] for each in numpy.meshgrid(x0 + ends, x1 - ends))
+    width = right - left
+    kept = width[:, 0] >= SHORTEST * space
+    midway = ((x0 + x1) / 2 - left[:, 0]) / numpy.maximum(width[:, 0], 1)
+    kept &= (midway >= MIDWAY[0]) & (midway <= MIDWAY[1])
+    if not kept.any():
+        return []
+    left, width = left[kept], width[kept]
+    over, bend = (
+        each.ravel()[:, None]
+        for each in numpy.meshgrid(
+            numpy.arange(OVER[0], OVER[1] + 0.01, 0.125),
+            numpy.arange(BEND[0], BEND[1] + 0.01, 0.125),
+        )
+    )
+
+    # One row for each two ends; in it, one for each shape, and its places from end to end.
+    along = numpy.linspace(0, 1, SAMPLES)
+    xs = left + along * width
+    base = y0 + (y1 - y0) * (xs - x0) / (x1 - x0)
+    columns = numpy.rint(xs).astype(int).clip(0, thin.shape[1] - 1)[:, None]
+    found = []
+    for way in (1, -1):
+        away = way * space * (over + bend * (1 - (2 * along - 1) ** 2))
+        rows = numpy.rint(base[:, None] + away).astype(int).clip(0, thin.shape[0] - 1)
+        hit, line = thin[rows, columns], lines[rows, columns]
+        clear = ~line
+        share = (hit & clear).sum(2) / numpy.maximum(clear.sum(2), 1)
+        good = (share >= SEEN) & (clear.mean(2) >= CLEAR)
+        if not good.any():
+            continue
+        fit = (ink[rows, columns] & clear).sum(2) / numpy.maximum(clear.sum(2), 1)
+        # A short arch fits in the middle of any curve, and one far away may be another note's.
+        likely = fit * width / space * (1 - over[:, 0] / AWAY)
+        a, s = max(zip(*good.nonzero(), strict=True), key=lambda at: likely[at])
+        found.append(_Arch(way, float(likely[a, s]), columns[a, 0], rows[a, s]))
+    return found
+
+
+def _may_have(pair: Pair, thin: Any, space: float) -> bool:
+    """Whether there is as much ink as a curve's between two notes, before any arch is tried."""
+    (x0, y0), (x1, y1) = pair.left, pair.right
+    far = (OVER[1] + BEND[1]) * space
+    top, bottom = max(round(min(y0, y1) - far), 0), max(round(max(y0, y1) + far), 0)
+    seen = thin[top:bottom, max(round(x0), 0) : max(round(x1), 0)].any(0).sum()
+    shortest = max(x1 - x0 - 2 * ENDS[1] * space, SHORTEST * space)
+    return bool(seen >= CLEAR * SEEN * shortest)
+
+
+def pairs_among(
+    seen: Sequence[tuple[ElementTree.Element, Place]], score: ElementTree.Element, space: float
+) -> list[tuple[ElementTree.Element, ElementTree.Element, Pair]]:
+    """The notes of a score that a tie may join: each and the next of its pitch in its voice."""
+    where = {note: place for note, place in seen}
+    bars = _bars(score)
+    found = []
+    for voice in _voices(score):
+        for a, b in _neighbours(voice):
+            earlier, chord = voice[a], voice[b]
+            for first in earlier:
+                for second in chord:
+                    pair = _pair(first, second, earlier, chord, where, space)
+                    if pair and _may_be_one(first, second, bars):
+                        found.append((first, second, pair))
+    return found
+
+
+def _voices(score: ElementTree.Element) -> list[list[list[ElementTree.Element]]]:
+    """The chords of each voice of each staff, over the whole score, small notes among them."""
+    voices: dict[tuple[int, str, str], list[list[ElementTree.Element]]] = {}
+    for number, part in enumerate(score.iter("part")):
+        chord: list[ElementTree.Element] = []
+        for note in part.iter("note"):
+            if note.find("chord") is not None and chord:
+                chord.append(note)
+                continue
+            chord = [note]
+            key = (number, note.findtext("staff", "1"), note.findtext("voice", "1"))
+            voices.setdefault(key, []).append(chord)
+    return list(voices.values())
+
+
+def _neighbours(voice: Sequence[Sequence[ElementTree.Element]]) -> Iterable[tuple[int, int]]:
+    """Which chords of a voice follow one another, no matter what small notes stand between."""
+    return pairwise(at for at, chord in enumerate(voice) if chord[0].find("grace") is None)
+
+
+def _pair(
+    first: ElementTree.Element,
+    second: ElementTree.Element,
+    earlier: Sequence[ElementTree.Element],
+    chord: Sequence[ElementTree.Element],
+    where: dict[ElementTree.Element, Place],
+    space: float,
+) -> Pair | None:
+    if first not in where or second not in where or _pitch(first) is None:
+        return None
+    if _pitch(first) != _pitch(second):
+        return None
+    left, right = where[first], where[second]
+    if not SHORTEST * space < right[0] - left[0] <= FARTHEST * space:
+        return None
+    if abs(right[1] - left[1]) > FLAT * space:
+        return None
+    heights = [where[note][1] for note in (*earlier, *chord) if note in where]
+    return Pair(left, right, min(heights), max(heights))
+
+
+def _bars(score: ElementTree.Element) -> dict[ElementTree.Element, tuple[int, Key]]:
+    """The bar each note of a score is in, counted from the first, and the key there."""
+    bars = {}
+    for part in score.iter("part"):
+        key = Key(0)
+        for number, measure in enumerate(part.findall("measure")):
+            for child in measure:
+                if child.tag == "note":
+                    bars[child] = number, key
+                elif fifths := child.findtext("key/fifths"):
+                    key = Key(int(fifths))
+    return bars
+
+
+def _may_be_one(
+    first: ElementTree.Element,
+    second: ElementTree.Element,
+    bars: dict[ElementTree.Element, tuple[int, Key]],
+) -> bool:
+    """Whether two notes on one line or space may be one note held, going by their accidentals.
+
+    One held over a bar line keeps its sharp or flat, but it is not printed again: homr reads the
+    note there as the key has it. A note with a sign of its own that is not the first's is another.
+    """
+    alters = first.findtext("pitch/alter"), second.findtext("pitch/alter")
+    if int(alters[0] or 0) == int(alters[1] or 0):
+        return True
+    (before, _key), (after, key) = bars[first], bars[second]
+    in_key = key.alteration("CDEFGAB".index(second.findtext("pitch/step", "C")))
+    natural = alters[1] == "0"  # printed: homr has no alteration at all for a note without a sign
+    return before != after and not natural and int(alters[1] or 0) == in_key
+
+
+def _pitch(note: ElementTree.Element) -> tuple[str | None, str | None] | None:
+    pitch = note.find("pitch")
+    return (pitch.findtext("step"), pitch.findtext("octave")) if pitch is not None else None
+
+
+def write_ties(
+    score: ElementTree.Element,
+    pairs: Sequence[tuple[ElementTree.Element, ElementTree.Element, Pair]],
+    found: Sequence[Tie | None],
+) -> None:
+    """Write the ties found into a score, and take out the slur homr read in the place of one.
+
+    A note with a dot over it is struck, so nothing is tied to it: what homr has for a tie there
+    is the slur of a note repeated in one bow.
+    """
+    arcs = {(first, second): tie for (first, second, _pair), tie in zip(pairs, found, strict=True)}
+    for voice in _voices(score):
+        for a, b in _neighbours(voice):
+            earlier, chord = voice[a], voice[b]
+            struck = any(
+                note.find("notations/articulations/staccato") is not None for note in chord
+            )
+            both = [
+                (first, second)
+                for first in earlier
+                for second in chord
+                if _pitch(first) is not None and _pitch(first) == _pitch(second)
+            ]
+            homrs = [two for two in both if _tie(two[0], "start") and _tie(two[1], "stop")]
+            if struck:
+                for first, second in homrs:
+                    _slur_for_tie(first, "start")
+                    _slur_for_tie(second, "stop")
+                continue
+            new = [two for two in both if arcs.get(two) and two not in homrs]
+            if not new:
+                continue
+            curves = _its_slurs(voice, a, b)
+            if len(curves) == 2 and len(both) < min(len(earlier), len(chord)):
+                if all(tie.alone for two in new if (tie := arcs[two])):
+                    continue  # the one curve is a slur from chord to chord, of which a note stays
+                curves = []  # a slur over the chords, and a tie under them
+            for first, second in new:
+                _write_tie(first, "start")
+                _write_tie(second, "stop")
+                _alter_as(first, second)
+            for notations, slur in () if homrs else curves:
+                notations.remove(slur)
+
+
+def _tie(note: ElementTree.Element, kind: str) -> bool:
+    return note.find(f"tie[@type='{kind}']") is not None
+
+
+def _write_tie(note: ElementTree.Element, kind: str) -> None:
+    before = [i for i, child in enumerate(note) if child.tag in ("pitch", "duration", "tie")]
+    note.insert(before[-1] + 1, ElementTree.Element("tie", type=kind))
+    notations_of(note).insert(0, ElementTree.Element("tied", type=kind))
+
+
+def _alter_as(first: ElementTree.Element, second: ElementTree.Element) -> None:
+    """Give the second of two tied notes the sharp or flat of the first."""
+    pitch = second.find("pitch")
+    assert pitch is not None
+    for own in pitch.findall("alter"):
+        pitch.remove(own)
+    alter = first.findtext("pitch/alter")
+    if alter is not None:
+        ElementTree.SubElement(pitch, "alter").text = alter
+        pitch[:] = sorted(pitch, key=lambda part: ("step", "alter", "octave").index(part.tag))
+
+
+def _slur_for_tie(note: ElementTree.Element, kind: str) -> None:
+    for holder, tag in ((note, "tie"), (notations_of(note), "tied")):
+        for each in holder.findall(f"{tag}[@type='{kind}']"):
+            holder.remove(each)
+    number = note.findtext("staff", "1")  # as homr numbers them
+    ElementTree.SubElement(notations_of(note), "slur", type=kind, number=number)
+
+
+def _its_slurs(
+    voice: Sequence[Sequence[ElementTree.Element]], a: int, b: int
+) -> list[tuple[ElementTree.Element, ElementTree.Element]]:
+    """What homr read of a curve from one chord of a voice to the next: its two ends, or one.
+
+    An end that a slur over more notes wants is not of it: one begun before, or one that ends
+    after.
+    """
+    begins, ends = _slurs(voice[a], "start"), _slurs(voice[b], "stop")
+    open_ = not _slurs(voice[a], "stop") and _nearest(reversed(voice[:a])) == "start"
+    later = not _slurs(voice[b], "start") and _nearest(voice[b + 1 :], "stop") == "stop"
+    own = []
+    if begins and (open_ or not later):
+        own.append(begins[-1])
+    if ends and (later or not open_):
+        own.append(ends[0])
+    return own
+
+
+def _slurs(
+    chord: Sequence[ElementTree.Element], kind: str
+) -> list[tuple[ElementTree.Element, ElementTree.Element]]:
+    """The slurs that begin or end at a chord, each after the element that holds it."""
+    return [
+        (notations, slur)
+        for note in chord
+        for notations in note.findall("notations")
+        for slur in notations.findall(f"slur[@type='{kind}']")
+    ]
+
+
+def _nearest(chords: Iterable[Sequence[ElementTree.Element]], first: str = "start") -> str | None:
+    """Whether a slur begins or ends at the nearest of these chords that has either.
+
+    Args:
+        chords: The chords, the nearest first.
+        first: Which of the two is nearer where a chord has both.
+    """
+    for chord in chords:
+        for kind in (first, "stop" if first == "start" else "start"):
+            if _slurs(chord, kind):
+                return kind
+    return None

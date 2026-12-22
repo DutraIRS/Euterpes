@@ -64,6 +64,7 @@ from euterpes.omr_extenders import find_extenders, write_extenders
 from euterpes.omr_fingers import (
     MIN_SCORE,
     Box,
+    Polyline,
     digit_boxes,
     digit_of,
     digits,
@@ -89,6 +90,7 @@ from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
 from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_threes import Beams, with_triplets_beamed
+from euterpes.omr_ties import pairs_among, tied, write_ties
 from euterpes.omr_tremolo import (
     Slashed,
     find_slashed,
@@ -617,6 +619,7 @@ class PageFound:
         page: The page's number from 0, for the credits its footnotes are written as.
         lines: The page's lines of music, top first, each its staves, in the input picture's
             pixels: where the score's lines break.
+        traced: The staves' lines as homr traced them, in the same pixels.
         barlines: The bar lines of each of those lines, with their kinds.
         size: The input picture's width and height, in pixels.
         dpi: The input picture's resolution, when its file says it.
@@ -642,6 +645,7 @@ class PageFound:
     heads: list[Head] | None = None
     page: int = 0
     lines: list[list[Staff]] | None = None
+    traced: list[Polyline] | None = None
     barlines: list[list[BarLine]] | None = None
     size: tuple[int, int] | None = None
     dpi: float | None = None
@@ -722,6 +726,9 @@ def _hairpins(
             wedges = _page_wedges(debug.original_image, systems, to_input)
             found[state["page"]].hairpins = wedges
             found[state["page"]].lines = wedges[1]
+            found[state["page"]].traced = [
+                [to_input(point) for point in line] for line in _staff_lines(systems)
+            ]
             found[state["page"]].page = state["page"]
             found[state["page"]].space = _page_space(debug.original_image, systems, to_input)
         except Exception as error:  # whatever goes wrong, the notes go on
@@ -801,6 +808,15 @@ def _breaths(
     ink = cv2.threshold(grey_picture(picture), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
     worded = [word for word in words if len(word.text.strip()) > 2]  # a lone comma is the mark
     return find_breaths(without_lines(ink, space) > 0, staves, worded)
+
+
+def _write_ties(
+    score: ElementTree.Element, picture: str, traced: list[Polyline], space: float
+) -> None:
+    """Write the ties of a page's own picture into a score."""
+    pairs = pairs_among(_notes_seen(score), score, space)
+    places = [pair for *_notes, pair in pairs]
+    write_ties(score, pairs, tied(grey_picture(picture), places, traced, space))
 
 
 def _write_beams(score: ElementTree.Element, picture: str, space: float) -> None:
@@ -976,12 +992,15 @@ def _picture_changes(
         )
     if found.beams:
         space, picture = found.beams
+        traced = found.traced or []
         changes.append(("beams", lambda score: _write_beams(score, picture, space)))
         read = found.fingerings[0] if found.fingerings else []
         words = found.signs or []
         changes.append(
             ("staccato", lambda score: _write_staccatos(score, picture, read, space, words))
         )
+        # After the dots: a note under one is struck, not tied to.
+        changes.append(("ties", lambda score: _write_ties(score, picture, traced, space)))
     if found.page == 0 and found.signs and found.size and not numbered(found.signs, found.size[1]):
         changes.append(("page number", write_unnumbered))
     return changes
