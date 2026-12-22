@@ -216,3 +216,100 @@ def test_a_small_size_a_little_off_its_design_box_is_named_when_no_other_glyph_c
     assert _glyph(_letter(4.9), boxes).name == "noteheads.s2"
     boxes["noteheads.s1"] = (0.0, 0.0, 0.3, 0.3)
     assert _glyph(_letter(4.9), boxes).name == ""
+
+
+def _coded(code, width_pt):
+    letter = _letter(width_pt)
+    letter.letter = chr(code)
+    return letter
+
+
+def test_a_character_is_the_glyph_the_fonts_own_encoding_names_for_its_code():
+    from euterpes.adapters.pdf_glyphs import Encoding, _glyph
+
+    boxes = {"noteheads.s2": (0.0, 0.0, 0.35, 0.3), "dots.dot": (0.0, 0.0, 0.35, 0.3)}
+    encoding = Encoding({25: "dots.dot", 29: "noteheads.s2"}, frozenset())
+    assert _glyph(_coded(25, 4.9), boxes, encoding).name == "dots.dot"
+    assert _glyph(_coded(29, 4.9), boxes, encoding).name == "noteheads.s2"
+
+
+def test_a_code_the_encoding_leaves_out_is_a_glyph_it_leaves_out():
+    from euterpes.adapters.pdf_glyphs import Encoding, _glyph
+
+    # A head 0.6 pt taller than its design box (LilyPond 2.10): over FIT, and a rest is as near.
+    boxes = {"noteheads.s2": (0.0, 0.0, 0.35, 0.3), "rests.2": (0.0, 0.0, 0.35, 0.28)}
+    encoding = Encoding({2: "rests.2"}, frozenset({"noteheads.s2"}))
+    head = _glyph(_coded(0, 4.9), boxes, encoding)
+    assert head.name == "noteheads.s2" and head.sure == 1.0
+
+
+def test_a_code_that_the_box_does_not_bear_out_falls_back_to_the_box():
+    from euterpes.adapters.pdf_glyphs import Encoding, _glyph
+
+    boxes = {"noteheads.s2": (0.0, 0.0, 0.35, 0.3), "flags.u3": (0.0, 0.0, 1.0, 3.0)}
+    encoding = Encoding({7: "flags.u3"}, frozenset())
+    assert _glyph(_coded(7, 4.9), boxes, encoding).name == "noteheads.s2"
+
+
+def test_the_encoding_of_a_cff_font_is_its_names_and_the_glyphs_no_code_names():
+    from types import SimpleNamespace
+
+    from euterpes.adapters.pdf_glyphs import _own_encoding
+
+    table = [".notdef", "rests.2", "clefs.G", ".notdef"]
+    top = SimpleNamespace(Encoding=table)
+    encoding = _own_encoding(top, {"rests.2", "clefs.G", "noteheads.s2"})
+    assert encoding.names == {1: "rests.2", 2: "clefs.G"}
+    assert encoding.left_out == frozenset({"noteheads.s2"})
+    assert _own_encoding(SimpleNamespace(Encoding="StandardEncoding"), {"a"}).left_out == {"a"}
+
+
+@pytest.mark.parametrize("rotation", [90, 180, 270])
+def test_a_page_set_sideways_is_read_as_it_is_shown(tmp_path, rotation):
+    import pypdfium2 as pdfium
+
+    document = pdfium.PdfDocument(str(FIXTURES / "glyphs.pdf"))
+    document[0].set_rotation(rotation)
+    turned = tmp_path / "turned.pdf"
+    document.save(str(turned))
+    document.close()
+    upright = read_pages(FIXTURES / "glyphs.pdf")[0]
+    shown = read_pages(turned)[0]
+    assert Counter(g.name for g in shown.glyphs) == Counter(g.name for g in upright.glyphs)
+    assert all(g.sure == 1.0 for g in shown.glyphs)
+    width, height = upright.width, upright.height
+    clef = next(g for g in upright.glyphs if g.name == "clefs.G")
+    turned_clef = next(g for g in shown.glyphs if g.name == "clefs.G")
+    expected = {
+        90: (height - clef.y, clef.x),
+        180: (width - clef.x, height - clef.y),
+        270: (clef.y, width - clef.x),
+    }[rotation]
+    assert (turned_clef.x, turned_clef.y) == pytest.approx(expected, abs=0.05)
+    assert (shown.width, shown.height) == pytest.approx(
+        (height, width) if rotation != 180 else (width, height), abs=0.1
+    )
+
+
+def test_a_page_whose_music_is_set_sideways_and_turned_back_by_rotate_reads_as_upright(tmp_path):
+    """A piece printed across the sheet (LilyPond's landscape) is drawn turned a quarter."""
+    import pypdfium2 as pdfium
+
+    document = pdfium.PdfDocument(str(FIXTURES / "glyphs.pdf"))
+    page = document[0]
+    width, height = page.get_size()
+    for item in page.get_objects():
+        item.transform(pdfium.PdfMatrix(0, 1, -1, 0, height, 0))
+    page.set_mediabox(0, 0, height, width)
+    page.set_rotation(90)
+    page.gen_content()
+    turned = tmp_path / "turned.pdf"
+    document.save(str(turned))
+    document.close()
+
+    def found(name):
+        page = read_pages(name)[0]
+        glyphs = sorted((g.name, round(g.x, 1), round(g.y, 1), g.sure) for g in page.glyphs)
+        return glyphs, len(page.strokes)
+
+    assert found(turned) == found(FIXTURES / "glyphs.pdf")

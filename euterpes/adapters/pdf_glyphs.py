@@ -2,8 +2,10 @@
 
 A PDF made by a notation program sets each note head, clef and rest as a character of a music
 font. Which sign a character is, the PDF's text does not say; its embedded font does. Each
-character's box on the page is compared with the boxes of its font's glyphs, and the glyph that
-fits gives its name. Its lines, boxes and curves are paths, read as strokes.
+character's code is looked up in the font's own encoding; a code the encoding does not list is
+one of the glyphs it leaves out. The character's box on the page, compared with the boxes of the
+candidates, confirms the name and settles the rest. Lines, boxes and curves are paths, read as
+strokes. A page set sideways (/Rotate) is read as it is shown.
 """
 
 from __future__ import annotations
@@ -80,15 +82,32 @@ def _is_music(names: set[str], font_name: str) -> bool:
     return only_digits and not any(part in font_name.lower() for part in _TEXT_FACES)
 
 
+class Encoding:
+    """The font program's own encoding: which glyph each character code names.
+
+    A subset font of a notation program lists the glyphs it holds and the code of each. A code
+    that the list does not name is drawn with one of the glyphs that no code names: LilyPond 2.10
+    leaves its note heads out of the list, so a head is one of the glyphs left over.
+    """
+
+    __slots__ = ("left_out", "names")
+
+    def __init__(self, names: dict[int, str], left_out: frozenset[str]) -> None:
+        self.names = names
+        self.left_out = left_out
+
+
+_Read = tuple[_Boxes, bool, Encoding]
+
+
 class FontBoxes:
     """The glyph boxes of the fonts met in one PDF, each font read once."""
 
     def __init__(self) -> None:
-        self._by_data: dict[str, tuple[_Boxes, bool]] = {}
-        self._by_handle: dict[int, tuple[_Boxes, bool]] = {}
+        self._by_data: dict[str, _Read] = {}
+        self._by_handle: dict[int, _Read] = {}
 
-    def of(self, font: Any, name: str = "") -> tuple[_Boxes, bool]:
-        """A font's glyphs, each name with its box for a size of 1, and whether it is music."""
+    def _read(self, font: Any, name: str) -> _Read:
         handle = ctypes.cast(font, ctypes.c_void_p).value or 0
         if handle in self._by_handle:
             return self._by_handle[handle]
@@ -98,6 +117,15 @@ class FontBoxes:
             self._by_data[key] = _read_font(blob, name)
         self._by_handle[handle] = self._by_data[key]
         return self._by_data[key]
+
+    def of(self, font: Any, name: str = "") -> tuple[_Boxes, bool]:
+        """A font's glyphs, each name with its box for a size of 1, and whether it is music."""
+        boxes, music, _ = self._read(font, name)
+        return boxes, music
+
+    def encoding(self, font: Any, name: str = "") -> Encoding:
+        """The font program's own encoding."""
+        return self._read(font, name)[2]
 
 
 def _font_data(font: Any) -> bytes:
@@ -110,9 +138,18 @@ def _font_data(font: Any) -> bytes:
     return bytes(data)
 
 
-def _read_font(blob: bytes, font_name: str) -> tuple[_Boxes, bool]:
+def _own_encoding(top: Any, names: set[str]) -> Encoding:
+    table = getattr(top, "Encoding", None)
+    coded: dict[int, str] = {}
+    if isinstance(table, list):
+        coded = {code: name for code, name in enumerate(table) if name in names}
+    return Encoding(coded, frozenset(names - set(coded.values())))
+
+
+def _read_font(blob: bytes, font_name: str) -> _Read:
+    none = Encoding({}, frozenset())
     if not blob:
-        return {}, False
+        return {}, False, none
     try:
         cff = CFFFontSet()
         cff.decompile(io.BytesIO(blob), None)
@@ -126,9 +163,10 @@ def _read_font(blob: bytes, font_name: str) -> tuple[_Boxes, bool]:
                 x0, y0, x1, y1 = (value * unit for value in pen.bounds)
                 boxes[name] = (x0, y0, x1, y1)
         names = set(top.charset) - {".notdef"}
+        encoding = _own_encoding(top, names)
     except Exception:
-        return {}, False
-    return boxes, _is_music(names, font_name)
+        return {}, False, none
+    return boxes, _is_music(names, font_name), encoding
 
 
 def read_pages(pdf: Path) -> list[Page]:
@@ -150,17 +188,18 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
     fonts = fonts or FontBoxes()
     page = document[number]
     width_pt, height_pt = page.get_size()
+    view = _View(page.get_rotation(), width_pt, height_pt)
     textpage = page.get_textpage()
     glyphs: list[Glyph] = []
     letters: list[_Letter | None] = []
     for index in range(raw.FPDFText_CountChars(textpage.raw)):
-        char = _character(textpage, index, height_pt)
+        char = _character(textpage, index, view)
         if char is None:
             letters.append(None)
             continue
         boxes, is_music = fonts.of(char.font_handle, char.font)
         if is_music:
-            glyph = _glyph(char, boxes)
+            glyph = _glyph(char, boxes, fonts.encoding(char.font_handle, char.font))
             if glyph is not None:
                 glyphs.append(glyph)
             letters.append(None)
@@ -171,7 +210,7 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
     for item in objects:
         if item.type == raw.FPDF_PAGEOBJ_IMAGE:
             pictures += 1
-    strokes = _merged(_strokes(objects, height_pt))
+    strokes = _merged(_strokes(objects, view))
     return Page(
         number,
         width_pt * MM,
@@ -181,6 +220,30 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
         tuple(strokes),
         pictures,
     )
+
+
+class _View:
+    """How a page is shown: its points are given on the unrotated sheet, /Rotate turns it.
+
+    ``width`` and ``height`` are the shown sheet's, as PDFium reports them. A point of the sheet
+    as it was drawn is mapped to the shown sheet, measured in points from its top-left corner.
+    """
+
+    def __init__(self, rotation: int, width: float, height: float) -> None:
+        self.rotation = rotation % 360
+        sideways = self.rotation in (90, 270)
+        self.drawn_width = height if sideways else width
+        self.drawn_height = width if sideways else height
+
+    def point(self, x: float, y: float) -> tuple[float, float]:
+        """The shown position, from the top-left, of a point of the unrotated sheet."""
+        if self.rotation == 90:
+            return y, x
+        if self.rotation == 180:
+            return self.drawn_width - x, y
+        if self.rotation == 270:
+            return self.drawn_height - y, self.drawn_width - x
+        return x, self.drawn_height - y
 
 
 class _Letter:
@@ -210,7 +273,7 @@ class _Letter:
         self.size = 0.0
 
 
-def _character(textpage: Any, index: int, height_pt: float) -> _Letter | None:
+def _character(textpage: Any, index: int, view: _View) -> _Letter | None:
     if raw.FPDFText_IsGenerated(textpage.raw, index) == 1:
         return None
     text_object = raw.FPDFText_GetTextObject(textpage.raw, index)
@@ -237,17 +300,52 @@ def _character(textpage: Any, index: int, height_pt: float) -> _Letter | None:
         char.letter = chr(raw.FPDFText_GetUnicode(textpage.raw, index))
     except (ValueError, OverflowError):
         char.letter = " "
-    char.pt_box = (left.value, right.value, bottom.value, top.value)
+    corner_a = view.point(left.value, top.value)
+    corner_b = view.point(right.value, bottom.value)
+    shown_left, shown_right = sorted((corner_a[0], corner_b[0]))
+    shown_top, shown_bottom = sorted((corner_a[1], corner_b[1]))
+    shown = view.point(origin_x.value, origin_y.value)
+    char.box = Box(shown_left * MM, shown_top * MM, shown_right * MM, shown_bottom * MM)
+    char.origin_x = shown[0] * MM
+    char.origin_y = shown[1] * MM
     char.pt_origin = (origin_x.value, origin_y.value)
-    char.box = Box(
-        left.value * MM,
-        (height_pt - top.value) * MM,
-        right.value * MM,
-        (height_pt - bottom.value) * MM,
+    char.pt_box = _upright(
+        (left.value, right.value, bottom.value, top.value),
+        char.pt_origin,
+        _turn(text_object),
     )
-    char.origin_x = origin_x.value * MM
-    char.origin_y = (height_pt - origin_y.value) * MM
     return char
+
+
+def _turn(text_object: Any) -> tuple[float, float]:
+    """The cosine and sine of the angle a text object is drawn at on the unrotated sheet."""
+    matrix = raw.FS_MATRIX()
+    if not raw.FPDFPageObj_GetMatrix(text_object, ctypes.byref(matrix)):
+        return 1.0, 0.0
+    along = math.hypot(matrix.a, matrix.b)
+    return (matrix.a / along, matrix.b / along) if along > 1e-9 else (1.0, 0.0)
+
+
+def _upright(
+    box: tuple[float, float, float, float], origin: tuple[float, float], turn: tuple[float, float]
+) -> tuple[float, float, float, float]:
+    """A character's box (left, right, bottom, top) turned back about its origin to upright.
+
+    A glyph is matched to its font's design box, which stands upright; a PDF that sets its text
+    sideways (a page printed across the sheet) gives boxes that are turned.
+    """
+    cos, sin = turn
+    if abs(sin) < 1e-6 and cos > 0:
+        return box
+    left, right, bottom, top = box
+    xs: list[float] = []
+    ys: list[float] = []
+    for x in (left, right):
+        for y in (bottom, top):
+            dx, dy = x - origin[0], y - origin[1]
+            xs.append(origin[0] + dx * cos + dy * sin)
+            ys.append(origin[1] + dy * cos - dx * sin)
+    return min(xs), max(xs), min(ys), max(ys)
 
 
 def _clearly_best(errors: list[tuple[float, str]]) -> bool:
@@ -260,10 +358,8 @@ def _clearly_best(errors: list[tuple[float, str]]) -> bool:
     return best <= 3 * FIT and (len(errors) < 2 or errors[1][0] > 10 * best)
 
 
-def _glyph(char: _Letter, boxes: _Boxes) -> Glyph | None:
+def _errors(char: _Letter, boxes: _Boxes) -> list[tuple[float, str]]:
     left, right, bottom, top = char.pt_box
-    if right - left < 0.01 and top - bottom < 0.01:
-        return None
     origin_x, origin_y = char.pt_origin
     size = char.size
     errors: list[tuple[float, str]] = []
@@ -276,12 +372,38 @@ def _glyph(char: _Letter, boxes: _Boxes) -> Glyph | None:
         )
         errors.append((error, name))
     errors.sort()
-    if not errors or (errors[0][0] > FIT and not _clearly_best(errors)):
-        return Glyph("", char.box, char.origin_x, char.origin_y, size, char.font, 0.0)
+    return errors
+
+
+def _by_code(
+    char: _Letter, errors: list[tuple[float, str]], encoding: Encoding
+) -> list[tuple[float, str]]:
+    """The fits among the glyphs the character's code allows, when its box agrees.
+
+    A code the font's encoding names is that glyph. A code it does not name is one of the glyphs
+    it leaves out. Either way the box must fit within three times FIT, or the code is not read as
+    a code (a character set by a text map has none): the list is then empty.
+    """
+    code = ord(char.letter) if len(char.letter) == 1 else -1
+    name = encoding.names.get(code)
+    allowed = {name} if name else set(encoding.left_out)
+    fits = [(error, glyph) for error, glyph in errors if glyph in allowed]
+    return fits if fits and fits[0][0] <= 3 * FIT else []
+
+
+def _glyph(char: _Letter, boxes: _Boxes, encoding: Encoding | None = None) -> Glyph | None:
+    left, right, bottom, top = char.pt_box
+    if right - left < 0.01 and top - bottom < 0.01:
+        return None
+    errors = _errors(char, boxes)
+    coded = _by_code(char, errors, encoding) if encoding is not None else []
+    errors = coded or errors
+    if not errors or (not coded and errors[0][0] > FIT and not _clearly_best(errors)):
+        return Glyph("", char.box, char.origin_x, char.origin_y, char.size, char.font, 0.0)
     best_error, best = errors[0]
     near = any(name != best and error - best_error <= 0.05 for error, name in errors[1:])
     return Glyph(
-        best, char.box, char.origin_x, char.origin_y, size, char.font, 0.5 if near else 1.0
+        best, char.box, char.origin_x, char.origin_y, char.size, char.font, 0.5 if near else 1.0
     )
 
 
@@ -340,18 +462,18 @@ _CODES = {
 }
 
 
-def _strokes(objects: list[Any], height_pt: float) -> list[Stroke]:
+def _strokes(objects: list[Any], view: _View) -> list[Stroke]:
     found: list[Stroke] = []
     for item in objects:
         if item.type != raw.FPDF_PAGEOBJ_PATH:
             continue
-        stroke = _stroke(item, height_pt)
+        stroke = _stroke(item, view)
         if stroke is not None:
             found.append(stroke)
     return found
 
 
-def _stroke(item: Any, height_pt: float) -> Stroke | None:
+def _stroke(item: Any, view: _View) -> Stroke | None:
     matrix = item.get_matrix()
     a, b, c, d, e, f = matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f
     points: list[tuple[float, float]] = []
@@ -365,7 +487,8 @@ def _stroke(item: Any, height_pt: float) -> Stroke | None:
             return None
         page_x = a * x.value + c * y.value + e
         page_y = b * x.value + d * y.value + f
-        points.append((page_x * MM, (height_pt - page_y) * MM))
+        shown = view.point(page_x, page_y)
+        points.append((shown[0] * MM, shown[1] * MM))
         codes += kind
     if not codes or codes[0] != "M":
         return None
