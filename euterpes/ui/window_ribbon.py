@@ -367,7 +367,7 @@ class WindowRibbon:
                 "read",
                 self._tool(
                     "ink_text",
-                    _("To text"),
+                    _("Ink to text"),
                     lambda: self._parts.view.read_written(),
                     _("Turn everything written with the pen since it was armed into text"),
                 ),
@@ -393,7 +393,6 @@ class WindowRibbon:
         width = max(button.sizeHint().width() for button in buttons)
         for button in buttons:
             button.setFixedWidth(width)
-        read.setText(_("Ink to text"))
         read.setIcon(QIcon())
         read.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         read.setCheckable(False)  # it acts at once; it does not arm anything

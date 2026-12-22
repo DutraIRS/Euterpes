@@ -312,9 +312,13 @@ def test_a_scanned_pdf_goes_to_the_engine(tmp_path):
     assert engine.folders
 
 
-def test_signs_that_cannot_be_read_fall_back_to_the_engine(tmp_path):
+def test_signs_that_cannot_be_read_fall_back_to_the_engine(tmp_path, monkeypatch):
+    def refuse(_pages):
+        raise ValueError("no music was found on these pages")
+
+    monkeypatch.setattr("euterpes.services.importing.build.read_score", refuse)
     engine = FakeEngine()
-    Importer(engine, symbols=FakeSymbols("glyphs", "piano")).read(_pdf(tmp_path))
+    Importer(engine, symbols=FakeSymbols("glyphs")).read(_pdf(tmp_path))
     assert engine.folders
 
 
