@@ -55,6 +55,9 @@ _CLEFS = {
     Clef.ALTO: ("C", 3, None),
     Clef.TENOR: ("C", 4, None),
     Clef.TREBLE_8VB: ("G", 2, "-1"),
+    Clef.SOPRANO: ("C", 1, None),
+    Clef.MEZZOSOPRANO: ("C", 2, None),
+    Clef.BARITONE: ("C", 5, None),
 }
 _NAMED = frozenset({*ARTICULATIONS, *ORNAMENTS, *TECHNICAL, "fermata", "arpeggio", "glissando"})
 """The marks MusicXML has an element for."""
@@ -68,7 +71,7 @@ _BAR_STYLES = {
     Barline.INVISIBLE: "none",
     Barline.REPEAT_END: "light-heavy",
     Barline.REPEAT_END_START: "light-heavy",
-    Barline.REPEAT_END_START_THICK: "light-heavy",
+    Barline.REPEAT_END_START_THICK: "heavy-heavy",
 }
 _BACKWARD = (Barline.REPEAT_END, Barline.REPEAT_END_START, Barline.REPEAT_END_START_THICK)
 _FORWARD = (Barline.REPEAT_START, Barline.REPEAT_END_START, Barline.REPEAT_END_START_THICK)
@@ -191,7 +194,7 @@ class _Measure:
     start: Fraction
     end: Fraction
     number: int
-    pickup: bool = False
+    implicit: bool = False  # it has no number of its own: a pickup, the rest of a bar cut in two
     left_repeat: bool = False
     right: Barline = Barline.NORMAL
     closes: bool = False
@@ -263,7 +266,7 @@ def _measures(score: Score) -> list[_Measure]:
                 cursor,
                 end,
                 bar.number,
-                pickup=not measures and bar.number == 0,
+                implicit=bar.number == (measures[-1].number if measures else 0),
                 left_repeat=bool(measures) and measures[-1].opens,
                 right=right,
                 closes=any(sign in _BACKWARD for sign in signs),
@@ -446,22 +449,24 @@ class _Part:
     def _place_inner_signs(
         self, signs: Sequence[tuple[Fraction, Barline]], passes: Mapping[Fraction, int]
     ) -> None:
-        """Repeat signs inside a bar, as bar lines in the middle of its measure."""
+        """Signs inside a bar (repeats, double bars), as bar lines in the middle of its measure."""
         if signs and not self._lanes:
             self._lanes.append(_Lane(1, "1", []))
         ends = {measure.end for measure in self._measures}  # written at the measure's end
         for position, sign in signs:
             if position in ends:
                 continue
+            index = self._index(position)
             for signs_of, direction in ((_BACKWARD, "backward"), (_FORWARD, "forward")):
                 if sign in signs_of:
-                    barline = Element("barline", location="middle")
-                    style = "light-heavy" if direction == "backward" else "heavy-light"
-                    _text(barline, "bar-style", style)
+                    closing = _BAR_STYLES.get(sign, "") if direction == "backward" else ""
+                    barline = _middle_barline(closing or "heavy-light")
                     repeat = SubElement(barline, "repeat", direction=direction)
                     if direction == "backward" and position in passes:
                         repeat.set("times", str(passes[position]))
-                    self._lanes[0].add(self._index(position), position, 0, barline)
+                    self._lanes[0].add(index, position, 0, barline)
+            if sign in (Barline.DOUBLE, Barline.FINAL):
+                self._lanes[0].add(index, position, 0, _middle_barline(_BAR_STYLES[sign]))
 
     def _place_tempos(self, tempos: Sequence[TempoMark]) -> None:
         if not self._lanes and tempos:
@@ -480,7 +485,7 @@ class _Part:
 
     def _measure(self, index: int, measure: _Measure) -> Element:
         element = Element("measure", number=str(measure.number))
-        if measure.pickup:
+        if measure.implicit:
             element.set("implicit", "yes")
         self._attributes(element, index, measure)
         _left_barline(element, measure)
@@ -497,20 +502,26 @@ class _Part:
         changes = self._changes.get(index, [])
         if index == 0:
             _text(attributes, "divisions", self._divisions)
-        for number, kind, value in changes:
-            if kind == "key":
-                self._attribute(attributes, number, kind, value)
+        self._changed(attributes, changes, "key")
         time = self._times.get(measure.start)
         if time is not None:
             _time(attributes, time, self._numeric_time)
         if index == 0 and self._multi:
             _text(attributes, "staves", len(self._staves))
-        for wanted in ("clef", "transpose"):
-            for number, kind, value in changes:
-                if kind == wanted:
-                    self._attribute(attributes, number, kind, value)
+        self._changed(attributes, changes, "clef")
+        if index == 0:
+            _one_lined(attributes, self._staves)
+        self._changed(attributes, changes, "transpose")
         if len(attributes):
             parent.append(attributes)
+
+    def _changed(
+        self, attributes: Element, changes: Sequence[tuple[int, str, Clef | Key | int]], kind: str
+    ) -> None:
+        """Write the changes of one kind."""
+        for number, each, value in changes:
+            if each == kind:
+                self._attribute(attributes, number, each, value)
 
     def _attribute(
         self, attributes: Element, staff: int, kind: str, value: Clef | Key | int
@@ -946,6 +957,14 @@ def _clef(attributes: Element, clef: Clef, number: str | None) -> None:
         _text(element, "clef-octave-change", octave)
 
 
+def _one_lined(attributes: Element, staves: Sequence[Staff]) -> None:
+    """Say which staves are of one line, not five."""
+    for number, staff in enumerate(staves, 1):
+        if staff.rhythm:
+            details = SubElement(attributes, "staff-details", number=str(number))
+            _text(details, "staff-lines", 1)
+
+
 def _transpose(attributes: Element, semitones: int, number: str | None) -> None:
     """How far from what is written a staff sounds: steps, semitones and whole octaves."""
     element = SubElement(attributes, "transpose")
@@ -974,6 +993,13 @@ def _metronome(direction: Element, mark: TempoMark) -> Element:
     return Element("sound", tempo=f"{crotchets:g}")
 
 
+def _middle_barline(style: str) -> Element:
+    """A bar line of this style inside a measure."""
+    barline = Element("barline", location="middle")
+    _text(barline, "bar-style", style)
+    return barline
+
+
 def _left_barline(measure: Element, spec: _Measure) -> None:
     if not (spec.left_repeat or spec.ending_start):
         return
@@ -990,8 +1016,7 @@ def _left_barline(measure: Element, spec: _Measure) -> None:
 
 
 def _right_barline(measure: Element, spec: _Measure) -> None:
-    closing = "heavy-heavy" if spec.right is Barline.REPEAT_END_START_THICK else "light-heavy"
-    style = closing if spec.closes else _BAR_STYLES.get(spec.right)
+    style = _BAR_STYLES.get(spec.right) or ("light-heavy" if spec.closes else None)
     if not (style or spec.ending_stop):
         return
     barline = SubElement(measure, "barline", location="right")

@@ -1,0 +1,140 @@
+"""The slurs of a score, each written between two notes of one voice."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, field
+from fractions import Fraction
+
+from euterpes.core.importers.partwise import Bar, Sounding
+
+
+@dataclass(frozen=True, slots=True)
+class _Place:
+    """Where a note stands: its bar, its voice, when it begins in the piece, its place there."""
+
+    bar: int
+    voice: str
+    time: Fraction
+    index: int
+    sound: Sounding
+
+    @property
+    def when(self) -> tuple[Fraction, int]:
+        """What puts the notes of a voice in order: grace notes take no time."""
+        return self.time, self.index
+
+
+@dataclass
+class Slurs:
+    """The slurs of the lines read so far.
+
+    Attributes:
+        chords: How many chords those lines hold: a chord's number in the whole file is this
+            plus its number in its line, from 1.
+        found: Each slur as the numbers of the chords it begins and ends at; None for an end
+            that is on another line.
+    """
+
+    chords: int = 0
+    found: list[tuple[int | None, int | None]] = field(default_factory=list)
+
+    def add_line(self, slurs: Sequence[tuple[int | None, int | None]], chords: int) -> None:
+        """Take in the slurs of a line of so many chords, numbered from 0 in it."""
+        first = self.chords + 1
+        for start, stop in slurs:
+            self.found.append(
+                (None if start is None else first + start, None if stop is None else first + stop)
+            )
+        self.chords += chords
+
+    def write(self, bars: Sequence[Bar]) -> None:
+        """Mark the slurs on the notes of the bars.
+
+        A slur of LilyPond begins and ends in one voice, and one left open keeps the later ones
+        from being drawn. A printed one may lead to a note that was sorted into another voice:
+        it then ends at the note of its own voice that is nearest in time, or begins at the
+        nearest one of the voice it ends in.
+        """
+        notes = _Notes(bars)
+        for start, stop in self._whole(notes):
+            first, last = notes.by_chord.get(start), notes.by_chord.get(stop)
+            if first is None or last is None:
+                continue
+            ends = (first, last) if first.voice == last.voice else notes.in_one_voice(first, last)
+            if ends is not None:
+                ends[0].sound.slur_starts += 1
+                ends[1].sound.slur_stops += 1
+
+    def _whole(self, notes: _Notes) -> Iterator[tuple[int, int]]:
+        """The slurs, the two halves of one that a line's end cuts put together."""
+        waiting: list[int] = []
+        for start, stop in self.found:
+            if start is not None and stop is not None:
+                yield start, stop
+            elif start is not None:
+                waiting.append(start)
+            elif stop is not None and waiting:
+                begun = min(waiting, key=lambda each: notes.apart(each, stop))
+                waiting.remove(begun)
+                yield begun, stop
+        for start in waiting:  # its other half was not found: it reached the line's end
+            place = notes.by_chord.get(start)
+            after = notes.line_end(place) if place is not None else None
+            if after is not None:
+                yield start, after
+
+
+class _Notes:
+    """The notes of a score by the number of their chord and by voice."""
+
+    def __init__(self, bars: Sequence[Bar]) -> None:
+        self.by_chord: dict[int, _Place] = {}
+        self._voices: dict[str, list[_Place]] = {}
+        self._lines = [number for number, bar in enumerate(bars) if bar.new_line]
+        begins = Fraction(0)
+        for number, bar in enumerate(bars):
+            ends = begins
+            for name, sounds in bar.voices.items():
+                now = begins
+                for index, sound in enumerate(sounds):
+                    place = _Place(number, name, now, index, sound)
+                    now += sound.length
+                    if sound.chord:
+                        self.by_chord[sound.chord] = place
+                    if sound.pitches:
+                        self._voices.setdefault(name, []).append(place)
+                ends = max(ends, now)
+            begins = ends
+
+    def apart(self, start: int, stop: int) -> tuple[bool, bool, int]:
+        """How little a note begun before looks like the start of a slur that ends at a note."""
+        first, last = self.by_chord.get(start), self.by_chord.get(stop)
+        if first is None or last is None:
+            return True, True, start
+        return first.sound.staff != last.sound.staff, first.voice != last.voice, start
+
+    def line_end(self, place: _Place) -> int | None:
+        """The last chord of a note's voice on its line, or the first of the next line."""
+        next_line = next((bar for bar in self._lines if bar > place.bar), None)
+        after = [each for each in self._voices.get(place.voice, []) if each.when > place.when]
+        here = [each for each in after if next_line is None or each.bar < next_line]
+        chosen = here[-1:] or after[:1]
+        return chosen[0].sound.chord if chosen else None
+
+    def in_one_voice(self, first: _Place, last: _Place) -> tuple[_Place, _Place] | None:
+        """The ends of a slur between two voices, one of them moved to the other's voice.
+
+        It stays in its bar if it can, and as near in time as it can.
+        """
+        ways = [
+            ((each.bar != last.bar, abs(each.time - last.time)), (first, each))
+            for each in self._voices.get(first.voice, [])
+            if each.when > first.when
+        ]
+        ways += [
+            ((each.bar != first.bar, abs(each.time - first.time)), (each, last))
+            for each in self._voices.get(last.voice, [])
+            if each.when < last.when
+        ]
+        return min(ways, key=lambda way: way[0])[1] if ways else None

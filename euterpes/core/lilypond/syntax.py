@@ -368,6 +368,8 @@ class ContextNode(Node):
         instrument_size: How much larger the name is set, in LilyPond's steps.
         hidden: The signs its ``\with`` takes off its staves: ``bar_lines``,
             ``time_signatures``.
+        around: Whether it is ``\context`` with no name: the context of this type that the music
+            is already in, a new one only where there is none.
     """
 
     kind: str
@@ -379,6 +381,7 @@ class ContextNode(Node):
     short_instrument: str = ""
     instrument_size: float = 0.0
     hidden: frozenset[str] = frozenset()
+    around: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -474,10 +477,18 @@ class GraceNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class TimeNode(Node):
-    r"""``\time 3/4``, with its beats if it gives them (``\time 3,3,2 8/8``)."""
+    r"""``\time 3/4``, with its beats if it gives them (``\time 3,3,2 8/8``).
+
+    Attributes:
+        time: The metre.
+        beats: The beats given; None for the metre's own.
+        only_shown: Whether its numbers are printed and the bars stay as long as they were
+            (``\set Score.timeSignatureFraction = #'(3 . 4)``).
+    """
 
     time: TimeSignature
     beats: BeatSettings | None = None
+    only_shown: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -598,6 +609,13 @@ class TimeStyleNode(Node):
 @dataclass(frozen=True, slots=True)
 class ForceClefNode(Node):
     r"""``\set Staff.forceClef = ##t``: the next clef prints even where it changes nothing."""
+
+    on: bool
+
+
+@dataclass(frozen=True, slots=True)
+class DoubleSlursNode(Node):
+    r"""``\set doubleSlurs = ##t``: from here each slur is drawn twice, above and below."""
 
     on: bool
 

@@ -185,6 +185,26 @@ def test_a_twelve_eight_signature_reads_both_digits():
     assert signs.times == (TimeSign(30.0, 12, 8, ""),)
 
 
+def test_one_number_in_the_middle_of_the_staff_is_the_time_signature_of_older_music():
+    r"""Bach's bourrées print a lone 2 for 2/2 (LilyPond's ``single-digit`` style)."""
+    for name, time in (("two", (2, 2)), ("three", (3, 4))):
+        _p, _s, _f, signs = _signs_of([_glyph(name, 30.0, 45.25)], chords=[_note(60.0)])
+        assert signs.times == (TimeSign(30.0, *time, ""),)
+    _p, _s, _f, signs = _signs_of([_glyph("two", 30.0, 43.5)], chords=[_note(60.0)])
+    assert signs.times == ()  # the upper number alone, its lower one missing
+
+
+def test_a_c_clef_stands_on_any_of_the_five_lines():
+    lines = {
+        47.0: (Clef.SOPRANO, 32),
+        45.25: (Clef.MEZZOSOPRANO, 30),
+        40.0: (Clef.BARITONE, 24),
+    }
+    for y, expected in lines.items():
+        _p, _s, _f, signs = _signs_of([_glyph("clefs.C", 22.0, y, width=4.0)], chords=[_note(60.0)])
+        assert (signs.clefs[0].clef, signs.clefs[0].middle) == expected
+
+
 def test_a_small_digit_is_no_time_signature():
     glyphs = [_glyph("four", 30.0, 43.5, size=11.0), _glyph("four", 30.0, 47.0, size=11.0)]
     _p, _s, _f, signs = _signs_of(glyphs, chords=[_note(60.0)])

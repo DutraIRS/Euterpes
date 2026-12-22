@@ -51,6 +51,17 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs made by a music program: **clefs, keys, time signatures, bar lines, ties and slurs are read as
+  printed**. Every C clef, clef changes inside a bar and an empty staff's clef are read; a bar cut in
+  two by a repeat sign, a double bar or a line's end stays one bar; ties and slurs are told apart by
+  the heads they join, and slurs stay in their voice.
+- LilyPond: `\key` is transposed with its music, `\context Staff` with no name adds no empty staff,
+  a clef after `\change Staff` goes to the staff the voice is on, and a second slur begun before the
+  first ends is ignored, as LilyPond does. `doubleSlurs`, `timeSignatureFraction` and
+  `#(set-octavation N)` are understood, and `:|:` is drawn with two thick lines.
+- Soprano, mezzo-soprano and baritone clefs have names in every language.
+- The accuracy table counts a bar cut by a sign as one bar, signs inside bars, and only the ties of a
+  chord that are drawn.
 - **Notes are beamed as LilyPond beams them**: over rests, by the beats a score sets
   (`beatStructure`, `beamExceptions`), and never past `\noBeam`.
 - PDFs made by a music program keep their **beams as printed**, also across two staves, over a bar

@@ -83,12 +83,14 @@ class Boundary:
         right: The last line's place.
         thick: Whether one of the lines is a thick one.
         count: How many lines.
+        heavy: How many of them are thick ones.
     """
 
     left: float
     right: float
     thick: bool
     count: int
+    heavy: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,22 +152,25 @@ def _rhythm_staves(
 ) -> list[Staff]:
     """The staves of one line: a line as long as the page's staves, with bar lines of its own.
 
-    The bar lines of a drum's line reach as far above and below it as those of a full staff do
-    from its middle line, so the staff is held as a full one of which one line is drawn.
+    The bar lines of a drum's line reach as far above it as below: as those of a full staff do
+    from its middle line, or half as far (LilyPond 2.26). It is held as a full staff of which one
+    line is drawn.
     """
     if not staves or not lone:
         return []
     half = 2 * staves[0].space
     ends = {(round(staff.left, 1), round(staff.right, 1)) for staff in staves}
     bars = chained(thin_uprights(page, staves[0].space))
-    return [
+    found = [
         Staff((y - half, y - half / 2, y, y + half / 2, y + half), left, right, rhythm=True)
         for y, left, right in lone
         if (round(left, 1), round(right, 1)) in ends
-        and any(
-            left < bar.x <= right + 0.5
-            and abs(bar.top - y + half) <= 0.2
-            and abs(bar.bottom - y - half) <= 0.2
+    ]
+    return [
+        staff
+        for staff in found
+        if any(
+            staff.left < bar.x <= staff.right + 0.5 and _begins(bar, staff) and _ends(bar, staff)
             for bar in bars
         )
     ]
@@ -236,14 +241,26 @@ def _reaches(staff: Staff, x: float) -> bool:
     return staff.left - 0.5 <= x <= staff.right + 0.5
 
 
+def _begins(upright: Upright, staff: Staff) -> bool:
+    """Whether an upright begins where a staff's bar lines do."""
+    tops = (staff.lines[0], staff.lines[1]) if staff.rhythm else (staff.top,)
+    return any(abs(upright.top - top) <= 0.2 for top in tops)
+
+
+def _ends(upright: Upright, staff: Staff) -> bool:
+    """Whether an upright ends where a staff's bar lines do."""
+    bottoms = (staff.lines[3], staff.lines[4]) if staff.rhythm else (staff.bottom,)
+    return any(abs(upright.bottom - bottom) <= 0.2 for bottom in bottoms)
+
+
 def _covered(upright: Upright, staves: Sequence[Staff]) -> range | None:
     """The staves a bar line covers, from the one whose top it meets to the one whose bottom."""
     for upper_index, upper in enumerate(staves):
-        if abs(upright.top - upper.top) > 0.2 or not _reaches(upper, upright.x):
+        if not _begins(upright, upper) or not _reaches(upper, upright.x):
             continue
         for lower_index in range(upper_index, len(staves)):
             lower = staves[lower_index]
-            if abs(upright.bottom - lower.bottom) <= 0.2 and _reaches(lower, upright.x):
+            if _ends(upright, lower) and _reaches(lower, upright.x):
                 return range(upper_index, lower_index + 1)
     return None
 
@@ -324,9 +341,10 @@ def _system(
         thick = width > 0.4 * space
         if boundaries and x - boundaries[-1].right < 1.5 * space:
             before = boundaries[-1]
-            boundaries[-1] = Boundary(before.left, x, before.thick or thick, before.count + 1)
+            heavy = before.heavy + thick
+            boundaries[-1] = Boundary(before.left, x, heavy > 0, before.count + 1, heavy)
         else:
-            boundaries.append(Boundary(x, x, thick, 1))
+            boundaries.append(Boundary(x, x, thick, 1, int(thick)))
     mine = tuple(staves[index] for index in indexes)
     left = min(staff.left for staff in mine)
     kept = tuple(boundary for boundary in boundaries if boundary.left > left + 1.0 * space)

@@ -230,3 +230,13 @@ def test_ornaments_bowing_arpeggios_and_dashed_hairpins_come_back():
         ("mordent",),
     ]
     assert back[2].hairpin_start == "cresc" and back[2].hairpin_text
+
+
+def test_a_slur_into_another_voice_is_written_as_one_that_ends_in_its_own():
+    # LilyPond draws no slur between two voices, and one left open hides the later ones.
+    text = r"""\new PianoStaff << \new Staff = "up" { \time 2/4 s2 | s2 } \new Staff = "down" {
+      c16( d e \change Staff = "up" f'16) r4 | \change Staff = "down" c4( d) } >>"""
+    _original, _through, back = _both_ways(text)
+    low = back.staves[1].voices[0].events
+    assert [event.slur_starts for event in low if event.notes] == [1, 0, 0, 1, 0]
+    assert [event.slur_ends for event in low if event.notes] == [0, 0, 1, 0, 1]

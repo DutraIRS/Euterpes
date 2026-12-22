@@ -49,7 +49,7 @@ from euterpes.core.model import (
     Voice,
 )
 from euterpes.core.pitch import Pitch, instrument_pitch
-from euterpes.core.repeats import Repeat, from_signs
+from euterpes.core.repeats import Repeat, from_signs, repeat_signs
 
 FIXED_OCTAVE = 4
 """The octave of a note name without marks inside ``\\fixed c'``."""
@@ -396,7 +396,7 @@ class _VoiceWriter:
         self._emit_marks(Fraction(0))
         if self.score.bars and self.score.bars[0].number == 0 and self.global_marks:
             self._line.append(f"\\partial {write_duration(as_duration(self.score.bars[0].length))}")
-        events = _with_whole_pairs(self.voice.events, self._bar_ends)
+        events = _with_ended_slurs(_with_whole_pairs(self.voice.events, self._bar_ends))
         if any(e.beam is BeamMark.OFF and e.id not in self._flagged for e in events):
             self._line.append("\\autoBeamOff")  # before a beam written by hand opens the voice
             self._beam_off = True
@@ -422,20 +422,34 @@ class _VoiceWriter:
             self._lines.append(" ".join(self._line))
         return self._lines
 
+    def _writes_at(self, position: Fraction) -> bool:
+        """Whether this voice is the one that writes its staff's clef at a position.
+
+        It is the staff's first voice, unless a note of it sounds across the position: a clef
+        written there would wait for that note's end. Then it is the first that has no such note.
+        """
+        voices = [voice for voice in self.staff.voices if voice.events] or [self.voice]
+        free = (
+            voice
+            for voice in voices
+            if not any(event.onset < position < event.end for event in voice.events)
+        )
+        return next(free, voices[0]) is self.voice
+
     def _marks(self) -> list[tuple[Fraction, int, str]]:
         """Changes to write, by position: repeats, time, key, clef, tempo and bar lines."""
         score = self.score
         repeats = from_signs(score.bars, score.voltas, score.inner_signs, score.repeat_passes)
         found = _repeat_marks(repeats)
-        signs = {position for repeat in repeats for position in repeat.barlines()}
+        found += [
+            (change.position, 1, f"\\clef {CLEF_NAMES[change.clef]}")
+            for change in self.staff.clefs
+            if self._writes_at(change.position)
+        ]
         if self.directives:
             if self.score.numeric_time:  # LilyPond sets it staff by staff
                 found.append((Fraction(0), -1, r"\numericTimeSignature"))
             found += _transpositions(self.staff)
-            found += [
-                (change.position, 1, f"\\clef {CLEF_NAMES[change.clef]}")
-                for change in self.staff.clefs
-            ]
             found += [
                 (change.position, 2, write_key(change.key))
                 for change in self.staff.keys
@@ -448,11 +462,7 @@ class _VoiceWriter:
             ]
             found += [(mark.position, 3, _tempo(mark)) for mark in self.score.tempos]
             found += _irregular_bars(self.score)
-            found += [
-                (bar.end, 4, f'\\bar "{_BARS[bar.barline]}"')
-                for bar in self.score.bars
-                if bar.barline in _BARS and not (bar.barline in _REPEAT_SIGNS and bar.end in signs)
-            ]
+            found += _bar_signs(self.score, repeat_signs(repeats))
             pages = set(self.score.page_breaks)
             found += [
                 (at, 5, "\\pageBreak" if at in pages else "\\break") for at in self.score.breaks
@@ -675,14 +685,47 @@ _GRACE_COMMANDS = {
 }
 """The command for a grace note, by whether it is slashed and whether it is slurred."""
 
-_REPEAT_SIGNS = frozenset(
-    {
-        Barline.REPEAT_START,
-        Barline.REPEAT_END,
-        Barline.REPEAT_END_START,
-        Barline.REPEAT_END_START_THICK,
-    }
-)
+
+def _with_ended_slurs(events: Sequence[Event]) -> list[Event]:
+    r"""The events of a voice, a slur that ends in another voice ended in this one.
+
+    LilyPond draws no slur between two voices, and one left open keeps the later ones of its
+    voice from being drawn. It ends at the last note that follows its first without a silence,
+    before the next slur begins.
+    """
+    made = list(events)
+    ends = 0
+    for index in range(len(made) - 1, -1, -1):
+        event = made[index]
+        starts = event.slur_starts + event.phrase_starts
+        if starts > ends and (last := _last_under(made, index)) is not None:
+            made[last] = replace(made[last], slur_ends=made[last].slur_ends + starts - ends)
+        ends = max(0, ends - starts) + event.slur_ends + event.phrase_ends
+    return made
+
+
+def _last_under(events: Sequence[Event], first: int) -> int | None:
+    """The last note of a voice that a slur begun at a note can end at; None if it has none."""
+    last = None
+    for index, (before, event) in enumerate(pairwise(events[first:]), first + 1):
+        if event.onset > before.end or event.kind is not EventKind.NOTE or event.slur_starts:
+            break
+        last = index
+    return last
+
+
+def _bar_signs(score: Score, shown: dict[Fraction, Barline]) -> list[tuple[Fraction, int, str]]:
+    r"""``\bar`` wherever the line drawn is not the one LilyPond would print by itself.
+
+    ``shown`` are the signs its ``\repeat volta`` commands print. A repeat may begin where no
+    sign says so (at the end of the one before): there the page's own line is asked for.
+    """
+    drawn = {**dict(score.inner_signs), **{bar.end: bar.barline for bar in score.bars}}
+    return [
+        (at, 4, f'\\bar "{_BARS.get(sign, "|")}"')
+        for at, sign in drawn.items()
+        if sign is not shown.get(at, Barline.NORMAL)
+    ]
 
 
 def _transpositions(staff: Staff) -> list[tuple[Fraction, int, str]]:
@@ -703,24 +746,20 @@ def _transpositions(staff: Staff) -> list[tuple[Fraction, int, str]]:
 def _irregular_bars(score: Score) -> list[tuple[Fraction, int, str]]:
     r"""``\partial`` at each bar that is not as long as its time signature says.
 
-    The pickup has its own, and a last bar may stop short as it is. The two parts of a bar a
-    line break cut in two add up to it, and have none.
+    The pickup has its own, and a last bar may stop short as it is. A bar that a line break
+    cuts in parts is as long as they are together.
     """
-    found = []
-    halves = {
-        index
-        for at in range(1, len(score.bars))
-        if is_continuation(score.bars, at)
-        for index in (at - 1, at)
-    }
+    whole: list[tuple[Fraction, Fraction]] = []  # where each bar begins and ends
     for bar in score.bars:
-        if bar.index in halves:
-            continue
-        full = score.time_at(bar.start).bar_length
-        pickup = bar.start == 0 and bar.number == 0
-        stops_short = bar is score.bars[-1] and bar.length < full
-        if bar.length != full and not pickup and not stops_short:
-            found.append((bar.start, 3, f"\\partial {write_duration(as_duration(bar.length))}"))
+        start = whole.pop()[0] if is_continuation(score.bars, bar.index) else bar.start
+        whole.append((start, bar.end))
+    found = []
+    for start, end in whole:
+        full = score.time_at(start).bar_length
+        pickup = start == 0 and score.bars[0].number == 0
+        stops_short = end == score.bars[-1].end and end - start < full
+        if end - start != full and not pickup and not stops_short:
+            found.append((start, 3, f"\\partial {write_duration(as_duration(end - start))}"))
     return found
 
 

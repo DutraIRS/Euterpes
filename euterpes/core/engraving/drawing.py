@@ -481,7 +481,7 @@ class SystemDrawer:
         for place, top in enumerate(self._drawn.staff_tops):
             staff = self._score.staves[numbers[place]] if place < len(numbers) else None
             for left, right in self._lined(staff):
-                for line in range(5):
+                for line in (2,) if staff is not None and staff.rhythm else range(5):
                     self._add(Line(left, top + line, right, top + line, THIN_LINE))
         if len(self._drawn.staff_tops) > 1:
             self._add(Line(_THIN / 2, 0.0, _THIN / 2, self._drawn.staff_tops[-1] + 4, _THIN))
@@ -548,7 +548,8 @@ class SystemDrawer:
         bar = self._score.bars[index]
         x = self._plan.bar_starts[index] + 0.4
         clef_width, key_width = change_widths(self._shown, bar.start)
-        for staff in self._shown:
+        lined = [staff for staff in self._shown if not staff.rhythm]
+        for staff in lined:
             change = clef_change_at(staff, bar.start)
             forced = change.forced if change is not None else False
             now = staff.clef_at(bar.start)
@@ -557,7 +558,7 @@ class SystemDrawer:
                 self._add(Glyph(x, y_of(line, self._top(staff)), _glyph if forced else small))
         if clef_width:
             x += clef_width + PREFIX_GAP
-        for staff in self._shown:
+        for staff in lined:
             old_key = key_before(staff, bar.start)
             if staff.key_at(bar.start) != old_key:
                 self._key(staff, staff.key_at(bar.start), x, cancel=old_key)
@@ -608,7 +609,7 @@ class SystemDrawer:
         for bar in self._bars:
             columns = {column.onset: column for column in self._analysis.columns[bar.index]}
             for staff in self._shown:
-                for change in staff.clefs:
+                for change in () if staff.rhythm else staff.clefs:
                     column = columns.get(change.position)
                     if column is None or not bar.start < change.position < bar.end:
                         continue
@@ -1115,8 +1116,9 @@ def opening_signs(
         clef = staff.clef_at(position)
         glyph, _small, line = CLEF_GLYPHS[clef]
         top = tops[staff.number]
-        items.append(Glyph(PREFIX_START, y_of(line, top), glyph))
-        items.extend(key_signature(staff.key_at(position), clef, key_x, top)[0])
+        if not staff.rhythm:
+            items.append(Glyph(PREFIX_START, y_of(line, top), glyph))
+            items.extend(key_signature(staff.key_at(position), clef, key_x, top)[0])
         if with_time and staff.time_signatures:
             time = score.time_at(position)
             numeric = score.numeric_time if staff.numeric_time is None else staff.numeric_time

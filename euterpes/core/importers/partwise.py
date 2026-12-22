@@ -26,6 +26,9 @@ _CLEFS = {
     Clef.ALTO: ("C", "3"),
     Clef.TENOR: ("C", "4"),
     Clef.TREBLE_8VB: ("G", "2"),
+    Clef.SOPRANO: ("C", "1"),
+    Clef.MEZZOSOPRANO: ("C", "2"),
+    Clef.BARITONE: ("C", "5"),
 }
 
 MARKS = {
@@ -156,6 +159,10 @@ class Sounding:
     """``begin`` or ``end`` on the first and the last note of a beam."""
     group: int = -1
     """The beam it is on, by its number in its line of music; -1 for none."""
+    clef: Clef | None = None
+    """The clef that changes on its staff just before it, inside a bar; None for no change."""
+    chord: int = 0
+    """Which chord of the pages it was read from, from 1; 0 for a rest that is not printed."""
 
 
 @dataclass
@@ -211,7 +218,10 @@ class Bar:
             ``cut`` or empty.
         ending: The numbers of a volta ending that begins here, such as ``1`` or ``1,2``.
         ending_stop: Whether the ending running ends with this bar.
-        style: How its right bar line is drawn: ``light-light`` or ``light-heavy``, or plain.
+        style: How its right bar line is drawn: ``light-light``, ``light-heavy`` or
+            ``heavy-heavy`` (the two thick lines between two repeats), or plain.
+        continues: Whether it is the rest of the bar before, which a repeat sign or a double
+            bar cuts in two.
         new_line: Whether a line of the page begins with this bar.
         new_page: Whether a page begins with this bar.
         place: Where the line that begins with this bar stands.
@@ -238,6 +248,7 @@ class Bar:
     ending: str = ""
     ending_stop: bool = False
     style: str = ""
+    continues: bool = False
     new_line: bool = False
     new_page: bool = False
     place: LinePlace | None = None
@@ -359,7 +370,7 @@ def _write_part(element: ElementTree.Element, part: Part, sheet: Sheet | None = 
     divisions = _divisions(part)
     for number, bar in enumerate(part.bars, 1):
         measure = ElementTree.SubElement(element, "measure", number=str(number))
-        if bar.pickup and number == 1:
+        if (bar.pickup and number == 1) or (bar.continues and number > 1):
             measure.set("implicit", "yes")
         if sheet is not None:
             if bar.width is not None:
@@ -401,7 +412,9 @@ def _right_barline(measure: ElementTree.Element, bar: Bar) -> None:
     if not (bar.repeat_end or bar.ending_stop or bar.style):
         return
     barline = ElementTree.SubElement(measure, "barline", location="right")
-    style = "light-heavy" if bar.repeat_end else bar.style
+    style = bar.style
+    if bar.repeat_end and style != "heavy-heavy":
+        style = "light-heavy"
     if style:
         ElementTree.SubElement(barline, "bar-style").text = style
     if bar.ending_stop:
@@ -449,16 +462,21 @@ def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: i
     if staves > 1 or bar.staves:
         ElementTree.SubElement(attributes, "staves").text = str(staves)
     for staff, clef in sorted(bar.clefs.items()):
-        element = ElementTree.SubElement(attributes, "clef")
-        if part.staves > 1:
-            element.set("number", str(staff))
-        sign, line = _CLEFS[clef]
-        ElementTree.SubElement(element, "sign").text = sign
-        ElementTree.SubElement(element, "line").text = line
-        if clef is Clef.TREBLE_8VB:
-            ElementTree.SubElement(element, "clef-octave-change").text = "-1"
+        _clef(attributes, clef, staff if part.staves > 1 else None)
     _staff_lines(attributes, bar, part)
     _transposes(attributes, bar, part)
+
+
+def _clef(attributes: ElementTree.Element, clef: Clef, staff: int | None) -> None:
+    """A clef of a bar's or a note's attributes, with its staff's number in a part of several."""
+    element = ElementTree.SubElement(attributes, "clef")
+    if staff is not None:
+        element.set("number", str(staff))
+    sign, line = _CLEFS[clef]
+    ElementTree.SubElement(element, "sign").text = sign
+    ElementTree.SubElement(element, "line").text = line
+    if clef is Clef.TREBLE_8VB:
+        ElementTree.SubElement(element, "clef-octave-change").text = "-1"
 
 
 def _staff_lines(attributes: ElementTree.Element, bar: Bar, part: Part) -> None:
@@ -581,6 +599,8 @@ def _finger(element: ElementTree.Element, finger: tuple[int | str, bool]) -> Non
 
 
 def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: int) -> None:
+    if note.clef is not None:
+        _clef(ElementTree.SubElement(measure, "attributes"), note.clef, note.staff)
     _directions(measure, note, voice)
     shown = note.shown
     if shown is None and not note.whole_bar:

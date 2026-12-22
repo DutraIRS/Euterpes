@@ -50,8 +50,10 @@ def test_a_slur_keeps_its_endpoints_when_the_voice_changes_staff():
 
 
 def test_nested_slurs_make_two_curves_and_a_slur_over_a_line_break_two_halves():
-    nested = _items(r"{ c'4( d'( e' f') g') }")
+    nested = _items(r"{ c'4\( d'( e' f') g'\) }")
     assert sum(isinstance(i, Curve) for i in nested) == 2
+    ignored = _items(r"{ c'4( d'( e' f') g') }")  # LilyPond: "already have slur"
+    assert sum(isinstance(i, Curve) for i in ignored) == 1
     long = r"{ " + " ".join("c'4" if i else "c'4(" for i in range(40)) + r" c'4) }"
     assert sum(isinstance(i, Curve) for i in _items(long, width=40)) >= 2
 

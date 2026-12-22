@@ -8,6 +8,7 @@ from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
+from euterpes.core.model import Barline, Clef, grace_slurs
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
 
@@ -142,6 +143,11 @@ def test_relative_leaves_the_inside_of_transpose_alone(text, pitches):
     assert _midi(text) == pitches
 
 
+def test_transpose_moves_the_key_signature_with_the_notes():
+    score = parse(r"\transpose bes c' { \key ees \major ees'4 \key g \minor g' }").score
+    assert [change.key.fifths for change in score.staves[0].keys] == [-1, 0]
+
+
 @pytest.mark.parametrize(
     ("text", "pitches", "failed"),
     [
@@ -191,6 +197,31 @@ def test_a_bar_line_asked_for_at_a_repeat_sign_does_not_lose_the_repeat(music):
     assert [bar.barline for bar in through_lilypond.bars] == drawn
 
 
+def test_a_slur_begun_inside_another_of_its_kind_is_ignored():
+    text = r"{ c'4\( d' e'\( f' g'\) a' c'( d' e'( f') g'\((  a'\)) }"
+    events = list(parse(text).score.events())
+    assert [event.phrase_starts for event in events] == [1] + [0] * 9 + [1, 0]
+    assert [event.slur_starts for event in events] == [0] * 6 + [1, 0, 0, 0, 1, 0]
+
+
+def test_double_slurs_are_two_slurs_one_above_and_one_below():
+    score = parse(
+        r"{ \set doubleSlurs = ##t <c' e'>4( <d' f'>) \set doubleSlurs = ##f <c' e'>( <d' f'>) }"
+    ).score
+    marks = list(score.events())
+    assert [(m.slur_starts, m.phrase_starts) for m in marks] == [(1, 1), (0, 0), (1, 0), (0, 0)]
+    assert [(m.slur_ends, m.phrase_ends) for m in marks] == [(0, 0), (1, 1), (0, 0), (1, 0)]
+    assert (marks[0].slur_side, marks[0].phrase_side) == (1, -1)
+
+
+def test_a_context_with_no_name_is_the_one_around():
+    score = parse(
+        r"""\new Staff { \key d \major c'1 \context Staff { \clef bass \key g \major d1 } }"""
+    ).score
+    assert len(score.staves) == 1
+    assert [event.notes[0].pitch.midi for event in score.events()] == [60, 50]
+
+
 @pytest.mark.parametrize(
     "text",
     [r"\parallelMusic", r"\parallelMusic #'(a b)", "{ c'1 }\n\\parallelMusic #'(a b)\n"],
@@ -207,3 +238,35 @@ def test_confirming_the_titles_as_they_are_changes_nothing():
     shown = {name: parse(text).score.header_field(name) for name in TITLE_FIELDS}
     assert shown["title"] == 'The "Trout" \\ 1'
     assert set_titles(text, shown) is None
+
+
+def test_a_clef_after_a_change_of_staff_is_that_of_the_staff_changed_to():
+    piano = r"""\new PianoStaff <<
+      \new Staff = "up" { c''1 c''1 c''1 }
+      \new Staff = "down" { \clef bass c1 \change Staff = "up" \clef alto c'1 }
+    >>"""
+    up, down = parse(piano).score.staves
+    assert [at.clef for at in up.clefs][-1] == Clef.ALTO
+    assert [at.clef for at in down.clefs] == [Clef.BASS]
+
+
+def test_the_signs_of_a_repeat_inside_another_are_printed():
+    text = r"{ \repeat volta 2 { c'1 \repeat volta 2 { d'1 } e'1 } \repeat volta 2 { f'1 } }"
+    signs = [bar.barline for bar in parse(text).score.bars]
+    assert signs == [
+        Barline.REPEAT_START,
+        Barline.REPEAT_END,
+        Barline.REPEAT_END_START_THICK,
+        Barline.REPEAT_END,
+    ]
+
+
+def test_grace_notes_go_with_their_note_into_the_chord_it_joins():
+    r"""Both parts are of one voice, so the two half notes are one chord, slurred to."""
+    text = r"{ << { f'2 } { \appoggiatura { a'16 b' } c''2 } >> }"
+    (voice,) = parse(text).score.staves[0].voices
+    heads = [[note.pitch.midi for note in event.notes] for event in voice.events]
+    assert heads == [[69], [71], [65, 72]]
+    assert list(grace_slurs(voice.events)) == [(voice.events[0].id, voice.events[2].id)]
+    longer = r"{ << { f'2 } { \grace a'16 c''4 c'' } >> }"
+    assert [len(voice.events) for voice in parse(longer).score.staves[0].voices] == [1, 3]

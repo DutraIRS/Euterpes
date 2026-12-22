@@ -64,6 +64,8 @@ _CLEFS = {
     "treble_8": Clef.TREBLE_8VB,
     "bass3": Clef.BASS,
     "bass4": Clef.BASS,
+    "alto1": Clef.SOPRANO,
+    "alto2": Clef.MEZZOSOPRANO,
     "alto3": Clef.ALTO,
     "alto4": Clef.TENOR,
 }

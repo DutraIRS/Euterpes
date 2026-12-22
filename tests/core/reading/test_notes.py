@@ -272,3 +272,22 @@ def test_a_head_takes_only_one_dot_of_a_column():
     dots = [_sign("dots.dot", 56.2, 56.8, 43.5), _sign("dots.dot", 56.2, 56.8, 45.25)]
     found = _made([*heads, *dots], [_stem(52.21, 37.0, 45.25)])
     assert [chord.dots for chord in found.chords] == [1]
+
+
+def test_a_ledger_line_cut_short_at_the_heads_edge_still_holds_the_note():
+    # It is shortened there to leave room for an accidental.
+    head = _head(60.0, 48.75)
+    assert len(_made([head], [_line(60.1, 48.75, 63.0, 48.75)]).chords) == 1
+    assert len(_made([head]).chords) == 0
+
+
+def test_a_large_accidental_before_a_grace_note_is_of_the_key_signature():
+    small = Glyph("noteheads.s2", Box(60.0, 44.6, 61.6, 45.9), 60.0, 45.25, 14.0, "Emmentaler-14")
+    little = Glyph(
+        "accidentals.sharp", Box(58.0, 44.6, 59.3, 45.9), 58.0, 45.25, 14.0, "Emmentaler-14"
+    )
+    others = [_head(70.0 + 10 * n, 45.25) for n in range(3)]
+    found = _made([small, _sign("accidentals.sharp", 57.4, 59.3, 45.25), *others])
+    assert [glyph.name for glyph in found.loose] == ["accidentals.sharp"]
+    found = _made([small, little, *others])
+    assert not found.loose and found.chords[0].heads[0].alter == 1

@@ -157,3 +157,17 @@ def test_a_stack_of_wavy_signs_before_a_chord_is_one_arpeggio_of_that_chord():
     arrow = _sign("scripts.arpeggio.arrow.M1", 47, 48, width=1.4)
     _, marks = _made([*heads, *stack, arrow])
     assert marks.scripts == ((0, "arpeggio"),)
+
+
+def test_an_octave_sign_far_above_its_note_is_not_of_the_line_before():
+    # The sign stands 6 mm under the line before and 7 mm over its own staff.
+    lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 60) for n in range(5)]
+    note = _whole(62, 57.5)
+    ledger = _line(61.5, 58.25, 64.8, 58.25)
+    dashes = _line(62.5, 53, 66, 53, dashed=True)
+    word = Word("8", Box(60, 51.5, 62, 54), 11.0, "Times-Italic")
+    page = Page(0, 210, 297, (_whole(100, 45.25), note), (word,), strokes=(*lines, ledger, dashes))
+    systems = find_systems(page)
+    signs = [read_marks(page, systems, n, read_chords(page, systems, n)).octaves for n in (0, 1)]
+    assert signs[0] == ()
+    assert [(sign.staff, sign.octaves) for sign in signs[1]] == [(0, 1)]

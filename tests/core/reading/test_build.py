@@ -6,12 +6,22 @@ from pathlib import Path
 
 import pytest
 
-from euterpes.core.importers import read_musicxml
+from euterpes.core.exporters import write_musicxml
+from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.importers.musicxml import read_musicxml_book
+from euterpes.core.importers.partwise import Bar, Sounding
 from euterpes.core.lilypond import parse
-from euterpes.core.model import Barline
-from euterpes.core.reading.build import holds_music, read_score
-from euterpes.core.reading.page import Page, from_json
+from euterpes.core.model import Barline, Clef, Pitch
+from euterpes.core.reading.build import (
+    _open_clef,
+    _shown_metre,
+    _State,
+    _write_octaves,
+    holds_music,
+    read_score,
+)
+from euterpes.core.reading.page import Box, Glyph, Page, from_json
+from euterpes.core.reading.signatures import ClefSign
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "pdf"
 
@@ -272,3 +282,97 @@ def test_a_line_with_a_time_signature_and_no_bar_lines_is_cut_by_the_metre():
     assert len(score.bars) == 8
     assert {bar.length for bar in score.bars} == {Fraction(3, 4)}
     assert _bars(score) == _bars(_truth("barless"))
+
+
+def _lines(score):
+    """Each bar as its number, length and closing line, and the signs that stand inside one."""
+    bars = [(bar.number, bar.length, bar.barline) for bar in score.bars]
+    return bars, list(score.inner_signs)
+
+
+def test_a_bar_that_a_sign_cuts_in_two_is_one_bar():
+    r"""A repeat or a double bar inside a bar, and a line that ends in one with no bar line.
+
+    The empty bar after the double bar makes room for the upbeat that follows it, and two
+    repeats back to back show their two thick lines.
+    """
+    data, unsolved = read_score([_page("cuts")])
+    assert unsolved == ()
+    truth, read = _truth("cuts"), read_musicxml(data)
+    assert _bars(read) == _bars(truth)
+    assert _lines(read) == _lines(truth)
+    signs = [sign for _at, sign in read.inner_signs]
+    assert signs == [Barline.REPEAT_END, Barline.REPEAT_END_START_THICK, Barline.DOUBLE]
+    assert _lines(parse(write_score(read)).score) == _lines(truth)
+
+
+def test_a_staff_of_one_line_is_read_as_a_rhythm():
+    """A tambourine's line between two staves, each in a key of its own."""
+    data, unsolved = read_score([_page("oneline")])
+    assert unsolved == ()
+    truth, read = _truth("oneline"), read_musicxml(data)
+    assert _bars(read) == _bars(truth)
+    written = parse(write_score(read)).score
+    exported = read_musicxml(write_musicxml(read).encode())
+    for score in (truth, read, written, exported):
+        assert [staff.rhythm for staff in score.staves] == [False, True, False]
+        assert [staff.key_at(Fraction(0)).fifths for staff in score.staves] == [-1, 0, -3]
+
+
+def test_c_clefs_and_a_clef_inside_a_bar_are_read():
+    data, _unsolved = read_score([_page("cuts")])
+    truth = _truth("cuts")
+    assert [staff.clefs for staff in parse(write_score(read_musicxml(data))).score.staves] == [
+        staff.clefs for staff in truth.staves
+    ]
+    assert truth.staves[0].clefs[0].clef is Clef.SOPRANO
+
+
+def test_an_octave_sign_ends_though_the_next_note_follows_a_gap():
+    gap = Sounding(Fraction(1, 4), hidden=True)
+    notes = [
+        Sounding(Fraction(1, 4), (Pitch(0, 0, 5),), octave=octave, staff=1) for octave in (1, 0, 0)
+    ]
+    bar = Bar()
+    bar.voices["1"] = [notes[0], gap, notes[1], notes[2]]
+    _write_octaves(_State(), bar)
+    assert [sound.octave for sound in bar.voices["1"]] == [1, None, 0, None]
+
+
+def test_a_page_of_rests_holds_music_when_it_has_a_clef():
+    box = Box(20, 40, 24, 50)
+    clef, rest = (
+        Glyph(name, box, 20, 45, 20.0, "Emmentaler-20") for name in ("clefs.G", "rests.0")
+    )
+    assert holds_music(Page(0, 210, 297, (clef, rest)))
+    assert not holds_music(Page(0, 210, 297, (rest,)))
+    assert not holds_music(Page(0, 210, 297, (clef,)))
+
+
+def _bars_of(*quarters):
+    """What was read of a piece whose bars hold so many quarter notes."""
+    state = _State(barred=True)
+    for count in quarters:
+        sounds = [Sounding(Fraction(1, 4), (Pitch(0, 0, 4),)) for _ in range(count)]
+        state.part.bars.append(Bar(voices={"1": sounds}))
+    return state
+
+
+def test_a_piece_that_prints_no_metre_has_that_of_its_bars():
+    assert _shown_metre(_bars_of(*[3] * 10)) == (3, 4, "")
+    assert _shown_metre(_bars_of(*[3] * 9, 5)) == (3, 4, "")
+    assert _shown_metre(_bars_of(3, 3, 3, 5)) is None  # its bars do not agree
+    assert _shown_metre(_bars_of(*[4] * 10)) is None  # what is read when nothing is printed
+    printed = _bars_of(*[3] * 10)
+    printed.printed_time = True
+    assert _shown_metre(printed) is None
+
+
+def test_a_staff_whose_bars_are_empty_has_its_clef():
+    """A staff hidden on the first lines has, from the start, the clef that it first shows."""
+    state = _State(begun=Bar())
+    bar = Bar()
+    _open_clef(state, 1, [ClefSign(20.0, 1, Clef.BASS, 22)], 30.0, bar)
+    assert (state.begun.clefs, bar.clefs) == ({2: Clef.BASS}, {})
+    _open_clef(state, 1, [ClefSign(40.0, 1, Clef.ALTO, 28)], 50.0, bar)
+    assert bar.clefs == {2: Clef.ALTO}

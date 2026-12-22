@@ -39,6 +39,7 @@ from euterpes.core.lilypond.syntax import (
     ClefNode,
     ContextNode,
     Diagnostic,
+    DoubleSlursNode,
     DynamicSideNode,
     ExtensionNode,
     FingerSideNode,
@@ -119,7 +120,7 @@ from euterpes.core.model import (
     change_at,
 )
 from euterpes.core.pitch import C_MAJOR, STEPS_PER_OCTAVE, Interval, Key, Pitch
-from euterpes.core.repeats import Repeat, joined
+from euterpes.core.repeats import Repeat, joined, repeat_signs
 from euterpes.core.text import N_
 
 MIDDLE_C_MIDI = 60
@@ -201,6 +202,13 @@ class _Voice:
         r"""The side asked for by ``\dynamicUp`` or ``\dynamicDown``; 0 when free."""
         self.slur_side = 0
         r"""The side asked for by ``\slurUp`` or ``\slurDown``; 0 when free."""
+        self.double_slurs = False
+        """Whether the slurs that begin from here are drawn twice, above and below."""
+        self.doubled = 0
+        """How many such slurs are open."""
+        self.slur_open = False
+        self.phrase_open = False
+        """Whether a slur, and a phrasing slur, has begun and not ended yet."""
         self.hidden = False
         self.beam_off = False
         r"""Whether ``\autoBeamOff`` is in force: notes are beamed only by hand."""
@@ -264,8 +272,10 @@ class _Voice:
     def build(self) -> Iterator[Voice]:
         """The model voices of this context: one per number and lane."""
         for number, lanes in self._lanes.items():
+            _rejoin_graces(lanes)
             for lane in lanes:
-                yield Voice(number, tuple(lane))
+                if lane:
+                    yield Voice(number, tuple(lane))
 
     @property
     def empty(self) -> bool:
@@ -318,6 +328,29 @@ def _as_chord(first: Event, second: Event) -> Event:
     return replace(
         first, notes=first.notes + second.notes, hairpin_end=ends, dynamic_above=above, **marks
     )
+
+
+def _rejoin_graces(lanes: list[list[Event]]) -> None:
+    """Move the grace notes of a note that joined a chord of another lane to before that chord."""
+    for lane in lanes[1:]:
+        for at in sorted({event.onset for event in lane if event.grace}):
+            here = [event for event in lane if event.onset == at]
+            led_to = any(event.kind is EventKind.NOTE and not event.grace for event in here)
+            chord = None if led_to else _bare_chord(lanes, at)
+            if chord is not None:
+                other, index = chord
+                graces = [event for event in here if event.grace]
+                other[index:index] = graces
+                lane[:] = [event for event in lane if event not in graces]
+
+
+def _bare_chord(lanes: list[list[Event]], at: Fraction) -> tuple[list[Event], int] | None:
+    """The first lane with a note at a time and no grace notes before it, and its place there."""
+    for lane in lanes:
+        index = next((n for n, event in enumerate(lane) if event.onset == at), None)
+        if index is not None and lane[index].kind is EventKind.NOTE and not lane[index].grace:
+            return lane, index
+    return None
 
 
 def _mergeable(first: Event, second: Event) -> bool:
@@ -807,7 +840,8 @@ class _Interpreter:
             self._asides.append((node, where, position, made[-1] if made else None))
             return position
         if node.kind in STAFF_CONTEXTS:
-            staff = self._staff_named(node.name, where.group)
+            around = where.staff if node.around else None
+            staff = around or self._staff_named(node.name, where.group)
             staff.remove_empty = staff.remove_empty or bool(node.removal)
             staff.remove_first = staff.remove_first or node.removal == "all"
             if node.instrument:
@@ -1091,6 +1125,10 @@ class _Interpreter:
         self._home_voice(where).slur_side = node.side
         return position
 
+    def _double_slurs(self, node: DoubleSlursNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).double_slurs = node.on
+        return position
+
     def _spanner_text(self, node: SpannerTextNode, where: _Where, position: Fraction) -> Fraction:
         home = self._home_voice(where)
         if node.ends:
@@ -1260,14 +1298,21 @@ class _Interpreter:
     # Settings ------------------------------------------------------------------------------
 
     def _time(self, node: TimeNode, where: _Where, position: Fraction) -> Fraction:
-        self._times[position] = node.time
+        whole = self._bar_at(position) if node.only_shown else None
+        self._times[position] = replace(node.time, whole=whole)
         self._beats.append((position, None))
         if node.beats is not None:
             self._beats.append((position, node.beats))
         return position
 
+    def _bar_at(self, position: Fraction) -> Fraction:
+        """How long the bars are at a position, by the metre in force there."""
+        written = [at for at in self._times if at <= position]
+        return self._times[max(written)].bar_length if written else Fraction(1)
+
     def _key(self, node: KeyNode, where: _Where, position: Fraction) -> Fraction:
-        self._staff_for(where).keys[position] = Key.from_tonic(_absolute(node.tonic), node.mode)
+        tonic = self._transposed(_absolute(node.tonic), where, node.span)
+        self._staff_now(where).keys[position] = Key.from_tonic(tonic, node.mode)
         return position
 
     def _transposition(
@@ -1281,7 +1326,7 @@ class _Interpreter:
         return position
 
     def _clef(self, node: ClefNode, where: _Where, position: Fraction) -> Fraction:
-        staff = self._staff_for(where)
+        staff = self._staff_now(where)
         staff.clefs[position] = node.clef
         if staff.force_clef:  # print this clef even where it changes nothing, as LilyPond does
             staff.forced_clefs.add(position)
@@ -1289,7 +1334,7 @@ class _Interpreter:
         return position
 
     def _force_clef(self, node: ForceClefNode, where: _Where, position: Fraction) -> Fraction:
-        self._staff_for(where).force_clef = node.on
+        self._staff_now(where).force_clef = node.on
         return position
 
     def _tempo(self, node: TempoNode, where: _Where, position: Fraction) -> Fraction:
@@ -1326,9 +1371,7 @@ class _Interpreter:
     def _partial(self, node: PartialNode, where: _Where, position: Fraction) -> Fraction:
         length = node.length
         if node.elapsed:  # a measure position: the bar's rest is what is still to come
-            written = [at for at in self._times if at <= position]
-            bar = self._times[max(written)].bar_length if written else Fraction(1)
-            length = bar - length
+            length = self._bar_at(position) - length
         if position == 0:
             self._pickup = length
         else:  # later on it says how much of the bar is still to come
@@ -1433,7 +1476,8 @@ class _Interpreter:
     def _event(
         self, node: NoteNode | RestNode, where: _Where, position: Fraction, value: _Value
     ) -> Event:
-        marks = node.marks
+        home = self._home_voice(where)
+        marks = _with_doubled_slurs(_one_slur_at_a_time(node.marks, home), home)
         placed = self._offsets_of(where, marks)
         counts = self._home_voice(where).beam_counts if value.kind is EventKind.NOTE else {}
         as_text, words, line = self._hairpin_drawn(marks, where)
@@ -1735,25 +1779,27 @@ class _Interpreter:
     ) -> tuple[
         tuple[Section, ...], tuple[Section, ...], tuple[Volta, ...], dict[Fraction, Barline]
     ]:
-        """The play order, the same without repeats, the volta brackets and the repeat signs."""
+        """The play order, the same without repeats, the volta brackets and the repeat signs.
+
+        A repeat inside another is played once, but its signs are printed like any other's.
+        """
         sections: list[Section] = []
         straight: list[Section] = []
         voltas: list[Volta] = []
-        signs: dict[Fraction, Barline] = {}
+        repeats = self._outer_repeats()
         cursor = Fraction(0)
-        for repeat in self._outer_repeats():
+        for repeat in repeats:
             if repeat.start > cursor:
                 sections.append(Section(cursor, repeat.start))
                 straight.append(Section(cursor, repeat.start))
             sections.extend(repeat.sections())
             straight.extend(repeat.once())
             voltas.extend(repeat.voltas())
-            for position, sign in repeat.barlines().items():
-                signs[position] = _combined(signs.get(position), sign)
             cursor = repeat.end
         if cursor < length:
             sections.append(Section(cursor, length))
             straight.append(Section(cursor, length))
+        signs = repeat_signs(sorted(set(self._repeats), key=lambda item: (item.start, item.end)))
         return joined(sections), joined(straight), tuple(voltas), signs
 
     def _outer_repeats(self) -> list[Repeat]:
@@ -2028,13 +2074,6 @@ def _unwritten_signs(
     )
 
 
-def _combined(old: Barline | None, new: Barline) -> Barline:
-    """One sign where a repeat ends and the next begins."""
-    if {old, new} == {Barline.REPEAT_END, Barline.REPEAT_START}:
-        return Barline.REPEAT_END_START
-    return new
-
-
 _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     ChordModeNode: _Interpreter._chord_mode,
     ChordNameNode: _Interpreter._chord_name,
@@ -2055,6 +2094,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     SpannerTextNode: _Interpreter._spanner_text,
     TextFontNode: _Interpreter._text_font,
     SlurSideNode: _Interpreter._slur_side,
+    DoubleSlursNode: _Interpreter._double_slurs,
     DynamicSideNode: _Interpreter._dynamic_side,
     HairpinStyleNode: _Interpreter._hairpin_style,
     AutoBeamNode: _Interpreter._auto_beam,
@@ -2167,6 +2207,39 @@ def _with_lyrics(staff: Staff, sung: dict[int, list[Syllable]]) -> Staff:
             for voice in staff.voices
         ),
     )
+
+
+def _one_slur_at_a_time(marks: Marks, voice: _Voice) -> Marks:
+    r"""The marks of a note without the slurs that LilyPond ignores: "already have slur".
+
+    A voice has one slur open at a time, and one phrasing slur. A ``(`` or ``\(`` before the
+    last one of its kind has ended is not drawn, and the one that is open goes on.
+    """
+    slur_goes_on = voice.slur_open and not marks.slur_ends
+    phrase_goes_on = voice.phrase_open and not marks.phrase_ends
+    if slur_goes_on and marks.slur_starts:
+        marks = replace(marks, slur_starts=0)
+    if phrase_goes_on and marks.phrase_starts:
+        marks = replace(marks, phrase_starts=0)
+    voice.slur_open = slur_goes_on or marks.slur_starts > 0
+    voice.phrase_open = phrase_goes_on or marks.phrase_starts > 0
+    return marks
+
+
+def _with_doubled_slurs(marks: Marks, voice: _Voice) -> Marks:
+    r"""The marks of a note, a slur doubled by ``doubleSlurs`` a second time as a phrasing slur.
+
+    The slur goes above the notes and the phrasing slur below them, as LilyPond draws the two.
+    """
+    ending = min(marks.slur_ends, voice.doubled)
+    starting = marks.slur_starts if voice.double_slurs else 0
+    voice.doubled += starting - ending
+    if ending:
+        marks = replace(marks, phrase_ends=marks.phrase_ends + ending)
+    if starting:
+        begun = marks.phrase_starts + starting
+        marks = replace(marks, phrase_starts=begun, slur_side=1, phrase_side=-1)
+    return marks
 
 
 def _close_hairpins(events: Sequence[Event]) -> tuple[Event, ...]:

@@ -25,6 +25,9 @@ MIDDLE_LINE = {
     Clef.BASS: Pitch(1, 0, 3).diatonic,
     Clef.ALTO: Pitch(0, 0, 4).diatonic,
     Clef.TENOR: Pitch(5, 0, 3).diatonic,
+    Clef.SOPRANO: Pitch(4, 0, 4).diatonic,
+    Clef.MEZZOSOPRANO: Pitch(2, 0, 4).diatonic,
+    Clef.BARITONE: Pitch(3, 0, 3).diatonic,
 }
 """The diatonic step each clef draws on the middle line."""
 
@@ -34,6 +37,9 @@ CLEF_GLYPHS = {
     Clef.BASS: ("fClef", "fClefChange", 2),
     Clef.ALTO: ("cClef", "cClefChange", 0),
     Clef.TENOR: ("cClef", "cClefChange", 2),
+    Clef.SOPRANO: ("cClef", "cClefChange", -4),
+    Clef.MEZZOSOPRANO: ("cClef", "cClefChange", -2),
+    Clef.BARITONE: ("cClef", "cClefChange", 4),
 }
 """For each clef: its glyph, its smaller glyph for a change, and the line its origin sits on."""
 
@@ -44,6 +50,9 @@ _KEY_POSITIONS = {
     Clef.BASS: tuple(tuple(position - 2 for position in row) for row in _TREBLE_KEY),
     Clef.ALTO: tuple(tuple(position - 1 for position in row) for row in _TREBLE_KEY),
     Clef.TENOR: ((-2, 2, -1, 3, 0, 4, 1), (1, 4, 0, 3, -1, 2, -2)),
+    Clef.SOPRANO: ((-1, -4, 0, -3, 1, -2, 2), (2, -2, 1, -3, 0, -4, -1)),
+    Clef.MEZZOSOPRANO: ((1, -2, 2, -1, -4, 0, -3), (-3, 0, -4, -1, 2, -2, 1)),
+    Clef.BARITONE: ((0, -3, 1, -2, 2, -1, 3), (-4, -1, -5, -2, 1, -3, 0)),
 }
 
 ACCIDENTAL_GLYPHS = {

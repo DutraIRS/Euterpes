@@ -166,7 +166,7 @@ def _on_the_staff(page: Page, staff: Staff, glyph: Glyph) -> bool:
             box.height < 0.5 * space
             and least <= box.width <= 3.2 * space
             and abs(box.middle_y - first) <= 0.35 * space
-            and box.left <= glyph.x <= box.right
+            and box.left <= glyph.box.middle_x <= box.right
         ):
             return True
     return False
@@ -934,6 +934,8 @@ def _accidentals(work: _Work, drafts: list[_Draft], heads: list[int]) -> list[Gl
             and abs(work.glyph(head).y - glyph.y) <= 0.3 * work.space
             and -0.3 * work.space <= work.glyph(head).box.left - glyph.box.right <= 6 * work.space
         ]
+        # a small note's accidental is as small: a larger one before it is of the key signature
+        candidates = [head for head in candidates if work.glyph(head).size > 0.8 * glyph.size]
         if not candidates:
             loose.append(glyph)
             continue

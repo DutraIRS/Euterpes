@@ -3,7 +3,7 @@
 from dataclasses import replace
 from pathlib import Path
 
-from euterpes.core.reading.curves import arcs, read_joins
+from euterpes.core.reading.curves import _line_of, arcs, read_joins
 from euterpes.core.reading.notes import read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, from_json
 from euterpes.core.reading.staves import find_systems
@@ -67,23 +67,21 @@ def test_a_level_curve_between_two_like_heads_is_a_tie():
 
 def test_another_curve_is_a_slur_from_its_first_note_to_its_last():
     _, _, _, joins = _fixture()
-    assert (2, 1) in joins.slur_starts
-    assert (3, 1) in joins.slur_stops
+    assert (2, 3) in joins.slurs
 
 
 def test_a_grace_notes_own_slur_is_read_from_the_grace_note_to_the_next():
     # The writer turns it into \appoggiatura or \acciaccatura (see the MusicXML importer).
     _, _, found, joins = _fixture()
     small = {n for n, chord in enumerate(found.chords) if chord.small}
-    assert small & {n for n, _ in joins.slur_starts} == {13}
-    assert (14, 1) in joins.slur_stops
+    assert [slur for slur in joins.slurs if slur[0] in small] == [(13, 14)]
 
 
 def test_a_level_curve_between_different_heights_is_a_slur():
     found, joins = _joined([_whole(50, 45.25), _whole(60, 43.5)], [_arc(52.8, 44.4, 59.5, 44.4, 1)])
     assert len(found.chords) == 2
     assert joins.ties == frozenset()
-    assert joins.slur_starts == ((0, 1),) and joins.slur_stops == ((1, 1),)
+    assert joins.slurs == ((0, 1),)
 
 
 def test_a_tie_that_runs_off_the_line_ties_its_note():
@@ -93,8 +91,7 @@ def test_a_tie_that_runs_off_the_line_ties_its_note():
 
 def test_a_slur_from_the_line_before_only_stops():
     _, joins = _joined([_whole(40, 45.25), _whole(60, 43.5)], [_arc(34, 44, 61, 43, 1.5)])
-    assert joins.slur_starts == ()
-    assert joins.slur_stops == ((1, 1),)
+    assert joins.slurs == ((None, 1),)
 
 
 def test_a_level_curve_from_the_middle_of_two_like_heads_is_a_slur_not_a_tie():
@@ -103,7 +100,22 @@ def test_a_level_curve_from_the_middle_of_two_like_heads_is_a_slur_not_a_tie():
     found, joins = _joined(heads, [_arc(51.15, 44.4, 61.15, 44.4, 1)])
     assert len(found.chords) == 2
     assert joins.ties == frozenset()
-    assert joins.slur_starts == ((0, 1),) and joins.slur_stops == ((1, 1),)
+    assert joins.slurs == ((0, 1),)
+
+
+def test_a_level_curve_that_reaches_over_its_second_head_is_a_slur_not_a_tie():
+    # A slur may begin beside its first head, a dotted note's; a tie still ends short of the next.
+    heads = [_whole(50, 45.25), _whole(60, 45.25)]
+    _, joins = _joined(heads, [_arc(52.6, 43.4, 61.5, 43.4, 1)])
+    assert joins.ties == frozenset()
+    assert joins.slurs == ((0, 1),)
+
+
+def test_a_like_note_of_another_voice_under_a_tie_does_not_undo_it():
+    heads = [_whole(50, 45.25), _whole(60, 45.25), _whole(70, 45.25)]
+    _, joins = _joined(heads, [_arc(52.6, 44.4, 69.7, 44.4, 1)])
+    assert joins.ties == frozenset({(0, 0)})
+    assert joins.slurs == ()
 
 
 def test_a_slur_that_crosses_to_the_other_staff_ends_at_the_note_played_there():
@@ -113,10 +125,157 @@ def test_a_slur_that_crosses_to_the_other_staff_ends_at_the_note_played_there():
     found = read_chords(page, systems, 0)
     joins = read_joins(page, systems, 0, found)
     staves = [chord.staff for chord in found.chords]
-    begun = [staves[number] for number, _ in joins.slur_starts]
-    ended = [staves[number] for number, _ in joins.slur_stops]
-    assert begun == [1, 1, 1]  # at the bass notes, not at the held treble note above them
-    assert ended == [0, 0, 0]
+    # from the bass notes, not from the held treble note above them
+    assert [(staves[start], staves[stop]) for start, stop in joins.slurs] == [(1, 0)] * 3
+
+
+def test_a_tie_begins_at_the_like_head_and_not_at_a_nearer_one_before_it():
+    # close notes: the head of the note before is at the curve's height, and leads nowhere
+    heads = [_whole(47, 44.375), _whole(50.4, 45.25), _whole(54, 45.25)]
+    _, joins = _joined(heads, [_arc(52, 44.3, 54.5, 44.3, 0.6)])
+    assert joins.ties == frozenset({(1, 0)})
+
+
+def test_a_tie_does_not_lead_to_the_other_head_of_a_unison():
+    # two voices on one pitch, their heads side by side; the tie goes over the line's end
+    _, joins = _joined([_whole(170, 45.25), _whole(172.3, 45.25)], [_arc(174, 44.4, 182, 44.4, 1)])
+    assert len(joins.ties) == 1 and joins.slurs == ()
+
+
+def test_the_first_half_of_a_slur_may_be_very_short():
+    _, joins = _joined([_whole(170, 45.25)], [_arc(177.9, 42, 180.1, 41.5, 0.4)])
+    assert joins.slurs == ()  # too far from the note
+    _, joins = _joined([_whole(175, 45.25)], [_arc(177.9, 42, 180.1, 41.5, 0.4)])
+    assert joins.slurs == ((0, None),)
+
+
+def test_a_level_half_of_a_slur_ends_over_its_note_and_that_of_a_tie_before_it():
+    _, joins = _joined([_whole(40, 45.25), _whole(60, 43.5)], [_arc(34, 44, 41.1, 44, 1)])
+    assert joins.slurs == ((None, 0),)
+    _, joins = _joined([_whole(40, 45.25), _whole(60, 43.5)], [_arc(34, 44, 39.5, 44, 1)])
+    assert joins.slurs == () and joins.ties == frozenset()
+
+
+def _quarter(x, y, stem):
+    """A quarter note's head and its stem, which ends at the height ``stem``."""
+    head = Glyph("noteheads.s2", Box(x, y - 0.95, x + 2.3, y + 0.95), x, y, 20.0, "Emmentaler-20")
+    side = x + 2.2 if stem < y else x + 0.1
+    return head, _line(side, y, side, stem)
+
+
+def _two_lines(notes, curves):
+    """Two systems of one staff, the notes on the second, and the joins of each."""
+    lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 60) for n in range(5)]
+    heads, stems = zip(*notes, strict=True)
+    page = Page(0, 210, 297, (_whole(100, 45.25), *heads), strokes=(*lines, *stems, *curves))
+    systems = find_systems(page)
+    assert len(systems) == 2
+    return [read_joins(page, systems, n, read_chords(page, systems, n)) for n in (0, 1)]
+
+
+def test_a_slur_over_high_stems_belongs_to_their_notes_not_to_the_nearer_line():
+    notes = [_quarter(50, 61.75, 52.5), _quarter(60, 61.75, 52.5), _quarter(70, 61.75, 52.5)]
+    above, below = _two_lines(notes, [_arc(52.2, 51.6, 62.2, 51.6, 1)])
+    assert above.slurs == ()
+    assert below.slurs == ((0, 1),)
+
+
+def test_a_curve_over_the_lines_end_is_a_tie_only_if_the_next_line_has_its_other_half():
+    lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 60) for n in range(5)]
+    first, second = [_whole(170, 45.25)], [_whole(40, 65.25), _whole(60, 65.25)]
+    start = _arc(172.6, 44.4, 182, 44.4, 1)
+    for end, ties, slurs in (
+        (_arc(34, 64.4, 39.5, 64.4, 1), {(0, 0)}, ()),
+        (_arc(34, 64.4, 61.1, 64.4, 1), set(), ((0, None),)),
+    ):
+        page = Page(0, 210, 297, (*first, *second), strokes=(*lines, start, end))
+        systems = find_systems(page)
+        joins = read_joins(page, systems, 0, read_chords(page, systems, 0))
+        assert joins.ties == ties and joins.slurs == slurs
+
+
+def test_a_slur_from_a_grace_note_that_reaches_over_many_notes_is_kept():
+    small = Glyph("noteheads.s2", Box(50, 44.6, 51.6, 45.9), 50, 45.25, 14.0, "Emmentaler-14")
+    big = [_quarter(56, 45.25, 38.5), _quarter(66, 45.25, 38.5), _quarter(76, 45.25, 38.5)]
+    heads, stems = zip(*big, strict=True)
+    stems = (*stems, _line(51.5, 45.25, 51.5, 40.5))
+    _, joins = _joined([small, *heads], [*stems, _arc(50.8, 46.4, 77.1, 46.6, -2)])
+    assert joins.slurs == ((0, 3),)
+
+
+def test_a_tie_midway_between_two_heads_is_that_of_the_one_it_bends_away_from():
+    # Two notes a third apart, each tied: the curves are drawn close together.
+    heads = [_whole(50, 45.25), _whole(50, 43.5), _whole(60, 45.25), _whole(60, 43.5)]
+    _, joins = _joined(heads, [_arc(52.8, 44.35, 59.5, 44.35, 1)])
+    low = joins.ties
+    _, joins = _joined(heads, [_arc(52.8, 44.3, 59.5, 44.3, -1)])
+    assert low == {(0, 0)} and joins.ties == {(0, 1)}
+
+
+def test_the_ties_of_a_chord_go_one_to_each_head():
+    # Both bend up; the lower begins nearer to the upper head than to its own.
+    heads = [_whole(50, 43.5), _whole(50, 45.25), _whole(60, 43.5), _whole(60, 45.25)]
+    curves = [_arc(53.4, 44.0, 59.5, 44.0, 1), _arc(53.4, 42.3, 59.5, 42.3, 1)]
+    _, joins = _joined(heads, curves)
+    assert joins.ties == {(0, 0), (0, 1)} and joins.slurs == ()
+
+
+def test_a_second_level_curve_from_a_tied_head_is_a_slur():
+    # Both run over the end of the line: a note tied to the next that begins a slur too.
+    curves = [_arc(172.6, 44.4, 182, 44.4, 1), _arc(172.6, 43.6, 182, 43.6, 1.5)]
+    _, joins = _joined([_whole(170, 45.25)], curves)
+    assert joins.ties == {(0, 0)} and joins.slurs == ((0, None),)
+
+
+def test_a_tie_with_one_end_over_a_head_lies_nearer_to_it_than_a_slur():
+    # A stem or another head of the chord may leave a tie no room at one of its ends.
+    heads = [_whole(50, 45.25), _whole(60, 45.25)]
+    for start, end in ((50.8, 59.5), (52.8, 61.5)):
+        _, joins = _joined(heads, [_arc(start, 44.0, end, 44.0, 1)])
+        assert joins.ties == {(0, 0)}, start
+        _, joins = _joined(heads, [_arc(start, 43.4, end, 43.4, 1)])
+        assert joins.ties == frozenset(), start
+
+
+def test_the_tiny_tie_of_a_head_set_aside_in_its_chord_is_read():
+    # Seconds in two chords close together leave 0.4 mm for the tie of the right-hand head.
+    heads = [_whole(50, 45.25), _whole(54.2, 45.25)]
+    _, joins = _joined(heads, [_arc(52.8, 44.9, 53.2, 44.9, 0.2)])
+    assert joins.ties == {(0, 0)}
+
+
+def test_the_other_half_of_a_tie_may_stand_between_two_heads_of_a_chord():
+    lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 60) for n in range(5)]
+    heads = [_whole(170, 45.25), _whole(40, 65.25), _whole(40, 63.5)]
+    curves = [_arc(172.6, 44.4, 182, 44.4, 1), _arc(34, 64.0, 39.5, 64.0, 1)]
+    page = Page(0, 210, 297, tuple(heads), strokes=(*lines, *curves))
+    systems = find_systems(page)
+    joins = read_joins(page, systems, 0, read_chords(page, systems, 0))
+    assert joins.ties == {(0, 0)} and joins.slurs == ()
+
+
+def test_a_slur_is_not_of_the_notes_it_bends_towards():
+    # The line above has a stem that comes down closer to the slur than the slur's own notes.
+    notes = [_quarter(50, 56.0, 63.0), _quarter(60, 56.0, 63.0)]
+    low = _quarter(60.5, 45.25, 52.6)
+    lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 60) for n in range(5)]
+    ledger = [_line(x - 0.6, 58.25, x + 2.9, 58.25) for x in (50, 60)]
+    ledger += [_line(x - 0.6, 56.5, x + 2.9, 56.5) for x in (50, 60)]
+    heads, stems = zip(low, *notes, strict=True)
+    curve = _arc(51.2, 54.0, 61.2, 54.0, 1)
+    page = Page(0, 210, 297, heads, strokes=(*lines, *stems, *ledger, curve))
+    systems = find_systems(page)
+    above, below = (read_joins(page, systems, n, read_chords(page, systems, n)) for n in (0, 1))
+    assert above.slurs == () and below.slurs == ((0, 1),)
+
+
+def test_a_head_known_to_be_of_a_line_is_not_counted_with_the_nearer_one():
+    lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 60) for n in range(5)]
+    low = _whole(50, 56.0)  # on ledger lines under the first line of music, nearer to the second
+    systems = find_systems(Page(0, 210, 297, (low,), strokes=tuple(lines)))
+    assert _line_of(low, systems, (0, {low})) == 0
+    assert _line_of(low, systems, (0, set())) == 1
+    assert _line_of(low, systems, (1, set())) is None
 
 
 def test_a_tie_passes_over_the_other_voices_note_drawn_beside_its_own():

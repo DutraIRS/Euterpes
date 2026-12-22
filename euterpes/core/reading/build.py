@@ -6,6 +6,7 @@ voices that fill it, given their pitches, and written through the program's own 
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
@@ -37,12 +38,14 @@ from euterpes.core.reading.rhythm import (
     voices,
 )
 from euterpes.core.reading.signatures import (
+    ClefSign,
     Running,
     Signs,
     pitch_of,
     read_signs,
     regions,
 )
+from euterpes.core.reading.slurs import Slurs
 from euterpes.core.reading.staves import Boundary, System, find_systems, nearest
 from euterpes.core.reading.words import (
     SystemWords,
@@ -69,8 +72,15 @@ class Unsolved:
 
 
 def holds_music(page: Page) -> bool:
-    """Whether a page shows music as signs of a font: it has at least five note heads."""
-    return sum(1 for glyph in page.glyphs if names.head(glyph.name) is not None) >= 5
+    """Whether a page shows music as signs of a font: a clef, and notes or rests after it.
+
+    A line may begin with no clef of its own: five note heads are music with or without one.
+    """
+    signs = [glyph.name for glyph in page.glyphs]
+    heads = sum(1 for name in signs if names.head(name) is not None)
+    clef = any(names.clef(name) is not None for name in signs)
+    notes = heads > 0 or any(names.rest(name) is not None for name in signs)
+    return heads >= 5 or (clef and notes)
 
 
 @dataclass
@@ -103,6 +113,13 @@ class _State:
     hairpins: frozenset[int] = frozenset()  # the staves where one goes on into the next line
     numbered: set[int] = field(default_factory=set)  # the sizes of the tuplets numbered so far
     opening: tuple[int, int] | None = None  # a score begun and not yet written: its number, staves
+    begun: partwise.Bar | None = None  # the score's first bar
+    short: Fraction | None = None  # the length of the bar just read, when shorter than its measure
+    cut: Fraction | None = None  # the same of the bar before it, when its rest may follow
+    after_short: bool = False  # whether that bar was short with no reason: so may any other be
+    closed: bool | None = None  # whether a plain line closed that bar; None when no line did
+    barred: bool = False  # whether the score has printed a bar line so far
+    slurs: Slurs = field(default_factory=Slurs)  # those of the whole file so far
 
 
 def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
@@ -112,10 +129,40 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
     as one piece after another, as a book is; a system whose staves two places fit equally
     well is read all the same and its bars are returned as unsolved, so that it is flagged.
 
+    A piece with no time signature (a hymn) whose bars are all of one length is read again in
+    the metre that they show.
+
     Raises:
         ValueError: If the pages hold no music that can be read: no staves, or no bars.
     """
-    state = _State()
+    state = _read_pages(pages, _State())
+    metre = _shown_metre(state)
+    if metre is not None:
+        state = _read_pages(pages, _State(running=Running(time=metre)))
+    return partwise.to_musicxml([state.part], state.header, state.sheet), tuple(state.unsolved)
+
+
+def _shown_metre(state: _State) -> tuple[int, int, str] | None:
+    """The metre of a piece that prints none, by its bar lines; None when they do not tell.
+
+    Nine bars of ten have to be of one length: one read without its metre may be read wrongly.
+    """
+    bars = state.part.bars
+    if state.printed_time or not state.barred or any(bar.piece for bar in bars):
+        return None
+    lengths = Counter(_bar_length(bar) for bar in bars)
+    length, count = lengths.most_common(1)[0]
+    if len(bars) < 4 or count < 0.9 * len(bars):
+        return None
+    value = 4 if (length * 4).denominator == 1 else 8
+    beats = length * value
+    if length == 1 or beats.denominator != 1 or beats == 0:
+        return None
+    return int(beats), value, ""
+
+
+def _read_pages(pages: Sequence[Page], state: _State) -> _State:
+    """Read the pages into the state's part, and return the state at their end."""
     laid = [(page, find_systems(page)) for page in pages]
     state.sheet = _sheet([(page, systems) for page, systems in laid if systems])
     state.sung = lyric_fonts(laid)
@@ -133,6 +180,7 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
             place = next(places)
             if place.piece != piece:
                 piece = place.piece
+                _end_score(state)
                 state = _next_score(state, kept, scores[piece], piece)
             state.offset = place.offset
             before = len(kept.bars)
@@ -145,7 +193,15 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
                 ]
     if not kept.bars:
         raise ValueError("no music was found on these pages")
-    return partwise.to_musicxml([kept], state.header, state.sheet), tuple(state.unsolved)
+    _end_score(state)
+    state.slurs.write(kept.bars)
+    return state
+
+
+def _end_score(state: _State) -> None:
+    """A score that prints bar lines but none after its last bar ends with no line there."""
+    if state.barred and state.closed is None and not state.part.bars[-1].style:
+        state.part.bars[-1].style = "none"
 
 
 def _next_score(state: _State, part: partwise.Part, staves: int, piece: int) -> _State:
@@ -158,8 +214,11 @@ def _next_score(state: _State, part: partwise.Part, staves: int, piece: int) -> 
         sheet=state.sheet,
         last_page=state.last_page,
         last_bottom=state.last_bottom,
+        slurs=state.slurs,
     )
     fresh.opening = (piece, staves)
+    if piece == 0:
+        fresh.running = state.running  # the metre to begin in, when the page prints none
     return fresh
 
 
@@ -246,26 +305,53 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
     if not spans:
         return
     spans = _by_metre(state, system, (found, signs, extras), spans)
-    applied = dict.fromkeys(range(len(system.staves)), 0)
+    spans = _with_empty_bars(system, signs, spans)
+    waiting = {
+        staff: [clef for clef in signs.clefs if clef.staff == staff]
+        for staff in range(len(system.staves))
+    }
     first_bar = True
     made: list[partwise.Bar] = []
     for number, (left, right) in enumerate(spans):
-        first = min(chord.x for chord in found.chords if left <= chord.x < right)
+        first = min((c.x for c in found.chords if left <= c.x < right), default=right)
         if number == 0:
             left = system.left - 12 * system.space
         bar = _read_region(
-            state, page, system, (found, signs, extras), applied, (left, right, first)
+            state, page, system, (found, signs, extras), waiting, (left, right, first)
         )
         _tempo_of(bar, extras.words, spans, number)
         if first_bar:
             first_bar = False
             bar.repeat_start = bar.repeat_start or _opens_with_repeat(system, found, first)
             _begin_line(state, page, system, bar)
+        _join_cut(state, bar, _boundary_at(system, right))
         made.append(bar)
         state.part.bars.append(bar)
     _mark_beams(state, made, found)
     if state.sheet is not None:
         _widths(system, spans, made)
+
+
+def _with_empty_bars(
+    system: System, signs: Signs, spans: list[tuple[float, float]]
+) -> list[tuple[float, float]]:
+    """The regions of a system with its empty bars: two bar lines and nothing at all between.
+
+    Such a bar holds no note and no rest, only a word or a segno over the staff (the *Da Capo*
+    after an ending). One that holds a signature is not a bar but the signature's own place.
+    """
+    ends = [(b.left + b.right) / 2 for b in system.boundaries]
+    placed = [sign.x for sign in signs.clefs] + [sign.x for sign in signs.times]
+    placed += [sign.x for sign in (*signs.keys, *signs.staff_keys)]
+    empty = [
+        (left, right)
+        for left, right in pairwise(ends)
+        if left > spans[0][0]
+        and right - left > 3 * system.space
+        and not any(begin < right and left < end for begin, end in spans)
+        and not any(left <= x < right for x in placed)
+    ]
+    return sorted([*spans, *empty])
 
 
 @dataclass(frozen=True, slots=True)
@@ -278,6 +364,10 @@ class _Extras:
     shifts: dict[int, int]
     words: SystemWords
     lyrics: dict[int, tuple[tuple[int, str, str, bool], ...]]
+    clefs: dict[int, Clef] = field(default_factory=dict)
+    """The clefs that change inside a bar, by the chord each stands before."""
+    before: int = 0
+    """How many chords the lines before hold."""
 
 
 def _lyrics_of(
@@ -324,7 +414,10 @@ def _extras(
         for sign in marks.octaves
         if sign.open
     }
-    return _Extras(joins, numbers, marks, shifts, words, _lyrics_of(state, words, found))
+    before = state.slurs.chords
+    state.slurs.add_line(joins.slurs, len(found.chords))
+    lyrics = _lyrics_of(state, words, found)
+    return _Extras(joins, numbers, marks, shifts, words, lyrics, before=before)
 
 
 def _tuplet_words(
@@ -504,10 +597,11 @@ def _signed_bar(
     left, first = region
     running = state.running
     slots = range(state.offset, state.offset + len(system.staves))
+    single = {slot for slot, staff in zip(slots, system.staves, strict=True) if staff.rhythm}
     for key in signs.keys:
         if left <= key.x < first:
             for slot in slots:
-                running.fifths[slot] = key.fifths
+                running.fifths[slot] = 0 if slot in single else key.fifths
     for key in signs.staff_keys:
         if left <= key.x < first:
             running.fifths[key.staff + state.offset] = key.fifths
@@ -516,6 +610,8 @@ def _signed_bar(
             running.time = (sign.numerator, sign.denominator, sign.symbol)
             state.printed_time = True
     bar = partwise.Bar()
+    bar.rhythms.update(slot + 1 for slot in single - state.rhythms)
+    state.rhythms |= single
     _tell_keys(state, bar, slots)
     if state.told_time != running.time:
         bar.time = running.time
@@ -598,21 +694,21 @@ def _read_region(
     page: Page,
     system: System,
     read: tuple[Found, Signs, _Extras],
-    applied: dict[int, int],
+    waiting: dict[int, list[ClefSign]],
     region: tuple[float, float, float],
 ) -> partwise.Bar:
     found, signs, extras = read
     left, right, first = region
     running = state.running
     bar = _signed_bar(state, signs, system, (left, first))
+    state.begun = state.begun or bar
     measure = Fraction(running.time[0], running.time[1])
     by_staff: list[list[tuple[int, Chord]]] = []
     pitches: dict[int, tuple[tuple[Pitch, int], ...]] = {}
     for staff_index in range(len(system.staves)):
         entries = _entries(found, extras, staff_index, (left, right))
-        _pitch_staff(
-            state, (system, signs, extras.shifts), applied, staff_index, entries, pitches, bar
-        )
+        _open_clef(state, staff_index + state.offset, waiting[staff_index], first, bar)
+        _pitch_staff(state, (system, waiting, extras), staff_index, entries, pitches)
         by_staff.append(entries)
     state.carried = {
         staff + state.offset: lines
@@ -624,6 +720,9 @@ def _read_region(
     length = short if short is not None else measure
     if short is not None and not state.part.bars:
         bar.pickup = True
+    state.short = short
+    if not any(by_staff):
+        bar.voices["1"] = _hidden(measure)
     for staff_index, entries in enumerate(plain):
         graces = [entry for entry in by_staff[staff_index] if entry[1].small]
         staff = _Staff(staff_index, entries, graces)
@@ -648,10 +747,13 @@ def _tempo_of(
 
 
 def _write_octaves(state: _State, bar: partwise.Bar) -> None:
-    """Write an octave sign where the one wanted differs from the one running on its staff."""
+    """Write an octave sign where the one wanted differs from the one running on its staff.
+
+    What the page does not show, such as a gap in a second voice, says nothing about the sign.
+    """
     for voice in bar.voices.values():
         for place, sound in enumerate(voice):
-            if sound.grace:
+            if sound.grace or sound.hidden:
                 continue
             wanted = sound.octave or 0
             staff = sound.staff - 1
@@ -661,36 +763,60 @@ def _write_octaves(state: _State, bar: partwise.Bar) -> None:
                 state.written_octave[staff] = wanted
 
 
+def _pass_clefs(state: _State, slot: int, waiting: list[ClefSign], x: float) -> Clef | None:
+    """Put in force the clefs a staff prints left of ``x``: the new clef, None when none is new.
+
+    ``waiting`` are the staff's clefs of the line not passed yet, from the left.
+    """
+    running = state.running
+    while waiting and waiting[0].x < x:
+        clef = waiting.pop(0)
+        running.middles[slot] = clef.middle
+        running.clefs[slot] = clef.clef
+    current = running.clefs.get(slot, Clef.TREBLE)
+    if state.told_clefs.get(slot) == current:
+        return None
+    return current
+
+
+def _open_clef(
+    state: _State, slot: int, waiting: list[ClefSign], first: float, bar: partwise.Bar
+) -> None:
+    """Write the clef a staff's bar begins with, when it is not the one written last.
+
+    ``first`` is where the bar's first note stands, on any staff: a staff whose bar is empty has
+    its clef too. A staff the first lines leave out has, from the start, the clef it first shows.
+    """
+    clef = _pass_clefs(state, slot, waiting, first)
+    if clef is None:
+        return
+    told_in = bar if slot in state.told_clefs or state.begun is None else state.begun
+    told_in.clefs[slot + 1] = clef
+    state.told_clefs[slot] = clef
+
+
 def _pitch_staff(
     state: _State,
-    where: tuple[System, Signs, dict[int, int]],
-    applied: dict[int, int],
+    where: tuple[System, dict[int, list[ClefSign]], _Extras],
     staff_index: int,
     entries: list[tuple[int, Chord]],
     pitches: dict[int, tuple[tuple[Pitch, int], ...]],
-    bar: partwise.Bar,
 ) -> None:
-    system, signs, shifts = where
+    """Give each note of a staff's bar its pitch: its clef, its key and the accidentals before."""
+    system, waiting, extras = where
     running = state.running
-    clefs = [clef for clef in signs.clefs if clef.staff == staff_index]
     memory: dict[int, int] = {}
     slot = staff_index + state.offset
     carried = state.carried.get(slot, {})
     staff = system.staves[staff_index]
     if staff.rhythm:
-        _pitchless(state, slot, entries, pitches, bar)
+        _pitchless(entries, pitches)
         return
-    for position, (number, chord) in enumerate(entries):
-        while applied[staff_index] < len(clefs) and clefs[applied[staff_index]].x < chord.x:
-            clef = clefs[applied[staff_index]]
-            running.middles[slot] = clef.middle
-            running.clefs[slot] = clef.clef
-            applied[staff_index] += 1
-        if position == 0:
-            current = running.clefs.get(slot, Clef.TREBLE)
-            if state.told_clefs.get(slot) != current:
-                bar.clefs[slot + 1] = current
-                state.told_clefs[slot] = current
+    for number, chord in entries:
+        clef = _pass_clefs(state, slot, waiting[staff_index], chord.x)
+        if clef is not None:
+            extras.clefs[number] = clef
+            state.told_clefs[slot] = clef
         middle = running.middles.get(slot, 34)
         if carried and chord.x <= entries[0][1].x + 1.5 * system.space:
             for head in chord.heads:
@@ -701,7 +827,7 @@ def _pitch_staff(
             (
                 _raised(
                     pitch_of(head, staff, middle, running.fifths.get(slot, 0), memory),
-                    shifts.get(number),
+                    extras.shifts.get(number),
                 ),
                 place,
             )
@@ -711,16 +837,9 @@ def _pitch_staff(
 
 
 def _pitchless(
-    state: _State,
-    slot: int,
-    entries: list[tuple[int, Chord]],
-    pitches: dict[int, tuple[tuple[Pitch, int], ...]],
-    bar: partwise.Bar,
+    entries: list[tuple[int, Chord]], pitches: dict[int, tuple[tuple[Pitch, int], ...]]
 ) -> None:
     """The notes of a staff of one line: middle C, as LilyPond's manual writes such a staff."""
-    if slot not in state.rhythms:
-        state.rhythms.add(slot)
-        bar.rhythms.add(slot + 1)
     for number, chord in entries:
         pitches[number] = tuple((Pitch(0, 0, 4), place) for place in range(len(chord.heads)))
 
@@ -780,8 +899,7 @@ def _sounding(
         tuplet=chord.ratio,
         tuplet_start=chord.opens,
         tuplet_stop=chord.closes,
-        slur_starts=dict(joins.slur_starts).get(number, 0),
-        slur_stops=dict(joins.slur_stops).get(number, 0),
+        chord=extras.before + number + 1,
         marks=tuple(sorted(name for n, name in marks.scripts if n == number)),
         dynamic=next((text for n, text in marks.dynamics if n == number), ""),
         hairpin=next((kind for n, kind in marks.hairpins if n == number), ""),
@@ -800,6 +918,7 @@ def _sounding(
         tremolo_pair=chord.pair,
         staff=staff + 1,
         group=chord.group,
+        clef=extras.clefs.get(number),
     )
 
 
@@ -1146,6 +1265,11 @@ def _boundary_at(system: System, edge: float) -> Boundary | None:
     return None
 
 
+def _is_signed(boundary: Boundary | None) -> bool:
+    """Whether a repeat sign, a double bar or a final bar stands here, not a plain bar line."""
+    return boundary is not None and (boundary.count > 1 or boundary.thick)
+
+
 def _bar_line(state: _State, system: System, found: Found, bar: partwise.Bar, edge: float) -> None:
     if state.repeat_next:
         bar.repeat_start = True
@@ -1155,9 +1279,55 @@ def _bar_line(state: _State, system: System, found: Found, bar: partwise.Bar, ed
         return
     if boundary.count == 2:
         bar.style = "light-heavy" if boundary.thick else "light-light"
+    if boundary.heavy == 2:
+        bar.style = "heavy-heavy"  # ``:..:``, one repeat's end and the next one's start
     reach = 1.5 * system.space
     for dot in found.repeat_dots:
         if 0 <= boundary.left - dot.box.middle_x <= reach:
             bar.repeat_end = True
         elif 0 <= dot.box.middle_x - boundary.right <= reach:
             state.repeat_next = True
+
+
+def _join_cut(state: _State, bar: partwise.Bar, boundary: Boundary | None) -> None:
+    """Say whether ``bar``, just read, is the rest of the bar before, which a sign cuts in two.
+
+    A repeat sign or a double bar may stand inside a bar (a repeat that begins on the upbeat):
+    both parts are short, as long together as the time signature printed says. A line of the
+    page may also end inside a bar, with no bar line at all where others end with one: the bar
+    goes on in the next line, however long it is (a cadenza). Between two lines the sign of two
+    repeats, one ending and one beginning, is drawn half on each: LilyPond's ``:..:``.
+    """
+    if state.begun is not bar:
+        _join_to(state, bar, state.part.bars[-1])
+    may_go_on = state.printed_time and not (bar.pickup or bar.continues or state.after_short)
+    state.cut = state.short if may_go_on else None
+    beats, value, _symbol = state.running.time
+    less = _bar_length(bar) < Fraction(beats, value)
+    state.after_short = less and not (bar.pickup or bar.continues)
+    state.closed = None if boundary is None else not _is_signed(boundary)
+    state.barred = state.barred or boundary is not None
+
+
+def _join_to(state: _State, bar: partwise.Bar, before: partwise.Bar) -> None:
+    beats, value, _symbol = state.running.time
+    measure = Fraction(beats, value)
+    if state.closed is None:
+        if state.barred and bar.time is None:
+            before.style = "none"
+            bar.continues = _bar_length(before) != measure
+        return
+    if state.short is not None and state.printed_time and bar.time is None:
+        if all(sound.hidden for voice in before.voices.values() for sound in voice):
+            before.voices["1"] = _hidden(measure - state.short)  # an empty bar makes room
+            state.cut = measure - state.short
+        whole = state.cut is not None and state.cut + state.short == measure
+        bar.continues = whole and (not state.closed or bar.repeat_start)
+    if bar.new_line and bar.repeat_start and before.repeat_end:
+        before.style = "heavy-heavy"
+
+
+def _bar_length(bar: partwise.Bar) -> Fraction:
+    """How long a bar is: its longest voice."""
+    voices = [[s.length for s in voice if not s.grace] for voice in bar.voices.values()]
+    return max((sum(lengths, Fraction(0)) for lengths in voices), default=Fraction(0))

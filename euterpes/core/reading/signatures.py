@@ -20,6 +20,14 @@ from euterpes.core.reading.page import Box, Glyph, Page
 from euterpes.core.reading.staves import Staff, System, nearest
 
 _MIDDLES = {"G": (Clef.TREBLE, 34), "F": (Clef.BASS, 22)}
+_C_CLEFS = {
+    -4: Clef.SOPRANO,
+    -2: Clef.MEZZOSOPRANO,
+    0: Clef.ALTO,
+    2: Clef.TENOR,
+    4: Clef.BARITONE,
+}
+"""The C clef on each line of the staff, by the line's height: the line it stands on is C4."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,11 +162,8 @@ def _clef(sign: str, glyph: Glyph, staff: Staff) -> tuple[Clef, int] | None:
     if sign in _MIDDLES:
         return _MIDDLES[sign]
     position = round(staff.position(glyph.y))
-    if position == 0:
-        return Clef.ALTO, 28
-    if position == 2:
-        return Clef.TENOR, 26
-    return None
+    clef = _C_CLEFS.get(position)
+    return None if clef is None else (clef, 28 - position)
 
 
 def _eights(page: Page, own: dict[int, int], clef_glyph: Glyph) -> list[tuple[float, Box]]:
@@ -347,11 +352,14 @@ def _keys(groups: list[KeySign | None], system: System) -> list[KeySign]:
 def _staff_keys(groups: list[list[KeySign | None]]) -> list[KeySign]:
     """The signatures a staff prints that differ from the top staff's in the same region.
 
-    A staff that prints none follows the top staff, as does one that prints the same.
+    A staff that prints none follows the top staff, as does one that prints the same. Where a
+    system opens every staff prints its key: one with none there, as timpani have, is in C.
     """
     top = groups[0] if groups else []
     out: list[KeySign] = []
-    for row in groups[1:]:
+    for staff, row in enumerate(groups[1:], 1):
+        if row and row[0] is None and top[0] is not None and top[0].fifths != 0:
+            out.append(KeySign(top[0].x, 0, staff))
         for number, sign in enumerate(row):
             if sign is None:
                 continue
@@ -361,6 +369,10 @@ def _staff_keys(groups: list[list[KeySign | None]]) -> list[KeySign]:
             if above is None or above.fifths != sign.fifths:
                 out.append(sign)
     return out
+
+
+_ONE_NUMBER = {2: (2, 2), 3: (3, 4)}
+"""The metres that older music prints as one number in the middle of the staff."""
 
 
 def _times(
@@ -388,6 +400,9 @@ def _times(
         lower = [g for g in stretch if abs(g.y - staff.lines[4]) < 0.3 * space]
         if upper and lower:
             times.append(TimeSign(stretch[0].x, _number(upper), _number(lower), ""))
+        middle = [g for g in stretch if abs(g.y - staff.lines[3]) < 0.3 * space]
+        if middle == stretch and len(middle) == 1 and _number(middle) in _ONE_NUMBER:
+            times.append(TimeSign(middle[0].x, *_ONE_NUMBER[_number(middle)]))
         for glyph in top:
             symbol = names.time_sign(glyph.name)
             if symbol is not None and left <= glyph.x < first:

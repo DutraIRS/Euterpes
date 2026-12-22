@@ -200,6 +200,22 @@ class _Mine:
             return None
         return found[1]
 
+    def place_of_octave(self, left: float, right: float, y: float) -> int | None:
+        """The staff of this system an octave sign from ``left`` to ``right`` belongs to.
+
+        It is that of the note nearest to it among those it reaches over: far above a high note,
+        the sign may stand nearer to the line of music before.
+        """
+        heads = [
+            glyph
+            for glyph in self.page.glyphs
+            if left <= glyph.box.middle_x <= right and names.head(glyph.name) is not None
+        ]
+        if not heads:
+            return self.place((left + right) / 2, y)
+        head = min(heads, key=lambda glyph: abs(glyph.y - y))
+        return self.place(head.box.middle_x, head.y)
+
 
 @dataclass(frozen=True, slots=True)
 class _Ink:
@@ -978,16 +994,14 @@ def _octave_sources(mine: _Mine) -> tuple[Word, ...]:
     space = mine.space
     found = []
     for word in mine.page.words:
-        if (
-            word.text.lower() not in _OCTAVE_WORDS
-            or mine.place(word.box.middle_x, word.box.middle_y) is None
-        ):
+        if word.text.lower() not in _OCTAVE_WORDS:
             continue
         box = word.box
         if any(
             box.right - space <= left <= box.right + 3 * space
             and box.top - space <= y <= box.bottom + space
-            for left, _right, y in lines
+            and mine.place_of_octave(box.left, right, box.middle_y) is not None
+            for left, right, y in lines
         ):
             found.append(word)
     return tuple(found)
@@ -1001,18 +1015,13 @@ class _Word:
 
 def _octave_words(mine: _Mine) -> list[_Word]:
     words = [
-        _Word(w.text.lower(), w.box)
-        for w in mine.page.words
-        if w.text.lower() in _OCTAVE_WORDS
-        and mine.place(w.box.middle_x, w.box.middle_y) is not None
+        _Word(w.text.lower(), w.box) for w in mine.page.words if w.text.lower() in _OCTAVE_WORDS
     ]
     glyphs = sorted(
         (g for g in mine.page.glyphs if names.digit(g.name) in (1, 5, 8)),
         key=lambda g: g.box.left,
     )
     for number, glyph in enumerate(glyphs):
-        if mine.place(glyph.box.middle_x, glyph.box.middle_y) is None:
-            continue
         digit = names.digit(glyph.name)
         if digit == 8:
             words.append(_Word("8", glyph.box))
@@ -1052,7 +1061,7 @@ def _octave_line(mine: _Mine, box: Box, claimed: Collection[int] = ()) -> int | 
 
 
 def _dashed_levels(mine: _Mine) -> list[tuple[float, float, float]]:
-    """The dashed level lines of the system: (left end, right end, height)."""
+    """The dashed level lines of the page: (left end, right end, height)."""
     found: list[tuple[float, float, float]] = []
     for stroke in mine.page.strokes:
         if stroke.shape != "line" or not stroke.dashed:
@@ -1060,8 +1069,7 @@ def _dashed_levels(mine: _Mine) -> list[tuple[float, float, float]]:
         (x0, y0), (x1, y1) = _ends(stroke)
         if abs(y1 - y0) > 0.05 or abs(x1 - x0) < mine.space:
             continue
-        if mine.place((x0 + x1) / 2, y0) is not None:
-            found.append((min(x0, x1), max(x0, x1), y0))
+        found.append((min(x0, x1), max(x0, x1), y0))
     return found
 
 
@@ -1088,12 +1096,12 @@ def _octaves(mine: _Mine, system: System) -> list[OctaveSign]:
         if match is None:
             continue
         claimed.add(match)
-        staff = mine.place(box.middle_x, box.middle_y)
+        _, right, y = lines[match]
+        staff = mine.place_of_octave(box.left, right, box.middle_y)
         if staff is None:
             continue
         above = box.middle_y < system.staves[staff].top
         octaves = _OCTAVE_WORDS[word.text] * (1 if above else -1)
-        _, right, y = lines[match]
         hooked = any(
             abs(x - right) <= 0.2 and min(a, b) - 0.2 <= y <= max(a, b) + 0.2
             for x, a, b in uprights
@@ -1130,7 +1138,7 @@ def _continuations(
         )
         if crowded:
             continue
-        staff = mine.place((left + right) / 2, y)
+        staff = mine.place_of_octave(left, right, y)
         if staff is None:
             continue
         hooked = any(

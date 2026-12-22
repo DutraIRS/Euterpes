@@ -63,6 +63,7 @@ _ARTICULATIONS = {
 _ORNAMENTS = {"fermata": "fermata", "trill": "trill", "turn": "turn", "arpeg": "arpeggio"}
 _ORNAMENTS |= {"breath": "breathe"}
 _WORD_PLACES = {"i": "begin", "m": "middle", "t": "end"}
+_C_CLEFS = {"1": Clef.SOPRANO, "2": Clef.MEZZOSOPRANO, "4": Clef.TENOR, "5": Clef.BARITONE}
 
 
 class MeiError(MarkedError, ValueError):
@@ -149,7 +150,7 @@ def _clef(shape: str | None, line: str | None, dis: str | None, place: str | Non
     if shape == "F":
         return Clef.BASS
     if shape == "C":
-        return Clef.TENOR if line == "4" else Clef.ALTO
+        return _C_CLEFS.get(line or "", Clef.ALTO)
     return None
 
 

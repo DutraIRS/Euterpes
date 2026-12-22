@@ -400,6 +400,28 @@ def test_ties_are_counted_by_the_pitch_tied():
     )
 
 
+def test_a_tie_after_a_chord_is_counted_only_where_the_next_chord_has_the_note():
+    r"""LilyPond ties what the two chords share and draws nothing at the other notes."""
+    assert _in_all(r"{ <c' e'>2 ~ <e' g'>2 }", "tie") == Counter({"64": 1})
+    assert _in_all(r"{ c'2 ~ d'2 }", "tie") == Counter({"60": 1})  # one tied alone stays
+
+
+def test_a_bar_that_a_sign_cuts_in_two_is_counted_as_one_however_it_is_written():
+    r"""One bar with the sign in it, two at a ``\break``, or two short ones: one page."""
+    written = r"""{ \time 3/4 c'2. | d'2 \bar ":|." HERE e'4 | f'2. }"""
+    ways = ("", r"\break", r"\partial 4")
+    reads = [omr_accuracy.parse_read(written.replace("HERE", way)) for way in ways]
+    kinds = {
+        "place": lambda score: omr_accuracy.notes(score, True, placed=True),
+        "barline": lambda score: omr_accuracy.marks(score, "barline"),
+    }
+    for of in kinds.values():
+        first, *others = [read.bars(of) for read in reads]
+        assert len(first) == 3
+        assert all(other == first for other in others)
+    assert reads[0].bars(kinds["barline"])[1] == Counter({":|.": 1})
+
+
 def test_a_tuplet_is_counted_once_by_its_figure():
     assert _in_all(
         r"{ \tuplet 3/2 { c'8 d'8 e'8 } \tuplet 3/2 { c'8 d'8 e'8 } f'2 }", "tuplet"

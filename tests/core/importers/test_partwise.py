@@ -7,6 +7,7 @@ import pytest
 from euterpes.core.duration import Duration
 from euterpes.core.importers import partwise, read_musicxml, write_score
 from euterpes.core.lilypond.document import parse
+from euterpes.core.model import Clef
 from euterpes.core.pitch import Pitch
 
 
@@ -252,3 +253,29 @@ def test_a_slur_from_a_grace_note_to_the_next_note_is_the_grace_notes_own():
     main = partwise.Sounding(Fraction(1), pitch, slur_stops=1)
     text = _lilypond(grace, main)
     assert "\\acciaccatura" in text and "(" not in text
+
+
+def test_a_grace_note_that_begins_a_longer_slur_too_keeps_both_slurs():
+    # LilyPond draws no slur of \acciaccatura's own when another begins at its grace note.
+    pitch = (Pitch(0, 0, 4),)
+    text = _lilypond(
+        partwise.Sounding(Fraction(0), pitch, shown=Duration(3), grace=True, slur_starts=2),
+        partwise.Sounding(Fraction(1, 2), pitch, slur_stops=1),
+        partwise.Sounding(Fraction(1, 2), pitch, slur_stops=1),
+    )
+    assert "\\grace c8(\\(" in text
+    assert text.count("\\)") == 1 and text.count("(") == 2
+
+
+def test_a_clef_that_changes_under_a_held_note_is_written_by_the_other_voice():
+    r"""``\clef`` after the held note would only take effect at the note's end."""
+    pitch, quarter = (Pitch(0, 0, 4),), Fraction(1, 4)
+    low = [partwise.Sounding(quarter, pitch) for _ in range(4)]
+    low[2] = partwise.Sounding(quarter, pitch, clef=Clef.BASS)
+    bar = partwise.Bar(voices={"1": [partwise.Sounding(Fraction(1), pitch)], "2": low})
+    text = write_score(read_musicxml(partwise.to_musicxml([partwise.Part(bars=[bar])], {})))
+    (staff,) = parse(text).score.staves
+    assert [(change.position, change.clef) for change in staff.clefs] == [
+        (Fraction(0), Clef.TREBLE),
+        (Fraction(1, 2), Clef.BASS),
+    ]

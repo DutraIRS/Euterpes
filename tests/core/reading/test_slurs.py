@@ -1,0 +1,77 @@
+"""Slurs written between two notes of one voice."""
+
+from fractions import Fraction
+
+from euterpes.core.importers.partwise import Bar, Sounding
+from euterpes.core.model import Pitch
+from euterpes.core.reading.slurs import Slurs
+
+
+def _bars(*bars):
+    """Bars of quarter notes: for each, the numbers of the chords of each voice (0 a rest)."""
+    made = []
+    for voices in bars:
+        bar = Bar()
+        for name, chords in voices.items():
+            bar.voices[name] = [
+                Sounding(Fraction(1, 4), (Pitch(0, 0, 4),) if n else (), chord=n) for n in chords
+            ]
+        made.append(bar)
+    return made
+
+
+def _marked(bars):
+    """The chords that slurs begin and end at."""
+    sounds = [s for bar in bars for voice in bar.voices.values() for s in voice]
+    return (
+        [s.chord for s in sounds for _ in range(s.slur_starts)],
+        [s.chord for s in sounds for _ in range(s.slur_stops)],
+    )
+
+
+def test_a_slur_is_marked_on_the_chords_it_joins():
+    slurs, bars = Slurs(), _bars({"1": [1, 2, 3]})
+    slurs.add_line([(0, 2)], 3)
+    slurs.write(bars)
+    assert _marked(bars) == ([1], [3])
+
+
+def test_the_halves_of_a_slur_cut_by_a_line_are_put_together():
+    slurs, bars = Slurs(), _bars({"1": [1, 2], "2": [3, 4]}, {"1": [5, 6], "2": [7, 8]})
+    bars[1].new_line = True
+    slurs.add_line([(1, None), (3, None)], 4)
+    slurs.add_line([(None, 3), (None, 1)], 4)
+    slurs.write(bars)
+    assert _marked(bars) == ([2, 4], [6, 8])
+
+
+def test_a_slur_to_another_voice_ends_at_the_note_played_with_it_in_its_own():
+    # LilyPond joins two notes of one voice only.
+    slurs, bars = Slurs(), _bars({"1": [1, 2]}, {"1": [3, 4], "2": [5, 6]})
+    slurs.add_line([(0, 4)], 6)
+    slurs.write(bars)
+    assert _marked(bars) == ([1], [3])
+
+
+def test_a_slur_to_another_voice_begins_in_that_one_when_its_own_has_no_note_there():
+    slurs, bars = Slurs(), _bars({"1": [1, 2, 0], "2": [3, 4, 5]})
+    slurs.add_line([(0, 4)], 5)
+    slurs.write(bars)
+    assert _marked(bars) == ([3], [5])
+
+
+def test_a_slur_whose_end_is_not_found_reaches_the_end_of_its_line():
+    slurs, bars = Slurs(), _bars({"1": [1, 2]}, {"1": [3, 4]})
+    bars[1].new_line = True
+    slurs.add_line([(0, None)], 2)
+    slurs.add_line([], 2)
+    slurs.write(bars)
+    assert _marked(bars) == ([1], [2])
+
+
+def test_a_slur_that_crosses_the_staves_stays_in_its_bar():
+    # The upper voice, where it ends, has a note nearer to its start, but in the bar before.
+    slurs, bars = Slurs(), _bars({"1": [1, 2]}, {"1": [0, 0, 0, 5], "3": [3, 4, 0, 0]})
+    slurs.add_line([(2, 4)], 5)
+    slurs.write(bars)
+    assert _marked(bars) == ([3], [4])

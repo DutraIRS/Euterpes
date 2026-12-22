@@ -41,6 +41,11 @@ class Clef(Enum):
     TENOR = "tenor"
     TREBLE_8VB = "treble_8"
     """A treble clef that sounds an octave lower, as tenor voices read."""
+    SOPRANO = "soprano"
+    """The C clef on the bottom line; on the second line it is the mezzo-soprano's, on the
+    top line the baritone's."""
+    MEZZOSOPRANO = "mezzosoprano"
+    BARITONE = "baritone"
 
 
 class Barline(Enum):
@@ -535,10 +540,12 @@ class TimeSignature:
     Attributes:
         numerator: The upper number.
         denominator: The lower number: 4 for crotchets, 8 for quavers.
+        whole: How long its bars are when they are not as long as the numbers say; else None.
     """
 
     numerator: int
     denominator: int
+    whole: Fraction | None = None
 
     def __post_init__(self) -> None:
         if self.numerator <= 0 or self.denominator <= 0:
@@ -547,7 +554,7 @@ class TimeSignature:
     @property
     def bar_length(self) -> Fraction:
         """The length of one full bar, in whole notes."""
-        return Fraction(self.numerator, self.denominator)
+        return self.whole or Fraction(self.numerator, self.denominator)
 
     @property
     def sign(self) -> str:

@@ -73,6 +73,7 @@ from euterpes.core.lilypond.syntax import (
     ChordNameNode,
     ClefNode,
     ContextNode,
+    DoubleSlursNode,
     DynamicSideNode,
     ExtensionNode,
     FingerSideNode,
@@ -143,6 +144,11 @@ MEASURE_POSITION = re.compile(
 )
 r"""``\set Timing.measurePosition = #(ly:make-moment -1 4)``: sign, and the moment's two numbers."""
 
+SHOWN_TIME = re.compile(
+    r"(?:Score\.|Timing\.)*timeSignatureFraction=#'\(([1-9]\d*)\s*\.\s*([1-9]\d*)\)"
+)
+r"""``\set Score.timeSignatureFraction = #'(4 . 4)``: the numbers a time signature prints."""
+
 FUNCTION_BODY = re.compile(r"\(define-(?:void|music|scheme)-function\b")
 r"""Whether a Scheme value defines a no-op function: ``name = #(define-void-function ...``."""
 
@@ -153,6 +159,8 @@ SHORT_INSTRUMENT_NAME = re.compile(r'shortInstrumentName=#?"((?:[^"\\]|\\.)*)"')
 r"""``shortInstrumentName = "Vln."`` in a ``\with``."""
 OTTAVATION = re.compile(r'ottavation=#?("(?:[^"\\]|\\.)*")')
 r"""``\set Staff.ottavation = "8"``: the words of the octave sign in force."""
+SET_OCTAVATION = re.compile(r"#\(set-octavation (-?[0-2])\)")
+r"""``#(set-octavation 1)``: what ``\ottava #1`` was before LilyPond 2.12."""
 
 BEAM_COUNT = re.compile(r"(?:Voice\.)?stem(Left|Right)BeamCount=#?(\d)")
 r"""``\set stemRightBeamCount = 1``, as its tokens read joined together."""
@@ -254,6 +262,13 @@ CLEFS = {
     "F4": Clef.BASS,
     "C3": Clef.ALTO,
     "C4": Clef.TENOR,
+    "soprano": Clef.SOPRANO,
+    "mezzosoprano": Clef.MEZZOSOPRANO,
+    "baritone": Clef.BARITONE,
+    "baritonevarC": Clef.BARITONE,
+    "varC": Clef.ALTO,
+    "altovarC": Clef.ALTO,
+    "tenorvarC": Clef.TENOR,
 }
 BARLINES = {
     "|": Barline.NORMAL,
@@ -263,7 +278,7 @@ BARLINES = {
     ":|.": Barline.REPEAT_END,
     "|:": Barline.REPEAT_START,
     ":|": Barline.REPEAT_END,
-    ":|:": Barline.REPEAT_END_START,
+    ":|:": Barline.REPEAT_END_START_THICK,  # an old file's: LilyPond prints it as ":..:"
     ":|.|:": Barline.REPEAT_END_START,
     ":..:": Barline.REPEAT_END_START_THICK,
     ":|.:": Barline.REPEAT_END_START,
@@ -1206,6 +1221,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return music
         if token.kind is TokenKind.SCHEME:
             self._take()
+            octaves = SET_OCTAVATION.fullmatch(token.text)
+            if octaves is not None:
+                return OttavaNode(self._end(token.start), int(octaves[1]))
             self._kept("Scheme", token.start)
             return None
         self._unexpected()
@@ -1781,8 +1799,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         | BeatsNode
         | FingerSideNode
         | ForceClefNode
+        | DoubleSlursNode
         | OttavaWordsNode
         | PartialNode
+        | TimeNode
         | None
     ):
         before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
@@ -1819,10 +1839,20 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return OttavaWordsNode(self._end(start), unquoted(words.group(1)))
         if short:
             return ShortInstrumentNameNode(self._end(start), unquoted(f'"{short.group(1)}"'))
-        beams = self._beam_setting(start, written)
-        if beams is None:
+        other = self._sign_setting(start, written) or self._beam_setting(start, written)
+        if other is None:
             self._kept("set", start)
-        return beams
+        return other
+
+    def _sign_setting(self, start: int, written: str) -> DoubleSlursNode | TimeNode | None:
+        r"""What a ``\set`` says of the slurs drawn, or of the time signature's numbers."""
+        if written.removeprefix("Staff.").removeprefix("Voice.").startswith("doubleSlurs"):
+            return DoubleSlursNode(self._end(start), "##t" in written)
+        shown = SHOWN_TIME.fullmatch(written)
+        if shown is None:
+            return None
+        time = TimeSignature(int(shown[1]), int(shown[2]))
+        return TimeNode(self._end(start), time, only_shown=True)
 
     def _beam_setting(
         self, start: int, written: str
@@ -1992,7 +2022,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._unfolding -= 1
 
     def _context(self) -> Node | None:
-        start = self._take().start
+        command = self._take()
+        start = command.start
         kind = self._accept(TokenKind.WORD)
         if kind is None:
             self._report(Severity.ERROR, N_("A context type is missing"), self._end(start))
@@ -2011,6 +2042,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 options.short_instrument,
                 options.instrument_size,
                 options.hidden,
+                around=command.text == "\\context" and not options.name,
             )
         if kind.text == "Lyrics":
             return self._lyrics_context(start)

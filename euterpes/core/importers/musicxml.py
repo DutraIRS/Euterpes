@@ -21,7 +21,7 @@ from itertools import pairwise
 from xml.etree import ElementTree
 
 from euterpes.core import musicxml_names as xml_names
-from euterpes.core.bars import build_bars
+from euterpes.core.bars import build_bars, split_bars
 from euterpes.core.duration import Duration
 from euterpes.core.engraving.notation import beamable
 from euterpes.core.general_midi import program_for_name
@@ -84,7 +84,15 @@ OCTAVES = (-1, 9)
 """The lowest and highest octave a note is read in: what lies beyond is no instrument's."""
 
 _TYPES = {name: power for power, name in xml_names.NOTE_TYPES.items()}
-_CLEFS = {("G", 2): Clef.TREBLE, ("F", 4): Clef.BASS, ("C", 3): Clef.ALTO, ("C", 4): Clef.TENOR}
+_CLEFS = {
+    ("G", 2): Clef.TREBLE,
+    ("F", 4): Clef.BASS,
+    ("C", 1): Clef.SOPRANO,
+    ("C", 2): Clef.MEZZOSOPRANO,
+    ("C", 3): Clef.ALTO,
+    ("C", 4): Clef.TENOR,
+    ("C", 5): Clef.BARITONE,
+}
 _STEPS = "CDEFGAB"
 _ARTICULATIONS = {tag: name for name, tag in xml_names.ARTICULATIONS.items()}
 _NOTATIONS = {
@@ -866,6 +874,10 @@ class _Reader:
         self._pickup: Fraction | None = None
         self._measures: list[tuple[Fraction, Fraction]] = []
         """Where each measure of the first part begins and ends, as the file wrote them."""
+        self._unnumbered: set[Fraction] = set()
+        """Where a measure after the first is ``implicit``: it has no number of its own."""
+        self._rests_of_bars: frozenset[Fraction] = frozenset()
+        """Those of them that are the rest of the bar before (:meth:`_find_rests_of_bars`)."""
         self._length = Fraction(0)
         self._next_id = 0
         self._next_tuplet = 0
@@ -891,6 +903,8 @@ class _Reader:
             end = self._read_measure(index, measure, start, state, span and span[1], until)
             if number == 0 and start == 0 and measure.get("implicit") == "yes" and end > start:
                 self._pickup = end - start
+            elif measure.get("implicit") == "yes":
+                self._unnumbered.add(start)
             if span is not None:
                 self._fit(index, before, span[0], end)
             self._slur_graces(index, before)
@@ -1029,9 +1043,10 @@ class _Reader:
             edges: tuple[float, ...] = ()
             if own and own[0] == at and len(own) == self._measures_from(at, following):
                 total = 0.0
-                for width in (self._widths[m] for m in own):
-                    total += width
-                    edges += (round(total / 10, 2),)
+                for measure, after in zip(own, [*own[1:], None], strict=True):
+                    total += self._widths[measure]
+                    if after not in self._rests_of_bars:  # else a sign inside the bar
+                        edges += (round(total / 10, 2),)
             if staff_top is not None or distances or edges:
                 places.append(SystemPlace(at, None, distances, edges))
             if staff_top is not None:
@@ -1356,16 +1371,22 @@ class _Reader:
             self._barlines[start] = both if closing else Barline.REPEAT_START
 
     def _inner_sign(self, element: ElementTree.Element, position: Fraction) -> None:
-        """A repeat sign inside a bar."""
+        """A repeat sign or a double bar inside a bar."""
         repeat = element.find("repeat")
         if repeat is None:
+            style = _BAR_STYLES.get(element.findtext("bar-style") or "")
+            if style in (Barline.DOUBLE, Barline.FINAL):
+                self._inner[position] = style
             return
         backward = repeat.get("direction") == "backward"
         sign = Barline.REPEAT_END if backward else Barline.REPEAT_START
         if backward:
             self._count_passes(repeat, position)
-        if self._inner.get(position, sign) is not sign:
-            sign = Barline.REPEAT_END_START  # one ends where the next begins
+        if element.findtext("bar-style") == "heavy-heavy":
+            self._thick_ends.add(position)
+        if self._inner.get(position, sign) is not sign:  # one ends where the next begins
+            thick = position in self._thick_ends
+            sign = Barline.REPEAT_END_START_THICK if thick else Barline.REPEAT_END_START
         self._inner[position] = sign
 
     def _count_passes(self, repeat: ElementTree.Element, position: Fraction) -> None:
@@ -1402,7 +1423,7 @@ class _Reader:
             event.onset for lane in self._events.values() for event in lane if self._grid is None
         )
         found = []
-        for start, end in self._measures:
+        for start, end in self._whole_measures():
             full = start + change_at(changes, start).time.bar_length
             late = self.grace_slurs or any(full <= onset < end for onset in onsets)
             if end > full and self._grid is None and late:
@@ -1416,12 +1437,39 @@ class _Reader:
         """
         return {
             start: end - start
-            for start, end in self._measures[:-1]
+            for start, end in self._whole_measures()[:-1]
             if 0 < end - start < change_at(changes, start).time.bar_length
         }
 
+    def _whole_measures(self) -> list[tuple[Fraction, Fraction]]:
+        """Where each measure begins and ends, one that is the rest of a bar joined to its bar."""
+        whole: list[tuple[Fraction, Fraction]] = []
+        for start, end in self._measures:
+            if start in self._rests_of_bars and whole:
+                start = whole.pop()[0]
+            whole.append((start, end))
+        return whole
+
+    def _find_rests_of_bars(self, changes: tuple[TimeChange, ...]) -> frozenset[Fraction]:
+        """Where a measure without a number is the rest of the bar that the one before begins.
+
+        MusicXML writes a bar cut by a repeat sign or a double bar as two measures, the second
+        ``implicit``; the two last as long as one bar of the metre. A bar that a line's end cuts
+        with no bar line there (its style is ``none``) may be of any length.
+        """
+        turns = {change.position for change in changes}
+        return frozenset(
+            at
+            for (start, at), (_at, end) in pairwise(self._measures)
+            if at in self._unnumbered - turns
+            and (
+                end - start == change_at(changes, start).time.bar_length
+                or self._barlines.get(at) is Barline.INVISIBLE
+            )
+        )
+
     def _signs_inside(self, bars: tuple[Bar, ...]) -> tuple[tuple[Fraction, Barline], ...]:
-        """The repeat signs inside a bar.
+        """The repeat signs and double bars inside a bar.
 
         Those read there, and those at the end of a measure that is only a part of its bar.
         """
@@ -1429,7 +1477,7 @@ class _Reader:
         cut = {
             at: sign
             for at, sign in self._barlines.items()
-            if at not in ends and sign in _REPEAT_SIGNS
+            if at not in ends and (sign in _REPEAT_SIGNS or at in self._rests_of_bars)
         }
         return tuple(sorted({**self._inner, **cut}.items()))
 
@@ -1448,10 +1496,15 @@ class _Reader:
             raise MusicXmlError(
                 N_("a tune longer than {count} bars cannot be read"), count=MOST_BARS
             )
+        if self._grid is None:
+            self._rests_of_bars = self._find_rests_of_bars(changes)
         short = dict(self._grid.partials) if self._grid else self._short_measures(changes)
         pickup = self._pickup or short.pop(Fraction(0), None)  # marked as one or not
         overlong = self._overlong(changes)
         bars = build_bars(changes, length, pickup, self._barlines, overlong, short)
+        unlined = {at for at, sign in self._barlines.items() if sign is Barline.INVISIBLE}
+        broken = self._rests_of_bars & (self._breaks.keys() | unlined)
+        bars = split_bars(bars, broken, self._barlines)
         voltas = tuple(volta for _, volta in sorted(self._voltas.items()))
         inner = self._signs_inside(bars)
         passes = tuple(sorted(self._passes.items()))
@@ -1780,11 +1833,12 @@ def _slurred_graces(events: list[Event]) -> list[Event]:
     A slur that begins at the first grace note of a group and ends at the next played note is
     what ``\appoggiatura`` and ``\acciaccatura`` draw (a slash makes it the latter): it is
     kept as the grace note's, with no slur of its own, so that the notes are written as those
-    commands and not as ``\grace`` with a slur.
+    commands and not as ``\grace`` with a slur. LilyPond draws no slur of the command's own when
+    the grace note begins another, longer one: both are then written.
     """
     made = list(events)
     for index, event in enumerate(made):
-        if not event.grace or not event.slur_starts or (index and made[index - 1].grace):
+        if not event.grace or event.slur_starts != 1 or (index and made[index - 1].grace):
             continue
         after = next((k for k in range(index + 1, len(made)) if not made[k].grace), None)
         if after is None or not made[after].slur_ends:

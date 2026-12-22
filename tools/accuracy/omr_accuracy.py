@@ -65,10 +65,11 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from euterpes.core.bars import is_continuation
 from euterpes.core.engraving.notation import beam_groups, score_beams
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.document import book
-from euterpes.core.model import Barline, Event, EventKind, Score, grace_slurs
+from euterpes.core.model import Bar, Barline, Event, EventKind, Score, grace_slurs
 from euterpes.core.reading import build
 from tools.accuracy.page_beams import as_engraved
 
@@ -84,6 +85,48 @@ def parse_score(text: str, source: str) -> Score:
     return document.score
 
 
+def _starts(score: Score) -> list[Fraction]:
+    r"""Where each bar begins: for the rest of a bar cut in two, where its first part does.
+
+    A repeat sign or a double bar may stand inside a bar. A file writes that as one bar with
+    the sign in it, as two of one number (a ``\break`` at the sign) or as two short bars (a
+    ``\partial`` after it). The page is the same, and so must the count be: one bar.
+    """
+    starts: list[Fraction] = []
+    for bar in score.bars:
+        before = score.bars[bar.index - 1] if bar.index else None
+        cut = before is not None and before.barline is not Barline.NORMAL and before.number > 0
+        if before is not None and (
+            is_continuation(score.bars, bar.index)
+            or (cut and starts[-1] == before.start and _make_one(score, before, bar))
+        ):
+            starts.append(starts[-1])
+        else:
+            starts.append(bar.start)
+    return starts
+
+
+def _make_one(score: Score, first: Bar, second: Bar) -> bool:
+    """Whether two short bars are together as long as the time signature of both says.
+
+    Where the bar before them is short too, short bars are the rule there and tell nothing.
+    """
+    time = score.time_at(first.start)
+    if score.time_at(second.start) != time or first.length + second.length != time.bar_length:
+        return False
+    earlier = score.bars[first.index - 1]
+    whole = score.time_at(earlier.start).bar_length
+    return first.index == 0 or earlier.number == 0 or earlier.length >= whole
+
+
+def _uncut(score: Score, counted: list[Counter], shown: slice = slice(None)) -> list[Counter]:
+    """What the bars ``shown`` hold, a bar that a sign cuts in two counted as one."""
+    whole: dict[Fraction, Counter] = {}
+    for start, counter in zip(_starts(score)[shown], counted[shown], strict=True):
+        whole[start] = whole.get(start, Counter()) + counter
+    return list(whole.values())
+
+
 @dataclass(frozen=True)
 class Read:
     """What was read: the scores of the file, one after another, as a book holds them.
@@ -96,7 +139,7 @@ class Read:
 
     def bars(self, of: Callable[[Score], list[Counter]]) -> list[Counter]:
         """The bars read, each score's in turn, as ``of`` counts them."""
-        return [bar for score in self.scores for bar in of(score)]
+        return [bar for score in self.scores for bar in _uncut(score, of(score))]
 
     @property
     def staves(self) -> int:
@@ -132,6 +175,7 @@ def notes(
     at each of its strokes), and its length counts whatever ``with_length`` says.
     """
     bars: list[Counter] = [Counter() for _bar in score.bars]
+    starts = _starts(score)
     for event in score.events():
         bar = score.bar_at(event.onset)
         if bar is None or event.grace is not grace:
@@ -139,8 +183,9 @@ def notes(
         times, length = _struck(event)
         for note in event.notes:
             if placed:
+                begins = event.onset - starts[bar.index]
                 for stroke in range(times):
-                    at = event.onset - bar.start + stroke * length
+                    at = begins + stroke * length
                     bars[bar.index][note.pitch.midi, length, at] += 1
             else:
                 bars[bar.index][note.pitch.midi, length if with_length else 0] += times
@@ -239,7 +284,7 @@ _MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
     "pedal": lambda event: event.pedal,
     "fingering": _fingerings,
     "slur": lambda event: ["slur"] * (event.slur_starts + event.phrase_starts),
-    "tie": lambda event: [str(note.pitch.midi) for note in event.notes if note.tie],
+    "tie": lambda event: [],  # by the tied note's pitch: counted by the bar
     "lyric": lambda event: [
         syllable.text.strip().lower() for syllable in event.lyrics if syllable.text.strip()
     ],
@@ -281,8 +326,10 @@ def _lines(score: Score) -> list[tuple[Fraction, str]]:
 
 
 def _bar_lines(score: Score) -> list[tuple[Fraction, str]]:
-    """A repeat, double or final bar line at a bar's end."""
-    return [
+    """A repeat, double or final bar line, at a bar's end or inside a bar."""
+    ends = {bar.end for bar in score.bars}
+    inside = [(at, sign.value or "none") for at, sign in score.inner_signs if at not in ends]
+    return inside + [
         (bar.start, bar.barline.value or "none")
         for bar in score.bars
         if bar.barline is not Barline.NORMAL
@@ -353,6 +400,23 @@ def _grace_slurs(score: Score) -> list[tuple[Fraction, str]]:
     return found
 
 
+def _ties(score: Score) -> list[tuple[Fraction, str]]:
+    r"""Each tie the page prints, by the tied note's pitch.
+
+    A ``~`` after a chord ties the notes the next chord shares with it: LilyPond draws nothing
+    at the others, so those are not counted. A note that is tied alone always is.
+    """
+    begun: dict[Fraction, set[int]] = {}
+    for event in score.events():
+        begun.setdefault(event.onset, set()).update(note.pitch.midi for note in event.notes)
+    found: list[tuple[Fraction, str]] = []
+    for event in score.events():
+        tied = [note.pitch.midi for note in event.notes if note.tie]
+        shared = [midi for midi in tied if midi in begun.get(event.end, ())]
+        found += [(event.onset, str(midi)) for midi in shared or tied]
+    return found
+
+
 def _clefs(score: Score) -> list[tuple[Fraction, str]]:
     """Every clef of every staff, the first one too, at the position it takes effect."""
     return [
@@ -410,6 +474,7 @@ def _beams(score: Score) -> list[tuple[Fraction, str]]:
 _BY_THE_BAR: dict[str, Callable[[Score], list[tuple[Fraction, str]]]] = {
     "words": _tempo_words,
     "slur": _grace_slurs,
+    "tie": _ties,
     "line": _lines,
     "barline": _bar_lines,
     "tuplet": _tuplets,
@@ -460,7 +525,7 @@ class Truth:
 
     def bars(self, of: Callable[[Score], list[Counter]]) -> list[Counter]:
         """The bars of the truth, each score's shown bars in turn, as ``of`` counts them."""
-        return [bar for score, bars in self.parts for bar in of(score)[bars]]
+        return [bar for score, shown in self.parts for bar in _uncut(score, of(score), shown)]
 
     def tells(self, kind: str) -> bool:
         """Whether marks of a kind can be counted: beams cannot where their rule is unknown."""

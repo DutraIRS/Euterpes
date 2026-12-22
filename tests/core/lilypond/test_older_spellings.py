@@ -1,5 +1,7 @@
 """Spellings real LilyPond files use that the reader once rejected."""
 
+from fractions import Fraction
+
 from euterpes.core.lilypond import Severity, parse
 
 
@@ -72,3 +74,18 @@ def test_transparent_set_back_to_false_shows_the_figure_again():
       \override TupletNumber #'transparent = ##f \times 2/3 { c8 d e } f4 g2 }"""
     (tuplet,) = _tuplets_of(text)
     assert tuplet.number
+
+
+def test_the_octave_sign_before_ottava_is_read():
+    text = "{ c''4 #(set-octavation 1) c'''4 #(set-octavation 0) c''2 }"
+    document = parse(text)
+    assert [event.ottava for event in document.score.events()] == [0, 1, 0]
+    assert document.text == text
+
+
+def test_a_time_signature_may_show_other_numbers_than_the_bars_have():
+    text = "{ \\time 5/4 c'1 e'4 \\set Score.timeSignatureFraction = #'(4 . 4) c'1 e'4 g'1 g'4 }"
+    score = parse(text).score
+    shown = [(at.time.numerator, at.time.denominator, at.position) for at in score.times]
+    assert shown == [(5, 4, 0), (4, 4, Fraction(5, 4))]
+    assert [bar.length for bar in score.bars] == [Fraction(5, 4)] * 3

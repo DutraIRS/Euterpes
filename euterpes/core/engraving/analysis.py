@@ -249,8 +249,11 @@ def positions(event: Event, staff: Staff) -> list[int]:
     """The staff positions of the notes of an event, read in the clef in force where it starts.
 
     A note before a change of clef is read in the clef it was written under, however low or
-    high it goes; the change applies from its own position on.
+    high it goes; the change applies from its own position on. On a staff of one line every note
+    stands on the line.
     """
+    if staff.rhythm:
+        return [0] * len(event.notes)
     found = _found.get()
     # What is kept holds its event and staff, so no other object can take their ids meanwhile.
     kept = None if found is None else found.get((id(event), id(staff)))
@@ -313,12 +316,13 @@ def common_shortest(analysis: Analysis) -> Fraction:
 def _all_accidentals(analysis: Analysis) -> None:
     """Decide the printed accidentals: each staff's own, then the reminders of the style."""
     style = analysis.score.accidental_style
-    for staff in analysis.score.staves:
+    pitched = [staff for staff in analysis.score.staves if not staff.rhythm]
+    for staff in pitched:
         _accidentals(analysis, staff)
     if style.startswith("piano"):
-        _reminders(analysis, list(analysis.score.staves))
+        _reminders(analysis, pitched)
     elif style.startswith("modern"):
-        for staff in analysis.score.staves:
+        for staff in pitched:
             _reminders(analysis, [staff])
 
 

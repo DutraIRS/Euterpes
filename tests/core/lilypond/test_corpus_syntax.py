@@ -5,6 +5,7 @@ one of them; the parser must read it with no error and give the notes LilyPond g
 """
 
 from euterpes.core.lilypond import Severity, parse
+from euterpes.core.model import Barline, Clef
 
 
 def _problems(text):
@@ -230,4 +231,20 @@ def test_a_function_of_the_files_own_may_take_a_pair_and_a_string_number():
 
 
 def test_a_clef_the_model_cannot_draw_is_still_reported():
-    assert _problems(r"{ \clef soprano c'1 }") == ["Unknown clef soprano"]
+    assert _problems(r"{ \clef subbass c'1 }") == ["Unknown clef subbass"]
+
+
+def test_a_c_clef_is_read_on_each_of_the_five_lines():
+    names = ("soprano", "mezzosoprano", "alto", "tenor", "baritone")
+    clefs = [parse(rf"{{ \clef {name} c'1 }}").score.staves[0].clefs[0].clef for name in names]
+    assert clefs == [Clef.SOPRANO, Clef.MEZZOSOPRANO, Clef.ALTO, Clef.TENOR, Clef.BARITONE]
+    assert _problems(r"{ \clef soprano c'1 }") == []
+
+
+def test_two_repeats_back_to_back_print_two_thick_lines():
+    r"""LilyPond draws ``:..:`` between two ``\repeat volta``, and for the old ``:|:`` too."""
+    for text in (
+        r"{ \repeat volta 2 { c'1 } \repeat volta 2 { d'1 } }",
+        r'{ c\'1 \bar ":|:" d\'1 }'.replace("\\'", "'"),
+    ):
+        assert parse(text).score.bars[0].barline is Barline.REPEAT_END_START_THICK

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Sequence, Set
 from dataclasses import dataclass
+from math import hypot
 
+from euterpes.core.reading import names
 from euterpes.core.reading.notes import Chord, Found
-from euterpes.core.reading.page import Box, Page
-from euterpes.core.reading.staves import System, nearest
+from euterpes.core.reading.page import Box, Glyph, Page
+from euterpes.core.reading.staves import System, Upright, nearest, thin_uprights
 
 _CURVE_CODES = ("MCCCLCCC", "MCCCCCC")
 
@@ -35,13 +37,36 @@ class Joins:
     Attributes:
         ties: The heads a tie begins at, each as (index of its chord in ``found.chords``,
             index of the head in that chord).
-        slur_starts: For the chords a slur begins at, how many: (index of the chord, count).
-        slur_stops: The same for the chords a slur ends at.
+        slurs: The chords each slur begins and ends at, by index; None for an end on another line.
     """
 
     ties: frozenset[tuple[int, int]]
-    slur_starts: tuple[tuple[int, int], ...]
-    slur_stops: tuple[tuple[int, int], ...]
+    slurs: tuple[tuple[int | None, int | None], ...]
+
+    @property
+    def slur_starts(self) -> tuple[tuple[int, int], ...]:
+        """For the chords a slur begins at, how many: (index of the chord, count)."""
+        return tuple(sorted(Counter(n for n, _ in self.slurs if n is not None).items()))
+
+    @property
+    def slur_stops(self) -> tuple[tuple[int, int], ...]:
+        """The same for the chords a slur ends at."""
+        return tuple(sorted(Counter(n for _, n in self.slurs if n is not None).items()))
+
+
+@dataclass(frozen=True, slots=True)
+class _Post:
+    """A chord as a slur's end finds it.
+
+    Attributes:
+        number: Its index in ``found.chords``.
+        chord: The chord.
+        points: Where a slur may rest: the middle of each head, and the end of the stem.
+    """
+
+    number: int
+    chord: Chord
+    points: tuple[tuple[float, float], ...]
 
 
 def arcs(page: Page) -> list[Arc]:
@@ -52,7 +77,7 @@ def arcs(page: Page) -> list[Arc]:
             continue
         first, last = stroke.points[0], stroke.points[3]
         left, right = (first, last) if first[0] <= last[0] else (last, first)
-        if right[0] - left[0] < 0.5:
+        if right[0] - left[0] < 0.3:  # the tie of a note set aside in a chord may be tiny
             continue
         controls = (stroke.points[1][1] + stroke.points[2][1]) / 2
         found.append(Arc(left, right, controls < (left[1] + right[1]) / 2))
@@ -61,177 +86,320 @@ def arcs(page: Page) -> list[Arc]:
 
 def read_joins(page: Page, systems: Sequence[System], index: int, found: Found) -> Joins:
     """The ties and slurs of one system."""
-    system = systems[index]
-    space = system.space
+    space = systems[index].space
     chords = found.chords
     if not chords:
-        return Joins(frozenset(), (), ())
-    first_x = min(chord.x for chord in chords)
-    last_x = max(chord.x for chord in chords)
+        return Joins(frozenset(), ())
+    edges = min(chord.x for chord in chords), max(chord.x for chord in chords)
+    stems = _stems(page, space)
+    posts = _posts(chords, stems, space)
+    own = {head.glyph for chord in chords for head in chord.heads}
     ties: set[tuple[int, int]] = set()
-    starts: Counter[int] = Counter()
-    stops: Counter[int] = Counter()
-    for arc in arcs(page):
-        place = nearest(systems, arc.left[0], (arc.left[1] + arc.right[1]) / 2)
-        if place is None or place[0] != index:
+    slurs: list[tuple[int | None, int | None]] = []
+    for arc in sorted(arcs(page), key=_from_outside):
+        if _system_of(arc, page, systems, stems, (index, own)) != index:
             continue
-        staff = place[1]
-        on_staff = [(n, chord) for n, chord in enumerate(chords) if chord.staff == staff]
         level = abs(arc.left[1] - arc.right[1]) <= 0.15 * space
-        tie = _tie(arc, on_staff, space, last_x) if level else None
+        tie = _tie(arc, chords, space, edges[1], ties) if level else None
+        if tie and arc.right[0] > edges[1] + space and index + 1 < len(systems):
+            chord = chords[tie[0]]
+            where = chord.staff, chord.heads[tie[1]].position
+            tie = tie if _tied_on(page, systems, index + 1, where) else None
         if tie is not None:
             ties.add(tie)
-            continue
-        if level and arc.left[0] < first_x - 0.5 * space:
-            continue  # the other half of a tie across a line, or one with nothing to tie to
-        elsewhere = [(n, chord) for n, chord in enumerate(chords) if chord.staff != staff]
-        _slur(arc, on_staff, elsewhere, space, (first_x, last_x), starts, stops)
-    return Joins(frozenset(ties), tuple(sorted(starts.items())), tuple(sorted(stops.items())))
+        elif not level or not _is_second_half(arc, chords, space, edges[0]):
+            slur = _slur(arc, posts, space, edges)
+            if slur is not None:
+                slurs.append(slur)
+    return Joins(frozenset(ties), tuple(slurs))
 
 
-def _tie_start(arc: Arc, on_staff: list[tuple[int, Chord]], space: float) -> tuple[int, int] | None:
-    """The head a tie's left end rests against, or None."""
-    best: tuple[float, int, int] | None = None
-    for number, chord in on_staff:
+def _from_outside(arc: Arc) -> tuple[bool, float]:
+    """What puts the ties of a chord in the order of its heads, the outermost first."""
+    return arc.up, arc.left[1] if arc.up else -arc.left[1]
+
+
+def _stems(page: Page, space: float) -> list[Upright]:
+    """The upright strokes of a page that may be stems."""
+    return [
+        each
+        for each in thin_uprights(page, space)
+        if each.width < 0.3 * space and each.bottom - each.top > 1.2 * space
+    ]
+
+
+def _system_of(
+    arc: Arc,
+    page: Page,
+    systems: Sequence[System],
+    stems: Sequence[Upright],
+    known: tuple[int, set[Glyph]],
+) -> int | None:
+    """Which system a curve is of: that of the note it is nearest to, when it is between two.
+
+    A slur over high stems may stand nearer the staff above than its own. It bends away from its
+    notes, so what stands on its other side is not a note of its own. ``known`` are the heads of
+    one system: a head far below its staff may stand nearer to the staff under it.
+    """
+    place = nearest(systems, arc.left[0], (arc.left[1] + arc.right[1]) / 2)
+    if place is None:
+        return None
+    system = systems[place[0]]
+    if len(systems) == 1 or system.staves[0].top <= arc.left[1] <= system.staves[-1].bottom:
+        return place[0]
+    best = (float("inf"), place[0])
+    for x, y in (arc.left, arc.right):
+        for head in (g for g in page.glyphs if names.head(g.name) is not None):
+            if abs(_middle(head.box) - x) > 2.2 * system.space:
+                continue
+            of = _line_of(head, systems, known)
+            tips = [
+                tip
+                for stem in stems
+                if _touches(stem, head.box, system.space)
+                for tip in (stem.top, stem.bottom)
+            ]
+            inside = [
+                abs(each - y)
+                for each in (head.y, *tips)
+                if (each - y if arc.up else y - each) > -0.5 * system.space
+            ]
+            if of is not None and inside:
+                best = min(best, (min(inside), of))
+    return best[1]
+
+
+def _line_of(head: Glyph, systems: Sequence[System], known: tuple[int, set[Glyph]]) -> int | None:
+    """Which system a head is of: the known one, or the nearest to a head that is not of that."""
+    index, heads = known
+    if head in heads:
+        return index
+    place = nearest(systems, head.box.left, head.y)
+    return None if place is None or place[0] == index else place[0]
+
+
+def _touches(stem: Upright, head: Box, space: float) -> bool:
+    """Whether a stem stands at a head's side."""
+    return (
+        head.left - 0.2 * space <= stem.x <= head.right + 0.2 * space
+        and stem.top <= head.bottom
+        and stem.bottom >= head.top
+    )
+
+
+def _tied_on(page: Page, systems: Sequence[System], following: int, where: tuple[int, int]) -> bool:
+    """Whether a tie over the end of a line has its other half on the line following it.
+
+    ``where`` is the staff and the place on it of the tied head. The slur of a note that is
+    slurred over the end of its line looks like a tie there. The next line tells them apart: a
+    tie's other half ends short of the first head at that place, and a slur's goes on. When the
+    clef has changed the place is another, and the tie is looked for at every place.
+    """
+    staff_index, position = where
+    if staff_index >= len(systems[following].staves):
+        return True
+    staff, space = systems[following].staves[staff_index], systems[following].space
+    firsts: dict[int, Glyph] = {}
+    for glyph in sorted(page.glyphs, key=lambda each: each.box.left):
+        here = nearest(systems, glyph.box.left, glyph.y) == (following, staff_index)
+        if here and names.head(glyph.name) is not None:
+            firsts.setdefault(round(staff.position(glyph.y)), glyph)
+    reached: set[int] = set()
+    for arc in arcs(page):
+        if abs(arc.left[1] - arc.right[1]) <= 0.15 * space:
+            gaps = {
+                place: _from_head(arc, head, arc.right[1], space)
+                for place, head in firsts.items()
+                if _ends_before(arc, head.box, space)
+            }
+            close = min(1.4 * space, min(gaps.values(), default=0) + 0.3 * space)
+            reached.update(place for place, gap in gaps.items() if gap <= close)
+    return position in reached or (position not in firsts and bool(reached))
+
+
+def _is_second_half(arc: Arc, chords: Sequence[Chord], space: float, first_x: float) -> bool:
+    """Whether a level curve is the rest of a tie from the line before.
+
+    It then begins left of the first note, and does not reach the middle of the head it leads
+    to, as a slur's end does.
+    """
+    if arc.left[0] >= first_x:
+        return False
+    heads = [head.glyph for chord in chords for head in chord.heads]
+    near = [g for g in heads if g.box.left - space < arc.right[0] < g.box.right + 0.5 * space]
+    if not near:
+        return True
+    head = min(near, key=lambda glyph: abs(glyph.y - arc.right[1]))
+    return arc.right[0] <= _middle(head.box) - 0.08 * space
+
+
+def _tie_starts(arc: Arc, chords: Sequence[Chord], space: float) -> list[tuple[int, int]]:
+    """The heads a tie's left end may rest against: the nearest in height, then across, first."""
+    found: list[tuple[float, float, int, int]] = []
+    for number, chord in enumerate(chords):
         for head_number, head in enumerate(chord.heads):
             box = head.glyph.box
             if not box.right - 0.9 * space <= arc.left[0] <= box.right + 1.5 * space:
                 continue
-            gap = abs(head.glyph.y - arc.left[1])
-            if gap <= 1.4 * space and (best is None or gap < best[0]):
-                best = (gap, number, head_number)
-    return None if best is None else (best[1], best[2])
+            if abs(head.glyph.y - arc.left[1]) <= 1.4 * space:
+                gap = _from_head(arc, head.glyph, arc.left[1], space)
+                found.append((gap, abs(arc.left[0] - box.right), number, head_number))
+    return [(number, head_number) for *_, number, head_number in sorted(found)]
+
+
+def _from_head(arc: Arc, head: Glyph, end: float, space: float) -> float:
+    """How far in height a tie's end is from a head, the more when it bends towards it.
+
+    A tie bends away from its head: between two heads, one that bends up is the lower one's.
+    """
+    return abs(head.y - end) + (0 if (head.y > end) == arc.up else 0.3 * space)
 
 
 def _tie(
-    arc: Arc, on_staff: list[tuple[int, Chord]], space: float, last_x: float
+    arc: Arc, chords: Sequence[Chord], space: float, last_x: float, tied: Set[tuple[int, int]]
 ) -> tuple[int, int] | None:
-    start = _tie_start(arc, on_staff, space)
-    if start is None:
-        return None
-    number, head_number = start
-    chord = dict(on_staff)[number]
-    position = chord.heads[head_number].position
-    if _centred(arc.left[0], chord.heads[head_number].glyph.box, space):
-        return None  # starts in the middle of its head: a slur between two like notes
-    # a unison of two voices may be two heads side by side: the second is no later note
-    after = chord.heads[head_number].glyph.box.right + 0.1 * space
-    for _, other in on_staff:
-        if other.x <= after:
-            continue
-        for head in other.heads:
-            if head.position != position:
-                continue
-            reach = head.glyph.box.left
-            if reach - 1.5 * space <= arc.right[0] <= reach + 0.9 * space:
-                between = [
-                    c
-                    for _n, c in on_staff
-                    if after < c.x < other.x and any(h.position == position for h in c.heads)
-                ]
-                return (number, head_number) if not between else None
-    if arc.right[0] > last_x + space:
-        return number, head_number
-    return None
+    """The head a level curve ties to a like one after it, or over the line's end; or None.
+
+    ``tied`` are the heads that have a tie already: a head has one, and a second level curve from
+    it is another head's of the chord, or a slur.
+    """
+    beginnings = [each for each in _tie_starts(arc, chords, space) if each not in tied]
+    for number, head_number in beginnings:
+        chord, head = chords[number], chords[number].heads[head_number]
+        after = head.glyph.box.right + 0.1 * space  # two voices' heads may stand side by side
+        likes = (
+            other.glyph
+            for each in chords
+            if each.staff == chord.staff and each.x > after
+            for other in each.heads
+            if other.position == head.position
+        )
+        if any(_between(arc, head.glyph, like, space) for like in likes):
+            return number, head_number  # a like note between the two is another voice's
+    clear = [
+        (number, head_number)
+        for number, head_number in beginnings
+        if arc.left[0] >= _middle(chords[number].heads[head_number].glyph.box) + 0.08 * space
+    ]
+    return clear[0] if clear and arc.right[0] > last_x + space else None
 
 
-def _centred(x: float, head: Box, space: float) -> bool:
-    """Whether ``x`` is at the middle of a head: where a slur's end is set, a tie's is not."""
-    return abs(x - (head.left + head.right) / 2) <= 0.08 * space
+def _between(arc: Arc, head: Glyph, like: Glyph, space: float) -> bool:
+    """Whether a level curve from one head to a like one is a tie, and not a slur.
+
+    A slur goes from the middle of the one to the middle of the other, a full space off them. A
+    tie is shorter than that. One of its ends may still reach a middle, where the stem or a head
+    of the same chord is in its way; it then lies nearer to its head than a slur does.
+    """
+    left, right = arc.left[0] - _middle(head.box), _middle(like.box) - arc.right[0]
+    if not like.box.left - 1.5 * space <= arc.right[0] <= like.box.left + 0.9 * space:
+        return False
+    if min(left, right) >= 0.08 * space:
+        return True
+    return max(left, right) >= 0.5 * space and abs(head.y - arc.left[1]) < 0.9 * space
 
 
-def _nearest(
-    chords: list[tuple[int, Chord]], space: float, x: float, y: float
-) -> tuple[float, int] | None:
-    """The chord a curve's end at (x, y) stands at, as (its height gap, its number)."""
-    best: tuple[float, int] | None = None
-    for number, chord in chords:
-        width = chord.heads[0].glyph.box.width if chord.heads else chord.rest.box.width  # type: ignore[union-attr]
-        if abs(chord.x + width / 2 - x) > 1.5 * space:
-            continue
-        ys = [head.glyph.y for head in chord.heads] or [chord.rest.box.middle_y]  # type: ignore[union-attr]
-        gap = min(abs(each - y) for each in ys)
-        if best is None or gap < best[0]:
-            best = (gap, number)
-    return best
+def _ends_before(arc: Arc, head: Box, space: float) -> bool:
+    """Whether a curve ends as a tie to this head does: beside it, short of its middle."""
+    near = head.left - 1.5 * space <= arc.right[0] <= head.left + 0.9 * space
+    return near and arc.right[0] <= _middle(head) - 0.08 * space
 
 
-_STEM_REACH = 4.5
-"""How far, in staff spaces, a slur's end may stand from the head it belongs to: a stem's length."""
+def _middle(head: Box) -> float:
+    """The middle of a head: a slur's ends are set there, a tie's always between the two."""
+    return (head.left + head.right) / 2
 
 
-_ACROSS_REACH = 9.0
-"""How far, in staff spaces, a slur's end may stand from a head of the other staff it reaches."""
+def _posts(chords: Sequence[Chord], stems: Sequence[Upright], space: float) -> list[_Post]:
+    """The chords of a system as a slur's ends find them."""
+    made: list[_Post] = []
+    for number, chord in enumerate(chords):
+        points = [(_middle(head.glyph.box), head.glyph.y) for head in chord.heads]
+        if chord.rest is not None:
+            points.append((_middle(chord.rest.box), chord.rest.box.middle_y))
+        made.append(_Post(number, chord, (*points, *_tip(chord, stems, space))))
+    return made
+
+
+def _tip(chord: Chord, stems: Sequence[Upright], space: float) -> list[tuple[float, float]]:
+    """Where a chord's stem ends away from its heads; nothing for a chord without one."""
+    own = [
+        each
+        for each in stems
+        if chord.stem and any(_touches(each, head.glyph.box, space) for head in chord.heads)
+    ]
+    if not own:
+        return []
+    if chord.stem > 0:
+        stem = min(own, key=lambda each: each.top)
+        return [(stem.x, stem.top)]
+    stem = max(own, key=lambda each: each.bottom)
+    return [(stem.x, stem.bottom)]
+
+
+_BESIDE = 1.6
+"""How far, in staff spaces, a slur's end may stand inside the slur from its note: past a flag."""
+
+_OUTSIDE = 1.1
+"""How far it may stand outside of the slur from its note, where it hardly moves."""
 
 
 def _end_at(
-    own: list[tuple[int, Chord]],
-    elsewhere: list[tuple[int, Chord]],
-    space: float,
-    end: tuple[float, float],
-) -> int | None:
-    """The chord a slur's end belongs to: one of its staff's, unless the other staff's is nearer.
+    posts: Sequence[_Post], space: float, end: tuple[float, float], side: int
+) -> _Post | None:
+    """The chord a slur's end stands at, its head's middle or its stem's end being the nearest.
 
-    A slur may cross to the other staff, a note being played there. Its end then stands far
-    from every chord of the staff it was taken for (more than a stem's length), and near a chord
-    of another that is at the same place along the staff.
+    ``side`` is 1 for the end a slur begins with and -1 for the other. Notes of every staff are
+    looked at: a slur drawn over stems may stand nearer another staff than its own, and a slur
+    may cross to a note of the other staff.
     """
-    mine = _nearest(own, space, *end)
-    if mine is not None and mine[0] <= _STEM_REACH * space:
-        return mine[1]
-    other = _nearest(elsewhere, space, *end)
-    if (
-        other is not None
-        and other[0] <= _ACROSS_REACH * space
-        and (mine is None or other[0] < mine[0])
-    ):
-        return other[1]
-    return None if mine is None else mine[1]
+    best: tuple[float, _Post] | None = None
+    for post in posts:
+        inside = [side * (end[0] - x) for x, _ in post.points]
+        if max(inside) < -_OUTSIDE * space or min(inside) > _BESIDE * space:
+            continue
+        gap = min(hypot(x - end[0], y - end[1]) for x, y in post.points)
+        if best is None or gap < best[0]:
+            best = (gap, post)
+    return None if best is None else best[1]
 
 
 def _beyond_grace(
-    left: int | None,
-    right: int | None,
-    on_staff: list[tuple[int, Chord]],
-    elsewhere: list[tuple[int, Chord]],
+    left: _Post | None,
+    right: _Post | None,
+    posts: Sequence[_Post],
     space: float,
     end: tuple[float, float],
-) -> int | None:
+) -> _Post | None:
     r"""The chord a slur starts at, a grace note not being it unless the slur is the grace note's.
 
     A slur from a grace note ends at the next full-size note: that is the slur the program
     draws for ``\appoggiatura``. A longer slur that begins beside a grace note begins at the
-    note the grace note leads to, though the end of the curve may stand nearer the small head.
+    note the grace note leads to, though the end of the curve may stand nearer the small head;
+    not when that note is out of its reach.
     """
-    chord = dict(on_staff).get(left) if left is not None else None
-    if chord is None or not chord.small:
+    if left is None or not left.chord.small:
         return left
-    after = [n for n, c in on_staff if c.x > chord.x and not c.small]
-    if after and right == after[0]:
+    full = [post for post in posts if not post.chord.small]
+    x, staff = left.chord.x, left.chord.staff
+    after = [post.chord.x for post in full if post.chord.x > x and post.chord.staff == staff]
+    if after and right is not None and right.chord.x < min(after) + space:
         return left
-    full = [(n, c) for n, c in on_staff if not c.small]
-    return _end_at(full, elsewhere, space, end)
+    return _end_at(full, space, end, 1) or left
 
 
 def _slur(
-    arc: Arc,
-    on_staff: list[tuple[int, Chord]],
-    elsewhere: list[tuple[int, Chord]],
-    space: float,
-    edges: tuple[float, float],
-    starts: Counter[int],
-    stops: Counter[int],
-) -> None:
-    if arc.right[0] - arc.left[0] < 1.5 * space:
-        return
-    first_x, last_x = edges
-    left = _end_at(on_staff, elsewhere, space, arc.left)
-    right = _end_at(on_staff, elsewhere, space, arc.right)
-    left = _beyond_grace(left, right, on_staff, elsewhere, space, arc.left)
-    if left is not None and right is not None and left != right:
-        starts[left] += 1
-        stops[right] += 1
-    elif left is not None and right is None and arc.right[0] > last_x + space:
-        starts[left] += 1
-    elif right is not None and left is None and arc.left[0] < first_x - 0.5 * space:
-        stops[right] += 1
+    arc: Arc, posts: Sequence[_Post], space: float, edges: tuple[float, float]
+) -> tuple[int | None, int | None] | None:
+    """The chord a slur begins at and that it ends at: one of the two when a line's end cuts it."""
+    comes, goes = arc.left[0] < edges[0] - 0.2 * space, arc.right[0] > edges[1] + space
+    left = None if comes else _end_at(posts, space, arc.left, 1)
+    right = None if goes else _end_at(posts, space, arc.right, -1)
+    left = _beyond_grace(left, right, posts, space, arc.left)
+    if left is not None and right is not None and left.number != right.number:
+        return left.number, right.number
+    if left is not None and right is None and goes:
+        return left.number, None
+    if right is not None and left is None and comes:
+        return None, right.number
+    return None

@@ -55,6 +55,9 @@ _BOTTOM_LINE = {
     Clef.ALTO: Pitch(3, 0, 3).diatonic,
     Clef.TENOR: Pitch(1, 0, 3).diatonic,
     Clef.TREBLE_8VB: Pitch(2, 0, 3).diatonic,
+    Clef.SOPRANO: Pitch(0, 0, 4).diatonic,
+    Clef.MEZZOSOPRANO: Pitch(5, 0, 3).diatonic,
+    Clef.BARITONE: Pitch(6, 0, 2).diatonic,
 }
 _STAFF_STEPS = 8
 """Steps from the bottom line of a staff to its top line."""

@@ -81,6 +81,20 @@ class Repeat:
         return signs
 
 
+def repeat_signs(repeats: Sequence[Repeat]) -> dict[Fraction, Barline]:
+    r"""The signs LilyPond prints for these repeats, by position.
+
+    Where one ends and the next begins they share one sign, ``:..:``: two thick lines between
+    the dots (its ``doubleRepeatBarType``).
+    """
+    signs: dict[Fraction, Barline] = {}
+    for repeat in repeats:
+        for position, sign in repeat.barlines().items():
+            both = signs.get(position, sign) is not sign
+            signs[position] = Barline.REPEAT_END_START_THICK if both else sign
+    return signs
+
+
 def joined(sections: Sequence[Section]) -> tuple[Section, ...]:
     """The sections with each one that continues the one before merged into it."""
     merged: list[Section] = []
