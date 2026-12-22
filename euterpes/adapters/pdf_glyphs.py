@@ -204,6 +204,8 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
                 glyphs.append(glyph)
             letters.append(None)
         else:
+            if char.letter == "\x02":  # what PDFium calls a hyphen at the end of a line
+                char.letter = "-"
             letters.append(char if not (char.letter.isspace() or ord(char.letter) < 32) else None)
     pictures = 0
     objects = list(page.get_objects(max_depth=1))

@@ -51,6 +51,16 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs made by a music program: **words, lyrics, fingerings, articulations, hairpins, dynamics and
+  pedals go to the notes they were printed at**. In the 148 benchmark pieces all of them are now
+  found with none invented, but for 3 syllables of 1,649. Glissandos, the sostenuto pedal,
+  organists' foot signs and chord names are read, and titles, running heads and catalogue numbers
+  are no longer taken for words at notes.
+- **Chord names** (`\chordmode`, `\chords`, `ChordNames`) are shown as words at the staff.
+- A crescendo set as words is drawn with the file's own words, without dashes where the file asks
+  for none, and lower where that keeps it clear of the notes.
+- Fingerings written as markups, stacked, or changing on one key (`3-5`) are read, shown and
+  exported; lyrics with lengths of their own, and `\melisma`, are followed.
 - **Scanned pages are read much better where notes come in groups**: notes in plain groups are no
   longer taken for triplets, and real triplets are found by their beams. On 71 pages of the
   library's old prints, notes with pitch and length right go from 73 % to 91 %, invented triplet

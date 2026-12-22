@@ -35,6 +35,7 @@ class ValueReader(TokenReader):
     def __init__(self, tokens: Sequence[Token]) -> None:
         super().__init__(tokens)
         self._language = DUTCH
+        self._version_number = (99, 0)  # without a \\version, the newest
         self._inherited = Duration(2)
         self._duration_at = 0
         """Where the last note's duration is written, or would be."""

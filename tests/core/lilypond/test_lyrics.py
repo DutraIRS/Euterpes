@@ -28,15 +28,43 @@ def test_addlyrics_sings_on_the_music_before_it_and_a_slur_holds_one_syllable():
     ]
 
 
-def test_notes_in_a_beam_written_by_hand_hold_one_syllable():
-    sung = _sung(r"\relative c' { c8[ d] e4 f8 g } \addlyrics { Twin kle star }")
-    assert [(name, [s[0] for s in lyrics]) for name, lyrics in sung] == [
-        ("C4", ["Twin"]),
-        ("D4", []),  # under the hand-written beam: the syllable before goes on
-        ("E4", ["kle"]),
-        ("F4", ["star"]),  # an automatic beam is no melisma
-        ("G4", []),
+def _by_note(text):
+    return [(name, *(s[0] for s in lyrics)) for name, lyrics in _sung(text)]
+
+
+@pytest.mark.parametrize("off", [r"\autoBeamOff", r"\set autoBeaming = ##f"])
+def test_a_beam_written_by_hand_holds_one_syllable_with_automatic_beams_off(off):
+    notes = r" c8[ d] \grace { e16[ f] } e4 } \addlyrics { Twin kle star }"
+    music = r"\relative c' { " + off + notes
+    assert _by_note(music) == [("C4", "Twin"), ("D4",), ("E4",), ("F4",), ("E4", "kle")]
+
+
+def test_every_note_of_a_beam_written_by_hand_sings_with_automatic_beams_on():
+    music = r"\relative c' { c8[ d] e4 } \addlyrics { Twin kle star }"
+    assert _by_note(music) == [("C4", "Twin"), ("D4", "kle"), ("E4", "star")]
+
+
+def test_melisma_holds_a_syllable_until_the_note_of_its_end():
+    music = r"\relative c' { c4\melisma d e\melismaEnd f } \addlyrics { Ah men }"
+    assert _by_note(music) == [("C4", "Ah"), ("D4",), ("E4",), ("F4", "men")]
+
+
+def test_an_underscore_in_a_syllable_is_a_space():
+    assert _by_note(r"{ c'4 d' } \addlyrics { mid_the _star }") == [
+        ("C4", "mid the"),
+        ("D4", "star"),
     ]
+
+
+def test_lyrics_with_lengths_of_their_own_stand_at_their_times():
+    music = r"""<< \new Staff { c'4 d'8.( e'16) f'2 }
+      \new Lyrics \lyricmode { \skip 4 do8. -- re16 nous.2 } >>"""
+    assert _by_note(music) == [("C4",), ("D4", "do"), ("E4", "re"), ("F4", "nous.")]
+
+
+def test_a_length_apart_from_its_syllable_belongs_to_it():
+    music = r"<< { c'2 d'4 e' } \new Lyrics \lyricmode { qu'à 2 un4 deux } >>"
+    assert _by_note(music) == [("C4", "qu'à"), ("D4", "un"), ("E4", "deux")]
 
 
 def test_rests_tied_notes_and_skips_take_no_syllable():

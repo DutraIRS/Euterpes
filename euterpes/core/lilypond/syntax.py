@@ -144,6 +144,10 @@ class Marks:
     ``DynamicTextSpanner``), right and down in staff spaces (``extra-offset``)."""
     tie_side: str = "-"
     """How the tie is written: ``^`` over the notes, ``_`` under them, ``-`` as they place it."""
+    hairpin_words: str = ""
+    r"""The words of the hairpin begun here, when it is written as words: ``\\decresc``."""
+    melisma: int = 0
+    r"""1 where ``\melisma`` begins holding a syllable, -1 at its ``\melismaEnd``."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,6 +169,28 @@ class MarkNode(Node):
     texts: tuple[TextMark, ...] = ()
     dynamic: str = ""
     """A dynamic written apart from its note: it goes to the last note before it."""
+
+
+@dataclass(frozen=True, slots=True)
+class HairpinStyleNode(Node):
+    r"""How crescendos or decrescendos are drawn from here on: ``\setTextCresc`` and its like.
+
+    What is None is not said.
+
+    Attributes:
+        sign: ``cresc`` or ``dim`` for the hairpins meant; empty for both.
+        as_text: Whether they are drawn as words.
+        words: Those words (``\set crescendoText``).
+        line: Whether a dashed line follows the words: not with ``dash-period = -1``, nor with
+            ``style = #'none``.
+        once: Whether it is for the next hairpin only.
+    """
+
+    sign: str = ""
+    as_text: bool | None = None
+    words: str | None = None
+    line: bool | None = None
+    once: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,9 +217,13 @@ class SlurSideNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class SpannerTextNode(Node):
-    r"""The words that lines of words begin with from here, as ``\override TextSpanner`` sets."""
+    r"""The words that lines of words begin with from here, as ``\override TextSpanner`` sets.
+
+    With ``ends``, they are the words such lines end with.
+    """
 
     text: str
+    ends: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -261,6 +291,33 @@ class RestNode(Node):
     marks: Marks = field(default_factory=Marks)
     language: str = "nederlands"
     duration_at: int = -1
+
+
+@dataclass(frozen=True, slots=True)
+class ChordNameNode(Node):
+    r"""A chord in ``\chordmode``: ``g2:m7/bes``.
+
+    Attributes:
+        root: Its root, or None for a rest, which prints as no chord.
+        sort: What is written after its colon: ``m7``.
+        bass: The note written after its slash, or None.
+        spacer: Its duration, as a rest that is not drawn.
+        changes: Whether a chord the same as the one before it is not printed again
+            (``chordChanges``).
+    """
+
+    root: PitchSyntax | None
+    sort: str
+    bass: PitchSyntax | None
+    spacer: RestNode
+    changes: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ChordModeNode(Node):
+    r"""``\chordmode { ... }``: chords by their names."""
+
+    body: Node
 
 
 @dataclass(frozen=True, slots=True)
@@ -546,6 +603,16 @@ class HeadStyleNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class TextFontNode(Node):
+    r"""``\override TextScript.font-encoding = #'fetaText``: the font of words from here on."""
+
+    signs: bool
+    """Whether it is the font of dynamics and figures, in which a digit is a fingering."""
+    score: bool = False
+    """Whether it was asked of the whole score, and not of one voice."""
+
+
+@dataclass(frozen=True, slots=True)
 class OffsetNode(Node):
     r"""``\override Fingering.extra-offset = #'(x . y)``: a kind of mark moved from here on.
 
@@ -637,7 +704,7 @@ class HiddenNotesNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class AutoBeamNode(Node):
-    r"""``\autoBeamOn`` (True) or ``\autoBeamOff`` (False)."""
+    r"""``\autoBeamOn`` or ``\set autoBeaming = ##t`` (True), or its opposite (False)."""
 
     on: bool
 
@@ -665,18 +732,21 @@ class VoiceNumberNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class LyricToken:
-    """One item of a line of lyrics.
+    r"""One item of a line of lyrics.
 
     Attributes:
-        kind: ``word`` (a syllable), ``hyphen`` (``--``), ``extender`` (``__``) or ``skip``
-            (``_``, a note sung on the syllable before).
+        kind: ``word`` (a syllable), ``hyphen`` (``--``), ``extender`` (``__``), ``skip``
+            (``_``, a note sung on the syllable before) or ``none`` (a note the line is silent
+            on, with nothing written for it).
         text: The syllable, for a word; empty otherwise.
         span: Where it is written.
+        length: How long it lasts, when a length is written after it (``lo8``, ``\skip 2``).
     """
 
     kind: str
     text: str
     span: Span
+    length: Fraction | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -687,11 +757,14 @@ class LyricsNode(Node):
         voice: The voice it is sung to, by name; empty for the music written just before it.
         tokens: Its syllables and the hyphens, extenders and skips between them, in order.
         body: Where its braces are written, the place an edit rewrites the line.
+        timed: Whether its syllables keep the lengths written after them, and so stand at their
+            own times: lyrics that are neither ``\addlyrics`` nor ``\lyricsto``.
     """
 
     voice: str
     tokens: tuple[LyricToken, ...]
     body: Span
+    timed: bool = False
 
 
 @dataclass(frozen=True, slots=True)

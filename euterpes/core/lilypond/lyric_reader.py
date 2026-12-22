@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import replace
+from fractions import Fraction
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, MarkupReader, unquoted
@@ -18,14 +20,16 @@ from euterpes.core.model import Span
 from euterpes.core.text import N_
 
 _LYRIC_MARKS = {"--": "hyphen", "__": "extender", "_": "skip"}
-_DURATION_AFTER = re.compile(r"(.*?[^\d.])(\d+\.*)")
+_DURATION_AFTER = re.compile(r"(.*?\D)(\d+\.*)(--|__)?")
+_LENGTH = re.compile(r"(\d+)(\.*)(?:\*(\d+)(?:/(\d+))?)?")
 
 
 def _lyric_words(words: list[list[Token]]) -> list[LyricToken]:
     """The syllables, hyphens, extenders and skips of words of lyrics, each a run of tokens.
 
     Lyrics are split at spaces only: ``zêis,`` is one syllable, comma and all. A duration
-    written after a syllable (``lo8``) is not part of it, nor is a bar check.
+    written after a syllable (``lo8``) is not part of it, nor is a bar check; one that stands on
+    its own (``à 8``) is the length of the syllable before. ``_`` inside one is a space.
     """
     found: list[LyricToken] = []
     for word in words:
@@ -34,15 +38,45 @@ def _lyric_words(words: list[list[Token]]) -> list[LyricToken]:
         if text in _LYRIC_MARKS:
             found.append(LyricToken(_LYRIC_MARKS[text], "", span))
             continue
-        if text == "|" or text.replace(".", "").isdigit():
+        length = _length(text)
+        if text == "|" or length is not None:
+            if length is not None and found and found[-1].kind == "word":
+                found[-1] = replace(found[-1], length=length)
             continue
+        after = ""
         if len(word) == 1 and word[0].kind is TokenKind.STRING:
             text = unquoted(text)
         else:
             duration = _DURATION_AFTER.fullmatch(text)
-            text = duration.group(1) if duration else text
-        found.append(LyricToken("word", text.replace("~", "‿"), span))
+            if duration is not None:
+                text, after = duration[1], duration[3] or ""
+                length = _length(duration[2])
+                span = Span(span.start, span.end - len(after))
+            text = text.replace("_", " ").strip()
+        found.append(LyricToken("word", text.replace("~", "‿"), span, length))
+        if after:
+            found.append(LyricToken(_LYRIC_MARKS[after], "", Span(span.end, word[-1].end)))
     return found
+
+
+def _length(text: str) -> Fraction | None:
+    """The length a duration such as ``8.`` or ``1*3`` stands for; None for other text.
+
+    A number that is no note value has no length: 0.
+    """
+    match = _LENGTH.fullmatch(text)
+    if match is None:
+        return None
+    if int(match[1]) not in (1, 2, 4, 8, 16, 32, 64, 128):
+        return Fraction(0)
+    value, dots = int(match[1]), len(match[2])
+    whole = Fraction(1, value) * (2 - Fraction(1, 2**dots))
+    return whole * Fraction(int(match[3] or 1), int(match[4] or 1))
+
+
+def _is_timed(tokens: Sequence[LyricToken]) -> bool:
+    """Whether a length is written anywhere in a line of lyrics."""
+    return any(token.length for token in tokens)
 
 
 class LyricReader(MarkupReader):
@@ -58,7 +92,7 @@ class LyricReader(MarkupReader):
         r"""``\lyricmode { ... }``: syllables kept, most often in a variable for ``\lyricsto``."""
         start = self._take().start
         tokens, body = self._lyric_block()
-        return LyricsNode(self._end(start), "", tokens, body)
+        return LyricsNode(self._end(start), "", tokens, body, _is_timed(tokens))
 
     def _lyricsto(self) -> Node | None:
         r"""``\lyricsto "name" { ... }``: syllables for the notes of the voice of that name."""
@@ -99,7 +133,7 @@ class LyricReader(MarkupReader):
         elif self._at(TokenKind.OPEN_SIMULTANEOUS):
             return self._simultaneous()  # \context Lyrics << \context Lyrics = "v1" \verse >>
         tokens, body = self._lyric_block()
-        return LyricsNode(self._end(start), "", tokens, body)
+        return LyricsNode(self._end(start), "", tokens, body, _is_timed(tokens))
 
     def _declares_only(self) -> bool:
         r"""True when a Lyrics context is named but holds nothing: the next context follows it.
@@ -163,9 +197,12 @@ class LyricReader(MarkupReader):
         if isinstance(held, LyricsNode):
             return list(held.tokens)
         if name == "skip":
-            length = self._accept(TokenKind.NUMBER)
-            end = length.end if length is not None else token.end
-            return [LyricToken("skip", "", Span(token.start, end))]
+            text, end = "", token.end
+            while (ahead := self._peek()) is not None and (not text or ahead.start == end):
+                if not re.fullmatch(r"[\d.*/]+", ahead.text):
+                    break
+                text, end = text + ahead.text, self._take().end
+            return [LyricToken("skip", "", Span(token.start, end), _length(text))]
         if name in PATH_COMMANDS:
             self._skip_path_and_value(assigns=name in ("override", "set"))
         elif name == "markup":

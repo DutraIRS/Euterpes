@@ -15,6 +15,7 @@ so the notes come back exactly as they went.
 
 from __future__ import annotations
 
+import re
 from bisect import bisect_right
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
@@ -602,7 +603,8 @@ class _Part:
                 elements.append(direction)
         if event.dynamic:
             elements.append(self._dynamic(event.dynamic, lane, event.dynamic_above))
-        elements.extend(self._words(mark, lane) for mark in event.texts)
+        words = (mark for mark in event.texts if not _on_the_note(event, mark))
+        elements.extend(self._words(mark, lane) for mark in words)
         return elements
 
     def _line_directions(self, lane: _Lane, event: Event) -> list[Element]:
@@ -694,21 +696,40 @@ class _Part:
             SubElement(notations, "tied", type=kind)
         if index == 0:
             _marks(notations, event, marks, lane.roles)
-        _fingering(notations, note)
+        _fingerings(notations, note, event.texts if index == len(event.notes) - 1 else ())
         if len(notations):
             element.append(notations)
         return element
 
 
-def _fingering(notations: Element, note: Note | None) -> None:
-    """A note's finger, among the technical marks of its notations."""
-    if note is None or note.finger is None:
+def _on_the_note(event: Event, mark: TextMark) -> bool:
+    """Whether words are a change of finger on a note's key, written among the note's marks."""
+    return mark.fingering and bool(event.notes)
+
+
+def _fingerings(notations: Element, note: Note | None, texts: Sequence[TextMark]) -> None:
+    """A note's fingers, among the technical marks of its notations.
+
+    A change of finger on one key (``3-5``, one of ``texts``) is its first finger, then each
+    other as a substitution.
+    """
+    if note is None:
+        return
+    first = () if note.finger is None else ((note.finger, note.finger_below),)
+    marks = [(str(finger), below, False) for finger, below in (*first, *note.extra_fingers)]
+    for change in (text for text in texts if text.fingering):
+        fingers = re.split("[-~]", change.text)
+        marks += [(finger, change.below, bool(place)) for place, finger in enumerate(fingers)]
+    if not marks:
         return
     technical = notations.find("technical")
     if technical is None:
         technical = SubElement(notations, "technical")
-    placement = {"placement": "below"} if note.finger_below else {}
-    _text(technical, "fingering", note.finger, **placement)
+    for finger, below, substitution in marks:
+        asked = {"substitution": "yes"} if substitution else {}
+        if below:
+            asked["placement"] = "below"
+        _text(technical, "fingering", finger, **asked)
 
 
 def _in_voice(direction: Element, voice: str) -> None:

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from euterpes.core.engraving import LayoutOptions, layout_score
-from euterpes.core.engraving.canvas import ink_box
+from euterpes.core.engraving.canvas import TEXT_SIZE, ink_box
 from euterpes.core.engraving.primitives import Glyph, Polygon, Primitive, Text
 from euterpes.core.lilypond import parse
 
@@ -100,9 +100,10 @@ def test_f287_two_fingerings_on_one_note_are_both_drawn_the_first_written_lowest
 
 def test_f292_a_finger_markup_is_drawn_and_fontsize_minus_two_shrinks_it_by_a_third_of_an_octave():
     items, _tops = _drawn("F292")
-    words = sorted((i for i in items if isinstance(i, Text)), key=lambda text: text.x)
-    assert [w.text for w in words] == ["3", "3"]
-    assert words[1].size / words[0].size == pytest.approx(2 ** (-2 / 6), rel=0.02)
+    assert {digit.name for digit in _digits(items)} == {"fingering2", "fingering3"}  # as ``-3``
+    (small,) = (i for i in items if isinstance(i, Text))
+    assert small.text == "3"
+    assert small.size == pytest.approx(TEXT_SIZE * 2 ** (-2 / 6), rel=0.02)
 
 
 def test_f293_a_fingering_under_a_beamed_stem_down_note_stands_below_the_beam():

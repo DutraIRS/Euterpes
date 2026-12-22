@@ -5,14 +5,15 @@ Each is found from the signs and strokes of one system and given to the chord it
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import re
+from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass
 
 from euterpes.core.importers.partwise import MARKS
 from euterpes.core.reading import names
 from euterpes.core.reading.notes import Chord, Found
-from euterpes.core.reading.page import Box, Page, Stroke, Word
-from euterpes.core.reading.staves import System, nearest
+from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
+from euterpes.core.reading.staves import System, nearest, thin_uprights
 
 DYNAMICS = frozenset(
     {
@@ -34,6 +35,11 @@ DYNAMICS = frozenset(
         "rf",
         "rfz",
         "sffz",
+        "ffz",
+        "fffz",
+        "sffp",
+        "sfpp",
+        "pf",
     }
 )
 """The dynamics read: a group of letters that spells none of these is dropped."""
@@ -79,9 +85,13 @@ class Marks:
         hairpins: (chord, ``crescendo``, ``diminuendo`` or ``stop``); ``crescendo text`` and
             ``diminuendo text`` for one set as words and dashes.
         fingers: (chord, index of the head in the chord, the finger, whether it is set below).
+        more_fingers: (chord, a finger, whether it is set below): those beyond one for each head,
+            and those that change finger on one key, such as ``3-5``; the nearest first.
         pedals: (chord, ``start``, ``stop`` or ``change``).
         octaves: The octave signs.
         taken: The words of the page that are octave signs or hairpins, and so no words.
+        dynamic_places: Where each dynamic stands: (chord, its left end, its right, its height).
+        unfinished: The staves where a hairpin goes on into the next line of music.
     """
 
     scripts: tuple[tuple[int, str], ...]
@@ -91,6 +101,9 @@ class Marks:
     pedals: tuple[tuple[int, str], ...]
     octaves: tuple[OctaveSign, ...]
     taken: tuple[Word, ...] = ()
+    more_fingers: tuple[tuple[int, str, bool], ...] = ()
+    unfinished: frozenset[int] = frozenset()
+    dynamic_places: tuple[tuple[int, float, float, float], ...] = ()
 
 
 def _middle(chord: Chord) -> float:
@@ -131,23 +144,35 @@ def _chord_at(found: Found, staff: int, x: float, reach: float) -> int | None:
     return None if best is None else best[1]
 
 
-def read_marks(page: Page, systems: Sequence[System], index: int, found: Found) -> Marks:
-    """The marks of one system."""
+def read_marks(
+    page: Page,
+    systems: Sequence[System],
+    index: int,
+    found: Found,
+    running: Collection[int] = (),
+) -> Marks:
+    """The marks of one system; ``running`` are the staves a hairpin comes into it on."""
     system = systems[index]
     mine = _Mine(page, systems, index, found)
     worded, hairpin_words = _text_hairpins(mine)
-    hairpins = dict(_hairpins(mine))
+    hairpins, unfinished = _hairpins(mine, running)
     for chord, kind in worded:
         if kind != "stop" or chord not in hairpins:
             hairpins[chord] = kind
+    fingers, more_fingers = _fingers(mine)
+    caught, caught_words = _sostenuto(mine)
+    dynamics = _dynamics(mine)
     return Marks(
         tuple(_scripts(mine)),
-        tuple(_dynamics(mine)),
+        tuple((chord, text) for chord, text, *_place in dynamics),
         tuple(sorted(hairpins.items())),
-        tuple(_fingers(mine)),
-        tuple(_pedals(mine)),
+        tuple(fingers),
+        tuple(sorted([*_pedals(mine), *caught])),
         tuple(_octaves(mine, system)),
-        (*_octave_sources(mine), *hairpin_words),
+        (*_octave_sources(mine), *hairpin_words, *caught_words),
+        tuple(more_fingers),
+        unfinished,
+        tuple((chord, left, right, y) for chord, _text, left, right, y in dynamics),
     )
 
 
@@ -176,37 +201,188 @@ class _Mine:
         return found[1]
 
 
+@dataclass(frozen=True, slots=True)
+class _Ink:
+    """A note or a rest of the page with its stem: where it stands and the staff it is on."""
+
+    middle: float
+    y: float
+    top: float
+    bottom: float
+    system: int
+    staff: int
+
+
+def _inks(mine: _Mine) -> list[_Ink]:
+    """Every note head and rest of the page, of whichever system, each with the stem it is on."""
+    space = mine.space
+    stems = [
+        stem for stem in thin_uprights(mine.page, space) if stem.bottom - stem.top <= 12 * space
+    ]
+    found: list[_Ink] = []
+    for glyph in mine.page.glyphs:
+        head = names.head(glyph.name) is not None
+        if not head and names.rest(glyph.name) is None:
+            continue
+        box = glyph.box
+        place = nearest(mine.systems, box.left, glyph.y if head else box.middle_y)
+        if place is None:
+            continue
+        top, bottom = box.top, box.bottom
+        for stem in stems if head else ():
+            beside = min(abs(stem.x - box.left), abs(stem.x - box.right)) <= 0.2 * space
+            if beside and stem.top <= box.bottom and stem.bottom >= box.top:
+                top, bottom = min(top, stem.top), max(bottom, stem.bottom)
+        found.append(_Ink(box.middle_x, glyph.y, top, bottom, *place))
+    return found
+
+
+def _signed_staff(mine: _Mine, inks: Sequence[_Ink], box: Box) -> int | None:
+    """The staff of this system whose note a sign is set at; None when it is another system's.
+
+    A sign hugs its note, the end of its stem or the edge of its staff. So it belongs to the
+    staff whose lines are nearest, unless a note right over or under it on another staff is
+    nearer still: a note on ledger lines has its sign nearer to another staff than to its own.
+    A staff with no note there takes the sign only when it is nearer by more than a space, and a
+    note beside the sign, as each of two is that a fermata stands between, by as much as it is
+    off to the side.
+    """
+    hugged = _hugged(mine, inks, box)
+    return hugged[2] if hugged is not None and hugged[1] == mine.index else None
+
+
+def _hugged(mine: _Mine, inks: Sequence[_Ink], box: Box) -> tuple[float, int, int] | None:
+    """How far a sign stands off the note it hugs, with that note's system and staff."""
+    best: tuple[float, int, int] | None = None
+    place = nearest(mine.systems, box.middle_x, box.middle_y)
+    if place is not None:
+        best = (mine.systems[place[0]].staves[place[1]].distance(box.middle_y) + mine.space, *place)
+    for ink in inks:
+        aside = max(0.0, abs(ink.middle - box.middle_x) - 1.6 * mine.space)
+        if aside > 1.4 * mine.space:
+            continue
+        lines = mine.systems[ink.system].staves[ink.staff]
+        y = box.middle_y
+        off = min(max(ink.top - y, y - ink.bottom, 0.0), lines.distance(y)) + aside
+        if best is None or off < best[0]:
+            best = (off, ink.system, ink.staff)
+    return best
+
+
+_PLACES = frozenset({"segno", "coda"})
+"""Signs that mark a place in the music, at a bar line as often as at a note."""
+
+
+def _after(chords: Sequence[tuple[int, Chord]], x: float) -> int | None:
+    """The chord that follows a place on a staff; the last one when none does."""
+    following = [(chord.x, number) for number, chord in chords if chord.x >= x]
+    if following:
+        return min(following)[1]
+    return max(((chord.x, number) for number, chord in chords), default=(0.0, None))[1]
+
+
 def _scripts(mine: _Mine) -> list[tuple[int, str]]:
-    found: set[tuple[int, str]] = set()
+    """The articulations and ornaments, each at its chord.
+
+    A second sign of one kind at one place is another voice's, when a chord of that voice is
+    there to take it.
+    """
+    found: list[tuple[int, str]] = []
     chords = mine.found.chords
+    inks = _inks(mine)
     for glyph in mine.page.glyphs:
         name = names.script(glyph.name)
         if name is None or name not in MARKS:
             continue
-        staff = mine.place(glyph.box.middle_x, glyph.box.middle_y)
-        if staff is None:
-            continue
-        on_staff = [(n, c) for n, c in enumerate(chords) if c.staff == staff]
         if name == "breathe":
-            before = [n for n, c in on_staff if c.x < glyph.box.left]
-            if before:
-                found.add((before[-1], name))
+            staff = mine.place(glyph.box.middle_x, glyph.box.middle_y)
+            before = [n for n, c in enumerate(chords) if c.staff == staff and c.x < glyph.box.left]
+            if before and (before[-1], name) not in found:  # two voices breathe: one over the other
+                found.append((before[-1], name))
             continue
-        # A head shoved aside by a second or an accidental stands off the sign's middle.
-        for reach in (1.2, 1.6):
+        staff = _signed_staff(mine, inks, glyph.box)
+        on_staff = [(n, c) for n, c in enumerate(chords) if c.staff == staff]
+        # A head shoved aside by a second or an accidental stands off the sign's middle, and a
+        # sign set among words farther.
+        for reach in (1.2, 1.6, 3.0):
             near = [
                 (_gap(c, glyph.box.middle_y), n)
                 for n, c in on_staff
                 if abs(_middle(c) - glyph.box.middle_x) <= reach * mine.space
             ]
             if near:
-                found.add((min(near)[1], name))
+                free = [each for each in near if (each[1], name) not in found]
+                found.append((min(free or near)[1], name))
                 break
-    found.update((chord, "arpeggio") for chord in _arpeggios(mine))
+        else:
+            if name in _PLACES and (chord := _after(on_staff, glyph.box.middle_x)) is not None:
+                found.append((chord, name))
+    found.extend((chord, "arpeggio") for chord in _arpeggios(mine, inks))
+    found.extend((chord, "glissando") for chord in _glissandos(mine))
     return sorted(found)
 
 
-def _arpeggios(mine: _Mine) -> set[int]:
+def _glissandos(mine: _Mine) -> set[int]:
+    """The chords a slanted line leads from, right beside a head, to a head of the next chord."""
+    space = mine.space
+    heads = [
+        (head.glyph.box, number)
+        for number, chord in enumerate(mine.found.chords)
+        if not chord.small
+        for head in chord.heads
+    ]
+    found: set[int] = set()
+    for (x0, y0), (x1, y1) in _slides(mine):
+        begins = [n for b, n in heads if 0 <= x0 - b.right <= space and _level(b, y0, space)]
+        ends = [n for b, n in heads if 0 <= b.left - x1 <= space and _level(b, y1, space)]
+        chords = mine.found.chords
+        found.update(a for a in begins if any(chords[a].staff == chords[b].staff for b in ends))
+    return found
+
+
+def _level(head: Box, y: float, space: float) -> bool:
+    return head.top - 0.2 * space <= y <= head.bottom + 0.2 * space
+
+
+def _slides(mine: _Mine) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    """The slanted lines of the page from their left end, a zigzag's short strokes joined."""
+    joined: dict[tuple[float, float], list[tuple[float, float]]] = {}
+    for stroke in mine.page.strokes:
+        if stroke.shape == "line" and not stroke.dashed and stroke.width < 0.3 * mine.space:
+            first, second = ((round(x, 2), round(y, 2)) for x, y in _ends(stroke))
+            joined.setdefault(first, []).append(second)
+            joined.setdefault(second, []).append(first)
+    found = []
+    for start in sorted(point for point, others in joined.items() if len(others) == 1):
+        before, at = start, joined[start][0]
+        while len(joined[at]) == 2:
+            before, at = at, next((p for p in joined[at] if p != before), start)
+        if at[0] - start[0] > 0.5 * mine.space and at[1] != start[1]:
+            found.append((start, at))
+    return found
+
+
+def _runs_along(mine: _Mine, inks: Sequence[_Ink], stack: Sequence[Box]) -> bool:
+    """Whether an arpeggio's line belongs to this system: the one whose heads it runs along.
+
+    One over a low staff may stand nearer to the system above. When it runs along no head, or
+    along heads of two systems, the nearest staff says.
+    """
+    space = mine.space
+    top, bottom = min(b.top for b in stack), max(b.bottom for b in stack)
+    right = max(b.right for b in stack)
+    owners = {
+        ink.system
+        for ink in inks
+        if 0 <= ink.middle - right <= 4.5 * space
+        and top - 0.5 * space <= ink.y <= bottom + 0.5 * space
+    }
+    if len(owners) == 1:
+        return mine.index in owners
+    return mine.place(stack[0].middle_x, (top + bottom) / 2) is not None
+
+
+def _arpeggios(mine: _Mine, inks: Sequence[_Ink]) -> set[int]:
     """The chords an arpeggio's wavy line stands before.
 
     The line is a stack of one sign above another, with an arrow at one end; a stack is one
@@ -226,7 +402,7 @@ def _arpeggios(mine: _Mine) -> set[int]:
         for stack in stacks:
             last = stack[-1]
             beside = abs(box.middle_x - last.middle_x) <= 0.5 * space
-            if beside and box.top <= last.bottom + 0.5 * space:
+            if beside and abs(box.top - last.bottom) <= 0.5 * space:
                 stack.append(box)
                 break
         else:
@@ -235,18 +411,18 @@ def _arpeggios(mine: _Mine) -> set[int]:
     for stack in stacks:
         top, bottom = min(b.top for b in stack), max(b.bottom for b in stack)
         right = max(b.right for b in stack)
-        if mine.place(stack[0].middle_x, (top + bottom) / 2) is None:
+        if not _runs_along(mine, inks, stack):
             continue
         near = [
-            (chord.x - right, n)
+            (chord.staff, chord.x - right, n)
             for n, chord in enumerate(mine.found.chords)
             if chord.rest is None
             and not chord.small
             and -0.5 * space <= chord.x - right <= 4 * space
             and any(top - space <= head.glyph.y <= bottom + space for head in chord.heads)
         ]
-        if near:
-            found.add(min(near)[1])
+        for staff in {each[0] for each in near}:  # one drawn through two staves is of both
+            found.add(min(each for each in near if each[0] == staff)[2])
     return found
 
 
@@ -289,29 +465,41 @@ def _dynamic_groups(mine: _Mine) -> list[tuple[float, float, float, str]]:
     return found
 
 
+def _chord_near(mine: _Mine, x: float, y: float, reach: float) -> int | None:
+    """The chord at a place, of the staff over it or else of the nearest staff with one there."""
+    staff = _staff_above(mine.system, y)
+    staves = sorted(
+        range(len(mine.system.staves)),
+        key=lambda n: (n != staff, mine.system.staves[n].distance(y)),
+    )
+    near = (_chord_at(mine.found, each, x, reach) for each in staves)
+    return next((each for each in near if each is not None), None)
+
+
 def _dynamic_chord(mine: _Mine, middle: float, y: float) -> int | None:
-    chord = _chord_at(mine.found, _staff_above(mine.system, y), middle, 3 * mine.space)
-    return chord if chord is not None else _any_chord_at(mine.found, middle, 3 * mine.space)
+    """The chord a dynamic stands at: of the staff over it, or of the next nearest with one there.
+
+    One right under or over a grace note, with no other note near, is the grace note's.
+    """
+    space = mine.space
+    chord = _chord_near(mine, middle, y, 3 * space)
+    off = abs(_middle(mine.found.chords[chord]) - middle) if chord is not None else 3 * space
+    graces = [
+        (abs(_middle(each) - middle), number)
+        for number, each in enumerate(mine.found.chords)
+        if each.small and abs(_middle(each) - middle) <= 0.6 * space < off - space
+    ]
+    return min(graces)[1] if graces else chord
 
 
-def _dynamics(mine: _Mine) -> list[tuple[int, str]]:
-    found: list[tuple[int, str]] = []
-    for _left, middle, y, text in _dynamic_groups(mine):
+def _dynamics(mine: _Mine) -> list[tuple[int, str, float, float, float]]:
+    """The dynamics, each with its chord, its left end, its right and its height."""
+    found: list[tuple[int, str, float, float, float]] = []
+    for left, middle, y, text in _dynamic_groups(mine):
         chord = _dynamic_chord(mine, middle, y)
         if chord is not None:
-            found.append((chord, text))
+            found.append((chord, text, left, 2 * middle - left, y))
     return sorted(found)
-
-
-def _any_chord_at(found: Found, x: float, reach: float) -> int | None:
-    best: tuple[float, int] | None = None
-    for number, chord in enumerate(found.chords):
-        if chord.small:
-            continue
-        distance = abs(_middle(chord) - x)
-        if distance <= reach and (best is None or distance < best[0]):
-            best = (distance, number)
-    return None if best is None else best[1]
 
 
 def _ends(stroke: Stroke) -> tuple[tuple[float, float], tuple[float, float]]:
@@ -326,47 +514,148 @@ def _slanted(mine: _Mine) -> list[Stroke]:
         if stroke.shape != "line" or stroke.dashed or stroke.width >= 0.3 * space:
             continue
         (x0, y0), (x1, y1) = _ends(stroke)
-        if abs(y1 - y0) <= 0.02 or abs(x1 - x0) <= 2 * space:
+        if abs(y1 - y0) <= 0.02 or abs(x1 - x0) <= 1.2 * space:
             continue
-        if mine.place((x0 + x1) / 2, (y0 + y1) / 2) is not None:
+        if nearest(mine.systems, (x0 + x1) / 2, (y0 + y1) / 2) is not None:
             found.append(stroke)
     return found
 
 
-def _joint(
-    first: Stroke, second: Stroke
-) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]] | None:
-    """Where two lines meet and where each ends otherwise, when they are a hairpin's two sides."""
-    for a in _ends(first):
-        for b in _ends(second):
-            if abs(a[0] - b[0]) > 0.05 or abs(a[1] - b[1]) > 0.05:
-                continue
-            other_a = next(p for p in _ends(first) if p is not a)
-            other_b = next(p for p in _ends(second) if p is not b)
-            return a, other_a, other_b
-    return None
+@dataclass(frozen=True, slots=True)
+class _Wedge:
+    """A hairpin, or the part of one that a line of music holds: two lines that open or close."""
+
+    left: float
+    right: float
+    y: float
+    opens: bool
+    whole: bool
+    """Whether its lines meet. Those of a part before or after the line's end do not."""
+    system: int
 
 
-def _hairpins(mine: _Mine) -> list[tuple[int, str]]:
+def _wedges(mine: _Mine) -> list[_Wedge]:
+    """The hairpins of the page, from the left."""
     space = mine.space
-    candidates = _slanted(mine)
+    lines = [sorted(_ends(stroke)) for stroke in _slanted(mine)]
+    found: list[_Wedge] = []
     used: set[int] = set()
+    for i, first in enumerate(lines):
+        for j in range(i + 1, len(lines)):
+            second = lines[j]
+            level = all(abs(a[0] - b[0]) <= 0.1 for a, b in zip(first, second, strict=True))
+            if i in used or j in used or not level:
+                continue
+            begins, ends = (b[1] - a[1] for a, b in zip(first, second, strict=True))
+            wide, narrow = max(abs(begins), abs(ends)), min(abs(begins), abs(ends))
+            tapers = wide - narrow > 0.1 * space and (begins * ends > 0 or narrow <= 0.05)
+            if not tapers or not 0.4 * space <= wide <= 3 * space:
+                continue
+            y = (first[0][1] + second[0][1]) / 2
+            place = nearest(mine.systems, (first[0][0] + first[1][0]) / 2, y)
+            if abs(y - (first[1][1] + second[1][1]) / 2) <= 0.3 * space and place is not None:
+                used.update((i, j))
+                opens, whole = abs(ends) > abs(begins), narrow <= 0.05
+                found.append(_Wedge(first[0][0], first[1][0], y, opens, whole, place[0]))
+    return sorted(found, key=lambda wedge: wedge.left)
+
+
+def _hairpins(mine: _Mine, running: Collection[int]) -> tuple[dict[int, str], frozenset[int]]:
+    """The hairpins by chord, and the staves where one goes on into the next line of music.
+
+    ``running`` are the staves where one came in from the line before.
+    """
     found: dict[int, str] = {}
-    for i, first in enumerate(candidates):
-        for j in range(i + 1, len(candidates)):
-            if i in used or j in used:
-                continue
-            joint = _joint(first, candidates[j])
-            if joint is None:
-                continue
-            point, end_a, end_b = joint
-            if abs(end_a[0] - end_b[0]) > 0.1:
-                continue
-            if not 0.4 * space <= abs(end_a[1] - end_b[1]) <= 3 * space:
-                continue
-            used.update((i, j))
-            _add_hairpin(mine, found, point, end_a)
-    return sorted(found.items())
+    unfinished: set[int] = set()
+    left_over = set(running)
+    wedges = _wedges(mine)
+    own = [wedge for wedge in wedges if wedge.system == mine.index]
+    for number, wedge in enumerate(own):
+        start = _wedge_start(mine, wedge, own[:number])
+        if start is None:
+            continue
+        staff = mine.found.chords[start].staff
+        resumes = _begins_line(mine, wedge) and staff in left_over
+        left_over.discard(staff)
+        if wedge.whole or not wedge.opens:
+            if not resumes:
+                found[start] = "crescendo" if wedge.opens else "diminuendo"
+        elif not resumes:
+            continue
+        if _goes_on(mine, wedge, wedges):
+            unfinished.add(staff)
+            continue
+        stop = _wedge_stop(mine, wedge, start)
+        if stop is not None and stop not in found:
+            found[stop] = "stop"
+    return found, frozenset(unfinished)
+
+
+def _begins_line(mine: _Mine, wedge: _Wedge) -> bool:
+    """Whether a hairpin stands before or at the first note of the line of music."""
+    first = min((chord.x for chord in mine.found.chords), default=0.0)
+    return wedge.left <= first + mine.space
+
+
+def _goes_on(mine: _Mine, wedge: _Wedge, wedges: Sequence[_Wedge]) -> bool:
+    """Whether a hairpin goes on in the next line of music.
+
+    The lines of a closing one have not met at the end of the line. Those of an opening one say
+    nothing, but the next line then begins with a part whose lines are apart from the start.
+    """
+    if wedge.right < mine.system.right - 3 * mine.space:
+        return False
+    if not wedge.opens:
+        return not wedge.whole
+    height = mine.system.staves[0].top
+    return any(
+        part.opens
+        and not part.whole
+        and part.system == mine.index + 1
+        and abs((part.y - mine.systems[part.system].staves[0].top) - (wedge.y - height))
+        <= 6 * mine.space
+        for part in wedges
+    )
+
+
+def _wedge_start(mine: _Mine, wedge: _Wedge, before: Sequence[_Wedge]) -> int | None:
+    """The chord a hairpin begins at.
+
+    One that follows straight on another begins at the note after the last that one covers.
+    """
+    space = mine.space
+    start = _chord_near(mine, wedge.left, wedge.y, 4 * space)
+    if start is None:
+        return None
+    chord = mine.found.chords[start]
+    edge = 2 * _middle(chord) - chord.x
+    follows = any(
+        abs(each.y - wedge.y) <= 0.5 * space
+        and 0 <= wedge.left - each.right <= 0.6 * space
+        and each.right >= edge - 0.1 * space
+        for each in before
+    )
+    return _next_chord(mine, start) or start if follows else start
+
+
+def _wedge_stop(mine: _Mine, wedge: _Wedge, start: int) -> int | None:
+    """The chord a hairpin ends at, or whose dynamic it leads to."""
+    stop = _dynamic_after(mine, wedge.right, wedge.y)
+    if stop is None:
+        staff = mine.found.chords[start].staff
+        stop = _chord_at(mine.found, staff, wedge.right, 4 * mine.space)
+    return _next_chord(mine, start) if stop is None or stop == start else stop
+
+
+def _next_chord(mine: _Mine, number: int) -> int | None:
+    """The first chord of its staff right of a chord."""
+    chord = mine.found.chords[number]
+    later = [
+        n
+        for n, c in enumerate(mine.found.chords)
+        if c.staff == chord.staff and not c.small and c.x > chord.x
+    ]
+    return later[0] if later else None
 
 
 _TEXT_HAIRPINS = {
@@ -425,35 +714,6 @@ def _text_hairpins(mine: _Mine) -> tuple[list[tuple[int, str]], list[Word]]:
     return found, words
 
 
-def _add_hairpin(
-    mine: _Mine,
-    found: dict[int, str],
-    point: tuple[float, float],
-    end: tuple[float, float],
-) -> None:
-    space = mine.space
-    opening = point[0] < end[0]
-    kind = "crescendo" if opening else "diminuendo"
-    staff = _staff_above(mine.system, point[1])
-    left, right = (point[0], end[0]) if opening else (end[0], point[0])
-    start = _chord_at(mine.found, staff, left, 4 * space)
-    if start is None:
-        return
-    stop = _dynamic_after(mine, right, point[1])
-    if stop is None:
-        stop = _chord_at(mine.found, staff, right, 4 * space)
-    if stop is None or stop == start:
-        later = [
-            n
-            for n, c in enumerate(mine.found.chords)
-            if c.staff == staff and not c.small and c.x > mine.found.chords[start].x
-        ]
-        stop = later[0] if later else None
-    found[start] = kind
-    if stop is not None and stop not in found:
-        found[stop] = "stop"
-
-
 def _dynamic_after(mine: _Mine, x: float, y: float) -> int | None:
     """The chord of a dynamic that stands just after a hairpin's end: the hairpin leads to it."""
     space = mine.space
@@ -463,66 +723,234 @@ def _dynamic_after(mine: _Mine, x: float, y: float) -> int | None:
     return None
 
 
-def _fingers(mine: _Mine) -> list[tuple[int, int, int, bool]]:
-    usual = mine.found.usual
-    by_chord: dict[int, list[tuple[float, int]]] = {}
-    for glyph in mine.page.glyphs:
-        digit = names.digit(glyph.name)
-        if digit is None or digit > 5 or glyph.size > 0.7 * usual:
+_FINGER_ROW = re.compile(r"[0-5](?:-[0-5])*")
+"""A line of fingering: a finger, or several that change on one key: ``3-5``."""
+
+
+def _finger_letter(glyph: Glyph) -> str | None:
+    """The letter a small glyph is in a line of fingering; None for any other sign.
+
+    A space set in a music font is a glyph with no name.
+    """
+    digit = names.digit(glyph.name)
+    if digit is not None:
+        return str(digit)
+    return {"hyphen": "-", "period": ".", "": " "}.get(glyph.name)
+
+
+def _apart(runs: list[list[tuple[str, Glyph]]]) -> Iterator[list[tuple[str, Glyph]]]:
+    """The runs, one of digits with nothing between them split into fingers of their own."""
+    for run in runs:
+        if all(letter.isdigit() for letter, _ in run):
+            yield from ([one] for one in run)
+        else:
+            yield run
+
+
+def _finger_rows(mine: _Mine) -> list[tuple[str, Box]]:
+    """The lines of small digits: a finger each, or a change of finger with its dashes.
+
+    Letters set as one text stand against one another. A digit with a full stop after it is the
+    number of an ending, and one that an octave sign is written with is no finger.
+    """
+    usual, space = mine.found.usual, mine.space
+    small = [
+        (letter, glyph)
+        for glyph in mine.page.glyphs
+        if glyph.size <= 0.75 * usual and (letter := _finger_letter(glyph)) is not None
+    ]
+    small.sort(key=lambda pair: (round(pair[1].y, 1), pair[1].box.left))
+    runs: list[list[tuple[str, Glyph]]] = []
+    for letter, glyph in small:
+        said, before = runs[-1][-1] if runs else ("", glyph)
+        gap = glyph.box.left - before.box.right
+        dashes = said in "- " and letter in "- "  # a change drawn out over the notes: 5-- --1
+        if (
+            said
+            and abs(glyph.y - before.y) <= 0.1 * space
+            and (abs(gap) <= 0.12 * space or (dashes and 0 <= gap <= 10 * space))
+        ):
+            runs[-1].append((letter, glyph))
+        else:
+            runs.append([(letter, glyph)])
+    signs = [word.box for word in _octave_words(mine) if _octave_line(mine, word.box) is not None]
+    rows: list[tuple[str, Box]] = []
+    for run in _apart(runs):
+        text = re.sub(r"[ -]*-[ -]*", "-", "".join(letter for letter, _ in run)).strip(" -")
+        box = Box.around(
+            point
+            for _, glyph in run
+            for point in ((glyph.box.left, glyph.box.top), (glyph.box.right, glyph.box.bottom))
+        )
+        if _FINGER_ROW.fullmatch(text) and not any(sign.overlaps(box) for sign in signs):
+            rows.append((text, box))
+    return rows
+
+
+def _fingers(
+    mine: _Mine,
+) -> tuple[list[tuple[int, int, int, bool]], list[tuple[int, str, bool]]]:
+    """The fingers of the heads, and those beyond one for each head (see :class:`Marks`)."""
+    by_chord: dict[int, list[tuple[float, str]]] = {}
+    inks, rows_found = _inks(mine), _finger_rows(mine)
+    for text, box in rows_found:
+        hugged = _hugged_in_stack(mine, inks, box, [other for _, other in rows_found])
+        if hugged is None or hugged[1] != mine.index:
             continue
-        staff = mine.place(glyph.box.middle_x, glyph.box.middle_y)
-        if staff is None:
-            continue
-        near = [
-            (_gap(c, glyph.box.middle_y), n)
-            for n, c in enumerate(mine.found.chords)
-            if c.staff == staff
-            and not c.small
-            and abs(_middle(c) - glyph.box.middle_x) <= 1.5 * mine.space
-        ]
-        if near:
-            by_chord.setdefault(min(near)[1], []).append((glyph.box.middle_y, digit))
+        chord = _fingered_chord(mine, box, hugged[2])
+        if chord is not None:
+            by_chord.setdefault(chord, []).append((box.middle_y, text))
     found: list[tuple[int, int, int, bool]] = []
-    for number, digits in by_chord.items():
-        found.extend(_give_fingers(mine.found.chords[number], number, digits))
-    return sorted(found)
+    more: list[tuple[int, str, bool]] = []
+    for number, rows in sorted(by_chord.items()):
+        given, left = _give_fingers(mine.found.chords[number], rows)
+        found.extend((number, head, finger, below) for head, (finger, below) in given.items())
+        more.extend((number, text, below) for text, below in left)
+    return sorted(found), more
+
+
+def _hugged_in_stack(
+    mine: _Mine, inks: Sequence[_Ink], box: Box, boxes: Sequence[Box]
+) -> tuple[float, int, int] | None:
+    """What a line of fingering stands at: the note nearest to it, or that of the line it is by.
+
+    Of the lines in a stack only the one next to the chord hugs it; the others follow that one.
+    """
+    left = [each for each in boxes if each != box]
+    while True:
+        hugged = _hugged(mine, inks, box)
+        gaps = [
+            (abs(each.middle_y - box.middle_y), number)
+            for number, each in enumerate(left)
+            if abs(each.middle_x - box.middle_x) <= 0.6 * mine.space
+        ]
+        if not gaps or (hugged and hugged[0] <= min(gaps)[0]):
+            return hugged
+        box = left.pop(min(gaps)[1])
+
+
+def _fingered_chord(mine: _Mine, box: Box, staff: int) -> int | None:
+    """The chord a line of fingering stands at: a note before a rest, one right over or under it.
+
+    It is of the staff whose note the digits hug, or of another when that one has none there.
+    """
+    space = mine.space
+    near = []
+    for number, chord in enumerate(mine.found.chords):
+        off = abs(_middle(chord) - box.middle_x)
+        if off <= 1.5 * space:
+            place = (chord.rest is not None, chord.staff != staff, off > 0.6 * space)
+            near.append((*place, _gap(chord, box.middle_y), number))
+    return min(near)[-1] if near else _chord_beside(mine, box, staff)
+
+
+def _chord_beside(mine: _Mine, box: Box, staff: int) -> int | None:
+    """The chord with a head level with a digit and just right of it: fingers set to its left."""
+    space = mine.space
+    near = [
+        (head.glyph.box.left - box.right, number)
+        for number, chord in enumerate(mine.found.chords)
+        if chord.staff == staff
+        for head in chord.heads
+        if abs(head.glyph.y - box.middle_y) <= 0.6 * space
+        and 0 <= head.glyph.box.left - box.right <= 1.5 * space
+    ]
+    return min(near)[1] if near else None
 
 
 def _give_fingers(
-    chord: Chord, number: int, digits: list[tuple[float, int]]
-) -> list[tuple[int, int, int, bool]]:
-    if chord.rest is not None:
-        return []
+    chord: Chord, rows: list[tuple[float, str]]
+) -> tuple[dict[int, tuple[int, bool]], list[tuple[str, bool]]]:
+    """A chord's fingers by head, and those beyond, each with whether it is set below.
+
+    A stack over the chord is given from its highest head down, one under it from its lowest up;
+    of a stack taller than the chord the outer ones, which name no head, are left over.
+    """
     top, bottom = _span(chord)
-    above = sorted((d for d in digits if d[0] < top), key=lambda d: d[0])
-    below = sorted((d for d in digits if d[0] > bottom), key=lambda d: -d[0])
-    beside = [d for d in digits if top <= d[0] <= bottom]
     heads = len(chord.heads)
-    taken: dict[int, tuple[int, bool]] = {}
-    for place, (_, digit) in enumerate(above[:heads]):
-        taken[heads - 1 - place] = (digit, False)
-    for place, (_, digit) in enumerate(below[:heads]):
-        taken.setdefault(place, (digit, True))
-    for y, digit in beside:
-        free = [h for h in range(heads) if h not in taken]
-        if free:
-            head = min(free, key=lambda h: abs(chord.heads[h].glyph.y - y))
-            taken[head] = (digit, False)
-    return [(number, head, digit, below_) for head, (digit, below_) in taken.items()]
+    above = sorted((row for row in rows if row[0] < top), reverse=True)
+    below = sorted(row for row in rows if row[0] > bottom)
+    given: dict[int, tuple[int, bool]] = {}
+    left: list[tuple[str, bool]] = []
+    for stack, under in ((above, False), (below, True)):
+        single = [text for _, text in stack if len(text) == 1]
+        free = [head for head in range(heads) if head not in given]
+        count = min(len(single), len(free))
+        taken = free[:count][::-1] if under else free[len(free) - count :]
+        given.update({head: (int(text), under) for head, text in zip(taken, single, strict=False)})
+        left += [(text, under) for text in single[count:]]
+        left += [(text, under) for _, text in stack if len(text) > 1]
+    for y, text in (row for row in rows if top <= row[0] <= bottom):
+        free = [head for head in range(heads) if head not in given]
+        if free and len(text) == 1:
+            given[min(free, key=lambda h: abs(chord.heads[h].glyph.y - y))] = (int(text), False)
+        else:
+            left.append((text, False))
+    return given, left
+
+
+def _pedalled_chord(mine: _Mine, box: Box) -> int | None:
+    """The chord a pedal sign stands under, of the lowest staff with one there.
+
+    It is centred on its note, or begins at it. A release between two notes is of the one
+    before it.
+    """
+    space = mine.space
+    staves = range(len(mine.system.staves) - 1, -1, -1)
+    for staff in staves:
+        chord = _chord_at(mine.found, staff, box.middle_x, max(2 * space, 0.6 * box.width))
+        if chord is not None:
+            return chord
+    before = [
+        (each.staff, each.x, number)
+        for number, each in enumerate(mine.found.chords)
+        if not each.small and each.x < box.middle_x
+    ]
+    return max(before)[-1] if before else None
+
+
+def _sostenuto(mine: _Mine) -> tuple[list[tuple[int, str]], list[Word]]:
+    """The sostenuto pedal, ``Sost. Ped.`` and the end of its bracket, with the words it takes."""
+    space = mine.space
+    found: list[tuple[int, str]] = []
+    taken: list[Word] = []
+    uprights = thin_uprights(mine.page, space)
+    for word in mine.page.words:
+        after = next((w for w in mine.page.words if _is_next(word, w, space)), None)
+        staff = mine.place(word.box.middle_x, word.box.middle_y)
+        if word.text != "Sost." or after is None or after.text != "Ped." or staff is None:
+            continue
+        start = _chord_at(mine.found, staff, (word.box.left + after.box.right) / 2, 4 * space)
+        if start is None:
+            continue
+        found.append((start, "sostenuto down"))
+        taken += [word, after]
+        ends = [
+            line.x
+            for line in uprights
+            if line.x > after.box.right
+            and abs((line.top + line.bottom) / 2 - word.box.middle_y) <= space
+            and line.bottom - line.top <= 2 * space
+        ]
+        stop = _chord_at(mine.found, staff, min(ends), 3 * space) if ends else None
+        if stop is not None and stop != start:
+            found.append((stop, "sostenuto up"))
+    return found, taken
+
+
+def _is_next(word: Word, after: Word, space: float) -> bool:
+    """Whether a word follows another on its line."""
+    level = abs(after.box.bottom - word.box.bottom) <= 0.5 * space
+    return level and 0 < after.box.left - word.box.right <= 2 * space
 
 
 def _pedals(mine: _Mine) -> list[tuple[int, str]]:
     found: dict[int, set[str]] = {}
-    last = len(mine.system.staves) - 1
     for glyph in mine.page.glyphs:
         kind = names.pedal(glyph.name)
         if kind is None or mine.place(glyph.box.middle_x, glyph.box.middle_y) is None:
             continue
-        chord = None
-        for staff in range(last, -1, -1):
-            chord = _chord_at(mine.found, staff, glyph.box.left, 3 * mine.space)
-            if chord is not None:
-                break
+        chord = _pedalled_chord(mine, glyph.box)
         if chord is not None:
             found.setdefault(chord, set()).add(kind)
     return sorted(
@@ -594,6 +1022,21 @@ def _octave_words(mine: _Mine) -> list[_Word]:
     return words
 
 
+def _octave_line(mine: _Mine, box: Box, claimed: Collection[int] = ()) -> int | None:
+    """Which of the system's dashed lines follows an octave sign's figure; None when none does."""
+    space = mine.space
+    return next(
+        (
+            n
+            for n, (left, _right, y) in enumerate(_dashed_levels(mine))
+            if n not in claimed
+            and box.right - space <= left <= box.right + 3 * space
+            and box.top - space <= y <= box.bottom + space
+        ),
+        None,
+    )
+
+
 def _dashed_levels(mine: _Mine) -> list[tuple[float, float, float]]:
     """The dashed level lines of the system: (left end, right end, height)."""
     found: list[tuple[float, float, float]] = []
@@ -627,16 +1070,7 @@ def _octaves(mine: _Mine, system: System) -> list[OctaveSign]:
     signs: list[OctaveSign] = []
     for word in _octave_words(mine):
         box = word.box
-        match = next(
-            (
-                n
-                for n, (left, _right, y) in enumerate(lines)
-                if n not in claimed
-                and box.right - space <= left <= box.right + 3 * space
-                and box.top - space <= y <= box.bottom + space
-            ),
-            None,
-        )
+        match = _octave_line(mine, box, claimed)
         if match is None:
             continue
         claimed.add(match)

@@ -112,7 +112,7 @@ def test_two_words_under_a_staff_are_no_lyrics():
 
 def test_a_row_of_smaller_text_under_the_lyrics_is_a_footer_and_no_second_verse():
     chords = [_whole(50, 45.25), _whole(70, 45.25), _whole(90, 45.25)]
-    verse = [_word("la", 49, 53), _word("la", 69, 53), _word("la", 89, 53)]
+    verse = [_word("la", 49.8, 53), _word("la", 69.8, 53), _word("la", 89.8, 53)]
     credit = [_word("Typeset", 49, 58, 7.0), _word("using", 69, 58, 7.0), _word("it", 89, 58, 7.0)]
     _, _, _, words = _made(chords, verse + credit)
     assert [(s.text, s.verse) for s in words.syllables] == [("la", 1)] * 3

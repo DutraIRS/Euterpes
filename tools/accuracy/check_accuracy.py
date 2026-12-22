@@ -580,3 +580,38 @@ def test_the_route_of_a_pdf_is_told_with_its_reason():
     omr_accuracy._read_afresh(route.importer, __import__("pathlib").Path("x/p"), route)
     assert route.route == "picture"
     assert "pictures" in route.reason
+
+
+def test_every_finger_of_a_stack_and_every_change_of_finger_is_counted():
+    assert _in_all("{ c'4-1-3 }", "fingering") == {"1": 1, "3": 1}
+    assert _in_all(r'{ c4^\markup \finger "3-5" }', "fingering") == {"3-5": 1}
+
+
+def test_a_sign_drawn_among_words_and_the_tr_of_a_trill_line_are_articulations():
+    drawn = r'{ c4^\markup { tr \musicglyph "scripts.trill" } }'
+    assert _in_all(drawn, "articulation") == {"trill": 1}
+    assert _in_all(r"{ c'4\startTrillSpan d'4\stopTrillSpan }", "articulation") == {"trill": 1}
+
+
+def test_a_slashed_note_counts_the_articulations_of_the_notes_it_is_struck_as():
+    slashed = _in_all("{ c'4:8-. }", "articulation")
+    assert slashed == _in_all(r"{ \repeat tremolo 2 c'8-. }", "articulation") == {"staccato": 2}
+
+
+def test_a_hairpin_of_words_alone_is_counted_as_its_word():
+    alone = r"{ \override DynamicTextSpanner.dash-period = #-1 c'2\cresc d'2\! }"
+    assert _in_all(alone, "hairpin") == {}
+    assert _in_all(alone, "words") == _in_all(r"{ c'2_\markup cresc. d'2 }", "words") == {"cre": 1}
+    dashed = r"{ c'2\cresc d'2\! }"
+    assert _in_all(dashed, "hairpin") == {"cresc": 1} and _in_all(dashed, "words") == {}
+
+
+def test_two_voices_that_breathe_together_print_one_breath():
+    voices = r"<< { c''2 \breathe d''2 } \\ { c'2 \breathe d'4 \breathe d'4 } >>"
+    assert _in_all(voices, "articulation") == {"breathe": 2}
+
+
+def test_a_line_of_words_that_prints_as_a_hairpin_is_one():
+    words = r'\override TextSpanner.bound-details.left.text = "dim."'
+    line = "{ " + words + r" c'2\startTextSpan d'2\stopTextSpan }"
+    assert _in_all(line, "hairpin") == {"dim": 1} and _in_all(line, "words") == {}

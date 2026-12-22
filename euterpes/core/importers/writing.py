@@ -10,6 +10,7 @@ are written too, so what an importer reads is all kept.
 from __future__ import annotations
 
 import itertools
+import re
 from collections.abc import Iterator, Sequence
 from dataclasses import replace
 from fractions import Fraction
@@ -19,6 +20,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.notate import silences
 from euterpes.core.lilypond.extensions import BARS, block_text
+from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.names import spell
 from euterpes.core.lilypond.words import (
     CLEF_WORDS,
@@ -293,9 +295,37 @@ def _spacers_only(voice: Voice) -> bool:
     return all(event.kind is EventKind.SKIP for event in voice.events)
 
 
+def _beams_held(events: Sequence[Event]) -> tuple[list[Event], frozenset[int]]:
+    r"""The beams by hand under ``\autoBeamOff``, each of which LilyPond holds one syllable over.
+
+    The events, those beams marked as :attr:`Event.melisma` has them, and the ids of the first
+    notes of the others: a beam that has a syllable under a later note is written with
+    ``\autoBeamOn`` before it, which lets every note sing.
+    """
+    off = any(event.beam is BeamMark.OFF for event in events)
+    marked = list(events)
+    singing: set[int] = set()
+    start = 0
+    for number, event in enumerate(events):
+        if event.grace:
+            continue
+        if event.beam in (BeamMark.OFF, BeamMark.AUTO):
+            off = event.beam is BeamMark.OFF
+        elif event.beam is BeamMark.START:
+            start = number
+        elif event.beam is BeamMark.END and off:
+            if any(each.lyrics for each in events[start + 1 : number + 1]):
+                singing.add(events[start].id)
+                off = False
+            else:
+                marked[start] = replace(events[start], melisma=1)
+                marked[number] = replace(event, melisma=-1)
+    return marked, frozenset(singing)
+
+
 def _lyric_lines(voice: Voice) -> list[str]:
     """Each verse sung on a voice, written out on the notes that take a syllable."""
-    notes = singable(voice.events)
+    notes = singable(_beams_held(voice.events)[0])
     verses = sorted({syllable.verse for event in notes for syllable in event.lyrics})
     return [
         line_text([next((s for s in event.lyrics if s.verse == verse), None) for event in notes])
@@ -328,6 +358,8 @@ class _VoiceWriter:
         """The tuplet last met or about to be: the bracket an irregular gap is written in."""
         self._beam_off = False
         """Whether ``\\autoBeamOff`` has been written and not ``\\autoBeamOn`` after it."""
+        self._singing: frozenset[int] = frozenset()
+        """The first notes of the beams by hand that have a syllable under each note."""
         rested = directives and not _spacers_only(voice) and not score.blank_gaps
         self._gap = "r" if rested else "s"
         """What fills a gap: rests in the first voice, skips in the others and among spacers,
@@ -350,6 +382,7 @@ class _VoiceWriter:
         if any(event.beam is BeamMark.OFF for event in events):
             self._line.append("\\autoBeamOff")  # before a beam written by hand opens the voice
             self._beam_off = True
+        self._singing = _beams_held(events)[1]
         index = 0
         while index < len(events):
             event = events[index]
@@ -467,6 +500,9 @@ class _VoiceWriter:
         if not event.grace and stated and off != self._beam_off:
             self._line.append("\\autoBeamOff" if off else "\\autoBeamOn")
             self._beam_off = off
+        if self._beam_off and event.id in self._singing:
+            self._line.append("\\autoBeamOn")
+            self._beam_off = False
         if event.ottava != self._ottava:
             self._line.append(f"\\ottava #{event.ottava}")
             self._ottava = event.ottava
@@ -733,9 +769,17 @@ def _chord_text(notes: Sequence[Note]) -> str:
 
 
 def _finger(note: Note) -> str:
+    """A note's finger; a note alone has its further ones written after the first."""
     if note.finger is None:
         return ""
     return f"{'_' if note.finger_below else '-'}{note.finger}"
+
+
+def _more_fingers(notes: Sequence[Note]) -> str:
+    """The fingers beyond one for each note, which stand after the note or the chord."""
+    return "".join(
+        f"{'_' if below else '-'}{finger}" for note in notes for finger, below in note.extra_fingers
+    )
 
 
 _BEAMS = {BeamMark.START: "[", BeamMark.END: "]"}
@@ -750,6 +794,7 @@ def _after(event: Event, slurs: str) -> str:
         text += "~"
     if len(event.notes) == 1:  # a chord's fingerings stand by its pitches
         text += _finger(event.notes[0])
+    text += _more_fingers(event.notes)
     text += slurs + _BEAMS.get(event.beam, "")
     for name in event.articulations:
         text += _ARTICULATIONS.get(name, f"\\{name}")
@@ -767,9 +812,18 @@ def _after(event: Event, slurs: str) -> str:
     return text + "".join(_text_mark(mark) for mark in event.texts)
 
 
+_DYNAMIC_WORD = re.compile(r"[sr]?f+[pz]*|pf")
+"""A dynamic by its letters, those LilyPond has no command for among them: ``ffz``."""
+
+
 def _text_mark(mark: TextMark) -> str:
     """Words at a note: ``^"dolce"``, or a markup when they are styled or in several lines."""
     side = "_" if mark.below else "^"
+    if mark.fingering:  # a small tie between two digits is a command of its own
+        tied = "\\tied-lyric " if "~" in mark.text else ""
+        return f'{side}\\markup \\finger {tied}"{mark.text}"'
+    if _DYNAMIC_WORD.fullmatch(mark.text) and mark.text not in DYNAMICS:
+        return f'{side}\\markup \\dynamic "{mark.text}"'
     rows = [row.strip() for row in mark.text.split("\n") if row.strip()]
     styles = [
         command

@@ -80,6 +80,19 @@ _MARKUP_SILENT = frozenset({*_MARKUP_DEPTH, TokenKind.SCHEME})
 _WORD_PIECES = frozenset({TokenKind.WORD, TokenKind.PUNCTUATION, TokenKind.NUMBER})
 """The tokens an unquoted word of a markup may be read as: ``D.C.`` is four of them."""
 
+COLUMNS = frozenset({"column", "center-column", "left-column", "right-column"})
+r"""The markup commands that set one item under another."""
+
+_FINGER_ROW = re.compile(r"[0-5](?:[-~][0-5])*")
+r"""A line of a ``\finger`` markup: a finger, or several that change on one key (``3-5``)."""
+
+
+def finger_row(text: str) -> str:
+    """A text that is a line of fingering, its dashes single and with no spaces; else empty."""
+    row = re.sub(r"\s*([-~])[-\s]*", r"\1", text.strip())
+    return row if _FINGER_ROW.fullmatch(row) else ""
+
+
 NOTE_SIGNS = {"0": "𝅝", "1": "𝅗𝅥", "2": "♩", "3": "♪"}
 """The note of a metronome mark in a markup (``\\note-by-number #2``), by its duration log."""
 
@@ -126,7 +139,7 @@ DRAWN_MARKUP = frozenset(
     | {"column", "center-column", "left-column", "right-column", "fill-line", "line", "concat"}
     | {"justify", "justify-string", "dynamic", "note-by-number", "note", "musicglyph"}
     | {"flat", "sharp", "natural", "doubleflat", "doublesharp", "image", "super", "underline"}
-    | {"whiteout", "rotate"}
+    | {"whiteout", "rotate", "finger", "transparent"}
     # The plain letters, which the words already have.
     | {"normal-text", "roman", "upright", "medium", "serif"}
 )
@@ -477,6 +490,12 @@ class MarkupReader(TokenReader):
         name = self._markup_command(token)
         if name in self._markup_commands and self._expanding < MAX_EXPANSION:
             return not self._expand(name, shaping)
+        if name == "transparent":  # it takes its room, and nothing of it shows
+            start = self._index
+            self._skip_markup()
+            if self._index == start and self._peek() is not None:
+                self._take()  # a dash alone, which is a word here
+            return True
         if name in self._strings:  # a string the file named: its words
             shaping.add(self._strings[name])
             shaping.end = -1
@@ -522,6 +541,12 @@ class MarkupReader(TokenReader):
         self._undrawn.add(token.start)
         self._kept(f"\\{name}", token.start)
 
+    def _skip_looks(self) -> None:
+        r"""Skip what only sets how a markup looks: ``\dynamic \whiteout "pp"``."""
+        while (token := self._peek()) is not None and token.text in ("\\whiteout", "\\with-color"):
+            self._take()
+            self._command_arguments(token.text[1:])
+
     def _markup_command_string(self, command: str) -> str:
         r"""The first string or word argument of one command in the markup ahead."""
         start = self._index
@@ -550,6 +575,7 @@ class MarkupReader(TokenReader):
                     continue
                 if self._markup_command(token) != command:
                     continue
+                self._skip_looks()
                 while (space := self._peek()) is not None and space.kind is TokenKind.SPACE:
                     self._take()
                 argument = self._peek()
@@ -579,7 +605,7 @@ class MarkupReader(TokenReader):
             name = self._markup_command(self._take())
             if name == "fill-line" and self._accept(TokenKind.OPEN_BRACE):
                 continue  # \fill-line { \center-column { ... } }: a column centred on the page
-            column = column or name in ("column", "center-column", "left-column", "right-column")
+            column = column or name in COLUMNS
             self._markup_arguments(name)
         lines: list[MarkupText] = []
         if column and self._accept(TokenKind.OPEN_BRACE):
@@ -597,6 +623,50 @@ class MarkupReader(TokenReader):
                     lines.append(found)
         self._index = end
         return lines
+
+    def _finger_rows(self, first: int, end: int) -> tuple[str, ...]:
+        r"""The lines of a markup that shows fingerings and nothing else, from the top.
+
+        ``\finger "3"`` is one line, ``\finger \column { 1 "3 - 5" }`` is two, the second a change
+        of finger on one key. Empty for a markup that shows anything besides.
+        """
+        self._index = first
+        rows = self._finger_markup(end, False)
+        self._index = end
+        return tuple(rows or ())
+
+    def _finger_markup(self, end: int, fingering: bool) -> list[str] | None:
+        """The lines of the one markup ahead; None when it is not all fingerings."""
+        stacked = False
+        while self._index < end and self._at(TokenKind.COMMAND):
+            name = self._markup_command(self._take())
+            known = name not in self._markup_commands and name not in self._strings
+            if name in MARKUP_WHOLE or name == "transparent" or not known:
+                return None
+            self._command_arguments(name)
+            fingering = fingering or name == "finger"
+            stacked = stacked or name in COLUMNS
+        if not self._accept(TokenKind.OPEN_BRACE):
+            row = finger_row(self._next_text(end))
+            return [row] if fingering and row else None
+        items: list[list[str]] = []
+        while self._index < end and not self._accept(TokenKind.CLOSE_BRACE):
+            item = self._finger_markup(end, fingering)
+            if item is None:
+                return None
+            items.append(item)
+        return [row for item in items for row in item] if stacked or len(items) == 1 else None
+
+    def _next_text(self, end: int) -> str:
+        """The next word or string, with what is written against it: ``5-4``."""
+        word = ""
+        while self._index < end:
+            token = self._take()
+            word += unquoted(token.text.removeprefix("#"))
+            following = self._peek()
+            if following is None or following.start != token.end or following.text == "}":
+                break
+        return word
 
     def _markup_command(self, token: Token) -> str:
         r"""A markup command's name, its hyphenated parts joined: ``\general-align``."""

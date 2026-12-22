@@ -55,9 +55,10 @@ import sys
 import tempfile
 import time
 from collections import Counter
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from dataclasses import dataclass, replace
 from fractions import Fraction
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -152,20 +153,90 @@ def _words(text: str) -> list[str]:
 
 def _written_words(event: Event) -> list[str]:
     spans = [span.removeprefix("start:") for span in event.text_span if span.startswith("start:")]
-    return [
-        word for text in [*(mark.text for mark in event.texts), *spans] for word in _words(text)
-    ]
+    texts = [mark.text for mark in event.texts]
+    if event.hairpin_start and _is_remark(event):
+        usual = "cresc." if event.hairpin_start == "cresc" else "dim."
+        texts.append(event.hairpin_words or usual)
+    return [word for text in [*texts, *spans] for word in _words(text)]
+
+
+def _is_remark(event: Event) -> bool:
+    r"""Whether the hairpin begun here prints as its words alone (see :func:`_printed`)."""
+    return event.hairpin_text and not event.hairpin_line
+
+
+def _printed(score: Score) -> Iterator[Event]:
+    r"""The events of a score as the page shows them.
+
+    Two voices of a staff that breathe together have their breath marks one over the other: the
+    page shows one.
+
+    The hairpins of words alone are marked as such. The page then shows ``cresc.`` and no more,
+    the same as a markup of that word: where the file hides the dashes (``dash-period = -1``),
+    and where a hairpin shorter than a quarter note ends on the very next note: that space is
+    narrower than the words, and has no dash.
+    """
+    for staff in score.staves:
+        breaths: set[Fraction] = set()
+        for voice in staff.voices:
+            for event, after in zip_longest(voice.events, voice.events[1:]):
+                if "breathe" in event.articulations and event.end in breaths:
+                    left = tuple(name for name in event.articulations if name != "breathe")
+                    event = replace(event, articulations=left)
+                elif "breathe" in event.articulations:
+                    breaths.add(event.end)
+                short = event.length < Fraction(1, 4) and after is not None and after.hairpin_end
+                if event.hairpin_text and short:
+                    event = replace(event, hairpin_line=False)
+                yield _as_hairpin(event)
+
+
+def _as_hairpin(event: Event) -> Event:
+    r"""An event whose line of words is ``dim. - - -``, as the hairpin that prints the same.
+
+    ``\startTextSpan`` after ``TextSpanner.bound-details.left.text = "dim."`` and ``\dim`` draw
+    one thing: the word and a dashed line.
+    """
+    for mark in event.text_span:
+        found = re.fullmatch(r"start:(?:(cresc)|dim|decresc)\w*\.?", mark)
+        if found is not None and not event.hairpin_start:
+            left = tuple(each for each in event.text_span if each != mark)
+            kind = "cresc" if found[1] else "dim"
+            return replace(event, hairpin_start=kind, hairpin_text=True, text_span=left)
+    return event
+
+
+def _fingerings(event: Event) -> list[str]:
+    """Every fingering printed at a note: the stacked ones, and a change of finger (``3-5``)."""
+    fingers = [note.finger for note in event.notes if note.finger is not None]
+    fingers += [finger for note in event.notes for finger, _below in note.extra_fingers]
+    return [*map(str, fingers), *(text.text for text in event.texts if text.fingering)]
+
+
+def _articulations(event: Event) -> list[str]:
+    r"""An event's articulations, those drawn among words (``\musicglyph "scripts.trill"``) too.
+
+    The ``tr`` that a trill's wavy line begins with (``\startTrillSpan``) is the sign of
+    ``\trill``.
+
+    A slashed stem stands for a note struck several times, each with its articulations:
+    ``\repeat tremolo 3 c8-.`` and ``c4.:8-.`` are one printed thing, counted as notes are.
+    """
+    times, _length = _struck(event)
+    drawn = [mark for text in event.texts for mark in text.marks]
+    lines = ["trill"] * event.trill_span.count("start")
+    return [*event.articulations * times, *drawn, *lines]
 
 
 _MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
-    "articulation": lambda event: event.articulations,
+    "articulation": _articulations,
     "dynamic": lambda event: [event.dynamic] if event.dynamic else [],
-    "hairpin": lambda event: [event.hairpin_start] if event.hairpin_start else [],
+    "hairpin": lambda event: (
+        [event.hairpin_start] if event.hairpin_start and not _is_remark(event) else []
+    ),
     "words": _written_words,
     "pedal": lambda event: event.pedal,
-    "fingering": lambda event: [
-        str(note.finger) for note in event.notes if note.finger is not None
-    ],
+    "fingering": _fingerings,
     "slur": lambda event: ["slur"] * (event.slur_starts + event.phrase_starts),
     "tie": lambda event: [str(note.pitch.midi) for note in event.notes if note.tie],
     "lyric": lambda event: [
@@ -187,7 +258,7 @@ MARK_KINDS = tuple(_MARKS)
 def marks(score: Score, kind: str) -> list[Counter]:
     """The marks of one kind in each bar, all staves together: how often each stands."""
     bars: list[Counter] = [Counter() for _bar in score.bars]
-    for event in score.events():
+    for event in _printed(score):
         bar = score.bar_at(event.onset)
         if bar is not None:
             bars[bar.index].update(_MARKS[kind](event))

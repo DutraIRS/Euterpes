@@ -288,6 +288,9 @@ class TextMark:
     """Whether that dynamic stands before the words."""
     glyphs: tuple[str, ...] = ()
     """SMuFL signs stacked under the words, top to bottom: the turn with its accidentals."""
+    marks: tuple[str, ...] = ()
+    r"""The articulations and ornaments drawn among the words (``\musicglyph "scripts.trill"``), by
+    the names the event's own have. They are kept, and not drawn yet."""
     neutral: bool = False
     r"""Whether they were written with ``-``, which leaves the side to the voice: above in
     ``\voiceOne`` and ``\voiceThree``, below elsewhere."""
@@ -309,6 +312,9 @@ class TextMark:
     ``right`` (``\right-column``), or empty for flush left."""
     angle: float = 0.0
     r"""How far they are turned about their middle, in degrees anticlockwise (``\rotate``)."""
+    fingering: bool = False
+    r"""Whether they are a change of finger on one key, ``3-5`` (``\markup \finger "3-5"``), or
+    ``3~5`` where a small tie joins the two."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -362,6 +368,9 @@ class Event:
     slur_ends: int = 0
     phrase_starts: int = 0
     phrase_ends: int = 0
+    melisma: int = 0
+    r"""1 where ``\melisma``, or a beam by hand under ``\autoBeamOff``, begins holding a syllable
+    over the notes; -1 where it ends."""
     slur_voice: int = 0
     """The logical voice's identity before notes move between staves."""
     slur_side: int = 0
@@ -389,6 +398,10 @@ class Event:
     r"""Whether the hairpin begun here is set over the staff (``^\<``, ``\dynamicUp``)."""
     hairpin_text: bool = False
     r"""Whether the hairpin begun here is words and a dashed line (``\cresc``, ``\dim``)."""
+    hairpin_words: str = ""
+    r"""Those words when they are not ``cresc.`` or ``dim.``: ``decresc.``, or the file's own."""
+    hairpin_line: bool = True
+    r"""Whether a dashed line follows them; ``dash-period = -1`` leaves the words alone."""
     ottava: int = 0
     """Octaves the note is printed below its sound (1 is 8va, -1 is 8vb); 0 as it sounds."""
     ottava_text: str = ""

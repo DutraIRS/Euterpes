@@ -42,7 +42,13 @@ from euterpes.core.reading.signatures import (
     regions,
 )
 from euterpes.core.reading.staves import Boundary, System, find_systems, nearest
-from euterpes.core.reading.words import SystemWords, read_header, read_words
+from euterpes.core.reading.words import (
+    SystemWords,
+    held_chords,
+    lyric_fonts,
+    read_header,
+    read_words,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,11 +88,13 @@ class _State:
     repeat_next: bool = False
     header: dict[str, str] = field(default_factory=dict)
     hyphened: dict[tuple[int, int], bool] = field(default_factory=dict)
+    sung: frozenset[tuple[str, float]] = frozenset()  # the fonts of the lyrics, with their sizes
     sheet: partwise.Sheet | None = None
     last_page: int | None = None
     last_bottom: float = 0.0
     carried: dict[int, dict[int, int]] = field(default_factory=dict)
     offset: int = 0  # the part's staff that the system being read begins with
+    hairpins: frozenset[int] = frozenset()  # the staves where one goes on into the next line
     numbered: set[int] = field(default_factory=set)  # the sizes of the tuplets numbered so far
     opening: tuple[int, int] | None = None  # a score begun and not yet written: its number, staves
 
@@ -104,6 +112,7 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
     state = _State()
     laid = [(page, find_systems(page)) for page in pages]
     state.sheet = _sheet([(page, systems) for page, systems in laid if systems])
+    state.sung = lyric_fonts(laid)
     every = [(page, system) for page, systems in laid for system in systems]
     placed = arranging.place_systems(every)
     places = iter(placed)
@@ -139,6 +148,7 @@ def _next_score(state: _State, part: partwise.Part, staves: int, piece: int) -> 
         part=part,
         unsolved=state.unsolved,
         header=state.header,
+        sung=state.sung,
         sheet=state.sheet,
         last_page=state.last_page,
         last_bottom=state.last_bottom,
@@ -219,9 +229,12 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
     joins = read_joins(page, systems, index, found)
     numbers = _tuplet_words(page, systems, index, found.usual)
     state.numbered.update(int(word.text) for words in numbers.values() for word in words)
-    marks = read_marks(page, systems, index, found)
+    marks = read_marks(page, systems, index, found, state.hairpins)
+    state.hairpins = marks.unfinished
     taken = {w for staff in numbers.values() for w in staff} | set(marks.taken)
-    words = read_words(page, systems, index, found, taken)
+    held = held_chords(found, joins)
+    places = marks.dynamic_places
+    words = read_words(page, systems, index, found, taken, held, state.sung, places)
     extras = _extras(state, (joins, numbers, marks, words), found)
     spans = regions(system, found)
     if not spans:
@@ -681,6 +694,7 @@ def _sounding(
         hairpin=next((kind for n, kind in marks.hairpins if n == number), ""),
         pedal=next((kind for n, kind in marks.pedals if n == number), ""),
         fingers=given if any(given) else (),
+        more_fingers=tuple((text, below) for n, text, below in marks.more_fingers if n == number),
         words=tuple(
             (text, below) for n, text, below, _style in extras.words.at_notes if n == number
         ),

@@ -67,6 +67,8 @@ from euterpes.core.lilypond.syntax import (
     BreakNode,
     CadenzaNode,
     ChangeNode,
+    ChordModeNode,
+    ChordNameNode,
     ClefNode,
     ContextNode,
     DynamicSideNode,
@@ -74,6 +76,7 @@ from euterpes.core.lilypond.syntax import (
     FingerSideNode,
     ForceClefNode,
     GraceNode,
+    HairpinStyleNode,
     HeadStyleNode,
     HiddenNotesNode,
     KeyNode,
@@ -102,6 +105,7 @@ from euterpes.core.lilypond.syntax import (
     StemNode,
     SystemPlaceNode,
     TempoNode,
+    TextFontNode,
     TimeNode,
     TimeStyleNode,
     TransposeNode,
@@ -176,6 +180,28 @@ _SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
     "pageBreak": (BreakNode, True),
     "noBreak": (NoBreakNode, False),
 }
+_HAIRPIN_STYLES: dict[str, tuple[str, str]] = {
+    **dict.fromkeys(("setTextCresc", "crescTextCresc"), ("cresc", "cresc.")),
+    **dict.fromkeys(("setTextDim", "dimTextDim"), ("dim", "dim.")),
+    **dict.fromkeys(("setTextDecresc", "dimTextDecresc"), ("dim", "decresc.")),
+    **dict.fromkeys(("setTextDecr", "dimTextDecr"), ("dim", "decr.")),
+    **dict.fromkeys(("setHairpinCresc", "crescHairpin"), ("cresc", "")),
+    **dict.fromkeys(("setHairpinDecresc", "setHairpinDim", "dimHairpin"), ("dim", "")),
+}
+"""The commands that say how hairpins are drawn: the hairpin and its words; none for lines."""
+_HAIRPIN_SETTING = re.compile(r"(de)?crescendo(Text|Spanner)=(.*)", re.DOTALL)
+r"""``crescendoText = \markup { \italic "cresc." }`` or ``crescendoSpanner = #'text``."""
+_CHORD_SORT = frozenset(
+    {TokenKind.WORD, TokenKind.NUMBER, TokenKind.DIRECTION, TokenKind.PUNCTUATION}
+)
+"""What the sort of a chord is written with: the ``m7.5-`` of ``c:m7.5-``."""
+_HAIRPINS_STAY_SET = (2, 12)
+"""Before this version, what a ``crescendoText`` or ``crescendoSpanner`` set was used up by
+the next hairpin: LilyPond cleared the property as it drew the words."""
+_HAIRPIN_LINE = re.compile(
+    r"DynamicTextSpanner(?:\.|#')(?:(dash-period)(?:=\D*?(-?[\d.]+))?|(style)(?:=#'([\w-]+))?)"
+)
+r"""``DynamicTextSpanner.dash-period = #-1.0`` or ``.style = #'none``, or its ``\revert``."""
 _TUPLET_SIDES = {"tupletUp": 1, "tupletDown": -1, "tupletNeutral": 0}
 _TUPLET_PARTS = {"TupletNumber": "number", "TupletBracket": "bracket"}
 _OLD_TUPLET_HIDING = re.compile(
@@ -183,8 +209,12 @@ _OLD_TUPLET_HIDING = re.compile(
 )
 r"""LilyPond before 2.18 hid a tuplet's figure or bracket by ``#'transparent = ##t`` or
 ``#'number-visibility = ##f`` (its tokens joined); a bracket's ``'if-no-beam`` is not one."""
-_SPANNER_TEXT = re.compile(r'TextSpanner\.bound-details\.left\.text="((?:[^"\\]|\\.)*)"')
-r"""The words a line of words begins with, as the tokens of an ``\override`` read joined."""
+_SPANNER_TEXT = re.compile(
+    r"""(?<!Dynamic)TextSpanner[.# '(]*bound-details[.# ']*(left|right)[.# ']*text\)?=(.*)""",
+    re.DOTALL,
+)
+r"""The words a line of words begins or ends with, as an ``\override`` gives them, in the way of
+any version: ``TextSpanner.bound-details.left.text = "rit."``, ``#'(bound-details left text)``."""
 
 SCHEME_PAIR = re.compile(r"\(\s*(\d+)\s+\.\s+(\d+)\s*\)")
 """A fraction written as a Scheme pair, ``#'(4 . 5)``."""
@@ -198,7 +228,11 @@ TOO_DEEP = N_("The music is nested too deeply to be read")
 
 STAFF_CONTEXTS = frozenset({"Staff", "RhythmicStaff", "TabStaff", "DrumStaff"})
 GROUP_CONTEXTS = frozenset({"PianoStaff", "GrandStaff", "StaffGroup", "ChoirStaff"})
-MUSIC_CONTEXTS = STAFF_CONTEXTS | GROUP_CONTEXTS | {"Voice", "Score", "CueVoice", "Dynamics"}
+MUSIC_CONTEXTS = (
+    STAFF_CONTEXTS
+    | GROUP_CONTEXTS
+    | {"Voice", "Score", "CueVoice", "Dynamics", "ChordNames"}
+)
 
 CLEFS = {
     "treble": Clef.TREBLE,
@@ -249,8 +283,6 @@ NOT_FOLLOWED = frozenset(
     | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn"}
     | {"mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn"}
     | {"crescTextCresc", "dimTextDim", "crescHairpin", "dimHairpin"}
-    | {"setTextCresc", "setTextDecresc", "setHairpinCresc", "setHairpinDecresc"}
-    | {"setTextDim", "setHairpinDim", "dimTextDecresc"}
     | {"textSpannerUp", "textSpannerDown", "textSpannerNeutral"}
     | {"teeny", "tiny", "small", "normalsize", "large", "huge"}
     | {"textLengthOn", "textLengthOff", "showStaffSwitch", "hideStaffSwitch", "markLengthOn"}
@@ -306,6 +338,15 @@ _FILL_RIGHT = re.compile(r'\\fill-line\{(?:""|\\null(?![\w-]))(?!\})')
 _FILL_LEFT = re.compile(r'\\fill-line\{(?!"").*[^{]""\}$')
 
 
+def _words_of(value: str) -> str:
+    r"""The words of a setting's value: ``"rit."`` or ``\markup { \italic "rit." }``."""
+    if re.fullmatch(r"##[tf]|#'\(\)", value.strip()):
+        return ""
+    quoted = re.findall(r'"((?:[^"\\]|\\.)*)"', value)
+    words = " ".join(quoted) if quoted else re.sub(r"\\[\w-]+|[{}#]", " ", value)
+    return " ".join(words.split())
+
+
 def _fill_side(written: str) -> str:
     r"""Where a ``\fill-line`` of two items, one of them empty, sets the other, tokens joined.
 
@@ -336,6 +377,11 @@ def _one_way(sides: str) -> str:
         return "up"
     return "down" if "down" in sides and "up" not in sides else ""
 
+
+_TEXT_FONT = re.compile(
+    r"(Score\.)?(?:\w+\.)*TextScript(?:\.|#')font-encoding(?:=#'(?:(feta\w+)|[\w-]+))?"
+)
+r"""``TextScript.font-encoding=#'fetaText`` or its ``\revert``: the whole score's, the font."""
 
 _MOVABLE = frozenset({"MetronomeMark", "Fingering", "DynamicTextSpanner"})
 """The objects whose ``\\override`` of ``extra-offset`` is read. Not yet ``TextScript`` and
@@ -429,6 +475,14 @@ MAX_INCLUDED_BYTES = 4 << 20
 named."""
 
 
+def _chords_only_change(tokens: Sequence[Token]) -> bool:
+    r"""Whether the file sets ``chordChanges = ##t``, in the music or in its ``\layout``."""
+    return any(
+        token.text == "chordChanges" and "".join(each.text for each in after) == "=##t"
+        for token, *after in zip(tokens, tokens[1:], tokens[2:], strict=False)
+    )
+
+
 class _Parser(MarkReader, LyricReader, ValueReader):
     """The reader of one file. Its state is what LilyPond keeps while reading."""
 
@@ -466,6 +520,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         """Each file read in, by where its text was placed: its own includes are looked for
         beside it first, and one of the files around them is not read again."""
         self._depth = 0
+        self._naming = False
+        r"""Whether the notes here are the names of chords (``\chordmode``)."""
+        self._chord_changes = _chords_only_change(tokens)
+        r"""Whether a chord is named only where it changes (``chordChanges = ##t``)."""
         """How many braces or ``<< >>`` of music the reader is inside."""
         self._repeating = 0
         r"""How many ``\repeat`` bodies the reader is inside."""
@@ -661,7 +719,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _version(self) -> None:
         self._take()
-        self._accept(TokenKind.STRING)
+        token = self._accept(TokenKind.STRING)
+        numbers = re.findall(r"\d+", token.text)[:2] if token else []
+        if len(numbers) == 2:
+            self._version_number = (int(numbers[0]), int(numbers[1]))
 
     def _language_command(self) -> None:
         command = self._take()
@@ -1201,6 +1262,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _word(self) -> Node | None:
         token = self._peek()
         assert token is not None
+        if self._naming and (token.text == "r" or note_name(token.text, self._language)):
+            return self._named_chord()
         if token.text in ("r", "R", "s"):
             return self._rest(_REST_KINDS[token.text])
         if token.text == "q":
@@ -1230,6 +1293,55 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             duration_at=self._duration_at,
         )
 
+    def _chord_mode(self) -> Node | None:
+        r"""``\chordmode { c1 g:7 }``, or ``\chords``, which is that in a context of its own.
+
+        One that holds what is not understood is only kept. A file may have a variable of its
+        own named ``chords``.
+        """
+        if self._at_command("chords") and "chords" in self._variables:
+            return self._named_command("chords")
+        start = self._take()
+        first, known, before = self._index, len(self.result.diagnostics), self._naming
+        self._naming = True
+        body = self._body()
+        self._naming = before
+        told = self.result.diagnostics[known:]
+        if body is None or any(each.severity is not Severity.INFO for each in told):
+            del self.result.diagnostics[known:]
+            self._index = first
+            self._skip_block()
+            self._kept(start.text[1:], start.start)
+            return None
+        node = ChordModeNode(self._end(start.start), body)
+        alone = start.text == "\\chords"
+        return ContextNode(node.span, "ChordNames", "", node) if alone else node
+
+    def _named_chord(self) -> Node:
+        r"""One chord of ``\chordmode``: ``g2:m7/bes``, or a rest, which is no chord."""
+        start = self._index
+        root = None if self._accept(TokenKind.WORD, "r") else self._pitch()
+        duration, written = self._duration_or_inherited()
+        at = self._duration_at
+        sort = self._chord_sort() if self._accept(TokenKind.PUNCTUATION, ":") else ""
+        bass = None
+        if self._accept(TokenKind.PUNCTUATION, "/"):
+            self._accept(TokenKind.PUNCTUATION, "+")
+            bass = self._pitch()
+        span = self._end(self._tokens[start].start)
+        spacer = RestNode(span, EventKind.SKIP, duration, written, Marks(), self._language, at)
+        return ChordNameNode(span, root, sort, bass, spacer, self._chord_changes)
+
+    def _chord_sort(self) -> str:
+        """What sort of chord it is: all that is written close after the colon, ``m7.5-``."""
+        end, parts = self._tokens[self._index - 1].end, []
+        while (token := self._peek()) is not None and token.start == end:
+            if token.kind not in _CHORD_SORT or token.text == "/":
+                break
+            parts.append(self._take().text)
+            end = token.end
+        return "".join(parts)
+
     def _empty_chord(self, start: int) -> Node | None:
         r"""``<>\f``: a chord of no notes and no length, which carries its marks to the next note.
 
@@ -1253,6 +1365,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         pitches: list[PitchSyntax] = []
         head_log: int | None = None  # set by a \tweak before the note it belongs to
         moved: list[tuple[str, float, float]] = []  # the moves of the notes' own \tweak
+        within = Marks()  # articulations written after a note of the chord: <c e->
         while self._peek() is not None and not self._at(TokenKind.CLOSE_CHORD):
             ahead = self._peek()
             if ahead is not None and ahead.text == "\\tweak":
@@ -1266,6 +1379,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             own, tie, _rest = self._marks()  # a chord note may carry a tie or a fingering
             self._in_chord = False
             moved.extend(own.offsets)
+            within = replace(
+                within,
+                articulations=within.articulations + own.articulations,
+                forced_above=within.forced_above + own.forced_above,
+                forced_below=within.forced_below + own.forced_below,
+            )
             finger = own.fingers[0] if own.fingers else None
             if tie or finger is not None or own.harmonic:
                 side = own.finger_sides[0] if own.finger_sides else "-"
@@ -1286,6 +1405,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return self._empty_chord(start)
         duration, written = self._duration_or_inherited()
         marks, tie, _rest = self._marks()
+        marks = _merged_marks(within, marks)
         if moved:
             marks = replace(marks, offsets=(*moved, *marks.offsets))
         span = self._end(start)
@@ -1513,6 +1633,20 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return node(self._end(start), on)
         if name in ("numericTimeSignature", "defaultTimeSignature"):
             return self._time_style_command(name, start)
+        if name in _HAIRPIN_STYLES:
+            return self._hairpin_style(name, start, once)
+        if name == "breathe" or self._is_breath(name):  # music of its own: << ... >> \breathe
+            return MarkNode(self._end(start), articulations=("breathe",))
+        return self._kept_command(name, start, once)
+
+    def _hairpin_style(self, name: str, start: int, once: bool) -> HairpinStyleNode:
+        r"""``\setTextCresc`` and its like, which older versions follow for one hairpin only."""
+        sign, words = _HAIRPIN_STYLES[name]
+        once = once or self._version_number < _HAIRPINS_STAY_SET
+        return HairpinStyleNode(self._end(start), sign, bool(words), words, once=once)
+
+    def _kept_command(self, name: str, start: int, once: bool) -> Node | None:
+        """A command about how the page is laid out, or one that is only kept."""
         if name in LAYOUT_ONLY:
             if name in NOT_FOLLOWED:
                 self._kept(name, start)
@@ -1532,6 +1666,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if name in NUMBER_TAKERS:
                 self._skip_numbers()
         return None
+
+    def _is_breath(self, name: str) -> bool:
+        r"""Whether a name the file gave stands for ``\breathe`` alone."""
+        kept = self._mark_variables.get(name)
+        return kept is not None and kept.marks() == MarkCollector(["breathe"]).marks()
 
     def _time_style_command(self, name: str, start: int) -> TimeStyleNode | None:
         r"""``\numericTimeSignature`` and ``\defaultTimeSignature``: this staff's 4/4 and 2/2.
@@ -1597,7 +1736,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         """What an override says of spanner words, system places, heads, offsets and the clock."""
         spanner = _SPANNER_TEXT.search(written) if name == "override" else None
         if spanner is not None:
-            return SpannerTextNode(self._end(start), spanner[1])
+            words = _words_of(self._value_since(start))
+            return SpannerTextNode(self._end(start), words, ends=spanner[1] == "right")
         if name == "override" and "line-break-system-details" in written:
             found = system_details(written)
             if found is not None:
@@ -1605,6 +1745,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if written.removeprefix("Voice.").startswith("NoteHead.style"):
             harmonic = name == "override" and written.endswith("#'harmonic")
             return HeadStyleNode(self._end(start), "harmonic" if harmonic else "", once=once)
+        font = _TEXT_FONT.fullmatch(written)
+        if font is not None:
+            return TextFontNode(self._end(start), bool(font[2]), bool(font[1]))
+        dashes = _HAIRPIN_LINE.fullmatch(written.removeprefix("Voice.").removeprefix("Staff."))
+        if dashes is not None:
+            line = not (dashes[2] or "").startswith("-") and dashes[4] != "none"
+            return HairpinStyleNode(self._end(start), line=line, once=once)
         moved = _EXTRA_OFFSET.fullmatch(written)
         if moved is not None and moved[1] in _MOVABLE:
             across, rise = (float(moved[2]), float(moved[3])) if moved[2] else (0.0, 0.0)
@@ -1624,7 +1771,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _set(
         self,
     ) -> (
-        ShortInstrumentNameNode
+        AutoBeamNode
+        | HairpinStyleNode
+        | ShortInstrumentNameNode
         | BeamCountNode
         | FingerSideNode
         | ForceClefNode
@@ -1641,6 +1790,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         path = written.removeprefix("Staff.").removeprefix("Voice.")
         if path.startswith("forceClef"):
             return ForceClefNode(self._end(start), "##t" in written)
+        if path in ("autoBeaming=##f", "autoBeaming=##t"):
+            return AutoBeamNode(self._end(start), path.endswith("##t"))
+        hairpin = _HAIRPIN_SETTING.fullmatch(path)
+        if hairpin is not None:
+            return self._hairpin_setting(hairpin, start, once)
         if path.startswith("fingeringOrientations="):
             sides = written.partition("=")[2]
             plain = "up" not in sides and "down" not in sides
@@ -1664,6 +1818,27 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return BeamCountNode(self._end(start), beams[1] == "Right", int(beams[2]))
         self._kept("set", start)
         return None
+
+    def _value_since(self, start: int) -> str:
+        r"""What the setting that begins at ``start`` gives its property, words apart as written."""
+        first = self._index
+        while first and self._tokens[first - 1].start >= start:
+            first -= 1
+        text, end = "", start
+        for token in self._tokens[first : self._index]:
+            text += " " * (token.start > end) + token.text
+            end = token.end
+        return text.partition("=")[2]
+
+    def _hairpin_setting(self, found: re.Match[str], start: int, once: bool) -> HairpinStyleNode:
+        r"""``\set crescendoText`` or ``crescendoSpanner``, and those of the decrescendo."""
+        sign, value = "dim" if found[1] else "cresc", found[3]
+        once = once or self._version_number < _HAIRPINS_STAY_SET
+        if found[2] == "Spanner":
+            drawn = value.lstrip("#'") in ("text", "dashed-line", "line")
+            return HairpinStyleNode(self._end(start), sign, as_text=drawn, once=once)
+        words = _words_of(self._value_since(start))
+        return HairpinStyleNode(self._end(start), sign, words=words, once=once)
 
     def _standalone_mark(self) -> MarkNode | None:
         r"""Read ``\mark`` as a fermata glyph or words at the current position.
@@ -2077,8 +2252,23 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 text, bold, italic = found.text, not found.plain or found.bold, found.italic
         elif self._at(TokenKind.WORD):
             text = self._take().text  # \tempo Adagio: LilyPond reads a bare word as a string
+        elif (token := self._peek()) is not None and token.kind is TokenKind.COMMAND:
+            text, bold, italic = self._named_words()
         beat, per_minute = self._metronome_mark()
         return TempoNode(self._end(start), beat, per_minute, text, bold, italic)
+
+    def _named_words(self) -> tuple[str, bool, bool]:
+        r"""The words a file gave a name, ``\tempo \pasVite``: whether bold, whether italic."""
+        token = self._peek()
+        name = token.text[1:] if token is not None else ""
+        if name in self._strings:
+            self._take()
+            return self._strings[name], True, False
+        if name in self._markup_variables:
+            self._take()
+            found = self._markup_variables[name].text
+            return found.text, not found.plain or found.bold, found.italic
+        return "", True, False
 
     def _metronome_mark(self) -> tuple[Fraction | None, float | None]:
         """The ``4 = 120`` of a tempo mark; a range such as ``100-120`` counts as its start."""
@@ -2155,6 +2345,8 @@ _MUSIC_BY_KIND: dict[TokenKind, Callable[[_Parser], Node | None]] = {
 }
 
 _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
+    "chordmode": _Parser._chord_mode,
+    "chords": _Parser._chord_mode,
     "relative": _Parser._relative,
     "fixed": _Parser._fixed,
     "absolute": _Parser._absolute,

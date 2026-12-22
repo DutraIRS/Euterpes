@@ -76,6 +76,13 @@ def _closing(item: Placed, ending: list[Placed]) -> Placed | None:
     )
 
 
+def _hairpin_words(event: Event) -> str:
+    """The words a hairpin is drawn as; empty for one drawn as two lines."""
+    if not event.hairpin_text:
+        return ""
+    return event.hairpin_words or ("cresc." if event.hairpin_start == "cresc" else "dim.")
+
+
 class SpanDrawer:
     """Draws the spans of one line of music, after its notes and their marks."""
 
@@ -116,9 +123,9 @@ class SpanDrawer:
         if closes and dynamic_glyphs(end.dynamic):
             gap = 1.2
         right = max(right, left + gap + 1.0)
+        words = _hairpin_words(event)
         y = self._clearest(left, right - gap, spread, y, -1.0 if above else 1.0)
-        if event.hairpin_text:
-            words = "cresc." if event.hairpin_start == "cresc" else "dim."
+        if words:
             label = len(canvas.drawn.items)
             right_by, down_by = event.offset("DynamicTextSpanner")
             if opens:
@@ -127,7 +134,8 @@ class SpanDrawer:
                 at = (left + right_by, y + 0.5 + down_by)
                 canvas.add(Text(*at, words, TEXT_SIZE, Anchor.LEFT, style, event.id))
                 left += text_width(words) + 0.4
-            self._dashes(left + right_by, right - gap + right_by, y + down_by, event.id)
+            if event.hairpin_line:
+                self._dashes(left + right_by, right - gap + right_by, y + down_by, event.id)
             if opens:
                 self._remember_word_line(label)
             return
@@ -157,7 +165,8 @@ class SpanDrawer:
         between two staves, and then the one crossing the fewest things is taken.
         """
         heights = [
-            middle + away * step * 0.5 for step in (0, 1, 2, -1, -2, 3, -3, 4, -4, 5, -5, 6, 7, 8)
+            middle + away * step * 0.5
+            for step in (0, 1, 2, -1, -2, 3, -3, 4, -4, 5, -5, 6, 7, 8, 9, 10, 11, 12)
         ]
         found: list[tuple[int, float]] = []
         for y in heights:

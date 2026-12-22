@@ -313,3 +313,29 @@ def test_a_page_whose_music_is_set_sideways_and_turned_back_by_rotate_reads_as_u
         return glyphs, len(page.strokes)
 
     assert found(turned) == found(FIXTURES / "glyphs.pdf")
+
+
+def _two_lines(path, first, second):
+    """A PDF of two lines of text, written out by hand."""
+    drawn = f"BT /F1 12 Tf 72 700 Td ({first}) Tj 0 -14 Td ({second}) Tj ET".encode("ascii")
+    parts = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R"
+        b" /Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(drawn), drawn),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    body, places = b"%PDF-1.4\n", []
+    for number, part in enumerate(parts, 1):
+        places.append(len(body))
+        body += b"%d 0 obj\n%s\nendobj\n" % (number, part)
+    table = b"".join(b"%010d 00000 n \n" % place for place in places)
+    end = b"xref\n0 6\n0000000000 65535 f \n%strailer\n<< /Size 6 /Root 1 0 R >>\n" % table
+    path.write_bytes(body + end + b"startxref\n%d\n%%%%EOF\n" % len(body))
+    return path
+
+
+def test_a_hyphen_at_the_end_of_a_line_is_a_hyphen(tmp_path):
+    (page,) = read_pages(_two_lines(tmp_path / "lines.pdf", "hal-", "lelujah"))
+    assert [word.text for word in page.words] == ["hal-", "lelujah"]

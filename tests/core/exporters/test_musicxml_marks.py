@@ -7,7 +7,7 @@ import pytest
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import EventKind, Score
+from euterpes.core.model import Event, EventKind, Score
 from tests.core.exporters.test_musicxml import CORPUS, corpus_round_trip
 
 
@@ -27,6 +27,13 @@ def _notes(score: Score) -> list:
     )
 
 
+def _fingerings(event: Event) -> tuple[str, ...]:
+    """The fingers at a note: its heads' own, and those written as words, such as ``3-5``."""
+    own = [note.finger for note in event.notes if note.finger is not None]
+    own += [finger for note in event.notes for finger, _below in note.extra_fingers]
+    return tuple(sorted([*map(str, own), *(t.text for t in event.texts if t.fingering)]))
+
+
 def _marks(score: Score) -> set:
     found = set()
     for staff in score.staves:
@@ -42,8 +49,11 @@ def _marks(score: Score) -> set:
                     event.pedal,
                     tuple((s.text, s.verse, s.hyphen, s.extender) for s in event.lyrics),
                     tuple(
-                        (" ".join(t.text.split()), t.below) for t in event.texts if t.text.strip()
+                        (" ".join(t.text.split()), t.below)
+                        for t in event.texts
+                        if t.text.strip() and not t.fingering
                     ),
+                    _fingerings(event),
                 )
                 if any(mark):
                     found.add((staff.number, event.onset, mark))

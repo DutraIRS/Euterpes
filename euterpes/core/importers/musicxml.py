@@ -1153,7 +1153,11 @@ class _Reader:
                 # The chord of the note before, also where it is written on the other staff.
                 chord = self._events[(part, *previous)]
                 added = self._note_of(pitch, tie, element)
-                chord[-1] = replace(chord[-1], notes=(*chord[-1].notes, added))
+                chord[-1] = replace(
+                    chord[-1],
+                    notes=(*chord[-1].notes, added),
+                    texts=(*chord[-1].texts, *_finger_changes(element)),
+                )
             return position, previous
         lane = self._events.setdefault((part, staff, voice), [])
         onset = position
@@ -1183,7 +1187,7 @@ class _Reader:
                 tremolo_pair=_tremolo_pair(element, trembled),
                 dynamic=marks.dynamic,
                 dynamic_above=marks.dynamic_above,
-                texts=marks.texts,
+                texts=(*marks.texts, *_finger_changes(element)),
                 slur_starts=sum(1 for slur in slurs if slur.get("type") == "start"),
                 slur_ends=sum(1 for slur in slurs if slur.get("type") == "stop"),
                 lyrics=_lyrics(element),
@@ -1205,13 +1209,15 @@ class _Reader:
         tells them apart when a key the engine missed is put back (``scanned.tidy``).
         """
         printed = (element.findtext("accidental") or "").strip() == "natural"
+        fingers = [(int(f), below) for f, below in _fingerings(element) if f in _FINGERS]
+        finger, below = fingers[0] if fingers else (None, False)
         return Note(
             pitch,
             tie=tie,
-            finger=_finger(element),
+            finger=finger,
             forced_accidental=self._grid is not None and printed and pitch.alter == 0,
-            finger_below=element.find("notations/technical/fingering[@placement='below']")
-            is not None,
+            finger_below=below,
+            extra_fingers=tuple(fingers[1:]),
         )
 
     def _tuplets(self, element: ElementTree.Element, state: _PartState) -> tuple[Tuplet, ...]:
@@ -1259,15 +1265,7 @@ class _Reader:
         self, element: ElementTree.Element, staff: int, position: Fraction, state: _PartState
     ) -> None:
         _marks_of_direction(element, staff, state)
-        for dynamics in element.findall("direction-type/dynamics"):
-            for mark in dynamics:
-                name = (mark.text or "").strip() if mark.tag == "other-dynamics" else mark.tag
-                if name in DYNAMICS:
-                    state.pending_dynamic[staff] = name
-                    if element.get("placement") == "above":
-                        state.dynamics_above.add(staff)
-                    else:
-                        state.dynamics_above.discard(staff)
+        _dynamics_of(element, staff, state)
         words = element.findall("direction-type/words")
         metronome = element.find("direction-type/metronome")
         sound = element.find("sound")
@@ -1631,10 +1629,47 @@ def _text_mark(words: ElementTree.Element, below: bool) -> TextMark:
     )
 
 
-def _finger(element: ElementTree.Element) -> int | None:
-    """The note's fingering, when it is one of the numbers 0 to 5."""
-    written = (element.findtext("notations/technical/fingering") or "").strip()
-    return int(written) if written in ("0", "1", "2", "3", "4", "5") else None
+_FINGERS = frozenset({"0", "1", "2", "3", "4", "5"})
+_FINGER_CHANGE = re.compile(r"[0-5](?:[-~][0-5])+")
+"""A change of finger on one key as one text, ``3-5``: a small tie between them is a ``~``."""
+
+
+def _fingerings(element: ElementTree.Element) -> list[tuple[str, bool]]:
+    """A note's fingerings, each with whether it is set below: a digit, or a change (``3-5``).
+
+    MusicXML writes a change as a second ``fingering`` marked as a substitution of the first.
+    """
+    found: list[tuple[str, bool]] = []
+    for mark in element.findall("notations/technical/fingering"):
+        written = (mark.text or "").strip()
+        if mark.get("substitution") == "yes" and found:
+            before, below = found.pop()
+            found.append((f"{before}-{written}", below))
+        else:
+            found.append((written, mark.get("placement") == "below"))
+    return found
+
+
+def _dynamics_of(element: ElementTree.Element, staff: int, state: _PartState) -> None:
+    """Keep a direction's dynamics for the next note; one LilyPond has no command for as words."""
+    above = element.get("placement") == "above"
+    for mark in element.iterfind("direction-type/dynamics/*"):
+        name = (mark.text or "").strip() if mark.tag == "other-dynamics" else mark.tag
+        if name in DYNAMICS:
+            state.pending_dynamic[staff] = name
+            (state.dynamics_above.add if above else state.dynamics_above.discard)(staff)
+        elif name.isalpha() and name != "n":  # ``ffz``; ``n`` is a silence, which prints nothing
+            state.pending_texts.setdefault(staff, []).append(TextMark(name, not above))
+
+
+def _finger_changes(element: ElementTree.Element) -> tuple[TextMark, ...]:
+    """The changes of finger on a note's key, as the words of a fingering; any finger of a rest."""
+    rest = element.find("rest") is not None
+    return tuple(
+        TextMark(written, below, fingering=True)
+        for written, below in _fingerings(element)
+        if _FINGER_CHANGE.fullmatch(written) or (rest and written in _FINGERS)
+    )
 
 
 def _tremolo(element: ElementTree.Element, duration: Duration) -> int:

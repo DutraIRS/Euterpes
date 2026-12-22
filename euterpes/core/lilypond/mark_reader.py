@@ -5,12 +5,15 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
+from itertools import pairwise
+from typing import NamedTuple
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.markup_reader import MarkupReader, MarkupText, unquoted
 from euterpes.core.lilypond.names import LANGUAGES, note_name
 from euterpes.core.lilypond.syntax import Marks, Severity
 from euterpes.core.model import BeamMark, TextMark
+from euterpes.core.reading.names import script
 from euterpes.core.text import N_
 
 _TRANSLATE = re.compile(r"\\translate#'\(\s*(-?\d+(?:\.\d+)?)\s*\.\s*(-?\d+(?:\.\d+)?)\s*\)")
@@ -67,6 +70,8 @@ HAIRPINS = {
     **{"enddecr": ("!", False), "endcresc": ("!", False), "enddim": ("!", False)},
     **{"cresc": ("<", True), "decresc": (">", True), "dim": (">", True)},
 }
+_HAIRPIN_WORDS = {"cresc": "cresc.", "decresc": "decresc.", "dim": "dim."}
+r"""What the commands that write a hairpin as words print."""
 r"""Each hairpin command: its sign, and whether it is written as words (``\\cresc``)."""
 OPEN_TIES = {"laissezVibrer": "laissez-vibrer", "repeatTie": "repeat-tie"}
 r"""The ties with one end: ``\laissezVibrer`` leaves its note, ``\repeatTie`` reaches it."""
@@ -75,7 +80,7 @@ HARMLESS_AFTER_NOTE = frozenset(
     | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
     | {"sostenutoOff", "unaCorda", "treCorde"}
     | {"noBeam"}
-    | {"startGroup", "stopGroup", "fermataMarkup", "melisma", "melismaEnd", "breathe"}
+    | {"startGroup", "stopGroup", "breathe"}
     | {"~"}
 )
 
@@ -84,9 +89,20 @@ _FINGERS = 5
 """The highest finger number shown; 0 is the thumb of some books, or an open string."""
 
 
-_Markup = tuple[str, MarkupText, tuple[str, ...]]
-"""A markup as read: the dynamic in it, its words and how they are set, and the signs (a turn,
-accidentals) it stacks."""
+class _Markup(NamedTuple):
+    """A markup as read."""
+
+    dynamic: str
+    """The dynamic in it, or empty."""
+    text: MarkupText
+    """Its words and how they are set."""
+    signs: tuple[str, ...]
+    """The turn and the accidentals it stacks, as SMuFL names."""
+    fingers: tuple[str, ...]
+    r"""The lines of fingering it is made of (``\finger "3-5"``), from the top."""
+    marks: tuple[str, ...]
+    """The articulations and ornaments it draws among its words."""
+
 
 _SIGN_COMMANDS = {
     "flat": "accidentalFlat",
@@ -150,6 +166,7 @@ class MarkCollector:
     hairpin_start: str = ""
     hairpin_end: bool = False
     hairpin_text: bool = False
+    hairpin_words: str = ""
     texts: list[TextMark] = field(default_factory=list)
     pedal: list[str] = field(default_factory=list)
     trill_span: list[str] = field(default_factory=list)
@@ -159,6 +176,7 @@ class MarkCollector:
     finger_sides: list[str] = field(default_factory=list)
     dynamic_above: bool = False
     harmonic: bool = False
+    melisma: int = 0
     dynamic_shift: tuple[float, float] = (0.0, 0.0)
     tie_shift: tuple[float, float] = (0.0, 0.0)
     offsets: list[tuple[str, float, float]] = field(default_factory=list)
@@ -167,6 +185,10 @@ class MarkCollector:
     def made_harmonic(self, _name: str) -> None:
         r"""``\harmonic``: the note is drawn with a diamond head."""
         self.harmonic = True
+
+    def held(self, name: str) -> None:
+        r"""``\melisma`` or ``\melismaEnd``: one syllable is held over the notes between them."""
+        self.melisma += 1 if name == "melisma" else -1
 
     def merge(self, other: MarkCollector) -> None:
         r"""Add the marks kept in a variable, such as ``tei = ^\markup { Tempo I. }``."""
@@ -184,6 +206,7 @@ class MarkCollector:
         self.hairpin_start = other.hairpin_start or self.hairpin_start
         self.hairpin_end = self.hairpin_end or other.hairpin_end
         self.hairpin_text = self.hairpin_text or other.hairpin_text
+        self.hairpin_words = other.hairpin_words or self.hairpin_words
 
     def line_mark(self, name: str) -> None:
         r"""Read a pedal mark (``\sustainOn``) or a trill line's start or stop."""
@@ -232,7 +255,10 @@ class MarkCollector:
 
     def markup(self, read: _Markup, below: bool, neutral: bool = False) -> None:
         """Take a markup: a dynamic in it is drawn as the sign, other words stay words."""
-        dynamic, found, signs = read
+        dynamic, found, signs, fingers, marks = read
+        if fingers:
+            self.fingered(fingers, below, neutral, found.size)
+            return
         words = found.text
         inline = ""
         first = False
@@ -244,9 +270,9 @@ class MarkCollector:
             words = " ".join(rest.split()).replace("( ", "(").replace(" )", ")")
             if words == "()":
                 words = ""
-        if signs == ("ornamentTurn",) and not words:
-            self.articulations.append("turn")  # a turn set as a sign: the turn itself
-        elif words or signs:
+        if len(marks) == 1 and len(signs) <= (marks == ("turn",)) and not words.strip():
+            self.articulations.append(marks[0])  # a turn set as a sign: the turn itself
+        elif words or signs or marks:
             inline = dynamic if dynamic in DYNAMICS else ""
             self.texts.append(
                 replace(
@@ -255,9 +281,27 @@ class MarkCollector:
                     dynamic=inline,
                     dynamic_first=first,
                     glyphs=signs,
+                    marks=marks,
                     neutral=neutral,
                 )
             )
+
+    def fingered(
+        self, rows: tuple[str, ...], below: bool, neutral: bool, size: float = 0.0
+    ) -> None:
+        r"""Take a markup that is all fingerings, its lines from the top.
+
+        A line of one digit is the finger ``-3`` writes; one that changes finger on the key
+        (``3-5``), or is set larger or smaller, stays words, marked as a fingering.
+        """
+        for row in rows if below else reversed(rows):  # the nearest to the note first
+            if len(row) == 1 and not size:
+                self.fingers.append(int(row))
+                self.finger_sides.append("-" if neutral else "_" if below else "^")
+            else:
+                self.texts.append(
+                    TextMark(row, below, neutral=neutral, fingering=True, size=size)
+                )
 
     def louder(self, name: str) -> None:
         """Read a dynamic, which ends a hairpin begun on the same note."""
@@ -321,6 +365,8 @@ class MarkCollector:
             tie_shift=self.tie_shift,
             offsets=tuple(self.offsets),
             tie_side=self.tie_side,
+            hairpin_words=self.hairpin_words,
+            melisma=self.melisma,
         )
 
 
@@ -346,17 +392,22 @@ _SIMPLE_MARKS: dict[TokenKind, Callable[[MarkCollector], None]] = {
 
 def _hairpin_command(collected: MarkCollector, name: str) -> None:
     collected.hairpin(*HAIRPINS[name])
+    if HAIRPINS[name][0] != "!":
+        collected.hairpin_words = _HAIRPIN_WORDS.get(name, "")
 
 
 _MARK_COMMANDS: dict[str, Callable[[MarkCollector, str], None]] = {
     # A name in two of these groups is read as the later group says.
     **dict.fromkeys(HARMLESS_AFTER_NOTE, MarkCollector.ignored),
+    **dict.fromkeys(("melisma", "melismaEnd"), MarkCollector.held),
     **dict.fromkeys(OPEN_TIES, MarkCollector.open_tie),
     "rest": MarkCollector.made_rest,
     "harmonic": MarkCollector.made_harmonic,
     **dict.fromkeys(("(", ")"), MarkCollector.phrase),
     **dict.fromkeys((*PEDALS, *TRILL_SPANS, *TEXT_SPANS), MarkCollector.line_mark),
     **dict.fromkeys(ARTICULATIONS, MarkCollector.articulated),
+    # The fermata of a whole bar's rest, before LilyPond 2.24: a markup that is the sign.
+    "fermataMarkup": lambda collected, _name: collected.articulated("fermata"),
     **dict.fromkeys(HAIRPINS, _hairpin_command),
     **dict.fromkeys(DYNAMICS, MarkCollector.louder),
 }
@@ -643,6 +694,7 @@ class MarkReader(MarkupReader):
         found = self._markup_words() or MarkupText("")
         end = self._index
         signs = self._signs_between(start, end)
+        fingers = self._finger_rows(start, end)
         written = "".join(token.text for token in self._tokens[start:end])
         moved = _TRANSLATE.search(written)
         if moved is not None:  # LilyPond's y goes up, the page's down
@@ -655,7 +707,17 @@ class MarkReader(MarkupReader):
             align = _COLUMN_ALIGN.search(written)
             if align is not None:
                 found = replace(found, align="centre" if align[1] == "center" else "right")
-        return dynamic, found, signs
+        return _Markup(dynamic, found, signs, fingers, self._marks_between(start, end))
+
+    def _marks_between(self, start: int, end: int) -> tuple[str, ...]:
+        r"""The articulations a markup draws with ``\musicglyph "scripts.trill"``, in order."""
+        tokens = [t for t in self._tokens[start:end] if t.kind is not TokenKind.SPACE]
+        found = (
+            script(unquoted(following.text.lstrip("#")))
+            for token, following in pairwise(tokens)
+            if token.text == "\\musicglyph"
+        )
+        return tuple(name for name in found if name is not None)
 
     def _signs_between(self, start: int, end: int) -> tuple[str, ...]:
         r"""The turn and accidentals a markup stacks, top to bottom: ``\flat``, ``\musicglyph``."""

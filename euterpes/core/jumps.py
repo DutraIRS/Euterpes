@@ -18,6 +18,18 @@ from euterpes.core.model import Bar, Event, Section
 
 _JUMP = re.compile(r"\b(?:(D\.\s*C\.|da\s+capo)|(D\.\s*S\.|dal\s+segno))(.*)", re.IGNORECASE)
 _FINE = re.compile(r"^\s*fine\s*$", re.IGNORECASE)
+_WORDS = re.compile(
+    r"(?:(?:d\. ?[cs]\.?|da capo|dal segno|al|to|e poi|segno|coda|fine)[ .]*)+", re.IGNORECASE
+)
+"""A text that is all jump: ``D.C. al Coda``, ``Fine.``"""
+
+
+def is_jump(text: str) -> bool:
+    """Whether a text is a jump, or the place one goes to or stops at, and nothing more.
+
+    It is said of a bar line, the one at the end of what was just played, and is printed there.
+    """
+    return _WORDS.fullmatch(text.strip()) is not None
 
 
 @dataclass(frozen=True, slots=True)

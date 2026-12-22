@@ -18,8 +18,11 @@ from typing import Any, NamedTuple
 from euterpes.core.bars import build_bars, split_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_of
-from euterpes.core.jumps import find_jump, with_jump
+from euterpes.core.jumps import find_jump, is_jump, with_jump
+from euterpes.core.lilypond.chord_names import NO_CHORD, chord_name
 from euterpes.core.lilypond.extensions import BARS, numbers
+from euterpes.core.lilypond.mark_reader import DYNAMICS
+from euterpes.core.lilypond.markup_reader import finger_row
 from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, TOO_DEEP
 from euterpes.core.lilypond.syntax import (
     AlternativeNode,
@@ -30,6 +33,8 @@ from euterpes.core.lilypond.syntax import (
     BreakNode,
     CadenzaNode,
     ChangeNode,
+    ChordModeNode,
+    ChordNameNode,
     ClefNode,
     ContextNode,
     Diagnostic,
@@ -38,6 +43,7 @@ from euterpes.core.lilypond.syntax import (
     FingerSideNode,
     ForceClefNode,
     GraceNode,
+    HairpinStyleNode,
     HeadStyleNode,
     HiddenNotesNode,
     KeyNode,
@@ -70,6 +76,7 @@ from euterpes.core.lilypond.syntax import (
     StemNode,
     SystemPlaceNode,
     TempoNode,
+    TextFontNode,
     TimeNode,
     TimeStyleNode,
     TransposeNode,
@@ -195,14 +202,26 @@ class _Voice:
         self.hidden = False
         self.beam_off = False
         r"""Whether ``\autoBeamOff`` is in force: notes are beamed only by hand."""
+        self.beam_holds = False
+        r"""Whether the beam open holds a syllable: one by hand, begun under ``\autoBeamOff``."""
+        self.hairpin_text = {"cresc": False, "dim": False}
+        r"""Whether ``\<`` and ``\>`` are drawn as words (``\setTextCresc``)."""
+        self.hairpin_words = {"cresc": "", "dim": ""}
+        r"""Those words, when they are the file's own."""
+        self.hairpin_line = True
+        r"""Whether a dashed line follows a hairpin's words."""
+        self.next_hairpin: dict[str, HairpinStyleNode] = {}
+        r"""What ``\once`` asks of the next ``cresc`` or ``dim`` only, or (empty) of either."""
         self.above = False
         r"""Its dynamics and words stand over the staff: a ``Dynamics`` line written before it."""
         r"""Whether ``\hideNotes`` is in force: the notes sound but are not drawn."""
+        self.chord = ""
+        r"""The name of the last chord, in a voice of chord names."""
         self.tuplet_number = True
         self.tuplet_bracket = True
         self.tuplet_side = 0
-        self.spanner_text = ""
-        r"""The words ``\startTextSpan`` begins a line with, as last set."""
+        self.spanner_text = self.spanner_end = ""
+        r"""The words ``\startTextSpan`` begins a line with, and those it ends with, as last set."""
         self.next_tuplet: dict[str, int] = {}
         r"""What ``\once`` asks of the next tuplet only."""
         self.beam_counts: dict[bool, int] = {}
@@ -219,6 +238,9 @@ class _Voice:
         ``right``; empty when none is (they split over and under)."""
         self.next_fingers_beside: str | None = None
         r"""What ``\once \set fingeringOrientations`` asks of the next chord only."""
+        self.sign_texts: bool | None = None
+        r"""Whether ``TextScript.font-encoding`` sets this voice's words in the font of figures;
+        None where the score's own setting holds."""
         self.offsets: dict[str, tuple[float, float]] = {}
         r"""How far ``\override X.extra-offset`` moves each kind of mark, right and down."""
         self.next_offsets: dict[str, tuple[float, float]] = {}
@@ -262,9 +284,36 @@ def _place(lane: list[Event], event: Event) -> int | None:
         if existing.onset < event.onset:
             break
         if existing.onset == event.onset and _mergeable(existing, event):
-            lane[index] = replace(existing, notes=existing.notes + event.notes)
+            lane[index] = _as_chord(existing, event)
             return existing.id
     return None
+
+
+_LISTS = ("texts", "pedal", "trill_span", "text_span")
+_ONCE = ("articulations", "forced_above", "forced_below")
+_COUNTS = ("slur_starts", "slur_ends", "phrase_starts", "phrase_ends")
+_SIDES = ("slur_side", "phrase_side", "dynamic", "hairpin_start", "hairpin_words", "tremolo")
+
+
+def _as_chord(first: Event, second: Event) -> Event:
+    r"""Two notes of one voice at one moment, ``<< c2\startTrillSpan e2\f >>``: a chord.
+
+    It has the marks of both. A sign on each, such as a staccato, is printed once.
+    """
+    marks: dict[str, Any] = {name: getattr(first, name) + getattr(second, name) for name in _LISTS}
+    for name in _ONCE:
+        marks[name] = tuple(dict.fromkeys(getattr(first, name) + getattr(second, name)))
+    for name in _COUNTS:
+        marks[name] = max(getattr(first, name), getattr(second, name))
+    for name in _SIDES:
+        marks[name] = getattr(first, name) or getattr(second, name)
+    if not first.hairpin_start:
+        marks["hairpin_text"], marks["hairpin_line"] = second.hairpin_text, second.hairpin_line
+    ends = first.hairpin_end or second.hairpin_end
+    above = first.dynamic_above or second.dynamic_above
+    return replace(
+        first, notes=first.notes + second.notes, hairpin_end=ends, dynamic_above=above, **marks
+    )
 
 
 def _mergeable(first: Event, second: Event) -> bool:
@@ -354,13 +403,16 @@ class _Staff:
         return self._named.get(name)
 
     def take_waiting(self, onset: Fraction) -> tuple[TextMark, ...]:
-        """The words waiting for a note that starts here or later, which now has them."""
-        due = tuple(text for place, texts in self.waiting if place <= onset for text in texts)
-        self.waiting = [(place, texts) for place, texts in self.waiting if place > onset]
-        return due
+        """The words waiting for a note that starts here or later, which now has them.
+
+        ``Fine`` and its like go on waiting: they are said of what came before them.
+        """
+        due = [each for each in self.waiting if each[0] <= onset and not _is_jump(each)]
+        self.waiting = [each for each in self.waiting if each not in due]
+        return tuple(text for _place, texts in due for text in texts)
 
     def place_waiting(self) -> None:
-        r"""Words of a ``\mark`` with no note after it go on the last note."""
+        r"""Words of a ``\mark`` with no note after it, or a jump, go on the note before it."""
         for place, texts in self.waiting:
             self.mark_last(texts=texts, position=place)
         self.waiting = []
@@ -522,6 +574,8 @@ class _Where:
     grace_slash: bool = False
     grace_slur: bool = False
     transpositions: tuple[Interval, ...] = ()
+    chords: bool = False
+    """Among chord names: what is written as notes is not drawn on the staff."""
     pair: int = 0
     """Inside a two-note tremolo: how many times its two notes repeat."""
 
@@ -534,12 +588,17 @@ class _Interpreter:
         self._staves: list[_Staff] = []
         self._implicit: _Staff | None = None
         self._asides: list[tuple[ContextNode, _Where, Fraction, _Staff | None]] = []
-        r"""The ``Dynamics`` contexts, each with the staff it is written under, if any yet."""
+        r"""The ``Dynamics`` and ``ChordNames`` contexts, each with the staff it is written
+        under, if any yet."""
         self._moved: dict[_Voice, _Voice] = {}
         self._groups: list[tuple[GroupKind, list[_Staff]]] = []
         self._times: dict[Fraction, TimeSignature] = {}
         self._tempos: list[TempoMark] = []
+        self._marked: set[Fraction] = set()
+        r"""Where a ``\\mark`` is printed already."""
         self._tempo_shift = (0.0, 0.0)
+        self._sign_texts: dict[Fraction, bool] = {}
+        """Whether the whole score's words are set in the font of figures, by where it is asked."""
         self._next_tempo_shift: tuple[float, float] | None = None
         self._pickup: Fraction | None = None
         self._partials: dict[Fraction, Fraction] = {}
@@ -561,7 +620,7 @@ class _Interpreter:
         self._next_id = 0
         self._next_tuplet = 0
         self._last_voice: _Voice | None = None
-        self._lyric_requests: list[tuple[_Voice | str, LyricsNode]] = []
+        self._lyric_requests: list[tuple[_Voice | str, LyricsNode, Fraction]] = []
         self._pair_place = 0
 
     def run(
@@ -574,6 +633,8 @@ class _Interpreter:
 
     def _walk(self, node: Node, where: _Where, position: Fraction) -> Fraction:
         """Interpret a node at a position and return the position after it."""
+        if where.chords and isinstance(node, NoteNode):
+            return position + node.duration.length * where.scale
         handler: Callable[[_Interpreter, Any, _Where, Fraction], Fraction] = _HANDLERS[type(node)]
         return handler(self, node, where, position)
 
@@ -661,7 +722,7 @@ class _Interpreter:
     def _context(self, node: ContextNode, where: _Where, position: Fraction) -> Fraction:
         if node.body is None:
             return position
-        if node.kind == "Dynamics":  # read once every staff it could stand at is made
+        if node.kind in ("Dynamics", "ChordNames"):  # read once the staves around it are made
             made = self._staves if where.group is None else where.group
             self._asides.append((node, where, position, made[-1] if made else None))
             return position
@@ -697,7 +758,7 @@ class _Interpreter:
         return self._walk(node.body, where, position)
 
     def _read_asides(self) -> None:
-        r"""Give each ``Dynamics`` line to a voice of spacers on the staff it stands at.
+        r"""Give each line of dynamics or chord names to a voice of spacers on its staff.
 
         That is the staff written before it, under which it stands; one written before every
         staff of its group stands over the first.
@@ -709,7 +770,32 @@ class _Interpreter:
                 continue
             voice = staff.voice()
             voice.above = under is None
-            self._walk(node.body, replace(where, staff=staff, voice=voice), position)
+            inner = replace(where, staff=staff, voice=voice, chords=node.kind == "ChordNames")
+            self._walk(node.body, inner, position)
+
+    def _chord_mode(self, node: ChordModeNode, where: _Where, position: Fraction) -> Fraction:
+        r"""``\chordmode``: names over the staff in a ``ChordNames``; its notes are not made."""
+        if where.chords:
+            return self._walk(node.body, where, position)
+        message = N_("Kept as written but not shown: {what}")
+        self._report(Severity.INFO, message, node.span, what="\\chordmode")
+        return position
+
+    def _chord_name(self, node: ChordNameNode, where: _Where, position: Fraction) -> Fraction:
+        """A chord's name as words at its moment, unless the one before it is the same."""
+        voice = self._home_voice(where)
+        name = NO_CHORD
+        if node.root is not None:
+            root, bass = (
+                None if each is None else self._transposed(_absolute(each), where, node.span)
+                for each in (node.root, node.bass)
+            )
+            assert root is not None
+            name = chord_name(root, node.sort, bass)
+        shown = not (node.changes and name == voice.chord)
+        voice.chord = name
+        texts = (TextMark(name, below=not voice.above),) if shown else ()
+        return self._rest(replace(node.spacer, marks=Marks(texts=texts)), where, position)
 
     def _group_name(self, node: ContextNode, kind: GroupKind, members: list[_Staff]) -> None:
         r"""Give a piano's name (its ``\with { instrumentName }``) to its first staff.
@@ -864,13 +950,63 @@ class _Interpreter:
         self._home_voice(where).dynamic_side = node.side
         return position
 
+    def _hairpin_style(
+        self, node: HairpinStyleNode, where: _Where, position: Fraction
+    ) -> Fraction:
+        voice = self._home_voice(where)
+        if node.once:
+            asked = voice.next_hairpin.get(node.sign, node)
+            voice.next_hairpin[node.sign] = HairpinStyleNode(
+                node.span,
+                node.sign,
+                asked.as_text if node.as_text is None else node.as_text,
+                asked.words if node.words is None else node.words,
+                asked.line if node.line is None else node.line,
+            )
+            return position
+        for sign in (node.sign,) if node.sign else ():
+            if node.as_text is not None:
+                voice.hairpin_text[sign] = node.as_text
+            if node.words is not None:
+                voice.hairpin_words[sign] = node.words
+        if node.line is not None:
+            voice.hairpin_line = node.line
+        return position
+
+    def _hairpin_drawn(self, marks: Marks, where: _Where) -> tuple[bool, str, bool]:
+        """How the hairpin begun at a note is drawn: whether as words, those, and their line."""
+        voice, sign = self._home_voice(where), marks.hairpin_start
+        if not sign:
+            return marks.hairpin_text, "", True
+        as_text, words = marks.hairpin_text, marks.hairpin_words
+        if not as_text:
+            as_text, words = voice.hairpin_text[sign], voice.hairpin_words[sign]
+        line = voice.hairpin_line
+        for once in (voice.next_hairpin.pop("", None), voice.next_hairpin.pop(sign, None)):
+            if once is None:
+                continue
+            as_text = as_text if once.as_text is None else once.as_text
+            words = words if once.words is None else once.words
+            line = line if once.line is None else once.line
+        usual = "cresc." if sign == "cresc" else "dim."
+        return as_text, words if as_text and words != usual else "", line or not as_text
+
     def _slur_side(self, node: SlurSideNode, where: _Where, position: Fraction) -> Fraction:
         self._home_voice(where).slur_side = node.side
         return position
 
     def _spanner_text(self, node: SpannerTextNode, where: _Where, position: Fraction) -> Fraction:
-        self._home_voice(where).spanner_text = node.text.strip()
+        home = self._home_voice(where)
+        if node.ends:
+            home.spanner_end = node.text.strip()
+        else:
+            home.spanner_text = node.text.strip()
         return position
+
+    def _spanner_dynamic(self, marks: Marks, where: _Where) -> str:
+        """The dynamic printed at the end of a line of words that ends here: ``dim. - - - f``."""
+        ends = self._home_voice(where).spanner_end if "stop" in marks.text_span else ""
+        return ends if ends in DYNAMICS else ""
 
     def _head_style(self, node: HeadStyleNode, where: _Where, position: Fraction) -> Fraction:
         home = self._home_voice(where)
@@ -879,6 +1015,38 @@ class _Interpreter:
         else:
             home.head_style = node.style
         return position
+
+    def _text_font(self, node: TextFontNode, where: _Where, position: Fraction) -> Fraction:
+        if node.score:
+            self._sign_texts[position] = node.signs
+        else:
+            self._home_voice(where).sign_texts = node.signs
+        return position
+
+    def _with_finger_words(self, event: Event, where: _Where) -> Event:
+        """An event whose words are digits in the font of figures: they are its fingerings."""
+        signs = self._home_voice(where).sign_texts
+        if signs is None:
+            asked = [at for at in self._sign_texts if at <= event.onset]
+            signs = bool(asked) and self._sign_texts[max(asked)]
+        if not signs or not event.texts:
+            return event
+        texts = []
+        fingers: list[tuple[int, bool]] = []
+        for text in event.texts:
+            row = finger_row(text.text)
+            if len(row) == 1 and event.notes:
+                fingers.append((int(row), text.below))
+            else:
+                texts.append(replace(text, text=row, fingering=True) if row else text)
+        if not fingers:
+            return replace(event, texts=tuple(texts))
+        *before, last = event.notes
+        if last.finger is None:
+            (finger, below), *fingers = fingers
+            last = replace(last, finger=finger, finger_below=below)
+        last = replace(last, extra_fingers=(*last.extra_fingers, *fingers))
+        return replace(event, texts=tuple(texts), notes=(*before, last))
 
     def _finger_side(self, node: FingerSideNode, where: _Where, position: Fraction) -> Fraction:
         home = self._home_voice(where)
@@ -906,12 +1074,14 @@ class _Interpreter:
         return position
 
     def _mark(self, node: MarkNode, where: _Where, position: Fraction) -> Fraction:
+        r"""A ``\mark``: one is printed at a moment, over the score, however many parts write it."""
         staff = self._staff_for(where)
         if node.articulations:  # a sign over the last note's end, such as a closing fermata
             staff.mark_last(position, articulations=node.articulations)
         if node.dynamic:
             staff.mark_last(position, dynamic=node.dynamic)
-        if node.texts:  # words stand where they are written: over what comes next
+        if node.texts and position not in self._marked:
+            self._marked.add(position)  # words stand where they are written: over what comes next
             staff.waiting.append((position, node.texts))
         return position
 
@@ -1022,10 +1192,12 @@ class _Interpreter:
         return position
 
     def _tempo(self, node: TempoNode, where: _Where, position: Fraction) -> Fraction:
+        r"""A ``\tempo``, which is printed once over the score when several parts write it."""
         beat = node.beat or Fraction(1, 4)
         shift, self._next_tempo_shift = self._next_tempo_shift or self._tempo_shift, None
         mark = TempoMark(position, beat, node.per_minute, node.text, node.bold, node.italic, shift)
-        self._tempos.append(mark)
+        if mark not in self._tempos:
+            self._tempos.append(mark)
         return position
 
     def _offset(self, node: OffsetNode, where: _Where, position: Fraction) -> Fraction:
@@ -1162,6 +1334,7 @@ class _Interpreter:
         marks = node.marks
         placed = self._offsets_of(where, marks)
         counts = self._home_voice(where).beam_counts if value.kind is EventKind.NOTE else {}
+        as_text, words, line = self._hairpin_drawn(marks, where)
         event = Event(
             id=self._next_id,
             kind=value.kind,
@@ -1182,13 +1355,14 @@ class _Interpreter:
             slur_ends=marks.slur_ends,
             phrase_starts=marks.phrase_starts,
             phrase_ends=marks.phrase_ends,
+            melisma=marks.melisma + self._beam_held(marks, where),
             slur_voice=id(self._home_voice(where)),
             slur_side=marks.slur_side or self._home_voice(where).slur_side,
             phrase_side=marks.phrase_side or self._home_voice(where).slur_side,
             articulations=marks.articulations,
             forced_above=marks.forced_above,
             forced_below=marks.forced_below,
-            dynamic=marks.dynamic,
+            dynamic=marks.dynamic or self._spanner_dynamic(marks, where),
             dynamic_above=self._home_voice(where).above
             or marks.dynamic_above
             or (bool(marks.dynamic) and self._home_voice(where).dynamic_side > 0),
@@ -1198,14 +1372,16 @@ class _Interpreter:
             offsets=tuple((kind, *move) for kind, move in placed.items()),
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
-            texts=self._sided(_moved(marks.texts, placed, marks), where),
+            texts=self._sided(_moved(_texts(marks, value), placed, marks), where),
             pedal=marks.pedal,
             trill_span=marks.trill_span,
             text_span=tuple(
                 f"start:{self._home_voice(where).spanner_text}" if each == "start" else each
                 for each in marks.text_span
             ),
-            hairpin_text=marks.hairpin_text,
+            hairpin_text=as_text,
+            hairpin_words=words,
+            hairpin_line=line,
             tremolo=_tremolo_of(node, where, marks, value),
             tremolo_pair=self._next_in_pair(where, value),
             span=node.span,
@@ -1213,7 +1389,20 @@ class _Interpreter:
             hidden=self._home_voice(where).hidden,
         )
         self._next_id += 1
-        return event
+        return self._with_finger_words(event, where)
+
+    def _beam_held(self, marks: Marks, where: _Where) -> int:
+        """1 where a beam that holds a syllable begins, -1 where it ends, 0 elsewhere."""
+        voice = self._home_voice(where)
+        if where.grace:  # grace notes are beamed apart from the notes around them
+            return 0
+        if marks.beam is BeamMark.START and voice.beam_off and not voice.beam_holds:
+            voice.beam_holds = True
+            return 1
+        if marks.beam is BeamMark.END and voice.beam_holds:
+            voice.beam_holds = False
+            return -1
+        return 0
 
     def _sided(self, texts: tuple[TextMark, ...], where: _Where) -> tuple[TextMark, ...]:
         r"""Words written with ``-`` go above in ``\voiceOne`` and ``\voiceThree``, else below."""
@@ -1245,7 +1434,7 @@ class _Interpreter:
         if target is None:
             self._report(Severity.WARNING, N_("These lyrics have no music before them"), node.span)
         else:
-            self._lyric_requests.append((target, node))
+            self._lyric_requests.append((target, node, position))
         return position
 
     def _named_voice(self, name: str) -> _Voice | None:
@@ -1257,16 +1446,20 @@ class _Interpreter:
         sung: dict[int, list[Syllable]] = {}
         lines: list[LyricLine] = []
         verses: dict[int, int] = {}
-        for target, node in self._lyric_requests:
+        for target, node, position in self._lyric_requests:
             voice = self._named_voice(target) if isinstance(target, str) else target
             if voice is None:
                 message = N_("There is no voice called {name} to sing these lyrics to")
                 self._report(Severity.WARNING, message, node.span, name=str(target))
                 continue
-            notes = singable([events[i] for i in voice.event_ids() if i in events])
+            own = [events[i] for i in voice.event_ids() if i in events]
+            notes = singable(own)
             verse = verses.get(id(voice), 0)
             verses[id(voice)] = verse + 1
-            syllables, places = _align(node.tokens, len(notes), verse)
+            tokens = node.tokens
+            if node.timed:
+                notes, tokens = _by_time(tokens, own, notes, position)
+            syllables, places = _align(tokens, len(notes), verse)
             ids = tuple(e.id for e in notes)
             lines.append(LyricLine(node.body, ids, syllables, verse, places))
             for event, syllable in zip(notes, syllables, strict=True):
@@ -1600,6 +1793,12 @@ def _chord_finger(node: NoteNode, index: int) -> bool:
     return written.finger is not None and written.finger_side not in ("^", "_")
 
 
+def _is_jump(waiting: tuple[Fraction, tuple[TextMark, ...]]) -> bool:
+    """Whether words that wait for a note send the player elsewhere, after some music."""
+    place, texts = waiting
+    return place > 0 and all(is_jump(text.text) for text in texts)
+
+
 def _fingers_split(node: NoteNode, notes: tuple[Note, ...]) -> tuple[Note, ...]:
     r"""A chord's fingerings written in its ``< >`` with ``-``, split as LilyPond sets them.
 
@@ -1613,6 +1812,17 @@ def _fingers_split(node: NoteNode, notes: tuple[Note, ...]) -> tuple[Note, ...]:
     return tuple(
         replace(note, finger_below=index in lowest) if index in neutral else note
         for index, note in enumerate(notes)
+    )
+
+
+def _texts(marks: Marks, value: _Value) -> tuple[TextMark, ...]:
+    """An event's words; the fingerings of a rest, which has no head to take them, are words."""
+    if value.kind is EventKind.NOTE:
+        return marks.texts
+    fingers = zip(marks.fingers, marks.finger_sides, strict=True)
+    return (
+        *marks.texts,
+        *(TextMark(str(f), way != "^", neutral=way == "-", fingering=True) for f, way in fingers),
     )
 
 
@@ -1640,17 +1850,18 @@ def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
         return Note(pitch, tie=node.tie)
     written = node.pitches[index]
     finger, side = written.finger, written.finger_side
-    after = node.marks.fingers  # written after the note or chord: its pitches' in turn
-    sides = node.marks.finger_sides
+    # Those written after the note or chord go to its pitches with none, in turn.
+    after = tuple(zip(node.marks.fingers, node.marks.finger_sides, strict=True))
+    turn = sum(1 for before in node.pitches[:index] if before.finger is None)
+    if finger is None:
+        if turn < len(after):
+            finger, side = after[turn]
+        turn += 1
     extra: tuple[tuple[int, bool], ...] = ()
-    if finger is None and index < len(after):
-        finger = after[index]
-        side = sides[index] if index < len(sides) else "-"
-        if not node.chord:  # one note takes every fingering written after it
-            extra = tuple(
-                (number, way == "_" or (way == "-" and not upper))
-                for number, way in zip(after[1:], sides[1:], strict=False)
-            )
+    if index == len(node.pitches) - 1:  # the last takes every one that is left
+        extra = tuple(
+            (number, way == "_" or (way == "-" and not upper)) for number, way in after[turn:]
+        )
     return Note(
         pitch,
         tie=node.tie or written.tie,
@@ -1689,6 +1900,8 @@ def _combined(old: Barline | None, new: Barline) -> Barline:
 
 
 _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
+    ChordModeNode: _Interpreter._chord_mode,
+    ChordNameNode: _Interpreter._chord_name,
     SequentialNode: _Interpreter._sequential,
     SimultaneousNode: _Interpreter._simultaneous,
     ContextNode: _Interpreter._context,
@@ -1704,8 +1917,10 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     TimeStyleNode: _Interpreter._time_style,
     ForceClefNode: _Interpreter._force_clef,
     SpannerTextNode: _Interpreter._spanner_text,
+    TextFontNode: _Interpreter._text_font,
     SlurSideNode: _Interpreter._slur_side,
     DynamicSideNode: _Interpreter._dynamic_side,
+    HairpinStyleNode: _Interpreter._hairpin_style,
     AutoBeamNode: _Interpreter._auto_beam,
     HiddenNotesNode: _Interpreter._hidden_notes,
     MarkNode: _Interpreter._mark,
@@ -1738,6 +1953,37 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
 }
 
 
+def _by_time(
+    tokens: Sequence[LyricToken], events: Sequence[Event], notes: Sequence[Event], start: Fraction
+) -> tuple[list[Event], tuple[LyricToken, ...]]:
+    """The notes a line of lyrics with its own lengths is sung to, and a token for each of them.
+
+    Each syllable goes to the note sounding at its time, whether a slur is over it or not. A
+    length holds for the syllables after it until another is written, as a note's does. The
+    ``notes`` that would take a syllable by the usual rule stay in the line, with none.
+    """
+    sounding = [e for e in events if e.kind is EventKind.NOTE and not e.grace]
+    given: dict[int, list[LyricToken]] = {}
+    at, length = start, Fraction(1, 4)
+    last: int | None = None
+    for token in tokens:
+        if token.kind in ("hyphen", "extender"):
+            if last is not None:
+                given[last].append(token)
+            continue
+        note = next((e for e in reversed(sounding) if e.onset <= at < e.onset + e.length), None)
+        if token.kind == "word":
+            last = note.id if note is not None and note.id not in given else None
+            if last is not None:
+                given[last] = [token]
+            length = token.length or length
+        at += token.length or length
+    wanted = {*given, *(note.id for note in notes)}
+    sung = [event for event in sounding if event.id in wanted]
+    empty = [LyricToken("none", "", Span(0, 0))]
+    return sung, tuple(token for event in sung for token in given.get(event.id, empty))
+
+
 def _align(
     tokens: Sequence[LyricToken], count: int, verse: int
 ) -> tuple[tuple[Syllable | None, ...], tuple[tuple[Span | None, Span | None], ...]]:
@@ -1758,11 +2004,11 @@ def _align(
                 more = replace(sung, hyphen=True) if hyphen else replace(sung, extender=True)
                 syllables[last] = more
                 marks[last] = marks[last] or token.span
-        elif token.kind in ("word", "skip") and index < count:
+        elif token.kind in ("word", "skip", "none") and index < count:
             if token.kind == "word":
                 syllables[index] = Syllable(token.text, verse)
                 last = index
-            written[index] = token.span
+            written[index] = token.span if token.kind != "none" else None
             index += 1
     return tuple(syllables), tuple(zip(written, marks, strict=True))
 
@@ -1800,8 +2046,6 @@ def _close_hairpins(events: Sequence[Event]) -> tuple[Event, ...]:
         start = event.hairpin_start
         if start and running:
             end = True
-            if start == running:
-                start = ""
         if end:
             running = ""
         elif (event.dynamic or end) and not start and running:

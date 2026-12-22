@@ -58,6 +58,11 @@ _SCRIPTS = {
     "segno": "segno",
     "coda": "coda",
     "espr": "espressivo",
+    # An organist's feet: the left's signs are set under the staff, the right's over it.
+    "upedalheel": "lheel",
+    "dpedalheel": "rheel",
+    "upedaltoe": "ltoe",
+    "dpedaltoe": "rtoe",
     **{
         name: name
         for name in (

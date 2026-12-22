@@ -29,6 +29,7 @@ _CLEFS = {
 }
 
 MARKS = {
+    "glissando": "glissando",
     "staccato": "articulations/staccato",
     "staccatissimo": "articulations/staccatissimo",
     "accent": "articulations/accent",
@@ -65,6 +66,10 @@ MARKS = {
             "segno",
             "coda",
             "espressivo",
+            "lheel",
+            "rheel",
+            "ltoe",
+            "rtoe",
         )
     },
 }
@@ -110,7 +115,10 @@ class Sounding:
         word_styles: For each of ``words``, how it is set: ``italic``, ``bold``,
             ``bold italic`` or empty.
         fingers: For each pitch, its finger and whether it is set below the notes; None for none.
-        pedal: ``start``, ``stop`` or ``change``: the sustain pedal at the note.
+        more_fingers: Fingerings beyond one for each pitch, each with whether it is set below: a
+            digit, or a change of finger on one key (``3-5``).
+        pedal: ``start``, ``stop`` or ``change``: the sustain pedal at the note; or
+            ``sostenuto down`` or ``sostenuto up``.
         octave: The octave sign from this note on: 1 for 8va, 2 for 15ma, -1 and -2 for those
             below, 0 where one ends; None where nothing changes. The pitches are the ones that
             sound.
@@ -137,6 +145,7 @@ class Sounding:
     hidden: bool = False
     word_styles: tuple[str, ...] = ()
     fingers: tuple[tuple[int, bool] | None, ...] = ()
+    more_fingers: tuple[tuple[str, bool], ...] = ()
     pedal: str = ""
     octave: int | None = None
     strokes: int = 0
@@ -295,6 +304,8 @@ def _header(
     ElementTree.SubElement(fields, "miscellaneous-field", name=GRACE_SLURS).text = "yes"
     if beamed:
         ElementTree.SubElement(fields, "miscellaneous-field", name=BEAMS_MARKED).text = "yes"
+    if header.get("piece"):
+        ElementTree.SubElement(fields, "miscellaneous-field", name="piece").text = header["piece"]
     if sheet is not None:
         _defaults(root, sheet)
     for kind in ("subtitle", "dedication"):
@@ -471,13 +482,32 @@ def _tempo(measure: ElementTree.Element, tempo: Tempo) -> None:
         ElementTree.SubElement(direction, "sound", tempo=f"{quarters:g}")
 
 
+_OTHER_DYNAMICS = frozenset({"ffz", "fffz", "sffp"})
+"""Dynamics that editions print and MusicXML has no element for."""
+
+
+def _pedal(kind: str) -> ElementTree.Element:
+    if not kind.startswith("sostenuto"):
+        return ElementTree.Element("pedal", type=kind, line="no", sign="yes")
+    other = ElementTree.Element("other-direction")  # MusicXML has none for this pedal
+    other.text = kind
+    return other
+
+
+def _dynamics(name: str) -> ElementTree.Element:
+    dynamics = ElementTree.Element("dynamics")
+    if name in _OTHER_DYNAMICS:
+        ElementTree.SubElement(dynamics, "other-dynamics").text = name
+    else:
+        ElementTree.SubElement(dynamics, name)
+    return dynamics
+
+
 def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> None:
     """The dynamic, words and hairpin at a note, as directions just before it."""
     marks: list[tuple[str, ElementTree.Element]] = []
     if note.dynamic:
-        dynamics = ElementTree.Element("dynamics")
-        ElementTree.SubElement(dynamics, note.dynamic)
-        marks.append(("below", dynamics))
+        marks.append(("below", _dynamics(note.dynamic)))
     if note.hairpin:
         kind, _, as_words = note.hairpin.partition(" ")
         wedge = ElementTree.Element("wedge", type=kind)
@@ -485,8 +515,7 @@ def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> Non
             wedge.set("line-type", "dashed")
         marks.append(("below", wedge))
     if note.pedal:
-        pedal = ElementTree.Element("pedal", type=note.pedal, line="no", sign="yes")
-        marks.append(("below", pedal))
+        marks.append(("below", _pedal(note.pedal)))
     if note.octave is not None:
         marks.append(("above", _octave_shift(note.octave)))
     for number, (text, below) in enumerate(note.words):
@@ -513,7 +542,17 @@ def _octave_shift(octave: int) -> ElementTree.Element:
     return ElementTree.Element("octave-shift", type="down" if octave > 0 else "up", size=size)
 
 
-def _finger(element: ElementTree.Element, finger: tuple[int, bool]) -> None:
+def _fingers(element: ElementTree.Element, note: Sounding, index: int) -> None:
+    """The finger of one pitch of a chord, and with the last the fingers beyond one for each."""
+    own = note.fingers[index] if index < len(note.fingers) else None
+    if own is not None:
+        _finger(element, own)
+    if index >= len(note.pitches) - 1:
+        for finger in note.more_fingers:
+            _finger(element, finger)
+
+
+def _finger(element: ElementTree.Element, finger: tuple[int | str, bool]) -> None:
     notations = element.find("notations")
     if notations is None:
         notations = ElementTree.SubElement(element, "notations")
@@ -526,8 +565,7 @@ def _finger(element: ElementTree.Element, finger: tuple[int, bool]) -> None:
 
 
 def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: int) -> None:
-    if not note.grace:
-        _directions(measure, note, voice)
+    _directions(measure, note, voice)
     shown = note.shown
     if shown is None and not note.whole_bar:
         plain = note.length * (Fraction(*note.tuplet) if note.tuplet else 1)
@@ -545,8 +583,7 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
         if index == 0 and note.beam and not note.tremolo_pair:
             ElementTree.SubElement(element, "beam", number="1").text = note.beam
         _notations(element, note, tied, first=index == 0)
-        if index < len(note.fingers) and note.fingers[index] is not None:
-            _finger(element, note.fingers[index])  # type: ignore[arg-type]
+        _fingers(element, note, index)
         if index == 0:
             _lyrics(element, note)
 
@@ -635,7 +672,10 @@ def _marked(
             found = holder.find(group)
             holder = found if found is not None else ElementTree.SubElement(holder, group)
         name, _, text = name.partition("=")
-        ElementTree.SubElement(holder, name).text = text or None
+        mark = ElementTree.SubElement(holder, name)
+        mark.text = text or None
+        if name == "glissando":
+            mark.set("type", "start")
     if strokes:
         ornaments = notations.find("ornaments")
         if ornaments is None:
