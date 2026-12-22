@@ -33,6 +33,7 @@ from euterpes.core.importers.fit import (
     quintupled,
     shared_spans,
     untupled,
+    with_bars_rest,
 )
 from euterpes.core.importers.margins import with_margins
 from euterpes.core.importers.notate import silences
@@ -984,6 +985,8 @@ class _Reader:
                     ids = [each.id for event in fives or () for each in event.tuplets]
                     self._next_tuplet = max(ids, default=self._next_tuplet - 1) + 1
                 lane[first:] = fitted(fives or untupled(lane[first:], start, end), end)
+                if self._grid and start not in self._grid.partials:
+                    lane[first:] = with_bars_rest(lane[first:], start, end)
 
     def _read_measure(
         self,

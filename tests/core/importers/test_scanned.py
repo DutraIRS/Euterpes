@@ -11,7 +11,7 @@ from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.scanned import PageLine, prose, tidy, titles
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import KeyChange
+from euterpes.core.model import EventKind, KeyChange
 from euterpes.core.pitch import C_MAJOR, Key
 
 HEAD = [
@@ -365,6 +365,71 @@ def test_a_scan_is_written_with_nothing_where_its_page_had_nothing():
     written = write_score(tidy(scanned, []))
     assert written.count("r2") == 1 and not re.search(r"\br[14]", written)
     assert re.search(r"\bs1\b", written) and re.search(r"\bs4 c'2\.", written)
+
+
+def _sounds(steps: str, length: int = 1) -> str:
+    """Notes and rests (``r``) one after another, each of ``length`` eighths."""
+    kinds = {1: "<type>eighth</type>", 2: "<type>quarter</type>", 4: "<type>half</type>"}
+    kinds[6] = "<type>half</type><dot/>"
+    return "".join(
+        (
+            "<note><rest/>"
+            if step == "r"
+            else f"<note><pitch><step>{step}</step><octave>4</octave></pitch>"
+        )
+        + f"<duration>{length}</duration>{kinds[length]}</note>"
+        for step in steps
+    )
+
+
+def _bars_of(metre: str, *bars: str) -> bytes:
+    beats, unit = metre.split("/")
+    first = (
+        f"<attributes><divisions>2</divisions><time><beats>{beats}</beats>"
+        f"<beat-type>{unit}</beat-type></time></attributes>"
+    )
+    measures = "".join(
+        f'<measure number="{number}">{first if number == 1 else ""}{bar}</measure>'
+        for number, bar in enumerate(bars, start=1)
+    )
+    return (
+        '<score-partwise><part-list><score-part id="P1"/></part-list>'
+        f'<part id="P1">{measures}</part></score-partwise>'
+    ).encode()
+
+
+@pytest.mark.parametrize(
+    ("metre", "notes", "rest", "written"),
+    [
+        ("2/4", _sounds("CC", 2), _sounds("r", 4), "R2"),
+        ("3/4", _sounds("CCC", 2), _sounds("r", 6), "R2."),
+        ("6/8", _sounds("CCC", 2), _sounds("r", 6), "R2."),
+    ],
+)
+def test_a_rest_alone_in_its_bar_is_the_whole_rest_a_page_prints_there(metre, notes, rest, written):
+    """The engine names the sign by the time it lasts; the page has a whole rest in any metre."""
+    page = _bars_of(metre, notes, rest, notes)
+    assert f"{written} |" in write_score(read_musicxml(page, fit_bars=True))
+    kinds = [event.kind for event in read_musicxml(page).events()]
+    assert EventKind.MEASURE_REST not in kinds  # a file that was not scanned means what it says
+
+
+def test_a_rest_with_others_or_short_of_its_bar_keeps_its_sign():
+    beside = _bars_of("2/4", _sounds("CC", 2), _sounds("rr", 2), _sounds("Cr", 2))
+    kinds = [event.kind for event in read_musicxml(beside, fit_bars=True).events()]
+    assert EventKind.MEASURE_REST not in kinds
+    short = _bars_of("4/4", _sounds("CCCC", 2), _sounds("r", 4), _sounds("CCCC", 2))
+    kinds = [event.kind for event in read_musicxml(short, fit_bars=True).events()]
+    assert EventKind.MEASURE_REST not in kinds
+
+
+def test_the_rest_of_a_staff_that_waits_through_a_pickup_keeps_its_sign():
+    """A bar shorter than the metre says is not a whole bar: its rest is printed by its length."""
+    page = _bars_of("2/4", _sounds("r", 2), *[_sounds("CC", 2)] * 3).replace(
+        b'number="1"', b'number="1" implicit="yes"'
+    )
+    first = next(iter(read_musicxml(page, fit_bars=True).events()))
+    assert (first.kind, first.length) == (EventKind.REST, Fraction(1, 4))
 
 
 def _eighths(beams: str) -> bytes:

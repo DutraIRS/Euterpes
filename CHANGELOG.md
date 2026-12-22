@@ -13,6 +13,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Scans: **tuplets are read off the page**: a figure over a beam or in a bracket says which they
   are, and each bar is timed by them as a PDF's is. The recognition made them up where a bar
   seemed to want one, most often of three; a five read as a triplet and a bit is now a five.
+- Scans: **a bar of rest is one**: the whole rest a page prints in an empty bar of any metre was
+  written as a half rest in 2/4 and as a dotted one in 3/4 and 6/8.
 - Scans: the **endings of a repeat** are read: the brackets over the music and their numbers, also
   where one goes on over the next line of music. Those the recognition made up elsewhere are gone.
 - Scans: **what is printed on a page can be asked for without its notes being read**

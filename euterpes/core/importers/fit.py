@@ -19,7 +19,7 @@ from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
 from euterpes.core.importers.notate import note_values
-from euterpes.core.model import DEFAULT_TIME, Event, TimeSignature, Tuplet
+from euterpes.core.model import DEFAULT_TIME, Event, EventKind, TimeSignature, Tuplet
 
 
 @dataclass(frozen=True, slots=True)
@@ -628,6 +628,19 @@ def fitted(events: Sequence[Event], end: Fraction) -> list[Event]:
         if event.onset + event.length > limit:
             result[here] = _shortened(event, limit)
     return [event for event in result if event is not None]
+
+
+def with_bars_rest(events: Sequence[Event], start: Fraction, end: Fraction) -> list[Event]:
+    """A voice's events of one whole bar, a rest that fills it alone made the rest of the bar.
+
+    A page prints one sign for it whatever the metre, a whole rest in the middle of the bar. An
+    engine names that sign by the time it lasts: a half rest in a bar of 2/4, a dotted one in 3/4.
+    """
+    if len(events) == 1 and events[0].kind is EventKind.REST:
+        (rest,) = events
+        if (rest.onset, rest.onset + rest.length) == (start, end):
+            return [replace(rest, kind=EventKind.MEASURE_REST)]
+    return list(events)
 
 
 def _shortened(event: Event, limit: Fraction) -> Event | None:
