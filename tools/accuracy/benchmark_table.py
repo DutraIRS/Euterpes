@@ -37,6 +37,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -177,13 +179,33 @@ def read_piece(job: tuple[Path, Path, str, str]) -> tuple[str, Counts | None]:
 Chosen = dict[str, tuple[Path, str, list[str]]]
 
 
-def measure(tree: Path, chosen: Chosen, workers: int) -> dict[str, Pieces]:
-    """Every corpus of ``chosen`` read with the code of ``tree``: corpus -> piece -> counts."""
+def measure(tree: Path, chosen: Chosen, workers: int, label: str = "") -> dict[str, Pieces]:
+    """Every corpus of ``chosen`` read with the code of ``tree``: corpus -> piece -> counts.
+
+    A line on stderr says how far the reading is each time a piece is done.
+    """
     jobs = [
         (tree, folder, split, piece) for folder, split, names in chosen.values() for piece in names
     ]
+    lock = threading.Lock()
+    finished = [0]
+    started = time.monotonic()
+
+    def read_and_say(job: tuple[Path, Path, str, str]) -> tuple[str, Counts | None]:
+        found = read_piece(job)
+        with lock:
+            finished[0] += 1
+            minutes = (time.monotonic() - started) / 60
+            print(
+                f"[{label}] {finished[0]}/{len(jobs)} {job[2]}/{job[3]}"
+                f"{'' if found[1] else ' (not read)'}  {minutes:.1f} min",
+                file=sys.stderr,
+                flush=True,
+            )
+        return found
+
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        done = list(pool.map(read_piece, jobs))
+        done = list(pool.map(read_and_say, jobs))
     result: dict[str, Pieces] = {name: {} for name in chosen}
     for (_tree, _folder, split, _piece), (piece, found) in zip(jobs, done, strict=True):
         name = next(key for key, value in chosen.items() if value[1] == split)
@@ -264,12 +286,14 @@ def run(args: argparse.Namespace) -> int:
     else:
         chosen = {k: v for k, v in corpora(args.held_out).items() if k in args.only}
         before = None
-        now = measure(REPO, chosen, args.workers)
+        now = measure(REPO, chosen, args.workers, "now")
+        if args.json:  # kept at once, so a long baseline run does not hold it back
+            args.json.write_text(json.dumps({"now": now, "baseline": None}), encoding="utf-8")
         if args.baseline:
             target = Path(tempfile.mkdtemp(prefix="acc-base-"))
             try:
                 baseline_tree(args.baseline, target)
-                before = measure(target, chosen, args.workers)
+                before = measure(target, chosen, args.workers, "before")
             finally:
                 remove_tree(target)
     if args.json:
