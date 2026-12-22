@@ -58,6 +58,8 @@ All notable changes to Euterpes are documented here. The format follows
   two voices begins where it is printed.
 - LilyPond: `\tuplet 3/2 4 {...}` and `\tupletSpan` print a figure over each group, and a tuplet made
   only of voices parted by `\\` prints none, as in LilyPond.
+- Scans: an octave sign's **row of dots or dashes is followed along its slope**, and past the stems,
+  beams and digits that cover some of it, so the sign reaches its last note.
 - Scans: **staccato dots are looked for on the page itself**, over and under each head, at stem ends
   and beside digits, so the many that were missed are written; dots of letters, fermatas and
   repeats, and specks on staff lines, are not taken for them. **Fingerings go to the notes they

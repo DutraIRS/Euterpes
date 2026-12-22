@@ -4,6 +4,7 @@ The notes under one sound, and are written in MusicXML and LilyPond, an octave f
 stand. homr reads where they stand, so they would all come out an octave off. The word reader
 reads the sign; how far its line reaches is followed here, dash by dash. An ``8`` alone it often
 misses: old prints draw a row of dots after it, and such a row is looked for on the page itself.
+The row may slope with the notes under it, and a beam or a staff line may cover a few of its dots.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import math
 import re
 import xml.etree.ElementTree as ElementTree
+from bisect import bisect_left
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import pairwise
@@ -29,6 +31,22 @@ DOTS = 10
 """The fewest dots that make a line where no word reader read its sign."""
 EVEN = 0.7
 """The least share of a line's dots that stand as far from the last as most do."""
+UNEVEN = 0.3
+"""How much farther or nearer than most, in shares of that, one still stands as far as they."""
+
+STEP = 1.2
+"""How far a dot of a line stands from the last at most, in staff spaces."""
+OFF = 0.15
+"""How far up or down from the last."""
+COVERED = 5.0
+"""How long a stretch of a line may be covered, in staff spaces, where the line goes on after it."""
+SLOPE = 0.05
+"""How much the slope of a line may change over a covered stretch."""
+AGAIN = 4
+"""The fewest dots, as far from each other as before, that show that a line goes on."""
+
+Dot = tuple[float, float, float]
+"""A dot's left, its middle down the page and its right."""
 
 Seen = Callable[[ElementTree.Element], list[tuple[ElementTree.Element, tuple[float, float]]]]
 """The notes of a measure homr wrote, each with where on the picture it saw it."""
@@ -64,6 +82,8 @@ def find_shifts(
         return []
     matched = [(sign, found) for sign in signs if (found := _SIGN.match(sign.text.strip()))]
     grey = grey_picture(page)
+    shapes = _shapes(grey)[1]
+    dots = _dots(shapes, space)
     shifts: list[Shift] = []
     for sign, found in matched:
         figure, letters = found[1], (found[2] or "").lower()
@@ -72,6 +92,11 @@ def find_shifts(
         if where is None:
             continue
         right, dashes = dashed_reach(grey, sign, space)
+        for dot in dots:
+            if abs(dot[0] - sign.right) <= STEP * space and sign.top <= dot[1] <= sign.bottom:
+                row = _followed(dots, dot, shapes, space)
+                if len(row) >= DOTS and _even(row) and row[-1][2] > right:
+                    right, dashes = row[-1][2], len(row)
         if not letters and dashes < DASHES:
             continue
         octaves = (2 if figure == "15" else 1) * (-1 if below else 1)
@@ -101,13 +126,11 @@ def dotted_eights(grey: Any, space: float) -> list[tuple[Line, float, int]]:
     It is known by its two holes. Ink often fills one: with one left it is an 8 only where it
     stands alone, not as the last letter of a word a dotted line draws on.
     """
-    import cv2
     import numpy
 
-    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
-    _count, labels, stats, _centres = cv2.connectedComponentsWithStats(ink)
-    x, y, wide, tall = (stats[1:, column] for column in range(4))
-    dots = numpy.flatnonzero((tall <= 0.35 * space) & (wide >= 0.08 * space) & (wide <= 3 * space))
+    labels, shapes = _shapes(grey)
+    x, y, wide, tall = (shapes[:, column] for column in range(4))
+    dots = _dots(shapes, space)
     figures = numpy.flatnonzero(
         (tall >= 1.1 * space)
         & (tall <= 2.6 * space)
@@ -118,9 +141,7 @@ def dotted_eights(grey: Any, space: float) -> list[tuple[Line, float, int]]:
         (tall >= 0.6 * space) & (tall <= 3 * space) & (wide >= 0.2 * space) & (wide <= 3 * space)
     )
     found = []
-    for left, right, row in _rows(
-        [(x[n], y[n] + tall[n] / 2, x[n] + wide[n]) for n in dots], space
-    ):
+    for left, row, first_right in (row[0] for row in _rows(dots, space)):
         for n in figures:
             gap = left - (x[n] + wide[n])
             if not (-0.3 * space <= gap <= 1.5 * space and y[n] <= row <= y[n] + tall[n]):
@@ -134,10 +155,95 @@ def dotted_eights(grey: Any, space: float) -> list[tuple[Line, float, int]]:
             )
             if holes == 2 or (holes == 1 and alone):
                 box = (float(x[n]), float(y[n]), float(x[n] + wide[n]), float(y[n] + tall[n]))
-                hook = _hook(stats[1:], right, row, space)
-                found.append((Line("8", *box, 1.0), float(right), hook))
+                last = _followed(dots, (left, row, first_right), shapes, space)[-1]
+                hook = _hook(shapes, last[2], last[1], space)
+                found.append((Line("8", *box, 1.0), float(last[2]), hook))
                 break
     return found
+
+
+def _shapes(grey: Any) -> tuple[Any, Any]:
+    """The pieces of ink on a page: the number of each pixel's, and the box of each, from 1."""
+    import cv2
+
+    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    _count, labels, stats, _centres = cv2.connectedComponentsWithStats(ink)
+    return labels, stats[1:]
+
+
+def _dots(shapes: Any, space: float) -> list[Dot]:
+    """The pieces of ink small enough to be a dot or a dash of a line, from left to right."""
+    x, y, wide, tall = (shapes[:, column] for column in range(4))
+    small = (tall <= 0.35 * space) & (wide >= 0.08 * space) & (wide <= 3 * space)
+    return sorted(
+        zip(
+            x[small].tolist(),
+            (y + tall / 2)[small].tolist(),
+            (x + wide)[small].tolist(),
+            strict=True,
+        )
+    )
+
+
+def _followed(dots: list[Dot], first: Dot, shapes: Any, space: float) -> list[Dot]:
+    """The line of dots that goes on from its first, past what covers a few of them.
+
+    Past a covered stretch it goes on only where some more dots stand as far from each other as
+    before, on its way, and where it had not ended before in a hook.
+    """
+    row = [first]
+    while True:
+        after = _next(dots, row[-1], space)
+        if after is None and len(row) >= AGAIN:
+            after = _beyond(dots, row, shapes, space)
+        if after is None:
+            return row
+        row.append(after)
+
+
+def _next(dots: list[Dot], last: Dot, space: float) -> Dot | None:
+    """The next dot of a line, right after its last and level with it."""
+    near = [
+        dot
+        for dot in dots[bisect_left(dots, (last[2],)) :]
+        if dot[0] - last[2] <= STEP * space and abs(dot[1] - last[1]) <= OFF * space
+    ]
+    return min(near, key=lambda dot: dot[0] - last[2] + 3 * abs(dot[1] - last[1]), default=None)
+
+
+def _beyond(dots: list[Dot], row: list[Dot], shapes: Any, space: float) -> Dot | None:
+    """The dot a line goes on from after a covered stretch; None where it ends."""
+    last, before = row[-1], row[-min(len(row), 2 * AGAIN)]
+    if _hook(shapes, last[2], last[1], space):
+        return None
+    slope = (last[1] - before[1]) / (last[0] - before[0])
+    usual = _usual(row)
+    for dot in dots[bisect_left(dots, (last[2],)) :]:
+        along = dot[0] - last[0]
+        if along > COVERED * space:
+            return None
+        if abs(dot[1] - last[1] - slope * along) > OFF * space + SLOPE * along:
+            continue
+        run = [dot]
+        while len(run) < AGAIN and (after := _next(dots, run[-1], space)) is not None:
+            run.append(after)
+        if len(run) == AGAIN and all(
+            abs(b[0] - a[0] - usual) <= UNEVEN * usual for a, b in pairwise(run)
+        ):
+            return dot
+    return None
+
+
+def _usual(row: list[Dot]) -> float:
+    """How far a line's dots stand from each other, most of them."""
+    return median(after[0] - before[0] for before, after in pairwise(row))
+
+
+def _even(row: list[Dot]) -> bool:
+    """Whether most of a line's dots stand as far from the last as the others do."""
+    usual = _usual(row)
+    steps = [after[0] - before[0] for before, after in pairwise(row)]
+    return sum(abs(step - usual) <= UNEVEN * usual for step in steps) >= EVEN * len(steps)
 
 
 def _hook(shapes: Any, right: float, row: float, space: float) -> int:
@@ -154,34 +260,23 @@ def _hook(shapes: Any, right: float, row: float, space: float) -> int:
     return 1 if down > up else -1
 
 
-def _rows(dots: list[tuple[float, float, float]], space: float) -> list[tuple[float, float, float]]:
-    """The rows of evenly spaced dots, each its left end, its right end and its height there.
-
-    Each dot is its left, its middle down the page and its right.
-    """
-    rows: list[list[tuple[float, float, float]]] = []
-    going: list[list[tuple[float, float, float]]] = []
-    for dot in sorted(dots):
-        going = [row for row in going if dot[0] - row[-1][2] <= 1.2 * space]
+def _rows(dots: list[Dot], space: float) -> list[list[Dot]]:
+    """The rows of evenly spaced dots, as far as nothing covers them."""
+    rows: list[list[Dot]] = []
+    going: list[list[Dot]] = []
+    for dot in dots:
+        going = [row for row in going if dot[0] - row[-1][2] <= STEP * space]
         near = [
             (abs(dot[1] - row[-1][1]), at)
             for at, row in enumerate(going)
-            if dot[0] >= row[-1][2] and abs(dot[1] - row[-1][1]) <= 0.15 * space
+            if dot[0] >= row[-1][2] and abs(dot[1] - row[-1][1]) <= OFF * space
         ]
         if near:
             going[min(near)[1]].append(dot)
         else:
             rows.append([dot])
             going.append(rows[-1])
-    even = []
-    for row in rows:
-        if len(row) < DOTS:
-            continue
-        steps = [after[0] - before[0] for before, after in pairwise(row)]
-        usual = median(steps)
-        if sum(abs(step - usual) <= 0.3 * usual for step in steps) >= EVEN * len(steps):
-            even.append((row[0][0], row[-1][2], row[0][1]))
-    return even
+    return [row for row in rows if len(row) >= DOTS and _even(row)]
 
 
 def _holes(shape: Any, least: float) -> int:

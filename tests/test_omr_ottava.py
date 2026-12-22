@@ -92,6 +92,63 @@ def test_a_sign_the_word_reader_read_too_is_one() -> None:
     assert len(find_shifts(_dotted(), [_sign("8", 100, 45)], STAVES, SPACE)) == 1
 
 
+def _dots(page, places) -> None:
+    for x, y in places:
+        page[y - 2 : y + 2, x : x + 5] = 0
+
+
+READ = [_sign("8", 80, 45)]
+
+
+@pytest.mark.parametrize("signs", [[], READ], ids=["not read", "read"])
+def test_a_line_that_rises_and_falls_with_its_notes_is_followed_to_its_end(signs) -> None:
+    page = _dotted(dots=0)
+    row = [(140 + 12 * n, 70 - min(n, 15) + max(n - 25, 0)) for n in range(40)]
+    _dots(page, row)
+    (shift,) = find_shifts(page, signs, STAVES, SPACE)
+    assert shift.right == row[-1][0] + 5
+
+
+@pytest.mark.parametrize(
+    ("covered", "after", "hook", "end"),
+    [
+        (5, 10, 0, 29),  # a beam over five of its dots
+        (5, 3, 0, 15),  # three specks after it: too few to go on
+        (5, 10, 1, 15),  # ended in its hook, and another line after it
+        (9, 10, 0, 15),  # too long a stretch
+    ],
+)
+def test_a_line_goes_on_after_what_covers_a_few_of_its_dots(covered, after, hook, end) -> None:
+    page = _dotted(dots=15, hook=hook)
+    _dots(page, [(140 + 12 * n, 60) for n in range(14 + covered, 14 + covered + after)])
+    for signs in ([], READ):
+        (shift,) = find_shifts(page, signs, STAVES, SPACE)
+        assert shift.right == pytest.approx(145 + 12 * (end - 1), abs=1)
+
+
+def test_a_rising_line_goes_on_rising_after_what_covers_it() -> None:
+    page = _dotted(dots=0)
+    _dots(page, [(140 + 12 * n, 70 - 2 * n) for n in range(25) if not 9 < n < 15])
+    (shift,) = find_shifts(page, [], STAVES, SPACE)
+    assert shift.right == 145 + 12 * 24
+
+
+def test_specks_here_and_there_after_a_figure_are_no_line() -> None:
+    page = _dotted(dots=0)
+    for n in range(8):
+        for x in (140 + 28 * n, 148 + 28 * n):
+            page[58:62, x : x + 4] = 0
+    assert find_shifts(page, READ, STAVES, SPACE) == []
+
+
+def test_a_line_goes_on_only_on_its_way_and_with_its_dots_as_far_apart() -> None:
+    for step, off in ((12, 12), (24, 0)):
+        page = _dotted(dots=15)
+        _dots(page, [(140 + 12 * 18 + step * n, 60 + off) for n in range(10)])
+        (shift,) = find_shifts(page, [], STAVES, SPACE)
+        assert shift.right == pytest.approx(145 + 12 * 14, abs=1)
+
+
 @pytest.mark.parametrize(
     "drawn",
     [{"dots": 6}, {"worn": True, "word": True}],
