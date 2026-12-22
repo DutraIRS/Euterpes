@@ -66,14 +66,16 @@ def test_a_level_curve_between_two_like_heads_is_a_tie():
 
 def test_another_curve_is_a_slur_from_its_first_note_to_its_last():
     _, _, _, joins = _fixture()
-    assert joins.slur_starts == ((2, 1),)
-    assert joins.slur_stops == ((3, 1),)
+    assert (2, 1) in joins.slur_starts
+    assert (3, 1) in joins.slur_stops
 
 
-def test_a_grace_notes_own_slur_is_dropped():
+def test_a_grace_notes_own_slur_is_read_from_the_grace_note_to_the_next():
+    # The writer turns it into \appoggiatura or \acciaccatura (see the MusicXML importer).
     _, _, found, joins = _fixture()
     small = {n for n, chord in enumerate(found.chords) if chord.small}
-    assert not small & {n for n, _ in joins.slur_starts}
+    assert small & {n for n, _ in joins.slur_starts} == {13}
+    assert (14, 1) in joins.slur_stops
 
 
 def test_a_level_curve_between_different_heights_is_a_slur():
@@ -101,3 +103,16 @@ def test_a_level_curve_from_the_middle_of_two_like_heads_is_a_slur_not_a_tie():
     assert len(found.chords) == 2
     assert joins.ties == frozenset()
     assert joins.slur_starts == ((0, 1),) and joins.slur_stops == ((1, 1),)
+
+
+def test_a_slur_that_crosses_to_the_other_staff_ends_at_the_note_played_there():
+    """A bass arpeggio that runs on into the treble staff: the slur ends on the treble note."""
+    page = from_json((FIXTURES / "crossslur.page.json").read_text(encoding="utf-8"))
+    systems = find_systems(page)
+    found = read_chords(page, systems, 0)
+    joins = read_joins(page, systems, 0, found)
+    staves = [chord.staff for chord in found.chords]
+    begun = [staves[number] for number, _ in joins.slur_starts]
+    ended = [staves[number] for number, _ in joins.slur_stops]
+    assert begun == [1, 1, 1]  # at the bass notes, not at the held treble note above them
+    assert ended == [0, 0, 0]

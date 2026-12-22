@@ -178,6 +178,11 @@ _SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
 }
 _TUPLET_SIDES = {"tupletUp": 1, "tupletDown": -1, "tupletNeutral": 0}
 _TUPLET_PARTS = {"TupletNumber": "number", "TupletBracket": "bracket"}
+_OLD_TUPLET_HIDING = re.compile(
+    r"Tuplet(Number|Bracket)#'(transparent|number|bracket)(?:-visibility)?=##([tf])$"
+)
+r"""LilyPond before 2.18 hid a tuplet's figure or bracket by ``#'transparent = ##t`` or
+``#'number-visibility = ##f`` (its tokens joined); a bracket's ``'if-no-beam`` is not one."""
 _SPANNER_TEXT = re.compile(r'TextSpanner\.bound-details\.left\.text="((?:[^"\\]|\\.)*)"')
 r"""The words a line of words begins with, as the tokens of an ``\override`` read joined."""
 
@@ -1579,7 +1584,14 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return TupletStyleNode(self._end(start), number=shown, once=once)
         if "TupletBracket.stencil" in written:
             return TupletStyleNode(self._end(start), bracket=shown, once=once)
-        return None
+        old = _OLD_TUPLET_HIDING.search(written)
+        if old is None:
+            return None
+        part = "number" if old[2] == "number" or old[1] == "Number" else "bracket"
+        hides = old[2] == "transparent"
+        return TupletStyleNode(
+            self._end(start), once=once, **{part: (old[3] == "f") == hides}
+        )
 
     def _override_of(self, name: str, written: str, start: int, once: bool) -> Node | None:
         """What an override says of spanner words, system places, heads, offsets and the clock."""

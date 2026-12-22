@@ -1,7 +1,9 @@
 """Chords sorted into voices that fill their bar."""
 
+from dataclasses import replace
 from fractions import Fraction
 
+from euterpes.core.importers.partwise import Unprinted
 from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.page import Box, Glyph, Word
 from euterpes.core.reading.rhythm import (
@@ -202,3 +204,41 @@ def test_a_pickup_of_two_voices_is_as_long_as_each_voice():
     upper = [_chord(10, 3, 1), _chord(20, 3, 1)]
     lower = [_chord(10, 2, -1)]
     assert short_bar([[*upper, *lower]], Fraction(1), 2.0) == Fraction(1, 4)
+
+
+def test_three_beamed_sixteenths_before_an_eighth_in_one_beam_are_a_triplet_of_no_figure():
+    """A bar adds up: sixteenths in threes and an eighth under one beam fill it as triplets."""
+    chords = []
+    for beam in range(4):
+        chords += [_chord(10 + 20 * beam + 4 * n, 4, group=beam) for n in range(3)]
+        chords.append(_chord(10 + 20 * beam + 12, 3, group=beam))
+    found = unnumbered(chords, Fraction(1), MIDDLE)
+    assert found is not None
+    triplets = [chord for chord in found if chord.ratio is not None]
+    assert len(triplets) == 12 and all(chord.ratio == (3, 2) for chord in triplets)
+    assert all(isinstance(chord.ratio, Unprinted) for chord in triplets)
+
+
+def test_a_figure_printed_in_the_bar_is_shown_by_the_first_group_of_its_size():
+    chords = [_chord(10 + 5 * n, 3, group=n // 3) for n in range(6)]
+    chords[0] = replace(chords[0], figure=3)
+    found = unnumbered(chords, Fraction(1, 2), MIDDLE)
+    assert found is not None
+    assert not isinstance(found[0].ratio, Unprinted)
+    assert isinstance(found[3].ratio, Unprinted)
+
+
+def test_equal_notes_that_overfill_the_bar_by_a_ratio_are_all_in_that_tuplet():
+    """Ten eighths in a bar of 4/4 are ten fifths of a half note, whatever the beams."""
+    sizes = frozenset({3, 5, 6})
+    chords = [_chord(10 + 4 * n, 3, group=(0 if n < 3 else 1 if n < 8 else 2)) for n in range(10)]
+    found = unnumbered(chords, Fraction(1), MIDDLE, sizes)
+    assert found is not None
+    assert all(chord.ratio == (5, 4) for chord in found)
+    assert sum((chord.length for chord in found), Fraction(0)) == 1
+
+
+def test_a_two_note_tremolo_sounds_for_half_of_what_each_note_shows():
+    chord = _chord(10, 1)
+    assert chord.length == Fraction(1, 2)
+    assert replace(chord, pair=1).length == Fraction(1, 4)

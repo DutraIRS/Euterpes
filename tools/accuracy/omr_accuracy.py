@@ -223,14 +223,32 @@ def _tuplets(score: Score) -> list[tuple[Fraction, str]]:
     The figure is what the page shows: ``\times 5/5`` inside ``\scaleDurations #'(4 . 5)`` and a
     reading's 5 in the time of 4 both print a 5.
 
-    A tuplet shows on the page by its figure or its bracket. One with neither, and a
-    ``\scaleDurations`` passage, print nothing: the notes' lengths judge them.
+    A tuplet shows on the page by its figure or its bracket, and LilyPond draws no bracket over
+    notes that one beam joins. One with neither, and a ``\scaleDurations`` passage, print
+    nothing: the notes' lengths judge them.
     """
+    beam_of = {
+        event.id: number
+        for number, group in enumerate(
+            group
+            for staff in score.staves
+            for voice in staff.voices
+            for group in beam_groups(voice.events, score)
+        )
+        for event in group
+    }
+    events = list(score.events())
+    joined: dict[int, set[int]] = {}
+    for event in events:
+        for tuplet in event.tuplets:
+            joined.setdefault(tuplet.id, set()).add(beam_of.get(event.id, -1 - event.id))
     found: list[tuple[Fraction, str]] = []
     seen: set[int] = set()
-    for event in score.events():
+    for event in events:
         for tuplet in event.tuplets:
-            if tuplet.id not in seen and (tuplet.number or tuplet.bracket) and not tuplet.scaled:
+            if tuplet.id in seen or tuplet.scaled:
+                continue
+            if tuplet.number or (tuplet.bracket and len(joined[tuplet.id]) > 1):
                 seen.add(tuplet.id)
                 found.append((event.onset, str(tuplet.numerator)))
     return found

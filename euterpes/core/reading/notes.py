@@ -11,6 +11,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
+from itertools import pairwise
 
 from euterpes.core.reading import names
 from euterpes.core.reading.page import Box, Glyph, Page
@@ -59,7 +60,12 @@ class Chord:
         ratio: The tuplet it sits in, as (notes, in the time of); None when it is in none.
         opens: Whether it is the first of its tuplet.
         closes: Whether it is the last of its tuplet.
-        strokes: How many strokes slant across its stem: a note trembled on its own.
+        strokes: How many strokes slant across its stem: a note trembled on its own; for the
+            notes of a two-note tremolo, how many beams join them.
+        pair: 1 for the first and 2 for the second of two notes joined by tremolo beams, which
+            sound for half of what each shows; 0 for neither.
+        figure: A tuplet's figure printed beside it that no group of that size has taken yet:
+            the first group of that size in its bar shows it.
     """
 
     x: float
@@ -76,6 +82,8 @@ class Chord:
     opens: bool = False
     closes: bool = False
     strokes: int = 0
+    pair: int = 0
+    figure: int = 0
 
     @property
     def written(self) -> Fraction:
@@ -85,10 +93,11 @@ class Chord:
 
     @property
     def length(self) -> Fraction:
-        """How long it lasts: as written, shortened by the tuplet it sits in."""
+        """How long it lasts: as written, halved in a two-note tremolo, shortened by its tuplet."""
+        found = self.written / 2 if self.pair else self.written
         if self.ratio is None:
-            return self.written
-        return self.written * Fraction(self.ratio[1], self.ratio[0])
+            return found
+        return found * Fraction(self.ratio[1], self.ratio[0])
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,6 +184,7 @@ def read_chords(page: Page, systems: Sequence[System], index: int) -> Found:
     taken: set[int] = set()
     stemmed = _stemmed(work, heads, taken)
     groups = _groups(stemmed)
+    _pairs(stemmed, groups)
     chords.extend(stemmed)
     chords.extend(_stemless(work, [gi for gi in heads if gi not in taken]))
     chords.extend(_rests(work))
@@ -202,6 +212,76 @@ class _Draft:
     slashed: bool = False
     left: float = 0.0
     strokes: int = 0
+    levels: int = 0
+    """How many beams stand on its stem, where a beam crosses it."""
+    pair: int = 0
+    upright: Upright | None = None
+    """The stem it stands on."""
+
+
+def _x(draft: _Draft) -> float:
+    return draft.upright.x if draft.upright else 0.0
+
+
+def _neighbours(work: _Work, drafts: list[_Draft], beam: _Beam) -> tuple[_Draft, _Draft] | None:
+    """The two notes a beam that touches no stem lies between, when it spans most of the way."""
+    middle = (beam.left_y + beam.right_y) / 2
+    reach = 0.3 * work.space
+    around = [
+        draft
+        for draft in drafts
+        if draft.upright is not None
+        and draft.value < 3
+        and draft.upright.top - reach <= middle <= draft.upright.bottom + reach
+    ]
+    before = [draft for draft in around if _x(draft) < beam.left - 0.1]
+    after = [draft for draft in around if _x(draft) > beam.right + 0.1]
+    if not before or not after:
+        return None
+    left, right = max(before, key=_x), min(after, key=_x)
+    spans = beam.right - beam.left >= 0.6 * (_x(right) - _x(left))
+    return (left, right) if spans else None
+
+
+def _twin_beams(work: _Work, drafts: list[_Draft], beams: list[_Beam], touching: set[int]) -> None:
+    """Mark two notes with beams between them that touch neither stem as a tremolo of two.
+
+    A beam that reaches no stem, between the stems of two neighbouring notes (halfway up
+    them, for quarter notes), is the tremolo of those two. Its beams are the strokes.
+    """
+    between: dict[tuple[int, int], tuple[tuple[_Draft, _Draft], list[float]]] = {}
+    for number, beam in enumerate(beams):
+        found = None if number in touching else _neighbours(work, drafts, beam)
+        if found is not None:
+            key = (id(found[0]), id(found[1]))
+            between.setdefault(key, (found, []))[1].append((beam.left_y + beam.right_y) / 2)
+    for pair, heights in between.values():
+        if any(draft.pair for draft in pair):
+            continue
+        heights.sort()
+        gaps = sum(1 for low, high in pairwise(heights) if high - low > 0.45 * work.space)
+        for place, draft in enumerate(pair, start=1):
+            draft.pair = place
+            draft.strokes = 1 + gaps
+
+
+def _pairs(drafts: list[_Draft], groups: dict[int, int]) -> None:
+    """Mark two hollow notes that a beam joins as the two notes of a tremolo.
+
+    Half and whole notes are never beamed; a beam between two of them is the tremolo of two
+    notes, each of which sounds for half of what it shows. Its beams are the strokes.
+    """
+    members: dict[int, list[_Draft]] = {}
+    for draft in drafts:
+        if id(draft) in groups and draft.value < 2:
+            members.setdefault(groups[id(draft)], []).append(draft)
+    for found in members.values():
+        beamed = sum(1 for draft in drafts if groups.get(id(draft)) == groups[id(found[0])])
+        if len(found) != 2 or beamed != 2:
+            continue
+        for place, draft in enumerate(sorted(found, key=lambda each: each.left), start=1):
+            draft.pair = place
+            draft.strokes = draft.levels
 
 
 def _own_glyphs(page: Page, systems: Sequence[System], index: int) -> dict[int, int]:
@@ -293,8 +373,11 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
                 small and _slashed(work, stem),
                 min(work.glyph(gi).box.left for gi in mine),
                 _levels(work, stem, beams, trembled),
+                _levels(work, stem, beams, crossing),
+                upright=stem,
             )
         )
+    _twin_beams(work, drafts, beams, {number for found in crossings for number in found})
     return drafts
 
 
@@ -744,4 +827,5 @@ def _chord(work: _Work, draft: _Draft, group: int = -1) -> Chord:
         group,
         draft.slashed,
         strokes=draft.strokes,
+        pair=draft.pair,
     )

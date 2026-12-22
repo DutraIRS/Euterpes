@@ -16,7 +16,7 @@ from xml.etree import ElementTree
 from euterpes.core.duration import Duration
 from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.model import Clef
-from euterpes.core.musicxml_names import BEAMS_MARKED, CREATORS, NOTE_TYPES
+from euterpes.core.musicxml_names import BEAMS_MARKED, CREATORS, GRACE_SLURS, NOTE_TYPES
 from euterpes.core.pitch import Key, Pitch
 
 _STEPS = "CDEFGAB"
@@ -72,6 +72,25 @@ MARKS = {
 its own is an ``other-ornament`` whose text is its name, after the ``=``."""
 
 
+class Unprinted(tuple[int, int]):
+    """A tuplet's ratio, (notes, in the time of), whose figure and bracket the page does not show.
+
+    A group of beamed notes that the bar's sum makes a tuplet carries no figure when the
+    printed one stands over its first group only (or over another staff's). It is written with
+    neither figure nor bracket, so that the page is reproduced as printed. Equal to the plain
+    pair, so the notes' lengths are read the same.
+    """
+
+    __slots__ = ()
+
+
+TREMOLO_TYPES = ("single", "start", "stop")
+"""The MusicXML ``tremolo`` type, by ``Sounding.tremolo_pair``."""
+
+NO_FIGURE = {"show-number": "none", "bracket": "no"}
+"""The attributes of a MusicXML ``tuplet`` that shows neither its figure nor its bracket."""
+
+
 @dataclass
 class Sounding:
     """A note, a chord or a rest.
@@ -121,6 +140,9 @@ class Sounding:
     pedal: str = ""
     octave: int | None = None
     strokes: int = 0
+    tremolo_pair: int = 0
+    """1 for the first and 2 for the second of two notes joined by tremolo beams (``strokes``
+    of them), each of which lasts as long as ``length`` says; 0 for neither."""
     beam: str = ""
 
 
@@ -189,6 +211,8 @@ class Bar:
 
     voices: dict[str, list[Sounding]] = field(default_factory=dict)
     key: Key | None = None
+    staff_keys: dict[int, Key] = field(default_factory=dict)
+    """A key that begins here on one staff only (a part in another key), by staff from 1."""
     time: tuple[int, int, str] | None = None
     clefs: dict[int, Clef] = field(default_factory=dict)
     transposes: dict[int, int] = field(default_factory=dict)
@@ -267,8 +291,9 @@ def _header(
     for name, kind in CREATORS.items():
         if header.get(name):
             ElementTree.SubElement(identification, "creator", type=kind).text = header[name]
+    fields = ElementTree.SubElement(identification, "miscellaneous")
+    ElementTree.SubElement(fields, "miscellaneous-field", name=GRACE_SLURS).text = "yes"
     if beamed:
-        fields = ElementTree.SubElement(identification, "miscellaneous")
         ElementTree.SubElement(fields, "miscellaneous-field", name=BEAMS_MARKED).text = "yes"
     if sheet is not None:
         _defaults(root, sheet)
@@ -369,17 +394,33 @@ def _right_barline(measure: ElementTree.Element, bar: Bar) -> None:
         ElementTree.SubElement(barline, "repeat", direction="backward")
 
 
+def _write_keys(attributes: ElementTree.Element, bar: Bar) -> None:
+    """The bar's key for every staff, then the keys of single staves."""
+    keys: list[tuple[int | None, Key]] = [] if bar.key is None else [(None, bar.key)]
+    keys.extend(sorted(bar.staff_keys.items()))
+    for staff, key in keys:
+        element = ElementTree.SubElement(attributes, "key")
+        if staff is not None:
+            element.set("number", str(staff))
+        ElementTree.SubElement(element, "fifths").text = str(max(min(key.fifths, 7), -7))
+        ElementTree.SubElement(element, "mode").text = key.mode
+
+
 def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: int | None) -> None:
-    changes = (bar.key, bar.time, bar.clefs or None, bar.transposes or None, bar.staves or None)
+    changes = (
+        bar.key,
+        bar.staff_keys or None,
+        bar.time,
+        bar.clefs or None,
+        bar.transposes or None,
+        bar.staves or None,
+    )
     if divisions is None and all(change is None for change in changes):
         return
     attributes = ElementTree.SubElement(measure, "attributes")
     if divisions is not None:
         ElementTree.SubElement(attributes, "divisions").text = str(divisions)
-    if bar.key is not None:
-        key = ElementTree.SubElement(attributes, "key")
-        ElementTree.SubElement(key, "fifths").text = str(max(min(bar.key.fifths, 7), -7))
-        ElementTree.SubElement(key, "mode").text = bar.key.mode
+    _write_keys(attributes, bar)
     if bar.time is not None:
         beats, beat_type, symbol = bar.time
         time = ElementTree.SubElement(attributes, "time")
@@ -501,7 +542,7 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
         ElementTree.SubElement(element, "voice").text = voice
         _look(element, shown, note.tuplet)
         ElementTree.SubElement(element, "staff").text = str(note.staff)
-        if index == 0 and note.beam:
+        if index == 0 and note.beam and not note.tremolo_pair:
             ElementTree.SubElement(element, "beam", number="1").text = note.beam
         _notations(element, note, tied, first=index == 0)
         if index < len(note.fingers) and note.fingers[index] is not None:
@@ -575,13 +616,17 @@ def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: 
     for _slur in range(note.slur_starts):
         ElementTree.SubElement(notations, "slur", type="start")
     if note.tuplet_start:
-        ElementTree.SubElement(notations, "tuplet", type="start")
+        mark = ElementTree.SubElement(notations, "tuplet", type="start")
+        if isinstance(note.tuplet, Unprinted):
+            mark.attrib.update(NO_FIGURE)
     if note.tuplet_stop:
         ElementTree.SubElement(notations, "tuplet", type="stop")
-    _marked(notations, marks, note.strokes)
+    _marked(notations, marks, note.strokes, TREMOLO_TYPES[note.tremolo_pair])
 
 
-def _marked(notations: ElementTree.Element, marks: list[str], strokes: int) -> None:
+def _marked(
+    notations: ElementTree.Element, marks: list[str], strokes: int, kind: str = "single"
+) -> None:
     """Write the marks of a note, and the strokes of a tremble across its stem."""
     for path in marks:
         holder = notations
@@ -595,7 +640,7 @@ def _marked(notations: ElementTree.Element, marks: list[str], strokes: int) -> N
         ornaments = notations.find("ornaments")
         if ornaments is None:
             ornaments = ElementTree.SubElement(notations, "ornaments")
-        ElementTree.SubElement(ornaments, "tremolo", type="single").text = str(strokes)
+        ElementTree.SubElement(ornaments, "tremolo", type=kind).text = str(strokes)
 
 
 def _lyrics(element: ElementTree.Element, note: Sounding) -> None:

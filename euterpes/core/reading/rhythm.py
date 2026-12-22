@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import replace
 from fractions import Fraction
+from itertools import groupby
 
+from euterpes.core.importers.partwise import Unprinted
 from euterpes.core.reading.notes import Chord
 from euterpes.core.reading.page import Word
 
@@ -176,10 +179,14 @@ def _best_run(
     return None if best is None else (best[4], best[5])
 
 
-def _give(chords: list[Chord], members: Sequence[int], ratio: tuple[int, int]) -> None:
+def _give(
+    chords: list[Chord], members: Sequence[int], ratio: tuple[int, int], printed: bool = True
+) -> None:
+    """Make the members one tuplet; with ``printed`` False the page shows no figure for it."""
     last = len(members) - 1
+    shown = ratio if printed else Unprinted(ratio)
     for place, k in enumerate(members):
-        chords[k] = replace(chords[k], ratio=ratio, opens=place == 0, closes=place == last)
+        chords[k] = replace(chords[k], ratio=shown, opens=place == 0, closes=place == last)
 
 
 def numbered(
@@ -203,6 +210,8 @@ def numbered(
         found = _best_run(line, made, anchor, number, at, space, several)
         if found is not None:
             _give(made, line[found[0] : found[1]], ratio)
+        else:
+            made[anchor] = replace(made[anchor], figure=number)
     return made
 
 
@@ -281,38 +290,124 @@ UNNUMBERED = frozenset({3, 6})
 (five, seven) are read so only when the piece numbers one of that size somewhere."""
 
 
+def _runs(chords: Sequence[Chord]) -> list[list[int]]:
+    """The runs of equal beamed notes that may be a tuplet, as indices into ``chords``.
+
+    A beam's notes of one value, side by side, with no dot and no tuplet yet, make a run: the
+    three sixteenths that open a beam which closes on an eighth are one, as are the six of a
+    beam of sixteenths. A run of three, five, six or seven is one candidate; a longer run of
+    threes is cut into groups of three (nine eighths under one beam are three triplets).
+    """
+    beams: dict[int, list[int]] = {}
+    for k, chord in enumerate(chords):
+        if chord.group >= 0:
+            beams.setdefault(chord.group, []).append(k)
+
+    def key(k: int) -> int | None:
+        chord = chords[k]
+        plain = chord.ratio is None and chord.dots == 0 and chord.rest is None
+        return chord.value if plain else None
+
+    found: list[list[int]] = []
+    for members in beams.values():
+        for value, run in groupby(members, key):
+            together = list(run)
+            if value is None:
+                continue
+            if len(together) in (3, 5, 6, 7):
+                found.append(together)
+            elif len(together) % 3 == 0:
+                found += [together[i : i + 3] for i in range(0, len(together), 3)]
+    return found
+
+
 def unnumbered(
     chords: Sequence[Chord],
     measure: Fraction,
     middle_y: float,
     sizes: frozenset[int] = frozenset({3, 5, 6, 7}),
+    space: float = 0.0,
 ) -> list[Chord] | None:
-    """The chords, beamed groups of three, five, six or seven read as tuplets.
+    """The chords, runs of three, five, six or seven beamed notes read as tuplets.
 
-    Only when that, and nothing less, makes the bar fill; None when no such reading does. Only
-    groups of the given ``sizes`` count. A pair of beamed notes with a rest beside it counts as
-    a triplet.
+    A bar adds up: when the notes as written overfill it and, with some runs of equal beamed
+    notes (see ``_runs``) taken as tuplets, they fill it exactly, those runs are tuplets whose
+    figure the page does not print (a figure over the first group only, or over another
+    staff's). Only when that, and nothing less, makes the bar fill; None when no such reading
+    does. Only runs of the given ``sizes`` count. A pair of beamed notes with a rest beside it
+    counts as a triplet. With the staff ``space``, a bar of several voices on the staff may
+    be the one that fills (see ``dealt``).
     """
-    groups = {group: found for group, found in _grouped(chords).items() if len(found) in sizes}
-    tries = [None, *(size for size in (3, 6, 5, 7) if size in sizes)]
-    for only in tries:
+
+    def fills(trial: list[Chord]) -> bool:
+        if voices(trial, measure, middle_y) is not None:
+            return True
+        return space > 0 and dealt(trial, measure, space, {}) is not None
+
+    figures = Counter(chord.figure for chord in chords if chord.figure)
+    runs = [run for run in _runs(chords) if len(run) in sizes]
+    options = [_whole_bar(chords, measure, sizes), (runs, 0)]
+    options += [
+        ([run for run in runs if len(run) == size], 0) for size in (3, 6, 5, 7) if size in sizes
+    ]
+    for chosen, number in options:
         trial = list(chords)
-        changed = False
-        for members in groups.values():
-            if only is not None and len(members) != only:
-                continue
-            _give(trial, members, RATIOS[len(members)])
-            changed = True
-        if changed and voices(trial, measure, middle_y) is not None:
+        _give_all(trial, chosen, figures, number)
+        if chosen and fills(trial):
             return trial
     padded = _with_rests(chords)
     if padded:
         trial = list(chords)
-        for members in [*groups.values(), *padded.values()]:
-            _give(trial, members, RATIOS[len(members)])
-        if voices(trial, measure, middle_y) is not None:
+        _give_all(trial, [*runs, *padded.values()], figures)
+        if fills(trial):
             return trial
     return None
+
+
+def _give_all(
+    chords: list[Chord], groups: Sequence[Sequence[int]], figures: Counter[int], number: int = 0
+) -> None:
+    """Make each group a tuplet (of ``number`` notes, else as many as it has).
+
+    The first of each size in the bar shows a figure that stands printed in it.
+    """
+    left = Counter(figures)
+    for members in sorted(groups, key=lambda each: each[0]):
+        size = number or len(members)
+        shown = left[size] > 0
+        left[size] -= shown
+        _give(chords, members, RATIOS[size], printed=shown)
+
+
+def _whole_bar(
+    chords: Sequence[Chord], measure: Fraction, sizes: frozenset[int]
+) -> tuple[list[list[int]], int]:
+    """Notes all of one value that overfill the bar by a tuplet's ratio: all of them are in it.
+
+    Equal notes stand at equal distances: ten eighths in a bar of 4/4 are ten notes of a tenth
+    of the bar, all five-in-the-time-of-four, however the beams group them.
+    Only notes under beams: quarters and rests that
+    are no figure of the beams stand for are no evidence of a tuplet.
+    """
+    first = chords[0] if chords else None
+    if first is None or any(
+        chord.value != first.value or chord.dots or chord.ratio or chord.rest is not None
+        or chord.group < 0
+        for chord in chords
+    ):
+        return [], 0
+    ratio = measure / _written(chords)
+    size = next((n for n in sorted(sizes) if n in RATIOS and Fraction(RATIOS[n][1], n) == ratio), 0)
+    if size == 0 or len(chords) % size:
+        return [], 0
+    beams: dict[int, list[int]] = {}
+    for k, chord in enumerate(chords):
+        beams.setdefault(chord.group if chord.group >= 0 else -1 - k, []).append(k)
+    return list(beams.values()), size
+
+
+def _written(chords: Sequence[Chord]) -> Fraction:
+    return sum((chord.written for chord in chords), Fraction(0))
 
 
 def repeated(

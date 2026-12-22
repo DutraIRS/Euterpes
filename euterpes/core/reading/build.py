@@ -18,6 +18,7 @@ from euterpes.core.pitch import Key, Pitch
 from euterpes.core.reading import arranging, names
 from euterpes.core.reading.curves import Joins, read_joins
 from euterpes.core.reading.marks import Marks, read_marks
+from euterpes.core.reading.metre import MOST_BARS, cuts
 from euterpes.core.reading.notes import Chord, Found
 from euterpes.core.reading.notes import read_chords as _read_chords
 from euterpes.core.reading.page import Page, Word
@@ -71,8 +72,10 @@ class _State:
     running: Running = field(default_factory=Running)
     part: partwise.Part = field(default_factory=lambda: partwise.Part(name="", staves=0))
     unsolved: list[Unsolved] = field(default_factory=list)
-    told_key: int | None = None
+    told_key: int | None = None  # the key written for every staff
+    told_keys: dict[int, int] = field(default_factory=dict)  # a staff's own, when it differs
     told_time: tuple[int, int, str] | None = None
+    printed_time: bool = False  # whether any time signature has been printed so far
     told_clefs: dict[int, Clef] = field(default_factory=dict)
     open_octaves: dict[int, int] = field(default_factory=dict)
     written_octave: dict[int, int] = field(default_factory=dict)
@@ -223,6 +226,7 @@ def _read_system(state: _State, page: Page, systems: list[System], index: int) -
     spans = regions(system, found)
     if not spans:
         return
+    spans = _by_metre(state, system, (found, signs, extras), spans)
     applied = dict.fromkeys(range(len(system.staves)), 0)
     first_bar = True
     made: list[partwise.Bar] = []
@@ -402,24 +406,104 @@ def _counted(
     return plain
 
 
-def _signed_bar(state: _State, signs: Signs, region: tuple[float, float]) -> partwise.Bar:
-    """A new bar, with the key and the time that begin in ``region`` where they have changed."""
+def _signed_bar(
+    state: _State, signs: Signs, system: System, region: tuple[float, float]
+) -> partwise.Bar:
+    """A new bar, with the keys and the time that begin in ``region`` where they have changed.
+
+    A key signature belongs to its staff. A staff follows the top staff's signature unless it
+    prints another of its own, so one bar tells a key to every staff, or to one staff alone.
+    """
     left, first = region
     running = state.running
+    slots = range(state.offset, state.offset + len(system.staves))
     for key in signs.keys:
         if left <= key.x < first:
-            running.fifths = key.fifths
+            for slot in slots:
+                running.fifths[slot] = key.fifths
+    for key in signs.staff_keys:
+        if left <= key.x < first:
+            running.fifths[key.staff + state.offset] = key.fifths
     for sign in signs.times:
         if left <= sign.x < first:
             running.time = (sign.numerator, sign.denominator, sign.symbol)
+            state.printed_time = True
     bar = partwise.Bar()
-    if state.told_key != running.fifths:
-        bar.key = Key(running.fifths)
-        state.told_key = running.fifths
+    _tell_keys(state, bar, slots)
     if state.told_time != running.time:
         bar.time = running.time
         state.told_time = running.time
     return bar
+
+
+def _tell_keys(state: _State, bar: partwise.Bar, slots: range) -> None:
+    """Write on ``bar`` the key of each staff that is not the one written last.
+
+    Staves that all stand in one key are told it once, for every staff of the part; a staff in
+    a key of its own is told its key alone.
+    """
+    wanted = {slot: state.running.fifths.get(slot, 0) for slot in slots}
+    told = {slot: state.told_keys.get(slot, state.told_key) for slot in slots}
+    if len(set(wanted.values())) == 1:
+        key = next(iter(wanted.values()))
+        if any(each != key for each in told.values()):
+            bar.key = Key(key)
+            state.told_key = key
+            state.told_keys.clear()
+        return
+    for slot, fifths in wanted.items():
+        if told[slot] != fifths:
+            bar.staff_keys[slot + 1] = Key(fifths)
+            state.told_keys[slot] = fifths
+
+
+def _entries(
+    found: Found, extras: _Extras, staff_index: int, span: tuple[float, float]
+) -> list[tuple[int, Chord]]:
+    """A staff's chords between two x, with their numbers, from the left; no metronome marks."""
+    left, right = span
+    return sorted(
+        (
+            (n, c)
+            for n, c in enumerate(found.chords)
+            if c.staff == staff_index
+            and left <= c.x < right
+            and n not in extras.words.metronome_chords
+        ),
+        key=lambda entry: entry[1].x,
+    )
+
+
+def _by_metre(
+    state: _State,
+    system: System,
+    read: tuple[Found, Signs, _Extras],
+    spans: list[tuple[float, float]],
+) -> list[tuple[float, float]]:
+    """The regions of a line that prints no bar line, cut into bars by the printed metre.
+
+    A line with no bar line holds a whole number of bars of the time signature in force, and
+    its notes begin a bar where the metre says. The line is cut there when its notes fill a
+    whole number of bars in every staff; otherwise it is left as one region and so flagged.
+    """
+    found, signs, extras = read
+    if system.boundaries or len(spans) != 1:
+        return spans
+    printed = signs.times[-1] if signs.times else None
+    if printed is None and not state.printed_time:
+        return spans  # no time signature has been printed: the metre is not known
+    time = (printed.numerator, printed.denominator) if printed else state.running.time[:2]
+    measure = Fraction(time[0], time[1])
+    left, right = spans[0]
+    entries = [_entries(found, extras, n, (left, right)) for n in range(len(system.staves))]
+    total = max((sum((c.length for _, c in each), Fraction(0)) for each in entries), default=0)
+    middles = [staff.lines[2] for staff in system.staves]
+    for count in range(2, min(MOST_BARS, int(total / measure) + 1) + 1):
+        plain = _counted(entries, extras.numbers, system, (left, right, count * measure))
+        edges = cuts([[c for _, c in e] for e in plain], (count, measure), middles, system.space)
+        if edges is not None:
+            return list(pairwise([left, *edges, right]))
+    return spans
 
 
 def _read_region(
@@ -433,21 +517,12 @@ def _read_region(
     found, signs, extras = read
     left, right, first = region
     running = state.running
-    bar = _signed_bar(state, signs, (left, first))
+    bar = _signed_bar(state, signs, system, (left, first))
     measure = Fraction(running.time[0], running.time[1])
     by_staff: list[list[tuple[int, Chord]]] = []
     pitches: dict[int, tuple[tuple[Pitch, int], ...]] = {}
     for staff_index in range(len(system.staves)):
-        entries = sorted(
-            (
-                (n, c)
-                for n, c in enumerate(found.chords)
-                if c.staff == staff_index
-                and left <= c.x < right
-                and n not in extras.words.metronome_chords
-            ),
-            key=lambda entry: entry[1].x,
-        )
+        entries = _entries(found, extras, staff_index, (left, right))
         _pitch_staff(
             state, (system, signs, extras.shifts), applied, staff_index, entries, pitches, bar
         )
@@ -533,7 +608,10 @@ def _pitch_staff(
                     memory[line] = carried[line]
         found = [
             (
-                _raised(pitch_of(head, staff, middle, running.fifths, memory), shifts.get(number)),
+                _raised(
+                    pitch_of(head, staff, middle, running.fifths.get(slot, 0), memory),
+                    shifts.get(number),
+                ),
                 place,
             )
             for place, head in enumerate(chord.heads)
@@ -612,6 +690,7 @@ def _sounding(
         lyrics=extras.lyrics.get(number, ()),
         octave=extras.shifts.get(number, 0),
         strokes=chord.strokes,
+        tremolo_pair=chord.pair,
         staff=staff + 1,
     )
 
@@ -655,13 +734,15 @@ def _sorted(
         found = dealt(chords, length, space, gaps)
     if found is not None:
         return found, entries, gaps
-    second = unnumbered(chords, length, middle_y, sizes)
+    second = unnumbered(chords, length, middle_y, sizes, space)
     if second is None:
         return None, entries, gaps
     entries = [(n, c) for (n, _), c in zip(entries, second, strict=True)]
     found = voices(second, length, middle_y)
     if found is None:
         found = _loose([c for _, c in entries], length, middle_y, space, gaps)
+    if found is None:
+        found = dealt(second, length, space, gaps)
     return found, entries, gaps
 
 

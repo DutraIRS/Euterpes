@@ -1,6 +1,7 @@
 """A page of symbols written out as a score."""
 
 from collections import Counter
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -254,3 +255,20 @@ def test_every_line_knows_where_its_bar_lines_stand():
     widths = [113.8, 123.8, 123.8]
     for place, width in zip(places, widths, strict=True):
         assert place.bar_edges[-1] * space == pytest.approx(width, abs=1.0)
+
+
+def test_a_part_in_another_key_is_read_in_its_own_key():
+    data, unsolved = read_score([_page("staffkeys")])
+    assert unsolved == ()
+    assert _bars(read_musicxml(data)) == _bars(_truth("staffkeys"))
+    keys = [staff.keys[0].key.fifths for staff in read_musicxml(data).staves]
+    assert keys == [-1, -3, -3]
+
+
+def test_a_line_with_a_time_signature_and_no_bar_lines_is_cut_by_the_metre():
+    data, unsolved = read_score([_page("barless")])
+    assert unsolved == ()
+    score = read_musicxml(data)
+    assert len(score.bars) == 8
+    assert {bar.length for bar in score.bars} == {Fraction(3, 4)}
+    assert _bars(score) == _bars(_truth("barless"))

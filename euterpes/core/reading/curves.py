@@ -84,7 +84,8 @@ def read_joins(page: Page, systems: Sequence[System], index: int, found: Found) 
             continue
         if level and arc.left[0] < first_x - 0.5 * space:
             continue  # the other half of a tie across a line, or one with nothing to tie to
-        _slur(arc, on_staff, space, (first_x, last_x), starts, stops)
+        elsewhere = [(n, chord) for n, chord in enumerate(chords) if chord.staff != staff]
+        _slur(arc, on_staff, elsewhere, space, (first_x, last_x), starts, stops)
     return Joins(frozenset(ties), tuple(sorted(starts.items())), tuple(sorted(stops.items())))
 
 
@@ -137,9 +138,12 @@ def _centred(x: float, head: Box, space: float) -> bool:
     return abs(x - (head.left + head.right) / 2) <= 0.08 * space
 
 
-def _chord_at(on_staff: list[tuple[int, Chord]], space: float, x: float, y: float) -> int | None:
+def _nearest(
+    chords: list[tuple[int, Chord]], space: float, x: float, y: float
+) -> tuple[float, int] | None:
+    """The chord a curve's end at (x, y) stands at, as (its height gap, its number)."""
     best: tuple[float, int] | None = None
-    for number, chord in on_staff:
+    for number, chord in chords:
         width = chord.heads[0].glyph.box.width if chord.heads else chord.rest.box.width  # type: ignore[union-attr]
         if abs(chord.x + width / 2 - x) > 1.5 * space:
             continue
@@ -147,12 +151,70 @@ def _chord_at(on_staff: list[tuple[int, Chord]], space: float, x: float, y: floa
         gap = min(abs(each - y) for each in ys)
         if best is None or gap < best[0]:
             best = (gap, number)
-    return None if best is None else best[1]
+    return best
+
+
+_STEM_REACH = 4.5
+"""How far, in staff spaces, a slur's end may stand from the head it belongs to: a stem's length."""
+
+
+_ACROSS_REACH = 9.0
+"""How far, in staff spaces, a slur's end may stand from a head of the other staff it reaches."""
+
+
+def _end_at(
+    own: list[tuple[int, Chord]],
+    elsewhere: list[tuple[int, Chord]],
+    space: float,
+    end: tuple[float, float],
+) -> int | None:
+    """The chord a slur's end belongs to: one of its staff's, unless the other staff's is nearer.
+
+    A slur may cross to the other staff, a note being played there. Its end then stands far
+    from every chord of the staff it was taken for (more than a stem's length), and near a chord
+    of another that is at the same place along the staff.
+    """
+    mine = _nearest(own, space, *end)
+    if mine is not None and mine[0] <= _STEM_REACH * space:
+        return mine[1]
+    other = _nearest(elsewhere, space, *end)
+    if (
+        other is not None
+        and other[0] <= _ACROSS_REACH * space
+        and (mine is None or other[0] < mine[0])
+    ):
+        return other[1]
+    return None if mine is None else mine[1]
+
+
+def _beyond_grace(
+    left: int | None,
+    right: int | None,
+    on_staff: list[tuple[int, Chord]],
+    elsewhere: list[tuple[int, Chord]],
+    space: float,
+    end: tuple[float, float],
+) -> int | None:
+    r"""The chord a slur starts at, a grace note not being it unless the slur is the grace note's.
+
+    A slur from a grace note ends at the next full-size note: that is the slur the program
+    draws for ``\appoggiatura``. A longer slur that begins beside a grace note begins at the
+    note the grace note leads to, though the end of the curve may stand nearer the small head.
+    """
+    chord = dict(on_staff).get(left) if left is not None else None
+    if chord is None or not chord.small:
+        return left
+    after = [n for n, c in on_staff if c.x > chord.x and not c.small]
+    if after and right == after[0]:
+        return left
+    full = [(n, c) for n, c in on_staff if not c.small]
+    return _end_at(full, elsewhere, space, end)
 
 
 def _slur(
     arc: Arc,
     on_staff: list[tuple[int, Chord]],
+    elsewhere: list[tuple[int, Chord]],
     space: float,
     edges: tuple[float, float],
     starts: Counter[int],
@@ -161,13 +223,10 @@ def _slur(
     if arc.right[0] - arc.left[0] < 1.5 * space:
         return
     first_x, last_x = edges
-    left = _chord_at(on_staff, space, *arc.left)
-    right = _chord_at(on_staff, space, *arc.right)
-    by_number = dict(on_staff)
+    left = _end_at(on_staff, elsewhere, space, arc.left)
+    right = _end_at(on_staff, elsewhere, space, arc.right)
+    left = _beyond_grace(left, right, on_staff, elsewhere, space, arc.left)
     if left is not None and right is not None and left != right:
-        after = [n for n, c in on_staff if c.x > by_number[left].x]
-        if by_number[left].small and after and right == after[0]:
-            return  # a grace note's own slur: the program draws it itself
         starts[left] += 1
         stops[right] += 1
     elif left is not None and right is None and arc.right[0] > last_x + space:

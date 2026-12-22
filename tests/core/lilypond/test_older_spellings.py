@@ -44,3 +44,31 @@ def test_a_music_glyph_named_in_the_scheme_form_is_read_as_the_quoted_form_is():
         first = next(e for v in result.score.staves[0].voices for e in v.events if e.notes)
         assert first.articulations == ("fermata",), glyph
         assert not result.diagnostics, glyph
+
+
+def _tuplets_of(text: str):
+    seen = {}
+    for event in parse(text).score.events():
+        for tuplet in event.tuplets:
+            seen[tuplet.id] = tuplet
+    return list(seen.values())
+
+
+def test_the_old_transparent_tuplet_number_hides_the_figure_only():
+    text = r"""{ \override TupletNumber #'transparent = ##t \times 2/3 { c8 d e } f4 g2 }"""
+    (tuplet,) = _tuplets_of(text)
+    assert not tuplet.number and tuplet.bracket
+
+
+def test_the_old_visibility_properties_hide_the_figure_or_the_bracket():
+    text = r"""{ \override TupletBracket #'number-visibility = ##f
+      \override TupletBracket #'bracket-visibility = ##f \times 2/3 { c8 d e } f4 g2 }"""
+    (tuplet,) = _tuplets_of(text)
+    assert not tuplet.number and not tuplet.bracket
+
+
+def test_transparent_set_back_to_false_shows_the_figure_again():
+    text = r"""{ \override TupletNumber #'transparent = ##t
+      \override TupletNumber #'transparent = ##f \times 2/3 { c8 d e } f4 g2 }"""
+    (tuplet,) = _tuplets_of(text)
+    assert tuplet.number

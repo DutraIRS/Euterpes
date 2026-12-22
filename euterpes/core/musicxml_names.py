@@ -23,6 +23,10 @@ NOTE_TYPES = {
 BEAMS_MARKED = "euterpes-beams"
 """The miscellaneous field that says a page reader wrote every beam it saw, begin and end."""
 
+GRACE_SLURS = "euterpes-grace-slurs"
+"""The miscellaneous field that says a page reader writes a grace note's slur as a slur from the
+grace note to the note after it, to be read back as ``\\appoggiatura`` or ``\\acciaccatura``."""
+
 CREATORS = {"composer": "composer", "poet": "lyricist", "arranger": "arranger"}
 """The header fields kept as MusicXML creators, by the creator type they become."""
 

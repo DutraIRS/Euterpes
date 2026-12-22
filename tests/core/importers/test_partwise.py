@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 
+from euterpes.core.duration import Duration
 from euterpes.core.importers import partwise, read_musicxml
 from euterpes.core.pitch import Pitch
 
@@ -165,3 +166,55 @@ def test_a_mark_with_no_element_of_its_own_is_written_as_an_other_ornament_and_r
     )
     event = next(event for event in score.events() if event.notes)
     assert set(event.articulations) == {"prallmordent", "arpeggio", "longfermata"}
+
+
+def _lilypond(*notes, time=(4, 4, "")):
+    from euterpes.core.importers import write_score
+
+    bar = partwise.Bar(voices={"1": list(notes)}, time=time)
+    return write_score(_one_bar_of(bar))
+
+
+def _one_bar_of(bar):
+    return read_musicxml(partwise.to_musicxml([partwise.Part(bars=[bar])], {}))
+
+
+def _triplet(printed):
+    ratio = (3, 2) if printed else partwise.Unprinted((3, 2))
+    pitch = (Pitch(0, 0, 4),)
+    return [
+        partwise.Sounding(
+            Fraction(1, 12),
+            pitch,
+            tuplet=ratio,
+            tuplet_start=place == 0,
+            tuplet_stop=place == 2,
+        )
+        for place in range(3)
+    ]
+
+
+def test_a_tuplet_the_page_prints_no_figure_for_is_written_with_none():
+    rest = partwise.Sounding(Fraction(3, 4), hidden=True)
+    text = _lilypond(*_triplet(False), rest)
+    assert "\\once \\omit TupletNumber \\once \\omit TupletBracket \\tuplet 3/2" in text
+    assert "omit" not in _lilypond(*_triplet(True), rest)
+
+
+def test_two_notes_with_tremolo_beams_are_written_as_a_tremolo_repeat():
+    low, high = Pitch(0, 0, 4), Pitch(4, 0, 4)
+    first = partwise.Sounding(Fraction(1, 4), (low,), strokes=2, tremolo_pair=1)
+    second = partwise.Sounding(Fraction(1, 4), (high,), strokes=2, tremolo_pair=2)
+    rest = partwise.Sounding(Fraction(1, 2), hidden=True)
+    text = _lilypond(first, second, rest)
+    assert "\\repeat tremolo 4 { c16 g }" in text
+
+
+def test_a_slur_from_a_grace_note_to_the_next_note_is_the_grace_notes_own():
+    pitch = (Pitch(0, 0, 4),)
+    grace = partwise.Sounding(
+        Fraction(0), pitch, shown=Duration(3), grace=True, grace_slash=True, slur_starts=1
+    )
+    main = partwise.Sounding(Fraction(1), pitch, slur_stops=1)
+    text = _lilypond(grace, main)
+    assert "\\acciaccatura" in text and "(" not in text

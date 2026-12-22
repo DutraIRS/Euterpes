@@ -335,7 +335,9 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> Score:
     )
     header = _header(root)  # first: a caption it takes leaves the measure before it is read
     fields = root.iterfind("identification/miscellaneous/miscellaneous-field")
-    reader.beams_marked = any(entry.get("name") == xml_names.BEAMS_MARKED for entry in fields)
+    names = {entry.get("name") for entry in fields}
+    reader.beams_marked = xml_names.BEAMS_MARKED in names
+    reader.grace_slurs = xml_names.GRACE_SLURS in names
     if not fit_bars:
         reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
@@ -551,7 +553,7 @@ def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
         found["copyright"] = rights
     for entry in root.findall("identification/miscellaneous/miscellaneous-field"):
         name = entry.get("name", "")
-        if name and name != UNNUMBERED and _FIELD_NAME.fullmatch(name):
+        if name and name not in (UNNUMBERED, xml_names.GRACE_SLURS) and _FIELD_NAME.fullmatch(name):
             found.setdefault(name, entry.text or "")
     first = ("dedication", "title", "subtitle", "composer", "poet", "arranger")
     order = [*first, *(name for name in found if name not in first)]
@@ -812,6 +814,8 @@ class _Reader:
         self._grid = held
         self.beams_marked = False
         """Whether the file says its beams were written as seen, even with no grid."""
+        self.grace_slurs = False
+        """Whether the file says a slur from a grace note is the grace note's own."""
         """The bars every part is held to, or None when each bar is as long as it reads."""
         self.spans: list[tuple[Fraction, Fraction]] = []
         """Where each measure, as written, begins and ends in every part (without a grid)."""
@@ -844,6 +848,8 @@ class _Reader:
         self._length = Fraction(0)
         self._next_id = 0
         self._next_tuplet = 0
+        self._looks: dict[int, tuple[bool, bool]] = {}
+        """Whether each tuplet shows its figure and its bracket, by id."""
         self._voltas: dict[Fraction, Volta] = {}
         self._ending_open: tuple[Fraction, str] | None = None
         self._spacers: dict[tuple[int, int], list[tuple[Fraction, _Marks, str]]] = {}
@@ -866,6 +872,7 @@ class _Reader:
                 self._pickup = end - start
             if span is not None:
                 self._fit(index, before, span[0], end)
+            self._slur_graces(index, before)
             if index == 0:
                 self._measures.append((start, end))
                 width = _float(measure.get("width"))
@@ -877,6 +884,21 @@ class _Reader:
         self._staff_counts.append(state.staves)
         self._names.append(part.get("id", ""))
         self._length = max(self._length, start)
+
+    def _slur_graces(self, part: int, before: dict[tuple[int, int, str], int]) -> None:
+        r"""Make the grace notes slurred to the notes after them, in what a measure just read.
+
+        Only for a page read by the program (a scan, or the signs of a PDF): there a slur from a
+        grace note to the next note is what LilyPond draws for ``\appoggiatura``. A MusicXML
+        file keeps the slur it wrote, so that an explicit slur on a grace note comes back as it
+        went out.
+        """
+        if self._grid is None and not self.grace_slurs:
+            return
+        for key, lane in self._events.items():
+            if key[0] == part:
+                first = before.get(key, 0)
+                lane[first:] = _slurred_graces(lane[first:])
 
     def _fit(
         self, part: int, before: dict[tuple[int, int, str], int], start: Fraction, end: Fraction
@@ -1137,6 +1159,7 @@ class _Reader:
         onset = position
         tuplets = self._tuplets(element, state)
         duration = _duration(element, length, tuplets)
+        trembled = _tremolo(element, duration) if pitch is not None else 0
         kind = EventKind.NOTE if pitch is not None else EventKind.REST
         rest = element.find("rest")
         if rest is not None and rest.get("measure") == "yes":
@@ -1156,7 +1179,8 @@ class _Reader:
                 grace_slur=grace and any(s.get("type") == "start" for s in implied),
                 beam=_beam(element) if self._grid or self.beams_marked else BeamMark.AUTO,
                 articulations=_articulations(element),
-                tremolo=_tremolo(element, duration) if pitch is not None else 0,
+                tremolo=trembled,
+                tremolo_pair=_tremolo_pair(element, trembled),
                 dynamic=marks.dynamic,
                 dynamic_above=marks.dynamic_above,
                 texts=marks.texts,
@@ -1201,12 +1225,21 @@ class _Reader:
         if actual <= 0 or normal <= 0:  # a tuplet of no notes: the note is read as a plain one
             state.tuplets.clear()
             return ()
-        starts = any(mark.get("type") == "start" for mark in element.findall("notations/tuplet"))
-        if starts or not state.tuplets:
+        marks = element.findall("notations/tuplet")
+        opening = [mark for mark in marks if mark.get("type") == "start"]
+        if opening or not state.tuplets:
             state.tuplets.append(self._next_tuplet)
+            marked = opening[0] if opening else ElementTree.Element("tuplet")
+            self._looks[self._next_tuplet] = (
+                marked.get("show-number") != "none",
+                marked.get("bracket") != "no",
+            )
             self._next_tuplet += 1
-        found = tuple(Tuplet(tuplet_id, actual, normal) for tuplet_id in state.tuplets)
-        if any(mark.get("type") == "stop" for mark in element.findall("notations/tuplet")):
+        found = tuple(
+            Tuplet(tuplet_id, actual, normal, *self._looks[tuplet_id])
+            for tuplet_id in state.tuplets
+        )
+        if any(mark.get("type") == "stop" for mark in marks):
             state.tuplets.pop()
         return found
 
@@ -1605,12 +1638,43 @@ def _finger(element: ElementTree.Element) -> int | None:
 
 
 def _tremolo(element: ElementTree.Element, duration: Duration) -> int:
-    """The value a note is trembled in, from the strokes of a one-note tremolo; else 0."""
+    """The value a note is trembled in, from the strokes of its tremolo; else 0.
+
+    A note of a two-note tremolo (``start`` and ``stop``) lasts as long as its type says, which
+    is what all the repeats of it come to.
+    """
     mark = element.find("notations/ornaments/tremolo")
-    if mark is None or mark.get("type", "single") != "single":
+    if mark is None or mark.get("type", "single") not in ("single", "start", "stop"):
         return 0
     strokes = (mark.text or "").strip()
     return duration.tremolo_value(int(strokes)) if strokes in ("1", "2", "3", "4") else 0
+
+
+def _slurred_graces(events: list[Event]) -> list[Event]:
+    r"""The events, a grace note slurred to the note after it written as the grace note's own.
+
+    A slur that begins at the first grace note of a group and ends at the next played note is
+    what ``\appoggiatura`` and ``\acciaccatura`` draw (a slash makes it the latter): it is
+    kept as the grace note's, with no slur of its own, so that the notes are written as those
+    commands and not as ``\grace`` with a slur.
+    """
+    made = list(events)
+    for index, event in enumerate(made):
+        if not event.grace or not event.slur_starts or (index and made[index - 1].grace):
+            continue
+        after = next((k for k in range(index + 1, len(made)) if not made[k].grace), None)
+        if after is None or not made[after].slur_ends:
+            continue
+        made[index] = replace(event, slur_starts=event.slur_starts - 1, grace_slur=True)
+        made[after] = replace(made[after], slur_ends=made[after].slur_ends - 1)
+    return made
+
+
+def _tremolo_pair(element: ElementTree.Element, trembled: int) -> int:
+    """1 for the first and 2 for the second note of a two-note tremolo, else 0."""
+    mark = element.find("notations/ornaments/tremolo")
+    kind = mark.get("type", "single") if mark is not None else "single"
+    return {"start": 1, "stop": 2}.get(kind, 0) if trembled else 0
 
 
 def _articulations(element: ElementTree.Element) -> tuple[str, ...]:

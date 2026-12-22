@@ -324,6 +324,8 @@ class _VoiceWriter:
         self._tuplet_kind: Tuplet | None = None
         self._ottava = 0
         """The tuplet last met or about to be: the bracket an irregular gap is written in."""
+        self._pairing = False
+        r"""Whether a ``\repeat tremolo`` is open: its first note is written, its second is not."""
         self._beam_off = False
         """Whether ``\\autoBeamOff`` has been written and not ``\\autoBeamOn`` after it."""
         rested = directives and not _spacers_only(voice) and not score.blank_gaps
@@ -481,8 +483,26 @@ class _VoiceWriter:
             )
             self._previous = event.duration  # a grace note's duration is inherited too
             return
-        self._word(text, event.duration, self._tail(event))
+        self._pair_word(event, text)
         self._advance(event.end, check)
+
+    def _pair_word(self, event: Event, text: str) -> None:
+        r"""A note and its tail; one of two notes joined by tremolo beams, inside a repeat.
+
+        ``\repeat tremolo n { a16 b }``: each of the two notes is written as long as the
+        strokes say, and the repeat as many times as that goes into the length each lasts.
+        """
+        value = Duration.from_length(Fraction(1, event.tremolo)) if event.tremolo else None
+        repeats = event.length * event.tremolo
+        mine = bool(event.tremolo_pair) and value is not None and repeats.denominator == 1
+        if event.tremolo_pair == 1 and mine:
+            self._line.append(f"\\repeat tremolo {repeats.numerator} {{")
+            self._pairing = True
+        mine = mine and self._pairing
+        self._word(text, value if mine and value else event.duration, self._tail(event))
+        if event.tremolo_pair == 2 and mine:
+            self._line.append("}")
+            self._pairing = False
 
     def _tail(self, event: Event) -> str:
         r"""What follows an event's duration.
@@ -509,6 +529,7 @@ class _VoiceWriter:
         """
         tuplet = events[start].tuplets[depth - 1]
         assert tuplet is not None
+        self._line.extend(_unshown(tuplet))
         self._line.append(f"\\tuplet {tuplet.numerator}/{tuplet.denominator} {{")
         index = start
         prefix = events[start].tuplets[:depth]
@@ -630,6 +651,16 @@ def _repeat_marks(repeats: Sequence[Repeat]) -> list[tuple[Fraction, int, str]]:
     return found
 
 
+def _unshown(tuplet: Tuplet) -> list[str]:
+    r"""What hides the figure and the bracket of the tuplet that follows, when the page has none.
+
+    ``\once \omit TupletNumber`` and ``\once \omit TupletBracket``: the notes keep their
+    lengths and the page is reproduced as printed.
+    """
+    parts = [(tuplet.number, "TupletNumber"), (tuplet.bracket, "TupletBracket")]
+    return [f"\\once \\omit {name}" for shown, name in parts if not shown]
+
+
 def _plain(position: Fraction) -> bool:
     """Whether a position is reached by plain (not tuplet) note values from the start."""
     return not position.denominator & (position.denominator - 1)
@@ -688,7 +719,7 @@ _BEAMS = {BeamMark.START: "[", BeamMark.END: "]"}
 
 def _after(event: Event, slurs: str) -> str:
     """What follows a note's duration: its tremolo and tie, then its marks and words."""
-    text = f":{event.tremolo}" if event.tremolo else ""
+    text = f":{event.tremolo}" if event.tremolo and not event.tremolo_pair else ""
     if event.notes and (
         all(note.tie for note in event.notes) if len(event.notes) > 1 else event.notes[0].tie
     ):

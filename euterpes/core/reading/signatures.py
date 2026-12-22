@@ -42,10 +42,14 @@ class ClefSign:
 
 @dataclass(frozen=True, slots=True)
 class KeySign:
-    """A key signature: where it stands, and its sharps (positive) or flats (negative)."""
+    """A key signature: where it stands, and its sharps (positive) or flats (negative).
+
+    ``staff`` is the staff of the system that prints it, from 0.
+    """
 
     x: float
     fifths: int
+    staff: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,11 +64,16 @@ class TimeSign:
 
 @dataclass(frozen=True, slots=True)
 class Signs:
-    """The signatures of one system, each kind from the left."""
+    """The signatures of one system, each kind from the left.
+
+    ``keys`` are the top staff's; ``staff_keys`` are the signatures another staff prints that
+    say something other than the top staff's at that place (a part in another key).
+    """
 
     clefs: tuple[ClefSign, ...]
     keys: tuple[KeySign, ...]
     times: tuple[TimeSign, ...]
+    staff_keys: tuple[KeySign, ...] = ()
 
 
 @dataclass
@@ -74,13 +83,13 @@ class Running:
     Attributes:
         middles: For each staff, the note on its middle line under the clef in force.
         clefs: For each staff, the clef in force.
-        fifths: The key signature in force.
+        fifths: For each staff, the key signature in force (a staff has its own key).
         time: The time signature in force, as (numerator, denominator, symbol).
     """
 
     middles: dict[int, int] = field(default_factory=dict)
     clefs: dict[int, Clef] = field(default_factory=dict)
-    fifths: int = 0
+    fifths: dict[int, int] = field(default_factory=dict)
     time: tuple[int, int, str] = (4, 4, "")
 
 
@@ -118,9 +127,10 @@ def read_signs(page: Page, systems: Sequence[System], index: int, found: Found) 
             own[gi] = place[1]
     spans = regions(system, found)
     clefs = _clefs(page, system, own)
-    keys = _keys(page, system, found, own, spans)
+    groups = _groups(page, system, found, own, (spans, clefs))
+    keys = _keys(groups[0], system) if groups else []
     times = _times(page, system, found, own, spans)
-    return Signs(tuple(clefs), tuple(keys), tuple(times))
+    return Signs(tuple(clefs), tuple(keys), tuple(times), tuple(_staff_keys(groups)))
 
 
 def _clefs(page: Page, system: System, own: dict[int, int]) -> list[ClefSign]:
@@ -213,32 +223,144 @@ def _edges(
     return out
 
 
-def _keys(
+def _groups(
     page: Page,
     system: System,
     found: Found,
     own: dict[int, int],
-    spans: list[tuple[float, float]],
-) -> list[KeySign]:
+    where: tuple[list[tuple[float, float]], list[ClefSign]],
+) -> list[list[KeySign | None]]:
+    """For each staff of a system and each of its regions, the key signature that staff prints.
+
+    A key signature belongs to its staff: a part that transposes, or one in another key, prints
+    its own. ``None`` is a region where the staff prints no accidentals before its first note.
+    """
+    spans, clefs = where
     usual = _usual(found)
-    top_loose = [
-        glyph
+    loose = [
+        (glyph, staff)
+        for gi, staff in own.items()
         for glyph in found.loose
         # A key signature is set as large as the notes: a small flat is a grace note's own.
-        if glyph.size > 0.8 * usual
-        and any(page.glyphs[gi] is glyph and staff == 0 for gi, staff in own.items())
+        if glyph.size > 0.8 * usual and page.glyphs[gi] is glyph
     ]
-    keys: list[KeySign] = []
-    for number, (left, _right, first) in enumerate(_edges(system, spans, found)):
-        group = [glyph for glyph in top_loose if left <= glyph.x < first]
-        if not group:
-            if number == 0:
-                keys.append(KeySign(system.left, 0))
-            continue
-        fifths = sum(1 for g in group if names.accidental(g.name) == 1)
-        fifths -= sum(1 for g in group if names.accidental(g.name) == -1)
-        keys.append(KeySign(min(g.x for g in group), fifths))
+    edges = _edges(system, spans, found)
+    out: list[list[KeySign | None]] = []
+    for staff in range(len(system.staves)):
+        mine = [glyph for glyph, where in loose if where == staff]
+        row: list[KeySign | None] = []
+        for left, _right, first in edges:
+            group = [glyph for glyph in mine if left <= glyph.x < first]
+            group += _between(page, found, own, (staff, left), group)
+            group = _row(group, system.staves[staff], (clefs, staff), system.space)
+            fifths = sum(1 for g in group if names.accidental(g.name) == 1)
+            fifths -= sum(1 for g in group if names.accidental(g.name) == -1)
+            row.append(KeySign(min(g.x for g in group), fifths, staff) if group else None)
+        out.append(row)
+    return out
+
+
+_FLATS = (6, 2, 5, 1, 4, 0, 3)
+_SHARPS = (3, 0, 4, 1, 5, 2, 6)
+
+
+def _row(
+    group: list[Glyph], staff: Staff, whose: tuple[list[ClefSign], int], space: float
+) -> list[Glyph]:
+    """The key signature among the accidentals left of a staff's first note.
+
+    It is the row of sharps (or of flats) that stands from the clef rightward, each close to
+    the one before and each on the note its place in the order of sharps (F C G D A E B) or
+    flats (B E A D G C F) gives it. An accidental set apart from the row, or of the other kind,
+    is the first note's own; so is any that breaks the order. Naturals that cancel an old key
+    come first and are kept with the row.
+    """
+    ordered = sorted(group, key=lambda glyph: glyph.x)
+    row: list[Glyph] = []
+    for glyph in ordered:
+        kinds = {names.accidental(g.name) for g in [*row, glyph]} - {0}
+        gap = glyph.x - row[-1].box.right if row else 0.0
+        if len(kinds) > 1 or gap > 1.8 * space or not _steps_on(row, glyph, space):
+            break
+        row.append(glyph)
+    clefs, number = whose
+    while row and not _in_order(row, staff, clefs, number):
+        row.pop()
+    return row
+
+
+def _steps_on(row: list[Glyph], glyph: Glyph, space: float) -> bool:
+    """Whether ``glyph`` stands one step further along a row at the row's own step.
+
+    A key signature is set at one step from each accidental to the next; an accidental that
+    breaks the step (a note's, stacked beside its head) is not part of it.
+    """
+    if len(row) < 2 or len({g.name for g in (*row[-2:], glyph)}) != 1:
+        return True
+    return abs((glyph.x - row[-1].x) - (row[-1].x - row[-2].x)) <= 0.4 * space
+
+
+def _in_order(row: list[Glyph], staff: Staff, clefs: list[ClefSign], number: int) -> bool:
+    """Whether the accidentals of a row stand on the first notes of their order, under the clef."""
+    mine = [clef for clef in clefs if clef.staff == number and clef.x <= row[0].x]
+    marks = [g for g in row if names.accidental(g.name) != 0]
+    if not mine or not marks:
+        return True  # without its clef the notes cannot be told; naturals alone are unjudged
+    order = _SHARPS if names.accidental(marks[0].name) == 1 else _FLATS
+    steps = sorted((mine[-1].middle + round(staff.position(g.y))) % 7 for g in marks)
+    return steps == sorted(order[: len(marks)])
+
+
+def _between(
+    page: Page, found: Found, own: dict[int, int], staff_from: tuple[int, float], group: list[Glyph]
+) -> list[Glyph]:
+    """The accidentals a note took that stand left of a key signature's other accidentals.
+
+    The accidental of a note is the one nearest its head, with none between them. A flat that
+    a note on its line took, with another accidental of the staff set to its right before the
+    first note, is a step of the key signature.
+    """
+    if not group:
+        return []
+    staff, left = staff_from
+    ends = max(glyph.x for glyph in group)
+    loose = {id(glyph) for glyph in found.loose}
+    return [
+        glyph
+        for gi, where in own.items()
+        for glyph in [page.glyphs[gi]]
+        if where == staff
+        and names.accidental(glyph.name) in (1, -1)
+        and id(glyph) not in loose
+        and left <= glyph.x < ends
+    ]
+
+
+def _keys(groups: list[KeySign | None], system: System) -> list[KeySign]:
+    """The top staff's key signatures; a system opens with one, C major if none is printed."""
+    keys = [sign for sign in groups if sign is not None]
+    if groups and groups[0] is None:
+        keys.insert(0, KeySign(system.left, 0))
     return keys
+
+
+def _staff_keys(groups: list[list[KeySign | None]]) -> list[KeySign]:
+    """The signatures a staff prints that differ from the top staff's in the same region.
+
+    A staff that prints none follows the top staff, as does one that prints the same.
+    """
+    top = groups[0] if groups else []
+    out: list[KeySign] = []
+    for row in groups[1:]:
+        for number, sign in enumerate(row):
+            if sign is None:
+                continue
+            above = top[number]
+            if above is None and (number > 0 or sign.fifths == 0):
+                continue  # a key changes on every staff at once: a lone row is a note's
+            if above is None or above.fifths != sign.fifths:
+                out.append(sign)
+    return out
 
 
 def _times(

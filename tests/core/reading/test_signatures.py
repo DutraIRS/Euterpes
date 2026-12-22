@@ -218,3 +218,53 @@ def test_a_stretch_without_notes_is_no_region():
     bars = [_line(40.0, 40.0, 40.0, 47.0, 0.33), _line(100.0, 40.0, 100.0, 47.0, 0.33)]
     _p, systems, found, _signs = _signs_of([], bars, chords=[_note(60.0)])
     assert regions(systems[0], found) == [(40.0, 100.0)]
+
+
+def test_each_staff_prints_its_own_key_signature():
+    """A key belongs to its staff: a part in F over a piano part in E flat."""
+    _page, _systems, _found, signs = _all("staffkeys")
+    assert [k.fifths for k in signs.keys] == [-1]
+    assert [(k.staff, k.fifths) for k in signs.staff_keys] == [(1, -3), (2, -3)]
+
+
+def test_staves_that_print_the_same_key_say_nothing_more_than_the_top_staff():
+    _page, _systems, _found, signs = _all("piano")
+    assert [k.fifths for k in signs.keys] == [-1]
+    assert signs.staff_keys == ()
+
+
+def _after_bar(*accidentals):
+    clef = _glyph("clefs.G", 22.0, 45.25, width=4.0)
+    bar = _line(100.0, 40.0, 100.0, 47.0, 0.33)
+    glyphs = [clef, *accidentals]
+    _p, _s, _f, signs = _signs_of(glyphs, [bar], accidentals, [_note(60.0), _note(130.0)])
+    return [k.fifths for k in signs.keys]
+
+
+def test_a_row_of_sharps_is_a_key_and_a_flat_set_apart_from_it_is_the_first_notes():
+    sharps = [
+        _glyph("accidentals.sharp", 104.0, 40.0),
+        _glyph("accidentals.sharp", 106.0, 42.625),
+        _glyph("accidentals.sharp", 108.0, 39.125),
+    ]
+    note_flat = _glyph("accidentals.flat", 124.0, 45.25)
+    assert _after_bar(*sharps) == [0, 3]
+    assert _after_bar(*sharps, note_flat) == [0, 3]
+
+
+def test_accidentals_that_are_not_on_the_notes_of_the_order_are_no_key():
+    """Two sharps on the notes G and D are not the first two sharps, F and C."""
+    wrong = [_glyph("accidentals.sharp", 104.0, 39.125), _glyph("accidentals.sharp", 106.0, 41.75)]
+    assert _after_bar(*wrong) == [0]
+
+
+def test_an_accidental_that_breaks_the_step_of_the_row_is_the_first_notes():
+    """Four flats at one step, then a fifth that is not a step further: a note's own."""
+    flats = [
+        _glyph("accidentals.flat", 104.0, 43.5),
+        _glyph("accidentals.flat", 106.0, 40.875),
+        _glyph("accidentals.flat", 108.0, 44.375),
+        _glyph("accidentals.flat", 110.0, 41.75),
+    ]
+    stacked = _glyph("accidentals.flat", 114.0, 45.25)
+    assert _after_bar(*flats, stacked) == [0, -4]
