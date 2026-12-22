@@ -16,6 +16,7 @@ from euterpes.services.importing import (
     Importer,
     ImportFailedError,
     NoEngineError,
+    bar_list,
     kind_of,
 )
 
@@ -334,3 +335,28 @@ def test_a_picture_file_never_asks_for_signs(tmp_path):
     engine = FakeEngine()
     Importer(engine, symbols=FakeSymbols(error=AssertionError("asked"))).read(picture)
     assert engine.folders
+
+
+def test_a_scan_names_the_bars_to_compare_with_the_page(tmp_path):
+    picture = tmp_path / "x.png"
+    picture.write_bytes(b"\x89PNG")
+    assert Importer(FakeEngine()).read(picture).doubtful == ()
+    note = "<note><pitch><step>C</step><octave>4</octave></pitch><duration>{0}</duration></note>"
+    time = "<time><beats>2</beats><beat-type>4</beat-type></time>"
+    first = f"<attributes><divisions>1</divisions>{time}</attributes>" + note.format(2)
+    holed = note.format(1) + "<forward><duration>1</duration></forward>"
+    measures = "".join(
+        f'<measure number="{number}">{content}</measure>'
+        for number, content in enumerate((first, holed, note.format(2)), start=1)
+    )
+    source = (
+        '<score-partwise><part-list><score-part id="P0"/></part-list>'
+        f'<part id="P0">{measures}</part></score-partwise>'
+    )
+    assert Importer(FakeEngine(source=source)).read(picture).doubtful == (2,)
+
+
+def test_a_long_list_of_bars_is_cut():
+    assert bar_list((3,)) == "3"
+    assert bar_list(tuple(range(1, 13))).endswith("11, 12")
+    assert bar_list(tuple(range(1, 40))).endswith("11, 12, …")

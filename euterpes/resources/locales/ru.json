@@ -1633,5 +1633,10 @@
   "“One true note,” says Euterpe. “Hear it, then match it.”": "«Одна истинная нота, — говорит Эвтерпа. — Услышь её — и подстройся».",
   "“Only a listener can wake them,” Euterpe whispers.": "«Разбудить их может лишь слушающий», — шепчет Эвтерпа.",
   "“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”": "«Укажи на ноту взглядом, — бормочет Эвтерпа, — и страница ответит».",
-  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "«Пой — и она последует, — говорит Эвтерпа. — Но не оглядывайся, пока вы оба не выйдете на свет»."
+  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "«Пой — и она последует, — говорит Эвтерпа. — Но не оглядывайся, пока вы оба не выйдете на свет».",
+  "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
+    "Импортировано: {name}. Сравните такт {bars} со страницей: в нём что-то могло быть прочитано неверно.",
+    "Импортировано: {name}. Сравните такты {bars} со страницей: в них что-то могло быть прочитано неверно.",
+    "Импортировано: {name}. Сравните такты {bars} со страницей: в них что-то могло быть прочитано неверно."
+  ]
 }

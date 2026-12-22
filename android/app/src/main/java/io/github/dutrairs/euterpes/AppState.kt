@@ -551,13 +551,17 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         save { putString("theme", name) }
     }
 
+    /** Say what a file [read] tells the player to look at, long enough to write it down. */
+    private fun flashNote(read: JSONObject) =
+        read.optString("note").takeIf { it.isNotEmpty() }?.let { flash(it, millis = 30_000) }
+
     /** Show a short message in the bar for a few seconds; one [about] a page goes as it is left. */
-    fun flash(text: String, about: Page? = null) {
+    fun flash(text: String, about: Page? = null, millis: Long = 6000) {
         message = text
         messagePage = about
         messageJob?.cancel()
         messageJob = scope.launch {
-            delay(6000)
+            delay(millis)
             message = ""
         }
     }
@@ -657,6 +661,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 }
                 whichPiece(read, displayName(uri)) { piece ->
                     libraryAsk = LibraryAsk.Add(piece.text, piece.title, piece.composer)
+                    flashNote(read)
                 }
             }
         }
@@ -737,6 +742,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val opened = guarded { JSONObject(Core.call("open_text", piece.text)) } ?: return@whichPiece
             begin(opened, showWrite = true, kept = false)
             shown = true
+            flashNote(read)
         }
         return shown
     }

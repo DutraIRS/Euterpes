@@ -1559,5 +1559,8 @@
   "“One true note,” says Euterpe. “Hear it, then match it.”": "“정확한 음 하나다.” 에우테르페가 말합니다. “듣고, 그 음에 맞춰라.”",
   "“Only a listener can wake them,” Euterpe whispers.": "“그들을 깨울 수 있는 건 듣는 이뿐이다.” 에우테르페가 속삭입니다.",
   "“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”": "“눈으로 음표를 가리키면,” 에우테르페가 나직이 말합니다. “페이지가 응답할 것이다.”",
-  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "“노래해라, 그러면 그녀가 따라올 것이다.” 에우테르페가 말합니다. “하지만 둘 다 빛 속에 들 때까지는 뒤돌아보지 마라.”"
+  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "“노래해라, 그러면 그녀가 따라올 것이다.” 에우테르페가 말합니다. “하지만 둘 다 빛 속에 들 때까지는 뒤돌아보지 마라.”",
+  "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
+    "{name}을(를) 가져왔습니다. 마디 {bars}을(를) 페이지와 비교해 보세요. 잘못 읽은 곳이 있을 수 있습니다."
+  ]
 }

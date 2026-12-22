@@ -164,10 +164,12 @@ class TransportBar(QWidget):
             row.addWidget(widget)
         row.addStretch(1)
         self._message.setProperty("role", "secondary")
+        self._message.setWordWrap(True)  # a long one takes two lines, not a wider window
+        self._message.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self._message.hide()
         self._message_timer.setSingleShot(True)
         self._message_timer.timeout.connect(self._message.hide)
-        row.addWidget(self._message)
+        row.addWidget(self._message, 100)  # all the room there is
         row.addSpacing(10)
         self._where.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self._where)
@@ -270,6 +272,7 @@ class TransportBar(QWidget):
     def flash(self, text: str, milliseconds: int = 5000) -> None:
         """Show a short message for a few seconds, such as where a file was saved."""
         self._message.setText(text)
+        self._message.setToolTip(text)
         self._message.show()
         self._message_timer.start(milliseconds)
 

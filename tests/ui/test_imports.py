@@ -6,7 +6,7 @@ from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import QMessageBox
 
-from euterpes.services.importing import Importer
+from euterpes.services.importing import Imported, Importer
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.imports import Imports
@@ -99,3 +99,14 @@ def test_a_file_dropped_on_the_window_is_imported_or_opened(qt, tmp_path, monkey
     finally:
         window._session.set_text(window._session._saved)
         window.close()
+
+
+def test_the_doubtful_bars_of_a_scan_are_told_after_it_opens(qt):
+    window = MainWindow(Session(), Player(FakeClock(10.0), RecordingSynth()), load_music_font())
+    try:
+        read = Imported(("{ c'1 d'1 e'1 }",), "page", doubtful=(2, 3))
+        window.files._parts.imports._done(read, to_library=False)
+        assert "bars 2, 3" in window._bar._message.text()
+        assert "c'1 d'1" in window._session.text
+    finally:
+        window._session.set_text(window._session._saved)

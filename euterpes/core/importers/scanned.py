@@ -22,6 +22,7 @@ from fractions import Fraction
 
 from euterpes.core.importers.beaming import own_beams
 from euterpes.core.model import (
+    Bar,
     Barline,
     Clef,
     Event,
@@ -199,6 +200,38 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         blank_gaps=True,
     )
     return own_beams(tidied_score)
+
+
+def doubtful_bars(score: Score) -> tuple[int, ...]:
+    """The bars of a page read that are worth a look, by their printed numbers.
+
+    One that holds more than its time signature says (:func:`overfull_bars`), and one where a
+    staff has a moment with neither a note nor a rest: printed music fills every moment of a
+    staff, so something there was not read, or was read with another length.
+    """
+    over = set(overfull_bars(score))
+    return tuple(
+        bar.number
+        for count, bar in enumerate(score.bars, start=1)
+        if count in over or any(_has_a_hole(staff, bar) for staff in score.staves)
+    )
+
+
+def _has_a_hole(staff: Staff, bar: Bar) -> bool:
+    """Whether a staff with music in a bar says nothing for a part of it."""
+    events = [
+        event
+        for voice in staff.voices
+        for event in voice.events
+        if event.kind is not EventKind.SKIP and event.length
+        if bar.start < event.onset + event.length and event.onset < bar.end
+    ]
+    filled = bar.start
+    for event in sorted(events, key=lambda each: each.onset):
+        if event.onset > filled:
+            return True
+        filled = max(filled, event.onset + event.length)
+    return bool(events) and filled < bar.end
 
 
 def overfull_bars(score: Score) -> tuple[int, ...]:

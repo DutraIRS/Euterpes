@@ -1559,5 +1559,8 @@
   "“One true note,” says Euterpe. “Hear it, then match it.”": "“一个准确的音，”欧忒耳珀说道，“先听清，再与它匹配。”",
   "“Only a listener can wake them,” Euterpe whispers.": "“只有聆听者才能唤醒它们，”欧忒耳珀低声说。",
   "“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”": "“用目光指向一个音符，”欧忒耳珀轻声说，“乐页便会回应。”",
-  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "“歌唱吧，她便会跟随，”欧忒耳珀说道，“但在你们都进入光明之前，切勿回头。”"
+  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "“歌唱吧，她便会跟随，”欧忒耳珀说道，“但在你们都进入光明之前，切勿回头。”",
+  "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
+    "已导入 {name}。请将第 {bars} 小节与原页对照：其中可能有误读。"
+  ]
 }

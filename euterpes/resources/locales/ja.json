@@ -1559,5 +1559,8 @@
   "“One true note,” says Euterpe. “Hear it, then match it.”": "「ひとつの正しい音です」とエウテルペは言います。「まず聴いて、それに合わせて。」",
   "“Only a listener can wake them,” Euterpe whispers.": "「聴く人がいてこそ、彼らは目を覚ますのです」とエウテルペはささやきます。",
   "“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”": "「目で音符を指して」とエウテルペはつぶやきます。「ページが答えてくれます。」",
-  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "「歌えば、彼女はついてきます」とエウテルペは言います。「ただし、二人が光の中に出るまで、決して振り返ってはいけません。」"
+  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "「歌えば、彼女はついてきます」とエウテルペは言います。「ただし、二人が光の中に出るまで、決して振り返ってはいけません。」",
+  "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
+    "{name} をインポートしました。小節 {bars} をページと見比べてください: 読み誤りがあるかもしれません。"
+  ]
 }

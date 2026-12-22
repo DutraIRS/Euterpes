@@ -27,6 +27,8 @@ A window shows how far the reading is. **Continue in the background** moves it t
 
 From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed *cresc.* or *dim.* line that was read as tenuto marks is put back. A part named for a guitar is given a treble clef with a small 8, as guitar music sounds an octave below what is written.
 
+When a page has been read, Euterpes names the bars to compare with it: those where a staff has a moment with neither a note nor a rest, which a printed page never leaves, and those that hold more than the time signature says. Something in them was probably misread; a bar that is not named can still hold a mistake.
+
 A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots are kept, except a lone dot at either end of a slur, which is the tip of the slur misread as a dot; a fermata under a note stays a fermata.
 
 Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Where most bars of a section add up to another metre than the one read, that metre is taken; a page printed without bar lines keeps each printed line whole, without bar lines or time signatures. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.

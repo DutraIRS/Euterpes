@@ -1744,5 +1744,13 @@
   "“One true note,” says Euterpe. “Hear it, then match it.”": "«نوتة صادقة واحدة،» تقول يوتيرب. «أنصت لها، ثم طابقها.»",
   "“Only a listener can wake them,” Euterpe whispers.": "«لا يوقظها إلا مُنصِت،» تهمس يوتيرب.",
   "“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”": "«أشر إلى نوتة بعينك،» تهمس يوتيرب، «فتجيبك الصفحة.»",
-  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "«غنِّ، وتتبعك هي،» تقول يوتيرب. «لكن لا تنظر خلفك حتى تكونا معًا في النور.»"
+  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "«غنِّ، وتتبعك هي،» تقول يوتيرب. «لكن لا تنظر خلفك حتى تكونا معًا في النور.»",
+  "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
+    "استُورد {name}. قارن المازورات {bars} بالصفحة: قد يكون فيها شيء قُرئ خطأً.",
+    "استُورد {name}. قارن المازورة {bars} بالصفحة: قد يكون فيها شيء قُرئ خطأً.",
+    "استُورد {name}. قارن المازورتين {bars} بالصفحة: قد يكون فيهما شيء قُرئ خطأً.",
+    "استُورد {name}. قارن المازورات {bars} بالصفحة: قد يكون فيها شيء قُرئ خطأً.",
+    "استُورد {name}. قارن المازورات {bars} بالصفحة: قد يكون فيها شيء قُرئ خطأً.",
+    "استُورد {name}. قارن المازورات {bars} بالصفحة: قد يكون فيها شيء قُرئ خطأً."
+  ]
 }

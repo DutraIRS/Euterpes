@@ -51,6 +51,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- After a scan is read, Euterpes **names the bars to compare with the page**: those where a staff has
+  a moment with neither note nor rest, or more than the time signature says. The window and Android
+  show them; `euterpes-cli convert` prints them, and gives them as `doubtful_bars` with `--json`.
 - Scans: the **time signature is read off its own printed figures** where the bars alone cannot tell,
   so a page of semiquavers no longer turns into triplets, and time signatures seen where a note stands
   are left out. **Hairpins are followed along their ink**, so long, faint and slightly slanting ones

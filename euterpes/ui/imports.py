@@ -137,6 +137,8 @@ class Imports(QObject):
     for_library = Signal(str, str, list)
     """Music to add to the library: its LilyPond text, a suggested name, and the pictures
     beside a LilyPond file that its text names."""
+    doubtful = Signal(str, tuple)
+    """After either: the name of music read off a page, and its bars to compare with the page."""
 
     def __init__(
         self, window: QWidget, importer: Importer, status: ImportStatus | None = None
@@ -344,6 +346,8 @@ class Imports(QObject):
             self.for_library.emit(text, result.name, self._pictures)
         else:
             self.opened.emit(text, result.name)
+        if result.doubtful:
+            self.doubtful.emit(result.name, result.doubtful)
 
     def _choose(self, result: Imported) -> str | None:
         """The piece to take from a file that holds several, as the user picks it."""

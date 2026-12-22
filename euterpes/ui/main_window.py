@@ -719,9 +719,9 @@ class MainWindow(QMainWindow):
         """Select the next problem after the text cursor, from the top after the last one."""
         self.dialogs.next_problem()
 
-    def flash(self, text: str) -> None:
+    def flash(self, text: str, milliseconds: int = 5000) -> None:
         """Show a short message in the bottom bar."""
-        self._bar.flash(text)
+        self._bar.flash(text, milliseconds)
 
     def _annotations_changed(self, annotations: list) -> None:
         """Keep the session's persistent annotation list in step with the score view.

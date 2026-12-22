@@ -6,7 +6,7 @@ import pytest
 
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.importers.musicxml import bars_adding_up
-from euterpes.core.importers.scanned import overfull_bars
+from euterpes.core.importers.scanned import doubtful_bars, overfull_bars
 from euterpes.core.lilypond import parse
 from euterpes.core.model import Barline
 
@@ -252,3 +252,15 @@ def test_a_pickup_and_bars_that_add_up_are_not_among_them():
     score = _score([("1", _note("C", 1)), ("2", _note("D", 4)), ("3", _note("E", 4))])
     assert score.bars[0].length == Fraction(1, 8)
     assert overfull_bars(score) == ()
+
+
+def test_a_bar_with_a_silent_moment_is_worth_a_look():
+    """A page fills every moment of a staff: with nothing there, something was not read."""
+    bars = r"c'4 d' | c'4 s | s4 d' | s2 | << { e'4 s } \\ { s c' } >> |"
+    piece = parse(rf"\new Staff {{ \time 2/4 {bars} }}").score
+    assert doubtful_bars(piece) == (2, 3)
+
+
+def test_an_overfull_bar_is_worth_a_look_too():
+    full, over = _note("C", 4), _note("E", 4) + _note("F", 2)
+    assert doubtful_bars(_score([("1", full), ("2", over), ("3", full)])) == (2,)

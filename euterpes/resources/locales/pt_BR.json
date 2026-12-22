@@ -1596,5 +1596,9 @@
   "“One true note,” says Euterpe. “Hear it, then match it.”": "“Uma nota verdadeira”, diz Euterpe. “Ouça-a e depois iguale.”",
   "“Only a listener can wake them,” Euterpe whispers.": "“Só quem escuta pode acordá-las”, sussurra Euterpe.",
   "“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”": "“Aponte uma nota com o olhar”, murmura Euterpe, “e a página responderá.”",
-  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "“Cante, e ela seguirá você”, diz Euterpe. “Mas não olhe para trás até que ambos estejam na luz.”"
+  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "“Cante, e ela seguirá você”, diz Euterpe. “Mas não olhe para trás até que ambos estejam na luz.”",
+  "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
+    "{name} importado. Compare o compasso {bars} com a página: algo nele pode ter sido lido errado.",
+    "{name} importado. Compare os compassos {bars} com a página: algo neles pode ter sido lido errado."
+  ]
 }

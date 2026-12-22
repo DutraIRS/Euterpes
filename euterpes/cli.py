@@ -125,6 +125,9 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
             f"{source} holds {len(imported.texts)} pieces; there is no piece {piece}", as_json
         )
     text = imported.texts[piece - 1]
+    if imported.doubtful and not as_json:
+        bars = ", ".join(str(bar) for bar in imported.doubtful)
+        print(f"{source.name}: compare these bars with the page: {bars}", file=sys.stderr)
     if output is None:
         sys.stdout.write(text)
         return 0
@@ -134,7 +137,10 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
             score.write_text(text, encoding="utf-8", newline="")
             return export(score, output, as_json)
     output.write_text(text, encoding="utf-8", newline="")
-    return _done({"written": str(output), "pieces": len(imported.texts)}, as_json)
+    told: dict[str, Any] = {"written": str(output), "pieces": len(imported.texts)}
+    if imported.doubtful:
+        told["doubtful_bars"] = list(imported.doubtful)
+    return _done(told, as_json)
 
 
 def _read_drawing(source: Path) -> Imported:
@@ -160,7 +166,7 @@ def _read_drawing(source: Path) -> Imported:
         page = Path(folder) / (source.stem + ".png")
         draw_svg(source, page)
         read = importer.read(page)
-    return Imported(read.texts, source.stem)
+    return Imported(read.texts, source.stem, doubtful=read.doubtful)
 
 
 def _engrave_with_lilypond(

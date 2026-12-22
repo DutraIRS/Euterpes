@@ -31,12 +31,12 @@ from euterpes.core.importers import (
     write_score,
 )
 from euterpes.core.importers.beaming import own_beams
-from euterpes.core.importers.scanned import PageLine, prose, tidy
+from euterpes.core.importers.scanned import PageLine, doubtful_bars, prose, tidy
 from euterpes.core.lilypond import parse
 from euterpes.core.ports import OmrEngine, PageSymbols, PdfAttachments, SoundFileListener, Watch
 from euterpes.core.reading import build
 from euterpes.core.recording import MAX_SECONDS
-from euterpes.core.text import N_, MarkedError
+from euterpes.core.text import N_, NP_, MarkedError
 from euterpes.core.transcription import transcribe
 
 log = logging.getLogger(__name__)
@@ -112,11 +112,28 @@ class Imported:
         name: A name for the new score, from the file's name.
         exact: Whether it is the copy of the score Euterpes kept inside the file, as it was
             exported, rather than what could be read from the format itself.
+        doubtful: The numbers of the bars to compare with the page: something in them may have
+            been misread.
     """
 
     texts: tuple[str, ...]
     name: str
     exact: bool = False
+    doubtful: tuple[int, ...] = ()
+
+
+LOOK_AT = NP_(
+    "Imported {name}. Compare bar {bars} with the page: something in it may be misread.",
+    "Imported {name}. Compare bars {bars} with the page: something in them may be misread.",
+)
+"""What is said of an import's doubtful bars, with its name and :func:`bar_list`."""
+LONGEST_LIST = 12
+
+
+def bar_list(bars: tuple[int, ...]) -> str:
+    """Bar numbers as a sentence names them: the first dozen, and a sign that there are more."""
+    named = ", ".join(str(bar) for bar in bars[:LONGEST_LIST])
+    return named + (", …" if len(bars) > LONGEST_LIST else "")
 
 
 def kind_of(path: Path) -> FileKind | None:
@@ -286,7 +303,7 @@ class Importer:
             ) from error
         finally:
             _remove(folder)
-        return Imported((text,), path.stem)
+        return Imported((text,), path.stem, doubtful=doubtful_bars(parse(text).score))
 
 
 def _remove(folder: Path) -> None:
