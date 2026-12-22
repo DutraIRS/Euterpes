@@ -54,6 +54,8 @@ MARKS = [
     "lyric", "barline", "tuplet", "ottava", "beam", "clef", "key", "time",
 ]  # fmt: skip
 COLUMNS = NOTES + MARKS
+READ = " read"
+"""After a mark's name: its count over what was read, so that an invented mark lowers it."""
 HEADS = {"length": "pitch+length", "placed": "in place"}
 SCANS = "Kallimacheia"
 HELD_OUT = ["test", "test2"]
@@ -70,9 +72,10 @@ def counts(piece: dict[str, Any]) -> Counts:
         "placed": (piece["placed"], notes),
         "precision": (length, length + piece["extra"]),
     }
-    for kind, (hit, written, _extra) in piece["marks"].items():
+    for kind, (hit, written, extra) in piece["marks"].items():
         if kind in MARKS:
             found[kind] = (hit, written)
+            found[kind + READ] = (hit, hit + extra)
     return found
 
 
@@ -94,9 +97,9 @@ def percent(cell: tuple[int, int] | None) -> str:
     return f"{100 * cell[0] / cell[1]:.1f}" if cell and cell[1] else "-"
 
 
-def is_full(cell: tuple[int, int] | None) -> bool:
-    """Whether everything that is written is found."""
-    return bool(cell and cell[1] and cell[0] == cell[1])
+def is_full(cell: tuple[int, int] | None, read: tuple[int, int] | None = None) -> bool:
+    """Whether everything that is written is found, and nothing that was ``read`` is invented."""
+    return bool(cell and cell[1] and cell[0] == cell[1]) and (read is None or read[0] == read[1])
 
 
 def cell_text(before: tuple[int, int] | None, now: tuple[int, int] | None) -> str:
@@ -105,28 +108,46 @@ def cell_text(before: tuple[int, int] | None, now: tuple[int, int] | None) -> st
     return shown if before is None else f"{percent(before)} -> {shown}"
 
 
-def row_cells(before: Counts | None, now: Counts | None) -> list[str]:
-    """The texts of one row, a corpus, over ``COLUMNS``; ``n/a`` where there is no now."""
+def row_cells(before: Counts | None, now: Counts | None, columns: list[str]) -> list[str]:
+    """The texts of one row, a corpus, over ``columns``; ``n/a`` where there is no now."""
     if now is None:
-        return ["n/a"] * len(COLUMNS)
+        return ["n/a"] * len(columns)
     return [
         cell_text(before.get(column, (0, 0)) if before is not None else None, now.get(column))
-        for column in COLUMNS
+        for column in columns
     ]
 
 
-def markdown(rows: list[tuple[str, int, Counts | None, Counts | None]]) -> str:
-    """The table, one line a corpus ``(name, pieces, before, now)``, and the 100 % count."""
-    heads = ["corpus", "pieces", *(HEADS.get(column, column) for column in COLUMNS)]
-    lines = ["| " + " | ".join(heads) + " |", "|" + "---|" * len(heads)]
-    full = possible = 0
-    for name, pieces, before, now in rows:
-        lines.append("| " + " | ".join([name, str(pieces), *row_cells(before, now)]) + " |")
-        cells = [now.get(column) for column in COLUMNS] if now is not None else []
-        full += sum(is_full(cell) for cell in cells)
-        possible += sum(bool(cell and cell[1]) for cell in cells)
-    lines += ["", f"Cells at 100 %: {full} of {possible}"]
+Row = tuple[str, int, Counts | None, Counts | None]
+"""A corpus, its pieces, and its counts before and now."""
+
+
+def markdown(rows: list[Row]) -> str:
+    """What is found of what is written, what is right of the marks read, and the 100 % count.
+
+    One line a corpus ``(name, pieces, before, now)`` in each table. A cell is at 100 % only
+    when everything written is found and nothing is invented.
+    """
+    lines = grid(rows, COLUMNS)
+    lines += ["", "Of the marks read, those that are written (the rest are invented):", ""]
+    lines += grid(rows, [kind + READ for kind in MARKS])
+    counted = [now for *_, now in rows if now is not None]
+    cells = [(now.get(c), now.get(c + READ)) for now in counted for c in COLUMNS]
+    full = sum(is_full(cell, read) for cell, read in cells)
+    possible = sum(bool(cell and cell[1]) for cell, _ in cells)
+    lines += ["", f"Cells at 100 %, with nothing invented: {full} of {possible}"]
     return "\n".join(lines)
+
+
+def grid(rows: list[Row], columns: list[str]) -> list[str]:
+    """One table over ``columns``, as lines of Markdown."""
+    names = [HEADS.get(column, column.removesuffix(READ)) for column in columns]
+    heads = ["corpus", "pieces", *names]
+    lines = ["| " + " | ".join(heads) + " |", "|" + "---|" * len(heads)]
+    for name, pieces, before, now in rows:
+        cells = [name, str(pieces), *row_cells(before, now, columns)]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
 
 
 CEILINGS = (

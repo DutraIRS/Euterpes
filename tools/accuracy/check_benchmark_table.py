@@ -70,7 +70,7 @@ def test_markdown_counts_full_cells_and_shows_na() -> None:
     assert "| train | 2 | 50.0 -> 100.0 |" in lines[2]
     assert "- -> 100.0" in lines[2]  # nothing written before: shown as a dash
     assert "n/a" in lines[3]
-    assert lines[-1] == f"Cells at 100 %: {len(table.COLUMNS)} of {len(table.COLUMNS)}"
+    assert lines[-1] == f"Cells at 100 %, with nothing invented: {len(table.COLUMNS)} of {len(table.COLUMNS)}"
 
 
 def test_rows_use_only_pieces_both_trees_read() -> None:
@@ -124,3 +124,12 @@ def test_under_the_table_counts_born_digital_pieces_read_as_pictures() -> None:
     assert "born-digital pieces read as pictures: 1\n  train/b: no signs" in out
     assert "Mazurka-Op6-No1" in out and "`line`" in out
     assert "not recorded" in table.under_the_table(None)
+
+
+def test_an_invented_mark_keeps_its_cell_under_100():
+    piece = {"notes": 1, "length": 1, "pitch": 1, "placed": 1, "extra": 0}
+    marks = {"slur": [2, 2, 1], "tie": [3, 3, 0]}
+    found = table.counts({**piece, "marks": marks})
+    assert found["slur"] == (2, 2) and found["slur read"] == (2, 3)
+    text = table.markdown([("train", 1, None, found)])
+    assert "Cells at 100 %, with nothing invented: 5 of 6" in text
