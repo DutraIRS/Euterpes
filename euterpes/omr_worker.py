@@ -24,6 +24,7 @@ Nothing leaves the computer.
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
 import os
@@ -98,6 +99,7 @@ from euterpes.omr_metre import (
     without_made_up_metres,
 )
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
+from euterpes.omr_page import PrintedPage, printed_page, without_signs
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
@@ -328,6 +330,21 @@ def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
     read only the rest takes a page a third of the time. The fingerings are looked for apart,
     as ink: the finder of words passes most of them by.
     """
+    lines, narrow = _read_wide(reader, image)
+    pedals = [line for line in lines if is_pedal(line)]
+    for left, top, right, bottom in narrow:  # a star lets the pedal up, level with Ped.
+        if in_a_pedal_row(top, bottom, pedals):
+            lines += _read_box(reader, image, left, top, right, bottom)
+    level = [box for box in narrow if beside_syllables(box[1], box[3], lines)]
+    return lines + [
+        word for box in level for word in _read_box(reader, image, *box) if is_a_syllable(word)
+    ]
+
+
+def _read_wide(
+    reader: Callable[..., Any], image: Any
+) -> tuple[list[Line], list[tuple[float, float, float, float]]]:
+    """What is read in the boxes found on a page that words fit, and the other boxes, unread."""
     found = reader(image, use_det=True, use_cls=False, use_rec=False)
     lines: list[Line] = []
     narrow: list[tuple[float, float, float, float]] = []
@@ -339,14 +356,7 @@ def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
         else:
             corners = tuple(zip(xs, ys, strict=True))
             lines += _read_box(reader, image, left, top, right, bottom, corners)
-    pedals = [line for line in lines if is_pedal(line)]
-    for left, top, right, bottom in narrow:  # a star lets the pedal up, level with Ped.
-        if in_a_pedal_row(top, bottom, pedals):
-            lines += _read_box(reader, image, left, top, right, bottom)
-    level = [box for box in narrow if beside_syllables(box[1], box[3], lines)]
-    return lines + [
-        word for box in level for word in _read_box(reader, image, *box) if is_a_syllable(word)
-    ]
+    return lines, narrow
 
 
 def _read_box(
@@ -434,11 +444,16 @@ def _staves_of(system: Any) -> list[tuple[Staff, float]]:
 
 def _staff_lines(systems: Iterable[Any]) -> list[list[tuple[float, float]]]:
     """Every staff line on a page as homr traced it: the points along it, left to right."""
+    return [line for system in systems for staff in _lines_of(system) for line in staff]
+
+
+def _lines_of(system: Any) -> list[list[list[tuple[float, float]]]]:
+    """The lines of each staff of five on one of homr's systems, as homr traced them."""
     out = []
-    for system in systems:
-        for staff in system.staffs:
-            for index in range(len(staff.grid[0].y) if staff.grid else 0):
-                out.append([(float(point.x), float(point.y[index])) for point in staff.grid])
+    for staff in system.staffs:
+        count = len(staff.grid[0].y) if staff.grid else 0
+        lines = [[(float(p.x), float(p.y[index])) for p in staff.grid] for index in range(count)]
+        out += [lines[first : first + 5] for first in range(0, count, 5)]
     return out
 
 
@@ -1329,6 +1344,83 @@ def read(
     return bool(written)
 
 
+class _AllSeenError(Exception):
+    """Raised to leave homr once a page's words and staves are known, before its notes."""
+
+
+def printed_on(picture: Path, number: int = 0) -> PrintedPage:
+    """The words and the staff lines printed on a page, without its notes being read.
+
+    Args:
+        picture: The page's picture.
+        number: Which page of its file, from 0.
+
+    Raises:
+        Exception: What homr raises where it finds no staff on the page.
+    """
+    from homr import bounding_boxes, staff_detection
+    from homr import main as homr
+    from homr.music_xml_generator import XmlGeneratorArguments
+
+    seen: list[tuple[list[Line], list[Any]]] = []
+
+    def look(debug: Any, systems: list[Any], *_args: Any, **options: Any) -> None:
+        to_input = options.get("page_to_input_image", lambda point: point)
+        lines = _all_words(_words, debug.original_image, systems) if _words is not None else []
+        staves = [
+            [[[to_input(point) for point in line] for line in staff] for staff in _lines_of(system)]
+            for system in in_reading_order(systems)
+        ]
+        seen.append((_to_input(to_input, lines), staves))
+        raise _AllSeenError
+
+    untitled: Future[str] = Future()
+    untitled.set_result("")
+    with (
+        tempfile.TemporaryDirectory() as folder,  # homr writes, and deletes, beside the picture
+        _patched(
+            (homr, "parse_staffs", look),
+            (homr, "detect_title", lambda *_args: untitled),
+            *_detecting_patches(staff_detection),
+            *_comparing_patches(bounding_boxes),
+        ),
+        contextlib.suppress(_AllSeenError),
+    ):
+        own = Path(folder) / f"page{picture.suffix}"
+        shutil.copyfile(picture, own)
+        homr.process_image(str(own), _homr_config(homr), XmlGeneratorArguments())
+    ((lines, staves),) = seen
+    return printed_page(number, grey_picture(picture), picture_dpi(picture), lines, staves)
+
+
+def _all_words(reader: Callable[..., Any], image: Any, systems: list[Any]) -> list[Line]:
+    """Every word on a page, and every letter or number that stands alone, but its music's signs."""
+    lines, narrow = _read_wide(reader, image)
+    measured = [each for system in systems for each in _staves_of(system)]
+    space = median(space for _staff, space in measured)
+    grey = grey_picture(image)
+    ink = grey < (int(grey.min()) + int(grey.max())) // 2
+    filled = each_head(ink, space)
+    lone = [line for box in narrow for line in _read_box(reader, image, *box)]
+    staves = [staff for staff, _space in measured]
+    return lines + without_signs(lone, staves, [*filled, *white_heads(ink, space, filled)])
+
+
+def _homr_config(homr: Any) -> Any:
+    """How homr is asked to read."""
+    return homr.ProcessingConfig(
+        enable_debug=False,
+        enable_cache=False,
+        write_staff_positions=False,
+        read_staff_positions=False,
+        selected_staff=-1,
+        transformer_use_gpu=False,
+        segnet_use_gpu=False,
+        coreml_encoder=False,
+        title_detection=_words is not None,
+    )
+
+
 def read_pages(
     pictures: list[str],
     which: Iterable[int],
@@ -1360,17 +1452,7 @@ def read_pages(
     from homr.music_xml_generator import XmlGeneratorArguments
 
     onnxruntime.set_default_logger_severity(3)
-    config = homr.ProcessingConfig(
-        enable_debug=False,
-        enable_cache=False,
-        write_staff_positions=False,
-        read_staff_positions=False,
-        selected_staff=-1,
-        transformer_use_gpu=False,
-        segnet_use_gpu=False,
-        coreml_encoder=False,
-        title_detection=_words is not None,
-    )
+    config = _homr_config(homr)
     pages = len(pictures)
     state = {"page": 0, "staff": 0, "staves": 1, "done": 0}
     found: Found = defaultdict(PageFound)

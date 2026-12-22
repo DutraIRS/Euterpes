@@ -869,3 +869,35 @@ def test_a_box_says_where_each_letter_of_it_stands():
     assert len(line.places) == 4
     (left, _), (_, right), (after, _), (_, last) = line.places
     assert [left, right, after, last] == pytest.approx([100, 130, 170, 200], abs=1.5)
+
+
+def test_a_page_can_be_looked_at_without_its_notes_being_read(homr, monkeypatch, tmp_path):
+    """Its words and its staff lines come back; homr leaves nothing beside the picture."""
+    numpy = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    from PIL import Image
+
+    picture, own = tmp_path / "page.png", tmp_path / "page.musicxml"
+    Image.fromarray(numpy.full((2000, 3000), 255, numpy.uint8)).save(picture, dpi=(254, 254))
+    own.write_text("the owner's", encoding="utf-8")
+
+    def reader(image, use_det, **_choices):
+        if use_det:  # a line of words, and a letter that stands alone before the staff
+            wide, lone = (100, 40, 300, 60), (20, 270, 30, 290)
+            boxes = [[(a, b), (c, b), (c, d), (a, d)] for a, b, c, d in (wide, lone)]
+            return types.SimpleNamespace(boxes=boxes)
+        text = "a song" if image.shape[1] > image.shape[0] else "S"
+        return types.SimpleNamespace(txts=[text], scores=[0.9])
+
+    monkeypatch.setattr(omr_worker, "_words", reader)
+    monkeypatch.setattr(
+        sys.modules["homr.staff_parsing"], "parse_staff_image", lambda: pytest.fail("notes read")
+    )
+    seen = omr_worker.printed_on(picture, 4)
+    assert (seen.page.number, seen.page.width, seen.page.height) == (4, 300, 200)
+    assert [word.text for word in seen.page.words] == ["a", "song", "S"]
+    assert seen.page.words[0].box.left == pytest.approx(20)  # twice the size homr sees
+    assert [[len(staff) for staff in line] for line in seen.staves] == [[5, 5]]
+    assert seen.staves[0][0][0][0][1] == pytest.approx(52)
+    assert own.read_text(encoding="utf-8") == "the owner's"
+    assert sorted(each.name for each in tmp_path.iterdir()) == ["page.musicxml", "page.png"]
