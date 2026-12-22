@@ -17,6 +17,7 @@ from typing import Any
 from xml.etree import ElementTree
 
 from euterpes.omr_beams import run_through
+from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Staff, onsets, write_articulation, write_direction
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
@@ -115,10 +116,10 @@ def find_wedges(page: Any, staves: list[Staff], space: float) -> list[Wedge]:
     """
     import cv2  # it comes with homr, which is what reads the pages
 
-    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+    grey = grey_picture(page)
     found = cv2.createLineSegmentDetector().detect(grey)[0]
     lines = [] if found is None else [tuple(map(float, line)) for line in found.reshape(-1, 4)]
-    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1] > 0
+    ink = ink_of(grey) > 0
     return [each for each in wedges_among(lines, staves, space, ink) if _two_lines(each, ink)]
 
 

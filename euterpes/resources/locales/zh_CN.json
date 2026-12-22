@@ -1206,7 +1206,6 @@
   "The page be&fore": "上一页(&F)",
   "The page before (Ctrl+Left)": "上一页（Ctrl+Left）",
   "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "总谱页面和 PDF 导出所使用的纸张。文件自行指定纸张或页边距时，以文件为准。",
-  "the PDF could not be drawn: {error}": "无法绘制 PDF：{error}",
   "the pedal marks": "踏板记号",
   "The phone cannot draw \\{command} in a LaTeX block.": "手机无法绘制 LaTeX 块中的 \\{command}。",
   "The phone cannot draw the {name} environment in a LaTeX block.": "手机无法绘制 LaTeX 块中的 {name} 环境。",

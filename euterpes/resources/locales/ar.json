@@ -1291,7 +1291,6 @@
   "The page be&fore": "الصفحة ال&سابقة",
   "The page before (Ctrl+Left)": "الصفحة السابقة (Ctrl+Left)",
   "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "الورق الذي تُبنى عليه صفحات المدونة وتصدير PDF. والملف الذي يحدد ورقه أو هوامشه يحتفظ بها.",
-  "the PDF could not be drawn: {error}": "تعذّر رسم ملف PDF: {error}",
   "the pedal marks": "علامات الدواسة",
   "The phone cannot draw \\{command} in a LaTeX block.": "لا يستطيع الهاتف رسم \\{command} في كتلة LaTeX.",
   "The phone cannot draw the {name} environment in a LaTeX block.": "لا يستطيع الهاتف رسم البيئة {name} في كتلة LaTeX.",

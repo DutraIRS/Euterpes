@@ -20,6 +20,7 @@ import cv2
 import numpy
 
 from euterpes.omr_heads import line_of
+from euterpes.omr_picture import ink_of
 from euterpes.omr_words import Staff
 
 LEAN = 0.15
@@ -55,7 +56,7 @@ def find_between(page: Any, lines: Sequence[Sequence[Staff]], space: float) -> l
         lines: The page's lines of music, each its staves from the top, in the picture's pixels.
         space: The staff space.
     """
-    _level, ink = cv2.threshold(page, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    ink = ink_of(page)
     out, through, open_ones = [], 0, 0
     for line in lines:
         pairs = [_in_the_gap(ink > 0, *pair, space) for pair in itertools.pairwise(line)]
@@ -180,7 +181,7 @@ def without_preface(page: Any, system: Any) -> None:
     first, last = int(left + PREFACE[0] * space), int(left + PREFACE[1] * (right - left))
     if len(staffs) < 2 or last <= first:
         return
-    _level, ink = cv2.threshold(page, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    ink = ink_of(page)
     columns = numpy.arange(first, last)
     inked = numpy.zeros(len(columns), bool)
     for staff in staffs:

@@ -21,8 +21,8 @@ from math import inf
 from typing import Any
 
 from euterpes.omr_beams import Head, Stem, beamed, find_stem
-from euterpes.omr_clefs import grey_picture
 from euterpes.omr_made_up import of_rhythm
+from euterpes.omr_picture import grey_picture, ink_of
 
 Place = tuple[float, float]
 
@@ -88,10 +88,8 @@ class Trembled:
 
 def find_slashed(page: Any, space: float) -> list[Slashed]:
     """The slashed stems of a page's picture, given as one or as its file."""
-    import cv2
-
     grey = grey_picture(page)
-    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    ink = ink_of(grey)
     stems = _uprights(ink, 2 * space, space)
     short = _uprights(ink, space, space)
     found = []

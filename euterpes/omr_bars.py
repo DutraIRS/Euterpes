@@ -21,6 +21,7 @@ from xml.etree import ElementTree
 import cv2
 import numpy
 
+from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Staff
 
 TALL = 0.9
@@ -99,8 +100,8 @@ def find_bar_lines(page: Any, lines: list[list[Staff]], space: float) -> list[li
         lines: The page's lines of music, top first, each its staves, in the picture's pixels.
         space: The distance between two lines of a staff, in pixels.
     """
-    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
-    _level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    grey = grey_picture(page)
+    ink = ink_of(grey)
     inked = ink > 0
     strokes = [_strokes(inked, line, space) if line else [] for line in lines]
     widths = sorted(stroke.width for line in strokes for stroke in line)

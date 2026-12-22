@@ -124,6 +124,20 @@ def test_each_page_of_a_pdf_is_drawn_and_read(monkeypatch, tmp_path, shipped):
     assert calls[0][0][-2:] == [str(pages / "page0.png"), str(pages / "page1.png")]
 
 
+def test_each_page_of_a_tiff_file_is_read_and_a_broken_one_is_said(monkeypatch, tmp_path, shipped):
+    from PIL import Image
+
+    book = tmp_path / "book.TIF"
+    Image.new("L", (5, 6)).save(book, save_all=True, append_images=[Image.new("L", (7, 8))])
+    calls = run_as(monkeypatch, FakeProcess())
+    HomrEngine(shipped).recognise(book, tmp_path / "out")
+    pages = tmp_path / "out" / "pages"
+    assert calls[0][0][-2:] == [str(pages / "page0.png"), str(pages / "page1.png")]
+    book.write_bytes(b"words")
+    with pytest.raises(RuntimeError, match=r"book\.TIF could not be drawn"):
+        HomrEngine(shipped).recognise(book, tmp_path / "out")
+
+
 def test_the_packaged_program_runs_its_command_line_as_the_worker(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(tmp_path / "Euterpes.exe"))

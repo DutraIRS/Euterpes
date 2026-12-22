@@ -17,6 +17,7 @@ from xml.etree import ElementTree
 
 from euterpes.core.pitch import Key
 from euterpes.omr_fingers import Polyline, along_line
+from euterpes.omr_picture import ink_of
 from euterpes.omr_words import notations_of
 
 Place = tuple[float, float]
@@ -187,7 +188,7 @@ def _curves(grey: Any, traced: Sequence[Polyline], space: float) -> tuple[Any, A
     import cv2
     import numpy
 
-    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    ink = ink_of(grey)
     level = _staff_lines(ink, traced, space)
     near = numpy.ones((3, 1), "uint8")
     tall = numpy.ones((max(3, round(THIN * space)), 1), "uint8")

@@ -1,8 +1,8 @@
-"""A PDF drawn a picture to a page, for homr to read."""
+"""The pages of a PDF and of a TIFF file as pictures, for homr to read."""
 
 import struct
 
-from euterpes.adapters.omr_pages import draw_pages, png
+from euterpes.adapters.omr_pages import draw_pages, png, split_pages
 
 
 def test_the_picture_of_a_page_is_a_png_of_the_right_size():
@@ -37,3 +37,28 @@ def test_a_pdf_is_drawn_a_picture_to_a_page(tmp_path):
     document.save(str(pdf))
     pictures = draw_pages(pdf, tmp_path / "pages", dpi=72.0)
     assert sorted(pictures) == [0, 1] and all(path.is_file() for path in pictures.values())
+
+
+def test_a_tiff_file_is_taken_apart_a_picture_to_a_page(tmp_path):
+    from PIL import Image
+
+    pages = [Image.new(mode, size) for mode, size in (("1", (50, 60)), ("CMYK", (70, 80)))]
+    book = tmp_path / "book.tif"
+    pages[0].save(book, save_all=True, append_images=pages[1:], dpi=(200, 200))
+    pictures = split_pages(book, tmp_path / "pages")
+    found = []
+    for number in sorted(pictures):
+        with Image.open(pictures[number]) as opened:
+            found.append((opened.format, opened.size, round(opened.info["dpi"][0])))
+    assert found == [("PNG", (50, 60), 200), ("PNG", (70, 80), 200)]
+
+
+def test_a_page_of_sixteen_bits_keeps_its_greys(tmp_path):
+    import numpy as np
+    from PIL import Image
+
+    from euterpes.omr_picture import grey_picture
+
+    book = tmp_path / "book.tif"
+    Image.fromarray(np.full((40, 40), 0x8000, np.uint16)).save(book)
+    assert 126 <= grey_picture(split_pages(book, tmp_path / "pages")[0]).mean() <= 129

@@ -19,7 +19,8 @@ from itertools import pairwise
 from statistics import median
 from typing import Any
 
-from euterpes.omr_clefs import grey_picture, staves_of_score
+from euterpes.omr_clefs import staves_of_score
+from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Line, Staff
 
 _SIGN = re.compile(r"^\(?(8|15)\s*(va|vb|ma|mb|ba)?\)?\s*[-–—_.]*$", re.IGNORECASE)
@@ -166,7 +167,7 @@ def _shapes(grey: Any) -> tuple[Any, Any]:
     """The pieces of ink on a page: the number of each pixel's, and the box of each, from 1."""
     import cv2
 
-    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    ink = ink_of(grey)
     _count, labels, stats, _centres = cv2.connectedComponentsWithStats(ink)
     return labels, stats[1:]
 
@@ -308,7 +309,7 @@ def dashed_reach(grey: Any, sign: Line, space: float) -> tuple[float, int]:
 
     top, left = max(int(sign.top - 0.3 * space), 0), int(sign.left)
     band = grey[top : int(sign.bottom + 0.3 * space)]
-    ink = cv2.threshold(band, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    ink = ink_of(band)
     _count, _labels, stats, _centres = cv2.connectedComponentsWithStats(ink)
     dashes = sorted(
         (x, y + height / 2, x + width)

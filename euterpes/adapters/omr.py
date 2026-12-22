@@ -7,9 +7,9 @@ shell, follows the file it writes how far it is in, and reads the MusicXML it wr
 of its own gives back the memory the models take when it ends, and can be ended to stop it.
 Nothing leaves the computer.
 
-A PDF is drawn first, a picture to a page (:mod:`euterpes.adapters.omr_pages`); the pages homr
-can read are joined one after the other, and a page it cannot, a title page or a page of words,
-is left out.
+A PDF is drawn first, a picture to a page, and the pages of a TIFF file are taken apart
+(:mod:`euterpes.adapters.omr_pages`); the pages homr can read are joined one after the other, and
+a page it cannot, a title page or a page of words, is left out.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import BinaryIO
 
-from euterpes.adapters.omr_pages import draw_pages
+from euterpes.adapters.omr_pages import draw_pages, split_pages
 from euterpes.adapters.omr_parallel import merged, threads_each, unfinished, worker_count
 from euterpes.core.ports import RecognitionError, Watch
 from euterpes.core.text import N_
@@ -93,12 +93,15 @@ class HomrEngine:
         watch = watch or Watch()
         sweep_stale(keep=out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        if page.suffix.lower() == ".pdf":
+        kind = page.suffix.lower()
+        if kind in (".pdf", ".tif", ".tiff"):
+            drawn = draw_pages if kind == ".pdf" else split_pages
             try:
-                pictures = [path for _, path in sorted(draw_pages(page, out_dir / "pages").items())]
+                pictures = [path for _, path in sorted(drawn(page, out_dir / "pages").items())]
             except (ImportError, OSError, RuntimeError, ValueError) as error:
+                log.warning("the pages of %s could not be drawn: %s", page.name, error)
                 raise RecognitionError(
-                    N_("the PDF could not be drawn: {error}"), error=str(error)
+                    N_("{name} could not be drawn as a picture"), name=page.name
                 ) from error
         else:
             pictures = [out_dir / f"page{page.suffix.lower()}"]

@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from typing import Any
 
-from euterpes.omr_clefs import grey_picture
+from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_tremolo import Seen
 
 _SIZE = (0.55, 1.45)
@@ -46,7 +46,7 @@ def find_double_sharps(page: Any, space: float) -> list[DoubleSharp]:
     """The double sharps of a page's picture, given as one or as its file."""
     import cv2
 
-    ink = cv2.threshold(grey_picture(page), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    ink = ink_of(grey_picture(page))
     clear = without_lines(ink, space)
     count, labels, stats, _centres = cv2.connectedComponentsWithStats(clear)
     found = []

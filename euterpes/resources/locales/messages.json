@@ -2944,20 +2944,20 @@
  "homr did not finish: it took too long": {
   "plural": null,
   "where": [
-   "euterpes/adapters/omr.py:291",
-   "euterpes/adapters/omr.py:195"
+   "euterpes/adapters/omr.py:294",
+   "euterpes/adapters/omr.py:198"
   ]
  },
  "homr did not start: {error}": {
   "plural": null,
   "where": [
-   "euterpes/adapters/omr.py:221"
+   "euterpes/adapters/omr.py:224"
   ]
  },
  "homr found no music ({detail})": {
   "plural": null,
   "where": [
-   "euterpes/omr_worker.py:232"
+   "euterpes/omr_worker.py:233"
   ]
  },
  "homr's models are missing": {
@@ -7021,13 +7021,13 @@
  "the handwriting could not be read": {
   "plural": null,
   "where": [
-   "euterpes/adapters/omr.py:155"
+   "euterpes/adapters/omr.py:158"
   ]
  },
  "the handwriting reader is missing": {
   "plural": null,
   "where": [
-   "euterpes/adapters/omr.py:148"
+   "euterpes/adapters/omr.py:151"
   ]
  },
  "The handwriting reader is not installed": {
@@ -7287,12 +7287,6 @@
    "euterpes/ui/option_pages.py:419"
   ]
  },
- "the PDF could not be drawn: {error}": {
-  "plural": null,
-  "where": [
-   "euterpes/adapters/omr.py:101"
-  ]
- },
  "the pedal marks": {
   "plural": null,
   "where": [
@@ -7338,10 +7332,10 @@
  "the reading was stopped": {
   "plural": null,
   "where": [
-   "euterpes/adapters/omr.py:182",
-   "euterpes/adapters/omr.py:238",
-   "euterpes/adapters/omr.py:289",
-   "euterpes/adapters/omr.py:192",
+   "euterpes/adapters/omr.py:185",
+   "euterpes/adapters/omr.py:241",
+   "euterpes/adapters/omr.py:292",
+   "euterpes/adapters/omr.py:195",
    "euterpes/mobile_scan.py:91"
   ]
  },
@@ -8906,6 +8900,7 @@
  "{name} could not be drawn as a picture": {
   "plural": null,
   "where": [
+   "euterpes/adapters/omr.py:104",
    "euterpes/ui/imports.py:81"
   ]
  },

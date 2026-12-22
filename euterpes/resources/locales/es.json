@@ -1223,7 +1223,6 @@
   "The page be&fore": "La página &anterior",
   "The page before (Ctrl+Left)": "La página anterior (Ctrl+Izquierda)",
   "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "El papel en que se disponen las páginas de la partitura y la exportación a PDF. Un archivo que define su propio papel o sus propios márgenes los conserva.",
-  "the PDF could not be drawn: {error}": "no se pudo dibujar el PDF: {error}",
   "the pedal marks": "las marcas de pedal",
   "The phone cannot draw \\{command} in a LaTeX block.": "El teléfono no puede dibujar \\{command} en un bloque LaTeX.",
   "The phone cannot draw the {name} environment in a LaTeX block.": "El teléfono no puede dibujar el entorno {name} en un bloque LaTeX.",

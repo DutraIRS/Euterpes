@@ -21,8 +21,7 @@ from statistics import median
 from typing import Any
 from xml.etree import ElementTree
 
-import cv2
-
+from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Staff
 
 TENTHS = 40.0
@@ -88,6 +87,21 @@ class PageLayout:
         return mm * (self.dpi or 300.0) / 25.4
 
 
+STAFF_MM = 2.5, 12.0
+"""How tall a printed staff is, from a miniature score's to a first piano book's, with room."""
+
+
+def believed(dpi: float | None, space: float) -> float | None:
+    """A picture's resolution, unless the page's staves would be of no printed size by it.
+
+    A camera writes 72 dots an inch whatever it photographs, which makes a sheet of music as
+    large as a poster. ``space`` is the staff space, in pixels.
+    """
+    if not dpi or not STAFF_MM[0] <= 4 * space * 25.4 / dpi <= STAFF_MM[1]:
+        return None
+    return dpi
+
+
 def picture_dpi(picture: str | Path) -> float | None:
     """The resolution a picture file says it has, in dots per inch; None when it says none."""
     try:
@@ -112,8 +126,8 @@ def staff_space(page: Any, staves: Iterable[Staff]) -> float | None:
     heights overstate a staff by the wander of its lines; the median over the staves
     is returned, None when no staff shows five lines.
     """
-    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
-    _level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    grey = grey_picture(page)
+    ink = ink_of(grey)
     spaces = []
     for staff in staves:
         guess = staff.height / 4

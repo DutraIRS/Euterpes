@@ -55,7 +55,7 @@ from euterpes.omr_beams import beamed_together, each_head, white_heads, write_be
 from euterpes.omr_beside import in_reading_order, regions_of
 from euterpes.omr_boxes import may_touch, merged_boxes
 from euterpes.omr_breaths import find_breaths, write_breaths
-from euterpes.omr_clefs import eights_below, grey_picture, lower_an_octave
+from euterpes.omr_clefs import eights_below, lower_an_octave
 from euterpes.omr_double_sharp import (
     DoubleSharp,
     find_double_sharps,
@@ -79,7 +79,7 @@ from euterpes.omr_fingers import (
     write_fingerings,
     write_triplets,
 )
-from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
+from euterpes.omr_geometry import PageLayout, believed, picture_dpi, staff_space, write_layout
 from euterpes.omr_heads import as_high_as_written, at_their_heads, centre
 from euterpes.omr_joining import joined_pages
 from euterpes.omr_lyrics import Note as SungNote
@@ -111,6 +111,7 @@ from euterpes.omr_metre import (
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_page import PrintedPage, printed_page, without_signs
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
+from euterpes.omr_picture import grey_picture, ink_of, picture_of
 from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
 from euterpes.omr_tempo import outside_marks, spelled_marks
@@ -896,9 +897,7 @@ def _breaths(
     picture: str, staves: list[Staff], words: list[Line], space: float
 ) -> list[tuple[float, float, int]]:
     """The breath marks of a page's own picture."""
-    import cv2
-
-    ink = cv2.threshold(grey_picture(picture), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    ink = ink_of(grey_picture(picture))
     worded = [word for word in words if len(word.text.strip()) > 2]  # a lone comma is the mark
     return find_breaths(without_lines(ink, space) > 0, staves, worded)
 
@@ -914,9 +913,7 @@ def _write_ties(
 
 def _write_beams(score: ElementTree.Element, picture: str, space: float) -> None:
     """Write the beams of a page's own picture into a score."""
-    import cv2
-
-    ink = cv2.threshold(grey_picture(picture), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    ink = ink_of(grey_picture(picture))
     write_beams(score, ink > 0, _notes_seen(score), space)
 
 
@@ -1168,14 +1165,12 @@ def _page_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Ele
 
 
 def _picture_size(picture: str) -> tuple[int, int] | None:
-    """A picture file's width and height in pixels; None when it cannot be opened."""
+    """A picture's width and height in pixels, as it is read; None when it cannot be opened."""
     try:
-        from PIL import Image
-
-        with Image.open(picture) as opened:
-            return opened.size
+        height, width = grey_picture(picture).shape
     except Exception:  # the notes are still read: only the layout wants the size
         return None
+    return width, height
 
 
 def _line_of(lines: list[list[Staff]], y: float) -> int:
@@ -1198,7 +1193,7 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
     layout = PageLayout(
         float(found.size[0]),
         float(found.size[1]),
-        found.dpi,
+        believed(found.dpi, space),
         space,
         found.lines,
         [[sign.x for sign in signs] for signs in bars],
@@ -1426,6 +1421,7 @@ def printed_on(picture: Path, number: int = 0) -> PrintedPage:
         _patched(
             (homr, "parse_staffs", look),
             (homr, "detect_title", lambda *_args: untitled),
+            *_opening_patches(),
             *_detecting_patches(staff_detection),
             *_comparing_patches(bounding_boxes),
         ),
@@ -1538,6 +1534,7 @@ def read_pages(
         (homr, "parse_staffs", counted_staves),
         (homr, "detect_title", read_words),
         (staff_parsing, "parse_staff_image", counted_staff),
+        *_opening_patches(),
         *_detecting_patches(staff_detection),
         *_comparing_patches(bounding_boxes),
         *_writing_patches(homr, music_xml_generator, _mending(state, found, pictures, progress)),
@@ -1639,10 +1636,8 @@ def _as_printed(
     What was made of a digit over a note, one of ``digits``, is taken off it. The tremolos
     between two notes are added to ``trembled``.
     """
-    import cv2
-
     grey = grey_picture(picture)
-    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1] > 0
+    ink = ink_of(grey) > 0
     lines = [line for line in lines if line]
     reach = [
         (min(staff.top for staff in line), max(staff.bottom for staff in line)) for line in lines
@@ -1712,6 +1707,13 @@ def _chords(voice: Any) -> Any:
     from homr.transformer.vocabulary import sort_token_chords
 
     return sort_token_chords(voice)
+
+
+def _opening_patches() -> list[tuple[Any, str, Any]]:
+    """Have homr open a page's picture as the readers here do (:mod:`euterpes.omr_picture`)."""
+    import cv2
+
+    return [(cv2, "imread", picture_of)]
 
 
 def _writing_patches(

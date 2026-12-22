@@ -26,6 +26,7 @@ from xml.etree import ElementTree
 
 import numpy
 
+from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Line, Staff, distance, in_words, notations_of, onsets
 
 NEAR = 2.0
@@ -274,11 +275,7 @@ def without_staff_lines(page: Any, staff_lines: list[Polyline], space: float) ->
 
 def _ink(page: Any) -> Any:
     """The page's ink, white on black, at Otsu's threshold."""
-    import cv2
-
-    grey = page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
-    _level, ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    return ink
+    return ink_of(grey_picture(page))
 
 
 def _hollow_heads(ink: Any, space: float) -> Any:

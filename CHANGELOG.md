@@ -60,6 +60,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans are read **from any folder on Windows**: with an accent or another script in the user's
+  name (`José`, `Иван`), the recognition could not open its own pictures and every scan failed.
+- Scans: a photo is turned the way the camera held it, clear paper is white instead of black, a
+  camera's made-up 72 dots an inch no longer give a page metres wide, and every page of a TIFF is
+  read, not only the first.
 - **Scanned pages are read faster**: following stems and beams takes a small part of the time it did, and
   finding which of a page's marks touch each other a fraction on a full page. What is read is the
   same.

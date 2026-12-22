@@ -1,0 +1,65 @@
+"""A page's picture as every reader of a scan opens it.
+
+OpenCV's own way to open a file fails on Windows where the path has letters beyond ASCII, as a
+user's folder may, and shows a page with clear paper, black ink on nothing, as all black. Here a
+picture is opened from its bytes, turned as its camera says, and clear paper is white.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+_JPEG = b"\xff\xd8"
+"""How a JPEG file begins, which has no clear parts."""
+
+
+def picture_of(path: str | Path) -> Any:
+    """A picture file in colour, in OpenCV's order; None when it is no picture."""
+    import cv2
+
+    return _opened(path, cv2.IMREAD_COLOR)
+
+
+def grey_picture(page: Any) -> Any:
+    """A page in grey, given as its picture or as its file. A file's is kept, and is not changed."""
+    import cv2
+
+    if isinstance(page, str | Path):
+        return _grey(str(page), Path(page).stat().st_mtime_ns)
+    return page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+
+
+def ink_of(grey: Any) -> Any:
+    """The ink of a grey picture, 255 on 0: what is darker than Otsu's threshold."""
+    import cv2
+
+    return cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+
+
+@lru_cache(maxsize=1)
+def _grey(path: str, _changed: int) -> Any:
+    """:func:`grey_picture` of a file, known by when it was changed: the last one is kept."""
+    import cv2
+
+    picture = _opened(path, cv2.IMREAD_GRAYSCALE)
+    if picture is None:
+        raise ValueError(f"{Path(path).name} is no picture")
+    picture = grey_picture(picture)
+    picture.setflags(write=False)
+    return picture
+
+
+def _opened(path: str | Path, how: int) -> Any:
+    import cv2
+    import numpy
+
+    data = numpy.fromfile(path, numpy.uint8)
+    if data[:2].tobytes() != _JPEG:
+        picture: Any = cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
+        if picture is not None and picture.ndim == 3 and picture.shape[2] == 4:
+            full = numpy.iinfo(picture.dtype).max
+            seen = picture[..., 3:] / full
+            return (255 * (picture[..., :3] / full * seen + 1 - seen)).round().astype(numpy.uint8)
+    return cv2.imdecode(data, how)

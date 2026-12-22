@@ -5,7 +5,7 @@ from xml.etree import ElementTree
 import numpy
 import pytest
 
-from euterpes.omr_geometry import PageLayout, staff_space, write_layout
+from euterpes.omr_geometry import PageLayout, believed, staff_space, write_layout
 from euterpes.omr_words import Staff
 
 SPACE = 10.0
@@ -121,3 +121,12 @@ def test_the_staff_space_is_measured_on_the_pages_own_staff_lines():
     found = Staff(50, 97, 550, 153)  # the finder's box: three pixels too tall each way
     assert staff_space(page, [found]) == pytest.approx(12.0, abs=0.01)
     assert staff_space(page, [Staff(50, 300, 550, 340)]) is None, "no lines there"
+
+
+@pytest.mark.parametrize(
+    ("dpi", "space", "expected"),
+    [(300, 20.7, 300), (72, 5.0, 72), (72, 30.0, None), (1200, 20.7, None), (None, 20.0, None)],
+)
+def test_a_resolution_is_believed_where_the_staves_are_of_a_printed_size(dpi, space, expected):
+    """A camera writes 72 dots an inch: by it a staff of a photo would be 42 mm tall."""
+    assert believed(dpi, space) == expected

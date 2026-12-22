@@ -23,6 +23,7 @@ from euterpes.core.repeats import volta_label, volta_numbers
 from euterpes.omr_bars import BarLine
 from euterpes.omr_beams import run_through
 from euterpes.omr_made_up import without
+from euterpes.omr_picture import ink_of
 from euterpes.omr_words import Line, Staff
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
@@ -100,9 +101,7 @@ def find_endings(
         words: The words read on it.
         space: The staff space.
     """
-    import cv2
-
-    ink = cv2.threshold(page, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    ink = ink_of(page)
     found: list[Ending] = []
     over = 0.0
     for index, (line, signs) in enumerate(zip(lines, bars, strict=False)):

@@ -68,6 +68,8 @@ EXCEPTIONS: set[tuple[str, str]] = {
     # The scan adapter reads its worker's exit code and sweeps the folders a killed worker left;
     # both live with the worker, which the phone runs without the adapters.
     ("adapters", "euterpes.omr_worker"),
+    # A TIFF file's pages are parted by Pillow, which homr brings along and nothing else needs.
+    ("adapters", "PIL"),
 }
 
 

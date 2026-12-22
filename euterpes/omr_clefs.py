@@ -8,9 +8,9 @@ treble clef, so every note of such a staff would come out an octave high.
 from __future__ import annotations
 
 import xml.etree.ElementTree as ElementTree
-from pathlib import Path
 from typing import Any
 
+from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Staff
 
 REACH = 6.0
@@ -19,16 +19,6 @@ REACH = 6.0
 SEEN_AT = 40.0
 """The staff space a window is enlarged to before it is made black and white, in pixels: at a
 page's own size the two holes of a small 8 blur shut."""
-
-
-def grey_picture(page: Any) -> Any:
-    """A page's picture in grey, given as one or as its file."""
-    import cv2
-    import numpy
-
-    if isinstance(page, str | Path):  # read as bytes: imread fails on names beyond ASCII
-        page = cv2.imdecode(numpy.fromfile(page, numpy.uint8), cv2.IMREAD_GRAYSCALE)
-    return page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
 
 
 def eights_below(page: Any, lines: list[list[Staff]], space: float) -> list[list[bool]]:
@@ -50,7 +40,7 @@ def _eight_under(grey: Any, staff: Staff, space: float) -> bool:
         return False
     scale = max(SEEN_AT / space, 1.0)
     window = cv2.resize(window, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-    window = cv2.threshold(window, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    window = ink_of(window)
     space *= scale
     contours, tree = cv2.findContours(window, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
     if tree is None:

@@ -17,6 +17,7 @@ from typing import Any
 from xml.etree import ElementTree
 
 from euterpes.omr_beams import run_through
+from euterpes.omr_picture import ink_of
 from euterpes.omr_words import MIN_SCORE, Line, in_words
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
@@ -86,10 +87,8 @@ def staccato_chords(
         space: The staff space.
         words: Every line of words read on the page, the verses too.
     """
-    import cv2
-
     words = [line for line in words if line.score >= MIN_SCORE and _LETTERS.search(line.text)]
-    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    ink = ink_of(grey)
     dots, coarse = _dots(grey, ink, space)
     found = set()
     for dot in dots:

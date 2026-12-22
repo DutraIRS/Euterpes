@@ -1206,7 +1206,6 @@
   "The page be&fore": "이전 페이지(&F)",
   "The page before (Ctrl+Left)": "이전 페이지(Ctrl+왼쪽 화살표)",
   "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "총보 페이지와 PDF 내보내기에 사용할 용지입니다. 파일에서 용지나 여백을 직접 지정하면 그 설정이 유지됩니다.",
-  "the PDF could not be drawn: {error}": "PDF를 그릴 수 없습니다: {error}",
   "the pedal marks": "페달 기호",
   "The phone cannot draw \\{command} in a LaTeX block.": "휴대전화에서는 LaTeX 블록의 \\{command}을(를) 그릴 수 없습니다.",
   "The phone cannot draw the {name} environment in a LaTeX block.": "휴대전화에서는 LaTeX 블록의 {name} 환경을 그릴 수 없습니다.",
