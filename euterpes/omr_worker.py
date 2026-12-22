@@ -40,6 +40,7 @@ from concurrent.futures import Future
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from fractions import Fraction
+from itertools import accumulate
 from pathlib import Path
 from statistics import median, multimode
 from typing import Any, TextIO
@@ -49,7 +50,7 @@ from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_beams import Head as NoteHead
-from euterpes.omr_beams import beamed_together, filled_heads, write_beams
+from euterpes.omr_beams import beamed_together, each_head, write_beams
 from euterpes.omr_beside import in_reading_order, regions_of
 from euterpes.omr_breaths import find_breaths, write_breaths
 from euterpes.omr_clefs import eights_below, grey_picture, lower_an_octave
@@ -74,7 +75,7 @@ from euterpes.omr_fingers import (
     write_triplets,
 )
 from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
-from euterpes.omr_heads import at_their_heads, centre
+from euterpes.omr_heads import as_high_as_written, at_their_heads, centre
 from euterpes.omr_made_up import bars_of, without_made_up_triplets
 from euterpes.omr_metre import (
     lengths_as_drawn,
@@ -84,6 +85,7 @@ from euterpes.omr_metre import (
 )
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
+from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
 from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_threes import Beams, with_triplets_beamed
 from euterpes.omr_tremolo import (
@@ -115,6 +117,7 @@ from euterpes.omr_words import (
     piece_heads,
     place,
     without_tempo_words,
+    write_articulation,
     write_footnotes,
     write_header,
     write_unnumbered,
@@ -821,11 +824,13 @@ def _notes_seen(
     return seen
 
 
-def _write_between(score: ElementTree.Element, between: PageWords) -> None:
+def _write_between(
+    score: ElementTree.Element, between: PageWords, systems: list[list[Staff]]
+) -> None:
     """Write the words between the staves into a score, each at the note nearest its start."""
     words, staves = between
     notes = _notes_seen(score)
-    placed = place(words, staves, [where for _note, where in notes])
+    placed = place(words, staves, [where for _note, where in notes], systems)
     write_words([(notes[i][0], word.text, above) for word, i, above in placed], score)
 
 
@@ -847,6 +852,34 @@ def _write_hairpins(score: ElementTree.Element, hairpins: PageWedges) -> None:
     )
 
 
+def _write_staccatos(
+    score: ElementTree.Element,
+    picture: str,
+    digits: list[Line],
+    space: float,
+    words: Sequence[Line] = (),
+) -> None:
+    """Write the staccato dots of a page's own picture into a score, where homr has none.
+
+    Without a picture only what homr made of the ends of slurs is taken out.
+    """
+    chords: list[list[tuple[ElementTree.Element, tuple[float, float]]]] = []
+    for note, where in _notes_seen(score):
+        if note.find("chord") is not None and chords:
+            chords[-1].append((note, where))
+        elif note.find("rest") is None and note.find("grace") is None:
+            chords.append([(note, where)])
+        else:
+            chords.append([])
+    dotted: list[int] = []
+    if picture:
+        places = [[where for _note, where in chord] for chord in chords]
+        dotted = staccato_chords(grey_picture(picture), places, digits, space, words)
+        unless = ("staccato", "staccatissimo", "detached-legato")
+        write_articulation("staccato", [chords[index][0][0] for index in dotted], score, unless)
+    without_slur_ends_as_dots([[note for note, _where in chord] for chord in chords], dotted)
+
+
 def _write_pedals(score: ElementTree.Element, pedals: PageWords) -> None:
     """Write the pedal's steps into a score, each at the note it takes effect at."""
     signs, staves = pedals
@@ -861,7 +894,8 @@ def _write_fingerings(score: ElementTree.Element, fingerings: PageWords) -> None
     seen = _notes_seen(score)
     notes = [(note, where) for note, where in seen if note.find("rest") is None]
     found = off_rests(found, [where for note, where in seen if note.find("rest") is not None])
-    placed = place_fingers(found, staves, [where for _note, where in notes])
+    chords = list(accumulate(int(note.find("chord") is None) for note, _where in notes))
+    placed = place_fingers(found, staves, [where for _note, where in notes], chords)
     _dump(
         "fingers",
         {
@@ -872,7 +906,13 @@ def _write_fingerings(score: ElementTree.Element, fingerings: PageWords) -> None
     )
     write_triplets([notes[i][0] for line, i, _above in placed if line.leaning], score)
     placed.sort(key=lambda entry: entry[0].top)  # as the digits stand, the highest first
-    write_fingerings([(notes[i][0], line.text.strip(), above) for line, i, above in placed], score)
+    column = median(staff.height for staff in staves) / 4 if staves else 0.0  # a staff space
+    write_fingerings(
+        [(notes[i][0], line.text.strip(), above) for line, i, above in placed],
+        score,
+        {note: x for note, (x, _y) in notes},
+        column,
+    )
 
 
 def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
@@ -880,11 +920,12 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
     header, between, hairpins, pedals = found.header, found.between, found.hairpins, found.pedals
     fingerings = found.fingerings
     changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
+    systems = found.lines or []
     if between and between[0]:
-        changes.append(("words", lambda score: _write_between(score, between)))
+        changes.append(("words", lambda score: _write_between(score, between, systems)))
     if found.tempos and found.tempos[0]:
         tempos = found.tempos  # a mark's words are written with its tempo, not in the header
-        changes.append(("tempo", lambda score: _write_between(score, tempos)))
+        changes.append(("tempo", lambda score: _write_between(score, tempos, systems)))
         header = header and without_tempo_words(header, tempos[0])
     if hairpins and hairpins[0]:
         changes.append(("hairpins", lambda score: _write_hairpins(score, hairpins)))
@@ -935,6 +976,11 @@ def _picture_changes(
     if found.beams:
         space, picture = found.beams
         changes.append(("beams", lambda score: _write_beams(score, picture, space)))
+        read = found.fingerings[0] if found.fingerings else []
+        words = found.signs or []
+        changes.append(
+            ("staccato", lambda score: _write_staccatos(score, picture, read, space, words))
+        )
     if found.page == 0 and found.signs and found.size and not numbered(found.signs, found.size[1]):
         changes.append(("page number", write_unnumbered))
     return changes
@@ -1120,6 +1166,8 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
         return
     if any(mark.get("type") in ("start", "stop") for mark in score.iter("tremolo")):
         changes.append(("tremolo pairs", without_half_tremolos))
+    if not found.beams and score.find(".//staccato") is not None:  # no picture to look at
+        changes.append(("ends of slurs", lambda score: _write_staccatos(score, "", [], 0.0)))
     changed = False
     for what, change in changes:
         trial = copy.deepcopy(score)
@@ -1330,12 +1378,13 @@ def _as_printed(
     slashed: list[Slashed] = []
     for size, own in _by_size(lines, space).items():  # a small staff's signs are small too
         near = [(top - 7 * size, bottom + 7 * size) for top, bottom in (reach[at] for at in own)]
-        heads += [head for head in filled_heads(ink, size) if any(a < head[1] < b for a, b in near)]
+        heads += [head for head in each_head(ink, size) if any(a < head[1] < b for a, b in near)]
         slashed += [
             stem for stem in find_slashed(picture, size) if any(a < stem.top < b for a, b in near)
         ]
     mended = []
     for voice in staffs:
+        voice = as_high_as_written(voice, [staff for line in lines for staff in line], space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space)
         voice = without_digits_as_trills(voice, digits, reach, ink, space)
         voice = without_slashes_as_beams(voice, slashed, space)

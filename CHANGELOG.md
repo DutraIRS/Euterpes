@@ -58,6 +58,12 @@ All notable changes to Euterpes are documented here. The format follows
   two voices begins where it is printed.
 - LilyPond: `\tuplet 3/2 4 {...}` and `\tupletSpan` print a figure over each group, and a tuplet made
   only of voices parted by `\\` prints none, as in LilyPond.
+- Scans: **staccato dots are looked for on the page itself**, over and under each head, at stem ends
+  and beside digits, so the many that were missed are written; dots of letters, fermatas and
+  repeats, and specks on staff lines, are not taken for them. **Fingerings go to the notes they
+  stand at** in stacks over chords and in columns beside them, a word between two staves goes to the
+  one where a note begins, and each note is matched to its printed head by the height its pitch is
+  written at, which also joins more beams as printed.
 - Scans: a run that one hand begins and the other ends under one slur is **written as one line that
   crosses the staves**, as the page has it. A slur that ends in another voice is drawn in one of the
   two and no longer hides those after it, and two repeats that meet get no `\bar` of their own.

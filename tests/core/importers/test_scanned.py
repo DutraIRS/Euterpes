@@ -338,21 +338,10 @@ def _marks(score):
     return [event.articulations for event in score.events() if event.notes]
 
 
-def test_a_lone_dot_at_a_slur_end_is_dropped_and_other_staccatos_stay():
-    scanned = parse(r"{ c'4( d' e'-.) f' g'-. a' b'-.( c''-.) d''( e''-.) }").score
-    tidied = tidy(scanned, [])
-    assert _marks(tidied) == [
-        (),
-        (),
-        (),  # alone, where the slur ends: the slur's end read as a dot
-        (),
-        ("staccato",),  # alone, but no slur: a staccato
-        (),
-        ("staccato",),  # two together under a slur: staccatos
-        ("staccato",),
-        (),
-        (),  # alone at the end of a slur
-    ]
+def test_a_staccato_at_the_end_of_a_slur_stays():
+    """The reader has looked for it on the page by then."""
+    scanned = parse(r"{ c'4( d' e'-.) f' }").score
+    assert _marks(tidy(scanned, [])) == [(), (), ("staccato",), ()]
 
 
 def test_a_fermata_read_as_a_caesura_is_a_fermata():

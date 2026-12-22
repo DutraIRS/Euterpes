@@ -6,7 +6,7 @@ import cv2
 import numpy
 import pytest
 
-from euterpes.omr_beams import beamed_together, filled_heads, write_beams
+from euterpes.omr_beams import beamed_together, each_head, filled_heads, write_beams
 
 SPACE = 16.0
 COLUMNS = (100, 160, 220, 280)
@@ -129,6 +129,26 @@ def test_the_touching_heads_of_a_chord_are_joined_by_the_chords_stem():
 
     assert len(filled_heads(ink > 0, SPACE)) == 2, "the chords' heads are no single ones"
     assert _written(score) == ["begin", "continue", "continue", "end"]
+
+
+@pytest.mark.parametrize(
+    ("heads", "middles"),
+    [
+        ([(60, 40), (60, 56)], [40, 56]),  # a third: the heads touch
+        ([(60, 40), (60, 56), (60, 72)], [40, 56, 72]),
+        ([(60, 40), (60, 64)], [40, 64]),  # a fourth: apart already
+        ([(60, 40), (78, 48)], []),  # a second, side by side: which is which is not told
+        ([(60, 40), (70, 56)], []),  # as wide as two: a cluster, or no heads at all
+    ],
+)
+def test_the_touching_heads_of_a_chord_are_told_apart(heads, middles):
+    ink = numpy.zeros((120, 160), dtype=numpy.uint8)
+    for x, y in heads:
+        cv2.ellipse(ink, (x, y), (10, 8), -20, 0, 360, 1, -1)
+    if heads[1][1] - heads[0][1] == SPACE:  # printed, they run together
+        ink[40 : heads[-1][1], 54:67] = 1
+    found = [(top + bottom) / 2 for _left, top, _right, bottom in each_head(ink, SPACE)]
+    assert found == pytest.approx(middles, abs=2)
 
 
 def test_a_short_note_sharing_a_white_head_is_joined_by_the_beam_that_reaches_its_stem():

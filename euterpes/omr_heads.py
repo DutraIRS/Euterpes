@@ -14,21 +14,75 @@ from __future__ import annotations
 
 import copy
 import itertools
+import re
 from collections.abc import Sequence
 from typing import Any
 
 from euterpes.omr_beams import Head
+from euterpes.omr_words import Staff
 
 Place = tuple[float, float]
 
-ALONE = 1.2
+ALONE = 1.5
 """What it costs to leave a column of notes or of heads without the other."""
 ALONG = 0.6
-"""What a staff space along the line costs; up or down one costs 1."""
-FAR = 2.2
+"""What a staff space along the line costs."""
+UPRIGHT = 2.0
+"""What a staff space up or down costs: more, for a note is as high as its pitch is written."""
+FAR = 3.5
 """How far off along the line a note is looked for, in staff spaces, before the gaps are filled."""
+SURE = 2.2
+"""How far off a note may be, in staff spaces, and take a head that a note beside it may be too."""
 OFF = 1.6
 """How far up or down a note's head may be from where homr saw it, in staff spaces."""
+
+ASTRAY = 2.5
+"""How far up or down from where its pitch puts it homr may have seen a note, in staff spaces."""
+_STEPS = "CDEFGAB"
+_CLEF = re.compile(r"clef_([GFC])([1-5])")
+_CLEF_NOTE = {"G": 7 * 4 + 4, "F": 7 * 3 + 3, "C": 7 * 4}
+"""The note each clef names, on its own line, in steps of the scale from the lowest C."""
+
+
+def as_high_as_written(voice: Sequence[Any], staves: Sequence[Staff], space: float) -> list[Any]:
+    """The symbols homr read of a part, each note as high on the page as its pitch is on its staff.
+
+    homr is surer of what a note is than of where it saw it, above all where the heads of a chord
+    touch: it may see one two spaces off, nearer to the other hand's notes. The clef and the
+    pitch say on which line or space the note stands, and where homr saw it, on which staff.
+
+    Args:
+        voice: The symbols, in homr's order.
+        staves: The page's staves, in the same pixels.
+        space: The staff space.
+    """
+    clefs: dict[str, int] = {}
+    out = []
+    for symbol in voice:
+        hand, clef = symbol.position.rstrip("0123456789"), _CLEF.match(symbol.rhythm)
+        if clef:
+            clefs[hand] = _CLEF_NOTE[clef[1]] - 2 * (int(clef[2]) - 1)
+        step = _step(symbol.pitch)
+        if symbol.image_coordinates and step is not None and hand in clefs:
+            x, y = symbol.image_coordinates
+            heights = [
+                (staff.top + staff.bottom) / 2 + (4 - step + clefs[hand]) * size / 2
+                for staff in staves
+                if (size := min(space, staff.height / 4)) and staff.left <= x <= staff.right
+            ]
+            height = min(heights, key=lambda each: abs(each - y), default=y)
+            if abs(height - y) <= ASTRAY * space:
+                symbol = copy.copy(symbol)
+                symbol.image_coordinates = (x, height)
+        out.append(symbol)
+    return out
+
+
+def _step(pitch: str) -> int | None:
+    """A pitch as homr writes it, such as C4, in steps of the scale; None for a rest's."""
+    if len(pitch) != 2 or pitch[0] not in _STEPS or not pitch[1].isdigit():
+        return None
+    return 7 * int(pitch[1]) + _STEPS.index(pitch[0])
 
 
 def at_their_heads(
@@ -108,10 +162,33 @@ def heads_of(
         else:
             column -= 1
     met.reverse()
+    met = [pair for pair in met if not _contested(pair, met, columns, printed, space)]
     found: list[list[Head | None]] = [[None] * len(notes) for notes in columns]
     for row, column in [*met, *_between(met, columns, printed, space)]:
         found[row] = [_nearest(note, printed[column], space) for note in columns[row]]
     return found
+
+
+def _contested(
+    pair: tuple[int, int],
+    met: Sequence[tuple[int, int]],
+    columns: Sequence[Sequence[Place]],
+    printed: Sequence[Sequence[Head]],
+    space: float,
+) -> bool:
+    """Whether a head far from its note may as well be a note's beside it that found none."""
+    row, column = pair
+    head = printed[column]
+    if _along(columns[row], head, space) <= SURE:
+        return False
+    placed = {each for each, _at in met}
+    return any(
+        0 <= beside < len(columns)
+        and beside not in placed
+        and _apart(columns[beside], head, space) is not None
+        and _aside(columns[beside], head, space) <= _aside(columns[row], head, space)
+        for beside in (row - 1, row + 1)
+    )
 
 
 def _between(
@@ -148,11 +225,21 @@ def _middle(head: Head) -> float:
 
 def _apart(notes: Sequence[Place], heads: Sequence[Head], space: float) -> float | None:
     """How ill a column of notes fits one of heads; None where it cannot be it."""
-    along = abs(sum(x for x, _y in notes) / len(notes) - _middle(heads[0])) / space
-    off = [min(abs((head[1] + head[3]) / 2 - y) for head in heads) / space for _x, y in notes]
-    if along > FAR or min(off) > OFF:
+    along = _along(notes, heads, space)
+    if along > FAR or all(_nearest(note, heads, space) is None for note in notes):
         return None
-    return ALONG * along + sum(min(each, OFF) for each in off) / len(off)
+    return ALONG * along + UPRIGHT * _aside(notes, heads, space)
+
+
+def _along(notes: Sequence[Place], heads: Sequence[Head], space: float) -> float:
+    """How far a column of notes is along the line from one of heads, in staff spaces."""
+    return abs(sum(x for x, _y in notes) / len(notes) - _middle(heads[0])) / space
+
+
+def _aside(notes: Sequence[Place], heads: Sequence[Head], space: float) -> float:
+    """How far up or down the notes of a column are from the heads of one, in staff spaces."""
+    off = [min(abs((head[1] + head[3]) / 2 - y) for head in heads) / space for _x, y in notes]
+    return sum(min(each, OFF) for each in off) / len(off)
 
 
 def _nearest(note: Place, heads: Sequence[Head], space: float) -> Head | None:

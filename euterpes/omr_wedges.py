@@ -17,7 +17,7 @@ from typing import Any
 from xml.etree import ElementTree
 
 from euterpes.omr_beams import run_through
-from euterpes.omr_words import Staff, notations_of, onsets, write_direction
+from euterpes.omr_words import Staff, onsets, write_articulation, write_direction
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
 SHORTEST = 2.0
@@ -403,22 +403,7 @@ def accents_among(
 
 def write_accents(notes: list[ElementTree.Element], musicxml: ElementTree.Element) -> None:
     """Write an accent on each note of a score, or on its chord's first, that has none."""
-    chords: dict[ElementTree.Element, list[ElementTree.Element]] = {}
-    for measure in musicxml.iter("measure"):
-        chord: list[ElementTree.Element] = []
-        for note in measure.findall("note"):
-            chord = [*chord, note] if note.find("chord") is not None else [note]
-            chords.update((each, chord) for each in chord)
-    for note in notes:
-        chord = chords.get(note, [note])
-        kinds = ("accent", "strong-accent")
-        if any(n.find(f"notations/articulations/{k}") is not None for n in chord for k in kinds):
-            continue
-        notations = notations_of(chord[0])
-        articulations = notations.find("articulations")
-        if articulations is None:
-            articulations = ElementTree.SubElement(notations, "articulations")
-        ElementTree.SubElement(articulations, "accent")
+    write_articulation("accent", notes, musicxml, unless=("accent", "strong-accent"))
 
 
 def place_wedges(

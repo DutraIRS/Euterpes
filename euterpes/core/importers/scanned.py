@@ -4,8 +4,6 @@ An engine reads the music's symbols, not always the page. What it leaves out or 
 can be put right from the words a PDF holds as text:
 
 - the titles at the head of the page: title, subtitle, composer and catalogue number;
-- staccato dots, which an engine also finds in the ends of slurs: a lone dot where a slur
-  begins or ends is dropped;
 - a fermata under the note, which an engine reads as a caesura.
 
 It also calls a part it cannot name "Voice", which no one wrote, and misses the small 8 under a
@@ -565,7 +563,7 @@ def _is_a_marked_tie(first: Event, second: Event) -> bool:
 
 
 def _tidy_staff(staff: Staff) -> Staff:
-    voices = tuple(_without_stray_marks(_slurred_where_marked(voice)) for voice in staff.voices)
+    voices = tuple(_with_fermatas(_slurred_where_marked(voice)) for voice in staff.voices)
     guessed = staff.instrument in UNNAMED  # the name and the sound guessed from the layout
     name = "" if guessed else staff.instrument
     name = re.sub(r" 11(?=\.?$)", " II", name)  # a Roman two read as figures
@@ -574,31 +572,11 @@ def _tidy_staff(staff: Staff) -> Staff:
     return _an_octave_down(staff) if _is_guitar(staff) else staff
 
 
-def _without_stray_marks(voice: Voice) -> Voice:
-    """A voice whose stray staccato dots are gone and whose caesuras are the fermatas they are.
-
-    A dot standing alone at a slur's end is the end of the slur read as a dot; elsewhere, a lone
-    dot is a staccato. Dropping every lone dot, as was done for an engine that found many more
-    specks, lost most of the staccatos homr reads: 41 of the Chopin nocturne's 191 were kept,
-    146 now, none of them wrong.
-    """
+def _with_fermatas(voice: Voice) -> Voice:
+    """A voice whose caesuras are the fermatas they are."""
     events = list(voice.events)
-    notes = [index for index, event in enumerate(events) if event.kind is EventKind.NOTE]
-    dotted = ["staccato" in events[index].articulations for index in notes]
-    for place, index in enumerate(notes):
-        event = events[index]
-        marks = list(event.articulations)
-        if dotted[place] and (event.slur_starts or event.slur_ends):
-            beside = (place > 0 and dotted[place - 1]) or (
-                place + 1 < len(notes) and dotted[place + 1]
-            )
-            if not beside:
-                marks.remove("staccato")
-        marks = ["fermata" if mark == "caesura" else mark for mark in marks]
-        if tuple(marks) != event.articulations:
-            events[index] = replace(event, articulations=tuple(dict.fromkeys(marks)))
     for index, event in enumerate(events):
-        if event.kind is not EventKind.NOTE and "caesura" in event.articulations:
+        if "caesura" in event.articulations:
             swapped = ("fermata" if mark == "caesura" else mark for mark in event.articulations)
             events[index] = replace(event, articulations=tuple(dict.fromkeys(swapped)))
     return replace(voice, events=tuple(events))

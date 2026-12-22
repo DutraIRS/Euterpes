@@ -337,6 +337,30 @@ def test_each_word_goes_to_the_note_nearest_its_start_on_its_staff():
     assert got == [("dolce", 0, False), ("cresc.", 3, False)]
 
 
+@pytest.mark.parametrize(
+    ("upper", "given"),
+    [
+        ([(320.0, 520.0)], (0, False)),  # its own staff has none there: the other hand's
+        ([(620.0, 520.0)], (1, True)),  # nor has that one: the nearest of all
+        ([], (0, True)),
+    ],
+)
+def test_a_word_where_its_staff_begins_nothing_goes_to_the_note_beginning_there(upper, given):
+    dolce = word("dolce", 300, 588)  # between the staves, nearer the lower
+    notes = [*upper, (560.0, 640.0)]
+    [(_word, note, above)] = place([dolce], SYSTEM, notes, [SYSTEM])
+    assert (note, above) == given
+    [(_word, note, above)] = place([dolce], SYSTEM, notes)  # which staves go together not known
+    assert (note, above) == (len(upper), True)
+
+
+def test_a_word_does_not_go_to_a_note_of_another_system():
+    other = Staff(UPPER.left, UPPER.top - 100, UPPER.right, UPPER.bottom - 100)
+    over = word("dolce", 300, UPPER.top - 30)
+    notes = [(300.0, UPPER.top - 90.0), (700.0, UPPER.top + 10.0)]
+    assert place([over], [other, UPPER], notes, [[other], [UPPER]]) == [(over, 1, True)]
+
+
 def test_a_word_over_the_staff_stands_above_its_note():
     [(_word, note, above)] = place([word("Tempo I.", 600, 450)], SYSTEM, [(610.0, 520.0)])
     assert (note, above) == (0, True)

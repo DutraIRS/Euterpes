@@ -16,14 +16,17 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
+from itertools import combinations
 from typing import Any
 from xml.etree import ElementTree
 
 import numpy
 
-from euterpes.omr_words import Line, Staff, distance, notations_of, onsets
+from euterpes.omr_words import Line, Staff, distance, in_words, notations_of, onsets
 
 NEAR = 2.0
 """How far from a staff a fingering may stand, in staff heights: over the beam of a high note,
@@ -100,6 +103,12 @@ LEVEL = 2.0
 """How far up or down from a digit, in digit heights, another stands in its row: the
 fingerings of a passage follow their notes, one over a high note's beam up to two heights
 above its neighbours; the other staff's row stands farther."""
+STACKED = 0.8
+"""How far under a digit, in digit heights, the next of its stack stands, at most."""
+BEFORE = 0.85
+"""How far before the middle of its note a digit beside a chord stands at most, in staff heights."""
+BY_ITS_HEAD = 0.25
+"""How far up or down from its note a digit beside a chord stands at most, in staff heights."""
 ROW = 8.0
 """How far along the line, in digit heights, the digits of one row stand from each other."""
 STEM = 0.17
@@ -187,7 +196,8 @@ def digit_boxes(
         box = _over_a_line((left, top, left + width, top + height), staff_lines or [], rubbed)
         if not _shaped_as_a_digit(box, width, area, space):
             continue
-        if not _in_words(box, words) and any(_beside(box, staff) for staff in staves):
+        middle = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+        if not in_words(middle, words) and any(_beside(box, staff) for staff in staves):
             out.append(box)
     return out
 
@@ -458,21 +468,6 @@ def _over_a_line(box: Box, staff_lines: list[Polyline], band: int) -> Box:
     return left, top, right, bottom
 
 
-def _in_words(box: Box, words: list[Line]) -> bool:
-    """Whether a box stands in a line of words: its letters are no digits."""
-    import cv2
-
-    x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-    for word in words:
-        if word.corners:
-            polygon = numpy.array(word.corners, numpy.float32)
-            if cv2.pointPolygonTest(polygon, (x, y), False) >= 0:
-                return True
-        elif word.left <= x <= word.right and word.top <= y <= word.bottom:
-            return True
-    return False
-
-
 def _beside(box: Box, staff: Staff) -> bool:
     """Whether a box stands at a staff: along it, and within reach of it or on it."""
     x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
@@ -644,7 +639,10 @@ def off_rests(lines: list[Line], rests: list[tuple[float, float]]) -> list[Line]
 
 
 def place_fingers(
-    found: list[Line], staves: list[Staff], notes: list[tuple[float, float]]
+    found: list[Line],
+    staves: list[Staff],
+    notes: list[tuple[float, float]],
+    chords: Sequence[int] | None = None,
 ) -> list[tuple[Line, int, bool]]:
     """Each digit with the note it is written at, and whether it stands above that note.
 
@@ -652,50 +650,166 @@ def place_fingers(
         found: The digits, from :func:`digits`.
         staves: The page's staves.
         notes: Where each note or rest is, its middle, in the same pixels.
+        chords: The chord of each note, by a number of its own; without them each note is alone.
 
     A digit stands in a note's column: within :data:`COLUMN` of the note's middle, and within
     :data:`REACH` above or below it; a digit over a beam stands further from its head than one
     over a bare head, and may belong to a note of the other staff of a piano. The digits of a
     passage are set in a row, one to a note, in the order of the notes: so the digits of a
     row are given to the notes of their columns together, as many as can be, each to its own
-    note and in order, the nearest along the line and then up or down. A digit far from every
-    staff, or left of where a line's notes begin, where the bar number stands, is no
-    fingering. One with a note's middle in it, as homr reads where the note is, may well be:
+    note and in order, the nearest along the line and then up or down. The digits of a chord
+    stand one on the other, as its notes do: they are one stack, given to a chord together.
+    Or they stand before the chord, each beside its own note.
+    A digit far from every staff, or left of where a line's notes begin, where the bar number
+    stands, is no fingering, nor is one between the heads of a chord, which look like a 3 where
+    they touch. One with a note's middle in it, as homr reads where the note is, may well be:
     a fingering stands close over or under its head, closer than homr's reading of where the
     head is; a head read as a digit is kept out before, by the stem it touches.
     """
-    candidates: list[_Candidate] = []
+    if not staves:
+        return []
+    chord_of = list(range(len(notes))) if chords is None else chords
+    beside = _beside_chords(found, staves, notes, chord_of)
+    out = [(digit, index, True) for digit, index in beside]
+    others = [digit for digit in found if all(digit is not taken for taken, _index in beside)]
+    candidates = _candidates(others, staves, notes, chord_of)
+    for row in _rows(_stacks(candidates, Counter(chord_of))):
+        for candidate, chord in _in_order(row):
+            members = [index for index, its in enumerate(chord_of) if its == chord]
+            for digit, index in _shared_out(candidate, [(notes[i], i) for i in members]):
+                out.append((digit, index, candidate.y < notes[index][1]))
+    return out
+
+
+def _candidates(
+    found: list[Line],
+    staves: list[Staff],
+    notes: list[tuple[float, float]],
+    chord_of: Sequence[int],
+) -> list[_Candidate]:
+    """The digits with a chord in their column, over it or under it."""
+    candidates = []
     for digit in found:
-        if not staves:
-            break
         staff = min(staves, key=lambda staff: distance(digit, staff))
         height = staff.height
         x, y = (digit.left + digit.right) / 2, (digit.top + digit.bottom) / 2
         if distance(digit, staff) > NEAR * height or x < staff.left + MARGIN * height:
             continue
-        column = {
-            index: (abs(note_x - x) + abs(note_y - y) / 4) / height
+        near = sorted(
+            ((abs(note_x - x) + abs(note_y - y) / 4) / height, index)
             for index, (note_x, note_y) in enumerate(notes)
             if abs(note_x - x) <= COLUMN * height and abs(note_y - y) <= REACH * height
-        }
+        )
+        if _between_heads(digit, [(chord_of[index], notes[index]) for _far, index in near]):
+            continue
+        column: dict[int, float] = {}
+        for far, index in near:
+            column.setdefault(chord_of[index], far)
         if column:
-            candidates.append(_Candidate(digit, x, y, column))
+            candidates.append(_Candidate([digit], column))
+    return candidates
+
+
+def _beside_chords(
+    found: list[Line],
+    staves: list[Staff],
+    notes: list[tuple[float, float]],
+    chord_of: Sequence[int],
+) -> list[tuple[Line, int]]:
+    """The digits printed before a chord, two or more, each with the note it is level with.
+
+    One digit alone may be another note's, or a sign beside the head read as one.
+    """
+    members: dict[int, list[int]] = {}
+    for index, chord in enumerate(chord_of):
+        members.setdefault(chord, []).append(index)
+    before: dict[int, list[Line]] = {}
+    for digit in found:
+        height = min(staves, key=lambda staff: distance(digit, staff)).height
+        x, y = (digit.left + digit.right) / 2, (digit.top + digit.bottom) / 2
+        level = [
+            (note_x - x, index)
+            for index, (note_x, note_y) in enumerate(notes)
+            if note_x > x and abs(note_y - y) <= BY_ITS_HEAD * height
+        ]
+        if level and min(level)[0] <= BEFORE * height:
+            before.setdefault(chord_of[min(level)[1]], []).append(digit)
     out = []
-    for row in _rows(candidates):
-        for candidate, index in _in_order(row):
-            out.append((candidate.digit, index, candidate.y < notes[index][1]))
-    return out
+    for chord, digits_before in before.items():
+        heads = sorted((notes[index][1], index) for index in members[chord])
+        column = sorted(digits_before, key=lambda digit: digit.top + digit.bottom)
+        if 2 <= len(column) <= len(heads):
+            out += min(
+                (list(zip(column, own, strict=True)) for own in combinations(heads, len(column))),
+                key=lambda pairs: sum(abs(d.top + d.bottom - 2 * y) for d, (y, _index) in pairs),
+            )
+    return [(digit, index) for digit, (_y, index) in out]
 
 
 class _Candidate:
-    """A digit that may be a fingering, with the notes of its column.
+    """A digit that may be a fingering, or a stack of them, with the chords of its column.
 
-    Each note with how far it is from the digit: along the line, and a quarter of the way up
+    Each chord with how far it is from the digit: along the line, and a quarter of the way up
     or down.
     """
 
-    def __init__(self, digit: Line, x: float, y: float, column: dict[int, float]) -> None:
-        self.digit, self.x, self.y, self.column = digit, x, y, column
+    def __init__(self, stack: list[Line], column: dict[int, float]) -> None:
+        self.stack, self.column = stack, column
+        self.x = sum(digit.left + digit.right for digit in stack) / 2 / len(stack)
+        self.y = sum(digit.top + digit.bottom for digit in stack) / 2 / len(stack)
+
+    @property
+    def tall(self) -> float:
+        """How tall its tallest digit is."""
+        return max(digit.bottom - digit.top for digit in self.stack)
+
+
+def _between_heads(digit: Line, near: list[tuple[int, tuple[float, float]]]) -> bool:
+    """Whether a digit read on the page is two heads of a chord, one on the other."""
+    heads: dict[int, list[float]] = {}
+    for chord, (x, y) in near:
+        if digit.left <= x <= digit.right:
+            heads.setdefault(chord, []).append(y)
+    middle = (digit.top + digit.bottom) / 2
+    return any(min(ys) < middle < max(ys) for ys in heads.values())
+
+
+def _stacks(candidates: list[_Candidate], sizes: Mapping[int, int]) -> list[_Candidate]:
+    """The digits, those one on the other over a chord of as many notes made one, top first."""
+    out: list[_Candidate] = []
+    for candidate in sorted(candidates, key=lambda candidate: candidate.y):
+        digit = candidate.stack[0]
+        for upper in out:
+            tall = max(candidate.tall, upper.tall)
+            apart = digit.top - upper.stack[-1].bottom
+            if abs(candidate.x - upper.x) > tall / 2 or apart > STACKED * tall:
+                continue
+            column = {
+                chord: min(far, candidate.column[chord])
+                for chord, far in upper.column.items()
+                if chord in candidate.column and sizes[chord] > len(upper.stack)
+            }
+            if column:
+                out[out.index(upper)] = _Candidate([*upper.stack, digit], column)
+                break
+        else:
+            out.append(candidate)
+    return out
+
+
+def _shared_out(
+    candidate: _Candidate, chord: list[tuple[tuple[float, float], int]]
+) -> list[tuple[Line, int]]:
+    """A stack's digits each with its note of the chord: as they stand, the highest first."""
+    if len(candidate.stack) == 1:
+        nearest = min(
+            chord, key=lambda n: abs(n[0][0] - candidate.x) + abs(n[0][1] - candidate.y) / 4
+        )
+        return [(candidate.stack[0], nearest[1])]
+    chord = sorted(chord, key=lambda note: note[0][1])
+    if candidate.y > chord[-1][0][1]:  # under the chord, they are its lowest notes'
+        chord = chord[-len(candidate.stack) :]
+    return [(digit, index) for digit, (_where, index) in zip(candidate.stack, chord, strict=False)]
 
 
 def _rows(candidates: list[_Candidate]) -> list[list[_Candidate]]:
@@ -703,38 +817,49 @@ def _rows(candidates: list[_Candidate]) -> list[list[_Candidate]]:
 
     The rows of a piano's two hands run along side by side, close enough for a digit of one
     to be level with one of the other: taken as one row, their order would be neither's. A
-    digit standing over or under a row's last, within half its width, is another row's.
+    digit standing over or under a row's last, within half its height, is another row's.
     """
     rows: list[list[_Candidate]] = []
     for candidate in sorted(candidates, key=lambda candidate: candidate.x):
         level = [
-            row
-            for row in rows
-            if _level(row[-1].digit, candidate.digit)
-            and candidate.x - row[-1].x > (row[-1].digit.right - row[-1].digit.left) / 2
+            (off, number)
+            for number, row in enumerate(rows)
+            if candidate.x - row[-1].x > row[-1].tall / 2
+            and (off := _off_level(row[-1], candidate)) is not None
         ]
         if level:
-            min(level, key=lambda row: abs(row[-1].y - candidate.y)).append(candidate)
+            rows[min(level)[1]].append(candidate)
         else:
             rows.append([candidate])
     return rows
 
 
-def _in_order(row: list[_Candidate]) -> list[tuple[_Candidate, int]]:
-    """A row's digits each given its own note, in the order of the notes.
+def _off_level(one: _Candidate, other: _Candidate) -> float | None:
+    """How far up or down two digits or stacks stand from each other; None if not in one row."""
+    offs = [
+        abs(a.top + a.bottom - b.top - b.bottom) / 2
+        for a in one.stack
+        for b in other.stack
+        if _level(a, b)
+    ]
+    return min(offs, default=None)
 
-    As many as can be, then the nearest: the best alignment of the row with its notes.
+
+def _in_order(row: list[_Candidate]) -> list[tuple[_Candidate, int]]:
+    """A row's digits each given its own chord, in the order of the chords.
+
+    As many as can be, then the nearest: the best alignment of the row with its chords.
     """
-    notes = sorted({index for candidate in row for index in candidate.column})
+    notes = sorted({chord for candidate in row for chord in candidate.column})
     best: list[list[tuple[int, float]]] = [
         [(0, 0.0)] * (len(notes) + 1) for _ in range(len(row) + 1)
     ]
     for i, candidate in enumerate(row, 1):
-        for j, index in enumerate(notes, 1):
+        for j, chord in enumerate(notes, 1):
             best[i][j] = max(best[i - 1][j], best[i][j - 1])
-            if index in candidate.column:
+            if chord in candidate.column:
                 matches, cost = best[i - 1][j - 1]
-                paired = (matches + 1, cost - candidate.column[index])
+                paired = (matches + 1, cost - candidate.column[chord])
                 best[i][j] = max(best[i][j], paired)
     out = []
     i, j = len(row), len(notes)
@@ -851,9 +976,18 @@ def _tuplet_of(measure: ElementTree.Element, group: list[list[ElementTree.Elemen
 
 
 def write_fingerings(
-    placed: list[tuple[ElementTree.Element, str, bool]], musicxml: ElementTree.Element
+    placed: list[tuple[ElementTree.Element, str, bool]],
+    musicxml: ElementTree.Element,
+    along: Mapping[ElementTree.Element, float] | None = None,
+    column: float = 0.0,
 ) -> None:
     """Write each digit as its note's fingering in a MusicXML score, above or below the note.
+
+    Args:
+        placed: Each digit with its note, and whether it stands above it.
+        musicxml: The score.
+        along: How far along the page each note stands, where that is known.
+        column: How far along the notes of one column stand from each other at most.
 
     The digits come as they stand on the page, the highest first. A digit that is its note's
     tuplet figure, the 3 over a triplet, is not a fingering; but the figure stands over the
@@ -862,7 +996,7 @@ def write_fingerings(
     note, and goes.
     """
     at_an_edge = _edges_of_tuplets(musicxml)
-    for note, digit, above in _stacked(placed, musicxml):
+    for note, digit, above in _stacked(placed, musicxml, along or {}, column):
         if _tuplet_figure(note) == digit and note not in at_an_edge:
             continue
         notations = notations_of(note)
@@ -881,14 +1015,18 @@ def write_fingerings(
 
 
 def _stacked(
-    placed: list[tuple[ElementTree.Element, str, bool]], musicxml: ElementTree.Element
+    placed: list[tuple[ElementTree.Element, str, bool]],
+    musicxml: ElementTree.Element,
+    along: Mapping[ElementTree.Element, float],
+    column: float,
 ) -> list[tuple[ElementTree.Element, str, bool]]:
     """The digits of notes sounding together, stacked as the notes are: the higher, the higher.
 
     Where homr reads a note to be is not sure enough to tell the two notes of a column apart,
     one hand over the other, but their pitches are: the digits of the notes of one moment go to
     them in the order of the pitches. Two digits given to one note, one over it and one under,
-    are its note's and another's sounding with it that has none.
+    are its note's and another's sounding with it that has none. Notes that do not stand in one
+    column of the page do not sound together, whatever homr made of the bar.
     """
     moment_of: dict[ElementTree.Element, tuple[int, int]] = {}
     sounding: dict[object, list[ElementTree.Element]] = {}
@@ -899,13 +1037,22 @@ def _stacked(
                     continue
                 moment_of[note] = (number, onset)
                 sounding.setdefault((number, onset), []).append(note)
-    together: dict[object, list[tuple[ElementTree.Element, str, bool]]] = {}
+    together: dict[object, list[list[tuple[ElementTree.Element, str, bool]]]] = {}
     for entry in placed:
-        together.setdefault(moment_of.get(entry[0], entry[0]), []).append(entry)
+        here = together.setdefault(moment_of.get(entry[0], entry[0]), [])
+        columns = [own for own in here if _in_column(entry[0], own[0][0], along, column)]
+        if not columns:
+            columns = [[]]
+            here += columns
+        columns[0].append(entry)
     out = []
-    for moment, entries in together.items():
+    for moment, entries in ((moment, own) for moment, here in together.items() for own in here):
         notes = list(dict.fromkeys(note for note, _digit, _above in entries))
-        spare = [note for note in sounding.get(moment, []) if note not in notes]
+        spare = [
+            note
+            for note in sounding.get(moment, [])
+            if note not in notes and _in_column(note, notes[0], along, column)
+        ]
         while len(notes) < len(entries) and spare:
             notes.append(spare.pop(0))
         if len(notes) == len(entries):
@@ -915,6 +1062,16 @@ def _stacked(
             ]
         out += entries
     return out
+
+
+def _in_column(
+    one: ElementTree.Element,
+    other: ElementTree.Element,
+    along: Mapping[ElementTree.Element, float],
+    column: float,
+) -> bool:
+    """Whether two notes stand in one column of the page, as far as is known."""
+    return one not in along or other not in along or abs(along[one] - along[other]) <= column
 
 
 def _pitch_height(note: ElementTree.Element) -> int:

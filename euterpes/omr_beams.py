@@ -8,6 +8,7 @@ beam runs from the end of one stem to the end of the other.
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass
 from typing import Any
@@ -32,6 +33,10 @@ ON_IT = 0.5
 """How near a head's middle a note stands that is that head's own, in staff spaces."""
 SINGLE, STACKED = 1.5, 4.5
 """How tall a head is at most, and the touching heads of a chord, in staff spaces."""
+ONE_WIDE = 1.7
+"""How wide one head is at most, in staff spaces: two side by side, a second, are wider."""
+UNEVEN = 0.3
+"""How far from a whole number of staff spaces the touching heads of a chord are tall, at most."""
 _SHORT = ("eighth", "16th", "32nd", "64th")
 
 
@@ -65,6 +70,25 @@ def filled_heads(ink: Any, space: float, tallest: float = SINGLE) -> list[Head]:
         for x, y, wide, tall in stats[1:count, :4]
         if 0.8 * space <= wide <= 2.0 * space and 0.6 * space <= tall <= tallest * space
     ]
+
+
+def each_head(ink: Any, space: float) -> list[Head]:
+    """The filled heads of a page one by one, those of a chord that touch as well.
+
+    Heads touch in a chord of thirds, each a staff space under the last: so what is as tall as two
+    or three heads, and as wide as one, is two or three.
+    """
+    out = []
+    for head in filled_heads(ink, space, STACKED):
+        left, top, right, bottom = head
+        tall = (bottom - top) / space
+        count = round(tall)
+        if tall <= SINGLE:
+            out.append(head)
+        elif right - left <= ONE_WIDE * space and abs(tall - count) <= UNEVEN:
+            rows = [top + round(at * (bottom - top) / count) for at in range(count + 1)]
+            out += [(left, upper, right, lower) for upper, lower in itertools.pairwise(rows)]
+    return out
 
 
 def _filled(ink: Any, largest: float) -> Any:

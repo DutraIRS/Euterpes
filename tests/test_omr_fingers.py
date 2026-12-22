@@ -4,6 +4,7 @@ from xml.etree import ElementTree
 
 import cv2
 import numpy
+import pytest
 
 from euterpes.omr_fingers import (
     digit_boxes,
@@ -273,6 +274,78 @@ def test_the_digits_of_a_row_each_get_their_own_note_in_order():
     ], "nearest alone would give the 2 and the 3 one note"
 
 
+def _given(found, staves, notes, chords):
+    placed = place_fingers(found, staves, notes, chords)
+    return sorted((index, line.text) for line, index, _above in placed)
+
+
+def test_the_digits_one_on_the_other_over_a_chord_are_its_notes():
+    notes = [(200, 320), (200, 310), (240, 310), (240, 300)]  # two thirds, over them 4/2 and 5/3
+    found = [digit("4", 204, 250), digit("2", 204, 272), digit("5", 244, 240), digit("3", 244, 262)]
+    assert _given(found, [STAFF], notes, [1, 1, 2, 2]) == [(0, "2"), (1, "4"), (2, "3"), (3, "5")]
+
+
+def test_a_stack_is_no_step_in_the_row_beside_it():
+    """The lower digit of a stack over a rising beam is level with the upper one of the last."""
+    notes = [(200, 330), (200, 320), (228, 320), (228, 310), (256, 310), (256, 300)]
+    found = [digit("3", 208, 262), digit("1", 208, 284)]
+    found += [digit("2", 236, 262)]  # the 4 over it was not read
+    found += [digit("5", 264, 222), digit("3", 264, 244)]
+    given = _given(found, [STAFF], notes, [1, 1, 2, 2, 3, 3])
+    assert [text for index, text in given if index < 2] == ["1", "3"]
+    assert [text for index, text in given if index in (2, 3)] == ["2"]
+    assert [text for index, text in given if index > 3] == ["3", "5"]
+
+
+def test_a_stack_under_a_chord_is_its_lowest_notes():
+    notes = [(200, 300), (200, 310), (200, 320)]
+    found = [digit("2", 200, 350), digit("4", 200, 372)]
+    assert _given(found, [STAFF], notes, [1, 1, 1]) == [(1, "2"), (2, "4")]
+
+
+CHORD = [(200, 332), (200, 320), (200, 308)]
+
+
+@pytest.mark.parametrize(
+    ("found", "given"),
+    [
+        ([("5", 306), ("3", 320), ("1", 336)], [(0, "1"), (1, "3"), (2, "5")]),
+        ([("5", 306), ("1", 336)], [(0, "1"), (2, "5")]),  # the 3 was not read
+        ([("3", 322), ("1", 336)], [(0, "1"), (1, "3")]),
+        ([("1", 336)], []),  # alone, it may be a sign beside the head
+        ([("5", 294), ("1", 346)], []),  # level with no head
+        ([("5", 302), ("4", 312), ("2", 324), ("1", 336)], []),  # more than the chord has notes
+    ],
+)
+def test_digits_before_a_chord_are_each_their_own_notes(found, given):
+    lines = [digit(text, 175, y) for text, y in found]
+    assert _given(lines, [STAFF], CHORD, [1, 1, 1]) == given
+
+
+@pytest.mark.parametrize("before", [25, 12])
+def test_digits_between_two_chords_are_once_each_the_next_ones(before):
+    notes = [(140, y) for _x, y in CHORD] + CHORD
+    lines = [digit("5", 200 - before, 306), digit("1", 200 - before, 336)]
+    assert _given(lines, [STAFF], notes, [1, 1, 1, 2, 2, 2]) == [(3, "1"), (5, "5")]
+
+
+def test_digits_far_before_a_chord_or_before_a_note_alone_are_not_the_chords():
+    lines = [digit("3", 160, 310), digit("1", 160, 330)]
+    assert _given(lines, [STAFF], CHORD, [1, 1, 1]) == []
+    assert _given(lines, [STAFF], [(190, 320), *CHORD], [1, 2, 2, 2]) == []
+
+
+def test_two_digits_over_a_note_alone_are_no_stack():
+    found = [digit("4", 200, 250), digit("2", 200, 272)]
+    assert _given(found, [STAFF], [(200, 320), (240, 320)], [1, 2]) == [(0, "2"), (0, "4")]
+
+
+def test_the_touching_heads_of_a_chord_are_no_3():
+    notes = [(200, 325), (200, 315)]
+    assert _given([digit("3", 200, 320)], [STAFF], notes, [1, 1]) == []
+    assert _given([digit("3", 200, 290)], [STAFF], notes, [1, 1]) == [(1, "3")]
+
+
 def test_a_row_of_digits_vouches_for_one_read_with_less_confidence():
     sure = digit("3", 200, 280)
     assert digits([sure, digit("1", 250, 282, score=0.6)]) == [
@@ -489,6 +562,16 @@ def test_two_digits_given_to_one_note_are_its_and_the_other_hands():
     score, (high, low) = _measure("A4", "A3")
     write_fingerings([(low, "4", True), (low, "2", False)], score)
     assert _fingers([high, low]) == [["4"], ["2"]]
+
+
+def test_notes_in_two_columns_do_not_swap_their_digits_whatever_homr_made_of_the_bar():
+    score, (high, low) = _measure("A4", "A3")
+    placed = [(low, "4", True), (high, "2", True)]
+    write_fingerings(placed, score, {high: 200.0, low: 240.0}, 10.0)
+    assert _fingers([high, low]) == [["2"], ["4"]]
+    score, (high, low) = _measure("A4", "A3")
+    write_fingerings([(low, "4", True), (high, "2", True)], score, {high: 200.0, low: 204.0}, 10.0)
+    assert _fingers([high, low]) == [["4"], ["2"]], "one over the other they do"
 
 
 def test_two_digits_of_a_note_alone_stay_on_it():

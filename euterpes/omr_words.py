@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from xml.etree import ElementTree
@@ -396,6 +396,8 @@ _FOOTER = re.compile(
 )
 """What a page's footer says."""
 
+AT_ITS_NOTE = 1.5
+"""How far from the start of a word the note it is written at begins at most, in staff heights."""
 NEAR = 2.0
 """How far from its staff, in the staff's heights, a line is still taken as its words."""
 
@@ -419,6 +421,22 @@ def distance(line: Line, staff: Staff) -> float:
     """How far a line stands above or below a staff; 0 when it is across it."""
     middle = (line.top + line.bottom) / 2
     return max(staff.top - middle, middle - staff.bottom, 0.0)
+
+
+def in_words(place: tuple[float, float], words: Sequence[Line]) -> bool:
+    """Whether a place on the page is in one of its lines of words."""
+    import cv2
+    import numpy
+
+    x, y = place
+    for word in words:
+        if word.corners:
+            polygon = numpy.array(word.corners, numpy.float32)
+            if cv2.pointPolygonTest(polygon, (x, y), False) >= 0:
+                return True
+        elif word.left <= x <= word.right and word.top <= y <= word.bottom:
+            return True
+    return False
 
 
 def _nearest_staff(line: Line, staves: list[Staff]) -> Staff:
@@ -765,7 +783,10 @@ def _in_a_row_of_lyrics(line: Line, lines: list[Line]) -> bool:
 
 
 def place(
-    words: list[Line], staves: list[Staff], notes: list[tuple[float, float]]
+    words: list[Line],
+    staves: list[Staff],
+    notes: list[tuple[float, float]],
+    systems: Sequence[Sequence[Staff]] = (),
 ) -> list[tuple[Line, int, bool]]:
     """Each word with the note it is written at, and whether it stands above that note.
 
@@ -773,22 +794,37 @@ def place(
         words: The words, from :func:`expression_words`.
         staves: The page's staves.
         notes: Where each note or rest is, its middle, in the same pixels.
+        systems: The staves again, those played together in one list.
 
     A word goes to the staff it stands nearest, and there to the note nearest its start: words
-    begin where they take effect. A staff with no note takes no word.
+    begin where they take effect. Where nothing begins at the word on that staff, printed empty
+    or in the middle of a long note, it goes to the note of its system nearest its start.
     """
     out = []
     for word in words:
-        staff = _nearest_staff(word, staves)
-        near = [
-            index
-            for index, (_x, y) in enumerate(notes)
-            if staff.top - staff.height <= y <= staff.bottom + staff.height
-        ]
-        if near:
-            note = min(near, key=lambda index: abs(notes[index][0] - word.left))
+        nearest = _nearest_staff(word, staves)
+        starts = _starts(word, nearest, notes)
+        if not starts or starts[0][0] > AT_ITS_NOTE * nearest.height:
+            for staff in next((system for system in systems if nearest in system), []):
+                starts += _starts(word, staff, notes)
+        if starts:
+            _far, note, staff = min(starts, key=lambda start: start[0])
             out.append((word, note, (word.top + word.bottom) / 2 < (staff.top + staff.bottom) / 2))
     return out
+
+
+def _starts(
+    word: Line, staff: Staff, notes: list[tuple[float, float]]
+) -> list[tuple[float, int, Staff]]:
+    """The note of a staff nearest a word's start, with how far along it is; none without notes."""
+    return sorted(
+        (
+            (abs(x - word.left), index, staff)
+            for index, (x, y) in enumerate(notes)
+            if staff.top - staff.height <= y <= staff.bottom + staff.height
+        ),
+        key=lambda start: start[0],
+    )[:1]
 
 
 def notations_of(note: ElementTree.Element) -> ElementTree.Element:
@@ -799,6 +835,33 @@ def notations_of(note: ElementTree.Element) -> ElementTree.Element:
         later = [i for i, child in enumerate(note) if child.tag in ("lyric", "play", "listen")]
         note.insert(later[0] if later else len(note), notations)
     return notations
+
+
+def write_articulation(
+    kind: str,
+    notes: list[ElementTree.Element],
+    musicxml: ElementTree.Element,
+    unless: Collection[str],
+) -> None:
+    """Write an articulation on each note of a score, or on its chord's first.
+
+    A chord that has one of ``unless`` on any of its notes is left as it is.
+    """
+    chords: dict[ElementTree.Element, list[ElementTree.Element]] = {}
+    for measure in musicxml.iter("measure"):
+        chord: list[ElementTree.Element] = []
+        for note in measure.findall("note"):
+            chord = [*chord, note] if note.find("chord") is not None else [note]
+            chords.update((each, chord) for each in chord)
+    for note in notes:
+        chord = chords.get(note, [note])
+        if any(n.find(f"notations/articulations/{k}") is not None for n in chord for k in unless):
+            continue
+        notations = notations_of(chord[0])
+        articulations = notations.find("articulations")
+        if articulations is None:
+            articulations = ElementTree.SubElement(notations, "articulations")
+        ElementTree.SubElement(articulations, kind)
 
 
 def onsets(measure: ElementTree.Element) -> Iterator[tuple[ElementTree.Element, int]]:
