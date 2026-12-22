@@ -8,35 +8,27 @@ sounds, and each bar is read as any other: its accidentals end with it.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from fractions import Fraction
 
+from euterpes.core.reading.figures import Figure
+from euterpes.core.reading.lanes import Lane
 from euterpes.core.reading.notes import Chord
-from euterpes.core.reading.rhythm import dealt, voices
+from euterpes.core.reading.timing import FLAGGED, Bar, Entries, timed_bar
 
 MOST_BARS = 32
 """The most bars one line is cut into: a line longer than this is not tried."""
+_MEASURES = (12, 10, 9, 8, 7, 6, 5, 4, 3)
+"""The lengths of a measure, in eighths, that a piece without a time signature may have."""
 
 
-def _filling(
-    chords: Sequence[Chord], whole: Fraction, middle_y: float, space: float
-) -> list[list[Chord]] | None:
-    """A staff's chords sorted into voices that each fill exactly ``whole``; None if none do."""
-    if not chords:
-        return []
-    found = voices(chords, whole, middle_y)
-    if found is not None:
-        return found
-    gaps: dict[int, list[Fraction]] = {}
-    found = dealt(chords, whole, space, gaps)
-    return None if gaps else found
-
-
-def _starts(voice: Sequence[Chord]) -> list[tuple[Fraction, Chord]]:
+def _starts(voice: Lane) -> list[tuple[Fraction, Chord]]:
     """Each chord of a voice with the time it begins, counted from the line's start."""
     out: list[tuple[Fraction, Chord]] = []
     time = Fraction(0)
-    for chord in voice:
+    for (_number, chord), gaps in zip(voice.entries, voice.gaps, strict=False):
+        time += sum((gap.length for gap in gaps), Fraction(0))
         out.append((time, chord))
         time += chord.length
     return out
@@ -58,39 +50,67 @@ def _cut_at(moment: Fraction, begun: list[tuple[Fraction, Chord]]) -> float | No
 
 
 def cuts(
-    staves: Sequence[Sequence[Chord]],
-    bars: tuple[int, Fraction],
-    middles: Sequence[float],
+    staves: Sequence[Entries],
+    figures: Sequence[Figure],
+    sizes: frozenset[int],
+    measure: Fraction,
     space: float,
-) -> list[float] | None:
-    """Where a line of ``bars[0]`` bars of the metre ``bars[1]`` is cut into its bars.
+    *,
+    partial: bool = False,
+) -> list[float]:
+    """Where a line with no bar line is cut into bars of the metre ``measure``.
 
-    Each staff's chords must sort into voices that fill the line exactly (a line whose notes
-    are not a whole number of bars is not cut, and is left as unsolved), and every voice must
-    have a chord begin at each bar's start. The result is the x of the first chord of each bar
-    after the first, from the left; None when the line cannot be cut so.
+    The line is timed as one bar. It has to be a whole number of bars (or, if ``partial``, may
+    end in a part of one, as the last line of a piece may), and a chord has to begin where each
+    bar does. The result is the x between each two bars, from the left;
+    empty when the line cannot be cut so, and is left as unsolved. Of several numbers of bars,
+    that is taken which leaves the least to trust. Under a metre that is printed, a line with no
+    bar line may be a cadenza's: it is cut only where its voices go on from end to end.
     """
-    count, measure = bars
-    begun: list[tuple[Fraction, Chord]] = []
-    for chords, middle_y in zip(staves, middles, strict=True):
-        found = _filling(chords, count * measure, middle_y, space)
-        if found is None:
-            return None
-        for voice in found:
-            part = _starts(voice)
-            if not _meets(part, count, measure):
-                return None
-            begun.extend(part)
+    whole = sum((chord.length for staff in staves for _, chord in staff), Fraction(0))
+    best: tuple[float, list[float]] = (math.inf, [])
+    for count in range(2, min(MOST_BARS, int(whole / measure) + 1) + 1):
+        line = timed_bar(staves, figures, sizes, count * measure, space, short=partial)
+        if line is None or line.cost >= min(best[0], FLAGGED * count):
+            continue
+        if not partial and not _continuous(line):
+            continue
+        if line.length == count * measure or (partial and line.length > (count - 1) * measure):
+            edges = _edges(line, count, measure)
+            if edges:
+                best = (line.cost, edges)
+    return best[1]
+
+
+def _continuous(line: Bar) -> bool:
+    """Whether every voice of a line goes on from its start to its end, with no hidden rest."""
+    return not any(gaps for staff in line.staves for lane in staff for gaps in lane.gaps)
+
+
+def _edges(line: Bar, count: int, measure: Fraction) -> list[float]:
+    """Where each bar but the first begins in a line timed as one; empty when some does not."""
+    begun = [each for staff in line.staves for lane in staff for each in _starts(lane)]
+    xs = [chord.x for _time, chord in begun]
     edges: list[float] = []
     for number in range(1, count):
         edge = _cut_at(measure * number, begun)
         if edge is None or (edges and edge <= edges[-1]):
-            return None
-        edges.append(edge)
+            return []
+        edges.append((edge + max(x for x in xs if x < edge)) / 2)
     return edges
 
 
-def _meets(part: list[tuple[Fraction, Chord]], count: int, measure: Fraction) -> bool:
-    """Whether a voice has a chord begin at the start of every bar of the line."""
-    times = {time for time, _ in part}
-    return all(measure * number in times for number in range(1, count))
+def common_length(lines: Sequence[Fraction]) -> Fraction | None:
+    """The longest measure that the lengths of lines without bar lines are whole numbers of.
+
+    A line of the page ends where a bar does, so lines of six, five and seven bars tell the
+    length of one. Nine lines of ten have to agree: one may be read wrongly. None when no
+    measure of a usual length does, or the lines are too few.
+    """
+    if len(lines) < 3:
+        return None
+    for eighths in _MEASURES:
+        measure = Fraction(eighths, 8)
+        if sum((length / measure).denominator == 1 for length in lines) >= 0.9 * len(lines):
+            return measure
+    return None

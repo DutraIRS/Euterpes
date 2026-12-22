@@ -75,3 +75,11 @@ def test_a_slur_that_crosses_the_staves_stays_in_its_bar():
     slurs.add_line([(2, 4)], 5)
     slurs.write(bars)
     assert _marked(bars) == ([3], [4])
+
+
+def test_a_slur_that_must_leave_its_bar_begins_where_it_is_seen_to_begin():
+    # Neither voice has another note in the slur's bar: its end is moved, not its start.
+    slurs, bars = Slurs(), _bars({"1": [1], "3": [2]}, {"1": [0, 4], "3": [3, 0]}, {"3": [0, 5]})
+    slurs.add_line([(2, 3)], 5)
+    slurs.write(bars)
+    assert _marked(bars) == ([3], [5])

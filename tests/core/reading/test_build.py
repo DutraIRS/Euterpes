@@ -1,8 +1,10 @@
 """A page of symbols written out as a score."""
 
 from collections import Counter
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -11,7 +13,9 @@ from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.importers.musicxml import read_musicxml_book
 from euterpes.core.importers.partwise import Bar, Sounding
 from euterpes.core.lilypond import parse
-from euterpes.core.model import Barline, Clef, Pitch
+from euterpes.core.model import Barline, Clef
+from euterpes.core.pitch import Pitch
+from euterpes.core.reading import build
 from euterpes.core.reading.build import (
     _open_clef,
     _shown_metre,
@@ -20,8 +24,13 @@ from euterpes.core.reading.build import (
     holds_music,
     read_score,
 )
-from euterpes.core.reading.page import Box, Glyph, Page, from_json
+from euterpes.core.reading.lanes import Gap, Lane
+from euterpes.core.reading.notes import Chord, Head
+from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.signatures import ClefSign
+from euterpes.core.reading.staves import Staff, System
+from euterpes.core.reading.timing import FLAGGED
+from euterpes.core.reading.timing import Bar as TimedBar
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "pdf"
 
@@ -284,6 +293,82 @@ def test_a_line_with_a_time_signature_and_no_bar_lines_is_cut_by_the_metre():
     assert _bars(score) == _bars(_truth("barless"))
 
 
+def _chord(x, value=3, group=-1, rest=False, staff=0):
+    box = Box(x, 44.0, x + 2.3, 46.0)
+    glyph = Glyph("rests.3" if rest else "noteheads.s2", box, x, 45.0, 20.0, "Emmentaler-20")
+    heads = () if rest else (Head(glyph, 0),)
+    return Chord(x, staff, heads, glyph if rest else None, value, 0, 0 if rest else 1, group=group)
+
+
+def test_a_natural_is_carried_over_the_bar_line_by_a_tie_like_a_sharp():
+    """The first note is tied inside the bar only; the last on its line is tied out of it."""
+    chords = [(0, _chord(10)), (1, _chord(20)), (2, _chord(30))]
+    sharp, natural = Pitch(0, 1, 5), Pitch(1, 0, 5)
+    pitches = {0: ((sharp, 0),), 1: ((sharp, 0), (natural, 1)), 2: ()}
+    ties = frozenset({(0, 0), (1, 1)})
+    line = 5 * 7 + 1
+    assert build._tied_alterations([chords], pitches, ties) == {0: {line: 0}}
+
+
+def _voices_of(monkeypatch, bar, chords):
+    monkeypatch.setattr(build, "timed_bar", lambda *_, **__: bar)
+    system = System((Staff((40, 42, 44, 46, 48), 10, 200),), ())
+    extras = SimpleNamespace(figures=[])
+    return build._timed(build._State(), [chords], extras, system, (0.0, 100.0, Fraction(1)))
+
+
+def test_a_bar_is_flagged_when_its_best_reading_asks_too_much_on_trust(monkeypatch):
+    for cost, sure in ((FLAGGED, True), (FLAGGED + 0.1, False)):
+        bar = TimedBar([[]], Fraction(1), cost)
+        assert _voices_of(monkeypatch, bar, [(0, _chord(10))]) == ([[]], 1, sure)
+
+
+def test_a_bar_that_cannot_be_timed_keeps_its_notes_and_is_flagged(monkeypatch):
+    chords = [(0, _chord(10)), (1, _chord(20))]
+    staves, _length, sure = _voices_of(monkeypatch, None, chords)
+    assert [lane.entries for lane in staves[0]] == [chords] and not sure
+    rest = [(0, replace(_chord(40, rest=True), value=0))]
+    staves, _length, sure = _voices_of(monkeypatch, None, rest)
+    assert [lane.entries for lane in staves[0]] == [rest] and sure
+
+
+def test_an_unprinted_rest_inside_a_tuplet_opens_or_closes_it():
+    gaps = [Gap(Fraction(1, 12), (3, 2), opens=True), Gap(Fraction(1, 4))]
+    first, second = build._hidden(gaps)
+    assert (first.tuplet, first.tuplet_start, first.tuplet_stop) == ((3, 2), True, False)
+    assert first.hidden and second.hidden and second.tuplet is None
+
+
+def test_a_grace_note_before_a_later_note_of_a_tuplet_is_in_the_tuplet(monkeypatch):
+    """Between the two notes of a duplet stands a grace note: the figure is one for both."""
+    monkeypatch.setattr(build, "_grace", lambda *_: Sounding(Fraction(0), grace=True))
+    monkeypatch.setattr(
+        build, "_sounding", lambda chord, *_: Sounding(chord.length, tuplet=chord.ratio)
+    )
+    first = replace(_chord(10, group=1), ratio=(2, 3), opens=True)
+    second = replace(_chord(30, group=1), ratio=(2, 3), closes=True)
+    lane = Lane([(0, first), (2, second)], [[], [], []])
+    staff = build._Staff(0, [lane], [(1, replace(_chord(25), small=True))], True)
+    bar = Bar()
+    where = (Page(0, 210, 297), None, bar)
+    build._write_staff(build._State(), where, staff, ({}, None), Fraction(3, 8))
+    assert [sound.tuplet for sound in bar.voices["1"]] == [(2, 3)] * 3
+
+
+def test_a_tuplet_number_half_way_to_another_system_is_for_the_beam_it_stands_at():
+    def lines(top):
+        return System((Staff((top, top + 2, top + 4, top + 6, top + 8), 10, 200),), ())
+
+    systems = [lines(40), lines(70)]
+    beam = Stroke("MLLL", ((20, 62), (32, 62), (32, 63), (20, 63)), filled=True)
+    number = Word("3", Box(25, 57, 27, 60), 8.0, "Serif", False, True)  # nearer the upper staff
+    alone = Page(0, 210, 297, words=(number,))
+    assert build._tuplet_words(alone, systems, 0, 20.0) == {0: [number]}
+    page = replace(alone, strokes=(beam,))
+    assert build._tuplet_words(page, systems, 0, 20.0) == {}
+    assert build._tuplet_words(page, systems, 1, 20.0) == {0: [number]}
+
+
 def _lines(score):
     """Each bar as its number, length and closing line, and the signs that stand inside one."""
     bars = [(bar.number, bar.length, bar.barline) for bar in score.bars]
@@ -366,6 +451,13 @@ def test_a_piece_that_prints_no_metre_has_that_of_its_bars():
     printed = _bars_of(*[3] * 10)
     printed.printed_time = True
     assert _shown_metre(printed) is None
+
+
+def test_a_piece_that_prints_no_bar_line_has_the_metre_that_its_lines_tell():
+    """Each line is read as one bar; the last may end inside a bar of its own."""
+    lines = _bars_of(18, 15, 21, 18, 4)
+    lines.barred = False
+    assert _shown_metre(lines) == (3, 4, "")
 
 
 def test_a_staff_whose_bars_are_empty_has_its_clef():

@@ -56,6 +56,13 @@ def _tuplets_of(text: str):
     return list(seen.values())
 
 
+def test_a_tuplet_with_all_its_notes_in_voices_of_their_own_prints_no_figure():
+    text = r"{ \times 2/3 { << { s8 s s } \\ { c'8 d' e' } >> } c'2. }"
+    assert {(t.number, t.bracket) for t in _tuplets_of(text)} == {(False, False)}
+    text = r"{ \times 2/3 { f'8 << { g'8 } \\ { c' } >> a'8 } c'2. }"
+    assert {t.number for t in _tuplets_of(text)} == {True}
+
+
 def test_the_old_transparent_tuplet_number_hides_the_figure_only():
     text = r"""{ \override TupletNumber #'transparent = ##t \times 2/3 { c8 d e } f4 g2 }"""
     (tuplet,) = _tuplets_of(text)
@@ -74,6 +81,28 @@ def test_transparent_set_back_to_false_shows_the_figure_again():
       \override TupletNumber #'transparent = ##f \times 2/3 { c8 d e } f4 g2 }"""
     (tuplet,) = _tuplets_of(text)
     assert tuplet.number
+
+
+def test_a_tuplet_span_gives_each_group_a_figure_of_its_own():
+    r"""``\tupletSpan 4``, its older spelling and the length written in the ``\tuplet`` itself."""
+    notes = "{ c8 d e f g a } g2"
+    for text in (
+        r"{ \tupletSpan 4 \tuplet 3/2 " + notes + " }",
+        r"{ \set tupletSpannerDuration = #(ly:make-moment 1 4) \times 2/3 " + notes + " }",
+        r"{ \tuplet 3/2 4 " + notes + " }",
+    ):
+        result = parse(text)
+        groups = [event.tuplets[0].id for event in result.score.events() if event.tuplets]
+        assert [groups.count(group) for group in dict.fromkeys(groups)] == [3, 3], text
+        assert sum(event.length for event in result.score.events()) == 1
+    (whole,) = _tuplets_of(r"{ \tupletSpan 4 \tupletSpan \default \tuplet 3/2 " + notes + " }")
+    assert whole.number
+
+
+def test_a_figure_hidden_inside_the_braces_is_hidden_from_the_next_group_on():
+    text = r"""{ \tupletSpan 4 \tuplet 3/2 {
+      c8 d e \override TupletNumber #'transparent = ##t f g a } g2 }"""
+    assert [tuplet.number for tuplet in _tuplets_of(text)] == [True, False]
 
 
 def test_the_octave_sign_before_ottava_is_read():

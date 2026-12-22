@@ -24,6 +24,8 @@ _ACCIDENTALS = {
     "accidentals.0": 0,
     "accidentals.2": 1,
     "accidentals.M2": -1,
+    "accidentals.4": 2,
+    "accidentals.M4": -2,
 }
 _DIGITS = {
     name: number
@@ -154,6 +156,11 @@ def script(name: str) -> str | None:
 def is_dot(name: str) -> bool:
     """Whether the glyph is a dot: an augmentation dot or a repeat sign's dot."""
     return name == "dots.dot"
+
+
+def is_parenthesis(name: str) -> bool:
+    """Whether the glyph is one of the two that stand about an accidental given as a reminder."""
+    return name in ("accidentals.leftparen", "accidentals.rightparen")
 
 
 def pedal(name: str) -> str | None:

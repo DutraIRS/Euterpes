@@ -114,6 +114,7 @@ from euterpes.core.lilypond.syntax import (
     TransposeNode,
     TranspositionNode,
     TupletNode,
+    TupletSpanNode,
     TupletStyleNode,
     VoiceNumberNode,
 )
@@ -144,6 +145,10 @@ MEASURE_POSITION = re.compile(
 )
 r"""``\set Timing.measurePosition = #(ly:make-moment -1 4)``: sign, and the moment's two numbers."""
 
+TUPLET_SPAN = re.compile(
+    r"(?:\w+\.)?tupletSpannerDuration=#\(ly:make-moment\s+(\d+)(?:\s+|/)(\d+)\)"
+)
+r"""``\set tupletSpannerDuration = #(ly:make-moment 1 4)``: the moment's two numbers."""
 SHOWN_TIME = re.compile(
     r"(?:Score\.|Timing\.)*timeSignatureFraction=#'\(([1-9]\d*)\s*\.\s*([1-9]\d*)\)"
 )
@@ -311,9 +316,7 @@ KEPT_BLOCKS = frozenset(
     {"lyricmode", "lyrics", "addlyrics", "chordmode", "chords", "drummode", "drums"}
     | {"figuremode", "figures", "notemode", "markuplist"}
 )
-ONE_ARGUMENT = frozenset(
-    {"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck", "tupletSpan"}
-)
+ONE_ARGUMENT = frozenset({"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck"})
 NUMBER_TAKERS = frozenset(
     {"after", "shiftDurations", "voices", "magnifyMusic", "magnifyStaff", "enablePolymeter"}
     | {"overrideTimeSignatureSettings", "revertTimeSignatureSettings"}
@@ -1802,6 +1805,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         | DoubleSlursNode
         | OttavaWordsNode
         | PartialNode
+        | TupletSpanNode
         | TimeNode
         | None
     ):
@@ -1856,8 +1860,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _beam_setting(
         self, start: int, written: str
-    ) -> AutoBeamNode | BeamCountNode | BeatsNode | None:
-        r"""What a ``\set`` says of beams: whether, how many, or at which beats."""
+    ) -> AutoBeamNode | BeamCountNode | BeatsNode | TupletSpanNode | None:
+        r"""What a ``\set`` says of beams (whether, how many, at which beats) or of tuplets."""
+        span = TUPLET_SPAN.fullmatch(written)
+        if span:
+            return TupletSpanNode(self._end(start), Fraction(int(span[1]), int(span[2])))
         beaming = AUTO_BEAMING.fullmatch(written)
         if beaming:
             return AutoBeamNode(self._end(start), beaming[1] == "t")
@@ -2180,15 +2187,24 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _tuplet(self) -> Node | None:
         start = self._take().start
         fraction = self._fraction()
-        if self._at(TokenKind.NUMBER):
-            self._duration()  # the length of each group: only for printing brackets
+        span = self._duration() if self._at(TokenKind.NUMBER) else None
         body = self._body()
         if fraction is None or 0 in fraction:
             self._report(
                 Severity.ERROR, N_("A tuplet needs a fraction such as 3/2"), self._end(start)
             )
             return body
-        return TupletNode(self._end(start), fraction[0], fraction[1], body)
+        length = span[0].length if span is not None else None
+        return TupletNode(self._end(start), fraction[0], fraction[1], body, each=length)
+
+    def _tuplet_span(self) -> TupletSpanNode:
+        r"""``\tupletSpan 4`` or ``\tupletSpan \default``."""
+        start = self._take().start
+        if not self._at(TokenKind.NUMBER):
+            self._skip_argument()
+            return TupletSpanNode(self._end(start), None)
+        written = self._duration()
+        return TupletSpanNode(self._end(start), written[0].length if written else None)
 
     def _times(self) -> Node | None:
         start = self._take().start
@@ -2414,6 +2430,7 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "alternative": _Parser._alternative,
     "volta": _Parser._volta,
     "tuplet": _Parser._tuplet,
+    "tupletSpan": _Parser._tuplet_span,
     "times": _Parser._times,
     "scaleDurations": _Parser._scale_durations,
     "afterGrace": _Parser._after_grace,

@@ -84,6 +84,7 @@ from euterpes.core.lilypond.syntax import (
     TransposeNode,
     TranspositionNode,
     TupletNode,
+    TupletSpanNode,
     TupletStyleNode,
     VoiceNumberNode,
 )
@@ -232,6 +233,8 @@ class _Voice:
         self.tuplet_number = True
         self.tuplet_bracket = True
         self.tuplet_side = 0
+        self.tuplet_span: Fraction | None = None
+        r"""How long each group under a figure of its own lasts, as ``\tupletSpan`` sets."""
         self.spanner_text = self.spanner_end = ""
         r"""The words ``\startTextSpan`` begins a line with, and those it ends with, as last set."""
         self.next_tuplet: dict[str, int] = {}
@@ -628,6 +631,28 @@ class _Value:
     notes: tuple[Note, ...] = ()
 
 
+def _all_in_voices(body: Node | None) -> bool:
+    r"""Whether a tuplet's music is nothing but voices parted by ``\\``.
+
+    Its figure and bracket belong to the voice around them, which then has no note for them to
+    stand over: LilyPond prints neither.
+    """
+    if isinstance(body, SequentialNode):
+        return len(body.items) == 1 and _all_in_voices(body.items[0])
+    return isinstance(body, SimultaneousNode) and body.voices
+
+
+@dataclass(frozen=True, slots=True)
+class _TupletSpan:
+    """A tuplet whose notes stand in several groups, each under a figure of its own."""
+
+    start: Fraction
+    length: Fraction
+    """How long a group lasts."""
+    groups: dict[int, Tuplet]
+    """The groups met so far, by their place."""
+
+
 @dataclass(frozen=True, slots=True)
 class _Where:
     """Where the walk is: the contexts and settings that apply to the music being read."""
@@ -697,6 +722,8 @@ class _Interpreter:
         self._next_use = 0
         self._next_id = 0
         self._next_tuplet = 0
+        self._spans: dict[int, _TupletSpan] = {}
+        """The tuplets whose figure is printed over each of several groups, by their number."""
         self._last_voice: _Voice | None = None
         self._lyric_requests: list[tuple[_Voice | str, LyricsNode, Fraction]] = []
         self._pair_place = 0
@@ -1064,19 +1091,53 @@ class _Interpreter:
                 self._tuplet_style(item, where, position)
         home = self._home_voice(where)
         once, home.next_tuplet = home.next_tuplet, {}
+        hidden = node.hidden or _all_in_voices(node.body)
         tuplet = Tuplet(
             self._next_tuplet,
             node.numerator,
             node.denominator,
-            not node.hidden and bool(once.get("number", home.tuplet_number)),
-            False if node.hidden else bool(once.get("bracket", home.tuplet_bracket)),
+            not hidden and bool(once.get("number", home.tuplet_number)),
+            False if hidden else bool(once.get("bracket", home.tuplet_bracket)),
             node.hidden,
             side=once.get("side", home.tuplet_side),
         )
         self._next_tuplet += 1
+        length = node.each or home.tuplet_span
+        if length and not hidden:
+            self._spans[tuplet.id] = _TupletSpan(position, length, {0: tuplet})
         scale = where.scale * tuplet.ratio
         inner = replace(where, tuplets=(*where.tuplets, tuplet), scale=scale)
         return self._walk(node.body, inner, position) if node.body else position
+
+    def _tuplets_at(self, where: _Where, position: Fraction) -> tuple[Tuplet, ...]:
+        """The tuplets of a note: of one with several figures, the group the note is in."""
+        return tuple(
+            self._group(tuplet, self._spans[tuplet.id], where, position)
+            if tuplet.id in self._spans
+            else tuplet
+            for tuplet in where.tuplets
+        )
+
+    def _group(
+        self, tuplet: Tuplet, span: _TupletSpan, where: _Where, position: Fraction
+    ) -> Tuplet:
+        """The group of a tuplet that a time is in, shown as the settings then in force say."""
+        number = (position - span.start) // span.length
+        if number not in span.groups:
+            home = self._home_voice(where)
+            span.groups[number] = replace(
+                tuplet,
+                id=self._next_tuplet,
+                number=home.tuplet_number,
+                bracket=home.tuplet_bracket,
+                side=home.tuplet_side,
+            )
+            self._next_tuplet += 1
+        return span.groups[number]
+
+    def _tuplet_span(self, node: TupletSpanNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).tuplet_span = node.length
+        return position
 
     def _dynamic_side(self, node: DynamicSideNode, where: _Where, position: Fraction) -> Fraction:
         self._home_voice(where).dynamic_side = node.side
@@ -1488,7 +1549,7 @@ class _Interpreter:
             length=value.length,
             duration=value.duration,
             notes=value.notes if value.kind is EventKind.NOTE else (),
-            tuplets=where.tuplets,
+            tuplets=self._tuplets_at(where, position),
             grace=where.grace,
             grace_slash=where.grace_slash,
             grace_slur=where.grace_slur,
@@ -2086,6 +2147,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     RepeatNode: _Interpreter._repeat,
     AlternativeNode: _Interpreter._alternative,
     TupletNode: _Interpreter._tuplet,
+    TupletSpanNode: _Interpreter._tuplet_span,
     TupletStyleNode: _Interpreter._tuplet_style,
     HeadStyleNode: _Interpreter._head_style,
     FingerSideNode: _Interpreter._finger_side,

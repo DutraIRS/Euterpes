@@ -134,6 +134,15 @@ def test_words_over_an_empty_stretch_go_to_the_nearest_note_of_their_bar():
     assert _said(words) == [(0, "Stop")]
 
 
+def test_words_of_a_line_with_no_bar_lines_go_to_the_note_they_begin_right_at():
+    """No bar line says which bar they are in: a note of the other staff does."""
+    joined = _line(20, 40, 20, 63 + 4 * SPACE)
+    words = _read(
+        [_whole(80), _whole(84, 68.25)], [_word("Stop", 84, 37)], tops=(40, 63), strokes=[joined]
+    )
+    assert _said(words) == [(1, "Stop")]
+
+
 def test_the_remarks_of_two_notes_are_two_however_near():
     # Nine tenths of their size apart: more than a word space.
     size = 11 * 25.4 / 72

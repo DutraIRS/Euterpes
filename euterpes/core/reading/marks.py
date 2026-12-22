@@ -495,11 +495,17 @@ def _chord_near(mine: _Mine, x: float, y: float, reach: float) -> int | None:
 def _dynamic_chord(mine: _Mine, middle: float, y: float) -> int | None:
     """The chord a dynamic stands at: of the staff over it, or of the next nearest with one there.
 
+    A dynamic is centred on its note: in a line with no bar line to tell its bar, one well aside
+    from the note of the staff over it, and right at another staff's, is said when that one begins.
     One right under or over a grace note, with no other note near, is the grace note's.
     """
     space = mine.space
     chord = _chord_near(mine, middle, y, 3 * space)
     off = abs(_middle(mine.found.chords[chord]) - middle) if chord is not None else 3 * space
+    if off > 1.5 * space and not mine.system.boundaries:
+        exact = _chord_near(mine, middle, y, 0.5 * space)
+        if exact is not None:
+            return exact
     graces = [
         (abs(_middle(each) - middle), number)
         for number, each in enumerate(mine.found.chords)

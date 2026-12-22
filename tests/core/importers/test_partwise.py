@@ -255,6 +255,40 @@ def test_a_slur_from_a_grace_note_to_the_next_note_is_the_grace_notes_own():
     assert "\\acciaccatura" in text and "(" not in text
 
 
+def test_the_silence_a_second_voice_has_inside_a_tuplet_shows_no_figure():
+    """The voice stops after a triplet's first note: over the skips after it stands no 3."""
+    from dataclasses import replace
+
+    from euterpes.core.importers import write_score
+
+    third = partwise.Sounding(
+        Fraction(1, 6), (Pitch(0, 0, 4),), tuplet=(3, 2), tuplet_start=True, tuplet_stop=True
+    )
+    whole = partwise.Sounding(Fraction(1), (Pitch(4, 0, 5),))
+    quarter = partwise.Sounding(Fraction(1, 4), (Pitch(0, 0, 4),))
+    silent = partwise.Sounding(Fraction(7, 12), hidden=True)
+    bar = partwise.Bar(voices={"1": [whole], "2": [third, silent, quarter]}, time=(4, 4, ""))
+    score = _one_bar_of(bar)
+    staff = score.staves[0]
+    voices = tuple(
+        replace(voice, events=tuple(event for event in voice.events if event.notes))
+        for voice in staff.voices
+    )
+    score = replace(score, staves=(replace(staff, voices=voices),), blank_gaps=True)
+    text = write_score(score)
+    hidden = "\\once \\omit TupletNumber \\once \\omit TupletBracket \\tuplet 3/2 { s"
+    assert "\\tuplet 3/2 { c" in text and text.count("\\tuplet 3/2 { s") == text.count(hidden) == 1
+
+
+def test_a_grace_note_among_a_tuplets_notes_does_not_break_it():
+    first, second, third = _triplet(True)
+    grace = partwise.Sounding(
+        Fraction(0), (Pitch(1, 0, 4),), shown=Duration(3), grace=True, tuplet=(3, 2)
+    )
+    rest = partwise.Sounding(Fraction(3, 4), hidden=True)
+    assert _lilypond(first, grace, second, third, rest).count("\\tuplet") == 1
+
+
 def test_a_grace_note_that_begins_a_longer_slur_too_keeps_both_slurs():
     # LilyPond draws no slur of \acciaccatura's own when another begins at its grace note.
     pitch = (Pitch(0, 0, 4),)

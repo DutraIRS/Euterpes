@@ -125,16 +125,23 @@ class _Notes:
     def in_one_voice(self, first: _Place, last: _Place) -> tuple[_Place, _Place] | None:
         """The ends of a slur between two voices, one of them moved to the other's voice.
 
-        It stays in its bar if it can, and as near in time as it can.
+        It stays in its bar if it can, or else goes to the next one, and as near in time as it
+        can. Where either end would leave its bar, the slur begins where it is seen to begin.
         """
         ways = [
-            ((each.bar != last.bar, abs(each.time - last.time)), (first, each))
+            (_moved(last, each, False), (first, each))
             for each in self._voices.get(first.voice, [])
             if each.when > first.when
         ]
         ways += [
-            ((each.bar != first.bar, abs(each.time - first.time)), (each, last))
+            (_moved(first, each, True), (each, last))
             for each in self._voices.get(last.voice, [])
             if each.when < last.when
         ]
         return min(ways, key=lambda way: way[0])[1] if ways else None
+
+
+def _moved(printed: _Place, other: _Place, start: bool) -> tuple[int, bool, Fraction]:
+    """How far the end of a slur is moved: in bars, whether out of its bar at the start, in time."""
+    bars = abs(other.bar - printed.bar)
+    return bars, start and bars > 0, abs(other.time - printed.time)

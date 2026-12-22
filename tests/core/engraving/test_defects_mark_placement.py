@@ -218,7 +218,6 @@ def test_f223_a_mark_before_a_bar_line_stands_over_the_bar_line() -> None:
     assert abs(_bar_lines(system)[0] - fermata.x) < 2.5
 
 
-@pytest.mark.xfail(strict=True, reason="F233")
 def test_f233_a_tuplet_command_over_four_groups_gets_four_numbers() -> None:
     system = _layout("F233").systems[0]
     assert len(_glyphs(system, "tuplet3")) >= 4

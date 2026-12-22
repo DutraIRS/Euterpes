@@ -522,11 +522,16 @@ class _VoiceWriter:
         self._cursor = position
 
     def _bracketed(self, position: Fraction, tuplet: Tuplet) -> None:
-        """Rests or skips up to a position, inside a bracket of the given tuplet."""
+        """Rests or skips up to a position, inside a bracket of the given tuplet.
+
+        Over skips the bracket and its figure would stand alone on the page, so they are hidden.
+        """
         gap = position - self._cursor
         if gap <= 0:
             return
         word = self._gap
+        if word == "s":
+            self._line.extend(_unshown(replace(tuplet, number=False, bracket=False)))
         self._line.append(f"\\tuplet {tuplet.numerator}/{tuplet.denominator} {{")
         for piece in silences(Fraction(0), gap / tuplet.ratio, []):
             self._word(word, piece.duration)

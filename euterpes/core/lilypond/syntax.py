@@ -248,6 +248,14 @@ class TupletStyleNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class TupletSpanNode(Node):
+    r"""``\tupletSpan 4``: how long each group a tuplet's figure is printed over lasts."""
+
+    length: Fraction | None
+    """None for one figure over all the notes in the braces."""
+
+
+@dataclass(frozen=True, slots=True)
 class NoteNode(Node):
     r"""A note, a chord or a pitched rest.
 
@@ -452,12 +460,14 @@ class TupletNode(Node):
         denominator: How many notes of the same value the group replaces: 2 for a triplet.
         body: The music inside.
         hidden: Whether only the lengths change, with no number or bracket printed.
+        each: How long each group with a figure of its own lasts, as in ``\tuplet 3/2 4 { ... }``.
     """
 
     numerator: int
     denominator: int
     body: Node | None
     hidden: bool = False
+    each: Fraction | None = None
 
 
 @dataclass(frozen=True, slots=True)

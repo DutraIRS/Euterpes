@@ -2,7 +2,6 @@
 
 from dataclasses import replace
 from fractions import Fraction
-from types import SimpleNamespace
 
 import pytest
 
@@ -39,38 +38,6 @@ def test_a_number_that_letters_follow_counts_no_notes(after, inside):
 def test_a_number_far_from_the_letters_stands_by_itself():
     number, other = _word("3", 50.0, 51.5), _word("dolce", 70.0, 80.0)
     assert not build._in_a_text(number, [number, other])
-
-
-def test_notes_of_two_voices_in_one_place_begin_together():
-    upper = [_chord(20.0, 2), _chord(60.0, 2)]
-    lower = [_chord(20.0, 1, stem=-1), _chord(60.0, 2, stem=-1)]
-    gaps = build._in_columns([upper, lower], 1.75)
-    assert gaps == {0: [0, Fraction(1, 4), 0]}
-
-
-def test_a_note_with_nothing_before_it_follows_the_shortest_note_there():
-    upper = [_chord(20.0, 3), _chord(60.0, 2)]
-    lower = [_chord(20.0, 1, stem=-1)]
-    late = [_chord(40.0, 2, stem=-1)]
-    gaps = build._in_columns([upper, lower, late], 1.75)
-    assert gaps[2][0] == EIGHTH
-
-
-def test_no_time_passes_unprinted_between_the_notes_of_a_beam():
-    beam = [_chord(20.0, 3, group=1), _chord(40.0, 3, group=1)]
-    slow = [_chord(20.0, 1, stem=-1), _chord(40.0, 2, stem=-1)]
-    assert build._in_columns([beam, slow], 1.75)[0][:2] == [0, 0]
-
-
-def test_the_notes_of_a_beam_across_two_staves_are_kept_on_one():
-    beam = [_chord(20.0 + 10 * n, 3, group=4, staff=n // 2) for n in range(4)]
-    held = _chord(20.0, 1, stem=-1, staff=1)
-    by_staff = [list(enumerate(beam[:2])), [(2, beam[2]), (3, beam[3]), (4, held)]]
-    extras = SimpleNamespace(numbers={})
-    span = (10.0, 100.0, Fraction(1, 2))
-    top, bottom = build._at_home(by_staff, extras, _system(2), span)
-    assert [number for number, _ in top] == [0, 1, 2, 3]
-    assert [number for number, _ in bottom] == [4]
 
 
 def _bar(*groups):

@@ -51,6 +51,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs made by a music program: **notes are timed by the columns they stand in, across all the
+  staves**, so voices with unprinted rests, late entries and three voices on a staff keep their place.
+  A piece printed with no bar lines and no time signature is read in the metre its lines tell; a
+  second on a ledger line is no longer lost, a dot goes to the note it stands by, and a slur between
+  two voices begins where it is printed.
+- LilyPond: `\tuplet 3/2 4 {...}` and `\tupletSpan` print a figure over each group, and a tuplet made
+  only of voices parted by `\\` prints none, as in LilyPond.
 - Scans: a run that one hand begins and the other ends under one slur is **written as one line that
   crosses the staves**, as the page has it. A slur that ends in another voice is drawn in one of the
   two and no longer hides those after it, and two repeats that meet get no `\bar` of their own.

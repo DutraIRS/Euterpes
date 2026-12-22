@@ -274,11 +274,215 @@ def test_a_head_takes_only_one_dot_of_a_column():
     assert [chord.dots for chord in found.chords] == [1]
 
 
+def _values(found):
+    return sorted((chord.value, chord.stem, len(chord.heads)) for chord in found.chords)
+
+
+def _small(x, y, name="noteheads.s2"):
+    return Glyph(name, Box(x, y - 0.7, x + 1.65, y + 0.7), x, y, 14.1, "Emmentaler-20")
+
+
+def test_the_notes_of_a_chord_may_all_be_shared_with_the_other_voice():
+    """Two heads with a stem up at their right and one down at their left: two chords of two."""
+    heads = [_head(50.0, 45.25), _head(50.0, 43.5)]
+    found = _made(heads, [_stem(50.0, 43.9, 51.0), _stem(52.21, 37.0, 44.9)])
+    assert _values(found) == [(2, -1, 2), (2, 1, 2)]
+
+
+def test_a_beamed_stem_and_a_shorter_one_drawn_on_it_are_two_voices():
+    """A quarter and a beamed eighth on one head, both stems up: the quarter's ends sooner."""
+    heads = [_head(50.0, 45.25), _head(60.0, 45.25)]
+    stems = [_stem(52.2, 34.0, 45.0), _stem(52.2, 38.0, 45.0), _stem(62.2, 34.0, 45.0)]
+    found = _made(heads, [*stems, _beam(52.2, 62.2, 34.0)])
+    assert _values(found) == [(2, 1, 1), (3, 1, 1), (3, 1, 1)]
+
+
+def test_a_beamed_chord_shares_the_half_note_of_the_other_voice():
+    """The lowest note of the beamed chord has no head of its own on the half note's place."""
+    heads = [_head(50.0, 45.25, "noteheads.s1"), _head(50.0, 43.5), _head(60.0, 43.5)]
+    stems = [_stem(50.0, 45.6, 52.0), _stem(52.21, 34.0, 44.9), _stem(62.21, 34.0, 43.2)]
+    found = _made(heads, [*stems, _beam(52.2, 62.3, 34.0)])
+    assert _values(found) == [(1, -1, 1), (3, 1, 1), (3, 1, 2)]
+
+
+def test_a_half_note_under_a_beam_is_held_while_the_beamed_note_sounds():
+    heads = [_head(50.0, 45.25, "noteheads.s1"), _head(60.0, 43.5)]
+    stems = [_stem(52.21, 34.0, 44.9), _stem(62.21, 34.0, 43.2)]
+    found = _made(heads, [*stems, _beam(52.2, 62.3, 34.0)])
+    assert _values(found) == [(1, 0, 1), (3, 1, 1), (3, 1, 1)]
+
+
+def test_a_half_note_with_its_own_stem_is_not_counted_twice():
+    heads = [_head(50.0, 45.25, "noteheads.s1"), _head(60.0, 43.5)]
+    stems = [_stem(50.0, 45.6, 52.0), _stem(52.21, 34.0, 44.9), _stem(62.21, 34.0, 43.2)]
+    found = _made(heads, [*stems, _beam(52.2, 62.3, 34.0)])
+    assert _values(found) == [(1, -1, 1), (3, 1, 1), (3, 1, 1)]
+
+
+def test_a_head_set_a_little_aside_is_the_stems_it_stands_at():
+    """The lowest head is set with the upper voice's: the stem down only passes near it."""
+    heads = [_head(50.3, 47.0), _head(50.0, 45.25), _head(50.3, 42.625)]
+    found = _made(heads, [_stem(50.0, 45.6, 52.0), _stem(52.51, 35.0, 46.7)])
+    assert _values(found) == [(2, -1, 1), (2, 1, 2)]
+
+
+def test_a_head_at_the_wrong_side_of_a_stem_is_the_other_stems():
+    """Two voices back to back: the head right of the stem going up is the other voice's."""
+    heads = [_head(50.0, 45.25), _head(52.3, 47.0)]
+    found = _made(heads, [_stem(52.21, 38.0, 46.5), _stem(52.4, 47.3, 54.0)])
+    assert _values(found) == [(2, -1, 1), (2, 1, 1)]
+
+
+def test_filled_and_hollow_heads_on_one_line_are_two_voices():
+    heads = [_head(50.0, 43.5), _head(50.0, 47.0, "noteheads.s1")]
+    found = _made(heads, [_stem(52.21, 37.0, 46.7)])
+    assert _values(found) == [(1, -1, 1), (2, 1, 1)]
+
+
+def test_a_stem_that_touches_a_whole_note_does_not_bear_it():
+    heads = [_head(50.0, 47.0, "noteheads.s0"), _head(50.0, 43.5)]
+    found = _made(heads, [_stem(52.21, 37.0, 46.8)])
+    assert _values(found) == [(0, 0, 1), (2, 1, 1)]
+
+
+def test_a_stem_cut_short_by_a_steep_beam_is_a_stem():
+    heads = [_head(50.0, 45.25), _head(60.0, 38.25)]
+    stems = [_stem(52.21, 43.8, 45.0), _stem(62.21, 31.0, 38.0)]
+    corners = ((52.2, 43.8), (62.3, 31.0), (62.3, 31.7), (52.2, 44.5))
+    beam = Stroke("MLLLL", (*corners, corners[0]), filled=True)
+    ledger = _line(59.4, 38.25, 62.9, 38.25)
+    assert _values(_made(heads, [*stems, beam, ledger])) == [(3, 1, 1), (3, 1, 1)]
+
+
+def test_two_heads_on_one_spot_have_an_accidental_each():
+    heads = [_head(50.0, 43.5), _head(50.0, 43.5)]
+    stems = [_stem(50.0, 43.9, 51.0), _stem(52.21, 36.0, 43.1)]
+    sharp = _sign("accidentals.sharp", 47.6, 49.5, 43.5)
+    for signs in ([sharp], [sharp, _sign("accidentals.sharp", 47.5, 49.5, 43.5)]):
+        found = _made([*heads, *signs], stems)
+        assert [head.alter for chord in found.chords for head in chord.heads] == [1, 1]
+        assert found.loose == ()
+
+
+def test_an_accidental_stands_before_both_voices_of_a_column():
+    """The upper voice is set aside right of the lower: its sharp is still left of both."""
+    heads = [_head(50.0, 44.375), _head(52.4, 43.5)]
+    sharp = _sign("accidentals.sharp", 47.6, 49.5, 43.5)
+    found = _made([*heads, sharp], [_stem(50.0, 44.7, 51.0), _stem(54.61, 36.0, 43.1)])
+    assert [chord.heads[0].alter for chord in found.chords] == [None, 1]
+
+
+def test_a_page_with_more_small_notes_than_full_ones_keeps_their_sizes_apart():
+    small = [_small(x, 43.5) for x in (60.0, 66.0, 72.0)]
+    stems = [_stem(x + 1.6, 38.0, 43.3) for x in (60.0, 66.0, 72.0)]
+    found = _made([_head(50.0, 43.5), *small], [_stem(52.21, 37.0, 43.1), *stems])
+    assert [chord.small for chord in found.chords] == [False, True, True, True]
+
+
+def test_small_notes_in_step_with_a_full_one_are_a_voice():
+    """A beam of small notes whose first stands in a full note's column: no grace notes."""
+    small = [_small(50.0, 41.75), _small(60.0, 41.75)]
+    stems = [_stem(51.6, 34.0, 41.5), _stem(61.6, 34.0, 41.5), _stem(50.0, 47.3, 54.0)]
+    full = [_head(x, 43.5) for x in (50.0, 80.0, 90.0)]
+    full[0] = _head(50.0, 47.0)
+    found = _made([*full, *small], [*stems, _beam(51.6, 61.7, 34.0)])
+    assert [chord.small for chord in found.chords] == [False] * 5
+
+
+def test_a_beamed_stem_that_ends_inside_a_head_shares_it():
+    """A small note on a full one's place is not drawn: its stem ends inside the large head."""
+    small = _small(60.0, 41.75)
+    stems = [_stem(50.0, 45.6, 52.0), _stem(51.55, 34.0, 45.0), _stem(61.6, 34.0, 41.5)]
+    found = _made([_head(50.0, 45.25), small], [*stems, _beam(51.5, 61.7, 34.0)])
+    assert _values(found) == [(2, -1, 1), (3, 1, 1), (3, 1, 1)]
+
+
+def test_a_head_between_two_staves_is_on_the_one_its_ledger_lines_lead_from():
+    """Nearer to the upper staff, but the ledger lines go down to the lower one."""
+    ledgers = [_line(49.4, y, 52.9, y) for y in (58.25, 56.5, 54.75, 53.0)]
+    page = Page(
+        0,
+        210,
+        297,
+        (_head(50.0, 53.0),),
+        strokes=(
+            *_staff_lines(40.0),
+            *_staff_lines(60.0),
+            _line(20.0, 40.0, 20.0, 67.0),
+            _line(180.0, 40.0, 180.0, 67.0),
+            *ledgers,
+            _stem(50.0, 53.3, 60.0),
+        ),
+    )
+    found = read_chords(page, find_systems(page), 0)
+    assert [chord.staff for chord in found.chords] == [1]
+
+
+def test_a_flat_midway_between_two_staves_is_on_the_staff_of_its_note():
+    """The stem of a flat rises to the other staff; its body stands where the note does."""
+    flat = Glyph("accidentals.flat", Box(47.8, 50.4, 49.4, 54.8), 47.8, 53.6, 20.0, "Emmentaler-20")
+    ledgers = [_line(49.4, y, 52.9, y) for y in (58.25, 56.5, 54.75)]
+    page = Page(
+        0,
+        210,
+        297,
+        (flat, _head(50.0, 53.6)),
+        strokes=(
+            *_staff_lines(40.0),
+            *_staff_lines(60.0),
+            _line(20.0, 40.0, 20.0, 67.0),
+            _line(180.0, 40.0, 180.0, 67.0),
+            *ledgers,
+            _stem(50.0, 53.9, 60.0),
+        ),
+    )
+    found = read_chords(page, find_systems(page), 0)
+    assert [(chord.staff, chord.heads[0].alter) for chord in found.chords] == [(1, -1)]
+
+
+def test_a_head_far_off_the_staff_needs_a_ledger_line_of_its_own():
+    """The line of another note's ledger, next to the staff, does not carry a head far above."""
+    near = _line(49.4, 38.25, 52.9, 38.25)
+    own = _line(49.4, 34.75, 52.9, 34.75)
+    between = _line(49.4, 36.5, 52.9, 36.5)
+    high = _head(50.0, 34.75)
+    stem = _stem(50.0, 35.1, 42.0)
+    assert _made([high], [near, stem]).chords == ()
+    assert len(_made([high], [near, between, own, stem]).chords) == 1
+
+
+def test_a_double_sharp_and_a_double_flat_raise_and_lower_by_two():
+    for name, alter in (("accidentals.4", 2), ("accidentals.M4", -2)):
+        found = _made([_head(50.0, 43.5), _sign(name, 47.6, 49.5, 43.5)])
+        assert found.chords[0].heads[0].alter == alter
+
+
+def test_a_small_heads_ledger_line_may_be_as_short_as_the_head():
+    small = _small(50.0, 49.6)
+    stems = [_stem(51.56, 43.0, 49.3), _stem(62.21, 36.0, 43.1), _stem(72.21, 36.0, 43.1)]
+    full = [_head(60.0, 43.5), _head(70.0, 43.5)]
+    found = _made([small, *full], [*stems, _line(49.9, 48.75, 51.8, 48.75)])
+    assert [chord.small for chord in found.chords] == [True, False, False]
+
+
 def test_a_ledger_line_cut_short_at_the_heads_edge_still_holds_the_note():
     # It is shortened there to leave room for an accidental.
     head = _head(60.0, 48.75)
     assert len(_made([head], [_line(60.1, 48.75, 63.0, 48.75)]).chords) == 1
     assert len(_made([head]).chords) == 0
+
+
+def test_the_ledger_line_of_a_second_is_as_wide_as_its_two_heads_and_a_little_more():
+    heads = [_head(60.0, 48.75), _head(62.2, 47.875)]
+    found = _made(heads, [_stem(62.2, 48.0, 54.5), _line(59.4, 48.75, 65.0, 48.75)])
+    assert [len(chord.heads) for chord in found.chords] == [2]
+
+
+def test_a_head_knows_whether_its_dot_stands_over_it():
+    """On a line the dot goes to the space over it, or to the one under it for a second voice."""
+    dot = Glyph("dots.dot", Box(63.0, 42.4, 63.8, 43.0), 63.0, 42.7, 20.0, "Emmentaler-20")
+    found = _made([_head(60.0, 43.5), dot], [_stem(62.3, 37.5, 43.4)])
+    assert found.chords[0].dots == 1 and found.chords[0].heads[0].dot == 1
 
 
 def test_a_large_accidental_before_a_grace_note_is_of_the_key_signature():
@@ -291,3 +495,46 @@ def test_a_large_accidental_before_a_grace_note_is_of_the_key_signature():
     assert [glyph.name for glyph in found.loose] == ["accidentals.sharp"]
     found = _made([small, little, *others])
     assert not found.loose and found.chords[0].heads[0].alter == 1
+
+
+def _signs_of(found):
+    """The alteration of each head, from the left and then from the lowest."""
+    return [
+        head.alter
+        for chord in sorted(found.chords, key=lambda chord: chord.heads[0].glyph.box.left)
+        for head in chord.heads
+    ]
+
+
+def test_an_accidental_stands_before_both_voices_heads_side_by_side():
+    # The other voice's head stands between the sharp and its note.
+    heads = [_head(64.6, 44.375), _head(67.3, 42.625)]
+    stems = [_stem(64.6, 44.375, 51.0), _stem(69.5, 36.0, 42.625)]
+    signs = [_sign("accidentals.sharp", 62.2, 64.1, 42.625)]
+    assert _signs_of(_made([*heads, *signs], stems)) == [None, 1]
+
+
+def test_the_parentheses_of_a_reminder_do_not_part_an_accidental_from_its_note():
+    heads = [_head(66.5, 44.375), _head(66.5, 42.625)]
+    near = [
+        _sign("accidentals.leftparen", 62.6, 63.4, 44.375),
+        _sign("accidentals.natural", 63.6, 64.9, 44.375),
+        _sign("accidentals.rightparen", 65.1, 65.9, 44.375),
+    ]
+    far = [
+        _sign("accidentals.leftparen", 59.2, 60.0, 42.625),
+        _sign("accidentals.natural", 60.2, 61.5, 42.625),
+        _sign("accidentals.rightparen", 61.7, 62.5, 42.625),
+    ]
+    assert _signs_of(_made([*heads, *near, *far], [_stem(68.7, 36.0, 44.375)])) == [0, 0]
+
+
+def test_two_accidentals_before_two_heads_on_one_line_go_one_to_each():
+    # Voices a half step apart: the outer sign is that of the head set aside.
+    heads = [_head(64.6, 44.375), _head(67.0, 44.375)]
+    stems = [_stem(64.6, 44.375, 51.0), _stem(69.2, 37.0, 44.375)]
+    signs = [
+        _sign("accidentals.sharp", 60.6, 62.5, 44.375),
+        _sign("accidentals.natural", 62.7, 64.0, 44.375),
+    ]
+    assert _signs_of(_made([*heads, *signs], stems)) == [0, 1]

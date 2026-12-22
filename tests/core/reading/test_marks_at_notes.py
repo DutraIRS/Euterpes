@@ -125,6 +125,17 @@ def test_a_dynamic_under_an_empty_staff_is_of_the_nearest_staff_with_a_note():
     assert found.chords[chord].staff == 1
 
 
+def test_a_dynamic_right_at_the_other_staffs_note_is_said_there():
+    """It is centred on the low note, and well aside from the high one before it."""
+    glyphs = [_whole(50, 45.25), _whole(54, 68.25), _sign("f", 54.4, 56)]
+    found, marks = _read(glyphs, (40, 63), joined=True)
+    ((chord, _text),) = marks.dynamics
+    assert found.chords[chord].staff == 1
+    bar_line = _line(100, 40, 100, 70)
+    found, marks = _read(glyphs, (40, 63), strokes=[bar_line], joined=True)
+    assert found.chords[marks.dynamics[0][0]].staff == 0  # a bar line tells its bar
+
+
 def test_a_dynamic_with_no_command_of_its_own_is_read_by_its_letters():
     letters = [_sign("f", 50, 52), _sign("f", 51.6, 52), _sign("z", 53.2, 52)]
     _, marks = _read([_whole(50, 45.25), *letters])

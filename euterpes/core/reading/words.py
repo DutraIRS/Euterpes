@@ -728,8 +728,17 @@ def _chord_of_words(system: System, found: Found, place: int, x: float) -> int |
     """The chord of the staff at ``place`` nearest to where words begin, or of any staff.
 
     Words start at their note, so a note of the bar before is theirs only when nothing in their
-    own bar is near. Words over an empty stretch go to the nearest note of their bar.
+    own bar is near. Words over an empty stretch go to the nearest note of their bar. In a line
+    with no bar line a note of any staff that they begin right at tells their bar.
     """
+    if not system.boundaries:
+        aligned = [
+            (chord.staff != place, abs(chord.x - x), number)
+            for number, chord in enumerate(found.chords)
+            if abs(chord.x - x) <= 0.5 * system.space and not chord.small
+        ]
+        if aligned:
+            return min(aligned)[2]
     opened = max((b.right for b in system.boundaries if b.right <= x), default=float("-inf"))
     closed = min((b.left for b in system.boundaries if b.left > x), default=float("inf"))
     near = 6 * system.space
