@@ -773,7 +773,8 @@ def write_triplets(figures: list[ElementTree.Element], musicxml: ElementTree.Ele
                 divisions = int(division.text or 0)
             if time is not None:
                 beats, unit = time.findtext("beats") or "", time.findtext("beat-type") or ""
-                bar = Fraction(int(beats), int(unit)) if beats.isdigit() and unit.isdigit() else 0
+                told = beats.isdigit() and unit.isdigit()
+                bar = Fraction(int(beats), int(unit)) if told else Fraction(0)
             if bar and divisions:
                 _tripled_in(measure, wanted, bar * 4 * divisions)
 

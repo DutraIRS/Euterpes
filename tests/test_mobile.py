@@ -1382,18 +1382,18 @@ LONG = """\\header { title = "Long" }
 
 def test_annotations_in_margins_stay_on_their_page_and_move_between_pages():
     mobile.open_text(LONG)
-    initial = json.loads(mobile.engrave(100, 100, 5))
+    initial = json.loads(mobile.engrave(100, 60, 5))
     assert len(initial["pages"]) > 1
     item = json.loads(mobile.annotation_create(1, "ink", 1, "[[3, 1]]"))
     assert item["anchor"] is not None
     shown = json.loads(
-        mobile.engrave(100, 100, 5, None, "pages", 0, False, True, json.dumps([item]))
+        mobile.engrave(100, 60, 5, None, "pages", 0, False, True, json.dumps([item]))
     )["annotations"][0]
     assert shown["pane"] == 1
     assert shown["points"][0] == pytest.approx([3, 1], abs=0.01)
     moved = json.loads(mobile.annotation_move(json.dumps(item), 0, 0, 1, 0))
     shown = json.loads(
-        mobile.engrave(100, 100, 5, None, "pages", 0, False, True, json.dumps([moved]))
+        mobile.engrave(100, 60, 5, None, "pages", 0, False, True, json.dumps([moved]))
     )["annotations"][0]
     assert shown["pane"] == 0
     assert shown["points"][0] == pytest.approx([3, 1], abs=0.01)
