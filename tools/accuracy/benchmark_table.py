@@ -129,6 +129,36 @@ def markdown(rows: list[tuple[str, int, Counts | None, Counts | None]]) -> str:
     return "\n".join(lines)
 
 
+CEILINGS = (
+    "`line` (where a line of the page begins) is not a column of the table: the tool counts "
+    "it and the table leaves it out.",
+    "Mazurka-Op6-No1: 49 notes of `*1/2` lengths are a known ceiling until a rule exists.",
+)
+"""What the table cannot reach, each with its reason, printed under it."""
+
+
+def under_the_table(routes: dict[str, dict[str, Route]] | None) -> str:
+    """The lines under the table: born-digital pieces read as pictures, and the ceilings.
+
+    A PDF made by LilyPond holds its music as signs; one read as a picture is a fault of the
+    reader (target 0), listed with its reason. ``routes`` is None for numbers saved before
+    the tool recorded them.
+    """
+    lines = [""]
+    if routes is None:
+        lines.append("born-digital pieces read as pictures: not recorded in these numbers")
+    else:
+        pictures = [
+            f"  {corpus}/{piece}: {reason}"
+            for corpus, pieces in routes.items()
+            for piece, (route, reason) in pieces.items()
+            if route == "picture"
+        ]
+        lines += [f"born-digital pieces read as pictures: {len(pictures)}", *pictures]
+    lines += ["", "Ceilings:", *(f"  {text}" for text in CEILINGS)]
+    return "\n".join(lines)
+
+
 def corpora(held_out: bool) -> dict[str, tuple[Path, str, list[str]]]:
     """Each measured corpus: folder, ``--split`` and pieces (never test unless asked)."""
     split = json.loads((TOOLS / "omr_mutopia_split.json").read_text(encoding="utf-8"))
@@ -162,8 +192,15 @@ def command(tree: Path, folder: Path, split: str, piece: str, out: Path) -> tupl
     return args, env
 
 
-def read_piece(job: tuple[Path, Path, str, str]) -> tuple[str, Counts | None]:
-    """Read one piece with a tree's code; ``None`` when it cannot be read."""
+Route = tuple[str, str]
+"""How a piece's PDF was read, ``signs`` or ``picture``, and why it was a picture."""
+
+
+def read_piece(job: tuple[Path, Path, str, str]) -> tuple[str, Counts | None, Route | None]:
+    """Read one piece with a tree's code; ``None`` when it cannot be read.
+
+    The route is how the PDF was read, when the tree's tool says (an older tree does not).
+    """
     tree, folder, split, piece = job
     with tempfile.TemporaryDirectory(prefix="acc-") as scratch:
         out = Path(scratch) / "r.json"
@@ -172,17 +209,25 @@ def read_piece(job: tuple[Path, Path, str, str]) -> tuple[str, Counts | None]:
             subprocess.run(args, cwd=tree, env=env, capture_output=True, timeout=900, check=False)
             data = json.loads(out.read_text(encoding="utf-8"))["pieces"][0]
         except (OSError, ValueError, KeyError, IndexError, subprocess.TimeoutExpired):
-            return piece, None
-    return (piece, counts(data)) if data["notes"] else (piece, None)
+            return piece, None, None
+    route = (data["route"], data.get("route_reason", "")) if data.get("route") else None
+    return (piece, counts(data), route) if data["notes"] else (piece, None, route)
 
 
 Chosen = dict[str, tuple[Path, str, list[str]]]
 
 
-def measure(tree: Path, chosen: Chosen, workers: int, label: str = "") -> dict[str, Pieces]:
+def measure(
+    tree: Path,
+    chosen: Chosen,
+    workers: int,
+    label: str = "",
+    routes: dict[str, dict[str, Route]] | None = None,
+) -> dict[str, Pieces]:
     """Every corpus of ``chosen`` read with the code of ``tree``: corpus -> piece -> counts.
 
-    A line on stderr says how far the reading is each time a piece is done.
+    A line on stderr says how far the reading is each time a piece is done. With ``routes``
+    given, it is filled with corpus -> piece -> how the PDF was read.
     """
     jobs = [
         (tree, folder, split, piece) for folder, split, names in chosen.values() for piece in names
@@ -191,7 +236,7 @@ def measure(tree: Path, chosen: Chosen, workers: int, label: str = "") -> dict[s
     finished = [0]
     started = time.monotonic()
 
-    def read_and_say(job: tuple[Path, Path, str, str]) -> tuple[str, Counts | None]:
+    def read_and_say(job: tuple[Path, Path, str, str]) -> tuple[str, Counts | None, Route | None]:
         found = read_piece(job)
         with lock:
             finished[0] += 1
@@ -207,10 +252,12 @@ def measure(tree: Path, chosen: Chosen, workers: int, label: str = "") -> dict[s
     with ThreadPoolExecutor(max_workers=workers) as pool:
         done = list(pool.map(read_and_say, jobs))
     result: dict[str, Pieces] = {name: {} for name in chosen}
-    for (_tree, _folder, split, _piece), (piece, found) in zip(jobs, done, strict=True):
+    for (_tree, _folder, split, _piece), (piece, found, route) in zip(jobs, done, strict=True):
         name = next(key for key, value in chosen.items() if value[1] == split)
         if found is not None:
             result[name][piece] = found
+        if routes is not None and route is not None:
+            routes.setdefault(name, {})[piece] = route
     return result
 
 
@@ -283,12 +330,15 @@ def run(args: argparse.Namespace) -> int:
     if args.load:
         saved = json.loads(args.load.read_text(encoding="utf-8"))
         now, before = saved["now"], saved.get("baseline")
+        routes: dict[str, dict[str, Route]] | None = saved.get("routes")
     else:
+        routes = {}
         chosen = {k: v for k, v in corpora(args.held_out).items() if k in args.only}
         before = None
-        now = measure(REPO, chosen, args.workers, "now")
+        now = measure(REPO, chosen, args.workers, "now", routes)
         if args.json:  # kept at once, so a long baseline run does not hold it back
-            args.json.write_text(json.dumps({"now": now, "baseline": None}), encoding="utf-8")
+            kept = {"now": now, "baseline": None, "routes": routes}
+            args.json.write_text(json.dumps(kept), encoding="utf-8")
         if args.baseline:
             target = Path(tempfile.mkdtemp(prefix="acc-base-"))
             try:
@@ -297,8 +347,10 @@ def run(args: argparse.Namespace) -> int:
             finally:
                 remove_tree(target)
     if args.json:
-        args.json.write_text(json.dumps({"now": now, "baseline": before}), encoding="utf-8")
+        kept = {"now": now, "baseline": before, "routes": routes}
+        args.json.write_text(json.dumps(kept), encoding="utf-8")
     print(markdown(rows_of(now, before, scans)))
+    print(under_the_table(routes))
     return 0
 
 

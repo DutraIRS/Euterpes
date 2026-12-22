@@ -3,6 +3,8 @@
 import json
 from collections import Counter
 
+import pytest
+
 from euterpes.core.lilypond import parse
 from euterpes.services.importing import Imported
 from tools.accuracy import omr_accuracy
@@ -398,10 +400,10 @@ def test_ties_are_counted_by_the_pitch_tied():
     )
 
 
-def test_a_tuplet_is_counted_once_by_its_ratio():
+def test_a_tuplet_is_counted_once_by_its_figure():
     assert _in_all(
         r"{ \tuplet 3/2 { c'8 d'8 e'8 } \tuplet 3/2 { c'8 d'8 e'8 } f'2 }", "tuplet"
-    ) == Counter({"3:2": 2})
+    ) == Counter({"3": 2})
 
 
 def test_clefs_are_counted_on_every_staff_and_at_every_change():
@@ -518,3 +520,63 @@ def test_pictures_asks_for_an_importer_without_signs(tmp_path, monkeypatch):
     asked.clear()
     assert omr_accuracy.main(root, "train") == 0
     assert asked in ([{}], [{"signs": True}])
+
+
+def test_the_slur_of_a_grace_note_command_is_counted_as_one_written():
+    command = parse(r"{ \acciaccatura e''8 f''4 \appoggiatura g''8 a''4 b''4 }").score
+    written = parse(r"{ e''8( f''4) g''8( a''4) b''4 }").score
+    plain = parse(r"{ \grace e''8 f''4 }").score
+    assert sum(omr_accuracy.marks(command, "slur")[0].values()) == 2
+    assert sum(omr_accuracy.marks(written, "slur")[0].values()) == 2
+    assert sum(omr_accuracy.marks(plain, "slur")[0].values()) == 0
+
+
+def test_only_the_tuplets_that_print_a_figure_or_a_bracket_are_counted():
+    source = (
+        r"{ \tuplet 3/2 { c'8 d' e' } \omit TupletNumber \omit TupletBracket "
+        r"\tuplet 3/2 { c'8 d' e' } \scaleDurations 2/3 { c'4 d' e' } }"
+    )
+    score = parse(source).score
+    assert sum(omr_accuracy.marks(score, "tuplet")[0].values()) == 1
+
+
+def test_a_piece_without_bar_lines_is_counted_by_the_bar_when_the_read_has_its_bars():
+    source = r"\layout { \context { \Score \hide BarLine } } { \time 3/4 c'4 d' e' f' g' a' }"
+    truth = omr_accuracy.Truth(((parse(source).score, slice(None)),), True)
+    by_the_metre = omr_accuracy.Read((parse(r"{ \time 3/4 c'4 d' e' f' g' a' }").score,))
+    own_metre = omr_accuracy.Read((parse(r"{ \time 6/4 c'4 d' e' f' g' a' }").score,))
+    assert not truth.one_bar(by_the_metre)
+    assert truth.one_bar(own_metre)
+
+
+def test_a_run_removes_the_temporary_folders_it_made(tmp_path):
+    import tempfile
+
+    made = []
+
+    @omr_accuracy.cleaning_up
+    def run() -> int:
+        made.append(tempfile.mkdtemp(prefix="acc-", dir=tmp_path))
+        raise ValueError
+
+    with pytest.raises(ValueError):
+        run()
+    assert made
+    assert not list(tmp_path.iterdir())
+
+
+def test_the_route_of_a_pdf_is_told_with_its_reason():
+    class Importer:
+        _symbols = None
+
+        def _from_signs(self, path):
+            return None
+
+        def read(self, path):
+            self._from_signs(path)
+            return Imported((r"{ c'4 }",), path.stem)
+
+    route = omr_accuracy._Route(Importer())
+    omr_accuracy._read_afresh(route.importer, __import__("pathlib").Path("x/p"), route)
+    assert route.route == "picture"
+    assert "pictures" in route.reason

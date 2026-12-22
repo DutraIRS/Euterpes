@@ -363,6 +363,9 @@ class MarkupReader(TokenReader):
         self._markup_commands: dict[str, tuple[tuple[Token, ...], bool]] = {}
         r"""The markup commands the file defines (``\markup name = \markup \bold \etc``): what
         each stands for, up to its ``\etc``, and whether it has one, an argument to take."""
+        self._strings: dict[str, str] = {}
+        r"""The words of the file's string variables (``phrase = "Sorte de Valse"``): a markup
+        or a mark after a note that names one says them."""
         self._expanding = 0
         """How many of those are being read inside one another: a definition that calls itself
         is read only so deep."""
@@ -474,6 +477,10 @@ class MarkupReader(TokenReader):
         name = self._markup_command(token)
         if name in self._markup_commands and self._expanding < MAX_EXPANSION:
             return not self._expand(name, shaping)
+        if name in self._strings:  # a string the file named: its words
+            shaping.add(self._strings[name])
+            shaping.end = -1
+            return True
         self._note_undrawn(name, token)
         if name == "concat":
             shaping.concat_next = True

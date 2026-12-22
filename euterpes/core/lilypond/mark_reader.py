@@ -49,6 +49,8 @@ SHORTHANDS = {
 PEDALS = {
     "sustainOn": "down",
     "sustainOff": "up",
+    "sustainDown": "down",  # the names before LilyPond 2.12
+    "sustainUp": "up",
     "sostenutoOn": "sostenuto down",
     "sostenutoOff": "sostenuto up",
     "unaCorda": "una corda",
@@ -74,7 +76,7 @@ HARMLESS_AFTER_NOTE = frozenset(
     | {"sostenutoOff", "unaCorda", "treCorde"}
     | {"noBeam"}
     | {"startGroup", "stopGroup", "fermataMarkup", "melisma", "melismaEnd", "breathe"}
-    | {"sustainUp", "sustainDown", "startTrillSpan", "stopTrillSpan", "~"}
+    | {"~"}
 )
 
 
@@ -384,6 +386,22 @@ def _function_signatures(tokens: Sequence[Token]) -> dict[str, tuple[str, ...]]:
     return found
 
 
+_REMOVED_TAG = re.compile(r"[A-Za-z][\w-]*")
+
+
+def _removed_tags(tokens: Sequence[Token]) -> frozenset[str]:
+    r"""The tags a file removes with ``\removeWithTag #'midi``.
+
+    What is tagged with one is not printed.
+    """
+    found: set[str] = set()
+    for index, token in enumerate(tokens[:-1]):
+        following = tokens[index + 1]
+        if token.text == "\\removeWithTag" and following.kind is TokenKind.SCHEME:
+            found.update(_REMOVED_TAG.findall(following.text))
+    return frozenset(found)
+
+
 class MarkReader(MarkupReader):
     """Reads the marks after notes, those kept in variables included."""
 
@@ -401,6 +419,8 @@ class MarkReader(MarkupReader):
         r"""The names that mean ``\rightHandFinger``: ``#(define RH rightHandFinger)``."""
         self._defined: set[str] = set()
         """The no-op functions the file defines for itself; the parser fills it in."""
+        self._removed_tags = _removed_tags(self._tokens)
+        r"""The tags the file removes, whose ``-\tag #'midi \p`` marks are not on the page."""
         self._signatures = _function_signatures(self._tokens)
         """What each function the file defines takes, by name: ``("number-pair?", "string?")``."""
         self._noted: set[str] = set()
@@ -526,6 +546,9 @@ class MarkReader(MarkupReader):
         elif name in self._markup_variables:
             self._take()
             collected.markup(self._markup_variables[name], below, neutral)
+        elif name in self._strings:  # words kept in a variable: -\retenir
+            self._take()
+            collected.texts.append(TextMark(self._strings[name], below, neutral=neutral))
         elif not self._own_command(name, collected):
             self._directed_mark_command(name, collected, below, neutral)
 
@@ -690,6 +713,14 @@ class MarkReader(MarkupReader):
             self._noted.add(name)
             self._kept(name, start)
 
+    def _tagged_mark(self, collected: MarkCollector) -> bool:
+        r"""``-\tag #'midi \p``: the mark, unless the file removes that tag from its pages."""
+        self._take()
+        label = self._accept(TokenKind.SCHEME)
+        tags = set(_REMOVED_TAG.findall(label.text)) if label is not None else set()
+        self._mark(MarkCollector() if tags & self._removed_tags else collected)
+        return True
+
     def _command_mark(self, name: str, collected: MarkCollector) -> bool:
         if name in self._mark_variables:
             collected.merge(self._mark_variables[name])
@@ -701,6 +732,8 @@ class MarkReader(MarkupReader):
         elif name.isdigit() or name in self._hand_fingers:
             self._unshown_fingering(name)
             return True
+        elif name == "tag" and self._removed_tags:
+            return self._tagged_mark(collected)
         elif name in _MARK_COMMANDS:
             _MARK_COMMANDS[name](collected, name)
         else:

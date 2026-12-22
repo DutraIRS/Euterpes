@@ -206,6 +206,7 @@ CLEFS = {
     "tenor": Clef.TENOR,
     "treble_8": Clef.TREBLE_8VB,
     "G_8": Clef.TREBLE_8VB,
+    "violin_8": Clef.TREBLE_8VB,
     "tenorG": Clef.TREBLE_8VB,
     "G2": Clef.TREBLE,
     "F4": Clef.BASS,
@@ -231,6 +232,7 @@ NOTHING_TO_SHOW = frozenset(
     | {"major", "minor", "newSpacingSection", "noPageBreak", "noPageTurn", "pageTurn"}
     # Read as marks after a note (mark_reader.py); only a stray one on its own is dropped here.
     | {"breathe", "caesura", "arpeggio", "segno", "coda", "sustainOn", "sustainOff"}
+    | {"sustainDown", "sustainUp"}
     # Read before this set is consulted (_other_command).
     | {"defaultTimeSignature"}
 )
@@ -635,6 +637,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._mark_variables[name] = collected
         elif token.kind in (TokenKind.STRING, TokenKind.SCHEME, TokenKind.NUMBER):
             self._take()
+            if token.kind is TokenKind.STRING:
+                self._strings[name] = unquoted(token.text)
             if token.kind is TokenKind.SCHEME and FUNCTION_BODY.search(token.text):
                 self._defined.add(name)  # a no-op function Euterpes must keep, not run
             self._variables[name] = None

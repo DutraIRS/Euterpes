@@ -34,9 +34,9 @@ Marks are counted the same way, by bar and by kind: articulations, dynamics, hai
 crescendo or diminuendo begun, as a wedge or as words), the words written at the notes (each
 word by its first three letters, so ``rit.`` and ``ritard.`` agree), pedal changes and
 fingerings (each by its digit). Also counted: slurs begun, ties (by the tied note's pitch),
-tuplets (by their ratio), clefs, key signatures (by their sharps or flats) and time signatures
-wherever they stand, lyrics (each syllable), octave signs begun, and beams (each by how many
-notes it joins). Marks read that match nothing written are counted as extra.
+tuplets (by the figure printed), clefs, key signatures (by their sharps or flats) and time
+signatures wherever they stand, lyrics (each syllable), octave signs begun, and beams (each by
+how many notes it joins). Marks read that match nothing written are counted as extra.
 
 ``--misses`` lists what the reading missed or invented: bar by bar when one piece is scored,
 otherwise as tables of the commonest. ``--misses KIND`` keeps to one kind: ``note`` or a kind
@@ -46,9 +46,13 @@ of mark.
 from __future__ import annotations
 
 import argparse
+import functools
 import json
+import logging
 import re
+import shutil
 import sys
+import tempfile
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
@@ -56,13 +60,15 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from euterpes.core.engraving.notation import beam_groups
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.document import book
-from euterpes.core.model import Barline, Event, Score
+from euterpes.core.model import Barline, Event, Score, grace_slurs
+from euterpes.core.reading import build
 
 SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
 
@@ -212,14 +218,35 @@ def _bar_lines(score: Score) -> list[tuple[Fraction, str]]:
 
 
 def _tuplets(score: Score) -> list[tuple[Fraction, str]]:
-    """Each tuplet bracket once, by its ratio, at the first event that carries it."""
+    r"""Each printed tuplet once, by its figure, at the first event that carries it.
+
+    The figure is what the page shows: ``\times 5/5`` inside ``\scaleDurations #'(4 . 5)`` and a
+    reading's 5 in the time of 4 both print a 5.
+
+    A tuplet shows on the page by its figure or its bracket. One with neither, and a
+    ``\scaleDurations`` passage, print nothing: the notes' lengths judge them.
+    """
     found: list[tuple[Fraction, str]] = []
     seen: set[int] = set()
     for event in score.events():
         for tuplet in event.tuplets:
-            if tuplet.id not in seen:
+            if tuplet.id not in seen and (tuplet.number or tuplet.bracket) and not tuplet.scaled:
                 seen.add(tuplet.id)
-                found.append((event.onset, f"{tuplet.numerator}:{tuplet.denominator}"))
+                found.append((event.onset, str(tuplet.numerator)))
+    return found
+
+
+def _grace_slurs(score: Score) -> list[tuple[Fraction, str]]:
+    r"""The slur each ``\acciaccatura`` and ``\appoggiatura`` draws, at its first grace note.
+
+    No slur is written for it: the command draws it. It is counted like a written one, so that
+    a reading which writes the command and one which writes the slur are both right.
+    """
+    found: list[tuple[Fraction, str]] = []
+    for staff in score.staves:
+        for voice in staff.voices:
+            onsets = {event.id: event.onset for event in voice.events}
+            found += [(onsets[start], "slur") for start, _end in grace_slurs(voice.events)]
     return found
 
 
@@ -276,6 +303,7 @@ def _beams(score: Score) -> list[tuple[Fraction, str]]:
 
 _BY_THE_BAR: dict[str, Callable[[Score], list[tuple[Fraction, str]]]] = {
     "words": _tempo_words,
+    "slur": _grace_slurs,
     "line": _lines,
     "barline": _bar_lines,
     "tuplet": _tuplets,
@@ -326,10 +354,28 @@ class Truth:
         """The bars of the truth, each score's shown bars in turn, as ``of`` counts them."""
         return [bar for score, bars in self.parts for bar in of(score)[bars]]
 
+    def one_bar(self, read: Read) -> bool:
+        """Whether to count the piece as one bar: it prints no bar lines and the read has none.
+
+        The true file has its bars as it has its metre, so when the read keeps to the metres of
+        the truth (it cut its bars by them) both sides are counted bar by bar. A read that
+        writes a metre of its own for each line of the page has no bars to line up.
+        """
+        if not self.whole:
+            return False
+        true_metres = {_metre(c) for score, _bars in self.parts for c in score.times}
+        read_metres = {_metre(c) for score in read.scores for c in score.times}
+        return not read_metres <= true_metres
+
     @property
     def staves(self) -> int:
         """How many staves the pages show: the most of any score on them."""
         return max(len(score.staves) for score, _bars in self.parts)
+
+
+def _metre(change: Any) -> tuple[int, int]:
+    """The numbers of a time signature change."""
+    return change.time.numerator, change.time.denominator
 
 
 def truth_of(piece: Path) -> Truth:
@@ -424,8 +470,8 @@ class Miss:
 
 def misses(truth: Truth, read: Read, piece: str, kinds: Sequence[str] = MISS_KINDS) -> list[Miss]:
     """Everything of these kinds that the reading missed or invented, bar by bar."""
-    true_notes = as_whole(truth.bars(lambda score: notes(score, False)), truth.whole)
-    read_notes = as_whole(read.bars(lambda score: notes(score, False)), truth.whole)
+    true_notes = as_whole(truth.bars(lambda score: notes(score, False)), truth.one_bar(read))
+    read_notes = as_whole(read.bars(lambda score: notes(score, False)), truth.one_bar(read))
     pairs = lined_up(true_notes, read_notes)
     found: list[Miss] = []
     for kind in kinds:
@@ -433,15 +479,16 @@ def misses(truth: Truth, read: Read, piece: str, kinds: Sequence[str] = MISS_KIN
             placed = kind == "place"
             want_bars = as_whole(
                 truth.bars(lambda score, placed=placed: notes(score, True, placed=placed)),
-                truth.whole,
+                truth.one_bar(read),
             )
             got_bars = as_whole(
                 read.bars(lambda score, placed=placed: notes(score, True, placed=placed)),
-                truth.whole,
+                truth.one_bar(read),
             )
         else:
-            want_bars = as_whole(truth.bars(lambda score, k=kind: marks(score, k)), truth.whole)
-            got_bars = as_whole(read.bars(lambda score, k=kind: marks(score, k)), truth.whole)
+            whole = truth.one_bar(read)
+            want_bars = as_whole(truth.bars(lambda score, k=kind: marks(score, k)), whole)
+            got_bars = as_whole(read.bars(lambda score, k=kind: marks(score, k)), whole)
         for index, want in enumerate(want_bars):
             got = got_bars[pairs[index]] if index in pairs else Counter()
             for mark, count in sorted((want - got).items(), key=lambda item: _label(item[0])):
@@ -485,8 +532,8 @@ def _edits(
     truth: Truth, read: Read, of: Callable[[Score], list[Counter]], pairs: dict[int, int]
 ) -> tuple[list[int], int]:
     """For each true bar the edits of one kind, and the edits of read bars with no pair."""
-    want_bars = as_whole(truth.bars(of), truth.whole)
-    got_bars = as_whole(read.bars(of), truth.whole)
+    want_bars = as_whole(truth.bars(of), truth.one_bar(read))
+    got_bars = as_whole(read.bars(of), truth.one_bar(read))
     per_bar = []
     for index, want in enumerate(want_bars):
         got = got_bars[pairs[index]] if index in pairs else Counter()
@@ -501,8 +548,8 @@ def _edits(
 def bars_scored(truth: Truth, read: Read) -> BarScore:
     """The reading's bars against the truth's, lined up as :func:`lined_up` pairs them."""
     pairs = lined_up(
-        as_whole(truth.bars(lambda score: notes(score, False)), truth.whole),
-        as_whole(read.bars(lambda score: notes(score, False)), truth.whole),
+        as_whole(truth.bars(lambda score: notes(score, False)), truth.one_bar(read)),
+        as_whole(read.bars(lambda score: notes(score, False)), truth.one_bar(read)),
     )
     note_edits, extra_edits = _edits(truth, read, lambda score: notes(score, True), pairs)
     kind_edits = [
@@ -574,13 +621,77 @@ def corpus_pieces(folder: Path, selected: list[str] | None = None) -> list[Path]
     return [folder / name for name in names]
 
 
-def _read_afresh(importer: Any, piece: Path) -> str:
+class _Route:
+    """How the importer read the last PDF: from its own signs, or as a picture, and why.
+
+    A PDF made by LilyPond holds its music as signs; one that is read as a picture instead
+    (``picture``) is a fault of the reader, not of the piece, so the tables list it.
+    """
+
+    def __init__(self, importer: Any) -> None:
+        self.importer = importer
+        self.route: str | None = None
+        self.reason = ""
+        self._said: list[str] = []
+        original = getattr(importer, "_from_signs", None)
+        if original is not None:
+            importer._from_signs = lambda path: self._traced(original, path)
+
+    def _traced(self, original: Callable[[Path], Any], path: Path) -> Any:
+        """Read with the importer's own method, noting what it said and whether it succeeded."""
+        logger = logging.getLogger("euterpes.services.importing")
+        handler = _Said(self._said)
+        level = logger.level
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        self._said.clear()
+        try:
+            found = original(path)
+        finally:
+            logger.removeHandler(handler)
+            logger.setLevel(level)
+        self.route = "signs" if found is not None else "picture"
+        self.reason = "" if found is not None else self._why_picture(path)
+        return found
+
+    def _why_picture(self, path: Path) -> str:
+        """Why the signs were not used: what the importer said, else what the pages hold."""
+        if self._said:
+            return self._said[-1]
+        symbols = getattr(self.importer, "_symbols", None)
+        if symbols is None:
+            return "read as pictures by request"
+        try:
+            pages = symbols.pages(path)
+        except (OSError, RuntimeError, ValueError) as error:
+            return f"the pages could not be opened for their signs: {error}"
+        if not any(build.holds_music(page) for page in pages):
+            return "the pages hold no signs of music (a scan)"
+        return "a page holds a picture as well as signs of music"
+
+
+class _Said(logging.Handler):
+    """Keeps what the importer logged while it read one PDF."""
+
+    def __init__(self, into: list[str]) -> None:
+        super().__init__(logging.INFO)
+        self._into = into
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self._into.append(record.getMessage())
+
+
+def _read_afresh(importer: Any, piece: Path, route: _Route | None = None) -> str:
     """The LilyPond text the importer makes of a piece's PDF, read by recognition."""
     print(f"reading {piece.name}...", file=sys.stderr, flush=True)
     pdf = piece / f"{piece.name}-a4.pdf"
     if not pdf.exists():
         pdf = piece / f"{piece.name}.pdf"
+    if route is not None:
+        route.route, route.reason = None, ""
     imported = importer.read(pdf)
+    if route is not None and route.route is None:
+        route.route, route.reason = "picture", route._why_picture(pdf)
     if imported.exact:
         raise ValueError("PDF contains an embedded score; recognition was bypassed")
     if len(imported.texts) != 1:
@@ -599,10 +710,28 @@ class _Scored:
     notes: tuple[int, int, int, int, int, int, int]  # what _notes_scored returns
     marks: dict[str, tuple[int, int, int]]  # what _marks_scored returns
     bars: BarScore
+    route: str | None = None
+    """How the PDF was read: ``signs`` or ``picture``; None when the read was saved unlabelled."""
+    reason: str = ""
+    """Why a PDF was read as a picture."""
+
+
+def _saved_route(read_file: Path, piece: Path) -> tuple[str | None, str]:
+    """The route a saved read was made by: two lines in ``NAME.route.txt`` beside it."""
+    file = read_file.parent / f"{piece.name}.route.txt"
+    if not file.exists():
+        return None, ""
+    route, _, reason = file.read_text(encoding="utf-8").partition("\n")
+    return route.strip() or None, reason.strip()
 
 
 def _score_piece(
-    piece: Path, importer: Any, cached: bool, save: bool, reads: Path | None
+    piece: Path,
+    importer: Any,
+    cached: bool,
+    save: bool,
+    reads: Path | None,
+    route: _Route | None = None,
 ) -> _Scored:
     """Read or load one piece, parse it, and score it against its truth.
 
@@ -616,15 +745,20 @@ def _score_piece(
         seconds_file = read_file.parent / f"{piece.name}.seconds.txt"
         if seconds_file.exists():
             seconds = float(seconds_file.read_text(encoding="utf-8").strip())
+        how, why = _saved_route(read_file, piece)
     else:
         assert importer is not None
         started = time.perf_counter()
-        text = _read_afresh(importer, piece)
+        text = _read_afresh(importer, piece, route)
         seconds = time.perf_counter() - started
+        how, why = (route.route, route.reason) if route else (None, "")
         if save:  # for --cached, to score again without reading again
             read_file.write_text(text, encoding="utf-8")
             seconds_file = read_file.parent / f"{piece.name}.seconds.txt"
             seconds_file.write_text(f"{seconds:.1f}\n", encoding="utf-8")
+            if how:
+                route_file = read_file.parent / f"{piece.name}.route.txt"
+                route_file.write_text(f"{how}\n{why}\n", encoding="utf-8")
     read = parse_read(text)
     if not read.staves:
         raise ValueError("the recognised score contains no staves")
@@ -639,6 +773,8 @@ def _score_piece(
         scored_notes,
         _marks_scored(truth, read),
         bars_scored(truth, read),
+        how,
+        why,
     )
 
 
@@ -669,6 +805,8 @@ def _as_json(scored: _Scored) -> dict[str, Any]:
         "extra": extra,
         "grace": [graced, graces],
         "seconds": scored.seconds,
+        "route": scored.route,
+        "route_reason": scored.reason,
         "marks": {
             kind: [found, written, invented]
             for kind, (found, written, invented) in scored.marks.items()
@@ -698,6 +836,32 @@ def _importer(cli_tools: Any, pictures: bool) -> Any:
     return cli_tools.importer(signs=False) if pictures else cli_tools.importer()
 
 
+def cleaning_up[**P](run: Callable[P, int]) -> Callable[P, int]:
+    """Remove the temporary folders this process made while ``run`` ran, however it ends.
+
+    Only its own: several runs go at once, each with folders that are not for another to delete.
+    """
+
+    @functools.wraps(run)
+    def wrapped(*args: P.args, **kwargs: P.kwargs) -> int:
+        made: list[str] = []
+        original = tempfile.mkdtemp
+
+        def recording(*a: Any, **k: Any) -> str:
+            made.append(original(*a, **k))
+            return made[-1]
+
+        try:
+            with mock.patch.object(tempfile, "mkdtemp", recording):
+                return run(*args, **kwargs)
+        finally:
+            for path in made:
+                shutil.rmtree(path, ignore_errors=True)
+
+    return wrapped
+
+
+@cleaning_up
 def main(
     folder: Path,
     split: str = "train",
@@ -731,6 +895,7 @@ def main(
     if save and reads is not None:
         reads.mkdir(parents=True, exist_ok=True)
     importer = None if cached else _importer(cli_tools, pictures)
+    route = None if importer is None else _Route(importer)
     totals = [0, 0, 0, 0, 0]
     scored_pieces: list[_Scored] = []
     found_marks: list[tuple[str, dict[str, tuple[int, int, int]]]] = []
@@ -743,7 +908,7 @@ def main(
     )
     for piece in chosen:
         try:
-            scored = _score_piece(piece, importer, cached, save, reads)
+            scored = _score_piece(piece, importer, cached, save, reads, route)
         except (OSError, ValueError, ImportFailedError) as error:
             print(f"accuracy: {piece.name}: {error}", file=sys.stderr)
             return 1
@@ -772,6 +937,7 @@ def main(
         _print_seconds(scored_pieces)
         _print_marks(found_marks)
         _print_bars(scored_pieces)
+        _print_routes(scored_pieces)
         if misses_of is not None:
             print()
             _print_misses(found_misses, bar_by_bar=len(chosen) == 1)
@@ -781,7 +947,8 @@ def main(
 
 
 def _scored(truth: Truth, read: Read, of: Callable[[Score], list[Counter]]) -> tuple[int, int]:
-    return matched(as_whole(truth.bars(of), truth.whole), as_whole(read.bars(of), truth.whole))
+    whole = truth.one_bar(read)
+    return matched(as_whole(truth.bars(of), whole), as_whole(read.bars(of), whole))
 
 
 def _notes_scored(truth: Truth, read: Read) -> tuple[int, int, int, int, int, int, int]:
@@ -873,6 +1040,16 @@ def _print_marks_block(
         f"{'precision':32}"
         + "".join(f"{f'{f / (f + e):.0%}' if f + e else '-':>16}" for f, _n, e in sums.values())
     )
+
+
+def _print_routes(scored_pieces: list[_Scored]) -> None:
+    """The pieces read as pictures, with why; nothing when every read was of the signs."""
+    pictures = [scored for scored in scored_pieces if scored.route == "picture"]
+    if not pictures:
+        return
+    print(f"\nread as pictures: {len(pictures)} of {len(scored_pieces)}")
+    for scored in pictures:
+        print(f"  {scored.name}: {scored.reason}")
 
 
 def _print_bars(scored_pieces: list[_Scored]) -> None:

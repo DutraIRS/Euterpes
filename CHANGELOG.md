@@ -51,6 +51,16 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The accuracy tool measures more truly: `\sustainDown` and `\sustainUp` (LilyPond before 2.12)
+  are pedal marks, the slur an `\acciaccatura` or `\appoggiatura` draws is counted as a slur
+  written, tuplets are counted by the figure the page prints (none for a hidden one or a
+  `\scaleDurations` passage), a piece printed without bar lines is counted bar by bar when the
+  reading has cut its bars by the metre, each piece's route (signs or picture) and its reason
+  are recorded, and the temporary folders of a run are removed when it ends. The accuracy
+  table lists, under it, the born-digital pieces read as pictures and the ceilings.
+- A scanned page whose advice to the player is set in two columns, one language each, over three rows or more, keeps every line of it as the instruction: the end of a column's last line, standing near the middle, was taken for the page's title and the other lines were dropped (Wohlfahrt's page 8 lost 47 of its 52 words since the version before).
+- A PDF made by an old LilyPond (2.6 to 2.10) is read from its own signs, not as a picture: a music character is named by its font's own encoding (a code the encoding leaves out is a glyph it leaves out, which is how 2.10 names its note heads), the box confirming it, and a page printed across the sheet (`/Rotate`, text turned a quarter) is matched upright and read as shown.
+- A PDF whose systems print different staves is read from its own signs, not as a picture: a lone or braced group of staves is placed by its braces, its instrument name and the clef each staff ended its last line with, two equal fits are read and flagged, and a score printed after another (a vocal part after the score, a piano practice staff after a choir) is read as the next piece of the file (four practice PDFs: pitch right 98.5 % to 99.8 % in seconds instead of minutes).
 - Reading a PDF's notes: tuplets under another staff's number, a beamed pair beside a rest, shared dots of two beamed voices, grace notes, key signatures that end on the first note's line, and systems that hide empty staves are read (53 practice PDFs: right length 89.6 % to 91.1 %, right place 85.0 % to 85.2 %, extra notes 3571 to 3006; the other corpora are unchanged).
 - **Ink to text** (formerly *To text*) is a bordered button in the freehand pen's settings, under
   the colour, and shows only while the pen is armed. One click reads everything written since the

@@ -115,3 +115,12 @@ def test_held_out_only_when_asked() -> None:
     """The held-out splits are never measured unless asked."""
     assert set(table.corpora(False)) == {"train", "train2", "synthetic"}
     assert not set(table.UNREADABLE) & set(table.corpora(False)["synthetic"][2])
+
+
+def test_under_the_table_counts_born_digital_pieces_read_as_pictures() -> None:
+    """Each piece read as a picture is listed with its reason; the ceilings follow."""
+    routes = {"train": {"a": ("signs", ""), "b": ("picture", "no signs")}, "train2": {}}
+    out = table.under_the_table(routes)
+    assert "born-digital pieces read as pictures: 1\n  train/b: no signs" in out
+    assert "Mazurka-Op6-No1" in out and "`line`" in out
+    assert "not recorded" in table.under_the_table(None)
