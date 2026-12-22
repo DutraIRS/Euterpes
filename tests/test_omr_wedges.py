@@ -217,3 +217,42 @@ def test_no_hairpin_is_written_across_staves_or_into_a_score_that_has_them():
     write_wedges([(notes[0], notes[1], True, False)], score)
     write_wedges([(notes[1], notes[2], False, False)], score)
     assert [each.get("type") for each in score.iter("wedge")] == ["crescendo", "stop"]
+
+
+def _two_voices(first, second):
+    """One bar of a staff: a voice of quarters, then one of the lengths given, by their names."""
+    score = _measure()
+    measure = score.find("part/measure")
+    named = {}
+
+    def write(names, voice, length):
+        for name in names:
+            note = ElementTree.SubElement(measure, "note")
+            pitch = ElementTree.SubElement(note, "pitch")
+            ElementTree.SubElement(pitch, "step").text = "C"
+            ElementTree.SubElement(pitch, "octave").text = "4"
+            ElementTree.SubElement(note, "duration").text = str(length)
+            ElementTree.SubElement(note, "voice").text = voice
+            named[name] = note
+
+    write(first, "1", 1)
+    backup = ElementTree.SubElement(measure, "backup")
+    ElementTree.SubElement(backup, "duration").text = str(len(first))
+    write(second, "2", 2)
+    return score, named
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "written"),
+    [
+        ("x", "c", ("a", "c")),  # x begins with a, whose voice the end is in
+        ("b", "y", ("b", "c")),  # nothing of the end's voice begins with b, but c begins with y
+        ("b", "d", ("b", "d")),
+    ],
+)
+def test_a_hairpin_begins_and_ends_in_one_voice(start, end, written):
+    score, notes = _two_voices("abcd", "xy")
+    write_wedges([(notes[start], notes[end], True, False)], score)
+    children = list(score.find("part/measure"))
+    after = [children[children.index(each) + 1] for each in score.iter("direction")]
+    assert after == [notes[name] for name in written]

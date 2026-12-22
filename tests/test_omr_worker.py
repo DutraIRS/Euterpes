@@ -801,3 +801,19 @@ def test_a_box_much_taller_than_wide_is_not_read_again():
 
     omr_worker._read_digit(reader, page, page, (20.0, 10.0, 28.0, 40.0))
     assert len(crops) == 2
+
+
+@pytest.mark.parametrize(("kinds", "left"), [(("start",), 0), (("start", "stop"), 2)])
+def test_a_tremolo_homr_only_began_is_not_written(tmp_path, kinds, left):
+    notes = "".join(
+        "<note><pitch><step>C</step></pitch><notations><ornaments>"
+        f"<tremolo type='{kind}'>3</tremolo></ornaments></notations></note>"
+        for kind in kinds
+    )
+    written = tmp_path / "page.musicxml"
+    written.write_text(
+        f"<score-partwise><part id='P1'><measure>{notes}</measure></part></score-partwise>",
+        encoding="utf-8",
+    )
+    omr_worker._write_found(omr_worker.PageFound(), written, io.StringIO())
+    assert len(list(ElementTree.parse(written).iter("tremolo"))) == left

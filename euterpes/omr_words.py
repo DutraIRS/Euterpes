@@ -13,8 +13,9 @@ pixels, the staves and where homr saw each note.
 
 from __future__ import annotations
 
+import math
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from xml.etree import ElementTree
@@ -463,6 +464,7 @@ def expression_words(
     kept: list[Line] = []
     words = [each for each in lines if each.score >= MIN_SCORE and is_words(each.text.strip())]
     blocks = _footnote_blocks(words, staves) + [list(head.found) for head in heads]
+    footer = _footer_top(lines, staves)
     # Sorted out before they are joined: two pedal signs are no word.
     for line in _columns(merged(words), staves, blocks):
         text = _METRONOME.sub("", line.text.strip().rstrip(" -–—_")).strip()
@@ -473,10 +475,23 @@ def expression_words(
             and line.left < right
             and distance(line, staff) <= NEAR * staff.height
             and not (first_page and line.bottom <= top)
+            and line.bottom + (line.bottom - line.top) < footer
             and not any(_in_block(line, block) for block in blocks)
         ):
             kept.append(replace(line, text=text))
     return [line for line in kept if not _in_a_row_of_lyrics(line, kept)]
+
+
+def _footer_top(lines: list[Line], staves: list[Staff]) -> float:
+    """Where the page's footer begins: at its first line known by its words, under the staves.
+
+    The line just over it is the footer's too, whatever the reader made of its words.
+    """
+    last = max(staff.bottom for staff in staves)
+    return min(
+        (line.top for line in lines if line.top >= last and _FOOTER.search(line.text)),
+        default=math.inf,
+    )
 
 
 def _columns(lines: list[Line], staves: list[Staff], blocks: list[list[Line]]) -> list[Line]:
@@ -774,6 +789,21 @@ def place(
             note = min(near, key=lambda index: abs(notes[index][0] - word.left))
             out.append((word, note, (word.top + word.bottom) / 2 < (staff.top + staff.bottom) / 2))
     return out
+
+
+def onsets(measure: ElementTree.Element) -> Iterator[tuple[ElementTree.Element, int]]:
+    """Each note or rest of a measure but a grace, with when it begins, in divisions."""
+    now = begun = 0
+    for child in measure:
+        length = int(child.findtext("duration") or 0)
+        if child.tag == "backup":
+            now -= length
+        elif child.tag == "forward":
+            now += length
+        elif child.tag == "note" and child.find("grace") is None:
+            if child.find("chord") is None:
+                begun, now = now, now + length
+            yield child, begun
 
 
 def write_words(

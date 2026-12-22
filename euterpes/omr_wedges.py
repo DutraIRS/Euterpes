@@ -16,7 +16,7 @@ from statistics import median
 from typing import Any
 from xml.etree import ElementTree
 
-from euterpes.omr_words import Staff, write_direction
+from euterpes.omr_words import Staff, onsets, write_direction
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
 SHORTEST = 2.0
@@ -391,9 +391,46 @@ def write_wedges(
     if musicxml.find(".//wedge") is not None:
         return
     parents = {child: parent for parent in musicxml.iter() for child in parent}
+    beginning = _beginning(musicxml)
     for start, end, crescendo, above in placed:
         if start.findtext("staff") != end.findtext("staff"):
             continue
+        start, end = _in_one_voice(start, end, beginning)
         kind = "crescendo" if crescendo else "diminuendo"
         write_direction(parents, start, ElementTree.Element("wedge", type=kind), above)
         write_direction(parents, end, ElementTree.Element("wedge", type="stop"), above)
+
+
+_Beginning = dict[ElementTree.Element, list[ElementTree.Element]]
+"""Each note or rest of a score, with those of its staff that begin when it does."""
+
+
+def _beginning(musicxml: ElementTree.Element) -> _Beginning:
+    together: _Beginning = {}
+    for measure in musicxml.iter("measure"):
+        at: dict[tuple[str | None, int], list[ElementTree.Element]] = {}
+        for note, onset in onsets(measure):
+            group = at.setdefault((note.findtext("staff"), onset), [])
+            together[note] = group
+            if note.find("chord") is None:
+                group.append(note)
+    return together
+
+
+def _in_one_voice(
+    start: ElementTree.Element, end: ElementTree.Element, beginning: _Beginning
+) -> tuple[ElementTree.Element, ElementTree.Element]:
+    """A hairpin's first and last notes, in one voice where a note there begins as one does.
+
+    Two voices of a staff often begin a note together, one head for both, and a hairpin begun in
+    one voice never ends in the other.
+    """
+    first, last = start.findtext("voice"), end.findtext("voice")
+    if first != last:
+        for note in beginning.get(start, []):
+            if note.findtext("voice") == last:
+                return note, end
+        for note in beginning.get(end, []):
+            if note.findtext("voice") == first:
+                return start, note
+    return start, end

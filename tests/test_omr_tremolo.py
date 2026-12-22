@@ -4,7 +4,13 @@ import xml.etree.ElementTree as ElementTree
 
 import pytest
 
-from euterpes.omr_tremolo import Slashed, find_slashed, write_tremolos
+from euterpes.omr_tremolo import (
+    Slashed,
+    find_slashed,
+    without_half_tremolos,
+    without_slashes_as_beams,
+    write_tremolos,
+)
 
 SPACE = 20
 
@@ -48,6 +54,30 @@ def test_strokes_that_go_on_into_something_thick_are_no_slash() -> None:
     assert find_slashed(page, SPACE) == []
 
 
+def test_a_slash_falls_with_the_beam_over_it() -> None:
+    cv2 = pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    page = numpy.full((300, 500), 255, numpy.uint8)
+    for x, top in ((80, 60), (150, 74), (220, 88)):  # three stems under a beam that falls
+        page[top:170, x : x + 3] = 0
+    cv2.line(page, (81, 66), (221, 94), 0, 13)
+    for x, top in ((81, 60), (151, 74)):  # the first two are slashed, along the beam
+        cv2.line(page, (x - 11, top + 26), (x + 11, top + 30), 0, 9)
+    assert [(round(each.x), each.strokes) for each in find_slashed(page, SPACE)] == [
+        (82, 1),
+        (152, 1),
+    ]
+
+
+def test_a_falling_stroke_through_a_stem_with_no_beam_is_no_slash() -> None:
+    cv2 = pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    page = numpy.full((300, 500), 255, numpy.uint8)
+    page[60:140, 80:83] = 0
+    cv2.line(page, (68, 86), (94, 94), 0, 10)
+    assert find_slashed(page, SPACE) == []
+
+
 def test_a_slashed_chord_is_written_as_a_tremolo() -> None:
     score = ElementTree.fromstring(
         "<score-partwise><part><measure>"
@@ -65,3 +95,87 @@ def test_a_slashed_chord_is_written_as_a_tremolo() -> None:
         for note in (first, second, third)
     ]
     assert marks == [[("single", "1")], [("single", "1")], []]
+
+
+def _trembling(*kinds: str) -> list[str]:
+    """Which notes of a bar still begin or end a two-note tremolo: "-" is a note without one."""
+    mark = "<notations><ornaments><tremolo type='{}'>3</tremolo></ornaments></notations>"
+    notes = (
+        f"<note><pitch><step>C</step></pitch>{'' if kind == '-' else mark.format(kind)}</note>"
+        "<note><chord/><pitch><step>E</step></pitch></note>"
+        for kind in kinds
+    )
+    score = ElementTree.fromstring(
+        f"<score><part><measure>{''.join(notes)}</measure></part></score>"
+    )
+    without_half_tremolos(score)
+    marks = [note.find("notations/ornaments/tremolo") for note in list(score.iter("note"))[::2]]
+    return ["-" if mark is None else str(mark.get("type")) for mark in marks]
+
+
+def test_a_tremolo_between_two_chords_keeps_both_its_halves() -> None:
+    assert _trembling("-", "start", "stop", "-") == ["-", "start", "stop", "-"]
+
+
+@pytest.mark.parametrize(
+    "kinds",
+    [("start",), ("stop", "-"), ("start", "-", "stop"), ("start", "single", "stop")],
+)
+def test_half_a_tremolo_opens_no_repeat(kinds: tuple[str, ...]) -> None:
+    left = _trembling(*kinds)
+    assert left == ["single" if kind == "single" else "-" for kind in kinds]
+
+
+def test_a_chord_of_two_notes_a_step_apart_is_no_beam_with_a_slash() -> None:
+    """One head stands on each side of the stem, the right one higher, as a slash would."""
+    cv2 = pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    page = numpy.full((300, 500), 255, numpy.uint8)
+    for x in (80, 160):
+        page[60:140, x : x + 3] = 0
+        cv2.ellipse(page, (x - 11, 126), (13, 9), -25, 0, 360, 0, -1)
+        cv2.ellipse(page, (x + 13, 118), (13, 9), -25, 0, 360, 0, -1)
+    assert find_slashed(page, SPACE) == []
+
+
+class _Read:
+    """As much of homr's note as the rule asks for."""
+
+    def __init__(self, rhythm: str, x: float | None) -> None:
+        self.rhythm = rhythm
+        self.image_coordinates = None if x is None else (x, 100.0)
+
+    def remove_tuplet(self) -> "_Read":
+        return self
+
+
+def _lengths(notes: list[_Read], slashed: list[Slashed]) -> list[str]:
+    return [note.rhythm for note in without_slashes_as_beams(notes, slashed, SPACE)]
+
+
+def test_a_slash_homr_took_for_a_second_beam_does_not_shorten_its_note() -> None:
+    slashed = [Slashed(x, 40, 100, 1, beams=1) for x in (100, 160)]
+    notes = [_Read("note_16", 95), _Read("note_16", 155), _Read("note_4", 300)]
+    assert _lengths(notes, slashed) == ["note_8", "note_8", "note_4"]
+
+
+def test_a_slashed_note_read_as_long_as_its_beams_say_keeps_its_length() -> None:
+    slashed = [Slashed(100, 40, 100, 1, beams=1), Slashed(160, 40, 100, 1, beams=2)]
+    assert _lengths([_Read("note_8", 95), _Read("note_16", 155)], slashed) == ["note_8", "note_16"]
+
+
+def test_the_rest_of_a_run_goes_with_most_of_it() -> None:
+    slashed = [Slashed(x, 40, 100, 1, beams=1) for x in (100, 160, 220)]
+    run = [_Read("note_16", 95), _Read("note_16", 155), _Read("note_16", 215)]
+    assert _lengths([*run, _Read("note_16", None)], slashed) == ["note_8"] * 4
+
+
+def test_one_slash_alone_under_a_beam_is_a_worn_double_beam() -> None:
+    cv2 = pytest.importorskip("cv2")
+    numpy = pytest.importorskip("numpy")
+    page = numpy.full((300, 500), 255, numpy.uint8)
+    for x in (80, 150, 220):
+        page[60:140, x : x + 3] = 0
+    page[60:73, 80:223] = 0
+    cv2.line(page, (70, 88), (92, 88), 0, 9)
+    assert find_slashed(page, SPACE) == []

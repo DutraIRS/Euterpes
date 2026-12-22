@@ -389,6 +389,16 @@ def test_the_footnotes_are_no_words_at_the_notes_and_a_word_under_the_staff_stil
     assert footnotes(lines, SYSTEM) == footnotes(FOOTNOTE, SYSTEM)
 
 
+def test_a_misread_line_just_over_the_footer_is_the_footers():
+    staves = [Staff(100, 1000, 2300, 1080)]
+    low = [
+        line("accelerando", 900, 1110),
+        line("Pablic Domain", 1000, 1200),
+        line("Typeset using www.LilyPond.org", 700, 1240),
+    ]
+    assert [each.text for each in expression_words(low, staves, False)] == ["accelerando"]
+
+
 def test_the_footer_in_the_bottom_margin_is_no_footnote_and_a_centred_line_is_its_own_block():
     assert footnotes([word(PRINTED, 300, 940)], SYSTEM) == []
     centred = word(PRINTED, 400, 756)  # just under the footnote, but not from its edge

@@ -1,0 +1,155 @@
+"""Triplets the recogniser makes up over notes the page prints plain.
+
+homr's model says of each note how long it is, and over a long run of even notes it may take
+every one for a triplet's: sixteen semiquavers of a 4/4 bar, beamed in fours and with no figure,
+all come out as triplet semiquavers. Its notes are right, but the bar then comes to two thirds of
+a semibreve. As homr works a metre out from the bars where the page prints none, enough such bars
+give the whole page a wrong one, and every bar that was read well is cut to it.
+
+The bars tell. Most of the bars around one come to one length, and a bar that does not as it
+was read, and does once its triplets are read as the plain notes they are drawn as, has none.
+
+Where every bar is misread no plain one is left to tell, but the beams may, and the metre. A beam
+that joins four or eight notes of one length has no triplets under it. And a metre that counts
+quavers counts them in threes: twelve semiquavers of a 6/8 bar taken for triplets come to four
+quavers, and to six as they are drawn.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from fractions import Fraction
+from typing import Any
+
+FEWEST = 3
+"""The fewest bars of one length that say how long the bars around them are."""
+AROUND = 6
+"""How many bars before and after one are asked: another piece may begin on the page."""
+THREE_QUAVERS = Fraction(3, 8)
+"""What the bars of a metre that counts quavers are made of."""
+
+FOURS = (4, 8, 16)
+"""How many notes a beam joins that has none in threes under it."""
+
+Beams = Mapping[int, tuple[int, int]]
+"""By a note's ``id``, its place in its beam and how many notes the beam joins."""
+
+Chord = list[Any]
+"""homr's symbols that begin together."""
+
+
+def without_made_up_triplets(
+    voice: Sequence[Any], chords: Sequence[Chord], beams: Beams | None = None
+) -> list[Any]:
+    """A page's symbols of one part, each bar's triplets plain where the bars say they are.
+
+    Args:
+        voice: The symbols as homr read them, in its order.
+        chords: The same symbols, those that begin together in one list.
+        beams: The beams found on the page over them.
+    """
+    plain: dict[int, Any] = {}
+    bars = bars_of(chords)
+    lengths = [(length_of(bar), length_of(bar, plain=True)) for bar in bars]
+    said = [
+        drawn if _speaks_as_drawn(bar, read, drawn, beats, beams or {}) else read
+        for bar, (read, drawn), beats in zip(bars, lengths, counting_beats(chords), strict=True)
+    ]
+    for index, (bar, (read, drawn)) in enumerate(zip(bars, lengths, strict=True)):
+        usual = _usual(said[max(index - AROUND, 0) : index + AROUND + 1])
+        if read != usual and drawn == usual:
+            plain.update((id(symbol), symbol.remove_tuplet()) for chord in bar for symbol in chord)
+    return [plain.get(id(symbol), symbol) for symbol in voice]
+
+
+def _speaks_as_drawn(
+    bar: Sequence[Chord], read: Fraction, drawn: Fraction, beats: bool, beams: Beams
+) -> bool:
+    """Whether a bar tells the bars around it the length it is drawn as, not the one read.
+
+    One that keeps a third of a note value in its length is not made of whole triplets. Nor is
+    one beamed in fours, nor one whose metre counts quavers where only as drawn it is made of
+    threes of them.
+    """
+    if not _is_whole(read) or _in_fours(bar, beams):
+        return True
+    return not beats and read % THREE_QUAVERS != 0 and drawn % THREE_QUAVERS == 0
+
+
+def _in_fours(bar: Sequence[Chord], beams: Beams) -> bool:
+    """Whether beams join a bar's triplets in fours: at least half of those a beam is seen over.
+
+    A triplet of unlike notes may have four of them, so only notes of one length tell.
+    """
+    tripled = [
+        note
+        for chord in bar
+        for note in chord
+        if note.rhythm.startswith("note") and note.remove_tuplet().rhythm != note.rhythm
+    ]
+    sizes = [beams[id(note)][1] for note in tripled if id(note) in beams]
+    fours = sum(size in FOURS for size in sizes)
+    return len({note.rhythm for note in tripled}) == 1 and fours > 0 and 2 * fours >= len(sizes)
+
+
+def bars_of(chords: Sequence[Chord]) -> list[list[Chord]]:
+    """The notes and rests of each bar that has any, those that begin together in one list."""
+    bars: list[list[Chord]] = [[]]
+    for chord in chords:
+        rhythm = chord[0].rhythm
+        if rhythm.startswith(("note", "rest")) and not rhythm.endswith("m"):
+            bars[-1].append([each for each in chord if each.rhythm.startswith(("note", "rest"))])
+        elif "barline" in rhythm or rhythm.startswith("repeat"):
+            bars.append([])
+    return [bar for bar in bars if bar]
+
+
+def counting_beats(chords: Sequence[Chord]) -> list[bool]:
+    """Whether each bar's metre counts crotchets or longer, as far as the page has said."""
+    counted: list[bool] = []
+    beats, sounded = True, False
+    for chord in chords:
+        rhythm = chord[0].rhythm
+        if rhythm.startswith("timeSignature"):
+            beats = int(rhythm.split("/")[1]) <= 4
+        elif rhythm.startswith(("note", "rest")) and not rhythm.endswith("m"):
+            sounded = True
+        elif ("barline" in rhythm or rhythm.startswith("repeat")) and sounded:
+            counted.append(beats)
+            sounded = False
+    return [*counted, beats] if sounded else counted
+
+
+def length_of(bar: Sequence[Chord], plain: bool = False) -> Fraction:
+    """How long a bar is, in semibreves, as homr times it, or with its triplets as plain notes.
+
+    A chord begins where the first of the notes still sounding ends.
+    """
+    now = end = Fraction(0)
+    sounding: list[Fraction] = []
+    for chord in bar:
+        held = [
+            (symbol.remove_tuplet() if plain else symbol).get_duration().fraction
+            for symbol in chord
+        ]
+        sounding += [now + length for length in held if length > 0]
+        sounding = [each for each in sounding if each > now]
+        if not sounding:
+            continue
+        end = max(end, *sounding)
+        now = min(sounding)
+    return end
+
+
+def _usual(said: Sequence[Fraction]) -> Fraction | None:
+    """The length most of these bars say theirs is; None where too few agree to tell."""
+    most = Counter(said).most_common(2)
+    if not most or most[0][1] < FEWEST or (len(most) > 1 and most[1][1] == most[0][1]):
+        return None
+    return most[0][0]
+
+
+def _is_whole(length: Fraction) -> bool:
+    """Whether a length is made of halves only, as every bar's is."""
+    return length.denominator & (length.denominator - 1) == 0

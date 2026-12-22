@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterator
 from dataclasses import replace
 from fractions import Fraction
 from typing import Any
@@ -24,7 +23,7 @@ from xml.etree import ElementTree
 
 import numpy
 
-from euterpes.omr_words import Line, Staff, distance
+from euterpes.omr_words import Line, Staff, distance, onsets
 
 NEAR = 2.0
 """How far from a staff a fingering may stand, in staff heights: over the beam of a high note,
@@ -867,12 +866,14 @@ def write_fingerings(
     """Write each digit as its note's fingering in a MusicXML score, above or below the note.
 
     The digits come as they stand on the page, the highest first. A digit that is its note's
-    tuplet figure, the 3 over a triplet, is not a fingering. A
+    tuplet figure, the 3 over a triplet, is not a fingering; but the figure stands over the
+    middle of its group, so the 3 over the first note or the last is one. A
     staccatissimo or a trill homr read at a note given a 1 was the digit, a stroke at the
     note, and goes.
     """
+    at_an_edge = _edges_of_tuplets(musicxml)
     for note, digit, above in _stacked(placed, musicxml):
-        if _tuplet_figure(note) == digit:
+        if _tuplet_figure(note) == digit and note not in at_an_edge:
             continue
         notations = _notations_of(note)
         if digit == "1":
@@ -903,7 +904,9 @@ def _stacked(
     sounding: dict[object, list[ElementTree.Element]] = {}
     for part in musicxml.iter("part"):
         for number, measure in enumerate(part.findall("measure")):
-            for note, onset in _onsets(measure):
+            for note, onset in onsets(measure):
+                if note.find("pitch") is None:
+                    continue
                 moment_of[note] = (number, onset)
                 sounding.setdefault((number, onset), []).append(note)
     together: dict[object, list[tuple[ElementTree.Element, str, bool]]] = {}
@@ -924,22 +927,6 @@ def _stacked(
     return out
 
 
-def _onsets(measure: ElementTree.Element) -> Iterator[tuple[ElementTree.Element, int]]:
-    """Each pitched note of a measure but a grace, with when it begins, in divisions."""
-    now = begun = 0
-    for child in measure:
-        length = int(child.findtext("duration") or 0)
-        if child.tag == "backup":
-            now -= length
-        elif child.tag == "forward":
-            now += length
-        elif child.tag == "note" and child.find("grace") is None:
-            if child.find("chord") is None:
-                begun, now = now, now + length
-            if child.find("pitch") is not None:
-                yield child, begun
-
-
 def _pitch_height(note: ElementTree.Element) -> int:
     """How high a note stands, in steps of the scale."""
     step = "CDEFGAB".index(note.findtext("pitch/step") or "C")
@@ -948,3 +935,25 @@ def _pitch_height(note: ElementTree.Element) -> int:
 
 def _tuplet_figure(note: ElementTree.Element) -> str:
     return (note.findtext("time-modification/actual-notes") or "").strip()
+
+
+def _edges_of_tuplets(musicxml: ElementTree.Element) -> set[ElementTree.Element]:
+    """The first and last notes of the tuplets of three or more, and what sounds with them."""
+    edges: list[list[ElementTree.Element]] = []  # chords, their later notes still to come
+    for measure in musicxml.iter("measure"):
+        groups: dict[tuple[str, str], list[list[ElementTree.Element]]] = {}
+        last: list[ElementTree.Element] = []
+        for note in measure.findall("note"):
+            if note.find("chord") is not None:
+                last.append(note)
+                continue
+            last = [note]
+            lane = (note.findtext("staff") or "", note.findtext("voice") or "")
+            ends = {tuplet.get("type") for tuplet in note.iterfind("notations/tuplet")}
+            if "start" in ends:
+                groups[lane] = []
+            if lane in groups:
+                groups[lane].append(last)
+            if "stop" in ends and len(group := groups.pop(lane, [])) >= 3:
+                edges += [group[0], group[-1]]
+    return {note for chord in edges for note in chord}

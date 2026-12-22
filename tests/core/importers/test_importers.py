@@ -12,13 +12,14 @@ from hypothesis import strategies as st
 
 from euterpes.core.duration import Duration
 from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
+from euterpes.core.importers.fit import quintupled
 from euterpes.core.importers.midi import MidiError, parse_midi
 from euterpes.core.importers.musicxml import MusicXmlError
 from euterpes.core.importers.notate import note_values, pieces, silences
 from euterpes.core.importers.writing import write_duration, write_key, write_pitch
 from euterpes.core.lilypond import parse
 from euterpes.core.midifile import write_midi
-from euterpes.core.model import Barline, EventKind, GroupKind
+from euterpes.core.model import Barline, Event, EventKind, GroupKind, Note
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.playback import PlayedNote
 from tests.builders import melody, score, simple_score, staff
@@ -875,11 +876,73 @@ def test_bars_of_five_quavers_to_four_with_a_figure_read_somewhere_are_quintuple
     assert [bar.length for bar in read(False, False, False).bars] == [Fraction(5, 4)] * 3
 
 
+def test_a_voice_with_gaps_in_a_bar_of_quintuplets_keeps_the_notes_at_its_end():
+    """Two voices share the lower staff: neither fills the bar, and both end past it as read."""
+    triplet = "<actual-notes>3</actual-notes><normal-notes>2</normal-notes>"
+
+    def note(step, quavers, voice, staff, figure=False):
+        kind = {1: "eighth", 2: "quarter"}[quavers]
+        return (
+            f"<note><pitch><step>{step}</step><octave>4</octave></pitch>"
+            f"<duration>{4 if figure else 6 * quavers}</duration><voice>{voice}</voice>"
+            f"<type>{kind}</type>"
+            + (f"<time-modification>{triplet}</time-modification>" if figure else "")
+            + f"<staff>{staff}</staff></note>"
+        )
+
+    def move(way, quavers):
+        return f"<{way}><duration>{6 * quavers}</duration></{way}>"
+
+    head = (
+        "<attributes><divisions>12</divisions><staves>2</staves>"
+        "<time><beats>2</beats><beat-type>2</beat-type></time></attributes>"
+    )
+    tens = note("C", 1, 1, 1) * 10
+    figured = "".join(note("C", 1, 1, 1, figure=index < 3) for index in range(10))
+    lower = (
+        "".join(note(step, 1, 5, 2) for step in "FBF")
+        + note("B", 2, 5, 2)
+        + move("forward", 1)
+        + note("G", 2, 5, 2)
+        + move("forward", 1)
+        + note("A", 1, 5, 2)
+        + move("backup", 5)
+        + note("F", 2, 6, 2)
+        + move("forward", 1)
+        + note("C", 1, 6, 2)
+    )
+    bars = [head + figured, figured, figured, tens + move("backup", 10) + lower]
+    measures = "".join(f'<measure number="{n}">{bar}</measure>' for n, bar in enumerate(bars, 1))
+    part = f'<part id="P1">{measures}</part>'
+    xml = f"<score-partwise><part-list/>{part}</score-partwise>"
+    score = read_musicxml(xml.encode(), fit_bars=True)
+
+    voices = score.staves[1].voices
+    under = [each for voice in voices for each in voice.events if each.kind.value == "note"]
+    fifths = sorted((event.onset - 3) * 10 for event in under)
+    assert [bar.length for bar in score.bars] == [1, 1, 1, 1]
+    assert fifths == [0, 1, 2, 3, 5, 6, 8, 9]
+
+
 def test_a_mark_a_fifth_into_a_bar_is_written_with_its_spacers_coming_to_the_whole_bar():
     spaces = silences(Fraction(0), Fraction(4, 5), [])
     spaces += silences(Fraction(4, 5), Fraction(1, 5), [])
 
     assert [piece.length for piece in spaces] == [Fraction(4, 5), Fraction(1, 5)]
+
+
+@pytest.mark.parametrize("count", [0, 4, 8])
+def test_a_grace_note_at_a_bars_end_makes_no_quintuplets(count):
+    """It begins where the bar ends, and leads into the next one."""
+
+    def note(number, onset, length, grace=False):
+        value = Duration.from_length(Fraction(1, 8))
+        notes = (Note(Pitch(0, 0, 4)),)
+        return Event(number, EventKind.NOTE, onset, length, value, notes=notes, grace=grace)
+
+    bar = [note(number, Fraction(number, 8), Fraction(1, 8)) for number in range(count)]
+    grace = note(9, Fraction(1), Fraction(0), grace=True)
+    assert quintupled([*bar, grace], Fraction(0), Fraction(1), 1) is None
 
 
 def test_bars_of_a_triplet_and_two_quavers_add_up_and_are_no_quintuplets():
@@ -911,3 +974,37 @@ def test_bars_of_a_triplet_and_two_quavers_add_up_and_are_no_quintuplets():
         Fraction(1, 8),
         Fraction(1, 2),
     }
+
+
+def _bars_of_quavers(*counts: int) -> bytes:
+    """Bars of 4/4 with so many quavers each, one after the other."""
+    quaver = (
+        "<note><pitch><step>C</step><octave>4</octave></pitch>"
+        "<duration>1</duration><type>eighth</type></note>"
+    )
+    start = (
+        "<attributes><divisions>2</divisions>"
+        "<time><beats>4</beats><beat-type>4</beat-type></time></attributes>"
+    )
+    bars = "".join(
+        f'<measure number="{number}">{start if number == 1 else ""}{quaver * count}</measure>'
+        for number, count in enumerate(counts, 1)
+    )
+    return f'<score-partwise><part-list/><part id="P1">{bars}</part></score-partwise>'.encode()
+
+
+def test_a_read_bar_with_notes_past_its_end_keeps_them_and_is_as_long_as_it_holds():
+    """A note left out is lost without a word; a bar too long is seen."""
+    score = read_musicxml(_bars_of_quavers(8, 8, 10, 8, 8), fit_bars=True)
+    assert [bar.length for bar in score.bars] == [1, 1, Fraction(5, 4), 1, 1]
+    assert sum(bool(event.notes) for event in score.staves[0].voices[0].events) == 42
+
+
+def test_a_read_note_that_only_runs_over_its_bar_is_cut_short():
+    long = _bars_of_quavers(8, 8, 8, 8).replace(
+        b"<duration>1</duration><type>eighth</type></note></measure>",
+        b"<duration>4</duration><type>half</type></note></measure>",
+        1,
+    )
+    score = read_musicxml(long, fit_bars=True)
+    assert [bar.length for bar in score.bars] == [1, 1, 1, 1]

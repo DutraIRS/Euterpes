@@ -25,7 +25,18 @@ AT_THE_HEAD = 1.0
 BEAM = 0.35
 """How thick a beam is at least, in staff spaces: a slur, a staff line and a ledger line are
 thinner."""
+PALE = 0.1
+"""The largest hole in a filled head, in square staff spaces: ink worn off its middle. The hole of
+a white head is larger."""
+ON_IT = 0.5
+"""How near a head's middle a note stands that is that head's own, in staff spaces."""
+SINGLE, STACKED = 1.5, 4.5
+"""How tall a head is at most, and the touching heads of a chord, in staff spaces."""
 _SHORT = ("eighth", "16th", "32nd", "64th")
+
+
+Head = tuple[int, int, int, int]
+"""A head on the picture: its left, top, right and bottom."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,40 +48,58 @@ class Stem:
     up: bool
 
 
-def filled_heads(ink: Any, space: float) -> list[tuple[int, int, int, int]]:
+def filled_heads(ink: Any, space: float, tallest: float = SINGLE) -> list[Head]:
     """The filled note heads of a page, each as its left, top, right and bottom.
 
-    What a disc the size of a head fits into: stems, beams, staff lines and slurs do not.
+    What a disc the size of a head fits into: stems, beams, staff lines and slurs do not. The heads
+    of a chord that touch are one, as tall as they are, where ``tallest`` staff spaces allow it.
     """
     import cv2
-    import numpy
 
     size = (max(round(0.9 * space), 3), max(round(0.65 * space), 3))
     disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, size)
-    solid = cv2.morphologyEx(ink.astype(numpy.uint8), cv2.MORPH_OPEN, disc)
+    solid = cv2.morphologyEx(_filled(ink, PALE * space**2), cv2.MORPH_OPEN, disc)
     count, _, stats, _ = cv2.connectedComponentsWithStats(solid, connectivity=8)
     return [
         (int(x), int(y), int(x + wide), int(y + tall))
         for x, y, wide, tall in stats[1:count, :4]
-        if 0.8 * space <= wide <= 2.0 * space and 0.6 * space <= tall <= 1.5 * space
+        if 0.8 * space <= wide <= 2.0 * space and 0.6 * space <= tall <= tallest * space
     ]
 
 
+def _filled(ink: Any, largest: float) -> Any:
+    """The ink with the holes in it no larger than ``largest`` pixels filled."""
+    import cv2
+    import numpy
+
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(
+        (~ink.astype(bool)).astype(numpy.uint8), connectivity=4
+    )
+    small = numpy.zeros(count, bool)
+    small[1:] = stats[1:, cv2.CC_STAT_AREA] <= largest
+    return (ink.astype(bool) | small[labels]).astype(numpy.uint8)
+
+
 def find_stem(ink: Any, head: tuple[int, int, int, int], space: float) -> Stem | None:
-    """The stem at a head's side, or None where none is seen."""
-    left, top_edge, right, bottom_edge = head
-    y, near = (top_edge + bottom_edge) / 2, AT_THE_HEAD * space
+    """The stem at a head's side, or None where none is seen.
+
+    That of a chord's heads begins at the farthest of them: the lowest where it goes up.
+    """
+    left, _top, right, _bottom = head
+    near = AT_THE_HEAD * space
+    highest, lowest = _rows(head, space)
     best: tuple[int, Stem] | None = None
     first, last = left - round(0.2 * space), right + round(0.2 * space)
     for column in range(max(first, 0), min(last, ink.shape[1])):
-        run = _run_through(ink[:, column], int(y - near / 2), math.ceil(y + near / 2))
+        run = _run_through(ink[:, column], int(highest - near / 2), math.ceil(lowest + near / 2))
         if run is None:
             continue
         top, bottom = run
         length = bottom - top
-        if length < STEM * space or min(abs(top - y), abs(bottom - y)) > near:
+        up = highest - top > bottom - lowest
+        if length < STEM * space or abs(bottom - lowest if up else top - highest) > near:
             continue
-        stem = Stem(column, top, True) if y - top > bottom - y else Stem(column, bottom, False)
+        stem = Stem(column, top if up else bottom, up)
         if best is None or length > best[0]:
             best = (length, stem)
     return None if best is None else best[1]
@@ -107,6 +136,34 @@ def _run_through(column: Any, top: int, bottom: int) -> tuple[int, int] | None:
     return best
 
 
+def beamed_together(
+    notes: list[tuple[int, Head]], ink: Any, space: float
+) -> dict[int, tuple[int, int]]:
+    """Where in its beam each note stands, for notes that follow each other in a bar.
+
+    Args:
+        notes: Each note's key and its head, in order.
+        ink: The page's own picture, True where it is inked.
+        space: The staff space.
+
+    Returns:
+        By key, the note's place in its beam, from 0, and how many notes the beam joins. A group
+        next to a note whose stem was not found is left out, as its size is not known.
+    """
+    stems = [find_stem(ink, head, space) for _key, head in notes]
+    places: dict[int, tuple[int, int]] = {}
+    start = 0
+    for end in range(1, len(notes) + 1):
+        before, after = stems[end - 1], stems[end] if end < len(notes) else None
+        if before and after and beamed(ink, before, after, space):
+            continue
+        if end - start > 1 and all(stems[max(start - 1, 0) : end + 1]):
+            for place, (key, _head) in enumerate(notes[start:end]):
+                places[key] = (place, end - start)
+        start = end
+    return places
+
+
 def write_beams(
     musicxml: ElementTree.Element,
     ink: Any,
@@ -125,7 +182,7 @@ def write_beams(
         space: The staff space, in the picture's pixels.
     """
     where = {note: at for note, at in seen}
-    heads = filled_heads(ink, space)
+    heads = filled_heads(ink, space, STACKED)
     for measure in musicxml.iter("measure"):
         for voice in _voices(measure):
             _join(voice, ink, _stems(voice, ink, where, heads, space), space)
@@ -145,37 +202,108 @@ def _stems(
     voice: list[ElementTree.Element],
     ink: Any,
     where: dict[ElementTree.Element, tuple[float, float]],
-    heads: list[tuple[int, int, int, int]],
+    heads: list[Head],
     space: float,
 ) -> list[Stem | None]:
     """The stem of each note of a voice shorter than a quarter, None where none is seen.
 
-    Each note takes the head nearest where it was seen that stands after the last one's: the
-    notes of a voice follow each other along the line.
+    A note that shares the white head of a longer one has no filled head of its own: its stem is
+    the one its neighbour's beam runs to.
     """
-    stems: list[Stem | None] = []
-    past = -space
-    for note in voice:
-        stem = None
-        at = where.get(note)
-        if at is not None and note.find("rest") is None and note.findtext("type") in _SHORT:
-            x, y = at
-            near = [
-                (
-                    abs((left + right) / 2 - x) + abs((top + bottom) / 2 - y),
-                    (left, top, right, bottom),
-                )
-                for left, top, right, bottom in heads
-                if abs((left + right) / 2 - x) <= BESIDE * space
-                and abs((top + bottom) / 2 - y) <= LEVEL * space
-                and (left + right) / 2 > past + space / 2
-            ]
-            if near:
-                head = min(near)[1]
-                past = (head[0] + head[2]) / 2
-                stem = find_stem(ink, head, space)
-        stems.append(stem)
+    seen = [
+        where.get(note) if note.find("rest") is None and note.findtext("type") in _SHORT else None
+        for note in voice
+    ]
+    stems = [head and find_stem(ink, head, space) for head in _own_heads(seen, heads, space)]
+    for index in reversed(range(len(stems))):
+        after = stems[index + 1] if index + 1 < len(stems) else None
+        at = seen[index]
+        if stems[index] is None and at is not None and after is not None:
+            before = max((stem.x for stem in stems[:index] if stem is not None), default=-1)
+            stems[index] = _joined_to(ink, at[0], after, before, space)
     return stems
+
+
+def _joined_to(ink: Any, x: float, after: Stem, before: int, space: float) -> Stem | None:
+    """The stem nearest a column that a beam joins to the stem after it, past the one before."""
+    first = max(round(x - BESIDE * space), before + round(space / 2), 0)
+    last = min(round(x + BESIDE * space), after.x - round(space / 2))
+    for column in sorted(range(first, last), key=lambda column: abs(column - x)):
+        run = _run_through(ink[:, column], int(after.tip - space), math.ceil(after.tip + space))
+        if run is None or run[1] - run[0] < STEM * space:
+            continue
+        stem = Stem(column, run[0] if after.up else run[1], after.up)
+        if beamed(ink, stem, after, space):
+            return stem
+    return None
+
+
+def _own_heads(
+    seen: list[tuple[float, float] | None], heads: list[Head], space: float
+) -> list[Head | None]:
+    """The head of each note of a voice, by where it was seen.
+
+    A note that stands on a head has it. Each other takes the nearest that stands after the last
+    note's head and before the next one that is known: the notes of a voice follow each other
+    along the line.
+    """
+    own: list[Head | None] = [None] * len(seen)
+    past = -space
+    for index, at in enumerate(seen):
+        head = _nearest(at, heads, space, (ON_IT, ON_IT), (past + space / 2, math.inf))
+        if head is not None:
+            own[index], past = head, _middle(head)
+    past = -space
+    for index, at in enumerate(seen):
+        if own[index] is None:
+            known = (_middle(head) for head in own[index + 1 :] if head is not None)
+            between = past + space / 2, next(known, math.inf) - space / 2
+            own[index] = _nearest(at, heads, space, (BESIDE, LEVEL), between)
+        if (head := own[index]) is not None:
+            past = _middle(head)
+    return own
+
+
+def _middle(head: Head) -> float:
+    return (head[0] + head[2]) / 2
+
+
+def _rows(head: Head, space: float) -> tuple[float, float]:
+    """The middles of the highest and the lowest of the heads a head is, which is mostly one."""
+    half = min(head[3] - head[1], SINGLE * space) / 2
+    return head[1] + half, head[3] - half
+
+
+def _nearest(
+    at: tuple[float, float] | None,
+    heads: list[Head],
+    space: float,
+    reach: tuple[float, float],
+    between: tuple[float, float],
+) -> Head | None:
+    """The head nearest a place, if one is within reach of it across and down.
+
+    Args:
+        at: The place.
+        heads: The page's heads.
+        space: The staff space.
+        reach: How far off a head is taken, across and down, in staff spaces.
+        between: The columns it stands between.
+    """
+    if at is None:
+        return None
+    near = []
+    for head in heads:
+        highest, lowest = _rows(head, space)
+        across = abs(_middle(head) - at[0])
+        down = max(highest - at[1], at[1] - lowest, 0.0)
+        if (
+            across <= reach[0] * space
+            and down <= reach[1] * space
+            and between[0] < _middle(head) < between[1]
+        ):
+            near.append((across + down, head))
+    return min(near)[1] if near else None
 
 
 def _join(

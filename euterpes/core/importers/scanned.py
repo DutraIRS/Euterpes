@@ -201,6 +201,22 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
     return own_beams(tidied_score)
 
 
+def overfull_bars(score: Score) -> tuple[int, ...]:
+    """The bars that hold more than their time signature says, counted from 1 as they are written.
+
+    A scanned bar keeps every note read in it (:mod:`euterpes.core.importers.fit`), so one that
+    is too long has a value misread, or a bar line missed: it is one to look at.
+    """
+    if not score.bar_lines:
+        return ()
+    over = []
+    for number, bar in enumerate(score.bars, start=1):
+        metre = [change.time for change in score.times if change.position <= bar.start][-1]
+        if bar.length > metre.bar_length:
+            over.append(number)
+    return tuple(over)
+
+
 def _cut_short(title: str, whole: str) -> bool:
     """Whether a title is the beginning of the engine's longer one: a text layer cut a line."""
     plain = re.compile(r"[\W_]+")

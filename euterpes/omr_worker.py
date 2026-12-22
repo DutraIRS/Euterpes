@@ -48,7 +48,9 @@ from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
-from euterpes.omr_beams import write_beams
+from euterpes.omr_beams import Head as NoteHead
+from euterpes.omr_beams import beamed_together, filled_heads, write_beams
+from euterpes.omr_beside import in_reading_order, regions_of
 from euterpes.omr_breaths import find_breaths, write_breaths
 from euterpes.omr_clefs import eights_below, grey_picture, lower_an_octave
 from euterpes.omr_double_sharp import (
@@ -72,10 +74,20 @@ from euterpes.omr_fingers import (
     write_triplets,
 )
 from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
+from euterpes.omr_heads import at_their_heads, centre
+from euterpes.omr_made_up import bars_of, without_made_up_triplets
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_tempo import outside_marks, spelled_marks
-from euterpes.omr_tremolo import Slashed, find_slashed, write_tremolos
+from euterpes.omr_threes import Beams, with_triplets_beamed
+from euterpes.omr_tremolo import (
+    Slashed,
+    find_slashed,
+    without_half_tremolos,
+    without_slashes_as_beams,
+    write_tremolos,
+)
+from euterpes.omr_trills import without_digits_as_trills
 from euterpes.omr_wedges import Wedge, find_wedges, place_wedges, write_wedges
 from euterpes.omr_words import (
     Head,
@@ -1079,14 +1091,14 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
     """
     _dump_copy("musicxml", musicxml)
     changes = _changes(found)
-    if not changes:
-        return
     try:
         comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
         score = ElementTree.parse(musicxml, comments).getroot()
     except Exception as error:  # a file homr wrote that cannot be read is left as it is
         progress.write(f"words not written: {error}\n")
         return
+    if any(mark.get("type") in ("start", "stop") for mark in score.iter("tremolo")):
+        changes.append(("tremolo pairs", without_half_tremolos))
     changed = False
     for what, change in changes:
         trial = copy.deepcopy(score)
@@ -1203,10 +1215,12 @@ def read_pages(
     def counted_staves(debug: Any, staffs: list, *args: Any, **kwargs: Any) -> Any:
         state["staff"], state["staves"] = 0, max(sum(len(row.staffs) for row in staffs), 1)
         tell(SEGMENTATION_SHARE)
+        staffs = in_reading_order(staffs)
         read_between(debug, staffs, kwargs)
         find_hairpins(debug, staffs, kwargs)
         find_bar_lines_on(debug, staffs, kwargs)
-        return find_staves(debug, staffs, *args, **kwargs)
+        with _patched(*_cropping_patches(staff_parsing, staffs)):
+            return find_staves(debug, staffs, *args, **kwargs)
 
     def counted_staff(*args: Any, **kwargs: Any) -> Any:
         result = read_staff(*args, **kwargs)
@@ -1219,7 +1233,7 @@ def read_pages(
         (homr, "parse_staffs", counted_staves),
         (homr, "detect_title", read_words),
         (staff_parsing, "parse_staff_image", counted_staff),
-        *_clock_patches(homr, music_xml_generator),
+        *_writing_patches(homr, music_xml_generator, _mending(state, found, pictures, progress)),
     ):
         for page in which:
             picture = pictures[page]
@@ -1245,20 +1259,125 @@ def read_pages(
     return written
 
 
-def _clock_patches(homr: Any, generator: Any) -> list[tuple[Any, str, Any]]:
-    """Have homr write its bars again where its clock ran past one's end, if it has one."""
-    clock = getattr(generator, "GroupClock", None)
-    if clock is None:
+def _cropping_patches(parsing: Any, staffs: list[Any]) -> list[tuple[Any, str, Any]]:
+    """Have homr read each staff from the whole of its picture, whatever stands beside it."""
+    region = getattr(parsing, "_calculate_region", None)
+    if region is None:
         return []
-    write = homr.generate_xml
+    return [(parsing, "_calculate_region", regions_of(staffs, region, parsing.StaffRegions))]
 
-    def mended_where_too_long(args: Any, staffs: Any, title: str) -> Any:
+
+def _mending(
+    state: dict[str, int], found: Found, pictures: list[str], progress: TextIO
+) -> Callable[[Any], Any]:
+    """What mends homr's symbols of the page being read before it writes them.
+
+    The lengths have to be right by then: homr works the metre out from the bars, and times one
+    hand by the other.
+    """
+
+    def mended(staffs: Any) -> Any:
+        page = found[state["page"]]
+        try:
+            if not page.space or not page.lines:
+                return [without_made_up_triplets(voice, _chords(voice)) for voice in staffs]
+            digits = page.fingerings[0] if page.fingerings else []
+            return _as_printed(staffs, pictures[state["page"]], page.lines, page.space, digits)
+        except Exception as error:  # whatever goes wrong, the notes go on
+            progress.write(f"lengths not mended: {error}\n")
+            return staffs
+
+    return mended
+
+
+def _as_printed(
+    staffs: Any, picture: str, lines: list[list[Staff]], space: float, digits: list[Line]
+) -> Any:
+    """The symbols, each note seen at its own head and as long as its beams on the page say.
+
+    What was made of a digit over a note, one of ``digits``, is taken off it.
+    """
+    import cv2
+
+    ink = cv2.threshold(grey_picture(picture), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    ink = ink > 0
+    lines = [line for line in lines if line]
+    reach = [
+        (min(staff.top for staff in line), max(staff.bottom for staff in line)) for line in lines
+    ]
+    heads: list[NoteHead] = []
+    slashed: list[Slashed] = []
+    for size, own in _by_size(lines, space).items():  # a small staff's signs are small too
+        near = [(top - 7 * size, bottom + 7 * size) for top, bottom in (reach[at] for at in own)]
+        heads += [head for head in filled_heads(ink, size) if any(a < head[1] < b for a, b in near)]
+        slashed += [
+            stem for stem in find_slashed(picture, size) if any(a < stem.top < b for a, b in near)
+        ]
+    mended = []
+    for voice in staffs:
+        voice = at_their_heads(voice, _chords(voice), reach, heads, space)
+        voice = without_digits_as_trills(voice, digits, reach, ink, space)
+        voice = without_slashes_as_beams(voice, slashed, space)
+        chords = _chords(voice)
+        voice = without_made_up_triplets(voice, chords, _beams_over(chords, heads, ink, space))
+        beams = _beams_over(_chords(voice), heads, ink, space)
+        mended.append(with_triplets_beamed(voice, _chords(voice), beams))
+    return mended
+
+
+def _by_size(lines: list[list[Staff]], space: float) -> dict[float, list[int]]:
+    """The lines of a page by their staff space: the page's own, and that of smaller staves."""
+    sizes: dict[float, list[int]] = defaultdict(list)
+    for index, line in enumerate(lines):
+        own = median(staff.height for staff in line) / 4
+        sizes[space if own > 0.88 * space else round(own, 1)].append(index)
+    return sizes
+
+
+def _beams_over(chords: Any, heads: list[NoteHead], ink: Any, space: float) -> Beams:
+    """The place in its beam of each note of a part, by the note's ``id``."""
+    at = {centre(head): head for head in heads}
+    places: dict[int, tuple[int, int]] = {}
+    for bar in bars_of(chords):
+        voices: dict[str, list[tuple[int, NoteHead]]] = defaultdict(list)
+        for chord in bar:
+            for note in chord:
+                if note.image_coordinates in at:
+                    voices[note.position].append((id(note), at[note.image_coordinates]))
+        for notes in voices.values():
+            places.update(beamed_together(notes, ink, space))
+    return places
+
+
+def _chords(voice: Any) -> Any:
+    """A part's symbols, those that begin together in one list."""
+    from homr.transformer.vocabulary import sort_token_chords
+
+    return sort_token_chords(voice)
+
+
+def _writing_patches(
+    homr: Any, generator: Any, mend: Callable[[Any], Any]
+) -> list[tuple[Any, str, Any]]:
+    """Have homr write its bars from mended symbols, and again where its clock ran past one's end.
+
+    ``mend`` gives the symbols to write from those homr read.
+    """
+    clock = getattr(generator, "GroupClock", None)
+    write = getattr(homr, "generate_xml", None)
+    if write is None:
+        return []
+
+    def mended(args: Any, staffs: Any, title: str) -> Any:
+        staffs = mend(staffs)
+        if clock is None:
+            return write(args, staffs, title)
         score = write(args, copy.deepcopy(staffs), title)  # writing marks what it is given
         with _patched((clock, "wait_for_voices", _wait_for_the_first_free)):
             _take_mended_bars(score, write(args, staffs, title))
         return score
 
-    return [(homr, "generate_xml", mended_where_too_long)]
+    return [(homr, "generate_xml", mended)]
 
 
 def _take_mended_bars(score: Any, mended: Any) -> None:

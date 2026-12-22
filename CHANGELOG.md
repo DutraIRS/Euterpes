@@ -51,6 +51,15 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Scanned pages are read much better where notes come in groups**: notes in plain groups are no
+  longer taken for triplets, and real triplets are found by their beams. On 71 pages of the
+  library's old prints, notes with pitch and length right go from 73 % to 91 %, invented triplet
+  notes from 3,459 to 636, and fingerings found from 4,111 to 4,864 of 6,279.
+- A scanned bar that holds **more than its time signature says keeps its notes**; what stood past
+  the bar's end was cut off without a word.
+- Beams on a scan are found by each note's own head: 1,056 of 1,345 in the train pieces read as
+  pictures, from 882, with fewer invented. A digit over a note is no longer read as a trill, and a
+  3 over the first or last note of a triplet is a fingering.
 - An imported file that marks **only one of a tremolo's two notes**, or has a bar line between
   them, no longer gives a score that cannot be read: each is a note with a tremolo of its own.
 - A PDF read from its own signs reads a tuplet whose figure the page does not print: when a bar's notes overfill it and fit it exactly as tuplets of the runs of equal beamed notes (three sixteenths before an eighth under one beam; ten equal eighths in a bar of 4/4 as fives), they are tuplets, written with no figure and no bracket (`\once \omit TupletNumber`), also in bars of several voices on one staff. A figure printed in the bar is shown by the first group of its size. Chopin op. 28 no. 8, the Spanish romance and Scriabin op. 11 no. 1 gain their lengths and places.

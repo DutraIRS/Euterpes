@@ -6,6 +6,7 @@ import pytest
 
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.importers.musicxml import bars_adding_up
+from euterpes.core.importers.scanned import overfull_bars
 from euterpes.core.lilypond import parse
 from euterpes.core.model import Barline
 
@@ -48,13 +49,14 @@ def _readable(score):
     assert [bar.length for bar in document.score.bars] == [bar.length for bar in score.bars]
 
 
-def test_a_bar_with_too_much_spoils_no_other():
-    over = _note("C", 2) + _note("D", 4) + _note("E", 2)  # five quavers... eight in two four
+def test_a_bar_with_too_much_keeps_its_notes_and_spoils_no_other():
+    over = _note("C", 2) + _note("D", 4) + _note("E", 2)  # four beats in two four
     score = _score([("1", over), ("2", _note("F", 4))])
     assert _heard(score) == [
         (Fraction(0), Fraction(1, 4), [0]),
-        (Fraction(1, 4), Fraction(1, 4), [1]),  # cut at the bar line
-        (Fraction(1, 2), Fraction(1, 2), [3]),
+        (Fraction(1, 4), Fraction(1, 2), [1]),
+        (Fraction(3, 4), Fraction(1, 4), [2]),  # past the bar's end, and kept
+        (Fraction(1), Fraction(1, 2), [3]),
     ]
     assert len(score.bars) == 2
     _readable(score)
@@ -235,3 +237,18 @@ def test_the_bars_that_add_up_are_counted_to_choose_between_two_readings():
     )
     xml = f'<score-partwise><part-list>{listed}</part-list><part id="P0">{measures}</part>'
     assert bars_adding_up((xml + "</score-partwise>").encode()) == (2, 4)
+
+
+def test_the_bars_that_hold_too_much_are_numbered_as_they_are_written():
+    """By their place in the score: the measures' own numbers are the engine's."""
+    full, over = _note("C", 4), _note("E", 4) + _note("F", 2)
+    score = _score([("7", full), ("8", over), ("9", full), ("10", over)])
+    assert overfull_bars(score) == (2, 4)
+    written = parse(write_score(score)).score
+    assert overfull_bars(written) == (2, 4)
+
+
+def test_a_pickup_and_bars_that_add_up_are_not_among_them():
+    score = _score([("1", _note("C", 1)), ("2", _note("D", 4)), ("3", _note("E", 4))])
+    assert score.bars[0].length == Fraction(1, 8)
+    assert overfull_bars(score) == ()

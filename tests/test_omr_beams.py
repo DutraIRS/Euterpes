@@ -6,7 +6,7 @@ import cv2
 import numpy
 import pytest
 
-from euterpes.omr_beams import write_beams
+from euterpes.omr_beams import beamed_together, filled_heads, write_beams
 
 SPACE = 16.0
 COLUMNS = (100, 160, 220, 280)
@@ -69,3 +69,74 @@ def test_quarters_are_never_beamed():
     write_beams(score, _page([(0, 3)]), seen, SPACE)
 
     assert _written(score) == ["", "", "", ""]
+
+
+HEADS = [(x - 10, 119, x + 10, 133) for x in COLUMNS]
+
+
+@pytest.mark.parametrize(
+    ("beams", "places"),
+    [
+        ([(0, 3)], [(0, 4), (1, 4), (2, 4), (3, 4)]),
+        ([(0, 2)], [(0, 3), (1, 3), (2, 3), None]),
+        ([(0, 1), (2, 3)], [(0, 2), (1, 2), (0, 2), (1, 2)]),
+        ([], [None] * 4),
+    ],
+)
+def test_each_note_has_its_place_in_its_beam_and_the_beam_its_size(beams, places):
+    found = beamed_together(list(enumerate(HEADS)), _page(beams), SPACE)
+    assert [found.get(key) for key in range(4)] == places
+
+
+def test_a_beam_beside_a_note_with_no_stem_seen_has_no_size():
+    """It may have gone on to that note: two of three would pass for a pair."""
+    ink = _page([(0, 2)])
+    ink[78:119, COLUMNS[2] + 8 : COLUMNS[2] + 10] = False
+    assert beamed_together(list(enumerate(HEADS)), ink, SPACE) == {}
+
+
+def test_a_head_the_print_left_a_pale_spot_in_is_a_filled_one_and_a_white_one_is_not():
+    ink = numpy.zeros((60, 160), dtype=numpy.uint8)
+    for x in (30, 80, 130):
+        cv2.ellipse(ink, (x, 30), (11, 8), -20, 0, 360, 1, -1)
+    ink[28:32, 77:82] = 0  # worn
+    cv2.ellipse(ink, (130, 30), (8, 4), -20, 0, 360, 0, -1)  # a half note's
+    middles = [(left + right) / 2 for left, _top, right, _bottom in filled_heads(ink, SPACE)]
+    assert middles == pytest.approx([30, 80], abs=3)
+
+
+def test_a_note_does_not_take_the_head_its_neighbour_stands_on():
+    """The first note's head is not seen: the others keep theirs, and their beam."""
+    score, seen = _score()
+    page = _page([(1, 3)])
+    page[112:140, COLUMNS[0] - 12 : COLUMNS[0] + 7] = False
+    page[60:126, COLUMNS[0] - 12 : COLUMNS[0] + 11] = False
+    seen[0] = (seen[0][0], (COLUMNS[1] - 30.0, 126.0))
+
+    write_beams(score, page, seen, SPACE)
+
+    assert _written(score) == ["", "begin", "continue", "end"]
+
+
+def test_the_touching_heads_of_a_chord_are_joined_by_the_chords_stem():
+    score, seen = _score()
+    ink = _page([(0, 3)]).astype(numpy.uint8)
+    for x in COLUMNS[:2]:
+        cv2.ellipse(ink, (x, 112), (10, 8), -20, 0, 360, 1, -1)
+        cv2.ellipse(ink, (x, 119), (8, 6), 0, 0, 360, 1, -1)
+
+    write_beams(score, ink > 0, seen, SPACE)
+
+    assert len(filled_heads(ink > 0, SPACE)) == 2, "the chords' heads are no single ones"
+    assert _written(score) == ["begin", "continue", "continue", "end"]
+
+
+def test_a_short_note_sharing_a_white_head_is_joined_by_the_beam_that_reaches_its_stem():
+    score, seen = _score()
+    ink = _page([(0, 3)]).astype(numpy.uint8)
+    cv2.ellipse(ink, (COLUMNS[0], 126), (7, 4), -20, 0, 360, 0, -1)
+
+    write_beams(score, ink > 0, seen, SPACE)
+
+    assert len(filled_heads(ink > 0, SPACE)) == 3
+    assert _written(score) == ["begin", "continue", "continue", "end"]

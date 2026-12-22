@@ -352,6 +352,39 @@ def test_a_tuplets_figure_is_not_its_notes_fingering():
     assert [f.text for f in triplet.iter("fingering")] == ["2"]
 
 
+def test_a_3_at_the_first_or_last_note_of_a_triplet_is_a_fingering():
+    """Repeated notes are fingered 3 2 1; the triplet's own figure stands over the middle one."""
+    ends = ('<tuplet type="start"/>', "", '<tuplet type="stop"/>')
+    notes = [
+        _note(
+            "<pitch/><time-modification><actual-notes>3</actual-notes>"
+            "<normal-notes>2</normal-notes></time-modification>"
+            f"<notations>{end}</notations>"
+        )
+        for end in ends
+    ]
+    score = ElementTree.Element("score")
+    ElementTree.SubElement(ElementTree.SubElement(score, "part"), "measure").extend(notes)
+    write_fingerings([(note, "3", True) for note in notes], score)
+    assert [[f.text for f in note.iter("fingering")] for note in notes] == [["3"], [], ["3"]]
+
+
+def test_every_note_of_a_triplets_first_and_last_chords_is_at_its_edge():
+    triple = (
+        "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes>"
+        "</time-modification>"
+    )
+    notes = []
+    for end in ('<tuplet type="start"/>', "", '<tuplet type="stop"/>'):
+        notes.append(_note(f"<pitch/>{triple}<notations>{end}</notations>"))
+        notes += [_note(f"<chord/><pitch/>{triple}") for _ in range(2)]
+    score = ElementTree.Element("score")
+    ElementTree.SubElement(ElementTree.SubElement(score, "part"), "measure").extend(notes)
+    write_fingerings([(note, "3", True) for note in notes], score)
+    fingered = [[f.text for f in note.iter("fingering")] for note in notes]
+    assert fingered == [["3"]] * 3 + [[]] * 3 + [["3"]] * 3
+
+
 def _glyph(page, x, lean=0.0, size=(8, 30)):
     """A bar of ink at ``x``, leaning ``lean`` columns a row, and the line read around it."""
     width, height = size
