@@ -118,6 +118,23 @@ def test_a_paragraph_over_the_first_staff_is_the_whole_instruction():
     assert (got.title, got.subtitle) == ("", ""), "a wide line is no subtitle"
 
 
+def test_a_paragraph_in_two_languages_is_the_instruction_not_a_title_and_lost_lines():
+    """A line left near the middle by the right column's end (``string.``) is no title."""
+    page = [
+        line("Genau aufpassen bei Gis auf der D-Saite", 60, 30, width=560),
+        line("Pay attention to G on the D-string and to D", 760, 30, width=700),
+        line("der A-Saite.", 60, 80, width=200),
+        line("A-string.", 740, 80, width=100),
+        line("Aufpassen bei D auf der A-Saite", 60, 130, width=560),
+        line("Look out for D on the A-string and for Ab", 760, 130, width=700),
+        line("Saite. Moderato.", 60, 180, width=300),
+        line("string.", 740, 180, width=100),
+    ]
+    got = header_of(page, WIDTH, 240)
+    assert (got.title, got.dedication) == ("", "")
+    assert got.instruction.count("\n") == 7 and "string." in got.instruction
+
+
 def test_an_arrangers_line_just_over_the_tempo_word_is_no_part_of_the_instruction():
     page = [
         line("Cancion de Cuna", 600, 40, height=45),

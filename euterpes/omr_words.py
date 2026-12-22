@@ -137,6 +137,8 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
         if line.bottom <= staff_top + 0.2 * line.height
         and re.search(r"[^\W\d_]{2}", line.text)  # two letters in a row: not a number or a mark
     ]
+    paragraph = _paragraph_columns(above, width)
+    above = [line for line in above if line not in paragraph]  # none of them is a title
     prose = [  # a short line alone may be a title at the left; a paragraph's lines are none
         line
         for block in _instruction_blocks(above, width, staff_top)
@@ -170,7 +172,7 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
             for line in above
             if line.top > title.top and line is not title and line not in translations
         ]
-    columns = _two_columns(below, width)
+    columns = paragraph or _two_columns(below, width)
     below = [line for line in below if line not in columns]
     paragraphs = _instruction_blocks(below, width, staff_top)
     below = [line for line in below if not any(line in block for block in paragraphs)]
@@ -242,10 +244,27 @@ def _beside(title: Line, lines: list[Line]) -> list[Line]:
     )
 
 
-def _two_columns(lines: list[Line], width: float) -> list[Line]:
+_PARAGRAPH_ROWS = 3
+"""The rows of two columns that are a paragraph however the lines look: a title and its
+subtitle in two languages are two rows, and no paragraph."""
+
+
+def _paragraph_columns(lines: list[Line], width: float) -> list[Line]:
+    """The lines of a paragraph in two columns, found before any title is: its lines are none.
+
+    The lines set larger than the rest, a title row or a tempo word, are left out of it.
+    """
+    found = _two_columns(lines, width, rows=_PARAGRAPH_ROWS)
+    if not found:
+        return []
+    usual = sorted(line.height for line in found)[len(found) // 2]
+    return [line for line in found if line.height <= 1.25 * usual]
+
+
+def _two_columns(lines: list[Line], width: float, rows: int = 2) -> list[Line]:
     """The lines of a text set in two columns, one language in each, top to bottom.
 
-    Two rows or more, each with a line on either side of the middle, are such a text: the
+    ``rows`` rows or more, each with a line on either side of the middle, are such a text: the
     instruction to the player, as a book for two countries prints it. A lone line, such as the
     composer's name at the right, is none of it.
     """
@@ -258,8 +277,8 @@ def _two_columns(lines: list[Line], width: float) -> list[Line]:
         )
         if partner:
             paired.append(line)
-    rows = {round(line.top) for line in paired if line.centre < width / 2}
-    return sorted(paired, key=lambda line: line.top) if len(rows) >= 2 else []
+    found = {round(line.top) for line in paired if line.centre < width / 2}
+    return sorted(paired, key=lambda line: line.top) if len(found) >= rows else []
 
 
 def write_header(header: Header, musicxml: ElementTree.Element) -> None:
