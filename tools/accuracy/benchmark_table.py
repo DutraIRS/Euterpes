@@ -246,7 +246,7 @@ Route = tuple[str, str]
 
 
 def read_piece(job: tuple[Path, Path, str, str]) -> tuple[str, Counts | None, Route | None]:
-    """Read one piece with a tree's code; ``None`` when it cannot be read.
+    """Read one piece with a tree's code; ``None`` when it cannot be read, which stderr says why.
 
     The route is how the PDF was read, when the tree's tool says (an older tree does not).
     """
@@ -254,10 +254,15 @@ def read_piece(job: tuple[Path, Path, str, str]) -> tuple[str, Counts | None, Ro
     with tempfile.TemporaryDirectory(prefix="acc-") as scratch:
         out = Path(scratch) / "r.json"
         args, env = command(tree, folder, split, piece, out)
+        said = b""
         try:
-            subprocess.run(args, cwd=tree, env=env, capture_output=True, timeout=900, check=False)
+            said = subprocess.run(
+                args, cwd=tree, env=env, capture_output=True, timeout=900, check=False
+            ).stderr
             data = json.loads(out.read_text(encoding="utf-8"))["pieces"][0]
-        except (OSError, ValueError, KeyError, IndexError, subprocess.TimeoutExpired):
+        except (OSError, ValueError, KeyError, IndexError, subprocess.TimeoutExpired) as error:
+            last = said.decode("utf-8", "replace").strip().splitlines()[-1:] or [repr(error)]
+            print(f"{split}/{piece} not read: {last[0]}", file=sys.stderr, flush=True)
             return piece, None, None
     route = (data["route"], data.get("route_reason", "")) if data.get("route") else None
     return (piece, counts(data), route) if data["notes"] else (piece, None, route)

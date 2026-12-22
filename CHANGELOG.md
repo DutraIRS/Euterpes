@@ -60,6 +60,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The accuracy table says why a piece could not be read, not only that it was not.
 - Scans are read **from any folder on Windows**: with an accent or another script in the user's
   name (`José`, `Иван`), the recognition could not open its own pictures and every scan failed.
 - Scans: a photo is turned the way the camera held it, clear paper is white instead of black, a
