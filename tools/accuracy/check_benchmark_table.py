@@ -70,7 +70,10 @@ def test_markdown_counts_full_cells_and_shows_na() -> None:
     assert "| train | 2 | 50.0 -> 100.0 |" in lines[2]
     assert "- -> 100.0" in lines[2]  # nothing written before: shown as a dash
     assert "n/a" in lines[3]
-    assert lines[-1] == f"Cells at 100 %, with nothing invented: {len(table.COLUMNS)} of {len(table.COLUMNS)}"  # noqa: E501
+    assert (
+        lines[-1]
+        == f"Cells at 100 %, with nothing invented: {len(table.COLUMNS)} of {len(table.COLUMNS)}"
+    )
 
 
 def test_rows_use_only_pieces_both_trees_read() -> None:
@@ -113,7 +116,13 @@ def test_a_tree_reads_with_its_own_code(tmp_path: Path) -> None:
 
 def test_held_out_only_when_asked() -> None:
     """The held-out splits are never measured unless asked."""
-    assert set(table.corpora(False)) == {"train", "train2", "synthetic"}
+    assert set(table.corpora(False)) == {
+        "train3",
+        "synthetic2",
+        "train",
+        "train2",
+        "synthetic",
+    }
     assert not set(table.UNREADABLE) & set(table.corpora(False)["synthetic"][2])
 
 

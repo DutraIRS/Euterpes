@@ -1,9 +1,11 @@
-"""The accuracy table: four corpora by notes and marks, each cell ``before -> now``.
+"""The accuracy table: each corpus by notes and marks, each cell ``before -> now``.
 
-Rows are the Mutopia ``train`` and ``train2`` splits, the ``synthetic`` split and the
-Kallimacheia scans. Columns are the notes (pitch, pitch and length, in place, precision) and
-every kind of mark. A cell is the share of what the truth writes that the read finds; ``-``
-where the truth writes nothing. The last line counts the cells at 100 %.
+Work goes on in the newest rows, Mutopia ``train3`` and ``synthetic2`` (music composed at
+random by ``make_synthetic.py``). The Mutopia ``train`` and ``train2`` splits and
+``synthetic``, on which the reader was mended before, only guard against loss. The Kallimacheia
+scans follow. Columns are the notes (pitch, pitch and length, in place, precision) and every
+kind of mark. A cell is the share of what the truth writes that the read finds; ``-`` where the
+truth writes nothing. The last line counts the cells at 100 %.
 
     python tools/accuracy/benchmark_table.py --now                  # the current tree
     python tools/accuracy/benchmark_table.py --now --baseline SHA   # and the tree at SHA
@@ -47,11 +49,13 @@ REPO = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
 MUTOPIA = Path("scratch/mutopia/p")
 SYNTHETIC = Path("scratch/synthetic")
+SYNTHETIC2 = Path("scratch/synthetic2")
 UNREADABLE = {"syn-dense-guitar", "syn-fingerings-left-right", "syn-page-break"}
 NOTES = ["pitch", "length", "placed", "precision"]
 MARKS = [
     "articulation", "dynamic", "hairpin", "words", "pedal", "fingering", "slur", "tie",
     "lyric", "barline", "tuplet", "ottava", "beam", "clef", "key", "time",
+    "rest",
 ]  # fmt: skip
 COLUMNS = NOTES + MARKS
 READ = " read"
@@ -204,6 +208,8 @@ def corpora(held_out: bool) -> dict[str, tuple[Path, str, list[str]]]:
     split = json.loads((TOOLS / "omr_mutopia_split.json").read_text(encoding="utf-8"))
     syn = json.loads((TOOLS / "omr_synthetic_split.json").read_text(encoding="utf-8"))
     chosen = {
+        "train3": (MUTOPIA, "train3", list(split["train3"])),
+        "synthetic2": (SYNTHETIC2, "synthetic2", list(syn["synthetic2"])),
         "train": (MUTOPIA, "train", list(split["train"])),
         "train2": (MUTOPIA, "train2", list(split["train2"])),
         "synthetic": (
@@ -409,7 +415,7 @@ def parser() -> argparse.ArgumentParser:
     cli.add_argument(
         "--only",
         nargs="+",
-        default=["train", "train2", "synthetic", "test", "test2"],
+        default=["train3", "synthetic2", "train", "train2", "synthetic", "test", "test2"],
         help="the corpora to measure (default: all)",
     )
     cli.add_argument("--workers", type=int, default=max(1, min(4, (os.cpu_count() or 2) // 2)))

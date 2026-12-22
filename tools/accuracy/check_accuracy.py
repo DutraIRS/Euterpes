@@ -347,7 +347,7 @@ def test_a_perfect_reading_has_every_bar_right_and_no_edits():
 
 
 def test_a_wrong_length_is_one_edit_and_spoils_the_bar():
-    truth, read = _pair(r"{ c'4 d'4 e'2 | g'1 }", r"{ c'4 d'8 r8 e'2 | g'1 }")
+    truth, read = _pair(r"{ c'4 d'4 e'2 | g'1 }", r"{ c'4 d'8 s8 e'2 | g'1 }")
     assert omr_accuracy.bars_scored(truth, read) == omr_accuracy.BarScore(
         bars=2, right_notes=1, right=1, edits=1
     )
@@ -657,3 +657,27 @@ def test_a_line_of_words_that_prints_as_a_hairpin_is_one():
     words = r'\override TextSpanner.bound-details.left.text = "dim."'
     line = "{ " + words + r" c'2\startTextSpan d'2\stopTextSpan }"
     assert _in_all(line, "hairpin") == {"dim": 1} and _in_all(line, "words") == {}
+
+
+def test_a_rest_is_counted_by_its_printed_sign_and_its_time_in_the_bar():
+    assert _in_all(r"{ \time 3/4 c'4 r2 | R2. | r2*3/2 | s2. }", "rest") == {
+        "1 at 1/4": 1,
+        "0 at 0": 1,
+        "1 at 0": 1,
+    }
+    assert _in_all(r"{ c'2 \once \hide Rest r4 r4 }", "rest") == {"2 at 3/4": 1}
+
+
+def test_the_rest_two_voices_share_is_one():
+    assert _in_all(r"<< { r4 c''2. } \\ { r4 c'2. } >>", "rest") == {"2 at 0": 1}
+
+
+def test_the_bars_of_rest_of_a_staff_that_hides_while_empty_are_not_counted():
+    sung = r"\new Staff \with { \RemoveEmptyStaves } { R1 | c''2 r2 }"
+    text = r"\score { << %s \new Staff { c'1 | R1 } >> }"
+    truth = omr_accuracy.Truth(((omr_accuracy.parse_score(text % sung, "t"), slice(None)),), False)
+    read = omr_accuracy.parse_read(text % r"\new Staff { s1 | c''2 r2 }")
+    truth, read = omr_accuracy.without_hidden_staves(truth, read)
+    expected = {"1 at 1/2": 1, "0 at 0": 1}
+    for side in (truth, read):
+        assert sum(side.bars(lambda s: omr_accuracy.marks(s, "rest")), Counter()) == expected

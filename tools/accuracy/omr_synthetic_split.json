@@ -78,5 +78,31 @@
     "syn-voices-three",
     "syn-voices-two-shared",
     "syn-words-markup"
+  ],
+  "synthetic2": [
+    "rnd-1-01",
+    "rnd-1-02",
+    "rnd-1-03",
+    "rnd-1-04",
+    "rnd-1-05",
+    "rnd-1-06",
+    "rnd-1-07",
+    "rnd-1-08",
+    "rnd-1-09",
+    "rnd-1-10",
+    "rnd-1-11",
+    "rnd-1-12",
+    "rnd-1-13",
+    "rnd-1-14",
+    "rnd-1-15",
+    "rnd-1-16",
+    "rnd-1-17",
+    "rnd-1-18",
+    "rnd-1-19",
+    "rnd-1-20",
+    "rnd-1-21",
+    "rnd-1-22",
+    "rnd-1-23",
+    "rnd-1-24"
   ]
 }

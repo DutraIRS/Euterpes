@@ -35,8 +35,9 @@ crescendo or diminuendo begun, as a wedge or as words), the words written at the
 word by its first three letters, so ``rit.`` and ``ritard.`` agree), pedal changes and
 fingerings (each by its digit). Also counted: slurs begun, ties (by the tied note's pitch),
 tuplets (by the figure printed), clefs, key signatures (by their sharps or flats) and time
-signatures wherever they stand, lyrics (each syllable), octave signs begun, and beams (each by
-how many notes it joins). Marks read that match nothing written are counted as extra.
+signatures wherever they stand, lyrics (each syllable), octave signs begun, beams (each by
+how many notes it joins), and rests (each by its sign and its time in the bar). Marks read that
+match nothing written are counted as extra.
 
 ``--misses`` lists what the reading missed or invented: bar by bar when one piece is scored,
 otherwise as tables of the commonest. ``--misses KIND`` keeps to one kind: ``note`` or a kind
@@ -74,6 +75,7 @@ from euterpes.core.reading import build
 from tools.accuracy.page_beams import as_engraved
 
 SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
+SPLITS = ("train", "test", "train2", "test2", "train3", "all", "synthetic", "synthetic2")
 
 
 def parse_score(text: str, source: str) -> Score:
@@ -85,24 +87,39 @@ def parse_score(text: str, source: str) -> Score:
     return document.score
 
 
-def _starts(score: Score) -> list[Fraction]:
-    r"""Where each bar begins: for the rest of a bar cut in two, where its first part does.
+def _firsts(score: Score) -> list[int]:
+    r"""Which bar each bar is counted with: for the rest of a bar cut in two, its first part.
 
     A repeat sign or a double bar may stand inside a bar. A file writes that as one bar with
     the sign in it, as two of one number (a ``\break`` at the sign) or as two short bars (a
     ``\partial`` after it). The page is the same, and so must the count be: one bar.
     """
-    starts: list[Fraction] = []
+    firsts: list[int] = []
     for bar in score.bars:
         before = score.bars[bar.index - 1] if bar.index else None
         cut = before is not None and before.barline is not Barline.NORMAL and before.number > 0
         if before is not None and (
             is_continuation(score.bars, bar.index)
-            or (cut and starts[-1] == before.start and _make_one(score, before, bar))
+            or (cut and firsts[-1] == before.index and _make_one(score, before, bar))
         ):
-            starts.append(starts[-1])
+            firsts.append(firsts[-1])
         else:
-            starts.append(bar.start)
+            firsts.append(bar.index)
+    return firsts
+
+
+def _starts(score: Score) -> list[Fraction]:
+    """Where each bar begins, as its notes are placed in it: see :func:`_firsts`.
+
+    The rest of a bar cut in two begins where the first part does; where that is longer than
+    its printed notes, only as far back as they last.
+    """
+    starts: list[Fraction] = []
+    for bar, first in zip(score.bars, _firsts(score), strict=True):
+        start = score.bars[first].start
+        if first < bar.index and bar.end - start > score.time_at(start).bar_length:
+            start = bar.start - (_music_end(score, score.bars[first]) - start)
+        starts.append(start)
     return starts
 
 
@@ -112,18 +129,32 @@ def _make_one(score: Score, first: Bar, second: Bar) -> bool:
     Where the bar before them is short too, short bars are the rule there and tell nothing.
     """
     time = score.time_at(first.start)
-    if score.time_at(second.start) != time or first.length + second.length != time.bar_length:
+    whole = time.bar_length
+    if score.time_at(second.start) != time or second.length >= whole:
+        return False
+    one, two = ({bar.length, _music_end(score, bar) - bar.start} for bar in (first, second))
+    if not any(whole - length in one for length in two):
         return False
     earlier = score.bars[first.index - 1]
-    whole = score.time_at(earlier.start).bar_length
-    return first.index == 0 or earlier.number == 0 or earlier.length >= whole
+    usual = score.time_at(earlier.start).bar_length
+    return first.index == 0 or earlier.number == 0 or earlier.length >= usual
+
+
+def _music_end(score: Score, bar: Bar) -> Fraction:
+    """When the last printed note or rest of a bar ends: a silence after it shows nothing."""
+    ends = [
+        event.end
+        for event in score.events()
+        if bar.start <= event.onset < bar.end and event.kind is not EventKind.SKIP
+    ]
+    return max(ends, default=bar.end)
 
 
 def _uncut(score: Score, counted: list[Counter], shown: slice = slice(None)) -> list[Counter]:
     """What the bars ``shown`` hold, a bar that a sign cuts in two counted as one."""
-    whole: dict[Fraction, Counter] = {}
-    for start, counter in zip(_starts(score)[shown], counted[shown], strict=True):
-        whole[start] = whole.get(start, Counter()) + counter
+    whole: dict[int, Counter] = {}
+    for first, counter in zip(_firsts(score)[shown], counted[shown], strict=True):
+        whole[first] = whole.get(first, Counter()) + counter
     return list(whole.values())
 
 
@@ -169,7 +200,9 @@ def _struck(event: Event) -> tuple[int, Fraction]:
 def notes(
     score: Score, with_length: bool, grace: bool = False, placed: bool = False
 ) -> list[Counter]:
-    """What each bar holds, all staves together: how often each pitch (and length) stands.
+    r"""What each bar holds, all staves together: how often each pitch (and length) stands.
+
+    A note under ``\hideNotes`` is on no page, and is not counted.
 
     With ``placed`` each note is also keyed by the time it begins in its bar (a struck note
     at each of its strokes), and its length counts whatever ``with_length`` says.
@@ -178,7 +211,7 @@ def notes(
     starts = _starts(score)
     for event in score.events():
         bar = score.bar_at(event.onset)
-        if bar is None or event.grace is not grace:
+        if bar is None or event.grace is not grace or event.hidden:
             continue
         times, length = _struck(event)
         for note in event.notes:
@@ -296,6 +329,7 @@ _MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
     "time": lambda event: [],  # a time signature: counted by the bar
     "ottava": lambda event: [],  # where an octave sign begins: counted by the bar
     "beam": lambda event: [],  # a beam: counted by the bar
+    "rest": lambda event: [],  # a printed rest: counted by the bar
 }
 MARK_KINDS = tuple(_MARKS)
 """The kinds of marks counted, in the order they are reported."""
@@ -471,6 +505,74 @@ def _beams(score: Score) -> list[tuple[Fraction, str]]:
     return [(beam[0].onset, str(len(beam))) for beam in score_beams(score)]
 
 
+def _rests(score: Score) -> list[tuple[Fraction, str]]:
+    r"""Each rest the page prints, by its sign and its time in the bar.
+
+    The sign is what is seen: ``r2*3/2`` prints a half rest, and the rest of a whole bar prints
+    as a whole rest whatever the bar's length. The rests alike that two voices of a staff have
+    at one time are one. A silence with no rest (a skip, a hidden rest) prints nothing.
+    """
+    starts = _starts(score)
+    found: set[tuple[int, Fraction, str]] = set()
+    for staff in score.staves:
+        for voice in staff.voices:
+            for event in voice.events:
+                bar = score.bar_at(event.onset)
+                if event.kind is EventKind.MEASURE_REST:
+                    sign = "0"
+                elif event.kind is EventKind.REST:
+                    sign = f"{event.duration.log2}{'.' * event.duration.dots}"
+                else:
+                    continue
+                if bar is not None and not (event.grace or event.hidden):
+                    place = event.onset - starts[bar.index]
+                    found.add((staff.number, event.onset, f"{sign} at {place}"))
+    return [(onset, mark) for _staff, onset, mark in sorted(found)]
+
+
+def without_hidden_staves(truth: Truth, read: Read) -> tuple[Truth, Read]:
+    r"""Both with the whole-bar rests of the staves that hide while they are empty left out.
+
+    A staff under ``\RemoveEmptyStaves`` is not printed on a line in which it only rests. Which
+    lines those are the source does not say, so its bars of rest are not counted on either side.
+    """
+    away = {
+        index
+        for score, _shown in truth.parts
+        for index, staff in enumerate(score.staves)
+        if staff.remove_empty or staff.remove_first
+    }
+    if not away:
+        return truth, read
+
+    def cleared(score: Score) -> Score:
+        staves = tuple(
+            replace(
+                staff,
+                voices=tuple(
+                    replace(voice, events=tuple(_unseen_bar(e, score) for e in voice.events))
+                    for voice in staff.voices
+                ),
+            )
+            if index in away
+            else staff
+            for index, staff in enumerate(score.staves)
+        )
+        return replace(score, staves=staves)
+
+    parts = tuple((cleared(score), shown) for score, shown in truth.parts)
+    return replace(truth, parts=parts), replace(read, scores=tuple(map(cleared, read.scores)))
+
+
+def _unseen_bar(event: Event, score: Score) -> Event:
+    """An event, hidden when it is the rest of a whole bar."""
+    bar = score.bar_at(event.onset)
+    whole = event.kind is EventKind.MEASURE_REST or (
+        event.kind is EventKind.REST and bar is not None and event.length == bar.length
+    )
+    return replace(event, hidden=True) if whole else event
+
+
 _BY_THE_BAR: dict[str, Callable[[Score], list[tuple[Fraction, str]]]] = {
     "words": _tempo_words,
     "slur": _grace_slurs,
@@ -483,6 +585,7 @@ _BY_THE_BAR: dict[str, Callable[[Score], list[tuple[Fraction, str]]]] = {
     "time": _times,
     "ottava": _octave_signs,
     "beam": _beams,
+    "rest": _rests,
 }
 
 
@@ -763,7 +866,7 @@ def pieces(folder: Path, split: str, selected: list[str] | None = None) -> list[
         or len(set(train + test)) != len(train) + len(test)
     ):
         raise ValueError("the split must contain distinct nonempty piece names")
-    expected = set(train + test + data.get("train2", []) + data.get("test2", []))
+    expected = {name for key, names in data.items() if key != "sources" for name in names}
     actual = {path.name for path in folder.iterdir() if path.is_dir()}
     if expected != actual:
         raise ValueError(
@@ -942,6 +1045,7 @@ def _score_piece(
     read = parse_read(text)
     if not read.staves:
         raise ValueError("the recognised score contains no staves")
+    truth, read = without_hidden_staves(truth, read)
     scored_notes = _notes_scored(truth, read)
     if not scored_notes[2]:
         raise ValueError("reference contains no measured notes")
@@ -1169,9 +1273,9 @@ def _marks_scored(truth: Truth, read: Read) -> dict[str, tuple[int, int, int]]:
 
 def _chosen(folder: Path, split: str, selected: list[str] | None, corpus: bool) -> list[Path]:
     """The pieces to score: a corpus folder's, or the split's."""
-    if split == "synthetic":
+    if split in ("synthetic", "synthetic2"):
         names = json.loads(SPLIT_FILE.with_name("omr_synthetic_split.json").read_text("utf-8"))
-        return [folder / name for name in names["synthetic"] if not selected or name in selected]
+        return [folder / name for name in names[split] if not selected or name in selected]
     if corpus:
         return corpus_pieces(folder, selected)
     return pieces(folder, split, selected)
@@ -1336,7 +1440,7 @@ if __name__ == "__main__":
         help="folder containing the Mutopia pieces (default: scratch/mutopia/p)",
     )
     parser.add_argument(
-        "--split", choices=("train", "test", "train2", "test2", "all", "synthetic"), default="train"
+        "--split", choices=SPLITS, default="train"
     )
     parser.add_argument("--cached", action="store_true", help="score saved .read.ly files instead")
     parser.add_argument("--piece", action="append", help="limit to a piece in the selected split")
