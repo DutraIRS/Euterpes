@@ -9,7 +9,8 @@ give the whole page a wrong one, and every bar that was read well is cut to it.
 The bars tell. Most of the bars around one come to one length, and a bar that does not as it
 was read, and does once its triplets are read as the plain notes they are drawn as, has none.
 
-Where every bar is misread no plain one is left to tell, but the beams may, and the metre. A beam
+Where every bar is misread no plain one is left to tell, but the page may: the metre it prints
+(see ``omr_metre``), and its beams. A beam
 that joins four or eight notes of one length has no triplets under it. And a metre that counts
 quavers counts them in threes: twelve semiquavers of a 6/8 bar taken for triplets come to four
 quavers, and to six as they are drawn.
@@ -40,7 +41,10 @@ Chord = list[Any]
 
 
 def without_made_up_triplets(
-    voice: Sequence[Any], chords: Sequence[Chord], beams: Beams | None = None
+    voice: Sequence[Any],
+    chords: Sequence[Chord],
+    beams: Beams | None = None,
+    printed: Sequence[Fraction | None] = (),
 ) -> list[Any]:
     """A page's symbols of one part, each bar's triplets plain where the bars say they are.
 
@@ -48,13 +52,17 @@ def without_made_up_triplets(
         voice: The symbols as homr read them, in its order.
         chords: The same symbols, those that begin together in one list.
         beams: The beams found on the page over them.
+        printed: How long the metre on the page says each bar is as drawn; None where it does not.
     """
     plain: dict[int, Any] = {}
     bars = bars_of(chords)
     lengths = [(length_of(bar), length_of(bar, plain=True)) for bar in bars]
+    beaten = counting_beats(chords)
     said = [
-        drawn if _speaks_as_drawn(bar, read, drawn, beats, beams or {}) else read
-        for bar, (read, drawn), beats in zip(bars, lengths, counting_beats(chords), strict=True)
+        drawn if drawn == metre or _speaks_as_drawn(bar, read, drawn, beats, beams or {}) else read
+        for bar, (read, drawn), beats, metre in zip(
+            bars, lengths, beaten, printed or [None] * len(bars), strict=True
+        )
     ]
     for index, (bar, (read, drawn)) in enumerate(zip(bars, lengths, strict=True)):
         usual = _usual(said[max(index - AROUND, 0) : index + AROUND + 1])
@@ -105,20 +113,25 @@ def bars_of(chords: Sequence[Chord]) -> list[list[Chord]]:
     return [bar for bar in bars if bar]
 
 
-def counting_beats(chords: Sequence[Chord]) -> list[bool]:
-    """Whether each bar's metre counts crotchets or longer, as far as the page has said."""
-    counted: list[bool] = []
-    beats, sounded = True, False
+def metres_over(chords: Sequence[Chord]) -> list[Any]:
+    """The time signature that each bar with notes stands under; None before the page's first."""
+    over: list[Any] = []
+    sign, sounded = None, False
     for chord in chords:
         rhythm = chord[0].rhythm
         if rhythm.startswith("timeSignature"):
-            beats = int(rhythm.split("/")[1]) <= 4
+            sign = chord[0]
         elif rhythm.startswith(("note", "rest")) and not rhythm.endswith("m"):
             sounded = True
         elif ("barline" in rhythm or rhythm.startswith("repeat")) and sounded:
-            counted.append(beats)
+            over.append(sign)
             sounded = False
-    return [*counted, beats] if sounded else counted
+    return [*over, sign] if sounded else over
+
+
+def counting_beats(chords: Sequence[Chord]) -> list[bool]:
+    """Whether each bar's metre counts crotchets or longer, as far as the page has said."""
+    return [sign is None or int(sign.rhythm.split("/")[1]) <= 4 for sign in metres_over(chords)]
 
 
 def length_of(bar: Sequence[Chord], plain: bool = False) -> Fraction:

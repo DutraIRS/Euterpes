@@ -23,8 +23,8 @@ from euterpes.omr_words import Staff, notations_of, onsets, write_direction
 SHORTEST = 2.0
 """How long each line of a hairpin is, at least."""
 FLATTEST, STEEPEST = 0.012, 0.4
-"""How steeply a hairpin's line slopes against the staff lines, at least and at most: flatter
-is a staff line, a ledger line or a lyric's line; steeper a stem, a beam or a slur's end."""
+"""How steeply a hairpin's line slopes against the staff lines, at least and at most: one of the
+two may lie flatter, not both. Steeper is a stem, a beam or a slur's end."""
 CLEAR = 0.3
 """How far from a staff a line's middle stands, at least, not to be one of its lines."""
 OVERLAP = 0.7
@@ -33,21 +33,35 @@ CLOSED = 0.45
 """How far apart a hairpin's lines are where they meet, at most."""
 ACCENT = 2.7
 """How long an accent is at most: old prints draw it over two spaces long."""
-ACCENT_OPEN = 1.3
-"""How far an accent opens at most: a hairpin as short as an accent opens wider."""
+ACCENT_OPEN = 1.15
+"""How far an accent opens at most: a hairpin as short as an accent opens wider. The 46 accents on
+nine pages of one old edition open 0.8 to 1 space; the only three diminuendos as short that were
+found, all LilyPond's, 1.3."""
 CENTRED = 0.8
 """How far from the middle of its note, across, an accent's stands at most."""
 OPEN = (0.5, 2.6)
 """How far apart a hairpin's lines are at its open end, at least and at most."""
+LEVEL_ENDS = 1.2
+"""How far apart, across, a hairpin's lines end at its open end, at most."""
 MIRRORED = 0.45
 """How nearly a hairpin's lines mirror each other: by how much their slopes may differ in
 size, as a share of the steeper one's."""
+ASLANT = 0.11
+"""How much their slopes may differ in any case: many a hairpin was engraved a little aslant."""
 THIN = 0.4
 """How thick a hairpin's lines are at most: a slur leaving a beam makes a wedge with its edge."""
 CUT = 1.5
 """How wide a gap a line may have and still be one: where a barline or a stem crosses it."""
 ALONG = 0.15
 """How far off a line its other piece may stand and still be joined to it."""
+BROKEN = 0.4
+"""How wide a gap worn or badly inked print may leave in a line."""
+STRAIGHT = 0.05
+"""How far off a line its ink may be."""
+DRAWN = 0.85
+"""How much of a line is ink, at least."""
+BENT = 0.02
+"""How far a line may bow, as a share of its length: a slur bows more."""
 LINE_END = 1.5
 """How near the end of its staff a hairpin reaches when the line's end cuts it."""
 
@@ -105,33 +119,32 @@ def find_wedges(page: Any, staves: list[Staff], space: float) -> list[Wedge]:
     found = cv2.createLineSegmentDetector().detect(grey)[0]
     lines = [] if found is None else [tuple(map(float, line)) for line in found.reshape(-1, 4)]
     ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1] > 0
-    return [each for each in wedges_among(lines, staves, space) if _thin(each, ink, space)]
+    return [each for each in wedges_among(lines, staves, space, ink) if _two_lines(each, ink)]
 
 
-def _thin(wedge: Wedge, ink: Any, space: float) -> bool:
-    """Whether both lines of a wedge are thin along most of their length."""
-    for edge in (wedge.top, wedge.bottom):
-        thick = []
-        for part in range(1, 10):
-            open_to = part / 10 if wedge.crescendo else 1 - part / 10  # 0 where the lines meet
-            row = wedge.middle + (edge - wedge.middle) * open_to
-            column = ink[:, round(wedge.left + (wedge.right - wedge.left) * part / 10)]
-            run = run_through(column, int(row - 0.3 * space), math.ceil(row + 0.3 * space))
-            if run is not None:
-                thick.append(run[1] - run[0])
-        if thick and median(thick) > THIN * space:
-            return False
-    return True
+def _two_lines(wedge: Wedge, ink: Any) -> bool:
+    """Whether paper parts a wedge's lines where they stand apart: a slur's two edges hold ink."""
+    parted = 0
+    for part in (0.6, 0.7, 0.8, 0.9, 0.95):
+        across = part if wedge.crescendo else 1 - part
+        column = round(wedge.left + (wedge.right - wedge.left) * across)
+        drawn = ink[max(0, round(wedge.top) - 2) : round(wedge.bottom) + 3, column]
+        starts = int((drawn[1:] & ~drawn[:-1]).sum()) + int(drawn[:1].sum())
+        parted += starts >= 2
+    return parted >= 3
 
 
-def wedges_among(lines: list[tuple[float, ...]], staves: list[Staff], space: float) -> list[Wedge]:
+def wedges_among(
+    lines: list[tuple[float, ...]], staves: list[Staff], space: float, ink: Any = None
+) -> list[Wedge]:
     """The hairpins among the straight lines found on a page, each ``(x0, y0, x1, y1)``.
 
     A hairpin is two lines clear of the staves, sloping about as much against the staff lines one
     way as the other, one over the other along most of their length, that meet at one end and
     stand half a space to two and a half apart at the other. The lines of a page photographed
     askew slope with its staves: they are measured against them. A line a barline or a stem cut
-    in two is joined again first.
+    in two is joined again first, and where the page's ``ink`` is given each is followed on it to
+    its ends.
     """
     if not staves or space <= 0:
         return []
@@ -145,8 +158,11 @@ def wedges_among(lines: list[tuple[float, ...]], staves: list[Staff], space: flo
     sloping = [
         stroke
         for stroke in strokes
-        if FLATTEST <= abs(stroke.slope - skew) <= STEEPEST and _clear(stroke, staves, space)
+        if abs(stroke.slope - skew) <= STEEPEST and _clear(stroke, staves, space)
     ]
+    if ink is not None:
+        followed = [_followed(stroke, ink, space) for stroke in sloping]
+        sloping = [stroke for stroke in followed if stroke is not None]
     joined = _joined(sloping, upright, space)
     long = [stroke for stroke in joined if stroke.length >= SHORTEST * space]
     found = [
@@ -156,6 +172,76 @@ def wedges_among(lines: list[tuple[float, ...]], staves: list[Staff], space: flo
         if upper is not lower and (wedge := _wedge(upper, lower, skew, space)) is not None
     ]
     return _merged(found, space)
+
+
+def _followed(stroke: _Stroke, ink: Any, space: float) -> _Stroke | None:
+    """A line drawn on along its ink, both ways, to where it ends.
+
+    The finder of lines gives one in pieces, or one edge of it. A line ends where it would bend,
+    thicken or stop. None if it is no straight thin line from end to end: a slur's piece is none.
+    """
+    import numpy
+
+    if stroke.length < space:
+        return stroke
+    line = _Stroke(
+        *_end_of(stroke, round(stroke.x0), -1, ink, space),
+        *_end_of(stroke, round(stroke.x1), 1, ink, space),
+    )
+    width, bow = line.x1 - line.x0, 0.0
+    for _again in range(2):  # where the two lines have met, its end is not its own
+        across, middles, thick = _ink_along(line, ink, space)
+        if len(across) < space or median(thick) > THIN * space:
+            return None
+        alone = thick <= 1.3 * median(thick)
+        across, middles = across[alone] - line.x0, middles[alone]
+        bow = float(numpy.polyfit(across, middles, 2)[0]) * width**2 / 4
+        slope, start = map(float, numpy.polyfit(across, middles, 1))
+        line = _Stroke(line.x0, start, line.x1, start + slope * width)
+    if len(thick) < DRAWN * width or abs(bow) > max(0.5, BENT * width):
+        return None
+    return line
+
+
+def _ink_along(line: _Stroke, ink: Any, space: float) -> Any:
+    """Where a line has ink, by column: each one's place across, its ink's middle, how thick."""
+    import numpy
+
+    reach, near = math.ceil(space), round(STRAIGHT * space) + 1
+    across = numpy.arange(round(line.x0), round(line.x1) + 1)
+    rows = numpy.rint(line.y0 + line.slope * (across - line.x0)).astype(int)
+    down = rows + numpy.arange(-reach, reach + 1)[:, None]
+    on_page = (down >= 0) & (down < ink.shape[0]) & (across < ink.shape[1])
+    strip = ink[down.clip(0, ink.shape[0] - 1), across.clip(0, ink.shape[1] - 1)] & on_page
+    out: list[tuple[float, float, float]] = []
+    for at, column in enumerate(strip.T):
+        run = run_through(column, reach - near, reach + near + 1)
+        if run is not None and run[1] - run[0] <= 1.5 * THIN * space:
+            middle = rows[at] - reach + (run[0] + run[1] - 1) / 2
+            out.append((across[at], middle, run[1] - run[0]))
+    return numpy.array(out, float).reshape(-1, 3).T
+
+
+def _end_of(stroke: _Stroke, start: int, step: int, ink: Any, space: float) -> tuple[float, float]:
+    """Where a line ends on its ink, followed from ``start`` a pixel at a time."""
+    end, y = (float(start), stroke.y(start)), stroke.y(start)
+    x, off = start, None  # the finder of lines gives an edge: the ink's middle is so far off it
+    while abs(x - end[0]) <= BROKEN * space and 0 <= x < ink.shape[1]:
+        above = max(0, round(y - space))
+        column = ink[above : round(y + space), x]
+        run = run_through(column, round(y) - above - 1, round(y) - above + 1)
+        if run is not None and run[1] - run[0] <= 1.5 * THIN * space:
+            middle = above + (run[0] + run[1] - 1) / 2
+            if off is None:
+                off = y = middle
+                off -= stroke.y(x)
+            y += 0.3 * (middle - y)
+            if abs(y - off - stroke.y(x)) > ALONG * space + 0.02 * abs(x - start):
+                break
+            end = (float(x), y)
+        x += step
+        y += stroke.slope * step
+    return end
 
 
 def _rightwards(x0: float, y0: float, x1: float, y1: float) -> _Stroke:
@@ -238,7 +324,8 @@ def _crossed(
 def _wedge(upper: _Stroke, lower: _Stroke, skew: float, space: float) -> Wedge | None:
     """The hairpin two lines draw, ``upper`` over ``lower``; ``None`` if they draw none."""
     rise, fall = upper.slope - skew, lower.slope - skew
-    if not (rise < 0 < fall or fall < 0 < rise):
+    level, sloping = sorted((abs(rise), abs(fall)))
+    if sloping < FLATTEST or (level > FLATTEST and (rise < 0) == (fall < 0)):
         return None
     left, right = max(upper.x0, lower.x0), min(upper.x1, lower.x1)
     if right - left < OVERLAP * min(upper.x1 - upper.x0, lower.x1 - lower.x0):
@@ -247,10 +334,20 @@ def _wedge(upper: _Stroke, lower: _Stroke, skew: float, space: float) -> Wedge |
     narrow, wide = sorted((at_left, at_right))
     if not -0.2 * space <= narrow <= CLOSED * space or not OPEN[0] <= wide / space <= OPEN[1]:
         return None
-    if abs(rise + fall) > MIRRORED * max(abs(rise), abs(fall)):
+    if abs(rise + fall) > max(ASLANT, MIRRORED * sloping):
+        return None
+    ends = (upper.x1, lower.x1) if at_left < at_right else (upper.x0, lower.x0)
+    if abs(ends[0] - ends[1]) > LEVEL_ENDS * space:
         return None
     ys = (upper.y(left), upper.y(right), lower.y(left), lower.y(right))
-    return Wedge(left, min(ys), right, max(ys), at_left < at_right)  # where both lines run
+    wedge = Wedge(left, min(ys), right, max(ys), at_left < at_right)  # where both lines run
+    return None if wedge.crescendo and _as_an_accent(wedge, space) else wedge
+
+
+def _as_an_accent(wedge: Wedge, space: float) -> bool:
+    """Whether a wedge is as small as an accent: one that opens to the right is none, nor a sign."""
+    length, opening = wedge.right - wedge.left, wedge.bottom - wedge.top
+    return length <= ACCENT * space and opening <= ACCENT_OPEN * space
 
 
 def _merged(found: list[Wedge], space: float) -> list[Wedge]:
@@ -291,9 +388,7 @@ def accents_among(
     """
     accents = {}
     for number, wedge in enumerate(wedges):
-        if wedge.crescendo or wedge.right - wedge.left > ACCENT * space:
-            continue
-        if wedge.bottom - wedge.top > ACCENT_OPEN * space:
+        if wedge.crescendo or not _as_an_accent(wedge, space):
             continue
         middle = (wedge.left + wedge.right) / 2
         near = [

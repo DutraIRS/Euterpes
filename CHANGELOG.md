@@ -51,6 +51,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: the **time signature is read off its own printed figures** where the bars alone cannot tell,
+  so a page of semiquavers no longer turns into triplets, and time signatures seen where a note stands
+  are left out. **Hairpins are followed along their ink**, so long, faint and slightly slanting ones
+  are found.
+- Android: a scanned page keeps its fingerings, bar lines, tremolos, ornaments and octave lines, which
+  were read on the desktop only.
 - PDFs made by a music program: **clefs, keys, time signatures, bar lines, ties and slurs are read as
   printed**. Every C clef, clef changes inside a bar and an empty staff's clef are read; a bar cut in
   two by a repeat sign, a double bar or a line's end stays one bar; ties and slurs are told apart by

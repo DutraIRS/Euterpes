@@ -1,5 +1,6 @@
 """Hairpins found on a scanned page, placed at its notes and written into homr's MusicXML."""
 
+from typing import Any
 from xml.etree import ElementTree
 
 import cv2
@@ -42,24 +43,35 @@ def test_two_lines_that_meet_at_the_right_are_a_diminuendo_whichever_way_found()
         [(300, 580, 500, 562), (300, 580, 500, 598)],  # open four spaces wide: no hairpin is
         [(300, 520, 500, 512), (300, 520, 500, 528)],  # drawn across the staff's lines
         [(300, 580, 310, 579), (300, 580, 310, 581)],  # a speck
-        [(300, 580, 500, 572), (300, 580, 500, 583)],  # one steeper than the other by far
+        [(300, 580, 500, 556), (300, 580, 500, 580)],  # one level, the other steep
+        [(300, 580, 500, 572), (300, 580, 420, 584)],  # one goes on alone
+        [(300, 580, 324, 575), (300, 580, 324, 585)],  # a slur and an accent's line under it
     ],
-    ids=["parallel", "same way", "too open", "on the staff", "too short", "lopsided"],
+    ids=[
+        "parallel",
+        "same way",
+        "too open",
+        "on the staff",
+        "too short",
+        "lopsided",
+        "uneven",
+        "an accent turned round",
+    ],
 )
 def test_lines_that_are_no_hairpin_are_left(lines):
     assert wedges_among(lines, [STAFF], SPACE) == []
 
 
 def test_on_a_page_photographed_askew_the_lines_are_measured_against_its_staves():
-    tilt = 0.03
+    tilt = 0.05
     staff_lines = [
         (100, top, 1400, top + tilt * 1300) for top in (490.0, 500.0, 510.0, 520.0, 530.0)
     ]
-    staff = Staff(100, 490, 1400, 569)
+    staff = Staff(100, 490, 1400, 595)
     # a crescendo under the staff, turned with the page
     hairpin = [
-        (300, 600, 500, 600 + (tilt - 0.04) * 200),
-        (300, 600, 500, 600 + (tilt + 0.04) * 200),
+        (300, 600, 500, 600 + (tilt - 0.02) * 200),
+        (300, 600, 500, 600 + (tilt + 0.02) * 200),
     ]
     found = wedges_among(staff_lines + hairpin, [staff], SPACE)
     assert [(round(w.left), round(w.right), w.crescendo) for w in found] == [(300, 500, True)]
@@ -297,3 +309,55 @@ def test_a_slur_that_leaves_a_beam_makes_no_hairpin_with_its_edge(thick, found):
     below = numpy.array([(300, 270), (420, 256), (420, 256 + thick), (300, 270 + thick)])
     cv2.fillPoly(page, [below], 0, cv2.LINE_AA)
     assert len(find_wedges(page, [Staff(50, 100, 850, 180)], space)) == found
+
+
+def _drawn_page(*lines: tuple[tuple[int, int], tuple[int, int]], thick: int = 5) -> Any:
+    """A page of one staff with thin lines on it, drawn from point to point."""
+    page = numpy.full((400, 1300), 255, "uint8")
+    for line in range(5):
+        cv2.line(page, (50, 100 + 20 * line), (1250, 100 + 20 * line), 0, 2)
+    for start, end in lines:
+        cv2.line(page, start, end, 0, thick)
+    return page
+
+
+PAGE_STAFF = Staff(50, 100, 1250, 180)
+
+
+@pytest.mark.parametrize(
+    ("upper", "lower"),
+    [(240, 285), (246, 262), (240, 260)],
+    ids=["aslant downwards", "nearly shut", "one line level"],
+)
+def test_a_hairpin_engraved_a_little_aslant_is_found_from_end_to_end(upper, lower):
+    page = _drawn_page(((300, 260), (700, upper)), ((300, 260), (700, lower)))
+    (wedge,) = find_wedges(page, [PAGE_STAFF], 20.0)
+    assert wedge.crescendo
+    assert (abs(wedge.left - 300) < 12, abs(wedge.right - 700) < 6) == (True, True)
+
+
+def test_a_hairpin_at_the_foot_of_the_page_is_found():
+    page = _drawn_page(((300, 260), (700, 240)), ((300, 260), (700, 280)))[:290]
+    (wedge,) = find_wedges(page, [PAGE_STAFF], 20.0)
+    assert (abs(wedge.left - 300) < 12, abs(wedge.right - 700) < 6) == (True, True)
+
+
+def test_a_hairpin_with_a_worn_place_in_a_line_is_one():
+    page = _drawn_page(((300, 260), (700, 240)), ((300, 260), (700, 280)))
+    page[230:255, 480:486] = 255
+    (wedge,) = find_wedges(page, [PAGE_STAFF], 20.0)
+    assert (abs(wedge.left - 300) < 12, abs(wedge.right - 700) < 6) == (True, True)
+
+
+def test_two_slurs_one_under_the_other_are_no_hairpin():
+    page = _drawn_page()
+    cv2.ellipse(page, (400, 220), (70, 34), 0, 20, 160, 0, 4)
+    cv2.ellipse(page, (430, 232), (110, 40), 0, 20, 160, 0, 4)
+    assert find_wedges(page, [PAGE_STAFF], 20.0) == []
+
+
+def test_the_two_edges_of_a_thick_slur_are_no_hairpin():
+    page = _drawn_page()
+    outline = [(300, 250), (420, 238), (420, 252), (300, 254)]
+    cv2.fillPoly(page, [numpy.array(outline)], 0)
+    assert find_wedges(page, [PAGE_STAFF], 20.0) == []

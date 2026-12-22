@@ -1,0 +1,167 @@
+"""The metre a page prints: read off its figures, and no time signature where a note stands."""
+
+from __future__ import annotations
+
+from fractions import Fraction
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from euterpes import omr_worker
+from euterpes.omr_metre import (
+    Metre,
+    lengths_as_drawn,
+    metres_seen,
+    with_units_as_printed,
+    without_made_up_metres,
+)
+from euterpes.omr_words import Staff
+from euterpes.paths import resource_path
+
+cv2 = pytest.importorskip("cv2")
+numpy = pytest.importorskip("numpy")
+image = pytest.importorskip("PIL.Image")
+drawing = pytest.importorskip("PIL.ImageDraw")
+fonts = pytest.importorskip("PIL.ImageFont")
+vocabulary = pytest.importorskip("homr.transformer.vocabulary")
+
+SPACE = 22
+STAFF = Staff(30.0, 200.0, 1980.0, 200.0 + 4 * SPACE)
+SIGN = (150.0, 230.0)
+"""Where homr sees the time signature: a little off, as it does."""
+
+
+def _page(*rows: tuple[str, int]) -> Any:
+    """A staff with signs of the music font on it, each row so far under its top line."""
+    picture = image.new("L", (2010, 480), 235)
+    draw = drawing.Draw(picture)
+    for line in range(5):
+        down = 200 + line * SPACE
+        draw.rectangle((30, down - 1, 1980, down + 1), fill=20)
+    font = fonts.truetype(str(resource_path("fonts", "Bravura.otf")), 4 * SPACE)
+    for text, down in rows:
+        draw.text((156, 200 + down * SPACE), text, font=font, fill=20, anchor="ms")
+    return cv2.GaussianBlur(numpy.array(picture), (0, 0), 1.5)
+
+
+def _figures(beats: int, unit: int) -> Any:
+    return _page(
+        *(
+            ("".join(chr(0xE080 + int(figure)) for figure in str(number)), down)
+            for number, down in ((beats, 1), (unit, 3))
+        )
+    )
+
+
+def _symbol(rhythm: str, x: float | None = None, y: float = 250.0) -> Any:
+    symbol = vocabulary.EncodedSymbol(rhythm, "F4", position="upper")
+    symbol.image_coordinates = None if x is None else (x, y)
+    return symbol
+
+
+def _sign(unit: int) -> Any:
+    return _symbol(f"timeSignature/{unit}", *SIGN)
+
+
+def _voice(sign: Any, rhythm: str, notes: int, bars: int = 4) -> list[Any]:
+    voice = [sign]
+    for bar in range(bars):
+        voice += [_symbol(rhythm, 260.0 + 400 * bar + 28 * at) for at in range(notes)]
+        voice.append(_symbol("barline"))
+    return voice
+
+
+def _best(page: Any, staff: Staff = STAFF) -> Metre:
+    sign = _sign(4)
+    likeness = metres_seen([sign], page, [[staff]], float(SPACE))[id(sign)]
+    return max(likeness, key=lambda metre: likeness[metre])
+
+
+@pytest.mark.parametrize("metre", [(2, 4), (3, 4), (6, 8), (9, 8), (12, 8), (3, 2)])
+def test_a_time_signature_is_read_off_its_figures(metre):
+    assert _best(_figures(*metre)) == Metre(*metre)
+
+
+def test_a_c_is_four_crotchets_and_with_a_stroke_two_minims():
+    assert _best(_page(("\ue08a", 2))) == Metre(4, 4)
+    assert _best(_page(("\ue08b", 2))) == Metre(2, 2)
+
+
+def test_figures_are_read_on_a_staff_that_lies_lower_there_than_where_it_was_found():
+    askew = Staff(STAFF.left, STAFF.top - 10, STAFF.right, STAFF.bottom - 10)
+    assert _best(_figures(3, 4), askew) == Metre(3, 4)
+
+
+@pytest.mark.parametrize(
+    ("first", "x", "kept"),
+    [("note_8", 153.0, False), ("rest_8", 153.0, False), ("note_8", 200.0, True)],
+)
+def test_a_time_signature_where_the_first_note_stands_is_none(first, x, kept):
+    voice = [_sign(4), _symbol(first, x), _symbol("note_8", 400.0)]
+    left = without_made_up_metres(voice, float(SPACE))
+    assert [each.rhythm for each in left] == [each.rhythm for each in voice][0 if kept else 1 :]
+
+
+def test_a_time_signature_whose_place_is_not_known_stays():
+    voice = [_symbol("timeSignature/4"), _symbol("note_8", 153.0)]
+    assert without_made_up_metres(voice, float(SPACE)) == voice
+
+
+@pytest.mark.parametrize(
+    ("three", "told"),
+    [(0.75, Fraction(3, 4)), (0.71, None), (0.5, None)],
+    ids=["as drawn", "hardly more", "as read"],
+)
+def test_the_metre_says_which_of_two_lengths_the_bars_have(three, told):
+    """Twelve semiquavers: two crotchets if they are triplets, three as they are drawn."""
+    sign = _sign(4)
+    voice = _voice(sign, "note_24", 12)
+    likeness = {Metre(2, 4): 0.7, Metre(3, 4): three, Metre(9, 4): 0.9}
+    assert lengths_as_drawn([[each] for each in voice], {id(sign): likeness}) == [told] * 4
+
+
+def test_what_looks_like_no_metre_says_nothing_of_the_bars():
+    """The time signature was seen in the wrong place: bare lines look a little like each."""
+    sign = _sign(4)
+    voice = _voice(sign, "note_24", 12)
+    likeness = {Metre(2, 4): 0.3, Metre(3, 4): 0.45}
+    assert lengths_as_drawn([[each] for each in voice], {id(sign): likeness}) == [None] * 4
+    assert with_units_as_printed(voice, [[each] for each in voice], {id(sign): likeness}) == voice
+
+
+@pytest.mark.parametrize("place", [SIGN, (1000.0, 230.0)], ids=["on it", "beside it"])
+def test_quintuplets_under_a_printed_metre_stay(tmp_path: Path, place: tuple[float, float]):
+    """Ten quavers in fives fill two minims; as plain ones they would come to five crotchets."""
+    picture = str(tmp_path / "page.png")
+    cv2.imwrite(picture, _figures(2, 2))
+    voice = _voice(_symbol("timeSignature/2", *place), "note_10", 10)
+    (mended,) = omr_worker._as_printed([voice], picture, [[STAFF]], float(SPACE), [])
+    assert [each.rhythm for each in mended] == [each.rhythm for each in voice]
+
+
+def test_bars_under_no_time_signature_are_told_nothing():
+    voice = _voice(_symbol("clef_G2"), "note_24", 12)
+    assert lengths_as_drawn([[each] for each in voice], {}) == [None] * 4
+
+
+@pytest.mark.parametrize(("quavers", "unit"), [(0.5, 4), (0.74, 8)])
+def test_bars_of_three_crotchets_are_no_six_quavers_where_the_page_prints_three(quavers, unit):
+    sign = _sign(8)
+    voice = _voice(sign, "note_16", 12)
+    likeness = {Metre(3, 4): 0.75, Metre(6, 8): quavers, Metre(4, 4): 0.9}
+    left = with_units_as_printed(voice, [[each] for each in voice], {id(sign): likeness})
+    assert left[0].rhythm == f"timeSignature/{unit}"
+    assert left[0].image_coordinates == SIGN
+    assert left[1:] == voice[1:]
+
+
+@pytest.mark.parametrize(("beats", "rhythm"), [(3, "note_16"), (2, "note_24")])
+def test_a_page_whose_every_semiquaver_is_read_as_a_triplets_is_told_by_its_metre(
+    tmp_path: Path, beats: int, rhythm: str
+):
+    picture = str(tmp_path / "page.png")
+    cv2.imwrite(picture, _figures(beats, 4))
+    voice = _voice(_sign(4), "note_24", 12)
+    (mended,) = omr_worker._as_printed([voice], picture, [[STAFF]], float(SPACE), [])
+    assert {each.rhythm for each in mended if each.rhythm.startswith("note")} == {rhythm}

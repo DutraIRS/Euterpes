@@ -4,7 +4,8 @@ OpenCV's Python package has no Android build for Chaquopy's Python, so this modu
 it inside the app: each call copies its numpy arrays into OpenCV matrices, runs the same
 function of the same OpenCV version the desktop runs (4.14), through Chaquopy's bridge to Java,
 and copies the result back. Its names, arguments and results are those of ``cv2``, for the calls
-homr, RapidOCR (which reads a page's words) and ``euterpes.omr_wedges`` make. The calls that
+homr, RapidOCR (which reads a page's words) and Euterpes' own readers of a page
+(``euterpes.omr_*``) make. The calls that
 only draw homr's debugging pictures (text, circles, lines, rectangles, ellipses) leave the
 picture as it is: copying a page to Java and back for each mark would cost seconds and change
 nothing that is read.
@@ -54,6 +55,9 @@ MORPH_GRADIENT, MORPH_TOPHAT, MORPH_BLACKHAT = 4, 5, 6
 RETR_EXTERNAL, RETR_LIST, RETR_CCOMP, RETR_TREE = 0, 1, 2, 3
 CHAIN_APPROX_NONE, CHAIN_APPROX_SIMPLE = 1, 2
 BORDER_CONSTANT, BORDER_REPLICATE, BORDER_REFLECT, BORDER_DEFAULT = 0, 1, 2, 4
+CC_STAT_LEFT, CC_STAT_TOP, CC_STAT_WIDTH, CC_STAT_HEIGHT, CC_STAT_AREA = 0, 1, 2, 3, 4
+TM_SQDIFF, TM_SQDIFF_NORMED, TM_CCORR, TM_CCORR_NORMED = 0, 1, 2, 3
+TM_CCOEFF, TM_CCOEFF_NORMED = 4, 5
 INTERSECT_NONE, INTERSECT_PARTIAL, INTERSECT_FULL = 0, 1, 2
 FILLED, LINE_4, LINE_8, LINE_AA = -1, 4, 8, 16
 FONT_HERSHEY_SIMPLEX, FONT_HERSHEY_PLAIN = 0, 1
@@ -212,6 +216,12 @@ def _unary(call: Callable[[Any, Any], None], src: Any) -> np.ndarray:
 
 
 @_raising_cv_errors
+def imdecode(buf: Any, flags: int) -> np.ndarray | None:
+    page = _Imgcodecs.imdecode(_mat(np.asarray(buf, np.uint8).reshape(1, -1)), int(flags))
+    return None if page.empty() else _array(page)
+
+
+@_raising_cv_errors
 def imread(filename: str, flags: int = IMREAD_COLOR) -> np.ndarray | None:
     mat = _Imgcodecs.imread(str(filename), int(flags))
     return None if mat.empty() else _array(mat)
@@ -343,6 +353,27 @@ def blur(
 ) -> np.ndarray:
     size = _size(ksize)
     return _unary(lambda a, b: _Imgproc.blur(a, b, size), src)
+
+
+@_raising_cv_errors
+def GaussianBlur(
+    src: Any,
+    ksize: Sequence[int],
+    sigmaX: float,
+    dst: Any = None,
+    sigmaY: float = 0,
+    borderType: int = BORDER_DEFAULT,
+) -> np.ndarray:
+    size = _size(ksize)
+    return _unary(lambda a, b: _Imgproc.GaussianBlur(a, b, size, float(sigmaX), float(sigmaY)), src)
+
+
+@_raising_cv_errors
+def matchTemplate(
+    image: Any, templ: Any, method: int, result: Any = None, mask: Any = None
+) -> np.ndarray:
+    drawn = _mat(templ)
+    return _unary(lambda a, b: _Imgproc.matchTemplate(a, drawn, b, int(method)), image)
 
 
 @_raising_cv_errors
@@ -478,6 +509,44 @@ def findContours(
     if not shapes:
         return (), None
     return shapes, _array(tree).reshape(1, -1, 4).astype(np.int32)
+
+
+@_raising_cv_errors
+def connectedComponents(
+    image: Any, labels: Any = None, connectivity: int = 8, ltype: int = CV_32S
+) -> tuple[int, np.ndarray]:
+    found = _Mat()
+    count = _Imgproc.connectedComponents(_mat(image), found, int(connectivity), int(ltype))
+    return int(count), _array(found)
+
+
+@_raising_cv_errors
+def connectedComponentsWithStats(
+    image: Any,
+    labels: Any = None,
+    stats: Any = None,
+    centroids: Any = None,
+    connectivity: int = 8,
+    ltype: int = CV_32S,
+) -> tuple[int, np.ndarray, np.ndarray, np.ndarray]:
+    found, boxes, middles = _Mat(), _Mat(), _Mat()
+    count = _Imgproc.connectedComponentsWithStats(
+        _mat(image), found, boxes, middles, int(connectivity), int(ltype)
+    )
+    return int(count), _array(found), _array(boxes), _array(middles)
+
+
+_MOMENTS = (
+    *("m00", "m10", "m01", "m20", "m11", "m02", "m30", "m21", "m12", "m03"),
+    *("mu20", "mu11", "mu02", "mu30", "mu21", "mu12", "mu03"),
+    *("nu20", "nu11", "nu02", "nu30", "nu21", "nu12", "nu03"),
+)
+
+
+@_raising_cv_errors
+def moments(array: Any, binaryImage: bool = False) -> dict[str, float]:
+    found = _Imgproc.moments(_mat(array), bool(binaryImage))
+    return {name: float(getattr(found, name)) for name in _MOMENTS}
 
 
 @_raising_cv_errors

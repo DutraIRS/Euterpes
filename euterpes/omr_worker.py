@@ -76,6 +76,12 @@ from euterpes.omr_fingers import (
 from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
 from euterpes.omr_heads import at_their_heads, centre
 from euterpes.omr_made_up import bars_of, without_made_up_triplets
+from euterpes.omr_metre import (
+    lengths_as_drawn,
+    metres_seen,
+    with_units_as_printed,
+    without_made_up_metres,
+)
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_tempo import outside_marks, spelled_marks
@@ -1314,8 +1320,8 @@ def _as_printed(
     """
     import cv2
 
-    ink = cv2.threshold(grey_picture(picture), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
-    ink = ink > 0
+    grey = grey_picture(picture)
+    ink = cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1] > 0
     lines = [line for line in lines if line]
     reach = [
         (min(staff.top for staff in line), max(staff.bottom for staff in line)) for line in lines
@@ -1333,10 +1339,13 @@ def _as_printed(
         voice = at_their_heads(voice, _chords(voice), reach, heads, space)
         voice = without_digits_as_trills(voice, digits, reach, ink, space)
         voice = without_slashes_as_beams(voice, slashed, space)
-        chords = _chords(voice)
-        voice = without_made_up_triplets(voice, chords, _beams_over(chords, heads, ink, space))
+        voice = without_made_up_metres(voice, space)
+        chords, metres = _chords(voice), metres_seen(voice, grey, lines, space)
+        beams, drawn = _beams_over(chords, heads, ink, space), lengths_as_drawn(chords, metres)
+        voice = without_made_up_triplets(voice, chords, beams, drawn)
         beams = _beams_over(_chords(voice), heads, ink, space)
-        mended.append(with_triplets_beamed(voice, _chords(voice), beams))
+        voice = with_triplets_beamed(voice, _chords(voice), beams)
+        mended.append(with_units_as_printed(voice, _chords(voice), metres))
     return mended
 
 

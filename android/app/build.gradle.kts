@@ -110,11 +110,11 @@ val bundlePython by tasks.registering(Sync::class) { // a file left out leaves t
             "euterpes/cli.py",
             "euterpes/cli_tools.py",
             "euterpes/settings.py",
-            // The desktop's icons and its copy of the music font: the app has its own (res/).
+            // The desktop's icons: the app has its own (res/). The music font stays, though the app
+            // draws with a copy of its own: the metre on a scanned page is compared with its figures.
             "euterpes/resources/icon.ico",
             "euterpes/resources/icon-256.png",
             "euterpes/resources/icons/**/*.svg",
-            "euterpes/resources/fonts/Bravura.otf",
         )
     }
     // One adapter has no desktop library in it: the listener to sound files, numpy and the
