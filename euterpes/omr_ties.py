@@ -42,6 +42,8 @@ SEEN = 0.88
 """How much of the arch is found in ink, where a staff line does not cover it."""
 FREE = 0.5
 """How much of an arch's ink no other note's tie has at least."""
+PAST = 0.8
+"""How far past the middle of its note's head a curve goes at most that ends there."""
 SAMPLES = 32
 """At how many places along it an arch is looked at."""
 CLEAR = 0.5
@@ -111,6 +113,8 @@ def tied(
         if left[1][arch.ys, arch.xs].sum() < FREE * thin[arch.ys, arch.xs].sum():
             look(at)
             continue
+        if _goes_on(pairs[at], arch, ink, space):
+            continue
         ties[at] = Tie(not _crossed(pairs[at], -arch.way, thin, space))
         for each in left:
             _take(arch, each, round(THIN * space / 2))
@@ -125,6 +129,36 @@ class _Arch:
     likely: float
     xs: Any
     ys: Any
+
+
+def _goes_on(pair: Pair, arch: _Arch, ink: Any, space: float) -> bool:
+    """Whether the curve that has an arch goes on past one of the two notes.
+
+    The middle of a long slur, or one line of a hairpin, is as flat under two notes as a tie is,
+    but does not end at them.
+    """
+    places = list(zip(arch.xs.tolist(), arch.ys.tolist(), strict=True))
+    for step, far, inwards in (
+        (-1, pair.left[0] - PAST * space, places),
+        (1, pair.right[0] + PAST * space, places[::-1]),
+    ):
+        # From where the arch's own end has ink, for an arch is not the curve to the last dot.
+        begun = ((x, row) for x, y in inwards if (row := _next_to(ink, x, y)) is not None)
+        x, row = next(begun, (0, None))
+        while row is not None and (far - x) * step > 0:
+            x += step
+            row = _next_to(ink, x, row)
+        if row is not None:
+            return True
+    return False
+
+
+def _next_to(ink: Any, x: int, y: int) -> int | None:
+    """The row of a line's ink in a column, where it was at a row in the one before."""
+    if not 0 <= x < ink.shape[1]:
+        return None
+    rows = [row for row in (y, y - 1, y + 1, y - 2, y + 2) if 0 <= row < len(ink) and ink[row, x]]
+    return rows[0] if rows else None
 
 
 def _take(arch: _Arch, ink: Any, near: int) -> None:

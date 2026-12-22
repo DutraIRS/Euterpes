@@ -152,6 +152,19 @@ def test_a_slur_that_goes_on_over_more_notes_is_no_tie():
     assert score.read() == []
 
 
+def test_a_line_of_a_hairpin_under_two_notes_is_no_tie():
+    score = Score((300, "E4"), (400, "E4"))
+    for foot in (300, 330):  # it opens from one point at the left
+        cv2.line(score.page, (150, 300), (600, foot), 0, 3)
+    assert score.read() == []
+
+
+def test_the_middle_of_a_long_slur_under_two_notes_is_no_tie():
+    score = Score((200, "E4"), (300, "E4"), (400, "E4"), (500, "E4"))
+    _curve(score.page, 200, 500, 292, 16, full=4)
+    assert score.read() == []
+
+
 @pytest.mark.parametrize("y", [287, 262], ids=["under the staff", "across it"])
 def test_a_long_tie_is_level_but_for_its_ends_and_yet_no_staff_line(y):
     score = Score((300, "F4" if y > 280 else "A4"), (560, "F4" if y > 280 else "A4"))

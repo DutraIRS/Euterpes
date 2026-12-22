@@ -295,6 +295,8 @@ All notable changes to Euterpes are documented here. The format follows
   longer slur no longer ends the slur, and a note tied over a bar line keeps its sharp or flat. A
   note with a dot over it is struck, so what was read as a tie to it is the slur of a repeated
   note.
+  A line of a hairpin or the middle of a slur under two equal notes is no tie: it goes on past
+  them.
 - A scan's **octave signs** give no staccatos: a dot of their dotted line that stood right over or
   under a note was taken for one. The dots of a line stand closer together than two notes ever do.
   (positive), so `andre-sonatine` and `arioso` have no bar-check failures; an empty chord
