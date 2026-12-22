@@ -280,6 +280,9 @@ All notable changes to Euterpes are documented here. The format follows
   `\textSpannerUp`, `\setTextCresc` and their like are kept and reported like the other style
   commands; clefs `G2`, `F4`, `C3`, `C4` and `tenorG` are known.
 - `\set Timing.measurePosition` is a pickup (negative) or a start part-way into the bar
+- A scan of **several pages keeps its lengths, keys, metres and clefs** from page to page: a page
+  that went back to what the first page had, after one that had another, lost it, and all its notes
+  could come out twice as long or half as long.
 - A scan's **ties** are read from the page: each note of a tied chord has its own, a tie under a
   longer slur no longer ends the slur, and a note tied over a bar line keeps its sharp or flat. A
   note with a dot over it is struck, so what was read as a tie to it is the slur of a repeated

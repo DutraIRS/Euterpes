@@ -78,6 +78,7 @@ from euterpes.omr_fingers import (
 )
 from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
 from euterpes.omr_heads import as_high_as_written, at_their_heads, centre
+from euterpes.omr_joining import joined_pages
 from euterpes.omr_made_up import bars_of, without_made_up_triplets
 from euterpes.omr_metre import (
     lengths_as_drawn,
@@ -1236,9 +1237,7 @@ def read(
     """
     written = read_pages(pictures, range(len(pictures)), progress, stopped)
     if written:
-        from homr.relieur import process_concat
-
-        _join(written, output, process_concat)
+        _join(written, output)
     return bool(written)
 
 
@@ -1580,16 +1579,16 @@ def _patched(*patches: tuple[Any, str, Any]) -> Iterator[None]:
                 setattr(owner, name, value)
 
 
-def _join(written: list[str], output: Path, concat: Callable[[list[str]], Any]) -> None:
-    """Write the pages homr wrote to ``output``, one after the other, with ``concat``'s help.
+def _join(written: list[str], output: Path) -> None:
+    """Write the pages homr wrote to ``output``, one after the other.
 
-    ``concat`` keeps the first page's head and adds the others' measures: their credits, the
-    footnotes read under their music, are carried over here.
+    The first page's head is the score's. The others' credits, the footnotes read under their
+    music, are carried over here.
     """
     if len(written) == 1:
         Path(written[0]).replace(output)
     else:
-        joined, _, _ = concat(written)
+        joined = joined_pages([ElementTree.parse(page).getroot() for page in written])
         _carry_credits(joined, written[1:])
         ElementTree.ElementTree(joined).write(output, encoding="UTF-8", xml_declaration=True)
 
@@ -1677,12 +1676,10 @@ def picture_result(picture: str) -> Path:
 
 def join_pages(pictures: Sequence[str], output: Path) -> bool:
     """Join what was read of the pictures, those of them that were, in the pictures' order."""
-    from homr.relieur import process_concat
-
     results = [picture_result(picture) for picture in pictures]
     written = [str(result) for result in results if result.is_file()]
     if written:
-        _join(written, output, process_concat)
+        _join(written, output)
     return bool(written)
 
 

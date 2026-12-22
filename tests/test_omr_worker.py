@@ -22,6 +22,8 @@ NOTES = (
     "<!-- imgpos: 1800, 800 --></note>"
 )
 """A note on each staff of the stand-in's page, where homr says it saw it in the picture."""
+BARE = "<score-partwise><part id='P1'><measure number='1'/></part></score-partwise>"
+"""A page of which only the bar was read."""
 
 
 def _staff(left, right, *tops):
@@ -84,12 +86,8 @@ def homr(monkeypatch):
                 out.write(f"<score-partwise><work><work-title>{title}</work-title></work>")
                 out.write(f"<part id='P1'><measure>{NOTES}</measure></part></score-partwise>")
             else:
-                out.write("<score-partwise/>")
+                out.write(BARE)
         return written
-
-    def process_concat(paths):
-        joined = ElementTree.Element("score-partwise", pages=str(len(paths)))
-        return joined, None, None
 
     _module(monkeypatch, "onnxruntime", set_default_logger_severity=lambda level: None)
     _module(monkeypatch, "homr")
@@ -109,7 +107,6 @@ def homr(monkeypatch):
         process_image=process_image,
     )
     _module(monkeypatch, "homr.music_xml_generator", XmlGeneratorArguments=lambda: None)
-    _module(monkeypatch, "homr.relieur", process_concat=process_concat)
     monkeypatch.delitem(sys.modules, "rapidocr", raising=False)
     return main
 
@@ -151,7 +148,7 @@ def test_one_page_is_written_where_asked_with_its_progress(homr, tmp_path):
     picture = tmp_path / "page.png"
     told = io.StringIO()
     assert omr_worker.read([str(picture)], tmp_path / "out.musicxml", told)
-    assert (tmp_path / "out.musicxml").read_text(encoding="utf-8") == "<score-partwise/>"
+    assert (tmp_path / "out.musicxml").read_text(encoding="utf-8") == BARE
     shares = [float(line) for line in told.getvalue().split()]
     assert shares == [0.4, 0.7, 1.0, 1.0], "staves found, each of two staves read, the page"
 
@@ -172,7 +169,7 @@ def test_the_pages_read_are_joined_and_a_page_that_fails_is_left_out(homr, tmp_p
     told = io.StringIO()
     assert omr_worker.read(pages, tmp_path / "out.musicxml", told)
     joined = ElementTree.parse(tmp_path / "out.musicxml").getroot()
-    assert joined.get("pages") == "2"
+    assert [bar.get("number") for bar in joined.iter("measure")] == ["1", "2"]
     assert "failed bad.png: No noteheads or clefs found" in told.getvalue()
 
 
@@ -790,7 +787,7 @@ def test_the_footnotes_of_every_page_are_kept_when_the_pages_are_joined(tmp_path
         )
         pages.append(str(page))
     out = tmp_path / "out.musicxml"
-    omr_worker._join(pages, out, lambda paths: (ElementTree.parse(paths[0]).getroot(), 0, 0))
+    omr_worker._join(pages, out)
     joined = ElementTree.parse(out).getroot()
     assert [child.tag for child in joined] == ["work", "credit", "credit", "part-list", "part"]
     assert [c.findtext("credit-words") for c in joined.findall("credit")] == [
