@@ -33,12 +33,12 @@ from euterpes.adapters.omr_pages import draw_pages, split_pages
 from euterpes.adapters.omr_parallel import merged, threads_each, unfinished, worker_count
 from euterpes.core.ports import RecognitionError, Watch
 from euterpes.core.text import N_
+from euterpes.omr_staves import THREADS_VARIABLE
 from euterpes.omr_worker import (
     INK_SWITCH,
     JOIN_SWITCH,
     NOTHING_READ,
     PART_SWITCH,
-    THREADS_VARIABLE,
     WORD_MODELS,
     found_no_music,
     has_models,
