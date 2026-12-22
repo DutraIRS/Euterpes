@@ -10,6 +10,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 - The **metronome behind the score**: large and pale behind the notes, ticking in the look chosen on
   the Metronome page. Its size is set in the arrow of the bottom bar's button, seen as it is chosen.
+- Scans: **tuplets are read off the page**: a figure over a beam or in a bracket says which they
+  are, and each bar is timed by them as a PDF's is. The recognition made them up where a bar
+  seemed to want one, most often of three; a five read as a triplet and a bit is now a five.
 - Scans: the **endings of a repeat** are read: the brackets over the music and their numbers, also
   where one goes on over the next line of music. Those the recognition made up elsewhere are gone.
 - Scans: **what is printed on a page can be asked for without its notes being read**
@@ -386,6 +389,7 @@ All notable changes to Euterpes are documented here. The format follows
 - A MusicXML file that writes the notes of two voices by turns keeps its **tuplets** whole: a plain
   note of one hand ended the tuplet of the other, and each of its notes became a tuplet of its own,
   or one inside another. A scan is read from such a file.
+- A scan's small italic **3** is no longer taken for a fingering when its strokes part.
 - A scan's **tenuto marks** stay: a run of them was taken for the dashes of a `cresc.` line,
   wherever the page's text said `cresc.` or `dim.`, and dropped. Only the tenuto marks under a
   dashed line the page shows are taken for its dashes now.

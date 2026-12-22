@@ -542,18 +542,27 @@ def _stroke(ink: Any, line: Line) -> float:
     return float(numpy.median(inked)) / len(widths) if len(inked) else 0.0
 
 
+def leans(lines: list[Line], page: Any) -> list[float]:
+    """How far the ink of each line leans to the right: hardly where it is upright."""
+    ink = _ink(page)
+    return [_shape(ink, line)[0] for line in lines]
+
+
 def _shape(ink: Any, line: Line) -> tuple[float, bool]:
-    """How far the largest piece of ink in a line leans, and whether it is wider than tall."""
+    """How far the ink in a line leans, and whether its largest piece is wider than tall.
+
+    The strokes of a small 3 part where they are thinnest, and its lower half alone leans back.
+    """
     import cv2
 
     crop = ink[int(line.top) : math.ceil(line.bottom), int(line.left) : math.ceil(line.right)]
     if not crop.any():
         return 0.0, False
-    count, labels, stats, _ = cv2.connectedComponentsWithStats(
+    count, _, stats, _ = cv2.connectedComponentsWithStats(
         crop.astype(numpy.uint8), connectivity=8
     )
     largest = 1 + int(numpy.argmax(stats[1:count, cv2.CC_STAT_AREA]))
-    moments = cv2.moments((labels == largest).astype(numpy.uint8), True)
+    moments = cv2.moments(crop.astype(numpy.uint8), True)
     lean = -moments["mu11"] / moments["mu02"] if moments["mu02"] else 0.0
     return lean, bool(stats[largest, cv2.CC_STAT_WIDTH] > stats[largest, cv2.CC_STAT_HEIGHT])
 

@@ -105,3 +105,44 @@ def test_a_page_that_cannot_be_mended_is_written_as_homr_read_it(tmp_path):
     mended, said = _mended(lost, voice, lines=[[STAFF]], space=float(SPACE))
     assert mended is voice
     assert said.startswith("lengths not mended: ")
+
+
+def _five_at_the_end(folder: Path) -> tuple[str, list[Any]]:
+    """Two bars of four crotchets, then three and a beam of five; homr reads the five in threes."""
+    page = numpy.full((420, 2000), 255, numpy.uint8)
+    for line in range(200, 281, SPACE):
+        page[line : line + 2, 20:1980] = 0
+    voice = [vocabulary.EncodedSymbol("timeSignature/4")]
+    across = 40
+    for rhythms in [["note_4"] * 4, ["note_4"] * 4, ["note_4"] * 3 + ["note_24"] * 5]:
+        for rhythm in rhythms:
+            across += 80
+            cv2.ellipse(page, (across, HEAD), (12, 9), -20, 0, 360, 0, -1)
+            page[HEAD - 70 : HEAD, across + 9 : across + 12] = 0
+            symbol = vocabulary.EncodedSymbol(rhythm, "F4", position="upper")
+            symbol.image_coordinates = (float(across), float(HEAD))
+            voice.append(symbol)
+        voice.append(vocabulary.EncodedSymbol("barline"))
+        across += 40
+    first, last = (note.image_coordinates[0] for note in (voice[-6], voice[-2]))
+    for beam in (0, 14):
+        page[HEAD - 70 + beam : HEAD - 60 + beam, int(first) + 9 : int(last) + 12] = 0
+    file = folder / "page.png"
+    cv2.imwrite(str(file), page)
+    return str(file), voice
+
+
+def test_a_printed_five_over_its_beam_makes_a_quintuplet(tmp_path):
+    picture, voice = _five_at_the_end(tmp_path)
+    middle = sum(each.image_coordinates[0] for each in voice[-6:-1]) / 5
+    five = Line("5", middle - 6, HEAD - 105, middle + 6, HEAD - 85)
+    mended, said = _mended(picture, voice, lines=[[STAFF]], space=float(SPACE), figures=[five])
+    assert said == ""
+    assert [note.rhythm for note in _notes(mended)] == ["note_4"] * 11 + ["note_20"] * 5
+
+
+def test_tuplets_stay_as_they_were_read_where_no_digit_was_looked_for(tmp_path):
+    picture, voice = _five_at_the_end(tmp_path)
+    mended, said = _mended(picture, voice, lines=[[STAFF]], space=float(SPACE))
+    assert said == ""
+    assert [note.rhythm for note in _notes(mended)][-5:] == ["note_24"] * 5

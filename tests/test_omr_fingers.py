@@ -9,6 +9,7 @@ import pytest
 from euterpes.omr_fingers import (
     digit_boxes,
     digits,
+    leans,
     off_rests,
     place_fingers,
     without_look_alikes,
@@ -475,6 +476,16 @@ def test_an_italic_three_or_five_is_a_tuplets_figure_and_a_wide_nought_a_note_he
     nought = Line("0", *_glyph(page, 240, size=(20, 30)), 0.99)
 
     assert without_look_alikes([upright, italic, head, nought], page) == [upright, nought]
+
+
+def test_an_italic_three_whose_strokes_part_leans_all_the_same():
+    """The lower half of a small 3 is its largest piece, and alone it stands upright."""
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    page[100:110, 90:98] = 0
+    page[112:130, 82:92] = 0
+    three = Line("3", 80, 98, 100, 132, 0.99)
+    assert leans([three], page)[0] > 0.1
+    assert without_look_alikes([three], page) == []
 
 
 def test_where_fingerings_are_italic_too_an_italic_three_stays():

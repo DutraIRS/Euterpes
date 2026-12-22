@@ -73,6 +73,7 @@ from euterpes.omr_fingers import (
     digit_boxes,
     digit_of,
     digits,
+    leans,
     off_rests,
     place_fingers,
     without_look_alikes,
@@ -131,6 +132,7 @@ from euterpes.omr_tremolo import (
     write_tremolos,
 )
 from euterpes.omr_trills import without_digits_as_trills
+from euterpes.omr_tuplets import drawn_on, tuplet_figures, with_tuplets_as_printed
 from euterpes.omr_wedges import (
     Wedge,
     accents_among,
@@ -531,12 +533,15 @@ def _page_words(
     systems: list[Any],
     to_input: ToInput,
     first_page: bool,
-) -> tuple[PageWords, PageWords, PageWords, list[str], list[Head], list[Line], PageWords]:
+) -> tuple[
+    PageWords, PageWords, PageWords, list[str], list[Head], list[Line], PageWords, list[Line]
+]:
     """The words of a page: those between the staves, its pedal signs, fingerings, footnotes.
 
     After them come the heads of the pieces that begin on the page, every line and digit read,
-    and the metronome marks. Each but the footnotes, the heads and the lines comes with its
-    staves, all in the input picture's pixels. The fingerings are
+    the metronome marks, and the digits that may be a tuplet's. Each but the footnotes, the
+    heads, the lines and those digits comes with its staves, all in the input picture's pixels.
+    The fingerings are
     the digits read where ink the size of a digit stands near a staff: the finder of words
     misses them. The footnotes are the sentences printed under the music, each one text. A
     head is the title and instruction between two lines of music, where a piece ends and the
@@ -556,6 +561,7 @@ def _page_words(
     marks = spelled_marks(image, read)
     read = outside_marks(read, marks)  # a mark is no words, and its digits no fingerings
     fingers: list[Line] = []  # what the digit finder found is read as digits and nothing else
+    figures: list[Line] = []
     if measured:
         space = median(space for _staff, space in measured)
         staves_seen = [staff for staff, _space in measured]
@@ -565,6 +571,7 @@ def _page_words(
         clean = without_staff_lines(image, staff_lines, space)  # a digit on a line, whole
         for digit in side_by_side(partial(_read_digit, reader, image, clean), boxes):
             fingers += digit
+        figures = outside_marks(tuplet_figures(fingers, leans(fingers, clean), staves_seen), marks)
         fingers = outside_marks(without_look_alikes(fingers, clean), marks)
     staves = [
         Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
@@ -586,6 +593,7 @@ def _page_words(
         heads,
         lines + fingers,
         (_to_input(to_input, marks), staves),
+        _to_input(to_input, figures),
     )
 
 
@@ -710,6 +718,7 @@ class PageFound:
             in the input picture's pixels; None when it could not be.
         eights: For each staff of each line, whether an 8 stands under its clef.
         signs: The words read that may be octave signs, in the input picture's pixels.
+        figures: The digits that may be a tuplet's, in the same; None when no words were read.
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
         trembled: The tremolos between two notes.
@@ -737,6 +746,7 @@ class PageFound:
     space: float | None = None
     eights: list[list[bool]] | None = None
     signs: list[Line] | None = None
+    figures: list[Line] | None = None
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
     doubles: tuple[float, list[DoubleSharp]] | None = None
@@ -786,7 +796,7 @@ def _between_staves(
         page = state["page"]
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
-            words, signs, fingers, under, heads, lines, tempos = _page_words(
+            words, signs, fingers, under, heads, lines, tempos, figures = _page_words(
                 _words, debug.original_image, systems, to_input, page == 0
             )
             found[page].between, found[page].pedals = words, signs
@@ -795,6 +805,7 @@ def _between_staves(
             found[page].footnotes = under
             found[page].heads = heads
             found[page].signs = lines
+            found[page].figures = figures
             found[page].page = page
         except Exception as error:  # whatever the reader raises, the notes go on
             progress.write(f"words not read: {error}\n")
@@ -1633,7 +1644,9 @@ def _mending(
             digits = page.fingerings[0] if page.fingerings else []
             page.trembled = []
             picture = pictures[state["page"]]
-            return _as_printed(staffs, picture, page.lines, page.space, digits, page.trembled)
+            return _as_printed(
+                staffs, picture, page.lines, page.space, digits, page.trembled, page.figures
+            )
         except Exception as error:  # whatever goes wrong, the notes go on
             progress.write(f"lengths not mended: {error}\n")
             return staffs
@@ -1648,11 +1661,13 @@ def _as_printed(
     space: float,
     digits: list[Line],
     trembled: list[Trembled],
+    figures: list[Line] | None = None,
 ) -> Any:
     """The symbols, each note seen at its own head and as long as its beams on the page say.
 
     What was made of a digit over a note, one of ``digits``, is taken off it. The tremolos
-    between two notes are added to ``trembled``.
+    between two notes are added to ``trembled``. The tuplets are those that ``figures`` show;
+    where None are given, no digit was looked for, and they stay as they were read.
     """
     grey = grey_picture(picture)
     ink = ink_of(grey) > 0
@@ -1693,7 +1708,11 @@ def _as_printed(
         beams = _beams_over(_chords(voice), heads, ink, space)
         voice = with_triplets_beamed(voice, _chords(voice), beams)
         mended.append(with_units_as_printed(voice, _chords(voice), metres))
-    return mended
+    if figures is None:
+        return mended
+    drawn = drawn_on(ink, [*heads, *white], space)
+    staves = [[(staff.top, staff.bottom) for staff in line] for line in lines]
+    return with_tuplets_as_printed(mended, [_chords(v) for v in mended], figures, drawn, staves)
 
 
 def _by_size(lines: list[list[Staff]], space: float) -> dict[float, list[int]]:
