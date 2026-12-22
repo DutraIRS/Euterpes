@@ -284,7 +284,7 @@ def _reads(*lines):
     """
 
     def reader(image, **options):
-        if not all(options.values()):  # the header alone is found and read in one call
+        if not (options["use_det"] and options["use_rec"]):  # but the header, in one call
             return None
         boxes = [
             numpy.array([[x, y], [x + 12 * len(text), y], [x + 12 * len(text), y + h], [x, y + h]])
@@ -387,7 +387,7 @@ def test_only_the_boxes_wide_enough_for_words_are_read():
 
     read = []
 
-    def reader(image, use_det, use_cls, use_rec):
+    def reader(image, use_det, **_choices):
         if use_det:
             found = [box(300, 300, 400, 330), box(500, 300, 520, 330), box(600, -5, 700, -3)]
             return types.SimpleNamespace(boxes=found, txts=None, scores=None)
@@ -402,7 +402,7 @@ def test_only_the_boxes_wide_enough_for_words_are_read():
 def test_a_box_is_read_with_the_margin_asked_within_the_page():
     read = []
 
-    def reader(image, use_det, use_cls, use_rec):
+    def reader(image, use_det, **_choices):
         read.append(image.shape)
         return types.SimpleNamespace(boxes=None, txts=("3",), scores=(0.9,))
 
@@ -435,14 +435,14 @@ def test_the_header_is_found_and_read_whatever_the_reader_was_last_asked():
         return types.SimpleNamespace(boxes=[], txts=None, scores=None)
 
     omr_worker._page_header(reader, numpy.zeros((100, 200, 3), "uint8"), 50)
-    assert asked == [{"use_det": True, "use_cls": True, "use_rec": True}]
+    assert asked == [{"use_det": True, "use_cls": True, "use_rec": True, "return_word_box": False}]
 
 
 def test_a_narrow_box_level_with_a_pedal_sign_is_read_for_its_star():
     def box(left, top, right, bottom):
         return numpy.array([[left, top], [right, top], [right, bottom], [left, bottom]])
 
-    def reader(image, use_det, use_cls, use_rec):
+    def reader(image, use_det, **_choices):
         if use_det:
             found = [box(300, 300, 360, 330), box(500, 302, 525, 328), box(700, 500, 720, 530)]
             return types.SimpleNamespace(boxes=found, txts=None, scores=None)
@@ -851,3 +851,21 @@ def test_a_tremolo_homr_only_began_is_not_written(tmp_path, kinds, left):
     )
     omr_worker._write_found(omr_worker.PageFound(), written, io.StringIO())
     assert len(list(ElementTree.parse(written).iter("tremolo"))) == left
+
+
+def test_a_box_says_where_each_letter_of_it_stands():
+    """At twice the size: the letters' places are the page's own all the same."""
+    numpy = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    page[100:120, 100:130] = page[100:120, 170:200] = 0
+
+    def reader(crop, **_options):
+        steps = crop.shape[1] / 4
+        columns = types.SimpleNamespace(line_txt_len=steps, word_cols=[[1, 5], [18, 22]])
+        return types.SimpleNamespace(txts=["ab cd"], scores=[0.9], word_results=(columns,))
+
+    (line,) = omr_worker._read_box(reader, page, 98, 98, 202, 122, scale=2)
+    assert len(line.places) == 4
+    (left, _), (_, right), (after, _), (_, last) = line.places
+    assert [left, right, after, last] == pytest.approx([100, 130, 170, 200], abs=1.5)

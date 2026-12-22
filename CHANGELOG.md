@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Scans: **the words that are sung are read**: each syllable goes to its own note, in as many verses
+  as are printed, with its hyphens, the lines it is held by, and two words on one note joined.
 - A page quality tool (`tools/fidelity/page_quality.py`) counts, for the default layout of a
   score, the things whose ink collides, the ink off the paper and the lines of music.
 - An index of the 342 engraver faults the library's makers recorded (`tests/fixtures/defects/`),

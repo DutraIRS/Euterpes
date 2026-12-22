@@ -42,6 +42,9 @@ class Line:
     set along a beam stands in a slanted box, and its upright box covers what stands beside it."""
     leaning: bool = field(default=False, compare=False)
     """Whether the digit's ink leans, as an italic figure does: a triplet's 3 may be this one."""
+    places: tuple[tuple[float, float], ...] = field(default=(), compare=False)
+    """From where to where along the page each letter stands, the spaces left out; none where
+    the reader does not say."""
 
     @property
     def height(self) -> float:
@@ -482,7 +485,7 @@ def expression_words(
     kept: list[Line] = []
     words = [each for each in lines if each.score >= MIN_SCORE and is_words(each.text.strip())]
     blocks = _footnote_blocks(words, staves) + [list(head.found) for head in heads]
-    footer = _footer_top(lines, staves)
+    footer = footer_top(lines, staves)
     # Sorted out before they are joined: two pedal signs are no word.
     for line in _columns(merged(words), staves, blocks):
         text = _METRONOME.sub("", line.text.strip().rstrip(" -–—_")).strip()
@@ -500,7 +503,7 @@ def expression_words(
     return [line for line in kept if not _in_a_row_of_lyrics(line, kept)]
 
 
-def _footer_top(lines: list[Line], staves: list[Staff]) -> float:
+def footer_top(lines: list[Line], staves: list[Staff]) -> float:
     """Where the page's footer begins: at its first line known by its words, under the staves.
 
     The line just over it is the footer's too, whatever the reader made of its words.

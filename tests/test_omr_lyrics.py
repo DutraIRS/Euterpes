@@ -1,0 +1,320 @@
+"""The verses sung under the staves of a scanned page, each syllable at its note."""
+
+from xml.etree import ElementTree
+
+import numpy
+import pytest
+
+from euterpes.omr_lyrics import (
+    Note,
+    beside_syllables,
+    in_a_verse,
+    is_a_syllable,
+    letters_at,
+    verses,
+    write_lyrics,
+)
+from euterpes.omr_words import Line, Staff
+
+SPACE = 14.0
+LETTER = 12.0
+STAFF = Staff(100.0, 200.0, 1500.0, 256.0)
+LOWER = Staff(100.0, 700.0, 1500.0, 756.0)
+XS = (200.0, 330.0, 420.0, 600.0, 690.0, 850.0)
+HEART = ("How", "dear", "to", "this", "heart", "are")
+
+
+def _line(*words, top=290.0, height=36.0, score=0.98):
+    """A line of text with each word's middle where it is said, as the reader gives it."""
+    places = []
+    for word, middle in words:
+        first = middle - LETTER * (len(word) - 1) / 2
+        places += [
+            (first + LETTER * (number - 0.5), first + LETTER * (number + 0.5))
+            for number in range(len(word))
+        ]
+    text = " ".join(word for word, _middle in words)
+    left, right = places[0][0] - 2, places[-1][1] + 2
+    return Line(text, left, top, right, top + height, score, places=tuple(places))
+
+
+FURTHER = Staff(100.0, 1200.0, 1500.0, 1256.0)
+AFTER = [Note(x, 1220.0) for x in (180.0, 420.0, 560.0, 900.0, 1010.0, 1390.0)]
+SONG = _line(
+    ("so", 180), ("it", 420), ("goes", 560), ("on", 900), ("to", 1010), ("end", 1390), top=1290
+)
+"""One more line of music of the same staff, plainly sung: a few words alone tell too little."""
+
+
+def _verses(lines, systems, notes):
+    """The verses of a page with that line of music under the others, but its own."""
+    found = verses([*lines, SONG], [*systems, [FURTHER]], [*notes, *AFTER], SPACE)
+    return [verse for verse in found if SONG not in verse.lines]
+
+
+def _notes(*xs, staff=STAFF, held=()):
+    return [Note(x, staff.top + 20, x in held) for x in xs]
+
+
+def _sung(lines, notes, systems=((STAFF,),)):
+    return [
+        (verse.staff, verse.number, [(index, each.text) for index, each in verse.sung])
+        for verse in _verses(lines, systems, notes)
+    ]
+
+
+def test_each_word_stands_where_its_ink_does_though_the_reader_sees_it_a_letter_off():
+    ink = numpy.zeros((36, 400), bool)
+    for left, right in ((20, 60), (110, 116), (170, 230), (300, 390)):
+        for letter in range(left, right, 10):
+            ink[8:28, letter : min(letter + 8, right)] = True
+    seen = [30.0, 40.0, 50.0, 60.0, 101.0, *(160.0 + 9 * n for n in range(6)), 310.0, 340.0, 370.0]
+    places = letters_at("ever - lovely sun", seen, ink)
+    assert len(places) == len(seen)
+    assert [round(places[at][0]) for at in (0, 4, 5, 11)] == [20, 110, 170, 300]
+    assert [round(places[at][1]) for at in (3, 4, 10, 13)] == [58, 116, 228, 388]
+
+
+def test_each_word_under_a_staff_is_sung_on_the_note_it_is_centred_under():
+    line = _line(("How", 200), ("dear", 330), ("to", 420), ("this", 600))
+    assert _sung([line], _notes(*XS)) == [(0, 1, [(0, "How"), (1, "dear"), (2, "to"), (3, "this")])]
+
+
+def test_a_hyphen_joins_two_syllables_with_or_without_room_about_it():
+    line = _line(("child", 200), ("-", 265), ("hood,", 330), ("tan-gled", 510))
+    (verse,) = _verses([line], [[STAFF]], _notes(200, 330, 480, 570))
+    assert [(each.text, each.hyphen) for _note, each in verse.sung] == [
+        ("child", True),
+        ("hood,", False),
+        ("tan", True),
+        ("gled", False),
+    ]
+
+
+def test_a_note_without_a_syllable_under_it_is_passed_over():
+    line = _line(("ti", 200), ("-", 260), ("a", 600), ("mo", 850))
+    assert _sung([line], _notes(*XS)) == [(0, 1, [(0, "ti"), (3, "a"), (5, "mo")])]
+
+
+def test_two_words_on_one_note_stand_there_together():
+    line = _line(("Not", 180), ("a", 216), ("full", 330), ("flow", 420), ("-", 500), ("ing", 600))
+    assert _sung([line], _notes(200, 330, 420, 600)) == [
+        (0, 1, [(0, "Not a"), (1, "full"), (2, "flow"), (3, "ing")])
+    ]
+
+
+def test_a_word_flush_with_its_note_and_held_over_others_is_sung_on_the_first():
+    held = _line(("glo", 200), ("-", 260), ("ria", 330), ("in", 420))
+    long = _line(("strength", 600 + LETTER * 3.5 - 0.6 * SPACE))
+    assert _sung([held, long], _notes(200, 330, 420, 600, 665, 720))[0][2][-1] == (3, "strength")
+
+
+def test_no_syllable_is_sung_on_a_note_the_one_before_is_held_over_to():
+    line = _line(("one", 200), ("two", 330), ("o", 405))
+    notes = _notes(200, 330, 395, 425, held=(395,))
+    assert _sung([line], notes) == [(0, 1, [(0, "one"), (1, "two"), (3, "o")])]
+
+
+def _halves(word, *notes, held=()):
+    line = _line(("one", 100), ("and", 160), (word, 330), ("all", 500))
+    (verse,) = _verses([line], [[STAFF]], _notes(100, 160, *notes, 500, held=held))
+    return [(each.text, each.hyphen) for _note, each in verse.sung][2:-1]
+
+
+def test_a_word_over_two_notes_is_cut_where_each_half_stands_at_its_own():
+    """As printed where no room is left for the hyphen: ``pleasant`` for ``pleas - ant``."""
+    assert _halves("pleasant", 312, 361) == [("pleas", True), ("ant", False)]
+    assert _halves("heure", 318, 348) == [("heu", True), ("re", False)]
+
+
+def test_a_word_is_whole_over_one_note_or_over_two_that_hold_it():
+    assert _halves("pleasant", 330) == [("pleasant", False)]
+    assert _halves("pleasant", 294, 361, held=(361,)) == [("pleasant", False)]
+
+
+def test_a_word_is_cut_though_it_stands_flush_with_the_first_of_its_notes():
+    assert _halves("dites", 312, 342) == [("di", True), ("tes", False)]
+
+
+def test_no_half_of_a_word_is_sung_on_a_note_the_one_before_is_held_over_to():
+    assert _halves("dites", 312, 342, held=(312,)) == [("dites", False)]
+
+
+def test_two_words_that_a_small_tie_joins_are_joined_in_the_text():
+    te, om = _line(("te", 318)), _line(("om", 342))
+    (first,), (last,) = te.places[1:], om.places[:1]
+    joined = Line("te om", te.left, 290, om.right, 326, places=(*te.places, *om.places))
+    assert last[0] - first[1] == 0  # no room is seen between them: the tie's ink fills it
+    row = [_line(("one", 100), ("and", 160)), joined, _line(("all", 500))]
+    (verse,) = _verses(row, [[STAFF]], _notes(100, 160, 330, 500))
+    assert [each.text for _note, each in verse.sung] == ["one", "and", "te‿om", "all"]
+
+
+def test_no_half_of_a_word_is_without_a_vowel():
+    assert _halves("strings", 306, 348) == [("strings", False)]
+
+
+def test_the_foot_of_the_page_is_no_verse():
+    foot = _line(("Placed", 200), ("in", 330), ("the", 420), ("public", 600), ("domain", 850))
+    assert not verses([foot], [[STAFF]], _notes(*XS), SPACE)
+
+
+def test_where_one_voice_is_held_the_other_voice_is_sung_on():
+    line = _line(("one", 200), ("two", 330), ("three", 420))
+    notes = [*_notes(200, 330, 420, held=(330,)), Note(332, 240)]
+    assert _sung([line], notes) == [(0, 1, [(0, "one"), (3, "two"), (2, "three")])]
+
+
+def test_a_line_that_says_nothing_has_no_letters():
+    assert letters_at("", [], numpy.ones((20, 40), bool)) == ()
+    assert letters_at("a b", [5.0, 30.0], numpy.zeros((20, 40), bool)) == pytest.approx(
+        numpy.array([(1.4, 8.6), (26.4, 33.6)])
+    )
+
+
+def test_the_rows_under_a_staff_are_its_verses_without_their_numbers():
+    rows = [
+        _line(("1.", 130), ("How", 200), ("dear", 330), ("to", 420), top=290),
+        _line(("2.", 130), ("The", 200), ("moss", 330), ("cov", 420), top=328),
+        _line(("3.", 130), ("How", 200), ("soon", 330), ("from", 420), top=366),
+    ]
+    assert [(number, sung[0]) for _staff, number, sung in _sung(rows, _notes(*XS))] == [
+        (1, (0, "How")),
+        (2, (0, "The")),
+        (3, (0, "How")),
+    ]
+
+
+def test_letters_that_two_lines_of_a_row_both_hold_are_taken_once():
+    first = _line(("to", 200), ("this", 330), ("heart", 420))
+    again = _line(("t", 444), ("are", 600), ("the", 690), top=292)
+    assert _sung([first, again], _notes(*XS))[0][2] == [
+        (0, "to"),
+        (1, "this"),
+        (2, "heart"),
+        (3, "are"),
+        (4, "the"),
+    ]
+
+
+def test_a_sentence_for_the_player_is_no_verse():
+    x, words = 200.0, []
+    for word in ("sempre", "con", "molta", "espressione"):
+        words.append((word, x + LETTER * (len(word) - 1) / 2))
+        x += LETTER * (len(word) + 1)
+    assert not _sung([_line(*words)], _notes(200, 230, 260, 290, 320, 350, 380, 410, 440, 470, 500))
+
+
+def _text(words, left=130.0, room=1.6, top=290.0):
+    """Words one after the other, as a line of text has them, with more room by turns."""
+    out = []
+    for at, word in enumerate(words.split()):
+        out.append((word, left + LETTER * (len(word) - 1) / 2))
+        left += LETTER * (len(word) + room + at % 3)
+    return _line(*out, top=top)
+
+
+def test_text_under_close_notes_is_no_verse_though_each_word_is_near_one():
+    text = _text("The fourth and fifth fingers being weak it should be seen that these are strong")
+    assert not verses([text], [[STAFF]], _notes(*range(120, 1500, 28)), SPACE)
+
+
+def test_a_line_of_text_that_meets_the_notes_by_luck_is_none_where_the_others_do_not():
+    lucky = _line(*zip(HEART, XS, strict=True))
+    others = [
+        _text("play it over every day for a time and rest the hand", 110, top=290 + 40 * at)
+        for at in (1, 2, 3)
+    ]
+    assert len(verses([lucky], [[STAFF]], _notes(*XS), SPACE)) == 1
+    assert not verses([lucky, *others], [[STAFF]], _notes(*XS), SPACE)
+
+
+def test_three_words_at_notes_are_too_few_to_tell():
+    """As a tempo between two lines of music."""
+    line = _line(("Allegro", 200), ("non", 330), ("tanto", 420))
+    assert not verses([line], [[STAFF]], _notes(*XS), SPACE)
+
+
+def test_words_away_from_the_notes_are_no_verse():
+    line = _line(("poco", 265), ("a", 510), ("poco", 770))
+    assert not _sung([line], _notes(*XS))
+
+
+def test_a_word_alone_is_sung_where_the_same_staff_is_in_another_line_of_music():
+    line = _line(("How", 200), ("dear", 330), ("to", 420), ("this", 600))
+    last = _line(("heart.", 330), top=790)
+    notes = [*_notes(*XS), *_notes(330, staff=LOWER)]
+    assert _sung([line, last], notes, ((STAFF,), (LOWER,)))[1] == (0, 1, [(6, "heart.")])
+    assert not verses([last], [[STAFF], [LOWER]], notes, SPACE)
+
+
+def test_a_word_alone_is_not_sung_where_no_line_has_a_verse_under_that_staff():
+    """As a remark for the pianist under the right hand, in a song."""
+    piano, left = Staff(100.0, 500.0, 1500.0, 556.0), Staff(100.0, 800.0, 1500.0, 856.0)
+    line = _line(*zip(HEART, XS, strict=True))
+    remark = _line(("leggiero", 330), top=590)
+    notes = [*_notes(*XS), *_notes(*XS, staff=piano)]
+    found = _sung([line, remark], notes, ((STAFF, piano, left),))
+    assert [staff for staff, _number, _sung in found] == [0]
+
+
+def test_smaller_words_alone_are_none_of_the_verse():
+    line = _line(("How", 200), ("dear", 330), ("to", 420), ("this", 600))
+    small = _line(("dolce", 330), top=790, height=22)
+    notes = [*_notes(*XS), *_notes(330, staff=LOWER)]
+    assert len(_sung([line, small], notes, ((STAFF,), (LOWER,)))) == 1
+
+
+def test_what_is_far_below_the_verses_is_none():
+    line = _line(("How", 200), ("dear", 330), ("to", 420), ("this", 600))
+    foot = _line(("Set", 200), ("by", 330), ("some", 420), ("one", 600), top=600)
+    assert len(_sung([line, foot], _notes(*XS))) == 1
+
+
+def test_a_verse_of_two_staves_together_is_the_upper_ones():
+    line = _line(*zip(HEART, XS, strict=True))
+    notes = [*_notes(*XS), *_notes(*XS, staff=LOWER)]
+    assert [
+        (staff, number) for staff, number, _sung in _sung([line], notes, ((STAFF, LOWER),))
+    ] == [(0, 1)]
+
+
+def test_words_for_the_player_that_are_a_piece_of_a_verse_are_known():
+    line = _line(("How", 200), ("dear", 330), ("to", 420), ("this", 600))
+    found = _verses([line], [[STAFF]], _notes(*XS))
+    assert in_a_verse(_line(("dear", 330)), found)
+    assert not in_a_verse(_line(("dolce", 330), top=150), found)
+
+
+@pytest.mark.parametrize(("text", "sung"), [("it,", True), ("-", True), ("3", False), ("a", True)])
+def test_what_a_narrow_box_level_with_a_verse_may_hold(text, sung):
+    row = _line(("child", 200), ("-", 260), ("hood", 330))
+    assert beside_syllables(295.0, 320.0, [row])
+    assert not beside_syllables(400.0, 430.0, [row])
+    assert not beside_syllables(295.0, 320.0, [_line(("dolce", 200))])
+    assert is_a_syllable(_line((text, 600))) == sung
+
+
+def test_the_syllables_are_written_with_what_goes_on_from_line_to_line():
+    line = _line(
+        ("won", 200), ("-", 260), ("der", 330), ("-", 370), ("ful", 420), ("won", 600), ("-", 660)
+    )
+    after = _line(("der,", 200), ("all", 330), ("day", 420), top=790)
+    notes = [*_notes(*XS), *_notes(*XS, staff=LOWER)]
+    elements = [ElementTree.fromstring("<note><play/></note>") for _note in notes]
+    write_lyrics(_verses([line, after], [[STAFF], [LOWER]], notes), elements)
+    said = [
+        (each.findtext("lyric/syllabic"), each.findtext("lyric/text"))
+        for each in elements
+        if each.find("lyric") is not None
+    ]
+    assert said == [
+        ("begin", "won"),
+        ("middle", "der"),
+        ("end", "ful"),
+        ("begin", "won"),
+        ("end", "der,"),
+        ("single", "all"),
+        ("single", "day"),
+    ]
+    assert [child.tag for child in elements[0]] == ["lyric", "play"]

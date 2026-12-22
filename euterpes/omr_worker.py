@@ -80,6 +80,16 @@ from euterpes.omr_fingers import (
 from euterpes.omr_geometry import PageLayout, picture_dpi, staff_space, write_layout
 from euterpes.omr_heads import as_high_as_written, at_their_heads, centre
 from euterpes.omr_joining import joined_pages
+from euterpes.omr_lyrics import Note as SungNote
+from euterpes.omr_lyrics import (
+    Verse,
+    beside_syllables,
+    in_a_verse,
+    is_a_syllable,
+    letters_at,
+    verses,
+    write_lyrics,
+)
 from euterpes.omr_made_up import bars_of, without_made_up_triplets
 from euterpes.omr_metre import (
     lengths_as_drawn,
@@ -299,7 +309,9 @@ def _page_header(reader: Callable[..., Any], image: Any, staff_top: int) -> Head
     """What the first page says above its first staff."""
     # Said each time: the reader keeps the last call's choices, and a box read alone turns off
     # finding, which a second reading in the same process (the phone's) would inherit.
-    found = reader(image[:staff_top], use_det=True, use_cls=True, use_rec=True)
+    found = reader(
+        image[:staff_top], use_det=True, use_cls=True, use_rec=True, return_word_box=False
+    )
     if not found or found.txts is None:
         return Header()
     lines = [
@@ -331,7 +343,10 @@ def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
     for left, top, right, bottom in narrow:  # a star lets the pedal up, level with Ped.
         if in_a_pedal_row(top, bottom, pedals):
             lines += _read_box(reader, image, left, top, right, bottom)
-    return lines
+    level = [box for box in narrow if beside_syllables(box[1], box[3], lines)]
+    return lines + [
+        word for box in level for word in _read_box(reader, image, *box) if is_a_syllable(word)
+    ]
 
 
 def _read_box(
@@ -359,10 +374,37 @@ def _read_box(
         import cv2
 
         crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-    read = reader(crop, use_det=False, use_cls=False, use_rec=True)
+    read = reader(crop, use_det=False, use_cls=False, use_rec=True, return_word_box=True)
     if read is None or not read.txts:
         return []
-    return [Line(read.txts[0], left, top, right, bottom, float(read.scores[0]), corners)]
+    return [
+        Line(
+            read.txts[0],
+            left,
+            top,
+            right,
+            bottom,
+            float(read.scores[0]),
+            corners,
+            places=tuple(
+                (x + begun / scale, x + ended / scale) for begun, ended in _places(read, crop)
+            ),
+        )
+    ]
+
+
+def _places(read: Any, crop: Any) -> tuple[tuple[float, float], ...]:
+    """From where to where each letter of a line just read stands in its box's picture.
+
+    The reader goes along a line in even steps, and says at which it saw each letter.
+    """
+    letters = (getattr(read, "word_results", None) or (None,))[0]
+    if letters is None or not letters.line_txt_len:
+        return ()
+    step = crop.shape[1] / letters.line_txt_len
+    seen = [(column + 0.5) * step for word in letters.word_cols for column in word]
+    grey = crop.min(axis=2) if crop.ndim == 3 else crop
+    return letters_at(read.txts[0], seen, grey < (int(grey.min()) + int(grey.max())) / 2)
 
 
 def _mapped(
@@ -550,6 +592,10 @@ def _to_input(to_input: ToInput, lines: list[Line]) -> list[Line]:
             *_mapped(to_input, line.left, line.top, line.right, line.bottom),
             line.score,
             leaning=line.leaning,
+            places=tuple(
+                (float(to_input((a, line.top))[0]), float(to_input((b, line.top))[0]))
+                for a, b in line.places
+            ),
         )
         for line in lines
     ]
@@ -854,6 +900,45 @@ def _write_between(
     write_words([(notes[i][0], word.text, above) for word, i, above in placed], score)
 
 
+def _write_words(score: ElementTree.Element, between: PageWords, found: PageFound) -> None:
+    """Write the words for the player into a score, but for those that are sung."""
+    words, staves = between
+    if found.signs and found.space:
+        sung, _notes = _verses(score, found)
+        words = [word for word in words if not in_a_verse(word, sung)]
+    _write_between(score, (words, staves), found.lines or [])
+
+
+def _verses(
+    score: ElementTree.Element, found: PageFound
+) -> tuple[list[Verse], list[ElementTree.Element]]:
+    """The verses sung on a page, and the notes that they count, each chord's first."""
+    seen = [
+        (note, where)
+        for note, where in _notes_seen(score)
+        if all(note.find(other) is None for other in ("rest", "chord", "grace"))
+    ]
+    held = _held_over(score)
+    places = [SungNote(x, y, note in held) for note, (x, y) in seen]
+    found_verses = verses(found.signs or [], found.lines or [], places, found.space or 0.0)
+    return found_verses, [note for note, _where in seen]
+
+
+def _held_over(score: ElementTree.Element) -> set[ElementTree.Element]:
+    """The notes that go on with what is sung before them: tied to it, or under its slur."""
+    held = {note for note in score.iter("note") if note.find("tie[@type='stop']") is not None}
+    for part in score.iter("part"):
+        under: dict[str, set[str]] = defaultdict(set)
+        for note in part.iterfind("measure/note"):
+            voice = note.findtext("voice") or "1"
+            if under[voice]:
+                held.add(note)
+            for slur in note.iterfind("notations/slur"):
+                change = under[voice].add if slur.get("type") == "start" else under[voice].discard
+                change(slur.get("number", "1"))
+    return held
+
+
 def _write_hairpins(score: ElementTree.Element, hairpins: PageWedges) -> None:
     """Write the hairpins into a score, each from the note it begins at to the one it ends at.
 
@@ -942,7 +1027,7 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
     changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
     systems = found.lines or []
     if between and between[0]:
-        changes.append(("words", lambda score: _write_between(score, between, systems)))
+        changes.append(("words", lambda score: _write_words(score, between, found)))
     if found.tempos and found.tempos[0]:
         tempos = found.tempos  # a mark's words are written with its tempo, not in the header
         changes.append(("tempo", lambda score: _write_between(score, tempos, systems)))
@@ -1004,6 +1089,8 @@ def _picture_changes(
         )
         # After the dots: a note under one is struck, not tied to.
         changes.append(("ties", lambda score: _write_ties(score, picture, traced, space)))
+    if found.signs and found.space:  # after the ties: no syllable is sung on a note tied to
+        changes.append(("lyrics", lambda score: write_lyrics(*_verses(score, found))))
     if found.page == 0 and found.signs and found.size and not numbered(found.signs, found.size[1]):
         changes.append(("page number", write_unnumbered))
     return changes
