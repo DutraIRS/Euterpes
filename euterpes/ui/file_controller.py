@@ -19,7 +19,7 @@ from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.ports import Engraver, Mp3Encoder
 from euterpes.i18n import _, n_
 from euterpes.paths import default_scores_dir
-from euterpes.services.importing import LOOK_AT, FileKind, bar_list, kind_of
+from euterpes.services.importing import LOOK_AT, UNREAD, FileKind, Imported, bar_list, kind_of
 from euterpes.services.player import Player
 from euterpes.services.session import UNTITLED, keep_copy, spare_name
 from euterpes.services.takes import safe_name
@@ -408,10 +408,14 @@ class Files(QObject):
     def _open_imported(self, text: str, name: str) -> None:
         self.open_text(text, _("Imported {name}: save it to keep it").format(name=name))
 
-    def _look_at(self, name: str, bars: tuple[int, ...]) -> None:
-        """Say which bars of the music just read to compare with the page, long enough to note."""
-        said = n_(*LOOK_AT, len(bars)).format(name=name, bars=bar_list(bars))
-        self._host.flash(said, LONG_NOTE)
+    def _look_at(self, read: Imported) -> None:
+        """Say which bars just read to compare with the page, and which pages gave no music."""
+        said = []
+        if pages := read.unread:
+            said.append(n_(*UNREAD, len(pages)).format(name=read.name, pages=bar_list(pages)))
+        if bars := read.doubtful:
+            said.append(n_(*LOOK_AT, len(bars)).format(name=read.name, bars=bar_list(bars)))
+        self._host.flash(" ".join(said), LONG_NOTE)
 
     def record_dialog(self) -> None:
         """Open the window for playing a piece in and getting it written as a new score."""

@@ -348,6 +348,8 @@ class Watch:
     def __init__(self, progress: Callable[[float], None] | None = None) -> None:
         self.stopped = Event()
         """Set to ask the reading to give up."""
+        self.unread: list[int] = []
+        """The numbers of the pages nothing was read from, from 1: the engine says them here."""
         self._progress = progress
 
     def stop(self) -> None:

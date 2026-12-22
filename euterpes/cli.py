@@ -128,6 +128,9 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
     if imported.doubtful and not as_json:
         bars = ", ".join(str(bar) for bar in imported.doubtful)
         print(f"{source.name}: compare these bars with the page: {bars}", file=sys.stderr)
+    if imported.unread and not as_json:
+        pages = ", ".join(str(page) for page in imported.unread)
+        print(f"{source.name}: no music was read from these pages: {pages}", file=sys.stderr)
     if output is None:
         sys.stdout.write(text)
         return 0
@@ -140,6 +143,8 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
     told: dict[str, Any] = {"written": str(output), "pieces": len(imported.texts)}
     if imported.doubtful:
         told["doubtful_bars"] = list(imported.doubtful)
+    if imported.unread:
+        told["unread_pages"] = list(imported.unread)
     return _done(told, as_json)
 
 

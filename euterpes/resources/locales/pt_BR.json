@@ -1600,5 +1600,9 @@
   "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
     "{name} importado. Compare o compasso {bars} com a página: algo nele pode ter sido lido errado.",
     "{name} importado. Compare os compassos {bars} com a página: algo neles pode ter sido lido errado."
+  ],
+  "No music was read from page {pages} of {name}.": [
+    "Nenhuma música foi lida na página {pages} de {name}.",
+    "Nenhuma música foi lida nas páginas {pages} de {name}."
   ]
 }

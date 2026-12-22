@@ -167,12 +167,21 @@ def test_a_worker_that_breaks_leaves_its_traceback_in_the_log(
 def test_what_was_left_unread_on_a_page_is_logged(monkeypatch, tmp_path, shipped, caplog):
     page = tmp_path / "page.png"
     page.write_bytes(b"picture")
-    told = ["0.400", "words not read: model refused", "hairpins not read: no lines", "1.000"]
+    told = ["0.400", "words not read: model refused", "lengths not mended: no lines", "1.000"]
     run_as(monkeypatch, FakeProcess(told))
     with caplog.at_level(logging.INFO, logger=omr.__name__):
         HomrEngine(shipped).recognise(page, tmp_path / "out")
     said = [record.getMessage() for record in caplog.records]
-    assert said == ["homr: words not read: model refused", "homr: hairpins not read: no lines"]
+    assert said == ["homr: words not read: model refused", "homr: lengths not mended: no lines"]
+
+
+def test_the_pages_nothing_was_read_from_are_told(monkeypatch, tmp_path, shipped):
+    pages = {number: tmp_path / f"page{number}.png" for number in range(2)}
+    monkeypatch.setattr(omr, "draw_pages", lambda pdf, folder: pages)
+    run_as(monkeypatch, FakeProcess(["failed page0.png: No staffs found", "1.000"]))
+    watch = Watch()
+    HomrEngine(shipped).recognise(tmp_path / "book.pdf", tmp_path / "out", watch)
+    assert watch.unread == [1]
 
 
 def test_a_reading_sweeps_the_folders_a_killed_program_left(

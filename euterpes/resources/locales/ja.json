@@ -1562,5 +1562,8 @@
   "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "「歌えば、彼女はついてきます」とエウテルペは言います。「ただし、二人が光の中に出るまで、決して振り返ってはいけません。」",
   "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
     "{name} をインポートしました。小節 {bars} をページと見比べてください: 読み誤りがあるかもしれません。"
+  ],
+  "No music was read from page {pages} of {name}.": [
+    "{name} の {pages} ページからは楽譜を読み取れませんでした。"
   ]
 }

@@ -120,12 +120,14 @@ class Imported:
             exported, rather than what could be read from the format itself.
         doubtful: The numbers of the bars to compare with the page: something in them may have
             been misread.
+        unread: The numbers of the pages, from 1, that no music was read from.
     """
 
     texts: tuple[str, ...]
     name: str
     exact: bool = False
     doubtful: tuple[int, ...] = ()
+    unread: tuple[int, ...] = ()
 
 
 LOOK_AT = NP_(
@@ -133,11 +135,16 @@ LOOK_AT = NP_(
     "Imported {name}. Compare bars {bars} with the page: something in them may be misread.",
 )
 """What is said of an import's doubtful bars, with its name and :func:`bar_list`."""
+UNREAD = NP_(
+    "No music was read from page {pages} of {name}.",
+    "No music was read from pages {pages} of {name}.",
+)
+"""What is said of the pages of an import that gave nothing, with its name and their list."""
 LONGEST_LIST = 12
 
 
 def bar_list(bars: tuple[int, ...]) -> str:
-    """Bar numbers as a sentence names them: the first dozen, and a sign that there are more."""
+    """Numbers of bars or pages as a sentence names them: a dozen, and a sign when more follow."""
     named = ", ".join(str(bar) for bar in bars[:LONGEST_LIST])
     return named + (", …" if len(bars) > LONGEST_LIST else "")
 
@@ -265,17 +272,14 @@ class Importer:
             return None
         try:
             pages = self._symbols.pages(path)
-        except (OSError, RuntimeError, ValueError):
-            return None
-        if not any(build.holds_music(page) for page in pages):
-            return None
-        if any(page.pictures > 0 and not build.holds_music(page) for page in pages):
-            return None
-        try:
+            if not any(build.holds_music(page) for page in pages):
+                return None
+            if any(page.pictures > 0 and not build.holds_music(page) for page in pages):
+                return None
             data, unsolved = build.read_score(pages)
             text = write_book([own_beams(score, sure=True) for score in read_musicxml_book(data)])
-        except (ValueError, ArithmeticError, RuntimeError) as error:
-            log.info("could not read %s from its own signs: %s", path.name, error)
+        except Exception:  # whatever a strange page breaks, the engine can still read its picture
+            log.exception("could not read %s from its own signs", path.name)
             return None
         if unsolved:
             log.info("%s: %d bars read without their voices sorted", path.name, len(unsolved))
@@ -309,7 +313,8 @@ class Importer:
             ) from error
         finally:
             _remove(folder)
-        return Imported((text,), path.stem, doubtful=doubtful_bars(parse(text).score))
+        doubtful = doubtful_bars(parse(text).score)
+        return Imported((text,), path.stem, doubtful=doubtful, unread=tuple(watch.unread))
 
 
 def _remove(folder: Path) -> None:

@@ -51,6 +51,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **no page is lost without a word.** When a reader of a scan's pages breaks down, for want
+  of memory as a rule, the page it was at is read once more by a reader alone; the pages no music
+  was read from are named after the import (`unread_pages` with `convert --json`), and what was
+  left unread on a page is in the log, whatever it is.
+- When the reading of a PDF's own signs fails, the page is read as a picture instead.
 - **A PDF is read about eight times faster**: a page of symbols answers once what every reader
   asks of it (its uprights, heads, flags, lines of text), things are looked up by where they
   stand, and the search for a bar's times stops at what another reading has already bettered. 123

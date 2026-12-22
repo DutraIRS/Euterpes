@@ -77,6 +77,12 @@ STUB = textwrap.dedent(
         progress, claims, *pictures = rest
         with open(progress, "a", encoding="utf-8") as told:
             for page in take_pages(len(pictures), Path(claims)):
+                broken = Path(pictures[page]).with_suffix(".breaks")
+                if broken.exists():  # the worker dies halfway through what it writes
+                    picture_result(pictures[page]).write_text("half a pa", encoding="utf-8")
+                    if broken.read_text() == "once":
+                        broken.unlink()
+                    sys.exit(9)
                 if Path(pictures[page]).name == "page2.png":
                     told.write("failed page2.png: unreadable\\n")
                 else:
@@ -117,6 +123,32 @@ def test_pages_read_by_several_workers_are_joined_in_their_order(tmp_path, stub_
     assert output.read_text(encoding="utf-8") == "page 0,page 1,page 3,page 4,page 5"
     assert said == ["failed page2.png: unreadable"], "one page failing leaves the others"
     assert shares == sorted(shares) and shares[-1] <= 0.99
+
+
+def test_a_page_whose_worker_broke_is_read_again_by_another(tmp_path, stub_workers):
+    stub_workers[1].with_suffix(".breaks").write_text("once")
+    output = tmp_path / "read.musicxml"
+    code, said = omr._run_shared(tmp_path / "models", output, stub_workers, 2, Watch())
+    assert (code, said) == (0, ["failed page2.png: unreadable"])
+    assert output.read_text(encoding="utf-8") == "page 0,page 1,page 3,page 4,page 5"
+
+
+def test_a_page_that_breaks_its_reader_twice_is_left_out_and_said(tmp_path, stub_workers):
+    stub_workers[1].with_suffix(".breaks").write_text("always")
+    stub_workers[4].with_suffix(".breaks").write_text("once")
+    output = tmp_path / "read.musicxml"
+    code, said = omr._run_shared(tmp_path / "models", output, stub_workers, 2, Watch())
+    assert code == 0 and said[-1] == "failed page1.png: its reader broke down"
+    assert output.read_text(encoding="utf-8") == "page 0,page 3,page 4,page 5"
+
+
+def test_a_folder_used_before_is_read_into_again(tmp_path, stub_workers):
+    output = tmp_path / "read.musicxml"
+    for _time in range(2):
+        code, _said = omr._run_shared(tmp_path / "models", output, stub_workers[:2], 2, Watch())
+        assert code == 0 and output.read_text(encoding="utf-8") == "page 0,page 1"
+        for picture in stub_workers[:2]:
+            picture.with_suffix(".musicxml").unlink()
 
 
 def test_no_page_read_by_any_worker_is_no_file(tmp_path, stub_workers):

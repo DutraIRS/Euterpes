@@ -107,6 +107,18 @@ def merged(progress_files: Sequence[Path], pages: int) -> tuple[list[str], float
     Returns their lines, the file's own order within each file and the files in order, without
     the lines of progress; and the share of the ``pages`` read, from 0 to 1.
     """
+    lines, shares = _told(progress_files)
+    return lines, min(sum(shares.values()) / max(pages, 1), 1.0)
+
+
+def unfinished(progress_files: Sequence[Path], pages: int) -> list[int]:
+    """The numbers of the pages, from 0, that no worker came to the end of."""
+    shares = _told(progress_files)[1]
+    return [page for page in range(pages) if shares.get(page, 0.0) < 1]
+
+
+def _told(progress_files: Sequence[Path]) -> tuple[list[str], dict[int, float]]:
+    """The workers' lines but those of progress, and the share of each page that is read."""
     shares: dict[int, float] = {}
     lines: list[str] = []
     for file in progress_files:
@@ -123,4 +135,4 @@ def merged(progress_files: Sequence[Path], pages: int) -> tuple[list[str], float
                 shares[int(page)] = max(shares.get(int(page), 0.0), float(share))
             except ValueError:
                 continue
-    return lines, min(sum(shares.values()) / max(pages, 1), 1.0)
+    return lines, shares

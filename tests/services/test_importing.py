@@ -313,9 +313,12 @@ def test_a_scanned_pdf_goes_to_the_engine(tmp_path):
     assert engine.folders
 
 
-def test_signs_that_cannot_be_read_fall_back_to_the_engine(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "error", [ValueError("no music"), TypeError("a rule slipped"), KeyError(3)]
+)
+def test_signs_that_cannot_be_read_fall_back_to_the_engine(tmp_path, monkeypatch, error):
     def refuse(_pages):
-        raise ValueError("no music was found on these pages")
+        raise error
 
     monkeypatch.setattr("euterpes.services.importing.build.read_score", refuse)
     engine = FakeEngine()
@@ -323,9 +326,10 @@ def test_signs_that_cannot_be_read_fall_back_to_the_engine(tmp_path, monkeypatch
     assert engine.folders
 
 
-def test_a_symbols_reader_that_fails_falls_back_to_the_engine(tmp_path):
+@pytest.mark.parametrize("error", [RuntimeError("broken"), AssertionError("an odd font")])
+def test_a_symbols_reader_that_fails_falls_back_to_the_engine(tmp_path, error):
     engine = FakeEngine()
-    Importer(engine, symbols=FakeSymbols(error=RuntimeError("broken"))).read(_pdf(tmp_path))
+    Importer(engine, symbols=FakeSymbols(error=error)).read(_pdf(tmp_path))
     assert engine.folders
 
 

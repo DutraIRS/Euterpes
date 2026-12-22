@@ -18,17 +18,19 @@ import contextlib
 import importlib.util
 import logging
 import os
+import re
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import BinaryIO
 
 from euterpes.adapters.omr_pages import draw_pages
-from euterpes.adapters.omr_parallel import merged, threads_each, worker_count
+from euterpes.adapters.omr_parallel import merged, threads_each, unfinished, worker_count
 from euterpes.core.ports import RecognitionError, Watch
 from euterpes.core.text import N_
 from euterpes.omr_worker import (
@@ -40,6 +42,7 @@ from euterpes.omr_worker import (
     WORD_MODELS,
     found_no_music,
     has_models,
+    picture_result,
     sweep_stale,
 )
 
@@ -51,8 +54,8 @@ TIMEOUT_SECONDS = 600
 WORKER_SWITCH = "--read-music"
 """What tells the packaged command line to be the worker (``packaging/cli_launcher.py``)."""
 
-NOTED = ("words not ", "hairpins not ", "pedal not ")
-"""How the worker's lines begin that say what it left unread or unwritten on a page it read."""
+_FAILED = re.compile(r"failed (.+?): ")
+"""How the worker's line begins that says why nothing was read from a picture, by its name."""
 
 
 class HomrEngine:
@@ -108,12 +111,13 @@ class HomrEngine:
         else:
             command = [*worker_command(), str(models), str(progress), str(output)]
             code, said = _run([*command, *map(str, pictures)], progress, watch, len(pictures))
-        for line in said:  # what was left unread on a page that was read, before it is deleted
-            if any(line.startswith(what) for what in NOTED):
-                log.info("homr: %s", line)
+        for line in said:  # what was left unread on a page, before it is deleted
+            log.info("homr: %s", line)
         if code != 0 or not output.is_file():
             _log_tail(progress.with_name("homr.log"), code)
             raise found_no_music(said, f"exit code {code}")
+        failed = {found[1] for line in said if (found := _FAILED.match(line))}
+        watch.unread += [n for n, picture in enumerate(pictures, 1) if picture.name in failed]
         return output
 
 
@@ -223,8 +227,9 @@ def _run_shared(
     """Read the pages with several workers at once, then join what they wrote.
 
     Each worker takes the next page no other has, and tells its progress in a file of its own;
-    the pages are joined, in their order, as one worker joins them. A worker that fails leaves
-    the pages of the others. Returns the exit code of the join and the lines the workers said.
+    the pages are joined, in their order, as one worker joins them. The pages a worker was at
+    when it broke, for want of memory as a rule, are read once more, each by a worker of its
+    own and one at a time. Returns the exit code of the join and the lines the workers said.
 
     Raises:
         RuntimeError: If one cannot be started, they take too long, or were asked to stop.
@@ -232,8 +237,7 @@ def _run_shared(
     if watch.stopped.is_set():
         raise RecognitionError(N_("the reading was stopped"))
     folder = output.parent
-    claims = folder / "claims"
-    claims.mkdir(exist_ok=True)
+    claims = Path(tempfile.mkdtemp(prefix="claims-", dir=folder))  # none of a reading before
     command = [*worker_command(), PART_SWITCH, str(models)]
     names = [str(picture) for picture in pictures]
     threads = {THREADS_VARIABLE: str(threads_each(workers))}
@@ -255,7 +259,14 @@ def _run_shared(
     for process, log_file in zip(processes, logs, strict=True):
         if process.returncode != 0:
             _log_tail(log_file, process.returncode)
+    for page in unfinished(progresses, len(pictures)):
+        (claims / str(page)).unlink(missing_ok=True)
+        progresses.append(folder / f"again{page}.txt")
+        _run([*command, str(progresses[-1]), str(claims), *names], progresses[-1], watch, 1)
     said, _share = merged(progresses, len(pictures))
+    for page in unfinished(progresses, len(pictures)):
+        picture_result(names[page]).unlink(missing_ok=True)  # what there is of it is half a page
+        said.append(f"failed {pictures[page].name}: its reader broke down")
     joining = folder / "join.txt"
     join = [*worker_command(), JOIN_SWITCH, str(models), str(output), *names]
     code, _joined = _run(join, joining, Watch(), 1)
@@ -293,16 +304,20 @@ def _log_tail(log_file: Path, code: int) -> None:
 
 
 def _heard(progress: Path, watch: Watch) -> list[str]:
-    """The lines the worker wrote so far, the last share it gave passed on to ``watch``."""
+    """What the worker said so far, the last share it gave passed on to ``watch``."""
     try:
         lines = progress.read_text(encoding="utf-8").splitlines()
     except OSError:
         return []
-    for line in reversed(lines):
-        with contextlib.suppress(ValueError):
-            watch.reached(min(float(line), 0.99))
-            break
-    return lines
+    said, share = [], None
+    for line in lines:
+        try:
+            share = float(line)
+        except ValueError:
+            said.append(line)
+    if share is not None:
+        watch.reached(min(share, 0.99))
+    return said
 
 
 def _end(process: subprocess.Popen[bytes]) -> None:
