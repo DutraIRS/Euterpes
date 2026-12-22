@@ -63,6 +63,7 @@ from euterpes.omr_double_sharp import (
     write_double_sharps,
 )
 from euterpes.omr_early import find_between, from_the_clef, with_bars_between, without_preface
+from euterpes.omr_endings import Ending, find_endings, without_endings_read, write_endings
 from euterpes.omr_extenders import find_extenders, write_extenders
 from euterpes.omr_fingers import (
     MIN_SCORE,
@@ -91,7 +92,7 @@ from euterpes.omr_lyrics import (
     verses,
     write_lyrics,
 )
-from euterpes.omr_made_up import bars_of, without_made_up_triplets
+from euterpes.omr_made_up import bars_of, with_bars_ended_once, without_made_up_triplets
 from euterpes.omr_metre import (
     lengths_as_drawn,
     lengths_printed,
@@ -704,6 +705,7 @@ class PageFound:
         trembled: The tremolos between two notes.
         doubles: The staff space and the double sharps.
         breaths: The breath marks, with the page's staves.
+        endings: The brackets of a repeat's endings.
         extenders: Each ``cresc.`` or ``dim.`` with a dashed line, with the page's staves.
         beams: The staff space and the page's picture, where its beams are followed.
     """
@@ -730,6 +732,7 @@ class PageFound:
     doubles: tuple[float, list[DoubleSharp]] | None = None
     trembled: list[Trembled] | None = None
     breaths: tuple[list[tuple[float, float, int]], list[Staff]] | None = None
+    endings: list[Ending] | None = None
     extenders: tuple[list[tuple[Line, float]], list[Staff]] | None = None
     beams: tuple[float, str] | None = None
 
@@ -864,6 +867,11 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
             "extenders",
             lambda: (find_extenders(grey_picture(picture), words, space), staves),
         ),
+        (
+            "endings",
+            "endings",
+            lambda: find_endings(grey_picture(picture), lines, _bars_of_lines(found), words, space),
+        ),
         ("beams", "beams", lambda: (space, picture)),
     )
     for what, field_name, reader in readers:
@@ -871,6 +879,12 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
             setattr(found, field_name, reader())
         except Exception as error:  # whatever goes wrong, the notes go on
             progress.write(f"{what} not read: {error}\n")
+
+
+def _bars_of_lines(found: PageFound) -> list[list[BarLine]]:
+    """The bar lines of each of a page's lines of music that has a staff."""
+    lines, bars = found.lines or [], found.barlines or []
+    return [own for line, own in zip(lines, bars, strict=False) if line]
 
 
 def _breaths(
@@ -1140,6 +1154,9 @@ def _page_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Ele
     if found.barlines and any(found.barlines):
         signs = found.barlines
         changes.append(("bar lines", lambda score: _write_bar_lines(score, signs, lines)))
+    if found.endings is not None:
+        endings = found.endings
+        changes.append(("endings", lambda score: _write_endings(score, endings, lines)))
     if any(lines) and found.size:
         changes.append(("layout", lambda score: _write_layout(score, found)))
     return changes
@@ -1220,6 +1237,16 @@ def _write_bar_lines(
                 for index, kind in placed
             ]
         )
+
+
+def _write_endings(
+    score: ElementTree.Element, endings: list[Ending], lines: list[list[Staff]]
+) -> None:
+    """Write the endings found on a page into homr's score, and none but those."""
+    lines = [line for line in lines if line]
+    write_endings(
+        score, endings, lines, lambda measure: [where for _note, where in _notes_seen(measure)]
+    )
 
 
 def _write_breaks(score: ElementTree.Element, lines: list[list[Staff]], page: int) -> None:
@@ -1631,7 +1658,7 @@ def _as_printed(
     between = find_between(grey, lines, space)
     mended = []
     for voice in staffs:
-        voice = from_the_clef(voice)
+        voice = with_bars_ended_once(without_endings_read(from_the_clef(voice)))
         voice = as_high_as_written(voice, [staff for line in lines for staff in line], space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
         pairs = beamed_halves(_chords(voice), {centre(each): each for each in white}, ink, space)

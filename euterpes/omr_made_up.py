@@ -1,4 +1,4 @@
-"""Triplets the recogniser makes up over notes the page prints plain.
+"""Triplets the recogniser makes up over notes the page prints plain, and bars of nothing.
 
 homr's model says of each note how long it is, and over a long run of even notes it may take
 every one for a triplet's: sixteen semiquavers of a 4/4 bar, beamed in fours and with no figure,
@@ -14,12 +14,17 @@ Where every bar is misread no plain one is left to tell, but the page may: the m
 that joins four or eight notes of one length has no triplets under it. And a metre that counts
 quavers counts them in threes: twelve semiquavers of a 6/8 bar taken for triplets come to four
 quavers, and to six as they are drawn.
+
+It also reads one bar line as two signs: the end of a repeat, and a bar line. Its writer ends a bar
+at each, so that an empty one follows, in that part alone, and every later note of it comes a bar
+after those of the other parts.
 """
 
 from __future__ import annotations
 
+import copy
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Container, Mapping, Sequence
 from fractions import Fraction
 from typing import Any
 
@@ -30,6 +35,9 @@ AROUND = 6
 THREE_QUAVERS = Fraction(3, 8)
 """What the bars of a metre that counts quavers are made of."""
 
+_SOUNDS = ("note", "rest", "measureRest")
+"""How the symbols begin that fill a bar."""
+
 FOURS = (4, 8, 16)
 """How many notes a beam joins that has none in threes under it."""
 
@@ -38,6 +46,53 @@ Beams = Mapping[int, tuple[int, int]]
 
 Chord = list[Any]
 """homr's symbols that begin together."""
+
+
+_CLOSES = frozenset({"repeatEnd", "repeatEndStart", "doublebarline", "bolddoublebarline"})
+"""The signs that end a bar as a bar line does, and say more."""
+_JOINED = {
+    ("repeatEnd", "repeatStart"): "repeatEndStart",
+    ("barline", "repeatStart"): "repeatStart",
+}
+"""Two signs with nothing between them that are one bar line, and what that is."""
+
+
+def with_bars_ended_once(voice: Sequence[Any]) -> list[Any]:
+    """The symbols of one part, no bar line of them read as two signs.
+
+    Two plain bar lines stay two: a bar whose rest was not read may stand between them.
+    """
+    signs = list(voice)
+    gone: set[int] = set()
+    ended: int | None = None  # where the last bar line stands, if nothing has sounded since
+    for at, symbol in enumerate(voice):
+        rhythm = symbol.rhythm
+        if rhythm.startswith(_SOUNDS):
+            ended = None
+        elif rhythm == "barline" or rhythm == "repeatStart" or rhythm in _CLOSES:
+            before = signs[ended].rhythm if ended is not None else ""
+            if rhythm == "barline" and before in _CLOSES:
+                gone.add(at)
+            elif ended is not None and (before, rhythm) in _JOINED:
+                signs[ended] = copy.copy(signs[ended])
+                signs[ended].rhythm = _JOINED[before, rhythm]
+                gone.add(at)
+            else:
+                ended = at
+    return without(signs, gone)
+
+
+def without(voice: Sequence[Any], gone: Container[int]) -> list[Any]:
+    """The symbols of one part but those at some places, and what joined them to those beside them.
+
+    homr writes ``chord`` between two symbols that stand together. Left behind, it would join the
+    notes beside it to something else.
+    """
+    return [
+        symbol
+        for at, symbol in enumerate(voice)
+        if at not in gone and not (symbol.rhythm == "chord" and (at - 1 in gone or at + 1 in gone))
+    ]
 
 
 def without_made_up_triplets(

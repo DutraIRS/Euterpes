@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Scans: the **endings of a repeat** are read: the brackets over the music and their numbers, also
+  where one goes on over the next line of music. Those the recognition made up elsewhere are gone.
 - Scans: **what is printed on a page can be asked for without its notes being read**
   (`omr_worker.printed_on`): each word with its place, size and whether it is bold, and the five
   lines of each staff, in millimetres, as a PDF's own page has them.
@@ -293,6 +295,8 @@ All notable changes to Euterpes are documented here. The format follows
   too long or too short.
 - Scans: the **time signature of a study that begins in the middle of a page** is found where the
   recognition passed over it, before the first note of its line.
+- Scans: a repeat's sign read as two bar lines in one part no longer puts an empty bar in that part
+  alone, after which everything in it came a bar after the other parts.
 - Scans: a time signature printed as a **C**, or a C with a stroke, stays one: it was written with the
   figures 4/4 or 2/2.
 - A page read: a slurred run is taken for one voice handed from one hand to the other only where the

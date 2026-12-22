@@ -7,7 +7,9 @@ from fractions import Fraction
 from types import SimpleNamespace
 from typing import Any
 
-from euterpes.omr_made_up import without_made_up_triplets
+import pytest
+
+from euterpes.omr_made_up import with_bars_ended_once, without_made_up_triplets
 
 
 class _Symbol:
@@ -137,3 +139,52 @@ def test_triplets_beamed_in_threes_or_sixes_stay():
 def test_a_triplet_of_unlike_notes_may_have_four_under_its_beam():
     bars = [["note_12", "note_24", "note_24", "note_12"] * 4] * 4
     assert _beamed(bars, 4) == _written(*bars)
+
+
+@pytest.mark.parametrize(
+    ("read", "once"),
+    [
+        (
+            "note_4 repeatEnd voltaStop barline newline note_4",
+            "note_4 repeatEnd voltaStop newline note_4",
+        ),
+        ("note_4 bolddoublebarline barline newline", "note_4 bolddoublebarline newline"),
+        ("note_4 barline newline repeatStart note_4", "note_4 repeatStart newline note_4"),
+        ("note_4 repeatEnd barline chord note_4", "note_4 repeatEnd note_4"),
+        ("note_4 repeatEnd newline repeatStart note_4", "note_4 repeatEndStart newline note_4"),
+        ("repeatStart note_4 repeatEnd", "repeatStart note_4 repeatEnd"),
+        ("note_4 repeatEnd rest_4 barline", "note_4 repeatEnd rest_4 barline"),
+        ("note_4 barline barline note_4", "note_4 barline barline note_4"),
+    ],
+    ids=[
+        "a repeat's end and a bar line",
+        "a double bar and a bar line",
+        "a bar line and a repeat's start",
+        "a bar line joined to the note after it",
+        "a repeat's end and another's start",
+        "each its own",
+        "a rest between",
+        "a bar that may have been missed",
+    ],
+)
+def test_one_bar_line_read_as_two_signs_ends_one_bar(read: str, once: str) -> None:
+    voice = [_Symbol(rhythm) for rhythm in read.split()]
+    assert [symbol.rhythm for symbol in with_bars_ended_once(voice)] == once.split()
+    assert [symbol.rhythm for symbol in voice] == read.split()  # what homr gave is left as it was
+
+
+def test_a_bar_line_read_as_two_signs_in_one_part_leaves_the_parts_in_step() -> None:
+    generator = pytest.importorskip("homr.music_xml_generator")
+    vocabulary = pytest.importorskip("homr.transformer.vocabulary")
+
+    def bars(rhythms: str) -> int:
+        voice = [
+            vocabulary.EncodedSymbol(each, *(("C5",) if each.startswith("note") else ()))
+            for each in rhythms.split()
+        ]
+        voice = with_bars_ended_once(voice)
+        score = generator.generate_xml(generator.XmlGeneratorArguments(), [voice], "")
+        return len(score.findall("part/measure"))
+
+    plain = "clef_G2 note_4 barline note_4 repeatEnd note_4 barline"
+    assert bars(plain.replace("repeatEnd", "repeatEnd barline")) == bars(plain)
