@@ -277,6 +277,8 @@ All notable changes to Euterpes are documented here. The format follows
   `\textSpannerUp`, `\setTextCresc` and their like are kept and reported like the other style
   commands; clefs `G2`, `F4`, `C3`, `C4` and `tenorG` are known.
 - `\set Timing.measurePosition` is a pickup (negative) or a start part-way into the bar
+- A scan's **octave signs** give no staccatos: a dot of their dotted line that stood right over or
+  under a note was taken for one. The dots of a line stand closer together than two notes ever do.
   (positive), so `andre-sonatine` and `arioso` have no bar-check failures; an empty chord
   `<>\f` takes no time and gives its marks to the next note.
 - Guitar fingering is read: string numbers (`c-3\5(`), `\rightHandFinger` and its aliases, and

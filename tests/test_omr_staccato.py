@@ -220,6 +220,43 @@ def test_the_dot_of_a_fermata_is_no_staccato(way):
     assert _found(page, [note]) == []
 
 
+def _small_dot(page: Any, x: int, y: int) -> None:
+    page[y - 2 : y + 3, x - 2 : x + 3] = 0
+
+
+def test_a_dot_as_small_as_those_of_a_dotted_line_is_a_staccato():
+    page = _page()
+    _note(page, *HEAD)
+    _small_dot(page, 302, 228)
+    assert _found(page, [HEAD]) == [0]
+
+
+@pytest.mark.parametrize("slope", [0, 3], ids=["level", "sloping"])
+def test_the_dots_of_an_octave_signs_line_are_no_staccatos(slope):
+    page = _page()
+    _note(page, *HEAD)
+    for number in range(-6, 7):
+        _small_dot(page, 302 + 14 * number, 228 + slope * number)
+    assert _found(page, [HEAD]) == []
+
+
+def test_the_last_dot_of_such_a_line_is_none_either():
+    page = _page()
+    _note(page, *HEAD)
+    for number in range(-6, 1):
+        _small_dot(page, 302 + 14 * number, 228)
+    assert _found(page, [HEAD]) == []
+
+
+def test_the_dots_of_notes_as_close_as_they_are_printed_are_staccatos():
+    page = _page()
+    heads = [(300 + 28 * number, 250) for number in range(4)]
+    for x, y in heads:
+        _note(page, x, y)
+        _dot(page, x, 270)
+    assert _found(page, *([head] for head in heads)) == [0, 1, 2, 3]
+
+
 def test_a_dot_at_the_end_of_a_slur_as_short_as_a_fermata_is_a_staccato():
     page = _page()
     for x in (300, 345):

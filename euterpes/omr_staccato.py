@@ -6,7 +6,7 @@ blot with nothing beside it, and where it stands says what it is: straight over 
 outer note of a chord, in the next space or the one after, or as near the end of its stem. A dot
 that lengthens a note stands beside it, and those of a repeat stand one over the other, as do the
 two ends of a 3 whose hairlines are worn off. The dot of a fermata stands in its arch, that of an
-i in its word.
+i in its word, those of a dotted line in a row closer than notes ever are.
 """
 
 from __future__ import annotations
@@ -46,6 +46,12 @@ PIECE = (0.35, 2.0)
 """How tall the rest of a worn digit is, and how wide at most."""
 PIECE_BY = 0.4
 """How far beside its other end it stands."""
+ROW = 0.9
+"""How far from one dot of a dotted line the next is at most; two notes never stand as close."""
+ROW_LEVEL = 0.3
+"""How much higher the one may be than the other: the line of an octave sign often slopes."""
+ROW_DOT = 0.12
+"""How wide and how tall a dot of such a line is at least."""
 ARCH = (1.8, 3.5)
 """How wide the arch of a fermata is."""
 IN_ARCH = 0.25
@@ -151,6 +157,8 @@ def _dots(grey: Any, ink: Any, space: float) -> tuple[list[Place], set[Place]]:
             continue
         if _by_a_piece(index, stats, space) or _in_an_arch(index, stats, space):
             continue
+        if _in_a_row(index, stats, space):
+            continue
         dot = (float(middles[index][0]), float(middles[index][1]))
         dots.append(dot)
         if wide <= thick:
@@ -183,6 +191,17 @@ def _by_a_piece(index: int, stats: Any, space: float) -> bool:
     level = numpy.minimum(tops + highs, top + high) - numpy.maximum(tops, top) >= high / 2
     small = (highs >= PIECE[0] * space) & (highs <= PIECE[1] * space) & (wides <= PIECE[1] * space)
     return bool((beside & level & small).any())
+
+
+def _in_a_row(index: int, stats: Any, space: float) -> bool:
+    """Whether another dot stands right beside a blot, level with it: both are of a dotted line."""
+    left, top, wide, high = stats[index, :4]
+    lefts, tops, wides, highs = stats[1:, :4].T
+    aside = abs(lefts + wides / 2 - left - wide / 2)
+    level = abs(tops + highs / 2 - top - high / 2) <= ROW_LEVEL * space
+    small = (wides <= SIZE[1] * space) & (highs <= SIZE[1] * space)
+    small &= (wides >= ROW_DOT * space) & (highs >= ROW_DOT * space)
+    return bool(((aside > 0) & (aside <= ROW * space) & level & small).any())
 
 
 def _in_an_arch(index: int, stats: Any, space: float) -> bool:
