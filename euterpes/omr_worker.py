@@ -85,6 +85,7 @@ from euterpes.omr_metre import (
 )
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
+from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
 from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_threes import Beams, with_triplets_beamed
@@ -1248,7 +1249,7 @@ def read_pages(
     """
     import onnxruntime
     from homr import main as homr
-    from homr import music_xml_generator, staff_parsing
+    from homr import music_xml_generator, staff_detection, staff_parsing
     from homr.music_xml_generator import XmlGeneratorArguments
 
     onnxruntime.set_default_logger_severity(3)
@@ -1302,6 +1303,7 @@ def read_pages(
         (homr, "parse_staffs", counted_staves),
         (homr, "detect_title", read_words),
         (staff_parsing, "parse_staff_image", counted_staff),
+        *_detecting_patches(staff_detection),
         *_writing_patches(homr, music_xml_generator, _mending(state, found, pictures, progress)),
     ):
         for page in which:
@@ -1326,6 +1328,12 @@ def read_pages(
             tell(1.0)
             state["done"] += 1
     return written
+
+
+def _detecting_patches(detection: Any) -> list[tuple[Any, str, Any]]:
+    """Have homr keep a staff printed smaller than the others of its page."""
+    usual = getattr(detection, "filter_unusual_anchors", None)
+    return [(detection, "filter_unusual_anchors", with_small_staves(usual))] if usual else []
 
 
 def _cropping_patches(parsing: Any, staffs: list[Any]) -> list[tuple[Any, str, Any]]:

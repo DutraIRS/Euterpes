@@ -99,6 +99,7 @@ def homr(monkeypatch):
     configs = _module(monkeypatch, "homr.transformer.configs", FilePaths=FilePaths, Config=Config)
     configs.default_config = Config()
     staff_parsing = _module(monkeypatch, "homr.staff_parsing", parse_staff_image=lambda: ["a"])
+    _module(monkeypatch, "homr.staff_detection", filter_unusual_anchors=lambda anchors: [])
     main = _module(
         monkeypatch,
         "homr.main",
@@ -196,6 +197,30 @@ def test_a_reading_asked_to_stop_gives_up_after_the_staff_it_is_reading(homr, tm
     assert "failed" not in told.getvalue(), "a stop is not a page that could not be read"
     assert not (tmp_path / "out.musicxml").exists()
     assert len(asked) == 3
+
+
+def test_homr_keeps_a_small_staff_while_a_page_is_read(homr, tmp_path, monkeypatch):
+    """homr drops the anchors of an unusual size: here, all of them."""
+    import homr.staff_detection as staff_detection
+
+    usual, process, kept = staff_detection.filter_unusual_anchors, homr.process_image, []
+    small = [
+        types.SimpleNamespace(
+            symbol=types.SimpleNamespace(center=(x, 130.0)),
+            average_unit_size=15.0,
+            y_range=range(100, 160),
+        )
+        for x in (50.0, 400.0, 900.0)
+    ]
+
+    def process_image(*args):
+        kept.append(staff_detection.filter_unusual_anchors(small))
+        return process(*args)
+
+    monkeypatch.setattr(homr, "process_image", process_image)
+    omr_worker.read([str(tmp_path / "one.png")], tmp_path / "out.musicxml", io.StringIO())
+    assert kept == [small]
+    assert staff_detection.filter_unusual_anchors is usual
 
 
 def test_what_a_reading_wraps_is_put_back_even_when_it_stops(homr, tmp_path):
