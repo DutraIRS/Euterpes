@@ -14,6 +14,7 @@ from fractions import Fraction
 from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
+from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.model import Clef
 from euterpes.core.musicxml_names import BEAMS_MARKED, CREATORS, NOTE_TYPES
 from euterpes.core.pitch import Key, Pitch
@@ -182,6 +183,8 @@ class Bar:
         place: Where the line that begins with this bar stands.
         width: From the bar line before it (for a line's first bar: from the staves' left end)
             to its own bar line, in millimetres.
+        piece: Whether another score of a file that holds several begins with this bar.
+        staves: The staves of the score this bar begins, when it begins one (0 for none).
     """
 
     voices: dict[str, list[Sounding]] = field(default_factory=dict)
@@ -201,6 +204,8 @@ class Bar:
     new_page: bool = False
     place: LinePlace | None = None
     width: float | None = None
+    piece: bool = False
+    staves: int = 0
 
 
 @dataclass
@@ -320,6 +325,10 @@ def _write_part(element: ElementTree.Element, part: Part, sheet: Sheet | None = 
                 measure.set("width", _tenths(sheet, bar.width))
             _print(measure, bar, sheet, first=number == 1)
         _left_barline(measure, bar)
+        if bar.piece:
+            mark = ElementTree.SubElement(measure, "direction")
+            kind = ElementTree.SubElement(mark, "direction-type")
+            ElementTree.SubElement(kind, "other-direction").text = PIECE
         _attributes(measure, bar, part, divisions if number == 1 else None)
         if bar.tempo is not None:
             _tempo(measure, bar.tempo)
@@ -361,7 +370,7 @@ def _right_barline(measure: ElementTree.Element, bar: Bar) -> None:
 
 
 def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: int | None) -> None:
-    changes = (bar.key, bar.time, bar.clefs or None, bar.transposes or None)
+    changes = (bar.key, bar.time, bar.clefs or None, bar.transposes or None, bar.staves or None)
     if divisions is None and all(change is None for change in changes):
         return
     attributes = ElementTree.SubElement(measure, "attributes")
@@ -378,8 +387,9 @@ def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: i
             time.set("symbol", symbol)
         ElementTree.SubElement(time, "beats").text = str(beats)
         ElementTree.SubElement(time, "beat-type").text = str(beat_type)
-    if divisions is not None and part.staves > 1:
-        ElementTree.SubElement(attributes, "staves").text = str(part.staves)
+    staves = bar.staves or (part.staves if divisions is not None else 0)
+    if staves > 1 or bar.staves:
+        ElementTree.SubElement(attributes, "staves").text = str(staves)
     for staff, clef in sorted(bar.clefs.items()):
         element = ElementTree.SubElement(attributes, "clef")
         if part.staves > 1:

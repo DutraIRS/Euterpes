@@ -15,7 +15,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.importers import partwise
 from euterpes.core.model import Clef
 from euterpes.core.pitch import Key, Pitch
-from euterpes.core.reading import names
+from euterpes.core.reading import arranging, names
 from euterpes.core.reading.curves import Joins, read_joins
 from euterpes.core.reading.marks import Marks, read_marks
 from euterpes.core.reading.notes import Chord, Found
@@ -85,77 +85,74 @@ class _State:
     carried: dict[int, dict[int, int]] = field(default_factory=dict)
     offset: int = 0  # the part's staff that the system being read begins with
     numbered: set[int] = field(default_factory=set)  # the sizes of the tuplets numbered so far
+    opening: tuple[int, int] | None = None  # a score begun and not yet written: its number, staves
 
 
 def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
     """The music of these pages as MusicXML, and the bars that could not be solved.
 
+    A file that prints another score after the first (a song, then its flute part) is written
+    as one piece after another, as a book is; a system whose staves two places fit equally
+    well is read all the same and its bars are returned as unsolved, so that it is flagged.
+
     Raises:
-        ValueError: If the pages hold no music that can be read: no staves, or systems that do
-            not all have the same number of staves (see ``_offsets`` for the one exception).
+        ValueError: If the pages hold no music that can be read: no staves, or no bars.
     """
     state = _State()
     laid = [(page, find_systems(page)) for page in pages]
     state.sheet = _sheet([(page, systems) for page, systems in laid if systems])
     every = [(page, system) for page, systems in laid for system in systems]
-    offsets = iter(_offsets(every))
-    state.part.staves = max((len(system.staves) for _, system in every), default=0)
+    placed = arranging.place_systems(every)
+    places = iter(placed)
+    kept = state.part
+    kept.staves = max((len(system.staves) for _, system in every), default=0)
+    scores = arranging.widths(every, placed)
+    piece = -1
     for page, systems in laid:
         if systems and not state.header:
             state.header = read_header(page, systems)
         for index in range(len(systems)):
-            state.offset = next(offsets)
+            place = next(places)
+            if place.piece != piece:
+                piece = place.piece
+                state = _next_score(state, kept, scores[piece], piece)
+            state.offset = place.offset
+            before = len(kept.bars)
             _read_system(state, page, systems, index)
-    if not state.part.bars:
+            _start_score(state, kept, before)
+            if place.flagged:
+                state.unsolved += [
+                    Unsolved(number, place.offset, page.number)
+                    for number in range(before + 1, len(kept.bars) + 1)
+                ]
+    if not kept.bars:
         raise ValueError("no music was found on these pages")
-    return partwise.to_musicxml([state.part], state.header, state.sheet), tuple(state.unsolved)
+    return partwise.to_musicxml([kept], state.header, state.sheet), tuple(state.unsolved)
 
 
-def _offsets(every: list[tuple[Page, System]]) -> list[int]:
-    """For each system, the part's staff its first staff is.
-
-    A system with fewer staves than the widest is one that prints only the staves that play,
-    as a song's piano alone while the voice rests, or an organ's manuals without the pedal. Its
-    staves are those of a window of the widest system's, the one whose clefs they have. That
-    holds only for a system of two staves or more that has the widest one after it (or ends the
-    piece), and whose clefs fit one window and no other: otherwise, as for a part printed
-    after the score, the pages are refused.
-    """
-    widest = max((len(system.staves) for _, system in every), default=0)
-    full = next((i for i, (_, system) in enumerate(every) if len(system.staves) == widest), 0)
-    opening = [_opening_clefs(page, system) for page, system in every]
-    offsets: list[int] = []
-    for number, (_page, system) in enumerate(every):
-        count = len(system.staves)
-        if count == widest:
-            offsets.append(0)
-            continue
-        later = any(len(other.staves) == widest for _, other in every[number + 1 :])
-        windows = [
-            start
-            for start in range(widest - count + 1)
-            if opening[number] == opening[full][start : start + count]
-        ]
-        if count < 2 or not (later or number == len(every) - 1) or len(windows) != 1:
-            raise ValueError("the systems of this file do not have the same staves")
-        offsets.append(windows[0])
-    return offsets
+def _next_score(state: _State, part: partwise.Part, staves: int, piece: int) -> _State:
+    """The state at the start of a score of the file: what is carried from bar to bar is new."""
+    fresh = _State(
+        part=part,
+        unsolved=state.unsolved,
+        header=state.header,
+        sheet=state.sheet,
+        last_page=state.last_page,
+        last_bottom=state.last_bottom,
+    )
+    fresh.opening = (piece, staves)
+    return fresh
 
 
-def _opening_clefs(page: Page, system: System) -> list[str]:
-    """The sign (G, F or C) of the clef that opens each staff of a system; empty for none."""
-    opening: list[str] = []
-    for staff in system.staves:
-        clefs = sorted(
-            (glyph.box.left, sign[0])
-            for glyph in page.glyphs
-            if (sign := names.clef(glyph.name)) is not None
-            and not sign[1]
-            and staff.left - staff.space <= glyph.box.left <= staff.left + 15 * staff.space
-            and staff.distance(glyph.box.middle_y) == 0.0
-        )
-        opening.append(clefs[0][1] if clefs else "")
-    return opening
+def _start_score(state: _State, part: partwise.Part, before: int) -> None:
+    """Mark the first bar made since a score began as its start, with the staves it has."""
+    if state.opening is None or len(part.bars) <= before:
+        return
+    piece, staves = state.opening
+    bar = part.bars[before]
+    bar.staves = staves
+    bar.piece = piece > 0
+    state.opening = None
 
 
 def _sheet(laid: list[tuple[Page, list[System]]]) -> partwise.Sheet | None:

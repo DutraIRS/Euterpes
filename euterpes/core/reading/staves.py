@@ -243,16 +243,28 @@ def find_systems(page: Page) -> list[System]:
     return sorted(systems, key=lambda system: system.staves[0].top)
 
 
-def _join_by_braces(page: Page, staves: Sequence[Staff], parents: list[int]) -> None:
+def braced(page: Page, staves: Sequence[Staff]) -> list[tuple[int, ...]]:
+    """The staves each brace of a page joins, by their index in ``staves``, one tuple per brace.
+
+    A brace stands just left of the staves it spans, its height covering their middle lines.
+    """
+    found: list[tuple[int, ...]] = []
     for glyph in page.glyphs:
         if not names.is_brace(glyph.name):
             continue
-        reached = [
+        reached = tuple(
             index
             for index, staff in enumerate(staves)
             if glyph.box.top <= staff.lines[2] <= glyph.box.bottom
             and 0 <= staff.left - glyph.box.right <= 4.0
-        ]
+        )
+        if len(reached) > 1:
+            found.append(reached)
+    return found
+
+
+def _join_by_braces(page: Page, staves: Sequence[Staff], parents: list[int]) -> None:
+    for reached in braced(page, staves):
         for index in reached[1:]:
             _join(parents, reached[0], index)
 
