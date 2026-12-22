@@ -61,6 +61,7 @@ from euterpes.omr_double_sharp import (
     without_lines,
     write_double_sharps,
 )
+from euterpes.omr_early import find_between, from_the_clef, with_bars_between, without_preface
 from euterpes.omr_extenders import find_extenders, write_extenders
 from euterpes.omr_fingers import (
     MIN_SCORE,
@@ -1305,6 +1306,7 @@ def read_pages(
         state["staff"], state["staves"] = 0, max(sum(len(row.staffs) for row in staffs), 1)
         tell(SEGMENTATION_SHARE)
         staffs = in_reading_order(staffs)
+        _without_preface(debug, staffs[:1] if state["page"] == 0 else [], progress)
         read_between(debug, staffs, kwargs)
         find_hairpins(debug, staffs, kwargs)
         find_bar_lines_on(debug, staffs, kwargs)
@@ -1348,6 +1350,15 @@ def read_pages(
             tell(1.0)
             state["done"] += 1
     return written
+
+
+def _without_preface(debug: Any, first: list[Any], progress: TextIO) -> None:
+    """Take the short staff of the old source off the first line of music of a piece."""
+    try:
+        for system in first:
+            without_preface(grey_picture(debug.original_image), system)
+    except Exception as error:  # whatever goes wrong, the staves are read whole
+        progress.write(f"preface not looked for: {error}\n")
 
 
 def _detecting_patches(detection: Any) -> list[tuple[Any, str, Any]]:
@@ -1427,10 +1438,13 @@ def _as_printed(
         slashed += [
             stem for stem in find_slashed(picture, size) if any(a < stem.top < b for a, b in near)
         ]
+    between = find_between(grey, lines, space)
     mended = []
     for voice in staffs:
+        voice = from_the_clef(voice)
         voice = as_high_as_written(voice, [staff for line in lines for staff in line], space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
+        voice = with_bars_between(voice, reach, between)
         voice = without_digits_as_trills(voice, digits, reach, ink, space)
         voice = without_slashes_as_beams(voice, slashed, space)
         voice = without_made_up_metres(voice, space)
