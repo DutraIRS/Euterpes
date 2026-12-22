@@ -49,6 +49,8 @@ Mientras está encendido, marca el tiempo junto con la partitura cuando esta sue
 
 Mientras el metrónomo marca, en cualquier página, un pequeño péndulo oscila junto a su botón en la barra inferior. Puedes desactivar el péndulo pequeño en Opciones.
 
+El metrónomo también puede oscilar **detrás de la partitura**, grande y pálido, para ver el pulso sin apartar la vista de las notas. Marca *Mostrarlo detrás de la partitura* en la flecha del botón de la barra inferior y ajusta allí su **tamaño**: se ve mientras el menú está abierto, así que ves el tamaño al elegirlo. Después aparece siempre que el metrónomo marca, con la vista elegida en la página Metrónomo. Las dos opciones están también en Opciones.
+
 ## Tu propio soundfont
 
 *Opciones ▸ Sonido* te permite añadir un archivo SoundFont 2 (`.sf2`).

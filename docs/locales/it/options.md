@@ -45,7 +45,7 @@ I temi sono nella pagina Aspetto, e i colori delle note, per leggerle, nella pag
 - **Senti suonare anche la mia parte**, **fai suonare le note che suono**, **accetta una nota giusta in qualsiasi ottava**, **registra ogni prova di esercitazione, per rivederla**.
 - Cosa mostra la partitura mentre suoni: le note che hai suonato come **ombre**, la nota al cursore che **vibra**, **quanto a lungo è stata tenuta ogni nota**.
 - **Un ciclo inizia più lentamente, poi accelera**: dove inizia un ciclo lento e di quanto accelera ogni passaggio. Le battute del ciclo appartengono al pezzo e si scelgono nel pannello di esercitazione.
-- **Tempistica**: il **ritardo dell'input** e il **pendolo** che oscilla con i clic.
+- **Tempistica**: il **ritardo dell'input** e il **pendolo** che oscilla con i clic, e il **metronomo dietro la partitura** con la sua dimensione.
 - **La nota che hai colpito**: la sua testa **pulsa**; oppure **tutta la nota cresce e trema**, poi torna normale.
 - **Schizzi da ogni nota che colpisci**: un alone in espansione, un'aura luminosa, scintille volanti, stelle scintillanti, cuori galleggianti. I **fuochi d'artificio** hanno un gruppo tutto loro.
 - **Colori degli effetti**: l'alone e il bagliore prendono sempre il colore di com'è andata la nota; scintille, stelle, cuori e fuochi d'artificio prendono la **palette** che scegli: arcobaleno (ogni colore, che cambia da nota a nota), caldo, freddo, pastello, oro, oppure **i miei tre colori**, che scegli con dei campioni.

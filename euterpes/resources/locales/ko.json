@@ -1564,5 +1564,10 @@
   ],
   "No music was read from page {pages} of {name}.": [
     "{name}의 {pages}쪽에서는 음악을 읽지 못했습니다."
-  ]
+  ],
+  "Show it behind the score": "악보 뒤에 표시",
+  "Show the metronome behind the score while it ticks": "메트로놈이 울리는 동안 악보 뒤에 표시",
+  "Size of the metronome behind the score": "악보 뒤 메트로놈의 크기",
+  "100 % fills the window from top to bottom.": "100 %이면 창의 위에서 아래까지 가득 찹니다.",
+  "Size": "크기"
 }

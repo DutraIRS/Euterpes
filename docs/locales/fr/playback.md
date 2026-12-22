@@ -43,6 +43,8 @@ Tant qu'il est allumé, il bat avec la partition quand elle joue, à chaque temp
 
 Tant que le métronome bat, sur n'importe quelle page, un petit pendule oscille à côté de son bouton dans la barre du bas. Désactivez ce petit pendule dans les Options.
 
+Le métronome peut aussi osciller **derrière la partition**, grand et pâle, pour voir la pulsation sans quitter les notes des yeux. Cochez *L'afficher derrière la partition* dans la flèche du bouton de la barre du bas et réglez-y sa **taille** : il se montre tant que le menu est ouvert, vous voyez donc la taille en la choisissant. Ensuite, il apparaît chaque fois que le métronome bat, dans la vue choisie sur la page Métronome. Les deux choix sont aussi dans les Options.
+
 ## Votre propre soundfont
 
 *Options ▸ Son* vous permet d'ajouter un fichier SoundFont 2 (`.sf2`).

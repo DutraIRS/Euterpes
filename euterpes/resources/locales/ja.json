@@ -1564,5 +1564,10 @@
   ],
   "No music was read from page {pages} of {name}.": [
     "{name} の {pages} ページからは楽譜を読み取れませんでした。"
-  ]
+  ],
+  "Show it behind the score": "スコアの後ろに表示",
+  "Show the metronome behind the score while it ticks": "鳴っている間、メトロノームをスコアの後ろに表示します",
+  "Size of the metronome behind the score": "スコアの後ろのメトロノームのサイズ",
+  "100 % fills the window from top to bottom.": "100 % でウィンドウの上から下までいっぱいになります。",
+  "Size": "サイズ"
 }

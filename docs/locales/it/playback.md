@@ -43,6 +43,8 @@ Quando è acceso, batte insieme alla partitura mentre la partitura suona, su ogn
 
 Mentre il metronomo batte, in qualunque pagina, un piccolo pendolo oscilla accanto al suo pulsante nella barra in basso. Puoi disattivare il piccolo pendolo nelle Opzioni.
 
+Il metronomo può anche oscillare **dietro la partitura**, grande e pallido, così vedi il battito senza staccare gli occhi dalle note. Spunta *Mostralo dietro la partitura* nella freccia del pulsante nella barra in basso e regola lì la **dimensione**: si vede finché il menu è aperto, così vedi la dimensione mentre la scegli. Poi compare ogni volta che il metronomo batte, nella vista scelta nella pagina Metronomo. Le due scelte sono anche nelle Opzioni.
+
 ## Il tuo soundfont
 
 *Opzioni ▸ Suono* ti permette di aggiungere un file SoundFont 2 (`.sf2`).

@@ -1642,5 +1642,10 @@
     "На странице {pages} файла {name} музыка не прочитана.",
     "На страницах {pages} файла {name} музыка не прочитана.",
     "На страницах {pages} файла {name} музыка не прочитана."
-  ]
+  ],
+  "Show it behind the score": "Показывать за нотами",
+  "Show the metronome behind the score while it ticks": "Показывать метроном за нотами, пока он тикает",
+  "Size of the metronome behind the score": "Размер метронома за нотами",
+  "100 % fills the window from top to bottom.": "100 % — от верха до низа окна.",
+  "Size": "Размер"
 }

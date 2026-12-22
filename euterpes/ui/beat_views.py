@@ -8,6 +8,7 @@ with the page's buttons, the slider and the pendulum's stick.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen
@@ -32,8 +33,12 @@ FRESH = 0.25
 class BeatView(QWidget):
     """Shows where the metronome is in its bar; painted by the subclasses."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, parent: QWidget | None = None, look: Callable[[], theme.Theme] = theme.current
+    ) -> None:
         super().__init__(parent)
+        self._look = look
+        """Gives the theme whose colours it is drawn in: the program's, or the score's."""
         self._swing: Swing | None = None
         self._per_bar = 4
         self.setMinimumSize(180, 150)
@@ -60,7 +65,7 @@ class BeatView(QWidget):
 
     def beat_colour(self, number: int) -> QColor:
         """The colour of a beat of the bar, from 1: the accent for the first, lit when it sounds."""
-        current = theme.current()
+        current = self._look()
         sounding = self._swing is not None and self._swing.beat == number and self.fresh()
         if sounding:
             return current.q("accent") if number == 1 else current.q("text")
@@ -83,7 +88,7 @@ class BarView(BeatView):
 
     def draw(self, painter: QPainter, box: QRectF) -> None:
         """Draw the marks, the ones gone by filled, the sounding one lit."""
-        current = theme.current()
+        current = self._look()
         count = self._per_bar
         gap = box.width() / count
         height = min(box.height() * 0.6, gap * 2.5)
@@ -136,7 +141,7 @@ class BallView(BeatView):
 
     def draw(self, painter: QPainter, box: QRectF) -> None:
         """Draw the box, the wall just hit lit, and the ball where the swing puts it."""
-        current = theme.current()
+        current = self._look()
         y = box.center().y()
         radius = min(box.height() * 0.12, box.width() * 0.06)
         wall = 2.0  # the frame's line: the ball stops against its inner edge
@@ -164,7 +169,7 @@ class CircleView(BeatView):
 
     def draw(self, painter: QPainter, box: QRectF) -> None:
         """Draw the rim with its beat ticks and the slice of the bar gone by."""
-        current = theme.current()
+        current = self._look()
         side = min(box.width(), box.height())
         disc = QRectF(box.center().x() - side / 2, box.center().y() - side / 2, side, side)
         painter.setPen(QPen(current.q("border_strong"), 2))

@@ -247,6 +247,11 @@ class MetronomePage(QWidget):
         """The tempo in beats a minute."""
         return self._slider.value()
 
+    @property
+    def beats_per_bar(self) -> int:
+        """The beats in a bar of the metronome on its own."""
+        return self._beats.value()
+
     def _set_tempo(self, per_minute: int) -> None:
         per_minute = min(max(int(per_minute), int(SLOWEST)), int(FASTEST))
         if self._slider.value() != per_minute:

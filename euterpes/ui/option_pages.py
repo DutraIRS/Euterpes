@@ -18,6 +18,7 @@ from euterpes.core.looping import MAX_PERCENT, MIN_PERCENT
 from euterpes.i18n import N_, _
 from euterpes.ui import papers
 from euterpes.ui.loop_box import MAX_STEP
+from euterpes.ui.metronome_ghost import LARGEST, SMALLEST
 from euterpes.ui.option_rows import (
     Caption,
     Choice,
@@ -686,6 +687,21 @@ _PRACTICE: tuple[Row, ...] = (
                 name="pendulum",
                 key=settings.SHOW_PENDULUM,
                 label=N_("Swing a pendulum while the music clicks"),
+            ),
+            Switch(
+                name="metronome_ghost",
+                key=settings.METRONOME_GHOST,
+                label=N_("Show the metronome behind the score while it ticks"),
+            ),
+            Whole(
+                name="metronome_ghost_size",
+                key=settings.METRONOME_GHOST_SIZE,
+                label=N_("Size of the metronome behind the score"),
+                tip=N_("100 % fills the window from top to bottom."),
+                low=SMALLEST,
+                high=LARGEST,
+                step=5,
+                suffix=" %",
             ),
         ),
     ),

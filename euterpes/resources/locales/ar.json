@@ -1759,5 +1759,10 @@
     "لم تُقرأ أي موسيقى من الصفحات {pages} من {name}.",
     "لم تُقرأ أي موسيقى من الصفحات {pages} من {name}.",
     "لم تُقرأ أي موسيقى من الصفحات {pages} من {name}."
-  ]
+  ],
+  "Show it behind the score": "إظهاره خلف المدونة",
+  "Show the metronome behind the score while it ticks": "إظهار المترونوم خلف المدونة ما دام ينقر",
+  "Size of the metronome behind the score": "حجم المترونوم خلف المدونة",
+  "100 % fills the window from top to bottom.": "100 % تملأ النافذة من أعلاها إلى أسفلها.",
+  "Size": "الحجم"
 }

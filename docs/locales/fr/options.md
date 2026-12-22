@@ -45,7 +45,7 @@ Les thèmes se trouvent sur la page Apparence, et les couleurs des notes, pour l
 - **Faire jouer aussi ma partie**, **faire entendre les notes que je joue**, **accepter la bonne note dans n'importe quelle octave**, **enregistrer chaque séance d'exercice pour la revoir**.
 - Ce que la partition montre pendant que vous jouez : les notes jouées en **ombre**, la note au curseur qui **bat**, **la durée pendant laquelle chaque note a été tenue**.
 - **Une boucle commence plus lentement, puis accélère** : où commence une boucle lente et de combien chaque passage est plus rapide. Les mesures de la boucle appartiennent à la pièce et se choisissent dans le panneau d'exercice.
-- **Synchronisation** : le **délai d'entrée** et le **pendule** qui oscille avec les clics.
+- **Synchronisation** : le **délai d'entrée** et le **pendule** qui oscille avec les clics, et le **métronome derrière la partition** avec sa taille.
 - **La note que vous avez jouée** : sa tête **bat** ; ou **toute la note grandit et tremble**, puis revient à la normale.
 - **Éclats à chaque note réussie** : un anneau de halo en expansion, une aura lumineuse, des étincelles volantes, des étoiles scintillantes, des cœurs flottants. Le **feu d'artifice** a son propre groupe.
 - **Couleurs des effets** : le halo et l'aura prennent toujours la couleur du résultat de la note ; les étincelles, étoiles, cœurs et feux d'artifice prennent la **palette** choisie : arc-en-ciel (toutes les couleurs, passant d'une note à l'autre), chaude, froide, pastel, or, ou **mes trois couleurs personnelles**, choisies avec des pastilles.

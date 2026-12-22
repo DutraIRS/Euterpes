@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import APP_NAME, SPONSOR_URL, settings
+from euterpes.core.metronome import beats_in
 from euterpes.core.selection import ScoreState
 from euterpes.core.transport import TransportState
 from euterpes.i18n import _
@@ -199,6 +200,11 @@ class MainWindow(QMainWindow):
         """Whether a practice run is going, whose end stops the metronome."""
         self._page = WRITE
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
+        self._ghost_previewed = False
+        """Whether the menu that sizes the metronome behind the score is open."""
+        self._ghost_wanted = (False, 0)
+        """Whether the metronome shows behind the score while it ticks, and how big."""
+        self._ghost_shown: tuple[bool, str, int] = (False, "", 0)
         self.restarting = False
         """Whether the window is closing so that the program starts again (a new language)."""
         self.note_click_count = 0
@@ -530,6 +536,8 @@ class MainWindow(QMainWindow):
         self._bar.metronome_toggled.connect(self._metronome.set_on)
         self._bar.metronome_page_requested.connect(lambda: self.show_page(METRONOME))
         self._bar.count_in_chosen.connect(self._choose_count_in)
+        self._bar.ghost_chosen.connect(self._choose_ghost)
+        self._bar.ghost_previewed.connect(self._preview_ghost)
         self._metronome.switched.connect(self._bar.show_metronome)
         self._metronome.count_in_changed.connect(self._set_count_in)
         self._practice.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
@@ -555,6 +563,7 @@ class MainWindow(QMainWindow):
         self._bar.show_count_in(count_in)
         self._metronome.show_count_in(count_in)
         self._player.set_count_in(count_in)
+        self._restore_ghost()
         self.display.restore()
         self._toolbar.set_collapsed(settings.get(settings.RIBBON_COLLAPSED))
         theme.apply_score_theme(settings.get(settings.SCORE_THEME))
@@ -575,6 +584,7 @@ class MainWindow(QMainWindow):
         self._choose_count_in(settings.get(settings.COUNT_IN_BARS))
         self.sound.apply_preferences()
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
+        self._restore_ghost()
         self.updates.show_preference()
 
     def set_theme(self, name: str) -> None:
@@ -964,6 +974,36 @@ class MainWindow(QMainWindow):
         self._metronome.show_count_in(bars)
         self._set_count_in(bars)
 
+    def _restore_ghost(self) -> None:
+        """The metronome behind the score as it was chosen last."""
+        shown = settings.get(settings.METRONOME_GHOST)
+        self._ghost_wanted = shown, settings.get(settings.METRONOME_GHOST_SIZE)
+        self._bar.show_ghost(*self._ghost_wanted)
+
+    def _choose_ghost(self, shown: bool, percent: int) -> None:
+        """The metronome behind the score, chosen from the bar."""
+        self._ghost_wanted = shown, percent
+        settings.put(settings.METRONOME_GHOST, shown)
+        settings.put(settings.METRONOME_GHOST_SIZE, percent)
+
+    def _preview_ghost(self, open_now: bool) -> None:
+        self._ghost_previewed = open_now
+
+    def _swing_ghost(self, ticking: bool, per_bar: int) -> None:
+        """The metronome behind the score: while it ticks, and while its size is chosen."""
+        wanted, percent = self._ghost_wanted
+        shown = (wanted and (ticking or self._ghost_previewed), self._metronome.view, percent)
+        if shown != self._ghost_shown:
+            self._ghost_shown = shown
+            self._view.show_ghost(*shown)
+        if shown[0]:
+            self._view.move_ghost(
+                self._player.swing() if ticking else None,
+                self._metronome.per_minute,
+                per_bar,
+                self._metronome.pendulum.side,
+            )
+
     def _tick(self) -> None:
         self._player.tick()
         self.sound.listen()
@@ -1024,6 +1064,10 @@ class MainWindow(QMainWindow):
             self._player.swing() if swinging else None,
             swinging,
             side=self._metronome.pendulum.side,
+        )
+        metre = self._document.score.time_at(position)
+        self._swing_ghost(
+            ticking, beats_in(metre) if self._player.playing else self._metronome.beats_per_bar
         )
 
     # Files and windows --------------------------------------------------------------------------

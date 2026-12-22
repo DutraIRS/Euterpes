@@ -43,6 +43,8 @@ While it is on, it clicks along with the score when the score plays, on every be
 
 While the metronome ticks, on whatever page, a small pendulum swings beside its button in the bottom bar. Turn the small pendulum off in Options.
 
+The metronome can also swing **behind the score**, large and pale, so you see the beat without looking away from the notes. Tick *Show it behind the score* in the arrow of the bottom bar's button and set its **size** there: it shows while the menu is open, so you see the size as you choose it. After that it appears whenever the metronome ticks, in the look chosen as **View** on the Metronome page. Both choices are in Options too.
+
 ## Your own soundfont
 
 *Options ▸ Sound* lets you add a SoundFont 2 (`.sf2`) file.

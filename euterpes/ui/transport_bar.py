@@ -23,13 +23,17 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QSpinBox,
     QToolButton,
+    QVBoxLayout,
     QWidget,
+    QWidgetAction,
 )
 
 from euterpes.core.metronome import Swing
 from euterpes.i18n import _, n_
 from euterpes.ui import icons, theme
 from euterpes.ui.import_progress import ImportStatus
+from euterpes.ui.metronome_ghost import LARGEST, SMALLEST
+from euterpes.ui.metronome_page import JumpSlider
 from euterpes.ui.pendulum import PendulumView
 
 
@@ -76,6 +80,10 @@ class TransportBar(QWidget):
     """Open the Metronome page, from the arrow of the metronome button."""
     count_in_chosen = Signal(int)
     """Bars of count-in chosen from the arrow of the metronome button."""
+    ghost_chosen = Signal(bool, int)
+    """Whether the metronome shows behind the score, and how big, from the button's arrow."""
+    ghost_previewed = Signal(bool)
+    """The arrow's menu opened or closed: the ghost shows meanwhile, ticking or not."""
     constant_speed_toggled = Signal(bool)
     loop_toggled = Signal(bool)
     """Repeat the chosen bars (chosen in the practice panel or with Alt on the score)."""
@@ -95,6 +103,8 @@ class TransportBar(QWidget):
         self._tempo = QSpinBox()
         self._metronome = _tool("metronome", "", checkable=True)
         self._count_ins: list[QAction] = []
+        self._ghost = QCheckBox(_("Show it behind the score"))
+        self._ghost_size = JumpSlider(Qt.Orientation.Horizontal)
         self._loop = _tool(
             "loop",
             _(
@@ -385,7 +395,49 @@ class TransportBar(QWidget):
             )
             group.addAction(action)
             self._count_ins.append(action)
+        menu.addSeparator()
+        menu.addAction(self._ghost_row(menu))
+        menu.aboutToShow.connect(lambda: self.ghost_previewed.emit(True))
+        menu.aboutToHide.connect(lambda: self.ghost_previewed.emit(False))
         return menu
+
+    def _ghost_row(self, menu: QMenu) -> QWidgetAction:
+        """The metronome behind the score: whether it shows, and its size.
+
+        They stand in the menu itself, which stays open meanwhile: the score is in sight behind it.
+        """
+        self._ghost_size.setRange(SMALLEST, LARGEST)
+        self._ghost_size.setMinimumWidth(110)
+        self._ghost_size.setAccessibleName(_("Size of the metronome behind the score"))
+        self._ghost_size.setToolTip(_("Size of the metronome behind the score"))
+        self._ghost.toggled.connect(self._ghost_size.setEnabled)
+        for changed in (self._ghost.toggled, self._ghost_size.valueChanged):
+            changed.connect(
+                lambda _value: self.ghost_chosen.emit(
+                    self._ghost.isChecked(), self._ghost_size.value()
+                )
+            )
+        held = QWidget(menu)
+        column = QVBoxLayout(held)
+        column.setContentsMargins(12, 4, 12, 6)
+        column.addWidget(self._ghost)
+        row = QHBoxLayout()
+        row.addWidget(QLabel(_("Size")))
+        row.addWidget(self._ghost_size, 1)
+        column.addLayout(row)
+        action = QWidgetAction(menu)
+        action.setDefaultWidget(held)
+        return action
+
+    def show_ghost(self, shown: bool, percent: int) -> None:
+        """Show the stored choices of the metronome behind the score, without a signal."""
+        for widget in (self._ghost, self._ghost_size):
+            widget.blockSignals(True)
+        self._ghost.setChecked(shown)
+        self._ghost_size.setValue(percent)
+        self._ghost_size.setEnabled(shown)
+        for widget in (self._ghost, self._ghost_size):
+            widget.blockSignals(False)
 
     def _metronome_switched(self, on: bool) -> None:
         self.show_metronome(on)

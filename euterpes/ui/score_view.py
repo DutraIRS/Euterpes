@@ -22,8 +22,9 @@ import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from fractions import Fraction
+from typing import Any
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QUrl, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import (
     QColor,
     QCursor,
@@ -35,10 +36,12 @@ from PySide6.QtGui import (
     QFontDatabase,
     QKeyEvent,
     QMouseEvent,
+    QMoveEvent,
     QPainter,
     QPaintEvent,
     QPen,
     QPixmap,
+    QRegion,
     QResizeEvent,
     QWheelEvent,
 )
@@ -58,6 +61,7 @@ from euterpes.core.engraving import (
     pinned_signs,
 )
 from euterpes.core.instruments import unplayable_notes
+from euterpes.core.metronome import Swing
 from euterpes.core.model import Score
 from euterpes.core.page_scale import (
     DEFAULT_SPACE_MM,
@@ -77,6 +81,7 @@ from euterpes.ui import (
     score_panes,
     theme,
 )
+from euterpes.ui.metronome_ghost import MetronomeGhost
 from euterpes.ui.practice_display import PracticeDisplay
 from euterpes.ui.recent_layouts import RecentLayouts
 from euterpes.ui.score_annotations import ScoreAnnotations
@@ -164,6 +169,8 @@ class ScoreView(ScoreAnnotations):
 
     def __init__(self, music_font: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.ghost = MetronomeGhost()
+        """The metronome shown behind the notes, when it is."""
         self._painter = ScorePainter(music_font)
         self._score: Score | None = None
         self._seconds_at: Callable[[Fraction], float] | None = None
@@ -849,6 +856,43 @@ class ScoreView(ScoreAnnotations):
         else:
             self._arrange()
 
+    # The metronome behind the notes -----------------------------------------------------------
+
+    def show_ghost(self, shown: bool, kind: str, percent: int) -> None:
+        """Show the metronome behind the notes, as one of its views and this big, or hide it."""
+        self.ghost.show(shown, kind, percent)
+        self.update()
+
+    def move_ghost(self, swing: Swing | None, per_minute: float, per_bar: int, side: float) -> None:
+        """Put the metronome behind the notes where it is now. The music stays as it was drawn."""
+        if self.ghost.move(swing, per_minute, per_bar, side) and self.ghost.shown:
+            super().update(self._ghost_box())
+
+    def _ghost_box(self) -> QRect:
+        """Where the metronome is drawn behind the notes; empty when it is not."""
+        return self.ghost.box(self._sight(), self.devicePixelRatioF())
+
+    def _sight(self) -> QRect:
+        """The part of the view in sight."""
+        area = self._scroll_area()
+        if area is None:
+            return self.rect()
+        port = area.viewport()
+        return QRect(self.mapFrom(port, QPoint(0, 0)), port.size()).intersected(self.rect())
+
+    def update(self, *area: Any) -> None:  # type: ignore[override]
+        """Draw the view again, or an area of it: the music there may have changed."""
+        if self.ghost.shown:
+            region = QRegion(*area) if area else QRegion(self.rect())
+            self.ghost.spoil(region)
+        super().update(*area)
+
+    def moveEvent(self, event: QMoveEvent) -> None:  # noqa: N802 - Qt's name
+        """Scrolling moves the view: the metronome stays in the middle of what is in sight."""
+        super().moveEvent(event)
+        if self.ghost.shown:
+            self.update()
+
     # Painting -------------------------------------------------------------------------------
 
     def colours(self) -> Colours:
@@ -886,8 +930,21 @@ class ScoreView(ScoreAnnotations):
         colours = self.colours()
         desk = QColor(colours.paper).darker(112) if self._page_mode else colours.paper
         painter.fillRect(self.rect(), desk)
+        self._paint_sheets(painter, colours)
+
+        def music(onto: QPainter, exposed: QRectF) -> None:
+            self._paint_music(onto, exposed, colours)
+
+        ghost = self._ghost_box()
+        if ghost.isEmpty():
+            music(painter, QRectF(event.rect()))
+        else:
+            self.ghost.paint(painter, ghost, event.region(), music)
+        painter.end()
+
+    def _paint_music(self, painter: QPainter, exposed: QRectF, colours: Colours) -> None:
+        """All that stands on the paper, in one part of the view."""
         if self._layout is not None:
-            exposed = QRectF(event.rect())
             for pane in self._panes:
                 if pane.clip.intersects(exposed) or (
                     pane.sheet is not None and pane.sheet.intersects(exposed)
@@ -903,7 +960,15 @@ class ScoreView(ScoreAnnotations):
             )
         self._paint_band(painter)
         self._paint_miniature(painter)
-        painter.end()
+
+    def _paint_sheets(self, painter: QPainter, colours: Colours) -> None:
+        """The sheets of paper of page mode, each with its shadow on the desk."""
+        shadow = QColor(theme.score_theme().q("text_muted"))
+        shadow.setAlpha(70)
+        for pane in self._panes if self._layout is not None else ():
+            if pane.sheet is not None:
+                painter.fillRect(pane.sheet.adjusted(3.0, 3.0, 3.0, 3.0), shadow)
+                painter.fillRect(pane.sheet, colours.paper)
 
     def _paint_miniature(self, painter: QPainter) -> None:
         """The armed tool's icon, centred on the pointer as a drag ghost is (ADR 9 §3)."""
@@ -972,10 +1037,6 @@ class ScoreView(ScoreAnnotations):
         assert self._layout is not None
         z = self._zoom
         if pane.sheet is not None:
-            shadow = QColor(theme.score_theme().q("text_muted"))
-            shadow.setAlpha(70)
-            painter.fillRect(pane.sheet.adjusted(3.0, 3.0, 3.0, 3.0), shadow)
-            painter.fillRect(pane.sheet, colours.paper)
             self._paint_dress(painter, pane, colours)
         shown = pane.clip.intersected(exposed)
         top = max((shown.top() - pane.dy) / z, pane.top) * z

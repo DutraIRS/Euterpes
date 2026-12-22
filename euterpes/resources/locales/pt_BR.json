@@ -1603,5 +1603,10 @@
   "No music was read from page {pages} of {name}.": [
     "Nenhuma música foi lida na página {pages} de {name}.",
     "Nenhuma música foi lida nas páginas {pages} de {name}."
-  ]
+  ],
+  "Show it behind the score": "Mostrar atrás da partitura",
+  "Show the metronome behind the score while it ticks": "Mostrar o metrônomo atrás da partitura enquanto ele marca",
+  "Size of the metronome behind the score": "Tamanho do metrônomo atrás da partitura",
+  "100 % fills the window from top to bottom.": "100 % preenche a janela de cima a baixo.",
+  "Size": "Tamanho"
 }

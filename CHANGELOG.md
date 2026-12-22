@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- The **metronome behind the score**: large and pale behind the notes, ticking in the look chosen on
+  the Metronome page. Its size is set in the arrow of the bottom bar's button, seen as it is chosen.
 - Scans: the **endings of a repeat** are read: the brackets over the music and their numbers, also
   where one goes on over the next line of music. Those the recognition made up elsewhere are gone.
 - Scans: **what is printed on a page can be asked for without its notes being read**

@@ -48,6 +48,8 @@ Solange es an ist, klickt es mit der Partitur, wenn sie spielt, auf jeden Schlag
 
 Solange das Metronom tickt, schwingt auf jeder Seite ein kleines Pendel neben seiner Schaltfläche in der unteren Leiste. Das kleine Pendel lässt sich in den Optionen abschalten.
 
+Das Metronom kann auch groß und blass **hinter der Partitur** schwingen, sodass Sie den Schlag sehen, ohne von den Noten wegzuschauen. Setzen Sie im Pfeil der Schaltfläche in der unteren Leiste den Haken bei *Hinter der Partitur zeigen* und stellen Sie dort die **Größe** ein: Es ist zu sehen, solange das Menü offen ist, sodass Sie die Größe beim Wählen sehen. Danach erscheint es immer, wenn das Metronom tickt, in der Ansicht, die auf der Metronom-Seite gewählt ist. Beides steht auch in den Optionen.
+
 ## Deine eigene Soundfont
 
 In *Optionen ▸ Klang* kannst du eine SoundFont-2-Datei (`.sf2`) hinzufügen.

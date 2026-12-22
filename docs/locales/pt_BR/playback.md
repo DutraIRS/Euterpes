@@ -77,6 +77,8 @@ começa de imediato.
 Enquanto o metrônomo bate, em qualquer página, um pêndulo pequeno oscila ao lado do botão na barra
 inferior. Desative-o em Opções.
 
+O metrônomo também pode balançar **atrás da partitura**, grande e claro, para você ver o pulso sem tirar os olhos das notas. Marque *Mostrar atrás da partitura* na seta do botão da barra inferior e ajuste ali o **tamanho**: ele aparece enquanto o menu está aberto, então você vê o tamanho ao escolher. Depois disso, aparece sempre que o metrônomo marca, na visualização escolhida na página Metrônomo. As duas escolhas também estão em Opções.
+
 ## Seu próprio soundfont
 
 *Opções ▸ Som* permite adicionar um arquivo SoundFont 2 (`.sf2`).

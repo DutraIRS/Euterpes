@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from statistics import median
 
-from euterpes.core.model import Score
+from euterpes.core.model import Score, TimeSignature
 from euterpes.core.timing import Timeline, beat_unit, beats
 
 
@@ -53,6 +53,11 @@ def clicks(score: Score, timeline: Timeline, count_in_bars: int = 0) -> tuple[Cl
     return tuple(sorted(found, key=lambda click: click.time))
 
 
+def beats_in(time: TimeSignature) -> int:
+    """How many times the metronome clicks in a bar of this metre: twice in 6/8, thrice in 3/4."""
+    return int(time.bar_length / beat_unit(time))
+
+
 def _count_in(score: Score, timeline: Timeline, bars: int) -> list[Click]:
     """The clicks before the music, counting back from the first full bar."""
     first = next((bar for bar in score.bars if bar.number != 0), None)
@@ -60,7 +65,7 @@ def _count_in(score: Score, timeline: Timeline, bars: int) -> list[Click]:
         return []
     time = score.time_at(first.start)
     unit = beat_unit(time)
-    per_bar = int(time.bar_length / unit)
+    per_bar = beats_in(time)
     found = []
     for back in range(1, bars * per_bar + 1):
         position = first.start - back * unit
