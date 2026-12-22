@@ -338,7 +338,7 @@ The Gradle project lives in `android/`.
   started with `adb shell am start -n io.github.dutrairs.euterpes/.SelfCheckActivity`; the
   report is in `adb logcat -s EuterpesCheck` and in `files/selfcheck.txt`.
   - `cv2_cases.json`, made with `python android/make_cv2_cases.py cv2_cases.json`: the OpenCV
-    calls homr makes, run again with the app's `cv2` (`app/src/main/python/cv2`) and compared
+    calls homr and Euterpes' own page readers make, run again with the app's `cv2` (`app/src/main/python/cv2`) and compared
     with the desktop's OpenCV.
   - `scan.png` with the six models in `files/models/`: the page read as the app reads a
     photograph; the result is written to `files/scan-read.json`, and the report gives the app's

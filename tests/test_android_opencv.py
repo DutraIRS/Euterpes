@@ -11,6 +11,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 STAND_IN = ROOT / "android" / "app" / "src" / "main" / "python" / "cv2" / "__init__.py"
+CASES = ROOT / "android" / "app" / "src" / "debug" / "python" / "cv2_cases.py"
+"""The calls the debug build makes on the phone, to compare with the desktop's OpenCV."""
 READERS = sorted((ROOT / "euterpes").glob("omr_*.py"))
 
 
@@ -34,16 +36,25 @@ def _names() -> set[str]:
     return names
 
 
-@pytest.mark.parametrize("reader", READERS, ids=lambda path: path.stem)
-def test_the_phone_has_what_a_page_reader_asks_of_opencv(reader: Path) -> None:
-    used = {
+def _asked(path: Path) -> set[str]:
+    """The names of ``cv2`` a file uses."""
+    return {
         node.attr
-        for node in ast.walk(_tree(reader))
+        for node in ast.walk(_tree(path))
         if isinstance(node, ast.Attribute)
         and isinstance(node.value, ast.Name)
         and node.value.id == "cv2"
     }
-    assert used <= _names()
+
+
+@pytest.mark.parametrize("reader", READERS, ids=lambda path: path.stem)
+def test_the_phone_has_what_a_page_reader_asks_of_opencv(reader: Path) -> None:
+    assert _asked(reader) <= _names()
+
+
+def test_each_function_they_call_is_compared_with_the_desktops_on_the_phone() -> None:
+    called = set().union(*(_asked(reader) for reader in READERS))
+    assert {name for name in called if not name.isupper()} <= _asked(CASES)
 
 
 def test_the_music_font_goes_to_the_phone_with_the_readers() -> None:

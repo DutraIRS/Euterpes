@@ -1,4 +1,4 @@
-"""OpenCV calls as homr and the wedge finder make them, to compare the app's cv2 with the desktop's.
+"""OpenCV calls as homr and the page readers make them, to compare the app's with the desktop's.
 
 Each case takes a ``cv2`` module and the inputs, and returns what it gives. The desktop runs them
 with the real OpenCV and saves inputs and results (``android/make_cv2_cases.py``); the debug
@@ -79,6 +79,10 @@ _ELLIPSE = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]])
 
 CASES: dict[str, Callable[[Any, Inputs], Any]] = {
     "imwrite and imread": _roundtrip,
+    "imdecode": lambda cv2, d: cv2.imdecode(d["png"], cv2.IMREAD_GRAYSCALE),
+    "imdecode of no picture": lambda cv2, d: cv2.imdecode(
+        np.arange(40, dtype=np.uint8), cv2.IMREAD_GRAYSCALE
+    ),
     "cvtColor to grey": lambda cv2, d: cv2.cvtColor(d["bgr"], cv2.COLOR_BGR2GRAY),
     "cvtColor to colour": lambda cv2, d: cv2.cvtColor(d["grey"], cv2.COLOR_GRAY2BGR),
     "resize smaller": lambda cv2, d: cv2.resize(d["grey"], (200, 150)),
@@ -101,6 +105,11 @@ CASES: dict[str, Callable[[Any, Inputs], Any]] = {
     "calcHist": lambda cv2, d: cv2.calcHist([d["bgr"]], [0], None, [256], [0, 256]),
     "createCLAHE": _clahe,
     "blur": lambda cv2, d: cv2.blur(d["bgr"], (7, 7)),
+    "GaussianBlur": lambda cv2, d: cv2.GaussianBlur(d["field"], (0, 0), 1.2),
+    "GaussianBlur of a page": lambda cv2, d: cv2.GaussianBlur(d["grey"], (0, 0), 1.6),
+    "matchTemplate": lambda cv2, d: cv2.matchTemplate(
+        d["field"], d["field"][5:17, 8:20], cv2.TM_CCOEFF_NORMED
+    ),
     "filter2D": lambda cv2, d: cv2.filter2D(d["grey"], cv2.CV_64F, _ELLIPSE),
     "getStructuringElement": lambda cv2, d: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 35)),
     "dilate": lambda cv2, d: cv2.dilate(
@@ -125,6 +134,14 @@ CASES: dict[str, Callable[[Any, Inputs], Any]] = {
     ),
     "findContours of nothing": lambda cv2, d: cv2.findContours(
         np.zeros((20, 20), np.uint8), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE
+    ),
+    "connectedComponents": lambda cv2, d: cv2.connectedComponents(d["ones"], connectivity=8),
+    "connectedComponentsWithStats": lambda cv2, d: cv2.connectedComponentsWithStats(d["ones"]),
+    "connectedComponentsWithStats by sides": lambda cv2, d: cv2.connectedComponentsWithStats(
+        d["ink"], connectivity=4
+    ),
+    "moments": lambda cv2, d: sorted(
+        cv2.moments(d["ones"][30:80, 40:90], True).items()
     ),
     "contourArea": lambda cv2, d: [cv2.contourArea(c) for c in _contours(cv2, d)],
     "boundingRect": lambda cv2, d: [cv2.boundingRect(c) for c in _contours(cv2, d)],
@@ -218,6 +235,7 @@ def inputs(cv2: Any) -> Inputs:
     mesh += rng.uniform(-5, 5, mesh.shape).astype(np.float32)
     return {
         "grey": grey,
+        "png": cv2.imencode(".png", bgr)[1].reshape(-1),
         "bgr": bgr,
         "ink": ink,
         "ones": (ink > 0).astype(np.uint8),
