@@ -540,3 +540,15 @@ def test_a_staff_whose_bars_are_empty_has_its_clef():
     assert (state.begun.clefs, bar.clefs) == ({2: Clef.BASS}, {})
     _open_clef(state, 1, [ClefSign(40.0, 1, Clef.ALTO, 28)], 50.0, bar)
     assert bar.clefs == {2: Clef.ALTO}
+
+
+def test_a_word_in_another_font_beside_a_tuplet_number_does_not_undo_it():
+    staff = Staff((40, 42, 44, 46, 48), 10, 200)
+    number = Word("5", Box(35, 36, 37, 38), 7.8, "Serif-Italic", False, True)
+    for word, count in (
+        (Word("pizz.", Box(38, 36, 46, 38.5), 9.9, "Serif", False, False), 1),
+        (Word("Ped.", Box(38, 36, 46, 38.5), 7.8, "Serif-Italic", False, True), 0),
+    ):
+        page = Page(0, 210, 297, words=(number, word))
+        found = build._tuplet_words(page, [System((staff,), ())], 0, 20.0)
+        assert sum(map(len, found.values())) == count

@@ -51,6 +51,16 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs made by **LilyPond before 2.4** (set by TeX) are read from their own signs and no longer as
+  a scan: the old names of the signs are known, staff lines drawn as thin boxes are lines, and the
+  numbers of their time signatures are read.
+- PDFs: a held note past another voice's beam, a flagged grace note that crosses a beam and two
+  voices with their stems on one line are each counted once and with their own beams, and a rest
+  midway between two lines of music goes to the one it is set by.
+- PDFs: a beam that passes **between the heads of a wide chord** is the other voice's, a tie to a
+  note two voices share leads to its own voice, and a slur over the end of a page is no longer taken
+  for a tie. A grace note under a metronome mark is kept, a tuplet's figure beside a word in another
+  font is read, and a remark such as `dol. express.` in the piano of a song is not sung.
 - PDFs of old music whose bar lines stand only between the staves: **a note that rings on over the
   bar line** is one long note, as printed, and where every staff rings over, the metre tells the bar
   line the page leaves out. There an accidental holds for its note and its repeats only, and a small

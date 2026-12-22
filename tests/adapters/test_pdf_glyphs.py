@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from euterpes.adapters.pdf_glyphs import read_pages
+from euterpes.adapters.pdf_glyphs import MM, read_pages
 from euterpes.core.reading.page import from_json, to_json
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pdf"
@@ -383,3 +383,40 @@ def test_a_narrow_character_with_no_letter_high_over_the_line_is_an_apostrophe()
         ("m", "C059-Roman"),
         ("e", "C059-Roman"),
     ]
+
+
+def test_a_head_drawn_with_no_point_at_its_utmost_has_the_box_of_its_ink():
+    """PDFium gives the box of the outline's control points, as wide as 0.4 and not 0.33."""
+    from euterpes.adapters.pdf_glyphs import Encoding, _glyph
+
+    boxes = {"noteheads.s2": (-0.035, 0.0, 0.365, 0.3)}
+    letter = _coded(62, 0.4 * 14.0)
+    letter.pt_box = (letter.pt_origin[0] - 0.035 * letter.size, *letter.pt_box[1:])
+    width, height = letter.pt_box[1] - letter.pt_box[0], letter.pt_box[3] - letter.pt_box[2]
+    plain = _glyph(letter, boxes, Encoding({62: "noteheads.s2"}, frozenset()))
+    ink = {"noteheads.s2": (0.0, 0.0, 0.33, 0.3)}
+    letter.box = type(letter.box)(10.0, 20.0, 10.0 + width * MM, 20.0 + height * MM)
+    head = _glyph(letter, boxes, Encoding({62: "noteheads.s2"}, frozenset(), ink))
+    assert plain.name == head.name == "noteheads.s2"
+    assert head.box.left == pytest.approx(10.0 + 0.035 * letter.size * MM)
+    assert letter.box.width - head.box.width == pytest.approx(0.07 * letter.size * MM)
+
+
+def test_a_font_of_digits_as_tall_as_its_size_is_the_old_one_of_time_signatures():
+    from euterpes.adapters.pdf_glyphs import Encoding, _is_music
+
+    old, text, new = ({"four": (0.0, 0.0, 0.8 * h, h)} for h in (1.0, 0.67, 0.5))
+    assert [_is_music({"four"}, "Fc", boxes) for boxes in (old, text, new)] == [True, False, True]
+    assert [Encoding({}, frozenset(), boxes).scale for boxes in (old, new)] == [2.0, 1.0]
+
+
+def test_a_nameless_font_whose_codes_begin_at_nought_tells_no_letters():
+    from euterpes.adapters.pdf_glyphs import _numbered
+
+    def char(font, code):
+        letter = _coded(code, 4.9)
+        letter.font = font
+        return letter
+
+    assert _numbered([char("", 0), char("", 1), None])
+    assert not _numbered([char("", 0), char("C059-Roman", 1), char("", ord("a"))])

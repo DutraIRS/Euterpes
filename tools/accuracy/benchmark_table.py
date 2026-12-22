@@ -1,11 +1,11 @@
 """The accuracy table: each corpus by notes and marks, each cell ``before -> now``.
 
-Work goes on in the newest rows, Mutopia ``train3`` and ``synthetic2`` (music composed at
-random by ``make_synthetic.py``). The Mutopia ``train`` and ``train2`` splits and
-``synthetic``, on which the reader was mended before, only guard against loss. The Kallimacheia
-scans follow. Columns are the notes (pitch, pitch and length, in place, precision) and every
-kind of mark. A cell is the share of what the truth writes that the read finds; ``-`` where the
-truth writes nothing. The last line counts the cells at 100 %.
+Work goes on in the newest rows, Mutopia ``train4`` and ``synthetic3`` (music composed at
+random by ``make_synthetic.py``). What a new PDF gets is their first run, before any work on
+them. The other rows, on which the reader was mended before, only guard against loss. The
+Kallimacheia scans follow. Columns are the notes (pitch, pitch and length, in place, precision)
+and every kind of mark. A cell is the share of what the truth writes that the read finds; ``-``
+where the truth writes nothing. The last line counts the cells at 100 %.
 
     python tools/accuracy/benchmark_table.py --now                  # the current tree
     python tools/accuracy/benchmark_table.py --now --baseline SHA   # and the tree at SHA
@@ -50,6 +50,7 @@ TOOLS = Path(__file__).resolve().parent
 MUTOPIA = Path("scratch/mutopia/p")
 SYNTHETIC = Path("scratch/synthetic")
 SYNTHETIC2 = Path("scratch/synthetic2")
+SYNTHETIC3 = Path("scratch/synthetic3")
 UNREADABLE = {"syn-dense-guitar", "syn-fingerings-left-right", "syn-page-break"}
 NOTES = ["pitch", "length", "placed", "precision"]
 MARKS = [
@@ -208,6 +209,8 @@ def corpora(held_out: bool) -> dict[str, tuple[Path, str, list[str]]]:
     split = json.loads((TOOLS / "omr_mutopia_split.json").read_text(encoding="utf-8"))
     syn = json.loads((TOOLS / "omr_synthetic_split.json").read_text(encoding="utf-8"))
     chosen = {
+        "train4": (MUTOPIA, "train4", list(split["train4"])),
+        "synthetic3": (SYNTHETIC3, "synthetic3", list(syn["synthetic3"])),
         "train3": (MUTOPIA, "train3", list(split["train3"])),
         "synthetic2": (SYNTHETIC2, "synthetic2", list(syn["synthetic2"])),
         "train": (MUTOPIA, "train", list(split["train"])),
@@ -415,7 +418,10 @@ def parser() -> argparse.ArgumentParser:
     cli.add_argument(
         "--only",
         nargs="+",
-        default=["train3", "synthetic2", "train", "train2", "synthetic", "test", "test2"],
+        default=[
+            *("train4", "synthetic3", "train3", "synthetic2"),
+            *("train", "train2", "synthetic", "test", "test2"),
+        ],
         help="the corpora to measure (default: all)",
     )
     cli.add_argument("--workers", type=int, default=max(1, min(4, (os.cpu_count() or 2) // 2)))

@@ -8,7 +8,7 @@ and its height on it.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import pairwise
@@ -393,6 +393,9 @@ def _own_glyphs(page: Page, systems: Sequence[System], index: int) -> dict[int, 
     places: dict[int, _Place | None] = {}
     far: list[tuple[Glyph, _Place]] = []
     for gi, glyph in enumerate(page.glyphs):
+        if names.rest(glyph.name) is not None:
+            places[gi] = _place_of_rest(systems, glyph)
+            continue
         if names.head(glyph.name) is None:
             signed = names.accidental(glyph.name) is not None
             height = glyph.y if signed else glyph.box.middle_y
@@ -406,6 +409,35 @@ def _own_glyphs(page: Page, systems: Sequence[System], index: int) -> dict[int, 
         if far and (names.is_dot(glyph.name) or names.accidental(glyph.name) is not None):
             places[gi] = next((to for head, to in far if _belongs(glyph, head)), place)
     return {gi: place[1] for gi, place in places.items() if place and place[0] == index}
+
+
+def _place_of_rest(systems: Sequence[System], rest: Glyph) -> _Place | None:
+    """The system and the staff a rest is on: the nearest, or the other of two about as near.
+
+    The rest of a third voice may stand far under its staff, midway to the next line of music. A
+    rest is set by half spaces from its own staff, and falls between them on the other.
+    """
+    height = rest.box.middle_y
+    near = nearest(systems, rest.box.left, height)
+    if near is None:
+        return None
+
+    def off(place: _Place) -> float:
+        staff = systems[place[0]].staves[place[1]]
+        steps = 2 * (rest.y - staff.top) / staff.space
+        return abs(steps - round(steps))
+
+    staff = systems[near[0]].staves[near[1]]
+    others = [
+        (number, n)
+        for number, system in enumerate(systems)
+        for n, other in enumerate(system.staves)
+        if number != near[0]
+        and staff.distance(height) > staff.space
+        and other.distance(height) - staff.distance(height) < staff.space
+        and other.left <= rest.box.left <= other.right
+    ]
+    return min([near, *others], key=off)
 
 
 def _belongs(sign: Glyph, head: Glyph) -> bool:
@@ -464,7 +496,14 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
     owners: dict[int, Upright] = {}
     split: list[tuple[_Draft, int]] = []
     near = _nearest_stems(work, heads, stems)
-    borne = {stem: [gi for gi in heads if _on_stem(work, gi, stem)] for stem in stems}
+    borne = {
+        stem: [
+            gi
+            for gi in heads
+            if _on_stem(work, gi, stem) and not _past_the_beam(work, gi, stem, beams, crossing)
+        ]
+        for stem, crossing in beams_of.items()
+    }
     wanted = Counter(gi for found in borne.values() for gi in found)
     on_side = {
         (gi, stem)
@@ -478,7 +517,7 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
             gi
             for gi in heads
             if gi not in taken
-            and _on_stem(work, gi, stem)
+            and gi in borne[stem]
             and _beside(work, gi, stem) <= near[gi] + 0.1 * work.space
             and (gi not in sided or (gi, stem) in on_side)
         ]
@@ -487,14 +526,16 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
         if mine:
             owners.update({gi: stem for gi in mine})
         else:
-            mine = _shared_heads(work, heads, stem, owners)
+            mine = _shared_heads(work, _short_of_beams(work, heads, stem, beams), stem, owners)
             mine = mine or _same_way(stem, crossing, owners, beams_of)
             for gi in mine:
                 del owners[gi]  # a head is shared by two stems at most
         mine = _with_stems(work, mine)
         if not mine:
             continue
-        for gi in _shared_heads(work, [gi for gi in heads if gi not in mine], stem, owners):
+        others = [gi for gi in heads if gi not in mine]
+        others = _short_of_beams(work, others, stem, beams)
+        for gi in _shared_heads(work, others, stem, owners):
             if len(_one_of_each_place(work, [*mine, gi], stem)) > len(mine):
                 mine.append(gi)  # the unison of a chord with the other voice's note
                 del owners[gi]
@@ -507,6 +548,8 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
             drafts.append(_Draft(hollow, None, 1, -direction, {}, {}, left=left))
             split.append((drafts[-1], len(drafts)))
         value = max(names.head(work.glyph(gi).name) or 0 for gi in mine)
+        crossing = _not_between(work, stem, beams, crossing, mine)
+        crossing = set() if _flagged(work, stem) else crossing - _inner_beams(stem, beams_of)
         trembled = {
             number
             for number in crossing
@@ -809,11 +852,79 @@ def _crossing(work: _Work, stem: Upright, beams: list[_Beam]) -> set[int]:
     for number, beam in enumerate(beams):
         if not beam.left - 0.15 <= stem.x <= beam.right + 0.15:
             continue
-        t = min(1.0, max(0.0, (stem.x - beam.left) / (beam.right - beam.left)))
-        middle = beam.left_y * (1 - t) + beam.right_y * t
+        middle = _height(stem, beam)
         if stem.top - 0.3 * work.space <= middle <= stem.bottom + 0.3 * work.space:
             found.add(number)
     return found
+
+
+def _past_the_beam(
+    work: _Work, gi: int, stem: Upright, beams: list[_Beam], crossing: Collection[int]
+) -> bool:
+    """Whether a head stands at the end of a stem that its beam is at, on the beam or past it.
+
+    It is another voice's: a stem's own heads are at its other end, clear of the beam.
+    """
+    y = work.glyph(gi).y
+    heights = [_height(stem, beams[number]) for number in crossing]
+    near = 0.5 * work.space
+    low = [height for height in heights if stem.bottom - height < near]
+    high = [height for height in heights if height - stem.top < near]
+    if low and not high:
+        return y > min(low) and y - stem.top > 2 * work.space
+    return bool(high) and not low and y < max(high) and stem.bottom - y > 2 * work.space
+
+
+def _short_of_beams(
+    work: _Work, heads: list[int], stem: Upright, beams: list[_Beam]
+) -> list[int]:
+    """The heads that are not at a stem's beamed end."""
+    crossing = _crossing(work, stem, beams)
+    return [gi for gi in heads if not _past_the_beam(work, gi, stem, beams, crossing)]
+
+
+def _flagged(work: _Work, stem: Upright) -> bool:
+    """Whether a flag hangs at an end of a stem: a beam that crosses it is then no beam of its."""
+    return any(
+        names.flag(glyph.name) is not None
+        and abs(glyph.x - stem.x) < 0.4 * work.space
+        and min(abs(glyph.y - stem.top), abs(glyph.y - stem.bottom)) < 0.5 * work.space
+        for glyph in work.page.glyphs
+    )
+
+
+def _inner_beams(stem: Upright, beams_of: dict[Upright, set[int]]) -> set[int]:
+    """The beams that end a shorter stem drawn on this one, when this one goes on to its own.
+
+    Two voices with their stems the same way stand in one place: the long stem crosses the beams
+    of the short one.
+    """
+    mine = beams_of[stem]
+    for other, theirs in beams_of.items():
+        same = other is not stem and abs(other.x - stem.x) < 0.05
+        overlap = min(other.bottom, stem.bottom) - max(other.top, stem.top) > 0
+        if same and overlap and theirs and theirs < mine:
+            return theirs
+    return set()
+
+
+def _not_between(
+    work: _Work, stem: Upright, beams: list[_Beam], crossing: set[int], heads: list[int]
+) -> set[int]:
+    """The beams of a stem, without those that cross it between two of its heads.
+
+    A beam stands at a stem's end, clear of the heads. One that passes between the heads of a
+    wide chord is that of another voice, whose notes stand among them.
+    """
+    heights = [work.glyph(gi).y for gi in heads]
+    top, bottom = min(heights) + 0.5 * work.space, max(heights) - 0.5 * work.space
+    return {number for number in crossing if not top < _height(stem, beams[number]) < bottom}
+
+
+def _height(stem: Upright, beam: _Beam) -> float:
+    """How high on the page a beam crosses a stem."""
+    t = min(1.0, max(0.0, (stem.x - beam.left) / (beam.right - beam.left)))
+    return beam.left_y * (1 - t) + beam.right_y * t
 
 
 def _centred(work: _Work, stem: Upright, beam: _Beam) -> bool:
@@ -827,12 +938,7 @@ def _levels(work: _Work, stem: Upright, beams: list[_Beam], crossing: set[int]) 
     An engraver may draw one beam as several shapes, one for each stretch between two stems,
     so shapes that cross the stem at the same height count once.
     """
-    heights = []
-    for number in crossing:
-        beam = beams[number]
-        t = min(1.0, max(0.0, (stem.x - beam.left) / (beam.right - beam.left)))
-        heights.append(beam.left_y * (1 - t) + beam.right_y * t)
-    heights.sort()
+    heights = sorted(_height(stem, beams[number]) for number in crossing)
     levels = 0
     last: float | None = None
     for height in heights:

@@ -180,13 +180,21 @@ def _rhythm_staves(
     ]
 
 
+_RULE = 0.35
+"""How thick, in millimetres, a filled box is at most that stands for a line."""
+
+
 def _level_lines(page: Page) -> list[list[tuple[float, float, float]]]:
     """The long level lines of a page as (height, left, right), those of one extent together."""
     groups: dict[tuple[int, int], list[tuple[float, float, float]]] = {}
     for stroke in page.strokes:
-        if stroke.shape != "line":
+        if stroke.shape == "polygon" and stroke.filled and stroke.box.height <= _RULE:
+            box = stroke.box  # TeX draws a line as a filled box
+            (x0, y0), (x1, y1) = (box.left, box.middle_y), (box.right, box.middle_y)
+        elif stroke.shape == "line":
+            (x0, y0), (x1, y1) = stroke.corners
+        else:
             continue
-        (x0, y0), (x1, y1) = stroke.corners
         if abs(y0 - y1) >= 0.05 or abs(x0 - x1) <= 10.0:
             continue
         left, right = min(x0, x1), max(x0, x1)

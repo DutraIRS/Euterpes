@@ -71,6 +71,11 @@ class _Post:
     points: tuple[tuple[float, float], ...]
 
 
+_TINY = 0.3
+"""A curve shorter than this, in millimetres, is a tie or nothing: no slur is drawn so short. The
+tie of a note set aside in its chord may be hardly more than a dot."""
+
+
 def arcs(page: Page) -> list[Arc]:
     """The slurs' and ties' curves of a page."""
     found: list[Arc] = []
@@ -79,15 +84,26 @@ def arcs(page: Page) -> list[Arc]:
             continue
         first, last = stroke.points[0], stroke.points[3]
         left, right = (first, last) if first[0] <= last[0] else (last, first)
-        if right[0] - left[0] < 0.3:  # the tie of a note set aside in a chord may be tiny
+        if right[0] - left[0] < _TINY / 3:
             continue
         controls = (stroke.points[1][1] + stroke.points[2][1]) / 2
         found.append(Arc(left, right, controls < (left[1] + right[1]) / 2))
     return found
 
 
-def read_joins(page: Page, systems: Sequence[System], index: int, found: Found) -> Joins:
-    """The ties and slurs of one system."""
+_Line = tuple[Page, Sequence[System], int]
+"""A line of music: its page, the systems of that page, and which of them it is."""
+
+
+def read_joins(
+    page: Page,
+    systems: Sequence[System],
+    index: int,
+    found: Found,
+    after: tuple[Page, Sequence[System]] | None = None,
+) -> Joins:
+    """The ties and slurs of one system; ``after`` is the next page with its systems, if any."""
+    following = _next_line((page, systems, index), after)
     space = systems[index].space
     chords = found.chords
     if not chords:
@@ -104,19 +120,27 @@ def read_joins(page: Page, systems: Sequence[System], index: int, found: Found) 
             continue
         level = abs(arc.left[1] - arc.right[1]) <= 0.15 * space
         tie, end = _tie(arc, chords, space, edges[1], ties) if level else (None, None)
-        if tie and arc.right[0] > edges[1] + space and index + 1 < len(systems):
-            chord = chords[tie[0]]
-            where = chord.staff, chord.heads[tie[1]].position
-            tie = tie if _tied_on(page, systems, index + 1, where) else None
+        if tie and arc.right[0] > edges[1] + space:
+            tie = _goes_on((page, systems, index), following, chords, tie, arc)
         if tie is not None:
             ties.add(tie)
             if end is not None:
                 tied[end] = tie
+        elif arc.right[0] - arc.left[0] < _TINY:
+            continue
         elif not level or not _is_second_half(arc, chords, space, edges[0]):
             slur = _slur(arc, posts, space, edges)
             if slur is not None:
                 slurs.append(slur)
     return Joins(frozenset(ties), tuple(slurs), tied)
+
+
+def _next_line(line: _Line, after: tuple[Page, Sequence[System]] | None) -> _Line | None:
+    """The line of music after one, which may be the first of the next page; None at the end."""
+    page, systems, index = line
+    if index + 1 < len(systems):
+        return page, systems, index + 1
+    return (*after, 0) if after else None
 
 
 def _from_outside(arc: Arc) -> tuple[bool, float]:
@@ -192,15 +216,47 @@ def _touches(stem: Upright, head: Box, space: float) -> bool:
     )
 
 
-def _tied_on(page: Page, systems: Sequence[System], following: int, where: tuple[int, int]) -> bool:
-    """Whether a tie over the end of a line has its other half on the line following it.
+def _goes_on(
+    line: _Line,
+    following: _Line | None,
+    chords: Sequence[Chord],
+    tie: tuple[int, int],
+    arc: Arc,
+) -> tuple[int, int] | None:
+    """The head a tie over the end of a line begins at; None when the next line has no end of it."""
+    chord = chords[tie[0]]
+    where = chord.staff, chord.heads[tie[1]].position, arc.left[0]
+    return tie if following is None or _tied_on(line, following, where) else None
 
-    ``where`` is the staff and the place on it of the tied head. The slur of a note that is
-    slurred over the end of its line looks like a tie there. The next line tells them apart: a
-    tie's other half ends short of the first head at that place, and a slur's goes on. When the
-    clef has changed the place is another, and the tie is looked for at every place.
+
+def _clef_by(line: _Line, number: int, x: float) -> str:
+    """The name and the line of the last clef of a staff left of ``x``; empty for none."""
+    page, systems, index = line
+    staff = systems[index].staves[number]
+    clefs = [
+        glyph
+        for glyph in page.glyphs
+        if names.clef(glyph.name) is not None
+        and glyph.box.left < x
+        and nearest(systems, glyph.box.left, glyph.y) == (index, number)
+    ]
+    if not clefs:
+        return ""
+    last = max(clefs, key=lambda glyph: glyph.box.left)
+    sign = names.clef(last.name)
+    return f"{sign[0] if sign else ''} {round(staff.position(last.y))}"
+
+
+def _tied_on(line: _Line, after: _Line, where: tuple[int, int, float]) -> bool:
+    """Whether a tie over the end of a line has its other half on the line ``after`` it.
+
+    ``where`` is the staff, the place on it of the tied head, and where the tie begins. The slur
+    of a note that is slurred over the end of its line looks like a tie there. The next line tells
+    them apart: a tie's other half ends short of the first head at that place, and a slur's goes
+    on. When the clef has changed the place is another, and the tie is looked for at every place.
     """
-    staff_index, position = where
+    staff_index, position, x = where
+    page, systems, following = after
     if staff_index >= len(systems[following].staves):
         return True
     staff, space = systems[following].staves[staff_index], systems[following].space
@@ -219,7 +275,10 @@ def _tied_on(page: Page, systems: Sequence[System], following: int, where: tuple
             }
             close = min(1.4 * space, min(gaps.values(), default=0) + 0.3 * space)
             reached.update(place for place, gap in gaps.items() if gap <= close)
-    return position in reached or (position not in firsts and bool(reached))
+    if position in reached or position in firsts or not reached:
+        return position in reached
+    first = min((glyph.box.left for glyph in firsts.values()), default=0.0)
+    return _clef_by(line, staff_index, x) != _clef_by(after, staff_index, first)
 
 
 def _is_second_half(arc: Arc, chords: Sequence[Chord], space: float, first_x: float) -> bool:
@@ -283,6 +342,7 @@ def _tie(
         )
         for end, like in likes:
             if _between(arc, head.glyph, like, space):
+                end = _of_its_voice(chords, chord, end)
                 if not _passed_over(chords, number, end[0]):
                     return (number, head_number), end  # one between them is another voice's
                 others.append(((number, head_number), end))
@@ -296,6 +356,20 @@ def _tie(
         and abs(chords[number].heads[head_number].glyph.y - arc.left[1]) < 1.1 * space
     ]
     return (clear[0] if clear and arc.right[0] > last_x + space else None), None
+
+
+def _of_its_voice(chords: Sequence[Chord], start: Chord, end: tuple[int, int]) -> tuple[int, int]:
+    """The head a tie leads to; of two in one place, the one whose stem goes as that it is from."""
+    first = chords[end[0]]
+    if not start.stem or first.stem == start.stem:
+        return end
+    position = first.heads[end[1]].position
+    for number, chord in enumerate(chords):
+        if chord.stem == start.stem and chord.staff == first.staff and chord.x == first.x:
+            for place, head in enumerate(chord.heads):
+                if head.position == position and not chord.small:
+                    return number, place
+    return end
 
 
 def _passed_over(chords: Sequence[Chord], start: int, end: int) -> bool:

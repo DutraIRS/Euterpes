@@ -170,3 +170,15 @@ def test_a_bar_line_may_stand_between_the_staves_alone():
     systems = find_systems(Page(0, 210, 297, strokes=tuple(strokes)))
     assert [len(system.staves) for system in systems] == [3]
     assert [boundary.left for boundary in systems[0].boundaries] == [100]
+
+
+def test_staff_lines_drawn_as_thin_filled_boxes_are_lines():
+    """So TeX draws its rules; a beam is thicker."""
+
+    def rule(y, thick):
+        corners = ((20.0, y), (180.0, y), (180.0, y + thick), (20.0, y + thick))
+        return Stroke("MLLLL", (*corners, corners[0]), filled=True)
+
+    for thick, count in ((0.18, 1), (0.8, 0)):
+        page = Page(0, 210, 297, strokes=tuple(rule(40 + n * 1.75, thick) for n in range(5)))
+        assert len(find_staves(page)) == count

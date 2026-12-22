@@ -476,6 +476,7 @@ def read_words(
     sung: Collection[_Font] | None = None,
     dynamics: Sequence[tuple[int, float, float, float]] = (),
     outlines: Outlines | None = None,
+    unsung: Collection[int] = (),
 ) -> SystemWords:
     """The words of one system.
 
@@ -483,7 +484,8 @@ def read_words(
     carry on the syllable before them, and ``sung`` the fonts the piece's lyrics are set in
     (:func:`lyric_fonts`), found from this system alone when not given. ``dynamics`` are where
     its dynamics stand: (chord, left end, right end, height). ``outlines`` tell the owners of the
-    page's marks; they are found when not given.
+    page's marks; they are found when not given. ``unsung`` are the staves that nothing is sung
+    under in the systems like this one (:func:`unsung_staves`).
     """
     outlines = outlines or Outlines(page, systems)
     if sung is None:
@@ -506,7 +508,7 @@ def read_words(
     bold = _tempo_phrases(page, systems, index, outlines)
     bold_used = {w for p in bold for w in rest if _inside(w, p)}
     rest = [w for w in rest if w not in bold_used]
-    syllables, lyric_words = _lyrics(page, system, found, rest, (held, sung))
+    syllables, lyric_words = _lyrics(page, system, found, rest, (held, sung, unsung))
     text = _paragraph(page, systems, index)
     plain = [w for w in rest if w not in lyric_words and not any(_within(w.box, b) for b in text)]
     at_notes = _at_notes(system, found, plain, dynamics, (outlines, index))
@@ -562,7 +564,6 @@ def _tempos(
 ) -> tuple[list[TempoMark], set[Word], set[int]]:
     system = systems[index]
     space = system.space
-    top = system.staves[0].top
     low, high = _tempo_band(system)
     phrases_found = _tempo_phrases(page, systems, index, outlines)
     marks: list[tuple[float, float, float, int, Fraction | None, int | None]] = []
@@ -578,8 +579,8 @@ def _tempos(
         number, holder = _number(word, text, mine, space)
         if number is None or holder is None:
             continue
-        chord = _metronome_chord(found, word, top, space)
-        beat = _metronome_beat(page, word, top, space)
+        chord = _metronome_chord(found, word, space)
+        beat = _metronome_beat(page, word, space)
         if chord is not None:
             value = found.chords[chord]
             beat = Fraction(1, 2**value.value) * (Fraction(3, 2) if value.dots else 1)
@@ -624,13 +625,13 @@ def _number(
     return None, None
 
 
-def _metronome_chord(found: Found, word: Word, top: float, space: float) -> int | None:
+def _metronome_chord(found: Found, word: Word, space: float) -> int | None:
+    """The note of a metronome mark, when it was read as a chord: left of the ``=`` and level."""
     best: tuple[float, int] | None = None
     for number, chord in enumerate(found.chords):
-        if chord.rest is not None:
-            continue
-        above = all(head.glyph.y < top - 1.5 * space for head in chord.heads)
-        if not (chord.small or above):
+        if chord.rest is not None or any(
+            abs(head.glyph.y - word.box.middle_y) > 1.5 * space for head in chord.heads
+        ):
             continue
         gap = word.box.left - chord.x
         if 0 <= gap <= 4 * space and (best is None or gap < best[0]):
@@ -638,14 +639,14 @@ def _metronome_chord(found: Found, word: Word, top: float, space: float) -> int 
     return None if best is None else best[1]
 
 
-def _metronome_beat(page: Page, word: Word, top: float, space: float) -> Fraction:
+def _metronome_beat(page: Page, word: Word, space: float) -> Fraction:
     """The note of a metronome mark, from the signs left of its ``=``; a quarter when none."""
     heads = [
         g
         for g in page.glyphs
         if names.head(g.name) is not None
         and 0 <= word.box.left - g.box.left <= 5 * space
-        and abs(g.box.middle_y - word.box.middle_y) <= 3 * space
+        and abs(g.box.middle_y - word.box.middle_y) <= 1.5 * space
     ]
     if not heads:
         return Fraction(1, 4)
@@ -655,7 +656,8 @@ def _metronome_beat(page: Page, word: Word, top: float, space: float) -> Fractio
         for glyph in page.glyphs:
             flag = names.flag(glyph.name)
             near = (
-                abs(glyph.box.left - head.box.right) <= space and abs(glyph.y - head.y) <= 5 * space
+                abs(glyph.box.left - head.box.right) <= space
+                and 0 < head.y - glyph.y <= 5 * space  # on its stem, which goes up
             )
             if flag is not None and near:
                 value = flag[0]
@@ -916,6 +918,30 @@ def lyric_fonts(laid: Iterable[tuple[Page, Sequence[System]]]) -> frozenset[_Fon
     return _sung_fonts(rows, space)
 
 
+def unsung_staves(
+    laid: Iterable[tuple[Page, Sequence[System]]], fonts: Collection[_Font]
+) -> frozenset[tuple[int, int]]:
+    """The staves that never have a line of lyrics under them, where others of their system do.
+
+    Each is told by how many staves its systems have and its place among them. A word or two
+    there, in the font of the lyrics and at a note as it may happen, is a remark for the player.
+    """
+    sung: dict[int, set[int]] = {}
+    for page, systems in laid:
+        for index, system in enumerate(systems):
+            for row in system_rows(page, systems, index):
+                if _is_long(row) and any(font in fonts for font in _by_font(row)):
+                    sung.setdefault(len(system.staves), set()).add(row.staff)
+    return frozenset(
+        (count, staff) for count, those in sung.items() for staff in set(range(count)) - those
+    )
+
+
+def _is_long(row: _Row) -> bool:
+    """Whether a row has three words or more, or a hyphen, as only lyrics have between words."""
+    return len(row.words) >= 3 or any(word.text in _HYPHENS for word in row.words)
+
+
 def system_rows(page: Page, systems: Sequence[System], index: int) -> list[_Row]:
     """The rows of words under the staves of a system, the footer left out."""
     footer = _footer_top(page, systems)
@@ -1011,16 +1037,17 @@ def _lyrics(
     system: System,
     found: Found,
     words: list[Word],
-    known: tuple[Collection[int], Collection[_Font]],
+    known: tuple[Collection[int], Collection[_Font], Collection[int]],
 ) -> tuple[list[Syllable], set[Word]]:
-    """The lyrics of a system; ``known`` are the held chords and the fonts sung."""
+    """The lyrics of a system; ``known`` are the held chords, the fonts and the staves not sung."""
     space = system.space
-    held, fonts = known
+    held, fonts, unsung = known
     rows = _in_the_lyrics_size(
         [
             _Row(row.staff, kept)
             for row in _rows(system, words)
-            if (kept := _sung_words(row, found, fonts, space))
+            if (row.staff not in unsung or _is_long(row))
+            and (kept := _sung_words(row, found, fonts, space))
         ]
     )
     verse_of: dict[int, int] = {}

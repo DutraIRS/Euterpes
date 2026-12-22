@@ -15,14 +15,16 @@ import hashlib
 import io
 import math
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import pypdfium2 as pdfium
 import pypdfium2.raw as raw
 from fontTools.cffLib import CFFFontSet
-from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.boundsPen import BoundsPen, ControlBoundsPen
 
+from euterpes.core.reading.old_names import todays_names
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 
 MM = 25.4 / 72.0
@@ -76,11 +78,21 @@ _TEXT_FACES = ("ital", "roma", "bold", "obli")
 bar numbers) has the glyph names of LilyPond's font of digits; its name tells them apart."""
 
 
-def _is_music(names: set[str], font_name: str) -> bool:
+def _is_music(names: set[str], font_name: str, boxes: _Boxes) -> bool:
     if any(name.startswith(_MUSIC_PREFIXES) for name in names):
         return True
     only_digits = bool(names) and names <= _DIGITS_AND_LETTERS
-    return only_digits and not any(part in font_name.lower() for part in _TEXT_FACES)
+    if not only_digits or any(part in font_name.lower() for part in _TEXT_FACES):
+        return False
+    return not 0.6 <= _digits_height(boxes) <= 0.8  # as those of every text face are
+
+
+def _digits_height(boxes: _Boxes) -> float:
+    """How tall the digits of a font are, in its size; 0 for a font without any."""
+    return max((boxes[name][3] - boxes[name][1] for name in _DIGITS if name in boxes), default=0.0)
+
+
+_DIGITS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 
 
 class Encoding:
@@ -89,13 +101,22 @@ class Encoding:
     A subset font of a notation program lists the glyphs it holds and the code of each. A code
     that the list does not name is drawn with one of the glyphs that no code names: LilyPond 2.10
     leaves its note heads out of the list, so a head is one of the glyphs left over.
+
+    ``ink`` are the boxes of what the glyphs draw. PDFium gives a character the box of its
+    outline's control points, which is wider where a curve has no point at its utmost. ``scale``
+    is what the font's size is to be taken times: up to version 2.3 the numbers of the time
+    signatures were a font of their own, as tall as its size, and not half of it as since.
     """
 
-    __slots__ = ("left_out", "names")
+    __slots__ = ("ink", "left_out", "names", "scale")
 
-    def __init__(self, names: dict[int, str], left_out: frozenset[str]) -> None:
+    def __init__(
+        self, names: dict[int, str], left_out: frozenset[str], ink: _Boxes | None = None
+    ) -> None:
         self.names = names
         self.left_out = left_out
+        self.ink = ink or {}
+        self.scale = 2.0 if _digits_height(self.ink) > 0.9 else 1.0
 
 
 _Read = tuple[_Boxes, bool, Encoding]
@@ -139,12 +160,21 @@ def _font_data(font: Any) -> bytes:
     return bytes(data)
 
 
-def _own_encoding(top: Any, names: set[str]) -> Encoding:
+def _own_encoding(
+    top: Any, names: set[str], old: Mapping[str, str] | None = None, ink: _Boxes | None = None
+) -> Encoding:
+    """The codes of a font's glyphs; ``old`` gives those with an old name the one of today."""
+    old = old or {}
     table = getattr(top, "Encoding", None)
     coded: dict[int, str] = {}
     if isinstance(table, list):
         coded = {code: name for code, name in enumerate(table) if name in names}
-    return Encoding(coded, frozenset(names - set(coded.values())))
+    left_out = names - set(coded.values())
+    return Encoding(
+        {code: old.get(name, name) for code, name in coded.items()},
+        frozenset(old.get(name, name) for name in left_out),
+        ink,
+    )
 
 
 def _read_font(blob: bytes, font_name: str) -> _Read:
@@ -157,17 +187,21 @@ def _read_font(blob: bytes, font_name: str) -> _Read:
         top = cff[0]
         unit = getattr(top, "FontMatrix", [0.001])[0]
         boxes: _Boxes = {}
+        old = todays_names([name for name in top.charset if name != ".notdef"])
+        ink: _Boxes = {}
         for name in top.charset:
-            pen = BoundsPen(None)
-            top.CharStrings[name].draw(pen)
-            if name != ".notdef" and pen.bounds:
-                x0, y0, x1, y1 = (value * unit for value in pen.bounds)
-                boxes[name] = (x0, y0, x1, y1)
-        names = set(top.charset) - {".notdef"}
-        encoding = _own_encoding(top, names)
+            if name == ".notdef":
+                continue
+            for pen, kept in ((ControlBoundsPen(None), boxes), (BoundsPen(None), ink)):
+                top.CharStrings[name].draw(pen)
+                if pen.bounds:
+                    x0, y0, x1, y1 = (value * unit for value in pen.bounds)
+                    kept[old.get(name, name)] = (x0, y0, x1, y1)
+        encoding = _own_encoding(top, set(top.charset) - {".notdef"}, old, ink)
+        names = {old.get(name, name) for name in top.charset if name != ".notdef"}
     except Exception:
         return {}, False, none
-    return boxes, _is_music(names, font_name), encoding
+    return boxes, _is_music(names, font_name, boxes), encoding
 
 
 def read_pages(pdf: Path) -> list[Page]:
@@ -193,9 +227,11 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
     textpage = page.get_textpage()
     glyphs: list[Glyph] = []
     letters: list[_Letter | None] = []
-    for index in range(raw.FPDFText_CountChars(textpage.raw)):
-        char = _character(textpage, index, view)
-        if char is None:
+    count = raw.FPDFText_CountChars(textpage.raw)
+    chars = [_character(textpage, index, view) for index in range(count)]
+    numbered = _numbered(chars)
+    for char in chars:
+        if char is None or (numbered and not char.font and char.letter != "\0"):
             letters.append(None)
             continue
         boxes, is_music = fonts.of(char.font_handle, char.font)
@@ -406,13 +442,42 @@ def _glyph(char: _Letter, boxes: _Boxes, encoding: Encoding | None = None) -> Gl
         return Glyph("", char.box, char.origin_x, char.origin_y, char.size, char.font, 0.0)
     best_error, best = errors[0]
     near = any(name != best and error - best_error <= 0.05 for error, name in errors[1:])
-    return Glyph(
-        best, char.box, char.origin_x, char.origin_y, char.size, char.font, 0.5 if near else 1.0
+    ink = encoding.ink.get(best) if encoding is not None else None
+    box = _trimmed(char, boxes[best], ink) if ink else char.box
+    size = char.size * (encoding.scale if encoding is not None else 1.0)
+    return Glyph(best, box, char.origin_x, char.origin_y, size, char.font, 0.5 if near else 1.0)
+
+
+def _trimmed(
+    char: _Letter,
+    outline: tuple[float, float, float, float],
+    ink: tuple[float, float, float, float],
+) -> Box:
+    """The box of what a character draws, from that of its outline's control points."""
+    left, right, bottom, top = char.pt_box
+    box, size = char.box, char.size * MM
+    turned = abs(box.width - (right - left) * MM) + abs(box.height - (top - bottom) * MM) > 0.02
+    if turned or max(abs(a - b) for a, b in zip(outline, ink, strict=True)) * size < 0.02:
+        return box
+    return Box(
+        box.left + (ink[0] - outline[0]) * size,
+        box.top + (outline[3] - ink[3]) * size,
+        box.right - (outline[2] - ink[2]) * size,
+        box.bottom - (ink[1] - outline[1]) * size,
     )
 
 
 _BORROWED = 0.2
 """How far from its neighbour a letter of another font stands in one word at most, in its size."""
+
+
+def _numbered(chars: list[_Letter | None]) -> bool:
+    """Whether a page's font of pictures numbers them in the order they were met.
+
+    Such a font has no name, and its codes begin at nought: they tell no letters. A nought alone
+    may be an apostrophe borrowed by a word (see :func:`_named`).
+    """
+    return any(char and not char.font and "\0" < char.letter < "\x09" for char in chars)
 
 
 def _words(letters: list[_Letter | None]) -> list[Word]:

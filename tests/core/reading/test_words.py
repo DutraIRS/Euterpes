@@ -3,10 +3,16 @@
 from fractions import Fraction
 from pathlib import Path
 
-from euterpes.core.reading.notes import read_chords
+from euterpes.core.reading.notes import Chord, Found, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.staves import find_systems
-from euterpes.core.reading.words import phrases, read_header, read_words
+from euterpes.core.reading.words import (
+    _metronome_beat,
+    _metronome_chord,
+    phrases,
+    read_header,
+    read_words,
+)
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "pdf"
 
@@ -197,3 +203,16 @@ def test_a_line_too_high_for_a_tempo_is_the_name_of_the_piece():
     page, systems, _, words = _made([_whole(40, 43.5)], [title, composer, piece])
     assert read_header(page, systems)["piece"] == "Poco"
     assert not words.tempos
+
+
+def test_a_grace_note_under_a_metronome_mark_is_not_its_note():
+    """The mark's note stands level with the ``=``, and a flag of its own on its stem over it."""
+    head = Glyph("noteheads.s2", Box(40, 31, 42.0, 32.7), 40, 31.85, 14.0, "Emmentaler-14")
+    grace = Glyph("noteheads.s2", Box(42, 37.4, 43.5, 38.6), 42, 38.25, 14.0, "Emmentaler-14")
+    flag = Glyph("flags.u3", Box(43.4, 33, 44.4, 36), 43.4, 33.5, 14.0, "Emmentaler-14")
+    equals = _word("=", 44, 32.6, width=1.8)
+    page = Page(0, 210, 297, (head, grace, flag), (equals,))
+    assert _metronome_beat(page, equals, 1.75) == Fraction(1, 4)
+    chords = [Chord(g.x, 0, (Head(g, 0),), None, 2, 0, 1, small=True) for g in (head, grace)]
+    assert _metronome_chord(Found(tuple(chords), (), ()), equals, 1.75) == 0
+    assert _metronome_chord(Found(tuple(chords[1:]), (), ()), equals, 1.75) is None

@@ -5,7 +5,7 @@ import pytest
 from euterpes.core.reading.notes import read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 from euterpes.core.reading.staves import find_systems
-from euterpes.core.reading.words import lyric_fonts, read_header, read_words
+from euterpes.core.reading.words import lyric_fonts, read_header, read_words, unsung_staves
 
 SPACE = 1.75
 
@@ -224,3 +224,18 @@ def test_syllables_of_two_words_sung_on_one_note_do_not_keep_a_row_from_being_ly
     alone = _page(glyphs, row[:2])
     said = read_words(alone, systems, 0, read_chords(alone, systems, 0), (), sung=fonts)
     assert said.syllables == () and _said(said) == [(0, "se un")]
+
+
+def test_two_words_at_notes_under_a_staff_that_never_sings_are_a_remark():
+    """The piano's ``dol. express.`` in the font of the lyrics, each word at a note by chance."""
+    glyphs = [_whole(x, y) for x in (50, 60, 70) for y in (45.25, 75.25)]
+    lyrics = [_at("One", 50), _at("two", 60), _at("three", 70)]
+    remark = [_word("dol:", 60, 83, width=4), _word("express:", 70, 83, width=9)]
+    page = _page(glyphs, [*lyrics, *remark], tops=(40, 70, 90), strokes=[_line(20, 40, 20, 97)])
+    systems = find_systems(page)
+    fonts = lyric_fonts([(page, systems)])
+    assert unsung_staves([(page, systems)], fonts) == {(3, 1), (3, 2)}
+    found = read_chords(page, systems, 0)
+    words = read_words(page, systems, 0, found, (), sung=fonts, unsung={1, 2})
+    assert [s.text for s in words.syllables] == ["One", "two", "three"]
+    assert [text for _, text in _said(words)] == ["dol:", "express:"]

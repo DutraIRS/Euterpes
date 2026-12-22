@@ -117,6 +117,8 @@ def test_a_tree_reads_with_its_own_code(tmp_path: Path) -> None:
 def test_held_out_only_when_asked() -> None:
     """The held-out splits are never measured unless asked."""
     assert set(table.corpora(False)) == {
+        "train4",
+        "synthetic3",
         "train3",
         "synthetic2",
         "train",

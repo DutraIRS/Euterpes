@@ -76,7 +76,10 @@ from euterpes.core.repeats import volta_numbers
 from tools.accuracy.page_beams import as_engraved
 
 SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
-SPLITS = ("train", "test", "train2", "test2", "train3", "all", "synthetic", "synthetic2")
+SPLITS = (
+    *("train", "test", "train2", "test2", "train3", "train4", "all"),
+    *("synthetic", "synthetic2", "synthetic3"),
+)
 
 
 def parse_score(text: str, source: str) -> Score:
@@ -374,9 +377,7 @@ def _bar_lines(score: Score) -> list[tuple[Fraction, str]]:
 
 def _endings(score: Score) -> list[tuple[Fraction, str]]:
     """The brackets of the endings, by the passes each is played on: ``1.–2.`` is ``1, 2.``."""
-    return [
-        (volta.start, ",".join(map(str, volta_numbers(volta.label)))) for volta in score.voltas
-    ]
+    return [(volta.start, ",".join(map(str, volta_numbers(volta.label)))) for volta in score.voltas]
 
 
 def _tuplets(score: Score) -> list[tuple[Fraction, str]]:
@@ -1283,7 +1284,7 @@ def _marks_scored(truth: Truth, read: Read) -> dict[str, tuple[int, int, int]]:
 
 def _chosen(folder: Path, split: str, selected: list[str] | None, corpus: bool) -> list[Path]:
     """The pieces to score: a corpus folder's, or the split's."""
-    if split in ("synthetic", "synthetic2"):
+    if split.startswith("synthetic"):
         names = json.loads(SPLIT_FILE.with_name("omr_synthetic_split.json").read_text("utf-8"))
         return [folder / name for name in names[split] if not selected or name in selected]
     if corpus:
@@ -1449,9 +1450,7 @@ if __name__ == "__main__":
         default=Path(__file__).resolve().parents[2] / "scratch" / "mutopia" / "p",
         help="folder containing the Mutopia pieces (default: scratch/mutopia/p)",
     )
-    parser.add_argument(
-        "--split", choices=SPLITS, default="train"
-    )
+    parser.add_argument("--split", choices=SPLITS, default="train")
     parser.add_argument("--cached", action="store_true", help="score saved .read.ly files instead")
     parser.add_argument("--piece", action="append", help="limit to a piece in the selected split")
     parser.add_argument("--save", action="store_true", help="keep each read as NAME.read.ly")

@@ -598,3 +598,21 @@ def test_two_accidentals_before_two_heads_on_one_line_go_one_to_each():
         _sign("accidentals.natural", 62.7, 64.0, 44.375),
     ]
     assert _signs_of(_made([*heads, *signs], stems)) == [0, 1]
+
+
+def test_a_beam_between_two_heads_of_a_chord_is_the_other_voices():
+    """A wide chord's stem crosses the beams of the notes that stand among its heads."""
+    heads = [_head(50.0, 47.0), _head(50.0, 41.75), _head(70.0, 47.0)]
+    lower = [_head(47.6, 40.875), _head(56.0, 40.875)]
+    extra = [
+        _stem(52.2, 34.0, 47.0),
+        _stem(72.2, 34.0, 47.0),
+        _beam(52.2, 72.3, 33.6),
+        _stem(47.6, 40.875, 46.0),
+        _stem(56.0, 40.875, 46.0),
+        _beam(47.6, 56.1, 45.3),
+        _beam(47.6, 56.1, 43.9),
+    ]
+    found = _made([*heads, *lower], extra)
+    assert [c.value for c in found.chords if len(c.heads) == 2] == [3]
+    assert [c.value for c in found.chords if c.stem == -1] == [4, 4]

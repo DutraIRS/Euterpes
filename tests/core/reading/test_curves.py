@@ -242,6 +242,8 @@ def test_the_tiny_tie_of_a_head_set_aside_in_its_chord_is_read():
     heads = [_whole(50, 45.25), _whole(54.2, 45.25)]
     _, joins = _joined(heads, [_arc(52.8, 44.9, 53.2, 44.9, 0.2)])
     assert joins.ties == {(0, 0)}
+    _, joins = _joined(heads, [_arc(52.9, 44.9, 53.11, 44.9, 0.1)])  # no more than a dot
+    assert joins.ties == {(0, 0)}
 
 
 def test_the_other_half_of_a_tie_may_stand_between_two_heads_of_a_chord():
@@ -314,3 +316,47 @@ def test_a_tie_does_not_pass_over_the_notes_of_its_own_beam():
     chords = [chord(40, 0, 1), chord(41, 0, -1), chord(50, 2, 1), chord(60, 0, -1)]
     assert _tie(arc, chords, 1.75, 180, set()) == ((1, 0), (3, 0))
     assert _tie(arc, [chords[0], *chords[2:]], 1.75, 180, set()) == ((0, 0), (2, 0))
+
+
+def test_a_tie_to_a_unison_leads_to_the_head_of_its_own_voice():
+    """Two voices have a head there in one place: the stems tell which is the tie's."""
+
+    def chord(x, stem):
+        return Chord(x, 0, (Head(_whole(x, 43.5), 0),), None, 2, 0, stem)
+
+    arc = Arc((42.6, 42.8), (59.6, 42.8), True)
+    for stem, end in ((1, 2), (-1, 1)):
+        chords = [chord(40, stem), chord(60, -1), chord(60, 1)]
+        assert _tie(arc, chords, 1.75, 180, set()) == ((0, 0), (end, 0))
+
+
+def _over_the_edge(clefs, second, end):
+    """The joins of a line whose last note has a curve over the edge, the next on another page."""
+    lines = [_line(20, 40 + n * 1.75, 180, 40 + n * 1.75) for n in range(5)]
+    signs = [Glyph(name, Box(22, 41, 26, 46), 22, 45.25, 20.0, "Emmentaler-20") for name in clefs]
+    first = Page(
+        0,
+        210,
+        297,
+        (signs[0], _whole(170, 45.25)),
+        strokes=(*lines, _arc(172.6, 44.4, 182, 44.4, 1)),
+    )
+    after = Page(1, 210, 297, (signs[1], *second), strokes=(*lines, end))
+    systems = find_systems(first)
+    return read_joins(
+        first, systems, 0, read_chords(first, systems, 0), (after, find_systems(after))
+    )
+
+
+def test_the_other_half_of_a_tie_is_looked_for_on_the_next_page():
+    tie, slur = _arc(34, 44.4, 39.5, 44.4, 1), _arc(34, 44.4, 61.1, 44.4, 1)
+    notes = [_whole(40, 45.25), _whole(60, 45.25)]
+    assert _over_the_edge(["clefs.G"] * 2, notes, tie).ties == {(0, 0)}
+    assert _over_the_edge(["clefs.G"] * 2, notes, slur).slurs == ((0, None),)
+
+
+def test_the_other_half_of_a_tie_stands_at_another_height_only_in_another_clef():
+    other = _arc(34, 41.8, 39.5, 41.8, 1)
+    notes = [_whole(40, 42.625)]
+    assert _over_the_edge(["clefs.G", "clefs.C"], notes, other).ties == {(0, 0)}
+    assert _over_the_edge(["clefs.G", "clefs.G"], notes, other).ties == frozenset()

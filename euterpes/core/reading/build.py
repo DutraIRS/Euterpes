@@ -49,10 +49,12 @@ from euterpes.core.reading.staves import Boundary, System, find_systems, nearest
 from euterpes.core.reading.timing import FLAGGED, Entries, is_whole_rest, timed_bar
 from euterpes.core.reading.words import (
     SystemWords,
+    font_of,
     held_chords,
     lyric_fonts,
     read_header,
     read_words,
+    unsung_staves,
 )
 
 
@@ -114,6 +116,8 @@ class _State:
     header: dict[str, str] = field(default_factory=dict)
     hyphened: dict[tuple[int, int], bool] = field(default_factory=dict)
     sung: frozenset[tuple[str, float]] = frozenset()  # the fonts of the lyrics, with their sizes
+    unsung: frozenset[tuple[int, int]] = frozenset()  # see ``unsung_staves``
+    next_page: tuple[Page, list[System]] | None = None  # the next with music on it
     sheet: partwise.Sheet | None = None
     last_page: int | None = None
     last_bottom: float = 0.0
@@ -182,6 +186,7 @@ def _read_pages(pages: Sequence[Page], state: _State) -> _State:
     laid = [(page, find_systems(page)) for page in pages]
     state.sheet = _sheet([(page, systems) for page, systems in laid if systems])
     state.sung = lyric_fonts(laid)
+    state.unsung = unsung_staves(laid, state.sung)
     every = [(page, system) for page, systems in laid for system in systems]
     placed = arranging.place_systems(every)
     places = iter(placed)
@@ -189,7 +194,8 @@ def _read_pages(pages: Sequence[Page], state: _State) -> _State:
     kept.staves = max((len(system.staves) for _, system in every), default=0)
     scores = arranging.widths(every, placed)
     piece = -1
-    for page, systems in laid:
+    for number, (page, systems) in enumerate(laid):
+        after = next((each for each in laid[number + 1 :] if each[1]), None)
         if systems and not state.header:
             state.header = read_header(page, systems)
         outlines = Outlines(page, systems)
@@ -199,7 +205,7 @@ def _read_pages(pages: Sequence[Page], state: _State) -> _State:
                 piece = place.piece
                 _end_score(state)
                 state = _next_score(state, kept, scores[piece], piece)
-            state.offset = place.offset
+            state.offset, state.next_page = place.offset, after
             before = len(kept.bars)
             _read_system(state, page, systems, index, outlines)
             _start_score(state, kept, before)
@@ -230,6 +236,7 @@ def _next_score(state: _State, part: partwise.Part, staves: int, piece: int) -> 
         unsolved=state.unsolved,
         header=state.header,
         sung=state.sung,
+        unsung=state.unsung,
         sheet=state.sheet,
         last_page=state.last_page,
         last_bottom=state.last_bottom,
@@ -313,7 +320,7 @@ def _read_system(
     system = systems[index]
     found = _read_chords(page, systems, index)
     signs = read_signs(page, systems, index, found)
-    joins = read_joins(page, systems, index, found)
+    joins = read_joins(page, systems, index, found, state.next_page)
     numbers = _tuplet_words(page, systems, index, found.usual)
     state.numbered.update(int(word.text) for words in numbers.values() for word in words)
     marks = read_marks(page, systems, index, found, state.hairpins, state.sung, outlines)
@@ -321,7 +328,8 @@ def _read_system(
     taken = {w for staff in numbers.values() for w in staff} | set(marks.taken)
     held = held_chords(found, joins)
     places = marks.dynamic_places
-    words = read_words(page, systems, index, found, taken, held, state.sung, places, outlines)
+    bare = {staff for staves, staff in state.unsung if staves == len(system.staves)}
+    words = read_words(page, systems, index, found, taken, held, state.sung, places, outlines, bare)
     extras = _extras(state, (joins, numbers, marks, words), found)
     spans = regions(system, found)
     if not spans:
@@ -505,10 +513,11 @@ def _tuplet_words(
 
 
 def _in_a_text(word: Word, words: Sequence[Word]) -> bool:
-    """Whether letters follow a number on its line, as in "2 Ped.": it counts no notes then."""
+    """Whether letters of its font follow a number, as in "2 Ped.": it counts no notes then."""
     box, gap = word.box, word.box.height
     return any(
         other.text[:1].isalpha()
+        and font_of(other) == font_of(word)
         and 0 <= other.box.left - box.right < gap
         and other.box.top < box.middle_y < other.box.bottom
         for other in words
