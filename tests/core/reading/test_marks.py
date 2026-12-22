@@ -159,6 +159,19 @@ def test_a_stack_of_wavy_signs_before_a_chord_is_one_arpeggio_of_that_chord():
     assert marks.scripts == ((0, "arpeggio"),)
 
 
+def test_an_octave_sign_between_two_lines_is_for_the_notes_its_hook_turns_to():
+    lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 60) for n in range(5)]
+    notes = (_whole(62, 48.75), _whole(62, 65.25))
+    word = Word("8", Box(60, 52, 62, 54.5), 11.0, "Times-Italic")
+    dashes = _line(62.5, 53.5, 66, 53.5, dashed=True)
+    for hook, expected in ((52.0, [[-1], []]), (55.0, [[], [1]])):
+        strokes = (*lines, dashes, _line(66, 53.5, 66, hook))
+        page = Page(0, 210, 297, notes, (word,), strokes=strokes)
+        systems = find_systems(page)
+        signs = [read_marks(page, systems, n, read_chords(page, systems, n)) for n in (0, 1)]
+        assert [[sign.octaves for sign in each.octaves] for each in signs] == expected
+
+
 def test_an_octave_sign_far_above_its_note_is_not_of_the_line_before():
     # The sign stands 6 mm under the line before and 7 mm over its own staff.
     lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 60) for n in range(5)]

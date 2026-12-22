@@ -1,5 +1,7 @@
 r"""Rests that ``\hide Rest``, ``\omit Rest`` and their overrides take out of sight."""
 
+from fractions import Fraction
+
 import pytest
 
 from euterpes.core.lilypond.document import parse
@@ -46,3 +48,17 @@ def test_a_rest_of_a_whole_bar_is_a_rest_of_its_own_kind():
 
 def test_other_settings_of_rests_hide_nothing():
     assert _hidden(r"{ \override Rest.staff-position = #4 r4 r2. }") == [False, False]
+
+
+@pytest.mark.parametrize(
+    ("text", "lengths"),
+    [
+        (r"{ \time 5/4 R4*5 c'4 }", [Fraction(5, 4)]),
+        (r"{ \time 3/4 R1*3 c'4 }", [Fraction(3, 4)] * 4),
+        (r"{ R1*2 c'4 }", [Fraction(1)] * 2),
+        (r"{ \time 5/4 R1*5/4 c'4 }", [Fraction(5, 4)]),
+    ],
+)
+def test_a_rest_of_whole_bars_is_one_for_each_bar(text, lengths):
+    events = parse(text).score.staves[0].voices[0].events
+    assert [event.length for event in events[:-1]] == lengths

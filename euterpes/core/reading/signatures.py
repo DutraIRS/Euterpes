@@ -396,8 +396,13 @@ def _times(
     times: list[TimeSign] = []
     for left, _right, first in _edges(system, spans, found):
         stretch = sorted((g for g in digits if left <= g.x < first), key=lambda g: g.x)
-        upper = [g for g in stretch if abs(g.y - staff.lines[2]) < 0.3 * space]
-        lower = [g for g in stretch if abs(g.y - staff.lines[4]) < 0.3 * space]
+        middle_line, near = staff.lines[2], 0.3 * space  # the two numbers meet at it
+        upper = [g for g in stretch if abs(g.y - middle_line) < near]
+        lower = [
+            g
+            for g in stretch
+            if abs(g.y - staff.lines[4]) < near or abs(g.box.top - middle_line) < near
+        ]
         if upper and lower:
             times.append(TimeSign(stretch[0].x, _number(upper), _number(lower), ""))
         middle = [g for g in stretch if abs(g.y - staff.lines[3]) < 0.3 * space]

@@ -51,6 +51,25 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs: the **endings of a repeat** (the brackets with `1.` and `2.`) are read, so the music repeats
+  as it is printed; they were left out before, and their numbers could be taken for fingerings.
+- PDFs: **tuplets with rests**, tuplets whose figure stands between two systems, and dotted notes
+  with a tremolo's strokes that stand for triplets are timed right, and a bar that adds up as it is
+  printed is never taken for tuplets with no figure. Dots shared by two voices go to the chord they
+  are enough for, a tie keeps its note's pitch, and grace notes beside a second stay grace notes.
+- PDFs of songs: a dynamic or hairpin **under the words** is the next staff's and not the singer's,
+  and a slur over notes sung each on its own syllable is kept as a phrasing slur, so no syllable is
+  lost. A time signature set smaller than its staff is read.
+- PDFs: a dynamic, hairpin, word, pedal or fingering **between two lines of music** goes to the notes
+  whose ink it is nearest to, not to the line whose staff is. Hairpins as short as half a staff space
+  and slurs that only begin or end at a line's edge are read, and a tuplet's bracket takes the notes
+  from its one end to the other, rests and lone flags among them. Pedal signs go to the music over
+  them, tempos to the music under them, and a text printed under the last line is left out.
+- PDFs: an octave sign between two staves is for **the notes its hook turns to**. A slur cut by a
+  line's end goes on in the very next line only, or over it whole, and a note that an octave chord
+  shares with a second voice is kept in both.
+- Files with `\set Score.repeatCommands` get their **repeat signs and endings**, a whole-bar rest
+  counts the bars of its own metre (`R4*5` in 5/4 is one bar), and `((` opens one slur.
 - PDFs of old music: **bar lines printed only between the staves** are read, and the short staves
   with the old clefs before the first system (incipits) and the range of each voice before its clef
   are no longer read as music.

@@ -557,6 +557,23 @@ class BarNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class RepeatCommandsNode(Node):
+    r"""``\set Score.repeatCommands = #'((volta "1") end-repeat)``: repeat signs set by hand.
+
+    Attributes:
+        ends: Whether a sign that ends a repeat is drawn here.
+        begins: Whether one that begins a repeat is.
+        volta_ends: Whether the bracket of an ending closes here.
+        volta: What the bracket that opens here says; None when none does.
+    """
+
+    ends: bool
+    begins: bool
+    volta_ends: bool
+    volta: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class CadenzaNode(Node):
     r"""``\cadenzaOn`` or ``\cadenzaOff``: music with no bar lines of its own."""
 

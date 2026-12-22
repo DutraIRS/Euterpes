@@ -54,7 +54,7 @@ UNREADABLE = {"syn-dense-guitar", "syn-fingerings-left-right", "syn-page-break"}
 NOTES = ["pitch", "length", "placed", "precision"]
 MARKS = [
     "articulation", "dynamic", "hairpin", "words", "pedal", "fingering", "slur", "tie",
-    "lyric", "barline", "tuplet", "ottava", "beam", "clef", "key", "time",
+    "lyric", "barline", "ending", "tuplet", "ottava", "beam", "clef", "key", "time",
     "rest",
 ]  # fmt: skip
 COLUMNS = NOTES + MARKS

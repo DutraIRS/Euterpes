@@ -67,6 +67,7 @@ from euterpes.core.lilypond.syntax import (
     PitchMode,
     PitchSyntax,
     PitchUse,
+    RepeatCommandsNode,
     RepeatNode,
     RestNode,
     SequentialNode,
@@ -90,6 +91,7 @@ from euterpes.core.lilypond.syntax import (
     VoiceNumberNode,
 )
 from euterpes.core.lilypond.token_reader import ParsedFile
+from euterpes.core.lilypond.words import as_duration
 from euterpes.core.lyrics import singable
 from euterpes.core.model import (
     DEFAULT_TIME,
@@ -710,6 +712,9 @@ class _Interpreter:
         self._pickup: Fraction | None = None
         self._partials: dict[Fraction, Fraction] = {}
         self._barlines: dict[Fraction, Barline] = {}
+        self._hand_voltas: dict[Fraction, str] = {}
+        self._volta_ends: set[Fraction] = set()
+        r"""The brackets of ``repeatCommands``: where each opens and what it says, and the ends."""
         self._places: dict[Fraction, SystemPlace] = {}
         self._edge_spans: dict[Fraction, Span] = {}
         r"""Where each ``\euterpes-bars`` is written, by the position of the line it speaks of."""
@@ -1464,6 +1469,28 @@ class _Interpreter:
         self._barlines[position] = node.barline
         return position
 
+    def _repeat_commands(
+        self, node: RepeatCommandsNode, where: _Where, position: Fraction
+    ) -> Fraction:
+        """Repeat signs and ending brackets set by hand, which are drawn and repeat nothing."""
+        if node.ends or node.begins:
+            both = node.ends and node.begins
+            single = Barline.REPEAT_END if node.ends else Barline.REPEAT_START
+            self._barlines[position] = Barline.REPEAT_END_START if both else single
+        if node.volta_ends:
+            self._volta_ends.add(position)
+        if node.volta is not None:
+            self._hand_voltas[position] = node.volta
+        return position
+
+    def _voltas_by_hand(self, length: Fraction) -> tuple[Volta, ...]:
+        ends = sorted({*self._volta_ends, *self._hand_voltas, length})
+        return tuple(
+            Volta(start, next(end for end in ends if end > start), label)
+            for start, label in sorted(self._hand_voltas.items())
+            if start < length
+        )
+
     def _cadenza(self, node: CadenzaNode, where: _Where, position: Fraction) -> Fraction:
         self._cadenzas.setdefault(position, node.begins)
         return position
@@ -1538,8 +1565,7 @@ class _Interpreter:
         duration = node.duration
         count = 1
         if node.kind is EventKind.MEASURE_REST and duration.multiplier.denominator == 1:
-            count = int(duration.multiplier)
-            duration = Duration(duration.log2, duration.dots)
+            count, duration = self._rested_bars(duration, position)
         syntax = self._syntax_of(node, where, self._memory.relative.pitch)
         for _ in range(count):
             length = Fraction(0) if where.grace else duration.length * where.scale
@@ -1547,6 +1573,19 @@ class _Interpreter:
             self._add(self._event(node, where, position, value), where, syntax)
             position += length
         return position
+
+    def _rested_bars(self, duration: Duration, position: Fraction) -> tuple[int, Duration]:
+        """How many bars a rest of whole bars is for, and how each of them is written.
+
+        ``R1*2`` rests two bars of 4/4. ``R4*5`` is a bar of 5/4 and not five of a quarter.
+        """
+        unit = Duration(duration.log2, duration.dots)
+        times = [at for at in self._times if at <= position]
+        measure = self._times[max(times)].bar_length if times else unit.length
+        if measure == unit.length or duration.length % measure:
+            return int(duration.multiplier), unit
+        count = int(duration.length / measure)
+        return count, duration if count == 1 else as_duration(measure)
 
     def _next_in_pair(self, where: _Where, value: _Value) -> int:
         """1 for the first note of a two-note tremolo, 2 for the second, 0 outside one."""
@@ -1825,7 +1864,7 @@ class _Interpreter:
             tempos=tuple(sorted(self._tempos, key=lambda mark: mark.position)),
             bars=bars,
             play_order=sections,
-            voltas=voltas,
+            voltas=(*voltas, *self._voltas_by_hand(length)),
             inner_signs=_unwritten_signs(signs, self._barlines, bars),
             repeat_passes=tuple(
                 (repeat.body_end, repeat.passes)
@@ -2194,6 +2233,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     TempoNode: _Interpreter._tempo,
     PartialNode: _Interpreter._partial,
     BarNode: _Interpreter._bar,
+    RepeatCommandsNode: _Interpreter._repeat_commands,
     CadenzaNode: _Interpreter._cadenza,
     BarCheckNode: _Interpreter._bar_check,
     VoiceNumberNode: _Interpreter._voice_number,
@@ -2297,8 +2337,12 @@ def _one_slur_at_a_time(marks: Marks, voice: _Voice) -> Marks:
     r"""The marks of a note without the slurs that LilyPond ignores: "already have slur".
 
     A voice has one slur open at a time, and one phrasing slur. A ``(`` or ``\(`` before the
-    last one of its kind has ended is not drawn, and the one that is open goes on.
+    last one of its kind has ended is not drawn, and the one that is open goes on. Nor is the
+    second of ``((``.
     """
+    marks = replace(
+        marks, slur_starts=min(marks.slur_starts, 1), phrase_starts=min(marks.phrase_starts, 1)
+    )
     slur_goes_on = voice.slur_open and not marks.slur_ends
     phrase_goes_on = voice.phrase_open and not marks.phrase_ends
     if slur_goes_on and marks.slur_starts:

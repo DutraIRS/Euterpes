@@ -190,6 +190,22 @@ def test_a_stack_of_fingers_over_one_note_names_them_all():
     assert marks.fingers == ((0, 0, 1, False),) and marks.more_fingers == ((0, "2", False),)
 
 
+def test_marks_under_words_that_are_sung_are_of_the_staff_below_them():
+    """A singer's staff with its words, and the piano's under it: each has its own hairpin."""
+    glyphs = [_whole(x, y) for y in (43.5, 73.5) for x in (50, 80)]
+    glyphs.append(_sign("f", 51, 66))
+    wedges = [_line(52, y, 80, y + turn) for y in (37, 66) for turn in (-1, 1)]
+    words = [_word(text, x, 56, 5, italic=False) for text, x in (("dear", 50), ("to", 80))]
+    font = ("C059-Italic", 11.0)
+    found, marks = _read(glyphs, (40, 70), wedges, words, joined=True, sung=[font])
+    assert {found.chords[n].staff for n, _ in marks.dynamics} == {1}
+    assert sorted(
+        (found.chords[n].staff, kind) for n, kind in marks.hairpins if kind != "stop"
+    ) == [(0, "crescendo"), (1, "crescendo")]
+    found, marks = _read(glyphs, (40, 70), wedges, words, joined=True)
+    assert {found.chords[n].staff for n, _ in marks.dynamics} == {0}  # words that nobody sings
+
+
 def test_a_short_hairpin_is_a_hairpin():
     wedge = [_line(51, 53, 53.4, 52.2), _line(51, 53, 53.4, 53.8)]
     _, marks = _read([_whole(50, 45.25), _whole(56, 45.25)], strokes=wedge)

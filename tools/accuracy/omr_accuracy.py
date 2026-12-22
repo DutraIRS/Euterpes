@@ -72,6 +72,7 @@ from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.document import book
 from euterpes.core.model import Bar, Barline, Event, EventKind, Score, grace_slurs
 from euterpes.core.reading import build
+from euterpes.core.repeats import volta_numbers
 from tools.accuracy.page_beams import as_engraved
 
 SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
@@ -323,6 +324,7 @@ _MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
     ],
     "line": lambda event: [],  # where a line of the page begins: counted by the bar
     "barline": lambda event: [],  # a bar line other than a plain one: counted by the bar
+    "ending": lambda event: [],  # where the bracket of a repeat's ending begins: by the bar
     "tuplet": lambda event: [],  # a tuplet bracket: counted by the bar
     "clef": lambda event: [],  # a clef, the first one too: counted by the bar
     "key": lambda event: [],  # a key signature: counted by the bar
@@ -367,6 +369,13 @@ def _bar_lines(score: Score) -> list[tuple[Fraction, str]]:
         (bar.start, bar.barline.value or "none")
         for bar in score.bars
         if bar.barline is not Barline.NORMAL
+    ]
+
+
+def _endings(score: Score) -> list[tuple[Fraction, str]]:
+    """The brackets of the endings, by the passes each is played on: ``1.–2.`` is ``1, 2.``."""
+    return [
+        (volta.start, ",".join(map(str, volta_numbers(volta.label)))) for volta in score.voltas
     ]
 
 
@@ -579,6 +588,7 @@ _BY_THE_BAR: dict[str, Callable[[Score], list[tuple[Fraction, str]]]] = {
     "tie": _ties,
     "line": _lines,
     "barline": _bar_lines,
+    "ending": _endings,
     "tuplet": _tuplets,
     "clef": _clefs,
     "key": _keys,

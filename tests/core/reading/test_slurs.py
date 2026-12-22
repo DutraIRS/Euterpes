@@ -45,6 +45,27 @@ def test_the_halves_of_a_slur_cut_by_a_line_are_put_together():
     assert _marked(bars) == ([2, 4], [6, 8])
 
 
+def test_the_halves_of_a_slur_are_on_lines_one_after_the_other():
+    """One left at a line's end with no second half is not that of a slur two lines on."""
+    slurs, bars = Slurs(), _bars({"1": [1, 2]}, {"1": [3, 4]}, {"1": [5, 6]})
+    for bar in bars[1:]:
+        bar.new_line = True
+    slurs.add_line([(0, None)], 2)
+    slurs.add_line([], 2)
+    slurs.add_line([(None, 1)], 2)
+    slurs.write(bars)
+    assert _marked(bars) == ([1], [2])
+
+
+def test_a_slur_may_go_over_a_whole_line():
+    slurs, bars = Slurs(), _bars({"1": [1, 2]}, {"1": [3, 4]}, {"1": [5, 6]})
+    slurs.add_line([(1, None)], 2)
+    slurs.add_line([(None, None)], 2)
+    slurs.add_line([(None, 0)], 2)
+    slurs.write(bars)
+    assert _marked(bars) == ([2], [5])
+
+
 def test_a_slur_to_another_voice_ends_at_the_note_played_with_it_in_its_own():
     # LilyPond joins two notes of one voice only.
     slurs, bars = Slurs(), _bars({"1": [1, 2]}, {"1": [3, 4], "2": [5, 6]})

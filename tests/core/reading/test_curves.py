@@ -285,3 +285,19 @@ def test_a_tie_passes_over_the_other_voices_note_drawn_beside_its_own():
     _, joins = _joined(heads, [*stems, _arc(53.5, 42.0, 80.5, 42.0, 2.0)])
     assert joins.ties == {(0, 0)}
     assert joins.slur_starts == ()
+
+
+def test_a_short_curve_over_the_lines_last_note_is_a_slur_that_goes_on():
+    heads = [_whole(50, 45.25), _whole(90, 45.25)]
+    _, joins = _joined(heads, [_arc(91.2, 42.5, 92.6, 42.3, 0.4)])
+    assert joins.slurs == ((1, None),)
+    _, joins = _joined(heads, [_arc(50.2, 42.3, 51.2, 42.5, 0.4)])
+    assert joins.slurs == ((None, 0),)
+
+
+def test_a_curve_over_the_lines_end_far_over_its_note_is_a_slur():
+    """A tie begins hardly a space from its head."""
+    heads = [_whole(170, 45.25)]
+    assert _joined(heads, [_arc(172.6, 44.4, 182, 44.4, 1)])[1].ties == {(0, 0)}
+    joins = _joined(heads, [_arc(172.6, 43.1, 182, 43.1, 1)])[1]
+    assert (joins.ties, joins.slurs) == (frozenset(), ((0, None),))

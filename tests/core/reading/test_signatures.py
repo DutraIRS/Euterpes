@@ -205,6 +205,13 @@ def test_a_c_clef_stands_on_any_of_the_five_lines():
         assert (signs.clefs[0].clef, signs.clefs[0].middle) == expected
 
 
+def test_the_numbers_of_a_time_signature_set_smaller_than_the_staff_meet_at_its_middle():
+    six = Glyph("six", Box(30.0, 40.7, 32.0, 43.5), 30.0, 43.5, 20.0, "Emmentaler-16")
+    eight = Glyph("eight", Box(30.0, 43.5, 32.0, 46.3), 30.0, 46.3, 20.0, "Emmentaler-16")
+    _p, _s, _f, signs = _signs_of([six, eight], chords=[_note(60.0)])
+    assert signs.times == (TimeSign(30.0, 6, 8, ""),)
+
+
 def test_a_small_digit_is_no_time_signature():
     glyphs = [_glyph("four", 30.0, 43.5, size=11.0), _glyph("four", 30.0, 47.0, size=11.0)]
     _p, _s, _f, signs = _signs_of(glyphs, chords=[_note(60.0)])

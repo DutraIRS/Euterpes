@@ -179,3 +179,21 @@ def test_a_row_set_as_a_sentence_under_quick_notes_is_a_direction_not_lyrics():
     at_notes = (("La", 50.0), ("belle", 59.2), ("rose", 70.0))
     sung = [_word(text, left, 58.0, width=8.0) for text, left in at_notes]
     assert len(_made(heads, sung)[3].syllables) == 3
+
+
+def test_the_lines_of_a_text_under_the_last_music_are_no_words_at_notes():
+    notes = [_whole(40, 43.5), _whole(80, 43.5)]
+    text = [_word(line, 40, 56 + 5 * n) for n, line in enumerate(("Translation", "He", "Upon"))]
+    _, _, _, words = _made(notes, text)
+    assert not words.at_notes
+    _, _, _, words = _made(notes, text[:1])
+    assert [said[1] for said in words.at_notes] == ["Translation"]
+
+
+def test_a_line_too_high_for_a_tempo_is_the_name_of_the_piece():
+    title = _word("Sonata", 90, 12, 18.0, bold=True)
+    composer = _word("Bach", 174, 17)
+    piece = _word("Poco", 40, 22, 12.0, bold=True)
+    page, systems, _, words = _made([_whole(40, 43.5)], [title, composer, piece])
+    assert read_header(page, systems)["piece"] == "Poco"
+    assert not words.tempos

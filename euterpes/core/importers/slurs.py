@@ -218,6 +218,33 @@ def _count(lane: list[Event], event: int, starts: int = 0, ends: int = 0) -> Non
             )
 
 
+def with_sung_slurs(events: Sequence[Event]) -> list[Event]:
+    r"""The events of a voice, its slurs over notes sung each on a syllable made phrasing slurs.
+
+    LilyPond holds one syllable over the notes of a slur, and none over those of ``\(`` ... ``\)``,
+    which is drawn alike. Two of these are never open at a time.
+    """
+    made = list(events)
+    open_at: list[int] = []
+    past = -1  # the last note under a phrasing slur so far
+    for index, event in enumerate(events):
+        for _ in range(min(event.slur_ends, len(open_at))):
+            start = open_at.pop()
+            sung = any(each.lyrics and not each.grace for each in events[start + 1 : index + 1])
+            if not sung or start < past:
+                continue
+            past = index
+            first, last = made[start], made[index]
+            made[start] = replace(
+                first, slur_starts=first.slur_starts - 1, phrase_starts=first.phrase_starts + 1
+            )
+            made[index] = replace(
+                last, slur_ends=last.slur_ends - 1, phrase_ends=last.phrase_ends + 1
+            )
+        open_at += [index] * event.slur_starts
+    return made
+
+
 def with_ended_slurs(events: Sequence[Event]) -> list[Event]:
     """The events of a voice, a slur that none of its notes ends ended all the same."""
     made = list(events)

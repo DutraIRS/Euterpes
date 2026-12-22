@@ -29,6 +29,10 @@ def _note(x, value, stem=UP, *, staff=0, dots=0, beam=-1, position=0):
     return Chord(x, staff, (Head(glyph, position),), None, value, dots, stem, group=beam)
 
 
+def _glyph_at(x, y):
+    return Glyph("rests.4", Box(x, y - 0.9, x + 2.3, y + 0.9), x, y, 20.0, "Emmentaler-20")
+
+
 def _line(x1, y1, x2, y2):
     return Stroke("ML", ((x1, y1), (x2, y2)), width=0.18)
 
@@ -239,6 +243,28 @@ def test_a_bracket_is_for_the_notes_its_hooks_turn_to():
         figure = figures_of(page, {1: [word]}, SPACE)[0]
         assert (figure.bracket, figure.points) == ((10, 23), points)
         assert on_their_staves([*upper, *lower], [figure], 2, SPACE)[0].staff == staff
+
+
+def test_a_bracket_spans_its_voices_own_rests():
+    """Two voices rest at two heights, and the figure's voice rests only where it does not play."""
+    notes = [_note(10, 4), _note(18, 4), _note(26, 4)]
+    high = [replace(_rest(x, 4), rest=_glyph_at(x, 36.0)) for x in (14, 22)]
+    low = [replace(_rest(x, value), rest=_glyph_at(x, 46.0)) for x, value in ((14, 4), (24, 3))]
+    chords = sorted([*notes, *high, *low], key=lambda chord: (chord.x, chord.rest is not None))
+    figure = Figure(5, 19.0, 30.0, 0, (10.0, 28.5), 1)
+    ((members, _ratio),) = _claimed(chords, [figure])[:1]
+    assert [chords[k].x for k in members] == [10, 14, 18, 22, 26]
+    assert not any(chords[k].rest in [chord.rest for chord in low] for k in members)
+
+
+def test_a_rest_far_from_a_beam_is_not_in_its_tuplet():
+    beam = [_note(x, 4, beam=1) for x in (40, 44, 48, 52)]
+    figure = Figure(5, 47.0, 30.0, 0)
+    five = ((0, 1, 2, 3, 4), (5, 4))
+    assert five not in _claimed([_rest(20, 4), *beam], [figure])
+    assert five in _claimed([_rest(36, 4), *beam], [figure])
+    held = _note(36.1, 1)  # it begins with the rest, and is no note between
+    assert ((0, 2, 3, 4, 5), (5, 4)) in _claimed([_rest(36, 4), held, *beam], [figure])
 
 
 def test_a_tuplet_over_a_bar_line_goes_on_with_its_figure_unprinted():
@@ -457,6 +483,29 @@ def test_a_bar_of_plain_notes_is_not_bent_into_tuplets():
         }
 
 
+def test_a_bar_that_adds_up_as_written_is_not_shortened_whole():
+    """Two half notes, and under the second a dotted quarter and an eighth set far to its right."""
+    notes = [_note(30.4, 1), _note(37.5, 1), _note(43.3, 2, DOWN, dots=1), _note(49.4, 3, DOWN)]
+    ways = readings(notes, [], frozenset({3, 6}), SPACE, Fraction(1))
+    assert not [group for way in ways for group in way.groups if group.many]
+
+
+def test_notes_that_make_up_a_bar_with_more_after_them_do_not_fill_it():
+    """Ten eighths, two quintuplets with no figure: the first eight have stems down."""
+    notes = [_note(10 + 4 * n, 3, DOWN if n < 8 else UP, beam=n // 5) for n in range(10)]
+    ways = readings(notes, [], frozenset({3, 5}), SPACE, Fraction(1))
+    assert (5, 4) in [group.ratio for way in ways for group in way.groups if group.many]
+
+
+def test_a_dotted_note_with_a_tremolos_strokes_may_be_a_triplet():
+    """Four dotted quarters, each with a stroke, in a bar of four quarters."""
+    notes = [replace(_note(10 + 9 * n, 2, dots=1), strokes=1) for n in range(4)]
+    bar = _bar(notes)
+    assert bar is not None and set(_ratios(bar).values()) == {(3, 2)}
+    bar = _bar(notes, Fraction(3, 2))
+    assert bar is not None and set(_ratios(bar).values()) == {None}
+
+
 def test_a_bar_with_nothing_but_a_rest_of_its_length_is_left_as_it_is():
     assert _bar([_rest(42, 0)]) is None
 
@@ -581,6 +630,16 @@ def test_beams_of_seven_are_septuplets_only_where_the_piece_numbers_one():
     assert bar is None or (7, 4) not in _ratios(bar).values()
     bar = _bar(notes, sizes=UNNUMBERED | {7})
     assert bar is not None and set(_ratios(bar).values()) == {(7, 4)}
+
+
+def test_a_brackets_notes_go_from_its_one_end_to_the_other_whatever_their_stems():
+    """A sextuplet of a note, stem up, two rests and three notes under a beam, stems down."""
+    notes = [_note(26.5, 4), _rest(30.2, 4), _rest(33.7, 4)]
+    notes += [_note(x, 4, DOWN, beam=0) for x in (37.4, 41.1, 44.8)]
+    figure = Figure(6, 35.8, 52, 0, (26.2, 45.3), -1)
+    ways = readings(notes, [figure], UNNUMBERED | {6}, SPACE, Fraction(1, 4))
+    printed = {group.members for way in ways for group in way.groups if group.printed}
+    assert printed == {(0, 1, 2, 3, 4, 5)}
 
 
 def test_a_bracket_may_begin_at_the_stem_of_its_first_note():

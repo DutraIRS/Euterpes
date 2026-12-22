@@ -1,8 +1,10 @@
 """A slur that a page's reader begins in one voice and ends in another is written in one."""
 
+from dataclasses import replace
+
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import slur_pairs
+from euterpes.core.model import Syllable, slur_pairs
 
 REST = "rest"
 
@@ -115,6 +117,30 @@ def test_hands_that_play_together_are_not_joined():
 def test_two_slurs_without_a_number_may_begin_at_one_note():
     notes = _notes(1, 1, "C5 (1 (1", "D5 )1", "E5", "F5 )1")
     assert sorted(_slurs(notes)[0]) == ["CD", "CF"]
+
+
+def test_a_slur_over_notes_sung_each_on_its_syllable_is_a_phrasing_slur():
+    """One verse holds a syllable over the slur, the other has one at each note."""
+    score = parse("{ c'4( d') e'( f') }").score
+    voice = score.staves[0].voices[0]
+    sung = [("How", "The"), (None, "moss"), ("dear", "co"), (None, None)]
+    events = tuple(
+        replace(
+            event,
+            lyrics=tuple(Syllable(text, verse=n) for n, text in enumerate(verses) if text),
+        )
+        for event, verses in zip(voice.events, sung, strict=True)
+    )
+    staff = replace(score.staves[0], voices=(replace(voice, events=events),))
+    text = write_score(replace(score, staves=(staff,)))
+    assert r"c4\( d\) e( f)" in text
+    read = parse(text).score.staves[0].voices[0].events
+    assert [{s.verse: s.text for s in event.lyrics} for event in read] == [
+        {0: "How", 1: "The"},
+        {1: "moss"},
+        {0: "dear", 1: "co"},
+        {},
+    ]
 
 
 def test_a_slur_that_nothing_follows_is_left_out():

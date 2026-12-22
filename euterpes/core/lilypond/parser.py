@@ -97,6 +97,7 @@ from euterpes.core.lilypond.syntax import (
     PartialNode,
     PitchMode,
     PitchSyntax,
+    RepeatCommandsNode,
     RepeatNode,
     RestNode,
     SequentialNode,
@@ -156,6 +157,9 @@ _RESTS_SHOWN = re.compile(
     _RESTS.pattern + r"(?:\.|#')(?:(transparent=##[tf]|stencil=##f)|transparent|stencil)"
 )
 r"""``Rest.transparent = ##t`` as overridden, or ``Rest.transparent`` as reverted."""
+_REPEAT_COMMANDS = re.compile(r"(?:Score\.)?repeatCommands=#?['`]?(\(.*\))")
+_VOLTA_COMMAND = re.compile(r"\(\s*volta\s*(?:\"([^\"]*)\"|(#f))\s*\)")
+r"""``(volta "1.")``, which opens the bracket of an ending, or ``(volta #f)``, which closes it."""
 SHOWN_TIME = re.compile(
     r"(?:Score\.|Timing\.)*timeSignatureFraction=#'\(([1-9]\d*)\s*\.\s*([1-9]\d*)\)"
 )
@@ -1824,6 +1828,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         | DoubleSlursNode
         | OttavaWordsNode
         | PartialNode
+        | RepeatCommandsNode
         | TupletSpanNode
         | TimeNode
         | None
@@ -1867,8 +1872,22 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._kept("set", start)
         return other
 
-    def _sign_setting(self, start: int, written: str) -> DoubleSlursNode | TimeNode | None:
-        r"""What a ``\set`` says of the slurs drawn, or of the time signature's numbers."""
+    def _sign_setting(
+        self, start: int, written: str
+    ) -> DoubleSlursNode | RepeatCommandsNode | TimeNode | None:
+        r"""What a ``\set`` says of slurs, repeat signs or the time signature's numbers."""
+        repeats = _REPEAT_COMMANDS.fullmatch(written)
+        if repeats is not None:
+            told = repeats[1]
+            voltas = _VOLTA_COMMAND.findall(told)
+            opened = [label for label, closed in voltas if not closed]
+            return RepeatCommandsNode(
+                self._end(start),
+                ends="end-repeat" in told,
+                begins="start-repeat" in told,
+                volta_ends=len(opened) < len(voltas),
+                volta=opened[-1] if opened else None,
+            )
         if written.removeprefix("Staff.").removeprefix("Voice.").startswith("doubleSlurs"):
             return DoubleSlursNode(self._end(start), "##t" in written)
         shown = SHOWN_TIME.fullmatch(written)

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Sequence, Set
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence, Set
+from dataclasses import dataclass, field
 from math import hypot
 
 from euterpes.core.reading import names
@@ -38,10 +38,12 @@ class Joins:
         ties: The heads a tie begins at, each as (index of its chord in ``found.chords``,
             index of the head in that chord).
         slurs: The chords each slur begins and ends at, by index; None for an end on another line.
+        tied: The head each tie of the line ends at, with that it begins at.
     """
 
     ties: frozenset[tuple[int, int]]
     slurs: tuple[tuple[int | None, int | None], ...]
+    tied: Mapping[tuple[int, int], tuple[int, int]] = field(default_factory=dict)
 
     @property
     def slur_starts(self) -> tuple[tuple[int, int], ...]:
@@ -95,23 +97,26 @@ def read_joins(page: Page, systems: Sequence[System], index: int, found: Found) 
     posts = _posts(chords, stems, space)
     own = {head.glyph for chord in chords for head in chord.heads}
     ties: set[tuple[int, int]] = set()
+    tied: dict[tuple[int, int], tuple[int, int]] = {}
     slurs: list[tuple[int | None, int | None]] = []
     for arc in sorted(arcs(page), key=_from_outside):
         if _system_of(arc, page, systems, stems, (index, own)) != index:
             continue
         level = abs(arc.left[1] - arc.right[1]) <= 0.15 * space
-        tie = _tie(arc, chords, space, edges[1], ties) if level else None
+        tie, end = _tie(arc, chords, space, edges[1], ties) if level else (None, None)
         if tie and arc.right[0] > edges[1] + space and index + 1 < len(systems):
             chord = chords[tie[0]]
             where = chord.staff, chord.heads[tie[1]].position
             tie = tie if _tied_on(page, systems, index + 1, where) else None
         if tie is not None:
             ties.add(tie)
+            if end is not None:
+                tied[end] = tie
         elif not level or not _is_second_half(arc, chords, space, edges[0]):
             slur = _slur(arc, posts, space, edges)
             if slur is not None:
                 slurs.append(slur)
-    return Joins(frozenset(ties), tuple(slurs))
+    return Joins(frozenset(ties), tuple(slurs), tied)
 
 
 def _from_outside(arc: Arc) -> tuple[bool, float]:
@@ -257,8 +262,8 @@ def _from_head(arc: Arc, head: Glyph, end: float, space: float) -> float:
 
 def _tie(
     arc: Arc, chords: Sequence[Chord], space: float, last_x: float, tied: Set[tuple[int, int]]
-) -> tuple[int, int] | None:
-    """The head a level curve ties to a like one after it, or over the line's end; or None.
+) -> tuple[tuple[int, int] | None, tuple[int, int] | None]:
+    """The head a level curve ties to a like one after it, or over the line's end, and that one.
 
     ``tied`` are the heads that have a tie already: a head has one, and a second level curve from
     it is another head's of the chord, or a slur.
@@ -268,20 +273,22 @@ def _tie(
         chord, head = chords[number], chords[number].heads[head_number]
         after = head.glyph.box.right + 0.1 * space  # two voices' heads may stand side by side
         likes = (
-            other.glyph
-            for each in chords
+            ((k, place), other.glyph)
+            for k, each in enumerate(chords)
             if each.staff == chord.staff and each.x > after
-            for other in each.heads
+            for place, other in enumerate(each.heads)
             if other.position == head.position
         )
-        if any(_between(arc, head.glyph, like, space) for like in likes):
-            return number, head_number  # a like note between the two is another voice's
+        for end, like in likes:
+            if _between(arc, head.glyph, like, space):
+                return (number, head_number), end  # one between them is another voice's
     clear = [
         (number, head_number)
         for number, head_number in beginnings
         if arc.left[0] >= _middle(chords[number].heads[head_number].glyph.box) + 0.08 * space
+        and abs(chords[number].heads[head_number].glyph.y - arc.left[1]) < 1.1 * space
     ]
-    return clear[0] if clear and arc.right[0] > last_x + space else None
+    return (clear[0] if clear and arc.right[0] > last_x + space else None), None
 
 
 def _between(arc: Arc, head: Glyph, like: Glyph, space: float) -> bool:
@@ -391,13 +398,23 @@ def _beyond_grace(
 def _slur(
     arc: Arc, posts: Sequence[_Post], space: float, edges: tuple[float, float]
 ) -> tuple[int | None, int | None] | None:
-    """The chord a slur begins at and that it ends at: one of the two when a line's end cuts it."""
+    """The chord a slur begins at and that it ends at: one of the two when a line's end cuts it.
+
+    Neither when it goes over the whole line.
+    """
     comes, goes = arc.left[0] < edges[0] - 0.2 * space, arc.right[0] > edges[1] + space
+    if comes and goes:
+        return None, None
     left = None if comes else _end_at(posts, space, arc.left, 1)
     right = None if goes else _end_at(posts, space, arc.right, -1)
     left = _beyond_grace(left, right, posts, space, arc.left)
     if left is not None and right is not None and left.number != right.number:
         return left.number, right.number
+    if left is not None and left is right:  # one short curve at the line's first note or its last
+        beside = [post.chord.x for post in posts if post.chord.staff == left.chord.staff]
+        if left.chord.x == max(beside):
+            return left.number, None
+        return (None, left.number) if left.chord.x == min(beside) else None
     if left is not None and right is None and goes:
         return left.number, None
     if right is not None and left is None and comes:

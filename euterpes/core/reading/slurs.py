@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
+from functools import partial
 
 from euterpes.core.importers.partwise import Bar, Sounding
 
@@ -32,20 +33,27 @@ class Slurs:
     Attributes:
         chords: How many chords those lines hold: a chord's number in the whole file is this
             plus its number in its line, from 1.
-        found: Each slur as the numbers of the chords it begins and ends at; None for an end
-            that is on another line.
+        found: For each line its slurs, as the numbers of the chords one begins and ends at;
+            None for an end that is on another line.
     """
 
     chords: int = 0
-    found: list[tuple[int | None, int | None]] = field(default_factory=list)
+    found: list[list[tuple[int | None, int | None]]] = field(default_factory=list)
 
-    def add_line(self, slurs: Sequence[tuple[int | None, int | None]], chords: int) -> None:
-        """Take in the slurs of a line of so many chords, numbered from 0 in it."""
+    def add_line(
+        self, slurs: Sequence[tuple[int | None, int | None]], chords: int, *, beside: bool = False
+    ) -> None:
+        """Take in the slurs of a line of so many chords, numbered from 0 in it.
+
+        ``beside`` says that these are other staves of the line taken in last.
+        """
         first = self.chords + 1
-        for start, stop in slurs:
-            self.found.append(
-                (None if start is None else first + start, None if stop is None else first + stop)
-            )
+        if not (beside and self.found):
+            self.found.append([])
+        self.found[-1] += [
+            (None if start is None else first + start, None if stop is None else first + stop)
+            for start, stop in slurs
+        ]
         self.chords += chords
 
     def write(self, bars: Sequence[Bar]) -> None:
@@ -67,22 +75,29 @@ class Slurs:
                 ends[1].sound.slur_stops += 1
 
     def _whole(self, notes: _Notes) -> Iterator[tuple[int, int]]:
-        """The slurs, the two halves of one that a line's end cuts put together."""
+        """The slurs, the two halves of one that a line's end cuts put together.
+
+        The second half is on the next line, or past lines that the slur goes over whole.
+        """
         waiting: list[int] = []
-        for start, stop in self.found:
-            if start is not None and stop is not None:
-                yield start, stop
-            elif start is not None:
-                waiting.append(start)
-            elif stop is not None and waiting:
-                begun = min(waiting, key=lambda each: notes.apart(each, stop))
-                waiting.remove(begun)
-                yield begun, stop
-        for start in waiting:  # its other half was not found: it reached the line's end
-            place = notes.by_chord.get(start)
-            after = notes.line_end(place) if place is not None else None
-            if after is not None:
-                yield start, after
+        for line in [*self.found, []]:
+            for end in (stop for start, stop in line if start is None and stop is not None):
+                if waiting:
+                    begun = min(waiting, key=partial(notes.apart, stop=end))
+                    waiting.remove(begun)
+                    yield begun, end
+            over = len(waiting) - line.count((None, None))
+            for left in waiting[: max(over, 0)]:  # its other half was not found: it ends here
+                place = notes.by_chord.get(left)
+                after = notes.line_end(place) if place is not None else None
+                if after is not None:
+                    yield left, after
+            waiting = waiting[max(over, 0) :]
+            for start, stop in line:
+                if start is not None and stop is not None:
+                    yield start, stop
+                elif start is not None:
+                    waiting.append(start)
 
 
 class _Notes:

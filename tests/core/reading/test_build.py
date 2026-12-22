@@ -24,13 +24,17 @@ from euterpes.core.reading.build import (
     holds_music,
     read_score,
 )
+from euterpes.core.reading.curves import Joins
+from euterpes.core.reading.endings import Ending
 from euterpes.core.reading.lanes import Gap, Lane
+from euterpes.core.reading.marks import Marks
 from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.signatures import ClefSign
 from euterpes.core.reading.staves import Staff, System
 from euterpes.core.reading.timing import FLAGGED
 from euterpes.core.reading.timing import Bar as TimedBar
+from euterpes.core.reading.words import SystemWords
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "pdf"
 
@@ -367,6 +371,74 @@ def test_a_tuplet_number_half_way_to_another_system_is_for_the_beam_it_stands_at
     page = replace(alone, strokes=(beam,))
     assert build._tuplet_words(page, systems, 0, 20.0) == {}
     assert build._tuplet_words(page, systems, 1, 20.0) == {0: [number]}
+
+
+def test_a_bracket_number_near_another_system_is_for_the_notes_its_hooks_turn_to():
+    def lines(top):
+        return System((Staff((top, top + 2, top + 4, top + 6, top + 8), 10, 200),), ())
+
+    systems = [lines(40), lines(60)]
+    number = Word("5", Box(25, 54, 27, 57), 8.0, "Serif", False, True)  # nearer the lower one
+    bracket = (((20, 55.5), (24, 55.5)), ((28, 55.5), (32, 55.5)))
+    for hook, system in ((54.0, 0), (57.0, 1)):
+        ends = (((20, 55.5), (20, hook)), ((32, 55.5), (32, hook)))
+        strokes = tuple(Stroke("ML", line) for line in (*bracket, *ends))
+        page = Page(0, 210, 297, words=(number,), strokes=strokes)
+        assert build._tuplet_words(page, systems, system, 20.0) == {0: [number]}
+        assert build._tuplet_words(page, systems, 1 - system, 20.0) == {}
+
+
+def test_the_rest_of_a_bar_longer_than_a_whole_note_fills_it_and_no_more():
+    rest = replace(_chord(40, rest=True), value=0)
+    lane = Lane([(0, rest)], [[], [Gap(Fraction(1, 4))]])
+    bar = Bar()
+    joins, marks = Joins(frozenset(), ()), Marks((), (), (), (), (), (), ())
+    extras = build._Extras(joins, {}, marks, {}, SystemWords((), (), (), frozenset()), {})
+    where = (Page(0, 210, 297), System((), ()), bar)
+    staff = build._Staff(0, [lane], [], True)
+    build._write_staff(build._State(), where, staff, ({}, extras), Fraction(5, 4))
+    (sounds,) = bar.voices.values()
+    assert [(sound.length, sound.whole_bar) for sound in sounds] == [(Fraction(5, 4), True)]
+
+
+def test_a_tie_keeps_the_pitch_whatever_another_voice_prints_since():
+    """A sign before a head that two voices share is that of the voice with no tie to it."""
+    first, second = _chord(10), _chord(20)
+    signed = replace(second, heads=(replace(second.heads[0], alter=-1),))
+    pitches = {0: ((Pitch(4, -2, 4), 0),)}
+    joins = Joins(frozenset({(0, 0)}), (), {(1, 0): (0, 0)})
+    alter = build._held_alter
+    assert alter(joins, (1, 0), [(0, first), (1, second)], pitches) == -2
+    assert alter(joins, (1, 0), [(0, first), (1, signed)], pitches) is None
+    assert alter(joins, (1, 0), [(0, first), (1, signed), (2, second)], pitches) == -2
+    assert alter(joins, (2, 0), [(0, first), (1, signed), (2, second)], pitches) is None
+
+
+def test_the_brackets_of_endings_are_told_to_their_bars():
+    """A first ending of two bars; a second one that goes on into the next line of music."""
+    state = _State()
+    bars = [Bar() for _ in range(6)]
+    spans = [(20.0 + 30 * n, 50.0 + 30 * n) for n in range(4)]
+    state.part.bars.extend(bars[:4])
+    first = Ending("1", 50.2, 109.0, closed=True)
+    second = Ending("2", 110.5, 139.8, closed=False)
+    build._mark_endings(state, [first, second], spans, bars[:4])
+    assert [bar.ending for bar in bars[:4]] == ["", "1", "", "2"]
+    assert [bar.ending_stop for bar in bars[:4]] == [False, False, True, False]
+    state.part.bars.extend(bars[4:])
+    build._mark_endings(state, [Ending("", 25.0, 49.0, closed=False)], spans[:2], bars[4:])
+    assert [bar.ending_stop for bar in bars[3:]] == [False, True, False]
+
+
+def test_an_ending_with_no_bracket_over_the_next_line_stops_with_its_own():
+    state = _State()
+    bars = [Bar(), Bar()]
+    state.part.bars.append(bars[0])
+    build._mark_endings(state, [Ending("2", 20.0, 50.0, closed=False)], [(20.0, 50.0)], bars[:1])
+    assert not bars[0].ending_stop
+    state.part.bars.append(bars[1])
+    build._mark_endings(state, [], [(20.0, 50.0)], bars[1:])
+    assert bars[0].ending_stop and not bars[1].ending_stop
 
 
 def _lines(score):

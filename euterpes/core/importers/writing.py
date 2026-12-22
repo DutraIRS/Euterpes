@@ -20,7 +20,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.crossing import gathered
 from euterpes.core.importers.notate import silences
-from euterpes.core.importers.slurs import with_ended_slurs
+from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs
 from euterpes.core.lilypond.extensions import BARS, block_text
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.names import spell
@@ -260,6 +260,8 @@ def _staff_name(score: Score, staff: int, guests: Mapping[int, int]) -> str:
 
 
 def _staff_text(score: Score, staff: Staff, guests: Mapping[int, int]) -> list[str]:
+    sung = [replace(voice, events=tuple(with_sung_slurs(voice.events))) for voice in staff.voices]
+    staff = replace(staff, voices=tuple(sung))
     voices = [voice for voice in staff.voices if voice.events] or [Voice(0, ())]
     name = _staff_name(score, staff.number, guests)
     name = f' = "{_escape(name)}"' if name else ""
@@ -275,8 +277,8 @@ def _staff_text(score: Score, staff: Staff, guests: Mapping[int, int]) -> list[s
     lyrics = _lyric_lines(voices[0])
     if len(voices) == 1:
         body = _VoiceWriter(score, staff, voices[0], True, first, guests).lines()
-        sung = [f"\\addlyrics {{ {line} }}" for line in lyrics]
-        return [f"\\new {kind}{name} \\fixed c' {{", *("  " + line for line in body), "}", *sung]
+        added = [f"\\addlyrics {{ {line} }}" for line in lyrics]
+        return [f"\\new {kind}{name} \\fixed c' {{", *("  " + line for line in body), "}", *added]
     lines = [f"\\new {kind}{name} \\fixed c' <<"]
     voice_name = f"staff{staff.number + 1}voice1"
     played = [voice for voice in voices if not _spacers_only(voice)]
@@ -577,6 +579,8 @@ class _VoiceWriter:
             self._line.append(f"\\repeat tremolo {event.length * event.tremolo} {{")
         paired = event.tremolo_pair > 0
         duration = as_duration(Fraction(1, event.tremolo)) if paired else event.duration
+        if event.kind is EventKind.MEASURE_REST:
+            duration = as_duration(event.length)  # a bar of 5/4 rests for R1*5/4
         self._word(text, duration, self._tail(event))
         if event.tremolo_pair == 2:
             self._line.append("}")
@@ -585,15 +589,16 @@ class _VoiceWriter:
         r"""What follows an event's duration.
 
         LilyPond allows one slur at a time, so a slur begun inside another is written as a
-        phrasing slur, ``\(`` ... ``\)``.
+        phrasing slur, ``\(`` ... ``\)``, as one that was read as such is.
         """
         ends = "".join(
             "\\)" if self._slurs and self._slurs.pop() else ")"
             for _ in range(event.slur_ends + event.phrase_ends)
         )
         starts = ""
-        for _ in range(event.slur_starts + event.phrase_starts):
-            phrase = False in self._slurs
+        kinds = [False] * event.slur_starts + [True] * event.phrase_starts
+        for phrasing in kinds:
+            phrase = False in self._slurs or (phrasing and True not in self._slurs)
             self._slurs.append(phrase)
             starts += "\\(" if phrase else "("
         flag = r"\noBeam" if event.id in self._flagged else ""

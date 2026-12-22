@@ -15,6 +15,7 @@ from euterpes.core.reading import names
 from euterpes.core.reading.chord_names import chord_names, is_part
 from euterpes.core.reading.curves import Joins
 from euterpes.core.reading.notes import Chord, Found, read_chords
+from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.page import Box, Page, Stroke, Word
 from euterpes.core.reading.staves import Boundary, System, nearest
 
@@ -207,7 +208,9 @@ def _tempo_band(system: System) -> tuple[float, float]:
     return top - 9 * system.space, top - 0.5 * system.space
 
 
-def _tempo_phrases(page: Page, systems: Sequence[System], index: int) -> list[Phrase]:
+def _tempo_phrases(
+    page: Page, systems: Sequence[System], index: int, outlines: Outlines
+) -> list[Phrase]:
     """The bold phrases over a system's first staff: tempo words. One letter is a rehearsal mark."""
     system = systems[index]
     low, high = _tempo_band(system)
@@ -217,7 +220,7 @@ def _tempo_phrases(page: Page, systems: Sequence[System], index: int) -> list[Ph
         for w in page.words
         if w.bold
         and not _is_nothing(page, systems, w)
-        and _of_system(systems, index, w)
+        and outlines.owner(w.box) == index
         and not any(_within(w.box, p.box) for p in block)
     ]
     return [
@@ -278,8 +281,8 @@ def _title_block(page: Page, systems: Sequence[System]) -> list[Phrase]:
     A sheet stacks them over the first system, so they are the lines in the middle of the sheet,
     those flush with its right edge, and whatever stands no lower than those. So is one flush
     with its left edge (a poet, a metre): what is said at a note begins after the clef. A line
-    that goes on from one of them, close under it and in its column, is of the block too. A page
-    with no title has none.
+    that goes on from one of them, close under it and in its column, is of the block too, and one
+    too high over the staff to be a tempo. A page with no title has none.
     """
     if not systems:
         return []
@@ -299,13 +302,15 @@ def _title_block(page: Page, systems: Sequence[System]) -> list[Phrase]:
     right = max(each.right for each in systems)
     found = [title]
     for line in lines:
+        if line.italic and line.text.isdigit():
+            continue  # a tuplet's
         high = line.box.bottom < top - 4 * space
         reach = 3.0 if high else 1.5
         centred = any(abs(line.box.middle_x - middle) <= reach for middle in middles)
         flush = line.box.right >= right - 1.5 or _is_flush_left(systems, line)
         if centred or (flush and (high or not line.italic)):
             found.append(line)
-    low = max(line.box.bottom for line in found) + 0.5
+    low = max(max(line.box.bottom for line in found) + 0.5, _tempo_band(system)[0])
     found += [line for line in lines if line.box.bottom <= low]
     for line in lines:  # from the top
         if any(_goes_on(before, line) for before in found):
@@ -344,6 +349,10 @@ def _title(page: Page, systems: Sequence[System], lines: Sequence[Phrase]) -> Ph
     alone = sum(p.size == biggest.size for p in lines) == 1
     high = biggest.box.bottom < systems[0].staves[0].top - 4 * systems[0].space
     return biggest if biggest.bold and larger and alone and high else None
+
+
+_TEXT_LINES = 3
+"""How many lines of words a text under the music has at least."""
 
 
 def _goes_on(before: Phrase, line: Phrase) -> bool:
@@ -398,8 +407,16 @@ def _dedication_and_poet(
     above = [p for p in ordered if title is not None and p.box.bottom <= title.box.top]
     flush = [p for p in ordered if p.box.left <= system.left + 3]
     composer = found.get("composer")
-    if composer is not None and flush and flush[-1].box.top > composer.box.bottom:
-        found["piece"] = flush.pop()  # right over the music
+    under = [
+        p
+        for p in ordered
+        if composer is not None
+        and p.box.top > composer.box.bottom
+        and (p in flush or (title is not None and p.box.right < title.box.middle_x))
+    ]
+    if under:
+        found["piece"] = under[-1]  # right over the music
+        flush = [p for p in flush if p is not under[-1]]
         above = [p for p in above if p is not found["piece"]]
     dedication = (above or flush)[0] if (above or flush) else None
     if dedication is not None:
@@ -458,14 +475,17 @@ def read_words(
     held: Collection[int] = (),
     sung: Collection[_Font] | None = None,
     dynamics: Sequence[tuple[int, float, float, float]] = (),
+    outlines: Outlines | None = None,
 ) -> SystemWords:
     """The words of one system.
 
     ``taken`` are words already read as something else, ``held`` the chords under a slur that
     carry on the syllable before them, and ``sung`` the fonts the piece's lyrics are set in
     (:func:`lyric_fonts`), found from this system alone when not given. ``dynamics`` are where
-    its dynamics stand: (chord, left end, right end, height).
+    its dynamics stand: (chord, left end, right end, height). ``outlines`` tell the owners of the
+    page's marks; they are found when not given.
     """
+    outlines = outlines or Outlines(page, systems)
     if sung is None:
         sung = _sung_fonts([(system_rows(page, systems, index), found)], systems[index].space)
     system = systems[index]
@@ -478,17 +498,38 @@ def read_words(
         if w not in taken
         and w.box.top < footer
         and not _is_nothing(page, systems, w)
-        and (w in jumps or (w not in elsewhere and _of_system(systems, index, w)))
+        and (w in jumps or (w not in elsewhere and outlines.owner(w.box) == index))
         and not any(_within(w.box, p.box) for p in header)
     ]
-    tempos, mark_words, metronome = _tempos(page, systems, index, found, mine)
+    tempos, mark_words, metronome = _tempos(page, systems, index, found, mine, outlines)
     rest = [w for w in mine if w not in mark_words]
-    bold_used = {w for p in _tempo_phrases(page, systems, index) for w in rest if _inside(w, p)}
+    bold = _tempo_phrases(page, systems, index, outlines)
+    bold_used = {w for p in bold for w in rest if _inside(w, p)}
     rest = [w for w in rest if w not in bold_used]
     syllables, lyric_words = _lyrics(page, system, found, rest, (held, sung))
-    plain = [w for w in rest if w not in lyric_words]
-    at_notes = _at_notes(system, found, plain, dynamics)
+    text = _paragraph(page, systems, index)
+    plain = [w for w in rest if w not in lyric_words and not any(_within(w.box, b) for b in text)]
+    at_notes = _at_notes(system, found, plain, dynamics, (outlines, index))
     return SystemWords(tuple(tempos), tuple(at_notes), tuple(syllables), frozenset(metronome))
+
+
+def _paragraph(page: Page, systems: Sequence[System], index: int) -> list[Box]:
+    """The lines of a text under the last music of a page: three or more, one under the other."""
+    end = systems[index].staves[-1].bottom
+    if any(system.staves[-1].bottom > end for system in systems):
+        return []
+    lines = sorted(
+        phrases([w for w in page.words if w.box.top > end]), key=lambda line: line.box.top
+    )
+    chain: list[Phrase] = []
+    found: list[Box] = []
+    for line in lines:
+        if chain and not _goes_on(chain[-1], line):
+            chain = []
+        chain.append(line)
+        if len(chain) >= _TEXT_LINES:
+            found += [each.box for each in chain]
+    return found
 
 
 def _within(box: Box, outer: Box) -> bool:
@@ -517,12 +558,13 @@ def _tempos(
     index: int,
     found: Found,
     mine: list[Word],
+    outlines: Outlines,
 ) -> tuple[list[TempoMark], set[Word], set[int]]:
     system = systems[index]
     space = system.space
     top = system.staves[0].top
     low, high = _tempo_band(system)
-    phrases_found = _tempo_phrases(page, systems, index)
+    phrases_found = _tempo_phrases(page, systems, index, outlines)
     marks: list[tuple[float, float, float, int, Fraction | None, int | None]] = []
     parts: set[Word] = set()
     metronome: set[int] = set()
@@ -679,12 +721,15 @@ def _at_notes(
     found: Found,
     words: list[Word],
     dynamics: Sequence[tuple[int, float, float, float]],
+    where: tuple[Outlines, int],
 ) -> list[tuple[int, str, bool, str]]:
     """The words that are said at a note, each with the note it begins at.
 
     Words of two notes may stand nearer than the words of a title do, so only those a word
-    space apart are one text.
+    space apart are one text. ``where`` is the outlines of the page and the system's number there:
+    a word may stand far from its staff, under a note that is as far.
     """
+    outlines, index = where
     space = system.space
     result: list[tuple[int, str, bool, str]] = []
     chords = chord_names(words, space)
@@ -698,6 +743,7 @@ def _at_notes(
             continue
         staff = system.staves[place]
         gap = min(abs(phrase.box.top - staff.bottom), abs(phrase.box.bottom - staff.top))
+        gap = min(gap, outlines.gap(index, phrase.box))
         inside = staff.top <= phrase.box.middle_y <= staff.bottom
         if not inside and gap > 9 * space:
             continue
@@ -826,7 +872,8 @@ def _rows(system: System, words: Sequence[Word]) -> list[_Row]:
     return rows
 
 
-def _font(word: Word) -> _Font:
+def font_of(word: Word) -> _Font:
+    """A word's font and its size, as they tell the lyrics from other words."""
     return word.font, round(word.size, 1)
 
 
@@ -835,7 +882,7 @@ def _by_font(row: _Row) -> dict[_Font, _Row]:
     fonts: dict[_Font, _Row] = {}
     for word in row.words:
         if word.text not in _HYPHENS:
-            fonts.setdefault(_font(word), _Row(row.staff, [])).words.append(word)
+            fonts.setdefault(font_of(word), _Row(row.staff, [])).words.append(word)
     return fonts
 
 

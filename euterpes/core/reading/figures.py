@@ -56,6 +56,8 @@ _FINGERS = 5
 _MOVED_DOT = 0.1
 _UNBEAMED = 0.3
 _JOINED = 0.3
+_BESIDE = 1.6
+"""How far a rest of a beam's tuplet is from its notes, by how far these are from one another."""
 _HOOK = 2.0
 """How long the hook at a bracket's end is at most, in staff spaces."""
 
@@ -174,7 +176,7 @@ def on_their_staves(
     for: they do not add up to it. A bracket's hooks turn to its notes.
     """
     found = []
-    every = range(len(chords))
+    every = [k for k, chord in enumerate(chords) if not chord.small]
     for figure in figures:
         near = sorted(range(staves), key=lambda staff: abs(staff - figure.staff))
         if figure.points:
@@ -210,7 +212,7 @@ def _spanned(
     chords: Sequence[Chord], figure: Figure, staff: int, space: float
 ) -> Iterator[list[int]]:
     """The chords of one staff that a figure's bracket may span."""
-    mine = [k for k, chord in enumerate(chords) if chord.staff == staff]
+    mine = [k for k, chord in enumerate(chords) if chord.staff == staff and not chord.small]
     yield from _bracketed(chords, mine, replace(figure, staff=staff), space)
 
 
@@ -227,7 +229,7 @@ def over_bar_lines(
     """
     made, left = list(chords), []
     for figure in figures:
-        free = [k for k, chord in enumerate(made) if chord.ratio is None]
+        free = [k for k, chord in enumerate(made) if chord.ratio is None and not chord.small]
         ways = _beamed(made, free, figure, space)
         mine = next((each for each in ways if _makes(made, each, figure.number)), None)
         if (
@@ -408,12 +410,34 @@ def _claimed(
     for f in order:
         figure = figures[f]
         free = [k for k in range(len(chords)) if k not in taken and not chords[k].pair]
+        best: tuple[int, list[int]] | None = None
         for members in _candidates(chords, free, figure, space):
             if _makes(chords, members, figure.number):
-                found[f] = tuple(members)
-                taken.update(members)
-                break
+                odd = _oddness(chords, members, figure, space)
+                if best is None or odd < best[0]:
+                    best = odd, members
+                if odd == 0:
+                    break
+        if best is not None:
+            found[f] = tuple(best[1])
+            taken.update(best[1])
     return found
+
+
+def _oddness(chords: Sequence[Chord], members: Sequence[int], figure: Figure, space: float) -> int:
+    """How unlike a figure's notes these are that make up its number: 0 when like in every way.
+
+    The equal parts are as long as the shortest of the notes at least, and the bracket goes from
+    the first note to the last.
+    """
+    lengths = [chords[k].written for k in members]
+    split = sum(lengths, Fraction(0)) / figure.number < min(lengths)
+    if figure.bracket is None:
+        return int(split)
+    left, right = figure.bracket
+    ends = min(chords[k].x for k in members), max(_right(chords[k]) for k in members)
+    short = ends[0] > left + 3 * space or ends[1] < right - 3 * space
+    return int(split) + int(short)
 
 
 def _makes(chords: Sequence[Chord], members: Sequence[int], number: int) -> bool:
@@ -453,11 +477,23 @@ def _bracketed(
 ) -> Iterator[list[int]]:
     """The chords a bracket spans: those of the voice on its side, else all of its staff's.
 
-    A bracket begins at the left of its first chord or, where stems rise to it, at the stem.
+    A bracket begins at the left of its first chord or, where stems rise to it, at the stem. Not
+    every program draws it as far as its last chord.
     """
     assert figure.bracket is not None
     left, right = figure.bracket
-    inside = [k for k in free if left <= _right(chords[k]) and chords[k].x <= right + 0.2 * space]
+    within: list[list[int]] = []
+    for reach in (right, right + 0.2 * space):
+        inside = [k for k in free if left <= _right(chords[k]) and chords[k].x <= reach]
+        if inside not in within:
+            within.append(inside)
+            yield from _on_its_side(chords, inside, figure, space)
+
+
+def _on_its_side(
+    chords: Sequence[Chord], inside: list[int], figure: Figure, space: float
+) -> Iterator[list[int]]:
+    """Of the chords within a bracket, those of the voice on its side, then all its staff's."""
     mine = [k for k in inside if chords[k].staff == figure.staff]
     for some in (mine, inside):
         if not some:
@@ -468,8 +504,40 @@ def _bracketed(
         for stem in (1, -1) if above else (-1, 1):
             side = [k for k in some if chords[k].stem == stem]
             both = [k for k in some if chords[k].stem in (stem, 0)]
+            yield from _with_own_rests(chords, side, both, stem, space)
             yield from (both, side, _shortest(chords, both))
         yield some
+
+
+def _with_own_rests(
+    chords: Sequence[Chord], notes: Sequence[int], both: Sequence[int], stem: int, space: float
+) -> Iterator[list[int]]:
+    """A voice's notes with the rests that may be its own, where the staff has two voices.
+
+    A voice does not rest while it strikes a note. Of two rests at one time the upper voice has
+    the upper one; and where the rests stand at two heights, each voice has its own height.
+    """
+    rests = [
+        k
+        for k in both
+        if chords[k].rest is not None and not any(_one_column(chords[n], chords[k]) for n in notes)
+    ]
+    own = [
+        k
+        for k in rests
+        if not any(
+            j != k
+            and _one_column(chords[k], chords[j])
+            and (_height(chords[j]) - _height(chords[k])) * stem < 0
+            for j in rests
+        )
+    ]
+    yield sorted([*notes, *own], key=lambda k: chords[k].x)
+    heights = [_height(chords[k]) for k in rests]
+    if heights and max(heights) - min(heights) > space:
+        middle = (max(heights) + min(heights)) / 2
+        own = [k for k in own if (_height(chords[k]) - middle) * stem < 0]
+        yield sorted([*notes, *own], key=lambda k: chords[k].x)
 
 
 def _shortest(chords: Sequence[Chord], members: Sequence[int]) -> list[int]:
@@ -514,8 +582,15 @@ def _beamed(
 def _rests_beside(
     chords: Sequence[Chord], free: Iterable[int], members: Sequence[int], space: float
 ) -> list[int]:
-    """The rests right before and right after a beam's notes, as short as they: of its tuplet."""
+    """The rests right before and right after a beam's notes, as short as they: of its tuplet.
+
+    No other note of the beam's voice stands between, and the rest is hardly farther from the
+    beam than its notes are from one another.
+    """
     first, last = chords[members[0]], chords[members[-1]]
+    apart = max(chords[two].x - chords[one].x for one, two in pairwise(members))
+    reach = _BESIDE * max(apart, 2 * space)
+    others = [chord for chord in chords if chord.stem == first.stem and chord.staff == first.staff]
     alike = [
         k
         for k in free
@@ -523,8 +598,18 @@ def _rests_beside(
         and chords[k].written == first.written
         and chords[k].staff in (first.staff, last.staff)
     ]
-    before = [k for k in alike if chords[k].x < first.x - space]
-    after = [k for k in alike if chords[k].x > last.x + space]
+    before = [
+        k
+        for k in alike
+        if space < first.x - chords[k].x <= reach
+        and not any(chords[k].x + space < chord.x < first.x for chord in others)
+    ]
+    after = [
+        k
+        for k in alike
+        if space < chords[k].x - last.x <= reach
+        and not any(last.x < chord.x < chords[k].x - space for chord in others)
+    ]
     found = [max(before, key=lambda k: chords[k].x)] if before else []
     return [*found, *([min(after, key=lambda k: chords[k].x)] if after else [])]
 
@@ -581,7 +666,9 @@ def _unfigured(
 ) -> Iterator[tuple[float, list[Group]]]:
     """The other tuplets a bar may hold with no figure: none, then beams of three, of six ...
 
-    A triplet may open or close with a rest, which no beam joins to the two notes.
+    A triplet may open or close with a rest, which no beam joins to the two notes. A dotted note
+    with a tremolo's strokes stands for three short ones, which are a triplet where the bar has
+    no room for them.
     """
     yield 0.0, []
     if sum((chord.length for chord in _given(chords, groups)), Fraction(0)) <= measure:
@@ -592,6 +679,13 @@ def _unfigured(
     alike = [Group(run, shown[len(run)], False) for run in runs if len(run) in shown]
     if alike:
         yield 0.3, alike
+    trembled = [
+        Group((k,), RATIOS[3], False)
+        for k, chord in enumerate(chords)
+        if chord.strokes and chord.dots == 1 and k not in taken
+    ]
+    if trembled:
+        yield 0.3, trembled
     pairs = [Group(run, RATIOS[3], False) for run in _with_rests(chords, taken, space)]
     if pairs:
         yield 0.4 if 3 in shown else _NO_FIGURE, [*alike, *pairs]
@@ -679,6 +773,8 @@ def _throughout(
         free = [k for k in range(len(chords)) if k not in taken and chords[k].staff in scope]
         if sum((chords[k].length for k in free), Fraction(0)) <= measure:
             continue
+        if all(_adds_up(chords, staff, measure) for staff in {chords[k].staff for k in free}):
+            continue  # the notes are right as they are written
         inside = [group for group in threes if set(group.members) <= set(free)]
         for number in sorted(sizes):
             ratio = RATIOS.get(number)
@@ -692,6 +788,26 @@ def _throughout(
                 if rest:
                     doubt = _NO_FIGURE + (_UNBEAMED + 0.1 if some else 0.1)
                     yield doubt, [Group(rest, ratio, False, many=True), *some]
+
+
+def _adds_up(chords: Sequence[Chord], staff: int, measure: Fraction) -> bool:
+    """Whether a voice of the staff fills the bar as written, with room for the staff's others.
+
+    It has the first note of the staff, and those past its last one are over before that ends:
+    some notes that make up a bar, with more after them, do not fill it.
+    """
+    mine = [chord for chord in chords if chord.staff == staff and not chord.small]
+    for stems in ((1, 0, -1), (1, 0), (-1, 0), (1,), (-1,)):
+        line = [chord for chord in mine if chord.stem in stems]
+        if not line or sum((chord.length for chord in line), Fraction(0)) != measure:
+            continue
+        last = max(line, key=lambda chord: chord.x)
+        after = [c for c in mine if c.x > last.x and not _one_column(last, c)]
+        begins = min(line, key=lambda chord: chord.x)
+        opens = all(c.x >= begins.x or _one_column(begins, c) for c in mine)
+        if opens and sum((c.length for c in after), Fraction(0)) <= last.length:
+            return True
+    return False
 
 
 def _fills(

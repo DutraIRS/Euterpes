@@ -151,6 +151,30 @@ def test_two_voices_with_dots_in_one_column_have_a_dot_each():
     assert [chord.dots for chord in sorted(found.chords, key=lambda c: c.x)] == [1, 1]
 
 
+def test_dots_that_are_enough_for_one_of_two_chords_are_all_its_own():
+    """Every note of a dotted chord has its dot: the chord of three beside it has none."""
+    lower = [_head(50.0, 43.5), _head(50.0, 46.125), _head(50.0, 47.0)]
+    upper = [_head(53.0, 42.625), _head(53.0, 44.375)]
+    dots = [_sign("dots.dot", 56.2, 56.8, 42.625), _sign("dots.dot", 56.2, 56.8, 44.375)]
+    stems = [_stem(55.21, 36.0, 44.375), _stem(50.0, 43.5, 53.0)]
+    found = _made([*lower, *upper, *dots], stems)
+    assert {len(chord.heads): chord.dots for chord in found.chords} == {3: 0, 2: 1}
+
+
+def test_a_beam_with_no_shorter_note_has_no_dotted_one():
+    heads = [_head(50.0, 44.375), _head(52.3, 44.375), _head(60.0, 44.375)]
+    dot = _sign("dots.dot", 56.4, 57.0, 44.375)
+    extra = [
+        _stem(50.0, 44.375, 51.0),
+        _stem(60.0, 44.375, 51.0),
+        _stem(54.5, 37.0, 44.375),
+        _beam(50.0, 60.0, 50.4),
+        _beam(54.5, 58.5, 37.0),
+    ]
+    found = _made([*heads, dot], extra)
+    assert [chord.dots for chord in sorted(found.chords, key=lambda c: c.x)] == [0, 1, 0]
+
+
 def _beam(left, right, y):
     corners = ((left, y), (right, y), (right, y + 0.7), (left, y + 0.7))
     return Stroke("MLLLL", (*corners, corners[0]), filled=True)
@@ -400,6 +424,29 @@ def test_small_notes_in_step_with_a_full_one_are_a_voice():
     full[0] = _head(50.0, 47.0)
     found = _made([*full, *small], [*stems, _beam(51.6, 61.7, 34.0)])
     assert [chord.small for chord in found.chords] == [False] * 5
+
+
+def test_grace_notes_over_the_head_a_second_sets_aside_are_grace_notes():
+    """The chord stands where its other head does: the small notes are not in step with it."""
+    small = [_small(41.0, 39.125), _small(47.7, 39.125)]
+    stems = [_stem(42.6, 32.0, 38.9), _stem(49.3, 32.0, 38.9), _stem(50.0, 43.8, 51.0)]
+    full = [_head(50.0, 43.5), _head(47.7, 44.375), _head(80.0, 43.5)]
+    found = _made([*full, *small], [*stems, _beam(42.6, 49.4, 32.0)])
+    assert [chord.small for chord in found.chords if len(chord.heads) == 1] == [True, True, False]
+
+
+def test_a_stem_across_an_octave_goes_to_the_end_where_it_is_the_farther_from_its_heads():
+    """An octave, stem down, whose lower note has a second voice's stem up as well."""
+    heads = [_head(50.0, 41.75), _head(50.0, 47.875)]
+    found = _made(heads, [_stem(50.0, 42.1, 51.0), _stem(52.21, 43.2, 47.5)])
+    assert _values(found) == [(2, -1, 2), (2, 1, 1)]
+
+
+def test_a_hollow_head_that_a_long_stem_passes_by_is_of_its_own_stem_only():
+    """A quarter's stem goes down past a half note whose own stem goes up."""
+    heads = [_head(50.0, 40.0), _head(50.0, 46.125, "noteheads.s1")]
+    found = _made(heads, [_stem(50.0, 40.4, 49.0), _stem(52.21, 41.6, 45.7)])
+    assert sorted((chord.value, len(chord.heads)) for chord in found.chords) == [(1, 1), (2, 1)]
 
 
 def test_a_beamed_stem_that_ends_inside_a_head_shares_it():
