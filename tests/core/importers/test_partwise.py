@@ -2,8 +2,11 @@
 
 from fractions import Fraction
 
+import pytest
+
 from euterpes.core.duration import Duration
-from euterpes.core.importers import partwise, read_musicxml
+from euterpes.core.importers import partwise, read_musicxml, write_score
+from euterpes.core.lilypond.document import parse
 from euterpes.core.pitch import Pitch
 
 
@@ -169,8 +172,6 @@ def test_a_mark_with_no_element_of_its_own_is_written_as_an_other_ornament_and_r
 
 
 def _lilypond(*notes, time=(4, 4, "")):
-    from euterpes.core.importers import write_score
-
     bar = partwise.Bar(voices={"1": list(notes)}, time=time)
     return write_score(_one_bar_of(bar))
 
@@ -208,6 +209,39 @@ def test_two_notes_with_tremolo_beams_are_written_as_a_tremolo_repeat():
     rest = partwise.Sounding(Fraction(1, 2), hidden=True)
     text = _lilypond(first, second, rest)
     assert "\\repeat tremolo 4 { c16 g }" in text
+
+
+@pytest.mark.parametrize(
+    ("halves", "written"),
+    [
+        ((1, 0, 0, 0), "c4:16 g c g"),
+        ((0, 2, 0, 0), "c4 g:16 c g"),
+        ((1, 1, 2, 0), "c4:16 \\repeat tremolo 4 { g16 c } g4"),
+        ((1, 0, 2, 0), "c4:16 g c:16 g"),
+        ((0, 0, 0, 1), "c4 g c g:16"),
+    ],
+)
+def test_half_a_tremolo_pair_is_a_note_with_a_tremolo_of_its_own(halves, written):
+    pitches = [Pitch(0, 0, 4), Pitch(4, 0, 4)] * 2
+    notes = [
+        partwise.Sounding(Fraction(1, 4), (pitch,), strokes=2 if half else 0, tremolo_pair=half)
+        for pitch, half in zip(pitches, halves, strict=True)
+    ]
+    text = _lilypond(*notes)
+    assert written in text
+    assert not parse(text).diagnostics
+
+
+def test_a_tremolo_pair_across_a_bar_line_is_two_tremolos():
+    halves = [
+        partwise.Sounding(Fraction(1), (Pitch(step, 0, 4),), strokes=2, tremolo_pair=half)
+        for step, half in ((0, 1), (4, 2))
+    ]
+    part = partwise.Part(bars=[partwise.Bar(voices={"1": [half]}) for half in halves])
+    text = write_score(read_musicxml(partwise.to_musicxml([part], {})))
+    assert "c1:16 |" in text
+    assert "g:16 |" in text
+    assert not parse(text).diagnostics
 
 
 def test_a_slur_from_a_grace_note_to_the_next_note_is_the_grace_notes_own():

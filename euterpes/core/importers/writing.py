@@ -9,7 +9,9 @@ are written too, so what an importer reads is all kept.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Iterator, Sequence
+from dataclasses import replace
 from fractions import Fraction
 
 from euterpes.core.bars import is_continuation
@@ -324,8 +326,6 @@ class _VoiceWriter:
         self._tuplet_kind: Tuplet | None = None
         self._ottava = 0
         """The tuplet last met or about to be: the bracket an irregular gap is written in."""
-        self._pairing = False
-        r"""Whether a ``\repeat tremolo`` is open: its first note is written, its second is not."""
         self._beam_off = False
         """Whether ``\\autoBeamOff`` has been written and not ``\\autoBeamOn`` after it."""
         rested = directives and not _spacers_only(voice) and not score.blank_gaps
@@ -346,7 +346,7 @@ class _VoiceWriter:
         self._emit_marks(Fraction(0))
         if self.score.bars and self.score.bars[0].number == 0 and self.global_marks:
             self._line.append(f"\\partial {write_duration(as_duration(self.score.bars[0].length))}")
-        events = list(self.voice.events)
+        events = _with_whole_pairs(self.voice.events, self._bar_ends)
         if any(event.beam is BeamMark.OFF for event in events):
             self._line.append("\\autoBeamOff")  # before a beam written by hand opens the voice
             self._beam_off = True
@@ -492,17 +492,13 @@ class _VoiceWriter:
         ``\repeat tremolo n { a16 b }``: each of the two notes is written as long as the
         strokes say, and the repeat as many times as that goes into the length each lasts.
         """
-        value = Duration.from_length(Fraction(1, event.tremolo)) if event.tremolo else None
-        repeats = event.length * event.tremolo
-        mine = bool(event.tremolo_pair) and value is not None and repeats.denominator == 1
-        if event.tremolo_pair == 1 and mine:
-            self._line.append(f"\\repeat tremolo {repeats.numerator} {{")
-            self._pairing = True
-        mine = mine and self._pairing
-        self._word(text, value if mine and value else event.duration, self._tail(event))
-        if event.tremolo_pair == 2 and mine:
+        if event.tremolo_pair == 1:
+            self._line.append(f"\\repeat tremolo {event.length * event.tremolo} {{")
+        paired = event.tremolo_pair > 0
+        duration = as_duration(Fraction(1, event.tremolo)) if paired else event.duration
+        self._word(text, duration, self._tail(event))
+        if event.tremolo_pair == 2:
             self._line.append("}")
-            self._pairing = False
 
     def _tail(self, event: Event) -> str:
         r"""What follows an event's duration.
@@ -575,6 +571,34 @@ class _VoiceWriter:
             self._line.append("|")
             self._lines.append(" ".join(self._line))
             self._line = []
+
+
+def _with_whole_pairs(events: Sequence[Event], bar_ends: frozenset[Fraction]) -> list[Event]:
+    """A voice's events, where half of a two-note tremolo is a note with a tremolo of its own.
+
+    A file may mark a tremolo's first note and not its second, or have a bar line between them;
+    written as a pair, the repeat's brace would not close and the rest of the piece be lost.
+    """
+    whole = list(events)
+    halves = {index for index, event in enumerate(events) if event.tremolo_pair}
+    for index, (first, second) in enumerate(itertools.pairwise(events)):
+        if index in halves and _are_a_pair(first, second) and first.end not in bar_ends:
+            halves -= {index, index + 1}
+    for index in halves:
+        whole[index] = replace(events[index], tremolo_pair=0)
+    return whole
+
+
+def _are_a_pair(first: Event, second: Event) -> bool:
+    """Whether two events are the two notes of one tremolo, that can be written as a repeat."""
+    return (
+        (first.tremolo_pair, second.tremolo_pair) == (1, 2)
+        and first.end == second.onset
+        and (first.length, first.tremolo, first.tuplets)
+        == (second.length, second.tremolo, second.tuplets)
+        and first.tremolo > 0
+        and (first.length * first.tremolo).denominator == 1
+    )
 
 
 _GRACE_COMMANDS = {
