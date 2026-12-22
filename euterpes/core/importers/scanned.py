@@ -35,6 +35,7 @@ from euterpes.core.model import (
     Voice,
 )
 from euterpes.core.pitch import C_MAJOR, Key
+from euterpes.core.repeats import REPEAT_SIGNS, from_signs, repeat_signs
 
 GUITARS = ("guitar", "guitare", "gitarre", "gitaar", "chitarra", "guitarra", "violão")
 """What a part for guitar is called on a page."""
@@ -200,6 +201,27 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         blank_gaps=True,
     )
     return own_beams(tidied_score)
+
+
+def with_usual_repeats(score: Score) -> Score:
+    r"""A scanned score whose repeats are drawn as LilyPond draws them.
+
+    An engine says where a repeat begins and ends, not whether the line between two of them is
+    thin or thick, and it misses many a sign at the beginning of a line. None of that is worth a
+    ``\bar`` beside the ``\repeat volta`` that prints the sign.
+    """
+    repeats = from_signs(score.bars, score.voltas, score.inner_signs, score.repeat_passes)
+    shown = repeat_signs(repeats)
+    plain = {Barline.NORMAL, *REPEAT_SIGNS}
+    return replace(
+        score,
+        bars=tuple(
+            replace(bar, barline=shown[bar.end])
+            if bar.end in shown and bar.barline in plain
+            else bar
+            for bar in score.bars
+        ),
+    )
 
 
 def doubtful_bars(score: Score) -> tuple[int, ...]:

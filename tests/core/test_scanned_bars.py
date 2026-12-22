@@ -6,7 +6,7 @@ import pytest
 
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.importers.musicxml import bars_adding_up
-from euterpes.core.importers.scanned import doubtful_bars, overfull_bars
+from euterpes.core.importers.scanned import doubtful_bars, overfull_bars, with_usual_repeats
 from euterpes.core.lilypond import parse
 from euterpes.core.model import Barline
 
@@ -264,3 +264,21 @@ def test_a_bar_with_a_silent_moment_is_worth_a_look():
 def test_an_overfull_bar_is_worth_a_look_too():
     full, over = _note("C", 4), _note("E", 4) + _note("F", 2)
     assert doubtful_bars(_score([("1", full), ("2", over), ("3", full)])) == (2,)
+
+
+def _barline(style: str, direction: str) -> str:
+    place = "left" if direction == "forward" else "right"
+    return (
+        f'<barline location="{place}"><bar-style>{style}</bar-style>'
+        f'<repeat direction="{direction}"/></barline>'
+    )
+
+
+def test_two_repeats_of_a_scan_meet_in_the_line_lilypond_draws():
+    """The engine tells where they are, not how thick the line is: no ``\\bar`` is written."""
+    ends, begins = _barline("light-heavy", "backward"), _barline("heavy-light", "forward")
+    note = _note("C", 4)
+    for second in (begins + note + ends, note + ends):  # the sign of a new line may be missed
+        score = with_usual_repeats(_score([("1", note + ends), ("2", second)]))
+        text = write_score(score)
+        assert text.count(r"\repeat volta 2") == 2 and r"\bar" not in text

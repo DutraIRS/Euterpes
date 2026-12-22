@@ -18,6 +18,8 @@ _CLOSING = frozenset({Barline.REPEAT_END, Barline.REPEAT_END_START, Barline.REPE
 _OPENING = frozenset(
     {Barline.REPEAT_START, Barline.REPEAT_END_START, Barline.REPEAT_END_START_THICK}
 )
+REPEAT_SIGNS = _CLOSING | _OPENING
+"""The bar lines that begin or end a repeat."""
 
 
 @dataclass(frozen=True, slots=True)

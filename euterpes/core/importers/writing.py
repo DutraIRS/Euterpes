@@ -20,6 +20,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.crossing import gathered
 from euterpes.core.importers.notate import silences
+from euterpes.core.importers.slurs import with_ended_slurs
 from euterpes.core.lilypond.extensions import BARS, block_text
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.names import spell
@@ -396,7 +397,7 @@ class _VoiceWriter:
         self._emit_marks(Fraction(0))
         if self.score.bars and self.score.bars[0].number == 0 and self.global_marks:
             self._line.append(f"\\partial {write_duration(as_duration(self.score.bars[0].length))}")
-        events = _with_ended_slurs(_with_whole_pairs(self.voice.events, self._bar_ends))
+        events = with_ended_slurs(_with_whole_pairs(self.voice.events, self._bar_ends))
         if any(e.beam is BeamMark.OFF and e.id not in self._flagged for e in events):
             self._line.append("\\autoBeamOff")  # before a beam written by hand opens the voice
             self._beam_off = True
@@ -684,34 +685,6 @@ _GRACE_COMMANDS = {
     (True, True): "\\acciaccatura",
 }
 """The command for a grace note, by whether it is slashed and whether it is slurred."""
-
-
-def _with_ended_slurs(events: Sequence[Event]) -> list[Event]:
-    r"""The events of a voice, a slur that ends in another voice ended in this one.
-
-    LilyPond draws no slur between two voices, and one left open keeps the later ones of its
-    voice from being drawn. It ends at the last note that follows its first without a silence,
-    before the next slur begins.
-    """
-    made = list(events)
-    ends = 0
-    for index in range(len(made) - 1, -1, -1):
-        event = made[index]
-        starts = event.slur_starts + event.phrase_starts
-        if starts > ends and (last := _last_under(made, index)) is not None:
-            made[last] = replace(made[last], slur_ends=made[last].slur_ends + starts - ends)
-        ends = max(0, ends - starts) + event.slur_ends + event.phrase_ends
-    return made
-
-
-def _last_under(events: Sequence[Event], first: int) -> int | None:
-    """The last note of a voice that a slur begun at a note can end at; None if it has none."""
-    last = None
-    for index, (before, event) in enumerate(pairwise(events[first:]), first + 1):
-        if event.onset > before.end or event.kind is not EventKind.NOTE or event.slur_starts:
-            break
-        last = index
-    return last
 
 
 def _bar_signs(score: Score, shown: dict[Fraction, Barline]) -> list[tuple[Fraction, int, str]]:

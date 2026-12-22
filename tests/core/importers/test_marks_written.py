@@ -31,9 +31,7 @@ def test_a_dynamic_lilypond_has_no_command_for_is_written_by_its_letters():
 
 
 def test_fingers_beyond_one_for_each_head_and_changes_of_finger_go_through():
-    fingered = replace(
-        NOTE, fingers=((1, True),), more_fingers=(("4", True), ("3-5", False))
-    )
+    fingered = replace(NOTE, fingers=((1, True),), more_fingers=(("4", True), ("3-5", False)))
     (first, _second) = _again(_score(fingered, NOTE))
     (head,) = first.notes
     assert (head.finger, head.finger_below, head.extra_fingers) == (1, True, ((4, True),))

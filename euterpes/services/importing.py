@@ -31,7 +31,13 @@ from euterpes.core.importers import (
     write_score,
 )
 from euterpes.core.importers.beaming import own_beams
-from euterpes.core.importers.scanned import PageLine, doubtful_bars, prose, tidy
+from euterpes.core.importers.scanned import (
+    PageLine,
+    doubtful_bars,
+    prose,
+    tidy,
+    with_usual_repeats,
+)
 from euterpes.core.lilypond import parse
 from euterpes.core.ports import OmrEngine, PageSymbols, PdfAttachments, SoundFileListener, Watch
 from euterpes.core.reading import build
@@ -290,7 +296,7 @@ class Importer:
             words = self._words(path)  # the page's own titles: the first score's
             text = write_book(
                 [
-                    prose(tidy(score, words if not number else []))
+                    prose(with_usual_repeats(tidy(score, words if not number else [])))
                     for number, score in enumerate(read)
                 ]
             )

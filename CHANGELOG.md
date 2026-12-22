@@ -51,6 +51,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: a run that one hand begins and the other ends under one slur is **written as one line that
+  crosses the staves**, as the page has it. A slur that ends in another voice is drawn in one of the
+  two and no longer hides those after it, and two repeats that meet get no `\bar` of their own.
 - After a scan is read, Euterpes **names the bars to compare with the page**: those where a staff has
   a moment with neither note nor rest, or more than the time signature says. The window and Android
   show them; `euterpes-cli convert` prints them, and gives them as `doubtful_bars` with `--json`.

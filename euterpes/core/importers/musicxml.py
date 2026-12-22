@@ -36,6 +36,7 @@ from euterpes.core.importers.fit import (
 )
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.placing import fit_system_places
+from euterpes.core.importers.slurs import SlurMark, settle, slur_marks
 from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
@@ -68,7 +69,7 @@ from euterpes.core.model import (
 )
 from euterpes.core.page_scale import POINT_MM
 from euterpes.core.pitch import C_MAJOR, Key, Pitch
-from euterpes.core.repeats import from_signs, play_order, volta_label
+from euterpes.core.repeats import REPEAT_SIGNS, from_signs, play_order, volta_label
 from euterpes.core.text import N_, MarkedError
 
 LARGEST_FILE = 50_000_000
@@ -114,13 +115,6 @@ _BAR_STYLES = {
     "heavy-light": Barline.DOUBLE,
     "none": Barline.INVISIBLE,
 }
-
-_REPEAT_SIGNS = (
-    Barline.REPEAT_START,
-    Barline.REPEAT_END,
-    Barline.REPEAT_END_START,
-    Barline.REPEAT_END_START_THICK,
-)
 
 
 SPACER_VOICE = "~spacers"
@@ -887,6 +881,8 @@ class _Reader:
         self._ending_open: tuple[Fraction, str] | None = None
         self._spacers: dict[tuple[int, int], list[tuple[Fraction, _Marks, str]]] = {}
         """Marks that found no note where they stand, by part and staff: for spacer rests."""
+        self._slur_marks: list[SlurMark] = []
+        """Where the slurs of the file start and stop."""
 
     def read_part(self, part: ElementTree.Element) -> None:
         index = len(self._staff_counts)
@@ -919,6 +915,19 @@ class _Reader:
         self._staff_counts.append(state.staves)
         self._names.append(part.get("id", ""))
         self._length = max(self._length, start)
+
+    def _settle_slurs(self) -> None:
+        """Make each slur begin and end in one voice (:mod:`euterpes.core.importers.slurs`).
+
+        Only for a page read by the program, as :meth:`_slur_graces`: a MusicXML file keeps the
+        slurs it wrote.
+        """
+        if self._grid is None and not self.grace_slurs:
+            return
+        crossing = {
+            event.id for lane in self._events.values() for event in lane if event.slur_voice
+        }
+        settle(self._events, self._slur_marks, crossing)
 
     def _slur_graces(self, part: int, before: dict[tuple[int, int, str], int]) -> None:
         r"""Make the grace notes slurred to the notes after them, in what a measure just read.
@@ -1199,6 +1208,7 @@ class _Reader:
                 # The same slur on two of them is one, and each has a number of its own.
                 new = _slur_ends(slurs) - state.slurred
                 state.slurred |= new
+                self._slur_marks += slur_marks(new, before, (part, *previous))
                 chord[-1] = replace(
                     before,
                     notes=(*before.notes, self._note_of(pitch, tie, element)),
@@ -1249,6 +1259,8 @@ class _Reader:
                 ottava=state.ottava.get(staff, 0),
             )
         )
+        ends = [_slur_end(slur) for slur in slurs]  # two may begin at a note with no number
+        self._slur_marks += slur_marks(ends, lane[-1], (part, staff, voice))
         self._next_id += 1
         return position + length, (staff, voice)
 
@@ -1477,7 +1489,7 @@ class _Reader:
         cut = {
             at: sign
             for at, sign in self._barlines.items()
-            if at not in ends and (sign in _REPEAT_SIGNS or at in self._rests_of_bars)
+            if at not in ends and (sign in REPEAT_SIGNS or at in self._rests_of_bars)
         }
         return tuple(sorted({**self._inner, **cut}.items()))
 
@@ -1510,6 +1522,7 @@ class _Reader:
         passes = tuple(sorted(self._passes.items()))
         self._place_spacers([bar.end for bar in bars])
         self._join_across()
+        self._settle_slurs()
         staves: list[Staff] = []
         groups: list[StaffGroup] = []
         for part, count in enumerate(self._staff_counts):
@@ -1857,7 +1870,11 @@ def _tremolo_pair(element: ElementTree.Element, trembled: int) -> int:
 
 def _slur_ends(slurs: Iterable[ElementTree.Element]) -> set[tuple[str, str]]:
     """The slurs that start and stop at a note, each by its type and its number, else 1."""
-    return {(slur.get("type", ""), slur.get("number") or "1") for slur in slurs}
+    return {_slur_end(slur) for slur in slurs}
+
+
+def _slur_end(slur: ElementTree.Element) -> tuple[str, str]:
+    return slur.get("type", ""), slur.get("number") or "1"
 
 
 def _articulations(element: ElementTree.Element) -> tuple[str, ...]:
