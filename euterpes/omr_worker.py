@@ -50,7 +50,7 @@ from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_beams import Head as NoteHead
-from euterpes.omr_beams import beamed_together, each_head, write_beams
+from euterpes.omr_beams import beamed_together, each_head, white_heads, write_beams
 from euterpes.omr_beside import in_reading_order, regions_of
 from euterpes.omr_boxes import may_touch, merged_boxes
 from euterpes.omr_breaths import find_breaths, write_breaths
@@ -1415,17 +1415,22 @@ def _as_printed(
         (min(staff.top for staff in line), max(staff.bottom for staff in line)) for line in lines
     ]
     heads: list[NoteHead] = []
+    white: list[NoteHead] = []
     slashed: list[Slashed] = []
     for size, own in _by_size(lines, space).items():  # a small staff's signs are small too
         near = [(top - 7 * size, bottom + 7 * size) for top, bottom in (reach[at] for at in own)]
-        heads += [head for head in each_head(ink, size) if any(a < head[1] < b for a, b in near)]
+        filled = each_head(ink, size)
+        heads += [head for head in filled if any(a < head[1] < b for a, b in near)]
+        white += [
+            head for head in white_heads(ink, size, filled) if any(a < head[1] < b for a, b in near)
+        ]
         slashed += [
             stem for stem in find_slashed(picture, size) if any(a < stem.top < b for a, b in near)
         ]
     mended = []
     for voice in staffs:
         voice = as_high_as_written(voice, [staff for line in lines for staff in line], space)
-        voice = at_their_heads(voice, _chords(voice), reach, heads, space)
+        voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
         voice = without_digits_as_trills(voice, digits, reach, ink, space)
         voice = without_slashes_as_beams(voice, slashed, space)
         voice = without_made_up_metres(voice, space)

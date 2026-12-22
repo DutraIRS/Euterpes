@@ -280,6 +280,8 @@ All notable changes to Euterpes are documented here. The format follows
   `\textSpannerUp`, `\setTextCresc` and their like are kept and reported like the other style
   commands; clefs `G2`, `F4`, `C3`, `C4` and `tenorG` are known.
 - `\set Timing.measurePosition` is a pickup (negative) or a start part-way into the bar
+- Scans: a **half or whole note is set at its own white head**, and no head of another staff is
+  given to a note, so that long notes, as songs and old music have many, keep their pitch.
 - A scan of **several pages keeps its lengths, keys, metres and clefs** from page to page: a page
   that went back to what the first page had, after one that had another, lost it, and all its notes
   could come out twice as long or half as long.

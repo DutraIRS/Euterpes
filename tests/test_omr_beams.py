@@ -11,6 +11,7 @@ from euterpes.omr_beams import (
     each_head,
     filled_heads,
     run_through,
+    white_heads,
     write_beams,
 )
 
@@ -186,3 +187,34 @@ def test_the_run_of_ink_through_some_rows_is_the_longest_there(rows, run):
         column[first:end] = 255
     assert run_through(column, *rows) == run
     assert run_through(numpy.zeros(20, "uint8"), *rows) is None
+
+
+@pytest.mark.parametrize("line", [0, 10])
+def test_the_head_of_a_half_note_is_found_on_a_line_or_between_two(line):
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    for y in range(80, 161, 20):
+        ink[y - 1 : y + 1] = 1
+    cv2.ellipse(ink, (60, 110), (12, 9), -20, 0, 360, 1, -1)
+    cv2.ellipse(ink, (150, 100 + line), (13, 9), -20, 0, 360, 1, -1)
+    cv2.ellipse(ink, (150, 100 + line), (9, 4), -30, 0, 360, 0, -1)
+    ink[99:101] = 1  # the staff line goes on through the white of the head
+    ink[40 : 100 + line, 161:163] = 1
+    filled = each_head(ink > 0, 20)
+    (white,) = white_heads(ink > 0, 20, filled)
+    assert len(filled) == 1
+    assert abs((white[0] + white[2]) / 2 - 150) <= 2
+    assert abs((white[1] + white[3]) / 2 - 100 - line) <= 2
+
+
+def test_a_bar_line_near_the_stem_of_a_half_note_hides_no_head():
+    """The bar line, the stem and two staff lines close off a hole as large as a head's."""
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    for y in range(80, 161, 20):
+        ink[y - 1 : y + 1] = 1
+    ink[80:160, 120:124] = 1
+    cv2.ellipse(ink, (150, 100), (13, 9), -20, 0, 360, 1, -1)
+    cv2.ellipse(ink, (150, 100), (9, 4), -30, 0, 360, 0, -1)
+    ink[99:101] = 1
+    ink[100:170, 137:139] = 1
+    (white,) = white_heads(ink > 0, 20, [])
+    assert abs((white[0] + white[2]) / 2 - 150) <= 2

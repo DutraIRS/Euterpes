@@ -63,6 +63,49 @@ def test_each_note_is_seen_at_a_head_of_its_own_line():
     assert voice[0].image_coordinates == (110, 100)  # what homr read is not changed
 
 
+def _seen(notes, heads, white):
+    """Where the notes of one line of music, each its rhythm and place, are seen at last."""
+    voice = [_Symbol(rhythm, place) for rhythm, place in notes]
+    chords = [[symbol] for symbol in voice]
+    placed = at_their_heads(voice, chords, [(60, 140)], heads, SPACE, white)
+    return [each.image_coordinates for each in placed]
+
+
+def test_a_half_note_is_seen_at_its_own_white_head():
+    notes = [("note_4", (102, 100)), ("note_2", (205, 90)), ("note_4", (398, 100))]
+    heads = [_head(100, 100), _head(400, 100)]
+    assert _seen(notes, heads, [_head(260, 90)]) == [(100, 100), (260, 90), (400, 100)]
+
+
+def test_a_half_note_takes_no_white_head_beyond_the_notes_beside_it():
+    notes = [("note_4", (102, 100)), ("note_2.", (170, 90)), ("note_4", (198, 100))]
+    heads = [_head(100, 100), _head(200, 100)]
+    assert _seen(notes, heads, [_head(60, 90), _head(240, 90)])[1] == (170, 90)
+
+
+def test_long_notes_in_a_row_take_the_white_heads_in_their_order():
+    notes = [("note_2", (150, 90)), ("note_1", (180, 90)), ("note_2", (330, 90))]
+    white = [_head(120, 90), _head(220, 90), _head(320, 90)]
+    assert [x for x, _y in _seen(notes, [], white)] == [120, 220, 320]
+
+
+def test_a_half_note_seen_far_off_takes_the_one_white_head_between_its_neighbours():
+    notes = [("note_4", (100, 100)), ("note_2", (165, 90)), ("note_4", (400, 100))]
+    heads = [_head(100, 100), _head(400, 100)]
+    assert _seen(notes, heads, [_head(260, 90)])[1] == (260, 90)
+
+
+def test_the_heads_of_another_staff_stand_between_no_two_notes_of_this_one():
+    notes = [("note_4", (100, 100)), ("note_4", (120, 90)), ("note_4", (400, 100))]
+    heads = [_head(100, 100), _head(260, 90), _head(400, 100), _head(180, 330), _head(330, 330)]
+    assert _seen(notes, heads, [])[1] == (260, 90)
+
+
+def test_a_quarter_note_takes_no_white_head_nor_a_half_note_a_filled_one():
+    assert _seen([("note_4", (100, 100))], [], [_head(120, 100)]) == [(100, 100)]
+    assert _seen([("note_2", (100, 100))], [_head(120, 100)], []) == [(100, 100)]
+
+
 def test_a_single_note_seen_far_off_takes_the_one_head_left_between_its_neighbours():
     heads = [_head(x, 100) for x in (100, 180, 260)]
     seen = [[(102.0, 100.0)], [(110.0, 100.0)], [(258.0, 100.0)]]

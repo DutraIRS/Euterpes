@@ -29,6 +29,14 @@ thinner."""
 PALE = 0.1
 """The largest hole in a filled head, in square staff spaces: ink worn off its middle. The hole of
 a white head is larger."""
+WHITE = 0.75
+"""The largest hole in a white head, a whole note's, in square staff spaces."""
+ROUND = 0.86
+"""How much of the box about it, at most, the hole in a head fills: what stems and bar lines close
+off between two staff lines is square, and fills its corners."""
+LOW = 0.6
+"""How tall a hole is at most, in staff spaces, that is a head's whatever its corners: a small one
+has none to tell."""
 ON_IT = 0.5
 """How near a head's middle a note stands that is that head's own, in staff spaces."""
 SINGLE, STACKED = 1.5, 4.5
@@ -91,8 +99,29 @@ def each_head(ink: Any, space: float) -> list[Head]:
     return out
 
 
-def _filled(ink: Any, largest: float) -> Any:
-    """The ink with the holes in it no larger than ``largest`` pixels filled."""
+def white_heads(ink: Any, space: float, filled: list[Head]) -> list[Head]:
+    """The heads of half and whole notes, one by one: heads once the holes in them are filled.
+
+    What else holds a hole as small is among them, as a letter or the loop of a clef does.
+    ``filled`` are the page's filled heads, which these are not.
+    """
+    near = 0.6 * space
+    known = [((left + right) / 2, (top + bottom) / 2) for left, top, right, bottom in filled]
+    return [
+        head
+        for head in each_head(_filled(ink, WHITE * space**2, LOW * space), space)
+        if not any(
+            abs((head[0] + head[2]) / 2 - x) < near and abs((head[1] + head[3]) / 2 - y) < near
+            for x, y in known
+        )
+    ]
+
+
+def _filled(ink: Any, largest: float, low: float = math.inf) -> Any:
+    """The ink with the holes in it no larger than ``largest`` pixels filled.
+
+    Those taller than ``low`` pixels are filled only where they are round.
+    """
     import cv2
     import numpy
 
@@ -100,7 +129,8 @@ def _filled(ink: Any, largest: float) -> Any:
         (~ink.astype(bool)).astype(numpy.uint8), connectivity=4
     )
     small = numpy.zeros(count, bool)
-    small[1:] = stats[1:, cv2.CC_STAT_AREA] <= largest
+    _x, _y, wide, tall, area = stats[1:].T
+    small[1:] = (area <= largest) & ((tall <= low) | (area <= ROUND * wide * tall))
     return (ink.astype(bool) | small[labels]).astype(numpy.uint8)
 
 

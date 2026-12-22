@@ -7,7 +7,7 @@ it come in one order, though, so the two are laid side by side as sequences: eac
 that begin together takes a column of heads near it, none is taken twice or out of turn, and the
 whole of it is as near to where homr saw the notes as can be. Then, where as many notes as heads
 are left between two that have found each other, those are each other's however far off. A note
-with no head left for it, a white one or one whose head was missed, stays where homr saw it.
+with no head left for it, one whose head was missed, stays where homr saw it.
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ OFF = 1.6
 ASTRAY = 2.5
 """How far up or down from where its pitch puts it homr may have seen a note, in staff spaces."""
 _STEPS = "CDEFGAB"
+_LENGTH = re.compile(r"note_(\d+)")
 _CLEF = re.compile(r"clef_([GFC])([1-5])")
 _CLEF_NOTE = {"G": 7 * 4 + 4, "F": 7 * 3 + 3, "C": 7 * 4}
 """The note each clef names, on its own line, in steps of the scale from the lowest C."""
@@ -91,8 +92,12 @@ def at_their_heads(
     lines: Sequence[tuple[float, float]],
     heads: Sequence[Head],
     space: float,
+    white: Sequence[Head] = (),
 ) -> list[Any]:
     """The symbols homr read of a part, each note that has a printed head seen at that head.
+
+    Half and whole notes take white heads, once the others have theirs, each between those of
+    the notes before and after it.
 
     Args:
         voice: The symbols, in homr's order.
@@ -100,6 +105,7 @@ def at_their_heads(
         lines: The top and bottom of each of the page's lines of music.
         heads: The filled heads of the page.
         space: The staff space.
+        white: What may be the white heads of the page.
     """
     columns: list[list[list[Any]]] = [[] for _ in lines]
     for chord in chords:
@@ -109,15 +115,55 @@ def at_their_heads(
         if notes:
             columns[line_of(notes[0].image_coordinates[1], lines)].append(notes)
     moved: dict[int, Any] = {}
-    for (top, bottom), own in zip(lines, columns, strict=True):
-        near = [head for head in heads if top - 7 * space < head[1] < bottom + 7 * space]
+    for own in columns:
         places = [[each.image_coordinates for each in notes] for notes in own]
-        for notes, found in zip(own, heads_of(places, near, space), strict=True):
-            for note, head in zip(notes, found, strict=True):
+        heights = [y for column in places for _x, y in column]
+        if not heights:
+            continue
+        low, high = min(heights) - OFF * space, max(heights) + OFF * space  # not another staff's
+        near, near_white = (
+            [head for head in each if low <= centre(head)[1] <= high] for each in (heads, white)
+        )
+        long = [all(map(_is_white, notes)) for notes in own]
+        black = [at for at, is_long in enumerate(long) if not is_long]
+        found: dict[int, list[Head | None]] = dict(
+            zip(black, heads_of([places[at] for at in black], near, space), strict=True)
+        )
+        for is_long, group in itertools.groupby(range(len(own)), key=long.__getitem__):
+            run = list(group)
+            if is_long:
+                beside = found.get(run[0] - 1), found.get(run[-1] + 1)
+                between = _between_columns([places[at] for at in run], beside, near_white, space)
+                found.update(zip(run, between, strict=True))
+        for at, notes in enumerate(own):
+            for note, head in zip(notes, found[at], strict=True):
                 if head is not None:
                     moved[id(note)] = copy.copy(note)
                     moved[id(note)].image_coordinates = centre(head)
     return [moved.get(id(symbol), symbol) for symbol in voice]
+
+
+def _is_white(note: Any) -> bool:
+    """Whether a note's head is white: a half note's, or a longer one's."""
+    length = _LENGTH.match(note.rhythm)
+    return length is not None and int(length[1]) <= 2
+
+
+def _between_columns(
+    columns: Sequence[Sequence[Place]],
+    beside: tuple[Sequence[Head | None] | None, Sequence[Head | None] | None],
+    heads: Sequence[Head],
+    space: float,
+) -> list[list[Head | None]]:
+    """The white heads of long notes in a row, which stand between those of the notes beside."""
+    before, after = ([head for head in each or () if head] for each in beside)
+    known = [[centre(head) for head in each] for each in (before, after)]
+    met = heads_of(
+        [*filter(None, known[:1]), *columns, *filter(None, known[1:])],
+        [*before, *heads, *after],
+        space,
+    )
+    return met[bool(before) : bool(before) + len(columns)]
 
 
 def line_of(y: float, lines: Sequence[tuple[float, float]]) -> int:
