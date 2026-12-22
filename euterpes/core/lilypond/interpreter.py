@@ -172,6 +172,7 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         staff_spacing=parsed.staff_spacing,
         page_number_place=parsed.page_number_place if parsed.pages_numbered else "off",
         page_number_drop=parsed.page_number_drop,
+        head=parsed.head,
         footer=parsed.footer,
         first_page=parsed.first_page,
         first_page_numbered=parsed.first_page_numbered,
@@ -1459,7 +1460,9 @@ class _Interpreter:
         r"""A ``\tempo``, which is printed once over the score when several parts write it."""
         beat = node.beat or Fraction(1, 4)
         shift, self._next_tempo_shift = self._next_tempo_shift or self._tempo_shift, None
-        mark = TempoMark(position, beat, node.per_minute, node.text, node.bold, node.italic, shift)
+        mark = TempoMark(
+            position, beat, node.per_minute, node.text, node.bold, node.italic, shift, node.up_to
+        )
         if mark not in self._tempos:
             self._tempos.append(mark)
         return position

@@ -24,6 +24,7 @@ import pypdfium2.raw as raw
 from fontTools.cffLib import CFFFontSet
 from fontTools.pens.boundsPen import BoundsPen, ControlBoundsPen
 
+from euterpes.adapters.pdf_letters import Letters, of_names, of_truetype
 from euterpes.core.reading.old_names import todays_names
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 
@@ -119,7 +120,7 @@ class Encoding:
         self.scale = 2.0 if _digits_height(self.ink) > 0.9 else 1.0
 
 
-_Read = tuple[_Boxes, bool, Encoding]
+_Read = tuple[_Boxes, bool, Encoding, Letters]
 
 
 class FontBoxes:
@@ -142,12 +143,16 @@ class FontBoxes:
 
     def of(self, font: Any, name: str = "") -> tuple[_Boxes, bool]:
         """A font's glyphs, each name with its box for a size of 1, and whether it is music."""
-        boxes, music, _ = self._read(font, name)
+        boxes, music, *_ = self._read(font, name)
         return boxes, music
 
     def encoding(self, font: Any, name: str = "") -> Encoding:
         """The font program's own encoding."""
         return self._read(font, name)[2]
+
+    def letters(self, font: Any, name: str = "") -> Letters:
+        """The letters of a text font."""
+        return self._read(font, name)[3]
 
 
 def _font_data(font: Any) -> bytes:
@@ -180,7 +185,7 @@ def _own_encoding(
 def _read_font(blob: bytes, font_name: str) -> _Read:
     none = Encoding({}, frozenset())
     if not blob:
-        return {}, False, none
+        return {}, False, none, Letters({}, {})
     try:
         cff = CFFFontSet()
         cff.decompile(io.BytesIO(blob), None)
@@ -200,8 +205,10 @@ def _read_font(blob: bytes, font_name: str) -> _Read:
         encoding = _own_encoding(top, set(top.charset) - {".notdef"}, old, ink)
         names = {old.get(name, name) for name in top.charset if name != ".notdef"}
     except Exception:
-        return {}, False, none
-    return boxes, _is_music(names, font_name, boxes), encoding
+        return {}, False, none, of_truetype(blob)
+    if _is_music(names, font_name, boxes):
+        return boxes, True, encoding, Letters({}, {})
+    return boxes, False, encoding, of_names(boxes, encoding.names)
 
 
 def read_pages(pdf: Path) -> list[Page]:
@@ -243,6 +250,7 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
         else:
             if char.letter == "\x02":  # what PDFium calls a hyphen at the end of a line
                 char.letter = "-"
+            char.letter = _spelled(char, fonts.letters(char.font_handle, char.font))
             blank = char.letter.isspace() or "\0" < char.letter < " "
             letters.append(None if blank else char)
     pictures = 0
@@ -355,6 +363,16 @@ def _character(textpage: Any, index: int, view: _View) -> _Letter | None:
         _turn(text_object),
     )
     return char
+
+
+def _spelled(char: _Letter, letters: Letters) -> str:
+    """The letter a character shows, by the glyph its font draws for it."""
+    if char.size <= 0:
+        return char.letter
+    (left, right, bottom, top), (x, y) = char.pt_box, char.pt_origin
+    edges = left - x, bottom - y, right - x, top - y
+    a, b, c, d = (edge / char.size for edge in edges)
+    return letters.drawn(char.letter, (a, b, c, d))
 
 
 def _turn(text_object: Any) -> tuple[float, float]:

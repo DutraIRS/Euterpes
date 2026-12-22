@@ -565,6 +565,33 @@ def test_the_fixtures_of_repeat_signs_and_of_shared_staves_read_as_their_sources
     assert _bars(read_musicxml(data)) == _bars(_truth(name))
 
 
+def test_all_that_a_leaf_of_a_book_says_around_its_music_is_read():
+    """Titles, texts, margins, a range of tempo, a sign that reminds, a rest for a whole bar."""
+    data, unsolved = read_score([_page("leaf")])
+    score, truth = parse(write_score(read_musicxml(data))).score, _truth("leaf")
+    assert unsolved == () and _bars(score) == _bars(truth)
+    fields = ("dedication", "title", "subtitle", "subsubtitle", "composer", "poet", "piece")
+    assert [score.header_field(name) for name in fields] == [
+        truth.header_field(name) for name in fields
+    ]
+    for name in ("first_page", "first_page_numbered", "page_number_place"):
+        assert getattr(score, name) == getattr(truth, name), name
+    for name in ("head", "footer"):
+        lines = [
+            [(line.text, line.side, line.style, line.beside) for line in getattr(each, name)]
+            for each in (score, truth)
+        ]
+        assert lines[0] == lines[1], name
+    assert [(p.text, p.italic) for p in score.paragraphs] == [
+        (p.text, p.italic) for p in truth.paragraphs
+    ]
+    marks = [[(m.text, m.beat, m.per_minute, m.up_to) for m in s.tempos] for s in (score, truth)]
+    assert marks[0] == marks[1] == [("Andante", Fraction(3, 8), 44, 52)]
+    forced = [note for event in score.events() for note in event.notes if note.forced_accidental]
+    assert [note.pitch.alter for note in forced] == [-1]
+    assert not any(event.texts for event in score.events()), "no number or footer at a note"
+
+
 def _sung(score):
     return [(e.onset, s.verse, s.text) for e in score.events() for s in e.lyrics]
 

@@ -763,10 +763,10 @@ def test_a_file_marking_where_a_piece_begins_is_read_and_written_as_a_book_of_sc
     # tenths below the top margin, less what its ink reaches over the staff.
     system = layout_score(two, LayoutOptions(width=line_width(two))).systems[0]
     assert two.system_places[0].y_offset == round(100 - (system.staff_tops[0] - system.top), 2)
-    assert (one.indents_mm, two.indents_mm) == ((None, None), (10.0, 10.0))
+    assert (one.indents_mm, two.indents_mm) == ((0.0, None), (10.0, 10.0))
     text = write_book((one, two))
     assert text.count("\\score {") == 2 and text.count("\\header {") == 1
-    assert "indent" not in text[: text.index("\\score {")]
+    assert "  indent = 0\\mm\n" in text[: text.index("\\score {")], "else LilyPond sets it in"
     assert "\\layout { indent = 10\\mm short-indent = 10\\mm }" in text[text.rindex("\\score {") :]
     assert text.index("\\score {") < text.index('\\markup \\fill-line { \\bold "N. 2." }')
     assert text.index('\\fill-line { \\bold "N. 2." }') < text.index('\\justify { "Slowly." }')

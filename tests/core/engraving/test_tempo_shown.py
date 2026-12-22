@@ -52,3 +52,10 @@ def test_a_tempo_markup_in_normal_text_prints_plain():
     assert item.style is TextStyle.REGULAR
     (italic,) = _tempo_items('{ \\tempo \\markup \\italic "Lento" c\'1 }')
     assert italic.style is TextStyle.BOLD_ITALIC
+
+
+def test_a_range_of_tempo_prints_both_ends_and_plays_the_middle_or_the_first():
+    text = MUSIC.replace("132", "44-52")
+    assert _tempo_texts(text) == ["Allegro \N{QUARTER NOTE} = 44\N{EN DASH}52"]
+    mark = parse(text).score.tempos[0]
+    assert (mark.per_minute, mark.up_to) == (44, 52)

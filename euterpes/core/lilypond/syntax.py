@@ -526,6 +526,7 @@ class TempoNode(Node):
         text: The word, or empty.
         bold: Whether the words print bold, as they do unless ``\normal-text`` asks otherwise.
         italic: Whether the words print in italics (``\italic``).
+        up_to: The other end of a range (``4 = 120-132``), or None.
     """
 
     beat: Fraction | None
@@ -533,6 +534,7 @@ class TempoNode(Node):
     text: str
     bold: bool = True
     italic: bool = False
+    up_to: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

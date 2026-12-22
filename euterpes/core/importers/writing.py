@@ -19,6 +19,7 @@ from euterpes.core.bars import is_continuation
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.crossing import gathered
+from euterpes.core.importers.margins import paper_settings
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs
 from euterpes.core.lilypond.extensions import BARS, block_text
@@ -172,8 +173,7 @@ def _paper_lines(score: Score) -> list[str]:
     if score.paper_mm:
         width, height = score.paper_mm
         settings += [f"paper-width = {width:g}\\mm", f"paper-height = {height:g}\\mm"]
-    if score.first_page_numbered is False:
-        settings.append("print-first-page-number = ##f")
+    settings += paper_settings(score)
     if score.margins_mm:
         top, bottom, left, right, two_sided = score.margins_mm
         settings += [f"top-margin = {top:g}\\mm", f"bottom-margin = {bottom:g}\\mm"]
@@ -216,7 +216,13 @@ def _paragraph_text(paragraph: Paragraph) -> str:
     """
     rows = [row.strip() for row in paragraph.text.split("\n") if row.strip()]
     if len(rows) > 1:
-        return "\\markup \\column { " + " ".join(f'"{_escape(row)}"' for row in rows) + " }"
+        style = "".join(
+            f"{command} "
+            for command, on in (("\\bold", paragraph.bold), ("\\italic", paragraph.italic))
+            if on
+        )
+        column = " ".join(f'"{_escape(row)}"' for row in rows)
+        return f"\\markup {style}\\column {{ {column} }}"
     text = rows[0] if rows else ""
     if paragraph.justified:
         return "\\markup \\justify { " + " ".join(f'"{_escape(w)}"' for w in text.split()) + " }"
@@ -957,4 +963,6 @@ def _tempo(mark: TempoMark) -> str:
     words = f'"{_escape(mark.text)}" ' if mark.text else ""
     if mark.per_minute is None:
         return f"\\tempo {words}".rstrip()
-    return f"\\tempo {words}{write_duration(as_duration(mark.beat))} = {round(mark.per_minute)}"
+    last = "" if mark.up_to is None else f"-{round(mark.up_to)}"
+    beat = write_duration(as_duration(mark.beat))
+    return f"\\tempo {words}{beat} = {round(mark.per_minute)}{last}"

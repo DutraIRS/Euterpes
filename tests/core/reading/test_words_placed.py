@@ -5,7 +5,8 @@ import pytest
 from euterpes.core.reading.notes import read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 from euterpes.core.reading.staves import find_systems
-from euterpes.core.reading.words import lyric_fonts, read_header, read_words, unsung_staves
+from euterpes.core.reading.titles import read_titles
+from euterpes.core.reading.words import lyric_fonts, read_words, unsung_staves
 
 SPACE = 1.75
 
@@ -58,7 +59,7 @@ def test_a_line_at_the_left_right_over_the_music_is_the_name_of_the_piece():
     composer = _word("Nobody", 160, 22, width=20)
     words = [TITLE, composer, _word("Words:", 20, 22), _word("Allegro", 20, 35)]
     page = _page([_whole(30)], words)
-    header = read_header(page, find_systems(page))
+    header = read_titles(page, find_systems(page)).fields
     assert (header["composer"], header["piece"]) == ("Nobody", "Allegro")
     assert _read([_whole(30)], words).at_notes == ()
 

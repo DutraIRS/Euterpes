@@ -593,7 +593,7 @@ class TimeChange:
 
 @dataclass(frozen=True, slots=True)
 class FooterLine:
-    r"""A line a file's page footer prints (``oddFooterMarkup``).
+    r"""A line a file's page header or footer prints (``oddHeaderMarkup``, ``oddFooterMarkup``).
 
     Attributes:
         text: Its words.
@@ -666,6 +666,9 @@ class TempoMark:
     italic: bool = False
     shift: tuple[float, float] = (0.0, 0.0)
     r"""How far the mark is moved, right and down, in staff spaces (``extra-offset``)."""
+    up_to: float | None = None
+    """The other end of a range, 132 in ``4 = 120-132``; None for one number. It is played at
+    :attr:`per_minute`, as LilyPond plays it."""
 
 
 DEFAULT_TIME = TimeSignature(4, 4)
@@ -927,6 +930,8 @@ class Score:
     odd pages, left on even ones); None for the reader's choice."""
     page_number_drop: float = 0.0
     """How far the header markup lowers the page number (``\\lower``), in staff spaces."""
+    head: tuple[FooterLine, ...] = ()
+    """The lines the file's page header prints, top down, the page number left out."""
     footer: tuple[FooterLine, ...] = ()
     """The lines the file's page footer prints, top down; empty for the reader's choice."""
     first_page: int | None = None

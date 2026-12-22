@@ -51,6 +51,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **The text of a PDF comes in like its page.** The poet, the instrument, the arranger, the
+  metre and the catalogue number are told apart by the row and the side they stand in; a text
+  over the music becomes one, its lines and italics kept; the running head, the footer and the
+  page number are written as LilyPond's own `\paper` settings; accents and joined letters of
+  fonts with tables of their own are right; a range of tempo (`44-52`) and accidentals that only
+  remind are kept, and numbers of bars in italics are no longer words at notes.
+- The page draws the poet, instrument, metre, arranger and third title line a file has, in the
+  rows LilyPond sets them in, and the words of `oddHeaderMarkup`. A full-bar rest has no dot.
 - **Signs that repeat the music before them** are read in PDFs: slashes for a beat, and the signs
   for one bar and for two become the notes that are played, with their slurs.
 - **Lyrics of every voice** on a staff are kept when a PDF or a MusicXML file is imported, not only

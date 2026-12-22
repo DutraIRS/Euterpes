@@ -223,7 +223,8 @@ def tempo_words(mark: TempoMark) -> str:
     parts = [mark.text] if mark.text else []
     if mark.per_minute is not None:
         sign = BEAT_SIGNS.get(mark.beat, "♩")
-        parts.append(f"{sign} = {mark.per_minute:g}")
+        last = "" if mark.up_to is None else f"\u2013{mark.up_to:g}"
+        parts.append(f"{sign} = {mark.per_minute:g}{last}")
     return " ".join(parts)
 
 

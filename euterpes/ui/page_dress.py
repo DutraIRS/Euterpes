@@ -5,6 +5,7 @@ The same words are drawn on the screen's sheets and on the pages of a PDF, in th
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import QRectF, Qt
@@ -28,6 +29,8 @@ _ALIGN = {
     "center": Qt.AlignmentFlag.AlignHCenter,
     "right": Qt.AlignmentFlag.AlignRight,
 }
+_MIDDLE = Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextDontClip
+"""How a band places words: it must not cut them, as a printer's line can be taller."""
 _MIDDLE_LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 
 
@@ -46,6 +49,7 @@ class PageDress:
         composer: The score's composer.
         lines: The file's own footer (``oddFooterMarkup``), line by line, set in place of
             ``footer``.
+        head: The file's own header (``oddHeaderMarkup``), set in place of ``header``.
     """
 
     where: str
@@ -56,6 +60,7 @@ class PageDress:
     title: str
     composer: str
     lines: tuple[FooterLine, ...] = ()
+    head: tuple[FooterLine, ...] = ()
     staff_points: float = 20.0
     """The staff size the file's own footer is measured by, in points."""
     laid_out: bool = False
@@ -82,6 +87,16 @@ class PageDress:
         ``part_first`` says whether the page begins a ``\bookpart``; None for the first page
         only, as in a file of no parts.
         """
+        return self._shown(self.lines, index, part_first)
+
+    def head_lines(self, index: int, part_first: bool | None = None) -> list[FooterLine]:
+        """The lines of the file's own header a page prints; see :meth:`footer_lines`."""
+        return self._shown(self.head, index, part_first)
+
+    @staticmethod
+    def _shown(
+        lines: Sequence[FooterLine], index: int, part_first: bool | None
+    ) -> list[FooterLine]:
         part_first = index == 0 if part_first is None else part_first
 
         def shown(line: FooterLine) -> bool:
@@ -91,18 +106,20 @@ class PageDress:
                 return part_first is not line.later_only
             return index > 0 or not line.later_only
 
-        return [line for line in self.lines if shown(line)]
+        return [line for line in lines if shown(line)]
 
     def texts(
         self, index: int, count: int, part_first: bool | None = None
     ) -> list[tuple[str, str, str]]:
         """What a page carries: (edge, side, words).
 
-        The edge is ``top`` or ``bottom``, or ``footer`` for the lines of the file's own
-        footer, set one under another.
+        The edge is ``top`` or ``bottom``, or ``head`` and ``footer`` for the lines of the
+        file's own header and footer, set one under another.
         """
         found: list[tuple[str, str, str]] = []
-        if self.header and index > 0:
+        if self.head:
+            found += [("head", line.side, line.text) for line in self.head_lines(index, part_first)]
+        elif self.header and index > 0:
             found.append(("top", "left", self._words(self.header, index, count)))
         if self.lines:
             found += [
@@ -138,6 +155,7 @@ def current(score: Score) -> PageDress:
         title=score.title,
         composer=score.header_field("composer"),
         lines=score.footer,
+        head=score.head,
         staff_points=score.staff_size or 20.0,
         laid_out=any(place.y_offset is not None for place in score.system_places),
         drop=score.page_number_drop,
@@ -176,9 +194,19 @@ def paint(
         above, below = area.top() - sheet.top(), sheet.bottom() - area.bottom()
     laid_out = dress.laid_out and area is not None
     bottom = sheet.bottom() - below if laid_out else sheet.bottom()
-    _footer(painter, dress.footer_lines(index, part_first), dress, inner, bottom, scale)
+    top = sheet.top() + above if laid_out else sheet.top() + above / 2
+    foot, head = dress.footer_lines(index, part_first), dress.head_lines(index, part_first)
+    rows = {
+        "bottom": _lines(painter, foot, dress, inner, bottom, scale),
+        "top": _lines(painter, head, dress, inner, None, scale, top),
+    }
+    painter.setFont(font)
     for edge, side, words in items:
-        if edge == "footer":
+        if edge in ("head", "footer"):
+            continue
+        beside = _row_with_room(rows[edge], side)
+        if beside is not None and words.isdigit():  # the page's number, level with its words
+            painter.drawText(beside, _ALIGN[side] | _MIDDLE, words)
             continue
         band = (
             QRectF(inner.left(), sheet.top(), inner.width(), above)
@@ -189,29 +217,38 @@ def paint(
             line = QFontMetricsF(font).lineSpacing()
             top = sheet.top() + above + dress.drop * dress.staff_points / 4 * scale
             band = QRectF(inner.left(), top, inner.width(), line)
-        flags = _ALIGN[side] | Qt.AlignmentFlag.AlignVCenter
-        # The band places the words; it must not cut them: a printer's line can be taller.
-        painter.drawText(band, flags | Qt.TextFlag.TextDontClip, words)
+        painter.drawText(band, _ALIGN[side] | _MIDDLE, words)
     painter.restore()
 
 
-def _footer(
+def _row_with_room(rows: list[tuple[str, QRectF]], side: str) -> QRectF | None:
+    """The last row of a header or a footer with nothing on this side of it."""
+    taken = {band.top() for each, band in rows if each == side}
+    return next((band for _, band in reversed(rows) if band.top() not in taken), None)
+
+
+def _lines(
     painter: QPainter,
     lines: list[FooterLine],
     dress: PageDress,
     inner: QRectF,
-    bottom: float,
+    bottom: float | None,
     scale: float,
-) -> None:
-    """The file's own footer lines, one under another, at the bottom of a page.
+    top: float = 0.0,
+) -> list[tuple[str, QRectF]]:
+    """The file's own header or footer lines, one under another, at an edge of a page.
 
-    The last stands a half line above ``bottom``, or on it where the file lays its pages out.
+    Returns the side of each and the row it stands in.
+
+    The last of a footer stands a half line above ``bottom``, or on it where the file lays its
+    pages out; the first of a header, which has no ``bottom``, stands around ``top``, or
+    under it.
 
     Each is set at LilyPond's text size for the file's staff, a step at a time smaller or
     larger as it asks, indented and spread to its width as it asks, in its staff spaces.
     """
     if not lines:
-        return
+        return []
     space = dress.staff_points / 4 * scale  # a staff space, in pixels
     fonts = []
     for line in lines:
@@ -228,8 +265,15 @@ def _footer(
     for line, row in zip(lines, rows, strict=True):
         tops.append(tops[-1] if line.beside and tops else height)
         height = max(height, tops[-1] + row)
-    first = bottom - height - (0 if dress.laid_out else rows[-1] / 2)
+    if bottom is None:
+        first = top - (0 if dress.laid_out else rows[0] / 2)
+    else:
+        first = bottom - height - (0 if dress.laid_out else rows[-1] / 2)
     first -= lines[0].raised * space
+    bands = [
+        QRectF(inner.left(), first + top, inner.width(), row)
+        for top, row in zip(tops, rows, strict=True)
+    ]
     for line, font, row, top in zip(lines, fonts, rows, tops, strict=True):
         painter.setFont(font)
         y = first + top
@@ -246,3 +290,4 @@ def _footer(
         else:
             box = QRectF(left, y, inner.right() - left, row)
             painter.drawText(box, _ALIGN[line.side] | Qt.AlignmentFlag.AlignVCenter, line.text)
+    return [(line.side, band) for line, band in zip(lines, bands, strict=True)]

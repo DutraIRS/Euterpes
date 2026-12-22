@@ -28,9 +28,10 @@ from euterpes.core.reading.figures import (
     over_bar_lines,
 )
 from euterpes.core.reading.lanes import Gap, Lane
+from euterpes.core.reading.margins import read_margins
 from euterpes.core.reading.marks import Marks, read_marks
 from euterpes.core.reading.metre import common_length, cuts
-from euterpes.core.reading.notes import Chord, Found
+from euterpes.core.reading.notes import Chord, Found, Head
 from euterpes.core.reading.notes import read_chords as _read_chords
 from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.overrun import Overrun, missing_lines, overrun
@@ -47,12 +48,12 @@ from euterpes.core.reading.signatures import (
 from euterpes.core.reading.slurs import Slurs
 from euterpes.core.reading.staves import Boundary, System, find_systems, nearest
 from euterpes.core.reading.timing import FLAGGED, Entries, is_whole_rest, timed_bar
+from euterpes.core.reading.titles import Titles, read_titles
 from euterpes.core.reading.words import (
     SystemWords,
     font_of,
     held_chords,
     lyric_fonts,
-    read_header,
     read_words,
     unsung_staves,
 )
@@ -113,7 +114,8 @@ class _State:
     open_octaves: dict[int, int] = field(default_factory=dict)
     written_octave: dict[int, int] = field(default_factory=dict)
     repeat_next: bool = False
-    header: dict[str, str] = field(default_factory=dict)
+    titles: Titles = field(default_factory=lambda: Titles({}))
+    margins: partwise.Margins | None = None
     hyphened: dict[tuple[int, int], bool] = field(default_factory=dict)
     sung: frozenset[tuple[str, float]] = frozenset()  # the fonts of the lyrics, with their sizes
     unsung: frozenset[tuple[int, int]] = frozenset()  # see ``unsung_staves``
@@ -155,7 +157,10 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
     metre = _shown_metre(state)
     if metre is not None:
         state = _read_pages(pages, _State(running=Running(time=metre), shown=True))
-    return partwise.to_musicxml([state.part], state.header, state.sheet), tuple(state.unsolved)
+    titles = state.titles
+    dress = partwise.Dress(titles.texts, state.margins)
+    written = partwise.to_musicxml([state.part], titles.fields, state.sheet, dress)
+    return written, tuple(state.unsolved)
 
 
 def _shown_metre(state: _State) -> tuple[int, int, str] | None:
@@ -197,8 +202,8 @@ def _read_pages(pages: Sequence[Page], state: _State) -> _State:
     piece = -1
     for number, (page, systems) in enumerate(laid):
         after = next((each for each in laid[number + 1 :] if each[1]), None)
-        if systems and not state.header:
-            state.header = read_header(page, systems)
+        if systems and not state.titles.fields:
+            state.titles = read_titles(page, systems)
         outlines = Outlines(page, systems)
         for index in range(len(systems)):
             place = next(places)
@@ -217,6 +222,7 @@ def _read_pages(pages: Sequence[Page], state: _State) -> _State:
                 ]
     if not kept.bars:
         raise ValueError("no music was found on these pages")
+    state.margins = read_margins(laid, state.titles)
     _end_score(state)
     state.slurs.write(kept.bars)
     return state
@@ -235,7 +241,8 @@ def _next_score(state: _State, part: partwise.Part, staves: int, piece: int) -> 
     fresh = _State(
         part=part,
         unsolved=state.unsolved,
-        header=state.header,
+        titles=state.titles,
+        margins=state.margins,
         sung=state.sung,
         unsung=state.unsung,
         sheet=state.sheet,
@@ -439,6 +446,8 @@ class _Extras:
     before: int = 0
     """How many chords the lines before hold."""
     figures: list[Figure] = field(default_factory=list)
+    reminders: set[tuple[int, int]] = field(default_factory=set)
+    """The heads, by chord and place in it, with a sign that the key and the bar already say."""
 
 
 def _with_figures(
@@ -899,7 +908,10 @@ def _tempo_of(
         mine = mine or (number == len(spans) - 1 and tempo.x >= spans[-1][1])
         if mine and bar.tempo is None:
             bar.tempo = partwise.Tempo(
-                tempo.beat or Fraction(1, 4), float(tempo.per_minute), tempo.words
+                tempo.beat or Fraction(1, 4),
+                float(tempo.per_minute),
+                tempo.words,
+                float(tempo.up_to),
             )
 
 
@@ -968,6 +980,7 @@ def _pitch_staff(
     system, waiting, extras = where
     running = state.running
     memory: dict[int, int] = {}
+    said: dict[int, tuple[int, float]] = {}
     slot = staff_index + state.offset
     carried = state.carried.get(slot, {})
     staff = system.staves[staff_index]
@@ -987,14 +1000,40 @@ def _pitch_staff(
                 line = middle + head.position
                 if head.alter is None and line in carried:
                     memory[line] = carried[line]
-        found = []
-        for place, head in enumerate(chord.heads):
-            pitch = pitch_of(head, staff, middle, running.fifths.get(slot, 0), memory)
+        fifths = running.fifths.get(slot, 0)
+        found = [pitch_of(head, staff, middle, fifths, memory) for head in chord.heads]
+        for place, pitch in enumerate(found):
             alter = _held_alter(extras.joins, (number, place), entries, pitches)
-            if alter is not None:
-                pitch = replace(pitch, alter=alter)
-            found.append((_raised(pitch, extras.shifts.get(number)), place))
-        pitches[number] = tuple(sorted(found, key=lambda pair: pair[0].midi))
+            found[place] = pitch if alter is None else replace(pitch, alter=alter)
+        extras.reminders.update((number, at) for at in _reminding(chord, found, fifths, said))
+        shift = extras.shifts.get(number)
+        raised = ((_raised(pitch, shift), place) for place, pitch in enumerate(found))
+        pitches[number] = tuple(sorted(raised, key=lambda pair: pair[0].midi))
+
+
+def _reminding(
+    chord: Chord, pitches: Sequence[Pitch], fifths: int, said: dict[int, tuple[int, float]]
+) -> list[int]:
+    """Which heads of a chord have a sign that only reminds (see :func:`_reminds`)."""
+    return [
+        place
+        for place, (head, pitch) in enumerate(zip(chord.heads, pitches, strict=True))
+        if _reminds(head, pitch, fifths, said)
+    ]
+
+
+def _reminds(head: Head, pitch: Pitch, fifths: int, said: dict[int, tuple[int, float]]) -> bool:
+    """Whether a head has a sign that its key and the signs before it in the bar make needless.
+
+    ``said`` is what those signs say and where the note of each is, by staff line, and is brought
+    up to date. Two voices' heads on one spot have one sign between them, which reminds of nothing.
+    """
+    if head.alter is None:
+        return False
+    line, box = pitch.octave * 7 + pitch.step, head.glyph.box
+    before, at = said.get(line, (Key(fifths).alteration(pitch.step), -box.width))
+    said[line] = pitch.alter, box.left
+    return before == pitch.alter and box.left - at >= box.width
 
 
 def _just_before(
@@ -1094,12 +1133,14 @@ def _sounding(
     joins, marks = extras.joins, extras.marks
     pairs = pitches.get(number, ())
     ties = tuple((number, place) in joins.ties for _, place in pairs)
+    reminders = tuple((number, place) in extras.reminders for _, place in pairs)
     fingers = {(n, h): (finger, below) for n, h, finger, below in marks.fingers}
     given = tuple(fingers.get((number, place)) for _, place in pairs)
     return partwise.Sounding(
         length=chord.length,
         pitches=tuple(pitch for pitch, _ in pairs),
         ties=ties if any(ties) else (),
+        reminders=reminders if any(reminders) else (),
         tuplet=chord.ratio,
         tuplet_start=chord.opens,
         tuplet_stop=chord.closes,

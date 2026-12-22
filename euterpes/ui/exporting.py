@@ -371,8 +371,8 @@ def _part_dress(
 ) -> tuple[page_dress.PageDress, bool | None]:
     r"""The dress of a book page, and whether it opens a ``\bookpart``.
 
-    A page takes the footer lines of the score it begins with, so a part's own ``\paper``
-    footer shows on its pages; the numbering stays the book's. A page opens a part when the
+    A page takes the header and footer lines of the score it begins with, so those of a part's
+    own ``\paper`` show on its pages; the numbering stays the book's. A page opens a part when the
     first score of a part (after the first) starts on it.
     """
     if not placed:
@@ -380,7 +380,8 @@ def _part_dress(
     s = placed[0].score
     if scores[s].part == 0:
         return dress, None
-    own = replace(dress, lines=page_dress.current(scores[s]).lines)
+    its = page_dress.current(scores[s])
+    own = replace(dress, lines=its.lines, head=its.head)
     first = placed[0].header and (s == 0 or scores[s].part != scores[s - 1].part)
     return own, first
 

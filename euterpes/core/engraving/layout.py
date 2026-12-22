@@ -964,7 +964,7 @@ def _centred(
 
 
 def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primitive]:
-    """The title, the subtitle under it and the composer's name on the right, under both.
+    """The title, the subtitles under it and the composer's name on the right, under them all.
 
     The free room between the title and the subtitle, and between them and the composer, is
     the layout options' ``title_gap`` and ``subtitle_gap``.
@@ -987,23 +987,59 @@ def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primiti
         y = y + size * DESCENT + options.title_gap + SUBTITLE_SIZE * ASCENT
         y = _centred(items, subtitle, SUBTITLE_SIZE, options.width, middle, y, TextStyle.REGULAR)
         size = SUBTITLE_SIZE
-    composer, opus = score.header_field("composer"), score.header_field("opus")
-    right = options.width + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
-    if composer:
-        y = y + size * DESCENT + options.subtitle_gap + COMPOSER_SIZE * ASCENT
-        size = COMPOSER_SIZE
-        picture = _field_picture(score, "composer", right, Anchor.CENTRE)
-        if picture is None:
-            items.append(Text(right, y, composer, COMPOSER_SIZE, Anchor.RIGHT))
-        else:
-            foot = y - COMPOSER_SIZE * ASCENT - options.subtitle_gap  # the foot of the titles
-            items += _pictured_composer(score, options, picture, composer, right, (middle, foot, y))
-            y = max(item.y for item in items if isinstance(item, Text))
-    if opus:  # the catalogue number stands under the composer, or in the composer's place
-        gap = OPUS_GAP if composer else options.subtitle_gap
-        y = y + size * DESCENT + gap + COMPOSER_SIZE * ASCENT
-        items.append(Text(right, y, opus, COMPOSER_SIZE, Anchor.RIGHT))
+    third = score.header_field("subsubtitle")
+    if third:
+        y = y + size * DESCENT + options.title_gap + DEDICATION_SIZE * ASCENT
+        y = _centred(items, third, DEDICATION_SIZE, options.width, middle, y, TextStyle.REGULAR)
+        size = DEDICATION_SIZE
+    return items + _names(score, options, middle, y + size * DESCENT)
+
+
+def _names(score: Score, options: LayoutOptions, middle: float, foot: float) -> list[Primitive]:
+    """Who made the music, in rows under the titles, whose foot is at ``foot``.
+
+    As LilyPond sets them: the poet, the instrument and the composer; the metre and the
+    arranger; and the catalogue number, level with the piece's name. What does not fit in one
+    row on narrow paper stands one under another.
+    """
+    left = GROUP_MARGIN if score.groups else LEFT_MARGIN
+    right = options.width + left
+    items: list[Primitive] = []
+    picture = _field_picture(score, "composer", right, Anchor.CENTRE)
+    gap = options.subtitle_gap
+    for row in (("poet", "instrument", "composer"), ("meter", "", "arranger"), ("", "", "opus")):
+        sides = zip(row, (left, middle, right), _ACROSS, strict=True)
+        texts = [
+            Text(x, 0.0, words, SUBTITLE_SIZE if name == "instrument" else COMPOSER_SIZE, anchor)
+            for name, x, anchor in sides
+            if name and (words := score.header_field(name))
+        ]
+        if not texts:
+            continue
+        for line in [texts] if _side_by_side(texts, options) else [[text] for text in texts]:
+            size = max(text.size for text in line)
+            y = foot + gap + size * ASCENT
+            if picture is not None and row[-1] == "composer" and line[-1].anchor is Anchor.RIGHT:
+                at = (middle, foot, y)
+                drawn = _pictured_composer(score, options, picture, line.pop().text, right, at)
+                items += drawn
+                y = max(item.y for item in drawn if isinstance(item, Text))
+            items += [replace(text, y=y) for text in line]
+            foot, gap = y + size * DESCENT, OPUS_GAP
     return items
+
+
+_ACROSS = (Anchor.LEFT, Anchor.CENTRE, Anchor.RIGHT)
+
+
+def _side_by_side(texts: Sequence[Text], options: LayoutOptions) -> bool:
+    """Whether texts at the left, in the middle and at the right of the page fit in one row."""
+    edges = []
+    for text in texts:
+        width = _width(text.text, text.size, options)
+        start = text.x - width * _ACROSS.index(text.anchor) / 2
+        edges.append((start, start + width))
+    return all(end + PICTURE_GAP <= start for (_, end), (start, _) in pairwise(edges))
 
 
 def _above_music(
@@ -1013,6 +1049,8 @@ def _above_music(
 
     Returns it and where the first line of music begins.
     """
+    if options.title and any(not line.later_only for line in score.head):
+        header = [item.moved(0.0, HEAD_ROOM) for item in header]
     y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
     if not options.title:
         return header, y, ()
@@ -1069,6 +1107,9 @@ def _piece(score: Score, header: list[Primitive], left: float, foot: float | Non
         Text(left, foot + PIECE_GAP + COMPOSER_SIZE * ASCENT, piece, COMPOSER_SIZE, Anchor.LEFT)
     ]
 
+
+HEAD_ROOM = 2.6
+"""The room the titles leave over them for a line the page's header prints, in staff spaces."""
 
 PIECE_GAP = 0.8
 """The room above a piece's name over its music, in staff spaces."""

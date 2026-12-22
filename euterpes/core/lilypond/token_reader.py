@@ -61,6 +61,8 @@ class ParsedFile:
     pages_numbered: bool = True
     r"""False where ``print-page-number`` is off: no page number, whatever the headers."""
     page_number_drop: float = 0.0
+    head: tuple[FooterLine, ...] = ()
+    """See :attr:`Score.head`."""
     footer: tuple[FooterLine, ...] = ()
     """See :attr:`Score.footer`."""
     first_page: int | None = None

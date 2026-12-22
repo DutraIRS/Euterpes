@@ -1051,7 +1051,8 @@ class SystemDrawer:
         y = y_of(position + shift, self._top(item.staff))
         self._add(Glyph(x, y, glyph, event_id=item.event.id))
         self._canvas.record(item.event, box.moved(x, y), None)
-        self._dots(item.event, [position + shift + 1], x + box.right, self._top(item.staff))
+        if item.event.kind is not EventKind.MEASURE_REST:  # a whole rest, whatever the metre
+            self._dots(item.event, [position + shift + 1], x + box.right, self._top(item.staff))
         self._markings.rest(item, centre, position + shift, box)
 
     def _rest_clear_of_notes(self, item: Placed, glyph: str, position: int, shift: int) -> int:

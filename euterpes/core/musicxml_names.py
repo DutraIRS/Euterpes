@@ -60,3 +60,12 @@ TECHNICAL = {
     "snappizzicato": "snap-pizzicato",
 }
 """The marks written inside ``technical``."""
+
+TEXT_CREDIT = "text"
+"""The type of a credit that is a text between the titles and the music, no title or name."""
+
+MARGIN_CREDITS = "euterpes-"
+"""What the types of the credits in the pages' margins begin with: ``euterpes-foot-first``."""
+
+PAGE_NUMBER = "euterpes-page-number"
+"""The field with the first page's number, where it stands and whether that page prints it."""

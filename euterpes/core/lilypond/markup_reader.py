@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.token_reader import TokenReader, on_network
@@ -598,17 +598,24 @@ class MarkupReader(TokenReader):
             self._index = start
 
     def _column_lines(self, first: int, end: int) -> list[MarkupText]:
-        r"""The lines of a ``\column { "a" \italic "b" }`` markup, one per item; else none."""
+        r"""The lines of a ``\column { "a" \italic "b" }`` markup, one per item; else none.
+
+        The column may stand in braces of its own, as long as nothing else stands in them, and
+        what is asked of it is asked of each line: ``\bold \column { ... }``.
+        """
         self._index = first
-        column = False
+        asked: set[str] = set()
+        braced = self._accept(TokenKind.OPEN_BRACE)
         while self._at(TokenKind.COMMAND):
             name = self._markup_command(self._take())
             if name == "fill-line" and self._accept(TokenKind.OPEN_BRACE):
                 continue  # \fill-line { \center-column { ... } }: a column centred on the page
-            column = column or name in COLUMNS
+            asked.add(name)
             self._markup_arguments(name)
+            if name in COLUMNS:
+                break
         lines: list[MarkupText] = []
-        if column and self._accept(TokenKind.OPEN_BRACE):
+        if asked & COLUMNS and self._accept(TokenKind.OPEN_BRACE):
             while self._index < end and not self._accept(TokenKind.CLOSE_BRACE):
                 item = self._index
                 self._skip_markup()
@@ -620,8 +627,17 @@ class MarkupReader(TokenReader):
                 found = self._markup_words()
                 self._index = after
                 if found is not None:
-                    lines.append(found)
+                    lines.append(
+                        replace(
+                            found,
+                            italic=found.italic or "italic" in asked,
+                            bold=found.bold or "bold" in asked,
+                        )
+                    )
+        rest = self._tokens[self._index : end]
         self._index = end
+        if braced and any(token.kind is not TokenKind.CLOSE_BRACE for token in rest):
+            return []
         return lines
 
     def _finger_rows(self, first: int, end: int) -> tuple[str, ...]:

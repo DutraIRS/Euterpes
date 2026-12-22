@@ -16,7 +16,15 @@ from xml.etree import ElementTree
 from euterpes.core.duration import Duration
 from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.model import Clef
-from euterpes.core.musicxml_names import BEAMS_MARKED, CREATORS, GRACE_SLURS, NOTE_TYPES
+from euterpes.core.musicxml_names import (
+    BEAMS_MARKED,
+    CREATORS,
+    GRACE_SLURS,
+    MARGIN_CREDITS,
+    NOTE_TYPES,
+    PAGE_NUMBER,
+    TEXT_CREDIT,
+)
 from euterpes.core.pitch import Key, Pitch
 
 _STEPS = "CDEFGAB"
@@ -92,6 +100,9 @@ class Unprinted(tuple[int, int]):
     __slots__ = ()
 
 
+ACCIDENTALS = {2: "double-sharp", 1: "sharp", 0: "natural", -1: "flat", -2: "flat-flat"}
+"""The MusicXML name of the sign for each alteration."""
+
 TREMOLO_TYPES = ("single", "start", "stop")
 """The MusicXML ``tremolo`` type, by ``Sounding.tremolo_pair``."""
 
@@ -108,6 +119,8 @@ class Sounding:
         pitches: What sounds; none for a rest.
         shown: The note value it is drawn as, before any tuplet; None to work it out.
         ties: For each pitch, whether it is tied to the next note.
+        reminders: For each pitch, whether an accidental is printed that the key and the bar
+            already say; empty for none.
         tuplet: The tuplet it sits in, as (notes, in the time of), or None.
         marks: Names of :data:`MARKS`.
         words: Words at the note, each with whether they stand below the staff.
@@ -132,6 +145,7 @@ class Sounding:
     pitches: tuple[Pitch, ...] = ()
     shown: Duration | None = None
     ties: tuple[bool, ...] = ()
+    reminders: tuple[bool, ...] = ()
     tuplet: tuple[int, int] | None = None
     tuplet_start: bool = False
     tuplet_stop: bool = False
@@ -178,6 +192,8 @@ class Tempo:
     beat: Fraction
     per_minute: float
     words: str = ""
+    up_to: float = 0
+    """The other end of a range of beats a minute; 0 for none."""
 
 
 @dataclass
@@ -272,16 +288,86 @@ class Part:
     bars: list[Bar] = field(default_factory=list)
 
 
-def to_musicxml(parts: list[Part], header: dict[str, str], sheet: Sheet | None = None) -> bytes:
+@dataclass(frozen=True, slots=True)
+class Text:
+    """A text printed over the music, its lines one under the other as they are on the page."""
+
+    lines: tuple[str, ...]
+    bold: bool = False
+    italic: bool = False
+    centred: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class MarginLine:
+    """A line printed in the margin of the pages.
+
+    Attributes:
+        edge: ``head`` or ``foot``.
+        text: Its words.
+        side: ``left``, ``center`` or ``right``.
+        pages: Which pages print it: ``all``, the ``first`` or the ``later`` ones.
+        bold: Whether it is bold.
+        italic: Whether it is italic.
+        size: How much larger than LilyPond's text it is, in its steps.
+    """
+
+    edge: str
+    text: str
+    side: str
+    pages: str = "all"
+    bold: bool = False
+    italic: bool = False
+    size: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class Margins:
+    """What the pages print in their margins.
+
+    Attributes:
+        lines: Their running heads and feet, each from the top, then from the left.
+        first: The number of the first page; None when the pages have none.
+        place: Where the number stands: ``bottom-right``.
+        on_first: Whether the first page prints its number.
+    """
+
+    lines: tuple[MarginLine, ...]
+    first: int | None = None
+    place: str = ""
+    on_first: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class Dress:
+    """What a score's pages say around the music: texts over it, and the margins."""
+
+    texts: tuple[Text, ...] = ()
+    margins: Margins | None = None
+
+
+def to_musicxml(
+    parts: list[Part],
+    header: dict[str, str],
+    sheet: Sheet | None = None,
+    dress: Dress = Dress(),
+) -> bytes:
     """The parts as a partwise MusicXML file, with the header's title, composer and the rest.
 
     With a ``sheet`` the layout is written too: the page, the lines and pages the bars begin,
-    where each line stands and how wide each bar is.
+    where each line stands and how wide each bar is. The texts between the titles and the music
+    are credits of the type ``TEXT_CREDIT``, the lines of the margins of ``MARGIN_CREDITS``.
     """
     root = ElementTree.Element("score-partwise", version="4.0")
     notes = (n for part in parts for bar in part.bars for v in bar.voices.values() for n in v)
     beamed = any(note.beam for note in notes)
     _header(root, header, sheet, beamed)
+    for text in dress.texts:
+        words = _credit(root, TEXT_CREDIT, "\n".join(text.lines), text)
+        if text.centred:
+            words.set("justify", "center")
+    if dress.margins is not None:
+        _margins(root, dress.margins)
     part_list = ElementTree.SubElement(root, "part-list")
     for number, part in enumerate(parts, 1):
         entry = ElementTree.SubElement(part_list, "score-part", id=f"P{number}")
@@ -311,6 +397,33 @@ def _defaults(root: ElementTree.Element, sheet: Sheet) -> None:
         ElementTree.SubElement(margins, f"{name}-margin").text = _tenths(sheet, value)
 
 
+def _credit(
+    root: ElementTree.Element, kind: str, text: str, style: Text | MarginLine
+) -> ElementTree.Element:
+    credit = ElementTree.SubElement(root, "credit", page="1")
+    ElementTree.SubElement(credit, "credit-type").text = kind
+    words = ElementTree.SubElement(credit, "credit-words")
+    words.text = text
+    if style.italic:
+        words.set("font-style", "italic")
+    if style.bold:
+        words.set("font-weight", "bold")
+    return words
+
+
+def _margins(root: ElementTree.Element, margins: Margins) -> None:
+    """The lines of the pages' margins, and where their number stands."""
+    for line in margins.lines:
+        words = _credit(root, f"{MARGIN_CREDITS}{line.edge}-{line.pages}", line.text, line)
+        words.set("justify", line.side)
+        words.set("font-size", str(line.size))
+    fields = root.find("identification/miscellaneous")
+    if margins.first is not None and fields is not None:
+        ElementTree.SubElement(fields, "miscellaneous-field", name=PAGE_NUMBER).text = (
+            f"{margins.first} {margins.place} {'yes' if margins.on_first else 'no'}"
+        )
+
+
 def _header(
     root: ElementTree.Element, header: dict[str, str], sheet: Sheet | None, beamed: bool = False
 ) -> None:
@@ -326,8 +439,9 @@ def _header(
     ElementTree.SubElement(fields, "miscellaneous-field", name=GRACE_SLURS).text = "yes"
     if beamed:
         ElementTree.SubElement(fields, "miscellaneous-field", name=BEAMS_MARKED).text = "yes"
-    if header.get("piece"):
-        ElementTree.SubElement(fields, "miscellaneous-field", name="piece").text = header["piece"]
+    for name in ("subsubtitle", "instrument", "meter", "piece", "opus"):
+        if header.get(name):
+            ElementTree.SubElement(fields, "miscellaneous-field", name=name).text = header[name]
     if sheet is not None:
         _defaults(root, sheet)
     for kind in ("subtitle", "dedication"):
@@ -516,7 +630,8 @@ def _tempo(measure: ElementTree.Element, tempo: Tempo) -> None:
         ElementTree.SubElement(metronome, "beat-unit").text = NOTE_TYPES[shown.log2]
         for _dot in range(shown.dots):
             ElementTree.SubElement(metronome, "beat-unit-dot")
-        ElementTree.SubElement(metronome, "per-minute").text = f"{tempo.per_minute:g}"
+        last = f"-{tempo.up_to:g}" if tempo.up_to else ""
+        ElementTree.SubElement(metronome, "per-minute").text = f"{tempo.per_minute:g}{last}"
     if tempo.per_minute > 0:
         quarters = tempo.per_minute * float(tempo.beat) * 4
         ElementTree.SubElement(direction, "sound", tempo=f"{quarters:g}")
@@ -624,6 +739,9 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
             ElementTree.SubElement(element, "tie", type="start")
         ElementTree.SubElement(element, "voice").text = voice
         _look(element, shown, note.tuplet)
+        if pitch is not None and index < len(note.reminders) and note.reminders[index]:
+            sign = ElementTree.SubElement(element, "accidental", cautionary="yes")
+            sign.text = ACCIDENTALS[pitch.alter]
         ElementTree.SubElement(element, "staff").text = str(note.staff)
         if index == 0 and note.beam and not note.tremolo_pair:
             ElementTree.SubElement(element, "beam", number="1").text = note.beam

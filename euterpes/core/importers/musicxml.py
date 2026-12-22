@@ -34,6 +34,7 @@ from euterpes.core.importers.fit import (
     shared_spans,
     untupled,
 )
+from euterpes.core.importers.margins import with_margins
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.placing import fit_system_places
 from euterpes.core.importers.slurs import SlurMark, settle, slur_marks
@@ -346,11 +347,11 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> Score:
         reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
         reader.read_part(part)
-    score = reader.score(header, _footnotes(root), _defaults(root))
+    score = reader.score(header, _texts(root) + _footnotes(root), _defaults(root))
     fields = root.iterfind("identification/miscellaneous/miscellaneous-field")
     if any(entry.get("name") == UNNUMBERED for entry in fields):
         return replace(score, first_page_numbered=False)
-    return score
+    return with_margins(score, root)
 
 
 STAFF_TENTHS = 40.0
@@ -469,6 +470,23 @@ def _footnotes(root: ElementTree.Element) -> tuple[Paragraph, ...]:
     )
 
 
+def _texts(root: ElementTree.Element) -> tuple[Paragraph, ...]:
+    """The texts printed between the titles and the music, line by line."""
+    return tuple(
+        Paragraph(
+            words.text or "",
+            italic=words.get("font-style") == "italic",
+            bold=words.get("font-weight") == "bold",
+            centred=words.get("justify") == "center",
+            before=True,
+        )
+        for credit in root.findall("credit")
+        if credit.findtext("credit-type") == xml_names.TEXT_CREDIT
+        and (words := credit.find("credit-words")) is not None
+        and (words.text or "").strip()
+    )
+
+
 def bars_adding_up(data: bytes) -> tuple[int, int]:
     """How many measures of a MusicXML file hold just their bar's worth, and how many it has.
 
@@ -531,6 +549,8 @@ _CREATOR_FIELDS = {
     "poet": "poet",
     "arranger": "arranger",
 }
+_OWN_FIELDS = frozenset({UNNUMBERED, xml_names.GRACE_SLURS, xml_names.PAGE_NUMBER})
+"""What Euterpes' readers say of a file, and is no field of its header."""
 _FIELD_NAME = re.compile(r"[A-Za-z][A-Za-z0-9-]*")
 """A header field name LilyPond can take back."""
 _NUMBERED = re.compile(r"(Part|P)\s*\d+", re.IGNORECASE)
@@ -557,9 +577,9 @@ def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
         found["copyright"] = rights
     for entry in root.findall("identification/miscellaneous/miscellaneous-field"):
         name = entry.get("name", "")
-        if name and name not in (UNNUMBERED, xml_names.GRACE_SLURS) and _FIELD_NAME.fullmatch(name):
+        if name and name not in _OWN_FIELDS and _FIELD_NAME.fullmatch(name):
             found.setdefault(name, entry.text or "")
-    first = ("dedication", "title", "subtitle", "composer", "poet", "arranger")
+    first = ("dedication", "title", "subtitle", "subsubtitle", "composer", "poet", "arranger")
     order = [*first, *(name for name in found if name not in first)]
     return tuple((name, found[name].strip()) for name in order if found.get(name, "").strip())
 
@@ -1312,16 +1332,20 @@ class _Reader:
         """A note of a chord. On a scanned page a natural printed before it is kept as forced.
 
         An engine gives an F with a natural and an F with no sign alike as F; only the sign
-        tells them apart when a key the engine missed is put back (``scanned.tidy``).
+        tells them apart when a key the engine missed is put back (``scanned.tidy``). A sign
+        marked as a reminder of what the key and the bar already say is kept in any file.
         """
         printed = (element.findtext("accidental") or "").strip() == "natural"
+        sign = element.find("accidental")
+        reminder = sign is not None and sign.get("cautionary") == "yes"
         fingers = [(int(f), below) for f, below in _fingerings(element) if f in _FINGERS]
         finger, below = fingers[0] if fingers else (None, False)
         return Note(
             pitch,
             tie=tie,
             finger=finger,
-            forced_accidental=self._grid is not None and printed and pitch.alter == 0,
+            forced_accidental=reminder
+            or (self._grid is not None and printed and pitch.alter == 0),
             finger_below=below,
             extra_fingers=tuple(fingers[1:]),
         )
@@ -1390,7 +1414,8 @@ class _Reader:
         if metronome is not None and metronome.findtext("per-minute"):
             unit = _TYPES.get(metronome.findtext("beat-unit") or "quarter", 2)
             beat = Duration(unit, 1 if metronome.find("beat-unit-dot") is not None else 0).length
-            self._tempo(position, _first_number(metronome.findtext("per-minute")), beat, tempo_word)
+            said = metronome.findtext("per-minute")
+            self._tempo(position, _first_number(said), beat, tempo_word, _range_end(said))
         elif self._grid is not None and (written := metronome_words(word)) is not None:
             # A scan: its engine reads a drawn "♩ = 120" as the letters of a word.
             self._tempo(position, written.per_minute, written.beat, written.words)
@@ -1404,9 +1429,16 @@ class _Reader:
                 _text_mark(w, element.get("placement") == "below") for w in words if w.text
             )
 
-    def _tempo(self, position: Fraction, per_minute: float, beat: Fraction, word: str) -> None:
+    def _tempo(
+        self,
+        position: Fraction,
+        per_minute: float,
+        beat: Fraction,
+        word: str,
+        up_to: float | None = None,
+    ) -> None:
         if per_minute > 0:
-            self._tempos[position] = TempoMark(position, beat, per_minute, word)
+            self._tempos[position] = TempoMark(position, beat, per_minute, word, up_to=up_to)
         elif word:  # no number to be had: the word alone
             self._tempos[position] = TempoMark(position, Fraction(1, 4), None, word)
 
@@ -1613,8 +1645,9 @@ class _Reader:
         if not lefts:
             return (None, None)
         first, later = lefts[0], min(lefts[1:], default=lefts[0])
-        if first == later == 0:
-            return (None, None)
+        if first == later == 0:  # LilyPond sets the first line in, unless told
+            named = any(text and shown for text, shown in self._part_names.values())
+            return (None, None) if named else (0.0, None)
         return (round(first * page.tenth_mm, 2), round(later * page.tenth_mm, 2))
 
     def _place_spacers(self, bar_lines: list[Fraction]) -> None:
@@ -1765,6 +1798,12 @@ def _first_number(written: str | None) -> float:
     """The first number of a tempo as printed, such as ``63-76`` or ``c. 120``; 0 without one."""
     found = re.search(r"\d+(?:\.\d+)?", written or "")
     return float(found.group()) if found else 0.0
+
+
+def _range_end(written: str | None) -> float | None:
+    """The second number of a tempo printed as a range, ``63-76``; None for one number."""
+    found = re.search(r"\d\s*[-\u2013]\s*(\d+(?:\.\d+)?)", written or "")
+    return float(found[1]) if found else None
 
 
 def _clef(element: ElementTree.Element) -> Clef | None:

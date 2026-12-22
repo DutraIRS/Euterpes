@@ -1,0 +1,136 @@
+"""The head of a page: who made the music, in rows and sides, and the texts under the titles."""
+
+import pytest
+
+from euterpes.core.reading.page import Box, Page, Stroke, Word
+from euterpes.core.reading.staves import find_systems
+from euterpes.core.reading.titles import read_titles
+
+TOP = 80.0
+
+
+def _word(text, left, bottom, size=11.0, bold=False, italic=False, width=None):
+    font = "C059-" + ("Bold" if bold else "Italic" if italic else "Roman")
+    mm = size * 25.4 / 72
+    wide = 0.45 * len(text) * mm if width is None else width
+    return Word(text, Box(left, bottom - 0.7 * mm, left + wide, bottom), size, font, bold, italic)
+
+
+def _middle(text, bottom, size=11.0, middle=105.0, **more):
+    wide = 0.45 * len(text) * size * 25.4 / 72
+    return _word(text, middle - wide / 2, bottom, size, **more)
+
+
+def _right(text, bottom, size=11.0, right=190.0, **more):
+    return _word(text, right - 0.45 * len(text) * size * 25.4 / 72, bottom, size, **more)
+
+
+def _read(*words, number=0):
+    staff = tuple(
+        Stroke("ML", ((20, TOP + n * 1.75), (190, TOP + n * 1.75)), width=0.18) for n in range(5)
+    )
+    page = Page(number, 210, 297, (), words, strokes=staff)
+    return read_titles(page, find_systems(page))
+
+
+TITLE = _middle("Song", 20, 17.4, bold=True)
+
+
+def test_the_lines_beside_the_titles_are_known_by_their_row_and_side():
+    read = _read(
+        _middle("Dedicated", 12),
+        TITLE,
+        _middle("Subtitle", 27, 12.3, bold=True),
+        _word("Poet", 20, 36),
+        _middle("Violin", 36, 12.3, bold=True),
+        _right("Composer", 36),
+        _word("Metre", 20, 42),
+        _right("Arranger", 42),
+        _word("Allegro", 20, 60),
+        _right("Op.4", 60),
+    )
+    assert read.fields == {
+        "dedication": "Dedicated",
+        "title": "Song",
+        "subtitle": "Subtitle",
+        "instrument": "Violin",
+        "composer": "Composer",
+        "arranger": "Arranger",
+        "opus": "Op.4",
+        "poet": "Poet",
+        "meter": "Metre",
+        "piece": "Allegro",
+    }
+
+
+@pytest.mark.parametrize("number", ["Op.39", "BWV996", "D.733", "H.288", "Wq132", "K.deest"])
+def test_a_short_name_with_a_number_under_the_composer_is_a_catalogue_number(number):
+    fields = _read(TITLE, _right("Composer", 36), _right(number, 42)).fields
+    assert (fields["composer"], fields["opus"]) == ("Composer", number)
+
+
+def test_a_name_with_the_year_after_it_is_no_catalogue_number():
+    assert _read(TITLE, _right("Composer", 36), _right("Mai1815", 42)).fields["arranger"]
+
+
+def test_the_years_under_a_name_are_of_the_one_they_stand_under():
+    words = [_word("Poet", 20, 36), _right("Composer", 36)]
+    dates = [_word("(1750-1819)", 20, 42), _right("(1797-1828)", 42)]
+    fields = _read(TITLE, *words, *dates).fields
+    assert fields == {
+        "title": "Song",
+        "composer": "Composer (1797-1828)",
+        "poet": "Poet (1750-1819)",
+    }
+
+
+def test_a_year_alone_at_the_right_edge_under_the_title_is_no_page_number():
+    words = [_word("Davidica,", 150, 30, italic=True, width=31), _word("1706", 182, 30, width=8)]
+    assert _read(TITLE, *words).fields["composer"] == "Davidica, 1706"
+
+
+def test_a_hymns_metre_is_told_by_its_figures():
+    assert _read(TITLE, _word("8.7.8.7.", 20, 30)).fields["meter"] == "8.7.8.7."
+
+
+def test_one_line_under_the_title_smaller_than_the_names_is_the_lower_subtitle():
+    composer = _right("Composer", 36)
+    assert "subsubtitle" in _read(TITLE, _middle("Air", 27, 9.8, bold=True), composer).fields
+    assert "subtitle" in _read(TITLE, _middle("Air", 27, 12.3, bold=True), composer).fields
+
+
+def test_a_line_over_the_title_at_an_edge_is_the_running_head_and_nobodys_name():
+    read = _read(_right("Somebody", 12, italic=True), TITLE)
+    assert read.fields == {"title": "Song"}
+    assert [line.text for line in read.head] == ["Somebody"]
+
+
+def test_three_wide_lines_one_under_another_are_a_text_and_no_names():
+    lines = [_word("w" * 40, 20, 34 + 5 * n, italic=True, width=100) for n in range(3)]
+    read = _read(TITLE, *lines)
+    assert read.fields == {"title": "Song"}
+    (text,) = read.texts
+    assert (len(text.lines), text.italic, text.centred) == (3, True, False)
+
+
+def test_a_text_may_set_the_first_line_of_a_paragraph_in():
+    lefts = (24, 20, 20, 24, 20)
+    lines = [_word("w" * 40, left, 34 + 5 * n, width=100) for n, left in enumerate(lefts)]
+    (text,) = _read(TITLE, *lines).texts
+    assert len(text.lines) == 5
+
+
+def test_names_in_a_narrow_column_are_no_text():
+    column = [_right(text, 34 + 5 * n) for n, text in enumerate(("Composer", "Arranger", "Op.4"))]
+    read = _read(TITLE, *column)
+    assert read.texts == () and read.fields["opus"] == "Op.4"
+
+
+def test_words_with_a_metronome_mark_are_of_the_music():
+    words = [_word("Allegro", 30, 40), _word("=", 45, 40), _word("96", 48, 40)]
+    assert _read(TITLE, *words, _middle("legato", 40)).fields == {"title": "Song"}
+
+
+def test_a_word_goes_on_in_another_font_without_a_space_where_none_is():
+    site = [_middle("www.", 30, middle=100), _word("Site", 103.6, 30, bold=True)]
+    assert _read(TITLE, *site).fields["subtitle"] == "www.Site"

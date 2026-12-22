@@ -1074,6 +1074,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if drop := page_number_drop(markups.get(name, [])):
                 reading.page_number_drop = drop
                 break
+        head = markups.get(_HEADERS[0]) or markups.get(_HEADERS[1])
+        if head is not None:
+            reading.head = footer_lines(head)
         footer = markups.get(_FOOTERS[0]) or markups.get(_FOOTERS[1])
         if footer is not None:
             reading.footer = footer_lines(footer)
@@ -2384,8 +2387,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             text = self._take().text  # \tempo Adagio: LilyPond reads a bare word as a string
         elif (token := self._peek()) is not None and token.kind is TokenKind.COMMAND:
             text, bold, italic = self._named_words()
-        beat, per_minute = self._metronome_mark()
-        return TempoNode(self._end(start), beat, per_minute, text, bold, italic)
+        beat, per_minute, up_to = self._metronome_mark()
+        return TempoNode(self._end(start), beat, per_minute, text, bold, italic, up_to)
 
     def _named_words(self) -> tuple[str, bool, bool]:
         r"""The words a file gave a name, ``\tempo \pasVite``: whether bold, whether italic."""
@@ -2400,17 +2403,16 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return found.text, not found.plain or found.bold, found.italic
         return "", True, False
 
-    def _metronome_mark(self) -> tuple[Fraction | None, float | None]:
-        """The ``4 = 120`` of a tempo mark; a range such as ``100-120`` counts as its start."""
+    def _metronome_mark(self) -> tuple[Fraction | None, float | None, float | None]:
+        """The ``4 = 120`` of a tempo mark: its beat, its number and the end of a range."""
         written = self._duration() if self._at(TokenKind.NUMBER) else None
         if written is None or not self._accept(TokenKind.PUNCTUATION, "="):
-            return None, None
+            return None, None, None
         number = self._accept(TokenKind.NUMBER)
-        if self._accept(TokenKind.DIRECTION, "-"):
-            self._accept(TokenKind.NUMBER)
+        last = self._accept(TokenKind.NUMBER) if self._accept(TokenKind.DIRECTION, "-") else None
         if number is None or int(number.text) == 0:
-            return None, None
-        return written[0].length, float(number.text)
+            return None, None, None
+        return written[0].length, float(number.text), float(last.text) if last else None
 
     def _partial(self) -> Node | None:
         start = self._take().start

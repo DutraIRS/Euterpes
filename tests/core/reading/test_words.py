@@ -5,12 +5,12 @@ from pathlib import Path
 
 from euterpes.core.reading.notes import Chord, Found, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
+from euterpes.core.reading.phrases import phrases
 from euterpes.core.reading.staves import find_systems
+from euterpes.core.reading.titles import read_titles
 from euterpes.core.reading.words import (
     _metronome_beat,
     _metronome_chord,
-    phrases,
-    read_header,
     read_words,
 )
 
@@ -61,7 +61,7 @@ def test_words_side_by_side_are_one_phrase():
 
 def test_the_header_gives_title_and_composer():
     page, systems, _found, _words = _song()
-    assert read_header(page, systems) == {"title": "Song", "composer": "Nobody"}
+    assert read_titles(page, systems).fields == {"title": "Song", "composer": "Nobody"}
 
 
 def test_a_bold_word_over_the_staff_is_the_tempo_with_its_metronome_mark():
@@ -201,7 +201,7 @@ def test_a_line_too_high_for_a_tempo_is_the_name_of_the_piece():
     composer = _word("Bach", 174, 17)
     piece = _word("Poco", 40, 22, 12.0, bold=True)
     page, systems, _, words = _made([_whole(40, 43.5)], [title, composer, piece])
-    assert read_header(page, systems)["piece"] == "Poco"
+    assert read_titles(page, systems).fields["piece"] == "Poco"
     assert not words.tempos
 
 

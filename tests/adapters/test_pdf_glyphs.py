@@ -180,7 +180,7 @@ def test_the_piano_page_has_its_bar_lines_in_three_pieces():
     assert sum(1 for s in level if abs(s.points[0][0] - s.points[1][0]) < 5) == 1
 
 
-@pytest.mark.parametrize("name", ["glyphs", "piano", "again", "hymn"])
+@pytest.mark.parametrize("name", ["glyphs", "piano", "again", "hymn", "leaf"])
 def test_the_saved_pages_are_the_pages_read(name):
     saved = from_json((FIXTURES / f"{name}.page.json").read_text(encoding="utf-8"))
     assert saved == from_json(to_json(read_pages(FIXTURES / f"{name}.pdf")[0]))

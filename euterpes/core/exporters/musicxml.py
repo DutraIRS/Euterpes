@@ -988,7 +988,8 @@ def _metronome(direction: Element, mark: TempoMark) -> Element:
     _text(metronome, "beat-unit", NOTE_TYPES.get(unit.log2, "quarter"))
     for _ in range(unit.dots):
         SubElement(metronome, "beat-unit-dot")
-    _text(metronome, "per-minute", repr(per_minute))
+    last = "" if mark.up_to is None else f"-{mark.up_to * per_minute / (mark.per_minute or 1):g}"
+    _text(metronome, "per-minute", repr(per_minute) + last)
     crotchets = float(mark.per_minute or 0) * float(mark.beat) * 4
     return Element("sound", tempo=f"{crotchets:g}")
 

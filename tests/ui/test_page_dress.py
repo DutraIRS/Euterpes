@@ -121,3 +121,40 @@ def test_a_pdf_carries_the_words(qt, tmp_path):
         assert out.stat().st_size > 1000
     finally:
         settings.put(settings.PAGE_FOOTER, "")
+
+
+def test_the_files_own_header_stands_in_place_of_the_chosen_one():
+    lines = (FooterLine("Somebody", "right", first_only=True), FooterLine("Song", later_only=True))
+    dress = _dress(where="off", header="chosen", head=lines)
+    assert dress.texts(0, 2) == [("head", "right", "Somebody")]
+    assert dress.texts(1, 2) == [("head", "left", "Song")]
+
+
+def _drawn(qt, dress):
+    """Where the words of a page's margins are drawn: their left edges and heights, by word."""
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    from euterpes.ui.page_dress import paint
+
+    said = {}
+
+    class Painter(QPainter):
+        def drawText(self, box, flags, words):
+            said[words] = (box.top(), box.bottom(), self.font().italic())
+
+    sheet = QImage(600, 800, QImage.Format.Format_RGB32)  # kept while it is painted on
+    painter = Painter(sheet)
+    paint(painter, QRectF(0, 0, 600, 800), 40, dress, 0, 1, 1, QColor("black"))
+    painter.end()
+    return said
+
+
+def test_the_page_number_stands_level_with_the_words_of_the_footer(qt):
+    lines = (FooterLine("site", style="italic"), FooterLine("Studies", "center", beside=True))
+    said = _drawn(qt, _dress(where="bottom-right", start=16, on_first=True, lines=lines))
+    assert said["16"][:2] == said["site"][:2] == said["Studies"][:2]
+    assert (said["site"][2], said["16"][2]) == (True, False)
+    taken = (*lines, FooterLine("Part 1", "right", beside=True))
+    said = _drawn(qt, _dress(where="bottom-right", start=16, on_first=True, lines=taken))
+    assert said["16"][:2] != said["Part 1"][:2]
