@@ -99,6 +99,7 @@ def homr(monkeypatch):
     configs = _module(monkeypatch, "homr.transformer.configs", FilePaths=FilePaths, Config=Config)
     configs.default_config = Config()
     staff_parsing = _module(monkeypatch, "homr.staff_parsing", parse_staff_image=lambda: ["a"])
+    _module(monkeypatch, "homr.bounding_boxes")
     _module(monkeypatch, "homr.staff_detection", filter_unusual_anchors=lambda anchors: [])
     main = _module(
         monkeypatch,

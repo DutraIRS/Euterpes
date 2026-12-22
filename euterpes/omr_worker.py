@@ -52,6 +52,7 @@ from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_ba
 from euterpes.omr_beams import Head as NoteHead
 from euterpes.omr_beams import beamed_together, each_head, write_beams
 from euterpes.omr_beside import in_reading_order, regions_of
+from euterpes.omr_boxes import may_touch, merged_boxes
 from euterpes.omr_breaths import find_breaths, write_breaths
 from euterpes.omr_clefs import eights_below, grey_picture, lower_an_octave
 from euterpes.omr_double_sharp import (
@@ -1267,8 +1268,8 @@ def read_pages(
         StoppedError: If ``stopped`` said so.
     """
     import onnxruntime
+    from homr import bounding_boxes, music_xml_generator, staff_detection, staff_parsing
     from homr import main as homr
-    from homr import music_xml_generator, staff_detection, staff_parsing
     from homr.music_xml_generator import XmlGeneratorArguments
 
     onnxruntime.set_default_logger_severity(3)
@@ -1323,6 +1324,7 @@ def read_pages(
         (homr, "detect_title", read_words),
         (staff_parsing, "parse_staff_image", counted_staff),
         *_detecting_patches(staff_detection),
+        *_comparing_patches(bounding_boxes),
         *_writing_patches(homr, music_xml_generator, _mending(state, found, pictures, progress)),
     ):
         for page in which:
@@ -1353,6 +1355,18 @@ def _detecting_patches(detection: Any) -> list[tuple[Any, str, Any]]:
     """Have homr keep a staff printed smaller than the others of its page."""
     usual = getattr(detection, "filter_unusual_anchors", None)
     return [(detection, "filter_unusual_anchors", with_small_staves(usual))] if usual else []
+
+
+def _comparing_patches(boxes: Any) -> list[tuple[Any, str, Any]]:
+    """Have homr find sooner which of a page's boxes touch."""
+    merge = getattr(boxes, "_merge_groups_optimized", None)
+    turned = getattr(boxes, "AngledBoundingBox", None)
+    if merge is None or not hasattr(turned, "_can_shapes_possibly_touch"):
+        return []
+    return [
+        (boxes, "_merge_groups_optimized", merged_boxes(merge, boxes.UnionFind)),
+        (turned, "_can_shapes_possibly_touch", may_touch(boxes.BoundingBox)),
+    ]
 
 
 def _cropping_patches(parsing: Any, staffs: list[Any]) -> list[tuple[Any, str, Any]]:

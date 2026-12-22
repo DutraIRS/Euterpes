@@ -151,13 +151,12 @@ def run_through(column: Any, top: int, bottom: int) -> tuple[int, int] | None:
     inked = numpy.flatnonzero(column)
     if not len(inked):
         return None
-    breaks = numpy.flatnonzero(numpy.diff(inked) > 1) + 1
-    best: tuple[int, int] | None = None
-    for run in numpy.split(inked, breaks):
-        start, end = int(run[0]), int(run[-1]) + 1
-        if start <= bottom and end > top and (best is None or end - start > best[1] - best[0]):
-            best = (start, end)
-    return best
+    breaks = numpy.flatnonzero(inked[1:] - inked[:-1] > 1)
+    starts = inked[numpy.append(0, breaks + 1)]
+    ends = inked[numpy.append(breaks, len(inked) - 1)] + 1
+    lengths = (ends - starts) * ((starts <= bottom) & (ends > top))
+    longest = lengths.argmax()
+    return (int(starts[longest]), int(ends[longest])) if lengths[longest] else None
 
 
 def beamed_together(

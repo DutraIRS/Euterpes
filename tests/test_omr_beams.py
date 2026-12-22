@@ -6,7 +6,13 @@ import cv2
 import numpy
 import pytest
 
-from euterpes.omr_beams import beamed_together, each_head, filled_heads, write_beams
+from euterpes.omr_beams import (
+    beamed_together,
+    each_head,
+    filled_heads,
+    run_through,
+    write_beams,
+)
 
 SPACE = 16.0
 COLUMNS = (100, 160, 220, 280)
@@ -160,3 +166,23 @@ def test_a_short_note_sharing_a_white_head_is_joined_by_the_beam_that_reaches_it
 
     assert len(filled_heads(ink > 0, SPACE)) == 3
     assert _written(score) == ["begin", "continue", "continue", "end"]
+
+
+@pytest.mark.parametrize(
+    ("rows", "run"),
+    [
+        ((4, 4), (3, 6)),  # through one row
+        ((6, 6), None),  # it ends on the row before
+        ((2, 2), None),  # it begins on the row after
+        ((7, 12), (10, 15)),  # the longest of two
+        ((0, 19), (10, 15)),
+        ((19, 25), (19, 20)),  # to the picture's edge, and past it
+        ((-4, 0), (0, 1)),
+    ],
+)
+def test_the_run_of_ink_through_some_rows_is_the_longest_there(rows, run):
+    column = numpy.zeros(20, "uint8")
+    for first, end in ((0, 1), (3, 6), (10, 15), (19, 20)):
+        column[first:end] = 255
+    assert run_through(column, *rows) == run
+    assert run_through(numpy.zeros(20, "uint8"), *rows) is None

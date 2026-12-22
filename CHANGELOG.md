@@ -51,6 +51,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Scanned pages are read faster**: following stems and beams takes a small part of the time it did, and
+  finding which of a page's marks touch each other a fraction on a full page. What is read is the
+  same.
 - Scans: **no page is lost without a word.** When a reader of a scan's pages breaks down, for want
   of memory as a rule, the page it was at is read once more by a reader alone; the pages no music
   was read from are named after the import (`unread_pages` with `convert --json`), and what was
