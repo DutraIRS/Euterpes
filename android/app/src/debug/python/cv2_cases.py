@@ -140,9 +140,7 @@ CASES: dict[str, Callable[[Any, Inputs], Any]] = {
     "connectedComponentsWithStats by sides": lambda cv2, d: cv2.connectedComponentsWithStats(
         d["ink"], connectivity=4
     ),
-    "moments": lambda cv2, d: sorted(
-        cv2.moments(d["ones"][30:80, 40:90], True).items()
-    ),
+    "moments": lambda cv2, d: sorted(cv2.moments(d["ones"][30:80, 40:90], True).items()),
     "contourArea": lambda cv2, d: [cv2.contourArea(c) for c in _contours(cv2, d)],
     "boundingRect": lambda cv2, d: [cv2.boundingRect(c) for c in _contours(cv2, d)],
     "convexHull": lambda cv2, d: cv2.convexHull(d["contour"]),
