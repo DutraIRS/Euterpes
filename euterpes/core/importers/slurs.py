@@ -18,6 +18,7 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import pairwise
 
+from euterpes.core.importers.beaming import beams_shown
 from euterpes.core.model import Event, EventKind
 
 VoiceName = tuple[int, int, str]
@@ -153,15 +154,23 @@ def _crossed(voices: Voices, begins: list[SlurMark], end: SlurMark) -> bool:
 def _relay(voices: Voices, begin: SlurMark, end: SlurMark) -> set[int] | None:
     """The notes of a run handed from a voice of one staff to one of the other; None if no run.
 
-    From the slur's first note to its last the two play in turn, with no silence between.
+    From the slur's first note to its last the two play in turn, with no silence between. A beam
+    is not cut: the run holds the whole of the one it begins in, and of the one it ends in.
     """
     if begin.voice[1] == end.voice[1]:
         return None
+    leaves = _in_its_beam(voices[begin.voice], begin.event)
+    arrives = _in_its_beam(voices[end.voice], end.event)
+    if not leaves or not arrives:  # a note past the end of its bar, which was cut
+        return None
+    first, until = leaves[0].onset, arrives[-1].end
     played = [
         (each, voice)
         for voice in (begin.voice, end.voice)
         for each in voices[voice]
-        if begin.onset <= each.onset <= end.onset and each.kind is not EventKind.SKIP
+        if (first <= each.onset or first < each.end)
+        and (each.onset <= end.onset or each.onset < until)
+        and each.kind is not EventKind.SKIP
     ]
     played.sort(key=lambda each: (each[0].onset, not each[0].grace, each[0].id))
     turns = [voice for _event, voice in played]
@@ -175,6 +184,12 @@ def _relay(voices: Voices, begin: SlurMark, end: SlurMark) -> set[int] | None:
     if any(event.slur_voice for event, _voice in played):
         return None
     return {event.id for event, _voice in played}
+
+
+def _in_its_beam(lane: Sequence[Event], note: int) -> list[Event]:
+    """The notes of the beam that a note of a voice stands in, or the note alone if it is there."""
+    beam = next((beam for beam in beams_shown(lane) if note in beam), (note,))
+    return [each for each in lane if each.id in beam]
 
 
 def _begin(voices: Voices, begin: SlurMark, end: SlurMark | None) -> None:

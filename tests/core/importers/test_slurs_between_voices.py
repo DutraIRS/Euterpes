@@ -2,18 +2,25 @@
 
 from dataclasses import replace
 
+from euterpes.core.engraving.notation import score_beams
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.lilypond import parse
 from euterpes.core.model import Syllable, slur_pairs
 
 REST = "rest"
+_BEAMS = {"[": "begin", "]": "end"}
 
 
 def _notes(voice: int, staff: int, *notes: str) -> str:
-    """Eighths of a voice: ``C4``, with ``(1`` or ``)1`` after it for a slur of that number."""
+    """Eighths of a voice: ``C4``, with ``(1`` or ``)1`` after it for a slur of that number.
+
+    ``[`` and ``]`` after a note begin and end a beam.
+    """
     written = ""
     for note in notes:
-        name, *slurs = note.split()
+        name, *signs = note.split()
+        slurs = [sign for sign in signs if sign not in _BEAMS]
+        beam = "".join(f'<beam number="1">{_BEAMS[s]}</beam>' for s in signs if s in _BEAMS)
         pitch = f"<pitch><step>{name[0]}</step><octave>{name[1:]}</octave></pitch>"
         marks = "".join(
             f'<slur type="{"start" if slur[0] == "(" else "stop"}" number="{slur[1:]}"/>'
@@ -21,7 +28,7 @@ def _notes(voice: int, staff: int, *notes: str) -> str:
         )
         written += (
             f"<note>{'<rest/>' if name == REST else pitch}<duration>1</duration>"
-            f"<voice>{voice}</voice><type>eighth</type><staff>{staff}</staff>"
+            f"<voice>{voice}</voice><type>eighth</type><staff>{staff}</staff>{beam}"
             f"<notations>{marks}</notations></note>"
         )
     return written
@@ -112,6 +119,38 @@ def test_hands_that_play_together_are_not_joined():
     right = _on(2) + _notes(2, 1, "G4", "C5 )1")
     slurs, text = _slurs(left + _back(3) + right, staves=2)
     assert r"\change Staff" not in text and slurs == ["CG"]
+
+
+def test_a_hand_that_still_plays_when_the_other_begins_is_not_joined_to_it():
+    """One voice cannot sound both notes: the later ones of it would all come late."""
+    held = _notes(2, 1, "B4").replace("<duration>1", "<duration>2").replace("eighth", "quarter")
+    right = held + _on(1) + _notes(2, 1, "C5 )1")
+    left = _notes(5, 2, REST, "C3 (2", "E3")
+    _, text = _slurs(right + _back(4) + left, staves=2)
+    upper = parse(text).score.staves[0].voices[0].events
+    assert [(str(event.onset), len(event.notes)) for event in upper if event.notes] == [
+        ("0", 1),
+        ("3/8", 1),
+    ]
+
+
+def test_a_run_that_ends_on_the_first_note_of_a_beam_leaves_the_beam_whole():
+    left = _notes(5, 2, "C3 (2", "E3")
+    right = _on(2) + _notes(2, 1, "G4 )1 [", "C5 ]")
+    more = _notes(5, 2, "C3", "D3", "E3", "F3")  # the voice is the left hand's
+    slurs, text = _slurs(left + _back(2) + right, more, staves=2)
+    assert slurs == ["CG"] and r"\change Staff" in text
+    beams = score_beams(parse(text).score)
+    named = ["".join("CDEFGAB"[event.notes[0].pitch.step] for event in beam) for beam in beams]
+    assert "GC" in named
+
+
+def test_a_slur_that_ends_on_a_note_cut_with_its_bar_joins_no_hands():
+    """The reader timed a bar too long: what lies past its end is not kept."""
+    left = _notes(5, 2, "C3", "D3", "E3", "F3 (2")
+    right = _on(4) + _notes(2, 1, "G4 )1", "A4")
+    text = _slurs(left + _back(4) + right, staves=2)[1]
+    assert r"\change Staff" not in text and text.count("(") == text.count(")")
 
 
 def test_two_slurs_without_a_number_may_begin_at_one_note():

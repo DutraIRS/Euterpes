@@ -4,10 +4,11 @@ from fractions import Fraction
 
 import pytest
 
-from euterpes.core.engraving.notation import score_beams
+from euterpes.core.engraving.notation import beamable, score_beams
 from euterpes.core.importers import partwise, read_musicxml, write_score
 from euterpes.core.importers.beaming import own_beams
 from euterpes.core.lilypond import parse
+from euterpes.core.model import BeamMark
 from euterpes.core.pitch import Pitch
 
 EIGHTH = Fraction(1, 8)
@@ -55,6 +56,38 @@ def test_a_beam_may_run_on_over_a_bar_line():
     first = _four_four(_note(Fraction(3, 4)), _note(beam="begin"), _note())
     second = partwise.Bar(voices={"1": [_note(), _note(beam="end"), _note(Fraction(3, 4))]})
     assert _beams(_written(_score(first, second))) == [(0,) * 4]
+
+
+@pytest.mark.parametrize(
+    ("marks", "joined"),
+    [
+        (["begin", "", "", ""], [4]),  # to the quarter that follows
+        (["begin", "", "begin", "end"], [2, 2]),  # to the beam that follows
+        (["", "", "begin", ""], [2]),
+        (["", "begin", "", ""], [3]),
+        (["", "", "", "begin"], []),  # nothing is left for it to join
+        (["", "end", "begin", "end"], [2]),
+    ],
+)
+def test_a_beam_that_lost_its_first_or_last_note_is_begun_and_ended(marks, joined):
+    """As where that note was read in another voice."""
+    eighths = [_note(beam=mark) for mark in marks]
+    quarters = [_note(Fraction(1, 4)), _note(Fraction(1, 4))]
+    score = own_beams(_score(_four_four(*eighths, *quarters)))
+    marked = [
+        e for e in score.staves[0].voices[0].events if e.beam in (BeamMark.START, BeamMark.END)
+    ]
+    assert all(beamable(event) for event in marked)
+    text = write_score(score)
+    assert text.count("[") == text.count("]")
+    assert [len(beam) for beam in _beams(text)] == joined
+
+
+def test_a_beam_with_no_end_does_not_run_on_into_the_next_bar():
+    first = _four_four(_note(Fraction(3, 4)), _note(beam="begin"), _note())
+    second = _four_four(_note(), _note(), _note(Fraction(3, 4)))
+    text = write_score(own_beams(_score(first, second)))
+    assert [len(beam) for beam in _beams(text)] == [2, 2]
 
 
 def _across():

@@ -287,6 +287,10 @@ All notable changes to Euterpes are documented here. The format follows
   `\textSpannerUp`, `\setTextCresc` and their like are kept and reported like the other style
   commands; clefs `G2`, `F4`, `C3`, `C4` and `tenorG` are known.
 - `\set Timing.measurePosition` is a pickup (negative) or a start part-way into the bar
+- A page read: a slurred run is taken for one voice handed from one hand to the other only where the
+  first hand has fallen silent. A note still held there put every later note of the voice late.
+- A page read: a beam whose first or last note was filed in another voice, or lost, is no longer left
+  open in the LilyPond text, where it took in the notes after it.
 - Scans of **old music**: the short staff in front that shows the source's clef is left out, and so
   are the notes of a voice's range before its clef; bar lines drawn only between the staves count.
 - Scans: the **small 8 under a clef** is seen where the clef's tail touches it, so that a tenor's

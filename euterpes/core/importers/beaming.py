@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import replace
 from fractions import Fraction
+from itertools import takewhile
 
 from euterpes.core.engraving.notation import beam_groups, beamable
 from euterpes.core.model import BeamMark, Event, Score, Staff
@@ -38,10 +39,11 @@ def _plain(events: Sequence[Event], score: Score, sure: bool) -> tuple[Event, ..
     if across:  # beams that join two staves keep their marks: no metre makes them
         rest = iter(_plain([e for e in events if not e.slur_voice], score, sure))
         return tuple(event if event.slur_voice else next(rest) for event in events)
+    events = _whole(events, score)
     metre = _made([replace(event, beam=BeamMark.AUTO) for event in events], score)
     if not metre and all(event.beam is BeamMark.AUTO for event in events):
         return tuple(events)
-    shown = _shown(events)
+    shown = beams_shown(events)
     if len(metre - shown) > len(metre & shown):
         return tuple(
             replace(event, beam=BeamMark.OFF) if event.beam is BeamMark.AUTO else event
@@ -50,12 +52,47 @@ def _plain(events: Sequence[Event], score: Score, sure: bool) -> tuple[Event, ..
     return _marked(events, shown, score, sure)
 
 
+def _whole(events: Sequence[Event], score: Score) -> list[Event]:
+    """The events, every beam begun in them ended, and none ended that was not begun.
+
+    A note that the reader files in another voice, or loses, takes its end of the beam with it.
+    """
+    marks: dict[int, BeamMark] = {}
+    begun: list[Event] = []
+    for event in events:
+        if event.grace:
+            continue
+        if event.beam is BeamMark.START:
+            marks |= _ended(begun, score)
+            begun = [event]
+        elif event.beam is BeamMark.END:
+            if not begun:
+                marks[event.id] = BeamMark.AUTO
+            begun = []
+        elif begun:
+            begun.append(event)
+    marks |= _ended(begun, score)
+    return [replace(each, beam=marks[each.id]) if each.id in marks else each for each in events]
+
+
+def _ended(begun: Sequence[Event], score: Score) -> dict[int, BeamMark]:
+    """What ends a beam that no note ends: the last note of its bar that it can join."""
+    if not begun:
+        return {}
+    bar = score.bar_at(begun[0].onset)
+    end = bar.end if bar else begun[0].end
+    joined = list(takewhile(lambda each: beamable(each) and each.onset < end, begun))
+    if len(joined) < 2:
+        return {begun[0].id: BeamMark.AUTO}
+    return {joined[-1].id: BeamMark.END}
+
+
 def _made(events: Sequence[Event], score: Score) -> set[_Beam]:
     """The beams the engraver draws."""
     return {tuple(event.id for event in group) for group in beam_groups(events, score)}
 
 
-def _shown(events: Sequence[Event]) -> set[_Beam]:
+def beams_shown(events: Sequence[Event]) -> set[_Beam]:
     """The beams the page shows."""
     shown: set[_Beam] = set()
     group: list[int] = []
