@@ -42,6 +42,8 @@ class ScoreAnnotations(QWidget):
         self._annotation_pane = 0
         self._annotation_drag: tuple[int, tuple[float, float], Annotation] | None = None
         self._annotation_selected: int | None = None
+        self._written: set[int] = set()
+        """The freehand strokes drawn since the pen was armed."""
         self._pen_colour = "#202020"
         self._pen_width = 0.2
         self._pen_opacity = 1.0
@@ -56,6 +58,8 @@ class ScoreAnnotations(QWidget):
         """Arm freehand, text, selection or reading mode, or disarm annotations."""
         if mode not in (None, "ink", "text", "latex", "select", "read"):
             raise ValueError(f"unknown annotation mode: {mode!r}")
+        if mode == "ink" and self._annotation_mode != "ink":
+            self._written = set()
         self._annotation_mode = mode
         self._annotation_points = []
         self._annotation_drag = None
@@ -103,7 +107,17 @@ class ScoreAnnotations(QWidget):
         points = [point for item in strokes for point in item.points]
         corner = (min(x for x, _y in points), min(y for _x, y in points))
         self._annotations = [item for item in self._annotations if item.number not in numbers]
+        self._written -= numbers
         self.add_text_annotation(corner, text, strokes[0].pane)
+
+    def read_written(self) -> None:
+        """Ask for everything written with the pen since it was armed to be read."""
+        shown = [
+            self._as_shown(item)
+            for item in self._annotations
+            if item.kind == "ink" and item.points and item.number in self._written
+        ]
+        self.handwriting_requested.emit(shown)
 
     def _ask_to_read(self, number: int) -> None:
         """Ask for the writing that holds stroke ``number`` to be read."""
@@ -286,6 +300,7 @@ class ScoreAnnotations(QWidget):
                 opacity=self._pen_opacity,
             )
             self._annotations.append(self._tied(item))
+            self._written.add(number)
             self.annotations_changed.emit(list(self._annotations))
             self._annotation_points = []
             self.update()
