@@ -1454,27 +1454,34 @@ def _writing_patches(
         if clock is None:
             return write(args, staffs, title)
         score = write(args, copy.deepcopy(staffs), title)  # writing marks what it is given
-        with _patched((clock, "wait_for_voices", _wait_for_the_first_free)):
-            _take_mended_bars(score, write(args, staffs, title))
+        written = []
+        for wait in (_wait_for_the_first_free, _wait_for_none):
+            with _patched((clock, "wait_for_voices", wait)):
+                written.append(write(args, copy.deepcopy(staffs), title))
+        _take_mended_bars(score, *written)
         return score
 
     return [(homr, "generate_xml", mended)]
 
 
-def _take_mended_bars(score: Any, mended: Any) -> None:
-    """Put the mended writing in place of each bar that ran longer than the part's bars do.
+def _take_mended_bars(score: Any, *mended: Any) -> None:
+    """Put a mended writing in place of each bar that ran longer than the part's bars do.
 
-    How long they do is read off the bars themselves, the length most of the mended ones come
-    to: the time signature homr writes is its own guess, and wrong on a page that prints none.
+    How long they do is read off the bars themselves, the length most of the first mended ones
+    come to: the time signature homr writes is its own guess, and wrong on a page that prints
+    none. A later writing is taken where the bar is still too long, and shorter in that one.
     """
-    for part, other in zip(score.findall("part"), mended.findall("part"), strict=True):
-        bars = list(zip(part.findall("measure"), other.findall("measure"), strict=True))
+    for part, *others in zip(
+        score.findall("part"), *(each.findall("part") for each in mended), strict=True
+    ):
+        bars = part.findall("measure")
         if not bars:
             continue
-        usual = max(multimode(_reach(better) for _bar, better in bars))
-        for bar, better in bars:
-            if _reach(bar) > usual and _reach(better) < _reach(bar):
-                bar[:] = list(better)
+        usual = max(multimode(_reach(better) for better in others[0].findall("measure")))
+        for other in others:
+            for bar, better in zip(bars, other.findall("measure"), strict=True):
+                if _reach(bar) > usual and _reach(better) < _reach(bar):
+                    bar[:] = list(better)
 
 
 def _reach(measure: Any) -> int:
@@ -1506,6 +1513,15 @@ def _wait_for_the_first_free(clock: Any, group: Any) -> Fraction:
     clock.time += gap
     clock.sounding = [end for end in clock.sounding if end > clock.time]
     return gap
+
+
+def _wait_for_none(clock: Any, group: Any) -> Fraction:
+    """No waiting in homr's clock: the next notes come where the first of those sounding ends.
+
+    For a bar still too long when they wait for the first free layer: the inner chords alone,
+    filed with the bass held under them, begin when the melody's rest is over.
+    """
+    return Fraction(0)
 
 
 _MISSING = object()
