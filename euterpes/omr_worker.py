@@ -96,6 +96,8 @@ from euterpes.omr_metre import (
     lengths_as_drawn,
     lengths_printed,
     metres_seen,
+    with_its_sign,
+    with_metres_passed_over,
     with_units_as_printed,
     without_made_up_metres,
     without_unprinted_metres,
@@ -1638,6 +1640,7 @@ def _as_printed(
         voice = without_digits_as_trills(voice, digits, reach, ink, space)
         voice = without_slashes_as_beams(voice, slashed, space)
         voice = without_made_up_metres(voice, space)
+        voice = with_metres_passed_over(voice, grey, [s for line in lines for s in line], space)
         chords, metres = _chords(voice), metres_seen(voice, grey, lines, space)
         beams, drawn = _beams_over(chords, heads, ink, space), lengths_as_drawn(chords, metres)
         voice = without_made_up_triplets(voice, chords, beams, drawn)
@@ -1712,6 +1715,9 @@ def _writing_patches(
             return division, lengths_printed(lengths, chords)
 
         patches.append((generator, timed.__name__, as_printed))
+    build = getattr(generator, "build_time_signature", None)
+    if build is not None:
+        patches.append((generator, build.__name__, with_its_sign(build)))
     return patches
 
 

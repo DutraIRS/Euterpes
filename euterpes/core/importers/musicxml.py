@@ -1172,7 +1172,8 @@ class _Reader:
                 int(part_beats) for part_beats in (time.findtext("beats") or "4").split("+")
             )
             written = TimeSignature(beats, int(time.findtext("beat-type") or 4))
-            if written.sign and time.get("symbol") not in ("common", "cut"):
+            shown = time.get("print-object") != "no"
+            if shown and written.sign and time.get("symbol") not in ("common", "cut"):
                 self._numeric_time = True  # MusicXML shows numbers unless it names a sign
             if not self._grid:  # a grid brings its own metres
                 self._times[position] = written

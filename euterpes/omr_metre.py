@@ -11,16 +11,17 @@ that a figure read wrong changes no bar.
 A page that begins without a time signature goes on in the metre of the page before, whatever homr
 works out from its bars.
 
-homr also makes time signatures up, at the beginning of a line that prints none, and works out
-another metre from there. It says they stand where the first note does. A real one has a place of
-its own, with room before the first note.
+homr passes over the time signatures of many studies that begin in the middle of a page. They are
+looked for before the first note of each line of music. It also makes some up, at the beginning of
+a line that prints none, and works out another metre from there. It says they stand where the
+first note does. A real one has a place of its own, with room before the first note.
 """
 
 from __future__ import annotations
 
 import copy
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
@@ -41,6 +42,9 @@ SURER = 0.04
 """How much more a page looks like one metre than like another, at least, to be read as it."""
 PLAIN = 0.8
 """How much a page looks like a metre, at least, to be read as it whatever its bars come to."""
+
+CLEF = 2.5
+"""How far from the beginning of its staff a time signature stands at least, in staff spaces."""
 
 PIXELS = 16
 """How large a staff space is where the figures are compared."""
@@ -67,6 +71,8 @@ class Metre:
 
     beats: int
     unit: int
+    sign: str = ""
+    """``common`` for a C and ``cut`` for one with a stroke, as MusicXML says; else figures."""
 
     @property
     def length(self) -> Fraction:
@@ -86,8 +92,8 @@ METRES = tuple(
     )
     for beats in counts
 )
-SIGNS = {Metre(4, 4): 0xE08A, Metre(2, 2): 0xE08B}
-"""The metres that a C, or one with a stroke through it, may stand for."""
+SIGNS = {Metre(4, 4, "common"): 0xE08A, Metre(2, 2, "cut"): 0xE08B}
+"""A C, and one with a stroke through it, in the music font."""
 
 
 def without_made_up_metres(voice: Sequence[Any], space: float) -> list[Any]:
@@ -195,7 +201,8 @@ def with_units_as_printed(
     """A page's symbols of one part, each time signature over the note value the page prints.
 
     homr says 8 for the 4 of some, and 3/4 comes out as 6/8. The bars have to be mended by then.
-    One that is plain to read is given the length it prints too (:func:`lengths_printed`).
+    One that is plain to read is given the length it prints too (:func:`lengths_printed`), and a C
+    is told from the figures it stands for (:func:`with_its_sign`).
     """
     bars, signs = bars_of(chords), metres_over(chords)
     new: dict[int, Any] = {}
@@ -203,26 +210,107 @@ def with_units_as_printed(
         length = _usual([bar for bar, over in zip(bars, signs, strict=True) if over is sign])
         likeness, unit = seen[id(sign)], int(sign.rhythm.split("/")[1])
         plain = _plain(likeness)
-        if plain:
+        metre = plain or _of_bars_so_long(likeness, length, unit)
+        if metre is not None:
             new[id(sign)] = copy.copy(sign)
-            new[id(sign)].rhythm = f"timeSignature/{plain.unit}"
-            new[id(sign)].printed = plain.length
-            continue
-        alike = {metre.unit: how for metre, how in likeness.items() if metre.length == length}
-        best = max(alike, key=lambda each: alike[each], default=unit)
-        surely = best != unit and alike[best] - alike.get(unit, 0.0) >= SURER
-        if surely and alike[best] >= SURE:
-            new[id(sign)] = copy.copy(sign)
-            new[id(sign)].rhythm = f"timeSignature/{best}"
+            new[id(sign)].rhythm = f"timeSignature/{metre.unit}"
+            new[id(sign)].drawn = metre
+            new[id(sign)].printed = plain.length if plain else None
     return [new.get(id(symbol), symbol) for symbol in voice]
 
 
+def _of_bars_so_long(likeness: Likeness, length: Fraction, unit: int) -> Metre | None:
+    """The metre of bars so long that the page looks most like; over homr's unit when in doubt."""
+    alike = [metre for metre in likeness if metre.length == length]
+    best = max(alike, key=lambda metre: likeness[metre], default=None)
+    own = max(
+        (metre for metre in alike if metre.unit == unit),
+        key=lambda metre: likeness[metre],
+        default=None,
+    )
+    if best is None or best.unit == unit:
+        return best
+    surely = likeness[best] - (likeness[own] if own else 0.0) >= SURER
+    return best if surely and likeness[best] >= SURE else own
+
+
+def with_its_sign(build: Callable[..., None]) -> Callable[..., None]:
+    """The writer of time signatures in homr, made to say which are drawn as a C."""
+
+    def built(symbol: Any, attributes: ElementTree.Element, *others: Any) -> None:
+        build(symbol, attributes, *others)
+        drawn, time = getattr(symbol, "drawn", None), attributes.findall("time")[-1]
+        figures = time.findtext("beats"), time.findtext("beat-type")
+        if drawn and drawn.sign and figures == (str(drawn.beats), str(drawn.unit)):
+            time.set("symbol", drawn.sign)
+
+    return built
+
+
 def _plain(likeness: Likeness) -> Metre | None:
-    """The metre that a time signature can only be, None where another looks much like it."""
+    """The metre that a time signature can only be, None where another looks much like it.
+
+    A 5 is never plain: old plates draw the top of a 3 flat, and it looks like one.
+    """
+    best = _surely_one(likeness)
+    return best if best and best.beats != 5 else None
+
+
+def _surely_one(likeness: Likeness) -> Metre | None:
+    """The metre that a piece of the page looks most like, if it is surely a time signature."""
     best = max(likeness, key=lambda metre: likeness[metre])
     others = [how for metre, how in likeness.items() if metre != best]
     sure = likeness[best] >= PLAIN and likeness[best] - max(others, default=0.0) >= SURER
     return best if sure else None
+
+
+def with_metres_passed_over(
+    voice: Sequence[Any], page: Any, staves: Sequence[Staff], space: float
+) -> list[Any]:
+    """A page's symbols of one part, with the time signatures homr did not see.
+
+    Many a study begins in the middle of a page, and homr passes over its metre. It stands
+    before the first note of a line of music.
+
+    Args:
+        voice: The symbols, in homr's order.
+        page: The page's picture, in grey.
+        staves: Every staff of the page, in the same pixels.
+        space: The staff space.
+    """
+    found: list[Any] = []
+    begins = True
+    for symbol in voice:
+        if symbol.rhythm == "newline":
+            begins = True
+        elif is_metre(symbol):
+            begins = False
+        elif begins and symbol.rhythm.startswith(("note", "rest")):
+            begins = False
+            if symbol.image_coordinates and staves:
+                found += _metre_before(symbol, page, staves, space)
+        found.append(symbol)
+    return found
+
+
+def _metre_before(first: Any, page: Any, staves: Sequence[Staff], space: float) -> list[Any]:
+    """The time signature between the clef of a staff and its first note, if one is printed."""
+    x, y = first.image_coordinates
+    staff = min(staves, key=lambda each: abs((each.top + each.bottom) / 2 - y))
+    space = staff.height / 4 or space
+    columns = round(staff.left + CLEF * space), round(x - space)
+    if columns[1] - columns[0] < (WIDE * WIDTHS[-1] + 0.4) * space:  # no room for one
+        return []
+    piece = _piece(page, staff, columns, space)
+    seen = _looks_like(piece) if piece is not None else {}
+    metre = _surely_one({each: how for each, (how, _at) in seen.items()}) if seen else None
+    if metre is None:
+        return []
+    sign = type(first)(f"timeSignature/{metre.unit}", position=first.position)
+    along = seen[metre][1] / piece.shape[1]
+    place = columns[0] + along * (columns[1] - columns[0]), (staff.top + staff.bottom) / 2
+    sign.image_coordinates = place
+    return [sign]
 
 
 def lengths_printed(lengths: Sequence[Fraction], chords: Sequence[Any]) -> list[Fraction]:
@@ -255,33 +343,46 @@ def _likeness(
 
     homr sees the time signature of a pair of staves between them, or on either.
     """
-    import cv2
-
     x, y = place
     near = sorted(staves, key=lambda staff: abs((staff.top + staff.bottom) / 2 - y))[:2]
-    seen = dict.fromkeys(METRES, 0.0)
+    seen = dict.fromkeys((*METRES, *SIGNS), 0.0)
     for staff in near:
-        piece = _piece(page, staff, x, space)
+        aside = (WIDE / 2 + 1) * (staff.height / 4 or space)
+        piece = _piece(page, staff, (round(x - aside), round(x + aside)), space)
         if piece is None:  # off the page, or nothing but the staff
             continue
-        for metre, drawn in _drawings():
-            how = float(cv2.matchTemplate(piece, drawn, cv2.TM_CCOEFF_NORMED).max())
+        for metre, (how, _at) in _looks_like(piece).items():
             seen[metre] = max(seen[metre], how)
     return seen
 
 
-def _piece(page: Any, staff: Staff, x: float, space: float) -> Any:
-    """The staff around a place, its ink light, as large as the drawings, without its lines.
+def _looks_like(piece: Any) -> dict[Metre, tuple[float, float]]:
+    """How much a piece of a staff looks like each metre, and how far along it does so most."""
+    import cv2
+    import numpy
+
+    looks = dict.fromkeys((*METRES, *SIGNS), (0.0, 0.0))
+    inked = numpy.cumsum(numpy.append(0, piece.max(axis=0) >= FAINT))
+    for metre, drawn in _drawings():
+        wide = drawn.shape[1]
+        along = cv2.matchTemplate(piece, drawn, cv2.TM_CCOEFF_NORMED).max(axis=0)
+        along[inked[wide:] == inked[:-wide]] = 0.0  # OpenCV finds bare paper to be like anything
+        at = int(along.argmax())
+        looks[metre] = max(looks[metre], (float(along[at]), at + wide / 2))
+    return looks
+
+
+def _piece(page: Any, staff: Staff, columns: tuple[int, int], space: float) -> Any:
+    """The staff between two columns, its ink light, as large as the drawings, without its lines.
 
     None where it would run off the page, or where nothing stands on the lines.
     """
     import cv2
     import numpy
 
-    top, size = _lines_at(page, staff, x, staff.height / 4 or space)
-    aside, over = (WIDE / 2 + 1) * size, (MARGIN + 0.35) * size
+    top, size = _lines_at(page, staff, sum(columns) / 2, staff.height / 4 or space)
+    over = (MARGIN + 0.35) * size
     rows = round(top - over), round(top + 4 * size + over)
-    columns = round(x - aside), round(x + aside)
     if rows[0] < 0 or columns[0] < 0 or rows[1] > page.shape[0] or columns[1] > page.shape[1]:
         return None
     piece = 255 - page[slice(*rows), slice(*columns)]

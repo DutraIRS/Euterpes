@@ -6,15 +6,19 @@ from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from xml.etree import ElementTree
 
 import pytest
 
 from euterpes import omr_worker
+from euterpes.core.importers import read_musicxml
 from euterpes.omr_metre import (
     Metre,
     lengths_as_drawn,
     lengths_printed,
     metres_seen,
+    with_its_sign,
+    with_metres_passed_over,
     with_units_as_printed,
     without_made_up_metres,
     without_unprinted_metres,
@@ -87,8 +91,8 @@ def test_a_time_signature_is_read_off_its_figures(metre):
 
 
 def test_a_c_is_four_crotchets_and_with_a_stroke_two_minims():
-    assert _best(_page(("\ue08a", 2))) == Metre(4, 4)
-    assert _best(_page(("\ue08b", 2))) == Metre(2, 2)
+    assert _best(_page(("\ue08a", 2))) == Metre(4, 4, "common")
+    assert _best(_page(("\ue08b", 2))) == Metre(2, 2, "cut")
 
 
 def test_figures_are_read_on_a_staff_that_lies_lower_there_than_where_it_was_found():
@@ -238,3 +242,108 @@ def test_a_metre_is_plain_only_where_no_other_looks_much_like_it(four, told) -> 
     voice = with_units_as_printed([each[0] for each in chords], chords, {id(sign): likeness})
     groups = [SimpleNamespace(symbols=[each]) for each in voice]
     assert lengths_printed([Fraction(9, 8)], groups) == told
+
+
+def _found(page: Any, *voice: Any) -> list[str]:
+    return [each.rhythm for each in with_metres_passed_over(voice, page, [STAFF], float(SPACE))]
+
+
+def _line(first: float = 300.0) -> list[Any]:
+    """A line of music as homr reads one: a clef, two notes and the line's end."""
+    notes = [_symbol("note_4", first), _symbol("note_4", first + 60)]
+    return [_symbol("clef_G2", 60.0), *notes, _symbol("newline")]
+
+
+def test_a_metre_that_homr_passed_over_is_found_before_the_first_note_of_its_line() -> None:
+    found = _found(_figures(2, 4), *_line(), *_line())
+    line = ["clef_G2", "timeSignature/4", "note_4", "note_4", "newline"]
+    assert found == line * 2  # both lines of notes lie on the one staff there is
+    (sign,) = [
+        each
+        for each in with_metres_passed_over(_line(), _figures(2, 4), [STAFF], float(SPACE))
+        if each.rhythm.startswith("time")
+    ]
+    assert abs(sign.image_coordinates[0] - 156) < SPACE / 2  # where it is drawn
+
+
+@pytest.mark.parametrize("first", [120.0, 160.0], ids=["after a note", "on a note"])
+def test_what_looks_like_a_metre_where_the_notes_have_begun_is_none(first: float) -> None:
+    """A head and its stem look a little like a C with a stroke through it."""
+    assert _found(_page(("\ue08b", 2)), *_line(first)) == [each.rhythm for each in _line()]
+
+
+def test_a_metre_that_homr_read_is_not_found_again() -> None:
+    clef, *notes = _line()
+    voice = [clef, _sign(4), *notes]
+    assert _found(_figures(2, 4), *voice) == [each.rhythm for each in voice]
+
+
+def test_a_line_that_prints_no_metre_is_given_none() -> None:
+    assert _found(_page(), *_line()) == [each.rhythm for each in _line()]
+
+
+def test_a_five_may_be_a_three_with_a_flat_top_and_the_bars_tell() -> None:
+    sign = _sign(4)
+    voice = _voice(sign, "note_4", 3)
+    chords = [[each] for each in voice]
+    left = with_units_as_printed(voice, chords, {id(sign): {Metre(5, 4): 0.9, Metre(3, 4): 0.8}})
+    groups = [SimpleNamespace(symbols=[each]) for each in left]
+    assert lengths_printed([Fraction(3, 4)], groups) == [Fraction(3, 4)]
+
+
+@pytest.mark.parametrize("first", [90.0, 180.0, 186.0, 192.0])
+def test_a_staff_larger_than_the_pages_others_is_looked_at_by_its_own_size(first: float) -> None:
+    """What stands before its first note is too narrow for a metre, though not for a small one."""
+    voice, staff = _line(first), Staff(80.0, STAFF.top, STAFF.right, STAFF.bottom)
+    page = _page(("\ue08b", 2))
+    assert len(with_metres_passed_over(voice, page, [staff], SPACE / 1.5)) == len(voice)
+
+
+def _signs_written(
+    page: Any, unit: int, beats: int
+) -> list[tuple[str | None, str | None, str | None]]:
+    """The time signatures homr's own writer makes of a sign on a page, over bars of ``beats``."""
+    generator = pytest.importorskip("homr.music_xml_generator")
+    voice = _voice(_sign(unit), f"note_{unit}", beats)
+    seen = metres_seen(voice, page, [[STAFF]], float(SPACE))
+    (sign,) = [
+        each
+        for each in with_units_as_printed(voice, [[each] for each in voice], seen)
+        if each.rhythm.startswith("time")
+    ]
+    attributes = ElementTree.Element("attributes")
+    state = generator.ConversionState(4, Fraction(beats, unit))
+    with_its_sign(generator.build_time_signature)(sign, attributes, state)
+    return [
+        (time.findtext("beats"), time.findtext("beat-type"), time.get("symbol"))
+        for time in attributes.findall("time")
+    ]
+
+
+def test_a_c_is_written_as_a_c_and_figures_as_figures() -> None:
+    assert _signs_written(_page(("\ue08a", 2)), 4, 4) == [("4", "4", "common")]
+    assert _signs_written(_page(("\ue08b", 2)), 4, 4) == [("2", "2", "cut")]
+    assert _signs_written(_figures(4, 4), 4, 4) == [("4", "4", None)]
+    assert _signs_written(_figures(3, 4), 4, 3) == [("3", "4", None)]
+
+
+def test_a_c_over_bars_that_come_to_another_length_is_no_sign_of_theirs() -> None:
+    """The bars are three crotchets long: whatever is written, MusicXML has no C for it."""
+    generator = pytest.importorskip("homr.music_xml_generator")
+    sign, attributes = _sign(4), ElementTree.Element("attributes")
+    sign.drawn = Metre(4, 4, "common")
+    state = generator.ConversionState(4, Fraction(3, 4))
+    with_its_sign(generator.build_time_signature)(sign, attributes, state)
+    assert [time.get("symbol") for time in attributes] == [None]
+
+
+@pytest.mark.parametrize(("shown", "numeric"), [("yes", True), ("no", False)])
+def test_a_metre_that_is_not_printed_does_not_say_how_the_others_are_drawn(shown, numeric) -> None:
+    note = "<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration></note>"
+    time = "<beats>4</beats><beat-type>4</beat-type>"
+    page = (
+        '<score-partwise><part-list><score-part id="P1"/></part-list><part id="P1">'
+        f'<measure number="1"><attributes><divisions>1</divisions><time print-object="{shown}">'
+        f"{time}</time></attributes>{note}</measure></part></score-partwise>"
+    )
+    assert read_musicxml(page.encode()).numeric_time is numeric

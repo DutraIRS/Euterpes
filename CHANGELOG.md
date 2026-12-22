@@ -291,6 +291,10 @@ All notable changes to Euterpes are documented here. The format follows
   longer in one worked out from its bars: 6/8 came out as 3/4 from the second page on.
 - Scans: a time signature that is plain to read on the page is the metre, though its bars were read
   too long or too short.
+- Scans: the **time signature of a study that begins in the middle of a page** is found where the
+  recognition passed over it, before the first note of its line.
+- Scans: a time signature printed as a **C**, or a C with a stroke, stays one: it was written with the
+  figures 4/4 or 2/2.
 - A page read: a slurred run is taken for one voice handed from one hand to the other only where the
   first hand has fallen silent. A note still held there put every later note of the voice late.
 - A page read: a beam whose first or last note was filed in another voice, or lost, is no longer left
