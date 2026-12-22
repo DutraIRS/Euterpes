@@ -751,6 +751,8 @@ class _PartState:
     LilyPond pairs a hairpin's start and end within one voice."""
     pending_trill: dict[int, list[str]] = field(default_factory=dict)
     ottava: dict[int, int] = field(default_factory=dict)
+    ringing: set[int] = field(default_factory=set)
+    """The ids of the notes with a tie that is not printed: one may go on over the bar line."""
     slurred: set[tuple[str, str]] = field(default_factory=set)
     """The slurs that start and stop at the chord being read, each by its type and number."""
 
@@ -1193,6 +1195,11 @@ class _Reader:
         length = Fraction(0) if grace else self._length_of(element, state)
         pitch = _pitch(element)
         tie = any(tie.get("type") == "start" for tie in element.findall("tie"))
+        if element.get("print-object") == "no" and pitch is not None:
+            lane = self._events.get((part, staff, voice), [])
+            if self._goes_on(lane, element, (position, length), state):
+                chord_note = element.find("chord") is not None
+                return position if chord_note else position + length, (staff, voice)
         slurs = element.findall("notations/slur")
         # An acciaccatura's own slur, as Euterpes names it, comes with the command.
         implied = [s for s in slurs if s.get("id", "").startswith("grace-slur-")]
@@ -1261,10 +1268,45 @@ class _Reader:
                 ottava=state.ottava.get(staff, 0),
             )
         )
+        if tie and element.find("notations/tied") is None:
+            state.ringing.add(self._next_id)
         ends = [_slur_end(slur) for slur in slurs]  # two may begin at a note with no number
         self._slur_marks += slur_marks(ends, lane[-1], (part, staff, voice))
         self._next_id += 1
         return position + length, (staff, voice)
+
+    @staticmethod
+    def _goes_on(
+        lane: list[Event],
+        element: ElementTree.Element,
+        when: tuple[Fraction, Fraction],
+        state: _PartState,
+    ) -> bool:
+        """Whether an unprinted note is what the note before it has left, which it then lasts too.
+
+        So a note is written that rings on over a bar line with no tie printed, as in editions
+        of old music with bar lines between the staves only: one note, tied to itself unseen.
+        """
+        position, length = when
+        stops = any(tie.get("type") == "stop" for tie in element.findall("tie"))
+        if not stops or not lane or lane[-1].id not in state.ringing:
+            return False
+        before, pitch = lane[-1], _pitch(element)
+        printed = any(tie.get("type") == "start" for tie in element.findall("notations/tied"))
+        notes = tuple(replace(n, tie=printed) if n.pitch == pitch else n for n in before.notes)
+        if element.find("chord") is not None:
+            lane[-1] = replace(before, notes=notes)
+            return True
+        if before.end != position:
+            return False
+        whole = plain = before.length + length
+        for tuplet in before.tuplets:
+            plain /= tuplet.ratio
+        shown = Duration(before.duration.log2, before.duration.dots)
+        if shown.length != plain:
+            shown = Duration.from_length(plain) or replace(shown, multiplier=plain / shown.length)
+        lane[-1] = replace(before, notes=notes, length=whole, duration=shown)
+        return True
 
     def _note_of(self, pitch: Pitch, tie: bool, element: ElementTree.Element) -> Note:
         """A note of a chord. On a scanned page a natural printed before it is kept as forced.

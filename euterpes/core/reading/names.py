@@ -159,6 +159,11 @@ def script(name: str) -> str | None:
     return None
 
 
+def ornament(name: str) -> bool:
+    """Whether a sign is a trill, a turn or a mordent, which may have an accidental of its own."""
+    return any(word in (script(name) or "") for word in ("trill", "turn", "mordent", "prall"))
+
+
 def is_dot(name: str) -> bool:
     """Whether the glyph is a dot: an augmentation dot or a repeat sign's dot."""
     return name == "dots.dot"

@@ -323,7 +323,7 @@ def _between(
 
     The accidental of a note is the one nearest its head, with none between them. A flat that
     a note on its line took, with another accidental of the staff set to its right before the
-    first note, is a step of the key signature.
+    first note, is a step of the key signature; but no two steps of one stand one over the other.
     """
     if not group:
         return []
@@ -338,6 +338,7 @@ def _between(
         and names.accidental(glyph.name) in (1, -1)
         and id(glyph) not in loose
         and left <= glyph.x < ends
+        and all(abs(glyph.x - other.x) > 0.5 * glyph.box.width for other in group)
     ]
 
 
@@ -427,4 +428,6 @@ def pitch_of(head: Head, staff: Staff, middle: int, fifths: int, memory: dict[in
     if head.alter is not None:
         memory[number] = head.alter
     alter = memory[number] if number in memory else Key(fifths).alteration(step)
+    if head.over is not None:
+        alter = head.over
     return Pitch(step, alter, octave)

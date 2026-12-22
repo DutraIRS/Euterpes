@@ -51,6 +51,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs of old music whose bar lines stand only between the staves: **a note that rings on over the
+  bar line** is one long note, as printed, and where every staff rings over, the metre tells the bar
+  line the page leaves out. There an accidental holds for its note and its repeats only, and a small
+  accidental over a note (an editor's) is for that note alone.
+- PDFs: an accidental that stands over another before a note is **no part of a key signature**, and
+  a tie begins at the voice that plays nothing between its two notes.
+- LilyPond: in `<< ... >>` outside a staff, **each part makes a staff of its own**, as LilyPond does,
+  also when it is a `\new Voice`.
 - PDFs: the **endings of a repeat** (the brackets with `1.` and `2.`) are read, so the music repeats
   as it is printed; they were left out before, and their numbers could be taken for fingerings.
 - PDFs: **tuplets with rests**, tuplets whose figure stands between two systems, and dotted notes

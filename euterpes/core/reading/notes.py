@@ -35,12 +35,15 @@ class Head:
         alter: What an accidental before it asks (1 a sharp, -1 a flat, 0 a natural, 2, -2);
             None when it has none.
         dot: Where its dot stands: 1 half a space over it, -1 under it; 0 level with it, or none.
+        over: What a small accidental set over the note asks, which is an editor's: it is for this
+            note alone. None when there is none.
     """
 
     glyph: Glyph
     position: int
     alter: int | None = None
     dot: int = 0
+    over: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -286,6 +289,8 @@ class _Draft:
     """The stem it stands on."""
     in_time: bool = False
     """Whether it is known to be no grace note, though it may be set small."""
+    over: dict[int, int] = field(default_factory=dict)
+    """What the small accidental over a head asks (see ``Head.over``)."""
     leans: dict[int, int] = field(default_factory=dict)
     """Where the dot of each head stands (see ``Head.dot``)."""
 
@@ -1158,9 +1163,43 @@ def _accidentals(work: _Work, drafts: list[_Draft], heads: list[int]) -> list[Gl
             taken.append((glyph, draft, head))
         else:
             loose.append(glyph)
+    loose = [glyph for glyph in loose if not _set_over(work, glyph, drafts)]
     ends = _key_ends(work, taken, loose)
     _share_alterations(work, drafts)
     return loose + ends
+
+
+def _set_over(work: _Work, sign: Glyph, drafts: Sequence[_Draft]) -> bool:
+    """Give an accidental set over a note, clear of the staff, to that note.
+
+    So an editor of old music adds one the source does not have. It is small and right over the
+    head; one by an ornament is the ornament's, and one beside a word is of a chord's name.
+    """
+    value, space, box = names.accidental(sign.name), work.space, sign.box
+    if value is None or sign.size > 0.9 * work.usual:
+        return False
+    level = [w.box for w in work.page.words if w.box.top < box.middle_y < w.box.bottom]
+    if any(-space < word.left - box.right < space or -space < box.left - word.right < space
+           for word in level):  # fmt: skip
+        return False
+    if any(
+        names.ornament(glyph.name)
+        and abs(glyph.box.middle_x - box.middle_x) <= space
+        and max(glyph.box.top - box.bottom, box.top - glyph.box.bottom) <= space
+        for glyph in work.page.glyphs
+    ):
+        return False
+    staff = nearest([work.system], box.middle_x, sign.y)
+    for draft in drafts:
+        if not draft.heads or staff is None or work.staff_of[draft.heads[0]] != staff[1]:
+            continue
+        top = min(draft.heads, key=lambda gi: work.glyph(gi).y)
+        head = work.glyph(top).box
+        clear = box.bottom <= min(head.top, work.staff(top).top)
+        if clear and abs(head.middle_x - box.middle_x) <= 0.4 * space and top not in draft.alter:
+            draft.over[top] = value
+            return True
+    return False
 
 
 def _led_by(glyph: Glyph, others: Sequence[Glyph], space: float) -> bool:
@@ -1287,6 +1326,7 @@ def _chord(work: _Work, draft: _Draft, group: int = -1) -> Chord:
                 round(staff.position(work.glyph(gi).y)),
                 draft.alter.get(gi),
                 draft.leans.get(gi, 0),
+                draft.over.get(gi),
             )
             for gi in draft.heads
         ),

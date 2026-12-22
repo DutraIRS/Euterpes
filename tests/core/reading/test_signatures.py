@@ -295,3 +295,15 @@ def test_an_accidental_that_breaks_the_step_of_the_row_is_the_first_notes():
     ]
     stacked = _glyph("accidentals.flat", 114.0, 45.25)
     assert _after_bar(*flats, stacked) == [0, -4]
+
+
+def test_a_notes_accidental_over_one_of_the_key_is_no_step_of_it():
+    """A step taken for a note's is given back to the row, but steps never share a column."""
+    clef = _glyph("clefs.G", 22.0, 45.25, width=4.0)
+    bar = _line(100.0, 40.0, 100.0, 47.0, 0.33)
+    last = _glyph("accidentals.sharp", 106.0, 42.625)
+    for x, fifths in ((104.0, 2), (105.6, 0)):
+        taken = _glyph("accidentals.sharp", x, 40.0)
+        chords = [_note(60.0), _note(130.0)]
+        *_, signs = _signs_of([clef, taken, last], [bar], [last], chords)
+        assert [k.fifths for k in signs.keys][-1] == fifths

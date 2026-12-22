@@ -114,7 +114,8 @@ class Sounding:
         hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note; a hairpin set
             as words and dashes (``cresc.``) is ``crescendo text`` or ``diminuendo text``.
         lyrics: The syllables sung on it: (verse from 1, text, syllabic, extender).
-        hidden: For a rest: it takes its time but is not printed (a voice that enters later).
+        hidden: It takes its time but is not printed: a rest, for a voice that enters later, or
+            what a note has left when it goes on over a bar line.
         word_styles: For each of ``words``, how it is set: ``italic``, ``bold``,
             ``bold italic`` or empty.
         fingers: For each pitch, its finger and whether it is set below the notes; None for none.
@@ -161,6 +162,11 @@ class Sounding:
     """The beam it is on, by its number in its line of music; -1 for none."""
     clef: Clef | None = None
     """The clef that changes on its staff just before it, inside a bar; None for no change."""
+    over: Fraction = Fraction(0)
+    """How much of ``length`` is after the end of the bar: a page with bar lines between its staves
+    only has notes ring on over them. The next bar's voice begins with the rest of the note, a
+    ``hidden`` one with the same pitches. MusicXML ties the two with a tie it does not print; a
+    rest is written as short as its bar leaves it, with the value it shows."""
     chord: int = 0
     """Which chord of the pages it was read from, from 1; 0 for a rest that is not printed."""
 
@@ -337,7 +343,7 @@ def _divisions(part: Part) -> int:
     for bar in part.bars:
         for notes in bar.voices.values():
             for note in notes:
-                found = math.lcm(found, (note.length * 4).denominator)
+                found = math.lcm(found, (note.length * 4).denominator, (note.over * 4).denominator)
     return found
 
 
@@ -393,7 +399,7 @@ def _write_part(element: ElementTree.Element, part: Part, sheet: Sheet | None = 
             back = Fraction(0)
             for note in notes:
                 _note(measure, note, name, divisions)
-                back += note.length
+                back += note.length - note.over
         _right_barline(measure, bar)
 
 
@@ -609,9 +615,12 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
     for index, pitch in enumerate(note.pitches or (None,)):
         element = _head(measure, note, pitch, chord=index > 0)
         if not note.grace:
-            ElementTree.SubElement(element, "duration").text = str(int(note.length * 4 * divisions))
+            lasts = (note.length - note.over) * 4 * divisions
+            ElementTree.SubElement(element, "duration").text = str(int(lasts))
         tied = index < len(note.ties) and note.ties[index]
-        if tied:
+        if note.hidden and pitch is not None:
+            ElementTree.SubElement(element, "tie", type="stop")
+        if tied or (note.over and pitch is not None):
             ElementTree.SubElement(element, "tie", type="start")
         ElementTree.SubElement(element, "voice").text = voice
         _look(element, shown, note.tuplet)
@@ -635,12 +644,12 @@ def _head(
             grace.set("slash", "yes")
     if chord:
         ElementTree.SubElement(element, "chord")
+    if note.hidden:
+        element.set("print-object", "no")
     if pitch is None:
         rest = ElementTree.SubElement(element, "rest")
         if note.whole_bar:
             rest.set("measure", "yes")
-        if note.hidden:
-            element.set("print-object", "no")
         return element
     written = ElementTree.SubElement(element, "pitch")
     ElementTree.SubElement(written, "step").text = _STEPS[pitch.step]

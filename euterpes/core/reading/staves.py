@@ -85,6 +85,8 @@ class Boundary:
         thick: Whether one of the lines is a thick one.
         count: How many lines.
         heavy: How many of them are thick ones.
+        between: Whether the line stands between the staves only and leaves each of them open, so
+            that notes may ring on over it.
     """
 
     left: float
@@ -92,6 +94,7 @@ class Boundary:
     thick: bool
     count: int
     heavy: int = 0
+    between: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,12 +301,13 @@ def find_systems(page: Page) -> list[System]:
     space = staves[0].space
     lines = chained(thin_uprights(page, space))
     parents = list(range(len(staves)))
-    covers: list[tuple[Upright, range]] = []
+    covers: list[_Cover] = []
     for upright in lines:
-        covered = _covered(upright, staves) or _between(upright, staves)
+        through = _covered(upright, staves)
+        covered = through or _between(upright, staves)
         if covered is None:
             continue
-        covers.append((upright, covered))
+        covers.append((upright, covered, through is None))
         reached = [index for index in covered if _reaches(staves[index], upright.x)]
         for index in reached[1:]:
             _join(parents, reached[0], index)
@@ -341,14 +345,21 @@ def _join_by_braces(page: Page, staves: Sequence[Staff], parents: list[int]) -> 
             _join(parents, reached[0], index)
 
 
+_Cover = tuple[Upright, range, bool]
+"""A bar line, the staves it joins, and whether it only stands between them."""
+
+
 def _system(
-    staves: Sequence[Staff], indexes: list[int], covers: list[tuple[Upright, range]], space: float
+    staves: Sequence[Staff], indexes: list[int], covers: list[_Cover], space: float
 ) -> System:
     own = {index for index in indexes}
     found: dict[float, float] = {}
-    for upright, covered in covers:
+    through: set[float] = set()
+    for upright, covered, between in covers:
         if covered[0] in own:
             found.setdefault(round(upright.x, 2), upright.width)
+            if not between:
+                through.add(round(upright.x, 2))
     placed = [(x, found[x]) for x in sorted(found)]
     boundaries: list[Boundary] = []
     for x, width in placed:
@@ -358,7 +369,7 @@ def _system(
             heavy = before.heavy + thick
             boundaries[-1] = Boundary(before.left, x, heavy > 0, before.count + 1, heavy)
         else:
-            boundaries.append(Boundary(x, x, thick, 1, int(thick)))
+            boundaries.append(Boundary(x, x, thick, 1, int(thick), x not in through))
     mine = tuple(staves[index] for index in indexes)
     left = min(staff.left for staff in mine)
     kept = tuple(boundary for boundary in boundaries if boundary.left > left + 1.0 * space)

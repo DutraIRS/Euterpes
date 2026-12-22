@@ -659,12 +659,21 @@ class _TupletSpan:
     """The groups met so far, by their place."""
 
 
+@dataclass(slots=True)
+class _Unmade:
+    """The staff of music written in none: made when something of it first needs a staff."""
+
+    staff: _Staff | None = None
+
+
 @dataclass(frozen=True, slots=True)
 class _Where:
     """Where the walk is: the contexts and settings that apply to the music being read."""
 
     staff: _Staff | None = None
     voice: _Voice | None = None
+    unmade: _Unmade | None = None
+    """In music with no staff around it: the one it makes when it needs one."""
     group: list[_Staff] | None = None
     mode: PitchMode = PitchMode.ABSOLUTE
     fixed_octave: int = ABSOLUTE_OCTAVE
@@ -690,7 +699,7 @@ class _Interpreter:
     def __init__(self, diagnostics: list[Diagnostic]) -> None:
         self._diagnostics = diagnostics
         self._staves: list[_Staff] = []
-        self._implicit: _Staff | None = None
+        self._implicit = _Unmade()
         self._asides: list[tuple[ContextNode, _Where, Fraction, _Staff | None]] = []
         r"""The ``Dynamics`` and ``ChordNames`` contexts, each with the staff it is written
         under, if any yet."""
@@ -760,10 +769,23 @@ class _Interpreter:
     def _staff_for(self, where: _Where) -> _Staff:
         if where.staff is not None:
             return where.staff
-        if self._implicit is None:
-            self._implicit = _Staff("", implicit=True)
-            self._staves.append(self._implicit)
-        return self._implicit
+        unmade = where.unmade or self._implicit
+        if unmade.staff is None:
+            unmade.staff = _Staff("", implicit=True)
+            self._staves.append(unmade.staff)
+            if where.group is not None:
+                where.group.append(unmade.staff)
+        return unmade.staff
+
+    def _apart(self, where: _Where) -> _Where:
+        r"""Where one part of ``<< ... >>`` goes: to a staff of its own when none is made yet.
+
+        So LilyPond sets ``<< \new Voice { ... } \new Voice { ... } >>`` on two staves when they
+        are in no staff, and on one after a note or a clef has made it.
+        """
+        if where.staff is not None or (where.unmade or self._implicit).staff is not None:
+            return where
+        return replace(where, unmade=_Unmade())
 
     def _home_voice(self, where: _Where) -> _Voice:
         return where.voice if where.voice is not None else self._staff_for(where).default
@@ -853,8 +875,9 @@ class _Interpreter:
             # it, and lyrics written after the whole belong to that voice, not to the new one.
             beside = any(isinstance(i, ContextNode) and i.kind == "Voice" for i in items)
             home = None
-            for item in items:
-                ends.append(self._walk(item, where, position))
+            parts = [self._apart(where) for _item in items]
+            for item, part in zip(items, parts, strict=True):
+                ends.append(self._walk(item, part, position))
                 if beside and isinstance(item, SequentialNode):
                     home = self._last_voice
             self._last_voice = home or self._last_voice
@@ -906,13 +929,21 @@ class _Interpreter:
                 where.group.extend(members)
             return end
         if node.kind in ("Voice", "CueVoice"):
-            staff = self._staff_for(where)
+            staff = self._staff_of_voice(node.name, where)
             voice = staff.voice(node.name)
             inside = replace(where, staff=staff, voice=voice, settled=True)
             position = self._walk(node.body, inside, position)
             self._opened = voice
             return position
         return self._walk(node.body, where, position)
+
+    def _staff_of_voice(self, name: str, where: _Where) -> _Staff:
+        """The staff a voice goes on; one in no staff goes on with the voice of its name."""
+        if name and where.staff is None and (where.unmade or self._implicit).staff is None:
+            for staff in self._staves:
+                if staff.implicit and staff.named(name) is not None:
+                    return staff
+        return self._staff_for(where)
 
     def _read_asides(self) -> None:
         r"""Give each line of dynamics or chord names to a voice of spacers on its staff.

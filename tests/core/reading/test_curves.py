@@ -3,8 +3,8 @@
 from dataclasses import replace
 from pathlib import Path
 
-from euterpes.core.reading.curves import _line_of, arcs, read_joins
-from euterpes.core.reading.notes import read_chords
+from euterpes.core.reading.curves import Arc, _line_of, _tie, arcs, read_joins
+from euterpes.core.reading.notes import Chord, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, from_json
 from euterpes.core.reading.staves import find_systems
 
@@ -301,3 +301,16 @@ def test_a_curve_over_the_lines_end_far_over_its_note_is_a_slur():
     assert _joined(heads, [_arc(172.6, 44.4, 182, 44.4, 1)])[1].ties == {(0, 0)}
     joins = _joined(heads, [_arc(172.6, 43.1, 182, 43.1, 1)])[1]
     assert (joins.ties, joins.slurs) == (frozenset(), ((0, None),))
+
+
+def test_a_tie_does_not_pass_over_the_notes_of_its_own_beam():
+    """Two voices have the head a tie begins at: it is the one that plays no note in between."""
+
+    def chord(x, position, group):
+        glyph = _whole(x, 43.5 - position * 0.875)
+        return Chord(x, 0, (Head(glyph, position),), None, 3, 0, 1, group=group)
+
+    arc = Arc((42.6, 42.8), (59.6, 42.8), True)
+    chords = [chord(40, 0, 1), chord(41, 0, -1), chord(50, 2, 1), chord(60, 0, -1)]
+    assert _tie(arc, chords, 1.75, 180, set()) == ((1, 0), (3, 0))
+    assert _tie(arc, [chords[0], *chords[2:]], 1.75, 180, set()) == ((0, 0), (2, 0))

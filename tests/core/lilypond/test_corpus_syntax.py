@@ -120,7 +120,7 @@ def test_unfold_repeats_writes_a_volta_repeat_out():
 
 
 def test_simultaneous_with_braces_is_a_double_angle_bracket():
-    text = r"{ \simultaneous { c'2 e'2 } g'1 }"
+    text = r"\new Staff { \simultaneous { c'2 e'2 } g'1 }"
     assert _problems(text) == []
     assert [
         (float(e.onset), [n.pitch.midi for n in e.notes]) for e in parse(text).score.events()

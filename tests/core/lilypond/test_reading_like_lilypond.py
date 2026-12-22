@@ -263,10 +263,10 @@ def test_the_signs_of_a_repeat_inside_another_are_printed():
 
 def test_grace_notes_go_with_their_note_into_the_chord_it_joins():
     r"""Both parts are of one voice, so the two half notes are one chord, slurred to."""
-    text = r"{ << { f'2 } { \appoggiatura { a'16 b' } c''2 } >> }"
+    text = r"\new Staff { << { f'2 } { \appoggiatura { a'16 b' } c''2 } >> }"
     (voice,) = parse(text).score.staves[0].voices
     heads = [[note.pitch.midi for note in event.notes] for event in voice.events]
     assert heads == [[69], [71], [65, 72]]
     assert list(grace_slurs(voice.events)) == [(voice.events[0].id, voice.events[2].id)]
-    longer = r"{ << { f'2 } { \grace a'16 c''4 c'' } >> }"
+    longer = r"\new Staff { << { f'2 } { \grace a'16 c''4 c'' } >> }"
     assert [len(voice.events) for voice in parse(longer).score.staves[0].voices] == [1, 3]

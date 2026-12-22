@@ -266,9 +266,11 @@ def _tie(
     """The head a level curve ties to a like one after it, or over the line's end, and that one.
 
     ``tied`` are the heads that have a tie already: a head has one, and a second level curve from
-    it is another head's of the chord, or a slur.
+    it is another head's of the chord, or a slur. A tie joins a note to the next of its voice:
+    two heads with notes of theirs between them are tied only when no others may be.
     """
     beginnings = [each for each in _tie_starts(arc, chords, space) if each not in tied]
+    others: list[tuple[tuple[int, int], tuple[int, int]]] = []
     for number, head_number in beginnings:
         chord, head = chords[number], chords[number].heads[head_number]
         after = head.glyph.box.right + 0.1 * space  # two voices' heads may stand side by side
@@ -281,7 +283,12 @@ def _tie(
         )
         for end, like in likes:
             if _between(arc, head.glyph, like, space):
-                return (number, head_number), end  # one between them is another voice's
+                if not _passed_over(chords, number, end[0]):
+                    return (number, head_number), end  # one between them is another voice's
+                others.append(((number, head_number), end))
+                break
+    if others:
+        return others[0]
     clear = [
         (number, head_number)
         for number, head_number in beginnings
@@ -289,6 +296,16 @@ def _tie(
         and abs(chords[number].heads[head_number].glyph.y - arc.left[1]) < 1.1 * space
     ]
     return (clear[0] if clear and arc.right[0] > last_x + space else None), None
+
+
+def _passed_over(chords: Sequence[Chord], start: int, end: int) -> bool:
+    """Whether a note under the beam of one of two chords stands between them."""
+    first, last = chords[start], chords[end]
+    groups = {first.group, last.group} - {-1}
+    return any(
+        chord.group in groups and first.x < chord.x < last.x and chord.staff == first.staff
+        for chord in chords
+    )
 
 
 def _between(arc: Arc, head: Glyph, like: Glyph, space: float) -> bool:

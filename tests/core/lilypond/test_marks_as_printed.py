@@ -110,7 +110,7 @@ def test_a_tempo_may_be_given_by_a_name():
 
 @pytest.mark.parametrize("sign", [r"\breathe", r"\breath"])
 def test_a_breath_after_music_in_braces_is_the_last_notes(sign):
-    events = _notes(r"breath = \breathe { << { c4 d } >> " + sign + " e }")
+    events = _notes(r"breath = \breathe \new Staff { << { c4 d } >> " + sign + " e }")
     assert [e.articulations for e in events] == [(), ("breathe",), ()]
 
 

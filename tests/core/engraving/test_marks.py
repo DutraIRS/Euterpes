@@ -415,7 +415,7 @@ def test_a_style_with_reminders_prints_them(style, signs):
 def test_of_two_voices_a_step_apart_the_higher_stands_left_and_dots_follow_both(first):
     voices = {"upper": r"{ \voiceOne b'2. }", "lower": r"{ \voiceTwo a'2. }"}
     other = "lower" if first == "upper" else "upper"
-    items = _items(rf"<< \new Voice {voices[first]} \new Voice {voices[other]} >>")
+    items = _items(rf"\new Staff << \new Voice {voices[first]} \new Voice {voices[other]} >>")
     glyphs = [item for item in items if isinstance(item, Glyph)]
     high, low = sorted((g for g in glyphs if g.name.startswith("notehead")), key=lambda g: g.y)
     dots = [g for g in glyphs if g.name == "augmentationDot"]
@@ -467,7 +467,7 @@ def test_a_new_clef_key_and_time_at_a_bar_line_stand_one_after_another():
 
 def test_a_hairpin_ends_in_its_own_voice_not_at_another_voices_end():
     source = (
-        r"<< { \voiceOne c''4\< d''\! e'' f'' | g''4\< a''\! g'' f'' } "
+        r"\new Staff << { \voiceOne c''4\< d''\! e'' f'' | g''4\< a''\! g'' f'' } "
         r"\new Voice { \voiceTwo c'1\< | c'4 c'\! c' c' } >>"
     )
     lines = [item for item in _items(source) if isinstance(item, Line) and item.y1 != item.y2]
@@ -478,7 +478,7 @@ def test_a_hairpin_ends_in_its_own_voice_not_at_another_voices_end():
 
 def test_an_octave_sign_displaces_every_voice_of_its_staff():
     source = (
-        r"<< { \voiceOne \ottava #1 c'''4 d''' \ottava #0 e'' f'' } "
+        r"\new Staff << { \voiceOne \ottava #1 c'''4 d''' \ottava #0 e'' f'' } "
         r"\new Voice { \voiceTwo a''4 b'' c'' d'' } >>"
     )
     voices = parse(source).score.staves[0].voices
@@ -486,7 +486,7 @@ def test_an_octave_sign_displaces_every_voice_of_its_staff():
 
 
 def test_accidentals_of_two_voices_that_sound_together_do_not_overlap():
-    items = _items(r"<< { \voiceOne ees'4 } \new Voice { \voiceTwo cis'4 } >>")
+    items = _items(r"\new Staff << { \voiceOne ees'4 } \new Voice { \voiceTwo cis'4 } >>")
     signs = [g for g in items if isinstance(g, Glyph) and g.name.startswith("accidental")]
     first, second = sorted(signs, key=lambda g: g.x)
     assert second.x - first.x > 0.8
