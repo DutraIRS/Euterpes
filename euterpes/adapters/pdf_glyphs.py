@@ -25,6 +25,7 @@ from fontTools.cffLib import CFFFontSet
 from fontTools.pens.boundsPen import BoundsPen, ControlBoundsPen
 
 from euterpes.adapters.pdf_letters import Letters, of_names, of_truetype
+from euterpes.adapters.pdf_open import each_page
 from euterpes.core.reading.old_names import todays_names
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 
@@ -217,12 +218,8 @@ def read_pages(pdf: Path) -> list[Page]:
     Raises:
         OSError, RuntimeError, ValueError: If the PDF cannot be read.
     """
-    document = pdfium.PdfDocument(str(pdf))
-    try:
-        fonts = FontBoxes()
-        return [read_page(document, number, fonts) for number in range(len(document))]
-    finally:
-        document.close()
+    fonts = FontBoxes()
+    return list(each_page(pdf, lambda document, number: read_page(document, number, fonts)))
 
 
 def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None = None) -> Page:
@@ -230,12 +227,16 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
     fonts = fonts or FontBoxes()
     page = document[number]
     width_pt, height_pt = page.get_size()
-    view = _View(page.get_rotation(), width_pt, height_pt)
+    crop, sheet = page.get_cropbox(), page.get_mediabox()
+    corner = max(crop[0], sheet[0]), max(crop[1], sheet[1])
+    view = _View(page.get_rotation(), width_pt, height_pt, corner)
+    objects = list(page.get_objects())
+    frames = {_address(each.raw): _frame(each) for each in objects if each.container}
     textpage = page.get_textpage()
     glyphs: list[Glyph] = []
     letters: list[_Letter | None] = []
     count = raw.FPDFText_CountChars(textpage.raw)
-    chars = [_character(textpage, index, view) for index in range(count)]
+    chars = [_character(textpage, index, view, frames) for index in range(count)]
     numbered = _numbered(chars)
     for char in chars:
         if char is None or (numbered and not char.font and char.letter != "\0"):
@@ -253,11 +254,7 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
             char.letter = _spelled(char, fonts.letters(char.font_handle, char.font))
             blank = char.letter.isspace() or "\0" < char.letter < " "
             letters.append(None if blank else char)
-    pictures = 0
-    objects = list(page.get_objects(max_depth=1))
-    for item in objects:
-        if item.type == raw.FPDF_PAGEOBJ_IMAGE:
-            pictures += 1
+    pictures = sum(1 for each in objects if each.type == raw.FPDF_PAGEOBJ_IMAGE)
     strokes = _merged(_strokes(objects, view))
     return Page(
         number,
@@ -273,18 +270,24 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
 class _View:
     """How a page is shown: its points are given on the unrotated sheet, /Rotate turns it.
 
-    ``width`` and ``height`` are the shown sheet's, as PDFium reports them. A point of the sheet
-    as it was drawn is mapped to the shown sheet, measured in points from its top-left corner.
+    ``width`` and ``height`` are the shown sheet's, as PDFium reports them, and ``corner`` is
+    where its lower left corner lies on the sheet as drawn: not at 0, 0 when the sheet was
+    cropped. A point of the sheet as it was drawn is mapped to the shown sheet, measured in
+    points from its top-left corner.
     """
 
-    def __init__(self, rotation: int, width: float, height: float) -> None:
+    def __init__(
+        self, rotation: int, width: float, height: float, corner: tuple[float, float] = (0.0, 0.0)
+    ) -> None:
         self.rotation = rotation % 360
+        self.corner = corner
         sideways = self.rotation in (90, 270)
         self.drawn_width = height if sideways else width
         self.drawn_height = width if sideways else height
 
     def point(self, x: float, y: float) -> tuple[float, float]:
         """The shown position, from the top-left, of a point of the unrotated sheet."""
+        x, y = x - self.corner[0], y - self.corner[1]
         if self.rotation == 90:
             return y, x
         if self.rotation == 180:
@@ -321,7 +324,24 @@ class _Letter:
         self.size = 0.0
 
 
-def _character(textpage: Any, index: int, view: _View) -> _Letter | None:
+def _address(item: Any) -> int | None:
+    """Where PDFium keeps an object, which tells it from the others of its page."""
+    return ctypes.cast(item, ctypes.c_void_p).value
+
+
+def _frame(item: Any) -> pdfium.PdfMatrix:
+    """Where what holds an object places it: a drawing set into a page is a page of its own."""
+    found = pdfium.PdfMatrix()
+    holder = item.container
+    while holder is not None:
+        found = found.multiply(holder.get_matrix())
+        holder = holder.container
+    return found
+
+
+def _character(
+    textpage: Any, index: int, view: _View, frames: Mapping[int | None, pdfium.PdfMatrix]
+) -> _Letter | None:
     if raw.FPDFText_IsGenerated(textpage.raw, index) == 1:
         return None
     text_object = raw.FPDFText_GetTextObject(textpage.raw, index)
@@ -343,7 +363,8 @@ def _character(textpage: Any, index: int, view: _View) -> _Letter | None:
     )
     origin_x, origin_y = ctypes.c_double(), ctypes.c_double()
     raw.FPDFText_GetCharOrigin(textpage.raw, index, ctypes.byref(origin_x), ctypes.byref(origin_y))
-    char.size = raw.FPDFText_GetFontSize(textpage.raw, index)
+    cos, sin, scale = _turn(text_object, frames.get(_address(text_object)))
+    char.size = raw.FPDFText_GetFontSize(textpage.raw, index) * scale
     try:
         char.letter = chr(raw.FPDFText_GetUnicode(textpage.raw, index))
     except (ValueError, OverflowError):
@@ -360,7 +381,7 @@ def _character(textpage: Any, index: int, view: _View) -> _Letter | None:
     char.pt_box = _upright(
         (left.value, right.value, bottom.value, top.value),
         char.pt_origin,
-        _turn(text_object),
+        (cos, sin),
     )
     return char
 
@@ -375,13 +396,16 @@ def _spelled(char: _Letter, letters: Letters) -> str:
     return letters.drawn(char.letter, (a, b, c, d))
 
 
-def _turn(text_object: Any) -> tuple[float, float]:
-    """The cosine and sine of the angle a text object is drawn at on the unrotated sheet."""
-    matrix = raw.FS_MATRIX()
-    if not raw.FPDFPageObj_GetMatrix(text_object, ctypes.byref(matrix)):
-        return 1.0, 0.0
+def _turn(text_object: Any, frame: pdfium.PdfMatrix | None) -> tuple[float, float, float]:
+    """The cosine and sine of the angle a text is drawn at on the unrotated sheet, and its scale."""
+    own = raw.FS_MATRIX()
+    if not raw.FPDFPageObj_GetMatrix(text_object, ctypes.byref(own)):
+        return 1.0, 0.0, 1.0
+    matrix = pdfium.PdfMatrix.from_raw(own)
+    if frame is not None:
+        matrix = matrix.multiply(frame)
     along = math.hypot(matrix.a, matrix.b)
-    return (matrix.a / along, matrix.b / along) if along > 1e-9 else (1.0, 0.0)
+    return (matrix.a / along, matrix.b / along, along) if along > 1e-9 else (1.0, 0.0, 1.0)
 
 
 def _upright(
@@ -589,7 +613,7 @@ def _strokes(objects: list[Any], view: _View) -> list[Stroke]:
 
 
 def _stroke(item: Any, view: _View) -> Stroke | None:
-    matrix = item.get_matrix()
+    matrix = item.get_matrix().multiply(_frame(item))
     a, b, c, d, e, f = matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f
     points: list[tuple[float, float]] = []
     codes = ""

@@ -469,8 +469,7 @@ def _height(chord: Chord) -> float:
 
 
 def _right(chord: Chord) -> float:
-    glyph = chord.rest if chord.rest is not None else chord.heads[0].glyph
-    return chord.x + glyph.box.width
+    return chord.x + chord.sign.box.width
 
 
 def _bracketed(

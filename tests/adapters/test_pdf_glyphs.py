@@ -1,6 +1,7 @@
 """Reading the symbols of a PDF made by LilyPond: glyphs, words and strokes."""
 
 from collections import Counter, defaultdict
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -180,7 +181,7 @@ def test_the_piano_page_has_its_bar_lines_in_three_pieces():
     assert sum(1 for s in level if abs(s.points[0][0] - s.points[1][0]) < 5) == 1
 
 
-@pytest.mark.parametrize("name", ["glyphs", "piano", "again", "hymn", "leaf"])
+@pytest.mark.parametrize("name", ["glyphs", "piano", "again", "hymn", "leaf", "slashes"])
 def test_the_saved_pages_are_the_pages_read(name):
     saved = from_json((FIXTURES / f"{name}.page.json").read_text(encoding="utf-8"))
     assert saved == from_json(to_json(read_pages(FIXTURES / f"{name}.pdf")[0]))
@@ -313,6 +314,70 @@ def test_a_page_whose_music_is_set_sideways_and_turned_back_by_rotate_reads_as_u
         return glyphs, len(page.strokes)
 
     assert found(turned) == found(FIXTURES / "glyphs.pdf")
+
+
+def _near(found, expected):
+    """Whether two pages show the same signs, letters and lines in the same places."""
+    assert Counter(g.name for g in found.glyphs) == Counter(g.name for g in expected.glyphs)
+    assert all(glyph.sure == 1.0 for glyph in found.glyphs)
+    for mine, theirs in zip(found.glyphs, expected.glyphs, strict=True):
+        assert (mine.x, mine.y, mine.size) == pytest.approx(
+            (theirs.x, theirs.y, theirs.size), abs=0.03
+        )
+    assert [(w.text, round(w.size, 1)) for w in found.words] == [
+        (w.text, round(w.size, 1)) for w in expected.words
+    ]
+    assert len(found.strokes) == len(expected.strokes)
+    for mine, theirs in zip(found.strokes, expected.strokes, strict=True):
+        assert (mine.box.left, mine.box.top, mine.width) == pytest.approx(
+            (theirs.box.left, theirs.box.top, theirs.width), abs=0.03
+        )
+
+
+@pytest.mark.parametrize("scale", [1.0, 0.5])
+def test_music_that_a_page_shows_as_a_drawing_of_its_own_is_read(tmp_path, scale):
+    """A book made with lilypond-book sets each line of music into its page as a drawing."""
+    import pypdfium2 as pdfium
+
+    source = pdfium.PdfDocument(str(FIXTURES / "piano.pdf"))
+    width, height = source[0].get_size()
+    book = pdfium.PdfDocument.new()
+    drawing = source.page_as_xobject(0, book).as_pageobject()
+    drawing.set_matrix(pdfium.PdfMatrix(scale, 0, 0, scale, 0, height * (1 - scale)))
+    page = book.new_page(width, height)
+    page.insert_obj(drawing)
+    page.gen_content()
+    path = tmp_path / "book.pdf"
+    book.save(str(path))
+    book.close()
+    source.close()
+
+    whole = read_pages(FIXTURES / "piano.pdf")[0]
+    glyphs = tuple(
+        replace(g, x=g.x * scale, y=g.y * scale, size=g.size * scale) for g in whole.glyphs
+    )
+    words = tuple(replace(word, size=word.size * scale) for word in whole.words)
+    strokes = tuple(
+        replace(s, points=tuple((x * scale, y * scale) for x, y in s.points), width=s.width * scale)
+        for s in whole.strokes
+    )
+    _near(read_pages(path)[0], replace(whole, glyphs=glyphs, words=words, strokes=strokes))
+
+
+def test_a_cropped_page_is_measured_from_the_corner_that_is_shown(tmp_path):
+    import pypdfium2 as pdfium
+
+    document = pdfium.PdfDocument(str(FIXTURES / "piano.pdf"))
+    width, height = document[0].get_size()
+    document[0].set_cropbox(20, 30, width - 10, height - 5)
+    cropped = tmp_path / "cropped.pdf"
+    document.save(str(cropped))
+    document.close()
+    whole, shown = read_pages(FIXTURES / "piano.pdf")[0], read_pages(cropped)[0]
+    assert (shown.width, shown.height) == pytest.approx(((width - 30) * MM, (height - 35) * MM))
+    for mine, theirs in zip(shown.glyphs, whole.glyphs, strict=True):
+        assert (mine.x, mine.y) == pytest.approx((theirs.x - 20 * MM, theirs.y - 5 * MM), abs=0.01)
+    assert shown.strokes[0].box.left == pytest.approx(whole.strokes[0].box.left - 20 * MM, abs=0.01)
 
 
 def _two_lines(path, first, second):

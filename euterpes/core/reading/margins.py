@@ -16,7 +16,7 @@ from dataclasses import dataclass, replace
 from euterpes.core.importers import partwise
 from euterpes.core.reading.page import Page, Word
 from euterpes.core.reading.phrases import Phrase, alone, phrases
-from euterpes.core.reading.staves import System
+from euterpes.core.reading.staves import System, music_edges
 from euterpes.core.reading.titles import Titles, footer_top, level, whole_lines
 
 _Laid = tuple[Page, list[System]]
@@ -75,7 +75,7 @@ def read_margins(laid: Sequence[_Laid], titles: Titles) -> partwise.Margins | No
 
 def _side(page: Page, systems: Sequence[System], left: float, right: float) -> str:
     """Whether what stands from ``left`` to ``right`` is at the left, the middle or the right."""
-    edges = min(system.left for system in systems), max(system.right for system in systems)
+    edges = music_edges(systems)
     middle = (left + right) / 2
     if min(abs(middle - page.width / 2), abs(middle - sum(edges) / 2)) <= 5:
         return "center"
@@ -91,7 +91,7 @@ def _numbers(pages: Sequence[_Laid]) -> list[_Number]:
     for index, (page, systems) in enumerate(pages):
         space, over = systems[0].space, systems[0].staves[0].top
         under = systems[-1].staves[-1].bottom
-        edges = min(system.left for system in systems), max(system.right for system in systems)
+        edges = music_edges(systems)
         for word in page.words:
             box = word.box
             edge = "head" if box.bottom < over - 2.5 * space else "foot"

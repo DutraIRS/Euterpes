@@ -112,7 +112,6 @@ class _State:
     cut_beams: dict[str, _Notes] = field(default_factory=dict)
     """The notes of each beam that the end of the last line cut, by the voice they are in."""
     open_octaves: dict[int, int] = field(default_factory=dict)
-    written_octave: dict[int, int] = field(default_factory=dict)
     repeat_next: bool = False
     titles: Titles = field(default_factory=lambda: Titles({}))
     margins: partwise.Margins | None = None
@@ -225,6 +224,7 @@ def _read_pages(pages: Sequence[Page], state: _State) -> _State:
     state.margins = read_margins(laid, state.titles)
     _end_score(state)
     state.slurs.write(kept.bars)
+    _write_octaves(kept.bars)
     return state
 
 
@@ -353,6 +353,7 @@ def _read_system(
     figures = {figure.number for figure in extras.figures}
     kept = again.parts_kept(page, system, found.chords, bars, figures)
     found = replace(found, chords=(*found.chords, *kept))
+    state.slurs.chords += len(kept)
     waiting = {
         staff: [clef for clef in signs.clefs if clef.staff == staff]
         for staff in range(len(system.staves))
@@ -877,14 +878,11 @@ def _read_region(
     if over is not None:
         _ring_on(state, bar, over)
     _bars_again(state, bar, by_staff, extras.before)
-    _write_octaves(state, bar)
     _bar_line(state, system, found, bar, right)
     return bar
 
 
-def _bars_again(
-    state: _State, bar: partwise.Bar, by_staff: Sequence[Entries], before: int
-) -> None:
+def _bars_again(state: _State, bar: partwise.Bar, by_staff: Sequence[Entries], before: int) -> None:
     """Give the staves whose bar is a sign for the music of one or two bars before that music."""
     for slot, entries in enumerate(by_staff, state.offset):
         for number, chord in entries:
@@ -915,21 +913,24 @@ def _tempo_of(
             )
 
 
-def _write_octaves(state: _State, bar: partwise.Bar) -> None:
+def _write_octaves(bars: Sequence[partwise.Bar]) -> None:
     """Write an octave sign where the one wanted differs from the one running on its staff.
 
     What the page does not show, such as a gap in a second voice, says nothing about the sign.
     """
-    for voice in bar.voices.values():
-        for place, sound in enumerate(voice):
-            if sound.grace or sound.hidden:
-                continue
-            wanted = sound.octave or 0
-            staff = sound.staff - 1
-            if wanted == state.written_octave.get(staff, 0):
-                voice[place] = replace(sound, octave=None)
-            else:
-                state.written_octave[staff] = wanted
+    running: dict[int, int] = {}
+    for bar in bars:
+        if bar.piece:
+            running.clear()
+        for voice in bar.voices.values():
+            for place, sound in enumerate(voice):
+                if sound.grace or sound.hidden:
+                    continue
+                wanted = sound.octave or 0
+                if wanted == running.get(sound.staff, 0):
+                    voice[place] = replace(sound, octave=None)
+                else:
+                    running[sound.staff] = wanted
 
 
 def _pass_clefs(state: _State, slot: int, waiting: list[ClefSign], x: float) -> Clef | None:
@@ -1212,6 +1213,7 @@ def _write_staff(
         elif chords:
             after.append(grace)
     last = max(chords, key=lambda c: c.x) if chords else None
+    voices: dict[str, list[partwise.Sounding]] = {}
     for place, lane in enumerate(staff.lanes):
         whole = len(lane.entries) == 1 and is_whole_rest(lane.entries[0][1])
         sounds: list[partwise.Sounding] = []
@@ -1227,10 +1229,9 @@ def _write_staff(
                 sounds.extend(_grace(c, n, made, slot) for n, c in after)
         if not whole:  # the rest of a whole bar is as long as the bar, and leaves no gap
             sounds = _with_hidden_rests(sounds, lane.gaps)
-        signs = {made[1].before + n + 1 for n, chord in lane.entries if again.is_part(chord)}
-        sounds = again.said_again(sounds, signs)
-        name = 2 * slot + place + 1 if place < 2 else 100 + 4 * slot + place
-        bar.voices[str(name)] = sounds
+        voices[str(2 * slot + place + 1 if place < 2 else 100 + 4 * slot + place)] = sounds
+    signs = {made[1].before + n + 1 for n, chord in entries if again.is_part(chord)}
+    bar.voices.update(again.said_again(voices, signs))
 
 
 _Notes = list[tuple[list[partwise.Sounding], int]]

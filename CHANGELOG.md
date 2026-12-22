@@ -51,6 +51,17 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **A PDF is read about eight times faster**: a page of symbols answers once what every reader
+  asks of it (its uprights, heads, flags, lines of text), things are looked up by where they
+  stand, and the search for a bar's times stops at what another reading has already bettered. 123
+  benchmark pieces read the same as before in 163 s, where they took 1,355.
+- **Faults of the PDF reader found by a review** are fixed: signs inside a PDF's nested drawings
+  and on cropped pages; two PDFs opened at one time; slurs after a repeated beat, octave signs
+  after a repeated bar and repeats in two voices; a second metronome mark on a line and one for a
+  breve; `3+2/8` and two metres side by side; an `8va` over a high note between two lines of
+  music.
+- LilyPond files: `\time` with a list of parts (`#'((3 2) . 8)`), `\compoundMeter` and `\tempo`
+  with a `\breve` or a `\longa` are read.
 - **The text of a PDF comes in like its page.** The poet, the instrument, the arranger, the
   metre and the catalogue number are told apart by the row and the side they stand in; a text
   over the music becomes one, its lines and italics kept; the running head, the footer and the

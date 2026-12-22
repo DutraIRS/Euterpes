@@ -140,6 +140,18 @@ def test_a_metronome_mark_alone_is_a_tempo_without_words():
     assert not found.chords[0].small
 
 
+def test_two_tempos_over_one_line_have_each_its_own_metronome_mark():
+    marks = []
+    for left, name, number in ((40, "Andante", "60"), (100, "Allegro", "120")):
+        marks += [_word(name, left, 33, bold=True, font="C059-Bold", width=15.0)]
+        marks += [_word("=", left + 21, 33, width=1.8), _word(number, left + 24, 33, width=4.0)]
+    heads = [
+        Glyph("noteheads.s2", Box(x, 31, x + 2, 32.7), x, 31.85, 14.0, "E-14") for x in (57, 117)
+    ]
+    _, _, _, words = _made([_whole(50, 45.25), _whole(110, 45.25), *heads], marks)
+    assert [(t.words, t.per_minute) for t in words.tempos] == [("Andante", 60), ("Allegro", 120)]
+
+
 def test_words_already_taken_are_left_out():
     spoken = _word("dolce", 49, 38, italic=True)
     _, _, _, words = _made([_whole(50, 45.25)], [spoken], taken=[spoken])

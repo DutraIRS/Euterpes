@@ -8,8 +8,9 @@ from dataclasses import dataclass, field
 from math import hypot
 
 from euterpes.core.reading import names
+from euterpes.core.reading.along import Along
 from euterpes.core.reading.notes import Chord, Found
-from euterpes.core.reading.page import Box, Glyph, Page
+from euterpes.core.reading.page import Box, Glyph, Page, once_a_page
 from euterpes.core.reading.staves import System, Upright, nearest, thin_uprights
 
 _CURVE_CODES = ("MCCCLCCC", "MCCCCCC")
@@ -148,20 +149,28 @@ def _from_outside(arc: Arc) -> tuple[bool, float]:
     return arc.up, arc.left[1] if arc.up else -arc.left[1]
 
 
-def _stems(page: Page, space: float) -> list[Upright]:
+@once_a_page
+def _stems(page: Page, space: float) -> Along[Upright]:
     """The upright strokes of a page that may be stems."""
-    return [
-        each
-        for each in thin_uprights(page, space)
-        if each.width < 0.3 * space and each.bottom - each.top > 1.2 * space
-    ]
+    lines = thin_uprights(page, space)
+    tall = (each for each in lines if each.bottom - each.top > 1.2 * space)
+    return Along((each for each in tall if each.width < 0.3 * space), lambda stem: (stem.x,))
+
+
+@once_a_page
+def _heads(page: Page, systems: Sequence[System]) -> Along[tuple[Glyph, int | None]]:
+    """The note heads of a page, each at its middle, with the system it is nearest to."""
+    heads = [glyph for glyph in page.glyphs if names.head(glyph.name) is not None]
+    places = [nearest(systems, head.box.left, head.y) for head in heads]
+    found = [(head, at[0] if at else None) for head, at in zip(heads, places, strict=True)]
+    return Along(found, lambda each: (each[0].box.middle_x,))
 
 
 def _system_of(
     arc: Arc,
     page: Page,
     systems: Sequence[System],
-    stems: Sequence[Upright],
+    stems: Along[Upright],
     known: tuple[int, set[Glyph]],
 ) -> int | None:
     """Which system a curve is of: that of the note it is nearest to, when it is between two.
@@ -178,16 +187,10 @@ def _system_of(
         return place[0]
     best = (float("inf"), place[0])
     for x, y in (arc.left, arc.right):
-        for head in (g for g in page.glyphs if names.head(g.name) is not None):
-            if abs(_middle(head.box) - x) > 2.2 * system.space:
-                continue
-            of = _line_of(head, systems, known)
-            tips = [
-                tip
-                for stem in stems
-                if _touches(stem, head.box, system.space)
-                for tip in (stem.top, stem.bottom)
-            ]
+        for head, near in _heads(page, systems).near(x, 2.2 * system.space):
+            of = _line_of(head, near, known)
+            at_it = _stems_at(stems, head.box, system.space)
+            tips = [tip for stem in at_it for tip in (stem.top, stem.bottom)]
             inside = [
                 abs(each - y)
                 for each in (head.y, *tips)
@@ -198,22 +201,18 @@ def _system_of(
     return best[1]
 
 
-def _line_of(head: Glyph, systems: Sequence[System], known: tuple[int, set[Glyph]]) -> int | None:
+def _line_of(head: Glyph, near: int | None, known: tuple[int, set[Glyph]]) -> int | None:
     """Which system a head is of: the known one, or the nearest to a head that is not of that."""
     index, heads = known
     if head in heads:
         return index
-    place = nearest(systems, head.box.left, head.y)
-    return None if place is None or place[0] == index else place[0]
+    return None if near == index else near
 
 
-def _touches(stem: Upright, head: Box, space: float) -> bool:
-    """Whether a stem stands at a head's side."""
-    return (
-        head.left - 0.2 * space <= stem.x <= head.right + 0.2 * space
-        and stem.top <= head.bottom
-        and stem.bottom >= head.top
-    )
+def _stems_at(stems: Along[Upright], head: Box, space: float) -> list[Upright]:
+    """The stems that stand at a head's side."""
+    beside = stems.between(head.left - 0.2 * space, head.right + 0.2 * space)
+    return [stem for stem in beside if stem.top <= head.bottom and stem.bottom >= head.top]
 
 
 def _goes_on(
@@ -300,7 +299,7 @@ def _is_second_half(arc: Arc, chords: Sequence[Chord], space: float, first_x: fl
     if not near:
         return True
     head = min(near, key=lambda glyph: abs(glyph.y - arc.right[1]))
-    return arc.right[0] <= _middle(head.box) - 0.08 * space
+    return arc.right[0] <= head.box.middle_x - 0.08 * space
 
 
 def _tie_starts(arc: Arc, chords: Sequence[Chord], space: float) -> list[tuple[int, int]]:
@@ -394,7 +393,7 @@ def _tie_from(
     clear = [
         (number, head_number)
         for number, head_number in beginnings
-        if arc.left[0] >= _middle(chords[number].heads[head_number].glyph.box) + 0.08 * space
+        if arc.left[0] >= chords[number].heads[head_number].glyph.box.middle_x + 0.08 * space
     ]
     return (clear[0] if clear and arc.right[0] > last_x + space else None), None
 
@@ -430,7 +429,7 @@ def _between(arc: Arc, head: Glyph, like: Glyph, space: float) -> bool:
     tie is shorter than that. One of its ends may still reach a middle, where the stem or a head
     of the same chord is in its way; it then lies nearer to its head than a slur does.
     """
-    left, right = arc.left[0] - _middle(head.box), _middle(like.box) - arc.right[0]
+    left, right = arc.left[0] - head.box.middle_x, like.box.middle_x - arc.right[0]
     if not like.box.left - 1.5 * space <= arc.right[0] <= like.box.left + 0.9 * space:
         return False
     if min(left, right) >= 0.08 * space:
@@ -441,32 +440,25 @@ def _between(arc: Arc, head: Glyph, like: Glyph, space: float) -> bool:
 def _ends_before(arc: Arc, head: Box, space: float) -> bool:
     """Whether a curve ends as a tie to this head does: beside it, short of its middle."""
     near = head.left - 1.5 * space <= arc.right[0] <= head.left + 0.9 * space
-    return near and arc.right[0] <= _middle(head) - 0.08 * space
+    return near and arc.right[0] <= head.middle_x - 0.08 * space
 
 
-def _middle(head: Box) -> float:
-    """The middle of a head: a slur's ends are set there, a tie's always between the two."""
-    return (head.left + head.right) / 2
-
-
-def _posts(chords: Sequence[Chord], stems: Sequence[Upright], space: float) -> list[_Post]:
+def _posts(chords: Sequence[Chord], stems: Along[Upright], space: float) -> list[_Post]:
     """The chords of a system as a slur's ends find them."""
     made: list[_Post] = []
     for number, chord in enumerate(chords):
-        points = [(_middle(head.glyph.box), head.glyph.y) for head in chord.heads]
+        points = [(head.glyph.box.middle_x, head.glyph.y) for head in chord.heads]
         if chord.rest is not None:
-            points.append((_middle(chord.rest.box), chord.rest.box.middle_y))
+            points.append((chord.rest.box.middle_x, chord.rest.box.middle_y))
         made.append(_Post(number, chord, (*points, *_tip(chord, stems, space))))
     return made
 
 
-def _tip(chord: Chord, stems: Sequence[Upright], space: float) -> list[tuple[float, float]]:
+def _tip(chord: Chord, stems: Along[Upright], space: float) -> list[tuple[float, float]]:
     """Where a chord's stem ends away from its heads; nothing for a chord without one."""
-    own = [
-        each
-        for each in stems
-        if chord.stem and any(_touches(each, head.glyph.box, space) for head in chord.heads)
-    ]
+    if not chord.stem:
+        return []
+    own = [stem for head in chord.heads for stem in _stems_at(stems, head.glyph.box, space)]
     if not own:
         return []
     if chord.stem > 0:

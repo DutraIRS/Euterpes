@@ -21,7 +21,7 @@ from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
 
-from euterpes.core.lilypond.beat_settings import beats_of, structure_of
+from euterpes.core.lilypond.beat_settings import beats_of, metre_of_parts, structure_of
 from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
@@ -2321,6 +2321,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         start = self._take().start
         scheme = self._accept(TokenKind.SCHEME)  # a beat structure written as Scheme: #'(2 3)
         listed = scheme.text if scheme else ""
+        if " . " in listed:
+            return self._metre_of_parts(start, listed)
         while self._at(TokenKind.NUMBER) and (following := self._peek(1)) and following.text == ",":
             listed += self._take().text + ","
             self._take()  # a beat structure such as 2,2,3 before 7/8
@@ -2333,6 +2335,21 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             )
             return None
         return TimeNode(self._end(start), TimeSignature(*fraction), structure_of(listed))
+
+    def _metre_of_parts(self, start: int, written: str, old: bool = False) -> Node | None:
+        """A metre of several parts, as 3+2 over 8: read as their sum, which its bars last."""
+        found = metre_of_parts(written, old)
+        if found is None:
+            message = N_("\\time needs a fraction such as 3/4")
+            self._report(Severity.ERROR, message, self._end(start))
+            return None
+        self._kept("\\time", start)
+        return TimeNode(self._end(start), *found)
+
+    def _compound_meter(self) -> Node | None:
+        start = self._take().start
+        scheme = self._accept(TokenKind.SCHEME)
+        return self._metre_of_parts(start, scheme.text if scheme else "", old=True)
 
     def _transposition(self) -> Node | None:
         start = self._take().start
@@ -2405,7 +2422,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _metronome_mark(self) -> tuple[Fraction | None, float | None, float | None]:
         """The ``4 = 120`` of a tempo mark: its beat, its number and the end of a range."""
-        written = self._duration() if self._at(TokenKind.NUMBER) else None
+        timed = self._at(TokenKind.NUMBER) or any(map(self._at_command, LONG_DURATIONS))
+        written = self._duration() if timed else None
         if written is None or not self._accept(TokenKind.PUNCTUATION, "="):
             return None, None, None
         number = self._accept(TokenKind.NUMBER)
@@ -2498,6 +2516,7 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "scaleDurations": _Parser._scale_durations,
     "afterGrace": _Parser._after_grace,
     "time": _Parser._time,
+    "compoundMeter": _Parser._compound_meter,
     "key": _Parser._key,
     "transposition": _Parser._transposition,
     "clef": _Parser._clef,

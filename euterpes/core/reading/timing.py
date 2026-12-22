@@ -53,22 +53,23 @@ def is_whole_rest(chord: Chord) -> bool:
 
 
 def _best(
-    ways: Sequence[Reading], measure: Fraction, space: float, early: float
+    ways: Sequence[Reading], measure: Fraction, space: float, early: float, most: float
 ) -> tuple[float, Reading, Timed] | None:
     """The reading that asks least to be taken on trust, with its times and what it asks.
 
-    ``early`` is what it costs that the bar ends before ``measure``.
+    ``early`` is what it costs that the bar ends before ``measure``. One that asks ``most`` or
+    more is not looked for.
     """
     best: tuple[float, Reading, Timed] | None = None
     for reading in ways:
         if best is not None and reading.last and best[0] <= SURE:
             break
-        if best is not None and reading.doubt >= best[0]:
+        if reading.doubt >= most:
             continue
-        most = math.inf if best is None else best[0] - reading.doubt
-        found = timed(reading.chords, measure, space, most, early)
+        found = timed(reading.chords, measure, space, most - reading.doubt, early)
         if found is not None:
-            best = (found.cost + reading.doubt, reading, found)
+            most = found.cost + reading.doubt
+            best = (most, reading, found)
     return best
 
 
@@ -105,10 +106,12 @@ def timed_bar(
     space: float,
     *,
     short: bool = False,
+    most: float = math.inf,
 ) -> Bar | None:
     """The bar's voices by the columns its notes stand in; None when no reading fits.
 
     ``short`` says that the bar may well be shorter than ``measure``, as one cut by a repeat.
+    A reading that asks ``most`` or more on trust is of no use, and is not looked for.
     ``sizes`` are the tuplets numbered so far in the piece. A rest of the whole bar takes no
     part in the columns, for it stands in the bar's middle.
     """
@@ -116,16 +119,16 @@ def timed_bar(
     if not entries:
         return None
     ways = readings([chord for _, chord in entries], figures, sizes, space, measure)
-    best = _best(ways, measure, space, CUT_BAR if short else SHORT_BAR)
-    if best is None or best[0] > _FREE_BAR:
+    best = _best(ways, measure, space, CUT_BAR if short else SHORT_BAR, most)
+    if most > _FREE_BAR and (best is None or best[0] > _FREE_BAR):
         longer = _longer(ways[0], measure, space)
         if longer is not None and (best is None or longer[0] < best[0]):
             best = longer
-    if best is None or best[0] > SURE:
+    if most > SURE and (best is None or best[0] > SURE):
         shared = shared_out([chord for _, chord in entries], ways, measure, space)
         if shared is not None and (best is None or shared[0] < best[0]):
             best = shared
-    if best is None:
+    if best is None or best[0] >= most:
         return None
     cost, reading, found = best
     groups = in_tuplets(reading.groups, reading.chords, found.onsets)

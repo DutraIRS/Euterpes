@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from euterpes.core.reading.page import Box, Page, Word
+from euterpes.core.reading.page import Box, Page, Word, once_a_page
 
 POINT_MM = 25.4 / 72
 """A point, the unit of a font's size, in mm."""
@@ -44,13 +44,7 @@ def continues(before: Word, word: Word, apart: float = 0.9) -> bool:
 
 def as_phrase(words: Sequence[Word]) -> Phrase:
     """Words of one font as one piece of text, a space between them."""
-    box = Box(
-        min(w.box.left for w in words),
-        min(w.box.top for w in words),
-        max(w.box.right for w in words),
-        max(w.box.bottom for w in words),
-    )
-    first = words[0]
+    box, first = Box.of(w.box for w in words), words[0]
     return Phrase(" ".join(w.text for w in words), box, first.size, first.bold, first.italic)
 
 
@@ -68,6 +62,12 @@ def phrases(words: Sequence[Word], apart: float = 0.9) -> list[Phrase]:
         else:
             runs.append([word])
     return sorted(map(as_phrase, runs), key=lambda p: (round(p.box.bottom, 0), p.box.left))
+
+
+@once_a_page
+def lines_of(page: Page) -> tuple[Phrase, ...]:
+    """All the words of a page, joined into the pieces of text they make."""
+    return tuple(phrases(page.words))
 
 
 def alone(page: Page, word: Word) -> bool:

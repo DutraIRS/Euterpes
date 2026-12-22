@@ -67,6 +67,12 @@ def test_a_line_that_comes_again_is_of_every_page_and_one_of_the_later_is_theirs
     assert _said(_margins(*pages)) == [("head", "later", "center", "Song (Nobody)")]
 
 
+def test_a_line_level_with_a_page_number_is_the_running_head_of_its_page():
+    # The name of each chapter: no two pages have the same.
+    pages = [[TITLE], *([_middle(f"Chapter {n}", 12), _word(str(n), 20, 12)] for n in (2, 3))]
+    assert _said(_margins(*pages)) == [("head", "later", "center", "Chapter 2")]
+
+
 def test_the_titles_of_a_second_part_are_no_running_head():
     titles = [TITLE, _right("Composer", 36)]
     assert _margins(titles, titles) is None

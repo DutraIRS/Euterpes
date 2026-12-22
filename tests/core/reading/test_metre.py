@@ -42,6 +42,13 @@ def test_the_last_line_of_a_piece_may_end_in_a_part_of_a_bar():
     assert _cuts([_quarters(*range(10, 90, 10))], partial=True) == [35, 65]
 
 
+def test_a_number_of_bars_that_fits_does_not_end_the_search_for_a_better_one():
+    """Six bars: cut into four they ask a little on trust, into five more, into six nothing."""
+    values = [(1, 1), *[(3, 0)] * 6, (1, 0), (2, 0), (2, 0), (1, 0), *[(3, 0)] * 6, (1, 1)]
+    line = [_chord(10 + 10 * n, value, dots=dots) for n, (value, dots) in enumerate(values)]
+    assert _cuts([line]) == [15, 75, 95, 115, 175]
+
+
 def test_a_note_across_a_bar_is_not_cut():
     line = [_chord(10, 1), _chord(30, 1), _chord(50, 1), _chord(70, 2)]
     assert _cuts([line]) == []

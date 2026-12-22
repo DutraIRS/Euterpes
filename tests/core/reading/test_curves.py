@@ -3,7 +3,7 @@
 from dataclasses import replace
 from pathlib import Path
 
-from euterpes.core.reading.curves import Arc, _line_of, _tie, arcs, read_joins
+from euterpes.core.reading.curves import Arc, _heads, _line_of, _tie, arcs, read_joins
 from euterpes.core.reading.notes import Chord, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, from_json
 from euterpes.core.reading.staves import find_systems
@@ -275,9 +275,11 @@ def test_a_head_known_to_be_of_a_line_is_not_counted_with_the_nearer_one():
     lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 60) for n in range(5)]
     low = _whole(50, 56.0)  # on ledger lines under the first line of music, nearer to the second
     systems = find_systems(Page(0, 210, 297, (low,), strokes=tuple(lines)))
-    assert _line_of(low, systems, (0, {low})) == 0
-    assert _line_of(low, systems, (0, set())) == 1
-    assert _line_of(low, systems, (1, set())) is None
+    (_, near), *_ = _heads(Page(0, 210, 297, (low,)), systems).near(low.box.middle_x, 1)
+    assert near == 1
+    assert _line_of(low, near, (0, {low})) == 0
+    assert _line_of(low, near, (0, set())) == 1
+    assert _line_of(low, near, (1, set())) is None
 
 
 def test_a_tie_passes_over_the_other_voices_note_drawn_beside_its_own():

@@ -4,7 +4,7 @@ import pytest
 
 from euterpes.core.reading.page import Box, Page, Stroke, Word
 from euterpes.core.reading.staves import find_systems
-from euterpes.core.reading.titles import read_titles
+from euterpes.core.reading.titles import read_titles, said
 
 TOP = 80.0
 
@@ -25,12 +25,16 @@ def _right(text, bottom, size=11.0, right=190.0, **more):
     return _word(text, right - 0.45 * len(text) * size * 25.4 / 72, bottom, size, **more)
 
 
-def _read(*words, number=0):
+def _page(*words, number=0):
     staff = tuple(
         Stroke("ML", ((20, TOP + n * 1.75), (190, TOP + n * 1.75)), width=0.18) for n in range(5)
     )
     page = Page(number, 210, 297, (), words, strokes=staff)
-    return read_titles(page, find_systems(page))
+    return page, find_systems(page)
+
+
+def _read(*words, number=0):
+    return read_titles(*_page(*words, number=number))
 
 
 TITLE = _middle("Song", 20, 17.4, bold=True)
@@ -134,3 +138,8 @@ def test_words_with_a_metronome_mark_are_of_the_music():
 def test_a_word_goes_on_in_another_font_without_a_space_where_none_is():
     site = [_middle("www.", 30, middle=100), _word("Site", 103.6, 30, bold=True)]
     assert _read(TITLE, *site).fields["subtitle"] == "www.Site"
+
+
+def test_a_bar_number_over_the_clef_is_none_of_the_words_in_italics_too():
+    number, finger = _word("17", 20, TOP - 2, 8.0, italic=True), _word("3", 60, TOP - 2, 8.0)
+    assert said(*_page(number, finger)) == (finger,)

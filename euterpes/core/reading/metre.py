@@ -70,12 +70,14 @@ def cuts(
     whole = sum((chord.length for staff in staves for _, chord in staff), Fraction(0))
     best: tuple[float, list[float]] = (math.inf, [])
     for count in range(2, min(MOST_BARS, int(whole / measure) + 1) + 1):
-        line = timed_bar(staves, figures, sizes, count * measure, space, short=partial)
-        if line is None or line.cost >= min(best[0], FLAGGED * count):
+        most = min(best[0], FLAGGED * count)
+        length = count * measure
+        line = timed_bar(staves, figures, sizes, length, space, short=partial, most=most)
+        if line is None:
             continue
         if not partial and not _continuous(line):
             continue
-        if line.length == count * measure or (partial and line.length > (count - 1) * measure):
+        if line.length == length or (partial and line.length > length - measure):
             edges = _edges(line, count, measure)
             if edges:
                 best = (line.cost, edges)

@@ -13,7 +13,7 @@ from itertools import pairwise
 
 from euterpes.core.importers.partwise import Unprinted
 from euterpes.core.reading.figures import Group
-from euterpes.core.reading.notes import Chord
+from euterpes.core.reading.notes import Chord, written_length
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,10 +68,7 @@ class _Stretch:
 def pieces(length: Fraction) -> list[Fraction]:
     """A length as the fewest plain or dotted note lengths that add up to it."""
     found: list[Fraction] = []
-    options = sorted(
-        {Fraction(1, 2**k) * (2 - Fraction(1, 2**d)) for k in range(8) for d in range(3)},
-        reverse=True,
-    )
+    options = sorted({written_length(k, d) for k in range(8) for d in range(3)}, reverse=True)
     while length > 0:
         fit = next((option for option in options if option <= length), None)
         if fit is None:

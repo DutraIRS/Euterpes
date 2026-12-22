@@ -59,15 +59,13 @@ def _incipits(page: Page, systems: Sequence[System]) -> list[Staff]:
 
 def _old_clef(page: Page, staff: Staff) -> bool:
     around = _around(staff)
-    return any(
-        names.is_old_clef(glyph.name) and _inside(glyph.box, around) for glyph in page.glyphs
-    )
+    return any(names.is_old_clef(glyph.name) and glyph.box.within(around) for glyph in page.glyphs)
 
 
 def _ranges(page: Page, staff: Staff) -> list[Box]:
     """The space before a staff's opening clef, where note heads stand in it."""
     around = _around(staff)
-    mine = [glyph for glyph in page.glyphs if _inside(glyph.box, around)]
+    mine = [glyph for glyph in page.glyphs if glyph.box.within(around)]
     clefs = [glyph.box.left for glyph in mine if names.clef(glyph.name) is not None]
     if not clefs or min(clefs) > staff.left + _OPENING * staff.space:
         return []
@@ -84,14 +82,5 @@ def _around(staff: Staff) -> Box:
     return Box(staff.left - edge, staff.top - over, staff.right + edge, staff.bottom + over)
 
 
-def _inside(box: Box, outer: Box) -> bool:
-    return (
-        outer.left <= box.left
-        and box.right <= outer.right
-        and outer.top <= box.top
-        and box.bottom <= outer.bottom
-    )
-
-
 def _in_one(box: Box, away: Sequence[Box]) -> bool:
-    return any(_inside(box, outer) for outer in away)
+    return any(box.within(outer) for outer in away)

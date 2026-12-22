@@ -289,8 +289,6 @@ class _Voice:
     broken: Fraction = Fraction(1)
     """What the next note's length is multiplied by, after a broken rhythm."""
     ending_open: bool = False
-    next_ending: str = ""
-    next_repeat: bool = False
     overlay: bool = False
     """Whether notes after ``&`` are being passed over, until the bar line."""
     line: list[Sounding] = field(default_factory=list)

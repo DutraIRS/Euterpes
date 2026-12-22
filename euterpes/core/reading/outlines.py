@@ -16,7 +16,9 @@ from dataclasses import dataclass, field
 from itertools import combinations, pairwise
 
 from euterpes.core.reading import names
-from euterpes.core.reading.notes import staff_by_ledgers
+from euterpes.core.reading.along import Along
+from euterpes.core.reading.joined import Joined
+from euterpes.core.reading.notes import places_of
 from euterpes.core.reading.page import Box, Page, Stroke
 from euterpes.core.reading.staves import Staff, System, nearest, thin_uprights
 
@@ -130,15 +132,14 @@ def _at_the_edge(boxes: Sequence[Box], above: Staff, below: Staff) -> int | None
     The last row of an instrument's name stands beside an indented line, nearer to it than to the
     next. A heading is centred on the start of the line under it.
     """
-    left, right = min(box.left for box in boxes), max(box.right for box in boxes)
+    whole = Box.of(boxes)
     aside = _ASIDE * below.space
-    if left >= below.left - aside:
+    if whole.left >= below.left - aside:
         return None
-    top, bottom = min(box.top for box in boxes), max(box.bottom for box in boxes)
-    beside = right <= above.left and below.left < above.left - aside
-    if beside and top - above.bottom < below.top - bottom:
+    beside = whole.right <= above.left and below.left < above.left - aside
+    if beside and whole.top - above.bottom < below.top - whole.bottom:
         return 0
-    return 1 if abs((left + right) / 2 - below.left) <= _EDGE * below.space else None
+    return 1 if abs(whole.middle_x - below.left) <= _EDGE * below.space else None
 
 
 def _nearer(mark: _Mark) -> int:
@@ -176,11 +177,9 @@ def _apart(boxes: Sequence[Box], inks: Sequence[Box], aside: float) -> float:
 def _heads(page: Page, systems: Sequence[System]) -> list[list[list[Box]]]:
     """The heads of each staff of each system."""
     found: list[list[list[Box]]] = [[[] for _ in system.staves] for system in systems]
-    for glyph in page.glyphs:
-        if names.head(glyph.name) is not None:
-            place = staff_by_ledgers(page, systems, glyph)
-            if place is not None:
-                found[place[0]][place[1]].append(glyph.box)
+    for glyph, place in zip(page.glyphs, places_of(page, systems), strict=True):
+        if place is not None and names.head(glyph.name) is not None:
+            found[place[0]][place[1]].append(glyph.box)
     return found
 
 
@@ -206,11 +205,10 @@ def _notes(
     """The heads of each system, with the stems and the beams they are on."""
     space = systems[0].space
     near = 0.2 * space
-    stems = [
-        Box(line.x, line.top, line.x, line.bottom)
-        for line in thin_uprights(page, space)
-        if line.bottom - line.top <= _STEM * space
-    ]
+    lines = (line for line in thin_uprights(page, space) if line.bottom - line.top <= _STEM * space)
+    stems = Along(
+        (Box(line.x, line.top, line.x, line.bottom) for line in lines), lambda stem: (stem.left,)
+    )
     beams = [
         stroke.box
         for stroke in page.strokes
@@ -219,16 +217,17 @@ def _notes(
     found = []
     for staves in heads:
         inks = [head for those in staves for head in those]
-        own = [stem for stem in stems if any(_beside(stem, head, near) for head in inks)]
+        own = {
+            stem
+            for head in inks
+            for edge in (head.left, head.right)
+            for stem in stems.near(edge, near)
+            if stem.top <= head.bottom and stem.bottom >= head.top
+        }
         inks += own
         inks += [beam for beam in beams if any(_meets(stem, beam, near) for stem in own)]
         found.append(inks)
     return found
-
-
-def _beside(stem: Box, head: Box, near: float) -> bool:
-    aside = min(abs(stem.left - head.left), abs(stem.left - head.right))
-    return aside <= near and stem.top <= head.bottom and stem.bottom >= head.top
 
 
 def _meets(stem: Box, beam: Box, near: float) -> bool:
@@ -272,29 +271,25 @@ def _along(stroke: Stroke) -> list[Box]:
 
 def _joined(marks: list[_Mark], space: float) -> list[_Mark]:
     """The marks, those that stand together made one: touching lines, the words of one line."""
-    owner = list(range(len(marks)))
-
-    def root(number: int) -> int:
-        while owner[number] != number:
-            number = owner[number]
-        return number
-
+    joined = Joined(len(marks))
     for one, two in combinations(range(len(marks)), 2):
         if not (marks[one].curve or marks[two].curve) and _together(marks[one], marks[two], space):
-            owner[root(two)] = root(one)
-    made: dict[int, _Mark] = {}
-    for number, mark in enumerate(marks):
-        whole = made.setdefault(root(number), _Mark([], [], mark.text, mark.curve))
-        whole.boxes += mark.boxes
-        whole.keys += mark.keys
-        whole.words += mark.boxes if mark.font is not None else []
-        whole.side = mark.side if whole.side is None else whole.side
-        whole.usual = mark.usual if whole.usual is None else whole.usual
-    for whole in made.values():
+            joined.join(one, two)
+    made: list[_Mark] = []
+    for found in joined.sets():
+        first = marks[found[0]]
+        whole = _Mark([], [], first.text, first.curve)
+        for mark in (marks[number] for number in found):
+            whole.boxes += mark.boxes
+            whole.keys += mark.keys
+            whole.words += mark.boxes if mark.font is not None else []
+            whole.side = mark.side if whole.side is None else whole.side
+            whole.usual = mark.usual if whole.usual is None else whole.usual
         if not (whole.text or whole.curve):
             whole.side = _hooked(whole.boxes, space)
             whole.usual = 0 if len(whole.boxes) == 2 and whole.side is None else None
-    return list(made.values())
+        made.append(whole)
+    return made
 
 
 def _hooked(boxes: Sequence[Box], space: float) -> int | None:

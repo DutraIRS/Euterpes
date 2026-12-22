@@ -101,6 +101,8 @@ class _Clock:
     """For a chord under a beam, the one before it under that beam."""
     more: set[int] = field(default_factory=set)
     """The chords whose beam goes on to a later one."""
+    runs: list[list[int]] = field(default_factory=list)
+    """How long each chord lasts with the rest of its beam, and with the next few of its line."""
 
     def __post_init__(self) -> None:
         last: dict[int, int] = {}
@@ -111,6 +113,7 @@ class _Clock:
                 self.before[k] = last[chord.group]
                 self.more.add(last[chord.group])
             last[chord.group] = k
+        self.runs = [self._runs(k) for k in range(len(self.chords))]
 
     def end(self, state: _State, k: int) -> int:
         return state.placed[k] + self.lengths[k]
@@ -130,13 +133,13 @@ class _Clock:
             aside = any(self.chords[c].staff == chord.staff for c in state.column)
             found += self._begun(state, k, state.now, 0.0 if aside else 0.5)
         ends = sorted({self.end(state, c) for c in state.running})
-        touching = self._touching(state, k)
+        done = self.settled(state) + self._touching(state, k)
         for time in ends[:4]:
             cost, moved = self._moved(state, time, width)
-            found += self._begun(moved, k, time, cost + touching)
+            found += self._begun(moved, k, time, done + cost)
         for time in sorted(self._led_to(state, k) - set(ends)):
             cost, moved = self._moved(state, time, width)
-            found += self._begun(moved, k, time, cost + touching + _UNLED)
+            found += self._begun(moved, k, time, done + cost + _UNLED)
         return found
 
     def _touching(self, state: _State, k: int) -> float:
@@ -147,7 +150,7 @@ class _Clock:
         """
         chord = self.chords[k]
         apart = {
-            c: chord.x - self.chords[c].x - _width(self.chords[c])
+            c: chord.x - self.chords[c].x - self.chords[c].sign.box.width
             for c in state.column
             if self.chords[c].staff == chord.staff
         }
@@ -169,7 +172,7 @@ class _Clock:
         ends = {self.end(state, c) for c in state.running} | {self.limit}
         latest = max(ends)
         return {
-            end - long for end in ends for long in self._runs(k) if state.now < end - long < latest
+            end - long for end in ends for long in self.runs[k] if state.now < end - long < latest
         }
 
     def _runs(self, k: int) -> list[int]:
@@ -219,14 +222,14 @@ class _Clock:
         ]
 
     def _moved(self, state: _State, time: int, width: float) -> tuple[float, _State]:
-        """The state with its column done and the time moved on, and what the column cost."""
-        cost = self.settled(state)
-        cost += sum(self._stop(k) for k in state.running if self.end(state, k) < time)
+        """The state with the time moved on, and what is lost on the way."""
+        ends = [(k, self.end(state, k)) for k in state.running]
+        cost = sum((self._stop(k) for k, end in ends if end < time), 0.0)
         step = (width, time - state.now)
         if state.step is not None and _backward(state.step, step):
             cost += _BACKWARD
-        ended = tuple(k for k in state.running if self.end(state, k) == time)
-        running = tuple(k for k in state.running if self.end(state, k) > time)
+        ended = tuple(k for k, end in ends if end == time)
+        running = tuple(k for k, end in ends if end > time)
         return cost, _State(state.placed, (), ended, running, step)
 
     def _stop(self, k: int) -> float:
@@ -315,11 +318,6 @@ def _place(chord: Chord) -> float:
     if chord.stem >= 0 or len(chord.heads) < 2:
         return chord.x
     return max(chord.x, max(head.glyph.box.left for head in chord.heads))
-
-
-def _width(chord: Chord) -> float:
-    glyph = chord.rest if chord.rest is not None else chord.heads[0].glyph
-    return glyph.box.width
 
 
 def _side_by_side(one: Chord, other: Chord) -> bool:

@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from euterpes.core.reading import names
-from euterpes.core.reading.page import Page
+from euterpes.core.reading.joined import Joined
+from euterpes.core.reading.page import Page, once_a_page
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,7 +203,8 @@ def _level_lines(page: Page) -> list[list[tuple[float, float, float]]]:
     return [sorted(lines) for lines in groups.values()]
 
 
-def thin_uprights(page: Page, space: float) -> list[Upright]:
+@once_a_page
+def thin_uprights(page: Page, space: float) -> tuple[Upright, ...]:
     """Every thin upright stroke of a page, each on its own: lines and narrow boxes."""
     found: list[Upright] = []
     for stroke in page.strokes:
@@ -222,7 +224,7 @@ def thin_uprights(page: Page, space: float) -> list[Upright]:
         )
         if line or box:
             found.append(Upright((min(xs) + max(xs)) / 2, min(ys), max(ys), wide))
-    return found
+    return tuple(found)
 
 
 def chained(uprights: Sequence[Upright]) -> list[Upright]:
@@ -290,17 +292,6 @@ def _between(upright: Upright, staves: Sequence[Staff]) -> range | None:
     return None
 
 
-def _root(parents: list[int], index: int) -> int:
-    while parents[index] != index:
-        parents[index] = parents[parents[index]]
-        index = parents[index]
-    return index
-
-
-def _join(parents: list[int], first: int, second: int) -> None:
-    parents[_root(parents, second)] = _root(parents, first)
-
-
 def find_systems(page: Page) -> list[System]:
     """The systems of a page, the top one first."""
     staves = find_staves(page)
@@ -308,7 +299,7 @@ def find_systems(page: Page) -> list[System]:
         return []
     space = staves[0].space
     lines = chained(thin_uprights(page, space))
-    parents = list(range(len(staves)))
+    joined = Joined(len(staves))
     covers: list[_Cover] = []
     for upright in lines:
         through = _covered(upright, staves)
@@ -318,13 +309,17 @@ def find_systems(page: Page) -> list[System]:
         covers.append((upright, covered, through is None))
         reached = [index for index in covered if _reaches(staves[index], upright.x)]
         for index in reached[1:]:
-            _join(parents, reached[0], index)
-    _join_by_braces(page, staves, parents)
-    members: dict[int, list[int]] = {}
-    for index in range(len(staves)):
-        members.setdefault(_root(parents, index), []).append(index)
-    systems = [_system(staves, sorted(indexes), covers, space) for indexes in members.values()]
+            joined.join(reached[0], index)
+    for first, *others in braced(page, staves):
+        for index in others:
+            joined.join(first, index)
+    systems = [_system(staves, indexes, covers, space) for indexes in joined.sets()]
     return sorted(systems, key=lambda system: system.staves[0].top)
+
+
+def music_edges(systems: Sequence[System]) -> tuple[float, float]:
+    """Where the lines of music of a page begin and end, across."""
+    return min(system.left for system in systems), max(system.right for system in systems)
 
 
 def braced(page: Page, staves: Sequence[Staff]) -> list[tuple[int, ...]]:
@@ -345,12 +340,6 @@ def braced(page: Page, staves: Sequence[Staff]) -> list[tuple[int, ...]]:
         if len(reached) > 1:
             found.append(reached)
     return found
-
-
-def _join_by_braces(page: Page, staves: Sequence[Staff], parents: list[int]) -> None:
-    for reached in braced(page, staves):
-        for index in reached[1:]:
-            _join(parents, reached[0], index)
 
 
 _Cover = tuple[Upright, range, bool]

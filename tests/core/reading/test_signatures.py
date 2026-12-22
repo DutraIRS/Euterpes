@@ -307,3 +307,23 @@ def test_a_notes_accidental_over_one_of_the_key_is_no_step_of_it():
         chords = [_note(60.0), _note(130.0)]
         *_, signs = _signs_of([clef, taken, last], [bar], [last], chords)
         assert [k.fifths for k in signs.keys][-1] == fifths
+
+
+def _metre(*signs):
+    """The time signatures read from signs, each a name, where it stands and its height."""
+    heights = {"over": 43.5, "under": 47.0, "between": 45.2}
+    glyphs = [_glyph(name, x, heights[at], width=1.5) for name, x, at in signs]
+    _p, _s, _f, signs = _signs_of(glyphs, chords=[_note(60.0)])
+    return [(time.x, time.numerator, time.denominator) for time in signs.times]
+
+
+def test_the_parts_of_a_metre_joined_by_a_plus_sign_are_added():
+    over_one = [("three", 30, "over"), ("plus", 32, "over"), ("two", 34, "over")]
+    assert _metre(*over_one, ("eight", 32, "under")) == [(30.0, 5, 8)]
+    each_its_own = [("three", 30, "over"), ("eight", 30, "under"), ("plus", 32, "between")]
+    assert _metre(*each_its_own, ("two", 34, "over"), ("four", 34, "under")) == [(30.0, 7, 8)]
+
+
+def test_of_two_metres_side_by_side_the_first_counts():
+    first = [("three", 30, "over"), ("four", 30, "under")]
+    assert _metre(*first, ("six", 34, "over"), ("eight", 34, "under")) == [(30.0, 3, 4)]

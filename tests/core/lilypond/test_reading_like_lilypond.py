@@ -270,3 +270,36 @@ def test_grace_notes_go_with_their_note_into_the_chord_it_joins():
     assert list(grace_slurs(voice.events)) == [(voice.events[0].id, voice.events[2].id)]
     longer = r"\new Staff { << { f'2 } { \grace a'16 c''4 c'' } >> }"
     assert [len(voice.events) for voice in parse(longer).score.staves[0].voices] == [1, 3]
+
+
+@pytest.mark.parametrize(
+    ("written", "metre"),
+    [
+        (r"\time #'((3 2) . 8)", (5, 8)),
+        (r"\time #'((3 . 8) (2 . 4))", (7, 8)),
+        (r"\time #'(((3 2) . 8) (1 . 4))", (7, 8)),
+        (r"\compoundMeter #'((3 2 8))", (5, 8)),
+        (r"\compoundMeter #'((3 2 8) (1 4))", (7, 8)),
+        (r"\time #'(3 2) 5/8", (5, 8)),
+    ],
+)
+def test_a_metre_of_several_parts_lasts_as_long_as_all_of_them(written, metre):
+    text = f"{{ {written} c'8 d' e' f' g' a' b' }}"
+    (change,) = parse(text).score.times
+    assert (change.time.numerator, change.time.denominator) == metre
+    assert _problems(text) == []
+
+
+@pytest.mark.parametrize(
+    ("written", "beat"),
+    [("4.", Fraction(3, 8)), (r"\breve", Fraction(2)), (r"\longa", Fraction(4))],
+)
+def test_a_metronome_mark_counts_any_note_value(written, beat):
+    text = rf"""{{ \tempo "Largo" {written} = 60 c'1 \tempo {written} = 72 c' }}"""
+    score = parse(text).score
+    assert [(mark.beat, mark.per_minute) for mark in score.tempos] == [(beat, 60), (beat, 72)]
+    assert _midi(text) == [60, 60] and _problems(text) == []
+
+
+def test_a_metre_with_no_numbers_is_reported():
+    assert len(_problems(r"{ \time #'(a . b) c'4 }")) == 1

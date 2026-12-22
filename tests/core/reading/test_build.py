@@ -1,5 +1,6 @@
 """A page of symbols written out as a score."""
 
+import re
 from collections import Counter
 from dataclasses import replace
 from fractions import Fraction
@@ -15,7 +16,7 @@ from euterpes.core.importers.partwise import Bar, Sounding
 from euterpes.core.lilypond import parse
 from euterpes.core.model import Barline, Clef
 from euterpes.core.pitch import Pitch
-from euterpes.core.reading import build
+from euterpes.core.reading import again, build
 from euterpes.core.reading.build import (
     _open_clef,
     _shown_metre,
@@ -494,7 +495,7 @@ def test_an_octave_sign_ends_though_the_next_note_follows_a_gap():
     ]
     bar = Bar()
     bar.voices["1"] = [notes[0], gap, notes[1], notes[2]]
-    _write_octaves(_State(), bar)
+    _write_octaves([bar])
     assert [sound.octave for sound in bar.voices["1"]] == [1, None, 0, None]
 
 
@@ -557,7 +558,7 @@ def test_a_word_in_another_font_beside_a_tuplet_number_does_not_undo_it():
         assert sum(map(len, found.values())) == count
 
 
-@pytest.mark.parametrize("name", ["again", "hymn"])
+@pytest.mark.parametrize("name", ["again", "hymn", "slashes"])
 def test_the_fixtures_of_repeat_signs_and_of_shared_staves_read_as_their_sources(name):
     """Beats and bars said again by a sign; chords whose stem crosses the staves; two voices."""
     data, unsolved = read_score([_page(name)])
@@ -603,6 +604,38 @@ def test_the_lyrics_of_the_lower_voice_are_read_and_written_for_it():
     written = write_score(score)
     assert written.count('\\lyricsto "staff1voice2"') == 2
     assert _sung(parse(written).score) == _sung(score)
+
+
+def test_the_slashes_page_has_its_slurs_octave_signs_metres_and_tempos():
+    """Slurs after a repeated beat, an 8va that ends after a repeated bar, 3+2 over 8."""
+    data, truth = read_score([_page("slashes")])[0], _truth("slashes")
+    score = read_musicxml(data)
+    for side in ("slur_starts", "slur_ends"):
+        begun = [[e.onset for e in each.events() if getattr(e, side)] for each in (score, truth)]
+        assert begun[0] == begun[1] != [], side
+    assert re.findall(r'octave-shift type="(\w+)"', data.decode()) == ["down", "stop"] * 2
+    metres = [
+        [(c.position, c.time.numerator, c.time.denominator) for c in s.times]
+        for s in (score, truth)
+    ]
+    assert metres[0] == metres[1] and len(metres[0]) == 3
+    marks = [[(m.text, m.beat, m.per_minute) for m in s.tempos] for s in (score, truth)]
+    assert (
+        marks[0]
+        == marks[1]
+        == [
+            ("Andante", Fraction(1, 4), 60),
+            ("Allegro", Fraction(1, 4), 120),
+            ("", Fraction(2), 60),
+        ]
+    )
+
+
+def test_a_repeat_sign_with_nothing_to_repeat_takes_no_slur_of_the_next_line(monkeypatch):
+    monkeypatch.setattr(again, "_last", lambda *_: [])
+    score, truth = read_musicxml(read_score([_page("slashes")])[0]), _truth("slashes")
+    begun = [[e.onset for e in each.events() if e.slur_starts] for each in (score, truth)]
+    assert begun[0] == begun[1]
 
 
 def test_a_slur_over_a_repeated_beat_is_on_every_time_it_is_played():

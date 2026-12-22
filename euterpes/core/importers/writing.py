@@ -24,7 +24,6 @@ from euterpes.core.importers.notate import silences
 from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs
 from euterpes.core.lilypond.extensions import BARS, block_text
 from euterpes.core.lilypond.mark_reader import DYNAMICS
-from euterpes.core.lilypond.names import spell
 from euterpes.core.lilypond.words import (
     CLEF_WORDS,
     PEDAL_FORMS_OF,
@@ -75,11 +74,6 @@ _ARTICULATIONS = {
     "staccatissimo": "-!",
     "portato": "-_",
 }
-
-
-def write_name(pitch: Pitch) -> str:
-    """The Dutch name of a pitch without octave marks: ``cis``, ``es``, ``bes``."""
-    return spell(pitch.step, pitch.alter)
 
 
 def write_pitch(pitch: Pitch) -> str:

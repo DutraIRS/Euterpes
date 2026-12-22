@@ -15,20 +15,27 @@ from dataclasses import dataclass
 
 from euterpes.core.importers import partwise
 from euterpes.core.reading import names
-from euterpes.core.reading.page import Box, Page, Word
+from euterpes.core.reading.page import Box, Page, Word, once_a_page
 from euterpes.core.reading.phrases import (
     POINT_MM,
     TEXT_LINES,
     Phrase,
     alone,
     goes_on,
+    lines_of,
     phrases,
     within,
 )
-from euterpes.core.reading.staves import System
+from euterpes.core.reading.staves import System, music_edges
 
 
-def is_nothing(page: Page, systems: Sequence[System], word: Word) -> bool:
+@once_a_page
+def said(page: Page, systems: Sequence[System]) -> tuple[Word, ...]:
+    """The words of a page's music and its titles: all but bar and page numbers and the footer."""
+    return tuple(word for word in page.words if not _is_nothing(page, systems, word))
+
+
+def _is_nothing(page: Page, systems: Sequence[System], word: Word) -> bool:
     """A bar number, a page number or a footer: no part of the music's words."""
     box = word.box
     if word.text.isdigit() and alone(page, word):
@@ -57,11 +64,18 @@ def _in_running_head(page: Page, systems: Sequence[System], word: Word) -> bool:
     """
     space, over = systems[0].space, systems[0].staves[0].top
     if page.number > 0 and word.box.bottom < over - 4 * space:
-        line = next((p for p in phrases(page.words) if within(word.box, p.box)), None)
+        line = next((p for p in lines_of(page) if within(word.box, p.box)), None)
         if line is not None and _is_flush_left(systems, line):
             return True
-    return any(
-        abs(number.box.middle_y - word.box.middle_y) <= space
+    heights = _page_number_heights(page, systems)
+    return any(abs(height - word.box.middle_y) <= space for height in heights)
+
+
+@once_a_page
+def _page_number_heights(page: Page, systems: Sequence[System]) -> tuple[float, ...]:
+    """How high the numbers of a page stand that are over all else on it."""
+    return tuple(
+        number.box.middle_y
         for number in page.words
         if _is_page_number(systems, number)
         and alone(page, number)
@@ -75,6 +89,8 @@ def _is_page_number(systems: Sequence[System], word: Word) -> bool:
     A bar number stands lower, just over its staff, and ends where the staff begins; a figure
     out in the margin is a page number only when it stands high.
     """
+    if word.italic or not word.text.isdigit():
+        return False
     first, box = systems[0], word.box
     left = min(system.left for system in systems)
     right = max(system.right for system in systems)
@@ -82,7 +98,7 @@ def _is_page_number(systems: Sequence[System], word: Word) -> bool:
     outside = box.left <= left or box.right >= right
     raised = (first.staves[0].top - box.bottom) / first.space
     high = raised > (2.5 if flush else 4)
-    return word.text.isdigit() and not word.italic and (flush or outside) and high
+    return (flush or outside) and high
 
 
 _FOOTER_WORDS = frozenset(
@@ -92,6 +108,7 @@ _FOOTER_WORDS = frozenset(
 """What a sheet's footer says: where it is printed, who typeset it and under which licence."""
 
 
+@once_a_page
 def footer_top(page: Page, systems: Sequence[System]) -> float:
     """Where the footer of a page begins; infinity when it has none.
 
@@ -100,7 +117,7 @@ def footer_top(page: Page, systems: Sequence[System]) -> float:
     """
     last = systems[-1]
     below = last.staves[-1].bottom
-    left, right = min(each.left for each in systems), max(each.right for each in systems)
+    left, right = music_edges(systems)
     tops = [
         w.box.top
         for w in page.words
@@ -124,7 +141,8 @@ def tempo_band(system: System) -> tuple[float, float]:
     return top - 9 * system.space, top - 0.5 * system.space
 
 
-def title_block(page: Page, systems: Sequence[System]) -> list[Phrase]:
+@once_a_page
+def title_block(page: Page, systems: Sequence[System]) -> tuple[Phrase, ...]:
     """The lines of text printed over the music of a page: its title, composer and the like.
 
     A sheet stacks them over the first system, so they are the lines in the middle of the sheet,
@@ -135,16 +153,15 @@ def title_block(page: Page, systems: Sequence[System]) -> list[Phrase]:
     page with no title has none.
     """
     if not systems:
-        return []
+        return ()
     system = systems[0]
     top, space = system.staves[0].top, system.space
-    over = [w for w in page.words if w.box.bottom < top - 2 * space]
-    said = [w for w in over if not is_nothing(page, systems, w)]
-    tempo = min((w.box.top for w in said if _METRONOME.match(w.text)), default=top)
-    lines = phrases([w for w in said if w.box.bottom < tempo])
+    over = [w for w in said(page, systems) if w.box.bottom < top - 2 * space]
+    tempo = min((w.box.top for w in over if _METRONOME.match(w.text)), default=top)
+    lines = phrases([w for w in over if w.box.bottom < tempo])
     title = _title(page, systems, lines)
     if title is None:
-        return []
+        return ()
     middles = _middles(page, systems)
     right = max(each.right for each in systems)
     found = [title]
@@ -162,7 +179,7 @@ def title_block(page: Page, systems: Sequence[System]) -> list[Phrase]:
     for line in lines:  # from the top
         if any(goes_on(before, line) for before in found):
             found.append(line)
-    return [line for line in lines if line in found]
+    return tuple(line for line in lines if line in found)
 
 
 def _is_flush_left(systems: Sequence[System], line: Phrase) -> bool:
@@ -173,8 +190,7 @@ def _is_flush_left(systems: Sequence[System], line: Phrase) -> bool:
 
 def _middles(page: Page, systems: Sequence[System]) -> tuple[float, ...]:
     """Where the middle of the sheet may be: of its lines of music, or of the paper."""
-    left, right = min(s.left for s in systems), max(s.right for s in systems)
-    return (left + right) / 2, page.width / 2
+    return sum(music_edges(systems)) / 2, page.width / 2
 
 
 def _title(page: Page, systems: Sequence[System], lines: Sequence[Phrase]) -> Phrase | None:
@@ -188,7 +204,7 @@ def _title(page: Page, systems: Sequence[System], lines: Sequence[Phrase]) -> Ph
     if not named:
         return None
     biggest = max(named, key=lambda p: p.size)
-    others = [p.size for p in phrases(page.words) if p.size != biggest.size]
+    others = [p.size for p in lines_of(page) if p.size != biggest.size]
     larger = bool(others) and biggest.size > 1.2 * statistics.median(others)
     centred = any(abs(biggest.box.middle_x - m) <= 10 for m in _middles(page, systems))
     if centred if page.number == 0 else centred and larger:
@@ -290,17 +306,11 @@ def whole_lines(found: Sequence[Phrase], apart: float = 0.9) -> list[Phrase]:
         if before is None:
             lines.append(phrase)
             continue
-        boxes = (before.box, phrase.box)
         gap = phrase.box.left - before.box.right
         between = " " if gap > _TOUCHING * phrase.size * POINT_MM else ""
         lines[lines.index(before)] = Phrase(
             before.text + between + phrase.text,
-            Box(
-                before.box.left,
-                min(box.top for box in boxes),
-                phrase.box.right,
-                max(box.bottom for box in boxes),
-            ),
+            Box.of((before.box, phrase.box)),
             max(before.size, phrase.size),
             before.bold and phrase.bold,
             before.italic and phrase.italic,
@@ -341,7 +351,8 @@ def _texts(lines: Sequence[Phrase], systems: Sequence[System]) -> list[list[Phra
             texts.append([line])
         else:
             text.append(line)
-    narrow = (max(s.right for s in systems) - min(s.left for s in systems)) / 3
+    left, right = music_edges(systems)
+    narrow = (right - left) / 3
     return [
         text
         for text in texts

@@ -8,9 +8,10 @@ found in a picture. What reads the symbols as music knows nothing of where they 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
-from dataclasses import dataclass
-from typing import Any
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from functools import cached_property, wraps
+from typing import Any, Concatenate
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +56,15 @@ class Box:
             and other.top < self.bottom
         )
 
+    def within(self, outer: Box, slack: float = 0.0) -> bool:
+        """Whether the box lies in another, or sticks out of it by ``slack`` at most."""
+        return (
+            outer.left - slack <= self.left
+            and self.right <= outer.right + slack
+            and outer.top - slack <= self.top
+            and self.bottom <= outer.bottom + slack
+        )
+
     def grown(self, by: float) -> Box:
         """The box with ``by`` added on every side."""
         return Box(self.left - by, self.top - by, self.right + by, self.bottom + by)
@@ -72,6 +82,13 @@ class Box:
         xs = [point[0] for point in found]
         ys = [point[1] for point in found]
         return cls(min(xs), min(ys), max(xs), max(ys))
+
+    @classmethod
+    def of(cls, boxes: Iterable[Box]) -> Box:
+        """The smallest box holding these boxes."""
+        return cls.around(
+            corner for box in boxes for corner in ((box.left, box.top), (box.right, box.bottom))
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,7 +140,7 @@ _CLOSE = 0.02
 """How near the last point must be to the first for a shape to be said closed."""
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Stroke:
     """A path drawn on the page: a line, a closed shape or a curve.
 
@@ -149,7 +166,7 @@ class Stroke:
         if not self.codes or self.codes[0] != "M":
             raise ValueError("a stroke begins with M")
 
-    @property
+    @cached_property
     def corners(self) -> tuple[tuple[float, float], ...]:
         """The points, without the last when it only says the first again to close the shape."""
         if len(self.points) > 2 and self.codes[-1] == "L":
@@ -158,7 +175,7 @@ class Stroke:
                 return self.points[:-1]
         return self.points
 
-    @property
+    @cached_property
     def shape(self) -> str:
         """What it is: ``line``, ``polygon``, ``curve`` or ``other``."""
         if self.codes.count("M") > 1:
@@ -172,7 +189,7 @@ class Stroke:
             return "polygon"
         return "other"
 
-    @property
+    @cached_property
     def box(self) -> Box:
         """The ink's bounds: the points' bounds, grown by half the pen's width."""
         return Box.around(self.points).grown(self.width / 2)
@@ -199,6 +216,33 @@ class Page:
     words: tuple[Word, ...] = ()
     strokes: tuple[Stroke, ...] = ()
     pictures: int = 0
+    _found: dict[str, list[tuple[object, Any]]] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+    """What :func:`once_a_page` keeps."""
+
+
+def once_a_page[**P, R](
+    find: Callable[Concatenate[Page, P], R],
+) -> Callable[Concatenate[Page, P], R]:
+    """A function that is worked out once for a page and the rest it is asked with.
+
+    What it finds is kept on the page and goes with it. The same answer is given each time, so
+    it must be one that nobody changes.
+    """
+    name = f"{find.__module__}.{find.__qualname__}"
+
+    @wraps(find)
+    def found(page: Page, /, *rest: P.args, **named: P.kwargs) -> R:
+        kept = page._found.setdefault(name, [])
+        for asked, answer in kept:
+            if asked == (rest, named):
+                return answer  # type: ignore[no-any-return]
+        answer = find(page, *rest, **named)
+        kept.append(((rest, named), answer))
+        return answer
+
+    return found
 
 
 def _r(value: float) -> float:

@@ -7,9 +7,11 @@ regions between the bar lines.
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from fractions import Fraction
 from itertools import pairwise
 
 from euterpes.core.model import Clef
@@ -390,7 +392,7 @@ def _times(
     digits = [
         glyph
         for glyph in top
-        if names.digit(glyph.name) is not None
+        if (names.digit(glyph.name) is not None or names.is_plus(glyph.name))
         and glyph.size > 0.9 * usual
         and staff.top - 0.2 <= glyph.y <= staff.bottom + 0.2
     ]
@@ -404,8 +406,9 @@ def _times(
             for g in stretch
             if abs(g.y - staff.lines[4]) < near or abs(g.box.top - middle_line) < near
         ]
-        if upper and lower:
-            times.append(TimeSign(stretch[0].x, _number(upper), _number(lower), ""))
+        if _numbers(upper) and _numbers(lower):
+            added = any(names.is_plus(glyph.name) for glyph in stretch)
+            times.append(TimeSign(stretch[0].x, *_metre(upper, lower, added), ""))
         middle = [g for g in stretch if abs(g.y - staff.lines[3]) < 0.3 * space]
         if middle == stretch and len(middle) == 1 and _number(middle) in _ONE_NUMBER:
             times.append(TimeSign(middle[0].x, *_ONE_NUMBER[_number(middle)]))
@@ -414,6 +417,39 @@ def _times(
             if symbol is not None and left <= glyph.x < first:
                 times.append(TimeSign(glyph.x, *symbol))
     return sorted(times, key=lambda sign: sign.x)
+
+
+def _numbers(signs: list[Glyph]) -> list[tuple[int, float]]:
+    """The numbers in a row of digits, each with its middle: a gap or a plus sign parts two."""
+    found: list[list[Glyph]] = [[]]
+    for sign in signs:
+        if names.is_plus(sign.name):
+            found.append([])
+            continue
+        if found[-1] and sign.x - found[-1][-1].x > 1.7 * sign.box.width:
+            found.append([])
+        found[-1].append(sign)
+    return [
+        (_number(digits), (digits[0].box.left + digits[-1].box.right) / 2)
+        for digits in found
+        if digits
+    ]
+
+
+def _metre(upper: list[Glyph], lower: list[Glyph], added: bool) -> tuple[int, int]:
+    """The metre that rows of numbers show.
+
+    One of several parts, joined by plus signs (3+2 over 8, or 3/8 + 2/4), is as long as all of
+    them. Of two metres side by side, which take turns, it is the first.
+    """
+    under = _numbers(lower)
+    parts = [
+        Fraction(number, min(under, key=lambda each: abs(each[1] - middle))[0] or 1)
+        for number, middle in _numbers(upper)
+    ]
+    whole = math.lcm(*(number for number, _ in under)) if added else under[0][0]
+    length = sum(parts, Fraction(0)) if added else parts[0]
+    return int(length * whole), whole
 
 
 def _number(digits: list[Glyph]) -> int:

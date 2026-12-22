@@ -164,6 +164,11 @@ def ornament(name: str) -> bool:
     return any(word in (script(name) or "") for word in ("trill", "turn", "mordent", "prall"))
 
 
+def is_plus(name: str) -> bool:
+    """Whether the glyph is the sign between the parts of a metre, as in 3+2 over 8."""
+    return name == "plus"
+
+
 def is_dot(name: str) -> bool:
     """Whether the glyph is a dot: an augmentation dot or a repeat sign's dot."""
     return name == "dots.dot"
