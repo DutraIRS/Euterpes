@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -12,9 +13,11 @@ from euterpes import omr_worker
 from euterpes.omr_metre import (
     Metre,
     lengths_as_drawn,
+    lengths_printed,
     metres_seen,
     with_units_as_printed,
     without_made_up_metres,
+    without_unprinted_metres,
 )
 from euterpes.omr_words import Staff
 from euterpes.paths import resource_path
@@ -149,7 +152,7 @@ def test_bars_under_no_time_signature_are_told_nothing():
 def test_bars_of_three_crotchets_are_no_six_quavers_where_the_page_prints_three(quavers, unit):
     sign = _sign(8)
     voice = _voice(sign, "note_16", 12)
-    likeness = {Metre(3, 4): 0.75, Metre(6, 8): quavers, Metre(4, 4): 0.9}
+    likeness = {Metre(3, 4): 0.75, Metre(6, 8): quavers, Metre(4, 4): 0.79}  # not plain
     left = with_units_as_printed(voice, [[each] for each in voice], {id(sign): likeness})
     assert left[0].rhythm == f"timeSignature/{unit}"
     assert left[0].image_coordinates == SIGN
@@ -165,3 +168,73 @@ def test_a_page_whose_every_semiquaver_is_read_as_a_triplets_is_told_by_its_metr
     voice = _voice(_sign(4), "note_24", 12)
     (mended,) = omr_worker._as_printed([voice], picture, [[STAFF]], float(SPACE), [], [])
     assert {each.rhythm for each in mended if each.rhythm.startswith("note")} == {rhythm}
+
+
+def _written(*parts: list[str]) -> tuple[list[tuple[str, str | None]], Any]:
+    """What homr writes of a page with these parts: each part's metre, and whether it is printed."""
+    generator = pytest.importorskip("homr.music_xml_generator")
+    voices = [[_symbol(rhythm) for rhythm in part] for part in parts]
+    score = generator.generate_xml(generator.XmlGeneratorArguments(), voices, "")
+    without_unprinted_metres(score, voices)
+    said = [
+        ("/".join(time.itertext()), time.get("print-object"))
+        for time in score.iterfind("part/measure/attributes/time")
+    ]
+    return said, score
+
+
+EIGHTHS = ["note_8"] * 6 + ["barline"]
+
+
+def test_a_metre_that_homr_adds_to_a_page_is_told_from_a_printed_one() -> None:
+    assert _written(["clef_G2", *EIGHTHS, *EIGHTHS])[0] == [("3/4", "no")]
+    assert _written(["clef_G2", "timeSignature/8", *EIGHTHS])[0] == [("6/8", None)]
+
+
+def test_a_metre_that_changes_later_on_the_page_was_not_printed_at_its_beginning() -> None:
+    page = ["clef_G2", *EIGHTHS, "timeSignature/4", "note_2", "barline"]
+    assert [printed for _, printed in _written(page)[0]] == ["no", None]
+
+
+def test_one_part_prints_the_metre_of_the_others() -> None:
+    page = ["clef_G2", *EIGHTHS], ["clef_G2", "timeSignature/8", *EIGHTHS]
+    assert _written(*page)[0] == [("6/8", None)]
+
+
+def _time_written(picture: Path, voice: list[Any]) -> list[str]:
+    """The metres that homr writes for a page of one staff, mended by its picture."""
+    generator = pytest.importorskip("homr.music_xml_generator")
+    writer = SimpleNamespace(generate_xml=generator.generate_xml)
+
+    def mend(voices: Any) -> Any:
+        return omr_worker._as_printed(voices, str(picture), [[STAFF]], float(SPACE), [], [])
+
+    with omr_worker._patched(*omr_worker._writing_patches(writer, generator, mend)):
+        score = writer.generate_xml(generator.XmlGeneratorArguments(), [voice], "")
+    return ["/".join(time.itertext()) for time in score.iter("time")]
+
+
+def test_a_metre_plain_on_the_page_is_it_whatever_its_bars_come_to(tmp_path: Path) -> None:
+    picture = tmp_path / "page.png"
+    cv2.imwrite(str(picture), _page(("\ue08b", 2)))
+    voice = _voice(_symbol("timeSignature/8", *SIGN), "note_8", 9)
+    assert _time_written(picture, voice) == ["2/2"]
+
+
+def test_a_metre_that_is_not_plain_on_the_page_is_worked_out_from_its_bars(tmp_path: Path) -> None:
+    picture = tmp_path / "page.png"
+    cv2.imwrite(str(picture), _page())
+    voice = _voice(_symbol("timeSignature/8", *SIGN), "note_8", 9)
+    assert _time_written(picture, voice) == ["9/8"]
+
+
+@pytest.mark.parametrize(
+    ("four", "told"), [(0.88, [Fraction(1)]), (0.92, [Fraction(9, 8)])], ids=["surer", "as sure"]
+)
+def test_a_metre_is_plain_only_where_no_other_looks_much_like_it(four, told) -> None:
+    sign = _symbol("timeSignature/8", *SIGN)
+    chords = [[each] for each in _voice(sign, "note_8", 9)]
+    likeness = {Metre(2, 2): 0.94, Metre(3, 4): four}
+    voice = with_units_as_printed([each[0] for each in chords], chords, {id(sign): likeness})
+    groups = [SimpleNamespace(symbols=[each]) for each in voice]
+    assert lengths_printed([Fraction(9, 8)], groups) == told

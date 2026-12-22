@@ -94,9 +94,11 @@ from euterpes.omr_lyrics import (
 from euterpes.omr_made_up import bars_of, without_made_up_triplets
 from euterpes.omr_metre import (
     lengths_as_drawn,
+    lengths_printed,
     metres_seen,
     with_units_as_printed,
     without_made_up_metres,
+    without_unprinted_metres,
 )
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_page import PrintedPage, printed_page, without_signs
@@ -1698,9 +1700,19 @@ def _writing_patches(
             with _patched((clock, "wait_for_voices", wait)):
                 written.append(write(args, copy.deepcopy(staffs), title))
         _take_mended_bars(score, *written)
+        without_unprinted_metres(score, staffs)
         return score
 
-    return [(homr, "generate_xml", mended)]
+    patches: list[tuple[Any, str, Any]] = [(homr, "generate_xml", mended)]
+    timed = getattr(generator, "find_division_and_time_signature_nominators", None)
+    if timed is not None:
+
+        def as_printed(chords: Any) -> tuple[int, list[Fraction]]:
+            division, lengths = timed(chords)
+            return division, lengths_printed(lengths, chords)
+
+        patches.append((generator, timed.__name__, as_printed))
+    return patches
 
 
 def _take_mended_bars(score: Any, *mended: Any) -> None:

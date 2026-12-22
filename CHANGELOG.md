@@ -287,6 +287,10 @@ All notable changes to Euterpes are documented here. The format follows
   `\textSpannerUp`, `\setTextCresc` and their like are kept and reported like the other style
   commands; clefs `G2`, `F4`, `C3`, `C4` and `tenorG` are known.
 - `\set Timing.measurePosition` is a pickup (negative) or a start part-way into the bar
+- Scans: a page that begins without a time signature goes on in the metre of the page before, and no
+  longer in one worked out from its bars: 6/8 came out as 3/4 from the second page on.
+- Scans: a time signature that is plain to read on the page is the metre, though its bars were read
+  too long or too short.
 - A page read: a slurred run is taken for one voice handed from one hand to the other only where the
   first hand has fallen silent. A note still held there put every later note of the voice late.
 - A page read: a beam whose first or last note was filed in another voice, or lost, is no longer left

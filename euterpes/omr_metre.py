@@ -4,8 +4,12 @@ homr says where a time signature stands, and what its lower figure is. The upper
 from the bars as it timed them: where it takes every semiquaver of a 3/4 bar for a triplet's, the
 page comes out in 2/4, and nothing in the bars says otherwise. The figures on the page do. They
 are compared, the staff lines left out, with those of the app's own music font: old plates and
-new fonts draw them much alike. Only metres that the bars come to are asked about, as they were read
-or as they are drawn, so that a figure read wrong changes no bar.
+new fonts draw them much alike. A sign that is plain to read is the metre. Of one that is
+not, only metres that the bars come to are asked about, as they were read or as they are drawn, so
+that a figure read wrong changes no bar.
+
+A page that begins without a time signature goes on in the metre of the page before, whatever homr
+works out from its bars.
 
 homr also makes time signatures up, at the beginning of a line that prints none, and works out
 another metre from there. It says they stand where the first note does. A real one has a place of
@@ -20,7 +24,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
+from itertools import zip_longest
 from typing import Any
+from xml.etree import ElementTree
 
 from euterpes.omr_made_up import Chord, bars_of, length_of, metres_over
 from euterpes.omr_words import Staff
@@ -33,6 +39,8 @@ SURE = 0.6
 signature where none stands, and bare lines or notes look a little like every one."""
 SURER = 0.04
 """How much more a page looks like one metre than like another, at least, to be read as it."""
+PLAIN = 0.8
+"""How much a page looks like a metre, at least, to be read as it whatever its bars come to."""
 
 PIXELS = 16
 """How large a staff space is where the figures are compared."""
@@ -101,6 +109,40 @@ def is_metre(symbol: Any) -> bool:
     return bool(symbol.rhythm.startswith("timeSignature"))
 
 
+def without_unprinted_metres(score: ElementTree.Element, voices: Sequence[Sequence[Any]]) -> None:
+    """Tell the time signatures that homr adds to a page that begins without one.
+
+    homr gives such a page a metre in quarters, worked out from its bars. Music prints its metre
+    once: the page goes on in that of the page before. What homr added is left out where another
+    part of the page prints one, and elsewhere marked as not printed.
+
+    Args:
+        score: What homr wrote of a page.
+        voices: The symbols that each of its parts was written from.
+    """
+    begins = [part.find("measure") for part in score.findall("part")]
+    printed = [_begins_with_a_metre(voice) for voice in voices]
+    for measure, own in zip(begins, printed, strict=False):
+        if own or measure is None:
+            continue
+        for attributes in measure.findall("attributes"):
+            for time in attributes.findall("time"):
+                if any(printed):
+                    attributes.remove(time)
+                else:
+                    time.set("print-object", "no")
+
+
+def _begins_with_a_metre(voice: Sequence[Any]) -> bool:
+    """Whether a time signature stands before the first bar line of a part."""
+    for symbol in voice:
+        if is_metre(symbol):
+            return True
+        if "barline" in symbol.rhythm or symbol.rhythm.startswith("repeat"):
+            break
+    return False
+
+
 def _on_a_note(sign: Any, after: Sequence[Any], space: float) -> bool:
     for symbol in after:
         if symbol.rhythm.startswith(("note", "rest")) and symbol.image_coordinates:
@@ -153,12 +195,19 @@ def with_units_as_printed(
     """A page's symbols of one part, each time signature over the note value the page prints.
 
     homr says 8 for the 4 of some, and 3/4 comes out as 6/8. The bars have to be mended by then.
+    One that is plain to read is given the length it prints too (:func:`lengths_printed`).
     """
     bars, signs = bars_of(chords), metres_over(chords)
     new: dict[int, Any] = {}
     for sign in {id(sign): sign for sign in signs if id(sign) in seen}.values():
         length = _usual([bar for bar, over in zip(bars, signs, strict=True) if over is sign])
         likeness, unit = seen[id(sign)], int(sign.rhythm.split("/")[1])
+        plain = _plain(likeness)
+        if plain:
+            new[id(sign)] = copy.copy(sign)
+            new[id(sign)].rhythm = f"timeSignature/{plain.unit}"
+            new[id(sign)].printed = plain.length
+            continue
         alike = {metre.unit: how for metre, how in likeness.items() if metre.length == length}
         best = max(alike, key=lambda each: alike[each], default=unit)
         surely = best != unit and alike[best] - alike.get(unit, 0.0) >= SURER
@@ -166,6 +215,27 @@ def with_units_as_printed(
             new[id(sign)] = copy.copy(sign)
             new[id(sign)].rhythm = f"timeSignature/{best}"
     return [new.get(id(symbol), symbol) for symbol in voice]
+
+
+def _plain(likeness: Likeness) -> Metre | None:
+    """The metre that a time signature can only be, None where another looks much like it."""
+    best = max(likeness, key=lambda metre: likeness[metre])
+    others = [how for metre, how in likeness.items() if metre != best]
+    sure = likeness[best] >= PLAIN and likeness[best] - max(others, default=0.0) >= SURER
+    return best if sure else None
+
+
+def lengths_printed(lengths: Sequence[Fraction], chords: Sequence[Any]) -> list[Fraction]:
+    """How long the bars are under each time signature of a part: as it says where it is plain.
+
+    Args:
+        lengths: What homr works out from the bars, one for each time signature.
+        chords: homr's symbols, those that begin together in one ``SymbolChord``.
+    """
+    first = [chord.symbols[0] for chord in chords if chord.symbols]
+    signs = [symbol for symbol in first if is_metre(symbol)]
+    said = [getattr(sign, "printed", None) for sign in signs]
+    return [own or length for length, own in zip_longest(lengths, said[: len(lengths)])]
 
 
 def _usual(bars: Sequence[Sequence[Chord]], plain: bool = False) -> Fraction:

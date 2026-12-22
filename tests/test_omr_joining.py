@@ -72,6 +72,25 @@ def test_a_key_that_comes_back_a_page_after_another_is_kept():
     assert _said(joined)[1:] == [[("key", None, "1")], [("key", None, "0")]]
 
 
+def _unprinted(page):
+    """A page that prints no metre, with the one homr worked out from its bars."""
+    for time in page.iter("time"):
+        time.set("print-object", "no")
+    return page
+
+
+def test_a_page_that_prints_no_metre_goes_on_in_the_one_before():
+    later = [_unprinted(_page(_first(time=time))) for time in ("3/4", "4/4")]
+    joined = joined_pages([_page(_first(time="6/8")), *later, _page(_first(time="6/8"))])
+    assert _said(joined)[1:] == [[], [], []]
+
+
+def test_a_metre_not_printed_on_the_first_page_is_all_there_is():
+    joined = joined_pages([_unprinted(_page(_first())), _page(_first(time="3/4"))])
+    assert [name for name, _, _ in _said(joined)[0]] == ["divisions", "key", "time", "clef"]
+    assert _said(joined)[1] == [("time", None, "34")]
+
+
 def test_a_change_within_a_page_goes_on_over_the_turn():
     first = _page(_first(), _bar(2, key="G", time="3/4"))
     same = _page(_first(key="G", time="3/4"))
