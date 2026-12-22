@@ -697,6 +697,11 @@ fun ScoreView(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Color(inks.desk))
+            if (sheets != null) drawPaper(painter, view, sheets, inks)
+        }
+        MetronomeGhost(state, score, Modifier.fillMaxSize())
+        // A layer of its own: a step of the metronome behind it does not draw the notes again.
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
             if (sheets != null) {
                 val marked = overlay?.colours?.invoke()?.mapValues { it.value.toArgb() }
                     ?: state.chosen.associateWith { inks.chosen }
@@ -1035,6 +1040,29 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.pinch(
     }
 }
 
+/** The paper under the music: the sheets with their shadows, or the whole view. */
+private fun DrawScope.drawPaper(painter: Painter, view: ScoreViewState, sheets: Sheets, inks: Inks) {
+    val width = view.sheetWidth(sheets)
+    val height = view.sheetHeight(sheets)
+    drawIntoCanvas { canvas ->
+        val native = canvas.nativeCanvas
+        if (sheets.view != PAGES) { // the music is the page: no sheet, no desk
+            painter.fill.color = inks.paper
+            native.drawRect(0f, 0f, size.width, size.height, painter.fill)
+            return@drawIntoCanvas
+        }
+        for (index in sheets.pages.indices) {
+            val top = view.sheetTop(sheets, index)
+            val left = view.sheetLeft(sheets, index)
+            if (top > size.height || top + height < 0 || left > size.width || left + width < 0) continue
+            painter.fill.color = inks.shadow
+            native.drawRect(left + 3, top + 3, left + width + 3, top + height + 3, painter.fill)
+            painter.fill.color = inks.paper
+            native.drawRect(left, top, left + width, top + height, painter.fill)
+        }
+    }
+}
+
 private fun DrawScope.drawSheets(
     painter: Painter,
     dressPainter: PageDressPainter,
@@ -1052,21 +1080,11 @@ private fun DrawScope.drawSheets(
     val sheeted = sheets.view == PAGES
     drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
-        if (!sheeted) { // the music is the page: no sheet, no desk
-            painter.fill.color = inks.paper
-            native.drawRect(0f, 0f, size.width, size.height, painter.fill)
-        }
         sheets.pages.forEachIndexed { index, items ->
             val top = view.sheetTop(sheets, index)
             val left = view.sheetLeft(sheets, index)
             if (top > size.height || top + height < 0 || left > size.width || left + width < 0) {
                 return@forEachIndexed
-            }
-            if (sheeted) {
-                painter.fill.color = inks.shadow
-                native.drawRect(left + 3, top + 3, left + width + 3, top + height + 3, painter.fill)
-                painter.fill.color = inks.paper
-                native.drawRect(left, top, left + width, top + height, painter.fill)
             }
             painter.ink(inks.ink)
             native.save()

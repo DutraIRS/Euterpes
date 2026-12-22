@@ -46,7 +46,6 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import APP_NAME, SPONSOR_URL, settings
-from euterpes.core.metronome import beats_in
 from euterpes.core.selection import ScoreState
 from euterpes.core.transport import TransportState
 from euterpes.i18n import _
@@ -989,7 +988,7 @@ class MainWindow(QMainWindow):
     def _preview_ghost(self, open_now: bool) -> None:
         self._ghost_previewed = open_now
 
-    def _swing_ghost(self, ticking: bool, per_bar: int) -> None:
+    def _swing_ghost(self, ticking: bool) -> None:
         """The metronome behind the score: while it ticks, and while its size is chosen."""
         wanted, percent = self._ghost_wanted
         shown = (wanted and (ticking or self._ghost_previewed), self._metronome.view, percent)
@@ -1000,7 +999,7 @@ class MainWindow(QMainWindow):
             self._view.move_ghost(
                 self._player.swing() if ticking else None,
                 self._metronome.per_minute,
-                per_bar,
+                self._metronome.beats_per_bar,
                 self._metronome.pendulum.side,
             )
 
@@ -1065,10 +1064,7 @@ class MainWindow(QMainWindow):
             swinging,
             side=self._metronome.pendulum.side,
         )
-        metre = self._document.score.time_at(position)
-        self._swing_ghost(
-            ticking, beats_in(metre) if self._player.playing else self._metronome.beats_per_bar
-        )
+        self._swing_ghost(ticking)
 
     # Files and windows --------------------------------------------------------------------------
 

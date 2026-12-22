@@ -172,6 +172,8 @@
     </plurals>
     <string name="fewer_bars">Fewer bars of count-in</string>
     <string name="more_bars">More bars of count-in</string>
+    <string name="behind_score">Show it behind the score</string>
+    <string name="behind_score_size">Size of the metronome behind the score</string>
     <string name="metronome_with_score">While the score plays, the metronome clicks at the score\'s tempo.</string>
 
     <!-- The tuner -->

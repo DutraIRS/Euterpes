@@ -12,8 +12,7 @@ from PySide6.QtWidgets import QScrollArea
 
 from euterpes import settings
 from euterpes.core.lilypond import parse
-from euterpes.core.metronome import Swing, beats_in
-from euterpes.core.model import TimeSignature
+from euterpes.core.metronome import Swing
 from euterpes.core.timing import Timeline
 from euterpes.paths import resource_path
 from euterpes.services.player import Player
@@ -216,16 +215,23 @@ def test_it_looks_as_the_metronome_page_shows_the_beat(window):
     assert ball.width() / ball.height() > 3 > pendulum.width() / pendulum.height()
 
 
-def test_while_the_score_plays_its_bars_are_the_scores(window):
+def test_while_the_score_plays_its_bars_are_the_scores(window, qt):
     shown, clock = window
+    page = shown._metronome
+    page.choose_view("bar")
     shown._bar._ghost.setChecked(True)
     shown._bar._metronome.setChecked(True)
-    shown._tick()
-    assert shown._view.ghost._now[2] == settings.get(settings.PULSE_BEATS) == 4
+
+    def bars():
+        shown._tick()
+        page.refresh()
+        shown._view.grab()
+        return page.views["bar"]._per_bar, shown._view.ghost._views["bar"]._per_bar
+
+    assert bars() == (4, 4), "as many beats as the page was given"
     shown._player.play()
     clock.advance(0.5)
-    shown._tick()
-    assert shown._view.ghost._now[2] == 3, "a minuet"
+    assert bars() == (3, 3), "a minuet"
 
 
 def test_options_change_it_at_once(window):
@@ -237,8 +243,3 @@ def test_options_change_it_at_once(window):
     shown._bar._metronome.setChecked(True)
     shown._tick()
     assert shown._view.ghost.shown
-
-
-@pytest.mark.parametrize(("top", "bottom", "clicks"), [(3, 4, 3), (4, 4, 4), (6, 8, 2), (5, 8, 5)])
-def test_a_bar_has_as_many_beats_as_the_metronome_clicks(top, bottom, clicks):
-    assert beats_in(TimeSignature(top, bottom)) == clicks

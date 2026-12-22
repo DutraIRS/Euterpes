@@ -515,7 +515,7 @@
    "euterpes/core/importers/abc.py:775",
    "euterpes/core/importers/mei.py:467",
    "euterpes/core/importers/midi.py:286",
-   "euterpes/core/importers/musicxml.py:1586"
+   "euterpes/core/importers/musicxml.py:1594"
   ]
  },
  "A tuplet needs a fraction such as 3/2": {
@@ -887,7 +887,7 @@
  "Auto-break lines to fit the panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:429"
+   "euterpes/ui/main_window.py:428"
   ]
  },
  "Automatic ({ms} ms)": {
@@ -923,7 +923,7 @@
  "Bar {bar} · {minutes}:{seconds:04.1f}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1057"
+   "euterpes/ui/main_window.py:1056"
   ]
  },
  "Bar {number} of {count}": {
@@ -2292,7 +2292,7 @@
  "Euterpes will close once the audio file is written.": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1242"
+   "euterpes/ui/main_window.py:1238"
   ]
  },
  "Every note fits {instrument}'s range.": {
@@ -2907,31 +2907,31 @@
  "Hide the piano": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:402"
+   "euterpes/ui/main_window.py:401"
   ]
  },
  "Hide the practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:487"
+   "euterpes/ui/main_window.py:486"
   ]
  },
  "Hide the practice panel, or drag to resize it": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:489"
+   "euterpes/ui/main_window.py:488"
   ]
  },
  "Hide the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:472"
+   "euterpes/ui/main_window.py:471"
   ]
  },
  "Hide the text of the score (Ctrl+T), or drag to resize it": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:474"
+   "euterpes/ui/main_window.py:473"
   ]
  },
  "High contrast": {
@@ -3310,7 +3310,7 @@
  "LaTeX annotation": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:798"
+   "euterpes/ui/main_window.py:797"
   ]
  },
  "LaTeX block": {
@@ -6050,13 +6050,13 @@
  "Show the piano": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:402"
+   "euterpes/ui/main_window.py:401"
   ]
  },
  "Show the practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:488"
+   "euterpes/ui/main_window.py:487"
   ]
  },
  "Show the score": {
@@ -6069,13 +6069,13 @@
  "Show the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:473"
+   "euterpes/ui/main_window.py:472"
   ]
  },
  "Show the text of the score (Ctrl+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:475"
+   "euterpes/ui/main_window.py:474"
   ]
  },
  "Show two pages side by side, as a book's spread": {
@@ -6492,7 +6492,7 @@
  "Stop practicing to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:825",
+   "euterpes/ui/main_window.py:824",
    "euterpes/ui/staff_editor.py:229",
    "euterpes/ui/staff_editor.py:780"
   ]
@@ -6750,7 +6750,7 @@
  "Text annotation": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:798"
+   "euterpes/ui/main_window.py:797"
   ]
  },
  "Text block": {
@@ -6786,7 +6786,7 @@
  "Text:": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:802"
+   "euterpes/ui/main_window.py:801"
   ]
  },
  "That staff cannot move: it is written in several places.": {
@@ -6981,7 +6981,7 @@
  "the file keeps time with {divisions} divisions": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:1157"
+   "euterpes/core/importers/musicxml.py:1158"
   ]
  },
  "the file or its folder is no longer there": {
@@ -7410,7 +7410,7 @@
  "The run was recorded: Recordings… on the Practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:546"
+   "euterpes/ui/main_window.py:545"
   ]
  },
  "The same as the system": {

@@ -23,12 +23,14 @@ class Click:
         bar: The index of its bar in :attr:`Score.bars`. Count-in bars are -1, -2 and so on,
             counting back from the music. For a :class:`Pulse`, the bar counted from 0.
         beat: Its number within the bar, from 1.
+        per_bar: How many clicks a whole bar of its metre has.
     """
 
     time: float
     accent: bool
     bar: int
     beat: int
+    per_bar: int = 4
 
 
 def clicks(score: Score, timeline: Timeline, count_in_bars: int = 0) -> tuple[Click, ...]:
@@ -45,7 +47,7 @@ def clicks(score: Score, timeline: Timeline, count_in_bars: int = 0) -> tuple[Cl
     if count_in_bars < 0:
         raise ValueError(f"count_in_bars cannot be negative, got {count_in_bars}")
     found = [
-        Click(time, beat.accent, beat.bar, beat.beat)
+        Click(time, beat.accent, beat.bar, beat.beat, beats_in(score.time_at(beat.position)))
         for beat in beats(score)
         for time in timeline.occurrences(beat.position)
     ]
@@ -72,7 +74,7 @@ def _count_in(score: Score, timeline: Timeline, bars: int) -> list[Click]:
         if position < 0:
             beat = per_bar - (back - 1) % per_bar
             bar = -((back - 1) // per_bar) - 1
-            found.append(Click(timeline.written_seconds(position), beat == 1, bar, beat))
+            found.append(Click(timeline.written_seconds(position), beat == 1, bar, beat, per_bar))
     return found
 
 
@@ -86,11 +88,13 @@ class Swing:
             number and at the other end on the next.
         beat: The number within its bar of the last click, from 1.
         accent: Whether the last click began a bar.
+        per_bar: How many clicks a whole bar has where the metronome is now.
     """
 
     beats: float
     beat: int
     accent: bool
+    per_bar: int = 4
 
 
 class Pendulum:
@@ -112,7 +116,7 @@ class Pendulum:
         start, end = self._times[index], self._times[index + 1]
         fraction = (time - start) / (end - start) if end > start else 0.0
         click = self._clicks[max(last, 0)]
-        return Swing(index + fraction, click.beat, click.accent)
+        return Swing(index + fraction, click.beat, click.accent, click.per_bar)
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,12 +157,12 @@ class Pulse:
         """The pendulum at a time, counted from the first click."""
         beats = time / self.period
         index = math.floor(beats) % self.beats_per_bar
-        return Swing(beats, index + 1, index == 0)
+        return Swing(beats, index + 1, index == 0, self.beats_per_bar)
 
     def _click(self, number: int) -> Click:
         """The click with this number, counted from 0 at time 0."""
         bar, index = divmod(number, self.beats_per_bar)
-        return Click(number * self.period, index == 0, bar, index + 1)
+        return Click(number * self.period, index == 0, bar, index + 1, self.beats_per_bar)
 
 
 MARKINGS = (

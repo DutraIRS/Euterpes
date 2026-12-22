@@ -378,6 +378,24 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         save { putString("beat view", view.key) }
     }
 
+    /** Whether the metronome shows behind the score's notes while it ticks. */
+    var behindScore by mutableStateOf(preferences.getBoolean("behind score", false))
+        private set
+
+    /** How big it is there, in hundredths of what fits in the view. */
+    var behindScoreSize by mutableIntStateOf(preferences.getInt("behind score size", 60))
+        private set
+
+    fun showBehindScore(shown: Boolean) {
+        behindScore = shown
+        save { putBoolean("behind score", shown) }
+    }
+
+    fun changeBehindScoreSize(percent: Int) {
+        behindScoreSize = percent.coerceIn(GHOST_SMALLEST, GHOST_LARGEST)
+        save { putInt("behind score size", behindScoreSize) }
+    }
+
     /**
      * How long the picture (the cursor, the pendulums, the beat views) waits for the sound, in
      * milliseconds: Android plays sound a little after it says it has, by a delay each phone has
@@ -2654,7 +2672,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val rows = made.getJSONArray("clicks")
             scoreClicks = (0 until rows.length()).map {
                 val row = rows.getJSONArray(it)
-                ScoreClick(row.getDouble(0), row.getBoolean(1), row.getInt(2))
+                ScoreClick(row.getDouble(0), row.getBoolean(1), row.getInt(2), row.getInt(3))
             }
         }
         stretch = 100f / percent

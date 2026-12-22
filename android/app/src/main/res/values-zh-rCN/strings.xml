@@ -154,6 +154,8 @@
     </plurals>
     <string name="fewer_bars">减少预备拍小节数</string>
     <string name="more_bars">增加预备拍小节数</string>
+    <string name="behind_score">显示在乐谱后面</string>
+    <string name="behind_score_size">乐谱后面节拍器的大小</string>
     <string name="metronome_with_score">乐谱播放时，节拍器会按乐谱速度打拍。</string>
 
     <!-- The tuner -->

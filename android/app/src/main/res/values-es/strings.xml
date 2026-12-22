@@ -154,6 +154,8 @@
     </plurals>
     <string name="fewer_bars">Menos compases de cuenta previa</string>
     <string name="more_bars">Más compases de cuenta previa</string>
+    <string name="behind_score">Mostrarlo detrás de la partitura</string>
+    <string name="behind_score_size">Tamaño del metrónomo detrás de la partitura</string>
     <string name="metronome_with_score">Mientras suena la partitura, el metrónomo marca al tempo de la partitura.</string>
 
     <!-- The tuner -->

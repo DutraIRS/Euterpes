@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -57,33 +58,31 @@ private fun Swing.throughBar(perBar: Int): Float {
 fun BeatShown(state: AppState, view: BeatView, modifier: Modifier) {
     val palette = colours
     Canvas(modifier.pointerInput(Unit) { detectTapGestures { state.setMetronome(!state.metronomeOn) } }) {
-        val swing = state.swing
-        val perBar = state.beatsPerBar.coerceAtLeast(1)
-        fun beatColour(number: Int): Color {
-            val sounding = swing != null && swing.beat == number && swing.fresh()
-            return when {
-                !sounding -> palette.textMuted
-                number == 1 -> palette.accent
-                else -> palette.text
-            }
-        }
-        val inset = 12.dp.toPx()
-        val box = Size(size.width - 2 * inset, size.height - 2 * inset)
-        translateBy(inset) {
-            when (view) {
-                BeatView.BAR -> bar(palette, box, swing, perBar, ::beatColour)
-                BeatView.BALL -> ball(palette, box, swing, ::beatColour)
-                BeatView.CIRCLE -> circle(palette, box, swing, perBar, ::beatColour)
-                BeatView.PENDULUM -> Unit
-            }
-        }
+        drawBeat(view, palette, Offset.Zero, size, state.swing, state.beatsPerBar)
     }
 }
 
-private inline fun DrawScope.translateBy(inset: Float, block: DrawScope.() -> Unit) {
-    drawContext.transform.translate(inset, inset)
-    block()
-    drawContext.transform.translate(-inset, -inset)
+/** One of the views other than the pendulum, drawn in a box; at rest in bars of [resting] beats. */
+fun DrawScope.drawBeat(view: BeatView, palette: Palette, at: Offset, size: Size, swing: Swing?, resting: Int) {
+    val perBar = (swing?.perBar ?: resting).coerceAtLeast(1) // a score's own bars while it plays
+    fun beatColour(number: Int): Color {
+        val sounding = swing != null && swing.beat == number && swing.fresh()
+        return when {
+            !sounding -> palette.textMuted
+            number == 1 -> palette.accent
+            else -> palette.text
+        }
+    }
+    val inset = 12.dp.toPx()
+    val box = Size(size.width - 2 * inset, size.height - 2 * inset)
+    translate(at.x + inset, at.y + inset) {
+        when (view) {
+            BeatView.BAR -> bar(palette, box, swing, perBar, ::beatColour)
+            BeatView.BALL -> ball(palette, box, swing, ::beatColour)
+            BeatView.CIRCLE -> circle(palette, box, swing, perBar, ::beatColour)
+            BeatView.PENDULUM -> Unit
+        }
+    }
 }
 
 /** A row of marks, one for each beat of the bar, filling up as the bar goes by. */

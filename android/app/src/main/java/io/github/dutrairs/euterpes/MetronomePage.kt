@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.Color
@@ -42,6 +43,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -146,11 +149,35 @@ fun MetronomePage(state: AppState) {
                 stringResource(R.string.fewer_bars),
                 stringResource(R.string.more_bars),
             )
+            CheckRow(stringResource(R.string.behind_score), state.behindScore, state::showBehindScore)
+            if (state.behindScore) BehindScoreSize(state)
         }
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.metronome_with_score), color = palette.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
         val hint = if (state.beatView == BeatView.PENDULUM) R.string.metronome_hint else R.string.beat_view_hint
         Text(stringResource(hint), color = palette.textMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
+    }
+}
+
+/** How big the metronome behind the score is, from a fifth of the view to all of it. */
+@Composable
+private fun BehindScoreSize(state: AppState) {
+    val palette = colours
+    val name = stringResource(R.string.behind_score_size)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Slider(
+            value = state.behindScoreSize.toFloat(),
+            onValueChange = { state.changeBehindScoreSize(it.roundToInt()) },
+            valueRange = GHOST_SMALLEST.toFloat()..GHOST_LARGEST.toFloat(),
+            modifier = Modifier.width(160.dp).semantics { contentDescription = name },
+            colors = SliderDefaults.colors(
+                thumbColor = palette.accent,
+                activeTrackColor = palette.accent,
+                inactiveTrackColor = palette.borderStrong,
+            ),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text("${state.behindScoreSize} %", Modifier.width(48.dp), color = palette.textSecondary, fontSize = 14.sp)
     }
 }
 
@@ -166,8 +193,8 @@ private fun Pendulum(state: AppState, modifier: Modifier) {
     var heldAngle by remember { mutableFloatStateOf(0f) }
     var box by remember { mutableStateOf(Rect.Zero) }
 
-    fun pivot() = Offset(box.center.x, box.top + box.height * 0.8f)
-    fun length() = box.height * 0.72f
+    fun pivot() = pivotIn(box)
+    fun length() = stickIn(box)
     fun angleAt(point: Offset): Float {
         val p = pivot()
         val lean = Math.toDegrees(atan2((point.x - p.x).toDouble(), (p.y - point.y).toDouble())).toFloat()
@@ -222,61 +249,72 @@ private fun Pendulum(state: AppState, modifier: Modifier) {
         val width = side0 * 0.8f
         val height = side0
         box = Rect(Offset((size.width - width) / 2, (size.height - height) / 2), Size(width, height))
-        val top = box.top
-        val left = box.left
-        // The body: a tapering box, its ticks down the middle.
-        val body = Path().apply {
-            moveTo(left + width * 0.36f, top)
-            lineTo(left + width * 0.64f, top)
-            lineTo(left + width, top + height)
-            lineTo(left, top + height)
-            close()
+        val angle = if (held) heldAngle else leanOf(swing, state.swingSide)
+        drawPendulum(palette, box, swing, angle, state.perMinute)
+    }
+}
+
+/** Where the stick turns, in the box the pendulum is drawn in. */
+private fun pivotIn(box: Rect) = Offset(box.center.x, box.top + box.height * 0.8f)
+
+/** How long the stick is, in the box the pendulum is drawn in. */
+private fun stickIn(box: Rect) = box.height * 0.72f
+
+/** How far the stick leans, in degrees: to [side] on the first click, upright at rest. */
+fun leanOf(swing: Swing?, side: Float): Float =
+    if (swing == null) 0f else side * SWING_DEGREES * cos(PI * swing.beats).toFloat()
+
+/** The pendulum in a box, its stick at an angle in degrees, its weight where the tempo has it. */
+fun DrawScope.drawPendulum(palette: Palette, box: Rect, swing: Swing?, angle: Float, perMinute: Int) {
+    val (left, top) = box.topLeft
+    val (width, height) = box.size
+    // The body: a tapering box, its ticks down the middle.
+    val body = Path().apply {
+        moveTo(left + width * 0.36f, top)
+        lineTo(left + width * 0.64f, top)
+        lineTo(left + width, top + height)
+        lineTo(left, top + height)
+        close()
+    }
+    drawPath(body, palette.surfaceAlt)
+    drawPath(body, palette.borderStrong, style = Stroke(max(1f, width / 90f)))
+    val centre = left + width / 2
+    for (step in 0 until 9) {
+        val y = top + height * (0.14f + step * 0.06f)
+        drawLine(palette.textMuted, Offset(centre - 4.dp.toPx(), y), Offset(centre + 4.dp.toPx(), y), 1f)
+    }
+    // The stick, its weight and the pivot.
+    val pivot = pivotIn(box)
+    val length = stickIn(box)
+    val radians = Math.toRadians(angle.toDouble())
+    val tip = Offset(pivot.x + length * sin(radians).toFloat(), pivot.y - length * cos(radians).toFloat())
+    val thick = max(1.6f, length / 55f)
+    drawLine(palette.text, pivot, tip, thick, StrokeCap.Round)
+    val share = ((perMinute - AppState.SLOWEST).toFloat() / (AppState.FASTEST - AppState.SLOWEST)).coerceIn(0f, 1f)
+    val along = length * (0.85f - 0.6f * share)
+    val weight = Offset(pivot.x + along * sin(radians).toFloat(), pivot.y - along * cos(radians).toFloat())
+    val fresh = swing != null && swing.beats - floor(swing.beats) < 0.25
+    val weightColour = if (swing != null && swing.accent && fresh) palette.accent else palette.textSecondary
+    val w = max(3f, length / 9f)
+    rotate(angle, weight) {
+        drawRoundRect(
+            weightColour,
+            Offset(weight.x - w * 0.7f, weight.y - w * 0.5f),
+            Size(w * 1.4f, w),
+            CornerRadius(2.dp.toPx()),
+        )
+    }
+    drawCircle(palette.text, thick * 1.4f, pivot)
+    // The beat in the bar, under the pivot, flashing as it clicks.
+    if (swing != null) {
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = android.graphics.Paint.Align.CENTER
+            textSize = max(10f, height * 0.16f * 0.55f)
+            isFakeBoldText = true
+            color = (if (swing.accent && fresh) palette.accent else if (fresh) palette.text else palette.textSecondary)
+                .toArgb()
         }
-        drawPath(body, palette.surfaceAlt)
-        drawPath(body, palette.borderStrong, style = Stroke(max(1f, width / 90f)))
-        val centre = left + width / 2
-        for (step in 0 until 9) {
-            val y = top + height * (0.14f + step * 0.06f)
-            drawLine(palette.textMuted, Offset(centre - 4.dp.toPx(), y), Offset(centre + 4.dp.toPx(), y), 1f)
-        }
-        // The stick, its weight and the pivot.
-        val angle = when {
-            held -> heldAngle
-            swing != null -> state.swingSide * SWING_DEGREES * cos(PI * swing.beats).toFloat()
-            else -> 0f
-        }
-        val pivot = pivot()
-        val length = length()
-        val radians = Math.toRadians(angle.toDouble())
-        val tip = Offset(pivot.x + length * sin(radians).toFloat(), pivot.y - length * cos(radians).toFloat())
-        val thick = max(1.6f, length / 55f)
-        drawLine(palette.text, pivot, tip, thick, StrokeCap.Round)
-        val share = ((state.perMinute - AppState.SLOWEST).toFloat() / (AppState.FASTEST - AppState.SLOWEST)).coerceIn(0f, 1f)
-        val along = length * (0.85f - 0.6f * share)
-        val weight = Offset(pivot.x + along * sin(radians).toFloat(), pivot.y - along * cos(radians).toFloat())
-        val fresh = swing != null && swing.beats - floor(swing.beats) < 0.25
-        val weightColour = if (swing != null && swing.accent && fresh) palette.accent else palette.textSecondary
-        val w = max(3f, length / 9f)
-        rotate(angle, weight) {
-            drawRoundRect(
-                weightColour,
-                Offset(weight.x - w * 0.7f, weight.y - w * 0.5f),
-                Size(w * 1.4f, w),
-                CornerRadius(2.dp.toPx()),
-            )
-        }
-        drawCircle(palette.text, thick * 1.4f, pivot)
-        // The beat in the bar, under the pivot, flashing as it clicks.
-        if (swing != null) {
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                textAlign = android.graphics.Paint.Align.CENTER
-                textSize = max(10f, height * 0.16f * 0.55f)
-                isFakeBoldText = true
-                color = (if (swing.accent && fresh) palette.accent else if (fresh) palette.text else palette.textSecondary)
-                    .toArgb()
-            }
-            drawContext.canvas.nativeCanvas.drawText(swing.beat.toString(), centre, top + height * 0.95f, paint)
-        }
+        drawContext.canvas.nativeCanvas.drawText(swing.beat.toString(), centre, top + height * 0.95f, paint)
     }
 }
 

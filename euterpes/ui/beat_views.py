@@ -45,7 +45,9 @@ class BeatView(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
     def set_swing(self, swing: Swing | None, per_bar: int) -> None:
-        """Show the metronome at ``swing``, or at rest with None, in bars of ``per_bar`` beats."""
+        """Show the metronome at ``swing``, or at rest with None in bars of ``per_bar`` beats."""
+        if swing is not None:
+            per_bar = swing.per_bar  # a score's own bars while it plays
         if (swing, per_bar) != (self._swing, self._per_bar):
             self._swing, self._per_bar = swing, max(per_bar, 1)
             self.update()

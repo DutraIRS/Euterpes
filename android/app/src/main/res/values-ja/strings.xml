@@ -171,6 +171,8 @@
     </plurals>
     <string name="fewer_bars">カウントインの小節を減らす</string>
     <string name="more_bars">カウントインの小節を増やす</string>
+    <string name="behind_score">スコアの後ろに表示</string>
+    <string name="behind_score_size">スコアの後ろのメトロノームのサイズ</string>
     <string name="metronome_with_score">スコアの再生中、メトロノームはスコアのテンポで鳴ります。</string>
 
     <!-- The tuner -->

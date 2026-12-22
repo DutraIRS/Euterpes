@@ -158,6 +158,8 @@
     </plurals>
     <string name="fewer_bars">مازورات عدّ أقل</string>
     <string name="more_bars">مازورات عدّ أكثر</string>
+    <string name="behind_score">إظهاره خلف المدونة</string>
+    <string name="behind_score_size">حجم المترونوم خلف المدونة</string>
     <string name="metronome_with_score">أثناء تشغيل المدونة، ينقر المترونوم بسرعة المدونة.</string>
 
     <!-- The tuner -->

@@ -62,6 +62,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The metronome's **bar and circle views follow the score's own bars** while it plays: over a waltz
+  they showed the four beats set on the Metronome page.
+- Android: the **metronome behind the score** too, set on the Metronome page with its size.
 - A dense bar is timed about a quarter sooner, with the same answer.
 - Scans are read **with about a third less work for the processor**, and a dense page sooner: the
   staves of a page, its words and its digits are read side by side, and a model that waits for its

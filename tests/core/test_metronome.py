@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from euterpes.core.metronome import Click, Pulse, TapTempo, clicks
+from euterpes.core.metronome import Click, Pendulum, Pulse, TapTempo, clicks
 from euterpes.core.model import Section
 from euterpes.core.timing import Timeline
 from tests.builders import simple_score
@@ -22,12 +22,12 @@ def clicks_of(built, count_in_bars=0):
 def test_every_beat_clicks_with_the_first_of_each_bar_accented():
     found = clicks_of(simple_score("C4:3/4 D4:3/4", time=(3, 4), tempo=120))
     assert found == (
-        Click(0.0, True, 0, 1),
-        Click(0.5, False, 0, 2),
-        Click(1.0, False, 0, 3),
-        Click(1.5, True, 1, 1),
-        Click(2.0, False, 1, 2),
-        Click(2.5, False, 1, 3),
+        Click(0.0, True, 0, 1, 3),
+        Click(0.5, False, 0, 2, 3),
+        Click(1.0, False, 0, 3, 3),
+        Click(1.5, True, 1, 1, 3),
+        Click(2.0, False, 1, 2, 3),
+        Click(2.5, False, 1, 3, 3),
     )
 
 
@@ -45,14 +45,14 @@ def test_a_count_in_adds_whole_bars_before_the_music():
     found = clicks_of(simple_score("C4:3/4", time=(3, 4)), count_in_bars=2)
     count_in = [click for click in found if click.time < 0]
     assert count_in == [
-        Click(-6.0, True, -2, 1),
-        Click(-5.0, False, -2, 2),
-        Click(-4.0, False, -2, 3),
-        Click(-3.0, True, -1, 1),
-        Click(-2.0, False, -1, 2),
-        Click(-1.0, False, -1, 3),
+        Click(-6.0, True, -2, 1, 3),
+        Click(-5.0, False, -2, 2, 3),
+        Click(-4.0, False, -2, 3, 3),
+        Click(-3.0, True, -1, 1, 3),
+        Click(-2.0, False, -1, 2, 3),
+        Click(-1.0, False, -1, 3, 3),
     ]
-    assert found[len(count_in)] == Click(0.0, True, 0, 1)
+    assert found[len(count_in)] == Click(0.0, True, 0, 1, 3)
 
 
 def test_a_count_in_leaves_out_the_beats_of_a_pickup():
@@ -86,10 +86,10 @@ def test_the_pulse_clicks_regularly_with_accents_on_each_bar():
     pulse = Pulse(per_minute=120, beats_per_bar=3)
     assert pulse.period == 0.5
     assert pulse.clicks_between(0.0, 2.0) == (
-        Click(0.0, True, 0, 1),
-        Click(0.5, False, 0, 2),
-        Click(1.0, False, 0, 3),
-        Click(1.5, True, 1, 1),
+        Click(0.0, True, 0, 1, 3),
+        Click(0.5, False, 0, 2, 3),
+        Click(1.0, False, 0, 3, 3),
+        Click(1.5, True, 1, 1, 3),
     )
     assert pulse.clicks_between(0.25, 0.5) == ()
 
@@ -150,8 +150,6 @@ def test_tap_tempo_needs_room_for_two_taps():
 
 
 def test_the_pendulum_is_at_an_end_on_every_click_and_half_way_between():
-    from euterpes.core.metronome import Pendulum
-
     clicks_ = [Click(0.0, True, 0, 1), Click(0.5, False, 0, 2), Click(1.5, False, 0, 3)]
     pendulum = Pendulum(clicks_)
     assert pendulum.at(0.0).beats == 0.0
@@ -163,16 +161,12 @@ def test_the_pendulum_is_at_an_end_on_every_click_and_half_way_between():
 
 
 def test_the_pendulum_keeps_the_nearest_pace_beyond_the_clicks():
-    from euterpes.core.metronome import Pendulum
-
     pendulum = Pendulum([Click(0.0, True, 0, 1), Click(1.0, False, 0, 2)])
     assert pendulum.at(-0.5).beats == pytest.approx(-0.5)
     assert pendulum.at(2.5).beats == pytest.approx(2.5)
 
 
 def test_a_pendulum_needs_two_clicks():
-    from euterpes.core.metronome import Pendulum
-
     assert Pendulum([Click(0.0, True, 0, 1)]).at(0.0) is None
 
 
@@ -182,3 +176,14 @@ def test_the_pulse_swings_with_its_beats():
     assert (pulse.swing_at(0.75).beat, pulse.swing_at(0.75).accent) == (2, False)
     assert pulse.swing_at(1.6).accent
     assert pulse.swing_at(-0.1).beat == 3
+
+
+@pytest.mark.parametrize(
+    ("time", "clicks_a_bar"), [((3, 4), 3), ((4, 4), 4), ((6, 8), 2), ((5, 8), 5)]
+)
+def test_a_swing_knows_how_many_clicks_its_bar_has(time, clicks_a_bar):
+    found = clicks_of(simple_score("C4:3/4 D4:3/4", time=time), count_in_bars=1)
+    assert {click.per_bar for click in found} == {clicks_a_bar}
+    swing = Pendulum(found).at(0.1)
+    assert swing is not None and swing.per_bar == clicks_a_bar
+    assert Pulse(90, beats_per_bar=5).swing_at(1.0).per_bar == 5

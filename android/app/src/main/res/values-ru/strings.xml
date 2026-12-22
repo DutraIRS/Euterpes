@@ -156,6 +156,8 @@
     </plurals>
     <string name="fewer_bars">Меньше тактов отсчёта</string>
     <string name="more_bars">Больше тактов отсчёта</string>
+    <string name="behind_score">Показывать за нотами</string>
+    <string name="behind_score_size">Размер метронома за нотами</string>
     <string name="metronome_with_score">Пока играет партитура, метроном щёлкает в её темпе.</string>
 
     <!-- The tuner -->

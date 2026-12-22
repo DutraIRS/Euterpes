@@ -109,11 +109,14 @@ abstract class SoundStream {
     }
 }
 
-/** Where the pendulum is: clicks gone by with a fraction, the beat in its bar, and its accent. */
-data class Swing(val beats: Double, val beat: Int, val accent: Boolean)
+/**
+ * Where the pendulum is: clicks gone by with a fraction, the beat in its bar, its accent, and how
+ * many clicks a whole bar has there.
+ */
+data class Swing(val beats: Double, val beat: Int, val accent: Boolean, val perBar: Int)
 
-/** A click of the score's metronome: when in the file, whether accented, its beat in the bar. */
-class ScoreClick(val seconds: Double, val accent: Boolean, val beat: Int)
+/** A click of the score's metronome: when in the file, whether accented, its beat, the bar's beats. */
+class ScoreClick(val seconds: Double, val accent: Boolean, val beat: Int, val perBar: Int)
 
 /**
  * The pendulum over the score's clicks, whatever their spacing, as the desktop's
@@ -128,7 +131,7 @@ fun swingAt(clicks: List<ScoreClick>, seconds: Double): Swing? {
     val end = clicks[index + 1].seconds
     val fraction = if (end > start) (seconds - start) / (end - start) else 0.0
     val click = clicks[last.coerceAtLeast(0)]
-    return Swing(index + fraction, click.beat, click.accent)
+    return Swing(index + fraction, click.beat, click.accent, click.perBar)
 }
 
 /**
@@ -184,7 +187,7 @@ class Metronome : SoundStream() {
         if (!playing) return null
         val beats = ((playedFrames() - late * SAMPLE_RATE) / period).coerceAtLeast(0.0)
         val index = (floor(beats).toLong() % beatsPerBar).toInt()
-        return Swing(beats, index + 1, accentFirst && index == 0)
+        return Swing(beats, index + 1, accentFirst && index == 0, beatsPerBar)
     }
 
     /** Seconds of clicks the speaker has played since they started. */

@@ -154,6 +154,8 @@
     </plurals>
     <string name="fewer_bars">Weniger Vorzähltakte</string>
     <string name="more_bars">Mehr Vorzähltakte</string>
+    <string name="behind_score">Hinter der Partitur zeigen</string>
+    <string name="behind_score_size">Größe des Metronoms hinter der Partitur</string>
     <string name="metronome_with_score">Während die Partitur spielt, klickt das Metronom im Tempo der Partitur.</string>
 
     <!-- The tuner -->

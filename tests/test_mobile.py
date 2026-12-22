@@ -844,7 +844,7 @@ def test_the_metronome_and_count_in_are_written_into_the_midi(tmp_path):
 
     ticking = json.loads(mobile.write_midi_file(str(tmp_path / "click.mid"), 100, True))
     assert [row[0] for row in ticking["clicks"]] == [0, 1, 2, 3, 4, 5]
-    assert [row[2] for row in ticking["clicks"][:4]] == [1, 2, 3, 1]
+    assert [row[2:] for row in ticking["clicks"][:4]] == [[1, 3], [2, 3], [3, 3], [1, 3]]
 
     counted = json.loads(mobile.write_midi_file(str(tmp_path / "in.mid"), 200, False, 1))
     assert counted["lead"] == 1.5 and counted["seconds"] == 3
