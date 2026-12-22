@@ -746,8 +746,8 @@ class _PartState:
 
     divisions: int = 1
     staves: int = 1
-    tuplets: list[int] = field(default_factory=list)
-    """The ids of the tuplets currently open, innermost last."""
+    tuplets: dict[str, dict[str, int]] = field(default_factory=dict)
+    """The ids of the tuplets each voice has open by their number in the file, innermost last."""
     pending_dynamic: dict[int, str] = field(default_factory=dict)
     dynamics_above: set[int] = field(default_factory=set)
     """The staves whose waiting dynamic is placed over the staff."""
@@ -915,6 +915,7 @@ class _Reader:
             span = self._grid.spans[measure.get("number", "")] if self._grid else None
             if span is not None:
                 start = span[0]  # a bar the part lacks stays empty
+                state.tuplets.clear()  # an engine tells the tuplets of each bar by themselves
             until = None
             if number < len(self.spans):
                 start, until = self.spans[number]
@@ -1352,21 +1353,27 @@ class _Reader:
         )
 
     def _tuplets(self, element: ElementTree.Element, state: _PartState) -> tuple[Tuplet, ...]:
-        """The tuplets the note sits in, outermost first, from the open stack and this note."""
+        """The tuplets the note sits in, outermost first, from the open stack and this note.
+
+        A file may write the notes of two voices by turns: those of one end no tuplet of the
+        other. One that begins with the number of an open one ends that: nested ones differ in it.
+        """
+        still_open = state.tuplets.setdefault(element.findtext("voice") or "", {})
         modification = element.find("time-modification")
         if modification is None:
-            state.tuplets.clear()
+            still_open.clear()
             return ()
         actual = int(modification.findtext("actual-notes") or 3)
         normal = int(modification.findtext("normal-notes") or 2)
         if actual <= 0 or normal <= 0:  # a tuplet of no notes: the note is read as a plain one
-            state.tuplets.clear()
+            still_open.clear()
             return ()
         marks = element.findall("notations/tuplet")
         opening = [mark for mark in marks if mark.get("type") == "start"]
-        if opening or not state.tuplets:
-            state.tuplets.append(self._next_tuplet)
+        if opening or not still_open:
             marked = opening[0] if opening else ElementTree.Element("tuplet")
+            still_open.pop(marked.get("number", "1"), None)
+            still_open[marked.get("number", "1")] = self._next_tuplet
             self._looks[self._next_tuplet] = (
                 marked.get("show-number") != "none",
                 marked.get("bracket") != "no",
@@ -1374,10 +1381,11 @@ class _Reader:
             self._next_tuplet += 1
         found = tuple(
             Tuplet(tuplet_id, actual, normal, *self._looks[tuplet_id])
-            for tuplet_id in state.tuplets
+            for tuplet_id in still_open.values()
         )
-        if any(mark.get("type") == "stop" for mark in marks):
-            state.tuplets.pop()
+        for mark in marks:
+            if mark.get("type") == "stop":
+                still_open.pop(mark.get("number", "1"), None)
         return found
 
     def _direction(

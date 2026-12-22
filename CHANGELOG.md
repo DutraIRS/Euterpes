@@ -380,6 +380,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A MusicXML file that writes the notes of two voices by turns keeps its **tuplets** whole: a plain
+  note of one hand ended the tuplet of the other, and each of its notes became a tuplet of its own,
+  or one inside another. A scan is read from such a file.
 - A scan's **tenuto marks** stay: a run of them was taken for the dashes of a `cresc.` line,
   wherever the page's text said `cresc.` or `dim.`, and dropped. Only the tenuto marks under a
   dashed line the page shows are taken for its dashes now.

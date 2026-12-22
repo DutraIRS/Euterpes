@@ -19,7 +19,7 @@ from euterpes.core.importers.notate import note_values, pieces, silences
 from euterpes.core.importers.writing import write_duration, write_key, write_pitch
 from euterpes.core.lilypond import parse
 from euterpes.core.midifile import write_midi
-from euterpes.core.model import Barline, Event, EventKind, GroupKind, Note
+from euterpes.core.model import Barline, Event, EventKind, GroupKind, Note, Score
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.playback import PlayedNote
 from tests.builders import melody, score, simple_score, staff
@@ -308,6 +308,89 @@ def test_a_tuplet_of_no_notes_is_read_as_a_plain_note():
     )
     score = read_musicxml(_page("", notes))
     assert all(not event.tuplets for event in score.events())
+
+
+@pytest.mark.parametrize("lower", [(30, 1, 1), (20, 3, 2)], ids=["plain", "a triplet"])
+def test_two_voices_written_by_turns_end_none_of_each_others_tuplets(lower):
+    """Five semiquavers over quavers of the other hand, each of these after one of the five."""
+
+    def note(voice: int, index: int, length: int, actual: int, normal: int) -> str:
+        mark = {0: "start", actual - 1: "stop"}.get(index) if actual > 1 else None
+        value = {1: "16th", 2: "eighth"}[voice]
+        return (
+            f"<note><pitch><step>C</step><octave>{6 - voice}</octave></pitch>"
+            f"<duration>{length}</duration><voice>{voice}</voice><type>{value}</type>"
+            + (
+                f"<time-modification><actual-notes>{actual}</actual-notes>"
+                f"<normal-notes>{normal}</normal-notes></time-modification>"
+                if actual > 1
+                else ""
+            )
+            + (f'<notations><tuplet type="{mark}"/></notations>' if mark else "")
+            + "</note>"
+        )
+
+    def move(place: int, to: int) -> str:
+        way = "backup" if to < place else "forward"
+        return f"<{way}><duration>{abs(to - place)}</duration></{way}>" if to != place else ""
+
+    length, actual, _normal = lower
+    notes, count = "", 60 // length
+    for index in range(5):
+        notes += note(1, index, 12, 5, 4)
+        if index < count:
+            notes += move(12 * index + 12, length * index) + note(2, index, *lower)
+            notes += move(length * index + length, 12 * index + 12)
+    page = _page("", notes).replace(b"<divisions>1<", b"<divisions>60<")
+    tuplets: dict[int, list[int]] = {}
+    for event in read_musicxml(page).events():
+        for tuplet in event.tuplets:
+            tuplets.setdefault(tuplet.id, []).append(tuplet.numerator)
+    assert sorted(tuplets.values()) == ([[3] * 3] if actual == 3 else []) + [[5] * 5]
+
+
+def _triplets(*bars: str) -> bytes:
+    """Bars of 2/4 in triplet quavers: ``[`` before one begins a tuplet, ``]`` ends it."""
+    measures = ""
+    for number, bar in enumerate(bars, 1):
+        notes = ""
+        for sign in bar.split():
+            marks = [("start", "[" in sign), ("stop", "]" in sign)]
+            said = "".join(f'<tuplet type="{kind}"/>' for kind, there in marks if there)
+            notes += (
+                "<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration>"
+                "<type>eighth</type><time-modification><actual-notes>3</actual-notes>"
+                "<normal-notes>2</normal-notes></time-modification>"
+                f"<notations>{said}</notations></note>"
+            )
+        measures += f'<measure number="{number}">'
+        if number == 1:
+            measures += (
+                "<attributes><divisions>12</divisions>"
+                "<time><beats>2</beats><beat-type>4</beat-type></time></attributes>"
+            )
+        measures += f"{notes}</measure>"
+    page = f'<score-partwise><part-list/><part id="P1">{measures}</part></score-partwise>'
+    return page.encode()
+
+
+def _in_tuplets(score: Score) -> list[list[Fraction]]:
+    """Where the notes of each tuplet begin; one inside another tells of itself again."""
+    tuplets: dict[int, list[Fraction]] = {}
+    for event in score.events():
+        for tuplet in event.tuplets:
+            tuplets.setdefault(tuplet.id, []).append(event.onset * 12)
+    return sorted(tuplets.values())
+
+
+def test_a_tuplet_that_begins_ends_the_one_nobody_ended():
+    score = read_musicxml(_triplets("[c c c [c c c]", "[c c c] [c c c]"))
+    assert _in_tuplets(score) == [[k, k + 1, k + 2] for k in (0, 3, 6, 9)]
+
+
+def test_no_tuplet_of_a_page_read_by_an_engine_goes_on_past_its_bar():
+    score = read_musicxml(_triplets("[c c c] [c c c", "c c c] [c c c]"), fit_bars=True)
+    assert _in_tuplets(score) == [[k, k + 1, k + 2] for k in (0, 3, 6, 9)]
 
 
 @pytest.mark.parametrize("brackets", [False, True])
