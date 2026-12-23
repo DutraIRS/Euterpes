@@ -93,6 +93,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A photo or picture of a page that does not say its size is taken as a sheet of A4, so its
+  lines of music stand on one page as in the picture, not spilt over a second one.
+- A scanned line of music with a tempo mark over it stands where the page has it, not a few
+  millimetres lower: its place is fitted once the words over it are settled.
+- At constant speed, a score that places its lines by hand is set close together: its lines are
+  broken anew there, and no longer sent to the places of the lines of the page.
 - PDFs of a file with one score, or with none, keep its pages of words: those before a `\pageBreak`
   or in a `\bookpart` of their own were left out, and so were the words of a file with no music.
 - A `\with-url` beside other words in a markup is a link on its own words; its address was printed.

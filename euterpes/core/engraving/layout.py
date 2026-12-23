@@ -460,7 +460,8 @@ def layout_score(
     Raises:
         ValueError: If constant-speed spacing is asked for without ``seconds_at``.
     """
-    if options.spacing is Spacing.CONSTANT_SPEED and seconds_at is None:
+    by_time = options.spacing is Spacing.CONSTANT_SPEED
+    if by_time and seconds_at is None:
         raise ValueError("constant-speed spacing needs the seconds of each position")
     header = _header(score, options) if options.title else []
     margin = GROUP_MARGIN if score.groups else LEFT_MARGIN
@@ -502,7 +503,8 @@ def layout_score(
     for number, (plan, lines) in enumerate(zip(plans, drawn, strict=True)):
         top, bottom = _extent(lines.items)
         counted = _extent(_counted(lines, lines.items))
-        place = score.system_place(score.bars[plan.bars[0]].start)
+        # At constant speed the lines are not the file's, whose places would scatter them.
+        place = None if by_time else score.system_place(score.bars[plan.bars[0]].start)
         offset = None if place is None else place.y_offset
         spaced = _drop(score, lines, counted, before, offset)
         dy = y - top if spaced is None else spaced

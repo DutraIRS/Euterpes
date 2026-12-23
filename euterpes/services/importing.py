@@ -39,6 +39,7 @@ from euterpes.core.importers.scanned import (
     with_usual_repeats,
 )
 from euterpes.core.lilypond import parse
+from euterpes.core.model import Score
 from euterpes.core.ports import OmrEngine, PageSymbols, PdfAttachments, SoundFileListener, Watch
 from euterpes.core.reading import build
 from euterpes.core.recording import MAX_SECONDS
@@ -277,7 +278,9 @@ class Importer:
             if any(page.pictures > 0 and not build.holds_music(page) for page in pages):
                 return None
             data, unsolved = build.read_score(pages)
-            text = write_book([own_beams(score, sure=True) for score in read_musicxml_book(data)])
+            text = write_book(
+                read_musicxml_book(data, finish=lambda _, score: own_beams(score, sure=True))
+            )
         except Exception:  # whatever a strange page breaks, the engine can still read its picture
             log.exception("could not read %s from its own signs", path.name)
             return None
@@ -296,14 +299,12 @@ class Importer:
         folder = Path(tempfile.mkdtemp(prefix="euterpes-scan-"))
         try:
             found = engine.recognise(path, folder, watch)
-            read = read_musicxml_book(found.read_bytes(), fit_bars=True)
             words = self._words(path)  # the page's own titles: the first score's
-            text = write_book(
-                [
-                    prose(with_usual_repeats(tidy(score, words if not number else [])))
-                    for number, score in enumerate(read)
-                ]
-            )
+
+            def finish(number: int, score: Score) -> Score:
+                return prose(with_usual_repeats(tidy(score, [] if number else words)))
+
+            text = write_book(read_musicxml_book(found.read_bytes(), fit_bars=True, finish=finish))
         except (RuntimeError, ValueError, ArithmeticError, OSError) as error:
             raise ImportFailedError(
                 N_("{engine} could not read {name}: {reason}"),

@@ -818,6 +818,12 @@ def test_the_pages_layout_is_written_from_its_lines_ink_and_bar_lines():
     assert measures[0].findtext("print/system-layout/top-system-distance") == "400.00"
     assert measures[2].findtext("print/system-layout/system-distance") == "440.00"
     assert measures[2].findtext("print/staff-layout/staff-distance") == "80.00"
+    assert score.findtext("defaults/page-layout/page-height") == "1600.00"
+    found.dpi = 72.0  # a camera's word: the page is taken as a sheet of A4, 210 mm wide
+    omr_worker._write_layout(score, found)
+    assert score.findtext("defaults/scaling/millimeters") == "5.25"
+    assert score.findtext("defaults/page-layout/page-width") == "1600.00"
+    assert score.findtext("defaults/page-layout/page-height") == "2262.86"
 
 
 def test_the_footnotes_of_every_page_are_kept_when_the_pages_are_joined(tmp_path):

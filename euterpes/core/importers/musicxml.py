@@ -14,7 +14,7 @@ import copy
 import io
 import re
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import pairwise
@@ -136,7 +136,7 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
     Raises:
         MusicXmlError: If it is not readable partwise MusicXML.
     """
-    return _read(_partwise(data), fit_bars)
+    return fit_system_places(*_read(_partwise(data), fit_bars))
 
 
 PIECE = "euterpes-piece"
@@ -153,7 +153,13 @@ TIMED = "euterpes-timed"
 nothing the engine made up is left in it to undo."""
 
 
-def read_musicxml_book(data: bytes, fit_bars: bool = False) -> tuple[Score, ...]:
+Finish = Callable[[int, Score], Score]
+"""What is still done to each score of a file, by its number, before its lines are placed."""
+
+
+def read_musicxml_book(
+    data: bytes, fit_bars: bool = False, finish: Finish | None = None
+) -> tuple[Score, ...]:
     """Read a MusicXML file into the scores it holds, one after another, as a book prints them.
 
     A file marks where a piece begins at a measure (:data:`PIECE`); the pieces are read
@@ -161,21 +167,24 @@ def read_musicxml_book(data: bytes, fit_bars: bool = False) -> tuple[Score, ...]
     it, the running key, time and clefs carried over, and its first line placed from the top
     of the page. A file with no mark gives the one score :func:`read_musicxml` reads.
 
+    A line of music is placed by its ink, so what changes the ink of a score once it is read
+    (its words made a tempo mark, its beams) is given as ``finish``.
+
     Raises:
         MusicXmlError: If it is not readable partwise MusicXML.
     """
     root = _partwise(data)
     starts = _piece_starts(root)
-    if not starts:
-        return (_read(root, fit_bars),)
     scores = []
     bounds: list[int | None] = [0, *starts, None]
     for number, (start, end) in enumerate(pairwise(bounds)):
-        piece, head = _piece(root, start or 0, end, last=end is None)
-        score = _read(piece, fit_bars)
+        piece, head = _piece(root, start or 0, end, last=end is None) if starts else (root, ())
+        score, staff_tops = _read(piece, fit_bars)
         if number:
             score = replace(score, header=(), paragraphs=(*head, *score.paragraphs))
-        scores.append(score)
+        if finish is not None:
+            score = finish(number, score)
+        scores.append(fit_system_places(score, staff_tops))
     return tuple(scores)
 
 
@@ -338,8 +347,8 @@ def _place_from_the_top(measure: ElementTree.Element, top: float | None) -> None
         system.insert(at, distance)
 
 
-def _read(root: ElementTree.Element, fit_bars: bool) -> Score:
-    """A partwise score's root as a score model."""
+def _read(root: ElementTree.Element, fit_bars: bool) -> tuple[Score, dict[Fraction, float]]:
+    """A partwise score's root as a score model, and where each placed line's staff stands."""
     reader = _Reader(
         _part_names(root), grid(root.findall("part")) if fit_bars else None, _part_sounds(root)
     )
@@ -352,11 +361,11 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> Score:
         reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
         reader.read_part(part)
-    score = reader.score(header, _texts(root) + _footnotes(root), _defaults(root))
+    score, staff_tops = reader.score(header, _texts(root) + _footnotes(root), _defaults(root))
     fields = root.iterfind("identification/miscellaneous/miscellaneous-field")
     if any(entry.get("name") == UNNUMBERED for entry in fields):
-        return replace(score, first_page_numbered=False)
-    return with_margins(score, root)
+        return replace(score, first_page_numbered=False), staff_tops
+    return with_margins(score, root), staff_tops
 
 
 STAFF_TENTHS = 40.0
@@ -1615,7 +1624,8 @@ class _Reader:
         header: tuple[tuple[str, str], ...],
         paragraphs: tuple[Paragraph, ...] = (),
         page: _PageDefaults | None = None,
-    ) -> Score:
+    ) -> tuple[Score, dict[Fraction, float]]:
+        """The score read, and where its file stands each line's first staff, by position."""
         times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
         unbarred = self._grid is not None and self._grid.unbarred
@@ -1650,7 +1660,7 @@ class _Reader:
             if count > 1:
                 groups.append(StaffGroup(GroupKind.BRACE, tuple(numbers)))
         places, tops = self._system_places()
-        score = Score(
+        found = Score(
             staves=tuple(staves),
             groups=tuple(groups),
             times=changes,
@@ -1676,7 +1686,7 @@ class _Reader:
             indents_mm=self._indents(page),
             system_places=places,
         )
-        return fit_system_places(score, tops)
+        return found, tops
 
     def _indents(self, page: _PageDefaults | None) -> tuple[float | None, float | None]:
         """How far in the first line and the others start, from the lines' left margins."""

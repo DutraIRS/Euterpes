@@ -102,6 +102,23 @@ def believed(dpi: float | None, space: float) -> float | None:
     return dpi
 
 
+SHEET_MM = 210.0, 297.0
+"""The sheet a picture of unknown resolution is taken as: A4, LilyPond's own."""
+
+
+def as_sheet(width: float, height: float, space: float) -> tuple[float | None, float]:
+    """The resolution and height of a picture that does not say its size, taken as a sheet.
+
+    A photo is of a whole page, or of the top of one: it is as wide as the sheet, and what it
+    lacks of the sheet's height is white; one too tall for that is as tall as the sheet. So
+    the lines of music stand on one page, as they do in the picture. ``space`` is the staff
+    space, in pixels: where it would give no printed size, the resolution stays unknown.
+    """
+    wide, tall = SHEET_MM
+    dpi = believed(25.4 * max(width / wide, height / tall), space)
+    return dpi, height if dpi is None else max(height, width * tall / wide)
+
+
 def picture_dpi(picture: str | Path) -> float | None:
     """The resolution a picture file says it has, in dots per inch; None when it says none."""
     try:

@@ -19,7 +19,7 @@ from euterpes.core.importers.notate import note_values, pieces, silences
 from euterpes.core.importers.writing import write_duration, write_key, write_pitch
 from euterpes.core.lilypond import parse
 from euterpes.core.midifile import write_midi
-from euterpes.core.model import Barline, Event, EventKind, GroupKind, Note, Score
+from euterpes.core.model import Barline, Event, EventKind, GroupKind, Note, Score, TempoMark
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.playback import PlayedNote
 from tests.builders import melody, score, simple_score, staff
@@ -783,6 +783,10 @@ def test_a_programs_line_and_page_breaks_are_where_its_lines_and_pages_begin():
     assert (document.score.breaks, document.score.page_breaks) == (score.breaks, score.page_breaks)
 
 
+def _marked_by_its_number(number, score):
+    return replace(score, tempos=(TempoMark(F(0), F(1, 4), None, f"Slow {number}"),))
+
+
 def test_a_file_marking_where_a_piece_begins_is_read_and_written_as_a_book_of_scores():
     from euterpes.core.engraving import LayoutOptions, layout_score
     from euterpes.core.importers import read_musicxml_book, write_book
@@ -846,6 +850,12 @@ def test_a_file_marking_where_a_piece_begins_is_read_and_written_as_a_book_of_sc
     # tenths below the top margin, less what its ink reaches over the staff.
     system = layout_score(two, LayoutOptions(width=line_width(two))).systems[0]
     assert two.system_places[0].y_offset == round(100 - (system.staff_tops[0] - system.top), 2)
+    # What is still done to a score is done first: its staff stands there all the same.
+    marked = read_musicxml_book(data, finish=_marked_by_its_number)[1]
+    assert marked.tempos[0].text == "Slow 1"
+    line = layout_score(marked, LayoutOptions(width=line_width(marked))).systems[0]
+    assert line.staff_tops[0] - line.top > system.staff_tops[0] - system.top
+    assert marked.system_places[0].y_offset == round(100 - (line.staff_tops[0] - line.top), 2)
     assert (one.indents_mm, two.indents_mm) == ((0.0, None), (10.0, 10.0))
     text = write_book((one, two))
     assert text.count("\\score {") == 2 and text.count("\\header {") == 1

@@ -98,7 +98,14 @@ from euterpes.omr_fingers import (
     write_fingerings,
     write_triplets,
 )
-from euterpes.omr_geometry import PageLayout, believed, picture_dpi, staff_space, write_layout
+from euterpes.omr_geometry import (
+    PageLayout,
+    as_sheet,
+    believed,
+    picture_dpi,
+    staff_space,
+    write_layout,
+)
 from euterpes.omr_graces import with_graces_passed_over
 from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
@@ -1378,10 +1385,14 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
     lines = [line for line in found.lines if line]
     space = found.space or median(staff.height for line in lines for staff in line) / 4
     bars = found.barlines or []
+    width, height = map(float, found.size)
+    dpi = believed(found.dpi, space)
+    if dpi is None:
+        dpi, height = as_sheet(width, height, space)
     layout = PageLayout(
-        float(found.size[0]),
-        float(found.size[1]),
-        believed(found.dpi, space),
+        width,
+        height,
+        dpi,
         space,
         found.lines,
         [[sign.x for sign in signs] for signs in bars],

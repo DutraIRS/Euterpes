@@ -5,7 +5,7 @@ from xml.etree import ElementTree
 import numpy
 import pytest
 
-from euterpes.omr_geometry import PageLayout, believed, staff_space, write_layout
+from euterpes.omr_geometry import PageLayout, as_sheet, believed, staff_space, write_layout
 from euterpes.omr_words import Staff
 
 SPACE = 10.0
@@ -130,3 +130,18 @@ def test_the_staff_space_is_measured_on_the_pages_own_staff_lines():
 def test_a_resolution_is_believed_where_the_staves_are_of_a_printed_size(dpi, space, expected):
     """A camera writes 72 dots an inch: by it a staff of a photo would be 42 mm tall."""
     assert believed(dpi, space) == expected
+
+
+@pytest.mark.parametrize(
+    ("size", "space", "expected"),
+    [
+        ((2480, 3508), 20.7, (300, 3508)),  # a sheet of A4 at 300 dots an inch
+        ((2480, 3307), 20.7, (300, 3507)),  # a camera's 3 : 4: the sheet goes on under it
+        ((2480, 300), 20.7, (300, 3507)),  # one line of music, at the top of a sheet
+        ((1973, 3508), 20.7, (300, 3508)),  # a telephone's 9 : 16 is as tall as the sheet
+        ((600, 300), 40.0, (None, 300)),  # two notes from close by: a staff of 56 mm
+    ],
+)
+def test_a_picture_of_unknown_size_is_taken_as_a_sheet_of_a4(size, space, expected):
+    dpi, height = as_sheet(*size, space)
+    assert (dpi and round(dpi), round(height)) == expected

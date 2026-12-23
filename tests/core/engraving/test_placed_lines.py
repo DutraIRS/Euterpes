@@ -8,7 +8,7 @@ margin plus offset to the hundredth, with and without a page-number header and t
 
 import pytest
 
-from euterpes.core.engraving import LayoutOptions, System, layout_score, metrics
+from euterpes.core.engraving import LayoutOptions, Spacing, System, layout_score, metrics
 from euterpes.core.engraving.analysis import analyse
 from euterpes.core.engraving.drawing import SystemDrawer
 from euterpes.core.engraving.pages import page_breaks
@@ -59,6 +59,22 @@ def test_a_page_begins_where_its_first_line_asks():
     (first,), (second,) = page_breaks(layout, 100.0)
     assert first.top == pytest.approx(30.0)
     assert second.top - second.page_top() == pytest.approx(8.0)
+
+
+def test_at_constant_speed_no_line_stands_at_the_place_of_a_line_of_the_file():
+    """Its lines are shorter than the file's: a place would send each to a page of its own."""
+    options = LayoutOptions(width=40.0, spacing=Spacing.CONSTANT_SPEED)
+    bars = "c''8 d'' e'' f'' g'' f'' e'' d'' | " * 4
+    lines = [
+        layout_score(
+            parse(f"{{ {first} {bars} \\break {second} {bars} }}").score, options, float
+        ).systems
+        for first, second in (("", ""), (PLACE.format(30), PLACE.format(90)))
+    ]
+    free, placed = ([(line.start, line.top) for line in found] for found in lines)
+    assert len(free) > 2
+    assert placed == free
+    assert {line.y_offset for line in lines[1]} == {None}
 
 
 PIANO = r"""\score {{ \new PianoStaff << \new Staff {{ {} c''4 d'' e'' f'' }}
