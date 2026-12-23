@@ -103,6 +103,9 @@ within this long, well inside the player's lookahead."""
 ANNOTATION_UNDO_LIMIT = 200
 """How many scribbles Undo can take back: the oldest are forgotten, so memory never grows."""
 
+LAUNCH_WAIT_MS = 300
+"""How often it is looked whether the dialog a second launch's file waits for has closed."""
+
 LIBRARY_DELAY_MS = 100
 """How long after the window is made the library is read: late enough for the window to be
 painted first, as a large library takes a while to list."""
@@ -1198,8 +1201,18 @@ class MainWindow(QMainWindow):
         self.raise_()
         self.activateWindow()
         path = message.get("open")
-        if isinstance(path, str) and path and self.files.confirm_discard():
-            self.files.open_path(Path(path))
+        if isinstance(path, str) and path:
+            self._open_launched(Path(path))
+
+    def _open_launched(self, path: Path) -> None:
+        """Open a launch's file, once no dialog is open that works on the score shown.
+
+        Save As, say, would write the file just opened under the name chosen for the other.
+        """
+        if QApplication.activeModalWidget() is not None:
+            QTimer.singleShot(LAUNCH_WAIT_MS, self, lambda: self._open_launched(path))
+        elif self.files.confirm_discard():
+            self.files.open_path(path)
 
     # The window itself --------------------------------------------------------------------------
 
