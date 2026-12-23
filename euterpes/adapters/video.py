@@ -74,10 +74,12 @@ def _feed(process: subprocess.Popen[bytes], frames: Iterable[bytes]) -> None:
     """Hand ffmpeg every picture and wait for it; stop it if the pictures cannot be made."""
     assert process.stdin is not None
     try:
-        with contextlib.suppress(BrokenPipeError):  # it gave up: its exit code says why
-            for frame in frames:
+        for frame in frames:
+            try:
                 process.stdin.write(frame)
-        with contextlib.suppress(BrokenPipeError):
+            except OSError:  # it gave up: its exit code says why
+                break
+        with contextlib.suppress(OSError):
             process.stdin.close()
         process.wait(TIMEOUT)
     except BaseException:

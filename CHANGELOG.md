@@ -537,6 +537,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Windows: when ffmpeg gives up on a video, what it says is shown, not "Invalid argument".
 - A recorded run exported over an older video or sound file leaves that file as it was when the
   export is cancelled or fails; it was deleted, or left cut short.
 - The practice history is not begun anew over the old one when another program, such as a backup,
