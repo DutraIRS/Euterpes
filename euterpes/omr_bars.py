@@ -39,6 +39,8 @@ CROSSING = 6.0
 HUNG = 0.3
 """How tall, in staff spaces, what hangs on a stroke is at least: a head, a beam. A staff line
 broken in the scan, or a slur crossing a bar line, is thinner."""
+BEGINS = 2.0
+"""How far from a line's left end what joins its staves there reaches at most, bracket and all."""
 UNBROKEN = 0.9
 """How much of a bar line's height is inked at least, where the scan broke it."""
 TOGETHER = 1.2
@@ -187,8 +189,9 @@ def _without_stems(
 ) -> list[_Stroke]:
     """The strokes that run from the first staff to the last, where bar lines there do so.
 
-    One that does not is a stem then. Two tell: a system's bar lines are drawn alike. One that
-    the scan broke runs on after the gap.
+    One that does not is a stem then. Two tell, as a system's bar lines are drawn alike; what
+    joins the staves at the left does not, since a voice's bar lines are not the piano's under
+    it. One that the scan broke runs on after the gap.
     """
     if len(line) < 2:
         return strokes
@@ -200,7 +203,8 @@ def _without_stems(
             whole.append(each)
         elif ink[first:last, each.left : each.right + 1].any(axis=1).mean() >= UNBROKEN:
             whole.append(replace(each, top=min(each.top, first), bottom=max(each.bottom, last)))
-    return whole if len(whole) > 1 else strokes
+    begins = min(staff.left for staff in line) + BEGINS * space
+    return whole if sum(each.left > begins for each in whole) > 1 else strokes
 
 
 def _as_tall(group: list[_Stroke], line: list[Staff], space: float) -> list[_Stroke]:

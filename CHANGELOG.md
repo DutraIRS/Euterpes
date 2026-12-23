@@ -93,6 +93,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: the bar lines of a song's piano are read where the voice over it has its own.
 - Each staff of a line stands at the distance the file sets for it (`alignment-distances`): the
   first distance was used for all, which pushed a song's piano staves apart, on scans above all.
 - A hairpin printed above its staff is above it in what is read from a scan or a MusicXML file.

@@ -86,6 +86,13 @@ def test_a_stem_as_tall_as_one_of_two_staves_is_no_bar_line():
     assert _kinds(*THREE, (450, 2, 500, 540)) == [(300, "|"), (600, "|"), (1300, "|")]
 
 
+def test_what_joins_the_staves_at_the_left_does_not_say_how_the_bar_lines_are_drawn():
+    """A bracket and a line join them, where the bar lines of each staff are its own."""
+    joins = (90, 8, 500, 660), (102, 2, 500, 660)
+    alone = (600, 2, 620, 660), (1300, 2, 620, 660)
+    assert [x for x, _kind in _kinds(*joins, *alone)][-2:] == [600, 1300]
+
+
 def test_a_bar_line_that_the_scan_broke_goes_on_after_the_gap():
     broken = (450, 2, 500, 634), (450, 2, 641, 660)
     kinds = [(300, "|"), (450, "|"), (600, "|"), (1300, "|")]
