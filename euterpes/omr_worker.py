@@ -27,6 +27,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import json
+import math
 import os
 import re
 import shutil
@@ -50,7 +51,14 @@ from typing import Any, TextIO
 from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
-from euterpes.omr_accidentals import find_accidentals, rubbed_out, signs_at, without_lines
+from euterpes.omr_accidentals import (
+    Accidental,
+    find_accidentals,
+    rubbed_out,
+    signs_at,
+    signs_over,
+    without_lines,
+)
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_beams import Head as NoteHead
 from euterpes.omr_beams import beamed_together, each_head, white_heads, write_beams
@@ -218,6 +226,10 @@ PageWords = tuple[list[Line], list[Staff]]
 
 PageWedges = tuple[list[Wedge], list[list[Staff]]]
 """The hairpins of a page and its staves, line by line, in the input picture's pixels."""
+
+BY_AN_ORNAMENT = 2.0
+"""How far from the middle of an ornament an accidental that is the ornament's stands at most, in
+staff spaces."""
 
 NOTHING_READ = 3
 """The exit code when no page could be read: not 1, which Python gives a worker that broke."""
@@ -1712,6 +1724,7 @@ def _mending(
                 figured,
                 page.timed,
                 goes_on,
+                page.signs or [],
             )
             page.metre = metre_left(mended[0], goes_on) if mended else goes_on
             page.figured = None if page.figures is None else figured
@@ -1734,6 +1747,7 @@ def _as_printed(
     figured: list[Figured] | None = None,
     timed: list[TimedBar] | None = None,
     goes_on: Fraction | None = None,
+    words: Sequence[Line] = (),
 ) -> Any:
     """The symbols, each note seen at its own head and as long as its beams on the page say.
 
@@ -1741,7 +1755,8 @@ def _as_printed(
     between two notes are added to ``trembled``. The tuplets are those that ``figures`` show, and
     the notes under each are added to ``figured``, and the bars that come out full with them to
     ``timed``; where None are given, no digit was looked for, and they stay as they were read.
-    ``goes_on`` is how long a bar is by the metre at the end of the page before.
+    ``goes_on`` is how long a bar is by the metre at the end of the page before. An accidental in
+    one of the ``words`` is a letter.
     """
     grey = grey_picture(picture)
     ink = ink_of(grey) > 0
@@ -1753,6 +1768,7 @@ def _as_printed(
     white: list[NoteHead] = []
     slashed: list[Slashed] = []
     signs: dict[tuple[float, float], str | None] = {}
+    over: dict[tuple[float, float], str] = {}
     for size, own in _by_size(lines, space).items():  # a small staff's signs are small too
         near = [(top - 7 * size, bottom + 7 * size) for top, bottom in (reach[at] for at in own)]
         clear = without_lines(ink.astype("uint8") * 255, size)
@@ -1766,9 +1782,13 @@ def _as_printed(
         of_line: dict[int, list[NoteHead]] = defaultdict(list)
         for head in (*own_heads, *own_white):
             of_line[line_of(centre(head)[1], reach)].append(head)
-        for each in of_line.values():
-            before = signs_at(columns_of(each, size), found, clear, size)
+        for at, those in of_line.items():
+            columns = columns_of(those, size)
+            before = signs_at(columns, found, clear, size)
             signs.update((centre(head), sign) for head, sign in before.items())
+            tops = [(staff.top, staff.bottom) for staff in lines[at]]
+            above = signs_over(columns, found, tops, size)
+            over |= _of_the_notes(above, words, picture, size)
         heads += own_heads
         white += own_white
         slashed += [
@@ -1783,7 +1803,7 @@ def _as_printed(
         voice = as_high_as_written(voice, staves, space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
         voice = with_heads_left_over(voice, _chords(voice), staves, (heads, white), space)
-        voice = with_steps_as_printed(voice, staves, signs)
+        voice = with_steps_as_printed(voice, staves, signs, over)
         voice = with_lengths_as_beamed(voice, _chords(voice), black, ink, space)
         pairs = beamed_halves(_chords(voice), {centre(each): each for each in white}, ink, space)
         voice = with_bars_between(half_as_long(voice, pairs), reach, between)
@@ -1805,6 +1825,26 @@ def _as_printed(
     staves = [[(staff.top, staff.bottom) for staff in line] for line in lines]
     chords = [_chords(voice) for voice in mended]
     return with_tuplets_as_printed(mended, chords, figures, drawn, staves, figured, timed, goes_on)
+
+
+def _of_the_notes(
+    above: dict[NoteHead, Accidental], words: Sequence[Line], picture: str, space: float
+) -> dict[tuple[float, float], str]:
+    """The accidentals over notes, by the notes' middles, but for those of a word or an ornament."""
+    if not above:
+        return {}
+    texts = [line for line in words if sum(map(str.isalpha, line.text)) > 1]
+    ornaments = find_ornaments(picture, space)
+    return {
+        centre(head): sign.kind
+        for head, sign in above.items()
+        if sign.kind
+        and not in_words(centre(sign.box), texts)
+        and not any(
+            math.dist(centre(sign.box), (each.x, each.y)) <= BY_AN_ORNAMENT * space
+            for each in ornaments
+        )
+    }
 
 
 def _by_size(lines: list[list[Staff]], space: float) -> dict[float, list[int]]:

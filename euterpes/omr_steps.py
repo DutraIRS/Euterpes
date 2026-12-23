@@ -107,7 +107,10 @@ def as_high_as_written(voice: Sequence[Any], staves: Sequence[Lines], space: flo
 
 
 def with_steps_as_printed(
-    voice: Sequence[Any], staves: Sequence[Lines], heads: Mapping[Place, str | None]
+    voice: Sequence[Any],
+    staves: Sequence[Lines],
+    heads: Mapping[Place, str | None],
+    over: Mapping[Place, str] | None = None,
 ) -> list[Any]:
     """The symbols of a part, each note at a printed head the note that the head's place says.
 
@@ -120,6 +123,7 @@ def with_steps_as_printed(
         staves: The lines of the page's staves, in the same pixels.
         heads: What is printed before each of the page's heads, by the heads' middles
             (:func:`~euterpes.omr_accidentals.signs_at`).
+        over: The accidentals set over heads, by the same: each is of that one note.
     """
     out: list[Any] = []
     lines = iter(_staves_of_hands(voice, staves))
@@ -142,6 +146,8 @@ def with_steps_as_printed(
                 if sign and sign != symbol.lift:
                     symbol = _named(symbol, step, sign)
             reading.said[hand, step] = symbol.lift
+            if over and symbol.image_coordinates in over:
+                symbol = _named(symbol, step, over[symbol.image_coordinates])
         out.append(symbol)
     return out
 

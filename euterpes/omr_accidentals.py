@@ -42,6 +42,10 @@ CHORD = 4.0
 """How far up or down other heads of a chord and their signs are stepped over, in staff spaces."""
 ROW = 6.0
 """How far left of a chord its signs begin at most, in staff spaces."""
+CENTRED = 0.3
+"""How far to the side of the middle of its note an accidental set over it is, in staff spaces."""
+CLOSE = 1.5
+"""How far over the staff it stands at most, or over its note where that is higher."""
 PLAIN = ""
 """What is said of a head with no ink before it that may be a sign."""
 
@@ -202,6 +206,41 @@ def signs_at(
         near = ends[bisect_left(right, first) : bisect_right(right, last)]
         for head in heads:
             out[head] = _before(head, heads, near, clear, space)
+    return out
+
+
+def signs_over(
+    columns: Sequence[Sequence[Head]],
+    signs: Sequence[Accidental],
+    staves: Sequence[tuple[float, float]],
+    space: float,
+) -> dict[Head, Accidental]:
+    """The accidentals that are printed right over a note, clear of the staff, by the note's head.
+
+    So an editor of old music adds one that the source does not have. It is of the note under it
+    alone: the other notes of the bar are as they were.
+
+    Args:
+        columns: The heads of one line of music, those over each other in one sequence.
+        signs: What is as large as an accidental on the page.
+        staves: The top and the bottom of each staff of the line.
+        space: The staff space.
+    """
+    out: dict[Head, Accidental] = {}
+    for sign in signs:
+        left, _top, right, bottom = sign.box
+        under = [
+            head
+            for heads in columns
+            for head in heads
+            if abs(head[0] + head[2] - left - right) <= 2 * CENTRED * space and head[1] >= bottom
+        ]
+        if sign.kind and under:
+            first = min(under, key=lambda head: head[1])
+            y = _height(first)
+            staff, _end = min(staves, key=lambda each: max(each[0] - y, y - each[1], 0))
+            if 0 <= min(first[1], staff) - bottom <= CLOSE * space:
+                out[first] = sign
     return out
 
 
