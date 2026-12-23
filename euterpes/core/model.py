@@ -911,8 +911,8 @@ class Score:
     """The staff height the file sets (``set-global-staff-size``), in points, as LilyPond
     measures it; None for the size the program picks."""
     page_staff_size: float | None = None
-    r"""The page's own staff height where ``\magnifyStaff`` made this score's smaller or
-    larger: the words of the page keep to it."""
+    r"""The page's own staff height where ``\magnifyStaff`` or ``layout-set-staff-size`` made
+    this score's smaller or larger: the words of the page keep to it."""
     system_spacing: tuple[float, float] | None = None
     r"""How far apart lines of music stand, as ``system-system-spacing`` in ``\paper`` sets it:
     the distance from the middle of one line's last staff to the middle of the next one's

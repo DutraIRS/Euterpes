@@ -324,6 +324,12 @@ def test_the_parts_of_a_metre_joined_by_a_plus_sign_are_added():
     assert _metre(*each_its_own, ("two", 34, "over"), ("four", 34, "under")) == [(30.0, 7, 8)]
 
 
+def test_a_metre_printed_twice_in_one_place_is_one():
+    assert _metre(*2 * [("three", 30, "over")], *2 * [("two", 30, "under")]) == [(30.0, 3, 2)]
+    _p, _s, _f, signs = _signs_of(2 * [_glyph("timesig.C44", 30.0, 43.5)], chords=[_note(60.0)])
+    assert signs.times == (TimeSign(30.0, 4, 4, "common"),)
+
+
 def test_of_two_metres_side_by_side_the_first_counts():
     first = [("three", 30, "over"), ("four", 30, "under")]
     assert _metre(*first, ("six", 34, "over"), ("eight", 34, "under")) == [(30.0, 3, 4)]

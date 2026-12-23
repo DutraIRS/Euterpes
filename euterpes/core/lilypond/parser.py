@@ -975,7 +975,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         grouped = spacing(words, "staff-staff-spacing").get("basic-distance")
         padding = _PARAGRAPH_PADDING.search(words.replace(" ", ""))
         for reading in self._readings():
-            reading.staff_size = size or reading.staff_size
+            if size is not None:  # of the staves alone: titles and paragraphs keep the page's
+                reading.page_staff_size = reading.page_staff_size or reading.staff_size or 20.0
+                reading.staff_size = size
             reading.staff_spacing = grouped or reading.staff_spacing
             if padding is not None:
                 reading.paragraph_padding = float(padding["value"])

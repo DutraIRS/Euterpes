@@ -108,6 +108,15 @@ def test_a_footer_is_sized_by_every_size_command():
     ]
 
 
+def test_the_feet_of_a_page_are_measured_by_its_own_staff_size_not_by_a_score_s():
+    from euterpes.core.lilypond import parse
+    from euterpes.ui.page_dress import current
+
+    layout = r"\layout { #(layout-set-staff-size 11) }"
+    score = parse("#(set-global-staff-size 18)\n\\score { { c'1 } " + layout + " }").score
+    assert current(score).staff_points == 18.0
+
+
 def test_a_pdf_carries_the_words(qt, tmp_path):
     from euterpes.core.lilypond import parse
     from euterpes.ui.exporting import export_pdf

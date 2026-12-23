@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The words of a page, its head and its foot keep the page's size where a score sets its own staff
+  size (`layout-set-staff-size`), as in LilyPond: they shrank with the staff.
+- PDFs: a time signature printed twice in one place is read once (3/2, not 33/22).
 - A dynamic or a hairpin printed over a staff stays over it when a PDF or an MEI file is imported,
   as it did from scans and MusicXML: it was written under the staff.
 - Android: a scanned page is read in about half the time, with the very same reading (one page on

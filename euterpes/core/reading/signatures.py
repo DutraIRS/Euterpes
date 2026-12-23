@@ -388,7 +388,9 @@ def _times(
     staff = system.staves[0]
     usual = _usual(found)
     space = system.space
-    top = [page.glyphs[gi] for gi, staff_index in own.items() if staff_index == 0]
+    signs = (page.glyphs[gi] for gi, staff_index in own.items() if staff_index == 0)
+    # A staff set twice over, once for each voice, has its metre printed twice in one place.
+    top = list({(sign.name, round(sign.x, 1), round(sign.y, 1)): sign for sign in signs}.values())
     digits = [
         glyph
         for glyph in top

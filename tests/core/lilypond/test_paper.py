@@ -41,6 +41,14 @@ def test_a_staff_size_is_read_and_a_wild_one_ignored():
     assert staff_size("#(set-global-staff-size 1000)") is None
 
 
+def test_a_score_s_own_staff_size_leaves_the_page_its_own():
+    own = r"\score { { c'1 } \layout { #(layout-set-staff-size 14) } }"
+    score = parse("#(set-global-staff-size 18)\n" + own).score
+    assert (score.staff_size, score.page_staff_size) == (14.0, 18.0)
+    score = parse(own).score
+    assert (score.staff_size, score.page_staff_size) == (14.0, 20.0)  # LilyPond's own size
+
+
 def test_a_file_s_paper_and_staff_reach_the_score():
     score = parse(
         "#(set-global-staff-size 16)\n"
