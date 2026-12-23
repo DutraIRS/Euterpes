@@ -27,7 +27,7 @@ ROUND = 0.6
 """How much of its box a dot fills at least; a disc fills 0.79."""
 LOPSIDED = 1.5
 """How many times wider than tall, or taller than wide, a dot printed badly may be."""
-AWAY = (0.75, 1.85)
+AWAY = (0.75, 2.1)
 """How far over or under the middle of its note's head a dot stands."""
 PAST = (0.35, 1.4)
 """How far past the end of its note's stem a dot stands."""
@@ -47,6 +47,16 @@ PIECE = (0.35, 2.0)
 """How tall the rest of a worn digit is, and how wide at most."""
 PIECE_BY = 0.4
 """How far beside its other end it stands."""
+LETTER = ((0.15, 0.65), (0.6, 1.4))
+"""How wide and how tall the rest of an i or a j is."""
+UNDER_IT = 0.45
+"""How far under its dot it begins at most."""
+BY_A_LETTER = 0.4
+"""How far from what else was read of its word it stands at most."""
+AFTER = (0.8, 1.8)
+"""How far after the middle of a head the dot that lengthens its note stands."""
+LEVEL = 0.6
+"""How much higher or lower than the head it stands at most."""
 ROW = 0.9
 """How far from one dot of a dotted line the next is at most; two notes never stand as close."""
 ROW_LEVEL = 0.3
@@ -87,12 +97,16 @@ def staccato_chords(
         space: The staff space.
         words: Every line of words read on the page, the verses too.
     """
-    words = [line for line in words if line.score >= MIN_SCORE and _LETTERS.search(line.text)]
+    sure = [line for line in words if line.score >= MIN_SCORE]
+    words = [line for line in sure if _LETTERS.search(line.text)]
+    letters = [line for line in sure if any(map(str.isalpha, line.text))]
     ink = ink_of(grey)
-    dots, coarse = _dots(grey, ink, space)
+    dots, coarse = _dots(grey, ink, space, letters)
     found = set()
     for dot in dots:
         if _paired(dot, dots, space) or _of_a_digit(dot, digits, space) or in_words(dot, words):
+            continue
+        if any(_lengthens(dot, head, space) for chord in chords for head in chord):
             continue
         near = [
             (how, index)
@@ -126,7 +140,9 @@ def without_slur_ends_as_dots(
                     own.remove(dot)
 
 
-def _dots(grey: Any, ink: Any, space: float) -> tuple[list[Place], set[Place]]:
+def _dots(
+    grey: Any, ink: Any, space: float, letters: Sequence[Line]
+) -> tuple[list[Place], set[Place]]:
     """The middles of the page's round blots with nothing beside them.
 
     With them, those no larger than the page's lines are thick, which on a coarse scan a bit of a
@@ -156,7 +172,7 @@ def _dots(grey: Any, ink: Any, space: float) -> tuple[list[Place], set[Place]]:
             continue
         if _by_a_piece(index, stats, space) or _in_an_arch(index, stats, space):
             continue
-        if _in_a_row(index, stats, space):
+        if _in_a_row(index, stats, space) or _of_an_i(index, stats, letters, space):
             continue
         dot = (float(middles[index][0]), float(middles[index][1]))
         dots.append(dot)
@@ -201,6 +217,33 @@ def _in_a_row(index: int, stats: Any, space: float) -> bool:
     small = (wides <= SIZE[1] * space) & (highs <= SIZE[1] * space)
     small &= (wides >= ROW_DOT * space) & (highs >= ROW_DOT * space)
     return bool(((aside > 0) & (aside <= ROW * space) & level & small).any())
+
+
+def _of_an_i(index: int, stats: Any, letters: Sequence[Line], space: float) -> bool:
+    """Whether the rest of an i stands right under a blot, by or in a line with letters.
+
+    A syllable is short, and its box may leave out the dot, or be of its other letters alone.
+    """
+    left, top, wide, high = stats[index, :4]
+    lefts, tops, wides, highs = stats[1:, :4].T
+    under = abs(lefts + wides / 2 - left - wide / 2) <= LETTER[0][1] / 2 * space
+    under &= (tops >= top + high) & (tops <= top + high + UNDER_IT * space)
+    under &= (wides >= LETTER[0][0] * space) & (wides <= LETTER[0][1] * space)
+    under &= (highs >= LETTER[1][0] * space) & (highs <= LETTER[1][1] * space)
+    by = BY_A_LETTER * space
+    return any(
+        line.left - by <= x + width
+        and x <= line.right + by
+        and line.top <= y + height / 2 <= line.bottom
+        for x, y, width, height in stats[1:, :4][under]
+        for line in letters
+    )
+
+
+def _lengthens(dot: Place, head: Place, space: float) -> bool:
+    """Whether a dot lengthens a note: it may stand over the note of a lower voice as well."""
+    after, over = (dot[0] - head[0]) / space, abs(dot[1] - head[1]) / space
+    return AFTER[0] <= after <= AFTER[1] and over <= LEVEL
 
 
 def _in_an_arch(index: int, stats: Any, space: float) -> bool:
@@ -261,7 +304,7 @@ def _stands_at(
         if aside <= ASIDE and AWAY[0] <= off <= AWAY[1]:
             return False, off
         if ink is not None and aside <= ASIDE_STEM and off > STEM:
-            end = _end_of_stem(x, y, way, ink, space)
+            end = end_of_stem(x, y, way, ink, space)
             if end is not None and PAST[0] <= way * (dot[1] - end) / space <= PAST[1]:
                 return True, way * (dot[1] - end) / space
     return None
@@ -271,7 +314,7 @@ def _down(place: Place) -> float:
     return place[1]
 
 
-def _end_of_stem(x: float, y: float, way: int, ink: Any, space: float) -> float | None:
+def end_of_stem(x: float, y: float, way: int, ink: Any, space: float) -> float | None:
     """Where down the page a head's stem ends, going up (-1) or down (1); None without one."""
     ends = []
     row = round(y + way * 0.9 * space)

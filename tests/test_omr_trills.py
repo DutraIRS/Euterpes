@@ -1,4 +1,4 @@
-"""A digit over a note is not its trill, unless a trill is printed there too."""
+"""The letters over a note are its trill; a digit there is none, unless both are printed."""
 
 from __future__ import annotations
 
@@ -7,7 +7,8 @@ from dataclasses import dataclass, replace
 import numpy
 import pytest
 
-from euterpes.omr_trills import without_digits_as_trills
+from euterpes.omr_ornaments import Ornament
+from euterpes.omr_trills import is_trill, trills_read, without_digits_as_trills
 from euterpes.omr_words import Line
 
 SPACE = 20
@@ -66,3 +67,18 @@ def test_only_a_sure_digit_over_the_note_itself_tells(digit):
 @pytest.mark.parametrize("seen", [174.0, 158.0])
 def test_a_note_homr_saw_at_the_digit_itself_has_no_trill(seen):
     assert _left(_page(), FOUR, symbol=_Symbol(image_coordinates=(102.0, seen))) == "staccato"
+
+
+@pytest.mark.parametrize("text", ["tr", "dr", "br", "fr", "tr.", " tr "])
+def test_the_letters_of_a_trill_are_known_however_they_are_read(text):
+    assert is_trill(Line(text, 90.0, 40.0, 126.0, 80.0, 0.9))
+
+
+@pytest.mark.parametrize("text", ["or", "er", "t", "b", "3", "trio", "poco tr", "r", "TR"])
+def test_words_and_single_letters_are_no_trill(text):
+    assert not is_trill(Line(text, 90.0, 40.0, 126.0, 80.0, 0.9))
+
+
+def test_a_trill_stands_at_the_middle_of_its_letters():
+    lines = [Line("dr", 90.0, 40.0, 126.0, 80.0, 0.9), FOUR]
+    assert trills_read(lines) == [Ornament("trill-mark", 108.0, 60.0)]

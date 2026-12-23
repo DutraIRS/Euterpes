@@ -1,4 +1,6 @@
-"""Digits over a note that homr's model takes for its trill.
+"""The trills of a page: letters over a note, which homr's model misses or takes a digit for.
+
+The reader of words sees the letters of nearly every trill, though it spells them its own way.
 
 A fingering high over the staff, a 4 above an open string, stands where a trill would, and homr's
 model, which is told of no fingerings, writes the note one. The digit reader sees what it is. An
@@ -8,11 +10,16 @@ digit is all that stands over the note.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import Any
 
 from euterpes.omr_heads import line_of
+from euterpes.omr_ornaments import Ornament
 from euterpes.omr_words import Line
+
+_LETTERS = re.compile(r"[tdbf]r\.?")
+"""How the letters of a trill are read, whose slanted t looks like other tall ones: no word."""
 
 SURE = 0.9
 """How sure the reading of a digit must be: the letters of a trill are read as one too, but less."""
@@ -24,6 +31,20 @@ SIGN = (0.8, 3.0)
 """How tall the letters of a trill are: more than a dot or a dash, less than a stem."""
 WIDE = (0.8, 4.0)
 """How wide they are: less than a slur or a beam over the notes."""
+
+
+def is_trill(line: Line) -> bool:
+    """Whether the letters read are those of a trill and nothing else."""
+    return _LETTERS.fullmatch(line.text.strip()) is not None
+
+
+def trills_read(lines: Sequence[Line]) -> list[Ornament]:
+    """The trills among all that was read on a page, each at the middle of its letters."""
+    return [
+        Ornament("trill-mark", (line.left + line.right) / 2, (line.top + line.bottom) / 2)
+        for line in lines
+        if is_trill(line)
+    ]
 
 
 def without_digits_as_trills(

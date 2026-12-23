@@ -1,6 +1,7 @@
 """Staccato dots found on a scanned page and written into homr's MusicXML."""
 
 import io
+from collections.abc import Sequence
 from typing import Any
 from xml.etree import ElementTree
 
@@ -40,11 +41,11 @@ def _dot(page: Any, x: int, y: int, size: int = 4) -> None:
     cv2.circle(page, (x, y), size, 0, -1)
 
 
-def _found(page: Any, *chords: list[tuple[int, int]]) -> list[int]:
-    return staccato_chords(page, list(chords), [], SPACE)
+def _found(page: Any, *chords: list[tuple[int, int]], words: Sequence[Line] = ()) -> list[int]:
+    return staccato_chords(page, list(chords), [], SPACE, words)
 
 
-@pytest.mark.parametrize("y", [228, 270, 284], ids=["over", "under", "further"])
+@pytest.mark.parametrize("y", [228, 270, 284, 291], ids=["over", "under", "further", "furthest"])
 def test_a_dot_over_or_under_a_head_is_a_staccato(y):
     page = _page()
     _note(page, *HEAD)
@@ -112,6 +113,66 @@ def test_a_dot_right_over_a_fingering_is_a_staccato():
     _dot(page, 300, 334)
     cv2.putText(page, "4", (292, 356), cv2.FONT_HERSHEY_SIMPLEX, 0.6, 0, 2)
     assert _found(page, [(300, 310)]) == [0]
+
+
+def _syllable(page, x):
+    """An s and an i whose dot stands where a staccato would."""
+    cv2.putText(page, "s", (x - 24, 356), cv2.FONT_HERSHEY_SIMPLEX, 0.6, 0, 2)
+    _dot(page, x, 334)
+    cv2.rectangle(page, (x - 2, 342), (x + 2, 358), 0, -1)
+
+
+@pytest.mark.parametrize(
+    ("text", "box"),
+    [("si", (276, 338, 304, 360)), ("s", (276, 338, 294, 360))],
+)
+def test_the_dot_of_an_i_of_a_syllable_is_no_staccato(text, box):
+    """It is over the box of its word, which may be of the letter before it alone."""
+    page = _page()
+    _note(page, 300, 310)
+    _syllable(page, 300)
+    read = [Line(text, *box, 0.99)]
+    assert _found(page, [(300, 310)], words=read) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        Line("4", 276, 338, 304, 360, 0.99),  # a digit has no dot
+        Line("s", 276, 338, 294, 360, 0.5),  # not sure to be one
+        Line("s", 246, 338, 264, 360, 0.99),  # of another word
+        Line("s", 336, 338, 354, 360, 0.99),  # of the next one
+        Line("s", 276, 368, 294, 390, 0.99),  # of a line under it
+    ],
+)
+def test_a_dot_over_a_stroke_that_is_no_letter_is_a_staccato(line):
+    page = _page()
+    _note(page, 300, 310)
+    _syllable(page, 300)
+    assert _found(page, [(300, 310)], words=[line]) == [0]
+
+
+@pytest.mark.parametrize(
+    "piece",
+    [(320, 342, 324, 358), (290, 342, 310, 358), (298, 354, 302, 370), (298, 342, 302, 350)],
+)
+def test_a_dot_with_no_i_under_it_is_a_staccato(piece):
+    page = _page()
+    _note(page, 300, 310)
+    _dot(page, 300, 334)
+    cv2.rectangle(page, piece[:2], piece[2:], 0, -1)
+    read = [Line("s", 276, 338, 330, 375, 0.99)]
+    assert _found(page, [(300, 310)], words=read) == [0]
+
+
+def test_a_dot_that_lengthens_a_note_is_none_of_the_lower_voice_beside_it():
+    """Two voices a step apart: the upper one's dot stands over the lower one's note."""
+    page = _page()
+    _dot(page, 324, 244)
+    assert _found(page, [(300, 250)], [(322, 260)]) == []
+    assert _found(page, [(300, 230)], [(322, 260)]) == [1], "too low to be the other's"
+    assert _found(page, [(280, 250)], [(322, 260)]) == [1], "too far from it"
+    assert _found(page, [(312, 250)], [(322, 260)]) == [1], "and too near"
 
 
 def test_the_end_of_a_worn_2_is_no_staccato():

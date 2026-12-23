@@ -24,6 +24,9 @@ All notable changes to Euterpes are documented here. The format follows
 - Scans: **notes that were passed over are put in**: a black head with a stem that no note was read
   at is one, as long as its beams, flags and dots say, or one more of the chord whose stem it is
   on. A black note that was read where the page has no head is left out.
+- Scans: **accents, tenutos, wedges and hats are told by their shapes**, each at the note it stands
+  by, and trills and fermatas are found where the recognition passed them over. What it made up of
+  them goes: a dot nobody printed, a fermata where a turn stands.
 - Scans: **ties hardly wider than a dot**, between notes that all but touch, are found.
 - Scans: **old music whose bar lines stand between the staves only**: a note that rings on over
   one is a single note, as printed, from one page to the next too, instead of being cut there with

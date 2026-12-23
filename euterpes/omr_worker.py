@@ -59,6 +59,12 @@ from euterpes.omr_accidentals import (
     signs_over,
     without_lines,
 )
+from euterpes.omr_articulations import (
+    find_articulations,
+    on_their_notes,
+    take_unprinted,
+    write_articulations,
+)
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_beams import Head as NoteHead
 from euterpes.omr_beams import beamed_together, each_head, white_heads, write_beams
@@ -69,6 +75,7 @@ from euterpes.omr_clefs import eights_below, lower_an_octave
 from euterpes.omr_early import find_between, from_the_clef, with_bars_between, without_preface
 from euterpes.omr_endings import Ending, find_endings, without_endings_read, write_endings
 from euterpes.omr_extenders import find_extenders, write_extenders
+from euterpes.omr_fermatas import find_fermatas, write_fermatas
 from euterpes.omr_fingers import (
     MIN_SCORE,
     Box,
@@ -158,7 +165,7 @@ from euterpes.omr_tremolo import (
     write_trembled,
     write_tremolos,
 )
-from euterpes.omr_trills import without_digits_as_trills
+from euterpes.omr_trills import is_trill, trills_read, without_digits_as_trills
 from euterpes.omr_tuplet_figures import write_tuplets
 from euterpes.omr_tuplets import Figured, drawn_on, tuplet_figures, with_tuplets_as_printed
 from euterpes.omr_values import with_lengths_as_beamed
@@ -622,8 +629,9 @@ def _page_words(
         for line in by_line
     ]
     heads = piece_heads(lines, systems)
+    worded = [line for line in lines if not is_trill(line)]
     return (
-        (expression_words(lines, staves, first_page, heads), staves),
+        (expression_words(worded, staves, first_page, heads), staves),
         (pedal_signs(lines, _to_input(to_input, stars), staves), staves),
         (digits(lines + fingers), staves),
         footnotes(lines, staves),
@@ -1077,6 +1085,35 @@ def _write_hairpins(score: ElementTree.Element, hairpins: PageWedges) -> None:
     )
 
 
+def _write_articulations(
+    score: ElementTree.Element,
+    picture: str,
+    staves: list[Staff],
+    words: Sequence[Line],
+    space: float,
+) -> None:
+    """Write the accents, tenutos, wedges and fermatas of a page's own picture into a score."""
+    chords: list[list[tuple[ElementTree.Element, tuple[float, float]]]] = []
+    for note, where in _notes_seen(score):
+        if note.find("chord") is not None and chords:
+            chords[-1].append((note, where))
+        else:
+            chords.append([(note, where)])
+    ink = ink_of(grey_picture(picture)) > 0
+    clear = without_lines(ink.astype("uint8") * 255, space)
+    texts = [line for line in words if sum(map(str.isalpha, line.text)) > 1]
+    signs = [
+        sign
+        for sign in find_articulations(ink, clear, space)
+        if not in_words(centre(sign.box), texts)
+    ]
+    write_fermatas(chords, find_fermatas(clear, space), space)
+    chords = [chord for chord in chords if chord[0][0].find("rest") is None]
+    places = [[where for _note, where in chord] for chord in chords]
+    placed = on_their_notes(signs, places, lines_of(ink, staves, space), ink, space)
+    write_articulations([[note for note, _where in chord] for chord in chords], placed)
+
+
 def _write_staccatos(
     score: ElementTree.Element,
     picture: str,
@@ -1102,7 +1139,9 @@ def _write_staccatos(
         dotted = staccato_chords(grey_picture(picture), places, digits, space, words)
         unless = ("staccato", "staccatissimo", "detached-legato")
         write_articulation("staccato", [chords[index][0][0] for index in dotted], score, unless)
-    without_slur_ends_as_dots([[note for note, _where in chord] for chord in chords], dotted)
+    own = [[note for note, _where in chord] for chord in chords]
+    take_unprinted(own, "staccato", dotted)
+    without_slur_ends_as_dots(own, dotted)
 
 
 def _write_pedals(score: ElementTree.Element, pedals: PageWords) -> None:
@@ -1196,6 +1235,13 @@ def _picture_changes(
         changes.append(("beams", lambda score: _write_beams(score, picture, space)))
         read = found.fingerings[0] if found.fingerings else []
         words = found.signs or []
+        staves = [staff for line in found.lines or [] for staff in line]
+        changes.append(
+            (
+                "articulations",
+                lambda score: _write_articulations(score, picture, staves, words, space),
+            )
+        )
         changes.append(
             ("staccato", lambda score: _write_staccatos(score, picture, read, space, words))
         )
@@ -1398,7 +1444,8 @@ def _changes_in(
     if found.timed and not found.open:  # where notes ring over the bar lines no bar is by itself
         bars = found.timed
         changes.insert(0, ("bars as timed", lambda score: write_timed(score, bars, _notes_seen)))
-    between, signs = found.ornaments or (0.0, [])
+    between, signs = found.ornaments or (found.space or 0.0, [])
+    signs = signs + trills_read(found.signs or [])
     if signs or has_ornaments(score):  # what homr named itself is put right as well
         changes.append(
             ("ornaments", lambda score: write_ornaments(score, signs, between, _notes_seen))
