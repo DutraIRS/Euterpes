@@ -181,8 +181,10 @@ def find_stem(ink: Any, head: Head, space: float) -> Stem | None:
     return stem_of(ink, [head], space)
 
 
-def stem_of(ink: Any, heads: Sequence[Head], space: float) -> Stem | None:
+def stem_of(ink: Any, heads: Sequence[Head], space: float, up: bool | None = None) -> Stem | None:
     """The stem that the heads of a chord share, or None where none is seen.
+
+    A head that two voices share has two: ``up`` says which to look for.
 
     It begins at the farthest of them, the lowest where it goes up, and goes on past the last.
     One that goes up stands on the right of a head, and one that goes down on the left: of two
@@ -199,12 +201,14 @@ def stem_of(ink: Any, heads: Sequence[Head], space: float) -> Stem | None:
             continue
         top, bottom = run
         length = bottom - top - (lowest - highest)
-        up = highest - top > bottom - lowest
-        if length < STEM * space or abs(bottom - lowest if up else top - highest) > near:
+        goes_up = highest - top > bottom - lowest
+        if up is not None and goes_up is not up:
             continue
-        side = min(abs(column - (head[2] if up else head[0])) for head in heads)
+        if length < STEM * space or abs(bottom - lowest if goes_up else top - highest) > near:
+            continue
+        side = min(abs(column - (head[2] if goes_up else head[0])) for head in heads)
         if side <= SIDE * space and (best is None or length > best[0]):
-            best = (length, Stem(column, top if up else bottom, up))
+            best = (length, Stem(column, top if goes_up else bottom, goes_up))
     return None if best is None else best[1]
 
 
@@ -334,7 +338,8 @@ def _stems(
         others = [where.get(note) for note in chord[1:]] if at is not None else []
         own = [_nearest(each, heads, space, (ON_IT, ON_IT), ANYWHERE) for each in others]
         found = [each for each in (head, *own) if each is not None]
-        stems.append(stem_of(ink, found, space) if found else None)
+        up = {"up": True, "down": False}.get(chord[0].findtext("stem") or "")
+        stems.append(stem_of(ink, found, space, up) if found else None)
     for index in reversed(range(len(stems))):
         after = stems[index + 1] if index + 1 < len(stems) else None
         at = seen[index]

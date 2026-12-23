@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from euterpes.omr_beams import Head, Stem
+from euterpes.omr_timing import TimedBar
 from euterpes.omr_tuplets import Drawn, Figured, tuplet_figures, with_tuplets_as_printed
 from euterpes.omr_words import Line, Staff
 
@@ -33,6 +34,8 @@ class _Page:
         self.beams = 0
         self.seem: set[tuple[float, float]] = set()  # where two stems seem to be under one
         self.heads: dict[tuple[float, float], Head] = {}
+        self.down: set[Head] = set()  # the heads whose stem goes down
+        self.together: dict[int, list[Any]] = {}  # those that begin with a note, by its id
         self.figures: list[Line] = []
         self.left = 100.0
 
@@ -78,19 +81,26 @@ class _Page:
     def read(self, reach: Sequence[tuple[float, float]] = STAVES) -> list[list[str]]:
         """The rhythms of each part's notes and rests once its tuplets are as printed."""
 
-        def stem(head: Head) -> Stem:
-            return Stem(round((head[0] + head[2]) / 2), head[1] - 50, True)
+        def stem(heads: tuple[Head, ...], up: bool | None) -> Stem:
+            highest = min(heads, key=lambda head: head[1])
+            across = round((highest[0] + highest[2]) / 2)
+            goes_up = highest not in self.down if up is None else up
+            return Stem(across, highest[1] - 50 if goes_up else highest[1] + 80, goes_up)
 
         def joined(one: Stem, other: Stem) -> bool:
             if (one.x, other.x) in self.seem:
                 return True
             return self.beam.get((one.x, one.tip), -1) == self.beam.get((other.x, other.tip), -2)
 
-        chords = [[[each] for each in part if each.rhythm != "chord"] for part in self.parts]
+        chords = [
+            [self.together.get(id(each), [each]) for each in part if each.rhythm != "chord"]
+            for part in self.parts
+        ]
         drawn = Drawn(self.heads, stem, joined, SPACE)
         self.figured: list[Figured] = []
+        self.timed: list[TimedBar] = []
         left = with_tuplets_as_printed(
-            self.parts, chords, self.figures, drawn, [reach], self.figured
+            self.parts, chords, self.figures, drawn, [reach], self.figured, self.timed
         )
         return [
             [each.rhythm for each in part if each.rhythm.startswith(("note", "rest"))]
@@ -203,6 +213,7 @@ def test_a_note_of_another_voice_among_those_of_a_beam_is_not_counted_with_them(
     third = page.parts[0][-6]  # before the last three, each after its "chord", and the bar line
     page.beams += 1
     stray = page._symbol("note_16", third.image_coordinates[0] + STEP / 2, 0)
+    page.down.add(page.heads[stray.image_coordinates])
     page.parts[0][-5:-5] = [vocabulary.EncodedSymbol("chord"), stray]
     (rhythms,) = page.read()
     assert (rhythms.count("note_20"), rhythms.count("note_16")) == (5, 1)
@@ -295,6 +306,66 @@ def test_each_time_signature_has_bars_of_its_own_length():
     page.bar((1, "note_4"), (3, "note_12"))
     (rhythms,) = page.read()
     assert rhythms[-3:] == ["note_12"] * 3
+
+
+def test_a_bar_is_as_long_as_the_time_signature_over_it_says_where_that_is_plain():
+    """However many were read shorter; without it, most of them tell."""
+    for printed, full in ((Fraction(1), 1), (None, 3)):
+        page = _Page()
+        page.sign("timeSignature/4")
+        page.parts[0][-1].printed = printed
+        page.bar((4, "note_4"))
+        for _ in range(3):
+            page.bar((3, "note_4"))
+        page.read()
+        assert len(page.timed) == full
+
+
+def test_a_bar_that_comes_out_full_is_told_with_when_each_note_begins():
+    page = _in_common_time()
+    page.bar((3, "note_4"), (3, "note_8"), lower=[(1, "note_2"), (1, "note_4")], over="3", at=1)
+    page.read()
+    assert {staff for staff, _voice in page.timed[-1].voices} == {0, 1}
+    upper = sorted(
+        (
+            (chord.onset, chord.chord.ratio)
+            for staff, own in page.timed[-1].voices
+            for chord in own
+            if staff == 0
+        ),
+        key=lambda each: each[0],
+    )
+    assert [str(onset) for onset, _ratio in upper] == ["0", "1/4", "1/2", "3/4", "5/6", "11/12"]
+    assert [ratio for _onset, ratio in upper] == [None] * 3 + [(3, 2)] * 3
+
+
+@pytest.mark.parametrize(("goes_down", "chords"), [(False, 4), (True, 5)])
+def test_heads_on_one_stem_are_one_chord_whatever_voice_homr_gave_them(goes_down, chords):
+    """Another whose stem goes down, in line with that one, is a note of another voice."""
+    page = _in_common_time()
+    page.bar((4, "note_4"))
+    first = page.parts[0][-8]
+    x, y = first.image_coordinates
+    below = page._symbol("note_4", x, 0)
+    below.position = "upper2"
+    below.image_coordinates = (x, y + 20)
+    page.heads[x, y + 20] = (int(x) - 12, int(y) + 11, int(x) + 12, int(y) + 29)
+    page.together = {id(first): [first, below]}
+    page.down = {page.heads[x, y + 20]} if goes_down else set()
+    page.read()
+    assert sum(len(voice) for _staff, voice in page.timed[-1].voices) == chords
+
+
+def test_a_head_that_two_voices_share_is_a_note_of_each_with_its_own_stem():
+    page = _in_common_time()
+    page.bar((4, "note_4"))
+    first = page.parts[0][-8]
+    again = page._symbol("note_4", first.image_coordinates[0], 0)
+    again.position, first.turned, again.turned = "upper2", True, False
+    page.together = {id(first): [first, again]}
+    page.read()
+    begin = [voice[0].chord.stem for _staff, voice in page.timed[-1].voices]
+    assert sorted(begin) == [-1, 1]
 
 
 def test_a_tuplet_that_homr_has_no_name_for_stays_as_it_was_read():

@@ -110,3 +110,47 @@ def test_the_notes_of_a_chord_have_one_stem_and_one_length():
     cv2.ellipse(ink, (100, LOW - 16), (10, 7), -20, 0, 360, 1, -1)
     heads = [(100, LOW), (100, LOW - 16), (160, LOW)]
     assert _read(ink, "note_8", "note_4", "note_8", heads=heads) == ["note_16"] * 3
+
+
+def _on_one_head(ink, *notes: tuple[str, str]) -> list[tuple[str, bool | None]]:
+    """The rhythms of notes on one head, each of a rhythm and a voice, and which way each goes."""
+    at = (100.0, float(LOW))
+    voice = [_Symbol(rhythm, at, position) for rhythm, position in notes]
+    out = with_lengths_as_beamed(voice, [voice], {at: _head(100, LOW)}, ink > 0, SPACE)
+    return [(each.rhythm, getattr(each, "turned", None)) for each in out]
+
+
+def test_each_of_two_voices_on_one_head_has_the_stem_that_goes_with_its_length():
+    """An eighth's stem up and a sixteenth's down, longer and so seen first; homr may err."""
+    ink = numpy.maximum(_page(1), _page(2, up=False))
+    for read in ("note_16", "note_32"):
+        assert _on_one_head(ink, (read, "upper"), ("note_8", "upper2")) == [
+            ("note_16", False),
+            ("note_8", True),
+        ]
+    assert _on_one_head(ink, ("note_4", "upper"), ("note_4", "upper2")) == [
+        ("note_8", True),
+        ("note_16", False),
+    ]
+
+
+def test_two_notes_on_a_head_with_one_stem_stay_as_they_were_read():
+    notes = ("note_4", "upper"), ("note_16", "upper2")
+    assert _on_one_head(_page(1), *notes) == [("note_4", None), ("note_16", None)]
+
+
+def test_an_accidental_that_hangs_from_a_beam_hides_no_more_than_that_one():
+    """There are at least as many as over it: a sixteenth stays one, and a quarter is none."""
+    ink = _page(2)
+    ink[LOW - 44 : LOW - 20, 114:117] = 1
+    assert _read(ink, "note_16", "note_16") == ["note_16", "note_16"]
+    assert _read(ink, "note_4", "note_16") == ["note_8", "note_16"]
+
+
+def test_a_beam_close_to_the_head_counts_and_a_ledger_line_there_is_none():
+    ink = _page(3)
+    ink[LOW - 21 : LOW - 13, 109:169] = 1  # a fourth, as near the head as they come
+    assert _read(ink, "note_8", "note_8") == ["note_64", "note_64"]
+    ink = _page()
+    ink[LOW - 18 : LOW - 14, 88:118] = 1
+    assert _read(ink, "note_8", "note_4") == ["note_4", "note_4"]

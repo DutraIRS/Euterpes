@@ -75,6 +75,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **bars are written as the page times them**: what stands in one column begins together,
+  and where a bar then comes out full, each note begins when it should and is in a voice of its
+  own, a third one of a staff too. One length misread used to move all that came after it.
+- Scans: a **time signature that changes in the middle of a line** is seen, and the bars after it
+  are as long as it says, however many of them were read shorter.
+- Scans: **a note that two voices share** has the length of its own stem in each, a quarter in one
+  and a sixteenth in the other; beams close to the heads or beside an accidental all count.
 - Scans: a note is the one its printed head stands for. The five lines of each staff are measured
   in the ink, so the line or space of a head is known to a hair, far over and under the staff as
   well, where the recogniser miscounts the ledger lines; each note of a chord has a head of its

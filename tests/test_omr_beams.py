@@ -296,3 +296,23 @@ def test_the_beam_over_a_chord_joins_it_to_the_next():
     chord = [HEADS[1], (x - 10, 103, x + 10, 117)]
     notes = [(0, [HEADS[0]]), (1, chord), (2, [HEADS[2]]), (3, [HEADS[3]])]
     assert beamed_together(notes, ink > 0, SPACE) == {at: (at, 4) for at in range(4)}
+
+
+def test_a_head_with_a_stem_each_way_gives_the_one_that_is_asked_for():
+    ink, heads = _chord((100, 142), stem=(109, 80, 142))
+    ink[142:220, 90:92] = True
+    ways = [stem_of(ink, heads, SPACE, up) for up in (None, True, False)]
+    assert [stem is not None and stem.up for stem in ways] == [False, True, False]
+    assert stem_of(_chord((100, 142))[0], heads, SPACE, False) is None
+
+
+def test_a_note_whose_stem_is_told_is_under_the_beam_of_that_one():
+    """Longer stems go down from the same heads, those of another voice's quarters."""
+    ink = _page([(0, 3)])
+    for x in COLUMNS:
+        ink[126:199, x - 9 : x - 7] = True
+    score, seen = _score()
+    for note, _at in seen:
+        ElementTree.SubElement(note, "stem").text = "up"
+    write_beams(score, ink, seen, SPACE)
+    assert _written(score) == ["begin", "continue", "continue", "end"]

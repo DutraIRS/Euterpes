@@ -43,6 +43,9 @@ SURER = 0.04
 PLAIN = 0.8
 """How much a page looks like a metre, at least, to be read as it whatever its bars come to."""
 
+A_METRE = 0.9
+"""How much a page looks like some metre, at least, to have one there, whichever it is."""
+
 CLEF = 2.5
 """How far from the beginning of its staff a time signature stands at least, in staff spaces."""
 
@@ -270,7 +273,7 @@ def with_metres_passed_over(
     """A page's symbols of one part, with the time signatures homr did not see.
 
     Many a study begins in the middle of a page, and homr passes over its metre. It stands
-    before the first note of a line of music.
+    before the first note of a line of music, or of a bar where the metre changes.
 
     Args:
         voice: The symbols, in homr's order.
@@ -279,31 +282,43 @@ def with_metres_passed_over(
         space: The staff space.
     """
     found: list[Any] = []
-    begins = True
+    begins, bar_line = True, None
     for symbol in voice:
         if symbol.rhythm == "newline":
-            begins = True
+            begins, bar_line = True, None
         elif is_metre(symbol):
             begins = False
+        elif "barline" in symbol.rhythm or symbol.rhythm.startswith("repeat"):
+            begins, bar_line = bool(symbol.image_coordinates), symbol.image_coordinates
         elif begins and symbol.rhythm.startswith(("note", "rest")):
             begins = False
             if symbol.image_coordinates and staves:
-                found += _metre_before(symbol, page, staves, space)
+                found += _metre_before(symbol, bar_line, page, staves, space)
         found.append(symbol)
     return found
 
 
-def _metre_before(first: Any, page: Any, staves: Sequence[Staff], space: float) -> list[Any]:
-    """The time signature between the clef of a staff and its first note, if one is printed."""
+def _metre_before(
+    first: Any,
+    bar_line: tuple[float, float] | None,
+    page: Any,
+    staves: Sequence[Staff],
+    space: float,
+) -> list[Any]:
+    """The time signature between a bar line, or the clef of a staff, and the first note after."""
     x, y = first.image_coordinates
     staff = min(staves, key=lambda each: abs((each.top + each.bottom) / 2 - y))
     space = staff.height / 4 or space
-    columns = round(staff.left + CLEF * space), round(x - space)
+    left = staff.left + CLEF * space if bar_line is None else bar_line[0]
+    columns = round(left), round(x - space)
     if columns[1] - columns[0] < (WIDE * WIDTHS[-1] + 0.4) * space:  # no room for one
         return []
     piece = _piece(page, staff, columns, space)
     seen = _looks_like(piece) if piece is not None else {}
-    metre = _surely_one({each: how for each, (how, _at) in seen.items()}) if seen else None
+    likeness = {each: how for each, (how, _at) in seen.items()}
+    metre = _surely_one(likeness) if seen else None
+    if metre is None and seen and max(likeness.values()) >= A_METRE:
+        metre = max(likeness, key=likeness.__getitem__)  # its bars say which of those alike
     if metre is None:
         return []
     sign = type(first)(f"timeSignature/{metre.unit}", position=first.position)

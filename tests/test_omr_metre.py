@@ -347,3 +347,23 @@ def test_a_metre_that_is_not_printed_does_not_say_how_the_others_are_drawn(shown
         f"{time}</time></attributes>{note}</measure></part></score-partwise>"
     )
     assert read_musicxml(page.encode()).numeric_time is numeric
+
+
+def test_a_metre_that_changes_in_a_line_is_found_after_the_bar_line_before_it() -> None:
+    """Signs stand about 156 pixels along; without a bar line before it only the first is one."""
+    page = _figures(3, 4)
+    bar_line = _symbol("barline", 100.0)
+    voice = [_symbol("clef_G2", 40.0), _symbol("note_4", 70.0), bar_line, *_line()[1:]]
+    assert _found(page, *voice)[2:5] == ["barline", "timeSignature/4", "note_4"]
+    bar_line.image_coordinates = None  # nobody knows where it stands
+    assert "timeSignature/4" not in _found(page, *voice)
+
+
+def test_a_metre_much_like_two_is_one_of_them_all_the_same(monkeypatch) -> None:
+    """A 3/4 and a 9/4: that there is a metre is sure, and the bars tell which."""
+    alike = {Metre(3, 4): (0.95, 40.0), Metre(9, 4): (0.93, 40.0), Metre(2, 4): (0.3, 0.0)}
+    monkeypatch.setattr("euterpes.omr_metre._looks_like", lambda piece: alike)
+    page = _figures(3, 4)
+    assert "timeSignature/4" in _found(page, *_line())
+    alike[Metre(3, 4)], alike[Metre(9, 4)] = (0.75, 40.0), (0.74, 40.0)
+    assert "timeSignature/4" not in _found(page, *_line())

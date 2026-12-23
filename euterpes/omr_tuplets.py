@@ -15,6 +15,7 @@ number is theirs.
 from __future__ import annotations
 
 import functools
+import itertools
 import math
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -26,12 +27,13 @@ from typing import Any
 from euterpes.core.reading.figures import RATIOS, UNNUMBERED, Figure
 from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.page import Box, Glyph
-from euterpes.core.reading.timing import FLAGGED, SURE, timed_bar
+from euterpes.core.reading.timing import FLAGGED, SURE, Bar, timed_bar
 from euterpes.omr_beams import Head as Place
-from euterpes.omr_beams import Stem, beamed, find_stem
+from euterpes.omr_beams import Stem, beamed, stem_of
 from euterpes.omr_heads import centre
 from euterpes.omr_made_up import of_rhythm
 from euterpes.omr_metre import is_metre
+from euterpes.omr_timing import TimedBar, as_timed
 from euterpes.omr_words import Line, Staff
 
 WIDE = 1.2
@@ -56,13 +58,14 @@ class Drawn:
 
     Attributes:
         heads: Each head by its middle, where the notes seen at one say they are.
-        stem: The stem at a head's side.
+        stem: The stem that some heads share, None where they share none; the one that goes up,
+            or down, where that is asked for.
         beamed: Whether a beam joins two stems.
         space: The staff space.
     """
 
     heads: Mapping[tuple[float, float], Place]
-    stem: Callable[[Place], Stem | None]
+    stem: Callable[[tuple[Place, ...], bool | None], Stem | None]
     beamed: Callable[[Stem, Stem], bool]
     space: float
 
@@ -82,6 +85,7 @@ class _Bar:
     Attributes:
         line: The page's line of music it is on.
         metre: How many time signatures the page has had before it.
+        printed: How long a bar is by the last of them, where that is plain to read.
         symbols: Those of each of its chords.
         chords: The chords as they are seen.
         voices: The staff and the voice of each.
@@ -90,6 +94,7 @@ class _Bar:
 
     line: int = 0
     metre: int = 0
+    printed: Fraction | None = None
     symbols: list[list[Any]] = field(default_factory=list)
     chords: list[Chord] = field(default_factory=list)
     voices: list[tuple[int, str]] = field(default_factory=list)
@@ -105,7 +110,7 @@ def drawn_on(ink: Any, heads: Sequence[Place], space: float) -> Drawn:
     """What a page's ink, of these heads, shows of the notes; each stem is looked for once."""
     return Drawn(
         {centre(head): head for head in heads},
-        functools.cache(lambda head: find_stem(ink, head, space)),
+        functools.cache(lambda heads, up: stem_of(ink, heads, space, up)),
         lambda one, other: beamed(ink, one, other, space),
         space,
     )
@@ -118,6 +123,7 @@ def with_tuplets_as_printed(
     drawn: Drawn,
     reach: Sequence[Sequence[tuple[float, float]]],
     figured: list[Figured] | None = None,
+    timed: list[TimedBar] | None = None,
 ) -> list[list[Any]]:
     """The symbols of a page's parts, their tuplets those its figures and beams show.
 
@@ -128,6 +134,7 @@ def with_tuplets_as_printed(
         drawn: The heads, stems and beams of the page.
         reach: For each line of music, from where to where each of its staves goes, down the page.
         figured: Where the notes found under each figure are added.
+        timed: Where the bars that come out full are added, with when each note begins.
     """
     read = [
         list(_bars(part, staff, drawn)) for part, staff in zip(chords, _staves(chords), strict=True)
@@ -141,8 +148,13 @@ def with_tuplets_as_printed(
         over = _over(bar, marks[bar.line], drawn.space) if bar.line < len(marks) else []
         seen = {own: mark for mark in over if (own := _own_notes(bar, mark, drawn.space))}
         if figured is not None:
-            figured += [Figured(mark.number, _places(bar, own)) for own, mark in seen.items()]
-        for k, ratio in _tuplets(bar, over, seen, metres[bar.metre], drawn.space).items():
+            figured += [
+                Figured(mark.number, frozenset(_places(bar, own))) for own, mark in seen.items()
+            ]
+        ratios, whole = _tuplets(bar, over, seen, metres[bar.metre], drawn.space)
+        if whole is not None and timed is not None:
+            timed.append(as_timed(whole, [_places(bar, [k]) for k in range(len(bar.symbols))]))
+        for k, ratio in ratios.items():
             for symbol in bar.symbols[k]:
                 meant = _rhythm(symbol, ratio)
                 if meant is not None and meant != symbol.rhythm:
@@ -200,13 +212,14 @@ def _bars(part: Sequence[Together], staff: int, drawn: Drawn) -> Iterator[_Bar]:
     for chord in part:
         rhythm = chord[0].rhythm
         line, metre = bar.line + (rhythm == "newline"), bar.metre + is_metre(chord[0])
+        printed = getattr(chord[0], "printed", None) if is_metre(chord[0]) else bar.printed
         begins = (line, metre) != (bar.line, bar.metre)
         if rhythm.startswith(("note", "rest")):
             _add(bar, chord, staff, drawn)
         elif begins or "barline" in rhythm or rhythm.startswith("repeat"):
             if bar.symbols or not begins:
                 yield _beamed(bar, drawn)
-            bar = _Bar(line, metre)
+            bar = _Bar(line, metre, printed)
     if bar.symbols:
         yield _beamed(bar, drawn)
 
@@ -219,18 +232,67 @@ def _add(bar: _Bar, together: Together, staff: int, drawn: Drawn) -> None:
             voices[each.position, each.remove_tuplet().rhythm].append(each)
     places = [each.image_coordinates for own in voices.values() for each in own]
     across = median([place[0] for place in places if place] or [math.nan])
-    for (position, rhythm), own in voices.items():
+    for own in _on_one_stem(list(voices.values()), drawn):
+        position, rhythm = own[0].position, own[0].remove_tuplet().rhythm
         value = _value(rhythm)
         if value is None or math.isnan(across):
             continue
         heads = [drawn.heads.get(each.image_coordinates) for each in own]
-        stems = [drawn.stem(head) for head in heads if head] if value > 0 else []
-        stem = next((each for each in stems if each), None)
+        up = getattr(own[0], "turned", None)
+        stem = _stem([each for each in heads if each], drawn, up) if value > 0 else None
         on = staff + position.startswith("lower")
         bar.symbols.append(own)
         bar.voices.append((on, position))
         bar.stems.append(stem)
         bar.chords.append(_chord(own, heads, (value, rhythm.count(".")), stem, on, across, drawn))
+
+
+def _on_one_stem(chords: list[list[Any]], drawn: Drawn) -> list[list[Any]]:
+    """The notes that begin together by their chords: all that one stem goes through are one.
+
+    homr gives a head of a chord to another voice now and then, or another length. What most of
+    the heads were read as comes first in the chord.
+    """
+    joined: list[list[Any]] = []
+    for own in sorted(chords, key=len, reverse=True):
+        for other in joined:
+            if _share_a_stem(own, other, drawn):
+                other += own
+                break
+        else:
+            joined.append(list(own))
+    return joined
+
+
+def _share_a_stem(own: Sequence[Any], other: Sequence[Any], drawn: Drawn) -> bool:
+    """Whether the heads of two chords of a staff are all on one stem.
+
+    A note that two voices share is on two, and so are two side by side whose stems, one up and
+    one down, are in line.
+    """
+    if own[0].position[:5] != other[0].position[:5]:
+        return False
+    both = [
+        [head for each in chord if (head := drawn.heads.get(each.image_coordinates))]
+        for chord in (own, other)
+    ]
+    if not all(both) or {*both[0]} & {*both[1]}:
+        return False
+    stems = [*(_stem(heads, drawn) for heads in both), drawn.stem((*both[0], *both[1]), None)]
+    found = [stem for stem in stems if stem]
+    across = [stem.x for stem in found]
+    return (
+        len(found) == 3 and len({stem.up for stem in found}) == 1 and max(across) - min(across) <= 1
+    )
+
+
+def _stem(heads: Sequence[Place], drawn: Drawn, up: bool | None = None) -> Stem | None:
+    """The stem of a chord, or of the first of its heads that has one of its own."""
+    if not heads:
+        return None
+    whole = drawn.stem(tuple(heads), up)
+    alone = (drawn.stem((head,), up) for head in heads)
+    return whole or next((each for each in alone if each), None)
 
 
 def _value(rhythm: str) -> int | None:
@@ -276,20 +338,18 @@ def _sign(name: str, where: tuple[float, float], head: Place | None, space: floa
 
 
 def _beamed(bar: _Bar, drawn: Drawn) -> _Bar:
-    """The bar, each chord with the number of the beam it is under."""
+    """The bar, each chord with the number of the beam it is under.
+
+    A beam passes over no stem of its own direction without joining it, whatever voice homr gave
+    the note to.
+    """
     group = 0
-    for voice in dict.fromkeys(bar.voices):
-        notes = [
-            (k, stem)
-            for k in bar.of_voice(voice)
-            if (stem := bar.stems[k]) and bar.chords[k].value > 2
-        ]
-        for at, (after, other) in enumerate(notes):
-            near = notes[max(at - 2, 0) : at]
-            if near and bar.chords[near[-1][0]].group >= 0:  # or it is of another voice
-                near = near[-1:]
-            before = next((k for k, one in reversed(near) if drawn.beamed(one, other)), None)
-            if before is None:
+    found = [(k, stem) for k, stem in enumerate(bar.stems) if stem and bar.chords[k].value > 2]
+    for way in dict.fromkeys((bar.voices[k][0], stem.up) for k, stem in found):
+        notes = [(k, stem) for k, stem in found if (bar.voices[k][0], stem.up) == way]
+        notes.sort(key=lambda each: each[1].x)
+        for (before, one), (after, other) in itertools.pairwise(notes):
+            if not drawn.beamed(one, other):
                 continue
             if bar.chords[before].group < 0:
                 bar.chords[before] = replace(bar.chords[before], group=group)
@@ -318,7 +378,7 @@ def _side_by_side(read: Sequence[Sequence[_Bar]]) -> list[_Bar]:
 
 def _joined(bars: Sequence[_Bar]) -> _Bar:
     """The bars of several parts as one, no beam of one with the number of another's."""
-    whole = _Bar(bars[0].line, bars[0].metre)
+    whole = _Bar(bars[0].line, bars[0].metre, bars[0].printed)
     for bar in bars:
         more = 1 + max((chord.group for chord in whole.chords), default=-1)
         whole.symbols += bar.symbols
@@ -332,7 +392,7 @@ def _joined(bars: Sequence[_Bar]) -> _Bar:
 
 
 def _metres(bars: Sequence[_Bar]) -> dict[int, Fraction]:
-    """How long the bars after each time signature are: as most of their voices were read."""
+    """How long the bars after each time signature are: as it says, or as most were read."""
     lengths: dict[int, Counter[Fraction]] = defaultdict(Counter)
     for bar in bars:
         lengths[bar.metre] += Counter()
@@ -342,9 +402,10 @@ def _metres(bars: Sequence[_Bar]) -> dict[int, Fraction]:
                 if on == staff:
                     voices[voice] += own[0].get_duration().fraction
             lengths[bar.metre][max(voices.values())] += 1
-    return {
+    read = {
         metre: max(own, key=own.__getitem__, default=Fraction(1)) for metre, own in lengths.items()
     }
+    return read | {bar.metre: bar.printed for bar in bars if bar.printed}
 
 
 def _figures(
@@ -366,10 +427,10 @@ def _figures(
     return found
 
 
-def _places(bar: _Bar, own: Sequence[int]) -> frozenset[tuple[int, int]]:
+def _places(bar: _Bar, own: Sequence[int]) -> tuple[tuple[int, int], ...]:
     """Where the notes of some chords are, to the pixel, as homr writes it into the score."""
     places = (each.image_coordinates for k in own for each in bar.symbols[k])
-    return frozenset((round(place[0]), round(place[1])) for place in places if place)
+    return tuple((round(place[0]), round(place[1])) for place in places if place)
 
 
 def _over(bar: _Bar, figures: Sequence[Figure], space: float) -> list[Figure]:
@@ -385,17 +446,22 @@ def _tuplets(
     seen: Mapping[tuple[int, ...], Figure],
     metre: Fraction,
     space: float,
-) -> dict[int, Ratio | None]:
-    """The tuplet of each chord of a bar the page tells it of, by its place; None for no tuplet."""
+) -> tuple[dict[int, Ratio | None], Bar | None]:
+    """The tuplet of each chord of a bar the page tells it of, by its place; None for no tuplet.
+
+    With them the bar as it is timed, where that is told and fills it.
+    """
+    every = range(len(bar.chords))
     read = any(each.is_tuplet() for own in bar.symbols for each in own)
     if not read and (not marks or _is_full(bar, metre)):
-        return {}  # what adds up in plain notes is right, and a digit over it a finger's
+        # what adds up in plain notes is right, and a digit over it a finger's
+        plain, whole = _solved(bar, every, (), metre, space, sizes=frozenset(), most=SURE)
+        return {}, None if any(plain.values()) else whole
     sizes = UNNUMBERED | {mark.number for mark in marks}
-    every = range(len(bar.chords))
-    found, full = _solved(bar, every, marks, metre, space, sizes=sizes, most=FLAGGED)
-    if found and not _against(found, seen) and (full or _as_figured(found, seen)):
-        return found
-    return _in_part(bar, seen, metre, space)
+    found, whole = _solved(bar, every, marks, metre, space, sizes=sizes, most=FLAGGED)
+    if found and not _against(found, seen) and (whole or _as_figured(found, seen)):
+        return found, whole
+    return _in_part(bar, seen, metre, space), None
 
 
 def _is_full(bar: _Bar, metre: Fraction) -> bool:
@@ -454,8 +520,8 @@ def _solved(
     *,
     sizes: frozenset[int],
     most: float,
-) -> tuple[dict[int, Ratio | None], bool]:
-    """The tuplets of some chords of a bar as they are timed best, and whether they then fill it.
+) -> tuple[dict[int, Ratio | None], Bar | None]:
+    """The tuplets of some chords of a bar as they are timed best, and the bar if they fill it.
 
     There are none, not even for a plain note, where no reading is good enough. ``sizes`` are the
     tuplets that may go without a figure, ``most`` what a reading may ask to be taken on trust.
@@ -470,10 +536,10 @@ def _solved(
     own = [replace(figure, staff=figure.staff - first) for figure in figures]
     timed = timed_bar(staves, own, sizes, metre, space, most=most)
     if timed is None:
-        return {}, False
+        return {}, None
     lanes = [lane for staff in timed.staves for lane in staff]
     ratios = {k: chord.ratio for lane in lanes for k, chord in lane.entries}
-    return ratios, timed.length == metre
+    return ratios, timed if timed.length == metre else None
 
 
 def _own_notes(bar: _Bar, figure: Figure, space: float) -> tuple[int, ...]:

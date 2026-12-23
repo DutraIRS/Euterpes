@@ -120,6 +120,7 @@ from euterpes.omr_steps import as_high_as_written, with_steps_as_printed
 from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_threes import Beams, with_triplets_beamed
 from euterpes.omr_ties import pairs_among, tied, write_ties
+from euterpes.omr_timing import TimedBar, write_timed
 from euterpes.omr_tremolo import (
     Slashed,
     Trembled,
@@ -722,6 +723,7 @@ class PageFound:
         signs: The words read that may be octave signs, in the input picture's pixels.
         figures: The digits that may be a tuplet's, in the same; None when no words were read.
         figured: The notes found under each of those; None where they were not looked for.
+        timed: The bars that come out full as their columns time them.
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
         trembled: The tremolos between two notes.
@@ -752,6 +754,7 @@ class PageFound:
     signs: list[Line] | None = None
     figures: list[Line] | None = None
     figured: list[Figured] | None = None
+    timed: list[TimedBar] | None = None
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
     ornaments: tuple[float, list[Ornament]] | None = None
@@ -1338,6 +1341,9 @@ def _changes_in(
     if found.figured is not None and score.find(".//time-modification") is not None:
         figured = found.figured  # before the fingerings, whose digits make tuplets as well
         changes.insert(0, ("tuplets", lambda score: write_tuplets(score, figured, _notes_seen)))
+    if found.timed and not found.open:  # where notes ring over the bar lines no bar is by itself
+        bars = found.timed
+        changes.insert(0, ("bars as timed", lambda score: write_timed(score, bars, _notes_seen)))
     between, signs = found.ornaments or (0.0, [])
     if signs or has_ornaments(score):  # what homr named itself is put right as well
         changes.append(
@@ -1658,7 +1664,7 @@ def _mending(
             if not page.space or not page.lines:
                 return [without_made_up_triplets(voice, _chords(voice)) for voice in staffs]
             digits = page.fingerings[0] if page.fingerings else []
-            page.trembled, figured = [], list[Figured]()
+            page.trembled, page.timed, figured = [], [], list[Figured]()
             picture = pictures[state["page"]]
             mended = _as_printed(
                 staffs,
@@ -1669,6 +1675,7 @@ def _mending(
                 page.trembled,
                 page.figures,
                 figured,
+                page.timed,
             )
             page.figured = None if page.figures is None else figured
             return mended
@@ -1688,13 +1695,14 @@ def _as_printed(
     trembled: list[Trembled],
     figures: list[Line] | None = None,
     figured: list[Figured] | None = None,
+    timed: list[TimedBar] | None = None,
 ) -> Any:
     """The symbols, each note seen at its own head and as long as its beams on the page say.
 
     What was made of a digit over a note, one of ``digits``, is taken off it. The tremolos
     between two notes are added to ``trembled``. The tuplets are those that ``figures`` show, and
-    the notes under each are added to ``figured``; where None are given, no digit was looked for,
-    and they stay as they were read.
+    the notes under each are added to ``figured``, and the bars that come out full with them to
+    ``timed``; where None are given, no digit was looked for, and they stay as they were read.
     """
     grey = grey_picture(picture)
     ink = ink_of(grey) > 0
@@ -1757,7 +1765,7 @@ def _as_printed(
     drawn = drawn_on(ink, [*heads, *white], space)
     staves = [[(staff.top, staff.bottom) for staff in line] for line in lines]
     chords = [_chords(voice) for voice in mended]
-    return with_tuplets_as_printed(mended, chords, figures, drawn, staves, figured)
+    return with_tuplets_as_printed(mended, chords, figures, drawn, staves, figured, timed)
 
 
 def _by_size(lines: list[list[Staff]], space: float) -> dict[float, list[int]]:
