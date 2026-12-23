@@ -1526,6 +1526,7 @@
   "{name} was deleted.": "已删除 {name}。",
   "{name} {version} is available": "{name} {version} 已可用",
   "{name} needs one number for each bar line, growing from left to right": "{name} 需要为每条小节线给出一个数字，从左到右递增",
+  "{name} needs numbers growing from left to right, with | between bars": "{name} 需要从左到右递增的数字，小节之间用 | 分隔",
   "{name} {version} is ready to download.": "{name} {version} 已可下载。",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}：给出的小节线数：{given}；该行的小节数：{bars}",
   "{name}: {reason}": "{name}：{reason}",

@@ -1594,6 +1594,7 @@
   "{name} was deleted.": "{name} удалён.",
   "{name} {version} is available": "Доступно: {name} {version}",
   "{name} needs one number for each bar line, growing from left to right": "{name} требует по одному числу на каждую тактовую черту, по возрастанию слева направо",
+  "{name} needs numbers growing from left to right, with | between bars": "{name} требует чисел, возрастающих слева направо, с | между тактами",
   "{name} {version} is ready to download.": "{name} {version} готов к загрузке.",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: задано тактовых черт: {given}; тактов в строке: {bars}",
   "{name}: {reason}": "{name}: {reason}",

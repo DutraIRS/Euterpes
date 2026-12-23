@@ -1526,6 +1526,7 @@
   "{name} was deleted.": "{name}을(를) 삭제했습니다.",
   "{name} {version} is available": "{name} {version} 업데이트가 있습니다",
   "{name} needs one number for each bar line, growing from left to right": "{name}에는 마디줄마다 숫자 하나가 필요하며, 왼쪽에서 오른쪽으로 커져야 합니다",
+  "{name} needs numbers growing from left to right, with | between bars": "{name}에는 왼쪽에서 오른쪽으로 커지는 숫자가 필요하며, 마디 사이에는 |를 넣습니다",
   "{name} {version} is ready to download.": "{name} {version} 다운로드 준비가 완료되었습니다.",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: 지정된 마디줄: {given}, 이 줄의 마디: {bars}",
   "{name}: {reason}": "{name}: {reason}",

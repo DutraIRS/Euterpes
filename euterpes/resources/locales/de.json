@@ -1560,6 +1560,7 @@
   "{name} was deleted.": "{name} wurde gelöscht.",
   "{name} {version} is available": "{name} {version} ist verfügbar",
   "{name} needs one number for each bar line, growing from left to right": "{name} braucht eine Zahl für jeden Taktstrich, von links nach rechts wachsend",
+  "{name} needs numbers growing from left to right, with | between bars": "{name} braucht Zahlen, die von links nach rechts größer werden, mit | zwischen den Takten",
   "{name} {version} is ready to download.": "{name} {version} steht zum Download bereit.",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: angegebene Taktstriche: {given}; Takte in der Zeile: {bars}",
   "{name}: {reason}": "{name}: {reason}",

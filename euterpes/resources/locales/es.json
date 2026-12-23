@@ -1560,6 +1560,7 @@
   "{name} was deleted.": "{name} se eliminó.",
   "{name} {version} is available": "{name} {version} está disponible",
   "{name} needs one number for each bar line, growing from left to right": "{name} necesita un número por cada barra de compás, creciente de izquierda a derecha",
+  "{name} needs numbers growing from left to right, with | between bars": "{name} necesita números crecientes de izquierda a derecha, con | entre los compases",
   "{name} {version} is ready to download.": "{name} {version} está listo para descargar.",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: barras de compás dadas: {given}; compases en la línea: {bars}",
   "{name}: {reason}": "{name}: {reason}",

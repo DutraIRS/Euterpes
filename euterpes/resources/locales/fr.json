@@ -1560,6 +1560,7 @@
   "{name} was deleted.": "{name} a été supprimé.",
   "{name} {version} is available": "{name} {version} est disponible",
   "{name} needs one number for each bar line, growing from left to right": "{name} demande un nombre par barre de mesure, croissant de gauche à droite",
+  "{name} needs numbers growing from left to right, with | between bars": "{name} a besoin de nombres croissants de gauche à droite, avec | entre les mesures",
   "{name} {version} is ready to download.": "{name} {version} est prêt à être téléchargé.",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name} : barres de mesure indiquées : {given} ; mesures sur la ligne : {bars}",
   "{name}: {reason}": "{name} : {reason}",

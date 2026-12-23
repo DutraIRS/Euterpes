@@ -1696,6 +1696,7 @@
   "{name} was deleted.": "حُذف {name}.",
   "{name} {version} is available": "{name} {version} متاح",
   "{name} needs one number for each bar line, growing from left to right": "يحتاج {name} إلى عدد واحد لكل خط مازورة، متزايدًا من اليسار إلى اليمين",
+  "{name} needs numbers growing from left to right, with | between bars": "يحتاج {name} إلى أرقام متزايدة من اليسار إلى اليمين، مع | بين الموازير",
   "{name} {version} is ready to download.": "{name} {version} جاهز للتنزيل.",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: خطوط المازورة المعطاة: {given}؛ المازورات في السطر: {bars}",
   "{name}: {reason}": "{name}: {reason}",

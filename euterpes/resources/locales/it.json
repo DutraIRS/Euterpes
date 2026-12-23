@@ -1560,6 +1560,7 @@
   "{name} was deleted.": "{name} è stato eliminato.",
   "{name} {version} is available": "{name} {version} è disponibile",
   "{name} needs one number for each bar line, growing from left to right": "{name} richiede un numero per ogni stanghetta, crescente da sinistra a destra",
+  "{name} needs numbers growing from left to right, with | between bars": "{name} richiede numeri crescenti da sinistra a destra, con | tra le battute",
   "{name} {version} is ready to download.": "{name} {version} è pronto per il download.",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: stanghette indicate: {given}; battute nella riga: {bars}",
   "{name}: {reason}": "{name}: {reason}",

@@ -1526,6 +1526,7 @@
   "{name} was deleted.": "{name} を削除しました。",
   "{name} {version} is available": "{name} {version} が利用できます",
   "{name} needs one number for each bar line, growing from left to right": "{name} には小節線ごとに 1 つの数値が必要で、左から右へ増えていなければなりません",
+  "{name} needs numbers growing from left to right, with | between bars": "{name} には、左から右へ大きくなる数字が必要です(小節の間は | で区切ります)",
   "{name} {version} is ready to download.": "{name} {version} のダウンロード準備ができました。",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: 指定された小節線の数：{given}、この段の小節数：{bars}",
   "{name}: {reason}": "{name}: {reason}",
