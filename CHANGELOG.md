@@ -100,6 +100,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- In a score set smaller than its page (`\magnifyStaff`, `layout-set-staff-size`), the places of lines
+  and the room between lines and between staves count in the page's staff spaces, as in LilyPond.
 - Scans: **triplets of chords** are recognised where only the beams show them, with no 3 printed, and
   so is a single bar of them that is then as long as the bars around it. The hook at the end of a
   tuplet's bracket is no longer taken for a 7.

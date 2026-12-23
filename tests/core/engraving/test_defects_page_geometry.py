@@ -205,7 +205,6 @@ def test_f259_a_y_offset_places_the_top_of_the_ink_as_lilypond_does(tmp_path):
     assert high[1] - low[1] > 4 * SPACE_MM  # a higher note pushes the staff down
 
 
-@pytest.mark.xfail(strict=True, reason="F298")
 def test_f298_a_y_offset_on_a_magnified_staff_is_in_the_page_spaces(tmp_path):
     magnified = _staves(_text("F298"), tmp_path)[-1]
     plain_text = _text("F298").replace(r"\with { \magnifyStaff #7/10 } ", "")

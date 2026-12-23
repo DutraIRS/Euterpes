@@ -151,3 +151,35 @@ def test_a_beam_across_the_staves_does_not_count_for_the_offset():
     assert crossing.staff_tops[0] == pytest.approx(_crossing("s2").staff_tops[0])  # the clef
     assert crossing.top < 12.0 - 3.0  # its ink reaches above its place, as LilyPond's does
     assert _digit_top(crossing) == pytest.approx(crossing.top)
+
+
+SMALL = {
+    "layout": r"\score {{ \new PianoStaff << \new Staff {{ {} }} \new Staff {{ c'1 c'1 }} >>"
+    r" \layout {{ #(layout-set-staff-size 10) {} }} }}",
+    "magnified": r"\score {{ \new Staff \with {{ \magnifyStaff #1/2 }} {{ {} }}"
+    r" \layout {{ {} }} }}",
+}
+
+
+@pytest.mark.parametrize("way", SMALL)
+def test_a_smaller_score_s_places_count_in_the_page_s_staff_spaces(way: str):
+    """As LilyPond 2.26 sets them: a place of 20 is as far down the page as on a full-size line."""
+    place = PLACE.replace("))", ") (alignment-distances . (12)))").format(20)
+    score = parse(SMALL[way].format(f"{place} c''1 \break c''1", "")).score
+    assert [(each.y_offset, each.distances) for each in score.system_places] == [(40.0, (24.0,))]
+    assert score.system_places[0].position == 0
+
+
+@pytest.mark.parametrize("way", SMALL)
+def test_a_smaller_score_s_spacing_counts_in_the_page_s_staff_spaces(way: str):
+    paper = (
+        r"\paper { system-system-spacing = #'((basic-distance . 25) (minimum-distance . 25)"
+        " (padding . 1) (stretchability . 0)) }\n"
+    )
+    apart = (
+        r"\context { \PianoStaff \override StaffGrouper.staff-staff-spacing ="
+        " #'((basic-distance . 20) (minimum-distance . 20) (padding . 1)) }"
+    )
+    score = parse(paper + SMALL[way].format(r"c''1 \break c''1", apart)).score
+    assert score.system_spacing == (50.0, 2.0)
+    assert score.staff_spacing == 40.0

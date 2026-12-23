@@ -188,7 +188,36 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
             for staff in shown.staves
         )
         shown = replace(shown, staves=staves)
-    return shown, syntax
+    return _in_its_own_spaces(shown), syntax
+
+
+def _in_its_own_spaces(score: Score) -> Score:
+    r"""A score set smaller or larger than its page, its distances in its own staff spaces.
+
+    LilyPond counts what a file says of lines and staves, their places and the room between them,
+    in the staff spaces of the page, with ``\magnifyStaff`` or ``layout-set-staff-size`` too. The
+    engraver counts each score in its own.
+    """
+    if not score.page_staff_size or not score.staff_size:
+        return score
+    ratio = score.page_staff_size / score.staff_size
+    if ratio == 1.0:
+        return score
+    basic, padding = score.system_spacing or (0.0, 0.0)
+    places = tuple(
+        replace(
+            place,
+            y_offset=None if place.y_offset is None else place.y_offset * ratio,
+            distances=tuple(distance * ratio for distance in place.distances),
+        )
+        for place in score.system_places
+    )
+    return replace(
+        score,
+        system_spacing=score.system_spacing and (basic * ratio, padding * ratio),
+        staff_spacing=score.staff_spacing and score.staff_spacing * ratio,
+        system_places=places,
+    )
 
 
 class _Voice:
