@@ -170,3 +170,9 @@ def test_stopping_ends_every_worker(monkeypatch, tmp_path, stub_workers):
         omr._run_shared(tmp_path / "m", tmp_path / "out.xml", stub_workers, 3, watch)
     stop.join()
     assert len(set(ended)) == 3
+
+
+def test_a_line_a_worker_is_in_the_middle_of_writing_stops_nothing(tmp_path):
+    said = tmp_path / "progress0.txt"
+    said.write_bytes("page 0 1\nMúsica".encode()[:-5])  # cut inside the ú
+    assert merged([said], 2)[1] == 0.5

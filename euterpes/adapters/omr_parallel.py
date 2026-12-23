@@ -123,7 +123,7 @@ def _told(progress_files: Sequence[Path]) -> tuple[list[str], dict[int, float]]:
     lines: list[str] = []
     for file in progress_files:
         try:
-            said = file.read_text(encoding="utf-8").splitlines()
+            said = file.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
             continue
         for line in said:
