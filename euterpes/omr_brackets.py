@@ -42,11 +42,13 @@ class Bracket:
         left: Its left end.
         right: Its right end.
         turned: Which way the uprights at its ends turn, to its notes: 1 down the page, -1 up.
+        heights: How far down the page its line is at its left end and at its right one.
     """
 
     left: float
     right: float
     turned: int
+    heights: tuple[float, float]
 
 
 def bracket_of(ink: Any, figure: Line, space: float) -> Bracket | None:
@@ -69,14 +71,16 @@ def bracket_of(ink: Any, figure: Line, space: float) -> Bracket | None:
         end = _end(columns, middle - top, space)
         if end is None:
             return None
-        ends.append((first + way * end[0], end[1]))
-    (left, turned), (right, other) = ends
+        ends.append((first + way * end[0], top + end[1], end[2]))
+    (left, high_left, turned), (right, high_right, other) = ends
     aside = abs((left + right) / 2 - (figure.left + figure.right) / 2)
-    return Bracket(left, right, turned) if turned == other and aside <= MIDDLE * space else None
+    if turned != other or aside > MIDDLE * space:
+        return None
+    return Bracket(left, right, turned, (high_left, high_right))
 
 
-def _end(columns: Sequence[bytes], middle: int, space: float) -> tuple[int, int] | None:
-    """Where the line on one side of a figure ends, and which way its upright turns there.
+def _end(columns: Sequence[bytes], middle: int, space: float) -> tuple[int, float, int] | None:
+    """Where the line on one side of a figure ends, across and down; which way its upright turns.
 
     ``columns`` are those of the picture from the figure outward, a byte for each pixel.
     """
@@ -97,7 +101,7 @@ def _followed(
     begins: tuple[int, int],
     space: float,
     followed: set[tuple[int, int]],
-) -> tuple[int, int] | None:
+) -> tuple[int, float, int] | None:
     """Where a thin line that begins at a run of ink ends, if there is an upright at its end.
 
     What it passes is added to ``followed``.
@@ -126,7 +130,7 @@ def _followed(
     down = (max(bottom for _x, _top, bottom in corner) - row) / space
     for there, back, turned in ((down, up, 1), (up, down, -1)):
         if HOOK[0] <= there <= HOOK[1] and back <= THIN:
-            return end, turned
+            return end, line[-1][1], turned
     return None
 
 

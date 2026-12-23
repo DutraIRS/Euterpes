@@ -38,7 +38,7 @@ def _written(notes: list[str], *figured: tuple[int, list[int]]) -> list[str]:
     seen = [(note, (float(note.get("x", "0")), 50.2)) for note in score.iter("note")]
     write_tuplets(
         score,
-        [Figured(number, frozenset((x, 50) for x in places)) for number, places in figured],
+        [Figured(number, frozenset((x, 50) for x in places), (0, 0)) for number, places in figured],
         lambda _score: [(note, where) for note, where in seen if where[0]],
     )
     said = []

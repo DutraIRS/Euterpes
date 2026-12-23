@@ -85,7 +85,7 @@ class _Page:
         """A figure in a bracket over two notes and those between, or under them."""
         left, right = (each.image_coordinates[0] for each in (first, last))
         self.figure(text, (left + right) / 2, y)
-        self.brackets[self.figures[-1]] = Bracket(left - 10, right + 10, turned)
+        self.brackets[self.figures[-1]] = Bracket(left - 10, right + 10, turned, (y, y))
 
     def sign(self, rhythm: str) -> None:
         self.parts[-1].append(vocabulary.EncodedSymbol(rhythm))
@@ -544,6 +544,20 @@ def test_a_brackets_notes_are_those_whose_stems_go_to_its_side_whatever_voices_t
     assert places == {(round(each.image_coordinates[0]), 150) for each in notes[:3]}
 
 
+def test_no_notes_are_ten_in_the_time_of_seven_where_a_figure_was_not_read():
+    """Four times five semiquavers, two of them with no figure: the other staff's notes tell."""
+    page = _in_common_time()
+    page.step = 36
+    page.bar(*[(5, "note_16")] * 4)
+    notes = _last_notes(page, 20)
+    for at, rhythm in ((0, "note_4"), (5, "note_4"), (10, "note_4."), (17, "note_8")):
+        low = page._symbol(rhythm, notes[at].image_coordinates[0], 1)
+        page.together[id(notes[at])] = [notes[at], low]
+    page.bracket("5", notes[10], notes[14])
+    page.bracket("5", notes[15], notes[19])
+    assert page.read() == [[*PLAIN, *["note_20"] * 20]]
+
+
 def test_the_rests_in_a_bracket_are_its_own_but_not_a_whole_bars():
     page = _in_common_time()
     page.bar((3, "note_4 rest_4 note_4"), (1, "note_2"))
@@ -726,7 +740,10 @@ def test_each_figure_is_told_with_the_places_of_its_notes():
     places = {each.image_coordinates for each in page.parts[0] if each.image_coordinates}
     page.read()
     own = frozenset((round(x), round(y)) for x, y in sorted(places)[10:13])
-    assert page.figured == [Figured(3, own)]  # none for the three after them
+    (figure,) = page.figures
+    assert page.figured == [
+        Figured(3, own, ((figure.left + figure.right) / 2, 60.0))
+    ]  # none for the three after them
 
 
 THREE_STAVES = [*STAVES, (500.0, 580.0)]

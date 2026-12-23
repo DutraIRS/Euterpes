@@ -78,10 +78,17 @@ class Drawn:
 
 @dataclass(frozen=True, slots=True)
 class Figured:
-    """The notes under one printed figure: its number, and where each is, to the pixel."""
+    """The notes under one printed figure.
+
+    Attributes:
+        number: What the figure says.
+        places: Where each note is, to the pixel.
+        at: The middle of the figure on the page.
+    """
 
     number: int
     places: frozenset[tuple[int, int]]
+    at: tuple[float, float]
 
 
 @dataclass(slots=True)
@@ -163,7 +170,8 @@ def with_tuplets_as_printed(
         seen = {own: mark for mark in over if (own := _own_notes(bar, mark, drawn.space))}
         if figured is not None:
             figured += [
-                Figured(mark.number, frozenset(_places(bar, own))) for own, mark in seen.items()
+                Figured(mark.number, frozenset(_places(bar, own)), (mark.x, mark.y))
+                for own, mark in seen.items()
             ]
         ratios, whole = _tuplets(bar, over, seen, metres[bar.metre], drawn.space)
         if whole is not None and timed is not None:
@@ -561,8 +569,16 @@ def _as_figured(found: Mapping[int, Ratio | None], seen: Mapping[tuple[int, ...]
 def _against(found: Mapping[int, Ratio | None], seen: Mapping[tuple[int, ...], Figure]) -> bool:
     """Whether notes that a figure stands over are told to be in a tuplet of another number.
 
-    Those in a bracket are not in none either: no finger's digit has one.
+    Those in a bracket are not in none either: no finger's digit has one. And none are ten in the
+    time of seven with no ten to say so: a bar that comes out whole only with such tuplets is one
+    with a note missed or a figure misread.
     """
+    numbers = {mark.number for mark in seen.values()}
+    odd = {
+        ratio[0] for ratio in found.values() if ratio is not None and ratio not in RATIOS.values()
+    }
+    if odd - numbers:
+        return True
     told = ((found.get(k), mark) for notes, mark in seen.items() for k in notes)
     return any(
         ratio[0] != mark.number if ratio is not None else mark.bracket is not None

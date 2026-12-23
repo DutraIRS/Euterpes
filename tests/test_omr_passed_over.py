@@ -289,7 +289,7 @@ def test_of_the_notes_before_and_after_a_head_the_fewer_move():
         _symbol("note_4", known[3]),
     ]
     page.note(400, B4)
-    said = "8@75,140 4@100,140 4@200,140 4@300,140 16@400,140 4@500,140"
+    said = "4@100,140 4@200,140 4@300,140 16@400,140 4@500,140"  # the first was read twice
     assert _said(page.read(voice)) == said
 
 
@@ -316,6 +316,22 @@ def test_a_black_note_seen_where_there_is_no_head_was_made_up():
     assert _said(page.read([voice[0], made_up, voice[1]])) == "4@100,140 4@500,140"
     beside = [_symbol("note_8", (500, C5 - 40), "G5"), _symbol("chord"), voice[1]]
     assert _said(page.read([voice[0], *beside])) == "4@100,140 4@500,140"
+
+
+def test_a_chord_that_was_read_twice_is_there_once():
+    page = _Page()
+    voice = _between_two(page)
+    chord = page.note(300, C5, G4)
+    once = [_symbol("note_8", chord, "C5"), _symbol("chord"), _symbol("note_8", (300, G4), "G4")]
+    again = [
+        _symbol("note_8", (322, C5), "C5"),
+        _symbol("chord"),
+        _symbol("note_8", (322, G4), "G4"),
+    ]
+    said = "4@100,140 8@300,130&8@300,160 4@500,140"
+    assert _said(page.read([voice[0], *once, *again, voice[1]])) == said
+    low = _symbol("note_8", (322, C5), "C5", "lower")  # another hand's may be there too
+    assert "8_@322,130" in _said(page.read([voice[0], *once, low, voice[1]]))
 
 
 def test_where_most_notes_of_a_hand_have_no_head_none_of_them_was_made_up():

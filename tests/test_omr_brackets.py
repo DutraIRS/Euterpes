@@ -49,6 +49,8 @@ def test_a_bracket_goes_from_hook_to_hook_and_turns_to_its_notes(hook, turned, s
     assert found is not None
     assert (found.left, found.right) == (pytest.approx(200, abs=2), pytest.approx(400, abs=2))
     assert found.turned == turned
+    down = slope * 100
+    assert found.heights == pytest.approx((200 - down, 200 + down), abs=2)
 
 
 def test_a_figure_stands_in_the_middle_of_its_bracket():

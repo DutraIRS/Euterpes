@@ -93,6 +93,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: a note or chord that was read twice, once beside its own head, is there once.
+- Scans: where the figure of a tuplet was not read, its bar is no longer made to come out whole
+  with tuplets nobody prints, as ten in the time of seven; it is timed by the other staff.
 - Scans: a staff of which only a part was seen, as where a run of short notes covers its lines, is
   now followed to where its lines end on the page and read whole. Its other bars were lost before.
 - Scans: a grace note no longer takes the place of a full-size note beside it that was missed, so

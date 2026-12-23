@@ -135,22 +135,30 @@ def with_notes_passed_over(
 def _without_made_up(line: list[Group], of_page: Mapping[Place, Head], space: float) -> list[Group]:
     """A line of music without the black notes that were read where the page has no head.
 
-    That says nothing of a hand most of whose notes are at no head: its heads are of another
-    shape, or homr saw them all elsewhere. Nor of a white note, for a white head is harder to find.
+    Nor has it those that were read twice: one that has no head, beside the head of another note
+    of its pitch. That says nothing of a hand most of whose notes are at no head: its heads are
+    of another shape, or homr saw them all elsewhere. Nor of a white note, for a white head is
+    harder to find.
     """
     black = [each for group in line for each in group if _is_black(each)]
     at_a_head = Counter(each.position[:5] for each in black if each.image_coordinates in of_page)
     of_hand = Counter(each.position[:5] for each in black)
-    near, level = NOWHERE[0] * space, NOWHERE[1] * space
+    read = {(each.image_coordinates, each.pitch, each.position[:5]) for each in black}
+
+    def is_made_up(note: Any) -> bool:
+        x, y = note.image_coordinates
+        around = [
+            head
+            for head in of_page
+            if abs(head[0] - x) <= NOWHERE[0] * space and abs(head[1] - y) <= NOWHERE[1] * space
+        ]
+        twice = any((head, note.pitch, note.position[:5]) in read for head in around)
+        return not around or ((x, y) not in of_page and twice)
+
     made_up = {
         id(each)
         for each in black
-        if 2 * at_a_head[each.position[:5]] > of_hand[each.position[:5]]
-        and not any(
-            abs(x - each.image_coordinates[0]) <= near
-            and abs(y - each.image_coordinates[1]) <= level
-            for x, y in of_page
-        )
+        if 2 * at_a_head[each.position[:5]] > of_hand[each.position[:5]] and is_made_up(each)
     }
     kept = [[each for each in group if id(each) not in made_up] for group in line]
     return [group for group in kept if group]
