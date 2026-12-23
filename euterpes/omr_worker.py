@@ -112,6 +112,7 @@ from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_page import PrintedPage, printed_page, without_signs
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
 from euterpes.omr_picture import grey_picture, ink_of, picture_of
+from euterpes.omr_ringing import open_stretches, say_open, write_ringing
 from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
 from euterpes.omr_staves import SideBySide, share_processors, shared, side_by_side
@@ -725,6 +726,7 @@ class PageFound:
         slashed: The staff space and the stems slashed for a note repeated.
         trembled: The tremolos between two notes.
         ornaments: The staff space and the turns, mordents and pralls.
+        open: Whether the bar lines stand between the staves only, as in editions of old music.
         breaths: The breath marks, with the page's staves.
         endings: The brackets of a repeat's endings.
         extenders: Each ``cresc.`` or ``dim.`` with a dashed line, with the page's staves.
@@ -753,6 +755,7 @@ class PageFound:
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
     ornaments: tuple[float, list[Ornament]] | None = None
+    open: bool = False
     trembled: list[Trembled] | None = None
     breaths: tuple[list[tuple[float, float, int]], list[Staff]] | None = None
     endings: list[Ending] | None = None
@@ -885,6 +888,7 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
         ("octave signs", "shifts", lambda: find_shifts(picture, words, lines, space)),
         ("tremolos", "slashed", lambda: (space, find_slashed(picture, space))),
         ("ornaments", "ornaments", lambda: (space, find_ornaments(picture, space))),
+        ("open staves", "open", lambda: any(find_between(grey_picture(picture), lines, space))),
         ("breath marks", "breaths", lambda: (_breaths(picture, staves, words, space), staves)),
         (
             "dashed lines",
@@ -1341,6 +1345,8 @@ def _changes_in(
         )
     if not found.beams and score.find(".//staccato") is not None:  # no picture to look at
         changes.append(("ends of slurs", lambda score: _write_staccatos(score, "", [], 0.0)))
+    if found.open:
+        changes.append(("open staves", say_open))
     return changes
 
 
@@ -1926,11 +1932,14 @@ def _join(written: list[str], output: Path) -> None:
     The first page's head is the score's. The others' credits, the footnotes read under their
     music, are carried over here.
     """
-    if len(written) == 1:
+    pages = [ElementTree.parse(page).getroot() for page in written]
+    stretches = open_stretches(pages)
+    if len(written) == 1 and not stretches:
         Path(written[0]).replace(output)
     else:
-        joined = joined_pages([ElementTree.parse(page).getroot() for page in written])
+        joined = joined_pages(pages)
         _carry_credits(joined, written[1:])
+        write_ringing(joined, stretches)
         ElementTree.ElementTree(joined).write(output, encoding="UTF-8", xml_declaration=True)
 
 

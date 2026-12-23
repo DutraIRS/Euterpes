@@ -13,6 +13,10 @@ All notable changes to Euterpes are documented here. The format follows
 - Scans: **tuplets are read off the page**: a figure over a beam or in a bracket says which they
   are, and each bar is timed by them as a PDF's is. The recognition made them up where a bar
   seemed to want one, most often of three; a five read as a triplet and a bit is now a five.
+- Scans: **old music whose bar lines stand between the staves only**: a note that rings on over
+  one is a single note, as printed, from one page to the next too, instead of being cut there with
+  all after it too early. Where a note of every staff rings on and no line is drawn, the bars are
+  told apart all the same.
 - Scans: **a tuplet has the figure the page prints**, and none where it prints none. Six notes under
   a 6 were written as two of three, and triplets left to be understood each got a 3.
 - Scans: **turns, mordents and pralls are told apart** by their shapes on the page. A turn was
