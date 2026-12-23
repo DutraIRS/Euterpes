@@ -192,6 +192,26 @@ def test_a_curve_level_with_the_next_note_of_a_chord_is_of_that():
     assert score.read() == ["D4"]
 
 
+def test_a_curve_nearer_to_the_next_note_of_a_chord_is_left_to_its_own():
+    """Both notes have theirs over them: the upper could have either, the lower but one."""
+    score = Score((300, "B4 D5"), (420, "B4 D5"))
+    for pitch in ("B4", "D5"):
+        _curve(score.page, 334, 403, _height(pitch) - 16, -9)
+    assert score.read() == ["B4", "D5"]
+
+
+def test_a_staff_line_runs_straight_on_where_homr_took_a_curve_beside_it_for_it():
+    """The curve would be rubbed out with it, and the line be left."""
+    page = _page()
+    for x in range(318, 383):
+        page[245 + (x - 350) ** 2 // 200 :, x][:3] = 0  # as thin as the line, all but touching it
+    traced = [(50.0, 240.0), (306.0, 240.0), (322.0, 246.0)]
+    traced += [(378.0, 246.0), (394.0, 240.0), (950.0, 240.0)]
+    lines = omr_ties._staff_lines(255 - page, [traced], SPACE)
+    assert lines[239:241, 60:940].all()
+    assert not lines[243:, :].any()
+
+
 def test_what_is_left_of_a_curve_is_no_tie_of_the_next_note():
     score = Score((300, "G4 B4"), (400, "G4 B4"))
     _curve(score.page, 318, 382, _height("B4") - 13, -9)

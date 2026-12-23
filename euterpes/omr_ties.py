@@ -53,6 +53,10 @@ CLEAR = 1 / 3
 """How much of the arch is clear of the staff lines at least."""
 OFF = 0.3
 """How far a staff line is at most from where homr traced it."""
+STRAY = 0.12
+"""How far a staff line is from its course at most, or it is something else."""
+AROUND = 5.0
+"""How far to either side its course is taken from."""
 MOST = 90
 """Over how many in a hundred of its columns a staff line is no thicker than a line is."""
 BEYOND = (0.4, 5.0)
@@ -118,7 +122,24 @@ def tied(
     """
     curves = _Curves(grey, traced, space)
     halves = [_halves(pair, traced, space) for pair in pairs]
-    ties: dict[tuple[int, int], Tie] = {}  # by the pair, and which half of it
+    held = _each_its_own(halves, curves)
+    for at, parts in enumerate(halves):
+        for half, places in enumerate(parts):
+            if (at, half) not in held:
+                _hand_over((at, half), places, held, curves, space)
+    ties = {
+        which: Tie(not _crossed(pair, -arch.way, curves.thin, space))
+        for which, (pair, arch) in held.items()
+    }
+    return [
+        ties[at, 0] if parts and all((at, half) in ties for half in range(len(parts))) else None
+        for at, parts in enumerate(halves)
+    ]
+
+
+def _each_its_own(halves: Sequence[Sequence[Sequence[Pair]]], curves: _Curves) -> _Held:
+    """The curves between the pairs of notes, each given to the two it is the likeliest for."""
+    held: _Held = {}
     order = count()
     queue: list[tuple[float, int, tuple[int, int], Pair, _Arch]] = []
 
@@ -127,23 +148,20 @@ def tied(
             for arch in curves.between(pair):
                 heappush(queue, (-arch.likely, next(order), which, pair, arch))
 
-    every = [(at, half) for at, parts in enumerate(halves) for half in range(len(parts))]
-    for which in every:
-        look(which)
+    for at, parts in enumerate(halves):
+        for half in range(len(parts)):
+            look((at, half))
     # One curve is one tie: of the note it is the likeliest for. The others look at what is left.
     while queue:
         _likely, _order, which, pair, arch = heappop(queue)
-        if which in ties:
+        if which in held:
             continue
         if not curves.has(arch):
             look(which)
-        elif not (_is_straight(arch, curves.ink, space) or _goes_on(pair, arch, curves.ink, space)):
+        elif curves.may_be_tie(pair, arch):
             curves.take(arch)
-            ties[which] = Tie(not _crossed(pair, -arch.way, curves.thin, space))
-    return [
-        ties[at, 0] if parts and all((at, half) in ties for half in range(len(parts))) else None
-        for at, parts in enumerate(halves)
-    ]
+            held[which] = pair, arch
+    return held
 
 
 class _Curves:
@@ -169,6 +187,47 @@ class _Curves:
         """Take an arch's ink away."""
         for each in self._left:
             _take(arch, each, round(THIN * self._space / 2))
+
+    def leave(self, taken: Iterable[_Arch]) -> None:
+        """Put all the ink back but that of the arches ``taken``."""
+        self._left = self.ink.copy(), self.thin.copy()
+        for arch in taken:
+            self.take(arch)
+
+    def may_be_tie(self, pair: Pair, arch: _Arch) -> bool:
+        """Whether an arch between two notes is a curve, and one that ends at them."""
+        return not (
+            _is_straight(arch, self.ink, self._space) or _goes_on(pair, arch, self.ink, self._space)
+        )
+
+    def ties(self, pair: Pair) -> list[_Arch]:
+        """The arches between two notes in what is left that may be their tie."""
+        return [arch for arch in self.between(pair) if self.may_be_tie(pair, arch)]
+
+
+def _hand_over(
+    which: tuple[int, int], pairs: Sequence[Pair], held: _Held, curves: _Curves, space: float
+) -> None:
+    """Give two notes left without a tie the curve that others of their chords can do without.
+
+    The ties of two chords lie one over the other, each about as near to the next note as to its
+    own: a note may have been given its neighbour's, and its own is left over.
+    """
+    for other, (its, _arch) in held.items():
+        rest = [arch for at, (_pair, arch) in held.items() if at != other]
+        for pair in pairs:
+            if (its.top, its.bottom) != (pair.top, pair.bottom):
+                continue
+            if abs(its.left[0] - pair.left[0]) > ENDS[1] * space:
+                continue
+            curves.leave(rest)
+            for mine in curves.ties(pair):
+                curves.leave([*rest, mine])
+                left = curves.ties(its)
+                if left:
+                    held[which] = pair, mine
+                    held[other] = its, max(left, key=lambda each: each.likely)
+                    return
 
 
 def _halves(pair: Pair, traced: Sequence[Polyline], space: float) -> list[list[Pair]]:
@@ -203,6 +262,10 @@ class _Arch:
     likely: float
     xs: Any
     ys: Any
+
+
+_Held = dict[tuple[int, int], tuple[Pair, _Arch]]
+"""The curve each two notes have, by which two they are and which piece of their tie it is."""
 
 
 def _goes_on(pair: Pair, arch: _Arch, ink: Any, space: float) -> bool:
@@ -308,11 +371,29 @@ def _staff_lines(ink: Any, traced: Sequence[Polyline], space: float) -> Any:
         if not thin.any():
             continue
         alone = high <= numpy.percentile(high[thin], MOST) + 1
+        alone[alone] = abs(above - _course(x, above, alone, space))[alone] <= STRAY * space
         first, last = (numpy.interp(x, x[alone], ends[alone]) for ends in (above, below))
         top, bottom = max(int(first.min()) - 1, 0), int(last.max()) + 2
         rows = numpy.arange(top, min(bottom, len(ink)))[:, None]
         lines[top:bottom, x] |= ((rows >= first - 1) & (rows <= last + 1)).astype("uint8") * 255
     return lines
+
+
+def _course(x: Any, rows: Any, alone: Any, space: float) -> Any:
+    """Where a staff line runs in each column, whatever homr took for it on the way.
+
+    Its tracing goes over to a curve that comes near the line, and back again after it: the line
+    is where most of it is seen, some way to either side.
+    """
+    import numpy
+
+    step = max(round(space / 4), 1)
+    seen, places = rows[alone][::step], x[alone][::step]
+    half = round(AROUND * space / step)
+    around = numpy.lib.stride_tricks.sliding_window_view(
+        numpy.pad(seen, half, mode="edge"), 2 * half + 1
+    )
+    return numpy.interp(x, places, numpy.median(around, axis=1))
 
 
 def _arches(pair: Pair, ink: Any, thin: Any, lines: Any, space: float) -> list[_Arch]:
