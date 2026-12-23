@@ -2,9 +2,10 @@
 
 The desktop's ``onnxruntime`` has no Android build for Chaquopy's Python, so this module stands
 in for it inside the app: sessions, IO binding and values, run on the CPU by the same ONNX
-Runtime version the desktop runs (1.32), through Chaquopy's bridge to Java. A value an output
-gives stays a Java tensor until ``numpy()`` asks for its numbers, so homr's decoder hands its
-cache from one step to the next without copying it.
+Runtime version the desktop runs (1.32), through Chaquopy's bridge to Java. A model is run by the
+app's ``ModelRun``, one call from Python a run: homr's decoder takes a thousand small steps a page,
+each with some forty values in and out. A value an output gives stays there until ``numpy()``
+asks for its numbers, so the decoder hands its cache from one step to the next without copying it.
 """
 
 from __future__ import annotations
@@ -12,16 +13,14 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from java import jarray, jbyte, jclass, jlong
+from java import jarray, jbyte, jclass, jint, jlong
+from java.lang import String
 
+_ModelRun = jclass("io.github.dutrairs.euterpes.ModelRun")
 _OrtEnvironment = jclass("ai.onnxruntime.OrtEnvironment")
 _OrtSession = jclass("ai.onnxruntime.OrtSession")
-_OnnxTensor = jclass("ai.onnxruntime.OnnxTensor")
 _OnnxJavaType = jclass("ai.onnxruntime.OnnxJavaType")
-_ByteBuffer = jclass("java.nio.ByteBuffer")
-_ByteOrder = jclass("java.nio.ByteOrder")
-_HashMap = jclass("java.util.HashMap")
-_LinkedHashSet = jclass("java.util.LinkedHashSet")
+_Bytes, _Ints, _Longs, _Strings = (jarray(kind) for kind in (jbyte, jint, jlong, String))
 
 _TYPES = {
     np.dtype(np.float32): "FLOAT",
@@ -71,55 +70,26 @@ def preload_dlls(*_args: Any, **_kwargs: Any) -> None:
     """Nothing to preload on Android."""
 
 
-def _tensor(array: np.ndarray) -> Any:
-    """A Java tensor holding a copy of a numpy array's numbers."""
-    array = np.ascontiguousarray(array)
-    kind = _TYPES.get(array.dtype)
-    if kind is None:
-        raise TypeError(f"onnxruntime on Android: no tensor of {array.dtype}")
-    data = array.astype(array.dtype.newbyteorder("<"), copy=False).tobytes()
-    buffer = _ByteBuffer.allocateDirect(len(data)).order(_ByteOrder.LITTLE_ENDIAN)
-    buffer.put(jarray(jbyte)(data))
-    buffer.rewind()
-    shape = jarray(jlong)([int(size) for size in array.shape])
-    return _OnnxTensor.createTensor(_env(), buffer, shape, getattr(_OnnxJavaType, kind))
-
-
-def _array(tensor: Any) -> np.ndarray:
-    """A Java tensor's numbers, as a numpy array of its shape."""
-    info = tensor.getInfo()
-    dtype = _DTYPES[str(info.type.name())]
-    shape = tuple(int(size) for size in info.getShape())
-    buffer = tensor.getByteBuffer()
-    data = jarray(jbyte)(buffer.remaining())
-    buffer.get(data)
-    return np.frombuffer(bytes(data), dtype=dtype.newbyteorder("<")).astype(dtype).reshape(shape)
-
-
 class OrtValue:
-    """A value for a session: numbers from numpy, or a tensor an output gave."""
+    """A value for a model: numbers from numpy, or what an output of a run gave."""
 
-    def __init__(self, array: np.ndarray | None = None, tensor: Any = None) -> None:
-        self._array, self._tensor = array, tensor
+    def __init__(
+        self, array: np.ndarray | None = None, run: IOBinding | None = None, index: int = 0
+    ) -> None:
+        self._array, self._run, self._index = array, run, index
+        self._turn = 0 if run is None else run._turn
 
     @staticmethod
     def ortvalue_from_numpy(array: np.ndarray, *_device: Any) -> OrtValue:
-        return OrtValue(array=np.ascontiguousarray(array))
+        return OrtValue(np.ascontiguousarray(array))
 
     def numpy(self) -> np.ndarray:
+        """Its numbers: of an output, until its binding's next run."""
         if self._array is None:
-            self._array = _array(self._tensor)
+            assert self._run is not None
+            assert self._turn == self._run._turn, "the model has run again since"
+            self._array = self._run._numbers(self._index)
         return self._array
-
-    def _java(self, made: list[Any]) -> Any:
-        """The Java tensor to run with; one made here is listed in ``made`` to close after.
-
-        One made from numpy is made afresh for each run and not kept: it is closed after it.
-        """
-        if self._tensor is not None:
-            return self._tensor
-        made.append(_tensor(self._array))
-        return made[-1]
 
 
 class _Node:
@@ -141,30 +111,77 @@ class SessionOptions:
 class IOBinding:
     """The inputs and outputs of the next run, named, as homr binds them."""
 
-    def __init__(self) -> None:
-        self._inputs: dict[str, OrtValue] = {}
+    def __init__(self, session: InferenceSession) -> None:
+        self._session = session
+        self._run = _ModelRun(session._session)
+        self._arrays: dict[str, np.ndarray] = {}
+        self._handed: dict[str, int] = {}
         self._outputs: list[str] = []
-        self._results: list[OrtValue] = []
-        self._held: Any = None
+        self._shapes: dict[tuple[int, ...], Any] = {}
+        self._told: tuple[tuple[str, ...], dict[str, int]] = (), {}
+        self._turn = 0
 
     def __del__(self) -> None:
-        """Free the last run's outputs, which the binding keeps for the next run."""
-        held = getattr(self, "_held", None)
-        if held is not None:
-            held.close()
+        """Free what the last run took and gave, kept for the next one."""
+        run = getattr(self, "_run", None)
+        if run is not None:
+            run.close()
 
     def bind_cpu_input(self, name: str, array: np.ndarray) -> None:
-        self._inputs[name] = OrtValue(array=np.ascontiguousarray(array))
+        self._arrays[name] = np.ascontiguousarray(array)
 
     def bind_ortvalue_input(self, name: str, value: OrtValue) -> None:
-        self._inputs[name] = value
+        if value._run is self and value._turn == self._turn and value._array is None:
+            self._handed[name] = value._index
+        else:
+            self._arrays[name] = value.numpy()
 
     def bind_output(self, name: str, *_device: Any) -> None:
         if name not in self._outputs:
             self._outputs.append(name)
 
     def get_outputs(self) -> list[OrtValue]:
-        return list(self._results)
+        return [OrtValue(run=self, index=index) for index in range(len(self._told[0]))]
+
+    def _go(self) -> None:
+        """Run the model on what was bound since the last run."""
+        names = tuple(self._outputs or self._session._output_names)
+        told, handed = self._told
+        if names != told:
+            self._run.want(_Strings(names))
+        if self._handed != handed:
+            self._run.handOn(_Strings(list(self._handed)), _Ints(list(self._handed.values())))
+        self._told = names, self._handed
+        for name, array in self._arrays.items():
+            kind = _TYPES.get(array.dtype)
+            if kind is None:
+                raise TypeError(f"onnxruntime on Android: no tensor of {array.dtype}")
+            shape = self._shapes.get(array.shape)
+            if shape is None:
+                shape = self._shapes[array.shape] = _Longs(list(array.shape))
+            self._run.give(name, _bytes(array), shape, getattr(_OnnxJavaType, kind))
+        self._run.run()
+        self._arrays, self._handed = {}, {}
+        self._turn += 1
+
+    def _numbers(self, index: int) -> np.ndarray:
+        dtype, shape = self._session._output(self._told[0][index])
+        if shape is None:
+            shape = tuple(int(size) for size in self._run.shape(index))
+        data = memoryview(self._run.numbers(index))
+        return np.frombuffer(data, dtype=dtype.newbyteorder("<")).astype(dtype).reshape(shape)
+
+
+def _bytes(array: np.ndarray) -> Any:
+    """A Java array of an array's bytes, little-endian.
+
+    Made empty and then filled: one made of the bytes themselves takes ten times as long.
+    """
+    data = _Bytes(array.nbytes)
+    if array.nbytes:
+        flat = array.astype(array.dtype.newbyteorder("<"), copy=False).reshape(-1)
+        memoryview(data).cast("B")[:] = memoryview(flat.view(np.int8)).cast("B")
+    return data
 
 
 class InferenceSession:
@@ -180,12 +197,24 @@ class InferenceSession:
         self._output_names = [
             str(name) for name in self._session.getOutputInfo().keySet().toArray()
         ]
+        self._told: dict[str, tuple[np.dtype, tuple[int, ...] | None]] = {}
 
     def __del__(self) -> None:
         """Free the model's native memory as soon as homr lets go of it, not at Java's leisure."""
         session = getattr(self, "_session", None)
         if session is not None:
             session.close()
+
+    def _output(self, name: str) -> tuple[np.dtype, tuple[int, ...] | None]:
+        """The type of an output's numbers, and its shape where every run gives the same."""
+        if name not in self._told:
+            info = self._session.getOutputInfo().get(name).getInfo()
+            shape = tuple(int(size) for size in info.getShape())
+            self._told[name] = (
+                _DTYPES[str(info.type.name())],
+                shape if all(size > 0 for size in shape) else None,
+            )
+        return self._told[name]
 
     def get_providers(self) -> list[str]:
         return get_available_providers()
@@ -201,40 +230,19 @@ class InferenceSession:
         return [_Node(name) for name in self._output_names]
 
     def io_binding(self) -> IOBinding:
-        return IOBinding()
-
-    def _run(self, inputs: dict[str, OrtValue], outputs: list[str]) -> tuple[Any, list[OrtValue]]:
-        made: list[Any] = []
-        feed = _HashMap()
-        for name, value in inputs.items():
-            feed.put(name, value._java(made))
-        wanted = _LinkedHashSet()
-        for name in outputs:
-            wanted.add(name)
-        try:
-            result = self._session.run(feed, wanted)
-        finally:
-            for tensor in made:  # what was made for this run only
-                tensor.close()
-        values = [OrtValue(tensor=result.get(name).get()) for name in outputs]
-        return result, values
+        return IOBinding(self)
 
     def run_with_iobinding(self, iobinding: IOBinding, *_args: Any) -> None:
-        names = iobinding._outputs or self._output_names
-        result, iobinding._results = self._run(iobinding._inputs, names)
-        if iobinding._held is not None:
-            # The last run's outputs were this run's inputs (the decoder's cache): free them now.
-            iobinding._held.close()
-        iobinding._held = result
-        iobinding._inputs = {}
+        iobinding._go()
 
     def run(self, output_names: list[str] | None, input_feed: dict[str, Any], *_: Any) -> list:
-        inputs = {
-            name: value if isinstance(value, OrtValue) else OrtValue(array=np.asarray(value))
-            for name, value in input_feed.items()
-        }
-        result, values = self._run(inputs, list(output_names or self._output_names))
-        try:
-            return [value.numpy() for value in values]
-        finally:
-            result.close()
+        binding = self.io_binding()
+        for name in output_names or self._output_names:
+            binding.bind_output(name)
+        for name, value in input_feed.items():
+            if isinstance(value, OrtValue):
+                binding.bind_ortvalue_input(name, value)
+            else:
+                binding.bind_cpu_input(name, np.asarray(value))
+        binding._go()
+        return [value.numpy() for value in binding.get_outputs()]

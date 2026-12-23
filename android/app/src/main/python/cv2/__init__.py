@@ -20,6 +20,8 @@ from typing import Any
 import numpy as np
 from java import jarray, jbyte, jclass, jdouble, jfloat, jint, jshort
 
+from cv2 import shapes
+
 jclass("java.lang.System").loadLibrary("opencv_java4")
 
 __version__ = "4.14.0"
@@ -127,10 +129,13 @@ def _mat(array: Any) -> Any:
 
 
 def _java_array(java_type: Any, flat: np.ndarray) -> Any:
-    """A Java array of the numbers of a flat, contiguous numpy array of the matching type."""
-    if java_type is jbyte:
-        return jarray(jbyte)(flat.tobytes())
-    return jarray(java_type)(flat)
+    """A Java array of the numbers of a flat, contiguous numpy array of the matching type.
+
+    Made empty and then filled: one made of a few numbers takes ten times as long.
+    """
+    numbers = jarray(java_type)(flat.size)
+    memoryview(numbers).cast("B")[:] = memoryview(flat).cast("B")
+    return numbers
 
 
 def _array(mat: Any) -> np.ndarray:
@@ -162,9 +167,12 @@ def _into(target: np.ndarray, mat: Any) -> np.ndarray:
 def _points(points: Any, floats: bool = False) -> Any:
     """A list of points, as OpenCV's ``MatOfPoint`` (or ``MatOfPoint2f`` with ``floats``)."""
     pairs = np.asarray(points).reshape(-1, 2)
-    if floats:
-        return _MatOfPoint2f(_mat(pairs.astype(np.float32).reshape(-1, 1, 2)))
-    return _MatOfPoint(_mat(np.rint(pairs).astype(np.int32).reshape(-1, 1, 2)))
+    mat = _MatOfPoint2f() if floats else _MatOfPoint()
+    if len(pairs):
+        mat.alloc(len(pairs))
+        flat = (pairs if floats else np.rint(pairs)).astype(np.float32 if floats else np.int32)
+        mat.put(0, 0, _java_array(jfloat if floats else jint, np.ravel(flat)))
+    return mat
 
 
 def _point_lists(polygons: Any) -> Any:
@@ -556,10 +564,7 @@ def contourArea(contour: Any, oriented: bool = False) -> float:
 
 @_raising_cv_errors
 def boundingRect(array: Any) -> tuple[int, int, int, int]:
-    data = np.asarray(array)
-    points = _points(data, floats=not np.issubdtype(data.dtype, np.integer))
-    rect = _Imgproc.boundingRect(points)
-    return int(rect.x), int(rect.y), int(rect.width), int(rect.height)
+    return shapes.bounding_rect(array)
 
 
 @_raising_cv_errors
@@ -587,13 +592,13 @@ def fitEllipse(points: Any) -> tuple[tuple[float, float], tuple[float, float], f
 
 @_raising_cv_errors
 def boxPoints(box: Any, points: Any = None) -> np.ndarray:
-    out = _Mat()
-    _Imgproc.boxPoints(_rotated(box), out)
-    return _array(out).reshape(4, 2).astype(np.float32)
+    return shapes.box_points(box)
 
 
 @_raising_cv_errors
 def pointPolygonTest(contour: Any, pt: Sequence[float], measureDist: bool) -> float:
+    if not measureDist:
+        return shapes.point_polygon_test(contour, pt)
     point = _Point(float(pt[0]), float(pt[1]))
     return float(_Imgproc.pointPolygonTest(_points(contour, floats=True), point, bool(measureDist)))
 
@@ -602,6 +607,8 @@ def pointPolygonTest(contour: Any, pt: Sequence[float], measureDist: bool) -> fl
 def intersectConvexConvex(
     p1: Any, p2: Any, p12: Any = None, handleNested: bool = True
 ) -> tuple[float, np.ndarray | None]:
+    if shapes.polygons_apart(p1, p2):
+        return 0.0, None
     out = _Mat()
     area = _Imgproc.intersectConvexConvex(
         _points(p1, floats=True), _points(p2, floats=True), out, bool(handleNested)
@@ -613,6 +620,8 @@ def intersectConvexConvex(
 def rotatedRectangleIntersection(
     rect1: Any, rect2: Any, intersectingRegion: Any = None
 ) -> tuple[int, np.ndarray | None]:
+    if shapes.boxes_apart(rect1, rect2):
+        return INTERSECT_NONE, None
     out = _Mat()
     kind = _Imgproc.rotatedRectangleIntersection(_rotated(rect1), _rotated(rect2), out)
     return int(kind), (None if out.empty() else _array(out).reshape(-1, 1, 2))
@@ -682,7 +691,7 @@ def createLineSegmentDetector(*_args: Any, **_kwargs: Any) -> _LineSegmentDetect
 
 @_raising_cv_errors
 def getAffineTransform(src: Any, dst: Any) -> np.ndarray:
-    return _array(_Imgproc.getAffineTransform(_points(src, floats=True), _points(dst, floats=True)))
+    return shapes.affine_transform(src, dst)
 
 
 @_raising_cv_errors

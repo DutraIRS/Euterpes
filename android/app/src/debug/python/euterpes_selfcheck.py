@@ -8,14 +8,17 @@ is checked:
 - ``scan.png`` or ``scan.jpg`` with a ``models`` folder: the page read as the app reads a
   photograph (``euterpes.mobile_library.scan_picture``); the score is written to
   ``scan-read.json`` to compare with the desktop's reading, and the app's memory before and
-  after is told, with any model session still loaded (there should be none). Without a
-  ``models`` folder, the copy the app's first scan made is used.
+  after is told, with any model session still loaded (there should be none), and, with a file
+  named ``time``, where the time went (:mod:`where_time_goes`). Without a ``models`` folder,
+  the copy the app's first scan made is used.
 - ``bench/<piece>/page<n>.png`` (the pages of a piece of the accuracy test set, drawn by the
   desktop's PDF import): each piece's pages read in one run, as the desktop reads a PDF's,
   with the same models; homr's MusicXML is written beside them as ``read.musicxml``, for the
   desktop to finish and score as it does its own (``tools/accuracy``). The report gives the
   memory before, at most and after. A phone reads one page at a time: a folder of one page
   each measures what a scan takes (two pages in one run outgrew an emulator of 2.5 GB).
+- ``try/``: Python modules used in place of the app's own, to try a change without building the
+  app again; and ``try/check.py``, whose ``main(folder)`` gives lines for the report.
 
 The report goes to ``selfcheck.txt`` beside them and is returned.
 """
@@ -26,6 +29,7 @@ import contextlib
 import io
 import json
 import shutil
+import sys
 import time
 import traceback
 from pathlib import Path
@@ -35,12 +39,20 @@ def main(folder: str) -> str:
     """Run the checks the files in ``folder`` call for; the report, one line a result."""
     base = Path(folder)
     lines: list[str] = []
+    if (base / "try").is_dir():
+        sys.path.insert(0, str(base / "try"))
+    if (base / "try" / "check.py").is_file():
+        import check
+
+        lines += check.main(folder)
     if (base / "cv2_cases.json").is_file():
         lines += _check_cv2(base / "cv2_cases.json")
     pictures = sorted(base.glob("scan.*"))
     models = base / "models"  # the app keeps none of its own once a page is read
     if pictures and models.is_dir():
-        lines += _check_scan(pictures[0], models, base / "scan-read.json")
+        lines += _check_scan(
+            pictures[0], models, base / "scan-read.json", timed=(base / "time").exists()
+        )
     if (base / "bench").is_dir() and models.is_dir():
         lines += _check_bench(base / "bench", models)
     if not lines:
@@ -75,19 +87,25 @@ def _check_cv2(path: Path) -> list[str]:
     return lines
 
 
-def _check_scan(picture: Path, models: Path, output: Path) -> list[str]:
+def _check_scan(picture: Path, models: Path, output: Path, timed: bool = False) -> list[str]:
+    from where_time_goes import Sampler
+
     from euterpes import mobile_library
 
     before = _resident()
     started = time.perf_counter()
+    sampler = Sampler()
     try:
-        result = mobile_library.scan_picture(str(picture), str(models))
+        with sampler if timed else contextlib.nullcontext():
+            result = mobile_library.scan_picture(str(picture), str(models))
     except Exception:
         return ["scan: ERROR", *traceback.format_exc().splitlines()]
     took = time.perf_counter() - started
     output.write_text(result, encoding="utf-8")
     read = json.loads(result)
     memory = [f"scan: memory {before} MB before, {_resident()} MB after", *_sessions_left()]
+    if timed:
+        memory += sampler.report()
     if read.get("error"):
         return [f"scan: error after {took:.0f} s: {read['error']}", *memory]
     return [
