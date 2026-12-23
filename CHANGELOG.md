@@ -28,6 +28,10 @@ All notable changes to Euterpes are documented here. The format follows
 - Scans: **accents, tenutos, wedges and hats are told by their shapes**, each at the note it stands
   by, and trills and fermatas are found where the recognition passed them over. What it made up of
   them goes: a dot nobody printed, a fermata where a turn stands.
+- Scans: **slurs are followed on the page**, from the chord under the one end to that under the
+  other, over the end of a line or a page too. The recognition says of each note whether a slur
+  begins or ends there and passes many by, long ones above all. A slur over two notes of one pitch
+  is told from a tie, and a tie to the next page is kept.
 - Scans: **ties hardly wider than a dot**, between notes that all but touch, are found.
 - Scans: **a tie over the end of a line** is found by its two pieces, and a ledger line is no longer
   taken for a tie.

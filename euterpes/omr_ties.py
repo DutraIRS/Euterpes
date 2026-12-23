@@ -455,9 +455,9 @@ def _pair(
     where: dict[ElementTree.Element, Place],
     space: float,
 ) -> Pair | None:
-    if first not in where or second not in where or _pitch(first) is None:
+    if first not in where or second not in where or pitch_of(first) is None:
         return None
-    if _pitch(first) != _pitch(second):
+    if pitch_of(first) != pitch_of(second):
         return None
     left, right = where[first], where[second]
     if right[1] - left[1] > BY_ITS_STAFF * space and right[0] < left[0]:
@@ -504,7 +504,8 @@ def _may_be_one(
     return before != after and not natural and int(alters[1] or 0) == in_key
 
 
-def _pitch(note: ElementTree.Element) -> tuple[str | None, str | None] | None:
+def pitch_of(note: ElementTree.Element) -> tuple[str | None, str | None] | None:
+    """The step and the octave of a note, or None for one of no pitch."""
     pitch = note.find("pitch")
     return (pitch.findtext("step"), pitch.findtext("octave")) if pitch is not None else None
 
@@ -530,9 +531,9 @@ def write_ties(
                 (first, second)
                 for first in earlier
                 for second in chord
-                if _pitch(first) is not None and _pitch(first) == _pitch(second)
+                if pitch_of(first) is not None and pitch_of(first) == pitch_of(second)
             ]
-            homrs = [two for two in both if _tie(two[0], "start") and _tie(two[1], "stop")]
+            homrs = [two for two in both if is_tied(two[0], "start") and is_tied(two[1], "stop")]
             if struck:
                 for first, second in homrs:
                     _slur_for_tie(first, "start")
@@ -554,7 +555,30 @@ def write_ties(
                 notations.remove(slur)
 
 
-def _tie(note: ElementTree.Element, kind: str) -> bool:
+def tie_together(first: ElementTree.Element | None, second: ElementTree.Element | None) -> None:
+    """Write a tie from a note to another where there is none; None is a note on another page."""
+    for note, kind in ((first, "start"), (second, "stop")):
+        if note is not None and not is_tied(note, kind):
+            _write_tie(note, kind)
+    if first is not None and second is not None:
+        _alter_as(first, second)
+
+
+def untie(first: ElementTree.Element | None, second: ElementTree.Element | None) -> None:
+    """Take out the tie from a note to another; None is a note on another page."""
+    for note, kind in ((first, "start"), (second, "stop")):
+        if note is not None:
+            _take_out(note, kind)
+
+
+def _take_out(note: ElementTree.Element, kind: str) -> None:
+    for holder, tag in ((note, "tie"), (notations_of(note), "tied")):
+        for each in holder.findall(f"{tag}[@type='{kind}']"):
+            holder.remove(each)
+
+
+def is_tied(note: ElementTree.Element, kind: str) -> bool:
+    """Whether a tie begins at a note ("start"), or ends there ("stop")."""
     return note.find(f"tie[@type='{kind}']") is not None
 
 
@@ -577,9 +601,7 @@ def _alter_as(first: ElementTree.Element, second: ElementTree.Element) -> None:
 
 
 def _slur_for_tie(note: ElementTree.Element, kind: str) -> None:
-    for holder, tag in ((note, "tie"), (notations_of(note), "tied")):
-        for each in holder.findall(f"{tag}[@type='{kind}']"):
-            holder.remove(each)
+    _take_out(note, kind)
     number = note.findtext("staff", "1")  # as homr numbers them
     ElementTree.SubElement(notations_of(note), "slur", type=kind, number=number)
 

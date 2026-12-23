@@ -9,6 +9,8 @@ from being drawn. What such a slur becomes depends on what its two voices play:
 - Otherwise it is ended in the voice it began in, at the last note before a silence or before
   the next slur, and its end in the other voice is left out: there it would close a slur of that
   voice's own.
+- Where that voice has no note after the first, the slur is that of the voice it ends in, from
+  the first note that is under it there.
 """
 
 from __future__ import annotations
@@ -208,6 +210,28 @@ def _begin(voices: Voices, begin: SlurMark, end: SlurMark | None) -> None:
     if under is not None:
         _count(lane, begin.event, starts=1)
         _count(lane, lane[under].id, ends=1)
+    elif end is not None:
+        lane = voices[end.voice]
+        first = _first_under(lane, begin.onset, end)
+        if first is not None:
+            _count(lane, first, starts=1)
+            _count(lane, end.event, ends=1)
+
+
+def _first_under(lane: Sequence[Event], onset: Fraction, end: SlurMark) -> int | None:
+    """The first note of a voice under a slur it ends, from a moment on and after any silence."""
+    first, before = None, None
+    for each in lane:
+        if each.id == end.event:
+            return first
+        if each.onset < onset or each.grace or each.kind is EventKind.SKIP:
+            continue
+        if each.kind is not EventKind.NOTE:
+            first = None
+        elif first is None or before is None or each.onset > before.end:
+            first = each.id
+        before = each
+    return None
 
 
 def _note_at(lane: Sequence[Event], onset: Fraction) -> int | None:

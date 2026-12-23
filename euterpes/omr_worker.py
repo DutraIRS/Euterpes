@@ -164,13 +164,22 @@ from euterpes.omr_rests import (
     with_rests_as_printed,
 )
 from euterpes.omr_ringing import open_stretches, say_open, write_ringing
+from euterpes.omr_slurs import (
+    find_curves,
+    posts_of,
+    slurs_for_ties,
+    slurs_of,
+    ties_among,
+    without_ties,
+    write_slurs,
+)
 from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
 from euterpes.omr_staves import SideBySide, share_processors, shared, side_by_side
 from euterpes.omr_steps import as_high_as_written, with_steps_as_printed
 from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_threes import Beams, with_triplets_beamed
-from euterpes.omr_ties import pairs_among, tied, write_ties
+from euterpes.omr_ties import pairs_among, tie_together, tied, untie, write_ties
 from euterpes.omr_timing import TimedBar, write_timed
 from euterpes.omr_tremolo import (
     Slashed,
@@ -1037,6 +1046,30 @@ def _write_ties(
     write_ties(score, pairs, tied(grey_picture(picture), places, traced, space))
 
 
+def _write_slurs(
+    score: ElementTree.Element,
+    picture: str,
+    staves: Sequence[Staff],
+    words: Sequence[Line],
+    figures: Sequence[Line],
+    space: float,
+) -> None:
+    """Write the slurs of a page's own picture into a score, and the ties among its curves."""
+    grey = grey_picture(picture)
+    curves = [
+        curve
+        for curve in find_curves(grey, staves, space, figures)
+        if not all(in_words((curve.xs[end], curve.ys[end]), words) for end in (0, -1))
+    ]
+    posts = posts_of(score, _notes_seen(score), ink_of(grey) > 0, space)
+    slurs = slurs_of(curves, posts, space)
+    for first, second in slurs_for_ties(slurs, posts, space):
+        untie(first, second)
+    for first, second in ties_among(slurs, posts, space):
+        tie_together(first, second)
+    write_slurs(score, without_ties(slurs, posts, space))
+
+
 def _write_beams(score: ElementTree.Element, picture: str, space: float) -> None:
     """Write the beams of a page's own picture into a score."""
     ink = by_columns(ink_of(grey_picture(picture)) > 0)
@@ -1325,6 +1358,10 @@ def _picture_changes(
         )
         # After the dots: a note under one is struck, not tied to.
         changes.append(("ties", lambda score: _write_ties(score, picture, traced, space)))
+        figures = found.figures or []
+        changes.append(
+            ("slurs", lambda score: _write_slurs(score, picture, staves, words, figures, space))
+        )
     if found.signs and found.space:  # after the ties: no syllable is sung on a note tied to
         changes.append(("lyrics", lambda score: _write_verses(score, found)))
     if found.page == 0 and found.signs and found.size and not numbered(found.signs, found.size[1]):

@@ -8,7 +8,7 @@ import numpy
 import pytest
 
 from euterpes import omr_ties, omr_worker
-from euterpes.omr_ties import pairs_among, tied, write_ties
+from euterpes.omr_ties import pairs_among, tie_together, tied, write_ties
 
 SPACE = 20.0
 """The distance between two lines of the staff here."""
@@ -563,3 +563,15 @@ def test_a_note_as_far_from_every_staff_line_traced_as_another_staff_has_no_end_
     _curve(score.page, 150, 192, _height("B4") + 12 + DOWN, 8)
     score.traced = score.traced[5:]
     assert score.read() == []
+
+
+def test_two_notes_tied_together_have_one_sharp():
+    """The second is written without it: the tie carries the first's."""
+    first, second = (
+        ElementTree.fromstring(
+            f"<note><pitch><step>F</step>{alter}<octave>4</octave></pitch><duration>1</duration></note>"
+        )
+        for alter in ("<alter>1</alter>", "")
+    )
+    tie_together(first, second)
+    assert [second.findtext("pitch/alter"), second.find("tie").get("type")] == ["1", "stop"]

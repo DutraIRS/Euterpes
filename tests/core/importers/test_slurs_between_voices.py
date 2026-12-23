@@ -86,6 +86,30 @@ def test_a_slur_whose_other_voice_was_silent_ends_before_the_next_one():
     assert _slurs(upper + _back(4) + lower)[0] == ["CD", "EF"]
 
 
+def test_a_slur_whose_own_voice_has_one_note_is_the_other_voices():
+    upper = _notes(1, 1, "C5 (1", REST, REST, REST)
+    lower = _on(1) + _notes(2, 1, "G4", "A4", "B4 )1")
+    assert _slurs(upper + _back(4) + lower)[0] == ["GB"]
+
+
+def test_there_it_begins_after_a_silence_and_not_before_it():
+    upper = _notes(1, 1, "C5 (1", REST, REST, REST)
+    lower = _notes(2, 1, "F4", REST, "A4", "B4 )1")
+    assert _slurs(upper + _back(4) + lower)[0] == ["AB"]
+
+
+def test_nor_before_the_slur_does():
+    upper = _notes(1, 1, REST, "C5 (1", REST, REST)
+    lower = _notes(2, 1, "F4", "G4", "A4", "B4 )1")
+    assert _slurs(upper + _back(4) + lower)[0] == ["GB"]
+
+
+def test_one_with_a_single_note_in_each_of_its_voices_is_none():
+    upper = _notes(1, 1, "C5 (1", REST, REST, REST)
+    lower = _notes(2, 1, REST, REST, REST, "B4 )1")
+    assert _slurs(upper + _back(4) + lower)[0] == []
+
+
 def test_an_end_from_another_voice_closes_no_slur_of_this_one():
     """The first slur ends before a silence, though an end with no beginning comes much later."""
     first = _notes(1, 1, "C5 (2", "D5", REST, REST)
